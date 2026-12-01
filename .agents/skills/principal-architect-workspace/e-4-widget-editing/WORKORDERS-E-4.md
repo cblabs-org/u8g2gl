@@ -193,3 +193,86 @@ Append it here under `## Report (worker, <date>)`:
 - what you found about creating a file through the served file system;
 - anything found outside scope;
 - deviations, and choices the rulings didn't settle.
+
+## Report (worker, 2026-12-01)
+
+Provenance was checked before starting. This work order names `e-4-widget-editing`. The status logs in PROJECT.md and PLAN-E-4.md both record the owner's "Approve as recommended".
+
+### Commits
+
+The branches are stacked from `b10c9f1`. Nothing was pushed, tagged or published.
+
+| WO | Branch | Commits |
+|---|---|---|
+| WO1 | `u8g2gl-e4/wo1-preview-model` | `73b3086` feat(core): widget preview model |
+| WO2 | `u8g2gl-e4/wo2-widget-context` | `82f7b00` feat(designer): the widget context |
+| WO3 | `u8g2gl-e4/wo3-api-editor` | `ed5467f` feat(designer): the `<api>` editor |
+| WO4 | `u8g2gl-e4/wo4-new-widget-docs` | `7f980be` New widget…, docs and CLI 0.29.0; `c428273` readability review fixes; and this report |
+
+### Suites
+
+Each suite was run on its own, with Emscripten 5.0.3 sourced, at the WO4 tip.
+
+**Baselines at the start (`b10c9f1`):**
+- CLI: 3321. Without emsdk, 3294 passed and 27 were skipped.
+- Designer unit: 358/358.
+- e2e: 174/174.
+
+**At the WO4 tip:**
+- CLI (vitest): **3354/3354**. Lint is clean (`eslint` and `tsc -p tsconfig.test.json`).
+  - At WO1, one test failed in the full run: `integration/generate.test.ts`, "stamps the package version", a 5 s vitest timeout under load. It is a known flake and passed alone (29/29).
+- Designer unit: **375/375** (358 + 17 new).
+- e2e (build:e2e): **187/187**.
+  - Last full run: 186 passed and 1 failed. The failure was `widget-api.spec.ts:82`, a race in my own new test: it typed into the default field before the type change had remounted it as an int field. It failed alone too, twice. I fixed the test to wait for the int control, and it then passed alone 3 times in a row.
+  - In the WO2 full run, `project-targets.spec.ts:82` and `rename.spec.ts:103` failed with ENOENT on their trace artifacts. **I caused this:** I ran a unit test while the e2e suite was running, and that cleared `designer/test-results/`. Both passed alone.
+  - The known flakes (`performance.spec.ts:168`, `drag-performance.spec.ts:189`, `design-hidden.spec.ts:144`) did not fail.
+- Production: `npm run build` then `test:e2e:production`, **3/3**.
+- `scripts/check-package.mjs`: **PASS**. `u8g2gl-0.29.0.tgz`, 869 files, and the editor-wasm and test-run builds both succeeded.
+- The new Wasm parity test `widget-preview-parity.test.ts`: **4/4** (details under Findings).
+- Goldens: `refresh-goldens.mjs` left every file unchanged.
+- Home-path guard: passes.
+- **Not run:** ctest and the wasm/ suite. Nothing in `include/`, `src/`, `wasm/` or the schema was touched. The framework `build-wasm` was rebuilt once, before `build:e2e`.
+
+### Frame cap
+
+The frame is at least 1×1. At most, it is the largest oriented width and the largest oriented height among the project's targets' displays, each axis taken separately (`previewFrameCap()`).
+- Why: a free frame never asks the bridge for a buffer that no target of this project could need.
+- Taking each axis separately is the simple, permissive reading of "the largest display". For a project with a 128×64 R0 target and a 64×128 R1 target it allows 128×128.
+- With no known display the cap is 256×256 (`FALLBACK_FRAME_CAP`). Such a project has no scene anyway.
+
+### Creating a file through the served file system
+
+**No server change was needed.** `ProjectDocuments.create()` writes through `PUT /api/file` with `U8G2GL-Expected-Version: absent`. `disk-project.ts` already creates missing directories with `mkdirSync(..., { recursive: true })`, and only refuses an existing file (conflict). This is the route sample sets already use. `cli/src/node/design/**` is untouched.
+
+### Findings outside scope
+
+1. **The canvas misdrew any display whose width is not a multiple of 8.** U8G2's buffer rows are whole tiles wide (`memory_display.cpp`: `tile_w * 8`). `blitFrame` used the width as the stride. No real display hit this, but a free frame does.
+   - Fixed in `designer/src/canvas/framebuffer.ts`.
+   - `framebuffer.test.ts`'s first case used width 4 with stride 4, which encoded the wrong layout. I changed it to width 8 and added a case for width 5.
+   - `test-run/verdict.ts` and `fonts/font-view-model.ts` decode the same way. They only ever see real displays and fonts, so I left them alone.
+2. **Run's availability was decided from the previous run.** It was recomputed on `frameState`, which the edit loop sets before it publishes `lastRun`. It now also follows `lastRun`. Only the new widget reason exposed this, but a target switch reads the same field.
+3. **A Palette drop of a new widget onto a screen can be refused when the widget is not empty.** The instance gets the insert size (16 px), and a child laid out beyond that overflows it. The refusal is correct and is worded well. A drop sized from the widget's free frame would be friendlier, but no ruling covers that, so I did not decide it.
+4. **Pixel parity for C++ widgets is vacuous today.** The fixtures' C++ widgets are collections and draw nothing without rows, so the parity test leaves them out. This awaits E-4b's rows.
+
+### Deviations and choices the rulings didn't settle
+
+- **Selection keys in widget context.** Selection is keyed by the element's `name` as written in the manifest's `<view>`. That name is derived from the source node's location (`PreviewElement.loc`) and is never the mangled identifier. Every lookup by name is scoped to `<view>` (`documents/element-scope.ts`), so a `<prop name="caption">` in `<api>` is never matched. This let the whole existing name-keyed edit path work on manifests unchanged. I read it as meeting "keyed by manifest location", but it is an interpretation.
+- **Which diagnostics a preview reports.** A preview reports the manifest's diagnostics except those whose instantiation chain names the synthetic instance. Those are about the frame, not the widget; an overflow at a small free frame is one example. Template-fixed defects are reported word for word as in the project run, and dedupe there.
+- **The parity test's subject override.** On the screen side, the parity test sets `show_panel: true` for `generated_fixture`. The panel instance carries its own `bind_flag_if_eq`, and a binding written on an instance belongs to the screen, not the widget.
+- **Synthetic names.** The screen is `widget_preview` and the instance is `preview`. Both are valid §13.4 names. They cannot collide because the synthetic model holds no other screen.
+- **Run ordering.** In widget context Run is disabled first, before the toolchain reason, because that reason holds whatever the toolchain is.
+- **Free-frame values.** Setting a free-frame value from the panel switches the canvas to the free frame.
+- **Required toggle.** "Required" is disabled while a default is written, with the §13.1 reason, so the table cannot write the required-with-default error.
+- **Enum values column.** The props table also edits an enum prop's `values`. Without it an enum prop could not be valid from the UI.
+- **The `<api>` table for a C++ widget.** Whether a widget "has C++" is decided as the Explorer groups it: C++ sources beside the manifest. Only default and help are enabled, and the controller refuses everything else as well.
+- **Readability review.** There were no P1 findings. I fixed:
+  - P2-1: the `TextPipelineResult.screen`/`screenFile` docs;
+  - P2-2: the `Workspace.canvasFile` doc;
+  - P3-1 and P3-2: the source comments cited "E-4 ruling N", "WO3" and "Q2a/Q3a", which point at this workspace. They now cite ui_spec §7.2, which now describes the rulings;
+  - P3-3: added `FreeFrame` to the export list;
+  - P3-4 in part: a why-comment on the frame handle's drag.
+
+  Left as reported:
+  - P3-4, the remaining long JSX components (`ApiRowView`, `NewWidgetButton`). They are declarative.
+  - P4: ui_spec says "element context" and the code says "widget context".
+  - P4: some long doc lines. The `tokenFor` why-comment was added.
