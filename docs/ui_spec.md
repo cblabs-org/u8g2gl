@@ -263,16 +263,16 @@ Eight flows define the tool. **F2 runs dozens of times a session and must be the
 | **Activity bar** | Explorer · Palette · Assets · Fonts · Sample data · Flow · Search |
 | **Primary sidebar** | Context-dependent. Explorer shows the project grouped by what an author edits; Palette shows draggable elements as icon tiles, grouped and filed by category |
 | **Editor area** | Tabs per document. Default split: canvas ∥ XML. Either pane collapsible; ratio draggable and remembered |
-| **Property panel** | Selection properties, grouped. With nothing selected, shows screen-level properties |
+| **Property panel** | Selection properties, grouped. With nothing selected, shows screen-level properties — or, in element context (§7.2), the element's `<api>` props and its free frame's values |
 | **Bottom panel** | Problems · Output · Budget. Collapsible; auto-opens to Problems on a failed build |
 | **Status bar** | Build state and duration · active target (a switch between targets when there are several, §6.4) · selection geometry · zoom · RAM total · while anything is unsaved, **● N unsaved · Save** |
 
-**The Explorer** is grouped by what an author edits, not by directory: **Project** (`u8g2gl.xml`, `globals.xml`), **Screens** (one entry per screen file), **Widgets** (one entry per widget, under its own name, opening its manifest; its `.cpp` and `.hpp` travel with the entry rather than being listed) and **Assets** (fonts and images). Anything else is listed under **Other files**, so nothing on disk goes missing; a widget directory with no manifest falls there too. Generated output — `generated/` and the editor target's `generated_editor/` — is not listed, watched or writable from the designer.
+**The Explorer** ends with **New widget…** (§7.2). It is grouped by what an author edits, not by directory: **Project** (`u8g2gl.xml`, `globals.xml`), **Screens** (one entry per screen file), **Widgets** (one entry per widget, under its own name, opening its manifest; its `.cpp` and `.hpp` travel with the entry rather than being listed) and **Assets** (fonts and images). Anything else is listed under **Other files**, so nothing on disk goes missing; a widget directory with no manifest falls there too. Generated output — `generated/` and the editor target's `generated_editor/` — is not listed, watched or writable from the designer.
 
 **Element rows.** Each Screens entry has a disclosure **▸** that lists the screen's elements under it as a tree: a container's or widget view's children nest under it, an unnamed wrapper (`<view>`, a binding's child tag) adds no row. The label still opens the screen; only the disclosure expands. A row shows the tag's Palette icon, the element's name and, quieter, its tag.
 
 - **Rows are in document order, which is draw order:** a later row draws over an earlier one. The list is not reversed.
-- **From the buffer.** Rows are built from the screen's current, unsaved text after every run, so a rename or an insert shows at once; text that does not parse keeps the last good rows, as the selection keeps its names. Widget manifests are not expanded.
+- **From the buffer.** Rows are built from the screen's current, unsaved text after every run, so a rename or an insert shows at once; text that does not parse keeps the last good rows, as the selection keeps its names. A Widgets entry with a manifest has the same disclosure, listing its `<view>`'s elements, edited in element context (§7.2). *2026-12-01 (E-4).*
 - **Selecting.** A click selects the row's element through the same selection the canvas uses (§4.3); Shift-, Cmd- or Ctrl-click adds or removes it within one file. Selecting is never an edit.
 - **Keys.** The rows are a WAI-ARIA tree (`tree`, `treeitem`, `aria-level`, `aria-expanded`, `aria-selected`) with one row in the tab order: Up and Down move, Home and End go to the ends, Right expands or enters, Left collapses or goes to the parent, Enter selects (Shift+Enter adds). The file rows' menu and keys are unchanged.
 - **Remembered.** Which screens are expanded is remembered per browser and project; the screen the canvas shows expands the first time it is shown. Where storage is unavailable everything starts collapsed and still works.
@@ -393,15 +393,35 @@ One editing surface; three contexts. Switching changes *what* is edited, not *ho
 A screen's `<view>` against the active target's display bounds. The default.
 
 ### 7.2 Element context
-A user-authored element, rendered in isolation against its `<previews>` declaration rather than a full display — an element has no inherent screen position.
+A user-authored element, edited on the canvas as a screen is, but in a **frame** rather than a display: an element has no inherent screen position or size. Opening a widget's manifest (its Explorer entry, or its tab) puts the canvas in element context; a screen's tab returns it to that screen. *2026-12-01 (E-4).*
 
 Per [D-18] there are no longer two kinds of user element, so the editor's split narrows to its real cause — **whether the element has a `<view>`**:
 
 - **An element with a `<view>`** is fully editable: layout, properties, `<api>` props and defaults.
-- **An element rendered by C++** exposes its `<api>` and a preview only. The editor shows whatever the Wasm runtime draws and cannot edit it. The panel says so rather than appearing broken.
-- **An element with both** ([D-18]) edits its `<view>` and previews its C++ behaviour — the canvas is honest that it is showing a designed structure a class will drive.
+- **An element rendered by C++** exposes its `<api>` and a preview only. The editor shows whatever the Wasm runtime draws and cannot edit it. The panel says so, with **View source** and **Open in editor** for its sources, rather than appearing broken. Its `<api>` is read-only apart from each prop's default and help: its props are its class's interface, which the designer cannot check (E-4 Q2a).
+- **An element with both** ([D-18]) edits its `<view>`, drawn under its C++ — the canvas is honest that it is showing a designed structure a class will drive.
 
-Multiple `<preview>` declarations render as a small gallery, so an element can be checked in several configurations at once. Because a composite is a real container with its own bounds ([D-18], [D-20]), a preview at more than one size is the way to check that its anchors actually hold — a resizable element whose children are absolutely positioned looks correct at exactly one width.
+**The frame is not the element's.** It is a size and a value for each prop, and choosing one writes nothing. The canvas toolbar's **Frame** picker offers:
+
+- **each usage** — every instance in the project, a nested one included, at its own resolved size and with its own arguments: *screen › element · W×H*. An element opens on its first usage.
+- **a free frame** — the props' defaults, or values set in the property panel with nothing selected, resized by a handle on the frame's corner or by width and height steppers. An element no screen uses opens here, at the active display's size. The frame is held to at least 1×1 and at most the largest display any of the project's targets declares.
+
+The choice, the free frame's size and its values are a view setting of this browser, per project, like the active sample set (§11); nothing in the project records them. Because a composite is a real container with its own bounds ([D-18], [D-20]), switching frames is how its anchors are checked — a resizable element whose children are absolutely positioned looks correct at exactly one width. *A saved set of frames (`samples/widget-previews.json`) and a gallery of several at once are E-4b's (Q1b); until then a collection element previews with no rows.*
+
+**How it is drawn.** A frame is drawn as a **synthetic screen** — one instance of the element at 0,0, on a display the frame's size — through the unchanged pipeline: parse, expansion, resolution, realisation, the scene and the editor Wasm. So a frame at a usage's size and arguments draws exactly the pixels that instance draws on its screen. The synthetic screen is never written, never listed, and never reaches `generate`.
+
+**Editing.** The canvas, Palette, property panel, Explorer tree, XML tab, undo and Problems all work as on a screen, and every edit is a minimal text edit to the manifest's `<view>` ([UD-3]):
+
+- Elements are selected, hit and edited by their names **in the manifest's `<view>`** — never by the mangled name an instance gives them, and never a `<prop>` of the `<api>` that shares a name. A hit on an instance nested in the `<view>` selects that instance.
+- A drag keeps the form the author wrote: a `right=` stays a `right=`, measured against the element's container, and an expression or a `$prop` takes the computed-value path (Detach, Edit in XML), never a silent rewrite.
+- Each property field gains **from prop ▾** beside a value or a subject: the element's props of a type the field takes (an `int` prop for a number or geometry, a `subject` prop for a `bind_*`, a `font`, `image`, `style`, `string`, `bool` or `color` prop for that type, an `enum` prop whose values the field's enum accepts). It writes `$name`, and the field then reads *from prop name* with the frame's value beside it; choosing a value or subject again replaces it.
+- A Palette drop is judged against every usage as well as the frame: one that would overflow an instance on a screen is refused, saying which.
+- Not here: the **Input** section and the input preview (an element inside a widget joins no focus ring, §12.2), and **Run**, which compares screens and is disabled saying so.
+- Problems are the project's, plus the element's own through its frame, so an element no screen uses still has them; one its template fixes is reported once, at the manifest's line.
+
+**The `<api>` editor.** With nothing selected, the property panel lists the element's props: name, type, default (the control a field of that type gets), required, help and an enum's values, with add, remove and move up and down, each one undo stop. **Renaming** a prop lists every file it changes before anything is written, then rewrites its declaration, every `$name` in the `<view>` and the attribute on every instance in the project's screens and other elements' `<view>`s — one undo stop per file, as a globals rename is (§6.4). **Removing** a prop still in use is refused, naming each reference. Below the table, the free frame's prop values.
+
+**New widget…** in the Explorer asks for a name and a starting size, refuses a name §13.4 forbids or an element already has, writes `widgets/<name>/<name>.xml` with an empty `<api>` and `<view>`, and opens it in element context on a free frame of that size; it is in the Palette at once. *Extract to widget* — a selection on a screen made into an element and an instance — is a later project.
 
 ### 7.3 Screen-flow context
 A read-write graph. Nodes are screens; edges are `<screen_load_event>` and `<screen_back_event>` declarations already present in the XML. Dragging an edge writes the event; deleting removes it. Per [UD-7] this adds no framework capability.
@@ -488,6 +508,8 @@ The keys are the preview's while it runs, except where the author is typing (a f
 ## 9. The Property Panel
 
 **The differentiator.** LVGL Pro's weakness is here, and principle 6 exists because of it. Generated entirely from `<api>` manifests ([UD-5]).
+
+In element context (§7.2) each field also offers **from prop ▾**, and with nothing selected the panel is the element's `<api>` editor and its free frame's values; there is no Input section there. *2026-12-01 (E-4).*
 
 ### 9.1 Editors by type
 

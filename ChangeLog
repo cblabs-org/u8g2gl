@@ -8,6 +8,28 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
+2026-12-01	cli v0.29.xx	U8G2GL
+  * 0.29.0: Widgets are designed and edited in the designer (ui_spec
+    7.2). Opening a widget's manifest shows it on the canvas in a frame:
+    each place the project uses it, at that usage's size and arguments, or
+    a free frame sized by steppers or a corner handle, with prop values set
+    in the property panel. The frame is this browser's view state and is
+    never written. The canvas, Palette, property panel, Explorer tree, XML,
+    undo and Problems edit the manifest's <view> as they edit a screen, by
+    the names written there; a drag keeps right= and a $prop. Every field
+    offers "from prop", writing $name. With nothing selected the panel is
+    the <api> editor: add, remove, reorder and edit props; a rename rewrites
+    the declaration, its $name references and every instance's attribute,
+    one undo stop per file, after listing them; removing a prop still in use
+    is refused. A widget with C++ edits only its props' defaults and help,
+    and says its drawing cannot be edited here. The Explorer has New
+    widget..., which writes widgets/<name>/<name>.xml and opens it. Input,
+    the input preview and Run are off for a widget, saying why. The core
+    gains the preview model (widgetUsages(), previewWidget()): a widget
+    drawn as a synthetic screen through the unchanged pipeline, which a
+    parity test holds to the pixels each instance draws on its screen.
+    Generated output is unchanged; schema 0.7 and runtime 0.17.0 unchanged.
+
 2026-11-26	cli v0.28.xx	U8G2GL
   * 0.28.1: The designer's Input and Focus ring sections fit the property
     panel: each event is two lines (trigger, action and its move and remove

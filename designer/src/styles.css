@@ -379,3 +379,8 @@ button { font: inherit; color: inherit; }
 .input-preview { display: inline-flex; align-items: center; gap: 4px; }
 .input-preview-state { color: var(--text-dim); font-size: 11px; }
 .input-preview-callbacks { font-size: 11px; font-family: var(--mono, monospace); }
+
+/* The Explorer's New widget… and its form (ui_spec §7.2, E-4 Q3a). */
+.explorer-actions { padding: 6px 10px; }
+.new-widget-form { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.new-widget-form input[type="number"] { width: 56px; }

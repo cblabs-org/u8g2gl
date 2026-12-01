@@ -43,6 +43,9 @@
  *              `<view>`, which its row opens on the canvas in widget context
  *              (ui_spec §7.2); a widget drawn by C++ alone has none.
  *
+ *              **New widget…** (`new-widget-form.tsx`, E-4 Q3a) writes a new
+ *              widget manifest and opens it in widget context.
+ *
  *              `u8g2gl.xml` and `globals.xml` have a disclosure too, which
  *              shows their form's sections (`section-tree-view.tsx`, from
  *              `Workspace.projectSections`): a click opens the file with the
@@ -66,6 +69,7 @@ import { FileActions, hostPlatform } from './file-actions';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
+import { NewWidgetButton } from './new-widget-form';
 
 /** An open menu: the entry it is for, and where. */
 interface OpenMenu {
@@ -248,6 +252,10 @@ export function Explorer(): React.JSX.Element {
           </ul>
         </section>
       ))}
+      {/* Q3a: a widget can be started from the designer (ui_spec §7.2). */}
+      <div className="explorer-actions">
+        <NewWidgetButton />
+      </div>
       {menu !== undefined && (
         <ContextMenu
           label={`${menu.entry.label} actions`}
