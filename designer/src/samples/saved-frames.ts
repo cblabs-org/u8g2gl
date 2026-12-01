@@ -43,6 +43,7 @@ import {
   readWidgetPreviewsDocument,
   serialiseWidgetPreviews,
   validFrameName,
+  withFrameRows,
   withFrames,
   WIDGET_PREVIEWS_PATH,
   type PreviewValue,
@@ -55,6 +56,17 @@ export interface FrameContent {
   readonly height: number;
   /** Prop values by name; a prop not here takes its default and is not written. */
   readonly values: Readonly<Record<string, string>>;
+  /**
+   * Rows by collection key, written as they are; a collection with none is
+   * not written. Absent on an update keeps the frame's rows as they were.
+   */
+  readonly rows?: Readonly<Record<string, readonly unknown[]>>;
+  /**
+   * Rows edited on the frame, by collection key, each replacing that
+   * collection's rows as the file holds them (an empty list removes them).
+   * Applied after `rows`; absent changes none.
+   */
+  readonly rowEdits?: Readonly<Record<string, readonly unknown[]>>;
   /** Each declared prop's type, which decides how its value is written. */
   readonly types: ReadonlyMap<string, PropType>;
 }
@@ -139,7 +151,14 @@ export class SavedFrames {
       return withFrames(
         document,
         widget,
-        frames.map((frame) => (nameOf(frame) === name ? { ...(isRecord(frame) ? frame : {}), ...frameOf(name, content) } : frame)),
+        frames.map((frame) => {
+          if (nameOf(frame) !== name) return frame;
+          const kept: Record<string, unknown> = { ...(isRecord(frame) ? frame : {}) };
+          if (content.rows !== undefined) delete kept.rows;
+          let next: Record<string, unknown> = { ...kept, ...frameOf(name, content) };
+          for (const [key, rows] of Object.entries(content.rowEdits ?? {})) next = withFrameRows(next, key, rows);
+          return next;
+        }),
       );
     });
   }
@@ -174,8 +193,9 @@ export class SavedFrames {
 }
 
 // frameOf
-// A frame as the file writes it: its name and size, and each prop value the
-// designer holds written as its type's JSON (`previewValueOf()`).
+// A frame as the file writes it: its name and size, each prop value the
+// designer holds written as its type's JSON (`previewValueOf()`), and its
+// rows for each collection that has any.
 //   name    — the frame's name
 //   content — its size, values and the props' types
 function frameOf(name: string, content: FrameContent): Record<string, unknown> {
@@ -184,7 +204,8 @@ function frameOf(name: string, content: FrameContent): Record<string, unknown> {
     if (value === '') continue;
     props[prop] = previewValueOf(content.types.get(prop) ?? 'string', value);
   }
-  return { name, width: content.width, height: content.height, props };
+  const rows = Object.fromEntries(Object.entries(content.rows ?? {}).filter(([, list]) => list.length > 0));
+  return { name, width: content.width, height: content.height, props, ...(Object.keys(rows).length > 0 ? { rows } : {}) };
 }
 
 // nameOf

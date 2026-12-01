@@ -17,8 +17,9 @@
  *              saved frame by its name, so the choice survives an edit that
  *              adds one before it; a key or name nothing has any more falls
  *              back to the first usage, as no choice does. Prop values edited
- *              on a saved frame and not yet written (`edits`) are kept with
- *              the choice, so the preview shows them until Update writes them
+ *              on a saved frame and not yet written (`edits`, and rows in
+ *              `rowEdits`) are kept with the choice, as a free frame keeps its
+ *              rows, so the preview shows them until Update writes them
  *              or Revert drops them. Each widget's free frame is also kept on
  *              its own (`freeOf()`, under `u8g2gl.widget-free-frames:<project>`),
  *              so choosing a usage or a saved frame does not lose it: a saved
@@ -66,6 +67,11 @@ export type FrameChoice =
        * saved values; absent when it shows exactly what is saved.
        */
       readonly edits?: Readonly<Record<string, string>>;
+      /**
+       * Rows edited on it and not yet written, by collection key, each
+       * replacing the saved rows of that collection; absent when none are.
+       */
+      readonly rowEdits?: Readonly<Record<string, readonly unknown[]>>;
     }
   | {
       readonly kind: 'free';
@@ -73,6 +79,8 @@ export type FrameChoice =
       readonly height: number;
       /** Prop values by prop name; a prop not here takes its default. */
       readonly values: Readonly<Record<string, string>>;
+      /** Rows by collection key (`rowsKey()`); a collection not here draws none. */
+      readonly rows?: Readonly<Record<string, readonly unknown[]>>;
     };
 
 /**
@@ -192,10 +200,29 @@ function validChoice(value: unknown): FrameChoice | undefined {
   if (record.kind === 'usage' && typeof record.key === 'string') return { kind: 'usage', key: record.key };
   if (record.kind === 'saved' && typeof record.name === 'string') {
     const edits = stringsOf(record.edits);
-    return { kind: 'saved', name: record.name, ...(Object.keys(edits).length > 0 ? { edits } : {}) };
+    const rowEdits = rowsOf(record.rowEdits);
+    return {
+      kind: 'saved',
+      name: record.name,
+      ...(Object.keys(edits).length > 0 ? { edits } : {}),
+      ...(Object.keys(rowEdits).length > 0 ? { rowEdits } : {}),
+    };
   }
   if (record.kind !== 'free' || typeof record.width !== 'number' || typeof record.height !== 'number') return undefined;
-  return { kind: 'free', width: record.width, height: record.height, values: stringsOf(record.values) };
+  const rows = rowsOf(record.rows);
+  return { kind: 'free', width: record.width, height: record.height, values: stringsOf(record.values), ...(Object.keys(rows).length > 0 ? { rows } : {}) };
+}
+
+// rowsOf
+// A stored record of rows by collection key, keeping only the arrays; the
+// rows themselves are checked where they are drawn.
+//   value — the stored member
+function rowsOf(value: unknown): Record<string, readonly unknown[]> {
+  const rows: Record<string, readonly unknown[]> = {};
+  if (typeof value === 'object' && value !== null) {
+    for (const [key, list] of Object.entries(value)) if (Array.isArray(list)) rows[key] = list;
+  }
+  return rows;
 }
 
 // stringsOf

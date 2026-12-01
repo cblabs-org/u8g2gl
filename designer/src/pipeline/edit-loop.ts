@@ -582,7 +582,7 @@ export class EditLoop {
     const width = Math.min(widget.cap.width, Math.max(widget.free.width, widget.content.right));
     const height = Math.min(widget.cap.height, Math.max(widget.free.height, widget.content.bottom));
     if (width === widget.free.width && height === widget.free.height) return;
-    this.workspace.widgetFrames.choose(widget.tag, { kind: 'free', width, height, values: widget.free.values });
+    this.workspace.widgetFrames.choose(widget.tag, { kind: 'free', ...widget.free, width, height });
   }
 
   /** @brief Books a normal run on the next frame, as an edit would. */
@@ -1022,6 +1022,9 @@ function sameWidgetContext(a: WidgetContext | undefined, b: WidgetContext | unde
       context.savedFrame,
       context.edits,
       context.saved,
+      context.rows,
+      context.rowEdits,
+      context.collections.map((c) => [c.key, c.identifier, c.blocks]),
       context.free,
       context.frame,
       context.cap,

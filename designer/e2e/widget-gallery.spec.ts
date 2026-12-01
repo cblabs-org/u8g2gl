@@ -141,9 +141,10 @@ test('editing a saved frame’s values changes the preview at once, and only Upd
   // The dot is drawn as an outline now: the preview changed, the file did not.
   await expect.poll(lit).toBe(24 + 80);
   expect(session.read(PREVIEWS)).toBe(before);
-  await values.getByRole('button', { name: 'Update frame' }).click();
+  const update = page.locator('.property-panel').getByRole('button', { name: 'Update frame' });
+  await update.click();
   await expect.poll(() => onDisk()?.widgets.wd_tile?.[0]?.props).toEqual({ fill: false });
-  await expect(values.getByRole('button', { name: 'Update frame' })).toHaveCount(0);
+  await expect(update).toHaveCount(0);
 });
 
 test('an edit to samples/widget-previews.json on disk shows in the picker at once', async ({ page }) => {

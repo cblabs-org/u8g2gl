@@ -206,12 +206,18 @@ function SavedFrameActions({ workspace, context }: { readonly workspace: Workspa
 }
 
 // freeContent
-// The free frame as a saved frame's content: its size and prop values, with
+// The free frame as a saved frame's content: its size, prop values and rows, with
 // each declared prop's type, which decides how the file writes the value.
 //   workspace — the session, for the model's manifests
 //   context   — the widget shown
 function freeContent(workspace: Workspace, context: WidgetContext): FrameContent {
-  return { width: context.free.width, height: context.free.height, values: context.free.values, types: propTypesOf(workspace.loop.lastRun.get()?.result.model, context.tag) };
+  return {
+    width: context.free.width,
+    height: context.free.height,
+    values: context.free.values,
+    rows: context.free.rows ?? {},
+    types: propTypesOf(workspace.loop.lastRun.get()?.result.model, context.tag),
+  };
 }
 
 
@@ -314,12 +320,13 @@ function latestFree(frames: ReturnType<typeof useWorkspace>['widgetFrames'], con
 }
 
 // chooseFree
-// Shows the free frame at a size, held to the cap, keeping its prop values.
+// Shows the free frame at a size, held to the cap, keeping its prop values and rows.
 //   frames  — the browser's frame choices
 //   context — the widget shown
 //   width, height — the size asked for
 function chooseFree(frames: ReturnType<typeof useWorkspace>['widgetFrames'], context: WidgetContext, width: number, height: number): void {
   const choice = frames.choiceOf(context.tag);
   const values = choice?.kind === 'free' ? choice.values : context.free.values;
-  frames.choose(context.tag, { kind: 'free', ...clampFrame({ width, height }, context.cap), values });
+  const rows = choice?.kind === 'free' ? choice.rows : context.free.rows;
+  frames.choose(context.tag, { kind: 'free', ...clampFrame({ width, height }, context.cap), values, ...(rows !== undefined ? { rows } : {}) });
 }

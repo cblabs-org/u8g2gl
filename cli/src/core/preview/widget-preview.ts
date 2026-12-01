@@ -79,7 +79,7 @@ import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { Target } from '../schema/project.js';
 import type { Screen } from '../schema/screen.js';
 import type { SourceLocation } from '../schema/source-location.js';
-import type { WidgetNode } from '../schema/widget-node.js';
+import type { StaticChild, WidgetNode } from '../schema/widget-node.js';
 
 /** The synthetic screen's name. Never written, never shown in the project. */
 export const PREVIEW_SCREEN_NAME = 'widget_preview';
@@ -128,6 +128,11 @@ export interface WidgetPreviewInput {
    * given takes its default, exactly as an instance that omits it.
    */
   readonly values?: ReadonlyMap<string, string>;
+  /**
+   * Static children for the instance (`<column>`, §6.5), as a usage writes
+   * them; none when absent. They configure a widget as its props do.
+   */
+  readonly staticChildren?: readonly StaticChild[];
   /** The target whose fonts, styles and checks apply; absent draws nothing. */
   readonly target?: Target;
   /** The project's compiled images and fonts, for the scene; absent describes no scene. */
@@ -214,7 +219,7 @@ export function previewWidget(input: WidgetPreviewInput): WidgetPreview {
   const manifestFile = model.manifests.get(widget)?.loc?.file;
 
   // --- Step 2: One instance at 0,0 the frame's size, on a synthetic screen ---
-  const screen = previewScreen(widget, frame, input.values);
+  const screen = previewScreen(widget, frame, input.values, PREVIEW_SCREEN_NAME, input.staticChildren);
   const synthetic: ProjectModel = { ...model, screens: [screen] };
 
   // --- Step 3: Expand and resolve against a display the frame's size ---
@@ -281,12 +286,19 @@ export function previewWidget(input: WidgetPreviewInput): WidgetPreview {
  * @param frame  The frame, already clamped.
  * @param values Prop values by name; a prop not given takes its default.
  * @param name   The screen's name; {@link PREVIEW_SCREEN_NAME} by default.
+ * @param staticChildren The instance's static children, as a usage writes them; none by default.
  */
-export function previewScreen(widget: string, frame: WidgetFrame, values: ReadonlyMap<string, string> = new Map(), name: string = PREVIEW_SCREEN_NAME): Screen {
+export function previewScreen(
+  widget: string,
+  frame: WidgetFrame,
+  values: ReadonlyMap<string, string> = new Map(),
+  name: string = PREVIEW_SCREEN_NAME,
+  staticChildren: readonly StaticChild[] = [],
+): Screen {
   const attributes: Record<string, string> = { name: PREVIEW_INSTANCE_NAME };
   for (const [prop, value] of values) attributes[prop] = value;
   Object.assign(attributes, { x: '0', y: '0', width: String(frame.width), height: String(frame.height) });
-  const instance: WidgetNode = { tag: widget, attributes: attributes as WidgetNode['attributes'], styleOverrides: {}, children: [] };
+  const instance: WidgetNode = { tag: widget, attributes: attributes as WidgetNode['attributes'], styleOverrides: {}, children: [...staticChildren] };
   return { name, view: { children: [instance] } };
 }
 

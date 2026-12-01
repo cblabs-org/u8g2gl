@@ -78,7 +78,7 @@ function GalleryTiles({ tag }: { readonly tag: string }): React.JSX.Element {
   const module = useObservable(workspace.wasm.module);
   const tiles = useMemo(() => (run !== undefined ? galleryTiles(run.result, run.assets) : []), [run]);
   // What the tiles would draw, so a run that changes none of it draws nothing.
-  const key = tiles.map((tile) => `${tile.key}\n${tile.scene ?? ''}\n${tile.values}`).join('\n\n');
+  const key = tiles.map((tile) => `${tile.key}\n${tile.scene ?? ''}\n${tile.values}\n${tile.rows ?? ''}`).join('\n\n');
   const [frames, setFrames] = useState<{ readonly key: string; readonly module: unknown; readonly frames: readonly TileFrame[] }>({ key: '', module: undefined, frames: [] });
   const container = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);

@@ -173,8 +173,8 @@ test('each check reports a Problem located in the JSON, and leaves out only what
   // What applies: the first 'ok' with none of its bad props, and 'const'.
   expect(check.frames.get('wd_nope')).toBeUndefined();
   expect(check.frames.get('wd_meter')).toEqual([
-    { name: 'ok', width: 50, height: 12, values: {} },
-    { name: 'const', width: 20, height: 20, values: { inset: '#gap', lit: 'false', side: 'right', feed: 'title' } },
+    { name: 'ok', width: 50, height: 12, values: {}, rows: {} },
+    { name: 'const', width: 20, height: 20, values: { inset: '#gap', lit: 'false', side: 'right', feed: 'title' }, rows: {} },
   ]);
 });
 

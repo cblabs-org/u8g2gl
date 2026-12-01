@@ -13,8 +13,10 @@
  *          would show.
  * Description: `galleryTiles()` is pure: from a run's model and target, one
  *              tile per frame, usages first in document order, then the saved
- *              frames in the file's order, each with the scene and the subject
- *              values the single view would draw it with. `renderTiles()`
+ *              frames in the file's order, each with the scene, the subject
+ *              values and the rows the single view would draw it with: a
+ *              usage's from the active sample set, with the static children
+ *              written in it; a saved frame's from the file. `renderTiles()`
  *              applies each tile's scene to a module and renders it at t = 0,
  *              so a tile is a stable picture; the caller then has the loop
  *              apply its own scene afresh, as after a test run.
@@ -26,10 +28,11 @@
  * - renderTiles():   Draw the tiles on a module
  */
 
-import { previewWidget, type WidgetFrame } from '@u8g2gl/core/preview/index.js';
+import { PREVIEW_INSTANCE_NAME, previewWidget, type WidgetFrame } from '@u8g2gl/core/preview/index.js';
+import type { StaticChild } from '@u8g2gl/core/schema/widget-node.js';
 import type { EditorModule } from '../wasm/editor-module';
 import { usageKey, type FrameChoice } from '../project/widget-frames';
-import { savedFrameLabel, type CompiledAssets, type TextPipelineResult } from './live-pipeline';
+import { frameCollectionData, frameCollections, savedFrameLabel, type CompiledAssets, type TextPipelineResult } from './live-pipeline';
 
 /** One frame of the gallery: what to draw, and what choosing it shows. */
 export interface GalleryTile {
@@ -45,6 +48,8 @@ export interface GalleryTile {
   readonly scene: string | undefined;
   /** The subject values it is drawn with, as `applySampleData` takes them. */
   readonly values: string;
+  /** Its rows, as `applyCollectionData` takes them; undefined when it has none. */
+  readonly rows: string | undefined;
 }
 
 /** One tile's pixels, or why there are none. */
@@ -68,14 +73,15 @@ export function galleryTiles(result: TextPipelineResult, assets: CompiledAssets 
 
   // sceneOf
   // One frame's scene, through the single view's preview with the same inputs.
-  //   frame, values — the frame and its prop values
-  //   frameLabel    — the frame as an overflow names it, for a saved frame
-  const sceneOf = (frame: WidgetFrame, values: ReadonlyMap<string, string>, frameLabel?: string): string | undefined => {
+  //   frame, values, staticChildren — the frame, its prop values and a usage's static children
+  //   frameLabel — the frame as an overflow names it, for a saved frame
+  const sceneOf = (frame: WidgetFrame, values: ReadonlyMap<string, string>, staticChildren: readonly StaticChild[], frameLabel?: string): string | undefined => {
     const preview = previewWidget({
       model: result.model,
       widget: widget.tag,
       frame,
       values,
+      staticChildren,
       target: result.target,
       assets,
       generator: 'designer',
@@ -89,14 +95,17 @@ export function galleryTiles(result: TextPipelineResult, assets: CompiledAssets 
     if (usage.width === undefined || usage.height === undefined) continue;
     const frame = { width: usage.width, height: usage.height };
     const key = usageKey(usage);
+    // A sample set gives rows only to an instance written in a screen, by name.
+    const own = usage.chain.length === 1 && usage.screenFile !== undefined ? result.sampleApplied.rows.get(usage.screenFile)?.[usage.chain[0] ?? ''] : undefined;
     tiles.push({
       key: `usage:${key}`,
       kind: 'usage',
       label: `${usage.screen} › ${usage.chain.join(' › ')}`,
       frame,
       choice: { kind: 'usage', key },
-      scene: sceneOf(frame, usage.values),
+      scene: sceneOf(frame, usage.values, usage.staticChildren),
       values: result.sampleValues,
+      rows: own === undefined ? undefined : JSON.stringify({ [PREVIEW_INSTANCE_NAME]: own }),
     });
   }
 
@@ -114,8 +123,9 @@ export function galleryTiles(result: TextPipelineResult, assets: CompiledAssets 
       label: saved.name,
       frame,
       choice: { kind: 'saved', name: saved.name },
-      scene: sceneOf(frame, values, savedFrameLabel(widget.tag, saved.name, frame)),
+      scene: sceneOf(frame, values, [], savedFrameLabel(widget.tag, saved.name, frame)),
       values: result.sampleValues,
+      rows: frameCollectionData({ collections: frameCollections(result.model, widget.tag, values), rows: saved.rows }),
     });
   }
   return tiles;
@@ -135,7 +145,12 @@ export function galleryTiles(result: TextPipelineResult, assets: CompiledAssets 
 export function renderTiles(module: EditorModule, tiles: readonly GalleryTile[], screen: string): TileFrame[] {
   return tiles.map((tile): TileFrame => {
     if (tile.scene === undefined) return { ok: false, reason: 'the preview has errors that leave nothing to draw' };
-    const applied = module.applyScene(tile.scene) && module.selectScreen(screen) && module.applySampleData(tile.values);
+    // Through the fill path the canvas uses for rows, after the data, as a run applies them.
+    const applied =
+      module.applyScene(tile.scene) &&
+      module.selectScreen(screen) &&
+      module.applySampleData(tile.values) &&
+      (tile.rows === undefined || module.applyCollectionData(tile.rows));
     const buffer = applied ? module.renderFrame(0) : undefined;
     if (buffer === undefined) return { ok: false, reason: module.lastError() };
     const { width, height } = module.displaySize();

@@ -17,7 +17,9 @@
  *                    "widgets": {
  *                      "<widget tag>": [
  *                        { "name": "<frame>", "width": W, "height": H,
- *                          "props": { "<prop>": <value>, … } }, … ] } }
+ *                          "props": { "<prop>": <value>, … },
+ *                          "rows": { "<collection>": [ { "<field>": <value>, … }, … ] } },
+ *                        … ] } }
  *
  *              Frames are an ordered list per widget, the order the frame
  *              picker and the gallery show. A prop value is written as JSON's
@@ -25,6 +27,15 @@
  *              int const), a `bool` prop `true` or `false`, every other type a
  *              string, as an instance attribute writes it. A prop the frame
  *              leaves out takes its default, as an instance that omits it.
+ *
+ *              `rows` fills the frame's collections, in the row shape the
+ *              sample sets use: one array per collection, each row keyed by
+ *              the `<data>`'s field names. A collection is keyed by its path
+ *              of names from the widget down (`previewCollections()`): `.` for
+ *              the widget's own `<data>`, else the names in the `<view>`
+ *              joined by `/`. Rows are checked as a sample set's are, against
+ *              the fields, their types and the capacity the frame's prop
+ *              values give, and only the rows that check clean are drawn.
  *
  *              `checkWidgetPreviews()` reads the text with positions and
  *              reports each problem at the value's line and column, with its
@@ -34,7 +45,8 @@
  *              warning, and only what is at fault is left out: an unknown
  *              widget's frames, a frame whose size or name is unusable, a
  *              prop the widget does not declare or a value of the wrong type
- *              (that prop then takes its default).
+ *              (that prop then takes its default), rows for no collection, or
+ *              a row that does not check.
  *
  *              The writers keep a stable shape: the version first, widgets in
  *              tag order, each frame's members in a fixed order and its props
@@ -47,6 +59,7 @@
  * - WIDGET_PREVIEW_CODES:    The stable codes of the file's problems
  * - PreviewValue:            A prop value as the file writes it
  * - SavedFrame:              One saved frame, as it checks
+ * - FrameCollection:         One collection of a frame, with its sized `<data>`
  * - WidgetPreviewsDocument:  The file as a plain document
  * - PreviewWidgetShape, PreviewShape, previewShapeOf(): What the file is checked against
  * - WidgetPreviewsCheck:     A check's problems and the frames that apply
@@ -64,6 +77,7 @@
  *     - emptyWidgetPreviews(): A file with no frames
  *     - serialiseWidgetPreviews(): A document as the file's text
  *     - withFrames():       A widget's frames replaced
+ *     - withFrameRows():    A frame document's rows for one collection replaced
  *
  *     Prop values:
  *     - attributeOf():      A file value as an instance attribute writes it
@@ -76,7 +90,8 @@ import type { Diagnostic, Severity } from '@u8g2gl/core/schema/diagnostic.js';
 import type { PropType } from '@u8g2gl/core/schema/widget-manifest.js';
 import { lineColumnAt, plainValue, readLocatedJson, type LocatedMember, type LocatedValue } from './located-json';
 import { enumValues } from './sample-shape';
-import { jsonPath, WIDGET_PREVIEWS_PATH } from './sample-set';
+import { checkRows, jsonPath, WIDGET_PREVIEWS_PATH, type SampleRow } from './sample-set';
+import type { SampleBlock } from './sample-shape';
 
 export { WIDGET_PREVIEWS_PATH };
 
@@ -97,6 +112,12 @@ export const WIDGET_PREVIEW_CODES = {
   UNKNOWN_PROP: 'U8G2GL_PREVIEW_UNKNOWN_PROP',
   /** A prop value of the wrong type, or not among an enum's values. */
   VALUE: 'U8G2GL_PREVIEW_VALUE',
+  /**
+   * Rows keyed by a path that names no collection of the frame, or one whose
+   * manifest declares more than one `<data>`. The rows themselves are checked
+   * as a sample set's are, under the sample sets' codes.
+   */
+  ROWS_COLLECTION: 'U8G2GL_PREVIEW_ROWS_COLLECTION',
   /** A size that is not a whole number from 1 to the frame cap. */
   SIZE: 'U8G2GL_PREVIEW_SIZE',
   /** A frame name that is missing, unusable, or another frame's of the same widget. */
@@ -116,6 +137,20 @@ export interface SavedFrame {
    * writes them; a prop not here takes its default.
    */
   readonly values: Readonly<Record<string, string>>;
+  /** Each collection's rows that check clean, by its key (`rowsKey()`); a collection not here draws none. */
+  readonly rows: Readonly<Record<string, readonly SampleRow[]>>;
+}
+
+/** One collection of a frame: the element, by its key, with its `<data>` sized for the frame. */
+export interface FrameCollection {
+  /** Its rows key: `.` for the widget itself, else its path of names joined by `/`. */
+  readonly key: string;
+  /** Its tag. */
+  readonly tag: string;
+  /** Its identifier on the preview's synthetic screen: what the fill path addresses. */
+  readonly identifier: string;
+  /** Every `<data>` block its manifest declares, sized for the frame; rows fill only an element with one. */
+  readonly blocks: readonly SampleBlock[];
 }
 
 /**
@@ -145,6 +180,11 @@ export interface PreviewShape {
   readonly subjects: ReadonlySet<string>;
   /** The declared int consts, which an `int` prop may name as `#const`. */
   readonly intConsts: ReadonlySet<string>;
+  /**
+   * A widget's collections in a frame with these prop values; none when
+   * absent, so any rows are reported as filling nothing.
+   */
+  readonly collectionsOf?: (widget: string, values: Readonly<Record<string, string>>) => readonly FrameCollection[];
 }
 
 /** One check: every problem, and the frames that apply, by widget. */
@@ -315,10 +355,29 @@ export function withFrames(document: WidgetPreviewsDocument, widget: string, fra
 }
 
 /**
+ * @brief One frame's plain value with a collection's rows replaced; empty rows
+ *        remove the collection, and an empty `rows` is not written.
+ *
+ * @param frame A frame as the document holds it.
+ * @param key   The collection's rows key.
+ * @param rows  Its rows.
+ */
+export function withFrameRows(frame: Readonly<Record<string, unknown>>, key: string, rows: readonly unknown[]): Record<string, unknown> {
+  const current = isRecord(frame.rows) ? { ...frame.rows } : {};
+  if (rows.length === 0) delete current[key];
+  else current[key] = [...rows];
+  const next: Record<string, unknown> = { ...frame };
+  if (Object.keys(current).length === 0) delete next.rows;
+  else next.rows = current;
+  return next;
+}
+
+/**
  * @brief A document as the file's text: the version first, then `widgets` in
  *        tag order, each frame's members in a fixed order (`name`, `width`,
- *        `height`, `props`, then anything else as written) and its props in
- *        name order; two-space JSON and a final newline.
+ *        `height`, `props`, `rows`, then anything else as written), its props
+ *        and its rows' collections in name order; two-space JSON and a final
+ *        newline. Rows are written as they are.
  *
  * Deterministic, so a save that changes one frame changes only its lines.
  */
@@ -406,6 +465,7 @@ function checkFrame(
 
   // --- Step 4: The props, each declared and of its type ---
   const values: Record<string, string> = {};
+
   const props = member(item, 'props');
   if (props !== undefined && props.value.kind !== 'object') {
     report('warning', WIDGET_PREVIEW_CODES.SHAPE, props.value.offset, [...path, 'props'], 'must be an object of prop values');
@@ -426,11 +486,71 @@ function checkFrame(
       values[entry.key] = attributeOf(value as PreviewValue);
     }
   }
-  return { name, width, height, values };
+
+  // --- Step 5: The rows, each collection's against its <data> as the frame sizes it ---
+  const rows = checkFrameRows(item, path, widgetTag(path), values, shape, report);
+  return { name, width, height, values, rows };
 }
 
 /** A frame's members, in the order the writers put them. */
-const FRAME_MEMBERS: readonly string[] = ['name', 'width', 'height', 'props'];
+const FRAME_MEMBERS: readonly string[] = ['name', 'width', 'height', 'props', 'rows'];
+
+// widgetTag
+// The widget a frame's JSON path is under: `widgets.<tag>[i]`.
+function widgetTag(path: readonly (string | number)[]): string {
+  return String(path[1] ?? '');
+}
+
+// checkFrameRows
+// A frame's rows: an object keyed by collection, each key naming a collection
+// of the frame whose manifest declares one <data>, its rows checked as a
+// sample set's are. Returns the rows that check clean, by key.
+//   item   — the frame
+//   path   — its JSON path
+//   widget — the widget's tag
+//   values — the frame's prop values that checked clean, which size the <data>
+//   shape  — the project's, for the collections
+//   report — where problems go
+function checkFrameRows(
+  item: Extract<LocatedValue, { kind: 'object' }>,
+  path: readonly (string | number)[],
+  widget: string,
+  values: Readonly<Record<string, string>>,
+  shape: PreviewShape,
+  report: (severity: Severity, code: string, offset: number, path: readonly (string | number)[], what: string) => void,
+): Record<string, SampleRow[]> {
+  const accepted: Record<string, SampleRow[]> = {};
+  const rows = member(item, 'rows');
+  if (rows === undefined) return accepted;
+  if (rows.value.kind !== 'object') {
+    report('warning', WIDGET_PREVIEW_CODES.SHAPE, rows.value.offset, [...path, 'rows'], 'must be an object of rows keyed by collection');
+    return accepted;
+  }
+  const collections = shape.collectionsOf?.(widget, values) ?? [];
+  for (const entry of rows.value.members) {
+    const at = [...path, 'rows', entry.key];
+    const collection = collections.find((c) => c.key === entry.key);
+    const block = collection?.blocks[0];
+    if (collection === undefined || block === undefined) {
+      const known = collections.map((c) => c.key);
+      report(
+        'warning',
+        WIDGET_PREVIEW_CODES.ROWS_COLLECTION,
+        entry.keyOffset,
+        at,
+        `the frame has no collection '${entry.key}'; ${known.length === 0 ? 'it has none' : `it has ${known.map((k) => `'${k}'`).join(', ')}`}`,
+      );
+      continue;
+    }
+    if (collection.blocks.length > 1) {
+      report('warning', WIDGET_PREVIEW_CODES.ROWS_COLLECTION, entry.keyOffset, at, `<${collection.tag}> declares ${collection.blocks.length} <data> blocks; rows fill only an element with one`);
+      continue;
+    }
+    const clean = checkRows(entry.value, block, { element: entry.key === '.' ? widget : entry.key, tag: collection.tag }, at, report);
+    if (clean !== undefined) accepted[entry.key] = clean;
+  }
+  return accepted;
+}
 
 // sizeOf
 // One axis of a frame's size: a whole number from 1 to the cap's, reported
@@ -502,7 +622,7 @@ function orderedFrame(frame: unknown): unknown {
   for (const key of FRAME_MEMBERS) {
     if (!(key in frame)) continue;
     const value = frame[key];
-    ordered[key] = key === 'props' && isRecord(value) ? Object.fromEntries(Object.keys(value).sort(compare).map((prop) => [prop, value[prop]])) : value;
+    ordered[key] = (key === 'props' || key === 'rows') && isRecord(value) ? Object.fromEntries(Object.keys(value).sort(compare).map((prop) => [prop, value[prop]])) : value;
   }
   for (const [key, value] of Object.entries(frame)) if (!(key in ordered)) ordered[key] = value;
   return ordered;

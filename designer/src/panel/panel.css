@@ -148,3 +148,4 @@
 .widget-api .api-label { width: 48px; font-size: 11px; opacity: 0.7; flex: none; }
 .widget-api .api-required { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; white-space: nowrap; }
 .free-values .frame-edits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; }
+.frame-rows .frame-collection h4 { margin: 8px 0 4px; font-size: 12px; font-weight: 600; }

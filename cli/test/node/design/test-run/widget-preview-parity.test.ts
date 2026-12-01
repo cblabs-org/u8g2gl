@@ -21,12 +21,17 @@
  *              instance it sits inside, so nothing else on the screen reaches
  *              its region; the region is then cut out of the frame. The
  *              preview side applies `previewWidget()`'s scene at the usage's
- *              size and values. Both render at every test-run time.
+ *              size, values and static children. Both render at every
+ *              test-run time.
  *
- *              Widgets drawn by C++ are not here: the fixtures' C++ widgets are
- *              collections, which draw nothing until rows are given, and a
- *              preview has no rows yet (ui_spec §7.2). Two blank frames would agree and
- *              prove nothing.
+ *              Collections take rows (ui_spec §7.2): for a project with a
+ *              sample set, both sides apply the set's values, the screen side
+ *              its rows for the whole screen and the preview side that
+ *              usage's rows on the synthetic instance, both through the
+ *              editor's fill path (`applyCollectionData`), exactly as the
+ *              designer gives a usage frame the active set's rows. That puts
+ *              the departures fixture's C++ collection widgets here, which
+ *              draw nothing without rows: two blank frames would prove nothing.
  *
  *              Needs Emscripten 5.0.3, as the parity corpus does; without it
  *              every case is skipped with the same message.
@@ -38,7 +43,7 @@ import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { compileProjectAssets } from '../../../../src/core/assets/index.js';
 import { placeScreen } from '../../../../src/core/generator/emit/screen-model.js';
-import { previewWidget, widgetUsages } from '../../../../src/core/preview/index.js';
+import { PREVIEW_INSTANCE_NAME, previewWidget, widgetUsages } from '../../../../src/core/preview/index.js';
 import { realiseScreens, type RealisedElement } from '../../../../src/core/realise/index.js';
 import { createScreenPipeline, findOrientedDisplay } from '../../../../src/core/resolver/index.js';
 import { buildEditorWasm } from '../../../../src/node/design/build/editor-wasm-build.js';
@@ -72,6 +77,11 @@ interface ParityProject {
    * values, this shows it, so its pixels are compared rather than its absence.
    */
   readonly subjects?: Readonly<Record<string, string | number | boolean>>;
+  /**
+   * A sample set whose values and rows both sides draw with: the screen its
+   * rows for the screen file, each usage its own (by the instance's name).
+   */
+  readonly samples?: string;
 }
 
 /** The fixtures whose project widgets are compared, and why each is here. */
@@ -84,12 +94,25 @@ const PROJECTS: readonly ParityProject[] = [
   { name: 'generated_fixture', dir: join(FRAMEWORK_ROOT, 'test', 'generated_fixture'), subjects: { show_panel: true } },
   { name: 'valid-project', dir: join(CLI_ROOT, 'test', 'integration', 'fixtures', 'valid-project') },
   { name: 'emit-project', dir: join(CLI_ROOT, 'test', 'generator', 'fixtures', 'emit-project') },
+  // C++ collection widgets, with static children (<column>), filled from a sample set's rows.
+  {
+    name: 'departures',
+    dir: join(CLI_ROOT, 'test', 'fixtures', 'departures-project'),
+    samples: join(__dirname, 'fixtures', 'departures-samples', 'worst-case.json'),
+  },
 ];
+
+/** A sample set's values and rows, as the designer reads them. */
+interface SampleSet {
+  readonly values: Readonly<Record<string, string | number | boolean>>;
+  readonly rows: Readonly<Record<string, Readonly<Record<string, readonly unknown[]>>>>;
+}
 
 /** The editor API of wasm/u8g2gl_editor.mjs, as this test drives it. */
 interface EditorApi {
   applyScene(json: string): boolean;
   applySampleData(json: string): boolean;
+  applyCollectionData(json: string): boolean;
   renderFrame(ms: number): Uint8Array | null;
   getLastError(): string;
   _module: { ccall(name: string, returns: string, types: string[], args: unknown[]): number };
@@ -192,8 +215,17 @@ describe.skipIf(toolchain === undefined)('a widget preview draws what its instan
       const pipeline = createScreenPipeline({ globals: model.globals, screens: model.screens, manifests: model.manifests, ...(display ? { display } : {}) });
       const realisation = realiseScreens({ globals: model.globals, manifests: model.manifests, expansion: pipeline.expansion });
       const assets = await compileProjectAssets({ globals: model.globals, assets: loaded.assets });
-      const values = declaredValues(model.globals.subjects ?? [], fixture.subjects);
+      const set = fixture.samples === undefined ? undefined : (JSON.parse(readFileSync(fixture.samples, 'utf8')) as SampleSet);
+      const values = declaredValues(model.globals.subjects ?? [], { ...fixture.subjects, ...set?.values });
       const widgets = model.manifests.tags.filter((tag) => model.manifests.get(tag)?.origin === 'project');
+      // rowsOf
+      // A screen element's rows in the set, keyed by its manifest's one <data>, as the designer applies them.
+      const rowsOf = (file: string | undefined, element: string, tag: string): Record<string, readonly unknown[]> | undefined => {
+        const rows = file === undefined ? undefined : set?.rows[file]?.[element];
+        const data = model.manifests.get(tag)?.api.data?.[0]?.name;
+        return rows === undefined || data === undefined ? undefined : { [data]: rows };
+      };
+      let filled = 0;
 
       // --- Step 3: Every usage: the screen's region against the preview ---
       const mismatches: string[] = [];
@@ -213,24 +245,43 @@ describe.skipIf(toolchain === undefined)('a widget preview draws what its instan
           const left = placement?.absolute.geometry.x?.value ?? 0;
           const top = placement?.absolute.geometry.y?.value ?? 0;
 
-          const preview = previewWidget({ model, widget, frame: { width: usage.width, height: usage.height }, values: usage.values, target, assets });
+          const preview = previewWidget({
+            model,
+            widget,
+            frame: { width: usage.width, height: usage.height },
+            values: usage.values,
+            staticChildren: usage.staticChildren,
+            target,
+            assets,
+          });
           expect(preview.scene, `${label}: ${JSON.stringify(preview.diagnostics)}`).toBeDefined();
           const previewScene = JSON.stringify(preview.scene);
           const hidden = JSON.stringify(othersThan(realised.elements, instance));
+          // The screen's rows for every collection on it; the preview's for this instance alone.
+          const screenFile = model.screens[index]?.loc?.file;
+          const screenRows: Record<string, Record<string, readonly unknown[]>> = {};
+          for (const element of realised.elements) {
+            const rows = rowsOf(screenFile, element.identifier, element.element.node.tag);
+            if (rows !== undefined) screenRows[element.identifier] = rows;
+          }
+          const ownRows = usage.chain.length === 1 ? rowsOf(screenFile, usage.chain[0]!, widget) : undefined;
+          if (ownRows !== undefined) filled++;
 
           for (const time of TEST_RUN_TIMES) {
             // The screen, with nothing but the instance drawn.
             expect(editor.applyScene(screenScene), editor.getLastError()).toBe(true);
             expect(editor._module.ccall('selectScreen', 'number', ['string'], [usage.screen]), editor.getLastError()).toBe(1);
             expect(editor.applySampleData(values), editor.getLastError()).toBe(true);
+            if (Object.keys(screenRows).length > 0) expect(editor.applyCollectionData(JSON.stringify(screenRows)), editor.getLastError()).toBe(true);
             expect(editor._module.ccall('setDesignHidden', 'number', ['string'], [hidden]), editor.getLastError()).toBe(1);
             const screenFrame = editor.renderFrame(time);
             const screenWidth = display?.width ?? 0;
             const region = screenFrame === null ? undefined : Uint8Array.from(screenFrame);
 
-            // The preview, at the usage's size and arguments.
+            // The preview, at the usage's size and arguments, with the usage's rows on the synthetic instance.
             expect(editor.applyScene(previewScene), editor.getLastError()).toBe(true);
             expect(editor.applySampleData(values), editor.getLastError()).toBe(true);
+            if (ownRows !== undefined) expect(editor.applyCollectionData(JSON.stringify({ [PREVIEW_INSTANCE_NAME]: ownRows })), editor.getLastError()).toBe(true);
             const previewFrame = editor.renderFrame(time);
             if (region === undefined || previewFrame === null) {
               mismatches.push(`${label} @ ${time} ms: no frame (${editor.getLastError()})`);
@@ -251,8 +302,10 @@ describe.skipIf(toolchain === undefined)('a widget preview draws what its instan
           }
         }
       }
-      console.log(`${fixture.name}: ${widgets.length} project widget(s), ${compared} frames compared, ${litTotal} lit px, ${mismatches.length} differ`);
+      console.log(`${fixture.name}: ${widgets.length} project widget(s), ${compared} frames compared, ${filled} usage(s) with rows, ${litTotal} lit px, ${mismatches.length} differ`);
       expect(compared).toBeGreaterThan(0);
+      // A project with a set fills every collection usage it names.
+      if (set !== undefined) expect(filled).toBeGreaterThan(0);
       // Equal blank frames prove nothing: something must really be drawn.
       expect(litTotal).toBeGreaterThan(0);
       expect(mismatches).toEqual([]);

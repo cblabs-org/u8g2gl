@@ -14,9 +14,11 @@
  *              identity, and lists every instance of one tag: in a screen, or
  *              nested inside another composite's `<view>`. Each usage carries
  *              the screen, the instance's names as written from the screen
- *              down, its resolved size, and the value each declared prop is
- *              bound to: the supplied argument, after any enclosing instance's
- *              substitution, else the prop's default. Deterministic: screens in
+ *              down, its resolved size, the value each declared prop is
+ *              bound to (the supplied argument, after any enclosing instance's
+ *              substitution, else the prop's default) and the static children
+ *              written in it (`<column>`, §6.5), which configure a widget as
+ *              its props do, so a preview at the usage draws what it draws. Deterministic: screens in
  *              load order, elements depth-first in document order.
  *              Isomorphic; reads only, never throws for user input.
  *
@@ -30,7 +32,7 @@ import { walkExpanded, type ExpandedElement } from '../resolver/expand.js';
 import type { ScreenPipeline } from '../resolver/pipeline.js';
 import type { ResolvedElement } from '../resolver/resolve.js';
 import type { SourceLocation } from '../schema/source-location.js';
-import type { WidgetNode } from '../schema/widget-node.js';
+import { staticChildrenOf, type StaticChild, type WidgetNode } from '../schema/widget-node.js';
 
 /** One instance of a widget in the project. */
 export interface WidgetUsage {
@@ -56,6 +58,8 @@ export interface WidgetUsage {
    * is left out, as expansion leaves it unset.
    */
   readonly values: ReadonlyMap<string, string>;
+  /** The static children written in the instance, in document order (§6.5). */
+  readonly staticChildren: readonly StaticChild[];
   /** Where the instance element is written. */
   readonly loc?: SourceLocation;
 }
@@ -95,6 +99,7 @@ export function widgetUsages(pipeline: ScreenPipeline, manifests: ManifestRegist
         width: geometry?.width?.value,
         height: geometry?.height?.value,
         values: boundValues(element, props),
+        staticChildren: staticChildrenOf(element.node),
         ...(element.source.loc ? { loc: element.source.loc } : {}),
       });
     });
