@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Used by no screen: its only preview is the free frame. -->
+<widget name="wd_unused">
+    <api>
+        <prop name="label" type="string" default="Spare" />
+    </api>
+    <view>
+        <u8g2gl_label name="text" x="0" y="0" right="0" height="#parent_height"
+                      font="u8g2_font_6x10_mr" text="$label" />
+    </view>
+</widget>

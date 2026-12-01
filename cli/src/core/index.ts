@@ -20,6 +20,7 @@
  * - Fonts — compileBdf(), the <bdf range> grammar — from ./fonts/index.js
  * - Images — the image model, PNG decode and <convert> conversion — from ./images/index.js
  * - Assets — compileProjectAssets(), the async step before generate() — from ./assets/index.js
+ * - Preview — a widget drawn on its own in a frame, and its usages — from ./preview/index.js
  */
 
 export * from './schema/index.js';
@@ -32,3 +33,4 @@ export * from './generator/index.js';
 export * from './fonts/index.js';
 export * from './images/index.js';
 export * from './assets/index.js';
+export * from './preview/index.js';

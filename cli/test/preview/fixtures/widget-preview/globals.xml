@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <string name="station_name" value="Euston" max_len="16" />
+        <int name="level" value="7" />
+    </subjects>
+
+    <fonts>
+        <builtin name="u8g2_font_6x10_mr" />
+        <builtin name="u8g2_font_5x7_mr" />
+    </fonts>
+</globals>
