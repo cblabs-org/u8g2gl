@@ -20,7 +20,10 @@
  *                read-only (§9.4).
  *              A geometry value written as an expression or constant offers
  *              **Detach**, the literal the scene computed for it (EDITOR-DESIGN
- *              §3.5). These are generic rules over attribute names that every
+ *              §3.5). In widget context a field also says which of the
+ *              widget's props it may take its value from, and which one a
+ *              written `$name` names, with that prop's value in the frame
+ *              (`from-prop.ts`, E-4 ruling 4). These are generic rules over attribute names that every
  *              element shares, never a rule about one widget ([UD-5]).
  *              `sameFieldState()` is the equality the field's observable uses,
  *              so an unchanged field is never re-rendered.
@@ -39,6 +42,7 @@ import { INT32_MAX, INT32_MIN } from '@u8g2gl/core/resolver/expression.js';
 import type { ElementFacts, FieldProblem } from './element-facts';
 import type { FieldSpec } from './panel-layout';
 import type { Rect } from '../pipeline/live-pipeline';
+import { compatibleProps, propReference, type WidgetProp } from './from-prop';
 
 /** What a field shows. */
 export interface FieldState {
@@ -62,6 +66,16 @@ export interface FieldState {
   readonly reveal: string | undefined;
   /** A read-only value shown instead of the written one (a multi-selection's bounding box). */
   readonly shown: string | undefined;
+  /**
+   * In widget context, the props the field may take its value from, in
+   * declaration order; undefined outside widget context, where there is no
+   * prop to take.
+   */
+  readonly propChoices?: readonly string[] | undefined;
+  /** The prop the value names as a whole (`$name`), in widget context. */
+  readonly prop?: string | undefined;
+  /** That prop's value in the frame on the canvas, previewed beside it. */
+  readonly propValue?: string | undefined;
 }
 
 /** What the rules need beyond the elements themselves. */
@@ -70,6 +84,8 @@ export interface FieldContext {
   readonly wellFormed: boolean;
   /** The bounding box of the selected elements as drawn, for a multi-selection's geometry. */
   readonly box: Rect | undefined;
+  /** In widget context, the widget's props with their values in the frame; undefined on a screen. */
+  readonly props?: readonly WidgetProp[] | undefined;
 }
 
 /** The geometry props whose computed literal Detach can write (EDITOR-DESIGN §3.5). */
@@ -150,7 +166,19 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
   // A multi-selection has no single attribute to reveal.
   if (several) reveal = undefined;
 
-  return { value: mixed ? undefined : first, mixed, written, problems, disabled, detach, shown, reveal };
+  // --- Step 4: In widget context, the props it may take, and the one it names ---
+  const props = context.props;
+  const prop = props === undefined || mixed ? undefined : propReference(first);
+  const fromProp =
+    props === undefined
+      ? {}
+      : {
+          propChoices: compatibleProps(spec, props),
+          prop,
+          propValue: prop === undefined ? undefined : props.find((candidate) => candidate.name === prop)?.value,
+        };
+
+  return { value: mixed ? undefined : first, mixed, written, problems, disabled, detach, shown, reveal, ...fromProp };
 }
 
 /**
@@ -166,6 +194,10 @@ export function sameFieldState(a: FieldState, b: FieldState): boolean {
     a.detach === b.detach &&
     a.reveal === b.reveal &&
     a.shown === b.shown &&
+    a.prop === b.prop &&
+    a.propValue === b.propValue &&
+    (a.propChoices ?? []).join(',') === (b.propChoices ?? []).join(',') &&
+    (a.propChoices === undefined) === (b.propChoices === undefined) &&
     a.problems.length === b.problems.length &&
     a.problems.every((p, i) => p.message === b.problems[i]?.message && p.severity === b.problems[i]?.severity)
   );

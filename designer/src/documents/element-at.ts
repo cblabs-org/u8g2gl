@@ -16,7 +16,9 @@
  *              generator agree on where an element starts. An element spans
  *              from its `<` to the `>` that ends its closing tag (or its `/>`).
  *              The document's root (`<screen>`, `<widget>`) is not an element
- *              on the canvas and is never the answer. Text that does not
+ *              on the canvas and is never the answer; in a widget manifest
+ *              only its `<view>`'s elements are (`element-scope.ts`), so a
+ *              `<prop name>` in its `<api>` is never one. Text that does not
  *              tokenise has no answer; the caller keeps its previous one, so a
  *              half-typed attribute does not drop the selection.
  *
@@ -28,6 +30,7 @@
  */
 
 import { tokenizeXml, type RawXmlElement } from '@u8g2gl/core/parser/index.js';
+import { rawElementScope } from './element-scope';
 
 /** A named element and the text it spans. */
 export interface ElementSpan {
@@ -42,7 +45,8 @@ export interface ElementSpan {
 }
 
 /**
- * @brief Every named element below the document root, in document order.
+ * @brief Every named element below the document root (below a widget's
+ *        `<view>`), in document order.
  *
  * @return The spans, or undefined if the text has a syntax error.
  */
@@ -67,7 +71,9 @@ export function namedElements(text: string): ElementSpan[] | undefined {
     }
     for (const child of element.children) visit(child, depth + 1);
   };
-  visit(document.root, 0);
+  // In a widget manifest only its <view> holds canvas elements (element-scope.ts).
+  const scope = rawElementScope(document.root);
+  if (scope !== undefined) visit(scope, 0);
   return spans;
 }
 

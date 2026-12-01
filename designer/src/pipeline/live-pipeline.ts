@@ -46,6 +46,18 @@
  *              the same capacities the scene's storage is described from, so
  *              the property panel states the figure the build allocates.
  *
+ *              In widget context (ui_spec §7.2, E-4) — the active file is a
+ *              widget manifest — the canvas shows that widget, not a screen:
+ *              the project is still parsed, resolved and validated whole, so
+ *              Problems is the project's, and then `previewWidget()` draws the
+ *              widget in its frame (`WidgetFrames`: a usage, else a free
+ *              frame), through the same pipeline, as a synthetic screen. The
+ *              frame's scene is the scene; its elements, located in the
+ *              manifest, are the targets and rectangles, by their names in
+ *              the manifest's `<view>`, so every gesture edits the manifest;
+ *              its diagnostics join the project's, each reported once. A
+ *              preview has no rows: collection widgets draw none until E-4b.
+ *
  *              It also returns the subjects' declared values, which the
  *              caller applies after every scene, since a rebuild clears them.
  *              And it checks every sample set among the texts against the
@@ -63,6 +75,9 @@
  * - TEXT_STAGES:           The stages, in order
  * - runTextPipeline():     One run
  * - activeScreenName():    The screen a file shows, or the project's first
+ * - WidgetContext:         The widget the canvas shows in widget context, and its frames
+ * - widgetOfFile():        The widget a manifest file declares, if any
+ * - frameChoiceOf():       The choice that draws a widget context's frame again
  */
 
 import type { CompileProjectAssetsResult } from '@u8g2gl/core/assets/index.js';
@@ -86,6 +101,18 @@ import type { Target } from '@u8g2gl/core/schema/project.js';
 import type { HitTarget } from '../selection/hit-test';
 import { checkSampleSet, collectionDataJson, isSampleSetPath, NO_SAMPLES, sampleValuesJson, type AppliedSampleSet } from '../samples/sample-set';
 import { sampleShapeOf, type SampleShape } from '../samples/sample-shape';
+import {
+  clampFrame,
+  PREVIEW_SCREEN_NAME,
+  previewFrameCap,
+  previewWidget,
+  widgetUsages,
+  type PreviewElement,
+  type WidgetFrame,
+  type WidgetUsage,
+} from '@u8g2gl/core/preview/index.js';
+import { classifyProjectFile } from '../project/project-model';
+import { usageKey, type FrameChoice } from '../project/widget-frames';
 
 /** A device-space rectangle. */
 export interface Rect {
@@ -120,6 +147,42 @@ export interface TextPipelineInput {
    * draws the declared values only.
    */
   readonly sampleSet?: string | undefined;
+  /**
+   * The frame chosen for a widget (`WidgetFrames`), by tag; read only when the
+   * active file is a widget manifest. None opens it on its first usage, else
+   * a free frame at the display's size.
+   */
+  readonly frameOf?: ((widget: string) => FrameChoice | undefined) | undefined;
+}
+
+/** The free frame's size and values, as the toolbar and the panel edit them. */
+export interface FreeFrame {
+  readonly width: number;
+  readonly height: number;
+  /** Values the author gave, by prop; a prop not here takes its default. */
+  readonly values: Readonly<Record<string, string>>;
+}
+
+/** The widget the canvas shows in widget context, and the frames it can be shown in. */
+export interface WidgetContext {
+  /** The widget's tag. */
+  readonly tag: string;
+  /** Its manifest, where its elements are written. */
+  readonly file: string;
+  /** Whether it has a `<view>`, so its layout can be edited; a widget drawn by C++ alone has none. */
+  readonly hasView: boolean;
+  /** Every usage in the project, in document order (`widgetUsages()`). */
+  readonly usages: readonly WidgetUsage[];
+  /** The usage drawn, by `usageKey()`; undefined when the free frame is. */
+  readonly usage: string | undefined;
+  /** The free frame: as chosen, or the display's size with the defaults. */
+  readonly free: FreeFrame;
+  /** The frame drawn, after the cap. */
+  readonly frame: WidgetFrame;
+  /** The largest frame the project's targets allow. */
+  readonly cap: WidgetFrame;
+  /** Each declared prop's value in the frame drawn, defaults included, in declaration order. */
+  readonly values: ReadonlyMap<string, string>;
 }
 
 /** One run's outcome. */
@@ -207,6 +270,8 @@ export interface TextPipelineResult {
   readonly collectionData: string | undefined;
   /** Milliseconds per stage, in {@link TEXT_STAGES} order. */
   readonly timings: Readonly<Record<TextStage, number>>;
+  /** The widget the canvas shows, in widget context; undefined while a screen is shown. */
+  readonly widget: WidgetContext | undefined;
 }
 
 /** The text pipeline's stages, in the order a run takes them. */
@@ -257,12 +322,21 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
 
   // --- Step 4: Validate exactly this model, as generate does ---
   const checked = checkProject(model, GENERATE_REFUSAL_POLICY, target, pipeline, realisation);
-  const diagnostics = finaliseDiagnostics([...checked.diagnostics, ...(input.assets?.diagnostics ?? [])]);
+  // In widget context the widget's own diagnostics come through its preview
+  // too, so a widget no screen uses still has them; one the template fixes
+  // reads word for word as the project's run reports it, and is kept once.
+  const tag = widgetOfFile(model, input.activeFile);
+  const context = tag === undefined || input.activeFile === undefined ? undefined : widgetContext(model, pipeline, tag, input.activeFile, display, input.frameOf?.(tag));
+  const preview =
+    context === undefined
+      ? undefined
+      : previewWidget({ model, widget: context.tag, frame: context.frame, values: context.values, target, assets: input.assets, generator: 'designer' });
+  const diagnostics = finaliseDiagnostics([...checked.diagnostics, ...(preview?.diagnostics ?? []), ...(input.assets?.diagnostics ?? [])]);
   lap('validate');
 
   // --- Step 5: The scene, for any well-formed model the emitter can describe ---
-  const screen = activeScreenName(model, input.activeFile);
-  const screenIndex = model.screens.findIndex((s) => s.name === screen);
+  const screen = context !== undefined ? PREVIEW_SCREEN_NAME : activeScreenName(model, input.activeFile);
+  const screenIndex = context !== undefined ? -1 : model.screens.findIndex((s) => s.name === screen);
   const wellFormed = !diagnostics.diagnostics.some((d) => d.code === DIAGNOSTIC_CODES.MALFORMED_XML);
   let scene: string | undefined;
   let bounds: ReadonlyMap<string, Rect> = new Map();
@@ -271,7 +345,11 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
   let placements: ReadonlyMap<string, Placement> = new Map();
   let drawnBy: ReadonlyMap<string, string> = new Map();
   let storage: ReadonlyMap<string, readonly CollectionStorage[]> = new Map();
-  if (wellFormed && target !== undefined && input.assets !== undefined) {
+  if (wellFormed && preview !== undefined) {
+    // Widget context: the preview's scene, and its elements by manifest name.
+    scene = preview.scene === undefined ? undefined : JSON.stringify(preview.scene);
+    if (scene !== undefined) ({ bounds, placed, targets, placements, drawnBy } = selectable(previewSteps(preview.elements)));
+  } else if (wellFormed && context === undefined && target !== undefined && input.assets !== undefined) {
     try {
       const capacities = computeCapacities({
         globals: model.globals,
@@ -302,7 +380,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
       const realised = realisation.screens[screenIndex];
       const resolved = pipeline.resolution.screens[screenIndex];
       if (realised !== undefined && resolved !== undefined) {
-        ({ bounds, placed, targets, placements, drawnBy } = selectable(realised, placeScreen(realised, resolved, model.manifests).placements));
+        ({ bounds, placed, targets, placements, drawnBy } = selectable(screenSteps(realised, placeScreen(realised, resolved, model.manifests).placements)));
       }
     } catch (error) {
       // Only a model with errors may be refused: the emitter refusing a valid
@@ -332,7 +410,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
     if (path === input.sampleSet) sampleApplied = check.applied;
   }
   const subjectValues = declaredValues(model.globals);
-  const screenFile = model.screens[screenIndex]?.loc?.file;
+  const screenFile = context !== undefined ? context.file : model.screens[screenIndex]?.loc?.file;
 
   return {
     model,
@@ -343,7 +421,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
     wellFormed,
     screen,
     screenFile,
-    display: display === undefined ? undefined : { width: display.width, height: display.height },
+    display: preview !== undefined ? { ...preview.frame } : display === undefined ? undefined : { width: display.width, height: display.height },
     bounds,
     placed,
     targets,
@@ -355,8 +433,10 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
     sampleProblems,
     sampleApplied,
     sampleValues: sampleValuesJson(subjectValues, sampleApplied),
-    collectionData: collectionDataJson(sampleApplied, screenFile),
+    // A preview has no rows until E-4b (Q1b) keys them to a widget.
+    collectionData: context !== undefined ? undefined : collectionDataJson(sampleApplied, screenFile),
     timings,
+    widget: context,
   };
 }
 
@@ -369,6 +449,93 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
 export function activeScreenName(model: ProjectModel, activeFile: string | undefined): string | undefined {
   const own = activeFile === undefined ? undefined : model.screens.find((s) => s.loc?.file === activeFile);
   return (own ?? model.screens[0])?.name;
+}
+
+/**
+ * @brief The widget a manifest file declares, when the file is a project
+ *        widget manifest the registry has: what puts the canvas in widget
+ *        context (ui_spec §7.2).
+ *
+ * @param model The project model.
+ * @param file  The active file, if any.
+ * @return The widget's tag, or undefined for any other file.
+ */
+export function widgetOfFile(model: ProjectModel, file: string | undefined): string | undefined {
+  if (file === undefined || classifyProjectFile(file) !== 'widget') return undefined;
+  return model.manifests.tags.find((tag) => {
+    const manifest = model.manifests.get(tag);
+    return manifest?.origin === 'project' && manifest.loc?.file === file;
+  });
+}
+
+/**
+ * @brief The frame choice that draws a widget context's frame again: its
+ *        usage, or its free frame. For a second run of the same texts, such
+ *        as an insert's check, which must judge the frame the canvas shows.
+ */
+export function frameChoiceOf(context: WidgetContext): FrameChoice {
+  return context.usage !== undefined ? { kind: 'usage', key: context.usage } : { kind: 'free', ...context.free };
+}
+
+// widgetContext
+// The frame a widget is drawn in (E-4 ruling 2): the chosen usage, else the
+// first, when it has a resolved size; otherwise the free frame, as chosen or
+// at the display's size with every prop at its default. The values drawn are
+// the usage's arguments, or the free frame's over the defaults.
+//   model    — the project model
+//   pipeline — the project's pipeline, for the usages and their sizes
+//   tag      — the widget
+//   file     — its manifest
+//   display  — the active target's oriented display, for the free frame's size
+//   choice   — the author's choice for this widget, if any
+function widgetContext(
+  model: ProjectModel,
+  pipeline: ReturnType<typeof createScreenPipeline>,
+  tag: string,
+  file: string,
+  display: { readonly width: number; readonly height: number } | undefined,
+  choice: FrameChoice | undefined,
+): WidgetContext {
+  // --- Step 1: The usages that can be drawn, and the cap ---
+  const usages = widgetUsages(pipeline, model.manifests, tag);
+  const sized = usages.filter((usage) => usage.width !== undefined && usage.height !== undefined);
+  const cap = previewFrameCap(model);
+  const manifest = model.manifests.get(tag);
+  const props = manifest?.declared.api.props ?? [];
+
+  // --- Step 2: The free frame, as chosen or at the display's size ---
+  const free: FreeFrame =
+    choice?.kind === 'free'
+      ? { width: choice.width, height: choice.height, values: choice.values }
+      : { ...clampFrame(display ?? cap, cap), values: {} };
+
+  // --- Step 3: The frame drawn: the chosen usage, the first, or the free frame ---
+  const chosen =
+    choice?.kind === 'free' ? undefined : (sized.find((usage) => choice?.kind === 'usage' && usageKey(usage) === choice.key) ?? sized[0]);
+  const values = new Map<string, string>();
+  if (chosen !== undefined) {
+    for (const prop of props) {
+      const value = chosen.values.get(prop.name);
+      if (value !== undefined) values.set(prop.name, value);
+    }
+  } else {
+    for (const prop of props) {
+      const value = free.values[prop.name] ?? prop.default;
+      if (value !== undefined && value !== '') values.set(prop.name, value);
+    }
+  }
+  const frame = clampFrame(chosen !== undefined ? { width: chosen.width ?? 1, height: chosen.height ?? 1 } : free, cap);
+  return {
+    tag,
+    file,
+    hasView: manifest?.view !== undefined,
+    usages,
+    usage: chosen === undefined ? undefined : usageKey(chosen),
+    free,
+    frame,
+    cap,
+    values,
+  };
 }
 
 // storageByName
@@ -412,20 +579,56 @@ function declaredValues(globals: Globals): string {
   return JSON.stringify(values);
 }
 
-// selectable
-// The drawn screen's hit targets, selectable rectangles, each element's own
-// rectangle in its container's coordinates (`placed`), and the placements of
-// the elements written in it. Each drawn element is a target of the element
-// written in the screen it belongs to: itself, or
-// the outermost composite instance it was expanded through (ui_spec §8: a hit
-// on a composite's child selects the instance). An instance's rectangle is its
-// own when it has one, else the box around its children's; an instance has no
-// `placed` rectangle, having no geometry attributes of its own to detach.
-//   realised   — the active screen's realisation, whose draw order is the targets' order
+/** One drawn element, as {@link selectable} reads it. */
+interface DrawnStep {
+  /** Its identifier in the scene. */
+  readonly identifier: string;
+  /** The element written in the shown file it belongs to; empty for none. */
+  readonly name: string;
+  /** Whether it is that element itself, rather than drawn inside it. */
+  readonly own: boolean;
+  readonly placement: Placement | undefined;
+}
+
+// screenSteps
+// A screen's draw order as drawn steps: each element belongs to the element
+// written in the screen, itself or the outermost composite instance it was
+// expanded through (ui_spec §8: a hit on a composite's child selects the
+// instance).
+//   realised   — the active screen's realisation, in draw order
 //   placements — placeScreen()'s placements for it
+function screenSteps(realised: RealisedScreen, placements: ReadonlyMap<RealisedElement, Placement>): DrawnStep[] {
+  return realised.drawOrder.map((step) => {
+    const outer = step.element.element.instantiation[0];
+    return {
+      identifier: step.element.identifier,
+      name: outer?.identifier ?? step.element.identifier,
+      own: outer === undefined,
+      placement: placements.get(step.element),
+    };
+  });
+}
+
+// previewSteps
+// A widget preview's draw order as drawn steps: each element belongs to the
+// element written in the manifest's <view>, located by `previewWidget()`. The
+// synthetic instance, the frame itself, belongs to none and is never a target.
+//   elements — the preview's elements, in draw order
+function previewSteps(elements: readonly PreviewElement[]): DrawnStep[] {
+  return elements.map((element) => ({ identifier: element.identifier, name: element.name, own: element.own, placement: element.placement }));
+}
+
+// selectable
+// The drawn frame's hit targets, selectable rectangles, each element's own
+// rectangle in its container's coordinates (`placed`), and the placements of
+// the elements written in the shown file. Each drawn element is a target of
+// the element written in the shown file it belongs to. An instance's
+// rectangle is its own when it has one, else the box around its children's;
+// an instance has no `placed` rectangle, having no geometry attributes of its
+// own to detach.
+//   steps — the drawn elements, in draw order, which is the targets' order
 function selectable(
-  realised: RealisedScreen,
-  placements: ReadonlyMap<RealisedElement, Placement>,
+  steps: readonly DrawnStep[],
 ): { bounds: Map<string, Rect>; placed: Map<string, Rect>; targets: HitTarget[]; placements: Map<string, Placement>; drawnBy: Map<string, string> } {
   const targets: HitTarget[] = [];
   const drawnBy = new Map<string, string>();
@@ -433,14 +636,14 @@ function selectable(
   const placed = new Map<string, Rect>();
   const placementsOut = new Map<string, Placement>();
   const drawn = new Map<string, Rect>();
-  for (const step of realised.drawOrder) {
-    const placement = placements.get(step.element);
+  for (const step of steps) {
+    const placement = step.placement;
     const rect = placement === undefined ? undefined : rectangleOf(placement);
-    const name = step.element.element.instantiation[0]?.identifier ?? step.element.identifier;
-    if (name !== '') drawnBy.set(step.element.identifier, name);
+    const name = step.name;
+    if (name !== '') drawnBy.set(step.identifier, name);
     if (rect === undefined || name === '') continue;
     targets.push({ name, rect });
-    if (step.element.element.instantiation.length === 0) {
+    if (step.own) {
       own.set(name, rect);
       if (placement !== undefined) {
         // Relative to the container, as the attributes are written (§7.2).

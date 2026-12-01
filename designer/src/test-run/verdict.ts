@@ -202,6 +202,12 @@ export interface RunInputs {
    * canvas's. Undefined when the canvas shows the first.
    */
   readonly defaultTarget?: string | undefined;
+  /**
+   * The widget the canvas shows in widget context (ui_spec §7.2): a test run
+   * builds and compares screens, and a widget on its own has no firmware
+   * frame to compare yet (E-4 ruling 7). Undefined while a screen is shown.
+   */
+  readonly widget?: string | undefined;
 }
 
 /** Whether Run can be pressed: now, after a rebuild, or not, and why. */
@@ -213,11 +219,15 @@ export type RunAvailability =
 /**
  * @brief Whether Run can be pressed now.
  *
- * In order of what the user must fix first: a machine that cannot build at
+ * In order of what the user must fix first: a widget shown in place of a
+ * screen, which no build would change, then a machine that cannot build at
  * all, then the editor Wasm (which Run waits for when it is being rebuilt,
  * rather than refusing), then the text and the canvas.
  */
 export function runAvailability(inputs: RunInputs): RunAvailability {
+  if (inputs.widget !== undefined) {
+    return { state: 'unavailable', reason: `the canvas shows widget ${inputs.widget}, and Run compares screens: open a screen to run it` };
+  }
   if (inputs.cannotBuild === 'no-source-tree') {
     return { state: 'unavailable', reason: 'no U8G2GL source tree beside this CLI (an npm install): the test run cannot be built' };
   }

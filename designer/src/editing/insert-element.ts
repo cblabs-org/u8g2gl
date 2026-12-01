@@ -13,7 +13,8 @@
  *              - **Container:** the innermost element under the drop point
  *                that already has element children in the XML — children that
  *                are elements the registry knows, not `<style>` or bindings —
- *                else the screen's `<view>`. Deterministic and needing no
+ *                else the screen's `<view>` (a widget manifest's, in widget
+ *                context). Deterministic and needing no
  *                manifest flag: a label never gains a child from a drop.
  *              - **Position:** the drop point relative to that container's
  *                corner — the corner its existing children are placed from —
@@ -50,7 +51,7 @@ import type { Globals } from '@u8g2gl/core/schema/globals.js';
 import type { PropDef } from '@u8g2gl/core/schema/widget-manifest.js';
 import BUILTIN_FONTS from '@u8g2gl/data/u8g2-fonts.json' with { type: 'json' };
 import { nextElementName, projectNames } from '../documents/element-names';
-import { runTextPipeline, type CompiledAssets, type Rect, type TextPipelineResult } from '../pipeline/live-pipeline';
+import { frameChoiceOf, runTextPipeline, type CompiledAssets, type Rect, type TextPipelineResult } from '../pipeline/live-pipeline';
 import { pickTarget } from '../project/active-target';
 import { ProjectModelCache } from '../project/project-model';
 
@@ -65,7 +66,7 @@ export const INSERT_SIZE = { width: 16, height: 8 } as const;
 export interface InsertRequest {
   /** The tag dropped. */
   readonly tag: string;
-  /** The screen file the canvas draws. */
+  /** The file the canvas draws: a screen, or a widget manifest in widget context. */
   readonly file: string;
   /** The drop point in device pixels, integers. */
   readonly x: number;
@@ -245,7 +246,9 @@ export function planInsert(request: InsertRequest): InsertPlan {
   if (manifest === undefined) return { kind: 'refused', reason: `<${tag}> is not an element this project knows` };
   const text = request.texts.get(file);
   const cst = text === undefined ? undefined : parseCst(text, file).cst;
-  const view = cst?.root?.name === 'screen' ? cst.root.children.find((child): child is CstElement => child.kind === 'element' && child.name === 'view') : undefined;
+  // A screen's <view>, or a widget manifest's in widget context (ui_spec §7.2).
+  const root = cst?.root;
+  const view = root?.name === 'screen' || root?.name === 'widget' ? root.children.find((child): child is CstElement => child.kind === 'element' && child.name === 'view') : undefined;
   if (text === undefined || cst === undefined || view === undefined) return { kind: 'refused', reason: `${file} has no <view> to insert into` };
 
   // --- Step 2: The container, and the corner its children are placed from ---
@@ -276,7 +279,10 @@ export function planInsert(request: InsertRequest): InsertPlan {
   const edits = editsFor();
 
   // --- Step 4: Refused if the project with it has an error it does not have now ---
-  const after = runTextPipeline({ texts: textsWith(edits), cache: new ProjectModelCache(), assets: request.assets, activeFile: file, targetName });
+  // In widget context, in the frame the canvas shows, so the widget's own
+  // problems are compared through its preview as the canvas found them.
+  const frame = base.widget === undefined ? undefined : frameChoiceOf(base.widget);
+  const after = runTextPipeline({ texts: textsWith(edits), cache: new ProjectModelCache(), assets: request.assets, activeFile: file, targetName, frameOf: () => frame });
   const before = errorKeys(base);
   for (const [key, count] of errorKeys(after)) {
     if (count > (before.get(key) ?? 0)) return { kind: 'refused', reason: key.slice(key.indexOf('\n') + 1) };

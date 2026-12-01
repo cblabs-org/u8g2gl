@@ -99,6 +99,7 @@
  *     - placements:       The drawn elements' placements, for canvas edits
  *     - canvasEditing:    False while a document is not well-formed (§3.8)
  *     - lastRun:          The latest run, for the property panel
+ *     - widget:           The widget shown in widget context, and its frames (ui_spec §7.2)
  *
  *     Input preview (§12):
  *     - preview:          The preview's state while it runs, observable
@@ -146,6 +147,7 @@ import {
   type Rect,
   type TextPipelineResult,
   type TextStage,
+  type WidgetContext,
 } from './live-pipeline';
 
 /** What the canvas shows, and why. */
@@ -263,6 +265,13 @@ export class EditLoop {
    * reads the same text, diagnostics and geometry the frame was drawn from.
    */
   readonly lastRun = new Observable<CompletedRun | undefined>(undefined);
+  /**
+   * The widget the canvas shows in widget context (ui_spec §7.2), with its
+   * usages and frames; undefined while a screen is shown. Published once per
+   * run and only when it changes, so the frame picker re-renders on a new
+   * frame, not on a keystroke.
+   */
+  readonly widget = new Observable<WidgetContext | undefined>(undefined, sameWidgetContext);
 
   private readonly workspace: Workspace;
   private readonly wasm: EditorWasmController;
@@ -333,6 +342,8 @@ export class EditLoop {
       this.workspace.activeTarget.name.subscribe(request),
       // Switching the sample set redraws with its values and rows.
       this.workspace.activeSampleSet.name.subscribe(request),
+      // Choosing or resizing a widget's frame redraws it (widget context).
+      this.workspace.widgetFrames.choices.subscribe(request),
       this.wasm.module.subscribe(request),
       this.wasm.buildDiagnostics.subscribe(request),
       this.frozen.subscribe(request),
@@ -450,6 +461,10 @@ export class EditLoop {
    */
   startPreview(): boolean {
     const module = this.applied;
+    if (this.widget.get() !== undefined) {
+      this.workspace.log('input preview runs a screen: a widget on its own has no focus ring');
+      return false;
+    }
     if (module === undefined || this.frameState.get().stale) {
       this.workspace.log('input preview needs a live frame');
       return false;
@@ -608,8 +623,10 @@ export class EditLoop {
       activeFile: this.workspace.activeFile.get(),
       targetName: this.workspace.activeTarget.name.get(),
       sampleSet: activeSetPath(this.workspace.activeSampleSet.name.get()),
+      frameOf: (widget) => this.workspace.widgetFrames.choiceOf(widget),
     });
     this.assets.ensure(result.model.globals, texts.get('globals.xml') ?? '');
+    this.widget.set(result.widget);
     // A build's or a test run's diagnostics that repeat a live one are dropped:
     // both run `generate`, which fails on the errors already reported here.
     this.publishDiagnostics(
@@ -947,6 +964,26 @@ function assetNoteOf(injection: InjectionState, warning: string): { readonly ass
 //   name — the set's name, as the browser remembers it
 function activeSetPath(name: string | undefined): string | undefined {
   return name === undefined ? undefined : sampleSetPath(name);
+}
+
+// sameWidgetContext
+// Two widget contexts that show the same: the frame picker's and the panel's
+// equality, so a run that changes neither re-renders neither.
+function sameWidgetContext(a: WidgetContext | undefined, b: WidgetContext | undefined): boolean {
+  if (a === undefined || b === undefined) return a === b;
+  const key = (context: WidgetContext): string =>
+    JSON.stringify([
+      context.tag,
+      context.file,
+      context.hasView,
+      context.usage,
+      context.free,
+      context.frame,
+      context.cap,
+      [...context.values],
+      context.usages.map((usage) => [usage.screen, usage.chain, usage.width, usage.height, [...usage.values]]),
+    ]);
+  return key(a) === key(b);
 }
 
 // sameInputState

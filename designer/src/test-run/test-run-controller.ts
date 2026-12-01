@@ -228,6 +228,9 @@ export class TestRunController {
       this.target.wasmStatus.subscribe(update),
       this.target.wellFormed.subscribe(update),
       this.target.canvas.subscribe(update),
+      // A run publishes after the frame it drew: what it showed (a widget, a
+      // target) is read from it, so it decides availability too.
+      this.target.lastRun.subscribe(update),
       this.target.onEdit(() => this.edited()),
     );
     update();
@@ -527,6 +530,7 @@ export class TestRunController {
       wellFormed: this.target.wellFormed.get(),
       live: !canvas.stale,
       defaultTarget: first !== undefined && run?.target !== undefined && run.target !== first ? first.name : undefined,
+      widget: run?.widget?.tag,
     });
     this.availability.set(availability);
     if (this.waiting && availability.state !== 'wait' && !this.deciding) {

@@ -133,3 +133,10 @@
 .ring-members li > .field-problem { flex-basis: 100%; }
 .ring-member-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: ui-monospace, Menlo, monospace; }
 .static-children > .action { padding: 1px 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--info); cursor: pointer; }
+
+/* Widget context (ui_spec §7.2): a field's *from prop* choice, and the note
+   that a widget is drawn by C++. */
+.from-prop { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 11px; }
+.from-prop select { font-size: 11px; }
+.from-prop-value code { color: var(--accent); }
+.widget-cpp .widget-cpp-file { font-family: var(--mono, monospace); font-size: 11px; margin-right: auto; }

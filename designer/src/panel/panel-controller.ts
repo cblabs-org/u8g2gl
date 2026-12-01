@@ -39,6 +39,14 @@
  *              (`static-children.ts`, design_spec §6.5), and `editStaticChildren()`
  *              lands each table action the same way: one undo stop.
  *
+ *              In widget context (ui_spec §7.2, E-4) the panel edits the
+ *              manifest's `<view>`: each field also offers *from prop*
+ *              (`from-prop.ts`), with the frame's values; there is no Input
+ *              and no focus ring, since a widget's elements join no ring (E-4
+ *              ruling 7); with nothing selected it shows the widget itself.
+ *              `widgetNote` says when the widget is drawn by C++, which the
+ *              designer cannot edit (ruling 6), and names its sources.
+ *
  *              Input (§12): with one element selected, `input` holds its
  *              events (`element-events.ts`), its `focus_style` and its place
  *              in the screen's ring; with nothing selected, `ring` holds the
@@ -55,6 +63,7 @@
  * - PanelView:        What the panel shows: nothing, a screen, or elements
  * - ElementInput:     One element's events, focus style and ring position (§12)
  * - RingPanel:        The screen's ring, with each member's problems (§12.2)
+ * - WidgetNote:       A widget's C++ sources, in widget context
  * - PanelController:  The state
  *
  *     - view:          The panel's structure, observable
@@ -63,6 +72,7 @@
  *     - staticChildren: The selected element's static child tables, observable
  *     - input:         The selected element's events, focus style and ring position, observable
  *     - ring:          The screen's focus ring, observable
+ *     - widgetNote:    The widget's C++, in widget context, observable
  *     - editEvents():  Add, remove, reorder or change an event, as one undo stop
  *     - editRing():    Add, remove or reorder a ring member, or set wrap, as one undo stop
  *     - commit():      Write a field's value, or remove it (reset), as one undo stop
@@ -90,6 +100,8 @@ import { focusRingEdits, focusRingOf, type FocusRingEdit, type FocusRingView } f
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { TextEdit } from '@u8g2gl/core/cst/index.js';
 import FONT_HEIGHTS from '@u8g2gl/data/u8g2-font-heights.json' with { type: 'json' };
+import type { WidgetProp } from './from-prop';
+import { groupFiles } from '../ui/explorer-groups';
 
 /** Each bundled U8G2 font's pixel height, by symbol, as the catalogue build read it. */
 const BUILTIN_FONT_HEIGHTS: Readonly<Record<string, number | undefined>> = FONT_HEIGHTS;
@@ -166,6 +178,17 @@ export interface RingPanel extends FocusRingView {
   readonly problems: readonly (readonly FieldProblem[])[];
 }
 
+/** The widget shown in widget context, and the C++ it is drawn by, if any (E-4 ruling 6). */
+export interface WidgetNote {
+  readonly tag: string;
+  /** Its manifest. */
+  readonly file: string;
+  /** Whether it has a `<view>`, whose layout the canvas edits. */
+  readonly hasView: boolean;
+  /** Its C++ sources, as the Explorer lists them with it; empty for a widget that is only a `<view>`. */
+  readonly cpp: readonly string[];
+}
+
 /** What the panel shows. A new view means a new structure; its observables carry the rest. */
 export type PanelView =
   | { readonly kind: 'empty'; readonly message: string }
@@ -213,6 +236,8 @@ export class PanelController {
    * with none.
    */
   readonly staticChildren = new Observable<readonly StaticChildTable[]>([], sameTables);
+  /** The widget shown in widget context and its C++; undefined while a screen is shown. */
+  readonly widgetNote = new Observable<WidgetNote | undefined>(undefined, sameJson);
 
   private readonly workspace: Workspace;
   private readonly subscriptions: Array<() => void> = [];
@@ -392,11 +417,13 @@ export class PanelController {
       return;
     }
     this.options.set(optionsOf(run));
+    this.widgetNote.set(this.noteOf(run));
 
-    // --- Step 2: The selected elements, or the drawn screen with none ---
+    // --- Step 2: The selected elements, or the drawn screen (or widget) with none ---
     const selection = this.workspace.selection.current.get();
     if (selection.file === undefined || selection.names.length === 0) {
-      this.showScreen(run);
+      if (run.result.widget !== undefined) this.showWidget(run);
+      else this.showScreen(run);
     } else {
       this.showElements(run, selection.file, selection.names);
     }
@@ -443,7 +470,10 @@ export class PanelController {
       resize: refused.length === 0 ? undefined : `Can't resize: ${refused.join('; ')}`,
       problems: facts.flatMap((fact) => fact.problems.get(ELEMENT_PROBLEMS) ?? []),
     });
-    const context = { wellFormed: run.result.wellFormed, box: boxOf(facts.map((fact) => run.result.bounds.get(fact.name))) };
+    // In widget context, the widget's props for *from prop*, when the
+    // selection is in the widget's own manifest.
+    const props = run.result.widget?.file === file ? widgetProps(run) : undefined;
+    const context = { wellFormed: run.result.wellFormed, box: boxOf(facts.map((fact) => run.result.bounds.get(fact.name))), props };
     this.updateFields(view.layout, view.fields, facts, context);
 
     // --- Step 4: The static child tables, for one element (§6.5) ---
@@ -453,9 +483,9 @@ export class PanelController {
       element === undefined || manifest === undefined ? [] : staticChildTables(element, manifest.api.elements, manifest.name),
     );
 
-    // --- Step 5: Its input, for one element (§12) ---
+    // --- Step 5: Its input, for one element (§12); none in widget context (ruling 7) ---
     this.ring.set(undefined);
-    if (element === undefined || cst === undefined || only === undefined) {
+    if (element === undefined || cst === undefined || only === undefined || run.result.widget !== undefined) {
       this.input.set(undefined);
     } else {
       const position = focusRingOf(cst, (tag) => run.result.model.manifests.has(tag)).members.indexOf(only.name);
@@ -508,6 +538,49 @@ export class PanelController {
       problems: [],
     });
     this.updateFields(layout, view.fields, [root], { wellFormed: run.result.wellFormed, box: undefined });
+  }
+
+  // showWidget
+  // With nothing selected in widget context, the widget itself: its tag, the
+  // frame it is shown in and how many elements its <view> has. Its <api> is
+  // edited from here too (WO3).
+  //   run — the last pipeline run
+  private showWidget(run: CompletedRun): void {
+    const widget = run.result.widget;
+    this.staticChildren.set([]);
+    this.input.set(undefined);
+    this.ring.set(undefined);
+    const cst = widget === undefined ? undefined : this.cstOf(widget.file);
+    if (widget === undefined || cst?.root === undefined) {
+      this.publish('no-widget', { kind: 'empty', message: 'The widget is not in the text.' });
+      return;
+    }
+    const layout: PanelLayout = { tag: cst.root.name, origin: undefined, drawing: false, sections: [] };
+    const view = this.ensureView('screen', widget.file, [ROOT_TARGET], layout);
+    const elements = namedCstElements(cst).size;
+    view.summary.set({
+      title: '<widget>',
+      subtitle: widget.tag,
+      notes: [
+        `Frame ${widget.frame.width}×${widget.frame.height}: ${widget.usage === undefined ? 'the free frame' : `as used at ${widget.usage}`}. The frame is not saved (§7.2).`,
+        widget.hasView ? `${elements} element${elements === 1 ? '' : 's'}. Select one on the canvas or in the XML to edit it.` : 'No <view>: the canvas shows what its C++ draws.',
+      ],
+      resize: undefined,
+      problems: [],
+    });
+  }
+
+  // noteOf
+  // The widget shown and its C++ sources, as the Explorer groups them with
+  // its manifest; undefined while a screen is shown.
+  //   run — the last pipeline run
+  private noteOf(run: CompletedRun): WidgetNote | undefined {
+    const widget = run.result.widget;
+    if (widget === undefined) return undefined;
+    const entry = groupFiles(this.workspace.documents.files.get())
+      .find((group) => group.title === 'Widgets')
+      ?.entries.find((candidate) => candidate.path === widget.file);
+    return { tag: widget.tag, file: widget.file, hasView: widget.hasView, cpp: entry?.files.slice(1) ?? [] };
   }
 
   // updateFields
@@ -577,6 +650,24 @@ const EMPTY_FIELD: FieldState = {
 
 /** A header before its first summary. */
 const EMPTY_SUMMARY: PanelSummary = { title: '', subtitle: '', notes: [], resize: undefined, problems: [] };
+
+// widgetProps
+// The shown widget's props, in declaration order, each with its value in the
+// frame on the canvas: what *from prop* offers (E-4 ruling 4).
+//   run — the last pipeline run, in widget context
+function widgetProps(run: CompletedRun): WidgetProp[] {
+  const widget = run.result.widget;
+  if (widget === undefined) return [];
+  const props = run.result.model.manifests.get(widget.tag)?.declared.api.props ?? [];
+  return props
+    .filter((prop) => prop.name !== '')
+    .map((prop) => ({
+      name: prop.name,
+      type: prop.type,
+      values: prop.type === 'enum' ? (prop.values ?? '').split(',').map((value) => value.trim()).filter((value) => value !== '') : [],
+      value: widget.values.get(prop.name),
+    }));
+}
 
 // layoutKey
 // A layout's identity: its tag and every section's fields with their types.
