@@ -1,0 +1,309 @@
+/**
+ * U8G2GL — declarative UI for U8G2 monochrome displays
+ * Copyright (c) 2026 Matt McNeill (CB Labs)
+ * SPDX-License-Identifier: MIT
+ *
+ * File: designer/src/panel/widget-api-view.tsx
+ * Purpose: The `<api>` editor (ui_spec §7.2, E-4 WO3): with nothing selected
+ *          in widget context, the property panel lists the widget's props, so
+ *          declaring what a widget takes is never XML-only. Below it, the free
+ *          frame's prop values, which are view state.
+ * Description: `WidgetApiSection` renders `PanelController.api`: a row per prop
+ *              with its name, type, default (the typed control a field of that
+ *              type gets, [UD-5]), required, help and, for an enum, its values;
+ *              move up and down and remove; and Add prop. Each change is one
+ *              undo stop. A new name is not written at once: the rename box
+ *              lists every file it changes and how many changes each gets, and
+ *              writes only on Rename, one undo stop per file (ui_spec §6.4). A
+ *              refused action says why, and writes nothing. For a widget with
+ *              C++ only the defaults and help are enabled, and the section
+ *              says why (Q2a).
+ *
+ * Exports:
+ * - WidgetApiSection:  The props table and the free frame's values
+ */
+
+import { memo, useState } from 'react';
+import { useObservable } from '../ui/use-observable';
+import { countRender } from '../perf/render-count';
+import { FieldEditor } from './editors';
+import type { FieldState } from './field-state';
+import type { FieldSpec } from './panel-layout';
+import type { ApiView, PanelController } from './panel-controller';
+import { API_PROP_TYPES, type ApiRow, type PropRenamePlan } from './widget-api';
+
+/** A rename typed into a row's name, waiting to be confirmed. */
+interface PendingRename {
+  readonly index: number;
+  readonly from: string;
+  readonly to: string;
+}
+
+/**
+ * @brief The shown widget's props table, then its free frame's values.
+ *        Memoised on the controller, which never changes, so it renders on
+ *        its own observable alone and not each time the panel around it does.
+ */
+export const WidgetApiSection = memo(function WidgetApiSection({ controller }: { readonly controller: PanelController }): React.JSX.Element | null {
+  countRender('PanelWidgetApi');
+  const api = useObservable(controller.api);
+  const [refusal, setRefusal] = useState<string | undefined>(undefined);
+  const [rename, setRename] = useState<PendingRename | undefined>(undefined);
+  if (api === undefined) return null;
+  const act = (outcome: string | undefined): void => setRefusal(outcome);
+  return (
+    <>
+      <section className="panel-section widget-api" data-section="api">
+        <h3>Props</h3>
+        {api.cpp && <p className="panel-note">{"This widget has C++: its props are its class's interface, so only each prop's default and help are edited here."}</p>}
+        {api.rows.length === 0 && <p className="panel-note">No props: an instance takes only the attributes every element does.</p>}
+        {api.rows.map((row, index) => (
+          <ApiRowView
+            key={`${index}:${row.name}`}
+            row={row}
+            index={index}
+            count={api.rows.length}
+            cpp={api.cpp}
+            controller={controller}
+            onResult={act}
+            onRename={(to) => {
+              setRefusal(undefined);
+              if (to.trim() !== row.name) setRename({ index, from: row.name, to: to.trim() });
+            }}
+          />
+        ))}
+        <div className="field-actions">
+          <button type="button" className="action" disabled={api.cpp} title={api.cpp ? 'A prop of a widget with C++ is declared with its class' : undefined} onClick={() => act(controller.editApi({ kind: 'add' }))}>
+            Add prop
+          </button>
+        </div>
+        {rename !== undefined && <RenameBox pending={rename} controller={controller} onClose={() => setRename(undefined)} />}
+        {refusal !== undefined && (
+          <p className="field-problem error api-refusal" role="alert">
+            {refusal}
+          </p>
+        )}
+      </section>
+      <FreeValues api={api} controller={controller} />
+    </>
+  );
+});
+
+/** @brief One prop's row: its name, type, default, required, help, and actions. */
+function ApiRowView({
+  row,
+  index,
+  count,
+  cpp,
+  controller,
+  onResult,
+  onRename,
+}: {
+  readonly row: ApiView['rows'][number];
+  readonly index: number;
+  readonly count: number;
+  readonly cpp: boolean;
+  readonly controller: PanelController;
+  readonly onResult: (refusal: string | undefined) => void;
+  readonly onRename: (to: string) => void;
+}): React.JSX.Element {
+  const set = (attribute: 'type' | 'default' | 'required' | 'help' | 'values', value: string | undefined): boolean => {
+    onResult(controller.editApi({ kind: 'set', index, attribute, value }));
+    return true;
+  };
+  const label = row.name === '' ? `prop ${index + 1}` : row.name;
+  const defaultSpec = defaultField(row, label);
+  return (
+    <div className="api-row" data-prop={row.name}>
+      <div className="api-line">
+        <TextCell label={`${label} name`} value={row.name} disabled={cpp} commit={onRename} />
+        <select aria-label={`${label} type`} value={row.type} disabled={cpp} onChange={(event) => set('type', event.target.value)}>
+          {API_PROP_TYPES.includes(row.type as (typeof API_PROP_TYPES)[number]) ? null : <option value={row.type}>{row.type || 'no type'}</option>}
+          {API_PROP_TYPES.map((type) => (
+            <option key={type} value={type}>
+              {type}
+            </option>
+          ))}
+        </select>
+        <label className="api-required" title={row.default !== undefined && !row.required ? 'A required prop has no default (§13.1): reset the default first' : undefined}>
+          <input
+            type="checkbox"
+            aria-label={`${label} required`}
+            checked={row.required}
+            disabled={cpp || (row.default !== undefined && !row.required)}
+            onChange={(event) => set('required', event.target.checked ? 'true' : undefined)}
+          />
+          required
+        </label>
+      </div>
+      <div className="api-line">
+        <span className="api-label">default</span>
+        <FieldEditor spec={defaultSpec} field={stateOf(row.default)} commit={(value) => set('default', value)} disabled={row.required} options={controller.options} />
+      </div>
+      {row.type === 'enum' && (
+        <div className="api-line">
+          <span className="api-label">values</span>
+          <TextCell label={`${label} values`} value={row.values ?? ''} disabled={cpp} commit={(value) => set('values', value === '' ? undefined : value)} />
+        </div>
+      )}
+      <div className="api-line">
+        <span className="api-label">help</span>
+        <TextCell label={`${label} help`} value={row.help ?? ''} disabled={false} commit={(value) => set('help', value === '' ? undefined : value)} />
+      </div>
+      <div className="field-actions">
+        <button type="button" className="action" aria-label={`Move ${label} up`} disabled={cpp || index === 0} onClick={() => onResult(controller.editApi({ kind: 'move', index, by: -1 }))}>
+          ↑
+        </button>
+        <button type="button" className="action" aria-label={`Move ${label} down`} disabled={cpp || index === count - 1} onClick={() => onResult(controller.editApi({ kind: 'move', index, by: 1 }))}>
+          ↓
+        </button>
+        <button type="button" className="action" aria-label={`Remove ${label}`} disabled={cpp} onClick={() => onResult(controller.editApi({ kind: 'remove', index }))}>
+          ✕
+        </button>
+      </div>
+      {row.problems.map((problem) => (
+        <p key={problem.message} className={`field-problem ${problem.severity}`}>
+          {problem.message}
+        </p>
+      ))}
+    </div>
+  );
+}
+
+/** @brief A text cell that commits on Enter or blur and cancels on Escape. */
+function TextCell({ label, value, disabled, commit }: { readonly label: string; readonly value: string; readonly disabled: boolean; readonly commit: (value: string) => void }): React.JSX.Element {
+  const [draft, setDraft] = useState<string | undefined>(undefined);
+  const finish = (): void => {
+    if (draft !== undefined && draft !== value) commit(draft);
+    setDraft(undefined);
+  };
+  return (
+    <input
+      type="text"
+      aria-label={label}
+      value={draft ?? value}
+      disabled={disabled}
+      spellCheck={false}
+      onChange={(event) => setDraft(event.target.value)}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter') finish();
+        if (event.key === 'Escape') setDraft(undefined);
+      }}
+      onBlur={finish}
+    />
+  );
+}
+
+/**
+ * @brief The rename box: every file a rename changes, before anything is
+ *        written, then Rename or Cancel.
+ */
+function RenameBox({ pending, controller, onClose }: { readonly pending: PendingRename; readonly controller: PanelController; readonly onClose: () => void }): React.JSX.Element {
+  const plan: PropRenamePlan = controller.planPropRename(pending.index, pending.to);
+  const [refused, setRefused] = useState<string | undefined>(undefined);
+  const title = `Rename prop ${pending.from} to ${pending.to}`;
+  return (
+    <div className="rename-dialog" role="dialog" aria-modal="false" aria-label={title}>
+      <h4>
+        Rename prop <code>{pending.from}</code> to <code>{pending.to}</code>
+      </h4>
+      {!plan.ok || refused !== undefined ? (
+        <p className="field-problem error rename-refusal" role="alert">
+          {refused ?? (plan.ok ? '' : plan.reason)}
+        </p>
+      ) : (
+        <>
+          <ul className="rename-files" aria-label="Files it changes">
+            {plan.files.map((part) => (
+              <li key={part.file} data-file={part.file} data-changes={part.edits.length}>
+                <code>{part.file}</code> {part.edits.length} {part.edits.length === 1 ? 'change' : 'changes'}
+              </li>
+            ))}
+          </ul>
+          <p className="field-reason">Each file is changed as its own edit, so undo takes the rename back one file at a time, in that file.</p>
+        </>
+      )}
+      <div className="rename-actions">
+        <button
+          type="button"
+          className="action primary"
+          disabled={!plan.ok}
+          onClick={() => {
+            const done = controller.renameProp(pending.index, pending.to);
+            if (done.ok) onClose();
+            else setRefused(done.reason);
+          }}
+        >
+          Rename
+        </button>
+        <button type="button" className="action" onClick={onClose}>
+          Cancel
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * @brief The free frame's prop values: each prop's typed control, writing
+ *        view state only. Setting one shows the free frame.
+ */
+function FreeValues({ api, controller }: { readonly api: ApiView; readonly controller: PanelController }): React.JSX.Element | null {
+  const named = api.rows.filter((row) => row.name !== '');
+  if (named.length === 0) return null;
+  return (
+    <section className="panel-section free-values" data-section="free-values">
+      <h3>Free frame values</h3>
+      <p className="panel-note">
+        {api.free.active ? 'The values the free frame previews the widget with.' : 'Setting one shows the widget in the free frame.'} Kept by this browser, never written to the
+        project (§7.2).
+      </p>
+      {named.map((row) => (
+        <div key={row.name} className="field" data-field={row.name}>
+          <div className="field-label">
+            <span className="field-name">
+              <label>{row.name}</label>
+            </span>
+          </div>
+          <FieldEditor
+            spec={{ ...defaultField(row, row.name), key: row.name, default: row.default }}
+            field={stateOf(api.free.values[row.name])}
+            commit={(value) => {
+              controller.setFreeValue(row.name, value);
+              return true;
+            }}
+            disabled={false}
+            options={controller.options}
+          />
+        </div>
+      ))}
+    </section>
+  );
+}
+
+// defaultField
+// A prop's default as a field of the prop's own type, so it gets the control
+// a field of that type gets ([UD-5]). An unknown type is edited as text.
+//   row   — the prop
+//   label — its name in the table
+function defaultField(row: ApiRow, label: string): FieldSpec {
+  const type = API_PROP_TYPES.includes(row.type as (typeof API_PROP_TYPES)[number]) ? (row.type as FieldSpec['type']) : 'string';
+  return {
+    key: `${label} default`,
+    kind: 'prop',
+    type,
+    subjectTypes: [],
+    options: type === 'enum' ? (row.values ?? '').split(',').map((value) => value.trim()).filter((value) => value !== '') : [],
+    default: undefined,
+    required: false,
+    help: undefined,
+    source: 'widget',
+  };
+}
+
+// stateOf
+// A cell's state: its value as written, editable.
+//   value — the attribute's value, or undefined when it is not written
+function stateOf(value: string | undefined): FieldState {
+  return { value, mixed: false, written: value !== undefined, problems: [], disabled: undefined, detach: undefined, shown: undefined, reveal: undefined };
+}

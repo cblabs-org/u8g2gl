@@ -47,6 +47,15 @@
  *              `widgetNote` says when the widget is drawn by C++, which the
  *              designer cannot edit (ruling 6), and names its sources.
  *
+ *              With nothing selected in widget context, `api` holds the
+ *              widget's props (`widget-api.ts`, WO3): `editApi()` lands a table
+ *              action as one undo stop, refusing to remove a prop still in use
+ *              and, for a widget with C++, anything but a default or help
+ *              (Q2a); `renameProp()` renames one in every file, one undo stop
+ *              per file, after `planPropRename()` has said which; and
+ *              `setFreeValue()` sets a free-frame prop value, which is view
+ *              state and writes nothing.
+ *
  *              Input (§12): with one element selected, `input` holds its
  *              events (`element-events.ts`), its `focus_style` and its place
  *              in the screen's ring; with nothing selected, `ring` holds the
@@ -64,6 +73,7 @@
  * - ElementInput:     One element's events, focus style and ring position (§12)
  * - RingPanel:        The screen's ring, with each member's problems (§12.2)
  * - WidgetNote:       A widget's C++ sources, in widget context
+ * - ApiView:          A widget's props table and free-frame values, in widget context
  * - PanelController:  The state
  *
  *     - view:          The panel's structure, observable
@@ -73,6 +83,10 @@
  *     - input:         The selected element's events, focus style and ring position, observable
  *     - ring:          The screen's focus ring, observable
  *     - widgetNote:    The widget's C++, in widget context, observable
+ *     - api:           The widget's props table, in widget context, observable
+ *     - editApi():     Add, remove, reorder or set a prop, as one undo stop
+ *     - planPropRename(), renameProp(): What renaming a prop changes, and doing it
+ *     - setFreeValue(): A free-frame prop value (view state)
  *     - editEvents():  Add, remove, reorder or change an event, as one undo stop
  *     - editRing():    Add, remove or reorder a ring member, or set wrap, as one undo stop
  *     - commit():      Write a field's value, or remove it (reset), as one undo stop
@@ -102,6 +116,8 @@ import type { TextEdit } from '@u8g2gl/core/cst/index.js';
 import FONT_HEIGHTS from '@u8g2gl/data/u8g2-font-heights.json' with { type: 'json' };
 import type { WidgetProp } from './from-prop';
 import { groupFiles } from '../ui/explorer-groups';
+import { CanvasEditor } from '../editing/canvas-editor';
+import { apiEdits, apiRows, planPropRename, propReferences, type ApiAction, type ApiRow, type PropRenamePlan } from './widget-api';
 
 /** Each bundled U8G2 font's pixel height, by symbol, as the catalogue build read it. */
 const BUILTIN_FONT_HEIGHTS: Readonly<Record<string, number | undefined>> = FONT_HEIGHTS;
@@ -189,6 +205,19 @@ export interface WidgetNote {
   readonly cpp: readonly string[];
 }
 
+/** A widget's props table and its free frame's values, in widget context with nothing selected. */
+export interface ApiView {
+  readonly tag: string;
+  /** Its manifest. */
+  readonly file: string;
+  /** Whether it has C++, so only defaults and help may be edited (Q2a). */
+  readonly cpp: boolean;
+  /** Its props, in order, each with the problems located in it. */
+  readonly rows: readonly (ApiRow & { readonly problems: readonly FieldProblem[] })[];
+  /** The free frame's prop values, and whether the free frame is the one drawn. */
+  readonly free: { readonly active: boolean; readonly values: Readonly<Record<string, string>> };
+}
+
 /** What the panel shows. A new view means a new structure; its observables carry the rest. */
 export type PanelView =
   | { readonly kind: 'empty'; readonly message: string }
@@ -238,6 +267,8 @@ export class PanelController {
   readonly staticChildren = new Observable<readonly StaticChildTable[]>([], sameTables);
   /** The widget shown in widget context and its C++; undefined while a screen is shown. */
   readonly widgetNote = new Observable<WidgetNote | undefined>(undefined, sameJson);
+  /** The widget's props table, with nothing selected in widget context; undefined otherwise. */
+  readonly api = new Observable<ApiView | undefined>(undefined, sameJson);
 
   private readonly workspace: Workspace;
   private readonly subscriptions: Array<() => void> = [];
@@ -331,6 +362,93 @@ export class PanelController {
     const model = this.workspace.documents.open(view.file);
     if (model === undefined) return false;
     return this.apply(view.file, focusRingEdits(model.getValue(), view.file, action));
+  }
+
+  /**
+   * @brief Adds, removes, reorders or sets one of the shown widget's props,
+   *        as one undo stop in its manifest.
+   *
+   * @param action The table action.
+   * @return Why it was refused, or undefined when it was made (or changed nothing).
+   */
+  editApi(action: ApiAction): string | undefined {
+    const api = this.api.get();
+    if (api === undefined || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return 'The XML is not well-formed, so no edit can be placed in it.';
+    // --- Step 1: A widget with C++ keeps its props as its class declares them (Q2a) ---
+    const editable = action.kind === 'set' && (action.attribute === 'default' || action.attribute === 'help');
+    if (api.cpp && !editable) return CPP_API_REASON;
+    // --- Step 2: A prop still in use is not removed ---
+    if (action.kind === 'remove') {
+      const name = api.rows[action.index]?.name ?? '';
+      const references = name === '' ? [] : propReferences(this.workspace.documents.texts(), api.tag, api.file, name);
+      if (references.length > 0) {
+        return `${name} is still used, so it is not removed: ${references.map((reference) => `${reference.file}:${reference.line}`).join(', ')}.`;
+      }
+    }
+    const model = this.workspace.documents.open(api.file);
+    if (model === undefined) return undefined;
+    this.apply(api.file, apiEdits(model.getValue(), api.file, action));
+    return undefined;
+  }
+
+  /**
+   * @brief What renaming one of the shown widget's props would change, before
+   *        anything is written (ui_spec §6.4).
+   *
+   * @param index The row.
+   * @param to    The new name.
+   */
+  planPropRename(index: number, to: string): PropRenamePlan {
+    const api = this.api.get();
+    const run = this.workspace.loop.lastRun.get();
+    const from = api?.rows[index]?.name;
+    if (api === undefined || run === undefined || from === undefined) return { ok: false, reason: 'The widget is not shown.' };
+    if (api.cpp) return { ok: false, reason: CPP_API_REASON };
+    // Every attribute an instance already takes, but the one being renamed.
+    const taken = new Set(['name', ...(run.result.model.manifests.get(api.tag)?.api.props ?? []).map((prop) => prop.name)]);
+    taken.delete(from);
+    return planPropRename(this.workspace.documents.texts(), api.tag, api.file, from, to, taken);
+  }
+
+  /**
+   * @brief Renames one of the shown widget's props in every file: its
+   *        declaration, its `$name`s and every instance's attribute, one undo
+   *        stop per file, as the globals rename does.
+   *
+   * @return The plan applied, or the refusal, in which case nothing changed.
+   */
+  renameProp(index: number, to: string): PropRenamePlan {
+    // --- Step 1: Refused before any write ---
+    const first = this.planPropRename(index, to);
+    if (!first.ok) return first;
+    // --- Step 2: Open every file it touches, then plan against their texts now ---
+    // Opening a document can write the names [U-1] supplies, which moves offsets.
+    for (const { file } of first.files) this.workspace.documents.open(file);
+    const plan = this.planPropRename(index, to);
+    if (!plan.ok) return plan;
+    // --- Step 3: One undo stop in each document ---
+    const editor = new CanvasEditor((path) => this.workspace.documents.open(path));
+    for (const part of plan.files) {
+      const expected = this.workspace.documents.textOf(part.file);
+      editor.apply(part.file, (text) => (text === expected ? part.edits : []));
+    }
+    return plan;
+  }
+
+  /**
+   * @brief Sets one prop's value in the shown widget's free frame, and shows
+   *        the free frame. View state of this browser: nothing is written.
+   *
+   * @param prop  The prop.
+   * @param value Its value, or undefined for its default.
+   */
+  setFreeValue(prop: string, value: string | undefined): void {
+    const widget = this.workspace.loop.lastRun.get()?.result.widget;
+    if (widget === undefined) return;
+    const values: Record<string, string> = { ...widget.free.values };
+    if (value === undefined || value === '') delete values[prop];
+    else values[prop] = value;
+    this.workspace.widgetFrames.choose(widget.tag, { kind: 'free', width: widget.free.width, height: widget.free.height, values });
   }
 
   // apply
@@ -472,6 +590,7 @@ export class PanelController {
     });
     // In widget context, the widget's props for *from prop*, when the
     // selection is in the widget's own manifest.
+    this.api.set(undefined);
     const props = run.result.widget?.file === file ? widgetProps(run) : undefined;
     const context = { wellFormed: run.result.wellFormed, box: boxOf(facts.map((fact) => run.result.bounds.get(fact.name))), props };
     this.updateFields(view.layout, view.fields, facts, context);
@@ -501,6 +620,7 @@ export class PanelController {
   // With nothing selected, the drawn screen's own properties.
   //   run — the last pipeline run
   private showScreen(run: CompletedRun): void {
+    this.api.set(undefined);
     this.staticChildren.set([]);
     this.input.set(undefined);
     const file = run.result.screenFile;
@@ -568,6 +688,14 @@ export class PanelController {
       resize: undefined,
       problems: [],
     });
+    // Its <api>, each prop with the problems written inside it.
+    this.api.set({
+      tag: widget.tag,
+      file: widget.file,
+      cpp: (this.widgetNote.get()?.cpp.length ?? 0) > 0,
+      rows: apiRows(cst).map((row) => ({ ...row, problems: problemsWithin(cst, run.result.diagnostics, row.range) })),
+      free: { active: widget.usage === undefined, values: widget.free.values },
+    });
   }
 
   // noteOf
@@ -616,6 +744,7 @@ export class PanelController {
   // publish
   // Shows a view with no fields, once per distinct key.
   private publish(key: string, view: PanelView): void {
+    this.api.set(undefined);
     this.staticChildren.set([]);
     this.input.set(undefined);
     this.ring.set(undefined);
@@ -650,6 +779,10 @@ const EMPTY_FIELD: FieldState = {
 
 /** A header before its first summary. */
 const EMPTY_SUMMARY: PanelSummary = { title: '', subtitle: '', notes: [], resize: undefined, problems: [] };
+
+/** Why a widget with C++ edits only its props' defaults and help (Q2a). */
+const CPP_API_REASON =
+  "This widget has C++, so its props are its class's interface, which the designer cannot check: only each prop's default and help are edited here. Rename, retype or remove one in its manifest and its C++ together.";
 
 // widgetProps
 // The shown widget's props, in declaration order, each with its value in the

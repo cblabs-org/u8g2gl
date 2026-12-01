@@ -33,7 +33,9 @@
  *              prop says *from prop name* with the frame's value beside it
  *              (E-4 ruling 4). A widget drawn by C++ says its drawing cannot be
  *              edited here, with **View source** and **Open in editor** for
- *              its sources (ruling 6).
+ *              its sources (ruling 6). With nothing selected there, the
+ *              widget's props table and its free frame's values follow
+ *              (`widget-api-view.tsx`, WO3).
  *
  *              An element whose manifest declares `<element>`s ends with a
  *              table of its static children (`<column>`, design_spec §6.5):
@@ -68,6 +70,7 @@ import { useWorkspace } from '../ui/workspace-context';
 import type { Observable } from '../state/observable';
 import { PanelController, type PanelSummary } from './panel-controller';
 import { FileActions } from '../ui/file-actions';
+import { WidgetApiSection } from './widget-api-view';
 import { FieldEditor } from './editors';
 import { fieldFacts } from './field-facts';
 import type { FieldState } from './field-state';
@@ -100,6 +103,7 @@ export function PropertyPanel(): React.JSX.Element {
         <>
           <PanelHeader summary={view.summary} />
           <WidgetCppNote controller={controller} />
+          <WidgetApiSection controller={controller} />
           {view.layout.sections.map((section) => (
             <Section key={`${view.file}:${view.names.join(',')}:${section.id}`} section={section} fields={view.fields} controller={controller} />
           ))}
