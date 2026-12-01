@@ -13,14 +13,17 @@
  *              - **Container:** the innermost element under the drop point
  *                that already has element children in the XML — children that
  *                are elements the registry knows, not `<style>` or bindings —
- *                else the screen's `<view>`. Deterministic and needing no
+ *                else the screen's `<view>` (a widget manifest's, in widget
+ *                context). Deterministic and needing no
  *                manifest flag: a label never gains a child from a drop.
  *              - **Position:** the drop point relative to that container's
  *                corner — the corner its existing children are placed from —
  *                rounded to integers by the caller.
  *              - **Attributes:** `name` (`element-names.ts`); `x`, `y`,
  *                `width`, `height` where the manifest declares them, the size
- *                at its manifest default or {@link INSERT_SIZE}; then every
+ *                at its manifest default; for a project widget, its first
+ *                usage's size, else its content's reach (ui_spec §7.2); else
+ *                {@link INSERT_SIZE}; then every
  *                prop the manifest marks required, at its default or the
  *                simplest value of its type (`font`: the first global font,
  *                else the first built-in; `image`, `style`, `subject`: the
@@ -46,11 +49,12 @@
 import { applyEdits, encodeAttributeValue, insertElement, parseCst, type CstElement, type TextEdit } from '@u8g2gl/core/cst/index.js';
 import type { EffectiveManifest, ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
 import { createScreenPipeline, findOrientedDisplay, type ResolvedElement } from '@u8g2gl/core/resolver/index.js';
+import { contentExtent, previewFrameCap, previewWidget, widgetUsages } from '@u8g2gl/core/preview/index.js';
 import type { Globals } from '@u8g2gl/core/schema/globals.js';
 import type { PropDef } from '@u8g2gl/core/schema/widget-manifest.js';
 import BUILTIN_FONTS from '@u8g2gl/data/u8g2-fonts.json' with { type: 'json' };
 import { nextElementName, projectNames } from '../documents/element-names';
-import { runTextPipeline, type CompiledAssets, type Rect, type TextPipelineResult } from '../pipeline/live-pipeline';
+import { frameChoiceOf, runTextPipeline, type CompiledAssets, type Rect, type TextPipelineResult } from '../pipeline/live-pipeline';
 import { pickTarget } from '../project/active-target';
 import { ProjectModelCache } from '../project/project-model';
 
@@ -61,11 +65,41 @@ import { ProjectModelCache } from '../project/project-model';
  */
 export const INSERT_SIZE = { width: 16, height: 8 } as const;
 
+// widgetSize
+// The size a project widget dropped on the canvas takes (ui_spec §7.2): its
+// first usage's, so a second instance matches the first; else the reach its
+// <view>'s content takes in a frame the size of the cap, where content tied to
+// an edge takes the whole of that axis; else INSERT_SIZE on an axis with
+// nothing to measure. Any other element takes INSERT_SIZE.
+//   tag  — the element dropped
+//   base — the run the drop is planned against
+function widgetSize(tag: string, base: TextPipelineResult): { readonly width: number; readonly height: number } {
+  // --- Step 1: Only a project's own widget has usages or content to measure ---
+  const { model } = base;
+  const manifest = model.manifests.get(tag);
+  if (manifest?.origin !== 'project') return INSERT_SIZE;
+
+  // --- Step 2: Its first usage with a resolved size ---
+  const display = findOrientedDisplay(base.target, model.catalogue);
+  const pipeline = createScreenPipeline({ globals: model.globals, screens: model.screens, manifests: model.manifests, ...(display !== undefined ? { display } : {}) });
+  const usage = widgetUsages(pipeline, model.manifests, tag).find((candidate) => candidate.width !== undefined && candidate.height !== undefined);
+  if (usage?.width !== undefined && usage.height !== undefined) return { width: usage.width, height: usage.height };
+
+  // --- Step 3: Its content's reach in a frame the size of the cap ---
+  if (manifest.view === undefined) return INSERT_SIZE;
+  const cap = previewFrameCap(model);
+  const extent = contentExtent(previewWidget({ model, widget: tag, frame: cap, ...(base.target !== undefined ? { target: base.target } : {}) }));
+  return {
+    width: extent.anchored.horizontal ? cap.width : extent.right > 0 ? extent.right : INSERT_SIZE.width,
+    height: extent.anchored.vertical ? cap.height : extent.bottom > 0 ? extent.bottom : INSERT_SIZE.height,
+  };
+}
+
 /** What a drop reads. */
 export interface InsertRequest {
   /** The tag dropped. */
   readonly tag: string;
-  /** The screen file the canvas draws. */
+  /** The file the canvas draws: a screen, or a widget manifest in widget context. */
   readonly file: string;
   /** The drop point in device pixels, integers. */
   readonly x: number;
@@ -157,14 +191,22 @@ function simplestValue(prop: PropDef, globals: Globals): string | undefined {
 //   name     — its generated name
 //   x, y     — its position in its container
 //   globals  — the project's declarations
-function attributesFor(manifest: EffectiveManifest, name: string, x: number, y: number, globals: Globals): [string, string][] {
+//   size     — the size when the manifest declares no default (widgetSize())
+function attributesFor(
+  manifest: EffectiveManifest,
+  name: string,
+  x: number,
+  y: number,
+  globals: Globals,
+  size: { readonly width: number; readonly height: number } = INSERT_SIZE,
+): [string, string][] {
   const declared = (attribute: string): PropDef | undefined => manifest.api.props.find((prop) => prop.name === attribute);
   const attributes: [string, string][] = [['name', name]];
   const rectangle: [string, string][] = [
     ['x', String(x)],
     ['y', String(y)],
-    ['width', declared('width')?.default ?? String(INSERT_SIZE.width)],
-    ['height', declared('height')?.default ?? String(INSERT_SIZE.height)],
+    ['width', declared('width')?.default ?? String(size.width)],
+    ['height', declared('height')?.default ?? String(size.height)],
   ];
   for (const [attribute, value] of rectangle) if (declared(attribute) !== undefined) attributes.push([attribute, value]);
   for (const prop of manifest.api.props) {
@@ -245,7 +287,9 @@ export function planInsert(request: InsertRequest): InsertPlan {
   if (manifest === undefined) return { kind: 'refused', reason: `<${tag}> is not an element this project knows` };
   const text = request.texts.get(file);
   const cst = text === undefined ? undefined : parseCst(text, file).cst;
-  const view = cst?.root?.name === 'screen' ? cst.root.children.find((child): child is CstElement => child.kind === 'element' && child.name === 'view') : undefined;
+  // A screen's <view>, or a widget manifest's in widget context (ui_spec §7.2).
+  const root = cst?.root;
+  const view = root?.name === 'screen' || root?.name === 'widget' ? root.children.find((child): child is CstElement => child.kind === 'element' && child.name === 'view') : undefined;
   if (text === undefined || cst === undefined || view === undefined) return { kind: 'refused', reason: `${file} has no <view> to insert into` };
 
   // --- Step 2: The container, and the corner its children are placed from ---
@@ -264,7 +308,7 @@ export function planInsert(request: InsertRequest): InsertPlan {
 
   // --- Step 3: The attributes, a draft of the text, and its seeded extras ---
   const name = nextElementName(tag, projectNames(base.model));
-  const attributes = attributesFor(manifest, name, x, y, base.model.globals);
+  const attributes = attributesFor(manifest, name, x, y, base.model.globals, widgetSize(tag, base));
   const index = container.children.filter((child) => child.kind === 'element').length;
   const editsFor = (): TextEdit[] =>
     insertElement(cst, container, index, `<${tag} ${attributes.map(([attribute, value]) => `${attribute}="${encodeAttributeValue(value, '"')}"`).join(' ')} />`);
@@ -276,7 +320,10 @@ export function planInsert(request: InsertRequest): InsertPlan {
   const edits = editsFor();
 
   // --- Step 4: Refused if the project with it has an error it does not have now ---
-  const after = runTextPipeline({ texts: textsWith(edits), cache: new ProjectModelCache(), assets: request.assets, activeFile: file, targetName });
+  // In widget context, in the frame the canvas shows, so the widget's own
+  // problems are compared through its preview as the canvas found them.
+  const frame = base.widget === undefined ? undefined : frameChoiceOf(base.widget);
+  const after = runTextPipeline({ texts: textsWith(edits), cache: new ProjectModelCache(), assets: request.assets, activeFile: file, targetName, frameOf: () => frame });
   const before = errorKeys(base);
   for (const [key, count] of errorKeys(after)) {
     if (count > (before.get(key) ?? 0)) return { kind: 'refused', reason: key.slice(key.indexOf('\n') + 1) };

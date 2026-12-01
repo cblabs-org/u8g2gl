@@ -56,6 +56,7 @@ export function InputPreviewControls(): React.JSX.Element {
   countRender('InputPreviewControls');
   const loop = useWorkspace().loop;
   const preview = useObservable(loop.preview);
+  const widget = useObservable(loop.widget);
   const running = preview !== undefined;
 
   // --- The keys, while the preview runs ---
@@ -80,6 +81,14 @@ export function InputPreviewControls(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [running, loop]);
 
+  // Not in widget context (ui_spec §7.2): a widget's elements join no ring.
+  if (!running && widget !== undefined) {
+    return (
+      <button type="button" className="input-preview-toggle" aria-pressed={false} disabled title="Input preview runs a screen's focus ring: a widget on its own has none">
+        ◎ Preview input
+      </button>
+    );
+  }
   if (!running) {
     return (
       <button type="button" className="input-preview-toggle" aria-pressed={false} onClick={() => loop.startPreview()} title="Run the screen's focus ring and events as the device does">

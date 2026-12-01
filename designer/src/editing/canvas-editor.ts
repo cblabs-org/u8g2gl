@@ -96,6 +96,12 @@ export interface CanvasEditorOptions {
   readonly now?: () => number;
   /** Runs `callback` after `ms`; returns a cancel. `setTimeout` by default. */
   readonly setTimer?: (callback: () => void, ms: number) => () => void;
+  /**
+   * Told of each finished canvas edit to a document: a command, a nudge, or a
+   * gesture once it ends (not each frame of it). What grows a widget's free
+   * frame to fit what the edit put past its edge (ui_spec §7.2).
+   */
+  readonly onEdited?: (file: string) => void;
 }
 
 // toOperations
@@ -124,11 +130,17 @@ function toOperations(model: EditableModel, edits: readonly TextEdit[]): ModelOp
  */
 export class EditGesture {
   private readonly model: EditableModel;
+  private readonly onEnded: (() => void) | undefined;
   private ended = false;
+  private changed = false;
 
-  /** @param model The document the gesture edits; its undo stop is already open. */
-  constructor(model: EditableModel) {
+  /**
+   * @param model   The document the gesture edits; its undo stop is already open.
+   * @param onEnded Told when a gesture that changed the text ends.
+   */
+  constructor(model: EditableModel, onEnded?: () => void) {
     this.model = model;
+    this.onEnded = onEnded;
   }
 
   /**
@@ -142,6 +154,7 @@ export class EditGesture {
     const edits = compute(this.model.getValue());
     if (edits.length === 0) return false;
     this.model.pushEditOperations(null, toOperations(this.model, edits), () => null);
+    this.changed = true;
     return true;
   }
 
@@ -150,6 +163,7 @@ export class EditGesture {
     if (this.ended) return;
     this.ended = true;
     this.model.pushStackElement();
+    if (this.changed) this.onEnded?.();
   }
 }
 
@@ -168,6 +182,7 @@ export class CanvasEditor {
   private readonly now: () => number;
   private readonly setTimer: (callback: () => void, ms: number) => () => void;
   private group: NudgeGroup | undefined;
+  private readonly onEdited: ((file: string) => void) | undefined;
 
   /**
    * @param modelOf The model of a project document, opening it if need be;
@@ -176,6 +191,7 @@ export class CanvasEditor {
    */
   constructor(modelOf: (file: string) => EditableModel | undefined, options: CanvasEditorOptions = {}) {
     this.modelOf = modelOf;
+    this.onEdited = options.onEdited;
     this.now = options.now ?? (() => performance.now());
     this.setTimer =
       options.setTimer ??
@@ -197,7 +213,7 @@ export class CanvasEditor {
     const model = this.modelOf(file);
     if (model === undefined) return undefined;
     model.pushStackElement();
-    return new EditGesture(model);
+    return new EditGesture(model, () => this.onEdited?.(file));
   }
 
   /**
@@ -218,6 +234,7 @@ export class CanvasEditor {
     model.pushStackElement();
     model.pushEditOperations(null, toOperations(model, edits), () => null);
     model.pushStackElement();
+    this.onEdited?.(file);
     return true;
   }
 
@@ -260,6 +277,7 @@ export class CanvasEditor {
     open?.cancelTimer();
     const cancelTimer = this.setTimer(() => this.closeGroup(), NUDGE_GROUP_MS);
     this.group = { model, key, at: now, version: model.getAlternativeVersionId(), cancelTimer };
+    if (edits.length > 0) this.onEdited?.(file);
     return edits.length > 0;
   }
 

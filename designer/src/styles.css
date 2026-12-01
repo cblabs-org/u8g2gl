@@ -252,6 +252,15 @@ button { font: inherit; color: inherit; }
 .canvas-stage { flex: 1; overflow: auto; display: grid; place-items: center; position: relative; }
 .canvas-frame { position: relative; padding: 10px; background: #050505; border: 1px solid #2a2a2a; border-radius: 4px; box-shadow: 0 0 0 6px #0a0a0a; }
 .canvas-frame canvas { display: block; image-rendering: pixelated; }
+/* Widget context (ui_spec §7.2): the free frame's corner handle, beside the
+   frame so the canvas's gestures never take its drag, and the toolbar's frame
+   picker. */
+.canvas-frame-wrap { position: relative; }
+.frame-resize-handle { position: absolute; right: -7px; bottom: -7px; width: 12px; height: 12px; border: 2px solid var(--accent); background: #0a0a0a; border-radius: 2px; cursor: nwse-resize; touch-action: none; }
+.canvas-toolbar .widget-frame { display: inline-flex; align-items: center; gap: 4px; }
+.canvas-toolbar .widget-frame select { max-width: 280px; }
+.canvas-toolbar .frame-stepper { display: inline-flex; align-items: center; gap: 2px; }
+.canvas-toolbar .frame-stepper input { width: 52px; }
 /* The overlay starts at the frame's padding edge: its margin (canvas-view.ts's
    OVERLAY_MARGIN) equals the padding, so its inner area lies exactly on the frame. */
 .canvas-frame canvas.overlay { position: absolute; left: 0; top: 0; pointer-events: none; }
@@ -370,3 +379,8 @@ button { font: inherit; color: inherit; }
 .input-preview { display: inline-flex; align-items: center; gap: 4px; }
 .input-preview-state { color: var(--text-dim); font-size: 11px; }
 .input-preview-callbacks { font-size: 11px; font-family: var(--mono, monospace); }
+
+/* The Explorer's New widget… and its form (ui_spec §7.2). */
+.explorer-actions { padding: 6px 10px; }
+.new-widget-form { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+.new-widget-form input[type="number"] { width: 56px; }

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every child is placed against the instance, never the display: a frame,
+     a caption anchored to the right edge, a bar sized from the parent's width,
+     and a rule anchored to the bottom edge. -->
+<widget name="wd_meter">
+    <api>
+        <prop name="caption" type="string" default="Lvl" />
+        <prop name="inset" type="int" default="2" />
+    </api>
+    <view>
+        <u8g2gl_box name="frame" x="0" y="0" width="#parent_width" height="#parent_height" filled="false" />
+        <u8g2gl_label name="caption" right="$inset" y="1" width="20" height="7"
+                      font="u8g2_font_5x7_mr" text="$caption" align="right" />
+        <u8g2gl_box name="bar" x="$inset" y="2" width="#parent_width - 26" height="3" filled="true" />
+        <u8g2gl_box name="rule" x="1" bottom="1" width="#parent_width - 2" height="1" filled="true" />
+    </view>
+</widget>

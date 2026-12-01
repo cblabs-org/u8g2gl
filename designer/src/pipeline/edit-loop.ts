@@ -99,6 +99,8 @@
  *     - placements:       The drawn elements' placements, for canvas edits
  *     - canvasEditing:    False while a document is not well-formed (§3.8)
  *     - lastRun:          The latest run, for the property panel
+ *     - widget:           The widget shown in widget context, and its frames (ui_spec §7.2)
+ *     - growFrameFor():   After a canvas edit, grow the free frame to fit what it put past its edge
  *
  *     Input preview (§12):
  *     - preview:          The preview's state while it runs, observable
@@ -146,6 +148,7 @@ import {
   type Rect,
   type TextPipelineResult,
   type TextStage,
+  type WidgetContext,
 } from './live-pipeline';
 
 /** What the canvas shows, and why. */
@@ -263,6 +266,13 @@ export class EditLoop {
    * reads the same text, diagnostics and geometry the frame was drawn from.
    */
   readonly lastRun = new Observable<CompletedRun | undefined>(undefined);
+  /**
+   * The widget the canvas shows in widget context (ui_spec §7.2), with its
+   * usages and frames; undefined while a screen is shown. Published once per
+   * run and only when it changes, so the frame picker re-renders on a new
+   * frame, not on a keystroke.
+   */
+  readonly widget = new Observable<WidgetContext | undefined>(undefined, sameWidgetContext);
 
   private readonly workspace: Workspace;
   private readonly wasm: EditorWasmController;
@@ -301,6 +311,8 @@ export class EditLoop {
   private latestDiagnostics: readonly Diagnostic[] = [];
   private readonly diagnosticSources: Array<Observable<readonly Diagnostic[]>> = [];
   private diff: readonly Pixel[] | undefined;
+  /** The manifest a canvas edit last changed, whose free frame the next run grows to fit. */
+  private growFor: string | undefined;
 
   /**
    * @param workspace The session: documents, active file, Problems.
@@ -333,6 +345,8 @@ export class EditLoop {
       this.workspace.activeTarget.name.subscribe(request),
       // Switching the sample set redraws with its values and rows.
       this.workspace.activeSampleSet.name.subscribe(request),
+      // Choosing or resizing a widget's frame redraws it (widget context).
+      this.workspace.widgetFrames.choices.subscribe(request),
       this.wasm.module.subscribe(request),
       this.wasm.buildDiagnostics.subscribe(request),
       this.frozen.subscribe(request),
@@ -450,6 +464,10 @@ export class EditLoop {
    */
   startPreview(): boolean {
     const module = this.applied;
+    if (this.widget.get() !== undefined) {
+      this.workspace.log('input preview runs a screen: a widget on its own has no focus ring');
+      return false;
+    }
     if (module === undefined || this.frameState.get().stale) {
       this.workspace.log('input preview needs a live frame');
       return false;
@@ -530,6 +548,34 @@ export class EditLoop {
     this.scheduler.request();
   }
 
+  /**
+   * @brief After a canvas edit to a widget's manifest, the next run grows its
+   *        free frame to contain what the edit put past its right or bottom
+   *        edge, up to the cap (ui_spec §7.2). It never shrinks the frame, and
+   *        an anchored child or a usage frame never grows it.
+   *
+   * @param file The document the edit changed.
+   */
+  growFrameFor(file: string): void {
+    this.growFor = file;
+    this.scheduler.request();
+  }
+
+  // growFrame
+  // Grows the free frame once to the reach of the widget's untied elements,
+  // when a canvas edit asked for it; the choice it writes books the next run.
+  //   result — this run's
+  private growFrame(result: TextPipelineResult): void {
+    const file = this.growFor;
+    this.growFor = undefined;
+    const widget = result.widget;
+    if (file === undefined || widget === undefined || widget.file !== file || widget.usage !== undefined) return;
+    const width = Math.min(widget.cap.width, Math.max(widget.free.width, widget.content.right));
+    const height = Math.min(widget.cap.height, Math.max(widget.free.height, widget.content.bottom));
+    if (width === widget.free.width && height === widget.free.height) return;
+    this.workspace.widgetFrames.choose(widget.tag, { kind: 'free', width, height, values: widget.free.values });
+  }
+
   /** @brief Books a normal run on the next frame, as an edit would. */
   requestRun(): void {
     this.scheduler.request();
@@ -608,8 +654,11 @@ export class EditLoop {
       activeFile: this.workspace.activeFile.get(),
       targetName: this.workspace.activeTarget.name.get(),
       sampleSet: activeSetPath(this.workspace.activeSampleSet.name.get()),
+      frameOf: (widget) => this.workspace.widgetFrames.choiceOf(widget),
     });
     this.assets.ensure(result.model.globals, texts.get('globals.xml') ?? '');
+    this.widget.set(result.widget);
+    this.growFrame(result);
     // A build's or a test run's diagnostics that repeat a live one are dropped:
     // both run `generate`, which fails on the errors already reported here.
     this.publishDiagnostics(
@@ -947,6 +996,26 @@ function assetNoteOf(injection: InjectionState, warning: string): { readonly ass
 //   name — the set's name, as the browser remembers it
 function activeSetPath(name: string | undefined): string | undefined {
   return name === undefined ? undefined : sampleSetPath(name);
+}
+
+// sameWidgetContext
+// Two widget contexts that show the same: the frame picker's and the panel's
+// equality, so a run that changes neither re-renders neither.
+function sameWidgetContext(a: WidgetContext | undefined, b: WidgetContext | undefined): boolean {
+  if (a === undefined || b === undefined) return a === b;
+  const key = (context: WidgetContext): string =>
+    JSON.stringify([
+      context.tag,
+      context.file,
+      context.hasView,
+      context.usage,
+      context.free,
+      context.frame,
+      context.cap,
+      [...context.values],
+      context.usages.map((usage) => [usage.screen, usage.chain, usage.width, usage.height, [...usage.values]]),
+    ]);
+  return key(a) === key(b);
 }
 
 // sameInputState

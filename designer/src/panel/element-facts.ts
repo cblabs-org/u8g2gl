@@ -30,6 +30,7 @@
 import type { CstDocument, CstElement } from '@u8g2gl/core/cst/index.js';
 import type { Diagnostic, Severity } from '@u8g2gl/core/schema/diagnostic.js';
 import type { Rect } from '../pipeline/live-pipeline';
+import { elementScope } from '../documents/element-scope';
 
 /** One diagnostic as a field shows it, beneath the control. */
 export interface FieldProblem {
@@ -60,7 +61,8 @@ export interface ElementFacts {
  * @brief A document's named elements below its root, by `name`.
  *
  * The root (`<screen>`, `<widget>`) is not an element of the view and is never
- * included. A name written twice is a validator error; the first wins here, as
+ * included; in a widget manifest only its `<view>`'s elements are, never a
+ * `<prop>` of its `<api>`. A name written twice is a validator error; the first wins here, as
  * it does for the selection.
  */
 export function namedCstElements(cst: CstDocument): Map<string, CstElement> {
@@ -72,7 +74,9 @@ export function namedCstElements(cst: CstDocument): Map<string, CstElement> {
       if (child.kind === 'element') visit(child, depth + 1);
     }
   };
-  if (cst.root !== undefined) visit(cst.root, 0);
+  // In a widget manifest only its <view> holds elements (element-scope.ts).
+  const scope = elementScope(cst.root);
+  if (scope !== undefined) visit(scope, 0);
   return found;
 }
 

@@ -27,6 +27,16 @@
  *              problems, and the computed-value note with Detach and Edit in
  *              XML.
  *
+ *              In widget context (ui_spec §7.2) each field also has **from
+ *              prop ▾**, which writes `$name` for one of the widget's props of
+ *              a type the field takes, and a field that takes its value from a
+ *              prop says *from prop name* with the frame's value beside it
+ *              (ui_spec §7.2). A widget drawn by C++ says its drawing cannot be
+ *              edited here, with **View source** and **Open in editor** for
+ *              its sources (ui_spec §7.2). With nothing selected there, the
+ *              widget's props table and its free frame's values follow
+ *              (`widget-api-view.tsx`).
+ *
  *              An element whose manifest declares `<element>`s ends with a
  *              table of its static children (`<column>`, design_spec §6.5):
  *              a row per child with each argument's own typed control, and
@@ -59,6 +69,8 @@ import { useObservable } from '../ui/use-observable';
 import { useWorkspace } from '../ui/workspace-context';
 import type { Observable } from '../state/observable';
 import { PanelController, type PanelSummary } from './panel-controller';
+import { FileActions } from '../ui/file-actions';
+import { WidgetApiSection } from './widget-api-view';
 import { FieldEditor } from './editors';
 import { fieldFacts } from './field-facts';
 import type { FieldState } from './field-state';
@@ -90,6 +102,8 @@ export function PropertyPanel(): React.JSX.Element {
       ) : (
         <>
           <PanelHeader summary={view.summary} />
+          <WidgetCppNote controller={controller} />
+          <WidgetApiSection controller={controller} />
           {view.layout.sections.map((section) => (
             <Section key={`${view.file}:${view.names.join(',')}:${section.id}`} section={section} fields={view.fields} controller={controller} />
           ))}
@@ -233,8 +247,9 @@ function FieldRow({
         )}
       </div>
       <FieldEditor spec={spec} field={field} commit={commit} disabled={disabled} options={controller.options} />
+      {field.propChoices !== undefined && <FromProp spec={spec} field={field} disabled={disabled} commit={commit} />}
       {field.disabled !== undefined && <p className="field-reason">{field.disabled}</p>}
-      {field.detach !== undefined && (
+      {field.detach !== undefined && field.prop === undefined && (
         <p className="field-reason">
           {spec.key} is computed from <code>{field.value}</code>, which the canvas will not rewrite. Detach replaces it with the {field.detach} it
           computes to.
@@ -264,6 +279,89 @@ function FieldRow({
         </Tooltip>
       )}
     </div>
+  );
+}
+
+/**
+ * @brief *From prop* (ui_spec §7.2): the widget's props a field may take,
+ *        and, when the field takes one, which and its value in the frame.
+ *        Choosing a prop writes `$name`; choosing a value or a subject in the
+ *        field's own control replaces it.
+ */
+function FromProp({
+  spec,
+  field,
+  disabled,
+  commit,
+}: {
+  readonly spec: FieldSpec;
+  readonly field: FieldState;
+  readonly disabled: boolean;
+  readonly commit: (value: string | undefined) => boolean;
+}): React.JSX.Element {
+  const choices = field.propChoices ?? [];
+  const none = choices.length === 0;
+  return (
+    <div className="from-prop" data-prop={field.prop ?? ''}>
+      <select
+        aria-label={`${spec.key} from prop`}
+        value={field.prop ?? ''}
+        disabled={disabled || none}
+        title={none ? `The widget declares no prop of a type ${spec.key} takes` : `Take ${spec.key} from one of the widget's props`}
+        onChange={(event) => {
+          if (event.target.value !== '') commit(`$${event.target.value}`);
+        }}
+      >
+        <option value="">from prop ▾</option>
+        {choices.map((name) => (
+          <option key={name} value={name}>
+            {name}
+          </option>
+        ))}
+      </select>
+      {field.prop !== undefined && (
+        <span className="from-prop-value">
+          from prop <code>{field.prop}</code>
+          {field.propValue !== undefined && (
+            <>
+              {' '}
+              · <span className="dim">{field.propValue} in this frame</span>
+            </>
+          )}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/**
+ * @brief In widget context, for a widget drawn by C++: its drawing cannot be
+ *        edited here, and where its sources are (ui_spec §7.2).
+ */
+function WidgetCppNote({ controller }: { readonly controller: PanelController }): React.JSX.Element | null {
+  const workspace = useWorkspace();
+  const note = useObservable(controller.widgetNote);
+  const [actions] = useState(() => new FileActions(workspace.session, (line) => workspace.log(line)));
+  if (note === undefined || note.cpp.length === 0) return null;
+  return (
+    <section className="panel-section widget-cpp" data-section="widget-cpp">
+      <p className="panel-note">
+        {note.hasView
+          ? `${note.tag} is also drawn by C++, beneath its <view>. The canvas edits the <view>; the C++ drawing can't be edited here.`
+          : `${note.tag} is drawn by C++. The canvas shows what it draws, which can't be edited here.`}
+      </p>
+      {note.cpp.map((path) => (
+        <div key={path} className="field-actions">
+          <span className="widget-cpp-file">{path.slice(path.lastIndexOf('/') + 1)}</span>
+          <button type="button" className="action" onClick={() => workspace.openFile({ path })}>
+            View source
+          </button>
+          <button type="button" className="action" onClick={() => void actions.openInEditor(path)}>
+            Open in editor
+          </button>
+        </div>
+      ))}
+    </section>
   );
 }
 

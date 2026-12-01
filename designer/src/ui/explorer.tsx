@@ -39,6 +39,13 @@
  *              except that a screen's menu also offers "Show all elements",
  *              for the elements hidden in the designer.
  *
+ *              A widget has the same disclosure: its rows are its manifest's
+ *              `<view>`, which its row opens on the canvas in widget context
+ *              (ui_spec §7.2); a widget drawn by C++ alone has none.
+ *
+ *              **New widget…** (`new-widget-form.tsx`) writes a new
+ *              widget manifest and opens it in widget context.
+ *
  *              `u8g2gl.xml` and `globals.xml` have a disclosure too, which
  *              shows their form's sections (`section-tree-view.tsx`, from
  *              `Workspace.projectSections`): a click opens the file with the
@@ -62,6 +69,7 @@ import { FileActions, hostPlatform } from './file-actions';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
+import { NewWidgetButton } from './new-widget-form';
 
 /** An open menu: the entry it is for, and where. */
 interface OpenMenu {
@@ -177,11 +185,14 @@ export function Explorer(): React.JSX.Element {
               const { label, path } = entry;
               const openable = workspace.documents.isDocument(path);
               const unsaved = dirty.has(path);
+              // A screen discloses its elements; so does a widget, its <view>'s
+              // (ui_spec §7.2), which it is edited through in widget context.
               const isScreen = group.title === 'Screens';
+              const hasElements = isScreen || (group.title === 'Widgets' && openable);
               // u8g2gl.xml and globals.xml disclose their form's sections, as
               // a screen discloses its elements (ui_spec §6).
               const hasSections = group.title === 'Project' && isFormFile(path);
-              const expandable = isScreen || hasSections;
+              const expandable = hasElements || hasSections;
               const open = expandable && expanded.has(path);
               return (
                 <li key={path} className={expandable ? 'screen-entry' : undefined}>
@@ -190,8 +201,8 @@ export function Explorer(): React.JSX.Element {
                       type="button"
                       className="disclosure"
                       aria-expanded={open}
-                      aria-label={`${open ? 'Hide' : 'Show'} the ${isScreen ? 'elements' : 'sections'} of ${label}`}
-                      title={`${open ? 'Hide' : 'Show'} the ${isScreen ? 'elements' : 'sections'} of ${label}`}
+                      aria-label={`${open ? 'Hide' : 'Show'} the ${hasElements ? 'elements' : 'sections'} of ${label}`}
+                      title={`${open ? 'Hide' : 'Show'} the ${hasElements ? 'elements' : 'sections'} of ${label}`}
                       onClick={() => expansion.setExpanded(path, !open)}
                     >
                       {open ? '▾' : '▸'}
@@ -222,7 +233,7 @@ export function Explorer(): React.JSX.Element {
                   {open && hasSections && (
                     <SectionTreeView file={path} rows={sections.get(path) ?? []} onOpen={(key) => workspace.revealFormSection(path, key)} />
                   )}
-                  {open && isScreen && (
+                  {open && hasElements && (
                     <ElementTreeView
                       file={path}
                       label={label}
@@ -241,6 +252,10 @@ export function Explorer(): React.JSX.Element {
           </ul>
         </section>
       ))}
+      {/* A widget can be started from the designer (ui_spec §7.2). */}
+      <div className="explorer-actions">
+        <NewWidgetButton />
+      </div>
       {menu !== undefined && (
         <ContextMenu
           label={`${menu.entry.label} actions`}

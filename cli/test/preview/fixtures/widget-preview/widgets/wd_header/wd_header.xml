@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A composite holding another: the meter is anchored to the right edge, so
+     where it lands depends on the header's width. -->
+<widget name="wd_header">
+    <api>
+        <prop name="title" type="subject" default="station_name" />
+    </api>
+    <view>
+        <u8g2gl_label name="title" x="0" y="0" right="50" height="#parent_height"
+                      font="u8g2_font_6x10_mr" bind_text="$title" />
+        <wd_meter name="gauge" right="0" y="0" width="48" height="#parent_height" caption="Hd" />
+    </view>
+</widget>

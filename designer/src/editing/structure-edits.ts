@@ -35,6 +35,7 @@
 
 import { applyEdits, insertElement, removeElement, replaceAttributeValue, type CstContent, type CstDocument, type CstElement, type TextEdit } from '@u8g2gl/core/cst/index.js';
 import { nextElementName } from '../documents/element-names';
+import { elementScope } from '../documents/element-scope';
 
 /** A selected element and the element it is a child of. */
 export interface Placed {
@@ -66,7 +67,8 @@ export function topSelected(cst: CstDocument, names: readonly string[]): Placed[
       else walk(child);
     }
   };
-  if (cst.root !== undefined) walk(cst.root);
+  const scope = elementScope(cst.root);
+  if (scope !== undefined) walk(scope);
   return found;
 }
 

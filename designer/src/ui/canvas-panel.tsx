@@ -35,6 +35,12 @@
  *              file is the active file, its form covers the panel
  *              (`forms/project-form.tsx`), with the canvas still beneath.
  *
+ *              In widget context (ui_spec §7.2) the canvas shows the widget
+ *              whose manifest is active, in a frame: the toolbar names the
+ *              widget and picks the frame (`widget-frame-picker.tsx`), and the
+ *              free frame has a resize handle on its corner. Every gesture
+ *              edits the manifest's `<view>`, as on a screen.
+ *
  * Exports:
  * - CanvasPanel:  The component
  */
@@ -51,6 +57,7 @@ import { CanvasSaveButton } from './canvas-save-button';
 import { DesignHiddenBadge } from './design-hidden-badge';
 import { TestRunControls, TestRunDiffInfo } from './test-run-controls';
 import { InputPreviewControls } from './input-preview-controls';
+import { FrameResizeHandle, WidgetFramePicker } from './widget-frame-picker';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
@@ -67,6 +74,7 @@ export function CanvasPanel(): React.JSX.Element {
   const state = useObservable(loop.frameState);
   const frozen = useObservable(loop.frozen);
   const outlines = useObservable(loop.outlines);
+  const widget = useObservable(loop.widget);
   const isFramework = useObservable(workspace.wasm.isFramework);
   const [zoom, setZoom] = useState<number>(0);
   const stage = useRef<HTMLDivElement>(null);
@@ -76,7 +84,9 @@ export function CanvasPanel(): React.JSX.Element {
   const view = useRef<CanvasView | undefined>(undefined);
   // One edit path for the gestures and the align toolbar, so a command closes
   // any open nudge group as a gesture does.
-  const [editor] = useState(() => new CanvasEditor((path) => workspace.documents.open(path)));
+  // Each finished edit may have put a child past a widget's free frame,
+  // which then grows to fit it (ui_spec §7.2).
+  const [editor] = useState(() => new CanvasEditor((path) => workspace.documents.open(path), { onEdited: (path) => loop.growFrameFor(path) }));
 
   // --- The view and its gestures: created once, attached for the panel's life ---
   useEffect(() => {
@@ -145,7 +155,10 @@ export function CanvasPanel(): React.JSX.Element {
   return (
     <div className="canvas-panel">
       <div className="canvas-toolbar">
-        <span className="screen-name">{state.screen ?? 'no screen'}</span>
+        <span className="screen-name" data-context={widget === undefined ? 'screen' : 'widget'}>
+          {widget !== undefined ? `widget ${widget.tag}` : (state.screen ?? 'no screen')}
+        </span>
+        <WidgetFramePicker />
         {display !== undefined && (
           <span className="dim">
             {display.width}×{display.height}
@@ -179,9 +192,14 @@ export function CanvasPanel(): React.JSX.Element {
       <div className="canvas-stage" ref={stage}>
         {state.stale && state.banner !== undefined && <div className="canvas-banner">{state.banner}</div>}
         <TestRunDiffInfo />
-        <div className="canvas-frame" ref={container} data-frame={state.frame} data-lit={state.lit} data-stale={state.stale}>
-          <canvas className="frame" ref={frame} aria-label="Canvas" />
-          <canvas className="overlay" ref={overlay} />
+        {/* The free frame's handle sits beside the frame, not in it, so the
+            canvas's own gestures never see its drag. */}
+        <div className="canvas-frame-wrap">
+          <div className="canvas-frame" ref={container} data-frame={state.frame} data-lit={state.lit} data-stale={state.stale}>
+            <canvas className="frame" ref={frame} aria-label="Canvas" />
+            <canvas className="overlay" ref={overlay} />
+          </div>
+          <FrameResizeHandle frame={frame} />
         </div>
       </div>
       {/* While u8g2gl.xml or globals.xml is active, its form covers the canvas

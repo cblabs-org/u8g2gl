@@ -64,6 +64,7 @@ import {
 } from '@u8g2gl/core/cst/index.js';
 import type { Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
 import { geometryBindingFor, isCentringOn, isRectangular } from '@u8g2gl/core/resolver/index.js';
+import { elementScope } from '../documents/element-scope';
 
 /** One of the two axes a move goes along. */
 export type Axis = 'horizontal' | 'vertical';
@@ -111,7 +112,8 @@ export interface MovePlan {
 }
 
 /**
- * @brief The element below the document's root whose `name` is `name`.
+ * @brief The element below the document's root (below a widget's `<view>`)
+ *        whose `name` is `name`.
  *
  * @return The first such element in document order; undefined if none.
  */
@@ -125,7 +127,9 @@ export function findElement(cst: CstDocument, name: string): CstElement | undefi
     }
     return undefined;
   };
-  return cst.root === undefined ? undefined : search(cst.root.children);
+  // In a widget manifest only its <view> holds elements (element-scope.ts).
+  const scope = elementScope(cst.root);
+  return scope === undefined ? undefined : search(scope.children);
 }
 
 // planAxis

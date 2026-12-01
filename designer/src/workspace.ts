@@ -25,12 +25,13 @@
  *     - session:        The server and token, for requests beyond the file system
  *     - connection:     Whether the design server can be reached
  *     - documents, activeFile, selection, problems, output, projectName
- *     - canvasFile:     The file of the screen the canvas draws
- *     - elementTrees:   Each screen's element rows, for the Explorer
+ *     - canvasFile:     The file the canvas draws: a screen, or a widget manifest in widget context
+ *     - elementTrees:   Each screen's and widget's element rows, for the Explorer
  *     - projectSections: Each project file's section rows, for the Explorer
  *     - designHidden:   The elements the author hid in the designer (never exported)
  *     - activeTarget:   The target the designer shows (per browser, never exported)
  *     - activeSampleSet: The sample set the canvas shows (per browser, never exported)
+ *     - widgetFrames:   The frame each widget is previewed in (per browser, never exported)
  *     - samples:        The project's sample sets, and every change to them
  *     - wasm, loop:     The editor Wasm and the edit loop
  *     - testRun:        Run and its parity verdict
@@ -59,6 +60,7 @@ import type { ConnectionState, ServedProjectFileSystem } from '@u8g2gl/core/proj
 import { DesignHiddenModel } from './canvas/design-hidden';
 import { ActiveTarget } from './project/active-target';
 import { ActiveSampleSet } from './samples/active-sample-set';
+import { WidgetFrames } from './project/widget-frames';
 import { SampleSets } from './samples/sample-sets';
 import { isSampleSetPath } from './samples/sample-set';
 import { nextTrees, type ElementNode } from './documents/element-tree';
@@ -93,18 +95,18 @@ export class Workspace {
   readonly session: DesignSession;
   /** The project's documents. */
   readonly documents: ProjectDocuments;
-  /** The project file the editor shows, if any; the canvas shows its screen. */
+  /** The project file the editor shows, if any; the canvas shows its screen, or its widget. */
   readonly activeFile = new Observable<string | undefined>(undefined);
   /**
-   * The file of the screen the canvas last drew, if any: what its Save button
-   * and a ⌘S with no editor tab save. It changes only when the drawn screen's
-   * file does, never per frame, so the canvas toolbar's Save does not
+   * The file the canvas last drew, if any — a screen, or a widget manifest in
+   * widget context (ui_spec §7.2): what its Save button and a ⌘S with no
+   * editor tab save. It changes only when that file does, never per frame, so the canvas toolbar's Save does not
    * re-render on a keystroke or a drag.
    */
   readonly canvasFile = new Observable<string | undefined>(undefined);
   /**
-   * Each screen's element tree, by project path in listing order, from its
-   * current buffer (ui_spec §6). Rebuilt after every pipeline run, but
+   * Each screen's element tree, and each widget manifest's `<view>`'s, by
+   * project path in listing order, from its current buffer (ui_spec §6, §7.2). Rebuilt after every pipeline run, but
    * replaced only when a row would change, so the Explorer does not re-render
    * on a keystroke or a drag that moves no row.
    */
@@ -133,6 +135,12 @@ export class Workspace {
    * values. Loaded at `start()`, with the project's name.
    */
   readonly activeSampleSet = new ActiveSampleSet();
+  /**
+   * The frame each widget is previewed in, in widget context (ui_spec §7.2):
+   * the frame is not the widget's, so it is a view setting of this browser,
+   * never written to the project. Loaded at `start()`, with the project's name.
+   */
+  readonly widgetFrames = new WidgetFrames();
   /** The Problems panel's rows. */
   readonly problems = new Observable<readonly ProblemRow[]>([]);
   /** The Output panel's lines, oldest first. */
@@ -260,6 +268,7 @@ export class Workspace {
     this.designHidden.load(this.projectName.get());
     this.activeTarget.load(this.projectName.get());
     this.activeSampleSet.load(this.projectName.get());
+    this.widgetFrames.load(this.projectName.get());
     this.documents.onDidChangeOnDisk((path) => this.wasm.fileChanged(path));
     this.loop.start();
     this.testRun.start();
@@ -267,7 +276,7 @@ export class Workspace {
   }
 
   /**
-   * @brief Rebuilds each listed screen's element tree from its current text,
+   * @brief Rebuilds each listed screen's element tree, and each widget's, from its current text,
    *        keeping a tree whose text no longer parses (element-tree.ts), and
    *        drops hidden names the trees no longer have; and the project
    *        files' section rows, under the same rule (form-sections.ts). The edit loop calls it
@@ -277,7 +286,8 @@ export class Workspace {
   refreshElementTrees(): void {
     const texts = new Map<string, string>();
     for (const path of this.documents.files.get()) {
-      if (classifyProjectFile(path) !== 'screen') continue;
+      const kind = classifyProjectFile(path);
+      if (kind !== 'screen' && kind !== 'widget') continue;
       const text = this.documents.textOf(path);
       if (text !== undefined) texts.set(path, text);
     }
