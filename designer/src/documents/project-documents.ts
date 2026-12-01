@@ -250,8 +250,8 @@ export class ProjectDocuments {
     // The URI carries the project path, so markers set for a file find it.
     const model = api.editor.createModel(
       withGeneratedNames(path, disk.text, projectStaticChildNames(this.texts())),
-      // A sample set is JSON, which the shell's Monaco has no grammar for.
-      classifyProjectFile(path) === 'sample' ? 'plaintext' : 'xml',
+      // A sample set, like the saved frames, is JSON, which the shell's Monaco has no grammar for.
+      classifyProjectFile(path) === 'sample' || classifyProjectFile(path) === 'previews' ? 'plaintext' : 'xml',
       api.Uri.from({ scheme: 'u8g2gl', path: `/${path}` }),
     );
     const document: OpenDocument = { model, savedAt: model.getAlternativeVersionId() };

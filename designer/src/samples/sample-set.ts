@@ -33,6 +33,7 @@
  * Exports:
  * - SAMPLE_SET_VERSION:     The format version this designer writes and reads
  * - SAMPLES_DIRECTORY:      Where sets live in a project
+ * - WIDGET_PREVIEWS_PATH:   The one file in that directory that is not a set
  * - SAMPLE_CODES:           The stable codes of a set's problems
  * - SampleScalar, SampleCell, SampleRow, SampleSetDocument: The format's values
  * - AppliedSampleSet:       What of a set checks clean, ready for the bridge
@@ -135,6 +136,14 @@ export interface SampleSetCheck {
 /** The applied set when no set is active, or a set applies nothing. */
 export const NO_SAMPLES: AppliedSampleSet = { values: {}, rows: new Map() };
 
+/**
+ * The saved-frames file (`widget-previews.ts`, ui_spec §7.2): it sits beside
+ * the sets, never compiled like them, but it is not a set, so the set rules
+ * (the list, the switcher, a test run's cases) must never take it for one.
+ * Declared here, where "which files are sets" is decided.
+ */
+export const WIDGET_PREVIEWS_PATH = `${SAMPLES_DIRECTORY}/widget-previews.json`;
+
 /** `samples/<name>.json`, one level deep. */
 const SET_PATH = /^samples\/([^/]+)\.json$/;
 
@@ -144,9 +153,12 @@ const SET_NAME = /^[A-Za-z0-9][A-Za-z0-9 _.-]*$/;
 /** The largest and least value an int subject holds (`int32_t`). */
 const INT32 = { min: -2147483648, max: 2147483647 } as const;
 
-/** @brief Whether a project path is a sample set: `samples/<name>.json`. */
+/**
+ * @brief Whether a project path is a sample set: `samples/<name>.json`, other
+ *        than the saved-frames file.
+ */
 export function isSampleSetPath(path: string): boolean {
-  return SET_PATH.test(path);
+  return SET_PATH.test(path) && path !== WIDGET_PREVIEWS_PATH;
 }
 
 /** @brief A set's name from its path: `samples/typical.json` is `typical`. */
@@ -164,7 +176,7 @@ export function sampleSetPath(name: string): string {
  *        `-`, starting with a letter or digit, so its file name is portable.
  */
 export function validSetName(name: string): boolean {
-  return SET_NAME.test(name) && !name.endsWith('.') && name.length <= 64;
+  return SET_NAME.test(name) && !name.endsWith('.') && name.length <= 64 && sampleSetPath(name) !== WIDGET_PREVIEWS_PATH;
 }
 
 /** @brief A set with nothing in it. */

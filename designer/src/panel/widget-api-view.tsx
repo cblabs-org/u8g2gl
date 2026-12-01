@@ -19,8 +19,14 @@
  *              C++ only the defaults and help are enabled, and the section
  *              says why (ui_spec §7.2).
  *
+ *              Below the table, the frame's values: on the free frame, view
+ *              state of this browser; on a saved frame, edits shown at once on
+ *              the canvas and written only by **Update** (or dropped by
+ *              **Revert**); on a usage, the free frame's, since a usage's
+ *              values are its arguments on the screen.
+ *
  * Exports:
- * - WidgetApiSection:  The props table and the free frame's values
+ * - WidgetApiSection:  The props table and the frame's values
  */
 
 import { memo, useEffect, useState } from 'react';
@@ -273,19 +279,47 @@ function RenameBox({ pending, controller, onClose }: { readonly pending: Pending
 }
 
 /**
- * @brief The free frame's prop values: each prop's typed control, writing
- *        view state only. Setting one shows the free frame.
+ * @brief The frame's prop values: each prop's typed control. On a saved
+ *        frame an edit shows at once and is written only by Update; on the
+ *        free frame (or a usage, which then shows the free frame) it is view
+ *        state only.
  */
 function FreeValues({ api, controller }: { readonly api: ApiView; readonly controller: PanelController }): React.JSX.Element | null {
+  const [refusal, setRefusal] = useState<string | undefined>(undefined);
+  const saved = api.frame.kind === 'saved' ? api.frame.name : undefined;
+  // Another widget or frame drops the last refusal.
+  useEffect(() => setRefusal(undefined), [api.file, saved]);
   const named = api.rows.filter((row) => row.name !== '');
   if (named.length === 0) return null;
   return (
-    <section className="panel-section free-values" data-section="free-values">
-      <h3>Free frame values</h3>
+    <section className="panel-section free-values" data-section="free-values" data-frame-kind={api.frame.kind}>
+      <h3>{saved !== undefined ? `Frame values: ${saved}` : 'Free frame values'}</h3>
       <p className="panel-note">
-        {api.free.active ? 'The values the free frame previews the widget with.' : 'Setting one shows the widget in the free frame.'} Kept by this browser, never written to the
-        project (§7.2).
+        {saved !== undefined
+          ? 'The values this saved frame previews the widget with. An edit shows at once; Update writes it to samples/widget-previews.json (§7.2).'
+          : `${api.frame.kind === 'free' ? 'The values the free frame previews the widget with.' : 'Setting one shows the widget in the free frame.'} Kept by this browser, never written to the project unless saved as a frame (§7.2).`}
       </p>
+      {saved !== undefined && api.frame.edited && (
+        <div className="frame-edits">
+          <button
+            type="button"
+            className="action primary"
+            onClick={() => {
+              void controller.updateSavedFrame().then(setRefusal);
+            }}
+          >
+            Update frame
+          </button>
+          <button type="button" className="action" onClick={() => controller.revertSavedFrame()}>
+            Revert
+          </button>
+          {refusal !== undefined && (
+            <p className="field-problem warning" role="alert">
+              {refusal}
+            </p>
+          )}
+        </div>
+      )}
       {named.map((row) => (
         <div key={row.name} className="field" data-field={row.name}>
           <div className="field-label">
@@ -295,9 +329,9 @@ function FreeValues({ api, controller }: { readonly api: ApiView; readonly contr
           </div>
           <FieldEditor
             spec={{ ...defaultField(row, row.name), key: row.name, default: row.default }}
-            field={stateOf(api.free.values[row.name])}
+            field={stateOf(api.frame.values[row.name])}
             commit={(value) => {
-              controller.setFreeValue(row.name, value);
+              controller.setFrameValue(row.name, value);
               return true;
             }}
             disabled={false}

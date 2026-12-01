@@ -55,8 +55,13 @@
  *              frame's scene is the scene; its elements, located in the
  *              manifest, are the targets and rectangles, by their names in
  *              the manifest's `<view>`, so every gesture edits the manifest;
- *              its diagnostics join the project's, each reported once. A
- *              preview has no rows: collection widgets draw none yet.
+ *              its diagnostics join the project's, each reported once. The
+ *              frames on offer are the widget's usages, its saved frames
+ *              (`samples/widget-previews.json`, checked here against the model
+ *              like a sample set, its problems joining the sets'), and the
+ *              free frame. A saved frame is a fixed size, so an element placed
+ *              past its edge is reported, as on a screen. A preview has no
+ *              rows: collection widgets draw none yet.
  *
  *              It also returns the subjects' declared values, which the
  *              caller applies after every scene, since a rebuild clears them.
@@ -77,6 +82,7 @@
  * - activeScreenName():    The screen a file shows, or the project's first
  * - FreeFrame:             A widget's free frame: its size and prop values
  * - WidgetContext:         The widget the canvas shows in widget context, and its frames
+ * - savedFrameLabel():     A saved frame as an overflow in it names it
  * - widgetOfFile():        The widget a manifest file declares, if any
  * - frameChoiceOf():       The choice that draws a widget context's frame again
  */
@@ -116,6 +122,7 @@ import {
 } from '@u8g2gl/core/preview/index.js';
 import { classifyProjectFile } from '../project/project-model';
 import { usageKey, type FrameChoice } from '../project/widget-frames';
+import { checkWidgetPreviews, previewShapeOf, WIDGET_PREVIEWS_PATH, type SavedFrame, type WidgetPreviewsCheck } from '../samples/widget-previews';
 
 /** A device-space rectangle. */
 export interface Rect {
@@ -156,6 +163,11 @@ export interface TextPipelineInput {
    * a free frame at the frame cap.
    */
   readonly frameOf?: ((widget: string) => FrameChoice | undefined) | undefined;
+  /**
+   * A widget's free frame as last chosen (`WidgetFrames.freeOf()`), kept while
+   * a usage or a saved frame is shown; none is the frame cap with the defaults.
+   */
+  readonly freeOf?: ((widget: string) => FrameChoice | undefined) | undefined;
 }
 
 /** The free frame's size and values, as the toolbar and the panel edit them. */
@@ -176,8 +188,17 @@ export interface WidgetContext {
   readonly hasView: boolean;
   /** Every usage in the project, in document order (`widgetUsages()`). */
   readonly usages: readonly WidgetUsage[];
-  /** The usage drawn, by `usageKey()`; undefined when the free frame is. */
+  /** The usage drawn, by `usageKey()`; undefined when a saved or the free frame is. */
   readonly usage: string | undefined;
+  /** Its saved frames that check clean, in the file's order. */
+  readonly saved: readonly SavedFrame[];
+  /** The saved frame drawn, by name; undefined when a usage or the free frame is. */
+  readonly savedFrame: string | undefined;
+  /**
+   * Prop values edited on the saved frame drawn and not yet written, by prop
+   * name; empty when it shows exactly what is saved, or no saved frame is drawn.
+   */
+  readonly edits: Readonly<Record<string, string>>;
   /** The free frame: as chosen, or the frame cap with the defaults. */
   readonly free: FreeFrame;
   /** The frame drawn, after the cap. */
@@ -345,11 +366,24 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
   // too, so a widget no screen uses still has them; one the template fixes
   // reads word for word as the project's run reports it, and is kept once.
   const tag = widgetOfFile(model, input.activeFile);
-  const framed = tag === undefined || input.activeFile === undefined ? undefined : widgetContext(model, pipeline, tag, input.activeFile, input.frameOf?.(tag));
+  const previews = savedFramesOf(input.texts, model);
+  const framed =
+    tag === undefined || input.activeFile === undefined
+      ? undefined
+      : widgetContext(model, pipeline, tag, input.activeFile, input.frameOf?.(tag), input.freeOf?.(tag), previews.frames.get(tag) ?? []);
   const preview =
     framed === undefined
       ? undefined
-      : previewWidget({ model, widget: framed.tag, frame: framed.frame, values: framed.values, target, assets: input.assets, generator: 'designer' });
+      : previewWidget({
+          model,
+          widget: framed.tag,
+          frame: framed.frame,
+          values: framed.values,
+          target,
+          assets: input.assets,
+          generator: 'designer',
+          ...(framed.savedFrame !== undefined ? { frameLabel: savedFrameLabel(framed.tag, framed.savedFrame, framed.frame) } : {}),
+        });
   const context: WidgetContext | undefined = framed === undefined ? undefined : { ...framed, content: preview === undefined ? NO_CONTENT : contentExtent(preview) };
   const diagnostics = finaliseDiagnostics([...checked.diagnostics, ...(preview?.diagnostics ?? []), ...(input.assets?.diagnostics ?? [])]);
   lap('validate');
@@ -421,7 +455,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
   // After the timed stages: a set is checked against the model, and so
   // depends on all of them, but it never changes the scene.
   const sampleShape = sampleShapeOf(model);
-  const sampleProblems: Diagnostic[] = [];
+  const sampleProblems: Diagnostic[] = [...previews.problems];
   let sampleApplied = NO_SAMPLES;
   for (const [path, text] of input.texts) {
     if (!isSampleSetPath(path)) continue;
@@ -494,25 +528,56 @@ export function widgetOfFile(model: ProjectModel, file: string | undefined): str
  *        as an insert's check, which must judge the frame the canvas shows.
  */
 export function frameChoiceOf(context: WidgetContext): FrameChoice {
-  return context.usage !== undefined ? { kind: 'usage', key: context.usage } : { kind: 'free', ...context.free };
+  if (context.usage !== undefined) return { kind: 'usage', key: context.usage };
+  if (context.savedFrame !== undefined) {
+    return { kind: 'saved', name: context.savedFrame, ...(Object.keys(context.edits).length > 0 ? { edits: context.edits } : {}) };
+  }
+  return { kind: 'free', ...context.free };
+}
+
+/**
+ * @brief A saved frame as an overflow in it names it, closing the
+ *        diagnostic's instantiation chain: `the saved frame 'narrow' of
+ *        <status_bar>, 96×12`.
+ */
+export function savedFrameLabel(tag: string, name: string, frame: WidgetFrame): string {
+  return `the saved frame '${name}' of <${tag}>, ${frame.width}×${frame.height}`;
+}
+
+// savedFramesOf
+// The saved-frames file among the texts, checked against this model: its
+// problems, and each widget's frames that check clean. A missing file is no
+// frames and no problem.
+//   texts — every document's current text
+//   model — the project model
+function savedFramesOf(texts: ReadonlyMap<string, string>, model: ProjectModel): WidgetPreviewsCheck {
+  const text = texts.get(WIDGET_PREVIEWS_PATH);
+  return text === undefined ? { problems: [], frames: new Map() } : checkWidgetPreviews(text, previewShapeOf(model));
 }
 
 // widgetContext
-// The frame a widget is drawn in (ui_spec §7.2): the chosen usage, else the
-// first, when it has a resolved size; otherwise the free frame, as chosen or
-// at the frame cap (the largest display the targets declare) with every prop at its default. The values drawn are
-// the usage's arguments, or the free frame's over the defaults.
+// The frame a widget is drawn in (ui_spec §7.2): the chosen usage, when it
+// has a resolved size; the chosen saved frame; the free frame, as chosen or
+// at the frame cap (the largest display the targets declare) with every prop
+// at its default; and with no choice, or one nothing has any more, the first
+// sized usage, else the free frame. The values drawn are the usage's
+// arguments, or the saved frame's (with its unwritten edits over them) or the
+// free frame's, over the defaults.
 //   model    — the project model
 //   pipeline — the project's pipeline, for the usages and their sizes
 //   tag      — the widget
 //   file     — its manifest
 //   choice   — the author's choice for this widget, if any
+//   lastFree — its free frame as last chosen, if any
+//   saved    — its saved frames that check clean
 function widgetContext(
   model: ProjectModel,
   pipeline: ReturnType<typeof createScreenPipeline>,
   tag: string,
   file: string,
   choice: FrameChoice | undefined,
+  lastFree: FrameChoice | undefined,
+  saved: readonly SavedFrame[],
 ): Omit<WidgetContext, 'content'> {
   // --- Step 1: The usages that can be drawn, and the cap ---
   const usages = widgetUsages(pipeline, model.manifests, tag);
@@ -521,15 +586,17 @@ function widgetContext(
   const manifest = model.manifests.get(tag);
   const props = manifest?.declared.api.props ?? [];
 
-  // --- Step 2: The free frame, as chosen or at the frame cap ---
-  const free: FreeFrame =
-    choice?.kind === 'free'
-      ? { width: choice.width, height: choice.height, values: choice.values }
-      : { ...cap, values: {} };
+  // --- Step 2: The free frame, as chosen (now or last) or at the frame cap ---
+  const freeChoice = choice?.kind === 'free' ? choice : lastFree?.kind === 'free' ? lastFree : undefined;
+  const free: FreeFrame = freeChoice !== undefined ? { width: freeChoice.width, height: freeChoice.height, values: freeChoice.values } : { ...cap, values: {} };
 
-  // --- Step 3: The frame drawn: the chosen usage, the first, or the free frame ---
+  // --- Step 3: The frame drawn: the chosen usage or saved frame, the first usage, or the free frame ---
+  const savedChoice = choice?.kind === 'saved' ? saved.find((frame) => frame.name === choice.name) : undefined;
+  const edits = choice?.kind === 'saved' && savedChoice !== undefined ? (choice.edits ?? {}) : {};
   const chosen =
-    choice?.kind === 'free' ? undefined : (sized.find((usage) => choice?.kind === 'usage' && usageKey(usage) === choice.key) ?? sized[0]);
+    choice?.kind === 'free' || savedChoice !== undefined
+      ? undefined
+      : (sized.find((usage) => choice?.kind === 'usage' && usageKey(usage) === choice.key) ?? sized[0]);
   const values = new Map<string, string>();
   if (chosen !== undefined) {
     for (const prop of props) {
@@ -537,18 +604,22 @@ function widgetContext(
       if (value !== undefined) values.set(prop.name, value);
     }
   } else {
+    const given = savedChoice !== undefined ? { ...savedChoice.values, ...edits } : free.values;
     for (const prop of props) {
-      const value = free.values[prop.name] ?? prop.default;
+      const value = given[prop.name] ?? prop.default;
       if (value !== undefined && value !== '') values.set(prop.name, value);
     }
   }
-  const frame = clampFrame(chosen !== undefined ? { width: chosen.width ?? 1, height: chosen.height ?? 1 } : free, cap);
+  const frame = clampFrame(chosen !== undefined ? { width: chosen.width ?? 1, height: chosen.height ?? 1 } : (savedChoice ?? free), cap);
   return {
     tag,
     file,
     hasView: manifest?.view !== undefined,
     usages,
     usage: chosen === undefined ? undefined : usageKey(chosen),
+    saved,
+    savedFrame: savedChoice?.name,
+    edits,
     free,
     frame,
     cap,

@@ -8,9 +8,12 @@
  *          server, over real HTTP: they are listed, read, written and watched
  *          like the project's other files, under the same path and token
  *          rules, and they are the only files the server will delete, at the
- *          version the client read. And `generate` and `validate`, through the
- *          built CLI, ignore `samples/` entirely: a set never reaches the
- *          firmware, so even a set that is not JSON changes nothing.
+ *          version the client read. The saved-frames file beside them
+ *          (`samples/widget-previews.json`, ui_spec §7.2) is read, written and
+ *          watched the same way. And `generate` and `validate`, through the
+ *          built CLI, ignore `samples/` entirely: neither a set nor the saved
+ *          frames ever reach the firmware, so even one that is not JSON
+ *          changes nothing.
  * Description: The server tests start a server on port 0 against a temporary
  *              project and close it in afterEach. The CLI tests copy the
  *              departures fixture to a temporary directory and run the built
@@ -121,6 +124,34 @@ describe('sample sets on the design server', () => {
     }
   });
 
+  it('reads, writes and watches the saved-frames file beside the sets', async () => {
+    const s = await start();
+    const path = 'samples/widget-previews.json';
+    const text = '{\n  "u8g2gl_widget_previews": 1,\n  "widgets": {}\n}\n';
+    const fs = new ServedProjectFileSystem({ origin: `http://127.0.0.1:${s.port}`, token: s.token, createEventSource: createTestEventSource });
+    await fs.connect();
+    const events: ProjectFsEvent[] = [];
+    const off = fs.watch((e) => events.push(e));
+    const seen = (kind: ProjectFsEvent['kind']): Promise<void> =>
+      expect.poll(() => events.some((e) => e.kind === kind && e.path === path), { timeout: 2000 }).toBe(true);
+    try {
+      // Created like a set: samples/ is made on the first write, and the file is listed.
+      const created = await api(`/api/file?path=${path}`, { method: 'PUT', body: text, headers: { 'U8G2GL-Expected-Version': 'absent' } });
+      expect(created.status).toBe(200);
+      expect(((await (await api('/api/files')).json()) as { files: string[] }).files).toContain(path);
+      await seen('added');
+      // A save at a stale version is refused, as for a set.
+      const stale = await api(`/api/file?path=${path}`, { method: 'PUT', body: '{}', headers: { 'U8G2GL-Expected-Version': 'not-the-version' } });
+      expect(stale.status).toBe(409);
+      // An external edit is reported, so the designer shows it at once.
+      writeFileSync(join(root, 'samples', 'widget-previews.json'), text.replace('{}', '{ "w": [] }'));
+      await seen('changed');
+    } finally {
+      off();
+      fs.close();
+    }
+  });
+
   it('deletes a set only at the version the client read, and nothing that is not a set', async () => {
     await start({ [SET]: SET_TEXT, 'samples/notes.txt': 'x\n', 'samples/deep/a.json': '{}\n' });
     const version = contentVersion(new TextEncoder().encode(SET_TEXT));
@@ -197,4 +228,28 @@ describe('generate and validate ignore samples/', () => {
     expect(validated.code, validated.stderr).toBe(0);
     expect(`${validated.stdout}${validated.stderr}`).not.toMatch(/samples/);
   }, 60_000);
+
+  it('generate and validate ignore the saved-frames file, whether it checks clean, names nothing, or is not JSON', async () => {
+    const plain = makeTempDir('previews-plain');
+    cpSync(DEPARTURES, plain, { recursive: true });
+    const first = await cli(['generate', plain]);
+    expect(first.code, first.stderr).toBe(0);
+    const frames = {
+      good: '{ "u8g2gl_widget_previews": 1, "widgets": { "wd_probe_box": [ { "name": "small", "width": 20, "height": 10, "props": {} } ] } }\n',
+      wrong: '{ "u8g2gl_widget_previews": 1, "widgets": { "no_such_widget": [ { "name": "x", "width": 9999, "height": -1, "props": { "nope": 1 } } ] } }\n',
+      broken: '{ "u8g2gl_widget_previews": \n',
+    };
+    for (const [kind, text] of Object.entries(frames)) {
+      const withFrames = makeTempDir(`previews-${kind}`);
+      cpSync(DEPARTURES, withFrames, { recursive: true });
+      writeFiles(withFrames, { 'samples/widget-previews.json': text });
+      const generated = await cli(['generate', withFrames]);
+      expect(generated.code, `${kind}: ${generated.stderr}`).toBe(0);
+      expect(`${generated.stdout}${generated.stderr}`, kind).not.toMatch(/samples|widget-previews/);
+      expect(tree(join(withFrames, 'generated')), kind).toEqual(tree(join(plain, 'generated')));
+      const validated = await cli(['validate', withFrames]);
+      expect(validated.code, `${kind}: ${validated.stderr}`).toBe(0);
+      expect(`${validated.stdout}${validated.stderr}`, kind).not.toMatch(/samples|widget-previews/);
+    }
+  }, 120_000);
 });

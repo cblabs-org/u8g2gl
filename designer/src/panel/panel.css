@@ -147,3 +147,4 @@
 .widget-api .api-line > input[type="text"] { flex: 1; min-width: 0; }
 .widget-api .api-label { width: 48px; font-size: 11px; opacity: 0.7; flex: none; }
 .widget-api .api-required { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; white-space: nowrap; }
+.free-values .frame-edits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 4px 0 8px; }
