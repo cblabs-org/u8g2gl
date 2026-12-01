@@ -113,7 +113,7 @@ test('a usage chosen by key, and a free frame with its values over the defaults'
   expect(run(METER, { kind: 'free', width: 999, height: 1, values: {} }).display).toEqual({ width: 128, height: 1 });
 });
 
-test('an unused widget opens on the free frame at the display size, and its defect is reported once', () => {
+test('an unused widget opens on the free frame at the frame cap, and its defect is reported once', () => {
   const result = run(SPARE);
   expect(result.widget?.usages).toEqual([]);
   expect(result.widget?.usage).toBeUndefined();

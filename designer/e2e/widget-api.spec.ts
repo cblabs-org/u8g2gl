@@ -143,6 +143,17 @@ test('removing a prop still in use is refused, naming where; an unused one is re
   await expect(row(page, 'prop_1')).toBeVisible();
   await row(page, 'prop_1').getByRole('button', { name: 'Remove prop_1' }).click();
   await expect.poll(async () => bufferText(page, WIDGET)).toBe(FILES[WIDGET]);
+
+  // The refusal was this widget's, for that attempt: another widget's table never shows it.
+  await row(page, 'badge').getByRole('button', { name: 'Remove badge' }).click();
+  await expect(refusal).toBeVisible();
+  await page.click('.sidebar .file[data-path="widgets/wd_service_list/wd_service_list.xml"]');
+  await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText('widget wd_service_list');
+  await expect(page.locator('.property-panel .widget-api')).toBeVisible();
+  await expect(refusal).toHaveCount(0);
+  await page.click(`.sidebar .file[data-path="${WIDGET}"]`);
+  await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText('widget wd_status');
+  await expect(refusal).toHaveCount(0);
 });
 
 test('the free frame’s prop values are edited in the panel and never written', async ({ page }) => {

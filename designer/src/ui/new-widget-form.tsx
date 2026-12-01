@@ -5,15 +5,16 @@
  *
  * File: designer/src/ui/new-widget-form.tsx
  * Purpose: **New widget…** in the Explorer (ui_spec §7.2): asks for a
- *          name and a starting size, writes the manifest, and opens it in
- *          widget context on its free frame at that size, ready to lay out
- *          and, at once, to place on a screen from the Palette.
- * Description: The plan is `new-widget.ts`'s, recomputed as the name and
- *              size are typed, so a refusal shows before anything is written
+ *          name, writes the manifest, and opens it in widget context on its
+ *          free frame at the frame cap, ready to lay out and, at once, to
+ *          place on a screen from the Palette.
+ * Description: The plan is `new-widget.ts`'s, recomputed as the name is
+ *              typed, so a refusal shows before anything is written
  *              and Create stays disabled. Creating writes the file at once,
  *              as creating a sample set does (`ProjectDocuments.create`), never
- *              over a file that exists; the size is the free frame, a view
- *              setting of this browser.
+ *              over a file that exists. It opens on the free frame at the
+ *              cap, a view setting of this browser, which grows to fit what
+ *              is laid out past its edge.
  *
  * Exports:
  * - NewWidgetButton:  The Explorer's button, and the form it opens
@@ -31,8 +32,6 @@ export function NewWidgetButton(): React.JSX.Element {
   const files = useObservable(workspace.documents.files);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
-  const [width, setWidth] = useState('64');
-  const [height, setHeight] = useState('16');
   const [failed, setFailed] = useState<string | undefined>(undefined);
   // Read when the form renders, never subscribed: a keystroke elsewhere must
   // not re-render the Explorer's button. Typing in the form re-renders it.
@@ -44,8 +43,7 @@ export function NewWidgetButton(): React.JSX.Element {
       </button>
     );
   }
-  const cap = previewFrameCap(model);
-  const plan = planNewWidget(name, { width: Number(width), height: Number(height) }, model.manifests, files, cap);
+  const plan = planNewWidget(name, model.manifests, files);
   const close = (): void => {
     setOpen(false);
     setName('');
@@ -58,7 +56,7 @@ export function NewWidgetButton(): React.JSX.Element {
       setFailed(`${plan.path} was not created: see Output.`);
       return;
     }
-    workspace.widgetFrames.choose(plan.name, { kind: 'free', ...plan.frame, values: {} });
+    workspace.widgetFrames.choose(plan.name, { kind: 'free', ...previewFrameCap(model), values: {} });
     workspace.openFile({ path: plan.path });
     close();
   };
@@ -75,12 +73,6 @@ export function NewWidgetButton(): React.JSX.Element {
         Name{' '}
         <input type="text" aria-label="Widget name" value={name} placeholder="wd_name" spellCheck={false} autoFocus onChange={(event) => setName(event.target.value)} />
       </label>
-      <label>
-        Size{' '}
-        <input type="number" aria-label="Widget width" min={1} max={cap.width} value={width} onChange={(event) => setWidth(event.target.value)} />
-        ×
-        <input type="number" aria-label="Widget height" min={1} max={cap.height} value={height} onChange={(event) => setHeight(event.target.value)} />
-      </label>
       {name.trim() !== '' && !plan.ok && (
         <p className="field-problem error" role="alert">
           {plan.reason}
@@ -91,7 +83,7 @@ export function NewWidgetButton(): React.JSX.Element {
           {failed}
         </p>
       )}
-      <p className="field-reason">The size is the free frame it opens in; a widget has no size of its own until a screen places it.</p>
+      <p className="field-reason">It opens on a free frame as large as the project's largest display. Shrink it with its handle, and it grows back to fit what you lay out past its edge.</p>
       <div className="rename-actions">
         <button type="submit" className="action primary" disabled={!plan.ok}>
           Create

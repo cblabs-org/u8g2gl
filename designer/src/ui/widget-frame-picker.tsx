@@ -69,9 +69,9 @@ export function WidgetFramePicker(): React.JSX.Element | null {
       </label>
       {context.usage === undefined && (
         <>
-          <FrameStepper label="Frame width" value={context.frame.width} max={context.cap.width} onChange={(width) => resize(width, context.frame.height)} />
+          <FrameStepper label="Frame width" value={context.frame.width} max={context.cap.width} onChange={(width) => resize(width, latestFree(workspace.widgetFrames, context).height)} />
           <span className="dim">×</span>
-          <FrameStepper label="Frame height" value={context.frame.height} max={context.cap.height} onChange={(height) => resize(context.frame.width, height)} />
+          <FrameStepper label="Frame height" value={context.frame.height} max={context.cap.height} onChange={(height) => resize(latestFree(workspace.widgetFrames, context).width, height)} />
         </>
       )}
     </span>
@@ -165,11 +165,24 @@ export function FrameResizeHandle({ frame }: { readonly frame: React.RefObject<H
   );
 }
 
+// latestFree
+// The free frame's size as last chosen, which a stepper keeps on the axis it
+// does not change: the rendered frame can be a run behind a change just made
+// to the other axis.
+//   frames  — the browser's frame choices
+//   context — the widget shown
+function latestFree(frames: ReturnType<typeof useWorkspace>['widgetFrames'], context: WidgetContext): { readonly width: number; readonly height: number } {
+  const choice = frames.choiceOf(context.tag);
+  return choice?.kind === 'free' ? choice : context.free;
+}
+
 // chooseFree
 // Shows the free frame at a size, held to the cap, keeping its prop values.
 //   frames  — the browser's frame choices
 //   context — the widget shown
 //   width, height — the size asked for
 function chooseFree(frames: ReturnType<typeof useWorkspace>['widgetFrames'], context: WidgetContext, width: number, height: number): void {
-  frames.choose(context.tag, { kind: 'free', ...clampFrame({ width, height }, context.cap), values: context.free.values });
+  const choice = frames.choiceOf(context.tag);
+  const values = choice?.kind === 'free' ? choice.values : context.free.values;
+  frames.choose(context.tag, { kind: 'free', ...clampFrame({ width, height }, context.cap), values });
 }

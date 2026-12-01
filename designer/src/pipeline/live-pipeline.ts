@@ -104,10 +104,12 @@ import { checkSampleSet, collectionDataJson, isSampleSetPath, NO_SAMPLES, sample
 import { sampleShapeOf, type SampleShape } from '../samples/sample-shape';
 import {
   clampFrame,
+  contentExtent,
   PREVIEW_SCREEN_NAME,
   previewFrameCap,
   previewWidget,
   widgetUsages,
+  type ContentExtent,
   type PreviewElement,
   type WidgetFrame,
   type WidgetUsage,
@@ -151,7 +153,7 @@ export interface TextPipelineInput {
   /**
    * The frame chosen for a widget (`WidgetFrames`), by tag; read only when the
    * active file is a widget manifest. None opens it on its first usage, else
-   * a free frame at the display's size.
+   * a free frame at the frame cap.
    */
   readonly frameOf?: ((widget: string) => FrameChoice | undefined) | undefined;
 }
@@ -176,7 +178,7 @@ export interface WidgetContext {
   readonly usages: readonly WidgetUsage[];
   /** The usage drawn, by `usageKey()`; undefined when the free frame is. */
   readonly usage: string | undefined;
-  /** The free frame: as chosen, or the display's size with the defaults. */
+  /** The free frame: as chosen, or the frame cap with the defaults. */
   readonly free: FreeFrame;
   /** The frame drawn, after the cap. */
   readonly frame: WidgetFrame;
@@ -184,7 +186,16 @@ export interface WidgetContext {
   readonly cap: WidgetFrame;
   /** Each declared prop's value in the frame drawn, defaults included, in declaration order. */
   readonly values: ReadonlyMap<string, string>;
+  /**
+   * How far the widget's elements reach in the frame drawn (`contentExtent()`):
+   * what grows a free frame after a canvas edit. Nothing reaches before the
+   * preview is built.
+   */
+  readonly content: ContentExtent;
 }
+
+/** No reach: a widget whose preview could not be built. */
+const NO_CONTENT: ContentExtent = { right: 0, bottom: 0, anchored: { horizontal: false, vertical: false } };
 
 /** One run's outcome. */
 export interface TextPipelineResult {
@@ -334,11 +345,12 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
   // too, so a widget no screen uses still has them; one the template fixes
   // reads word for word as the project's run reports it, and is kept once.
   const tag = widgetOfFile(model, input.activeFile);
-  const context = tag === undefined || input.activeFile === undefined ? undefined : widgetContext(model, pipeline, tag, input.activeFile, display, input.frameOf?.(tag));
+  const framed = tag === undefined || input.activeFile === undefined ? undefined : widgetContext(model, pipeline, tag, input.activeFile, input.frameOf?.(tag));
   const preview =
-    context === undefined
+    framed === undefined
       ? undefined
-      : previewWidget({ model, widget: context.tag, frame: context.frame, values: context.values, target, assets: input.assets, generator: 'designer' });
+      : previewWidget({ model, widget: framed.tag, frame: framed.frame, values: framed.values, target, assets: input.assets, generator: 'designer' });
+  const context: WidgetContext | undefined = framed === undefined ? undefined : { ...framed, content: preview === undefined ? NO_CONTENT : contentExtent(preview) };
   const diagnostics = finaliseDiagnostics([...checked.diagnostics, ...(preview?.diagnostics ?? []), ...(input.assets?.diagnostics ?? [])]);
   lap('validate');
 
@@ -488,22 +500,20 @@ export function frameChoiceOf(context: WidgetContext): FrameChoice {
 // widgetContext
 // The frame a widget is drawn in (ui_spec §7.2): the chosen usage, else the
 // first, when it has a resolved size; otherwise the free frame, as chosen or
-// at the display's size with every prop at its default. The values drawn are
+// at the frame cap (the largest display the targets declare) with every prop at its default. The values drawn are
 // the usage's arguments, or the free frame's over the defaults.
 //   model    — the project model
 //   pipeline — the project's pipeline, for the usages and their sizes
 //   tag      — the widget
 //   file     — its manifest
-//   display  — the active target's oriented display, for the free frame's size
 //   choice   — the author's choice for this widget, if any
 function widgetContext(
   model: ProjectModel,
   pipeline: ReturnType<typeof createScreenPipeline>,
   tag: string,
   file: string,
-  display: { readonly width: number; readonly height: number } | undefined,
   choice: FrameChoice | undefined,
-): WidgetContext {
+): Omit<WidgetContext, 'content'> {
   // --- Step 1: The usages that can be drawn, and the cap ---
   const usages = widgetUsages(pipeline, model.manifests, tag);
   const sized = usages.filter((usage) => usage.width !== undefined && usage.height !== undefined);
@@ -511,11 +521,11 @@ function widgetContext(
   const manifest = model.manifests.get(tag);
   const props = manifest?.declared.api.props ?? [];
 
-  // --- Step 2: The free frame, as chosen or at the display's size ---
+  // --- Step 2: The free frame, as chosen or at the frame cap ---
   const free: FreeFrame =
     choice?.kind === 'free'
       ? { width: choice.width, height: choice.height, values: choice.values }
-      : { ...clampFrame(display ?? cap, cap), values: {} };
+      : { ...cap, values: {} };
 
   // --- Step 3: The frame drawn: the chosen usage, the first, or the free frame ---
   const chosen =

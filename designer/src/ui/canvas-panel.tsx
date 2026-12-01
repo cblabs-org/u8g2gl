@@ -84,7 +84,9 @@ export function CanvasPanel(): React.JSX.Element {
   const view = useRef<CanvasView | undefined>(undefined);
   // One edit path for the gestures and the align toolbar, so a command closes
   // any open nudge group as a gesture does.
-  const [editor] = useState(() => new CanvasEditor((path) => workspace.documents.open(path)));
+  // Each finished edit may have put a child past a widget's free frame,
+  // which then grows to fit it (ui_spec §7.2).
+  const [editor] = useState(() => new CanvasEditor((path) => workspace.documents.open(path), { onEdited: (path) => loop.growFrameFor(path) }));
 
   // --- The view and its gestures: created once, attached for the panel's life ---
   useEffect(() => {

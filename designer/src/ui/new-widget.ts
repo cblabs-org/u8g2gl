@@ -11,47 +11,37 @@
  *          the project so every refusal is tested on text.
  * Description: A widget is `widgets/<name>/<name>.xml`, an empty `<api>` and
  *              an empty `<view>`: the smallest manifest the validator accepts
- *              and the palette lists. Its starting size is not written: a
- *              widget has no size of its own (ui_spec §7.2), so the size becomes
- *              its free frame, view state of this browser. Refused, naming the
- *              reason:
+ *              and the palette lists. It has no size to ask for: a widget has
+ *              no size of its own, and it opens on the free frame at the frame
+ *              cap, which grows to fit what is laid out past its edge (ui_spec
+ *              §7.2). Refused, naming the reason:
  *              - a name §13.4 forbids (`checkNameRule()`, the validator's own,
  *                so reserved prefixes and C++ keywords included);
  *              - a name an element already has, framework or project, since a
  *                tag names one element ([D-18]);
- *              - a name a file under `widgets/` already has;
- *              - a size outside 1 and the cap the project's targets allow.
+ *              - a name a file under `widgets/` already has.
  *
  * Exports:
- * - NewWidgetPlan:      The file to write and the free frame to open it in, or why not
- * - planNewWidget():    The plan for a name and a starting size
+ * - NewWidgetPlan:      The file to write, or why not
+ * - planNewWidget():    The plan for a name
  */
 
 import type { ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
-import type { WidgetFrame } from '@u8g2gl/core/preview/index.js';
 import { checkNameRule } from '@u8g2gl/core/validator/validate-identifiers.js';
 
-/** A new widget: its manifest's path and text, and its starting free frame; or why not. */
+/** A new widget: its tag and its manifest's path and text; or why not. */
 export type NewWidgetPlan =
-  | { readonly ok: true; readonly name: string; readonly path: string; readonly text: string; readonly frame: WidgetFrame }
+  | { readonly ok: true; readonly name: string; readonly path: string; readonly text: string }
   | { readonly ok: false; readonly reason: string };
 
 /**
  * @brief Plans a new widget.
  *
  * @param name      The name typed.
- * @param size      The starting size typed.
  * @param manifests Every element the project knows, framework and project.
  * @param files     Every file the project lists.
- * @param cap       The largest frame the project's targets allow.
  */
-export function planNewWidget(
-  name: string,
-  size: WidgetFrame,
-  manifests: ManifestRegistry,
-  files: readonly string[],
-  cap: WidgetFrame,
-): NewWidgetPlan {
+export function planNewWidget(name: string, manifests: ManifestRegistry, files: readonly string[]): NewWidgetPlan {
   // --- Step 1: The name: §13.4's rule, free as a tag and as a directory ---
   const tag = name.trim();
   if (tag === '') return { ok: false, reason: 'A widget needs a name.' };
@@ -63,17 +53,7 @@ export function planNewWidget(
     return { ok: false, reason: `${directory} already exists.` };
   }
 
-  // --- Step 2: The starting size, which becomes the free frame ---
-  for (const [axis, value, max] of [
-    ['width', size.width, cap.width],
-    ['height', size.height, cap.height],
-  ] as const) {
-    if (!Number.isInteger(value) || value < 1 || value > max) {
-      return { ok: false, reason: `The ${axis} is a whole number from 1 to ${max}, the largest display the project's targets declare.` };
-    }
-  }
-
-  // --- Step 3: The manifest: an empty <api> and <view> ---
+  // --- Step 2: The manifest: an empty <api> and <view> ---
   const text = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     `<widget name="${tag}">`,
@@ -84,5 +64,5 @@ export function planNewWidget(
     '</widget>',
     '',
   ].join('\n');
-  return { ok: true, name: tag, path: `${directory}${tag}.xml`, text, frame: { width: size.width, height: size.height } };
+  return { ok: true, name: tag, path: `${directory}${tag}.xml`, text };
 }

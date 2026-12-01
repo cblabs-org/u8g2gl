@@ -23,7 +23,7 @@
  * - WidgetApiSection:  The props table and the free frame's values
  */
 
-import { memo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { useObservable } from '../ui/use-observable';
 import { countRender } from '../perf/render-count';
 import { FieldEditor } from './editors';
@@ -32,8 +32,26 @@ import type { FieldSpec } from './panel-layout';
 import type { ApiView, PanelController } from './panel-controller';
 import { API_PROP_TYPES, type ApiRow, type PropRenamePlan } from './widget-api';
 
+/**
+ * A refusal, and the attempt that raised it: the widget's manifest and its
+ * table as it stood. It is shown only while both are the same, so neither
+ * another widget nor a later state of this one inherits it.
+ */
+interface Refusal {
+  readonly attempt: string;
+  readonly message: string;
+}
+
+// attemptOf
+// The widget and the state of its table an action is attempted on.
+function attemptOf(api: ApiView): string {
+  return `${api.file}\n${api.rows.map((row) => `${row.name}:${row.type}`).join(',')}`;
+}
+
 /** A rename typed into a row's name, waiting to be confirmed. */
 interface PendingRename {
+  /** The widget's manifest: a rename belongs to the table it was typed into. */
+  readonly file: string;
   readonly index: number;
   readonly from: string;
   readonly to: string;
@@ -47,10 +65,20 @@ interface PendingRename {
 export const WidgetApiSection = memo(function WidgetApiSection({ controller }: { readonly controller: PanelController }): React.JSX.Element | null {
   countRender('PanelWidgetApi');
   const api = useObservable(controller.api);
-  const [refusal, setRefusal] = useState<string | undefined>(undefined);
+  // Kept with the widget whose table raised them, so another widget's panel,
+  // which this same component shows, never inherits them.
+  const [refusal, setRefusal] = useState<Refusal | undefined>(undefined);
   const [rename, setRename] = useState<PendingRename | undefined>(undefined);
+  // Showing another widget, or none, ends the attempt: coming back starts clean.
+  const file = api?.file;
+  useEffect(() => {
+    setRefusal(undefined);
+    setRename(undefined);
+  }, [file]);
   if (api === undefined) return null;
-  const act = (outcome: string | undefined): void => setRefusal(outcome);
+  const act = (outcome: string | undefined): void => setRefusal(outcome === undefined ? undefined : { attempt: attemptOf(api), message: outcome });
+  const shownRefusal = refusal?.attempt === attemptOf(api) ? refusal.message : undefined;
+  const shownRename = rename?.file === api.file ? rename : undefined;
   return (
     <>
       <section className="panel-section widget-api" data-section="api">
@@ -68,7 +96,7 @@ export const WidgetApiSection = memo(function WidgetApiSection({ controller }: {
             onResult={act}
             onRename={(to) => {
               setRefusal(undefined);
-              if (to.trim() !== row.name) setRename({ index, from: row.name, to: to.trim() });
+              if (to.trim() !== row.name) setRename({ file: api.file, index, from: row.name, to: to.trim() });
             }}
           />
         ))}
@@ -77,10 +105,10 @@ export const WidgetApiSection = memo(function WidgetApiSection({ controller }: {
             Add prop
           </button>
         </div>
-        {rename !== undefined && <RenameBox pending={rename} controller={controller} onClose={() => setRename(undefined)} />}
-        {refusal !== undefined && (
+        {shownRename !== undefined && <RenameBox pending={shownRename} controller={controller} onClose={() => setRename(undefined)} />}
+        {shownRefusal !== undefined && (
           <p className="field-problem error api-refusal" role="alert">
-            {refusal}
+            {shownRefusal}
           </p>
         )}
       </section>

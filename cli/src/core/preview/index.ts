@@ -15,17 +15,20 @@
  * - WidgetUsage, widgetUsages():                     from ./widget-usages.js
  * - PREVIEW_SCREEN_NAME, PREVIEW_INSTANCE_NAME, FALLBACK_FRAME_CAP,
  *   WidgetFrame, PreviewElement, WidgetPreviewInput, WidgetPreview,
- *   previewFrameCap(), clampFrame(), previewWidget(): from ./widget-preview.js
+ *   previewFrameCap(), clampFrame(), previewWidget(),
+ *   ContentExtent, contentExtent():                  from ./widget-preview.js
  */
 
 export { widgetUsages, type WidgetUsage } from './widget-usages.js';
 export {
   clampFrame,
+  contentExtent,
   FALLBACK_FRAME_CAP,
   PREVIEW_INSTANCE_NAME,
   PREVIEW_SCREEN_NAME,
   previewFrameCap,
   previewWidget,
+  type ContentExtent,
   type PreviewElement,
   type WidgetFrame,
   type WidgetPreview,

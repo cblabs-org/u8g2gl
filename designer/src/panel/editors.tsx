@@ -165,7 +165,7 @@ function BoolEditor({ spec, field, commit, disabled }: EditorProps): React.JSX.E
         disabled={disabled}
         onClick={() => commit(on ? 'false' : 'true')}
       />
-      <span className={`field-value${field.written ? '' : ' default'}`}>{field.mixed ? 'mixed' : known ? value : `${value} (written)`}</span>
+      <span className={`field-value${field.written ? '' : ' default'}`}>{field.mixed ? 'mixed' : known ? value : field.prop !== undefined ? `from prop ${field.prop}` : `${value} (written)`}</span>
     </div>
   );
 }
@@ -182,7 +182,7 @@ function SegmentedEditor({ spec, field, commit, disabled, choices }: EditorProps
           </button>
         ))}
       </div>
-      {value !== undefined && !choices.includes(value) && <span className="field-value">{value}</span>}
+      {value !== undefined && !choices.includes(value) && <span className="field-value">{field.prop !== undefined ? `from prop ${field.prop}` : value}</span>}
     </div>
   );
 }
@@ -202,7 +202,11 @@ function ChoiceEditor({ spec, field, commit, disabled, choices }: EditorProps & 
   const value = field.mixed ? MIXED : (field.value ?? '');
   let unset = spec.kind === 'binding' ? 'not bound' : 'not set';
   if (spec.default !== undefined) unset = `not set (${spec.default})`;
-  const extra = field.value !== undefined && !choices.some((choice) => choice.value === field.value) ? [{ value: field.value, label: `${field.value} (not declared)` }] : [];
+  // A written value that is not a choice is kept as an entry of its own: in
+  // widget context, a `$name` the field takes from one of the widget's props
+  // (ui_spec §7.2), which is bound, not undeclared.
+  const unlisted = field.prop !== undefined ? `from prop ${field.prop}` : `${field.value ?? ''} (not declared)`;
+  const extra = field.value !== undefined && !choices.some((choice) => choice.value === field.value) ? [{ value: field.value, label: unlisted }] : [];
   return (
     <div className="field-controls">
       <select

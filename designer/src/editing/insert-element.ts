@@ -21,7 +21,9 @@
  *                rounded to integers by the caller.
  *              - **Attributes:** `name` (`element-names.ts`); `x`, `y`,
  *                `width`, `height` where the manifest declares them, the size
- *                at its manifest default or {@link INSERT_SIZE}; then every
+ *                at its manifest default; for a project widget, its first
+ *                usage's size, else its content's reach (ui_spec §7.2); else
+ *                {@link INSERT_SIZE}; then every
  *                prop the manifest marks required, at its default or the
  *                simplest value of its type (`font`: the first global font,
  *                else the first built-in; `image`, `style`, `subject`: the
@@ -47,6 +49,7 @@
 import { applyEdits, encodeAttributeValue, insertElement, parseCst, type CstElement, type TextEdit } from '@u8g2gl/core/cst/index.js';
 import type { EffectiveManifest, ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
 import { createScreenPipeline, findOrientedDisplay, type ResolvedElement } from '@u8g2gl/core/resolver/index.js';
+import { contentExtent, previewFrameCap, previewWidget, widgetUsages } from '@u8g2gl/core/preview/index.js';
 import type { Globals } from '@u8g2gl/core/schema/globals.js';
 import type { PropDef } from '@u8g2gl/core/schema/widget-manifest.js';
 import BUILTIN_FONTS from '@u8g2gl/data/u8g2-fonts.json' with { type: 'json' };
@@ -61,6 +64,36 @@ import { ProjectModelCache } from '../project/project-model';
  * handles, and one 8-pixel tile high.
  */
 export const INSERT_SIZE = { width: 16, height: 8 } as const;
+
+// widgetSize
+// The size a project widget dropped on the canvas takes (ui_spec §7.2): its
+// first usage's, so a second instance matches the first; else the reach its
+// <view>'s content takes in a frame the size of the cap, where content tied to
+// an edge takes the whole of that axis; else INSERT_SIZE on an axis with
+// nothing to measure. Any other element takes INSERT_SIZE.
+//   tag  — the element dropped
+//   base — the run the drop is planned against
+function widgetSize(tag: string, base: TextPipelineResult): { readonly width: number; readonly height: number } {
+  // --- Step 1: Only a project's own widget has usages or content to measure ---
+  const { model } = base;
+  const manifest = model.manifests.get(tag);
+  if (manifest?.origin !== 'project') return INSERT_SIZE;
+
+  // --- Step 2: Its first usage with a resolved size ---
+  const display = findOrientedDisplay(base.target, model.catalogue);
+  const pipeline = createScreenPipeline({ globals: model.globals, screens: model.screens, manifests: model.manifests, ...(display !== undefined ? { display } : {}) });
+  const usage = widgetUsages(pipeline, model.manifests, tag).find((candidate) => candidate.width !== undefined && candidate.height !== undefined);
+  if (usage?.width !== undefined && usage.height !== undefined) return { width: usage.width, height: usage.height };
+
+  // --- Step 3: Its content's reach in a frame the size of the cap ---
+  if (manifest.view === undefined) return INSERT_SIZE;
+  const cap = previewFrameCap(model);
+  const extent = contentExtent(previewWidget({ model, widget: tag, frame: cap, ...(base.target !== undefined ? { target: base.target } : {}) }));
+  return {
+    width: extent.anchored.horizontal ? cap.width : extent.right > 0 ? extent.right : INSERT_SIZE.width,
+    height: extent.anchored.vertical ? cap.height : extent.bottom > 0 ? extent.bottom : INSERT_SIZE.height,
+  };
+}
 
 /** What a drop reads. */
 export interface InsertRequest {
@@ -158,14 +191,22 @@ function simplestValue(prop: PropDef, globals: Globals): string | undefined {
 //   name     — its generated name
 //   x, y     — its position in its container
 //   globals  — the project's declarations
-function attributesFor(manifest: EffectiveManifest, name: string, x: number, y: number, globals: Globals): [string, string][] {
+//   size     — the size when the manifest declares no default (widgetSize())
+function attributesFor(
+  manifest: EffectiveManifest,
+  name: string,
+  x: number,
+  y: number,
+  globals: Globals,
+  size: { readonly width: number; readonly height: number } = INSERT_SIZE,
+): [string, string][] {
   const declared = (attribute: string): PropDef | undefined => manifest.api.props.find((prop) => prop.name === attribute);
   const attributes: [string, string][] = [['name', name]];
   const rectangle: [string, string][] = [
     ['x', String(x)],
     ['y', String(y)],
-    ['width', declared('width')?.default ?? String(INSERT_SIZE.width)],
-    ['height', declared('height')?.default ?? String(INSERT_SIZE.height)],
+    ['width', declared('width')?.default ?? String(size.width)],
+    ['height', declared('height')?.default ?? String(size.height)],
   ];
   for (const [attribute, value] of rectangle) if (declared(attribute) !== undefined) attributes.push([attribute, value]);
   for (const prop of manifest.api.props) {
@@ -267,7 +308,7 @@ export function planInsert(request: InsertRequest): InsertPlan {
 
   // --- Step 3: The attributes, a draft of the text, and its seeded extras ---
   const name = nextElementName(tag, projectNames(base.model));
-  const attributes = attributesFor(manifest, name, x, y, base.model.globals);
+  const attributes = attributesFor(manifest, name, x, y, base.model.globals, widgetSize(tag, base));
   const index = container.children.filter((child) => child.kind === 'element').length;
   const editsFor = (): TextEdit[] =>
     insertElement(cst, container, index, `<${tag} ${attributes.map(([attribute, value]) => `${attribute}="${encodeAttributeValue(value, '"')}"`).join(' ')} />`);

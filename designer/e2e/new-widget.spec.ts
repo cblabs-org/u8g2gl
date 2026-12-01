@@ -6,7 +6,8 @@
  * File: designer/e2e/new-widget.spec.ts
  * Purpose: New widget… (ui_spec §7.2) end to end, from the panels
  *          alone: create a widget from the Explorer, lay it out on its free
- *          frame, then place it on a screen from the Palette.
+ *          frame, which starts at the cap, then place it on a screen from the
+ *          Palette, sized from its content's reach.
  * Description: The departures project. The test starts its own server on a
  *              fresh copy.
  */
@@ -39,20 +40,18 @@ test('New widget… writes the manifest, opens it on its free frame, and the Pal
   await expect(form.getByRole('button', { name: 'Create' })).toBeDisabled();
 
   await form.getByLabel('Widget name').fill('wd_clockface');
-  await form.getByLabel('Widget width').fill('48');
-  await form.getByLabel('Widget height').fill('10');
   await form.getByRole('button', { name: 'Create' }).click();
 
-  // Written at once, and open in widget context on a 48×10 free frame.
+  // Written at once, and open in widget context on the free frame at the cap.
   await expect.poll(() => { try { return session.read(PATH); } catch { return ''; } }).toContain('<widget name="wd_clockface">');
   await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText('widget wd_clockface');
-  await expect.poll(() => page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.loop.frameState.get().display)).toEqual({ width: 48, height: 10 });
+  await expect.poll(() => page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.loop.frameState.get().display)).toEqual({ width: 256, height: 64 });
 
-  // Laid out from the Palette, into its <view>: at the corner, so the box
-  // fits the size a Palette drop gives an instance on a screen.
+  // Laid out from the Palette, into its <view>: a 16×8 box at 2,2, not at
+  // the corner, so it reaches 18×10.
   await page.getByRole('button', { name: 'Palette' }).click();
-  await dropTag(page, 'u8g2gl_box', 0, 0);
-  await expect.poll(async () => bufferText(page, PATH)).toMatch(/<view>\s*<u8g2gl_box name="box_\d+" x="0" y="0"/);
+  await dropTag(page, 'u8g2gl_box', 2, 2);
+  await expect.poll(async () => bufferText(page, PATH)).toMatch(/<view>\s*<u8g2gl_box name="box_\d+" x="2" y="2" width="16" height="8"/);
 
   // Placed on a screen from the Palette straight away.
   await page.getByRole('button', { name: 'Explorer' }).click();
@@ -60,6 +59,7 @@ test('New widget… writes the manifest, opens it on its free frame, and the Pal
   await expect(page.locator('.canvas-toolbar .screen-name')).not.toHaveText(/^widget /);
   await page.getByRole('button', { name: 'Palette' }).click();
   await expect(page.locator('.palette-tag[data-tag="wd_clockface"]')).toBeVisible();
+  // Sized from its content's reach, 18×10, so the box fits inside it.
   await dropTag(page, 'wd_clockface', 200, 20);
-  await expect.poll(async () => bufferText(page, SCREEN)).toContain('<wd_clockface name="');
+  await expect.poll(async () => bufferText(page, SCREEN)).toMatch(/<wd_clockface name="clockface_\d+" x="200" y="20" width="18" height="10"/);
 });

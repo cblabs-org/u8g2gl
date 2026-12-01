@@ -6,8 +6,8 @@
  * File: designer/test/unit/new-widget.test.ts
  * Purpose: New widget… (ui_spec §7.2) on text: the manifest it writes
  *          parses and validates in a project, the palette can place it at
- *          once, and a name or size it could not use is refused before
- *          anything is written.
+ *          once on its first frame, the cap, and a name it could not use is
+ *          refused before anything is written.
  * Description: The project is the live pipeline's model of a small project,
  *              with the new manifest's text added to it.
  */
@@ -26,7 +26,6 @@ const TEXTS = new Map([
   [SCREEN, '<screen name="home">\n  <view>\n  </view>\n</screen>\n'],
   ['widgets/wd_old/wd_old.xml', '<widget name="wd_old">\n  <api />\n  <view />\n</widget>\n'],
 ]);
-const CAP = { width: 128, height: 64 };
 
 // model
 // The project's model now.
@@ -35,8 +34,8 @@ function model(texts: ReadonlyMap<string, string> = TEXTS) {
 }
 
 test('a new widget is an empty <api> and <view> that validates, and the palette can place it at once', () => {
-  const plan = planNewWidget(' wd_new ', { width: 40, height: 12 }, model().manifests, [...TEXTS.keys()], CAP);
-  expect(plan).toMatchObject({ ok: true, name: 'wd_new', path: 'widgets/wd_new/wd_new.xml', frame: { width: 40, height: 12 } });
+  const plan = planNewWidget(' wd_new ', model().manifests, [...TEXTS.keys()]);
+  expect(plan).toMatchObject({ ok: true, name: 'wd_new', path: 'widgets/wd_new/wd_new.xml' });
   if (!plan.ok) return;
   expect(plan.text).toBe('<?xml version="1.0" encoding="UTF-8"?>\n<widget name="wd_new">\n    <api>\n    </api>\n    <view>\n    </view>\n</widget>\n');
   const texts = new Map([...TEXTS, [plan.path, plan.text]]);
@@ -44,17 +43,17 @@ test('a new widget is an empty <api> and <view> that validates, and the palette 
   expect(base.errors, JSON.stringify(base.diagnostics)).toBe(0);
   const insert = planInsert({ tag: 'wd_new', file: SCREEN, x: 4, y: 4, texts, base, assets: NO_ASSETS });
   expect(insert, insert.kind === 'refused' ? insert.reason : '').toMatchObject({ kind: 'insert' });
-  // Opened, it is in widget context on the free frame its size asked for.
-  const opened = runTextPipeline({ texts, cache: new ProjectModelCache(), assets: NO_ASSETS, activeFile: plan.path, frameOf: () => ({ kind: 'free', ...plan.frame, values: {} }) });
+  // Opened, it is in widget context on the free frame at the cap.
+  const opened = runTextPipeline({ texts, cache: new ProjectModelCache(), assets: NO_ASSETS, activeFile: plan.path });
   expect(opened.widget?.tag).toBe('wd_new');
-  expect(opened.display).toEqual({ width: 40, height: 12 });
+  expect(opened.display).toEqual({ width: 128, height: 64 });
 });
 
-test('a name §13.4 forbids, one an element has, or a taken directory is refused; so is a size past the cap', () => {
+test('a name §13.4 forbids, one an element has, or a taken directory is refused', () => {
   const manifests = model().manifests;
   const files = [...TEXTS.keys(), 'widgets/wd_taken/notes.txt'];
-  const refused = (name: string, size = { width: 10, height: 10 }): string => {
-    const plan = planNewWidget(name, size, manifests, files, CAP);
+  const refused = (name: string): string => {
+    const plan = planNewWidget(name, manifests, files);
     return plan.ok ? '' : plan.reason;
   };
   expect(refused('')).toBe('A widget needs a name.');
@@ -64,7 +63,25 @@ test('a name §13.4 forbids, one an element has, or a taken directory is refused
   expect(refused('wd_old')).toContain('already an element');
   expect(refused('u8g2gl_label')).toContain("reserved prefix 'u8g2gl_'");
   expect(refused('wd_taken')).toBe('widgets/wd_taken/ already exists.');
-  expect(refused('wd_ok', { width: 129, height: 10 })).toContain('width is a whole number from 1 to 128');
-  expect(refused('wd_ok', { width: 10, height: 0 })).toContain('height');
-  expect(refused('wd_ok', { width: 10.5, height: 3 })).toContain('width');
+  expect(refused('wd_ok')).toBe('');
+});
+
+test('a widget dropped on a screen takes its first usage’s size, else its content’s reach, else the insert size', () => {
+  const drop = (texts: ReadonlyMap<string, string>, tag: string, x = 60): string => {
+    const base = runTextPipeline({ texts, cache: new ProjectModelCache(), assets: NO_ASSETS, activeFile: SCREEN });
+    const plan = planInsert({ tag, file: SCREEN, x, y: 30, texts, base, assets: NO_ASSETS });
+    if (plan.kind !== 'insert') throw new Error(plan.reason);
+    return (plan.edits[0]?.text ?? '').trim();
+  };
+  // Content at 2,2, 16×8: it reaches 18×10, and that is the size it drops at.
+  const boxed = new Map([...TEXTS, ['widgets/wd_box/wd_box.xml', '<widget name="wd_box">\n  <api />\n  <view>\n    <u8g2gl_box name="box_1" x="2" y="2" width="16" height="8" />\n  </view>\n</widget>\n']]);
+  expect(drop(boxed, 'wd_box')).toContain('x="60" y="30" width="18" height="10"');
+  // Content tied to the right edge takes the cap's whole width; its height is still its reach.
+  const tied = new Map([...TEXTS, ['widgets/wd_box/wd_box.xml', '<widget name="wd_box">\n  <api />\n  <view>\n    <u8g2gl_box name="box_1" right="0" y="0" width="10" height="6" />\n  </view>\n</widget>\n']]);
+  expect(drop(tied, 'wd_box', 0)).toContain('width="128" height="6"');
+  // Once a screen uses it, the next drop copies that usage.
+  const used = new Map([...boxed, [SCREEN, '<screen name="home">\n  <view>\n    <wd_box name="first" x="0" y="0" width="30" height="12" />\n  </view>\n</screen>\n']]);
+  expect(drop(used, 'wd_box')).toContain('width="30" height="12"');
+  // An empty widget has nothing to measure: the insert size.
+  expect(drop(TEXTS, 'wd_old')).toContain('width="16" height="8"');
 });

@@ -24,6 +24,7 @@ import { compileProjectAssets } from '../../src/core/assets/index.js';
 import { checkProject, GENERATE_REFUSAL_POLICY, type ProjectModel } from '../../src/core/generator/index.js';
 import {
   clampFrame,
+  contentExtent,
   FALLBACK_FRAME_CAP,
   previewFrameCap,
   previewWidget,
@@ -198,5 +199,18 @@ describe('previewWidget() diagnostics (ui_spec §7.2)', () => {
     const preview = previewWidget({ model, widget: 'wd_meter', frame: { width: 10, height: 12 }, target, assets });
     expect(preview.errors).toBeGreaterThan(0);
     expect(preview.diagnostics).toEqual([]);
+  });
+});
+
+describe('contentExtent()', () => {
+  it('measures the reach of elements not tied to an edge, and says which axes have tied ones', async () => {
+    const { model, target, assets } = await load();
+    // wd_meter: the caption is tied right, the frame and bar to #parent_width,
+    // the rule to the bottom; only the caption's y and height reach downwards.
+    const meter = contentExtent(previewWidget({ model, widget: 'wd_meter', frame: { width: 60, height: 12 }, target, assets }));
+    expect(meter).toEqual({ right: 0, bottom: 8, anchored: { horizontal: true, vertical: true } });
+    // The header's gauge is tied to the right edge.
+    const header = contentExtent(previewWidget({ model, widget: 'wd_header', frame: { width: 128, height: 12 }, target, assets }));
+    expect(header.anchored.horizontal).toBe(true);
   });
 });
