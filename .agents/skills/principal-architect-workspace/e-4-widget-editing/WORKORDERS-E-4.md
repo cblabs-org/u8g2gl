@@ -276,3 +276,34 @@ The frame is at least 1×1. At most, it is the largest oriented width and the la
   - P3-4, the remaining long JSX components (`ApiRowView`, `NewWidgetButton`). They are declarative.
   - P4: ui_spec says "element context" and the code says "widget context".
   - P4: some long doc lines. The `tokenFor` why-comment was added.
+
+## WO4b: verification fixes (`u8g2gl-e4/wo4-new-widget-docs`, on top of `ac9a5b5`)
+
+**Authority:** PLAN-E-4.md ruling 2 as revised 2026-12-01, approved by the owner in their own
+words (status log of PLAN-E-4.md and PROJECT.md). Same Boundary as WO1–WO4. Same branch: no new
+branch.
+
+Found by PA verification in the browser:
+
+1. **The fluid free frame** (revised ruling 2):
+   - [ ] The free frame starts at the frame cap. New widget… no longer asks for a size.
+   - [ ] A drop, drag or resize that puts a child past the free frame's right or bottom edge grows
+     the frame to contain it, up to the cap; past the cap it is refused as today. Never shrinks on
+     its own. Still per-browser state, never written.
+   - [ ] A child placed by `right=`, `bottom=` or `#parent_*` never grows the frame. Usage frames
+     never grow.
+   - [ ] A widget dropped on a screen from the Palette is sized from its first usage; otherwise
+     from its content's extent laid out in the free frame (edge-anchored content takes the whole
+     frame); otherwise 16 px. The new-widget e2e must place a widget whose child is **not** at 0,0
+     (the PA's failing case: a box at 2,2 16×8 must drop at 18×10).
+2. [ ] **A refusal leaks between widgets.** "gap is still used, so it is not removed: …" from
+   `status_bar`'s props table stayed in a newly created widget's panel until the next edit. A
+   refusal belongs to the widget and the attempt that caused it.
+3. [ ] **"$font (not declared)".** In widget context, a child whose `font="$font"` refers to a
+   declared `font` prop shows "$font (not declared)" in its font field. It must read as bound to
+   the prop, as other fields do.
+4. [ ] Docs: ui_spec §7.2 and the ChangeLog's 0.29.0 entry follow the revised ruling. CLI stays
+   0.29.0 (unreleased).
+5. [ ] Tests for each, unit and e2e; suites one at a time; goldens byte-identical. Append a short
+   WO4b report below.
+

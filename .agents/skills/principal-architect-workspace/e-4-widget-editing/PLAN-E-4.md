@@ -45,6 +45,12 @@ My recommendation is **Q1c in E-4 and Q1b in E-4b**, the gallery, once you've us
 2. **The frame isn't the widget's.** The frame sets the size and prop values to preview at. Changing it writes nothing. The frame picker offers:
    - **each usage:** every instance in the project, at its own size and with its own arguments, for example *screen_departures › status · 128×12*. It opens on the first usage.
    - **a free frame:** with the props' defaults, resized by a handle on the frame or by width and height steppers. An unused widget opens here, at the display's size.
+   - **Revised 2026-12-01 (the owner, after PA verification): the free frame is fluid.**
+     - **Start:** at the frame cap (the project's largest display after rotation). New widget… starts there too and no longer asks for a size.
+     - **Grows:** a drop, drag or resize that puts a child past the free frame's right or bottom edge grows the frame to contain it, up to the cap; past the cap the edit is refused as today. It never shrinks on its own; the handle and steppers shrink it. It is still never written.
+     - **Not for anchored children:** a child placed by `right=`, `bottom=` or `#parent_*` moves with the edge, so it never grows the frame.
+     - **Not for usage frames:** a usage is the real size on a screen, so a child past its edge stays a reported overflow.
+     - **Placing on a screen:** a widget dropped from the Palette is sized from its first usage; otherwise from the extent its content takes in the free frame (edge-anchored content takes the whole frame); otherwise 16 px.
 3. **How it renders.** A preview is a **synthetic screen**: one instance of the widget at 0,0, on a display the size of the frame, run through the unchanged pipeline (parse, expand, resolve, realise, scene, the editor Wasm).
    - **Why it's cheap:** expansion already keeps each element's location in the manifest, and that's what selection, hit-testing and edits use.
    - **What it doesn't touch:** the synthetic screen is never written, never shown in the project, and never reaches `generate`, so generated output and the goldens can't change.
@@ -123,3 +129,4 @@ My recommendation is **Q1c in E-4 and Q1b in E-4b**, the gallery, once you've us
 |---|---|
 | 2026-12-01 | PA drafted E-4 against `main` @ `38a0adb`, at the owner's request ("Draft the plan"). Findings 1–9 are above. |
 | 2026-12-01 | **Approved by the owner.** Asked "Approve E-4 with Q1c now (Q1b later), Q2a and Q3a?", the owner replied, in their own words: **"Approve as recommended"**. PA branched `u8g2gl-e4/wo1-preview-model` from `origin/main` @ `38a0adb` in `../U8G2GL-e4`. |
+| 2026-12-01 | **Ruling 2 revised by the owner.** PA verification found a new widget could not be placed on a screen (the 16 px drop size refused its content). Offered a fluid free frame (start at the display size, grow to fit right/bottom edits, never for anchored children or usage frames; a drop sized from the first usage, else the content's extent, else 16 px), the owner replied, in their own words: **"ok - proceed - let's try it this way"**. Work order WO4b. |
