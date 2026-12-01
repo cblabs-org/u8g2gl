@@ -307,3 +307,37 @@ Found by PA verification in the browser:
 5. [ ] Tests for each, unit and e2e; suites one at a time; goldens byte-identical. Append a short
    WO4b report below.
 
+
+### WO4b report (worker, 2026-12-01)
+
+Authority checked from the committed files:
+- PLAN-E-4.md: ruling 2 has the "Revised 2026-12-01" block.
+- Both status logs record the owner's "ok - proceed - let's try it this way".
+
+The work is commit `fcd29db` on `u8g2gl-e4/wo4-new-widget-docs`, with no new branch and nothing pushed.
+
+1. **Fluid free frame**
+   - **Start:** the free frame starts at the cap, and New widget… asks only for a name.
+   - **Growth:** the canvas editor reports each finished edit: a command, a nudge, or a gesture when it ends, not every frame of a drag. The next run then grows the free frame to the reach of the untied top-level `<view>` elements, up to the cap.
+     - `contentExtent()` (new in `core/preview`) measures that reach.
+     - A child tied by `right=`, `bottom=`, centring or `#parent_*` counts as anchored, not as reach.
+     - A usage frame is never grown.
+     - The frame never shrinks on its own.
+   - **Drop on a screen:** a widget dropped from the Palette takes its first usage's size. Otherwise it takes its content's reach in a cap-sized frame, where a tied axis takes the cap. Otherwise it takes 16×8. The PA's case (a box at 2,2 sized 16×8) now drops at 18×10, and the new-widget e2e covers it.
+   - **Past the cap:** growth stops at the cap. No new refusal was added. A child past the cap of a free frame is still not reported, because the preview's own overflow is filtered, as before.
+2. **Refusals:** a refusal or a pending rename in the props table now belongs to its widget and to the table as it stood. It clears when another widget is shown.
+3. **`$font`:** a choice field holding a declared prop's `$name` now reads "from prop name", and the bool field does the same.
+4. **Docs:** ui_spec §7.2 and the ChangeLog's 0.29.0 entry are updated. The CLI stays at 0.29.0.
+
+**Also fixed:** the frame steppers sent the other axis's size from a render one run behind. Filling width and then height could restore the old width. They now read the latest choice.
+
+**Suites:**
+
+| Suite | Result | Notes |
+|---|---|---|
+| CLI | 3350/3355 in the full run | 5 failures were vitest 5 s timeouts in `generate.test.ts` and `generate-convert.test.ts`, the known flake; both files pass alone, 33/33. Lint clean. |
+| Goldens | unchanged | |
+| Designer unit | 376/376 | |
+| e2e | 190 passed, 1 failed | `samples.spec.ts:257` failed with ENOENT reading a set file before its write landed. This test is untouched by this work; it passed alone twice. |
+| Production e2e | 3/3 | |
+| New `widget-frame.spec.ts` | 4/4 | Five runs in a row. |
