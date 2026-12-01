@@ -6,7 +6,7 @@
  * File: designer/src/panel/from-prop.ts
  * Purpose: The commonest thing a widget does is pass one of its props to a
  *          child: `bind_text="$title_subject"`, `font="$font"`. In widget
- *          context (ui_spec §7.2, E-4 ruling 4) every property field offers
+ *          context (ui_spec §7.2) every property field offers
  *          that as a third choice beside a value and a subject, *from prop*,
  *          so it is never XML-only. This module decides which props a field
  *          may take and reads a written `$name` back.

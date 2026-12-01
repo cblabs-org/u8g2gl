@@ -10,7 +10,7 @@
  *          placed in. This module draws a widget in a frame without inventing
  *          a second renderer: it builds a **synthetic screen** holding one
  *          instance of the widget at 0,0, on a display the frame's size, and
- *          runs it through the very pipeline a screen takes (E-4 ruling 3) —
+ *          runs it through the very pipeline a screen takes (ui_spec §7.2) —
  *          parse output, expansion, resolution, realisation, validation and the
  *          scene description the editor Wasm applies. What the canvas shows is
  *          therefore exactly what that instance would draw on a screen.
@@ -26,7 +26,7 @@
  *                selects and edits by manifest location, never by a mangled
  *                identifier;
  *              - the diagnostics located in the manifest that the template
- *                itself fixes (E-4 ruling 8). One that names the synthetic
+ *                itself fixes (ui_spec §7.2). One that names the synthetic
  *                instance is about the preview's frame, not the widget, and is
  *                dropped; one fixed by the template reads word for word as the
  *                project's own run reports it, so a caller merging the two

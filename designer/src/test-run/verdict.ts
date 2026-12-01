@@ -205,7 +205,7 @@ export interface RunInputs {
   /**
    * The widget the canvas shows in widget context (ui_spec §7.2): a test run
    * builds and compares screens, and a widget on its own has no firmware
-   * frame to compare yet (E-4 ruling 7). Undefined while a screen is shown.
+   * frame to compare yet (ui_spec §7.2). Undefined while a screen is shown.
    */
   readonly widget?: string | undefined;
 }

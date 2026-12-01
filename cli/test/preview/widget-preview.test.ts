@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: test/preview/widget-preview.test.ts
- * Purpose: The widget preview model (ui_spec §7.2, E-4 rulings 2, 3 and 8)
+ * Purpose: The widget preview model (ui_spec §7.2)
  *          without a Wasm: where the project uses a widget, that a previewed
  *          element maps back to where it is written in the manifest, that a
  *          free frame of another size moves the anchored children by exactly
@@ -160,7 +160,7 @@ describe('previewWidget()', () => {
   });
 });
 
-describe('previewWidget() diagnostics (ruling 8)', () => {
+describe('previewWidget() diagnostics (ui_spec §7.2)', () => {
   // broken
   // A copy of the fixture with one manifest's text replaced.
   async function broken(widget: string, from: string, to: string): Promise<{ model: ProjectModel } & Awaited<ReturnType<typeof load>>> {

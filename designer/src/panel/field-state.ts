@@ -23,7 +23,7 @@
  *              §3.5). In widget context a field also says which of the
  *              widget's props it may take its value from, and which one a
  *              written `$name` names, with that prop's value in the frame
- *              (`from-prop.ts`, E-4 ruling 4). These are generic rules over attribute names that every
+ *              (`from-prop.ts`). These are generic rules over attribute names that every
  *              element shares, never a rule about one widget ([UD-5]).
  *              `sameFieldState()` is the equality the field's observable uses,
  *              so an unchanged field is never re-rendered.

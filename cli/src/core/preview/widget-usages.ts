@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: src/core/preview/widget-usages.ts
- * Purpose: A widget's frame is not the widget's (ui_spec §7.2, E-4 ruling 2):
+ * Purpose: A widget's frame is not the widget's (ui_spec §7.2):
  *          the size and prop values it is previewed at come from how the
  *          project already uses it. This module answers "where, at what size
  *          and with what arguments is this widget used?", so the designer's

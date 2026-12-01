@@ -43,7 +43,7 @@
  *              `<view>`, which its row opens on the canvas in widget context
  *              (ui_spec §7.2); a widget drawn by C++ alone has none.
  *
- *              **New widget…** (`new-widget-form.tsx`, E-4 Q3a) writes a new
+ *              **New widget…** (`new-widget-form.tsx`) writes a new
  *              widget manifest and opens it in widget context.
  *
  *              `u8g2gl.xml` and `globals.xml` have a disclosure too, which
@@ -252,7 +252,7 @@ export function Explorer(): React.JSX.Element {
           </ul>
         </section>
       ))}
-      {/* Q3a: a widget can be started from the designer (ui_spec §7.2). */}
+      {/* A widget can be started from the designer (ui_spec §7.2). */}
       <div className="explorer-actions">
         <NewWidgetButton />
       </div>

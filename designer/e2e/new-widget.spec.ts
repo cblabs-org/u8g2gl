@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/e2e/new-widget.spec.ts
- * Purpose: New widget… (ui_spec §7.2, E-4 Q3a) end to end, from the panels
+ * Purpose: New widget… (ui_spec §7.2) end to end, from the panels
  *          alone: create a widget from the Explorer, lay it out on its free
  *          frame, then place it on a screen from the Palette.
  * Description: The departures project. The test starts its own server on a

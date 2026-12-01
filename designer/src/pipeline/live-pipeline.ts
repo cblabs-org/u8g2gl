@@ -46,7 +46,7 @@
  *              the same capacities the scene's storage is described from, so
  *              the property panel states the figure the build allocates.
  *
- *              In widget context (ui_spec §7.2, E-4) — the active file is a
+ *              In widget context (ui_spec §7.2) — the active file is a
  *              widget manifest — the canvas shows that widget, not a screen:
  *              the project is still parsed, resolved and validated whole, so
  *              Problems is the project's, and then `previewWidget()` draws the
@@ -56,7 +56,7 @@
  *              manifest, are the targets and rectangles, by their names in
  *              the manifest's `<view>`, so every gesture edits the manifest;
  *              its diagnostics join the project's, each reported once. A
- *              preview has no rows: collection widgets draw none until E-4b.
+ *              preview has no rows: collection widgets draw none yet.
  *
  *              It also returns the subjects' declared values, which the
  *              caller applies after every scene, since a rebuild clears them.
@@ -75,6 +75,7 @@
  * - TEXT_STAGES:           The stages, in order
  * - runTextPipeline():     One run
  * - activeScreenName():    The screen a file shows, or the project's first
+ * - FreeFrame:             A widget's free frame: its size and prop values
  * - WidgetContext:         The widget the canvas shows in widget context, and its frames
  * - widgetOfFile():        The widget a manifest file declares, if any
  * - frameChoiceOf():       The choice that draws a widget context's frame again
@@ -201,9 +202,16 @@ export interface TextPipelineResult {
   readonly scene: string | undefined;
   /** False while any project document is not well-formed XML (§3.8). */
   readonly wellFormed: boolean;
-  /** The screen to show; undefined if the project has none. */
+  /**
+   * The screen shown; undefined if the project has none. In widget context
+   * ({@link widget} set) it is the synthetic `PREVIEW_SCREEN_NAME`, which no
+   * file holds.
+   */
   readonly screen: string | undefined;
-  /** The file `screen` is written in, where its elements' names are. */
+  /**
+   * The file whose element names the frame's targets carry: the screen's
+   * file, or in widget context the widget's manifest.
+   */
   readonly screenFile: string | undefined;
   /** The target display's size after its rotation, if the catalogue knows it. */
   readonly display: { readonly width: number; readonly height: number } | undefined;
@@ -433,7 +441,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
     sampleProblems,
     sampleApplied,
     sampleValues: sampleValuesJson(subjectValues, sampleApplied),
-    // A preview has no rows until E-4b (Q1b) keys them to a widget.
+    // A preview has no rows until a later step keys them to a widget (ui_spec §7.2).
     collectionData: context !== undefined ? undefined : collectionDataJson(sampleApplied, screenFile),
     timings,
     widget: context,
@@ -478,7 +486,7 @@ export function frameChoiceOf(context: WidgetContext): FrameChoice {
 }
 
 // widgetContext
-// The frame a widget is drawn in (E-4 ruling 2): the chosen usage, else the
+// The frame a widget is drawn in (ui_spec §7.2): the chosen usage, else the
 // first, when it has a resolved size; otherwise the free frame, as chosen or
 // at the display's size with every prop at its default. The values drawn are
 // the usage's arguments, or the free frame's over the defaults.

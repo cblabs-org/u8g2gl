@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/project/widget-frames.ts
- * Purpose: Which frame each widget is previewed in (ui_spec §7.2, E-4 ruling
- *          2): one of the project's usages of it, or a free frame the author
- *          sizes and gives prop values. The frame is not the widget's, so the
+ * Purpose: Which frame each widget is previewed in (ui_spec §7.2): one of
+ *          the project's usages of it, or a free frame the author sizes and
+ *          gives prop values. The frame is not the widget's, so the
  *          choice is a view setting of this browser, kept per project as the
  *          active sample set is, and never written to the project.
  * Description: Remembered in the browser's storage under

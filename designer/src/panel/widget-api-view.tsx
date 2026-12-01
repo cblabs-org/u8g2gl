@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/panel/widget-api-view.tsx
- * Purpose: The `<api>` editor (ui_spec §7.2, E-4 WO3): with nothing selected
+ * Purpose: The `<api>` editor (ui_spec §7.2): with nothing selected
  *          in widget context, the property panel lists the widget's props, so
  *          declaring what a widget takes is never XML-only. Below it, the free
  *          frame's prop values, which are view state.
@@ -17,7 +17,7 @@
  *              writes only on Rename, one undo stop per file (ui_spec §6.4). A
  *              refused action says why, and writes nothing. For a widget with
  *              C++ only the defaults and help are enabled, and the section
- *              says why (Q2a).
+ *              says why (ui_spec §7.2).
  *
  * Exports:
  * - WidgetApiSection:  The props table and the free frame's values

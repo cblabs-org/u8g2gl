@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/e2e/widget-api.spec.ts
- * Purpose: The `<api>` editor (ui_spec §7.2, E-4 WO3), end to end from the
+ * Purpose: The `<api>` editor (ui_spec §7.2), end to end from the
  *          panels: with nothing selected in widget context the panel lists the
  *          widget's props, adds, edits, reorders and removes them, renames one
  *          across every file that uses it, refuses to remove one still in
@@ -89,6 +89,8 @@ test('the props table lists each prop, and add, a default, help and reorder are 
 
   await row(page, 'prop_1').getByLabel('prop_1 type').selectOption('int');
   await expect.poll(async () => bufferText(page, WIDGET)).toContain('<prop name="prop_1" type="int" />');
+  // The default becomes an int field once the type is int: wait for its steppers.
+  await expect(row(page, 'prop_1').getByRole('button', { name: 'prop_1 default + 1' })).toBeVisible();
   const value = row(page, 'prop_1').getByLabel('prop_1 default', { exact: true });
   await value.fill('7');
   await value.press('Enter');

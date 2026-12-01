@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: test/node/design/test-run/widget-preview-parity.test.ts
- * Purpose: A widget's preview (ui_spec §7.2, E-4 ruling 3) is trusted only if
+ * Purpose: A widget's preview (ui_spec §7.2) is trusted only if
  *          it draws what the widget draws on a screen. For every project
  *          widget in the fixtures and every place a screen uses it — composites,
  *          nested ones, and children anchored with `right=`, `bottom=` and
@@ -25,7 +25,7 @@
  *
  *              Widgets drawn by C++ are not here: the fixtures' C++ widgets are
  *              collections, which draw nothing until rows are given, and a
- *              preview has no rows until E-4b. Two blank frames would agree and
+ *              preview has no rows yet (ui_spec §7.2). Two blank frames would agree and
  *              prove nothing.
  *
  *              Needs Emscripten 5.0.3, as the parity corpus does; without it

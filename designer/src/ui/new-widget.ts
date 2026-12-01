@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/ui/new-widget.ts
- * Purpose: What **New widget…** writes (ui_spec §7.2, E-4 Q3a), worked out
+ * Purpose: What **New widget…** writes (ui_spec §7.2), worked out
  *          before anything is written: without it a widget could only be
  *          started outside the designer, against the owner's rule that the
  *          designer exposes everything. Kept a pure function of the name and
@@ -12,7 +12,7 @@
  * Description: A widget is `widgets/<name>/<name>.xml`, an empty `<api>` and
  *              an empty `<view>`: the smallest manifest the validator accepts
  *              and the palette lists. Its starting size is not written: a
- *              widget has no size of its own (ruling 2), so the size becomes
+ *              widget has no size of its own (ui_spec §7.2), so the size becomes
  *              its free frame, view state of this browser. Refused, naming the
  *              reason:
  *              - a name §13.4 forbids (`checkNameRule()`, the validator's own,

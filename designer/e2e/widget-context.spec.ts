@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/e2e/widget-context.spec.ts
- * Purpose: The widget context (ui_spec §7.2, E-4): opening a widget's manifest
+ * Purpose: The widget context (ui_spec §7.2): opening a widget's manifest
  *          edits its `<view>` on the canvas, as a screen is edited, in a frame
  *          that is one of the project's usages or a free frame the author
  *          sizes, and that is never written. Everything here is done through

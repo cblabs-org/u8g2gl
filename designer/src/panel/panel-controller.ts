@@ -39,19 +39,19 @@
  *              (`static-children.ts`, design_spec §6.5), and `editStaticChildren()`
  *              lands each table action the same way: one undo stop.
  *
- *              In widget context (ui_spec §7.2, E-4) the panel edits the
+ *              In widget context (ui_spec §7.2) the panel edits the
  *              manifest's `<view>`: each field also offers *from prop*
  *              (`from-prop.ts`), with the frame's values; there is no Input
- *              and no focus ring, since a widget's elements join no ring (E-4
- *              ruling 7); with nothing selected it shows the widget itself.
+ *              and no focus ring, since a widget's elements join no ring
+ *              (ui_spec §7.2); with nothing selected it shows the widget itself.
  *              `widgetNote` says when the widget is drawn by C++, which the
- *              designer cannot edit (ruling 6), and names its sources.
+ *              designer cannot edit (ui_spec §7.2), and names its sources.
  *
  *              With nothing selected in widget context, `api` holds the
- *              widget's props (`widget-api.ts`, WO3): `editApi()` lands a table
+ *              widget's props (`widget-api.ts`): `editApi()` lands a table
  *              action as one undo stop, refusing to remove a prop still in use
  *              and, for a widget with C++, anything but a default or help
- *              (Q2a); `renameProp()` renames one in every file, one undo stop
+ *              (ui_spec §7.2); `renameProp()` renames one in every file, one undo stop
  *              per file, after `planPropRename()` has said which; and
  *              `setFreeValue()` sets a free-frame prop value, which is view
  *              state and writes nothing.
@@ -194,7 +194,7 @@ export interface RingPanel extends FocusRingView {
   readonly problems: readonly (readonly FieldProblem[])[];
 }
 
-/** The widget shown in widget context, and the C++ it is drawn by, if any (E-4 ruling 6). */
+/** The widget shown in widget context, and the C++ it is drawn by, if any (ui_spec §7.2). */
 export interface WidgetNote {
   readonly tag: string;
   /** Its manifest. */
@@ -210,7 +210,7 @@ export interface ApiView {
   readonly tag: string;
   /** Its manifest. */
   readonly file: string;
-  /** Whether it has C++, so only defaults and help may be edited (Q2a). */
+  /** Whether it has C++, so only defaults and help may be edited (ui_spec §7.2). */
   readonly cpp: boolean;
   /** Its props, in order, each with the problems located in it. */
   readonly rows: readonly (ApiRow & { readonly problems: readonly FieldProblem[] })[];
@@ -374,7 +374,7 @@ export class PanelController {
   editApi(action: ApiAction): string | undefined {
     const api = this.api.get();
     if (api === undefined || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return 'The XML is not well-formed, so no edit can be placed in it.';
-    // --- Step 1: A widget with C++ keeps its props as its class declares them (Q2a) ---
+    // --- Step 1: A widget with C++ keeps its props as its class declares them (ui_spec §7.2) ---
     const editable = action.kind === 'set' && (action.attribute === 'default' || action.attribute === 'help');
     if (api.cpp && !editable) return CPP_API_REASON;
     // --- Step 2: A prop still in use is not removed ---
@@ -602,7 +602,7 @@ export class PanelController {
       element === undefined || manifest === undefined ? [] : staticChildTables(element, manifest.api.elements, manifest.name),
     );
 
-    // --- Step 5: Its input, for one element (§12); none in widget context (ruling 7) ---
+    // --- Step 5: Its input, for one element (§12); none in widget context (ui_spec §7.2) ---
     this.ring.set(undefined);
     if (element === undefined || cst === undefined || only === undefined || run.result.widget !== undefined) {
       this.input.set(undefined);
@@ -663,7 +663,7 @@ export class PanelController {
   // showWidget
   // With nothing selected in widget context, the widget itself: its tag, the
   // frame it is shown in and how many elements its <view> has. Its <api> is
-  // edited from here too (WO3).
+  // edited from here too (widget-api.ts).
   //   run — the last pipeline run
   private showWidget(run: CompletedRun): void {
     const widget = run.result.widget;
@@ -780,13 +780,13 @@ const EMPTY_FIELD: FieldState = {
 /** A header before its first summary. */
 const EMPTY_SUMMARY: PanelSummary = { title: '', subtitle: '', notes: [], resize: undefined, problems: [] };
 
-/** Why a widget with C++ edits only its props' defaults and help (Q2a). */
+/** Why a widget with C++ edits only its props' defaults and help (ui_spec §7.2). */
 const CPP_API_REASON =
   "This widget has C++, so its props are its class's interface, which the designer cannot check: only each prop's default and help are edited here. Rename, retype or remove one in its manifest and its C++ together.";
 
 // widgetProps
 // The shown widget's props, in declaration order, each with its value in the
-// frame on the canvas: what *from prop* offers (E-4 ruling 4).
+// frame on the canvas: what *from prop* offers (ui_spec §7.2).
 //   run — the last pipeline run, in widget context
 function widgetProps(run: CompletedRun): WidgetProp[] {
   const widget = run.result.widget;

@@ -81,7 +81,7 @@ export function InputPreviewControls(): React.JSX.Element {
     return () => window.removeEventListener('keydown', onKey, true);
   }, [running, loop]);
 
-  // Not in widget context (E-4 ruling 7): a widget's elements join no ring.
+  // Not in widget context (ui_spec §7.2): a widget's elements join no ring.
   if (!running && widget !== undefined) {
     return (
       <button type="button" className="input-preview-toggle" aria-pressed={false} disabled title="Input preview runs a screen's focus ring: a widget on its own has none">

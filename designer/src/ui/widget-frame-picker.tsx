@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/ui/widget-frame-picker.tsx
- * Purpose: The frame a widget is previewed in (ui_spec §7.2, E-4 ruling 2),
+ * Purpose: The frame a widget is previewed in (ui_spec §7.2),
  *          chosen on the canvas toolbar: each place the project uses the
  *          widget, at that usage's size and with its arguments, or a free
  *          frame the author sizes. A widget's layout is measured against its
@@ -135,6 +135,10 @@ export function FrameResizeHandle({ frame }: { readonly frame: React.RefObject<H
       title={`Drag to resize the free frame (${context.frame.width}×${context.frame.height})`}
       data-width={context.frame.width}
       data-height={context.frame.height}
+      // Down: remember where the drag started and the zoom then; move: the
+      // size is the start's plus the pointer's travel in device pixels;
+      // up or cancel: done. The pointer is captured, so the drag survives
+      // leaving the handle.
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         const shown = frame.current?.getBoundingClientRect().width ?? 0;

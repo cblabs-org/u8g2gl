@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: src/core/preview/index.ts
- * Purpose: The widget preview model (ui_spec §7.2, E-4): how a widget is drawn
+ * Purpose: The widget preview model (ui_spec §7.2): how a widget is drawn
  *          on its own, in a frame that is not its own, through the pipeline a
  *          screen takes. It sits above the generator, whose validation and
  *          scene description it reuses, and nothing in core depends on it.

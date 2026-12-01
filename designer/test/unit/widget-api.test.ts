@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/test/unit/widget-api.test.ts
- * Purpose: The `<api>` editor's rules on text (ui_spec §7.2, E-4 WO3): each
+ * Purpose: The `<api>` editor's rules on text (ui_spec §7.2): each
  *          table action is a minimal edit to the manifest, a prop's references
  *          are found in the widget's own `<view>` and on every instance, a
  *          rename changes each file once, and a rename the project could not

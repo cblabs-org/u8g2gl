@@ -6,7 +6,7 @@
  * File: designer/src/documents/element-scope.ts
  * Purpose: Where a document's canvas elements are written. In a screen they
  *          are everything below `<screen>`; in a widget manifest only its
- *          `<view>` (ui_spec §7.2, E-4 ruling 1), because the `<api>` beside it
+ *          `<view>` (ui_spec §7.2), because the `<api>` beside it
  *          holds `<prop name="…">` declarations that are not elements, and a
  *          prop and a view child may share a name (`caption`). Every lookup by
  *          name — the selection, the Explorer's tree, the panel, the canvas's

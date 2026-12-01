@@ -31,11 +31,11 @@
  *              prop ▾**, which writes `$name` for one of the widget's props of
  *              a type the field takes, and a field that takes its value from a
  *              prop says *from prop name* with the frame's value beside it
- *              (E-4 ruling 4). A widget drawn by C++ says its drawing cannot be
+ *              (ui_spec §7.2). A widget drawn by C++ says its drawing cannot be
  *              edited here, with **View source** and **Open in editor** for
- *              its sources (ruling 6). With nothing selected there, the
+ *              its sources (ui_spec §7.2). With nothing selected there, the
  *              widget's props table and its free frame's values follow
- *              (`widget-api-view.tsx`, WO3).
+ *              (`widget-api-view.tsx`).
  *
  *              An element whose manifest declares `<element>`s ends with a
  *              table of its static children (`<column>`, design_spec §6.5):
@@ -283,7 +283,7 @@ function FieldRow({
 }
 
 /**
- * @brief *From prop* (E-4 ruling 4): the widget's props a field may take,
+ * @brief *From prop* (ui_spec §7.2): the widget's props a field may take,
  *        and, when the field takes one, which and its value in the frame.
  *        Choosing a prop writes `$name`; choosing a value or a subject in the
  *        field's own control replaces it.
@@ -336,7 +336,7 @@ function FromProp({
 
 /**
  * @brief In widget context, for a widget drawn by C++: its drawing cannot be
- *        edited here, and where its sources are (E-4 ruling 6).
+ *        edited here, and where its sources are (ui_spec §7.2).
  */
 function WidgetCppNote({ controller }: { readonly controller: PanelController }): React.JSX.Element | null {
   const workspace = useWorkspace();

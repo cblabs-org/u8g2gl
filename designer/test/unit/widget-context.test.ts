@@ -5,7 +5,7 @@
  *
  * File: designer/test/unit/widget-context.test.ts
  * Purpose: The widget context's rules on text, without a browser (ui_spec
- *          §7.2, E-4 rulings 1, 2, 4, 7 and 8): the live pipeline shows the
+ *          §7.2): the live pipeline shows the
  *          active manifest's widget in its frame, keyed by the names written
  *          in its `<view>`; every lookup by name sees only that `<view>`, so a
  *          `<prop>` of the same name is never touched; *from prop* offers

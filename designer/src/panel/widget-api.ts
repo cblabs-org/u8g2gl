@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/panel/widget-api.ts
- * Purpose: A widget's `<api>` as the property panel edits it (ui_spec §7.2, E-4
- *          WO3): its props as table rows, the text each table action writes,
+ * Purpose: A widget's `<api>` as the property panel edits it (ui_spec §7.2):
+ *          its props as table rows, the text each table action writes,
  *          where the project refers to a prop, and what renaming one changes
  *          in every file. Kept apart from the component so every rule is
  *          tested on text, as the static child tables are.
@@ -182,7 +182,11 @@ export function apiEdits(text: string, file: string, action: ApiAction): TextEdi
   }
 }
 
-/** A `$name` token, as expansion reads one: `$` and an identifier, not followed by more of one. */
+/**
+ * A `$name` token, as expansion reads one: `$` and an identifier, not followed
+ * by more of one. The name goes into the pattern unescaped, which is safe
+ * because a prop name is an identifier (§13.4) and holds no pattern syntax.
+ */
 function tokenFor(prop: string): RegExp {
   return new RegExp(`\\$${prop}(?![A-Za-z0-9_])`, 'g');
 }

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/test/unit/new-widget.test.ts
- * Purpose: New widget… (ui_spec §7.2, E-4 Q3a) on text: the manifest it writes
+ * Purpose: New widget… (ui_spec §7.2) on text: the manifest it writes
  *          parses and validates in a project, the palette can place it at
  *          once, and a name or size it could not use is refused before
  *          anything is written.

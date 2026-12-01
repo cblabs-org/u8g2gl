@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/ui/new-widget-form.tsx
- * Purpose: **New widget…** in the Explorer (ui_spec §7.2, E-4 Q3a): asks for a
+ * Purpose: **New widget…** in the Explorer (ui_spec §7.2): asks for a
  *          name and a starting size, writes the manifest, and opens it in
  *          widget context on its free frame at that size, ready to lay out
  *          and, at once, to place on a screen from the Palette.

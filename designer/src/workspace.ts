@@ -25,7 +25,7 @@
  *     - session:        The server and token, for requests beyond the file system
  *     - connection:     Whether the design server can be reached
  *     - documents, activeFile, selection, problems, output, projectName
- *     - canvasFile:     The file of the screen the canvas draws
+ *     - canvasFile:     The file the canvas draws: a screen, or a widget manifest in widget context
  *     - elementTrees:   Each screen's and widget's element rows, for the Explorer
  *     - projectSections: Each project file's section rows, for the Explorer
  *     - designHidden:   The elements the author hid in the designer (never exported)
@@ -95,12 +95,12 @@ export class Workspace {
   readonly session: DesignSession;
   /** The project's documents. */
   readonly documents: ProjectDocuments;
-  /** The project file the editor shows, if any; the canvas shows its screen. */
+  /** The project file the editor shows, if any; the canvas shows its screen, or its widget. */
   readonly activeFile = new Observable<string | undefined>(undefined);
   /**
-   * The file of the screen the canvas last drew, if any: what its Save button
-   * and a ⌘S with no editor tab save. It changes only when the drawn screen's
-   * file does, never per frame, so the canvas toolbar's Save does not
+   * The file the canvas last drew, if any — a screen, or a widget manifest in
+   * widget context (ui_spec §7.2): what its Save button and a ⌘S with no
+   * editor tab save. It changes only when that file does, never per frame, so the canvas toolbar's Save does not
    * re-render on a keystroke or a drag.
    */
   readonly canvasFile = new Observable<string | undefined>(undefined);
@@ -136,9 +136,9 @@ export class Workspace {
    */
   readonly activeSampleSet = new ActiveSampleSet();
   /**
-   * The frame each widget is previewed in, in widget context (ui_spec §7.2,
-   * E-4 ruling 2): a view setting of this browser, never written to the
-   * project. Loaded at `start()`, with the project's name.
+   * The frame each widget is previewed in, in widget context (ui_spec §7.2):
+   * the frame is not the widget's, so it is a view setting of this browser,
+   * never written to the project. Loaded at `start()`, with the project's name.
    */
   readonly widgetFrames = new WidgetFrames();
   /** The Problems panel's rows. */
