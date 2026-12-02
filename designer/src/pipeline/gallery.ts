@@ -50,6 +50,10 @@ export interface GalleryTile {
   readonly values: string;
   /** Its rows, as `applyCollectionData` takes them; undefined when it has none. */
   readonly rows: string | undefined;
+  /** Each declared prop's value in the frame, defaults included: what a test run builds the frame with. */
+  readonly props: ReadonlyMap<string, string>;
+  /** A usage's static children; none for a saved frame. */
+  readonly staticChildren: readonly StaticChild[];
 }
 
 /** One tile's pixels, or why there are none. */
@@ -106,6 +110,8 @@ export function galleryTiles(result: TextPipelineResult, assets: CompiledAssets 
       scene: sceneOf(frame, usage.values, usage.staticChildren),
       values: result.sampleValues,
       rows: own === undefined ? undefined : JSON.stringify({ [PREVIEW_INSTANCE_NAME]: own }),
+      props: usage.values,
+      staticChildren: usage.staticChildren,
     });
   }
 
@@ -126,6 +132,8 @@ export function galleryTiles(result: TextPipelineResult, assets: CompiledAssets 
       scene: sceneOf(frame, values, [], savedFrameLabel(widget.tag, saved.name, frame)),
       values: result.sampleValues,
       rows: frameCollectionData({ collections: frameCollections(result.model, widget.tag, values), rows: saved.rows }),
+      props: values,
+      staticChildren: [],
     });
   }
   return tiles;

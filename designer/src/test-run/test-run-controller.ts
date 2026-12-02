@@ -34,6 +34,19 @@
  *              change after the run's snapshot is one, and the diff overlay
  *              clears at the first.
  *
+ *              In widget context (ui_spec §7.2) a run checks the widget's
+ *              frame instead: the current one, or every tile while the gallery
+ *              shows. Each frame's live frames are its preview's, applied as
+ *              the canvas applies it (its values, its rows), on the loaded
+ *              editor Wasm; the server builds the firmware target from a copy
+ *              of the project whose screens are those frames' synthetic
+ *              screens (`widget` in the job's params), and fills their rows
+ *              through one set, `frame`, as a sample set's are. The firmware
+ *              draws each frame at the top left of the first target's
+ *              display, so its frames are cropped to the frame before they
+ *              are compared, and a frame larger than that display cannot be
+ *              run. The verdict is per frame.
+ *
  *              A Run pressed while the editor Wasm is being rebuilt waits for
  *              it; one pressed while another run is in flight is queued, at
  *              most one, and runs with the text current when it starts.
@@ -80,9 +93,17 @@ import { Observable } from '../state/observable';
 import type { EditorModule } from '../wasm/editor-module';
 import type { WasmStatus } from '../wasm/editor-wasm-controller';
 import { checkSampleSet, collectionDataJson, sampleSetPath, sampleValuesJson, type AppliedSampleSet } from '../samples/sample-set';
+import { PREVIEW_SCREEN_NAME } from '@u8g2gl/core/preview/index.js';
+import { findOrientedDisplay } from '@u8g2gl/core/resolver/index.js';
+import type { StaticChild } from '@u8g2gl/core/schema/widget-node.js';
+import { galleryTiles } from '../pipeline/gallery';
+import type { TextPipelineResult } from '../pipeline/live-pipeline';
+import { usageKey } from '../project/widget-frames';
 import {
   caseLabel,
   compareFrames,
+  cropFrame,
+  placeFrame,
   runAvailability,
   type CaseVerdict,
   TEST_RUN_TIMES,
@@ -142,6 +163,8 @@ export interface TestRunTarget {
   sampleSets(): ReadonlyArray<{ readonly name: string; readonly text: string }>;
   /** The set the canvas shows, if any: a mismatch with it can be overlaid on the canvas. */
   activeSampleSet(): string | undefined;
+  /** Whether widget context shows the gallery: a widget's run then checks every tile. */
+  readonly gallery: Source<boolean>;
   /** Subscribes to every content change; returns the unsubscribe. */
   onEdit(listener: () => void): () => void;
   /** Output panel line. */
@@ -163,9 +186,29 @@ export interface MismatchDetail {
   readonly documents: ReadonlyArray<{ path: string; content: string; version: string }>;
 }
 
+/** The set a widget's run fills every frame's rows and values through. */
+const WIDGET_SET = 'frame';
+
+/** One frame a widget's run checks: what the canvas draws it from, and what the server builds it from. */
+interface WidgetCase {
+  /** The frame as the picker names it. */
+  readonly label: string;
+  readonly frame: { readonly width: number; readonly height: number };
+  readonly scene: string;
+  /** The subject values, as `applySampleData` takes them. */
+  readonly values: string;
+  /** The rows, as `applyCollectionData` takes them; undefined for none. */
+  readonly rows: string | undefined;
+  /** Each prop's value in the frame. */
+  readonly props: ReadonlyMap<string, string>;
+  readonly staticChildren: readonly StaticChild[];
+}
+
 /** A test-run record's result, as the server serves it. */
 interface RunResult {
   readonly display: { readonly width: number; readonly height: number };
+  /** For a widget's run, each frame's synthetic screen, in frame order. */
+  readonly widget?: { readonly screens: readonly string[] };
   readonly frames: ReadonlyArray<{ readonly time: number; readonly sha256: string; readonly bytes: string }>;
   /** Every case the server ran; a server that predates sets sends none. */
   readonly runs?: ReadonlyArray<{ readonly screen: string; readonly set: string | null; readonly frames: RunResult['frames'] }>;
@@ -228,6 +271,8 @@ export class TestRunController {
       this.target.wasmStatus.subscribe(update),
       this.target.wellFormed.subscribe(update),
       this.target.canvas.subscribe(update),
+      // The gallery decides which frames a widget's run checks, and so whether it can.
+      this.target.gallery.subscribe(update),
       // A run publishes after the frame it drew: what it showed (a widget, a
       // target) is read from it, so it decides availability too.
       this.target.lastRun.subscribe(update),
@@ -348,6 +393,10 @@ export class TestRunController {
     }
     const documents = this.target.dirtyDocuments();
     this.editsAtSnapshot = this.edits;
+    if (result.widget !== undefined && run !== undefined) {
+      await this.executeWidget(run, module, documents);
+      return;
+    }
 
     // --- Step 2: Each case's sets, checked as the canvas checks them ---
     const sets = this.target.sampleSets().map(({ name, text }) => ({ name, applied: checkSampleSet(sampleSetPath(name), text, result.sampleShape).applied }));
@@ -476,6 +525,168 @@ export class TestRunController {
     });
   }
 
+  // executeWidget
+  // A widget's run (ui_spec §7.2): each frame's live frames from its preview,
+  // the firmware's from the server's build of the frames' synthetic screens,
+  // and a verdict per frame.
+  //   run       — the latest run, in widget context
+  //   module    — the loaded editor Wasm
+  //   documents — every buffer that differs from disk
+  private async executeWidget(run: CompletedRun, module: EditorModule, documents: ReturnType<TestRunTarget['dirtyDocuments']>): Promise<void> {
+    // --- Step 1: The frames: the one shown, or every gallery tile ---
+    const result = run.result;
+    const widget = result.widget;
+    if (widget === undefined || result.scene === undefined) throw new Error('the canvas has no frame of the current text to compare');
+    const cases: WidgetCase[] = this.target.gallery.get()
+      ? galleryTiles(result, run.assets).map((tile) => {
+          if (tile.scene === undefined) throw new Error(`the frame ${tile.label} cannot be drawn: fix its problems first`);
+          return { label: `${tile.label} · ${tile.frame.width}×${tile.frame.height}`, frame: tile.frame, scene: tile.scene, values: tile.values, rows: tile.rows, props: tile.props, staticChildren: tile.staticChildren };
+        })
+      : [
+          {
+            label: `${frameLabelOf(widget)} · ${widget.frame.width}×${widget.frame.height}`,
+            frame: widget.frame,
+            scene: result.scene,
+            values: result.sampleValues,
+            rows: result.collectionData,
+            props: widget.values,
+            staticChildren: widget.staticChildren,
+          },
+        ];
+    if (cases.length === 0) throw new Error('the gallery has no frame to run');
+
+    // --- Step 2: Each frame's live frames, from a fresh apply, cropped to the frame; then the canvas restored ---
+    const live: Uint8Array[][] = [];
+    let refusal: string | undefined;
+    for (const item of cases) {
+      const applied =
+        module.applyScene(item.scene) &&
+        module.selectScreen(PREVIEW_SCREEN_NAME) &&
+        module.applySampleData(item.values) &&
+        (item.rows === undefined || module.applyCollectionData(item.rows));
+      const frames: Uint8Array[] = [];
+      for (const time of TEST_RUN_TIMES) {
+        const frame = applied ? module.renderFrame(time) : undefined;
+        if (frame === undefined) break;
+        frames.push(cropFrame(frame, module.displaySize().width, item.frame.width, item.frame.height));
+      }
+      if (frames.length !== TEST_RUN_TIMES.length) refusal ??= module.lastError();
+      live.push(frames);
+    }
+    this.target.restoreCanvas();
+    if (refusal !== undefined) throw new Error(`the editor Wasm refused the scene: ${refusal}`);
+
+    // --- Step 3: The firmware target's frames: the frames' synthetic screens, filled through one set ---
+    const started = performance.now();
+    const rows: Record<string, unknown> = {};
+    cases.forEach((item, index) => {
+      if (item.rows !== undefined) rows[`widget_frame_${index + 1}`] = JSON.parse(item.rows) as unknown;
+    });
+    const firstValues = JSON.parse(cases[0]?.values ?? '{}') as Record<string, unknown>;
+    let record = await this.api<Record_>(`/api/build/${TEST_RUN_JOB}`, {
+      method: 'POST',
+      body: JSON.stringify({
+        screen: PREVIEW_SCREEN_NAME,
+        documents,
+        times: TEST_RUN_TIMES,
+        widget: {
+          tag: widget.tag,
+          frames: cases.map((item) => ({
+            width: item.frame.width,
+            height: item.frame.height,
+            values: Object.fromEntries(item.props),
+            staticChildren: item.staticChildren.map((child) => ({ tag: child.tag, attributes: child.attributes })),
+          })),
+        },
+        // Every frame is drawn with the canvas's subject values, which are the same for all.
+        sets: [{ name: WIDGET_SET, values: firstValues, rows }],
+      }),
+    });
+    while (record.status === 'queued' || record.status === 'running') {
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      record = await this.api<Record_>(`/api/build/${encodeURIComponent(record.id)}`);
+    }
+    if (record.status === 'failed' || record.result === undefined) {
+      const reason = record.error ?? 'the test run failed';
+      this.fail(reason, parseBuildFailure(reason, TEST_RUN_BUILD_CODE));
+      return;
+    }
+
+    // --- Step 4: The verdict, per frame, on the frame's own pixels ---
+    const display = record.result.display;
+    const screens = record.result.widget?.screens ?? [];
+    const verdicts: CaseVerdict[] = [];
+    let first: { readonly index: number; readonly time: number; readonly at: number; readonly pixels: readonly Pixel[]; readonly screen: string } | undefined;
+    for (const [index, item] of cases.entries()) {
+      const screen = screens[index];
+      const theirs = record.result.runs?.find((candidate) => candidate.screen === screen && candidate.set === WIDGET_SET);
+      if (screen === undefined || theirs === undefined) {
+        this.fail(`the server did not run the frame ${item.label}`, []);
+        return;
+      }
+      const harness = theirs.frames.map((frame) => cropFrame(fromBase64(frame.bytes), display.width, item.frame.width, item.frame.height));
+      if (typeof __U8G2GL_TEST_HOOKS__ !== 'undefined' && __U8G2GL_TEST_HOOKS__) {
+        const frame = harness[0];
+        if (frame !== undefined && index === 0 && (window as unknown as Record<string, unknown>)[SELF_TEST_FLIP] === true) {
+          frame[0] = (frame[0] ?? 0) ^ 0x01;
+        }
+      }
+      const comparison = compareFrames(TEST_RUN_TIMES, live[index] ?? [], harness, item.frame.width, item.frame.height);
+      if (comparison.kind === 'parity') {
+        verdicts.push({ screen, set: null, frame: item.label, kind: 'parity', pixels: 0, time: 0 });
+      } else {
+        verdicts.push({ screen, set: null, frame: item.label, kind: 'mismatch', pixels: comparison.pixels.length, time: comparison.time });
+        first ??= { index, time: comparison.time, at: comparison.index, pixels: comparison.pixels, screen };
+      }
+    }
+    const finishedAt = performance.now();
+    this.diagnostics.set([]);
+    const editsSince = this.edits - this.editsAtSnapshot;
+    const seconds = ((finishedAt - started) / 1000).toFixed(1);
+    for (const verdict of verdicts) {
+      this.target.log(`test run: ${verdict.kind} on ${caseLabel(verdict, false)}${verdict.kind === 'mismatch' ? `, ${verdict.pixels} px at ${verdict.time} ms` : ''}`);
+    }
+    this.target.log(`test run: ${first === undefined ? 'parity' : 'mismatch'} across ${verdicts.length} frame${verdicts.length === 1 ? '' : 's'} in ${seconds} s`);
+    if (first === undefined) {
+      this.lastMismatch = undefined;
+      this.mismatch.set(undefined);
+      this.view.set({ kind: 'parity', finishedAt, editsSince, cases: verdicts });
+      return;
+    }
+
+    // --- Step 5: The first mismatch: its detail, and the overlay when it is the frame shown ---
+    const item = cases[first.index] as WidgetCase;
+    const liveFrame = (live[first.index] ?? [])[first.at] ?? new Uint8Array(0);
+    const harnessRun = record.result.runs?.find((candidate) => candidate.screen === first.screen && candidate.set === WIDGET_SET);
+    const harnessBytes = fromBase64(harnessRun?.frames[first.at]?.bytes ?? '');
+    // The report sets the live frame beside the firmware's whole display.
+    const placed = placeFrame(liveFrame, item.frame.width, item.frame.height, display.width, display.height);
+    const detail: MismatchDetail = {
+      runId: record.id,
+      screen: first.screen,
+      set: WIDGET_SET,
+      time: first.time,
+      pixels: first.pixels,
+      liveSha256: await sha256(placed),
+      harnessSha256: await sha256(harnessBytes),
+      live: placed,
+      scene: item.scene,
+      documents,
+    };
+    this.lastMismatch = detail;
+    // The overlay draws on the single frame shown, never on a gallery tile.
+    this.mismatch.set(editsSince === 0 && !this.target.gallery.get() ? detail : undefined);
+    this.view.set({
+      kind: 'mismatch',
+      finishedAt,
+      editsSince,
+      pixels: first.pixels.length,
+      time: first.time,
+      cases: verdicts,
+      ...(verdicts.length > 1 ? { at: item.label } : {}),
+    });
+  }
+
   // fail
   // A run that produced no verdict: the reason in Output, located diagnostics
   // in Problems. Like the mismatch overlay, the diagnostics are about the text
@@ -530,7 +741,7 @@ export class TestRunController {
       wellFormed: this.target.wellFormed.get(),
       live: !canvas.stale,
       defaultTarget: first !== undefined && run?.target !== undefined && run.target !== first ? first.name : undefined,
-      widget: run?.widget?.tag,
+      widgetRefusal: run === undefined ? undefined : widgetRefusal(run, this.target.gallery.get()),
     });
     this.availability.set(availability);
     if (this.waiting && availability.state !== 'wait' && !this.deciding) {
@@ -568,6 +779,40 @@ export class TestRunController {
   private headers(): Record<string, string> {
     return { Authorization: `Bearer ${this.target.session.token}`, 'Content-Type': 'application/json' };
   }
+}
+
+// frameLabelOf
+// The frame a widget context draws, as the picker names it.
+//   widget — the widget context
+function frameLabelOf(widget: NonNullable<TextPipelineResult['widget']>): string {
+  if (widget.usage !== undefined) {
+    const usage = widget.usages.find((candidate) => usageKey(candidate) === widget.usage);
+    return usage === undefined ? widget.usage : `${usage.screen} › ${usage.chain.join(' › ')}`;
+  }
+  return widget.savedFrame ?? 'free frame';
+}
+
+// widgetRefusal
+// Why a widget's frames cannot be run, if they cannot: none in the gallery,
+// or one larger than the first target's display, on which the firmware draws
+// them. Undefined outside widget context.
+//   run     — the latest run
+//   gallery — whether the gallery shows, so every tile is run
+function widgetRefusal(run: TextPipelineResult, gallery: boolean): string | undefined {
+  const widget = run.widget;
+  if (widget === undefined) return undefined;
+  const target = run.model.project.targets[0];
+  const display = target === undefined ? undefined : findOrientedDisplay(target, run.model.catalogue);
+  const frames = gallery
+    ? [
+        ...widget.usages.flatMap((usage) => (usage.width !== undefined && usage.height !== undefined ? [{ width: usage.width, height: usage.height }] : [])),
+        ...widget.saved,
+      ]
+    : [widget.frame];
+  if (gallery && frames.length === 0) return 'the gallery has no frame to run: save a frame, or use the widget on a screen';
+  const outside = display === undefined ? undefined : frames.find((frame) => frame.width > display.width || frame.height > display.height);
+  if (outside === undefined || display === undefined) return undefined;
+  return `the frame ${outside.width}×${outside.height} is larger than the first target's display, ${display.width}×${display.height}, which a test run draws on`;
 }
 
 // readSetting, writeSetting

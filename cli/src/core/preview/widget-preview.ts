@@ -62,6 +62,7 @@
  * - clampFrame():         A frame held to the cap
  * - previewWidget():      Build and run the synthetic screen for one widget
  * - previewScreen():      That synthetic screen, on its own
+ * - previewScreenXml():   A synthetic screen as a screen file's text, for a test run
  * - ContentExtent:        How far a widget's own elements reach in its frame
  * - contentExtent():      That extent, for growing a free frame and sizing a drop
  */
@@ -170,6 +171,12 @@ export interface WidgetPreview {
   readonly diagnostics: readonly Diagnostic[];
   /** Errors in the whole synthetic model, which decide whether a scene could be described. */
   readonly errors: number;
+  /**
+   * Whether an element was placed past the frame's edge, in this frame: an
+   * overflow about the synthetic instance, reported only with a
+   * {@link WidgetPreviewInput.frameLabel} and otherwise dropped.
+   */
+  readonly frameOverflow: boolean;
 }
 
 /**
@@ -230,6 +237,7 @@ export function previewWidget(input: WidgetPreviewInput): WidgetPreview {
   // --- Step 4: Validate the synthetic model as the live pipeline validates a project ---
   const checked = checkProject(synthetic, GENERATE_REFUSAL_POLICY, input.target, pipeline, realisation);
   const diagnostics = manifestDiagnostics(checked.diagnostics, manifestFile, widget, input.frameLabel);
+  const frameOverflow = checked.diagnostics.some((d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS && d.message.endsWith(syntheticSuffix(widget)));
 
   // --- Step 5: The scene, and each drawn element located in the manifest ---
   const realised = realisation.screens[0];
@@ -270,7 +278,7 @@ export function previewWidget(input: WidgetPreviewInput): WidgetPreview {
     }
   }
 
-  return { frame, manifestFile, screen, pipeline, realisation, realised, scene, elements, diagnostics, errors: checked.errors };
+  return { frame, manifestFile, screen, pipeline, realisation, realised, scene, elements, diagnostics, errors: checked.errors, frameOverflow };
 }
 
 /**
@@ -302,6 +310,54 @@ export function previewScreen(
   return { name, view: { children: [instance] } };
 }
 
+/**
+ * @brief A synthetic screen as a screen file's text: what a test run of a
+ *        widget writes into its staged copy of the project, so the firmware
+ *        target generates exactly the instance the canvas previews.
+ *
+ * The attributes are written in the screen's own order (`previewScreen()`
+ * puts the name first, then the prop values, then the frame's geometry), each
+ * escaped, and each static child as an element of its own.
+ *
+ * @param screen A synthetic screen from {@link previewScreen}.
+ * @return The file's text, with an XML declaration and a final newline.
+ */
+export function previewScreenXml(screen: Screen): string {
+  const attributes = (values: Readonly<Record<string, unknown>>): string =>
+    Object.entries(values)
+      .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+      .map(([name, value]) => ` ${name}="${escapeXml(value)}"`)
+      .join('');
+  const lines = ['<?xml version="1.0" encoding="UTF-8"?>', `<screen name="${escapeXml(screen.name)}">`, '    <view>'];
+  for (const child of screen.view.children) {
+    if ('kind' in child) continue;
+    const statics = child.children.filter((c): c is StaticChild => 'kind' in c && c.kind === 'static');
+    if (statics.length === 0) {
+      lines.push(`        <${child.tag}${attributes(child.attributes)} />`);
+      continue;
+    }
+    lines.push(`        <${child.tag}${attributes(child.attributes)}>`);
+    for (const item of statics) lines.push(`            <${item.tag}${attributes(item.attributes)} />`);
+    lines.push(`        </${child.tag}>`);
+  }
+  lines.push('    </view>', '</screen>', '');
+  return lines.join('\n');
+}
+
+// escapeXml
+// A value as an attribute's text: the five characters XML reserves, escaped.
+function escapeXml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+
+// syntheticSuffix
+// How a diagnostic raised inside the synthetic instance ends: its chain's
+// outermost site, which has no location (provenance.ts).
+//   widget — the widget's tag
+function syntheticSuffix(widget: string): string {
+  return `instance '${PREVIEW_INSTANCE_NAME}' of <${widget}>)`;
+}
+
 // manifestDiagnostics
 // The synthetic run's diagnostics that belong to the widget: located in its
 // manifest, and not about the synthetic instance. A diagnostic raised inside
@@ -318,7 +374,7 @@ export function previewScreen(
 //   frameLabel   — the frame as an overflow names it, if overflows are kept
 function manifestDiagnostics(diagnostics: readonly Diagnostic[], manifestFile: string | undefined, widget: string, frameLabel: string | undefined): Diagnostic[] {
   if (manifestFile === undefined) return [];
-  const synthetic = `instance '${PREVIEW_INSTANCE_NAME}' of <${widget}>)`;
+  const synthetic = syntheticSuffix(widget);
   const kept: Diagnostic[] = [];
   for (const d of diagnostics) {
     if (d.file !== manifestFile) continue;

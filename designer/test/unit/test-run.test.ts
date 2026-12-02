@@ -162,6 +162,7 @@ function harness(options: { harnessFrame?: Uint8Array; fail?: string; activated?
     dirtyDocuments: () => [{ path: 'screens/screen_home.xml', content: '<screen/>', version: '3' }],
     sampleSets: () => [],
     activeSampleSet: () => undefined,
+    gallery: new Observable<boolean>(false),
     onEdit: (listener) => {
       editListeners.add(listener);
       return () => editListeners.delete(listener);

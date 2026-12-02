@@ -18,7 +18,8 @@
  * - PREVIEW_SCREEN_NAME, PREVIEW_INSTANCE_NAME, FALLBACK_FRAME_CAP,
  *   WidgetFrame, PreviewElement, WidgetPreviewInput, WidgetPreview,
  *   previewFrameCap(), clampFrame(), previewWidget(),
- *   ContentExtent, contentExtent(), previewScreen():  from ./widget-preview.js
+ *   ContentExtent, contentExtent(), previewScreen(),
+ *   previewScreenXml():                              from ./widget-preview.js
  * - SELF_ROWS_KEY, PreviewCollection, previewCollections(), rowsKey():
  *                                                    from ./preview-collections.js
  */
@@ -32,6 +33,7 @@ export {
   PREVIEW_SCREEN_NAME,
   previewFrameCap,
   previewScreen,
+  previewScreenXml,
   previewWidget,
   type ContentExtent,
   type PreviewElement,

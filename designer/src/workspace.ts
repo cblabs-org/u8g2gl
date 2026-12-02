@@ -254,6 +254,7 @@ export class Workspace {
           const text = this.documents.textOf(this.samples.pathOf(name));
           return text === undefined ? [] : [{ name, text }];
         }),
+      gallery: this.loop.gallery,
       activeSampleSet: () => {
         const name = this.activeSampleSet.name.get();
         return name !== undefined && this.samples.names.get().includes(name) ? name : undefined;

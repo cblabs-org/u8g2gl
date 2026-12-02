@@ -10,7 +10,7 @@
  *          in its `<view>`; every lookup by name sees only that `<view>`, so a
  *          `<prop>` of the same name is never touched; *from prop* offers
  *          props of a type the field takes; the frame is per-browser view
- *          state; Run says why it is off; a drop lands in the manifest.
+ *          state; Run says why when it is off; a drop lands in the manifest.
  * Description: A project whose `wd_meter` is used twice on one screen, and
  *              whose `wd_spare` is used nowhere and has a defect its template
  *              fixes. Its prop `caption` shares its name with its label.
@@ -207,7 +207,9 @@ test('the frame is remembered per browser and project, and an unreadable choice 
   expect(garbage.choices.get().size).toBe(0);
 });
 
-test('Run is off in widget context, saying why, before anything else', () => {
-  const availability = runAvailability({ cannotBuild: 'no-emscripten', wasm: 'none', placeholders: 0, wellFormed: true, live: true, widget: 'wd_meter' });
-  expect(availability).toEqual({ state: 'unavailable', reason: 'the canvas shows widget wd_meter, and Run compares screens: open a screen to run it' });
+test('Run in widget context is refused only with a reason of its own, before anything else', () => {
+  const availability = runAvailability({ cannotBuild: 'no-emscripten', wasm: 'none', placeholders: 0, wellFormed: true, live: true, widgetRefusal: 'the gallery has no frame to run' });
+  expect(availability).toEqual({ state: 'unavailable', reason: 'the gallery has no frame to run' });
+  // Without one, widget context is judged as a screen is.
+  expect(runAvailability({ cannotBuild: undefined, wasm: 'current', placeholders: 0, wellFormed: true, live: true })).toEqual({ state: 'ready' });
 });

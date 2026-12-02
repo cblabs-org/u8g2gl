@@ -60,7 +60,9 @@
  *              (`samples/widget-previews.json`, checked here against the model
  *              like a sample set, its problems joining the sets'), and the
  *              free frame. A saved frame is a fixed size, so an element placed
- *              past its edge is reported, as on a screen. A frame's
+ *              past its edge is reported, as on a screen; so is one past the
+ *              free frame's edge even at the frame cap, which no growth can
+ *              fix (an overflow below the cap is not: the frame grows). A frame's
  *              collections (`previewCollections()`) take rows: a usage the
  *              active sample set's rows for that instance, so it previews
  *              exactly as its screen does (with the static children written in
@@ -90,6 +92,7 @@
  * - FreeFrame:             A widget's free frame: its size and prop values
  * - WidgetContext:         The widget the canvas shows in widget context, and its frames
  * - savedFrameLabel():     A saved frame as an overflow in it names it
+ * - capFrameLabel():       The free frame at the cap, as an overflow in it names it
  * - widgetOfFile():        The widget a manifest file declares, if any
  * - frameChoiceOf():       The choice that draws a widget context's frame again
  * - frameCollections():    A frame's collections, sized for its prop values
@@ -417,6 +420,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
     tag === undefined || input.activeFile === undefined
       ? undefined
       : widgetContext(model, pipeline, tag, input.activeFile, input.frameOf?.(tag), input.freeOf?.(tag), previews.frames.get(tag) ?? [], setRows);
+  const frameLabel = framed === undefined ? undefined : reportedFrameLabel(framed);
   const preview =
     framed === undefined
       ? undefined
@@ -429,10 +433,11 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
           assets: input.assets,
           generator: 'designer',
           staticChildren: framed.staticChildren,
-          ...(framed.savedFrame !== undefined ? { frameLabel: savedFrameLabel(framed.tag, framed.savedFrame, framed.frame) } : {}),
+          ...(frameLabel !== undefined ? { frameLabel } : {}),
         });
   const context: WidgetContext | undefined = framed === undefined ? undefined : { ...framed, content: preview === undefined ? NO_CONTENT : contentExtent(preview) };
-  const diagnostics = finaliseDiagnostics([...checked.diagnostics, ...(preview?.diagnostics ?? []), ...(input.assets?.diagnostics ?? [])]);
+  const atCap = framed !== undefined && preview?.frameOverflow === true && frameLabel === undefined ? capOverflow(model, framed, target) : [];
+  const diagnostics = finaliseDiagnostics([...checked.diagnostics, ...(preview?.diagnostics ?? []), ...atCap, ...(input.assets?.diagnostics ?? [])]);
   lap('validate');
 
   // --- Step 5: The scene, for any well-formed model the emitter can describe ---
@@ -623,6 +628,40 @@ export function frameCollectionData(context: Pick<WidgetContext, 'collections' |
     data[collection.identifier] = { [block.name]: cleanRows(rows, block) };
   }
   return Object.keys(data).length === 0 ? undefined : JSON.stringify(data);
+}
+
+/**
+ * @brief The free frame at the frame cap as an overflow names it: an element
+ *        past that frame's edge is past every frame the free frame can grow to.
+ */
+export function capFrameLabel(tag: string, cap: WidgetFrame): string {
+  return `the free frame of <${tag}> at the frame cap, ${cap.width}×${cap.height}`;
+}
+
+// reportedFrameLabel
+// The frame drawn as an overflow in it is reported, when one is: a saved
+// frame, which is a fixed size, and the free frame at the cap, which cannot
+// grow. A usage's overflow is the project's own, reported at the screen; the
+// free frame below the cap grows to fit, so its overflow is not reported.
+//   framed — the widget context, before its content is measured
+function reportedFrameLabel(framed: Omit<WidgetContext, 'content'>): string | undefined {
+  if (framed.savedFrame !== undefined) return savedFrameLabel(framed.tag, framed.savedFrame, framed.frame);
+  if (framed.usage !== undefined) return undefined;
+  return framed.frame.width === framed.cap.width && framed.frame.height === framed.cap.height ? capFrameLabel(framed.tag, framed.cap) : undefined;
+}
+
+// capOverflow
+// The overflows a free frame below the cap would still have at the cap: what
+// no growth can fix, so it is reported at the element's line (ui_spec §7.2).
+// Only asked when the free frame itself has an overflow, so a preview with
+// none costs nothing more; the cap's preview describes no scene.
+//   model  — the project model
+//   framed — the widget context, on the free frame
+//   target — the active target
+function capOverflow(model: ProjectModel, framed: Omit<WidgetContext, 'content'>, target: Target | undefined): readonly Diagnostic[] {
+  const frameLabel = capFrameLabel(framed.tag, framed.cap);
+  const atCap = previewWidget({ model, widget: framed.tag, frame: framed.cap, values: framed.values, target, frameLabel });
+  return atCap.diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS && d.message.includes(frameLabel));
 }
 
 // savedFramesOf
