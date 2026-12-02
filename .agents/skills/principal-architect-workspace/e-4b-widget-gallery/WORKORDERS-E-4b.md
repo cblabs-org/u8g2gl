@@ -314,3 +314,47 @@ The review covered the TypeScript diff from `566a126`.
 - **Observations:**
   - `U8G2GL_TEST_RUN_FRAME` is a bare string, as its siblings are;
   - the static-child shape is declared inline three times.
+
+## WO5: verification fixes (`u8g2gl-e4b/wo4-docs`, on top of `257937b`)
+
+The PA's browser check on 2026-12-02 used a copy of the DB-1 departures project, served from the
+WO4 build. It found one defect:
+
+- **Reproduction:**
+  1. Open `wd_train_formation`. It has two required props with no default: `font` and
+     `icon_font`.
+  2. On the free frame, add a row and **Save frame…**. The frame is saved with `"props": {}`.
+  3. The preview and the gallery tile draw anyway.
+  4. **Run** fails: "✕ test run failed". Problems shows "Missing required attribute 'font' on
+     `<wd_train_formation>`" and the same for `icon_font`, both located at
+     `screens/screen_widget_frame_2.xml:4:9`. That's a synthetic file the author can't open,
+     and it isn't named after their frame.
+- **With the two fonts added to the file on disk:** the external edit showed at once, and Run gave
+  "✓ parity · 2 cases" over the usage and the saved frame. So the defect is about required props,
+  not Run itself.
+
+Fix it within E-4b's Boundary:
+
+- [ ] **A required prop with no default is a frame Problem.** A saved frame that leaves one out
+      gets a Problem in `samples/widget-previews.json`, at the frame, naming the prop. On the free
+      frame, the panel's free-frame values mark the field as required. Choose a `U8G2GL_PREVIEW_*`
+      code and add it to ui_spec §11.6.
+- [ ] **The preview and Run agree.** If the preview can't honestly draw a frame that's missing a
+      required prop, it says so rather than drawing a substitute. If it does draw a substitute,
+      Run uses the same one. Pick one, and say which and why in the report.
+- [ ] **Run never reports at a synthetic file.** Run is unavailable for a frame with a frame
+      Problem, with the reason. As a backstop, any harness diagnostic located in a
+      `screen_widget_frame_<i>` file is re-labelled with the frame's own name ("frame
+      one_first_class: …") and located at the frame in `samples/widget-previews.json`, or at
+      the usage for a usage frame.
+- [ ] **Save frame… seeds required props.** When the free frame has no value for a required prop,
+      Save frame… seeds it from the first usage's value, if the widget has a usage. Otherwise the
+      field stays empty and the Problem above applies.
+- [ ] **Tests:** unit and e2e for each item, including the exact reproduction above against a
+      fixture widget with a required font prop and no default.
+- [ ] **Re-run** every suite one at a time, plus the goldens and check-package. Append a
+      `### WO5 report` to this file.
+
+**Not in this WO, noted for the owner:** a saved frame can't carry static children (`<column>`),
+so `wd_service_list` draws nothing in a saved or free frame (the worker's finding 1). That's a
+design choice for a later plan.
