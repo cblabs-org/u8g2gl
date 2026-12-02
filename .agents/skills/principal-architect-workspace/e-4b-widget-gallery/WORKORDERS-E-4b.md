@@ -164,3 +164,153 @@ Append it here under `## Report (worker, <date>)`:
 - which preview problems are still filtered, and why;
 - anything found outside scope;
 - deviations, and choices the plan didn't settle.
+
+## Report (worker, 2026-12-02)
+
+**Provenance.** I checked it before starting. The work order names `e-4b-widget-gallery`, and both PROJECT.md and PLAN-E-4b.md record the owner's "Approve as recommended". The session hit a usage limit during WO3 and resumed from the PA's snapshot of the worktree. Nothing was lost.
+
+### Commits
+
+The branches are stacked from `ccf6649`. Nothing was pushed, tagged or published.
+
+| WO | Branch | Commit |
+|---|---|---|
+| WO1 | `u8g2gl-e4b/wo1-saved-frames` | `192dc81` feat(designer): saved widget frames and the gallery |
+| WO2 | `u8g2gl-e4b/wo2-preview-rows` | `1916b70` feat(designer): collection rows in a widget's preview |
+| WO3 | `u8g2gl-e4b/wo3-widget-run` | `3f71025` feat: Run for a widget on its own, and overflow at the frame cap |
+| WO4 | `u8g2gl-e4b/wo4-docs` | `48131c6` docs, CLI 0.30.0 and the review fixes; then this report |
+
+### Suites
+
+Every suite ran on its own, with Emscripten 5.0.3 sourced.
+
+**Baselines at `ccf6649`:**
+
+| Suite | Result | Notes |
+|---|---|---|
+| CLI | 3352/3355 | The 3 failures were vitest 5 s timeouts in `generate.test.ts` and `generate-convert.test.ts`. Both files pass alone (33/33). |
+| Designer unit | 376 | |
+| e2e | 191/191 | |
+| Production | 3/3 | |
+| check-package | PASS | 0.29.0 |
+
+**At the WO4 tip (`48131c6`):**
+
+| Suite | Result | Notes |
+|---|---|---|
+| CLI lint | clean | `eslint` and `tsc -p tsconfig.test.json` |
+| CLI | 3361/3362 | See flake 1 below. |
+| Designer unit | 400/400 | |
+| e2e (`build:e2e`) | 201/201 | |
+| Production (`npm run build`) | 3/3 | |
+| check-package | PASS | `u8g2gl-0.30.0.tgz`, 877 files; the editor-wasm and test-run builds succeeded |
+| Home-path guard | passes | |
+| Goldens | unchanged | `refresh-goldens.mjs` left every file as it was. |
+| Preview parity (`widget-preview-parity.test.ts`) | 5/5 | Now includes departures, whose C++ collections are drawn with the `worst-case` set's rows: 3 usages with rows, 19424 lit px, 0 differ. With the usage's `<column>`s withheld, 16 frames differ, so the test is sensitive to them. |
+
+**Flakes.** Each failure was re-run alone.
+
+1. **CLI, final run:** my new `sample-sets.test.ts` › "reads, writes and watches the saved-frames file" timed out its 2 s event wait under the full parallel run. It passed alone 3 times out of 3. Its pre-existing sibling, "reports an external edit, an added set and a removed one as events", failed the same way in the WO2 full run and also passed alone 3 times out of 3. Both are load-sensitive waits on a filesystem event. I did not lengthen either wait.
+2. **e2e, WO1, WO2 and WO3 runs:** `design-hidden.spec.ts:144`, the known flake, failed in each of those full runs. It passed alone each time (3 times out of 3 after WO2), and it passed in the final full run.
+3. **e2e, WO2 run, 3 more failures that I caused:**
+   - The tests were `widget-frame.spec.ts:67`, `widget-frame.spec.ts:87` and `widget-rows.spec.ts:55`.
+   - I ran a unit test while the e2e suite was running, which cleared `designer/test-results/`. The failures were ENOENT errors on the trace artifacts.
+   - All 3 passed when re-run alone. From then on I ran every suite on its own.
+
+### `samples/widget-previews.json`
+
+```json
+{
+  "u8g2gl_widget_previews": 1,
+  "widgets": {
+    "wd_board": [
+      {
+        "name": "busy",
+        "width": 128,
+        "height": 32,
+        "props": { "cars": 2, "title": "Platform 4" },
+        "rows": {
+          "train": [ { "number": 1, "class_type": "first", "wheelchair": true, "bike": false, "loading_pct": 40 } ],
+          "list": [ { "cells": ["10:15", "Reading"] } ]
+        }
+      }
+    ]
+  }
+}
+```
+
+- **Frames:** each widget tag holds an ordered list of frames.
+- **Size:** `width` and `height` run from 1 to the frame cap.
+- **`props`:** each value is written as its JSON type. An int is a number, or a string naming an int const as `#const`. A bool is `true` or `false`. Every other type is a string.
+- **`rows`:** these use the row shape of the sample sets. Each collection is keyed by its path from the widget: `.` is the widget's own `<data>`, a `<view>` element is its name, and a nested composite is `a/b`.
+- **Writing:** the writer puts the version first, sorts widgets by tag, and writes each frame's members in a fixed order with props and rows sorted by name. A change to one frame therefore changes only that frame's lines.
+- **Checks:** the file's problems are reported as `U8G2GL_PREVIEW_*`, and the rows' problems use the sample-set codes. The full table is in ui_spec §11.6.
+- **Never compiled:** a CLI test runs `generate` and `validate` with a clean file, a wrong one and a broken one. In all three cases the output is identical and nothing mentions `samples/`.
+
+### Preview problems still filtered, and why
+
+- **Now reported, at the element's line in the manifest:**
+  - an overflow in a **saved frame**, naming it ("in the saved frame 'x' of <w>, W×H");
+  - an overflow past the **free frame even at the cap**, naming the cap ("in the free frame of <w> at the frame cap, W×H"). It is reported once and clears when fixed. The cap's check runs only when the free frame itself overflows, so a preview without an overflow costs nothing extra.
+- **Still filtered:**
+  - **An overflow of the free frame below the cap.** A drop, drag or resize grows the free frame to fit, and the author can resize it, so the overflow belongs to the frame, not the widget.
+  - **Every other diagnostic that names the synthetic instance** (instance `preview`). These describe the frame's arguments, not the widget's template. Most have no location in the manifest anyway, such as a missing required prop at the instantiation site.
+  - **Usage frames.** Their overflow is the project's own, and the project's run already reports it at the screen.
+
+### Found outside scope
+
+1. **A saved frame cannot carry static children (`<column>`).** For a widget configured by them, such as `wd_service_list`, a saved or free frame draws with no columns, and therefore draws nothing. Only a usage frame, which carries the static children written in it, draws the widget fully. Adding static children to the file is a design choice outside this plan. DB-1 will meet this.
+2. **The bug report and widget frames.** The report route requires the live frame to be the size of the firmware display. For a widget's mismatch, the designer therefore places the live frame at the top left of an empty display. The report's "differing pixels" count then also counts firmware pixels outside the frame.
+3. **Design-server watcher test race.** The pre-existing watcher test writes right after connecting. Under load it can miss the event, which is flake 1 above.
+
+### Deviations, and choices the plan didn't settle
+
+- **Free-frame and saved-frame state:**
+  - **Free frame kept separately.** The free frame is stored on its own, under `u8g2gl.widget-free-frames:<project>`, so that choosing a saved frame or a usage doesn't lose it. Without that, "Update from free frame" would have had nothing to update from.
+  - **Unwritten edits on a saved frame.** Edits to a saved frame's values and rows stay unwritten until **Update frame**, as the plan says for values, and **Revert** drops them. The toolbar also has **Update from free frame**, as WO1 asked.
+  - **Delete asks first.** Delete asks for confirmation inline. Choosing a frame never writes. Save, Rename, Delete and Update each save the file at once. A save refused because the file moved on disk is held as a conflict, as for a sample set.
+- **Rows:**
+  - **Usage rows.** A usage frame takes the active sample set's rows for the instance only when the instance is written in a screen, because that is all a set can address. In the panel, editing those rows edits the set.
+  - **Usage static children.** A usage frame carries the static children written in it. `WidgetUsage.staticChildren` and `previewWidget({ staticChildren })` were added in the core for this. Without them a usage could not "preview exactly as its screen does".
+  - **Shared rows editor.** The rows editor is now shared: the Sample data view's grid became `RowsGrid`.
+- **Run for a widget:**
+  - **Build.** The server stages a second copy (`staged-widget/`). Its screens are replaced by one synthetic screen per frame: `previewScreen()`, written by the new core `previewScreenXml()`, named `widget_frame_<i>`.
+  - **Rows and values.** Rows and subject values go through one set, named `frame`.
+  - **Comparison.** The firmware draws on the first target's display, so both sides are cropped to the frame before they are compared.
+  - **Refusals.** Run is unavailable, with a reason, for a frame larger than that display (possible when another target is bigger), or for an empty gallery.
+  - **Overlay.** A mismatch's overlay is drawn only on the single view, never on gallery tiles.
+- **Gallery:**
+  - **Contents.** The gallery shows saved frames and usages, not the free frame, as the work order lists.
+  - **Rendering.** Tiles are rendered at t = 0, on the canvas's module, and drawn again only when what they show changes.
+- **Core helpers.** All are additive, in `cli/src/core/preview/`, which is inside the Boundary:
+  - `previewScreen()`, `previewScreenXml()` and `previewCollections()`/`rowsKey()`;
+  - `frameLabel` and `frameOverflow` on `previewWidget`;
+  - `WidgetUsage.staticChildren`.
+
+  Nothing else in the core changed. Generated output is unchanged.
+- **Design server.** No change was needed to read, write or watch the file. `cli/src/node/design/test-run/` gained `widget-stage.ts` and the job's `widget` param.
+
+### Readability review
+
+The review covered the TypeScript diff from `566a126`.
+
+- **P1:** none.
+- **P2 (fixed):**
+  - the `frameLabel` TSDoc example;
+  - stale "free frame values" wording in `widget-api-view.tsx` and `property-panel.tsx`.
+- **P3 (fixed):**
+  - step comments in `checkRows()`, `previewScreenXml()` and the gallery;
+  - a named `GALLERY_PADDING`;
+  - why-comments on the `widget_frame_<i>` naming the designer shares with the server, on the free-frame merge in `load()`, and on the crop stride.
+- **Its observation, fixed as a bug:** renaming a saved frame dropped its unwritten row edits.
+
+**Left as reported:**
+- **P4:**
+  - rename `FreeValues`/`free-values` to `FrameValues` (its `data-section` is an e2e hook);
+  - rename `restoreAfterTestRun()` now that the gallery uses it too;
+  - split `executeWidget()`, which is about 140 lines in five numbered steps;
+  - one helper for the "saved values with edits over them" merge;
+  - one over-long line in `widget-usages.ts`.
+- **Observations:**
+  - `U8G2GL_TEST_RUN_FRAME` is a bare string, as its siblings are;
+  - the static-child shape is declared inline three times.
