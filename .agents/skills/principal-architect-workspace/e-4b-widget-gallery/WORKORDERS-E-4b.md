@@ -358,3 +358,56 @@ Fix it within E-4b's Boundary:
 **Not in this WO, noted for the owner:** a saved frame can't carry static children (`<column>`),
 so `wd_service_list` draws nothing in a saved or free frame (the worker's finding 1). That's a
 design choice for a later plan.
+
+### WO5 report (worker, 2026-12-02)
+
+The fix is commit `68a8c4c` on `u8g2gl-e4b/wo4-docs`, on top of `d3b9365`. No branch was created and nothing was pushed. I didn't touch `tmp/pa-e4b`.
+
+**The choice: the preview does not draw a frame that's missing a required prop.**
+- This covers a saved frame or the free frame that leaves out a prop the widget requires and gives no default for.
+- **Why not draw a substitute:** a substitute (U8G2's fallback font for a missing font, say) draws pixels that no instance of the widget ever draws. A test run can't use the same substitute, because `generate` refuses an instance that leaves out a required attribute.
+- **What happens instead:**
+  - **The canvas** keeps its last frame, dimmed, with a banner naming the prop ("The saved frame 'bare' leaves out the required prop font, which has no default: give it a value, and until then it is neither drawn nor run").
+  - **Gallery:** the frame's tile is left undrawn and says the same.
+  - **Run** is unavailable with that reason. This is checked before any other reason. With the gallery showing, it applies when any saved frame is missing a required prop.
+- **Usage frames are not affected.** They are the project's own instances, which the project's checks already cover.
+
+**What changed, item by item:**
+1. **A Problem in the file.** A saved frame that leaves out a required prop with no default now gets the error `U8G2GL_PREVIEW_REQUIRED` in `samples/widget-previews.json`, at the frame's `{`, naming the prop.
+   - The frame stays listed, so it can still be chosen and given a value. A value set in the panel draws it at once, and Update writes it.
+   - On the free frame, the panel's values section marks the field `required` and says why the frame isn't drawn.
+   - ui_spec §11.6 lists the code, and §7.2 describes the behaviour.
+2. **Save frame… seeds the prop.** When the free frame has no value for a required prop with no default, Save frame… takes the first usage's value for it. Update from free frame does the same, because both build their content from the free frame through the same function. With no usage, the prop stays out and item 1 applies.
+3. **The backstop.** Any build diagnostic located in `screens/screen_widget_frame_<i>.xml` is moved to frame *i* and its message prefixed with the frame's label ("frame bare · 40×10: …"). Where it goes depends on the frame:
+   - a saved frame: its line and column in `samples/widget-previews.json`;
+   - a usage: the instance in its screen;
+   - the free frame, which is written nowhere: line 1 of the widget's manifest.
+
+**Tests:**
+- **Unit** (`required-frames.test.ts`, 6 tests): the Problem and its location; not drawn, saved and free; drawn once a value is given; a usage unaffected; the gallery tile; Run's reason, alone and in the gallery; the seeding; the backstop relabelling.
+- **e2e** (`widget-required.spec.ts`, 2 tests). Both item 3 and the backstop are covered by unit tests only. Run now refuses such a frame before sending it, so no build can produce that diagnostic through the UI.
+  - **The reproduction, without a toolchain:** an unused `wd_caption` requires `font` with no default. It is saved with `props: {}`. Then:
+    - the Problem appears in the file;
+    - the banner shows;
+    - Run is refused with the reason;
+    - the gallery tile is refused;
+    - a font chosen in the panel draws the frame, Update writes it, and the Problem clears.
+  - **The reproduction's steps on `wd_train_formation` (font required, no default; used on the departures screen), with Emscripten:** free frame, a row added, Save frame…. The font is seeded from the usage, and Run gives parity alone and "✓ parity · 2 cases" over the gallery (the usage and the saved frame).
+
+**Suites,** each run on its own:
+
+| Suite | Result | Notes |
+|---|---|---|
+| CLI | 3362/3362 | lint clean |
+| Goldens | unchanged | |
+| Designer unit | 406/406 | |
+| e2e | 203/203 | after `build:e2e` |
+| Production | 3/3 | after `npm run build` |
+| check-package | PASS | `u8g2gl-0.30.0.tgz` |
+| Home-path guard | passes | |
+
+**Flakes and fixes:**
+- No flakes this time.
+- The first unit run had one failure, in my own `saved-frames.test.ts`. It compared saved frames exactly, and a frame now also carries its location. I changed the test to leave the location out of that comparison; the location is checked in `required-frames.test.ts`. The unit suite then passed 406/406.
+
+**Not in this WO, as the PA noted:** a saved frame still can't carry static children (`<column>`).
