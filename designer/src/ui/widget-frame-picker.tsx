@@ -152,7 +152,12 @@ function SavedFrameActions({ workspace, context }: { readonly workspace: Workspa
               );
             } else if (shown !== undefined) {
               act(workspace.savedFrames.rename(context.tag, shown, typed), () =>
-                workspace.widgetFrames.choose(context.tag, { kind: 'saved', name: typed, ...(Object.keys(context.edits).length > 0 ? { edits: context.edits } : {}) }),
+                workspace.widgetFrames.choose(context.tag, {
+                  kind: 'saved',
+                  name: typed,
+                  ...(Object.keys(context.edits).length > 0 ? { edits: context.edits } : {}),
+                  ...(Object.keys(context.rowEdits).length > 0 ? { rowEdits: context.rowEdits } : {}),
+                }),
               );
             }
           }}
@@ -219,7 +224,6 @@ function freeContent(workspace: Workspace, context: WidgetContext): FrameContent
     types: propTypesOf(workspace.loop.lastRun.get()?.result.model, context.tag),
   };
 }
-
 
 /** @brief One of the free frame's sizes: a number field with − and + steppers. */
 function FrameStepper({

@@ -8,6 +8,34 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
+2026-12-01	cli v0.30.xx	U8G2GL
+  * 0.30.0: Saved widget frames, the gallery, rows in a preview, and Run
+    for a widget (ui_spec 7.2, 11.6). samples/widget-previews.json holds
+    named frames per widget: a size, prop values and rows for each
+    collection, beside the sample sets and, like them, never read by
+    generate or validate. It is checked in the designer, each problem
+    located in the JSON (U8G2GL_PREVIEW_*); a missing file is no frames.
+    The frame picker lists saved frames after the usages, with Save
+    frame..., Rename..., Delete and Update from free frame; editing a saved
+    frame's values or rows previews at once and Update frame writes them.
+    A saved frame never grows: a child past its edge is hatched and
+    reported, naming the frame. The free frame is kept while another frame
+    is shown. The Gallery toggle draws every saved frame and usage at once;
+    a click on a tile chooses it. A frame fills its collections through
+    the editor's fill path: a usage with the active sample set's rows and
+    the static children written in it, so it previews as its screen does;
+    a saved frame with its rows; the free frame with rows kept by this
+    browser. With nothing selected the panel edits them with the Sample
+    data view's rows editor. Run is enabled for a widget: the frame shown,
+    or every gallery tile, is built by the firmware harness from a copy of
+    the project whose screens are the frames' synthetic screens, compared
+    within the frame, and reported per frame; a frame larger than the
+    first target's display cannot be run, saying so. A child past the free
+    frame's edge even at the frame cap is a Problem at its line. The core
+    gains previewScreen(), previewScreenXml() and previewCollections();
+    WidgetUsage carries staticChildren. Generated output is unchanged;
+    schema 0.7 and runtime 0.17.0 unchanged.
+
 2026-12-01	cli v0.29.xx	U8G2GL
   * 0.29.0: Widgets are designed and edited in the designer (ui_spec
     7.2). Opening a widget's manifest shows it on the canvas in a frame:
@@ -30,7 +58,8 @@ history is in git. See docs/RELEASING.md.
     widget..., which asks only for a name, writes widgets/<name>/<name>.xml
     and opens it. A field whose value is $name of a declared prop reads as
     bound to that prop. The canvas reads a frame of any width. Input,
-    the input preview and Run are off for a widget, saying why. The core
+    the input preview and Run are off for a widget, saying why (Run is
+    enabled in 0.30.0). The core
     gains the preview model (widgetUsages(), previewWidget()): a widget
     drawn as a synthetic screen through the unchanged pipeline, which a
     parity test holds to the pixels each instance draws on its screen.

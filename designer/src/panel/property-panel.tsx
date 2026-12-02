@@ -34,7 +34,7 @@
  *              (ui_spec §7.2). A widget drawn by C++ says its drawing cannot be
  *              edited here, with **View source** and **Open in editor** for
  *              its sources (ui_spec §7.2). With nothing selected there, the
- *              widget's props table and its free frame's values follow
+ *              widget's props table and the frame's values and rows follow
  *              (`widget-api-view.tsx`).
  *
  *              An element whose manifest declares `<element>`s ends with a

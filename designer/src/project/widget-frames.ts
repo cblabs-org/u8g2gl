@@ -114,6 +114,8 @@ export class WidgetFrames {
     const loaded = this.read(this.key);
     this.frees = new Map();
     for (const [widget, choice] of this.read(this.freeKey)) if (choice.kind === 'free') this.frees.set(widget, choice);
+    // A free frame chosen now is the latest free frame, whatever was kept
+    // apart; a browser that chose one before they were kept apart keeps it.
     for (const [widget, choice] of loaded) if (choice.kind === 'free') this.frees.set(widget, choice);
     this.choices.set(loaded);
   }

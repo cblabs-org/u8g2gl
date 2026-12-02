@@ -1454,6 +1454,21 @@ fixture across its four conventional sets, and that each set's frame draws what 
 holds (empty services are blank, the worst case's are fuller than typical's), so
 two blank frames cannot pass by agreeing.
 
+**A widget on its own** (ui_spec §7.2; E-4b, 2026-12-01). In the designer's
+element context, Run checks a widget's frame: the one shown, or every gallery
+tile. A frame is drawn as a synthetic screen, one instance named `preview` at
+0,0 at the frame's size, with the frame's prop values and a usage's static
+children (`previewScreen()`, `core/preview/`). The test run builds the firmware
+target from a copy of the staged project whose screens are replaced by one such
+screen per frame, written as screen files (`previewScreenXml()`; screens
+`widget_frame_<i>`), so the harness generates and runs exactly the instance the
+canvas draws; the project is never written, and `generate`'s output for the
+project is unchanged. A frame's rows go through one set, `frame`, by synthetic
+screen and identifier, the same route a sample set takes. The firmware draws on
+the first target's display, so the designer crops both halves to the frame
+before comparing, and refuses a frame larger than that display. The verdict is
+per frame.
+
 **The staged unit takes the facade route an application takes.** It is test-run
 plumbing, never part of the firmware target or of `generate`'s output, and it
 fills each collection exactly as an application does: through §9.2's generated

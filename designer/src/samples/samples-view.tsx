@@ -466,7 +466,7 @@ export function RowsGrid({
   const full = block.capacity !== undefined && rows.length >= block.capacity;
   const rowOf = (row: unknown): Record<string, unknown> => (typeof row === 'object' && row !== null && !Array.isArray(row) ? (row as Record<string, unknown>) : {});
 
-  // --- The grid, its row actions, and paste with its report ---
+  // The grid, its row actions, and paste with its report.
   return (
     <div className="sample-grid-wrap">
       <table className="sample-grid" aria-label={label}>

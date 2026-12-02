@@ -68,7 +68,7 @@ interface PendingRename {
 }
 
 /**
- * @brief The shown widget's props table, then its free frame's values.
+ * @brief The shown widget's props table, then the frame's values and rows.
  *        Memoised on the controller, which never changes, so it renders on
  *        its own observable alone and not each time the panel around it does.
  */

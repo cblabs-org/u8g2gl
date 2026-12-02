@@ -37,6 +37,9 @@ import { countRender } from '../perf/render-count';
 /** The largest zoom a tile is drawn at. */
 const MAX_ZOOM = 4;
 
+/** The gallery's padding on each side, in CSS pixels: `.widget-gallery`'s in styles.css, which must agree. */
+const GALLERY_PADDING = 16;
+
 /** @brief The Gallery toggle, shown only in widget context. */
 export function GalleryToggle(): React.JSX.Element | null {
   const workspace = useWorkspace();
@@ -83,7 +86,7 @@ function GalleryTiles({ tag }: { readonly tag: string }): React.JSX.Element {
   const container = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
 
-  // --- Draw the tiles once per change of what they show, then restore the canvas ---
+  // --- Step 1: Draw the tiles once per change of what they show, then restore the canvas ---
   useEffect(() => {
     if (module === undefined || (key === frames.key && module === frames.module)) return;
     const drawn = renderTiles(module, tiles, PREVIEW_SCREEN_NAME);
@@ -91,7 +94,7 @@ function GalleryTiles({ tag }: { readonly tag: string }): React.JSX.Element {
     loop.restoreAfterTestRun();
   }, [module, key, frames.key, frames.module, tiles, loop]);
 
-  // --- The stage's width, for the zoom ---
+  // --- Step 2: The stage's width, for the zoom ---
   useEffect(() => {
     const element = container.current;
     if (element === null) return undefined;
@@ -102,7 +105,7 @@ function GalleryTiles({ tag }: { readonly tag: string }): React.JSX.Element {
   }, []);
 
   const widest = Math.max(1, ...tiles.map((tile) => tile.frame.width));
-  const zoom = Math.max(1, Math.min(MAX_ZOOM, Math.floor((width - 32) / widest)));
+  const zoom = Math.max(1, Math.min(MAX_ZOOM, Math.floor((width - 2 * GALLERY_PADDING) / widest)));
   const current = frames.key === key && frames.module === module;
   return (
     <div className="widget-gallery" ref={container} role="list" aria-label={`Gallery of ${tag}`} data-drawn={current}>
@@ -137,7 +140,7 @@ function Tile({
   readonly onChoose: () => void;
 }): React.JSX.Element {
   const canvas = useRef<HTMLCanvasElement>(null);
-  // --- Blit the tile's 1-bit frame into its canvas, a device pixel per canvas pixel ---
+  // Blit the tile's 1-bit frame into its canvas, a device pixel per canvas pixel.
   useEffect(() => {
     const element = canvas.current;
     const context = element?.getContext('2d');

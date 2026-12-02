@@ -578,6 +578,9 @@ export class TestRunController {
 
     // --- Step 3: The firmware target's frames: the frames' synthetic screens, filled through one set ---
     const started = performance.now();
+    // Keyed by each frame's synthetic screen, which must be named as the
+    // server names it (`widgetFrameScreen()` in the CLI's widget-stage.ts):
+    // the designer cannot import the server's module.
     const rows: Record<string, unknown> = {};
     cases.forEach((item, index) => {
       if (item.rows !== undefined) rows[`widget_frame_${index + 1}`] = JSON.parse(item.rows) as unknown;

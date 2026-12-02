@@ -115,6 +115,7 @@ export function compareFrames(
  * @return byte (y / 8) * width + x, bit y % 8: the layout `compareFrames()` reads.
  */
 export function cropFrame(buffer: Uint8Array, bufferWidth: number, width: number, height: number): Uint8Array {
+  // U8G2's rows are whole 8-pixel tiles: the stride is the width rounded up to a multiple of 8.
   const stride = (bufferWidth + 7) & ~7;
   const pages = Math.ceil(height / 8);
   const out = new Uint8Array(width * pages);

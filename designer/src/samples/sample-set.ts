@@ -453,7 +453,7 @@ function checkCollection(
     report('warning', SAMPLE_CODES.NO_DATA, element.keyOffset, path, `<${collection.tag}> declares ${collection.blocks.length} <data> blocks; a sample set fills only an element with one`);
     return undefined;
   }
-  // --- Step 2: Each row, up to the capacity ---
+  // --- Step 2: The rows, checked as a saved frame's are (`checkRows()`) ---
   const accepted = checkRows(element.value, block, collection, path, report);
   if (accepted === undefined) return undefined;
   return accepted.length === 0 && element.value.kind === 'array' && element.value.items.length > 0 ? undefined : { [block.name]: accepted };
@@ -490,6 +490,7 @@ export function checkRows(
   const accepted: SampleRow[] = [];
   value.items.forEach((row, index) => {
     const at = [...path, index];
+    // --- Step 1: The capacity: rows beyond it are left out, said once ---
     if (block.capacity !== undefined && index >= block.capacity) {
       if (index === block.capacity) {
         report('warning', SAMPLE_CODES.CAPACITY, row.offset, at, `${value.items.length} rows, over ${owner.element}'s capacity of ${block.capacity}; the rows beyond it are left out`);
@@ -500,6 +501,7 @@ export function checkRows(
       report('warning', SAMPLE_CODES.SHAPE, row.offset, at, 'a row must be an object keyed by field name');
       return;
     }
+    // --- Step 2: The row's shape: an object of declared fields ---
     let clean = true;
     for (const cell of row.members) {
       if (!block.fields.some((f) => f.name === cell.key)) {
@@ -507,6 +509,7 @@ export function checkRows(
         clean = false;
       }
     }
+    // --- Step 3: Each field's value, as the bridge checks it ---
     for (const field of block.fields) {
       const cell = member(row, field.name);
       if (cell === undefined) {

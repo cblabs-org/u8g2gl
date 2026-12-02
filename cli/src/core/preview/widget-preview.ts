@@ -141,10 +141,11 @@ export interface WidgetPreviewInput {
   /** The stamp's generator field in the scene; the scene's readers ignore it. */
   readonly generator?: string;
   /**
-   * The frame as an overflow names it, e.g. `the saved frame 'narrow' of
-   * <status_bar> (96×12)`. Given, an element placed past the frame's edge is
-   * reported at its line, naming this frame; absent, it is dropped with the
-   * frame's other diagnostics.
+   * The frame as an overflow names it, closing the diagnostic's
+   * instantiation chain: e.g. `the saved frame 'narrow' of <status_bar>,
+   * 96×12`. The preview adds the closing `)` itself. Given, an element placed
+   * past the frame's edge is reported at its line, naming this frame;
+   * absent, it is dropped with the frame's other diagnostics.
    */
   readonly frameLabel?: string;
 }
@@ -328,7 +329,9 @@ export function previewScreenXml(screen: Screen): string {
       .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
       .map(([name, value]) => ` ${name}="${escapeXml(value)}"`)
       .join('');
+  // --- Step 1: The screen and its view ---
   const lines = ['<?xml version="1.0" encoding="UTF-8"?>', `<screen name="${escapeXml(screen.name)}">`, '    <view>'];
+  // --- Step 2: Each element, closed at once, or opened around its static children ---
   for (const child of screen.view.children) {
     if ('kind' in child) continue;
     const statics = child.children.filter((c): c is StaticChild => 'kind' in c && c.kind === 'static');
