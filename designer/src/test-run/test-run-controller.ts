@@ -66,6 +66,8 @@
  * - TestRunTarget:        What the controller drives, so tests can fake it
  * - MismatchDetail:       The last mismatch
  * - TestRunController:    The controller
+ * - FrameLocation:        Where a widget's frame is written
+ * - atFrames():           A widget run's diagnostics, none at a synthetic screen file
  *
  *     - view:              What the toolbar shows
  *     - availability:      Whether Run can be pressed, and why not
@@ -97,8 +99,9 @@ import { PREVIEW_SCREEN_NAME } from '@u8g2gl/core/preview/index.js';
 import { findOrientedDisplay } from '@u8g2gl/core/resolver/index.js';
 import type { StaticChild } from '@u8g2gl/core/schema/widget-node.js';
 import { galleryTiles } from '../pipeline/gallery';
-import type { TextPipelineResult } from '../pipeline/live-pipeline';
-import { usageKey } from '../project/widget-frames';
+import { frameChoiceOf, type TextPipelineResult } from '../pipeline/live-pipeline';
+import { usageKey, type FrameChoice } from '../project/widget-frames';
+import { missingRequired, requiredText, WIDGET_PREVIEWS_PATH } from '../samples/widget-previews';
 import {
   caseLabel,
   compareFrames,
@@ -202,6 +205,8 @@ interface WidgetCase {
   /** Each prop's value in the frame. */
   readonly props: ReadonlyMap<string, string>;
   readonly staticChildren: readonly StaticChild[];
+  /** Where the frame is written, for a problem about it: in the saved-frames file, at the usage, or the manifest for the free frame. */
+  readonly at: FrameLocation;
 }
 
 /** A test-run record's result, as the server serves it. */
@@ -539,8 +544,17 @@ export class TestRunController {
     if (widget === undefined || result.scene === undefined) throw new Error('the canvas has no frame of the current text to compare');
     const cases: WidgetCase[] = this.target.gallery.get()
       ? galleryTiles(result, run.assets).map((tile) => {
-          if (tile.scene === undefined) throw new Error(`the frame ${tile.label} cannot be drawn: fix its problems first`);
-          return { label: `${tile.label} · ${tile.frame.width}×${tile.frame.height}`, frame: tile.frame, scene: tile.scene, values: tile.values, rows: tile.rows, props: tile.props, staticChildren: tile.staticChildren };
+          if (tile.scene === undefined) throw new Error(`the frame ${tile.label} cannot be drawn: ${tile.refusal ?? 'fix its problems first'}`);
+          return {
+            label: `${tile.label} · ${tile.frame.width}×${tile.frame.height}`,
+            frame: tile.frame,
+            scene: tile.scene,
+            values: tile.values,
+            rows: tile.rows,
+            props: tile.props,
+            staticChildren: tile.staticChildren,
+            at: frameLocation(widget, tile.choice),
+          };
         })
       : [
           {
@@ -551,6 +565,7 @@ export class TestRunController {
             rows: result.collectionData,
             props: widget.values,
             staticChildren: widget.staticChildren,
+            at: frameLocation(widget, frameChoiceOf(widget)),
           },
         ];
     if (cases.length === 0) throw new Error('the gallery has no frame to run');
@@ -611,7 +626,7 @@ export class TestRunController {
     }
     if (record.status === 'failed' || record.result === undefined) {
       const reason = record.error ?? 'the test run failed';
-      this.fail(reason, parseBuildFailure(reason, TEST_RUN_BUILD_CODE));
+      this.fail(reason, atFrames(parseBuildFailure(reason, TEST_RUN_BUILD_CODE), cases));
       return;
     }
 
@@ -784,6 +799,53 @@ export class TestRunController {
   }
 }
 
+/** Where a widget's frame is written: a file, line and column. */
+export interface FrameLocation {
+  readonly file: string;
+  readonly line: number;
+  readonly column: number;
+}
+
+/** A synthetic screen's file, as the server stages it: frame i (from 1) of a widget's run. */
+const FRAME_SCREEN_FILE = /^screens\/screen_widget_frame_(\d+)\.xml$/;
+
+/**
+ * @brief A widget run's diagnostics with none located in a synthetic screen
+ *        file, which the author cannot open: each such one is put at its
+ *        frame (`at`) and its message named after the frame. Every other
+ *        diagnostic is kept as it is. A backstop: a frame the designer knows
+ *        cannot be built is refused before it is sent.
+ *
+ * @param diagnostics The run's, as the build reported them.
+ * @param frames      The frames sent, in order: frame i's screen is `screen_widget_frame_<i+1>`.
+ */
+export function atFrames(diagnostics: readonly Diagnostic[], frames: ReadonlyArray<Pick<WidgetCase, 'label' | 'at'>>): Diagnostic[] {
+  return diagnostics.map((diagnostic) => {
+    const match = FRAME_SCREEN_FILE.exec(diagnostic.file);
+    const frame = match === null ? undefined : frames[Number(match[1]) - 1];
+    if (frame === undefined) return diagnostic;
+    return { ...diagnostic, ...frame.at, message: `frame ${frame.label}: ${diagnostic.message}` };
+  });
+}
+
+// frameLocation
+// Where a frame is written: a saved frame in the saved-frames file, a usage
+// at its instance in its screen, the free frame (written nowhere) at the
+// widget's manifest.
+//   widget — the widget context
+//   choice — the frame
+function frameLocation(widget: NonNullable<TextPipelineResult['widget']>, choice: FrameChoice): FrameLocation {
+  if (choice.kind === 'saved') {
+    const saved = widget.saved.find((frame) => frame.name === choice.name);
+    if (saved !== undefined) return { file: WIDGET_PREVIEWS_PATH, ...saved.loc };
+  }
+  if (choice.kind === 'usage') {
+    const usage = widget.usages.find((candidate) => usageKey(candidate) === choice.key);
+    if (usage?.loc !== undefined) return { file: usage.loc.file, line: usage.loc.line, column: usage.loc.column };
+  }
+  return { file: widget.file, line: 1, column: 1 };
+}
+
 // frameLabelOf
 // The frame a widget context draws, as the picker names it.
 //   widget — the widget context
@@ -804,6 +866,15 @@ function frameLabelOf(widget: NonNullable<TextPipelineResult['widget']>): string
 function widgetRefusal(run: TextPipelineResult, gallery: boolean): string | undefined {
   const widget = run.widget;
   if (widget === undefined) return undefined;
+  // A frame missing a required prop is not drawn, so there is nothing to compare.
+  if (!gallery && widget.frameRefusal !== undefined) return widget.frameRefusal;
+  if (gallery) {
+    const props = run.model.manifests.get(widget.tag)?.declared.api.props ?? [];
+    for (const saved of widget.saved) {
+      const missing = missingRequired({ props }, saved.values);
+      if (missing.length > 0) return `the saved frame '${saved.name}' ${requiredText(missing)}`;
+    }
+  }
   const target = run.model.project.targets[0];
   const display = target === undefined ? undefined : findOrientedDisplay(target, run.model.catalogue);
   const frames = gallery

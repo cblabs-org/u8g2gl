@@ -34,7 +34,7 @@ import { useEffect, useRef, useState } from 'react';
 import { clampFrame } from '@u8g2gl/core/preview/index.js';
 import type { WidgetContext } from '../pipeline/live-pipeline';
 import { usageKey } from '../project/widget-frames';
-import { propTypesOf, type FrameContent } from '../samples/saved-frames';
+import { propTypesOf, seedRequired, type FrameContent } from '../samples/saved-frames';
 import type { Workspace } from '../workspace';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
@@ -212,16 +212,19 @@ function SavedFrameActions({ workspace, context }: { readonly workspace: Workspa
 
 // freeContent
 // The free frame as a saved frame's content: its size, prop values and rows, with
-// each declared prop's type, which decides how the file writes the value.
+// each declared prop's type, which decides how the file writes the value. A
+// required prop with no default the free frame leaves out is seeded from the
+// first usage, so a saved frame can be drawn and run (seedRequired()).
 //   workspace — the session, for the model's manifests
 //   context   — the widget shown
 function freeContent(workspace: Workspace, context: WidgetContext): FrameContent {
+  const model = workspace.loop.lastRun.get()?.result.model;
   return {
     width: context.free.width,
     height: context.free.height,
-    values: context.free.values,
+    values: seedRequired(context.free.values, model?.manifests.get(context.tag)?.declared.api.props ?? [], context.usages),
     rows: context.free.rows ?? {},
-    types: propTypesOf(workspace.loop.lastRun.get()?.result.model, context.tag),
+    types: propTypesOf(model, context.tag),
   };
 }
 

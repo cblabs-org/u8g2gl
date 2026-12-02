@@ -72,6 +72,8 @@
  *     - checkWidgetPreviews(): The file's text against the project
  *     - readWidgetPreviewsDocument(): The text as a plain document, leniently
  *     - framesOf():         A widget's frames as a document writes them
+ *     - missingRequired():  The required props with no default a frame leaves out
+ *     - requiredText():     How those are said
  *
  *     Writing:
  *     - emptyWidgetPreviews(): A file with no frames
@@ -118,6 +120,12 @@ export const WIDGET_PREVIEW_CODES = {
    * as a sample set's are, under the sample sets' codes.
    */
   ROWS_COLLECTION: 'U8G2GL_PREVIEW_ROWS_COLLECTION',
+  /**
+   * A frame that leaves out a prop the widget requires and gives no default
+   * for. The frame is still listed, so it can be chosen and given a value,
+   * but it is neither drawn nor run until it has one.
+   */
+  REQUIRED: 'U8G2GL_PREVIEW_REQUIRED',
   /** A size that is not a whole number from 1 to the frame cap. */
   SIZE: 'U8G2GL_PREVIEW_SIZE',
   /** A frame name that is missing, unusable, or another frame's of the same widget. */
@@ -139,6 +147,8 @@ export interface SavedFrame {
   readonly values: Readonly<Record<string, string>>;
   /** Each collection's rows that check clean, by its key (`rowsKey()`); a collection not here draws none. */
   readonly rows: Readonly<Record<string, readonly SampleRow[]>>;
+  /** Where the frame is written in the file: what a problem about the whole frame points at. */
+  readonly loc: { readonly line: number; readonly column: number };
 }
 
 /** One collection of a frame: the element, by its key, with its `<data>` sized for the frame. */
@@ -167,7 +177,14 @@ export interface WidgetPreviewsDocument {
 
 /** One widget the file may hold frames for: its declared props. */
 export interface PreviewWidgetShape {
-  readonly props: readonly { readonly name: string; readonly type: PropType; readonly values?: string | undefined }[];
+  readonly props: readonly {
+    readonly name: string;
+    readonly type: PropType;
+    readonly values?: string | undefined;
+    /** Whether an instance must give it; with no default, a frame must too. */
+    readonly required?: boolean | undefined;
+    readonly default?: string | undefined;
+  }[];
 }
 
 /** What the file is checked against. */
@@ -226,7 +243,7 @@ export function previewShapeOf(model: ProjectModel): PreviewShape {
     const manifest = model.manifests.get(tag);
     // Only the project's own widgets have a widget context to preview in.
     if (manifest?.origin !== 'project') continue;
-    widgets.set(tag, { props: manifest.declared.api.props.map((p) => ({ name: p.name, type: p.type, values: p.values })) });
+    widgets.set(tag, { props: manifest.declared.api.props.map((p) => ({ name: p.name, type: p.type, values: p.values, required: p.required, default: p.default })) });
   }
   return {
     widgets,
@@ -290,6 +307,7 @@ export function checkWidgetPreviews(text: string, shape: PreviewShape): WidgetPr
     report('warning', WIDGET_PREVIEW_CODES.SHAPE, widgets.value.offset, ['widgets'], 'must be an object keyed by widget tag');
     return { problems, frames };
   }
+  const at = (offset: number): { line: number; column: number } => lineColumnAt(text, offset);
   for (const entry of widgets.value.members) {
     const path = ['widgets', entry.key];
     const widget = shape.widgets.get(entry.key);
@@ -303,7 +321,7 @@ export function checkWidgetPreviews(text: string, shape: PreviewShape): WidgetPr
     }
     const accepted: SavedFrame[] = [];
     entry.value.items.forEach((item, index) => {
-      const frame = checkFrame(item, [...path, index], widget, shape, accepted, report);
+      const frame = checkFrame(item, [...path, index], widget, shape, accepted, report, at);
       if (frame !== undefined) accepted.push(frame);
     });
     frames.set(entry.key, accepted);
@@ -428,6 +446,7 @@ function checkFrame(
   shape: PreviewShape,
   earlier: readonly SavedFrame[],
   report: (severity: Severity, code: string, offset: number, path: readonly (string | number)[], what: string) => void,
+  at: (offset: number) => { line: number; column: number },
 ): SavedFrame | undefined {
   // --- Step 1: An object, with every member the format has ---
   if (item.kind !== 'object') {
@@ -487,9 +506,39 @@ function checkFrame(
     }
   }
 
-  // --- Step 5: The rows, each collection's against its <data> as the frame sizes it ---
+  // --- Step 5: Every prop the widget requires and gives no default for ---
+  // Such a frame stays listed, so it can be chosen and given a value; it is
+  // neither drawn nor run until it has one (missingRequired()).
+  const missing = missingRequired(widget, values);
+  if (missing.length > 0) {
+    report('error', WIDGET_PREVIEW_CODES.REQUIRED, item.offset, path, `the frame '${name}' ${requiredText(missing)}`);
+  }
+
+  // --- Step 6: The rows, each collection's against its <data> as the frame sizes it ---
   const rows = checkFrameRows(item, path, widgetTag(path), values, shape, report);
-  return { name, width, height, values, rows };
+  return { name, width, height, values, rows, loc: at(item.offset) };
+}
+
+/**
+ * @brief The props a widget requires and gives no default for, that a
+ *        frame's values leave out (or leave empty): a frame without them
+ *        cannot be drawn honestly, nor generated for a test run.
+ *
+ * @param widget The widget's declared props.
+ * @param values The frame's prop values, as instance attributes write them.
+ * @return Their names, in declaration order.
+ */
+export function missingRequired(widget: PreviewWidgetShape, values: Readonly<Record<string, string>>): string[] {
+  return widget.props.filter((p) => p.required === true && p.default === undefined && (values[p.name] ?? '') === '').map((p) => p.name);
+}
+
+/**
+ * @brief How a frame's missing required props are said, after the frame's
+ *        name: "leaves out the required prop font, which has no default: …".
+ */
+export function requiredText(missing: readonly string[]): string {
+  const props = missing.length === 1 ? `the required prop ${missing[0]}, which has` : `the required props ${missing.join(', ')}, which have`;
+  return `leaves out ${props} no default: give it a value, and until then it is neither drawn nor run`;
 }
 
 /** A frame's members, in the order the writers put them. */

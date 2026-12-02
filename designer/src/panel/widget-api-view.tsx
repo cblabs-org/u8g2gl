@@ -303,25 +303,37 @@ function FreeValues({ api, controller }: { readonly api: ApiView; readonly contr
           : `${api.frame.kind === 'free' ? 'The values the free frame previews the widget with.' : 'Setting one shows the widget in the free frame.'} Kept by this browser, never written to the project unless saved as a frame (§7.2).`}
       </p>
 
-      {named.map((row) => (
-        <div key={row.name} className="field" data-field={row.name}>
-          <div className="field-label">
-            <span className="field-name">
-              <label>{row.name}</label>
-            </span>
+      {named.map((row) => {
+        // A prop the widget requires and gives no default for: the frame is
+        // neither drawn nor run until it has a value (ui_spec §7.2).
+        const needed = row.required && row.default === undefined;
+        const missing = needed && api.frame.kind !== 'usage' && (api.frame.values[row.name] ?? '') === '';
+        return (
+          <div key={row.name} className="field" data-field={row.name} data-required={needed} data-missing={missing}>
+            <div className="field-label">
+              <span className="field-name">
+                <label>{row.name}</label>
+                {needed && <span className="field-required"> required</span>}
+              </span>
+            </div>
+            <FieldEditor
+              spec={{ ...defaultField(row, row.name), key: row.name, default: row.default, required: needed }}
+              field={stateOf(api.frame.values[row.name])}
+              commit={(value) => {
+                controller.setFrameValue(row.name, value);
+                return true;
+              }}
+              disabled={false}
+              options={controller.options}
+            />
+            {missing && (
+              <p className="field-problem error" role="alert">
+                {`Required, with no default: the frame is neither drawn nor run until ${row.name} has a value.`}
+              </p>
+            )}
           </div>
-          <FieldEditor
-            spec={{ ...defaultField(row, row.name), key: row.name, default: row.default }}
-            field={stateOf(api.frame.values[row.name])}
-            commit={(value) => {
-              controller.setFrameValue(row.name, value);
-              return true;
-            }}
-            disabled={false}
-            options={controller.options}
-          />
-        </div>
-      ))}
+        );
+      })}
     </section>
   );
 }

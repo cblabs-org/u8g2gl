@@ -689,7 +689,7 @@ export class EditLoop {
     const injection: InjectionState = module === undefined || result.scene === undefined ? 'ready' : this.injector.prepare(module, result.model.globals, this.assets.current);
     this.waitingForAssets = injection === 'waiting';
     if (result.scene === undefined || module === undefined || result.screen === undefined) {
-      this.markStale(this.staleReason(result.diagnostics, module, result.screen));
+      this.markStale(result.widget?.frameRefusal !== undefined ? capitalised(result.widget.frameRefusal) : this.staleReason(result.diagnostics, module, result.screen));
     } else if (injection === 'waiting') {
       // The last frame stays as it is; the font's arrival books the next run.
     } else {
@@ -1001,6 +1001,12 @@ function assetNoteOf(injection: InjectionState, warning: string): { readonly ass
   return warning === '' ? {} : { assetNote: warning };
 }
 
+// capitalised
+// A sentence as a banner starts it.
+function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 // activeSetPath
 // The project path of the chosen sample set, if one is chosen.
 //   name — the set's name, as the browser remembers it
@@ -1024,6 +1030,7 @@ function sameWidgetContext(a: WidgetContext | undefined, b: WidgetContext | unde
       context.saved,
       context.rows,
       context.rowEdits,
+      context.missing,
       context.collections.map((c) => [c.key, c.identifier, c.blocks]),
       context.free,
       context.frame,

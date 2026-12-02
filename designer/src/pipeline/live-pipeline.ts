@@ -148,7 +148,9 @@ import { classifyProjectFile } from '../project/project-model';
 import { usageKey, type FrameChoice } from '../project/widget-frames';
 import {
   checkWidgetPreviews,
+  missingRequired,
   previewShapeOf,
+  requiredText,
   WIDGET_PREVIEWS_PATH,
   type FrameCollection,
   type SavedFrame,
@@ -247,6 +249,16 @@ export interface WidgetContext {
   readonly rowEdits: Readonly<Record<string, readonly unknown[]>>;
   /** The static children of the usage drawn, which its preview carries; none for any other frame. */
   readonly staticChildren: readonly StaticChild[];
+  /**
+   * The props the widget requires and gives no default for, that the frame
+   * drawn leaves out; empty for a usage, which the project's own checks cover.
+   */
+  readonly missing: readonly string[];
+  /**
+   * Why the frame drawn is not drawn, nor run: it leaves out a required prop
+   * with no default. Undefined when it can be.
+   */
+  readonly frameRefusal: string | undefined;
   /** The free frame: as chosen, or the frame cap with the defaults. */
   readonly free: FreeFrame;
   /** The frame drawn, after the cap. */
@@ -453,7 +465,9 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
   let storage: ReadonlyMap<string, readonly CollectionStorage[]> = new Map();
   if (wellFormed && preview !== undefined) {
     // Widget context: the preview's scene, and its elements by manifest name.
-    scene = preview.scene === undefined ? undefined : JSON.stringify(preview.scene);
+    // A frame that leaves out a required prop is not drawn: what it would
+    // draw is not what any instance draws, and a test run could not build it.
+    scene = preview.scene === undefined || context?.frameRefusal !== undefined ? undefined : JSON.stringify(preview.scene);
     if (scene !== undefined) ({ bounds, placed, targets, placements, drawnBy } = selectable(previewSteps(preview.elements)));
   } else if (wellFormed && context === undefined && target !== undefined && input.assets !== undefined) {
     try {
@@ -747,6 +761,7 @@ function widgetContext(
       ? undefined
       : (sized.find((usage) => choice?.kind === 'usage' && usageKey(usage) === choice.key) ?? sized[0]);
   const values = new Map<string, string>();
+  let missing: readonly string[] = [];
   if (chosen !== undefined) {
     for (const prop of props) {
       const value = chosen.values.get(prop.name);
@@ -754,6 +769,7 @@ function widgetContext(
     }
   } else {
     const given = savedChoice !== undefined ? { ...savedChoice.values, ...edits } : free.values;
+    missing = missingRequired({ props }, given);
     for (const prop of props) {
       const value = given[prop.name] ?? prop.default;
       if (value !== undefined && value !== '') values.set(prop.name, value);
@@ -780,6 +796,8 @@ function widgetContext(
     rows,
     rowEdits,
     staticChildren: chosen?.staticChildren ?? [],
+    missing,
+    frameRefusal: missing.length === 0 ? undefined : `${savedChoice !== undefined ? `the saved frame '${savedChoice.name}'` : 'the free frame'} ${requiredText(missing)}`,
     free,
     frame,
     cap,

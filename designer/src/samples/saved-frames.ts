@@ -24,6 +24,7 @@
  * Exports:
  * - FrameContent:   A frame's size and prop values, as a write takes them
  * - propTypesOf():  A widget's declared prop types, which a write needs
+ * - seedRequired(): A frame's values with each missing required prop taken from the first usage
  * - SavedFrames:    The writes
  *
  *     - save():     A new frame
@@ -33,6 +34,7 @@
  */
 
 import type { ProjectModel } from '@u8g2gl/core/generator/check-project.js';
+import type { WidgetUsage } from '@u8g2gl/core/preview/index.js';
 import type { PropType } from '@u8g2gl/core/schema/widget-manifest.js';
 import type { ProjectDocuments } from '../documents/project-documents';
 import { loadMonaco } from '../monaco/monaco';
@@ -81,6 +83,32 @@ export interface FrameContent {
 export function propTypesOf(model: Pick<ProjectModel, 'manifests'> | undefined, tag: string): ReadonlyMap<string, PropType> {
   const props = model?.manifests.get(tag)?.declared.api.props ?? [];
   return new Map(props.map((prop) => [prop.name, prop.type]));
+}
+
+/**
+ * @brief A frame's prop values with each prop the widget requires and gives
+ *        no default for, that the values leave out, taken from the first
+ *        usage's value for it: what Save frame… writes, so a frame saved from
+ *        the free frame can be drawn and run. With no usage, or none giving a
+ *        value, the prop stays out, and the saved frame's check says so.
+ *
+ * @param values The free frame's values.
+ * @param props  The widget's declared props.
+ * @param usages Its usages, in document order.
+ */
+export function seedRequired(
+  values: Readonly<Record<string, string>>,
+  props: readonly { readonly name: string; readonly required?: boolean | undefined; readonly default?: string | undefined }[],
+  usages: readonly Pick<WidgetUsage, 'values'>[],
+): Record<string, string> {
+  const seeded: Record<string, string> = { ...values };
+  const first = usages[0];
+  for (const prop of props) {
+    if (prop.required !== true || prop.default !== undefined || (seeded[prop.name] ?? '') !== '') continue;
+    const value = first?.values.get(prop.name);
+    if (value !== undefined && value !== '') seeded[prop.name] = value;
+  }
+  return seeded;
 }
 
 /** The writes to the saved-frames file. */

@@ -411,11 +411,13 @@ A usage frame never grows: it is the real size on a screen, so a child past its 
 
 **Saving a frame.** Choosing a frame is a view setting of this browser, per project, like the active sample set (§11); so are the free frame's size, values and rows, which are kept while a usage or saved frame is shown. Only saving writes, and each save is written to disk at once:
 
-- On the free frame, **Save frame…** asks for a name and saves its size, prop values and rows as a new frame, which is then shown.
+- On the free frame, **Save frame…** asks for a name and saves its size, prop values and rows as a new frame, which is then shown. A prop the widget requires and gives no default for, that the free frame leaves out, is taken from the first usage's value, when there is a usage (so does **Update from free frame**).
 - On a saved frame, **Rename…**, **Delete** (asked first, in the toolbar) and **Update from free frame**, which gives it the free frame's size, values and rows.
 - Editing a saved frame's prop values or rows in the property panel shows the change at once and keeps it unwritten, marked as such, until **Update frame** writes it or **Revert** drops it.
 
 A save the disk refuses because the file changed since it was read is held as a conflict, as a sample set's is (§11.1). An edit to the file made outside the designer shows at once.
+
+**A frame without a required prop.** A saved or free frame that leaves out a prop the widget requires and gives no default for is **not drawn**: what it would draw is no instance's (a required font, say, would be replaced by the fallback), and the firmware could not be generated from it. The canvas keeps its last frame, dimmed, with a banner naming the prop; its gallery tile says the same; Run is unavailable, saying why; and a saved frame's check reports it in `samples/widget-previews.json` at the frame (§11.6). The panel marks the field *required*. A value given in the panel draws it again. *2026-12-02 (E-4b WO5).*
 
 Because a composite is a real container with its own bounds ([D-18], [D-20]), switching frames is how its anchors are checked — a resizable element whose children are absolutely positioned looks correct at exactly one width.
 
@@ -441,7 +443,7 @@ With nothing selected, the property panel's **Frame rows** edits the current fra
 - Not here: the **Input** section and the input preview (an element inside a widget joins no focus ring, §12.2).
 - Problems are the project's, plus the element's own through its frame, so an element no screen uses still has them; one its template fixes is reported once, at the manifest's line.
 
-**Run.** Run checks the element's frame as it checks a screen (§11.4): the current frame, or every tile while the gallery shows. Each frame's synthetic screen, with its prop values, static children and rows, is built by the same firmware-target harness a screen is, and compared with the live frame: parity, or a mismatch with its pixels drawn on the frame (in the single view). The firmware draws each frame at the top left of the project's first target's display, so its pixels are compared within the frame alone, and Run is off, saying so, for a frame larger than that display, or a gallery with no frame. With several frames the verdict is per frame. *2026-12-01 (E-4b).*
+**Run.** Run checks the element's frame as it checks a screen (§11.4): the current frame, or every tile while the gallery shows. Each frame's synthetic screen, with its prop values, static children and rows, is built by the same firmware-target harness a screen is, and compared with the live frame: parity, or a mismatch with its pixels drawn on the frame (in the single view). The firmware draws each frame at the top left of the project's first target's display, so its pixels are compared within the frame alone, and Run is off, saying so, for a frame larger than that display, a frame without a required prop, or a gallery with no frame. A problem the build reports in a frame's synthetic screen is put at the frame — in `samples/widget-previews.json`, at the usage, or at the manifest for the free frame — and named after it, never at a file the author cannot open. With several frames the verdict is per frame. *2026-12-01 (E-4b).*
 
 **The `<api>` editor.** With nothing selected, the property panel lists the element's props: name, type, default (the control a field of that type gets), required, help and an enum's values, with add, remove and move up and down, each one undo stop. **Renaming** a prop lists every file it changes before anything is written, then rewrites its declaration, every `$name` in the `<view>` and the attribute on every instance in the project's screens and other elements' `<view>`s — one undo stop per file, as a globals rename is (§6.4). **Removing** a prop still in use is refused, naming each reference. Below the table, the current frame's prop values (the free frame's on a usage, whose values are its arguments) and its rows.
 
@@ -792,6 +794,7 @@ The subjects table (§6.4) has one **sample** column per set beside **Initial va
 | A size that is not a whole number from 1 to the cap | `U8G2GL_PREVIEW_SIZE` | warning |
 | A missing or unusable name, or a name another frame of the widget has | `U8G2GL_PREVIEW_NAME` | warning |
 | Rows for no collection of the frame, or for one with several `<data>` | `U8G2GL_PREVIEW_ROWS_COLLECTION` | warning |
+| A frame that leaves out a prop the widget requires and gives no default for (at the frame, naming the prop) | `U8G2GL_PREVIEW_REQUIRED` | error |
 | A row that does not check, or rows beyond the capacity the frame's values give | the sample sets' codes (§11.1) | warning |
 
 A file that does not parse, or has an unknown version, gives no frames, and the designer carries on with the usages and the free frame. Otherwise only what is at fault is left out: an unknown widget's frames, a frame whose name or size is unusable, a bad prop (which then takes its default), a bad row. The file opens in an editor tab as plain text, like a set.

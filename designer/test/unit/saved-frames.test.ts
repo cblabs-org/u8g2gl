@@ -172,7 +172,7 @@ test('each check reports a Problem located in the JSON, and leaves out only what
   expect(check.problems.every((p) => p.severity === 'warning' && p.file === WIDGET_PREVIEWS_PATH && p.column > 0)).toBe(true);
   // What applies: the first 'ok' with none of its bad props, and 'const'.
   expect(check.frames.get('wd_nope')).toBeUndefined();
-  expect(check.frames.get('wd_meter')).toEqual([
+  expect(check.frames.get('wd_meter')?.map(({ loc: _loc, ...frame }) => frame)).toEqual([
     { name: 'ok', width: 50, height: 12, values: {}, rows: {} },
     { name: 'const', width: 20, height: 20, values: { inset: '#gap', lit: 'false', side: 'right', feed: 'title' }, rows: {} },
   ]);

@@ -32,6 +32,7 @@ import { PREVIEW_INSTANCE_NAME, previewWidget, type WidgetFrame } from '@u8g2gl/
 import type { StaticChild } from '@u8g2gl/core/schema/widget-node.js';
 import type { EditorModule } from '../wasm/editor-module';
 import { usageKey, type FrameChoice } from '../project/widget-frames';
+import { missingRequired, requiredText } from '../samples/widget-previews';
 import { frameCollectionData, frameCollections, savedFrameLabel, type CompiledAssets, type TextPipelineResult } from './live-pipeline';
 
 /** One frame of the gallery: what to draw, and what choosing it shows. */
@@ -54,6 +55,8 @@ export interface GalleryTile {
   readonly props: ReadonlyMap<string, string>;
   /** A usage's static children; none for a saved frame. */
   readonly staticChildren: readonly StaticChild[];
+  /** Why the tile is not drawn: a saved frame that leaves out a required prop with no default. */
+  readonly refusal?: string;
 }
 
 /** One tile's pixels, or why there are none. */
@@ -123,6 +126,24 @@ export function galleryTiles(result: TextPipelineResult, assets: CompiledAssets 
       if (value !== undefined && value !== '') values.set(prop.name, value);
     }
     const frame = { width: saved.width, height: saved.height };
+    // Not drawn, as the single view does not draw it: it leaves out a required prop.
+    const missing = missingRequired({ props }, saved.values);
+    if (missing.length > 0) {
+      tiles.push({
+        key: `saved:${saved.name}`,
+        kind: 'saved',
+        label: saved.name,
+        frame,
+        choice: { kind: 'saved', name: saved.name },
+        scene: undefined,
+        values: result.sampleValues,
+        rows: undefined,
+        props: values,
+        staticChildren: [],
+        refusal: `the saved frame '${saved.name}' ${requiredText(missing)}`,
+      });
+      continue;
+    }
     tiles.push({
       key: `saved:${saved.name}`,
       kind: 'saved',
@@ -152,6 +173,7 @@ export function galleryTiles(result: TextPipelineResult, assets: CompiledAssets 
  */
 export function renderTiles(module: EditorModule, tiles: readonly GalleryTile[], screen: string): TileFrame[] {
   return tiles.map((tile): TileFrame => {
+    if (tile.refusal !== undefined) return { ok: false, reason: tile.refusal };
     if (tile.scene === undefined) return { ok: false, reason: 'the preview has errors that leave nothing to draw' };
     // Through the fill path the canvas uses for rows, after the data, as a run applies them.
     const applied =
