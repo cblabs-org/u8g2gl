@@ -28,9 +28,13 @@
  *              - the diagnostics located in the manifest that the template
  *                itself fixes (ui_spec §7.2). One that names the synthetic
  *                instance is about the preview's frame, not the widget, and is
- *                dropped; one fixed by the template reads word for word as the
- *                project's own run reports it, so a caller merging the two
- *                reports it once.
+ *                dropped, unless the caller names the frame (`frameLabel`):
+ *                then an element placed past the frame's edge is reported,
+ *                at the element's line and naming that frame, as an overflow
+ *                on a screen is; a saved frame is a fixed size, so its overflow
+ *                is the author's to see. One fixed by the template reads word
+ *                for word as the project's own run reports it, so a caller
+ *                merging the two reports it once.
  *
  *              The frame is clamped by `previewFrameCap()`: at least 1×1, and
  *              at most the largest width and the largest height among the
@@ -57,6 +61,8 @@
  * - previewFrameCap():    The largest frame a project's targets allow
  * - clampFrame():         A frame held to the cap
  * - previewWidget():      Build and run the synthetic screen for one widget
+ * - previewScreen():      That synthetic screen, on its own
+ * - previewScreenXml():   A synthetic screen as a screen file's text, for a test run
  * - ContentExtent:        How far a widget's own elements reach in its frame
  * - contentExtent():      That extent, for growing a free frame and sizing a drop
  */
@@ -70,11 +76,11 @@ import { computeCapacities, realiseScreens, type RealisationResult, type Realise
 import { createScreenPipeline, type ScreenPipeline } from '../resolver/pipeline.js';
 import { drawnExtent } from '../resolver/drawn-extent.js';
 import { findOrientedDisplay, isCentringOn, type OrientedDisplay, type ResolvedElement } from '../resolver/resolve.js';
-import type { Diagnostic } from '../schema/diagnostic.js';
+import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { Target } from '../schema/project.js';
 import type { Screen } from '../schema/screen.js';
 import type { SourceLocation } from '../schema/source-location.js';
-import type { WidgetNode } from '../schema/widget-node.js';
+import type { StaticChild, WidgetNode } from '../schema/widget-node.js';
 
 /** The synthetic screen's name. Never written, never shown in the project. */
 export const PREVIEW_SCREEN_NAME = 'widget_preview';
@@ -123,12 +129,25 @@ export interface WidgetPreviewInput {
    * given takes its default, exactly as an instance that omits it.
    */
   readonly values?: ReadonlyMap<string, string>;
+  /**
+   * Static children for the instance (`<column>`, §6.5), as a usage writes
+   * them; none when absent. They configure a widget as its props do.
+   */
+  readonly staticChildren?: readonly StaticChild[];
   /** The target whose fonts, styles and checks apply; absent draws nothing. */
   readonly target?: Target;
   /** The project's compiled images and fonts, for the scene; absent describes no scene. */
   readonly assets?: Pick<CompileProjectAssetsResult, 'images' | 'fonts'>;
   /** The stamp's generator field in the scene; the scene's readers ignore it. */
   readonly generator?: string;
+  /**
+   * The frame as an overflow names it, closing the diagnostic's
+   * instantiation chain: e.g. `the saved frame 'narrow' of <status_bar>,
+   * 96×12`. The preview adds the closing `)` itself. Given, an element placed
+   * past the frame's edge is reported at its line, naming this frame;
+   * absent, it is dropped with the frame's other diagnostics.
+   */
+  readonly frameLabel?: string;
 }
 
 /** A widget drawn in one frame. */
@@ -153,6 +172,12 @@ export interface WidgetPreview {
   readonly diagnostics: readonly Diagnostic[];
   /** Errors in the whole synthetic model, which decide whether a scene could be described. */
   readonly errors: number;
+  /**
+   * Whether an element was placed past the frame's edge, in this frame: an
+   * overflow about the synthetic instance, reported only with a
+   * {@link WidgetPreviewInput.frameLabel} and otherwise dropped.
+   */
+  readonly frameOverflow: boolean;
 }
 
 /**
@@ -202,13 +227,7 @@ export function previewWidget(input: WidgetPreviewInput): WidgetPreview {
   const manifestFile = model.manifests.get(widget)?.loc?.file;
 
   // --- Step 2: One instance at 0,0 the frame's size, on a synthetic screen ---
-  // The frame's geometry is written after the prop values, so a prop named
-  // like a geometry attribute cannot move the instance off the frame.
-  const attributes: Record<string, string> = { name: PREVIEW_INSTANCE_NAME };
-  for (const [prop, value] of input.values ?? []) attributes[prop] = value;
-  Object.assign(attributes, { x: '0', y: '0', width: String(frame.width), height: String(frame.height) });
-  const instance: WidgetNode = { tag: widget, attributes: attributes as WidgetNode['attributes'], styleOverrides: {}, children: [] };
-  const screen: Screen = { name: PREVIEW_SCREEN_NAME, view: { children: [instance] } };
+  const screen = previewScreen(widget, frame, input.values, PREVIEW_SCREEN_NAME, input.staticChildren);
   const synthetic: ProjectModel = { ...model, screens: [screen] };
 
   // --- Step 3: Expand and resolve against a display the frame's size ---
@@ -218,7 +237,8 @@ export function previewWidget(input: WidgetPreviewInput): WidgetPreview {
 
   // --- Step 4: Validate the synthetic model as the live pipeline validates a project ---
   const checked = checkProject(synthetic, GENERATE_REFUSAL_POLICY, input.target, pipeline, realisation);
-  const diagnostics = manifestDiagnostics(checked.diagnostics, manifestFile, widget);
+  const diagnostics = manifestDiagnostics(checked.diagnostics, manifestFile, widget, input.frameLabel);
+  const frameOverflow = checked.diagnostics.some((d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS && d.message.endsWith(syntheticSuffix(widget)));
 
   // --- Step 5: The scene, and each drawn element located in the manifest ---
   const realised = realisation.screens[0];
@@ -259,7 +279,86 @@ export function previewWidget(input: WidgetPreviewInput): WidgetPreview {
     }
   }
 
-  return { frame, manifestFile, screen, pipeline, realisation, realised, scene, elements, diagnostics, errors: checked.errors };
+  return { frame, manifestFile, screen, pipeline, realisation, realised, scene, elements, diagnostics, errors: checked.errors, frameOverflow };
+}
+
+/**
+ * @brief The synthetic screen a preview draws: one instance of the widget at
+ *        0,0, the frame's size, with the prop values given.
+ *
+ * The frame's geometry is written after the prop values, so a prop named like
+ * a geometry attribute cannot move the instance off the frame. Shared with
+ * the collections' lookup (`previewCollections()`) and a test run of a widget,
+ * so all three see the one instance the canvas draws.
+ *
+ * @param widget The widget's tag.
+ * @param frame  The frame, already clamped.
+ * @param values Prop values by name; a prop not given takes its default.
+ * @param name   The screen's name; {@link PREVIEW_SCREEN_NAME} by default.
+ * @param staticChildren The instance's static children, as a usage writes them; none by default.
+ */
+export function previewScreen(
+  widget: string,
+  frame: WidgetFrame,
+  values: ReadonlyMap<string, string> = new Map(),
+  name: string = PREVIEW_SCREEN_NAME,
+  staticChildren: readonly StaticChild[] = [],
+): Screen {
+  const attributes: Record<string, string> = { name: PREVIEW_INSTANCE_NAME };
+  for (const [prop, value] of values) attributes[prop] = value;
+  Object.assign(attributes, { x: '0', y: '0', width: String(frame.width), height: String(frame.height) });
+  const instance: WidgetNode = { tag: widget, attributes: attributes as WidgetNode['attributes'], styleOverrides: {}, children: [...staticChildren] };
+  return { name, view: { children: [instance] } };
+}
+
+/**
+ * @brief A synthetic screen as a screen file's text: what a test run of a
+ *        widget writes into its staged copy of the project, so the firmware
+ *        target generates exactly the instance the canvas previews.
+ *
+ * The attributes are written in the screen's own order (`previewScreen()`
+ * puts the name first, then the prop values, then the frame's geometry), each
+ * escaped, and each static child as an element of its own.
+ *
+ * @param screen A synthetic screen from {@link previewScreen}.
+ * @return The file's text, with an XML declaration and a final newline.
+ */
+export function previewScreenXml(screen: Screen): string {
+  const attributes = (values: Readonly<Record<string, unknown>>): string =>
+    Object.entries(values)
+      .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+      .map(([name, value]) => ` ${name}="${escapeXml(value)}"`)
+      .join('');
+  // --- Step 1: The screen and its view ---
+  const lines = ['<?xml version="1.0" encoding="UTF-8"?>', `<screen name="${escapeXml(screen.name)}">`, '    <view>'];
+  // --- Step 2: Each element, closed at once, or opened around its static children ---
+  for (const child of screen.view.children) {
+    if ('kind' in child) continue;
+    const statics = child.children.filter((c): c is StaticChild => 'kind' in c && c.kind === 'static');
+    if (statics.length === 0) {
+      lines.push(`        <${child.tag}${attributes(child.attributes)} />`);
+      continue;
+    }
+    lines.push(`        <${child.tag}${attributes(child.attributes)}>`);
+    for (const item of statics) lines.push(`            <${item.tag}${attributes(item.attributes)} />`);
+    lines.push(`        </${child.tag}>`);
+  }
+  lines.push('    </view>', '</screen>', '');
+  return lines.join('\n');
+}
+
+// escapeXml
+// A value as an attribute's text: the five characters XML reserves, escaped.
+function escapeXml(value: string): string {
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+}
+
+// syntheticSuffix
+// How a diagnostic raised inside the synthetic instance ends: its chain's
+// outermost site, which has no location (provenance.ts).
+//   widget — the widget's tag
+function syntheticSuffix(widget: string): string {
+  return `instance '${PREVIEW_INSTANCE_NAME}' of <${widget}>)`;
 }
 
 // manifestDiagnostics
@@ -269,13 +368,25 @@ export function previewWidget(input: WidgetPreviewInput): WidgetPreview {
 // instance last; the synthetic instance has no location, so its prose is
 // exactly "instance 'preview' of <tag>" closing the message. Anything else in
 // the manifest is fixed by the template and reads as the project's run reads it.
+// With a frame label, an overflow about the synthetic instance is kept, its
+// closing words naming the frame instead: the synthetic name means nothing to
+// an author, and the frame is what they must change, or the element.
 //   diagnostics  — the synthetic model's, finalised
 //   manifestFile — the widget's manifest
 //   widget       — its tag
-function manifestDiagnostics(diagnostics: readonly Diagnostic[], manifestFile: string | undefined, widget: string): Diagnostic[] {
+//   frameLabel   — the frame as an overflow names it, if overflows are kept
+function manifestDiagnostics(diagnostics: readonly Diagnostic[], manifestFile: string | undefined, widget: string, frameLabel: string | undefined): Diagnostic[] {
   if (manifestFile === undefined) return [];
-  const synthetic = `instance '${PREVIEW_INSTANCE_NAME}' of <${widget}>)`;
-  return diagnostics.filter((d) => d.file === manifestFile && !d.message.endsWith(synthetic));
+  const synthetic = syntheticSuffix(widget);
+  const kept: Diagnostic[] = [];
+  for (const d of diagnostics) {
+    if (d.file !== manifestFile) continue;
+    if (!d.message.endsWith(synthetic)) kept.push(d);
+    else if (frameLabel !== undefined && d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS) {
+      kept.push({ ...d, message: `${d.message.slice(0, -synthetic.length)}${frameLabel})` });
+    }
+  }
+  return kept;
 }
 
 // drawnElements

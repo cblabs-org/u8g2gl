@@ -100,6 +100,7 @@
  *     - canvasEditing:    False while a document is not well-formed (§3.8)
  *     - lastRun:          The latest run, for the property panel
  *     - widget:           The widget shown in widget context, and its frames (ui_spec §7.2)
+ *     - gallery:          Whether widget context shows every frame at once (ui_spec §7.2)
  *     - growFrameFor():   After a canvas edit, grow the free frame to fit what it put past its edge
  *
  *     Input preview (§12):
@@ -112,7 +113,7 @@
  *     - addDiagnosticSource(): More diagnostics for Problems (a failed run's)
  *     - settled():        Resolves once the latest text is drawn
  *     - requestRun():     Book a normal run
- *     - restoreAfterTestRun(): Apply afresh after Run's frames, ending any preview
+ *     - restoreAfterTestRun(): Apply afresh after Run's or the gallery's frames, ending any preview
  *     - showDiff():       Mark a mismatch's differing pixels on the overlay
  *
  *     Measurement:
@@ -273,6 +274,12 @@ export class EditLoop {
    * frame, not on a keystroke.
    */
   readonly widget = new Observable<WidgetContext | undefined>(undefined, sameWidgetContext);
+  /**
+   * Whether widget context shows the gallery, every saved frame and usage at
+   * once, in place of the single frame (ui_spec §7.2). A view toggle: it
+   * never edits, and outside widget context it shows nothing.
+   */
+  readonly gallery = new Observable<boolean>(false);
 
   private readonly workspace: Workspace;
   private readonly wasm: EditorWasmController;
@@ -569,11 +576,13 @@ export class EditLoop {
     const file = this.growFor;
     this.growFor = undefined;
     const widget = result.widget;
-    if (file === undefined || widget === undefined || widget.file !== file || widget.usage !== undefined) return;
+    // Only the free frame grows: a usage is the size it is on its screen, and
+    // a saved frame is the size it was saved at, so past their edges is an overflow.
+    if (file === undefined || widget === undefined || widget.file !== file || widget.usage !== undefined || widget.savedFrame !== undefined) return;
     const width = Math.min(widget.cap.width, Math.max(widget.free.width, widget.content.right));
     const height = Math.min(widget.cap.height, Math.max(widget.free.height, widget.content.bottom));
     if (width === widget.free.width && height === widget.free.height) return;
-    this.workspace.widgetFrames.choose(widget.tag, { kind: 'free', width, height, values: widget.free.values });
+    this.workspace.widgetFrames.choose(widget.tag, { kind: 'free', ...widget.free, width, height });
   }
 
   /** @brief Books a normal run on the next frame, as an edit would. */
@@ -582,8 +591,8 @@ export class EditLoop {
   }
 
   /**
-   * @brief Books a run that applies the scene afresh: what a test run calls
-   *        once it has applied scenes of its own to the module. An input
+   * @brief Books a run that applies the scene afresh: what a test run, or the
+   *        gallery, calls once it has applied scenes of its own to the module. An input
    *        preview cannot survive that, so it ends, and the next run does not
    *        take the module's state for the preview's.
    */
@@ -655,6 +664,7 @@ export class EditLoop {
       targetName: this.workspace.activeTarget.name.get(),
       sampleSet: activeSetPath(this.workspace.activeSampleSet.name.get()),
       frameOf: (widget) => this.workspace.widgetFrames.choiceOf(widget),
+      freeOf: (widget) => this.workspace.widgetFrames.freeOf(widget),
     });
     this.assets.ensure(result.model.globals, texts.get('globals.xml') ?? '');
     this.widget.set(result.widget);
@@ -679,7 +689,7 @@ export class EditLoop {
     const injection: InjectionState = module === undefined || result.scene === undefined ? 'ready' : this.injector.prepare(module, result.model.globals, this.assets.current);
     this.waitingForAssets = injection === 'waiting';
     if (result.scene === undefined || module === undefined || result.screen === undefined) {
-      this.markStale(this.staleReason(result.diagnostics, module, result.screen));
+      this.markStale(result.widget?.frameRefusal !== undefined ? capitalised(result.widget.frameRefusal) : this.staleReason(result.diagnostics, module, result.screen));
     } else if (injection === 'waiting') {
       // The last frame stays as it is; the font's arrival books the next run.
     } else {
@@ -991,6 +1001,12 @@ function assetNoteOf(injection: InjectionState, warning: string): { readonly ass
   return warning === '' ? {} : { assetNote: warning };
 }
 
+// capitalised
+// A sentence as a banner starts it.
+function capitalised(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 // activeSetPath
 // The project path of the chosen sample set, if one is chosen.
 //   name — the set's name, as the browser remembers it
@@ -1009,6 +1025,13 @@ function sameWidgetContext(a: WidgetContext | undefined, b: WidgetContext | unde
       context.file,
       context.hasView,
       context.usage,
+      context.savedFrame,
+      context.edits,
+      context.saved,
+      context.rows,
+      context.rowEdits,
+      context.missing,
+      context.collections.map((c) => [c.key, c.identifier, c.blocks]),
       context.free,
       context.frame,
       context.cap,

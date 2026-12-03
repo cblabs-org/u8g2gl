@@ -55,8 +55,22 @@
  *              frame's scene is the scene; its elements, located in the
  *              manifest, are the targets and rectangles, by their names in
  *              the manifest's `<view>`, so every gesture edits the manifest;
- *              its diagnostics join the project's, each reported once. A
- *              preview has no rows: collection widgets draw none yet.
+ *              its diagnostics join the project's, each reported once. The
+ *              frames on offer are the widget's usages, its saved frames
+ *              (`samples/widget-previews.json`, checked here against the model
+ *              like a sample set, its problems joining the sets'), and the
+ *              free frame. A saved frame is a fixed size, so an element placed
+ *              past its edge is reported, as on a screen; so is one past the
+ *              free frame's edge even at the frame cap, which no growth can
+ *              fix (an overflow below the cap is not: the frame grows). A frame's
+ *              collections (`previewCollections()`) take rows: a usage the
+ *              active sample set's rows for that instance, so it previews
+ *              exactly as its screen does (with the static children written in
+ *              it); a saved frame its rows in the file, with any unwritten
+ *              edits over them; the free frame the rows this browser keeps.
+ *              They reach the canvas as a sample set's do, through
+ *              `collectionData` and the editor's fill path, checked first so
+ *              the bridge never refuses one.
  *
  *              It also returns the subjects' declared values, which the
  *              caller applies after every scene, since a rebuild clears them.
@@ -77,8 +91,12 @@
  * - activeScreenName():    The screen a file shows, or the project's first
  * - FreeFrame:             A widget's free frame: its size and prop values
  * - WidgetContext:         The widget the canvas shows in widget context, and its frames
+ * - savedFrameLabel():     A saved frame as an overflow in it names it
+ * - capFrameLabel():       The free frame at the cap, as an overflow in it names it
  * - widgetOfFile():        The widget a manifest file declares, if any
  * - frameChoiceOf():       The choice that draws a widget context's frame again
+ * - frameCollections():    A frame's collections, sized for its prop values
+ * - frameCollectionData(): A widget context's rows, as `applyCollectionData` takes them
  */
 
 import type { CompileProjectAssetsResult } from '@u8g2gl/core/assets/index.js';
@@ -100,12 +118,24 @@ import type { ProjectModelCache } from '../project/project-model';
 import { pickTarget } from '../project/active-target';
 import type { Target } from '@u8g2gl/core/schema/project.js';
 import type { HitTarget } from '../selection/hit-test';
-import { checkSampleSet, collectionDataJson, isSampleSetPath, NO_SAMPLES, sampleValuesJson, type AppliedSampleSet } from '../samples/sample-set';
-import { sampleShapeOf, type SampleShape } from '../samples/sample-shape';
+import {
+  checkSampleSet,
+  cleanRows,
+  collectionDataJson,
+  isSampleSetPath,
+  NO_SAMPLES,
+  readSampleSetDocument,
+  sampleValuesJson,
+  type AppliedSampleSet,
+  type SampleRow,
+} from '../samples/sample-set';
+import { blocksOf, sampleShapeOf, type SampleShape } from '../samples/sample-shape';
 import {
   clampFrame,
   contentExtent,
   PREVIEW_SCREEN_NAME,
+  previewCollections,
+  SELF_ROWS_KEY,
   previewFrameCap,
   previewWidget,
   widgetUsages,
@@ -116,6 +146,17 @@ import {
 } from '@u8g2gl/core/preview/index.js';
 import { classifyProjectFile } from '../project/project-model';
 import { usageKey, type FrameChoice } from '../project/widget-frames';
+import {
+  checkWidgetPreviews,
+  missingRequired,
+  previewShapeOf,
+  requiredText,
+  WIDGET_PREVIEWS_PATH,
+  type FrameCollection,
+  type SavedFrame,
+  type WidgetPreviewsCheck,
+} from '../samples/widget-previews';
+import type { StaticChild } from '@u8g2gl/core/schema/widget-node.js';
 
 /** A device-space rectangle. */
 export interface Rect {
@@ -156,14 +197,21 @@ export interface TextPipelineInput {
    * a free frame at the frame cap.
    */
   readonly frameOf?: ((widget: string) => FrameChoice | undefined) | undefined;
+  /**
+   * A widget's free frame as last chosen (`WidgetFrames.freeOf()`), kept while
+   * a usage or a saved frame is shown; none is the frame cap with the defaults.
+   */
+  readonly freeOf?: ((widget: string) => FrameChoice | undefined) | undefined;
 }
 
-/** The free frame's size and values, as the toolbar and the panel edit them. */
+/** The free frame's size, values and rows, as the toolbar and the panel edit them. */
 export interface FreeFrame {
   readonly width: number;
   readonly height: number;
   /** Values the author gave, by prop; a prop not here takes its default. */
   readonly values: Readonly<Record<string, string>>;
+  /** Rows by collection key; a collection not here draws none. */
+  readonly rows?: Readonly<Record<string, readonly unknown[]>>;
 }
 
 /** The widget the canvas shows in widget context, and the frames it can be shown in. */
@@ -176,8 +224,41 @@ export interface WidgetContext {
   readonly hasView: boolean;
   /** Every usage in the project, in document order (`widgetUsages()`). */
   readonly usages: readonly WidgetUsage[];
-  /** The usage drawn, by `usageKey()`; undefined when the free frame is. */
+  /** The usage drawn, by `usageKey()`; undefined when a saved or the free frame is. */
   readonly usage: string | undefined;
+  /** Its saved frames that check clean, in the file's order. */
+  readonly saved: readonly SavedFrame[];
+  /** The saved frame drawn, by name; undefined when a usage or the free frame is. */
+  readonly savedFrame: string | undefined;
+  /**
+   * Prop values edited on the saved frame drawn and not yet written, by prop
+   * name; empty when it shows exactly what is saved, or no saved frame is drawn.
+   */
+  readonly edits: Readonly<Record<string, string>>;
+  /** The frame's collections, in document order, each with its `<data>` sized for the frame. */
+  readonly collections: readonly FrameCollection[];
+  /**
+   * The frame's rows by collection key, as held: a usage's from the active
+   * sample set (`.` only, for an instance written in a screen), a saved
+   * frame's from the file with its unwritten edits over them, the free
+   * frame's as this browser keeps them. Unchecked: the grids show them as
+   * written, and only rows that check clean are drawn.
+   */
+  readonly rows: Readonly<Record<string, readonly unknown[]>>;
+  /** Rows edited on the saved frame drawn and not yet written, by collection key. */
+  readonly rowEdits: Readonly<Record<string, readonly unknown[]>>;
+  /** The static children of the usage drawn, which its preview carries; none for any other frame. */
+  readonly staticChildren: readonly StaticChild[];
+  /**
+   * The props the widget requires and gives no default for, that the frame
+   * drawn leaves out; empty for a usage, which the project's own checks cover.
+   */
+  readonly missing: readonly string[];
+  /**
+   * Why the frame drawn is not drawn, nor run: it leaves out a required prop
+   * with no default. Undefined when it can be.
+   */
+  readonly frameRefusal: string | undefined;
   /** The free frame: as chosen, or the frame cap with the defaults. */
   readonly free: FreeFrame;
   /** The frame drawn, after the cap. */
@@ -345,13 +426,30 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
   // too, so a widget no screen uses still has them; one the template fixes
   // reads word for word as the project's run reports it, and is kept once.
   const tag = widgetOfFile(model, input.activeFile);
-  const framed = tag === undefined || input.activeFile === undefined ? undefined : widgetContext(model, pipeline, tag, input.activeFile, input.frameOf?.(tag));
+  const previews = savedFramesOf(input.texts, model);
+  const setRows = activeSetRows(input.texts, input.sampleSet);
+  const framed =
+    tag === undefined || input.activeFile === undefined
+      ? undefined
+      : widgetContext(model, pipeline, tag, input.activeFile, input.frameOf?.(tag), input.freeOf?.(tag), previews.frames.get(tag) ?? [], setRows);
+  const frameLabel = framed === undefined ? undefined : reportedFrameLabel(framed);
   const preview =
     framed === undefined
       ? undefined
-      : previewWidget({ model, widget: framed.tag, frame: framed.frame, values: framed.values, target, assets: input.assets, generator: 'designer' });
+      : previewWidget({
+          model,
+          widget: framed.tag,
+          frame: framed.frame,
+          values: framed.values,
+          target,
+          assets: input.assets,
+          generator: 'designer',
+          staticChildren: framed.staticChildren,
+          ...(frameLabel !== undefined ? { frameLabel } : {}),
+        });
   const context: WidgetContext | undefined = framed === undefined ? undefined : { ...framed, content: preview === undefined ? NO_CONTENT : contentExtent(preview) };
-  const diagnostics = finaliseDiagnostics([...checked.diagnostics, ...(preview?.diagnostics ?? []), ...(input.assets?.diagnostics ?? [])]);
+  const atCap = framed !== undefined && preview?.frameOverflow === true && frameLabel === undefined ? capOverflow(model, framed, target) : [];
+  const diagnostics = finaliseDiagnostics([...checked.diagnostics, ...(preview?.diagnostics ?? []), ...atCap, ...(input.assets?.diagnostics ?? [])]);
   lap('validate');
 
   // --- Step 5: The scene, for any well-formed model the emitter can describe ---
@@ -367,7 +465,9 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
   let storage: ReadonlyMap<string, readonly CollectionStorage[]> = new Map();
   if (wellFormed && preview !== undefined) {
     // Widget context: the preview's scene, and its elements by manifest name.
-    scene = preview.scene === undefined ? undefined : JSON.stringify(preview.scene);
+    // A frame that leaves out a required prop is not drawn: what it would
+    // draw is not what any instance draws, and a test run could not build it.
+    scene = preview.scene === undefined || context?.frameRefusal !== undefined ? undefined : JSON.stringify(preview.scene);
     if (scene !== undefined) ({ bounds, placed, targets, placements, drawnBy } = selectable(previewSteps(preview.elements)));
   } else if (wellFormed && context === undefined && target !== undefined && input.assets !== undefined) {
     try {
@@ -421,7 +521,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
   // After the timed stages: a set is checked against the model, and so
   // depends on all of them, but it never changes the scene.
   const sampleShape = sampleShapeOf(model);
-  const sampleProblems: Diagnostic[] = [];
+  const sampleProblems: Diagnostic[] = [...previews.problems];
   let sampleApplied = NO_SAMPLES;
   for (const [path, text] of input.texts) {
     if (!isSampleSetPath(path)) continue;
@@ -453,8 +553,8 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
     sampleProblems,
     sampleApplied,
     sampleValues: sampleValuesJson(subjectValues, sampleApplied),
-    // A preview has no rows until a later step keys them to a widget (ui_spec §7.2).
-    collectionData: context !== undefined ? undefined : collectionDataJson(sampleApplied, screenFile),
+    // A widget's frame fills its own collections, by identifier, as a screen's are filled.
+    collectionData: context !== undefined ? frameCollectionData(context) : collectionDataJson(sampleApplied, screenFile),
     timings,
     widget: context,
   };
@@ -494,25 +594,150 @@ export function widgetOfFile(model: ProjectModel, file: string | undefined): str
  *        as an insert's check, which must judge the frame the canvas shows.
  */
 export function frameChoiceOf(context: WidgetContext): FrameChoice {
-  return context.usage !== undefined ? { kind: 'usage', key: context.usage } : { kind: 'free', ...context.free };
+  if (context.usage !== undefined) return { kind: 'usage', key: context.usage };
+  if (context.savedFrame !== undefined) {
+    return {
+      kind: 'saved',
+      name: context.savedFrame,
+      ...(Object.keys(context.edits).length > 0 ? { edits: context.edits } : {}),
+      ...(Object.keys(context.rowEdits).length > 0 ? { rowEdits: context.rowEdits } : {}),
+    };
+  }
+  return { kind: 'free', ...context.free };
+}
+
+/**
+ * @brief A saved frame as an overflow in it names it, closing the
+ *        diagnostic's instantiation chain: `the saved frame 'narrow' of
+ *        <status_bar>, 96×12`.
+ */
+export function savedFrameLabel(tag: string, name: string, frame: WidgetFrame): string {
+  return `the saved frame '${name}' of <${tag}>, ${frame.width}×${frame.height}`;
+}
+
+/**
+ * @brief A frame's collections, by the prop values it binds: each element of
+ *        its preview that takes rows, with its `<data>` sized for the frame.
+ *
+ * @param model  The project model.
+ * @param widget The widget's tag.
+ * @param values The frame's prop values; a prop not given takes its default.
+ */
+export function frameCollections(model: ProjectModel, widget: string, values: ReadonlyMap<string, string>): FrameCollection[] {
+  return previewCollections(model, widget, values).map((c) => ({ key: c.key, tag: c.tag, identifier: c.identifier, blocks: blocksOf(c.node, model) }));
+}
+
+/**
+ * @brief A widget context's rows as `applyCollectionData` takes them,
+ *        `{ "<identifier>": { "<data>": [rows] } }`: each collection with one
+ *        `<data>` and rows, only the rows that check clean; undefined when
+ *        none has any, so a frame without rows is drawn as before.
+ */
+export function frameCollectionData(context: Pick<WidgetContext, 'collections' | 'rows'>): string | undefined {
+  const data: Record<string, Record<string, readonly SampleRow[]>> = {};
+  for (const collection of context.collections) {
+    const block = collection.blocks[0];
+    const rows = context.rows[collection.key];
+    if (block === undefined || collection.blocks.length > 1 || rows === undefined) continue;
+    data[collection.identifier] = { [block.name]: cleanRows(rows, block) };
+  }
+  return Object.keys(data).length === 0 ? undefined : JSON.stringify(data);
+}
+
+/**
+ * @brief The free frame at the frame cap as an overflow names it: an element
+ *        past that frame's edge is past every frame the free frame can grow to.
+ */
+export function capFrameLabel(tag: string, cap: WidgetFrame): string {
+  return `the free frame of <${tag}> at the frame cap, ${cap.width}×${cap.height}`;
+}
+
+// reportedFrameLabel
+// The frame drawn as an overflow in it is reported, when one is: a saved
+// frame, which is a fixed size, and the free frame at the cap, which cannot
+// grow. A usage's overflow is the project's own, reported at the screen; the
+// free frame below the cap grows to fit, so its overflow is not reported.
+//   framed — the widget context, before its content is measured
+function reportedFrameLabel(framed: Omit<WidgetContext, 'content'>): string | undefined {
+  if (framed.savedFrame !== undefined) return savedFrameLabel(framed.tag, framed.savedFrame, framed.frame);
+  if (framed.usage !== undefined) return undefined;
+  return framed.frame.width === framed.cap.width && framed.frame.height === framed.cap.height ? capFrameLabel(framed.tag, framed.cap) : undefined;
+}
+
+// capOverflow
+// The overflows a free frame below the cap would still have at the cap: what
+// no growth can fix, so it is reported at the element's line (ui_spec §7.2).
+// Only asked when the free frame itself has an overflow, so a preview with
+// none costs nothing more; the cap's preview describes no scene.
+//   model  — the project model
+//   framed — the widget context, on the free frame
+//   target — the active target
+function capOverflow(model: ProjectModel, framed: Omit<WidgetContext, 'content'>, target: Target | undefined): readonly Diagnostic[] {
+  const frameLabel = capFrameLabel(framed.tag, framed.cap);
+  const atCap = previewWidget({ model, widget: framed.tag, frame: framed.cap, values: framed.values, target, frameLabel });
+  return atCap.diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS && d.message.includes(frameLabel));
+}
+
+// savedFramesOf
+// The saved-frames file among the texts, checked against this model: its
+// problems, and each widget's frames that check clean. A missing file is no
+// frames and no problem. A frame's collections are looked up once per widget
+// and set of values, since several frames often share them.
+//   texts — every document's current text
+//   model — the project model
+function savedFramesOf(texts: ReadonlyMap<string, string>, model: ProjectModel): WidgetPreviewsCheck {
+  const text = texts.get(WIDGET_PREVIEWS_PATH);
+  if (text === undefined) return { problems: [], frames: new Map() };
+  const looked = new Map<string, readonly FrameCollection[]>();
+  const collectionsOf = (widget: string, values: Readonly<Record<string, string>>): readonly FrameCollection[] => {
+    const key = JSON.stringify([widget, values]);
+    const found = looked.get(key) ?? frameCollections(model, widget, new Map(Object.entries(values)));
+    looked.set(key, found);
+    return found;
+  };
+  return checkWidgetPreviews(text, { ...previewShapeOf(model), collectionsOf });
+}
+
+// activeSetRows
+// A lookup of the active sample set's rows for one element of one screen
+// file, as written; undefined when no set is active, the set does not parse,
+// or it has none for that element.
+//   texts     — every document's current text
+//   sampleSet — the active set's path, if any
+function activeSetRows(texts: ReadonlyMap<string, string>, sampleSet: string | undefined): (file: string | undefined, element: string) => readonly unknown[] | undefined {
+  const text = sampleSet === undefined ? undefined : texts.get(sampleSet);
+  const document = text === undefined ? undefined : readSampleSetDocument(text);
+  return (file, element) => {
+    const rows = file === undefined ? undefined : document?.rows[file]?.[element];
+    return Array.isArray(rows) ? rows : undefined;
+  };
 }
 
 // widgetContext
-// The frame a widget is drawn in (ui_spec §7.2): the chosen usage, else the
-// first, when it has a resolved size; otherwise the free frame, as chosen or
-// at the frame cap (the largest display the targets declare) with every prop at its default. The values drawn are
-// the usage's arguments, or the free frame's over the defaults.
+// The frame a widget is drawn in (ui_spec §7.2): the chosen usage, when it
+// has a resolved size; the chosen saved frame; the free frame, as chosen or
+// at the frame cap (the largest display the targets declare) with every prop
+// at its default; and with no choice, or one nothing has any more, the first
+// sized usage, else the free frame. The values drawn are the usage's
+// arguments, or the saved frame's (with its unwritten edits over them) or the
+// free frame's, over the defaults.
 //   model    — the project model
 //   pipeline — the project's pipeline, for the usages and their sizes
 //   tag      — the widget
 //   file     — its manifest
 //   choice   — the author's choice for this widget, if any
+//   lastFree — its free frame as last chosen, if any
+//   saved    — its saved frames that check clean
+//   setRows  — the active sample set's rows for an element of a screen file
 function widgetContext(
   model: ProjectModel,
   pipeline: ReturnType<typeof createScreenPipeline>,
   tag: string,
   file: string,
   choice: FrameChoice | undefined,
+  lastFree: FrameChoice | undefined,
+  saved: readonly SavedFrame[],
+  setRows: (file: string | undefined, element: string) => readonly unknown[] | undefined,
 ): Omit<WidgetContext, 'content'> {
   // --- Step 1: The usages that can be drawn, and the cap ---
   const usages = widgetUsages(pipeline, model.manifests, tag);
@@ -521,34 +746,58 @@ function widgetContext(
   const manifest = model.manifests.get(tag);
   const props = manifest?.declared.api.props ?? [];
 
-  // --- Step 2: The free frame, as chosen or at the frame cap ---
+  // --- Step 2: The free frame, as chosen (now or last) or at the frame cap ---
+  const freeChoice = choice?.kind === 'free' ? choice : lastFree?.kind === 'free' ? lastFree : undefined;
   const free: FreeFrame =
-    choice?.kind === 'free'
-      ? { width: choice.width, height: choice.height, values: choice.values }
+    freeChoice !== undefined
+      ? { width: freeChoice.width, height: freeChoice.height, values: freeChoice.values, ...(freeChoice.rows !== undefined ? { rows: freeChoice.rows } : {}) }
       : { ...cap, values: {} };
 
-  // --- Step 3: The frame drawn: the chosen usage, the first, or the free frame ---
+  // --- Step 3: The frame drawn: the chosen usage or saved frame, the first usage, or the free frame ---
+  const savedChoice = choice?.kind === 'saved' ? saved.find((frame) => frame.name === choice.name) : undefined;
+  const edits = choice?.kind === 'saved' && savedChoice !== undefined ? (choice.edits ?? {}) : {};
   const chosen =
-    choice?.kind === 'free' ? undefined : (sized.find((usage) => choice?.kind === 'usage' && usageKey(usage) === choice.key) ?? sized[0]);
+    choice?.kind === 'free' || savedChoice !== undefined
+      ? undefined
+      : (sized.find((usage) => choice?.kind === 'usage' && usageKey(usage) === choice.key) ?? sized[0]);
   const values = new Map<string, string>();
+  let missing: readonly string[] = [];
   if (chosen !== undefined) {
     for (const prop of props) {
       const value = chosen.values.get(prop.name);
       if (value !== undefined) values.set(prop.name, value);
     }
   } else {
+    const given = savedChoice !== undefined ? { ...savedChoice.values, ...edits } : free.values;
+    missing = missingRequired({ props }, given);
     for (const prop of props) {
-      const value = free.values[prop.name] ?? prop.default;
+      const value = given[prop.name] ?? prop.default;
       if (value !== undefined && value !== '') values.set(prop.name, value);
     }
   }
-  const frame = clampFrame(chosen !== undefined ? { width: chosen.width ?? 1, height: chosen.height ?? 1 } : free, cap);
+  const frame = clampFrame(chosen !== undefined ? { width: chosen.width ?? 1, height: chosen.height ?? 1 } : (savedChoice ?? free), cap);
+
+  // --- Step 4: The frame's collections, and their rows from where the frame keeps them ---
+  // A sample set addresses only an instance written in a screen, by its name.
+  const rowEdits = choice?.kind === 'saved' && savedChoice !== undefined ? (choice.rowEdits ?? {}) : {};
+  const fromSet = chosen !== undefined && chosen.chain.length === 1 ? setRows(chosen.screenFile, chosen.chain[0] ?? '') : undefined;
+  const rows: Readonly<Record<string, readonly unknown[]>> =
+    chosen !== undefined ? (fromSet !== undefined ? { [SELF_ROWS_KEY]: fromSet } : {}) : savedChoice !== undefined ? { ...savedChoice.rows, ...rowEdits } : (free.rows ?? {});
   return {
     tag,
     file,
     hasView: manifest?.view !== undefined,
     usages,
     usage: chosen === undefined ? undefined : usageKey(chosen),
+    saved,
+    savedFrame: savedChoice?.name,
+    edits,
+    collections: frameCollections(model, tag, values),
+    rows,
+    rowEdits,
+    staticChildren: chosen?.staticChildren ?? [],
+    missing,
+    frameRefusal: missing.length === 0 ? undefined : `${savedChoice !== undefined ? `the saved frame '${savedChoice.name}'` : 'the free frame'} ${requiredText(missing)}`,
     free,
     frame,
     cap,

@@ -33,6 +33,7 @@
  *     - activeSampleSet: The sample set the canvas shows (per browser, never exported)
  *     - widgetFrames:   The frame each widget is previewed in (per browser, never exported)
  *     - samples:        The project's sample sets, and every change to them
+ *     - savedFrames:    Every write to the saved-frames file (ui_spec §7.2)
  *     - wasm, loop:     The editor Wasm and the edit loop
  *     - testRun:        Run and its parity verdict
  *     - formHighlight:  The range of the project-file form's focused section, for the XML
@@ -62,7 +63,7 @@ import { ActiveTarget } from './project/active-target';
 import { ActiveSampleSet } from './samples/active-sample-set';
 import { WidgetFrames } from './project/widget-frames';
 import { SampleSets } from './samples/sample-sets';
-import { isSampleSetPath } from './samples/sample-set';
+import { SavedFrames } from './samples/saved-frames';
 import { nextTrees, type ElementNode } from './documents/element-tree';
 import { isFormFile } from './forms/form-model';
 import { nextSectionRows, type SectionRow } from './forms/form-sections';
@@ -182,6 +183,8 @@ export class Workspace {
 
   /** The project's sample sets: the Sample data view's and the subjects table's edits go through it. */
   readonly samples: SampleSets;
+  /** Saving, renaming, deleting and updating a widget's saved frames: the only writes a frame makes. */
+  readonly savedFrames: SavedFrames;
   /** The editor Wasm the canvas draws with. */
   readonly wasm: EditorWasmController;
   /** The live loop from text to pixels. */
@@ -212,6 +215,7 @@ export class Workspace {
     });
     this.selection = new SelectionModel((path) => this.documents.textOf(path));
     this.samples = new SampleSets(this.documents, this.activeSampleSet, (line) => this.log(line), (path) => this.save(path));
+    this.savedFrames = new SavedFrames(this.documents);
     // Canvas or tree to XML: a selection made on the canvas or in the
     // Explorer's tree shows its file, so the editor can reveal it, and the
     // canvas draws that file's screen. An open request without a position
@@ -234,11 +238,12 @@ export class Workspace {
       canvas: this.loop.frameState,
       settled: () => this.loop.settled(),
       restoreCanvas: () => this.loop.restoreAfterTestRun(),
-      // A sample set is not staged as a document: the run sends each set as
-      // the canvas applies it (`sampleSets`), and the firmware never reads one.
+      // Only the XML is staged. A sample set is not: the run sends each set
+      // as the canvas applies it (`sampleSets`), and the firmware never reads
+      // one; nor are the saved frames, which a widget's run sends as drawn.
       dirtyDocuments: () =>
         [...this.documents.dirty.get()]
-          .filter((path) => !isSampleSetPath(path))
+          .filter((path) => path.endsWith('.xml'))
           .sort()
           .flatMap((path) => {
             const model = this.documents.modelOf(path);
@@ -249,6 +254,7 @@ export class Workspace {
           const text = this.documents.textOf(this.samples.pathOf(name));
           return text === undefined ? [] : [{ name, text }];
         }),
+      gallery: this.loop.gallery,
       activeSampleSet: () => {
         const name = this.activeSampleSet.name.get();
         return name !== undefined && this.samples.names.get().includes(name) ? name : undefined;

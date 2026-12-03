@@ -31,6 +31,7 @@
  * - SampleCollection:  One collection instance on one screen
  * - SampleShape:       Everything a set may hold
  * - sampleShapeOf():   Read it from a project model
+ * - blocksOf():        One instance's `<data>` blocks, sized for it
  * - enumValues():      An enum field's values as a list
  */
 
@@ -166,6 +167,19 @@ export function sampleShapeOf(model: ProjectModel): SampleShape {
     (s): SampleSubject => ({ name: s.name, type: s.type, initial: s.default, maxLen: s.maxLen, fonts: drawnIn.get(s.name) ?? [] }),
   );
   return { subjects, collections, screenFiles, elements };
+}
+
+/**
+ * @brief One instance's `<data>` blocks, each count resolved for it: what a
+ *        sample set's rows and a saved frame's rows are both checked against.
+ *
+ * @param instance The element, with any `$prop` already substituted.
+ * @param model    The project's manifests and globals.
+ * @return Every block its manifest declares, in declaration order; none for an element that takes no rows.
+ */
+export function blocksOf(instance: WidgetNode, model: Pick<ProjectModel, 'manifests' | 'globals'>): SampleBlock[] {
+  const manifest = model.manifests.get(instance.tag);
+  return (manifest?.api.data ?? []).map((block) => blockFor(block, instance, manifest?.api.props ?? [], model.globals));
 }
 
 /**

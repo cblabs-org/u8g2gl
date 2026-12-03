@@ -8,15 +8,20 @@
  *          on its own, in a frame that is not its own, through the pipeline a
  *          screen takes. It sits above the generator, whose validation and
  *          scene description it reuses, and nothing in core depends on it.
- * Description: Re-exports widget-usages.ts (where the project uses a widget)
- *              and widget-preview.ts (the synthetic screen). Isomorphic.
+ * Description: Re-exports widget-usages.ts (where the project uses a widget),
+ *              widget-preview.ts (the synthetic screen) and
+ *              preview-collections.ts (which of its elements take rows).
+ *              Isomorphic.
  *
  * Exports:
  * - WidgetUsage, widgetUsages():                     from ./widget-usages.js
  * - PREVIEW_SCREEN_NAME, PREVIEW_INSTANCE_NAME, FALLBACK_FRAME_CAP,
  *   WidgetFrame, PreviewElement, WidgetPreviewInput, WidgetPreview,
  *   previewFrameCap(), clampFrame(), previewWidget(),
- *   ContentExtent, contentExtent():                  from ./widget-preview.js
+ *   ContentExtent, contentExtent(), previewScreen(),
+ *   previewScreenXml():                              from ./widget-preview.js
+ * - SELF_ROWS_KEY, PreviewCollection, previewCollections(), rowsKey():
+ *                                                    from ./preview-collections.js
  */
 
 export { widgetUsages, type WidgetUsage } from './widget-usages.js';
@@ -27,6 +32,8 @@ export {
   PREVIEW_INSTANCE_NAME,
   PREVIEW_SCREEN_NAME,
   previewFrameCap,
+  previewScreen,
+  previewScreenXml,
   previewWidget,
   type ContentExtent,
   type PreviewElement,
@@ -34,3 +41,4 @@ export {
   type WidgetPreview,
   type WidgetPreviewInput,
 } from './widget-preview.js';
+export { previewCollections, rowsKey, SELF_ROWS_KEY, type PreviewCollection } from './preview-collections.js';

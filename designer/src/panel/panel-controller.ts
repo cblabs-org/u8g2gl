@@ -53,8 +53,10 @@
  *              and, for a widget with C++, anything but a default or help
  *              (ui_spec §7.2); `renameProp()` renames one in every file, one undo stop
  *              per file, after `planPropRename()` has said which; and
- *              `setFreeValue()` sets a free-frame prop value, which is view
- *              state and writes nothing.
+ *              `setFrameValue()` sets a prop value in the frame shown: the
+ *              free frame's, which is view state and writes nothing, or a
+ *              saved frame's, kept unwritten until `updateSavedFrame()`
+ *              writes it or `revertSavedFrame()` drops it (ui_spec §7.2).
  *
  *              Input (§12): with one element selected, `input` holds its
  *              events (`element-events.ts`), its `focus_style` and its place
@@ -73,7 +75,8 @@
  * - ElementInput:     One element's events, focus style and ring position (§12)
  * - RingPanel:        The screen's ring, with each member's problems (§12.2)
  * - WidgetNote:       A widget's C++ sources, in widget context
- * - ApiView:          A widget's props table and free-frame values, in widget context
+ * - ApiView:          A widget's props table and the frame's values and rows, in widget context
+ * - RowsTarget:       Where an edit to a frame's rows goes
  * - PanelController:  The state
  *
  *     - view:          The panel's structure, observable
@@ -86,7 +89,9 @@
  *     - api:           The widget's props table, in widget context, observable
  *     - editApi():     Add, remove, reorder or set a prop, as one undo stop
  *     - planPropRename(), renameProp(): What renaming a prop changes, and doing it
- *     - setFreeValue(): A free-frame prop value (view state)
+ *     - setFrameValue(): A prop value in the free or saved frame shown
+ *     - setFrameRows(): A collection's rows in the frame shown (a saved frame's, the free frame's, or a usage's sample set)
+ *     - updateSavedFrame(), revertSavedFrame(): Write a saved frame's edited values and rows, or drop them
  *     - editEvents():  Add, remove, reorder or change an event, as one undo stop
  *     - editRing():    Add, remove or reorder a ring member, or set wrap, as one undo stop
  *     - commit():      Write a field's value, or remove it (reset), as one undo stop
@@ -97,7 +102,7 @@
 
 import { parseCst, type CstDocument } from '@u8g2gl/core/cst/index.js';
 import type { EffectiveManifest } from '@u8g2gl/core/manifest/index.js';
-import type { Rect } from '../pipeline/live-pipeline';
+import type { Rect, WidgetContext } from '../pipeline/live-pipeline';
 import type { CompletedRun } from '../pipeline/edit-loop';
 import { Observable } from '../state/observable';
 import type { Workspace } from '../workspace';
@@ -117,6 +122,10 @@ import FONT_HEIGHTS from '@u8g2gl/data/u8g2-font-heights.json' with { type: 'jso
 import type { WidgetProp } from './from-prop';
 import { groupFiles } from '../ui/explorer-groups';
 import { CanvasEditor } from '../editing/canvas-editor';
+import { propTypesOf } from '../samples/saved-frames';
+import { withRows } from '../samples/sample-sets';
+import type { FrameCollection } from '../samples/widget-previews';
+import { usageKey } from '../project/widget-frames';
 import { apiEdits, apiRows, planPropRename, propReferences, type ApiAction, type ApiRow, type PropRenamePlan } from './widget-api';
 
 /** Each bundled U8G2 font's pixel height, by symbol, as the catalogue build read it. */
@@ -205,7 +214,7 @@ export interface WidgetNote {
   readonly cpp: readonly string[];
 }
 
-/** A widget's props table and its free frame's values, in widget context with nothing selected. */
+/** A widget's props table and its frame's values, in widget context with nothing selected. */
 export interface ApiView {
   readonly tag: string;
   /** Its manifest. */
@@ -214,9 +223,40 @@ export interface ApiView {
   readonly cpp: boolean;
   /** Its props, in order, each with the problems located in it. */
   readonly rows: readonly (ApiRow & { readonly problems: readonly FieldProblem[] })[];
-  /** The free frame's prop values, and whether the free frame is the one drawn. */
-  readonly free: { readonly active: boolean; readonly values: Readonly<Record<string, string>> };
+  /**
+   * The frame drawn and the prop values the panel edits: a saved frame's,
+   * with its unwritten edits over them, else the free frame's (a usage's are
+   * its arguments, so setting one shows the free frame).
+   */
+  readonly frame: {
+    readonly kind: 'usage' | 'saved' | 'free';
+    /** The saved frame's name; undefined for any other kind. */
+    readonly name: string | undefined;
+    readonly values: Readonly<Record<string, string>>;
+    /** Whether a saved frame's values have edits not yet written. */
+    readonly edited: boolean;
+  };
+  /** The frame's collections and their rows, and where an edit to them goes. */
+  readonly frameRows: {
+    readonly collections: readonly FrameCollection[];
+    /** Each collection's rows as held, by key. */
+    readonly values: Readonly<Record<string, readonly unknown[]>>;
+    readonly target: RowsTarget;
+    /** Whether a saved frame's rows have edits not yet written. */
+    readonly edited: boolean;
+  };
 }
+
+/**
+ * Where an edit to a frame's rows goes: the saved frame's unwritten edits,
+ * the free frame (view state), the active sample set for a usage, or nowhere,
+ * and why.
+ */
+export type RowsTarget =
+  | { readonly kind: 'saved'; readonly name: string }
+  | { readonly kind: 'free' }
+  | { readonly kind: 'set'; readonly set: string; readonly file: string; readonly element: string }
+  | { readonly kind: 'none'; readonly reason: string };
 
 /** What the panel shows. A new view means a new structure; its observables carry the rest. */
 export type PanelView =
@@ -436,19 +476,104 @@ export class PanelController {
   }
 
   /**
-   * @brief Sets one prop's value in the shown widget's free frame, and shows
-   *        the free frame. View state of this browser: nothing is written.
+   * @brief Sets one prop's value in the frame shown. On a saved frame the
+   *        value is an edit kept with the choice, unwritten until
+   *        {@link updateSavedFrame}; otherwise it is the free frame's, which
+   *        is then shown. View state of this browser either way: nothing is
+   *        written.
    *
    * @param prop  The prop.
    * @param value Its value, or undefined for its default.
    */
-  setFreeValue(prop: string, value: string | undefined): void {
+  setFrameValue(prop: string, value: string | undefined): void {
     const widget = this.workspace.loop.lastRun.get()?.result.widget;
     if (widget === undefined) return;
+    const saved = widget.saved.find((frame) => frame.name === widget.savedFrame);
+    if (saved !== undefined) {
+      // An edit that brings a value back to the saved one is no edit at all.
+      const edits: Record<string, string> = { ...widget.edits };
+      const unset = value === undefined || value === '';
+      if ((unset && saved.values[prop] === undefined) || saved.values[prop] === value) delete edits[prop];
+      else edits[prop] = unset ? '' : value;
+      this.workspace.widgetFrames.choose(widget.tag, {
+        kind: 'saved',
+        name: saved.name,
+        ...(Object.keys(edits).length > 0 ? { edits } : {}),
+        ...(Object.keys(widget.rowEdits).length > 0 ? { rowEdits: widget.rowEdits } : {}),
+      });
+      return;
+    }
     const values: Record<string, string> = { ...widget.free.values };
     if (value === undefined || value === '') delete values[prop];
     else values[prop] = value;
-    this.workspace.widgetFrames.choose(widget.tag, { kind: 'free', width: widget.free.width, height: widget.free.height, values });
+    this.workspace.widgetFrames.choose(widget.tag, { kind: 'free', ...widget.free, values });
+  }
+
+  /**
+   * @brief Writes the saved frame shown with its edited values, to
+   *        `samples/widget-previews.json`, and drops the edits.
+   *
+   * @return Why it was not written, or undefined when it was (or there was nothing to write).
+   */
+  async updateSavedFrame(): Promise<string | undefined> {
+    const widget = this.workspace.loop.lastRun.get()?.result.widget;
+    const saved = widget?.saved.find((frame) => frame.name === widget.savedFrame);
+    if (widget === undefined || saved === undefined) return undefined;
+    const values: Record<string, string> = { ...saved.values };
+    for (const [prop, value] of Object.entries(widget.edits)) {
+      if (value === '') delete values[prop];
+      else values[prop] = value;
+    }
+    const refused = await this.workspace.savedFrames.update(widget.tag, saved.name, {
+      width: saved.width,
+      height: saved.height,
+      values,
+      rowEdits: widget.rowEdits,
+      types: propTypesOf(this.workspace.loop.lastRun.get()?.result.model, widget.tag),
+    });
+    if (refused === undefined) this.workspace.widgetFrames.choose(widget.tag, { kind: 'saved', name: saved.name });
+    return refused;
+  }
+
+  /**
+   * @brief Sets one collection's rows in the frame shown (ui_spec §7.2): a
+   *        saved frame's are kept unwritten until {@link updateSavedFrame}; the
+   *        free frame's are view state of this browser; a usage's are the
+   *        active sample set's for that instance, edited there as one undo
+   *        step, exactly as the Sample data view edits them.
+   *
+   * @param key  The collection's rows key.
+   * @param rows The whole new list of rows.
+   */
+  setFrameRows(key: string, rows: readonly unknown[]): void {
+    const widget = this.workspace.loop.lastRun.get()?.result.widget;
+    const target = widget === undefined ? undefined : rowsTarget(widget, this.workspace);
+    if (widget === undefined || target === undefined) return;
+    switch (target.kind) {
+      case 'saved':
+        this.workspace.widgetFrames.choose(widget.tag, {
+          kind: 'saved',
+          name: target.name,
+          ...(Object.keys(widget.edits).length > 0 ? { edits: widget.edits } : {}),
+          rowEdits: { ...widget.rowEdits, [key]: [...rows] },
+        });
+        return;
+      case 'free':
+        this.workspace.widgetFrames.choose(widget.tag, { kind: 'free', ...widget.free, rows: { ...(widget.free.rows ?? {}), [key]: [...rows] } });
+        return;
+      case 'set':
+        void this.workspace.samples.edit(target.set, (document) => withRows(document, target.file, target.element, rows));
+        return;
+      case 'none':
+        return;
+    }
+  }
+
+  /** @brief Drops the saved frame's unwritten edits, so it shows what is saved. */
+  revertSavedFrame(): void {
+    const widget = this.workspace.loop.lastRun.get()?.result.widget;
+    if (widget?.savedFrame === undefined) return;
+    this.workspace.widgetFrames.choose(widget.tag, { kind: 'saved', name: widget.savedFrame });
   }
 
   // apply
@@ -682,7 +807,13 @@ export class PanelController {
       title: '<widget>',
       subtitle: widget.tag,
       notes: [
-        `Frame ${widget.frame.width}×${widget.frame.height}: ${widget.usage === undefined ? 'the free frame' : `as used at ${widget.usage}`}. The frame is not saved (§7.2).`,
+        `Frame ${widget.frame.width}×${widget.frame.height}: ${
+          widget.usage !== undefined
+            ? `as used at ${widget.usage}`
+            : widget.savedFrame !== undefined
+              ? `the saved frame '${widget.savedFrame}', from samples/widget-previews.json`
+              : 'the free frame, kept by this browser; Save frame… keeps it in the project'
+        } (§7.2).`,
         widget.hasView ? `${elements} element${elements === 1 ? '' : 's'}. Select one on the canvas or in the XML to edit it.` : 'No <view>: the canvas shows what its C++ draws.',
       ],
       resize: undefined,
@@ -694,7 +825,8 @@ export class PanelController {
       file: widget.file,
       cpp: (this.widgetNote.get()?.cpp.length ?? 0) > 0,
       rows: apiRows(cst).map((row) => ({ ...row, problems: problemsWithin(cst, run.result.diagnostics, row.range) })),
-      free: { active: widget.usage === undefined, values: widget.free.values },
+      frame: frameValuesOf(widget),
+      frameRows: { collections: widget.collections, values: widget.rows, target: rowsTarget(widget, this.workspace), edited: Object.keys(widget.rowEdits).length > 0 },
     });
   }
 
@@ -877,6 +1009,43 @@ function sameSummary(a: PanelSummary, b: PanelSummary): boolean {
     a.resize === b.resize &&
     a.problems.map((p) => p.message).join('\n') === b.problems.map((p) => p.message).join('\n')
   );
+}
+
+// rowsTarget
+// Where an edit to the frame's rows goes. A usage's rows are a sample set's,
+// which addresses only an instance written in a screen, by name, and only
+// its own <data>: nested collections and nested instances take none there.
+//   widget    — the widget context
+//   workspace — the session, for the active sample set
+function rowsTarget(widget: WidgetContext, workspace: Workspace): RowsTarget {
+  if (widget.savedFrame !== undefined) return { kind: 'saved', name: widget.savedFrame };
+  if (widget.usage === undefined) return { kind: 'free' };
+  const usage = widget.usages.find((candidate) => usageKey(candidate) === widget.usage);
+  const set = workspace.activeSampleSet.name.get();
+  if (usage === undefined || usage.screenFile === undefined || usage.chain.length !== 1) {
+    return { kind: 'none', reason: 'A sample set gives rows only to an instance written in a screen; this usage is inside another widget.' };
+  }
+  if (set === undefined || !workspace.samples.names.get().includes(set)) {
+    return { kind: 'none', reason: 'A usage takes its rows from the active sample set: choose one on the canvas toolbar to edit them.' };
+  }
+  return { kind: 'set', set, file: usage.screenFile, element: usage.chain[0] ?? '' };
+}
+
+// frameValuesOf
+// The frame drawn, as the panel's values section reads it: a saved frame's
+// values with its unwritten edits over them, else the free frame's.
+//   widget — the widget context
+function frameValuesOf(widget: WidgetContext): ApiView['frame'] {
+  const saved = widget.saved.find((frame) => frame.name === widget.savedFrame);
+  if (saved === undefined) {
+    return { kind: widget.usage !== undefined ? 'usage' : 'free', name: undefined, values: widget.free.values, edited: false };
+  }
+  const values: Record<string, string> = { ...saved.values };
+  for (const [prop, value] of Object.entries(widget.edits)) {
+    if (value === '') delete values[prop];
+    else values[prop] = value;
+  }
+  return { kind: 'saved', name: saved.name, values, edited: Object.keys(widget.edits).length > 0 };
 }
 
 // sameTables

@@ -21,6 +21,8 @@
  * - FrameComparison:      Parity, or the first differing frame
  * - differingPixels():    Where two frames differ
  * - compareFrames():      Compare a run's frames, in order
+ * - cropFrame():          A region of a U8G2 buffer, as a buffer of its own
+ * - placeFrame():         A frame placed at the top left of a larger display
  * - CaseVerdict:          One screen's verdict with one sample set
  * - caseLabel():          "departures · worst-case", as the toolbar names a case
  * - TestRunView:          What the toolbar shows about the last run
@@ -103,12 +105,54 @@ export function compareFrames(
 }
 
 /**
+ * @brief A region at the top left of a U8G2 buffer, as a buffer of its own
+ *        whose rows are exactly `width` bytes: how a widget's frame is
+ *        compared with the firmware's, which draws it on a whole display.
+ *
+ * @param buffer      U8G2's buffer, whose rows are whole tiles of `bufferWidth`.
+ * @param bufferWidth The buffer's display width, in pixels.
+ * @param width, height The region, from 0,0.
+ * @return byte (y / 8) * width + x, bit y % 8: the layout `compareFrames()` reads.
+ */
+export function cropFrame(buffer: Uint8Array, bufferWidth: number, width: number, height: number): Uint8Array {
+  // U8G2's rows are whole 8-pixel tiles: the stride is the width rounded up to a multiple of 8.
+  const stride = (bufferWidth + 7) & ~7;
+  const pages = Math.ceil(height / 8);
+  const out = new Uint8Array(width * pages);
+  for (let page = 0; page < pages; page++) {
+    // The last page holds only the rows inside the region.
+    const rows = Math.min(8, height - page * 8);
+    const mask = rows >= 8 ? 0xff : (1 << rows) - 1;
+    for (let x = 0; x < width; x++) out[page * width + x] = (buffer[page * stride + x] ?? 0) & mask;
+  }
+  return out;
+}
+
+/**
+ * @brief A frame (laid out as {@link cropFrame} gives it) at the top left of
+ *        an empty display: how a widget's live frame is set beside the
+ *        firmware's whole display in a bug report.
+ *
+ * @return A buffer of the display, rows `displayWidth` bytes wide.
+ */
+export function placeFrame(frame: Uint8Array, width: number, height: number, displayWidth: number, displayHeight: number): Uint8Array {
+  const out = new Uint8Array(displayWidth * Math.ceil(displayHeight / 8));
+  for (let page = 0; page < Math.ceil(height / 8); page++) {
+    for (let x = 0; x < Math.min(width, displayWidth); x++) out[page * displayWidth + x] = frame[page * width + x] ?? 0;
+  }
+  return out;
+}
+
+/**
  * One case of a run: one screen, booted with the initial values (`set` null)
- * or with one sample set, and whether its frames matched.
+ * or with one sample set, and whether its frames matched. A widget's run has
+ * a case per frame, named by `frame`.
  */
 export interface CaseVerdict {
   readonly screen: string;
   readonly set: string | null;
+  /** The widget's frame the case drew, as the picker names it; absent for a screen's case. */
+  readonly frame?: string;
   readonly kind: 'parity' | 'mismatch';
   /** The differing pixels of the first differing frame; 0 at parity. */
   readonly pixels: number;
@@ -120,7 +164,8 @@ export interface CaseVerdict {
  * @brief A case as the toolbar names it: the set alone ("initial values"
  *        for none) when every case is of one screen, else the screen and set.
  */
-export function caseLabel(verdict: Pick<CaseVerdict, 'screen' | 'set'>, oneScreen: boolean): string {
+export function caseLabel(verdict: Pick<CaseVerdict, 'screen' | 'set' | 'frame'>, oneScreen: boolean): string {
+  if (verdict.frame !== undefined) return verdict.frame;
   const set = verdict.set ?? 'initial values';
   return oneScreen ? set : `${verdict.screen} · ${set}`;
 }
@@ -203,11 +248,12 @@ export interface RunInputs {
    */
   readonly defaultTarget?: string | undefined;
   /**
-   * The widget the canvas shows in widget context (ui_spec §7.2): a test run
-   * builds and compares screens, and a widget on its own has no firmware
-   * frame to compare yet (ui_spec §7.2). Undefined while a screen is shown.
+   * In widget context (ui_spec §7.2), why its frames cannot be run, if they
+   * cannot: a frame larger than the first target's display, which the
+   * firmware draws them on, or a gallery with no frame. Undefined when they
+   * can, or a screen is shown.
    */
-  readonly widget?: string | undefined;
+  readonly widgetRefusal?: string | undefined;
 }
 
 /** Whether Run can be pressed: now, after a rebuild, or not, and why. */
@@ -219,14 +265,14 @@ export type RunAvailability =
 /**
  * @brief Whether Run can be pressed now.
  *
- * In order of what the user must fix first: a widget shown in place of a
- * screen, which no build would change, then a machine that cannot build at
- * all, then the editor Wasm (which Run waits for when it is being rebuilt,
- * rather than refusing), then the text and the canvas.
+ * In order of what the user must fix first: a widget's frame that no build
+ * would run, then a machine that cannot build at all, then the editor Wasm
+ * (which Run waits for when it is being rebuilt, rather than refusing), then
+ * the text and the canvas.
  */
 export function runAvailability(inputs: RunInputs): RunAvailability {
-  if (inputs.widget !== undefined) {
-    return { state: 'unavailable', reason: `the canvas shows widget ${inputs.widget}, and Run compares screens: open a screen to run it` };
+  if (inputs.widgetRefusal !== undefined) {
+    return { state: 'unavailable', reason: inputs.widgetRefusal };
   }
   if (inputs.cannotBuild === 'no-source-tree') {
     return { state: 'unavailable', reason: 'no U8G2GL source tree beside this CLI (an npm install): the test run cannot be built' };

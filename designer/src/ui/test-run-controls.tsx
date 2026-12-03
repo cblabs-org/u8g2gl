@@ -13,8 +13,9 @@
  *              the tooltip when Run is unavailable, and the verdict, which
  *              re-renders once a second while it shows an age, and beside it
  *              the *after a pause* setting. A run of more than one case (a
- *              screen with each sample set) lists every case's verdict, so
- *              parity is reported per set and per screen. On a mismatch
+ *              screen with each sample set, or each gallery tile of a widget)
+ *              lists every case's verdict, so parity is reported per set and
+ *              per screen, or per frame. On a mismatch
  *              it says that a mismatch is a framework bug and offers *Save bug
  *              report*, then shows the path written. `TestRunDiffInfo` is the
  *              overlay's legend: both frames' SHA-256 hashes and the time,
@@ -83,7 +84,7 @@ export function TestRunControls(): React.JSX.Element {
         </span>
       )}
       {(view.kind === 'parity' || view.kind === 'mismatch') && (view.cases?.length ?? 0) > 1 && (
-        <span className="verdict-cases" role="list" aria-label="Verdict per sample set and screen">
+        <span className="verdict-cases" role="list" aria-label={view.cases?.some((c) => c.frame !== undefined) ? 'Verdict per frame' : 'Verdict per sample set and screen'}>
           {view.cases?.map((verdict) => (
             <span
               key={`${verdict.screen}\u0000${verdict.set ?? ''}`}
@@ -91,6 +92,7 @@ export function TestRunControls(): React.JSX.Element {
               className={`verdict-case verdict-${verdict.kind}`}
               data-screen={verdict.screen}
               data-set={verdict.set ?? ''}
+              data-frame={verdict.frame ?? ''}
               data-verdict={verdict.kind}
               title={verdict.kind === 'mismatch' ? `${verdict.pixels} px differ at ${verdict.time} ms` : 'Parity'}
             >

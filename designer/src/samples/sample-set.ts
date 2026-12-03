@@ -33,6 +33,7 @@
  * Exports:
  * - SAMPLE_SET_VERSION:     The format version this designer writes and reads
  * - SAMPLES_DIRECTORY:      Where sets live in a project
+ * - WIDGET_PREVIEWS_PATH:   The one file in that directory that is not a set
  * - SAMPLE_CODES:           The stable codes of a set's problems
  * - SampleScalar, SampleCell, SampleRow, SampleSetDocument: The format's values
  * - AppliedSampleSet:       What of a set checks clean, ready for the bridge
@@ -49,6 +50,9 @@
  *     - subjectValueProblem(): Why a value cannot be a subject's, if it cannot
  *     - fieldValueProblem(): Why a value cannot be a field's, if it cannot
  *     - jsonPath():         A JSON path as a problem names it
+ *     - checkRows():        One collection's rows against its <data> block
+ *     - cleanRows():        The rows of a plain array that check clean
+ *     - RowProblemReport:   Where a row check's problems go
  *
  *     Writing:
  *     - emptySampleSet():   A set with nothing in it
@@ -63,7 +67,7 @@
 
 import type { Diagnostic, Severity } from '@u8g2gl/core/schema/diagnostic.js';
 import { lineColumnAt, plainValue, readLocatedJson, type LocatedMember, type LocatedValue } from './located-json';
-import type { SampleCollection, SampleField, SampleShape, SampleSubject } from './sample-shape';
+import type { SampleBlock, SampleCollection, SampleField, SampleShape, SampleSubject } from './sample-shape';
 
 /** The format version: the `u8g2gl_samples` member's value. */
 export const SAMPLE_SET_VERSION = 1;
@@ -135,6 +139,14 @@ export interface SampleSetCheck {
 /** The applied set when no set is active, or a set applies nothing. */
 export const NO_SAMPLES: AppliedSampleSet = { values: {}, rows: new Map() };
 
+/**
+ * The saved-frames file (`widget-previews.ts`, ui_spec §7.2): it sits beside
+ * the sets, never compiled like them, but it is not a set, so the set rules
+ * (the list, the switcher, a test run's cases) must never take it for one.
+ * Declared here, where "which files are sets" is decided.
+ */
+export const WIDGET_PREVIEWS_PATH = `${SAMPLES_DIRECTORY}/widget-previews.json`;
+
 /** `samples/<name>.json`, one level deep. */
 const SET_PATH = /^samples\/([^/]+)\.json$/;
 
@@ -144,9 +156,12 @@ const SET_NAME = /^[A-Za-z0-9][A-Za-z0-9 _.-]*$/;
 /** The largest and least value an int subject holds (`int32_t`). */
 const INT32 = { min: -2147483648, max: 2147483647 } as const;
 
-/** @brief Whether a project path is a sample set: `samples/<name>.json`. */
+/**
+ * @brief Whether a project path is a sample set: `samples/<name>.json`, other
+ *        than the saved-frames file.
+ */
 export function isSampleSetPath(path: string): boolean {
-  return SET_PATH.test(path);
+  return SET_PATH.test(path) && path !== WIDGET_PREVIEWS_PATH;
 }
 
 /** @brief A set's name from its path: `samples/typical.json` is `typical`. */
@@ -164,7 +179,7 @@ export function sampleSetPath(name: string): string {
  *        `-`, starting with a letter or digit, so its file name is portable.
  */
 export function validSetName(name: string): boolean {
-  return SET_NAME.test(name) && !name.endsWith('.') && name.length <= 64;
+  return SET_NAME.test(name) && !name.endsWith('.') && name.length <= 64 && sampleSetPath(name) !== WIDGET_PREVIEWS_PATH;
 }
 
 /** @brief A set with nothing in it. */
@@ -438,18 +453,47 @@ function checkCollection(
     report('warning', SAMPLE_CODES.NO_DATA, element.keyOffset, path, `<${collection.tag}> declares ${collection.blocks.length} <data> blocks; a sample set fills only an element with one`);
     return undefined;
   }
-  if (element.value.kind !== 'array') {
-    report('warning', SAMPLE_CODES.SHAPE, element.value.offset, path, 'must be an array of rows');
+  // --- Step 2: The rows, checked as a saved frame's are (`checkRows()`) ---
+  const accepted = checkRows(element.value, block, collection, path, report);
+  if (accepted === undefined) return undefined;
+  return accepted.length === 0 && element.value.kind === 'array' && element.value.items.length > 0 ? undefined : { [block.name]: accepted };
+}
+
+/** Where a row check's problems go: a severity, a code, an offset in the text, a JSON path and the reason. */
+export type RowProblemReport = (severity: Severity, code: string, offset: number, path: readonly (string | number)[], what: string) => void;
+
+/**
+ * @brief One collection's rows checked against its `<data>` block: an array
+ *        no longer than the capacity, each row an object of declared fields
+ *        with checked values. Shared by the sample sets and the saved frames'
+ *        rows (ui_spec §7.2), so both are held to the bridge's own rules.
+ *
+ * @param value  The rows' value, with positions.
+ * @param block  The `<data>` block, sized for the instance.
+ * @param owner  The instance, as a problem names it: its element name and tag.
+ * @param path   The rows' JSON path.
+ * @param report Where problems go.
+ * @return The rows that check clean, in order; undefined when the value is
+ *         not an array at all.
+ */
+export function checkRows(
+  value: LocatedValue,
+  block: SampleBlock,
+  owner: { readonly element: string; readonly tag: string },
+  path: readonly (string | number)[],
+  report: RowProblemReport,
+): SampleRow[] | undefined {
+  if (value.kind !== 'array') {
+    report('warning', SAMPLE_CODES.SHAPE, value.offset, path, 'must be an array of rows');
     return undefined;
   }
-
-  // --- Step 2: Each row, up to the capacity ---
   const accepted: SampleRow[] = [];
-  element.value.items.forEach((row, index) => {
+  value.items.forEach((row, index) => {
     const at = [...path, index];
+    // --- Step 1: The capacity: rows beyond it are left out, said once ---
     if (block.capacity !== undefined && index >= block.capacity) {
       if (index === block.capacity) {
-        report('warning', SAMPLE_CODES.CAPACITY, row.offset, at, `${element.value.kind === 'array' ? element.value.items.length : 0} rows, over ${collection.element}'s capacity of ${block.capacity}; the rows beyond it are left out`);
+        report('warning', SAMPLE_CODES.CAPACITY, row.offset, at, `${value.items.length} rows, over ${owner.element}'s capacity of ${block.capacity}; the rows beyond it are left out`);
       }
       return;
     }
@@ -457,13 +501,15 @@ function checkCollection(
       report('warning', SAMPLE_CODES.SHAPE, row.offset, at, 'a row must be an object keyed by field name');
       return;
     }
+    // --- Step 2: The row's shape: an object of declared fields ---
     let clean = true;
     for (const cell of row.members) {
       if (!block.fields.some((f) => f.name === cell.key)) {
-        report('warning', SAMPLE_CODES.UNKNOWN_FIELD, cell.keyOffset, [...at, cell.key], `<${collection.tag}> ${block.name} has no field of that name`);
+        report('warning', SAMPLE_CODES.UNKNOWN_FIELD, cell.keyOffset, [...at, cell.key], `<${owner.tag}> ${block.name} has no field of that name`);
         clean = false;
       }
     }
+    // --- Step 3: Each field's value, as the bridge checks it ---
     for (const field of block.fields) {
       const cell = member(row, field.name);
       if (cell === undefined) {
@@ -482,7 +528,17 @@ function checkCollection(
     }
     if (clean) accepted.push(plainValue(row) as SampleRow);
   });
-  return accepted.length === 0 && element.value.items.length > 0 ? undefined : { [block.name]: accepted };
+  return accepted;
+}
+
+/**
+ * @brief The rows of a plain array that would check clean against a block:
+ *        what the bridge is handed for rows held outside any file (a free
+ *        frame's, a saved frame's unwritten edits), so it never refuses one.
+ */
+export function cleanRows(rows: readonly unknown[], block: SampleBlock): SampleRow[] {
+  const read = readLocatedJson(JSON.stringify(rows));
+  return read.ok ? (checkRows(read.value, block, { element: '', tag: '' }, [], () => undefined) ?? []) : [];
 }
 
 // scalarFieldProblem

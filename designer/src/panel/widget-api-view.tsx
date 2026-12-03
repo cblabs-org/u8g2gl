@@ -19,8 +19,17 @@
  *              C++ only the defaults and help are enabled, and the section
  *              says why (ui_spec §7.2).
  *
+ *              Below the table, the frame's values: on the free frame, view
+ *              state of this browser; on a saved frame, edits shown at once on
+ *              the canvas and written only by **Update** (or dropped by
+ *              **Revert**); on a usage, the free frame's, since a usage's
+ *              values are its arguments on the screen. Then the frame's rows,
+ *              one grid per collection, in the Sample data view's rows editor:
+ *              a saved frame's (written by Update), the free frame's, or a
+ *              usage's from the active sample set.
+ *
  * Exports:
- * - WidgetApiSection:  The props table and the free frame's values
+ * - WidgetApiSection:  The props table, and the frame's values and rows
  */
 
 import { memo, useEffect, useState } from 'react';
@@ -31,6 +40,7 @@ import type { FieldState } from './field-state';
 import type { FieldSpec } from './panel-layout';
 import type { ApiView, PanelController } from './panel-controller';
 import { API_PROP_TYPES, type ApiRow, type PropRenamePlan } from './widget-api';
+import { RowsGrid } from '../samples/samples-view';
 
 /**
  * A refusal, and the attempt that raised it: the widget's manifest and its
@@ -58,7 +68,7 @@ interface PendingRename {
 }
 
 /**
- * @brief The shown widget's props table, then its free frame's values.
+ * @brief The shown widget's props table, then the frame's values and rows.
  *        Memoised on the controller, which never changes, so it renders on
  *        its own observable alone and not each time the panel around it does.
  */
@@ -112,7 +122,9 @@ export const WidgetApiSection = memo(function WidgetApiSection({ controller }: {
           </p>
         )}
       </section>
+      <SavedFrameEdits api={api} controller={controller} />
       <FreeValues api={api} controller={controller} />
+      <FrameRows api={api} controller={controller} />
     </>
   );
 });
@@ -273,38 +285,140 @@ function RenameBox({ pending, controller, onClose }: { readonly pending: Pending
 }
 
 /**
- * @brief The free frame's prop values: each prop's typed control, writing
- *        view state only. Setting one shows the free frame.
+ * @brief The frame's prop values: each prop's typed control. On a saved
+ *        frame an edit shows at once and is written only by Update; on the
+ *        free frame (or a usage, which then shows the free frame) it is view
+ *        state only.
  */
 function FreeValues({ api, controller }: { readonly api: ApiView; readonly controller: PanelController }): React.JSX.Element | null {
+  const saved = api.frame.kind === 'saved' ? api.frame.name : undefined;
   const named = api.rows.filter((row) => row.name !== '');
   if (named.length === 0) return null;
   return (
-    <section className="panel-section free-values" data-section="free-values">
-      <h3>Free frame values</h3>
+    <section className="panel-section free-values" data-section="free-values" data-frame-kind={api.frame.kind}>
+      <h3>{saved !== undefined ? `Frame values: ${saved}` : 'Free frame values'}</h3>
       <p className="panel-note">
-        {api.free.active ? 'The values the free frame previews the widget with.' : 'Setting one shows the widget in the free frame.'} Kept by this browser, never written to the
-        project (§7.2).
+        {saved !== undefined
+          ? 'The values this saved frame previews the widget with. An edit shows at once; Update writes it to samples/widget-previews.json (§7.2).'
+          : `${api.frame.kind === 'free' ? 'The values the free frame previews the widget with.' : 'Setting one shows the widget in the free frame.'} Kept by this browser, never written to the project unless saved as a frame (§7.2).`}
       </p>
-      {named.map((row) => (
-        <div key={row.name} className="field" data-field={row.name}>
-          <div className="field-label">
-            <span className="field-name">
-              <label>{row.name}</label>
-            </span>
+
+      {named.map((row) => {
+        // A prop the widget requires and gives no default for: the frame is
+        // neither drawn nor run until it has a value (ui_spec §7.2).
+        const needed = row.required && row.default === undefined;
+        const missing = needed && api.frame.kind !== 'usage' && (api.frame.values[row.name] ?? '') === '';
+        return (
+          <div key={row.name} className="field" data-field={row.name} data-required={needed} data-missing={missing}>
+            <div className="field-label">
+              <span className="field-name">
+                <label>{row.name}</label>
+                {needed && <span className="field-required"> required</span>}
+              </span>
+            </div>
+            <FieldEditor
+              spec={{ ...defaultField(row, row.name), key: row.name, default: row.default, required: needed }}
+              field={stateOf(api.frame.values[row.name])}
+              commit={(value) => {
+                controller.setFrameValue(row.name, value);
+                return true;
+              }}
+              disabled={false}
+              options={controller.options}
+            />
+            {missing && (
+              <p className="field-problem error" role="alert">
+                {`Required, with no default: the frame is neither drawn nor run until ${row.name} has a value.`}
+              </p>
+            )}
           </div>
-          <FieldEditor
-            spec={{ ...defaultField(row, row.name), key: row.name, default: row.default }}
-            field={stateOf(api.free.values[row.name])}
-            commit={(value) => {
-              controller.setFreeValue(row.name, value);
-              return true;
-            }}
-            disabled={false}
-            options={controller.options}
-          />
-        </div>
-      ))}
+        );
+      })}
+    </section>
+  );
+}
+
+/**
+ * @brief On a saved frame with edits not yet written, to its values or its
+ *        rows: Update writes them to `samples/widget-previews.json`, Revert
+ *        drops them, and a refusal says why.
+ */
+function SavedFrameEdits({ api, controller }: { readonly api: ApiView; readonly controller: PanelController }): React.JSX.Element | null {
+  const [refusal, setRefusal] = useState<string | undefined>(undefined);
+  const saved = api.frame.kind === 'saved' ? api.frame.name : undefined;
+  // Another widget or frame drops the last refusal.
+  useEffect(() => setRefusal(undefined), [api.file, saved]);
+  if (saved === undefined || (!api.frame.edited && !api.frameRows.edited)) return null;
+  return (
+    <div className="frame-edits" role="group" aria-label={`Unsaved edits to frame ${saved}`}>
+      <span className="panel-note">{`Frame '${saved}' has edits not yet written.`}</span>
+      <button
+        type="button"
+        className="action primary"
+        onClick={() => {
+          void controller.updateSavedFrame().then(setRefusal);
+        }}
+      >
+        Update frame
+      </button>
+      <button type="button" className="action" onClick={() => controller.revertSavedFrame()}>
+        Revert
+      </button>
+      {refusal !== undefined && (
+        <p className="field-problem warning" role="alert">
+          {refusal}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/**
+ * @brief The frame's collections, each with its rows in the rows editor the
+ *        Sample data view uses (`RowsGrid`), writing where the frame keeps
+ *        them: a saved frame's edits (written by Update), the free frame's
+ *        view state, or a usage's active sample set.
+ */
+function FrameRows({ api, controller }: { readonly api: ApiView; readonly controller: PanelController }): React.JSX.Element | null {
+  const { collections, values, target } = api.frameRows;
+  if (collections.length === 0) return null;
+  const where =
+    target.kind === 'saved'
+      ? `Edits show at once; Update writes them to frame '${target.name}' in samples/widget-previews.json.`
+      : target.kind === 'free'
+        ? 'Kept by this browser with the free frame; Save frame… keeps them in the project.'
+        : target.kind === 'set'
+          ? `This usage's rows are the sample set '${target.set}''s for ${target.element}: an edit here is an edit to that set.`
+          : target.reason;
+  return (
+    <section className="panel-section frame-rows" data-section="frame-rows">
+      <h3>Frame rows</h3>
+      <p className="panel-note">{where} Only rows that check clean are drawn (§7.2).</p>
+      {collections.map((collection) => {
+        const block = collection.blocks[0];
+        const name = collection.key === '.' ? api.tag : collection.key;
+        const editable = target.kind !== 'none' && (target.kind !== 'set' || collection.key === '.');
+        return (
+          <div key={collection.key} className="frame-collection" data-collection={collection.key}>
+            <h4>
+              <code>{name}</code> <span className="dim">&lt;{collection.tag}&gt;</span>
+            </h4>
+            {block === undefined || collection.blocks.length > 1 ? (
+              <p className="panel-note">{`<${collection.tag}> declares ${collection.blocks.length} <data> blocks; rows fill only an element with one.`}</p>
+            ) : editable ? (
+              <RowsGrid
+                block={block}
+                rows={values[collection.key] ?? []}
+                label={`${name} rows in this frame`}
+                pasteLabel={`Paste rows into ${name}`}
+                write={(rows) => controller.setFrameRows(collection.key, rows)}
+              />
+            ) : (
+              <p className="panel-note">{target.kind === 'none' ? target.reason : 'A sample set gives rows only to the instance itself, not to the collections inside it.'}</p>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }

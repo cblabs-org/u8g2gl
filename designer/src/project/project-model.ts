@@ -45,7 +45,7 @@ import { CATALOGUE } from '@u8g2gl/data/catalogue.js';
 import { FRAMEWORK_MANIFESTS } from '@u8g2gl/data/manifests.js';
 import type { ProjectModel } from '@u8g2gl/core/generator/check-project.js';
 import { buildManifestRegistry, parseFrameworkManifests, type ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
-import { isSampleSetPath } from '../samples/sample-set';
+import { isSampleSetPath, WIDGET_PREVIEWS_PATH } from '../samples/sample-set';
 import {
   parseGlobalsFile,
   parseProjectFile,
@@ -63,10 +63,12 @@ import type { WidgetManifest } from '@u8g2gl/core/schema/widget-manifest.js';
 
 /**
  * How the project layout reads a file. A `sample` is a sample set
- * (`samples/<set>.json`): a document the designer edits and saves like the
- * XML, but never parsed into the model, because a set is never compiled.
+ * (`samples/<set>.json`), and `previews` the saved-frames file beside them
+ * (`samples/widget-previews.json`, ui_spec §7.2): documents the designer edits
+ * and saves like the XML, but never parsed into the model, because neither is
+ * ever compiled.
  */
-export type ProjectFileKind = 'project' | 'globals' | 'screen' | 'widget' | 'sample';
+export type ProjectFileKind = 'project' | 'globals' | 'screen' | 'widget' | 'sample' | 'previews';
 
 /** `screens/screen_*.xml`, exactly as the CLI's `read-project.ts` matches it. */
 const SCREEN_PATH = /^screens\/screen_[^/]*\.xml$/;
@@ -83,6 +85,7 @@ export function classifyProjectFile(path: string): ProjectFileKind | undefined {
   if (SCREEN_PATH.test(path)) return 'screen';
   if (WIDGET_PATH.test(path)) return 'widget';
   if (isSampleSetPath(path)) return 'sample';
+  if (path === WIDGET_PREVIEWS_PATH) return 'previews';
   return undefined;
 }
 
@@ -157,8 +160,8 @@ export class ProjectModelCache {
     for (const path of paths) {
       const kind = classifyProjectFile(path);
       const text = texts.get(path);
-      // A sample set is checked against the model, never part of it.
-      if (kind === undefined || kind === 'sample' || text === undefined) {
+      // A sample set and the saved frames are checked against the model, never part of it.
+      if (kind === undefined || kind === 'sample' || kind === 'previews' || text === undefined) {
         continue;
       }
       seen.add(path);

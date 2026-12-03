@@ -227,14 +227,15 @@ test('from prop binds a field to one of the widget’s props, of a type it takes
   expect(written).toBe(FILES[WIDGET]!.replace('text="$badge" align="right"', 'text="$badge" align="right" bind_text="$title"'));
 });
 
-test('widget context has no Input, no input preview and no Run, each saying why', async ({ page }) => {
+test('widget context has no Input and no input preview, each saying why; Run is judged as on a screen', async ({ page }) => {
   await openWidget(page);
   await selectFromTree(page, 'title');
   await expect(page.locator('.property-panel [data-section="input"]')).toHaveCount(0);
   await expect(page.getByRole('button', { name: '◎ Preview input' })).toBeDisabled();
+  // Run checks the widget's frame (ui_spec §7.2): here it is off only for want of a toolchain, as a screen's would be.
   const run = page.locator('.canvas-toolbar .run-button');
   await expect(run).toBeDisabled();
-  await expect(run).toHaveAttribute('title', /compares screens/);
+  await expect(run).toHaveAttribute('title', /no toolchain/);
 });
 
 test('a widget drawn by C++ shows what is drawn and says its drawing cannot be edited here', async ({ page }) => {

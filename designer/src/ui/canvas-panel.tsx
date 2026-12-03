@@ -39,7 +39,10 @@
  *              whose manifest is active, in a frame: the toolbar names the
  *              widget and picks the frame (`widget-frame-picker.tsx`), and the
  *              free frame has a resize handle on its corner. Every gesture
- *              edits the manifest's `<view>`, as on a screen.
+ *              edits the manifest's `<view>`, as on a screen. The Gallery
+ *              toggle shows every saved frame and usage at once in place of
+ *              the single frame (`widget-gallery.tsx`), which stays mounted
+ *              beneath so the loop keeps its view.
  *
  * Exports:
  * - CanvasPanel:  The component
@@ -58,6 +61,7 @@ import { DesignHiddenBadge } from './design-hidden-badge';
 import { TestRunControls, TestRunDiffInfo } from './test-run-controls';
 import { InputPreviewControls } from './input-preview-controls';
 import { FrameResizeHandle, WidgetFramePicker } from './widget-frame-picker';
+import { GalleryToggle, WidgetGallery } from './widget-gallery';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
@@ -75,6 +79,7 @@ export function CanvasPanel(): React.JSX.Element {
   const frozen = useObservable(loop.frozen);
   const outlines = useObservable(loop.outlines);
   const widget = useObservable(loop.widget);
+  const gallery = useObservable(loop.gallery) && widget !== undefined;
   const isFramework = useObservable(workspace.wasm.isFramework);
   const [zoom, setZoom] = useState<number>(0);
   const stage = useRef<HTMLDivElement>(null);
@@ -159,6 +164,7 @@ export function CanvasPanel(): React.JSX.Element {
           {widget !== undefined ? `widget ${widget.tag}` : (state.screen ?? 'no screen')}
         </span>
         <WidgetFramePicker />
+        <GalleryToggle />
         {display !== undefined && (
           <span className="dim">
             {display.width}×{display.height}
@@ -194,7 +200,8 @@ export function CanvasPanel(): React.JSX.Element {
         <TestRunDiffInfo />
         {/* The free frame's handle sits beside the frame, not in it, so the
             canvas's own gestures never see its drag. */}
-        <div className="canvas-frame-wrap">
+        <WidgetGallery />
+        <div className="canvas-frame-wrap" hidden={gallery}>
           <div className="canvas-frame" ref={container} data-frame={state.frame} data-lit={state.lit} data-stale={state.stale}>
             <canvas className="frame" ref={frame} aria-label="Canvas" />
             <canvas className="overlay" ref={overlay} />

@@ -261,6 +261,16 @@ button { font: inherit; color: inherit; }
 .canvas-toolbar .widget-frame select { max-width: 280px; }
 .canvas-toolbar .frame-stepper { display: inline-flex; align-items: center; gap: 2px; }
 .canvas-toolbar .frame-stepper input { width: 52px; }
+.canvas-toolbar .frame-actions, .canvas-toolbar .frame-name, .canvas-toolbar .frame-confirm { display: inline-flex; align-items: center; gap: 4px; }
+.canvas-toolbar .frame-name input { width: 120px; }
+.canvas-frame-wrap[hidden] { display: none; }
+.widget-gallery { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 16px; padding: 16px; width: 100%; height: 100%; overflow: auto; box-sizing: border-box; }
+.widget-gallery .gallery-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 6px; background: #0a0a0a; border: 1px solid var(--border); border-radius: 3px; color: var(--text); cursor: pointer; max-width: 100%; }
+.widget-gallery .gallery-tile:hover, .widget-gallery .gallery-tile:focus-visible { border-color: var(--accent); }
+.widget-gallery .gallery-tile canvas { image-rendering: pixelated; max-width: 100%; }
+.widget-gallery .gallery-label { font-size: 11px; }
+.widget-gallery .gallery-empty { color: var(--text-dim); }
+.canvas-toolbar .frame-actions .field-problem { max-width: 320px; }
 /* The overlay starts at the frame's padding edge: its margin (canvas-view.ts's
    OVERLAY_MARGIN) equals the padding, so its inner area lies exactly on the frame. */
 .canvas-frame canvas.overlay { position: absolute; left: 0; top: 0; pointer-events: none; }

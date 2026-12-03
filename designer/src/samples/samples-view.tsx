@@ -29,6 +29,7 @@
  *
  * Exports:
  * - SamplesView:   The view, for the primary sidebar
+ * - RowsGrid:      One collection's rows as a typed grid, with paste: the shared rows editor
  */
 
 import { useEffect, useRef, useState } from 'react';
@@ -41,7 +42,7 @@ import { pasteRows, type PasteResult } from './paste-rows';
 import { CONVENTIONAL_SETS, conventionalSets, FALLBACK_GLYPH, generateSampleSet, type GeneratedKind, type TextMeasure } from './generated-sets';
 import { FieldCell, SubjectValueCell } from './sample-cells';
 import { rowsIn, withRows, withValue } from './sample-sets';
-import type { SampleCollection, SampleShape } from './sample-shape';
+import type { SampleBlock, SampleCollection, SampleShape } from './sample-shape';
 import './samples.css';
 
 /** A shape with nothing in it, until the first run. */
@@ -409,11 +410,9 @@ function Collections({ workspace, shape, active }: { readonly workspace: Workspa
 }
 
 // CollectionGrid
-// One collection's rows in one set, as a typed grid, with paste.
+// One collection's rows in one set, as a typed grid, with paste: the shared
+// rows editor, writing the set's document as one undo step per change.
 function CollectionGrid({ workspace, collection, set }: { readonly workspace: Workspace; readonly collection: SampleCollection; readonly set: string }): React.JSX.Element {
-  const [pasting, setPasting] = useState(false);
-  const [pasted, setPasted] = useState('');
-  const [report, setReport] = useState<PasteResult | undefined>(undefined);
   // --- Step 1: The one <data> block, in a set that parses ---
   const block = collection.blocks[0];
   const document = workspace.samples.documentOf(set);
@@ -424,17 +423,53 @@ function CollectionGrid({ workspace, collection, set }: { readonly workspace: Wo
     return <p className="field-problem warning">{workspace.samples.pathOf(set)} is not valid JSON: fix it in its editor tab first.</p>;
   }
   // --- Step 2: The rows, and how an edit writes them back as one undo step ---
-  const rows = rowsIn(document, collection.file, collection.element);
+  return (
+    <RowsGrid
+      block={block}
+      rows={rowsIn(document, collection.file, collection.element)}
+      label={`${collection.element} rows in ${set}`}
+      pasteLabel={`Paste rows into ${collection.element}`}
+      write={(next) => void workspace.samples.edit(set, (d) => withRows(d, collection.file, collection.element, next))}
+    />
+  );
+}
+
+/**
+ * @brief One collection's rows as a typed grid: a column per field, add,
+ *        remove and reorder rows, and paste a JSON array or CSV with a header
+ *        row. The one rows editor: the Sample data view and the property
+ *        panel's frame rows (ui_spec §7.2) both use it, and each says where a
+ *        change is written (`write`).
+ *
+ * @param props.block      The `<data>` block, sized for the instance.
+ * @param props.rows       The rows as written.
+ * @param props.label      The grid's accessible name.
+ * @param props.pasteLabel The paste box's accessible name.
+ * @param props.write      Writes the whole new list of rows.
+ */
+export function RowsGrid({
+  block,
+  rows,
+  label,
+  pasteLabel,
+  write,
+}: {
+  readonly block: SampleBlock;
+  readonly rows: readonly unknown[];
+  readonly label: string;
+  readonly pasteLabel: string;
+  readonly write: (rows: readonly unknown[]) => void;
+}): React.JSX.Element {
+  const [pasting, setPasting] = useState(false);
+  const [pasted, setPasted] = useState('');
+  const [report, setReport] = useState<PasteResult | undefined>(undefined);
   const full = block.capacity !== undefined && rows.length >= block.capacity;
-  // write
-  // The collection's rows replaced, as one undo step.
-  const write = (next: readonly unknown[]): void => void workspace.samples.edit(set, (d) => withRows(d, collection.file, collection.element, next));
   const rowOf = (row: unknown): Record<string, unknown> => (typeof row === 'object' && row !== null && !Array.isArray(row) ? (row as Record<string, unknown>) : {});
 
-  // --- Step 3: The grid, its row actions, and paste with its report ---
+  // The grid, its row actions, and paste with its report.
   return (
     <div className="sample-grid-wrap">
-      <table className="sample-grid" aria-label={`${collection.element} rows in ${set}`}>
+      <table className="sample-grid" aria-label={label}>
         <thead>
           <tr>
             <th scope="col">#</th>
@@ -499,7 +534,7 @@ function CollectionGrid({ workspace, collection, set }: { readonly workspace: Wo
         <div className="sample-paste">
           <label>
             Rows as a JSON array, or CSV with a header row naming the fields
-            <textarea aria-label={`Paste rows into ${collection.element}`} rows={5} value={pasted} onChange={(event) => setPasted(event.target.value)} />
+            <textarea aria-label={pasteLabel} rows={5} value={pasted} onChange={(event) => setPasted(event.target.value)} />
           </label>
           <button
             type="button"

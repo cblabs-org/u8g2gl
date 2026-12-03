@@ -20,6 +20,13 @@
  *                TEST_RUN_TIMES when absent;
  *              - `sets` (optional): the sample sets to check, each as the
  *                canvas applies it (sample-set-unit.ts);
+ *              - `widget` (optional): a widget and the frames to run it in
+ *                (widget-stage.ts), for Run in the canvas's widget context
+ *                (ui_spec §7.2). The harness is then built from a copy of the
+ *                project whose screens are the frames' synthetic screens, one
+ *                per frame, and `screen` is not looked up; the result's
+ *                `widget.screens` names them in frame order. A frame must fit
+ *                the first target's display, which the harness draws on.
  *              - `events` (optional): a scripted input sequence (§12), each
  *                an INPUT_EVENTS name. The requested screen is then also run
  *                from boot through the sequence, and the result's `input`
@@ -71,6 +78,7 @@ import { loadHarness } from './harness-runner.js';
 import { parseTestRunSampleSets, type TestRunSampleSet } from './sample-set-unit.js';
 import { checkStagedDocuments, stageProject, type StagedDocument } from './stage-project.js';
 import { buildTestRunHarness } from './test-run-build.js';
+import { parseTestRunWidget, stageWidgetProject, type TestRunWidget } from './widget-stage.js';
 
 /** The job name clients post to: `POST /api/build/test-run`. */
 export const TEST_RUN_JOB = 'test-run';
@@ -97,6 +105,8 @@ export interface TestRunParams {
   readonly sets: readonly TestRunSampleSet[];
   /** A scripted input sequence (§12) to replay on the requested screen; none when absent. */
   readonly events: readonly InputEventName[];
+  /** A widget to run in its frames instead of the project's screens; absent runs the screens. */
+  readonly widget?: TestRunWidget;
 }
 
 /** One step of a scripted input run: the frame after it, and what it did. */
@@ -140,6 +150,8 @@ export interface TestRunResult {
   readonly runs: readonly TestRunCase[];
   /** The requested screen driven through `events`, when the request had any (§12). */
   readonly input?: { readonly screen: string; readonly steps: readonly TestRunInputStep[] };
+  /** For a widget's run, the synthetic screen of each frame, in frame order. */
+  readonly widget?: { readonly screens: readonly string[] };
   /** Whether the harness was linked for this run, or found current. */
   readonly build: 'built' | 'current';
   readonly harnessHash: string;
@@ -172,12 +184,13 @@ export function parseTestRunParams(params: unknown): TestRunParams | string {
   if (typeof params !== 'object' || params === null) {
     return 'a test run needs { "screen", "documents" }';
   }
-  const { screen, documents, times, sets, events } = params as {
+  const { screen, documents, times, sets, events, widget } = params as {
     screen?: unknown;
     documents?: unknown;
     times?: unknown;
     sets?: unknown;
     events?: unknown;
+    widget?: unknown;
   };
   if (typeof screen !== 'string' || screen === '') {
     return 'a test run needs the screen the canvas shows';
@@ -222,7 +235,14 @@ export function parseTestRunParams(params: unknown): TestRunParams | string {
   ) {
     return `events must be up to ${MAX_EVENTS} of ${Object.keys(INPUT_EVENTS).join(', ')}`;
   }
-  return { screen, documents: parsed, times: wanted as number[], sets: parsedSets, events: script };
+  const parsedWidget = parseTestRunWidget(widget);
+  if (typeof parsedWidget === 'string') {
+    return parsedWidget;
+  }
+  if (parsedWidget !== undefined && script.length > 0) {
+    return 'a widget is run without events: its elements join no focus ring';
+  }
+  return { screen, documents: parsed, times: wanted as number[], sets: parsedSets, events: script, ...(parsedWidget !== undefined ? { widget: parsedWidget } : {}) };
 }
 
 /** Where the job builds, and with what. Every field has a real-machine default. */
@@ -261,12 +281,14 @@ export async function runTestRun(
   const started = Date.now();
 
   // --- Step 1: The text the canvas showed, staged in the cache ---
+  // A widget's run builds from a further copy whose screens are its frames.
   const staged = stageProject(context.projectRoot, context.cacheRoot, params.documents);
+  const widgetStage = params.widget === undefined ? undefined : stageWidgetProject(staged.root, context.cacheRoot, context.projectRoot, params.widget);
   const stageMs = Date.now() - started;
 
   // --- Step 2: The harness, from the staged copy ---
   const build = await buildTestRunHarness({
-    projectRoot: staged.root,
+    projectRoot: widgetStage?.root ?? staged.root,
     cacheRoot: context.cacheRoot,
     frameworkRoot: context.frameworkRoot,
     toolchain: context.toolchain,
@@ -276,7 +298,7 @@ export async function runTestRun(
   if (build.status === 'failed') {
     return { ok: false, diagnostics: build.diagnostics };
   }
-  if (!build.layout.screens.includes(params.screen)) {
+  if (widgetStage === undefined && !build.layout.screens.includes(params.screen)) {
     return {
       ok: false,
       diagnostics: [
@@ -284,6 +306,25 @@ export async function runTestRun(
       ],
     };
   }
+  // The harness draws on the first target's display; a frame past it would be cut.
+  const display = build.layout.display;
+  const outside = params.widget?.frames.find((frame) => frame.width > display.width || frame.height > display.height);
+  if (outside !== undefined) {
+    return {
+      ok: false,
+      diagnostics: [
+        {
+          code: 'U8G2GL_TEST_RUN_FRAME',
+          severity: 'error',
+          file: '',
+          line: 1,
+          column: 1,
+          message: `the frame ${outside.width}×${outside.height} is larger than the first target's display, ${display.width}×${display.height}, which the test run draws on`,
+        },
+      ],
+    };
+  }
+  const requestedScreen = widgetStage?.screens[0] ?? params.screen;
 
   // --- Step 3: Every screen with the initial values, then with each set, each on a freshly booted harness ---
   // `frames` stays the requested screen's initial-values run, as it was
@@ -299,7 +340,7 @@ export async function runTestRun(
       runs.push({ screen, set: set ?? null, frames: encode(run.frames) });
     }
   }
-  const requested = runs.find((r) => r.screen === params.screen && r.set === null);
+  const requested = runs.find((r) => r.screen === requestedScreen && r.set === null);
 
   // --- Step 4: The scripted input sequence, on the requested screen from boot ---
   let input: TestRunResult['input'];
@@ -329,11 +370,12 @@ export async function runTestRun(
   return {
     ok: true,
     result: {
-      screen: params.screen,
+      screen: requestedScreen,
       display: harness.display,
       frames: requested?.frames ?? [],
       runs,
       ...(input === undefined ? {} : { input }),
+      ...(widgetStage === undefined ? {} : { widget: { screens: widgetStage.screens } }),
       build: build.status,
       harnessHash: build.harnessHash,
       versions: {

@@ -401,14 +401,35 @@ Per [D-18] there are no longer two kinds of user element, so the editor's split 
 - **An element rendered by C++** exposes its `<api>` and a preview only. The editor shows whatever the Wasm runtime draws and cannot edit it. The panel says so, with **View source** and **Open in editor** for its sources, rather than appearing broken. Its `<api>` is read-only apart from each prop's default and help: its props are its class's interface, which the designer cannot check (E-4 Q2a).
 - **An element with both** ([D-18]) edits its `<view>`, drawn under its C++ — the canvas is honest that it is showing a designed structure a class will drive.
 
-**The frame is not the element's.** It is a size and a value for each prop, and choosing one writes nothing. The canvas toolbar's **Frame** picker offers:
+**The frame is not the element's.** It is a size, a value for each prop and rows for each collection, and choosing one writes nothing. The canvas toolbar's **Frame** picker offers, in this order:
 
-- **each usage** — every instance in the project, a nested one included, at its own resolved size and with its own arguments: *screen › element · W×H*. An element opens on its first usage.
+- **each usage** — every instance in the project, a nested one included, at its own resolved size, with its own arguments and the static children written in it (`<column>`, §9.5): *screen › element · W×H*. An element opens on its first usage.
+- **each saved frame** — a named size, prop values and rows kept in `samples/widget-previews.json` (§11.6), in the file's order: *name · W×H*. *2026-12-01 (E-4b).*
 - **a free frame** — the props' defaults, or values set in the property panel with nothing selected. It is **fluid**: it starts at the frame cap, the largest display any of the project's targets declares (after rotation), and is held to at least 1×1 and at most that cap. The handle on its corner and the width and height steppers resize it. A drop, drag or resize on the canvas that puts a child past its right or bottom edge grows it to contain the child, up to the cap; it never shrinks on its own. A child tied to an edge — `right=`, `bottom=`, centring or `#parent_*` — moves with that edge, so it never grows the frame. An element no screen uses opens here.
 
-A usage frame never grows: it is the real size on a screen, so a child past its edge is a reported overflow. *Revised 2026-12-01 (E-4).*
+A usage frame never grows: it is the real size on a screen, so a child past its edge is a reported overflow. A saved frame never grows either: it is the size it was saved at, so a child past its edge is hatched and reported at the child's line in the manifest, naming the frame (*…in the saved frame 'narrow' of <status_bar>, 96×12*). Below the cap the free frame grows instead, so an overflow there is not reported; a child past its edge **even at the cap**, which no growth can fit, is reported the same way, once (*…in the free frame of <status_bar> at the frame cap, 256×64*), and clears when fixed. *Revised 2026-12-01 (E-4); saved frames and the cap 2026-12-01 (E-4b).*
 
-The choice, the free frame's size and its values are a view setting of this browser, per project, like the active sample set (§11); nothing in the project records them. Because a composite is a real container with its own bounds ([D-18], [D-20]), switching frames is how its anchors are checked — a resizable element whose children are absolutely positioned looks correct at exactly one width. *A saved set of frames (`samples/widget-previews.json`) and a gallery of several at once are E-4b's (Q1b); until then a collection element previews with no rows.*
+**Saving a frame.** Choosing a frame is a view setting of this browser, per project, like the active sample set (§11); so are the free frame's size, values and rows, which are kept while a usage or saved frame is shown. Only saving writes, and each save is written to disk at once:
+
+- On the free frame, **Save frame…** asks for a name and saves its size, prop values and rows as a new frame, which is then shown. A prop the widget requires and gives no default for, that the free frame leaves out, is taken from the first usage's value, when there is a usage (so does **Update from free frame**).
+- On a saved frame, **Rename…**, **Delete** (asked first, in the toolbar) and **Update from free frame**, which gives it the free frame's size, values and rows.
+- Editing a saved frame's prop values or rows in the property panel shows the change at once and keeps it unwritten, marked as such, until **Update frame** writes it or **Revert** drops it.
+
+A save the disk refuses because the file changed since it was read is held as a conflict, as a sample set's is (§11.1). An edit to the file made outside the designer shows at once.
+
+**A frame without a required prop.** A saved or free frame that leaves out a prop the widget requires and gives no default for is **not drawn**: what it would draw is no instance's (a required font, say, would be replaced by the fallback), and the firmware could not be generated from it. The canvas keeps its last frame, dimmed, with a banner naming the prop; its gallery tile says the same; Run is unavailable, saying why; and a saved frame's check reports it in `samples/widget-previews.json` at the frame (§11.6). The panel marks the field *required*. A value given in the panel draws it again. *2026-12-02 (E-4b WO5).*
+
+Because a composite is a real container with its own bounds ([D-18], [D-20]), switching frames is how its anchors are checked — a resizable element whose children are absolutely positioned looks correct at exactly one width.
+
+**The gallery.** The toolbar's **▦ Gallery** toggle shows every saved frame and every usage at once in place of the single frame: one tile per frame, each drawn through the same synthetic-screen preview with its values and rows, labelled with its name and size, and laid out to fit the canvas at one integer zoom (at most 4×). Tiles are read-only; a click makes that frame the current one and leaves the gallery. An edit made in the single view (or in the XML) is in every tile when the gallery next shows. *2026-12-01 (E-4b).*
+
+**Rows.** A frame fills its collections — the element's own `<data>`, and each collection in its `<view>` — through the editor's fill path, exactly as a sample set fills a screen's (§11, design_spec §9.4), and only rows that check clean are drawn:
+
+- a **usage** takes the active sample set's rows for its instance, so it previews exactly as its screen does; a set addresses only an instance written in a screen, so a nested usage, and the collections inside an instance, have none;
+- a **saved frame** takes its rows in `samples/widget-previews.json`, with any unwritten edits over them;
+- the **free frame** takes the rows this browser keeps for it.
+
+With nothing selected, the property panel's **Frame rows** edits the current frame's rows with the Sample data view's own rows editor (§11.2), one grid per collection: on a usage the edit is to the active set, as the Sample data view would make it. *2026-12-01 (E-4b).*
 
 **How it is drawn.** A frame is drawn as a **synthetic screen** — one instance of the element at 0,0, on a display the frame's size — through the unchanged pipeline: parse, expansion, resolution, realisation, the scene and the editor Wasm. So a frame at a usage's size and arguments draws exactly the pixels that instance draws on its screen. The synthetic screen is never written, never listed, and never reaches `generate`.
 
@@ -419,10 +440,12 @@ The choice, the free frame's size and its values are a view setting of this brow
 - Each property field gains **from prop ▾** beside a value or a subject: the element's props of a type the field takes (an `int` prop for a number or geometry, a `subject` prop for a `bind_*`, a `font`, `image`, `style`, `string`, `bool` or `color` prop for that type, an `enum` prop whose values the field's enum accepts). It writes `$name`, and the field then reads *from prop name* with the frame's value beside it; choosing a value or subject again replaces it.
 - A Palette drop is judged against every usage as well as the frame: one that would overflow an instance on a screen is refused, saying which.
 - An element dropped **on a screen** from the Palette is sized from its first usage; otherwise from the reach its content takes in a free frame at the cap, where content tied to an edge takes that whole axis; otherwise 16×8, as any element.
-- Not here: the **Input** section and the input preview (an element inside a widget joins no focus ring, §12.2), and **Run**, which compares screens and is disabled saying so.
+- Not here: the **Input** section and the input preview (an element inside a widget joins no focus ring, §12.2).
 - Problems are the project's, plus the element's own through its frame, so an element no screen uses still has them; one its template fixes is reported once, at the manifest's line.
 
-**The `<api>` editor.** With nothing selected, the property panel lists the element's props: name, type, default (the control a field of that type gets), required, help and an enum's values, with add, remove and move up and down, each one undo stop. **Renaming** a prop lists every file it changes before anything is written, then rewrites its declaration, every `$name` in the `<view>` and the attribute on every instance in the project's screens and other elements' `<view>`s — one undo stop per file, as a globals rename is (§6.4). **Removing** a prop still in use is refused, naming each reference. Below the table, the free frame's prop values.
+**Run.** Run checks the element's frame as it checks a screen (§11.4): the current frame, or every tile while the gallery shows. Each frame's synthetic screen, with its prop values, static children and rows, is built by the same firmware-target harness a screen is, and compared with the live frame: parity, or a mismatch with its pixels drawn on the frame (in the single view). The firmware draws each frame at the top left of the project's first target's display, so its pixels are compared within the frame alone, and Run is off, saying so, for a frame larger than that display, a frame without a required prop, or a gallery with no frame. A problem the build reports in a frame's synthetic screen is put at the frame — in `samples/widget-previews.json`, at the usage, or at the manifest for the free frame — and named after it, never at a file the author cannot open. With several frames the verdict is per frame. *2026-12-01 (E-4b).*
+
+**The `<api>` editor.** With nothing selected, the property panel lists the element's props: name, type, default (the control a field of that type gets), required, help and an enum's values, with add, remove and move up and down, each one undo stop. **Renaming** a prop lists every file it changes before anything is written, then rewrites its declaration, every `$name` in the `<view>` and the attribute on every instance in the project's screens and other elements' `<view>`s — one undo stop per file, as a globals rename is (§6.4). **Removing** a prop still in use is refused, naming each reference. Below the table, the current frame's prop values (the free frame's on a usage, whose values are its arguments) and its rows.
 
 **New widget…** in the Explorer asks for a name, refuses a name §13.4 forbids or an element already has, writes `widgets/<name>/<name>.xml` with an empty `<api>` and `<view>`, and opens it in element context on the free frame at the cap; it is in the Palette at once. *Extract to widget* — a selection on a screen made into an element and an instance — is a later project.
 
@@ -638,6 +661,7 @@ This matters more in monochrome than in colour UI because **layout is length-dep
 
 - A set may leave a subject out. Then the initial value applies, and the UI shows that it was inherited. With neither, the element shows the visible placeholder below.
 - **Sample sets live in `samples/<set>.json`** in the project (S1, closing [U-6]): shared through source control, read by the designer and by test runs, **ignored by `generate` and `validate`**, outside the schema. The active set is per-browser view state (`u8g2gl.samples:<project>` in the browser's storage), never written to the project. No set active is the initial values alone.
+- **Beside them, `samples/widget-previews.json`** holds a widget's saved frames (§7.2, §11.6) under the same rules: shared through source control, never compiled, ignored by `generate` and `validate`. It is not a set: the set list, the switcher and a test run's cases never take it for one, and no set can be named `widget-previews`.
 - **Collection widgets take sample rows** ([D-8]: collections are not subjects). A widget declares the shape of its rows with `<data>` in its manifest (design_spec §6.5), and the editor fills it by name through the registry (design_spec §9.4): every field of every row is typed, and every collection's capacity is the instance's own.
 - **Never compiled** ([UD-6]).
 
@@ -720,9 +744,60 @@ The canvas toolbar's **Data** dropdown chooses the set the canvas shows: *no sam
 
 **Test runs check every set** (design_spec §9.6). Run compares every screen with the initial values and with each set, and reports parity per set and per screen: *✓ parity · 5 cases* with one chip per case, or the first mismatch with its case (*≠ 1 px differ at 0 ms with worst-case*), and the bug report records the case's screen and set.
 
+**A widget's run checks its frames** (§7.2, design_spec §9.6). In the element context Run checks the current frame, or every gallery tile, each drawn with the canvas's subject values and the frame's rows: *✓ parity · 3 cases* with one chip per frame (*name · W×H*), or the first mismatch with its frame. The bug report sets the live frame at the top left of the first target's display, beside the firmware's whole frame. *2026-12-01 (E-4b).*
+
 ### 11.5 The subjects table's set columns
 
 The subjects table (§6.4) has one **sample** column per set beside **Initial value**, which stays labelled as what the firmware boots with. Each is the Sample data view's own value cell: a value a set leaves out is shown inherited, and an edit writes the set's file, never `globals.xml`.
+
+### 11.6 Saved widget frames
+
+*E-4b, 2026-12-01.* One file, `samples/widget-previews.json`, holds every widget's saved frames (§7.2): for each widget tag, an ordered list of named frames.
+
+```json
+{
+  "u8g2gl_widget_previews": 1,
+  "widgets": {
+    "wd_board": [
+      {
+        "name": "busy",
+        "width": 128,
+        "height": 32,
+        "props": { "cars": 2, "title": "Platform 4" },
+        "rows": {
+          "train": [ { "number": 1, "class_type": "first", "wheelchair": true, "bike": false, "loading_pct": 40 } ],
+          "list":  [ { "cells": ["10:15", "Reading"] } ]
+        }
+      }
+    ]
+  }
+}
+```
+
+- `u8g2gl_widget_previews` is the format version, 1.
+- `width` and `height` are whole pixels from 1 to the frame cap, the largest oriented display the project's targets declare.
+- `props` holds values for the widget's props by name, each in JSON's own type: an `int` prop a number (or a `#const` string naming an int const), a `bool` prop `true` or `false`, every other type a string, as an instance attribute writes it. A prop left out takes its default.
+- `rows` fills the frame's collections, in the row shape a sample set uses (§11.1). A collection is keyed by its path of names from the widget down: `.` for the widget's own `<data>`, else the element's name in the `<view>`, and through a nested composite the names joined by `/` (`panel/list`). No element name can be `.` or contain `/`, so a key is never ambiguous.
+- A frame holds no static children (`<column>`, §9.5): a widget configured by them is drawn with them only at a usage, which carries the ones written in it.
+- The designer writes it with the version first, widgets in tag order, each frame's members in the order above, props and rows by name, two-space JSON and a final newline, so a save that changes one frame changes only its lines.
+
+**Checks.** The file is checked against the project on every run of the live loop, and each problem is a row in Problems naming the file, the line and column, and the JSON path, as a set's are. A missing file is no frames and no problem.
+
+| Problem | Code | Severity |
+|---|---|---|
+| Not JSON | `U8G2GL_PREVIEW_JSON` | error |
+| A missing or unknown `u8g2gl_widget_previews` | `U8G2GL_PREVIEW_VERSION` | error |
+| A member of the wrong shape, or one the format lacks | `U8G2GL_PREVIEW_SHAPE` | warning |
+| A widget the project does not declare | `U8G2GL_PREVIEW_UNKNOWN_WIDGET` | warning |
+| A prop the widget does not declare | `U8G2GL_PREVIEW_UNKNOWN_PROP` | warning |
+| A value of the wrong type, not among an enum's values, or naming no subject | `U8G2GL_PREVIEW_VALUE` | warning |
+| A size that is not a whole number from 1 to the cap | `U8G2GL_PREVIEW_SIZE` | warning |
+| A missing or unusable name, or a name another frame of the widget has | `U8G2GL_PREVIEW_NAME` | warning |
+| Rows for no collection of the frame, or for one with several `<data>` | `U8G2GL_PREVIEW_ROWS_COLLECTION` | warning |
+| A frame that leaves out a prop the widget requires and gives no default for (at the frame, naming the prop) | `U8G2GL_PREVIEW_REQUIRED` | error |
+| A row that does not check, or rows beyond the capacity the frame's values give | the sample sets' codes (§11.1) | warning |
+
+A file that does not parse, or has an unknown version, gives no frames, and the designer carries on with the usages and the free frame. Otherwise only what is at fault is left out: an unknown widget's frames, a frame whose name or size is unusable, a bad prop (which then takes its default), a bad row. The file opens in an editor tab as plain text, like a set.
 
 ---
 
