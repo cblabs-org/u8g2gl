@@ -346,9 +346,11 @@ test('right disables x and bind_text disables text, each with its reason, and Ed
 
 test('a value the validator rejects is flagged at its field, with the validator’s reason', async ({ page }) => {
   await open(page);
-  await clickCanvas(page, 220, 57); // sys_clock, x 190: 66 wide fits the 256-pixel display exactly
+  await clickCanvas(page, 220, 57); // sys_clock, x 190, 66 wide
+  // A negative width is an error at the attribute. (Past the panel's edge is a
+  // warning at the element, design_spec [D-20], so it marks no field.)
   const width = field(page, 'width');
-  await width.getByRole('textbox', { name: 'width' }).fill('80');
+  await width.getByRole('textbox', { name: 'width' }).fill('-5');
   await width.getByRole('textbox', { name: 'width' }).press('Enter');
   await expect(width.locator('.field-problem.error')).toHaveCount(1);
   await expect(width.locator('.field-problem.error')).toContainText('display is 256px wide');
