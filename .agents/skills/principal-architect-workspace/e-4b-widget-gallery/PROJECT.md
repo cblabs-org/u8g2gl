@@ -27,3 +27,4 @@ D2a and D3a bind both.
 |---|---|
 | 2026-12-01 | PA drafted E-4b + DB-1 against `main` @ `566a126`, at the owner's request: "ok proceed with 1 and let's get it working. What I would like you to do is produce a fully functional departures board, including custom widgets, c++ code and also the sample data and see if we can fully replicate the functionality of the boards." |
 | 2026-12-01 | **Approved by the owner.** Asked "Approve E-4b + DB-1 with D1a, D2a and D3a?", the owner replied, in their own words: **"Approve as recommended"**. PA branched `u8g2gl-e4b/wo1-saved-frames` from `origin/main` @ `566a126` in `../U8G2GL-e4`. |
+| 2026-12-03 | **Merged.** PR #71 merged into `main` as merge commit `1aa8f5f` (parents `566a126`, `9ca0cd7`), all eight CI checks green. E-4b is complete. |
