@@ -179,3 +179,23 @@ Execute **WO1, then WO1b, then WO2, then WO3, then WO4**.
 As your final message: the commits on each branch, the baselines and final suite results, what
 you added outside the Boundary's obvious places and why, every flake with both runs, and anything
 you stopped on.
+
+# WO5 — PA verification fix (`u8g2gl-gdb1/wo4-docs`, on top of `beddc71`)
+
+The PA verified WO1–WO4 at `beddc71`: every suite passes (two load flakes, each passing alone
+twice), and the existing goldens changed only in the runtime floor. One finding, which is the
+PA's wording, not the worker's error:
+
+- [ ] **Remember the set choice per browser again.** Before WO1b, the active set was remembered per
+      browser under `u8g2gl.samples:<project>`, like every other view choice in the designer
+      (ui_spec §6: expanded screens, hidden elements, the editor split). WO1b's "for the session"
+      dropped that, so a reload loses every choice. Keep the per-screen choice, and remember it per
+      browser, by project and screen file, under the same key's prefix.
+      - A remembered name whose set no longer exists, or a screen never chosen, opens on the
+        screen's first own set, as now. A remembered *no sample set* is kept.
+      - Rename and delete update the remembered choices as they update the session's.
+      - Where storage is unavailable, it works as now and is simply not remembered.
+      - Restore the e2e tests that seeded the stored choice, in the new shape, and add one that
+        a choice survives a reload.
+      - ui_spec §11, §11.4 and [U-6] amended: "remembered per browser, by project and screen".
+- [ ] Re-run designer unit and e2e, one at a time. Commit on `u8g2gl-gdb1/wo4-docs`, and report.
