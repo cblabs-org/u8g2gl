@@ -211,15 +211,18 @@ describe('line and triangle endpoints and circle radii resolve (WO7b 2)', () => 
     expect(errors(run('        <u8g2gl_line name="ln" x1="0" y1="0" x2="#screen_width - 8" y2="10" />'))).toEqual([]);
   });
 
-  it('reports an endpoint outside the display as OUT_OF_BOUNDS', () => {
-    const found = withCode(
-      run('        <u8g2gl_line name="ln" x1="0" y1="0" x2="200" y2="10" />'),
-      DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
-    );
+  it('reports an endpoint past the display as OFF_PANEL, and one before its origin as OUT_OF_BOUNDS', () => {
+    const past = run('        <u8g2gl_line name="ln" x1="0" y1="0" x2="200" y2="10" />');
+    expect(withCode(past, DIAGNOSTIC_CODES.OUT_OF_BOUNDS)).toEqual([]);
+    const found = withCode(past, DIAGNOSTIC_CODES.OFF_PANEL);
     expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({ file: SCREEN_FILE, line: 3, offendingText: '200' });
-    expect(found[0]?.message).toContain('has x2=200');
+    expect(found[0]).toMatchObject({ file: SCREEN_FILE, line: 3, severity: 'warning' });
+    expect(found[0]?.message).toContain('has x2=200, and runs 73px past');
     expect(found[0]?.message).toContain('display is 128px wide (0..127)');
+
+    const before = withCode(run('        <u8g2gl_line name="ln" x1="-4" y1="0" x2="20" y2="10" />'), DIAGNOSTIC_CODES.OUT_OF_BOUNDS);
+    expect(before).toHaveLength(1);
+    expect(before[0]).toMatchObject({ file: SCREEN_FILE, line: 3, offendingText: '-4', severity: 'error' });
   });
 
   it('reports an endpoint outside int16_t as COORDINATE_OUT_OF_RANGE, and does not then bound it', () => {
@@ -242,7 +245,7 @@ describe('line and triangle endpoints and circle radii resolve (WO7b 2)', () => 
 
     const found = withCode(
       run('        <u8g2gl_triangle name="tri" x0="0" y0="0" x1="4" y1="90" x2="2" y2="4" />'),
-      DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
+      DIAGNOSTIC_CODES.OFF_PANEL,
     );
     expect(found[0]?.message).toContain('has y1=90');
     expect(found[0]?.message).toContain('display is 64px high (0..63)');
@@ -259,9 +262,11 @@ describe('line and triangle endpoints and circle radii resolve (WO7b 2)', () => 
     // A radius larger than the display was not a bounds error until the Chief
     // Architect's ruling 6 (2026-09-19, §7.2): a circle is now bounded by the
     // box around what it draws, which closes WO8a finding 1 (PR-04 WO11b).
-    expect(
-      withCode(run('        <u8g2gl_circle name="dot" x="10" y="10" radius="500" />'), DIAGNOSTIC_CODES.OUT_OF_BOUNDS),
-    ).toHaveLength(4);
+    // Past the display's origin that is an error; past its far edges, a
+    // warning ([D-20]).
+    const huge = run('        <u8g2gl_circle name="dot" x="10" y="10" radius="500" />');
+    expect(withCode(huge, DIAGNOSTIC_CODES.OUT_OF_BOUNDS)).toHaveLength(2);
+    expect(withCode(huge, DIAGNOSTIC_CODES.OFF_PANEL)).toHaveLength(2);
   });
 
   it('resolves an ellipse rx and ry through the evaluator', () => {

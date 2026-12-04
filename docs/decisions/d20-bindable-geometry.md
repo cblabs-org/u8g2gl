@@ -37,6 +37,11 @@ demonstrated need.
 The geometry validator must bounds-check against the **container**, not the
 display, which is what it does today.
 
+*Amended 2026-12-04 (DB1-GAPS Q1a):* for a screen's top-level element the
+container is the display, and running past its far edge, right or bottom, is
+the warning `U8G2GL_OFF_PANEL` rather than an error: the element keeps its
+declared size and the runtime clips it at the panel (design_spec [D-20]).
+
 ### 2. Geometry is bindable
 
 `x`, `y`, `width` and `height` accept `bind_*` forms like any other property.

@@ -13,6 +13,7 @@
  * Description: The format:
  *
  *                  { "u8g2gl_samples": 1,
+ *                    "screens": [ "<screen file>", … ],
  *                    "values": { "<subject>": <value>, … },
  *                    "rows": { "<screen file>": { "<element>": [ { "<field>": <value>, … }, … ] } } }
  *
@@ -20,6 +21,12 @@
  *              project-relative file, then the element's name; each row is an
  *              object keyed by the manifest's `<field>` names, a repeated field
  *              an array. A subject the set leaves out keeps its initial value.
+ *
+ *              Which screens a set fits (`sampleSetFit()`, ui_spec §11.1): the
+ *              ones its optional `screens` lists; without it, the ones its
+ *              rows name; with neither, every screen. The designer offers a
+ *              screen its own sets first, and Run checks a screen against
+ *              its own sets only.
  *
  *              `checkSampleSet()` reads the text with positions and reports
  *              each problem with the set's file, the value's line and column,
@@ -44,6 +51,11 @@
  *     - sampleSetName():    A set's name from its path
  *     - sampleSetPath():    A set's path from its name
  *     - validSetName():     Whether a name can be a set's file name
+ *
+ *     Fit:
+ *     - SampleSetFit:       Which screens a set fits
+ *     - sampleSetFit():     A set's fit, from its text
+ *     - fitsScreen():       Whether a fit includes a screen file
  *
  *     Checking:
  *     - checkSampleSet():   A set's text against the project
@@ -90,6 +102,8 @@ export const SAMPLE_CODES = {
   UNKNOWN_SUBJECT: 'U8G2GL_SAMPLE_UNKNOWN_SUBJECT',
   /** A screen file the project does not read. */
   UNKNOWN_SCREEN: 'U8G2GL_SAMPLE_UNKNOWN_SCREEN',
+  /** Rows for a screen the set's `screens` leaves out. */
+  SCREEN_NOT_LISTED: 'U8G2GL_SAMPLE_SCREEN_NOT_LISTED',
   /** An element the screen does not have. */
   UNKNOWN_ELEMENT: 'U8G2GL_SAMPLE_UNKNOWN_ELEMENT',
   /** An element whose manifest declares no `<data>` (or more than one). */
@@ -222,6 +236,39 @@ export function serialiseSampleSet(document: SampleSetDocument): string {
 }
 
 /**
+ * Which screens a set fits (ui_spec §11.1): every screen, or exactly the
+ * screen files listed. A set that does not parse fits every screen, as one
+ * that says nothing about screens does: it applies nothing anyway.
+ */
+export type SampleSetFit = { readonly kind: 'every' } | { readonly kind: 'screens'; readonly screens: ReadonlySet<string> };
+
+/** The fit of a set that names no screen. */
+const FITS_EVERY: SampleSetFit = { kind: 'every' };
+
+/**
+ * @brief Which screens a set fits, from its text: those its `screens` lists;
+ *        without that (or with one that is not an array of strings, which the
+ *        check reports), those its `rows` name; with neither, every screen.
+ *
+ * @param text The set's text; undefined fits every screen.
+ */
+export function sampleSetFit(text: string | undefined): SampleSetFit {
+  const document = text === undefined ? undefined : readSampleSetDocument(text);
+  if (document === undefined) return FITS_EVERY;
+  const listed = document.screens;
+  if (Array.isArray(listed) && listed.every((entry) => typeof entry === 'string')) {
+    return { kind: 'screens', screens: new Set(listed as string[]) };
+  }
+  const named = Object.keys(document.rows);
+  return named.length > 0 ? { kind: 'screens', screens: new Set(named) } : FITS_EVERY;
+}
+
+/** @brief Whether a set of this fit is one of a screen file's own sets. */
+export function fitsScreen(fit: SampleSetFit, screenFile: string | undefined): boolean {
+  return fit.kind === 'every' || (screenFile !== undefined && fit.screens.has(screenFile));
+}
+
+/**
  * @brief Checks a set's text against the project.
  *
  * @param file  The set's project path, which every problem names.
@@ -261,8 +308,29 @@ export function checkSampleSet(file: string, text: string, shape: SampleShape): 
     return { problems, applied: NO_SAMPLES };
   }
   for (const other of root.members) {
-    if (other.key !== 'u8g2gl_samples' && other.key !== 'values' && other.key !== 'rows') {
-      report('warning', SAMPLE_CODES.SHAPE, other.keyOffset, [other.key], 'not part of the sample-set format; expected "values" or "rows"');
+    if (other.key !== 'u8g2gl_samples' && other.key !== 'screens' && other.key !== 'values' && other.key !== 'rows') {
+      report('warning', SAMPLE_CODES.SHAPE, other.keyOffset, [other.key], 'not part of the sample-set format; expected "screens", "values" or "rows"');
+    }
+  }
+
+  // --- Step 1b: The screens the set names, if it names them ---
+  // Unknown screens are reported, as an unknown screen's rows are; a list of
+  // the wrong shape is reported and ignored, so the set fits by its rows.
+  let listed: Set<string> | undefined;
+  const screensMember = member(root, 'screens');
+  if (screensMember !== undefined) {
+    const value = screensMember.value;
+    if (value.kind !== 'array' || !value.items.every((item) => item.kind === 'string')) {
+      report('warning', SAMPLE_CODES.SHAPE, value.offset, ['screens'], 'must be an array of screen files, as "rows" names them');
+    } else {
+      listed = new Set();
+      value.items.forEach((item, index) => {
+        if (item.kind !== 'string') return;
+        listed?.add(item.value);
+        if (!shape.screenFiles.has(item.value)) {
+          report('warning', SAMPLE_CODES.UNKNOWN_SCREEN, item.offset, ['screens', index], 'the project has no screen in that file');
+        }
+      });
     }
   }
 
@@ -302,6 +370,11 @@ export function checkSampleSet(file: string, text: string, shape: SampleShape): 
         if (!shape.screenFiles.has(screen.key)) {
           report('warning', SAMPLE_CODES.UNKNOWN_SCREEN, screen.keyOffset, path, 'the project has no screen in that file');
           continue;
+        }
+        // Still applied when chosen on that screen: the set is offered there
+        // under Other sets, and a left-out list is more likely than unwanted rows.
+        if (listed !== undefined && !listed.has(screen.key)) {
+          report('warning', SAMPLE_CODES.SCREEN_NOT_LISTED, screen.keyOffset, path, '"screens" leaves this screen out, so the set is not one of its own sets');
         }
         if (screen.value.kind !== 'object') {
           report('warning', SAMPLE_CODES.SHAPE, screen.value.offset, path, 'must be an object keyed by element name');

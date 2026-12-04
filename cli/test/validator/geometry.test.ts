@@ -127,7 +127,7 @@ describe('validateGeometry', () => {
     expect(overDiag?.message).toContain('vertical anchors: \'y\', \'height\', and \'bottom\'');
   });
 
-  it('detects element extending past display width with U8G2GL_OUT_OF_BOUNDS', () => {
+  it('a top-level element past the display\'s right edge is the warning U8G2GL_OFF_PANEL, naming the axis and the pixels past ([D-20])', () => {
     const screen: Screen = {
       name: 'screen_home',
       view: {
@@ -151,15 +151,14 @@ describe('validateGeometry', () => {
       screens: [screen],
     });
 
-    const oobDiag = diagnostics.find(
-      (d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
-    );
-    expect(oobDiag).toBeDefined();
-    expect(oobDiag?.severity).toBe('error');
-    expect(oobDiag?.message).toContain('extends to x=150, display is 128px wide (0..127)');
+    expect(diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS)).toEqual([]);
+    const offPanel = diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OFF_PANEL);
+    expect(offPanel).toHaveLength(1);
+    expect(offPanel[0]?.severity).toBe('warning');
+    expect(offPanel[0]?.message).toContain("runs 22px past the display's right edge along x; display is 128px wide (0..127)");
   });
 
-  it('detects element extending past display height with U8G2GL_OUT_OF_BOUNDS', () => {
+  it('a top-level element past the display\'s bottom edge is the warning U8G2GL_OFF_PANEL ([D-20])', () => {
     const screen: Screen = {
       name: 'screen_home',
       view: {
@@ -183,12 +182,44 @@ describe('validateGeometry', () => {
       screens: [screen],
     });
 
-    const oobDiag = diagnostics.find(
-      (d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
-    );
-    expect(oobDiag).toBeDefined();
-    expect(oobDiag?.severity).toBe('error');
-    expect(oobDiag?.message).toContain('extends to y=70, display is 64px high (0..63)');
+    expect(diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS)).toEqual([]);
+    const offPanel = diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OFF_PANEL);
+    expect(offPanel.map((d) => [d.severity, d.message.split(';')[0]])).toEqual([
+      ['warning', "Element '<u8g2gl_label>' runs 6px past the display's bottom edge along y"],
+    ]);
+  });
+
+  it('starting before the display\'s origin stays the error U8G2GL_OUT_OF_BOUNDS, as does a negative size', () => {
+    const element = (attributes: Record<string, string>): Screen => ({
+      name: 'screen_home',
+      view: { children: [{ tag: 'u8g2gl_label', attributes: { name: 'lbl', ...attributes }, children: [], styleOverrides: {} }] },
+    });
+    const cases: Record<string, string>[] = [{ x: '-2', width: '10' }, { y: '-1', height: '10' }, { x: '120', width: '#screen_width - 140' }];
+    for (const attributes of cases) {
+      const diagnostics = validateGeometry({ ...baseInput, screens: [element(attributes)] });
+      expect(diagnostics.map((d) => [d.code, d.severity]), JSON.stringify(attributes)).toContainEqual([DIAGNOSTIC_CODES.OUT_OF_BOUNDS, 'error']);
+      expect(diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OFF_PANEL), JSON.stringify(attributes)).toEqual([]);
+    }
+  });
+
+  it('an element past its parent container\'s edge stays the error U8G2GL_OUT_OF_BOUNDS, even inside the panel', () => {
+    const screen: Screen = {
+      name: 'screen_home',
+      view: {
+        children: [
+          {
+            tag: 'u8g2gl_obj',
+            attributes: { name: 'panel', x: '0', y: '0', width: '60', height: '30' },
+            children: [{ tag: 'u8g2gl_label', attributes: { name: 'inner', x: '50', y: '0', width: '20', height: '10' }, children: [], styleOverrides: {} }],
+            styleOverrides: {},
+          },
+        ],
+      },
+    };
+    const diagnostics = validateGeometry({ ...baseInput, screens: [screen] });
+    expect(diagnostics.map((d) => [d.code, d.severity, d.message])).toEqual([
+      [DIAGNOSTIC_CODES.OUT_OF_BOUNDS, 'error', "Element '<u8g2gl_label>' extends to x=70, containing element '<u8g2gl_obj>' is 60px wide (0..59)."],
+    ]);
   });
 
   it('resolves symbolic expressions that fit the display without errors (PR-04 WO6)', () => {

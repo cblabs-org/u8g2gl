@@ -115,6 +115,8 @@ jobs:
         run: node wasm/test/asset-injection.test.mjs
       - name: Wasm input parity test (canvas and device agree after every scripted event)
         run: node wasm/test/input-parity.test.mjs
+      - name: Wasm sample-clock test (a time subject runs from its sample value)
+        run: node wasm/test/sample-clock.test.mjs
       - name: CLI tests that need Emscripten, with Emscripten present
         # They skip with a message when no toolchain is found; here that would
         # hide a broken job, so the message fails the step.

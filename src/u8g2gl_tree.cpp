@@ -15,8 +15,9 @@
  *          nothing rather than hanging or dereferencing null — on this target a
  *          crash is a reboot, not a stack trace.
  *
- * Description: Rectangle intersection, effective visibility, effective clip.
- *              Contracts for all three are on the declarations in the header;
+ * Description: Rectangle intersection, effective visibility, the content
+ *              clip and the effective clip built on it. Contracts for all four
+ *              are on the declarations in the header;
  *              the banners below describe the implementations.
  */
 #include "u8g2gl/u8g2gl_tree.h"
@@ -116,13 +117,15 @@ bool u8g2gl_is_effectively_visible(
     return true;
 }
 
-// u8g2gl_effective_clip
+// u8g2gl_content_clip
 // Starts from the object's own bounds and intersects with each ancestor while
-// walking upward, stopping early once the region is empty.
+// walking upward, stopping early once the region is empty. Every object's
+// overflow is ignored: this is the region inside the object's own box, which
+// is what its children's clips are made of.
 //   objs    — flat object array in document order; null entry yields empty
 //   parents — parallel index array, or nullptr to use each object's own index
-//   index   — object whose drawable region is wanted
-u8g2gl_rect u8g2gl_effective_clip(
+//   index   — object whose box-bounded region is wanted
+u8g2gl_rect u8g2gl_content_clip(
     const u8g2gl_obj* const* objs,
     const uint8_t* parents,
     uint8_t index
@@ -163,4 +166,40 @@ u8g2gl_rect u8g2gl_effective_clip(
         curr = next;
     }
     return clip;
+}
+
+// u8g2gl_effective_clip
+// The object's own region (u8g2gl_content_clip()), unless its overflow is
+// visible (§11.3): then its parent's effective clip, by the parent's own
+// rule, and at the top level the whole panel, which u8g2gl_apply_clip()
+// clamps to the display.
+//   objs    — flat object array in document order; null entry yields empty
+//   parents — parallel index array, or nullptr to use each object's own index
+//   index   — object whose drawable region is wanted
+u8g2gl_rect u8g2gl_effective_clip(
+    const u8g2gl_obj* const* objs,
+    const uint8_t* parents,
+    uint8_t index
+) {
+    if (objs == nullptr || objs[index] == nullptr) {
+        return {0, 0, 0, 0};
+    }
+
+    // --- Step 1: Climb past visible-overflow objects to the first whose box bounds the clip ---
+    // A chain longer than the 8-bit index space can only be a corrupt one, so
+    // the step count bounds the walk and gives up on the whole panel.
+    uint8_t own = index;
+    for (uint16_t steps = 0; objs[own]->get_overflow() == U8G2GL_OVERFLOW_VISIBLE; ++steps) {
+        const uint8_t up = (parents != nullptr) ? parents[own] : objs[own]->get_parent_index();
+        if (up == U8G2GL_NO_PARENT || up == own || steps > UINT8_MAX) {
+            return {0, 0, INT16_MAX, INT16_MAX};
+        }
+        if (objs[up] == nullptr) {
+            return {0, 0, 0, 0};
+        }
+        own = up;
+    }
+
+    // --- Step 2: That object's own region ---
+    return u8g2gl_content_clip(objs, parents, own);
 }

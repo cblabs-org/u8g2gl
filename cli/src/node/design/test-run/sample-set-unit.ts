@@ -31,6 +31,12 @@
  *              it was before sets existed. Deterministic: the same sets and
  *              project always give the same text, so its object is reused.
  *
+ *              It also lists the project's time subjects
+ *              (`u8g2gl_harness_time_subjects[]`, wasm/harness.h), which the
+ *              harness advances from their values at t = 0 with each frame's
+ *              time (ui_spec §11.1), as the editor bridge advances the
+ *              canvas's.
+ *
  * Exports:
  * - SAMPLE_SET_UNIT:         The unit's file name
  * - SAMPLE_SET_EXPORTS:      The functions it adds to the harness's exports
@@ -44,7 +50,7 @@
 
 import type { ManifestRegistry } from '../../../core/manifest/manifest-registry.js';
 import { collectionFacadeIdentifiers } from '../../../core/realise/index.js';
-import { subjectSetterIdentifier } from '../../../core/resolver/index.js';
+import { subjectIdentifier, subjectSetterIdentifier } from '../../../core/resolver/index.js';
 import type { SubjectType } from '../../../core/schema/globals.js';
 import { loadProject } from '../../load-project.js';
 
@@ -68,6 +74,11 @@ export interface TestRunSampleSet {
   readonly values: Readonly<Record<string, Scalar>>;
   /** Checked rows: by screen name, element name, then data name. */
   readonly rows: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, readonly Readonly<Record<string, Scalar | readonly string[]>>[]>>>>>>;
+  /**
+   * The screens, by name, the set is checked on: those it fits (ui_spec
+   * §11.1). Absent, every screen.
+   */
+  readonly screens?: readonly string[];
 }
 
 /** One scene element, as far as the unit needs it. */
@@ -101,6 +112,9 @@ export function parseTestRunSampleSets(sets: unknown): readonly TestRunSampleSet
       return 'each sample set needs a name, values and rows';
     }
     if (names.has(set.name)) return `sample set '${set.name}' is sent twice`;
+    if (set.screens !== undefined && (!Array.isArray(set.screens) || !set.screens.every((screen) => typeof screen === 'string'))) {
+      return `sample set '${set.name}': screens must be a list of screen names`;
+    }
     names.add(set.name);
     if (!Object.values(set.values).every(isScalar)) return `sample set '${set.name}': a value must be a string, number or boolean`;
     for (const elements of Object.values(set.rows)) {
@@ -211,8 +225,9 @@ export function sampleSetUnit(sets: readonly TestRunSampleSet[], stage: SampleSt
     functions.push(`// ${set.name.replace(/[\r\n]/g, ' ')}`, `void ui_sample_set_${index}() {`, ...body, '}', '');
   }
 
-  // --- Step 3: The unit, with the harness's entry point and the exports ---
+  // --- Step 3: The unit, with the harness's entry point, its time subjects and the exports ---
   const names = sets.map((set) => `    ${cString(set.name)},`);
+  const times = [...stage.subjects].filter(([, type]) => type === 'time').map(([name]) => `    &${subjectIdentifier(name)},`);
   return {
     ok: true,
     source: [
@@ -224,6 +239,7 @@ export function sampleSetUnit(sets: readonly TestRunSampleSet[], stage: SampleSt
       '#include <cstdint>',
       '',
       '#include "ui.hpp"',
+      '#include "harness.h"',
       '',
       'namespace {',
       '',
@@ -233,6 +249,12 @@ export function sampleSetUnit(sets: readonly TestRunSampleSet[], stage: SampleSt
       ...functions,
       ...(sets.length === 0 ? [] : ['const char* const s_sample_set_names[] = {', ...names, '};', '']),
       '}  // namespace',
+      '',
+      "// The time subjects the harness advances with each frame's time.",
+      'u8g2gl_subject_time_base* const u8g2gl_harness_time_subjects[] = {',
+      ...(times.length === 0 ? ['    nullptr,'] : times),
+      '};',
+      `const uint16_t u8g2gl_harness_time_subject_count = ${times.length};`,
       '',
       'extern "C" {',
       '',

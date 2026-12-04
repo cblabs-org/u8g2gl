@@ -289,8 +289,8 @@ describe('resolveScreens (PR-04 WO6, §7.3)', () => {
     expect(wideTitle?.geometry.width?.value).toBe(248);
     expect(narrowTitle?.geometry.y?.value).toBe(14);
 
-    expect(narrow.screens[0]?.container).toEqual({ label: 'display', width: 128, height: 64 });
-    expect(wide.screens[0]?.container).toEqual({ label: 'display', width: 256, height: 64 });
+    expect(narrow.screens[0]?.container).toEqual({ label: 'display', isDisplay: true, width: 128, height: 64 });
+    expect(wide.screens[0]?.container).toEqual({ label: 'display', isDisplay: true, width: 256, height: 64 });
   });
 
   it('keeps document order and the parsed attribute location as provenance', () => {

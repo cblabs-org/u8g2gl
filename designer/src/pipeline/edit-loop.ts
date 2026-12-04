@@ -662,10 +662,13 @@ export class EditLoop {
       assets: this.assets.current,
       activeFile: this.workspace.activeFile.get(),
       targetName: this.workspace.activeTarget.name.get(),
-      sampleSet: activeSetPath(this.workspace.activeSampleSet.name.get()),
+      sampleSet: (screenFile) => activeSetPath(this.workspace.activeSampleSet.nameFor(screenFile)),
       frameOf: (widget) => this.workspace.widgetFrames.choiceOf(widget),
       freeOf: (widget) => this.workspace.widgetFrames.freeOf(widget),
     });
+    // The screen whose set this frame drew with is now the one the Data
+    // dropdown and the Sample data view show the choice of (ui_spec §11.4).
+    this.workspace.activeSampleSet.showScreen(result.sampleScreen);
     this.assets.ensure(result.model.globals, texts.get('globals.xml') ?? '');
     this.widget.set(result.widget);
     this.growFrame(result);
@@ -745,7 +748,13 @@ export class EditLoop {
         this.drawn += 1;
         const placeholders = module.placeholders();
         const hatched = result.errors > 0 ? this.problemElements(result.diagnostics, result.screenFile, result.bounds) : [];
-        this.problemRects = hatched.map(({ rect }) => ({ ...rect, kind: 'problem' }));
+        // An element past the panel is a warning (ui_spec §15): its part off
+        // the panel is hatched in the warning colour, errors or none.
+        const offPanel = this.problemElements(result.diagnostics, result.screenFile, result.bounds, DIAGNOSTIC_CODES.OFF_PANEL);
+        this.problemRects = [
+          ...hatched.map(({ rect }): OverlayRect => ({ ...rect, kind: 'problem' })),
+          ...offPanel.flatMap(({ rect }) => offPanelParts(rect, width, height)).map((rect): OverlayRect => ({ ...rect, kind: 'warning' })),
+        ];
         // A hidden element is not drawn, so it is not hit: a click lands beneath it.
         this.hiddenNow = hidden;
         this.hitTargets.set({
@@ -833,17 +842,20 @@ export class EditLoop {
   // The elements an error is in, by CST range (EDITOR-DESIGN §3.8): for each
   // error in the drawn screen's file, the innermost named element whose text
   // contains its position, with that element's rectangle. An error in another
-  // file, or outside every element, hatches nothing.
+  // file, or outside every element, hatches nothing. Given a code, the
+  // elements its diagnostics are in, at any severity.
   //   diagnostics — the run's
   //   file        — the drawn screen's file
   //   bounds      — the run's rectangles by name
+  //   code        — the one code to look for; errors of any code when absent
   private problemElements(
     diagnostics: readonly Diagnostic[],
     file: string | undefined,
     bounds: ReadonlyMap<string, Rect>,
+    code?: string,
   ): { name: string; rect: Rect }[] {
     // --- Step 1: The errors in the drawn screen's file, and its elements ---
-    const errors = diagnostics.filter((d) => d.severity === 'error' && d.file === file);
+    const errors = diagnostics.filter((d) => (code === undefined ? d.severity === 'error' : d.code === code) && d.file === file);
     const text = file === undefined ? undefined : this.workspace.documents.textOf(file);
     if (errors.length === 0 || text === undefined) return [];
     const spans = namedElements(text);
@@ -1045,4 +1057,23 @@ function sameWidgetContext(a: WidgetContext | undefined, b: WidgetContext | unde
 // Two preview states that show the same.
 function sameInputState(a: InputState | undefined, b: InputState | undefined): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
+}
+
+// offPanelParts
+// The part of an element's rectangle past the panel's far edges: the strip
+// right of the panel, and the strip below it within the panel's width, so a
+// corner past both is hatched once.
+//   rect          — the element's rectangle
+//   width, height — the panel's size
+function offPanelParts(rect: Rect, width: number, height: number): Rect[] {
+  const parts: Rect[] = [];
+  const right = rect.x + rect.width;
+  const bottom = rect.y + rect.height;
+  if (right > width) parts.push({ x: Math.max(rect.x, width), y: rect.y, width: right - Math.max(rect.x, width), height: rect.height });
+  if (bottom > height) {
+    const x = rect.x;
+    const w = Math.min(right, width) - x;
+    if (w > 0) parts.push({ x, y: Math.max(rect.y, height), width: w, height: bottom - Math.max(rect.y, height) });
+  }
+  return parts;
 }

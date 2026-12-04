@@ -5,6 +5,7 @@
     <prop name="y" type="int" setter="set_coords" help="Top edge in device pixels." />
     <prop name="width" type="int" setter="set_coords" help="Width in device pixels." />
     <prop name="height" type="int" setter="set_coords" help="Height in device pixels." />
+    <prop name="overflow" type="enum" setter="set_overflow" values="clip,visible" default="clip" emit="U8G2GL_OVERFLOW_{VALUE^^}" help="What its drawing is clipped to: clip, its own box; visible, its container's clip, so it can draw past its own box but never past its container or the panel." />
     <prop name="hidden" type="bool" setter="set_hidden" default="false" help="Exclude from rendering." />
     <prop name="disabled" type="bool" setter="set_disabled" default="false" help="Disable object interaction." />
     <prop name="font" type="font" setter="set_font" help="Resolved U8G2 font." />

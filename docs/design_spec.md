@@ -273,6 +273,8 @@ A generated per-container `layout()` function was considered and rejected — it
 
 *Trigger to revisit:* hand-written relayout appearing as friction across three or more real screens — the same trigger [D-7] sets for `<row>`/`<col>`.
 
+**Amended 2026-12-04 (DB1-GAPS Q1a): past the panel is a warning.** An element is bounds-checked against its container (§7.2), and running past it is an error, with one exception: a screen's **top-level** element whose box, or what it draws, runs past the display's far edge, right or bottom, is the warning `U8G2GL_OFF_PANEL`, located at the element and naming the axis and the pixels past the edge. It keeps its declared size, so its children, paging and centring use that size, and `generate` emits it as any other element. The runtime clips its drawing to its box intersected with the panel (§11.3), so nothing is drawn, or written, past the frame buffer. Starting before the display's origin, a negative size, and running past a **parent** container's edge stay errors. *Why:* replicated legacy layouts place rows and clocks partly off the panel on purpose (a list row at y 54 + 13 on a 64-row panel), and cutting the height at the panel changes what the widget centres and pages by.
+
 ### [D-21] Static capacities are generated from the document, not configured by hand
 
 **The generator computes every static capacity — objects per screen, bindings per object, total bindings, styles — from the document it is compiling, and emits them as a generated header. Exceeding a capacity is an arithmetic fact at build time, never a silent failure on the device.**
@@ -1091,6 +1093,13 @@ not only where they're used.
 **Bounds are checked for the target being generated**, not only the default
 target, because a screen that fits one display can overflow another (§7.3).
 
+**Past the panel's far edge is a warning, at the top level only** ([D-20] as
+amended by DB1-GAPS Q1a). A screen's top-level element whose box, or what it
+draws, runs past the display's right or bottom edge is `U8G2GL_OFF_PANEL`, a
+warning: it keeps its declared size and draws only its part on the panel.
+Before the display's origin, a negative size, or past a parent container's
+edge is still `U8G2GL_OUT_OF_BOUNDS`, an error.
+
 **Elements that aren't rectangles are bounds-checked by what they actually
 draw**: a pixel by its 1×1 box, a line by the box around its endpoints, a
 triangle by the box around its vertices, and a circle or ellipse by the box
@@ -1680,6 +1689,8 @@ Two phases, not three. Widgets do not clear their own background — `clearBuffe
 **The clip window's far corner is excluded.** `u8g2.h:352/354` document `clip_x1`/`clip_y1` as "(excluded)", so an element occupying `x .. x+w-1` is clipped with `setClipWindow(x, y, x+w, y+h)`; the `x+w-1` form of earlier drafts lost the last column and row. **The state saver is the boundary between the application's U8G2 state and the framework's: U8G2GL's state inside each object's render, the caller's at every other moment.** On entry it captures draw colour, font, font mode, bitmap mode, font position, reference-height mode and (where U8G2 is built with font rotation) font direction — each readable from U8G2's state struct (`u8g2.h`) though U8G2 offers getters for few of them — and establishes the framework's text baseline, which every text widget assumes: `setFontPosTop()`, `setFontRefHeightAll()` and direction 0. The reference height is all, not U8G2's default text mode, because every text widget centres on `getAscent() - getDescent()` and clips to its own box, so the height it centres on must cover every glyph the font can draw rather than `A` and `g`. Font, colour and the font and bitmap modes are not established: widgets set them from their style. Each item is compared before it is set, on entry and on exit, so a caller already in the framework's state pays a load per item. On exit it restores everything it captured, the font before the reference-height mode: each height-mode setter recomputes the reference ascent and descent from the current font (`u8g2_UpdateRefHeight()`), so the last computation is the caller's font in the caller's mode. A null font (a display that has had `begin()` but no `setFont()`) is written back directly, because `u8g2_SetFont()` would read a font header at address 0; the height-mode setters read nothing on a null font. Nothing allocates. The one thing it cannot save is the clip window — U8G2 has no clip getter — so clip lifetime is the render wrapper's responsibility: it sets the clip before a widget draws and resets it afterwards. A widget's blocked-loop repaint ([D-5]) runs inside the same guard, through `u8g2gl_repaint_object()`, clipped to the widget's own bounds.
 
 The clip window is set by the framework, not the widget. It is containment insurance: a widget that miscalculates a text width cannot corrupt its neighbours. It costs two comparisons per drawn pixel and is worth it.
+
+**`overflow="clip|visible"`** (*DB1-GAPS Q3a, 2026-12-04; additive within schema 0.7*). An optional attribute on every element with a box (every element that extends `u8g2gl_obj`; a drawing element has no clip of its own to change), default `clip`, and an unknown value is an error at the attribute. `clip` is the rule above: the element's box intersected with every ancestor's (`u8g2gl_content_clip()`). `visible` sets the element's clip to its **parent's** clip instead (`u8g2gl_effective_clip()`): it can draw past its own box, but never past its container, and at the top level never past the panel. Its children clip as they always do, to their own boxes within their ancestors', and a draw call inside it is clipped to its box, where an object child would be (`u8g2gl_clip_scope`'s content region). The runtime keeps it in a flag bit (`U8G2GL_FLAG_OVERFLOW_VISIBLE`, `set_overflow()`), so an object grows by nothing. The generator emits `set_overflow()` only where the attribute is written, so a project that writes none generates exactly as before; the editor Wasm and the test-run harness apply the same runtime rule, so the canvas and Run agree. *Why:* a firmware clock draws its digits past its box on some legacy layouts, and the only escape was a widget resetting U8G2's clip window itself, which the framework cannot see or check.
 
 ### 11.4 The Escape Hatch
 
@@ -2450,7 +2461,7 @@ error: screens/screen_home.xml:14:32
 
 - Unknown identifiers (fonts, images, subjects, elements, styles) suggest the nearest declared name by edit distance.
 - An unknown `setup=` display suggests near matches from the display catalogue (§5.2); a page-mode constructor is rejected with its `_F_` equivalent named.
-- Geometry errors report computed values: `element extends to x=264, display is 256px wide (0..255)`.
+- Geometry errors report computed values: `element extends to x=-8, display is 256px wide (0..255)`; an element past the panel's far edge is a warning that says how far: `runs 8px past the display's right edge along x` ([D-20]).
 - Over-constrained anchors name all three conflicting attributes.
 - `bind_text_fmt` conversion mismatches report both the format specifier and the subject's declared type.
 - Capacity declarations that exceed a configured RAM budget produce a warning naming the widget and the byte count.

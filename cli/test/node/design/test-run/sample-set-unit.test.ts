@@ -111,6 +111,19 @@ describe('the staged sample-set unit', () => {
     expect(sampleSetUnit([SET], stage)).toEqual(sampleSetUnit([SET], stage));
   });
 
+  it("lists the project's time subjects, which the harness advances with each frame's time", () => {
+    const unit = sampleSetUnit([], stage);
+    expect(unit.ok).toBe(true);
+    if (!unit.ok) return;
+    expect(unit.source).toContain('#include "harness.h"');
+    expect(unit.source).toContain('u8g2gl_subject_time_base* const u8g2gl_harness_time_subjects[] = {\n    &ui_subject_system_time,\n};');
+    expect(unit.source).toContain('const uint16_t u8g2gl_harness_time_subject_count = 1;');
+    // With none, one null entry, because C++ has no empty array, and a count of 0.
+    const none = sampleSetUnit([], { ...stage, subjects: new Map([...stage.subjects].filter(([, type]) => type !== 'time')) });
+    expect(none.ok && none.source).toContain('u8g2gl_subject_time_base* const u8g2gl_harness_time_subjects[] = {\n    nullptr,\n};');
+    expect(none.ok && none.source).toContain('const uint16_t u8g2gl_harness_time_subject_count = 0;');
+  });
+
   it('refuses a set naming a subject, screen, element or data the project lacks, or a value of the wrong type', () => {
     const refused = (set: Partial<TestRunSampleSet>): string => {
       const unit = sampleSetUnit([{ name: 'bad', values: {}, rows: {}, ...set }], stage);
@@ -132,5 +145,9 @@ describe('the staged sample-set unit', () => {
     expect(parseTestRunSampleSets([{ name: 'a', values: { x: {} }, rows: {} }])).toMatch(/a value must be/);
     expect(parseTestRunSampleSets([{ name: 'a', values: {}, rows: { s: { e: { d: [{ c: [1] }] } } } }])).toMatch(/a row must be/);
     expect(parseTestRunSampleSets(Array.from({ length: 33 }, (_, i) => ({ ...SET, name: String(i) })))).toMatch(/at most 32/);
+    // A set may name the screens it is run on (ui_spec §11.1), by screen name.
+    expect(parseTestRunSampleSets([{ ...SET, screens: ['departures'] }])).toEqual([{ ...SET, screens: ['departures'] }]);
+    expect(parseTestRunSampleSets([{ ...SET, screens: 'departures' }])).toBe("sample set 'typical': screens must be a list of screen names");
+    expect(parseTestRunSampleSets([{ ...SET, screens: [1] }])).toBe("sample set 'typical': screens must be a list of screen names");
   });
 });

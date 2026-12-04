@@ -34,7 +34,9 @@
  *                screen then active and the callbacks the event reached, for
  *                the designer to compare step by step with its own replay.
  *              Every screen is run from boot with the initial values, then
- *              once per set, each on a fresh harness instance, and the
+ *              once per set that fits it (each set's optional `screens`, by
+ *              screen name; absent, every screen), each on a fresh harness
+ *              instance, and the
  *              result's `runs` holds them all, so parity is reported per set
  *              and per screen. `screen` and `frames` stay the requested
  *              screen's run with the initial values, as before sets.
@@ -335,7 +337,9 @@ export async function runTestRun(
     frames.map((frame, i) => ({ time: params.times[i] ?? 0, sha256: sha256(frame), bytes: Buffer.from(frame).toString('base64') }));
   const runs: TestRunCase[] = [];
   for (const screen of build.layout.screens) {
-    for (const set of [undefined, ...params.sets.map((s) => s.name)]) {
+    // A set that names its screens is run on those alone (ui_spec §11.1).
+    const own = params.sets.filter((s) => s.screens === undefined || s.screens.includes(screen));
+    for (const set of [undefined, ...own.map((s) => s.name)]) {
       const run = await harness.run(screen, params.times, set);
       runs.push({ screen, set: set ?? null, frames: encode(run.frames) });
     }

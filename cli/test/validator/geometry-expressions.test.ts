@@ -47,17 +47,16 @@ const outOfBounds = (diagnostics: readonly Diagnostic[]) =>
   diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS);
 
 describe('validateGeometry through the resolver (PR-04 WO6)', () => {
-  it('catches width="#screen_width - 8" overflowing the display', () => {
+  it('warns of width="#screen_width - 8" running past the display, at the element ([D-20])', () => {
     const diagnostics = check('<u8g2gl_label name="title" x="16" y="0" width="#screen_width - 8" height="10" />');
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]).toMatchObject({
-      code: DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
-      severity: 'error',
+      code: DIAGNOSTIC_CODES.OFF_PANEL,
+      severity: 'warning',
       file: 'screens/screen_home.xml',
       line: 3,
-      offendingText: '#screen_width - 8',
     });
-    expect(diagnostics[0]?.message).toContain('extends to x=136, display is 128px wide (0..127)');
+    expect(diagnostics[0]?.message).toContain("runs 8px past the display's right edge along x; display is 128px wide (0..127)");
   });
 
   it('does not flag the same attribute when it fits', () => {
@@ -66,7 +65,7 @@ describe('validateGeometry through the resolver (PR-04 WO6)', () => {
 
   it("checks against the first target's display", () => {
     const body = '<u8g2gl_label name="title" x="0" y="0" width="200" height="10" />';
-    expect(outOfBounds(check(body, NARROW))).toHaveLength(1);
+    expect(check(body, NARROW).map((d) => d.code)).toEqual([DIAGNOSTIC_CODES.OFF_PANEL]);
     expect(check(body, WIDE)).toEqual([]);
   });
 

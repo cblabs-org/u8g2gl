@@ -791,6 +791,50 @@ target_compile_options(test_container_edge_pixels PRIVATE
 )
 u8g2gl_discover_tests(test_container_edge_pixels)
 
+# --- Real U8G2: an element past the panel's far edges ([D-20]) ---
+# Only its on-panel part is drawn, and nothing is written past the frame
+# buffer, which the test guards with bytes of its own after the last row.
+add_executable(test_off_panel
+    test_off_panel.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_off_panel PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_off_panel SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_off_panel PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    GTest::gtest_main
+)
+target_compile_options(test_off_panel PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_off_panel)
+
+# --- Real U8G2: overflow="visible" clips to the parent's clip (§11.3) ---
+add_executable(test_overflow
+    test_overflow.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_overflow PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_overflow SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_overflow PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    GTest::gtest_main
+)
+target_compile_options(test_overflow PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_overflow)
+
 # --- Real U8G2: ambient state established inside a render, restored after (§11.3) ---
 # The state saver's faults are U8G2's to show, not the stub's: restoring a null
 # font crashes only inside u8g2_SetFont(), and font position moves only real

@@ -43,7 +43,8 @@
  *
  *     Clipping:
  *     - u8g2gl_apply_clip():           The one place a rect becomes a setClipWindow() call
- *     - u8g2gl_clip_scope:             RAII: draw inside one object's effective clip, reset on exit
+ *     - u8g2gl_clip_region_t:          Which clip a scope sets: an object's content or its effective clip
+ *     - u8g2gl_clip_scope:             RAII: draw inside one object's clip, reset on exit
  */
 #ifndef U8G2GL_CORE_H
 #define U8G2GL_CORE_H
@@ -212,20 +213,38 @@ void u8g2gl_frame_dirty_observer(void* user_data);
 bool u8g2gl_apply_clip(U8G2& display, const u8g2gl_rect& clip);
 
 /**
- * @brief Draw inside one object's effective clip for exactly as long as this
- *        guard is in scope.
+ * @brief Which of an object's two clip regions a u8g2gl_clip_scope sets (§11.3).
+ *
+ * They differ only for an object whose overflow is U8G2GL_OVERFLOW_VISIBLE.
+ */
+enum u8g2gl_clip_region_t : uint8_t {
+    /// Inside the object's own box (u8g2gl_content_clip()): what its
+    /// children, objects or draw calls, are clipped within.
+    U8G2GL_CLIP_CONTENT = 0,
+    /// Where the object itself draws (u8g2gl_effective_clip()): its parent's
+    /// clip when its overflow is visible.
+    U8G2GL_CLIP_EFFECTIVE,
+};
+
+/**
+ * @brief Draw inside one object's clip for exactly as long as this guard is
+ *        in scope.
  *
  * The one sequence that turns an object's place in the flat tree into a clip
- * window and back: construction computes u8g2gl_effective_clip() (the object's
- * bounds intersected with every ancestor's) and passes it to
- * u8g2gl_apply_clip(); destruction resets the window to the full display. It
- * does no rectangle arithmetic of its own.
+ * window and back: construction computes the object's region —
+ * u8g2gl_content_clip() (the object's bounds intersected with every
+ * ancestor's) or u8g2gl_effective_clip() (that, or its parent's clip for
+ * visible overflow) — and passes it to u8g2gl_apply_clip(); destruction
+ * resets the window to the full display. It does no rectangle arithmetic of
+ * its own.
  *
  * Two callers, so the clip cannot differ between them:
- * - u8g2gl_render_object(), around an object's render();
+ * - u8g2gl_render_object(), around an object's render(), with
+ *   U8G2GL_CLIP_EFFECTIVE;
  * - a generated draw call inside a container whose geometry is bound (§13.5),
- *   scoped to its nearest enclosing object. A bound value can overhang the
- *   container where a literal cannot (§7.2 refuses that at build time), and
+ *   scoped to its nearest enclosing object's content, the default, which is
+ *   where an object child of that container would be clipped. A bound value
+ *   can overhang the container where a literal cannot (§7.2 refuses that at build time), and
  *   the draw call must be clipped exactly where the same element realised as
  *   an object would be, or realisation would be observable ([D-18]). The
  *   generator emits it inside the call's visibility guard, which is its block:
@@ -254,7 +273,7 @@ bool u8g2gl_apply_clip(U8G2& display, const u8g2gl_rect& clip);
 class u8g2gl_clip_scope {
 public:
     /**
-     * @brief Set the clip window to object @p index's effective clip.
+     * @brief Set the clip window to one of object @p index's clip regions.
      *
      * @param display U8G2 instance to clip. Must outlive this guard.
      * @param objs    The screen's object array, in document order. A null array
@@ -263,8 +282,11 @@ public:
      *                object's own parent index (as for u8g2gl_effective_clip()).
      * @param index   The object whose clip is wanted. Not bounds-checked: it
      *                must be less than the screen's object count.
+     * @param region  Its content (the default: for what is drawn inside it) or
+     *                its effective clip (for its own drawing).
      */
-    u8g2gl_clip_scope(U8G2& display, u8g2gl_obj* const* objs, const uint8_t* parents, uint8_t index);
+    u8g2gl_clip_scope(U8G2& display, u8g2gl_obj* const* objs, const uint8_t* parents, uint8_t index,
+                      u8g2gl_clip_region_t region = U8G2GL_CLIP_CONTENT);
 
     /** @brief Reset the clip window to the full display, if this guard set one. */
     ~u8g2gl_clip_scope();
@@ -272,9 +294,10 @@ public:
     /**
      * @brief Whether anything may be drawn inside this scope.
      *
-     * @return false when the effective clip is empty or lies wholly off the
-     *         display. The window was then left untouched, so the caller must
-     *         draw nothing: whatever is in force is not this object's clip.
+     * @return false when the scope's clip (content or effective, per its
+     *         region) is empty or lies wholly off the display. The window was
+     *         then left untouched, so the caller must draw nothing: whatever
+     *         is in force is not this object's clip.
      */
     bool drawable() const { return applied_; }
 
@@ -299,7 +322,8 @@ private:
  * constructs a u8g2gl_state_saver, which saves the caller's U8G2 state and
  * establishes the framework's text baseline (top font positioning, reference
  * height over every glyph, direction 0); sets the clip window to the
- * effective clip (own bounds intersected with every ancestor's) with a
+ * effective clip (own bounds intersected with every ancestor's, or the
+ * parent's clip for overflow="visible") with a
  * u8g2gl_clip_scope; calls the object's render() unless that clip is empty or
  * off the display, then draws its style `border` outline (below); and lets
  * the scope reset the clip window to the full display before the saver

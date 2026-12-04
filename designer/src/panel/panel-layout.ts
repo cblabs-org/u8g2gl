@@ -13,7 +13,8 @@
  *          would have one thing to change.
  * Description: EDITOR-DESIGN §8's order without the schema's `group=`:
  *              geometry first, in pairs (`x`/`y`, `width`/`height`,
- *              `right`/`bottom`, whichever the manifest declares); then the
+ *              `right`/`bottom`, whichever the manifest declares) and then
+ *              `overflow`, the box's clip; then the
  *              element's own props in its manifest's declaration order, then
  *              any inherited from an ancestor between it and the root; then,
  *              in a group of their own, the props inherited from the root
@@ -30,6 +31,7 @@
  * - PanelSection:       A section's title and its rows of one or two fields
  * - PanelLayout:        Every section for one element
  * - GEOMETRY_PAIRS:     The geometry props, paired as the panel shows them
+ * - GEOMETRY_SINGLES:   The box's other props, after the pairs (`overflow`)
  * - INHERITED_TITLE:    The inherited group's heading
  * - panelLayout():      The layout for an effective manifest
  * - sharedLayout():     The fields several layouts have in common
@@ -96,11 +98,19 @@ export const GEOMETRY_PAIRS: readonly (readonly [string, string])[] = [
   ['right', 'bottom'],
 ];
 
+/**
+ * Props about the box that are not a coordinate, shown on a row of their own
+ * after the pairs: `overflow` (design_spec §11.3), what the box clips the
+ * element's drawing to, which reads with the box it is about. Generic, as the
+ * pairs are: every element with a box inherits it from the root class.
+ */
+export const GEOMETRY_SINGLES: readonly string[] = ['overflow'];
+
 /** The inherited group's heading ([Q-10]). */
 export const INHERITED_TITLE = `From ${ROOT_CLASS_MANIFEST}`;
 
 /** Every geometry prop name, for membership tests. */
-const GEOMETRY_NAMES: ReadonlySet<string> = new Set(GEOMETRY_PAIRS.flat());
+const GEOMETRY_NAMES: ReadonlySet<string> = new Set([...GEOMETRY_PAIRS.flat(), ...GEOMETRY_SINGLES]);
 
 /**
  * @brief The panel layout for an element's effective manifest.
@@ -126,7 +136,9 @@ export function panelLayout(manifest: EffectiveManifest): PanelLayout {
 
   // --- Step 2: Geometry first, in pairs, whoever declared it ---
   const byKey = new Map(props.map((spec) => [spec.key, spec]));
-  const geometry = GEOMETRY_PAIRS.map((pair) => pair.flatMap((name) => byKey.get(name) ?? [])).filter((row) => row.length > 0);
+  const geometry = [...GEOMETRY_PAIRS, ...GEOMETRY_SINGLES.map((name) => [name])]
+    .map((row) => row.flatMap((name) => byKey.get(name) ?? []))
+    .filter((row) => row.length > 0);
 
   // --- Step 3: The element's own, in its declaration order, then intermediate ancestors' ---
   // Effective order puts an override in its parent's slot; the panel shows the

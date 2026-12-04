@@ -8,10 +8,11 @@
  *
  * File: include/u8g2gl/u8g2gl_tree.h
  *
- * Purpose: Gives the render loop the two ancestry answers it needs, so that no
+ * Purpose: Gives the render loop the ancestry answers it needs, so that no
  *          widget has to know a hierarchy exists. Hiding a container must hide
- *          everything inside it, and a child must not paint outside its parent.
- *          Both follow from walking parent indices upward, which is why this
+ *          everything inside it, and a child must not paint outside its parent
+ *          (nor, with overflow="visible", outside its parent's clip). All
+ *          follow from walking parent indices upward, which is why this
  *          module exists as the single place that walk is implemented.
  *
  *          Sits between the screen render loop (u8g2gl_core) and the objects
@@ -19,8 +20,10 @@
  *          frame; obj supplies the geometry and flags they read. Implements the
  *          flat-hierarchy decision [A-3] — see the design note below.
  *
- * Description: Two upward ancestry walks — effective visibility and effective
- *              clip — plus the rectangle intersection they share. Every walk is
+ * Description: Three upward ancestry walks — effective visibility, the
+ *              content clip (an object's box within its ancestors') and the
+ *              effective clip, built on the content clip (§11.3) — plus the
+ *              rectangle intersection they share. Every walk is
  *              bounded and null-tolerant because it runs inside the render loop,
  *              where a bad pointer means a reboot rather than an exception.
  *
@@ -31,7 +34,8 @@
  *
  *     Ancestry queries (walk upward from an object):
  *     - u8g2gl_is_effectively_visible(): own visibility AND every ancestor's
- *     - u8g2gl_effective_clip():         intersection of self and all ancestor bounds
+ *     - u8g2gl_content_clip():           intersection of self and all ancestor bounds
+ *     - u8g2gl_effective_clip():         that, or the parent's clip for visible overflow
  *
  *     Geometry utility:
  *     - u8g2gl_rect_intersect():         overlap of two rectangles
@@ -108,6 +112,27 @@ bool u8g2gl_is_effectively_visible(
 );
 
 /**
+ * @brief Compute the region inside an object's own box: its bounds intersected
+ *        with every ancestor's, whatever any object's overflow.
+ *
+ * What an object's children are clipped within, and so what a draw call
+ * inside a container is clipped to (u8g2gl_clip_scope's content form). For an
+ * object whose overflow is U8G2GL_OVERFLOW_CLIP it equals
+ * u8g2gl_effective_clip().
+ *
+ * @param objs    Flat array of object pointers, in document order.
+ * @param parents Parallel array of parent indices; may be nullptr.
+ * @param index   Index of the object.
+ * @return The region; empty (`w` or `h` <= 0) when it lies wholly outside an
+ *         ancestor.
+ */
+u8g2gl_rect u8g2gl_content_clip(
+    const u8g2gl_obj* const* objs,
+    const uint8_t* parents,
+    uint8_t index
+);
+
+/**
  * @brief Compute the region an object may actually draw into.
  *
  * The result is the object's own bounds intersected with the bounds of every
@@ -115,6 +140,11 @@ bool u8g2gl_is_effectively_visible(
  * this as the clip window before calling a widget's render() (§11.3), which is
  * what makes a widget that miscalculates a text width unable to corrupt its
  * neighbours.
+ *
+ * An object whose overflow is U8G2GL_OVERFLOW_VISIBLE takes its parent's
+ * region instead of starting from its own bounds, so it may draw past itself
+ * but never past its container; at the top level its region is the whole
+ * panel (`{0, 0, INT16_MAX, INT16_MAX}`, which u8g2gl_apply_clip() clamps).
  *
  * @param objs    Flat array of object pointers, in document order.
  * @param parents Parallel array of parent indices; may be nullptr, as for

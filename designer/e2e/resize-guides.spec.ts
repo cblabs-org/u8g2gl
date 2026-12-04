@@ -109,15 +109,19 @@ for (const zoom of [1, 2] as const) {
   });
 }
 
-test('a drag past the display’s edge is written, and the element hatched and raised in Problems', async ({ page }) => {
+test('a drag past the display’s edge is written, and raised in Problems as a warning, the frame live', async ({ page }) => {
   await open(page);
   // row0: x="32", 224 wide, so its right edge is on the display's (256). Ten more.
   await dragCanvas(page, [100, 8], [110, 8]);
   expect(await lineOf(page, 'row0')).toContain('name="row0" x="42" y="0"');
+  // Past the panel's far edge is a warning (design_spec [D-20]): not hatched
+  // as an error, and the frame stays live; the overlay hatches the off-panel
+  // part in the warning colour (states.spec.ts checks the colour).
   await expect
-    .poll(() => page.evaluate(() => [...((window as unknown as TestHandle).__u8g2gl.loop.frameState.get().hatched ?? [])]))
-    .toContain('row0');
+    .poll(() => page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.problems.get().map((row) => `${row.code} ${row.severity}`)))
+    .toContain('U8G2GL_OFF_PANEL warning');
+  expect(await page.evaluate(() => [...((window as unknown as TestHandle).__u8g2gl.loop.frameState.get().hatched ?? [])])).toEqual([]);
   await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
   const problems = await page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.problems.get().map((row) => row.message));
-  expect(problems.some((message) => /row0|display|bounds|overflow|extends/i.test(message)), JSON.stringify(problems)).toBe(true);
+  expect(problems.some((message) => /runs 10px past the display's right edge/.test(message)), JSON.stringify(problems)).toBe(true);
 });

@@ -120,6 +120,10 @@ test('a usage frame draws the active sample set’s rows for its instance, as it
   await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText('widget wd_service_list');
   await page.getByLabel('Frame', { exact: true }).selectOption({ label: 'departures › services · 190×13' });
   await expect.poll(() => page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.loop.frameState.get().display)).toEqual({ width: 190, height: 13 });
+  // The usage's screen opens on typical, its first own set (ui_spec §11.4),
+  // so the rows are drawn; with no sample set chosen for that screen, none are.
+  await expect.poll(() => lit(page)).toBeGreaterThan(0);
+  await page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.activeSampleSet.choose(undefined));
   await expect.poll(() => lit(page)).toBe(0);
 
   // The set chosen: the usage draws its rows, with the screen's columns.

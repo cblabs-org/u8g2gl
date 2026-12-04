@@ -15,7 +15,8 @@
  *              1. the live frames are rendered from that run's scene, on the
  *                 loaded editor Wasm, from a fresh apply, at TEST_RUN_TIMES,
  *                 for every case: each screen with the initial values, then
- *                 with each sample set, applied as the canvas applies it
+ *                 with each of its own sample sets (those that fit it, ui_spec
+ *                 §11.1), applied as the canvas applies it
  *                 (`applySampleData()` and `applyCollectionData()`), then
  *                 the screen activated as the device activates it, its ring's
  *                 first member focused (§12.2); then the screen deactivated
@@ -94,7 +95,7 @@ import type { DesignSession } from '../session';
 import { Observable } from '../state/observable';
 import type { EditorModule } from '../wasm/editor-module';
 import type { WasmStatus } from '../wasm/editor-wasm-controller';
-import { checkSampleSet, collectionDataJson, sampleSetPath, sampleValuesJson, type AppliedSampleSet } from '../samples/sample-set';
+import { checkSampleSet, collectionDataJson, fitsScreen, sampleSetFit, sampleSetPath, sampleValuesJson, type AppliedSampleSet, type SampleSetFit } from '../samples/sample-set';
 import { PREVIEW_SCREEN_NAME } from '@u8g2gl/core/preview/index.js';
 import { findOrientedDisplay } from '@u8g2gl/core/resolver/index.js';
 import type { StaticChild } from '@u8g2gl/core/schema/widget-node.js';
@@ -404,14 +405,18 @@ export class TestRunController {
     }
 
     // --- Step 2: Each case's sets, checked as the canvas checks them ---
-    const sets = this.target.sampleSets().map(({ name, text }) => ({ name, applied: checkSampleSet(sampleSetPath(name), text, result.sampleShape).applied }));
+    // Each screen is checked against its own sets only (ui_spec §11.1): the
+    // ones that fit it, by their `screens` or their rows, or that name none.
+    const sets: { readonly name: string; readonly applied: AppliedSampleSet; readonly fit: SampleSetFit }[] = this.target
+      .sampleSets()
+      .map(({ name, text }) => ({ name, applied: checkSampleSet(sampleSetPath(name), text, result.sampleShape).applied, fit: sampleSetFit(text) }));
     const screens = result.model.screens.map((screen) => ({ name: screen.name, file: screen.loc?.file }));
 
     // --- Step 3: The live frames, from a fresh apply per case, then the canvas restored ---
     const live: LiveCase[] = [];
     let refusal: string | undefined;
     for (const screen of screens) {
-      for (const set of [undefined, ...sets]) {
+      for (const set of [undefined, ...sets.filter((candidate) => fitsScreen(candidate.fit, screen.file))]) {
         const values = set === undefined ? result.subjectValues : sampleValuesJson(result.subjectValues, set.applied);
         const rows = set === undefined ? undefined : collectionDataJson(set.applied, screen.file);
         // Activated last, as the firmware boots: data first, then the screen,
@@ -445,7 +450,12 @@ export class TestRunController {
 
     // --- Step 4: The firmware target's frames, from the server ---
     const started = performance.now();
-    const firmwareSets = sets.map(({ name, applied }) => ({ name, values: applied.values, rows: rowsByScreen(applied, screens) }));
+    // Each set names the screens it is run on, so the server runs no case
+    // the verdict would not read.
+    const firmwareSets = sets.flatMap(({ name, applied, fit }) => {
+      const on = screens.filter((screen) => fitsScreen(fit, screen.file)).map((screen) => screen.name);
+      return on.length === 0 ? [] : [{ name, values: applied.values, rows: rowsByScreen(applied, screens), screens: on }];
+    });
     let record = await this.api<Record_>(`/api/build/${TEST_RUN_JOB}`, {
       method: 'POST',
       body: JSON.stringify({ screen: result.screen, documents, times: TEST_RUN_TIMES, sets: firmwareSets }),

@@ -175,7 +175,7 @@ How an edit becomes pixels. Every surface in this document sits over this pipeli
 
 ### 4.2 Animation in the canvas
 
-Widgets animate ([D-15]). The canvas runs the same `ui_handler()` loop, so scrolling labels scroll and clocks blink while designing. A **freeze toggle** stops the clock and pins animations at t=0 for stable pixel comparison — essential when aligning against an animating element.
+Widgets animate ([D-15]). The canvas runs the same `ui_handler()` loop, so scrolling labels scroll and clocks blink while designing. A **freeze toggle** stops the clock and pins animations at t=0 for stable pixel comparison — essential when aligning against an animating element. Time subjects run with the same clock and stop with it, at their sample value (§11.1).
 
 ### 4.3 Selection synchronisation
 
@@ -508,7 +508,7 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 
 **Alignment.** Edge and centre guides against siblings and display bounds appear during drag, with a snap threshold of 3 *screen* pixels — not device pixels, so it stays usable at 1×. Snapping is to integers only; there is no sub-pixel position. An align toolbar (left/centre/right, top/middle/bottom, distribute) acts on multi-selection.
 
-**Overflow is an error.** An element extending past the display is drawn with a hatched indicator and raised in Problems, because §15 requires the generator to reject it.
+**Overflow is an error; past the panel is a warning.** An element extending past its container, or starting before the display's origin, is drawn with a hatched indicator and raised in Problems as an error, because the generator rejects it. A screen's top-level element that runs past the display's far edge, right or bottom, is allowed (design_spec [D-20], *DB1-GAPS Q1a, 2026-12-04*): its part off the panel is hatched in the warning colour, in the overlay's margin, and it is a warning in Problems, `U8G2GL_OFF_PANEL`. It keeps its declared size, the frame stays live, and Run is not blocked; the device draws only its part on the panel.
 
 **Composite instances render inline** but are not editable in place — selecting one selects the instance and offers *Open element*.
 
@@ -660,7 +660,7 @@ This matters more in monochrome than in colour UI because **layout is length-dep
 | Edited in | Subjects table, "Initial value" | Subjects table, one column per set; Sample data view | Sample data view, a typed grid per instance |
 
 - A set may leave a subject out. Then the initial value applies, and the UI shows that it was inherited. With neither, the element shows the visible placeholder below.
-- **Sample sets live in `samples/<set>.json`** in the project (S1, closing [U-6]): shared through source control, read by the designer and by test runs, **ignored by `generate` and `validate`**, outside the schema. The active set is per-browser view state (`u8g2gl.samples:<project>` in the browser's storage), never written to the project. No set active is the initial values alone.
+- **Sample sets live in `samples/<set>.json`** in the project (S1, closing [U-6]): shared through source control, read by the designer and by test runs, **ignored by `generate` and `validate`**, outside the schema. The active set is view state chosen per screen and remembered per browser, by project and screen (`u8g2gl.samples:<project>` in the browser's storage, §11.4), never written to the project. No set active is the initial values alone.
 - **Beside them, `samples/widget-previews.json`** holds a widget's saved frames (§7.2, §11.6) under the same rules: shared through source control, never compiled, ignored by `generate` and `validate`. It is not a set: the set list, the switcher and a test run's cases never take it for one, and no set can be named `widget-previews`.
 - **Collection widgets take sample rows** ([D-8]: collections are not subjects). A widget declares the shape of its rows with `<data>` in its manifest (design_spec §6.5), and the editor fills it by name through the registry (design_spec §9.4): every field of every row is typed, and every collection's capacity is the instance's own.
 - **Never compiled** ([UD-6]).
@@ -674,6 +674,7 @@ An element bound to a subject with no sample value renders a visible placeholder
 ```json
 {
   "u8g2gl_samples": 1,
+  "screens": [ "screens/screen_departures.xml" ],
   "values": { "platform": "4", "box_fill": 3 },
   "rows": {
     "screens/screen_departures.xml": {
@@ -685,7 +686,9 @@ An element bound to a subject with no sample value renders a visible placeholder
 ```
 
 - `u8g2gl_samples` is the format version, 1.
+- **Which screens a set fits** (*DB1-GAPS G13, Q4a, 2026-12-04*). `screens`, optional, lists screen files, keyed as `rows` is (the screen's project-relative file, forward slashes). With `screens`, the set fits exactly those screens. Without it, the set fits every screen its `rows` name. With neither, it fits every screen, so a project written before `screens` behaves as before. A screen's **own sets** are the sets that fit it: the Data dropdown lists them first, a screen opens on the first of them (§11.4), and Run checks a screen against them alone. A set with no rows, such as one that only sets the subjects a system screen shows, names its screens to belong to them. The format version stays 1: `screens` is optional, and a designer that predates it reports it as `U8G2GL_SAMPLE_SHAPE`, a warning, and still applies the set.
 - `values` is keyed by subject name: a string, an integer (int, and time in seconds), or a boolean, by the subject's type.
+- **A time subject's value is its value at t = 0, and it runs** (*DB1-GAPS G3, 2026-12-04*). At time t it reads `value + floor(t / 1000)`, in seconds, as an application setting it from an RTC would; with no set, or a set that leaves it out, the initial value plays the same part. The canvas counts t from the first frame after the scene, screen or set changes, so switching any of them restarts it at 0, and the freeze toggle (§4.2) pins t = 0. Run applies the same rule at each frame time, to both halves, so a seconds clock is checked as it ticks. The subject notifies only when its value changes, once a second. An unknown time (`U8G2GL_TIME_UNKNOWN`) stays unknown.
 - `rows` is keyed by the screen's project-relative file, forward slashes, then the element's name. Each element's rows are an array of objects keyed by the manifest's `<field>` names; a `repeat` field is an array of strings. A set addresses an element's only `<data>`: an element whose manifest declares several is a problem.
 - A set name is letters, digits, spaces, `_`, `.` and `-`, starting with a letter or digit, so the file name is portable.
 - The designer writes two-space JSON with a final newline, in the document's own member order, so one edited value is one changed line.
@@ -698,7 +701,9 @@ An element bound to a subject with no sample value renders a visible placeholder
 | A missing or unknown `u8g2gl_samples` | `U8G2GL_SAMPLE_VERSION` | error |
 | A member of the wrong shape, or one the format lacks | `U8G2GL_SAMPLE_SHAPE` | warning |
 | An unknown subject | `U8G2GL_SAMPLE_UNKNOWN_SUBJECT` | warning |
-| A screen file the project does not read | `U8G2GL_SAMPLE_UNKNOWN_SCREEN` | warning |
+| A screen file the project does not read, in `screens` or `rows` | `U8G2GL_SAMPLE_UNKNOWN_SCREEN` | warning |
+| A `screens` that is not an array of strings (then ignored: the set fits by its rows) | `U8G2GL_SAMPLE_SHAPE` | warning |
+| Rows for a screen that `screens` leaves out (still applied when the set is chosen there) | `U8G2GL_SAMPLE_SCREEN_NOT_LISTED` | warning |
 | An element the screen does not have | `U8G2GL_SAMPLE_UNKNOWN_ELEMENT` | warning |
 | An element whose manifest declares no `<data>` (or several) | `U8G2GL_SAMPLE_NO_DATA` | warning |
 | A field the `<data>` does not declare | `U8G2GL_SAMPLE_UNKNOWN_FIELD` | warning |
@@ -740,9 +745,11 @@ The names are file names a shell needs no quoting for.
 
 ### 11.4 The set switcher
 
-The canvas toolbar's **Data** dropdown chooses the set the canvas shows: *no sample set*, then each set by name. **⌥] / Alt+]** and **⌥[ / Alt+[** cycle through them from anywhere in the designer, the XML editor included, with *no sample set* the stop before the first; the dropdown's tooltip names both keys. Switching only changes what is handed to the editor Wasm after the scene, so it is as quick as any frame, and one layout is swept against every set in seconds.
+The canvas toolbar's **Data** dropdown chooses the set the canvas shows: *no sample set*, then the current screen's own sets (§11.1), then the rest under an *Other sets* heading, each group in name order. **⌥] / Alt+]** and **⌥[ / Alt+[** cycle through them in the same order from anywhere in the designer, the XML editor included, with *no sample set* the stop before the first; the dropdown's tooltip names both keys. Switching only changes what is handed to the editor Wasm after the scene, so it is as quick as any frame, and one layout is swept against every set in seconds.
 
-**Test runs check every set** (design_spec §9.6). Run compares every screen with the initial values and with each set, and reports parity per set and per screen: *✓ parity · 5 cases* with one chip per case, or the first mismatch with its case (*≠ 1 px differ at 0 ms with worst-case*), and the bug report records the case's screen and set.
+**The choice is made per screen, and remembered per browser, by project and screen** (*DB1-GAPS G13, 2026-12-04*), like every other view choice (§6): under `u8g2gl.samples:<project>`, one entry per screen file, never in the project. A screen whose set was never chosen, or whose remembered set no longer exists, opens on its **first own set**; a screen with no own sets opens on *no sample set*. Choosing *no sample set* is a choice, and is kept and remembered. Where the browser's storage is unavailable, the choices last the page. The Sample data view's active set (§11.2) is the current screen's choice; in widget context it is that of the screen the drawn usage is in. Renaming a set moves every screen's choice with it; deleting the set the current screen shows leaves that screen on *no sample set*.
+
+**Test runs check each screen's own sets** (design_spec §9.6). Run compares every screen with the initial values and with each of its own sets, and reports parity per set and per screen: *✓ parity · 5 cases* with one chip per case, or the first mismatch with its case (*≠ 1 px differ at 0 ms with worst-case*), and the bug report records the case's screen and set.
 
 **A widget's run checks its frames** (§7.2, design_spec §9.6). In the element context Run checks the current frame, or every gallery tile, each drawn with the canvas's subject values and the frame's rows: *✓ parity · 3 cases* with one chip per frame (*name · W×H*), or the first mismatch with its frame. The bug report sets the live frame at the top left of the first target's display, beside the firmware's whole frame. *2026-12-01 (E-4b).*
 
@@ -863,6 +870,10 @@ Per [design_spec.md §1.5](design_spec.md), omission is the default.
 
 *Status, 2026-11-10 (S-2).* Schema 0.6 adds the icon: `icon` on `<api>`, a name from the vendored Lucide set. Palette metadata is complete.
 
+*Status, 2026-12-04 (DB1-GAPS Q3a).* Schema 0.7, still unreleased, gains one optional attribute without a version change: `overflow="clip|visible"` on every element with a box (design_spec §11.3). The panel shows it in the Geometry section, after the size, with its default `clip` greyed (§9).
+
+*Status, 2026-12-04 (DB1-GAPS Q1a).* A screen's top-level element past the display's far edge, right or bottom, is now a warning, `U8G2GL_OFF_PANEL`, and no longer a reason for the generator to reject the screen (design_spec [D-20]). It changes no schema surface: the canvas shows the off-panel part hatched as a warning (§8), and the element keeps its declared size.
+
 **This section has a deadline.** PR-02 freezes schema 0.3. The schema must be an editor's document model first and a compiler input second ([design_spec.md §1.2](design_spec.md)): a compiler can ignore what it does not need, but an editor cannot invent what was never stored. Risk R-8 tracks this.
 
 | Requirement | Detail | Status |
@@ -888,7 +899,7 @@ Per [design_spec.md §1.5](design_spec.md), omission is the default.
 
 *(**U-1** closed in PR-03 — see §16.1. **U-3** closed 2026-11-14, E-2k1: a switcher on one canvas, see below. **U-6** closed 2026-11-17, E-3: see below.)*
 
-**`[U-6]` Where sample data lives — closed 2026-11-17 (E-3, the owner's decision S1).** In `samples/<set>.json` in the project: shared through source control, read by the designer and by test runs, ignored by `generate`, and outside the schema (§11). JSON, because it is data, never compiled, and what a live feed produces. The active set is per-browser view state. The format, specified by E-3b, is in §11.1, and `validate` ignores `samples/` as `generate` does. Collection rows no longer wait on PR-08: E-3a delivered the editor's fill path (design_spec §9.4).
+**`[U-6]` Where sample data lives — closed 2026-11-17 (E-3, the owner's decision S1).** In `samples/<set>.json` in the project: shared through source control, read by the designer and by test runs, ignored by `generate`, and outside the schema (§11). JSON, because it is data, never compiled, and what a live feed produces. The active set is view state, chosen per screen and remembered per browser, by project and screen (§11.4, DB1-GAPS G13). The format, specified by E-3b, is in §11.1, and `validate` ignores `samples/` as `generate` does. Collection rows no longer wait on PR-08: E-3a delivered the editor's fill path (design_spec §9.4).
 
 **`[U-3]` Multi-target — closed 2026-11-14 (E-2k1, the owner's decision D1).** One canvas with a target switcher in the status bar (§6.4). The canvas, inserts, the impact preview and any budget figure follow the active target, which is per-browser view state and never written to the XML; a missing or renamed target falls back to the first. [Q-1], per-target overrides in the screen files, is unaffected: the switcher shows each target as its display resolves it.
 

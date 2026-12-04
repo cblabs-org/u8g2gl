@@ -61,6 +61,15 @@ export const DIAGNOSTIC_CODES = {
   TYPE_MISMATCH: 'U8G2GL_TYPE_MISMATCH',
   OVERCONSTRAINED: 'U8G2GL_OVERCONSTRAINED',
   OUT_OF_BOUNDS: 'U8G2GL_OUT_OF_BOUNDS',
+  /**
+   * A warning: a screen's top-level element whose box, or what it draws,
+   * runs past the display's far edge, right or bottom ([D-20]).
+   * It keeps its declared size, so its children, paging and centring use that
+   * size, and the runtime clips its drawing at the panel. Starting before the
+   * display's origin, a negative size, and running past a parent container
+   * stay `OUT_OF_BOUNDS` errors.
+   */
+  OFF_PANEL: 'U8G2GL_OFF_PANEL',
   NAME_COLLISION: 'U8G2GL_NAME_COLLISION',
   INVALID_NAME: 'U8G2GL_INVALID_NAME',
   UNKNOWN_SCHEMA_VERSION: 'U8G2GL_UNKNOWN_SCHEMA_VERSION',

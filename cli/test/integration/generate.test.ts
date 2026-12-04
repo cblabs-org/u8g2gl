@@ -305,7 +305,7 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
     expect(readFileSync(join(dir, 'generated/app_glue.cpp'), 'utf-8')).toBe('// mine\n');
   });
 
-  it('checks bounds for the target it builds: a 128-wide and a 256-wide target differ (PR-04 WO7b)', async () => {
+  it('checks bounds for the target it builds: a 128-wide and a 256-wide target differ, past the narrow panel a warning (PR-04 WO7b)', async () => {
     const dir = createProject({ wideTarget: true, width: 200 });
 
     const wide = await runCli(['generate', dir, '--target', 'wide', '--json']);
@@ -314,12 +314,14 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
     expect(wideJson.errors).toBe(0);
     expect(wideJson.files.length).toBeGreaterThan(0);
 
+    // Past the narrow panel's right edge: a warning, and the code is generated ([D-20]).
     const narrow = await runCli(['generate', dir, '--target', 'primary', '--json']);
     const narrowJson = JSON.parse(narrow.stdout) as GenerateJson;
-    expect(narrow.code).toBe(1);
-    expect(narrowJson.files).toEqual([]);
-    expect(narrowJson.diagnostics.map((d) => `${d.code} ${d.file}:${d.line}`)).toEqual([
-      'U8G2GL_OUT_OF_BOUNDS screens/screen_home.xml:3',
+    expect(narrow.code).toBe(0);
+    expect(narrowJson.errors).toBe(0);
+    expect(narrowJson.files.length).toBeGreaterThan(0);
+    expect(narrowJson.diagnostics.map((d) => `${d.code} ${d.severity} ${d.file}:${d.line}`)).toEqual([
+      'U8G2GL_OFF_PANEL warning screens/screen_home.xml:3',
     ]);
     expect(narrowJson.diagnostics[0]?.message).toContain('display is 128px wide');
   });

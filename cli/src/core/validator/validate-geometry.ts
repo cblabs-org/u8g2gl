@@ -31,12 +31,18 @@
  *              3. Inside its container ([D-20]): an element may not start before
  *                 the container's origin, extend past its far edge, or resolve to
  *                 a negative size. The container is the display for a screen's
- *                 top level, otherwise the parent's resolved size.
+ *                 top level, otherwise the parent's resolved size. One
+ *                 exception ([D-20]): a top-level element past the
+ *                 display's far edge, right or bottom, is the warning
+ *                 `U8G2GL_OFF_PANEL`, located at the element and naming the
+ *                 axis and the pixels past the edge. It keeps its declared
+ *                 size, and the runtime clips its drawing at the panel.
  *              3b. What is drawn (§7.2, the Chief Architect's ruling 6): along an
  *                 axis the element has no size on, the pixels it draws must lie
  *                 inside the container — a pixel as 1×1, a line or triangle by
  *                 its points, a circle or ellipse by the segments it draws. The
  *                 box is the resolver's `drawnExtent()`, the one derivation.
+ *                 Past the display's far edge it is `U8G2GL_OFF_PANEL`, as in 3.
  *              3c. A radius fits its element's own size: `2*r` within its
  *                 literal width and height, whether it is written as an attribute,
  *                 an inline `style_radius` or a named style (§10), and whether the
@@ -115,10 +121,11 @@ function createGeomDiagnostic(
   message: string,
   loc: SourceLocation | undefined,
   offendingText?: string,
+  severity: Diagnostic['severity'] = 'error',
 ): Diagnostic {
   return {
     code,
-    severity: 'error',
+    severity,
     file: loc?.file ?? '',
     line: loc?.line ?? 1,
     column: loc?.column ?? 1,
@@ -515,6 +522,10 @@ function checkAxisBounds(
         sourceText(start),
       ),
     );
+  } else if (farEdge > limit && container.isDisplay === true) {
+    // A top-level element past the panel's far edge is allowed ([D-20]): it keeps
+    // its declared size, and the runtime clips its drawing at the panel.
+    emit(node, offPanelDiagnostic(node, axis, farEdge - limit, range));
   } else if (farEdge > limit) {
     emit(
       node,
@@ -526,6 +537,27 @@ function checkAxisBounds(
       ),
     );
   }
+}
+
+// offPanelDiagnostic
+// The warning for a screen's top-level element that runs past the display's
+// far edge ([D-20]), located at the element: what lies past
+// the panel is clipped, not refused, so the author is told how much is lost.
+//   node   — the element
+//   axis   — the axis it runs past the edge on
+//   past   — how many pixels lie past the edge (> 0)
+//   range  — the display's extent, as a bounds message states it
+//   how    — for what is drawn (3b), the coordinate that reaches past, as
+//            describeEdge() says it
+function offPanelDiagnostic(node: WidgetNode, axis: GeometryAxis, past: number, range: string, how?: string): Diagnostic {
+  return createGeomDiagnostic(
+    DIAGNOSTIC_CODES.OFF_PANEL,
+    `Element '<${node.tag}>' ${how === undefined ? '' : `${how}, and `}runs ${past}px past the display's ${axis.end} edge along ${axis.start}; ${range}. ` +
+      'It keeps its declared size, and only its part on the panel is drawn ([D-20]).',
+    node.loc,
+    undefined,
+    'warning',
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -672,7 +704,9 @@ function checkDrawnAxis(
   if (extent.min.value < 0) {
     report(extent.min, true);
   }
-  if (extent.max.value > limit - 1) {
+  if (extent.max.value > limit - 1 && container.isDisplay === true) {
+    emit(node, offPanelDiagnostic(node, axis, extent.max.value - (limit - 1), range, describeEdge(extent.max, element, axis, false)));
+  } else if (extent.max.value > limit - 1) {
     report(extent.max, false);
   }
 }

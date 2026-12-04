@@ -38,6 +38,7 @@
  *
  *     Visibility & flags:
  *     - set_hidden():        Exclude from rendering
+ *     - set_overflow():      Clip to its own box, or to its parent's clip (§11.3)
  *     - has_flag():          Test a U8G2GL_FLAG_* bit
  *     - is_focused():        Whether the focus ring has focused this object (§12.2)
  *
@@ -224,6 +225,21 @@ public:
      */
     void set_disabled(bool d);
     bool is_disabled() const;     ///< @brief This object's own disabled flag.
+
+    /**
+     * @brief Choose what this object's drawing is clipped to (§11.3).
+     *
+     * U8G2GL_OVERFLOW_CLIP, the default, clips it to its own box within its
+     * ancestors'; U8G2GL_OVERFLOW_VISIBLE to its parent's clip instead, so it
+     * can draw past its own box but never past its container or the panel.
+     * Its children are clipped as they always are, to their own boxes within
+     * their ancestors'. Kept in U8G2GL_FLAG_OVERFLOW_VISIBLE, so it costs no
+     * byte. Marks the frame dirty if the value actually changes.
+     *
+     * @param overflow U8G2GL_OVERFLOW_CLIP or U8G2GL_OVERFLOW_VISIBLE.
+     */
+    void set_overflow(u8g2gl_overflow_t overflow);
+    u8g2gl_overflow_t get_overflow() const;  ///< @brief What this object is clipped to.
 
     // --- Parent index ---
 

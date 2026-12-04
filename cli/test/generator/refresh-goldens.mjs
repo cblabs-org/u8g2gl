@@ -5,7 +5,7 @@
  *
  * File: test/generator/refresh-goldens.mjs
  * Purpose: Rewrites every committed generator expectation: the WO9 golden files
- *          from the `emit-project` fixture, the compile-layer fixture's
+ *          from the `emit-project` fixture, the `overflow-project` fixture's, the compile-layer fixture's
  *          `generated/` directory, which the C++ test suite builds, the
  *          large-font guard fixture's, whose fonts unit it compiles, and the
  *          static-children, collection-data and fill-guard fixtures', firmware
@@ -48,6 +48,9 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 /** Each fixture, and the directory its expectations live in. */
 const FIXTURES = [
   { project: resolve(here, 'fixtures/emit-project'), expected: resolve(here, 'fixtures/emit-project/expected') },
+  // `overflow="visible"` (§11.3): set_overflow() emitted for the visible
+  // elements only (overflow-golden.test.ts).
+  { project: resolve(here, 'fixtures/overflow-project'), expected: resolve(here, 'fixtures/overflow-project/expected') },
   {
     project: resolve(here, '../../../test/generated_fixture'),
     expected: resolve(here, '../../../test/generated_fixture/generated'),
