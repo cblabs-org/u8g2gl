@@ -318,7 +318,7 @@ function outOfBounds(diagnostics: readonly Diagnostic[]): string[] {
 }
 
 // offPanel
-// Each U8G2GL_OFF_PANEL warning as `<pixels past> <edge>@<line>` (Q1a).
+// Each U8G2GL_OFF_PANEL warning as `<pixels past> <edge>@<line>` ([D-20]).
 function offPanel(diagnostics: readonly Diagnostic[]): string[] {
   return diagnostics
     .filter((d) => d.code === DIAGNOSTIC_CODES.OFF_PANEL && d.severity === 'warning')

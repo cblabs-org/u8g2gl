@@ -791,7 +791,7 @@ target_compile_options(test_container_edge_pixels PRIVATE
 )
 u8g2gl_discover_tests(test_container_edge_pixels)
 
-# --- Real U8G2: an element past the panel's far edges ([D-20], DB1-GAPS Q1a) ---
+# --- Real U8G2: an element past the panel's far edges ([D-20]) ---
 # Only its on-panel part is drawn, and nothing is written past the frame
 # buffer, which the test guards with bytes of its own after the last row.
 add_executable(test_off_panel
@@ -814,7 +814,7 @@ target_compile_options(test_off_panel PRIVATE
 )
 u8g2gl_discover_tests(test_off_panel)
 
-# --- Real U8G2: overflow="visible" clips to the parent's clip (§11.3, DB1-GAPS Q3a) ---
+# --- Real U8G2: overflow="visible" clips to the parent's clip (§11.3) ---
 add_executable(test_overflow
     test_overflow.cpp
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>

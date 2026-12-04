@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- A generator fixture for `overflow` (design_spec §11.3, DB1-GAPS Q3a): two
+<!-- A generator fixture for `overflow` (design_spec §11.3): two
      labels whose text is wider than their boxes, one clipped to its box (the
      default, not written) and one `overflow="visible"`, clipped to its
      container instead; and a visible label at the top level, clipped to the

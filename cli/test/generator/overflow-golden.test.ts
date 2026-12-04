@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: test/generator/overflow-golden.test.ts
- * Purpose: The `overflow` attribute (design_spec §11.3, DB1-GAPS Q3a), from the
+ * Purpose: The `overflow` attribute (design_spec §11.3), from the
  *          XML to the generated C++: every element with a box takes it, an
  *          unknown value is an error at the attribute, an element without one
  *          (a drawing element) does not take it, and the generator emits

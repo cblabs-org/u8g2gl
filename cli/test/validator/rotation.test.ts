@@ -74,7 +74,7 @@ describe('validation honours the target rotation (design_spec §5.1)', () => {
 
   it('reports the same layout at R0 as running past the native 64px height', () => {
     const result = validate(atRotation(loaded, 'R0'));
-    // A top-level element past the panel's far edge is a warning (DB1-GAPS Q1a).
+    // A top-level element past the panel's far edge is a warning ([D-20]).
     expect(result.diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS)).toEqual([]);
     const outOfBounds = result.diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OFF_PANEL);
     expect(outOfBounds.map((d) => d.message.split('. It keeps')[0])).toEqual([

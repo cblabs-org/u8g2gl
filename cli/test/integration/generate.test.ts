@@ -314,7 +314,7 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
     expect(wideJson.errors).toBe(0);
     expect(wideJson.files.length).toBeGreaterThan(0);
 
-    // Past the narrow panel's right edge: a warning, and the code is generated (Q1a).
+    // Past the narrow panel's right edge: a warning, and the code is generated ([D-20]).
     const narrow = await runCli(['generate', dir, '--target', 'primary', '--json']);
     const narrowJson = JSON.parse(narrow.stdout) as GenerateJson;
     expect(narrow.code).toBe(0);

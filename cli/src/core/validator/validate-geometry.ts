@@ -32,7 +32,7 @@
  *                 the container's origin, extend past its far edge, or resolve to
  *                 a negative size. The container is the display for a screen's
  *                 top level, otherwise the parent's resolved size. One
- *                 exception (DB1-GAPS Q1a): a top-level element past the
+ *                 exception ([D-20]): a top-level element past the
  *                 display's far edge, right or bottom, is the warning
  *                 `U8G2GL_OFF_PANEL`, located at the element and naming the
  *                 axis and the pixels past the edge. It keeps its declared
@@ -523,7 +523,7 @@ function checkAxisBounds(
       ),
     );
   } else if (farEdge > limit && container.isDisplay === true) {
-    // A top-level element past the panel's far edge is allowed (Q1a): it keeps
+    // A top-level element past the panel's far edge is allowed ([D-20]): it keeps
     // its declared size, and the runtime clips its drawing at the panel.
     emit(node, offPanelDiagnostic(node, axis, farEdge - limit, range));
   } else if (farEdge > limit) {
@@ -541,7 +541,7 @@ function checkAxisBounds(
 
 // offPanelDiagnostic
 // The warning for a screen's top-level element that runs past the display's
-// far edge ([D-20], DB1-GAPS Q1a), located at the element: what lies past
+// far edge ([D-20]), located at the element: what lies past
 // the panel is clipped, not refused, so the author is told how much is lost.
 //   node   — the element
 //   axis   — the axis it runs past the edge on

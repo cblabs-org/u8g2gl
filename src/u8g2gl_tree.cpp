@@ -15,8 +15,9 @@
  *          nothing rather than hanging or dereferencing null — on this target a
  *          crash is a reboot, not a stack trace.
  *
- * Description: Rectangle intersection, effective visibility, effective clip.
- *              Contracts for all three are on the declarations in the header;
+ * Description: Rectangle intersection, effective visibility, the content
+ *              clip and the effective clip built on it. Contracts for all four
+ *              are on the declarations in the header;
  *              the banners below describe the implementations.
  */
 #include "u8g2gl/u8g2gl_tree.h"
@@ -184,9 +185,9 @@ u8g2gl_rect u8g2gl_effective_clip(
         return {0, 0, 0, 0};
     }
 
-    // --- Step 1: Step up past each visible-overflow object to whose box bounds the clip ---
-    // Bounded by the index range, as the other walks are, so a corrupt chain
-    // cannot loop.
+    // --- Step 1: Climb past visible-overflow objects to the first whose box bounds the clip ---
+    // A chain longer than the 8-bit index space can only be a corrupt one, so
+    // the step count bounds the walk and gives up on the whole panel.
     uint8_t own = index;
     for (uint16_t steps = 0; objs[own]->get_overflow() == U8G2GL_OVERFLOW_VISIBLE; ++steps) {
         const uint8_t up = (parents != nullptr) ? parents[own] : objs[own]->get_parent_index();

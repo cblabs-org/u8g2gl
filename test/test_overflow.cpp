@@ -8,7 +8,7 @@
  *
  * File: test/test_overflow.cpp
  *
- * Purpose: Proves `overflow` (§11.3, DB1-GAPS Q3a) in real U8G2 pixels: an
+ * Purpose: Proves `overflow` (§11.3) in real U8G2 pixels: an
  *          object with U8G2GL_OVERFLOW_VISIBLE is clipped to its parent's clip
  *          instead of its own box, so it draws past itself but never past its
  *          container, and at the top level never past the panel; its children

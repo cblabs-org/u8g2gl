@@ -25,8 +25,8 @@
  *              ([D-5]), the style `border` outline both of them draw (§10),
  *              u8g2gl_apply_clip(), the single owner of the clip-corner
  *              convention, and u8g2gl_clip_scope, the one set-and-reset of an
- *              object's effective clip, shared by the render wrapper and a
- *              bound draw call inside a container
+ *              object's clip — its effective clip for the render wrapper, its
+ *              content clip for a bound draw call inside it
  */
 #include "u8g2gl/u8g2gl_core.h"
 #include "u8g2gl/u8g2gl_coord.h"

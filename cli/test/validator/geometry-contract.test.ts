@@ -353,7 +353,7 @@ describe('bounds for the target being generated (§7.2, §7.3)', () => {
     expect(withCode(wide.diagnostics, DIAGNOSTIC_CODES.OFF_PANEL)).toEqual([]);
 
     // On the narrow panel the banner runs past the right edge: a warning, and
-    // generate emits code as for any element (Q1a).
+    // generate emits code as for any element ([D-20]).
     expect(narrow.target).toBe('narrow');
     expect(narrow.errors).toBe(0);
     expect(narrow.files.length).toBeGreaterThan(0);

@@ -213,7 +213,8 @@ void u8g2gl_frame_dirty_observer(void* user_data);
 bool u8g2gl_apply_clip(U8G2& display, const u8g2gl_rect& clip);
 
 /**
- * Which of an object's two clip regions a u8g2gl_clip_scope sets (§11.3).
+ * @brief Which of an object's two clip regions a u8g2gl_clip_scope sets (§11.3).
+ *
  * They differ only for an object whose overflow is U8G2GL_OVERFLOW_VISIBLE.
  */
 enum u8g2gl_clip_region_t : uint8_t {
@@ -242,8 +243,8 @@ enum u8g2gl_clip_region_t : uint8_t {
  *   U8G2GL_CLIP_EFFECTIVE;
  * - a generated draw call inside a container whose geometry is bound (§13.5),
  *   scoped to its nearest enclosing object's content, the default, which is
- *   where an object child of that container would be clipped. A bound value can overhang the
- *   container where a literal cannot (§7.2 refuses that at build time), and
+ *   where an object child of that container would be clipped. A bound value
+ *   can overhang the container where a literal cannot (§7.2 refuses that at build time), and
  *   the draw call must be clipped exactly where the same element realised as
  *   an object would be, or realisation would be observable ([D-18]). The
  *   generator emits it inside the call's visibility guard, which is its block:
@@ -293,9 +294,10 @@ public:
     /**
      * @brief Whether anything may be drawn inside this scope.
      *
-     * @return false when the effective clip is empty or lies wholly off the
-     *         display. The window was then left untouched, so the caller must
-     *         draw nothing: whatever is in force is not this object's clip.
+     * @return false when the scope's clip (content or effective, per its
+     *         region) is empty or lies wholly off the display. The window was
+     *         then left untouched, so the caller must draw nothing: whatever
+     *         is in force is not this object's clip.
      */
     bool drawable() const { return applied_; }
 
@@ -320,7 +322,8 @@ private:
  * constructs a u8g2gl_state_saver, which saves the caller's U8G2 state and
  * establishes the framework's text baseline (top font positioning, reference
  * height over every glyph, direction 0); sets the clip window to the
- * effective clip (own bounds intersected with every ancestor's) with a
+ * effective clip (own bounds intersected with every ancestor's, or the
+ * parent's clip for overflow="visible") with a
  * u8g2gl_clip_scope; calls the object's render() unless that clip is empty or
  * off the display, then draws its style `border` outline (below); and lets
  * the scope reset the clip window to the full display before the saver

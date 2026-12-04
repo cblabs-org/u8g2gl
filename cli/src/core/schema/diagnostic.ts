@@ -63,7 +63,7 @@ export const DIAGNOSTIC_CODES = {
   OUT_OF_BOUNDS: 'U8G2GL_OUT_OF_BOUNDS',
   /**
    * A warning: a screen's top-level element whose box, or what it draws,
-   * runs past the display's far edge, right or bottom ([D-20], DB1-GAPS Q1a).
+   * runs past the display's far edge, right or bottom ([D-20]).
    * It keeps its declared size, so its children, paging and centring use that
    * size, and the runtime clips its drawing at the panel. Starting before the
    * display's origin, a negative size, and running past a parent container

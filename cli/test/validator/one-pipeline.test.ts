@@ -263,7 +263,7 @@ describe('line and triangle endpoints and circle radii resolve (WO7b 2)', () => 
     // Architect's ruling 6 (2026-09-19, §7.2): a circle is now bounded by the
     // box around what it draws, which closes WO8a finding 1 (PR-04 WO11b).
     // Past the display's origin that is an error; past its far edges, a
-    // warning (DB1-GAPS Q1a).
+    // warning ([D-20]).
     const huge = run('        <u8g2gl_circle name="dot" x="10" y="10" radius="500" />');
     expect(withCode(huge, DIAGNOSTIC_CODES.OUT_OF_BOUNDS)).toHaveLength(2);
     expect(withCode(huge, DIAGNOSTIC_CODES.OFF_PANEL)).toHaveLength(2);

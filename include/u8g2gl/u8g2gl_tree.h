@@ -8,10 +8,11 @@
  *
  * File: include/u8g2gl/u8g2gl_tree.h
  *
- * Purpose: Gives the render loop the two ancestry answers it needs, so that no
+ * Purpose: Gives the render loop the ancestry answers it needs, so that no
  *          widget has to know a hierarchy exists. Hiding a container must hide
- *          everything inside it, and a child must not paint outside its parent.
- *          Both follow from walking parent indices upward, which is why this
+ *          everything inside it, and a child must not paint outside its parent
+ *          (nor, with overflow="visible", outside its parent's clip). All
+ *          follow from walking parent indices upward, which is why this
  *          module exists as the single place that walk is implemented.
  *
  *          Sits between the screen render loop (u8g2gl_core) and the objects
@@ -19,8 +20,10 @@
  *          frame; obj supplies the geometry and flags they read. Implements the
  *          flat-hierarchy decision [A-3] — see the design note below.
  *
- * Description: Two upward ancestry walks — effective visibility and effective
- *              clip — plus the rectangle intersection they share. Every walk is
+ * Description: Three upward ancestry walks — effective visibility, the
+ *              content clip (an object's box within its ancestors') and the
+ *              effective clip, built on the content clip (§11.3) — plus the
+ *              rectangle intersection they share. Every walk is
  *              bounded and null-tolerant because it runs inside the render loop,
  *              where a bad pointer means a reboot rather than an exception.
  *

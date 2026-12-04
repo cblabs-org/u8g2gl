@@ -47,7 +47,7 @@ const outOfBounds = (diagnostics: readonly Diagnostic[]) =>
   diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS);
 
 describe('validateGeometry through the resolver (PR-04 WO6)', () => {
-  it('warns of width="#screen_width - 8" running past the display, at the element (Q1a)', () => {
+  it('warns of width="#screen_width - 8" running past the display, at the element ([D-20])', () => {
     const diagnostics = check('<u8g2gl_label name="title" x="16" y="0" width="#screen_width - 8" height="10" />');
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]).toMatchObject({

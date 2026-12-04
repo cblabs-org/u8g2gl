@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- A parity-corpus fixture for off-panel geometry ([D-20], DB1-GAPS Q1a): a
+<!-- A parity-corpus fixture for off-panel geometry ([D-20]): a
      screen's top-level elements whose boxes run past the display's right and
      bottom edges. Each validates with the warning U8G2GL_OFF_PANEL, generates,
      keeps its declared size, and draws only its part on the panel, the same

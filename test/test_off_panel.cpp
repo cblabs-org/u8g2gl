@@ -10,7 +10,7 @@
  *
  * Purpose: Proves, in real U8G2 pixels, that an element whose box runs past
  *          the panel's far edges draws only its part on the panel and never
- *          writes outside the frame buffer ([D-20], DB1-GAPS Q1a). The
+ *          writes outside the frame buffer ([D-20]). The
  *          validator lets a screen's top-level element run past the right or
  *          bottom edge with a warning, keeping its declared size, so the
  *          runtime is what keeps the pixels inside the panel: the object's

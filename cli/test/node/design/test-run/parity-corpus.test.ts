@@ -105,7 +105,7 @@ const CORPUS: readonly CorpusProject[] = [
     },
   },
   // Top-level elements past the display's right and bottom edges ([D-20],
-  // DB1-GAPS Q1a): a warning, not a refusal, and each draws its part on the
+  // design_spec [D-20]): a warning, not a refusal, and each draws its part on the
   // panel only. Lit: the on-panel sides of each outline, to the last column
   // and row; unlit: where a side off the panel would have been drawn inside.
   {
@@ -120,7 +120,7 @@ const CORPUS: readonly CorpusProject[] = [
       unlit: [[30, 63], [127, 6]], // row and tab inside: their far sides are off the panel
     },
   },
-  // overflow (§11.3, DB1-GAPS Q3a): three labels of `W`s wider than their
+  // overflow (§11.3): three labels of `W`s wider than their
   // boxes. Each W's left stroke is at x = origin + 6k. Lit: the visible
   // label's past its box (x 40, 64), up to its container's last column, and
   // the top-level one's to the panel's. Unlit: the default label's next W

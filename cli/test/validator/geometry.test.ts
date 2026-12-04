@@ -127,7 +127,7 @@ describe('validateGeometry', () => {
     expect(overDiag?.message).toContain('vertical anchors: \'y\', \'height\', and \'bottom\'');
   });
 
-  it('a top-level element past the display\'s right edge is the warning U8G2GL_OFF_PANEL, naming the axis and the pixels past (Q1a)', () => {
+  it('a top-level element past the display\'s right edge is the warning U8G2GL_OFF_PANEL, naming the axis and the pixels past ([D-20])', () => {
     const screen: Screen = {
       name: 'screen_home',
       view: {
@@ -158,7 +158,7 @@ describe('validateGeometry', () => {
     expect(offPanel[0]?.message).toContain("runs 22px past the display's right edge along x; display is 128px wide (0..127)");
   });
 
-  it('a top-level element past the display\'s bottom edge is the warning U8G2GL_OFF_PANEL (Q1a)', () => {
+  it('a top-level element past the display\'s bottom edge is the warning U8G2GL_OFF_PANEL ([D-20])', () => {
     const screen: Screen = {
       name: 'screen_home',
       view: {
