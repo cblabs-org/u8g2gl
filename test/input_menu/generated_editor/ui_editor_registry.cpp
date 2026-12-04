@@ -25,6 +25,15 @@
 
 // --- u8g2gl_button: class (framework, extends u8g2gl_obj) ---
 static const u8g2gl_editor_property ui_editor_u8g2gl_button_properties[] = {
+    // overflow (enum)
+    {"overflow",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_button* self = static_cast<u8g2gl_button*>(obj);
+            if (u8g2gl_editor_is(value, "clip")) { self->set_overflow(U8G2GL_OVERFLOW_CLIP); return true; }
+            if (u8g2gl_editor_is(value, "visible")) { self->set_overflow(U8G2GL_OVERFLOW_VISIBLE); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // hidden (bool)
     {"hidden",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -180,6 +189,15 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_button_bindings[] = {
 
 // --- u8g2gl_clock: class (framework, extends u8g2gl_obj) ---
 static const u8g2gl_editor_property ui_editor_u8g2gl_clock_properties[] = {
+    // overflow (enum)
+    {"overflow",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_clock* self = static_cast<u8g2gl_clock*>(obj);
+            if (u8g2gl_editor_is(value, "clip")) { self->set_overflow(U8G2GL_OVERFLOW_CLIP); return true; }
+            if (u8g2gl_editor_is(value, "visible")) { self->set_overflow(U8G2GL_OVERFLOW_VISIBLE); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // hidden (bool)
     {"hidden",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -359,6 +377,15 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_clock_bindings[] = {
 
 // --- u8g2gl_glyph: class (framework, extends u8g2gl_obj) ---
 static const u8g2gl_editor_property ui_editor_u8g2gl_glyph_properties[] = {
+    // overflow (enum)
+    {"overflow",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_glyph* self = static_cast<u8g2gl_glyph*>(obj);
+            if (u8g2gl_editor_is(value, "clip")) { self->set_overflow(U8G2GL_OVERFLOW_CLIP); return true; }
+            if (u8g2gl_editor_is(value, "visible")) { self->set_overflow(U8G2GL_OVERFLOW_VISIBLE); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // hidden (bool)
     {"hidden",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -507,6 +534,15 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_glyph_bindings[] = {
 
 // --- u8g2gl_label: class (framework, extends u8g2gl_obj) ---
 static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
+    // overflow (enum)
+    {"overflow",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_label* self = static_cast<u8g2gl_label*>(obj);
+            if (u8g2gl_editor_is(value, "clip")) { self->set_overflow(U8G2GL_OVERFLOW_CLIP); return true; }
+            if (u8g2gl_editor_is(value, "visible")) { self->set_overflow(U8G2GL_OVERFLOW_VISIBLE); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // hidden (bool)
     {"hidden",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -687,6 +723,15 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_label_bindings[] = {
 
 // --- u8g2gl_obj: class (framework) ---
 static const u8g2gl_editor_property ui_editor_u8g2gl_obj_properties[] = {
+    // overflow (enum)
+    {"overflow",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_obj* self = static_cast<u8g2gl_obj*>(obj);
+            if (u8g2gl_editor_is(value, "clip")) { self->set_overflow(U8G2GL_OVERFLOW_CLIP); return true; }
+            if (u8g2gl_editor_is(value, "visible")) { self->set_overflow(U8G2GL_OVERFLOW_VISIBLE); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // hidden (bool)
     {"hidden",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -828,6 +873,15 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_obj_bindings[] = {
 
 // --- u8g2gl_progress_bar: class (framework, extends u8g2gl_obj) ---
 static const u8g2gl_editor_property ui_editor_u8g2gl_progress_bar_properties[] = {
+    // overflow (enum)
+    {"overflow",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_progress_bar* self = static_cast<u8g2gl_progress_bar*>(obj);
+            if (u8g2gl_editor_is(value, "clip")) { self->set_overflow(U8G2GL_OVERFLOW_CLIP); return true; }
+            if (u8g2gl_editor_is(value, "visible")) { self->set_overflow(U8G2GL_OVERFLOW_VISIBLE); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // hidden (bool)
     {"hidden",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -1007,6 +1061,15 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_progress_bar_bindings[] = {
 
 // --- u8g2gl_switch: class (framework, extends u8g2gl_obj) ---
 static const u8g2gl_editor_property ui_editor_u8g2gl_switch_properties[] = {
+    // overflow (enum)
+    {"overflow",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_switch* self = static_cast<u8g2gl_switch*>(obj);
+            if (u8g2gl_editor_is(value, "clip")) { self->set_overflow(U8G2GL_OVERFLOW_CLIP); return true; }
+            if (u8g2gl_editor_is(value, "visible")) { self->set_overflow(U8G2GL_OVERFLOW_VISIBLE); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // hidden (bool)
     {"hidden",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -1163,6 +1226,15 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_switch_bindings[] = {
 
 // --- u8g2gl_xbm: class (framework, extends u8g2gl_obj) ---
 static const u8g2gl_editor_property ui_editor_u8g2gl_xbm_properties[] = {
+    // overflow (enum)
+    {"overflow",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_xbm* self = static_cast<u8g2gl_xbm*>(obj);
+            if (u8g2gl_editor_is(value, "clip")) { self->set_overflow(U8G2GL_OVERFLOW_CLIP); return true; }
+            if (u8g2gl_editor_is(value, "visible")) { self->set_overflow(U8G2GL_OVERFLOW_VISIBLE); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // hidden (bool)
     {"hidden",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -1396,7 +1468,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_button_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_button), alignof(u8g2gl_button), 13, 6, 0, 0},
+        sizeof(u8g2gl_button), alignof(u8g2gl_button), 14, 6, 0, 0},
     // u8g2gl_clock
     {"u8g2gl_clock",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_clock(); },
@@ -1405,7 +1477,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_clock_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_clock), alignof(u8g2gl_clock), 15, 7, 0, 0},
+        sizeof(u8g2gl_clock), alignof(u8g2gl_clock), 16, 7, 0, 0},
     // u8g2gl_glyph
     {"u8g2gl_glyph",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_glyph(); },
@@ -1414,7 +1486,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_glyph_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_glyph), alignof(u8g2gl_glyph), 12, 6, 0, 0},
+        sizeof(u8g2gl_glyph), alignof(u8g2gl_glyph), 13, 6, 0, 0},
     // u8g2gl_label
     {"u8g2gl_label",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_label(); },
@@ -1423,7 +1495,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_label_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_label), alignof(u8g2gl_label), 16, 6, 0, 0},
+        sizeof(u8g2gl_label), alignof(u8g2gl_label), 17, 6, 0, 0},
     // u8g2gl_obj
     {"u8g2gl_obj",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_obj(); },
@@ -1432,7 +1504,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_obj_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_obj), alignof(u8g2gl_obj), 11, 6, 0, 0},
+        sizeof(u8g2gl_obj), alignof(u8g2gl_obj), 12, 6, 0, 0},
     // u8g2gl_progress_bar
     {"u8g2gl_progress_bar",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_progress_bar(); },
@@ -1441,7 +1513,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_progress_bar_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_progress_bar), alignof(u8g2gl_progress_bar), 15, 7, 0, 0},
+        sizeof(u8g2gl_progress_bar), alignof(u8g2gl_progress_bar), 16, 7, 0, 0},
     // u8g2gl_switch
     {"u8g2gl_switch",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_switch(); },
@@ -1450,7 +1522,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_switch_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_switch), alignof(u8g2gl_switch), 12, 7, 0, 0},
+        sizeof(u8g2gl_switch), alignof(u8g2gl_switch), 13, 7, 0, 0},
     // u8g2gl_xbm
     {"u8g2gl_xbm",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_xbm(); },
@@ -1459,7 +1531,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_xbm_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_xbm), alignof(u8g2gl_xbm), 12, 6, 0, 0},
+        sizeof(u8g2gl_xbm), alignof(u8g2gl_xbm), 13, 6, 0, 0},
 };
 
 static const u8g2gl_editor_drawing ui_editor_drawings[] = {

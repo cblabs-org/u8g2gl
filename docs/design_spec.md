@@ -1690,6 +1690,8 @@ Two phases, not three. Widgets do not clear their own background — `clearBuffe
 
 The clip window is set by the framework, not the widget. It is containment insurance: a widget that miscalculates a text width cannot corrupt its neighbours. It costs two comparisons per drawn pixel and is worth it.
 
+**`overflow="clip|visible"`** (*DB1-GAPS Q3a, 2026-12-04; additive within schema 0.7*). An optional attribute on every element with a box (every element that extends `u8g2gl_obj`; a drawing element has no clip of its own to change), default `clip`, and an unknown value is an error at the attribute. `clip` is the rule above: the element's box intersected with every ancestor's (`u8g2gl_content_clip()`). `visible` sets the element's clip to its **parent's** clip instead (`u8g2gl_effective_clip()`): it can draw past its own box, but never past its container, and at the top level never past the panel. Its children clip as they always do, to their own boxes within their ancestors', and a draw call inside it is clipped to its box, where an object child would be (`u8g2gl_clip_scope`'s content region). The runtime keeps it in a flag bit (`U8G2GL_FLAG_OVERFLOW_VISIBLE`, `set_overflow()`), so an object grows by nothing. The generator emits `set_overflow()` only where the attribute is written, so a project that writes none generates exactly as before; the editor Wasm and the test-run harness apply the same runtime rule, so the canvas and Run agree. *Why:* a firmware clock draws its digits past its box on some legacy layouts, and the only escape was a widget resetting U8G2's clip window itself, which the framework cannot see or check.
+
 ### 11.4 The Escape Hatch
 
 ```cpp

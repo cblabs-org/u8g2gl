@@ -66,10 +66,8 @@ test('a framework widget: geometry pinned first in pairs, its own props in decla
   expect(layout.origin).toBe('framework');
   expect(layout.drawing).toBe(false);
   expect(keys(layout)).toEqual({
-    geometry: [
-      ['x', 'y'],
-      ['width', 'height'],
-    ],
+    // overflow, the box's clip (§11.3), on its own row after the pairs.
+    geometry: [['x', 'y'], ['width', 'height'], ['overflow']],
     // Declared order: text, font, align, long_mode...; font and align override
     // u8g2gl_obj's, so they are the label's own. bind_text is redeclared too.
     element: [['text'], ['font'], ['align'], ['long_mode'], ['scroll_px_per_sec'], ['initial_delay_ms'], ['static_dwell_ms'], ['bind_text']],
@@ -96,10 +94,7 @@ test('a project widget: its own props first, everything from u8g2gl_obj in the i
   const layout = layoutOf('wd_service_list');
   expect(layout.origin).toBe('project');
   const sections = keys(layout);
-  expect(sections.geometry).toEqual([
-    ['x', 'y'],
-    ['width', 'height'],
-  ]);
+  expect(sections.geometry).toEqual([['x', 'y'], ['width', 'height'], ['overflow']]);
   expect(sections.element).toEqual([['font'], ['max_rows'], ['max_cols'], ['max_cell_chars'], ['scroll_dwell_ms'], ['scroll_duration_ms']]);
   // Q-10: a project widget inherits text props it may not draw, shown apart.
   expect(sections.inherited?.flat()).toEqual(expect.arrayContaining(['align', 'font_mode', 'bind_text', 'draw_color']));

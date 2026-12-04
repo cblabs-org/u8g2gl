@@ -54,6 +54,9 @@ static constexpr uint8_t U8G2GL_FLAG_DISABLED = 0x04;
 // Set and cleared only by the runtime's focus ring (§12.2), never by a setter
 // or a binding: exactly one ring member holds it while its screen is active.
 static constexpr uint8_t U8G2GL_FLAG_FOCUSED  = 0x08;
+// Set and cleared by set_overflow() alone: the object's clip is its parent's
+// clip rather than its own box (§11.3, `overflow="visible"`).
+static constexpr uint8_t U8G2GL_FLAG_OVERFLOW_VISIBLE = 0x10;
 
 // Alignment enum (WO6 Finding C: explicit narrow base type, was untyped `int`)
 enum u8g2gl_align_t : uint8_t {
@@ -79,6 +82,17 @@ enum u8g2gl_font_mode_t : uint8_t {
 enum u8g2gl_bitmap_mode_t : uint8_t {
     U8G2GL_BITMAP_MODE_SOLID = 0,
     U8G2GL_BITMAP_MODE_TRANSPARENT = 1
+};
+
+// What an object's drawing is clipped to (§11.3), the `overflow` attribute.
+// `clip`, the default, is the object's own box within its ancestors'; `visible`
+// is its parent's clip instead (the panel at the top level), so it can draw
+// past its own box but never past its container or the panel. Distinct from a
+// label's long_mode below, which is how text that does not fit is shown.
+// Enumerator spelling matches the manifest's `emit="U8G2GL_OVERFLOW_{VALUE^^}"`.
+enum u8g2gl_overflow_t : uint8_t {
+    U8G2GL_OVERFLOW_CLIP = 0,   ///< Clipped to its own box. Default.
+    U8G2GL_OVERFLOW_VISIBLE,    ///< Clipped to its parent's clip.
 };
 
 // u8g2gl_label overflow behaviour ([D-19], design_spec.md §6.3). Replaces the

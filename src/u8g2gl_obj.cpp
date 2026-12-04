@@ -159,6 +159,26 @@ bool u8g2gl_obj::is_disabled() const {
     return has_flag(U8G2GL_FLAG_DISABLED);
 }
 
+// u8g2gl_obj::set_overflow
+// A flag rather than a field, so an object stays the size it was. Changes
+// what is drawn, so marks the frame dirty like set_hidden() (§11.2).
+//   overflow — U8G2GL_OVERFLOW_CLIP or U8G2GL_OVERFLOW_VISIBLE
+void u8g2gl_obj::set_overflow(u8g2gl_overflow_t overflow) {
+    if (overflow == get_overflow()) {
+        return;
+    }
+    if (overflow == U8G2GL_OVERFLOW_VISIBLE) {
+        set_flag(U8G2GL_FLAG_OVERFLOW_VISIBLE);
+    } else {
+        clear_flag(U8G2GL_FLAG_OVERFLOW_VISIBLE);
+    }
+    mark_dirty();
+}
+
+u8g2gl_overflow_t u8g2gl_obj::get_overflow() const {
+    return has_flag(U8G2GL_FLAG_OVERFLOW_VISIBLE) ? U8G2GL_OVERFLOW_VISIBLE : U8G2GL_OVERFLOW_CLIP;
+}
+
 void u8g2gl_obj::set_parent_index(uint8_t idx) {
     if (idx == parent_index_) {
         return;

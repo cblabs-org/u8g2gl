@@ -814,6 +814,27 @@ target_compile_options(test_off_panel PRIVATE
 )
 u8g2gl_discover_tests(test_off_panel)
 
+# --- Real U8G2: overflow="visible" clips to the parent's clip (§11.3, DB1-GAPS Q3a) ---
+add_executable(test_overflow
+    test_overflow.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_overflow PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_overflow SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_overflow PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    GTest::gtest_main
+)
+target_compile_options(test_overflow PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_overflow)
+
 # --- Real U8G2: ambient state established inside a render, restored after (§11.3) ---
 # The state saver's faults are U8G2's to show, not the stub's: restoring a null
 # font crashes only inside u8g2_SetFont(), and font position moves only real

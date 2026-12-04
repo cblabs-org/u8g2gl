@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="overflow">
+    <view>
+        <!-- The container a visible child is still clipped to: x 10..69. -->
+        <u8g2gl_obj name="panel" x="10" y="10" width="60" height="30">
+            <!-- Clipped to its own box, x 10..29: the default. -->
+            <u8g2gl_label name="boxed" x="0" y="0" width="20" height="10"
+                          font="u8g2_font_6x10_mr" text="WWWWWWWWWWWW" />
+            <!-- Draws past its box, to the panel's edge, x 10..69. -->
+            <u8g2gl_label name="spilling" x="0" y="15" width="20" height="10"
+                          font="u8g2_font_6x10_mr" text="WWWWWWWWWWWW" overflow="visible" />
+        </u8g2gl_obj>
+
+        <!-- At the top level, visible is clipped by the panel alone. -->
+        <u8g2gl_label name="loose" x="80" y="50" width="12" height="10"
+                      font="u8g2_font_6x10_mr" text="WWWWWWWWWWWW" overflow="visible" />
+    </view>
+</screen>

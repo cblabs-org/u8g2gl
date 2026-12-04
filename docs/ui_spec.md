@@ -870,6 +870,8 @@ Per [design_spec.md §1.5](design_spec.md), omission is the default.
 
 *Status, 2026-11-10 (S-2).* Schema 0.6 adds the icon: `icon` on `<api>`, a name from the vendored Lucide set. Palette metadata is complete.
 
+*Status, 2026-12-04 (DB1-GAPS Q3a).* Schema 0.7, still unreleased, gains one optional attribute without a version change: `overflow="clip|visible"` on every element with a box (design_spec §11.3). The panel shows it in the Geometry section, after the size, with its default `clip` greyed (§9).
+
 *Status, 2026-12-04 (DB1-GAPS Q1a).* A screen's top-level element past the display's far edge, right or bottom, is now a warning, `U8G2GL_OFF_PANEL`, and no longer a reason for the generator to reject the screen (design_spec [D-20]). It changes no schema surface: the canvas shows the off-panel part hatched as a warning (§8), and the element keeps its declared size.
 
 **This section has a deadline.** PR-02 freezes schema 0.3. The schema must be an editor's document model first and a compiler input second ([design_spec.md §1.2](design_spec.md)): a compiler can ignore what it does not need, but an editor cannot invent what was never stored. Risk R-8 tracks this.

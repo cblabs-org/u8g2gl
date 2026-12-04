@@ -77,7 +77,7 @@ test('selecting an element shows its manifest’s fields: geometry first, its ow
   // Geometry, its own props, u8g2gl_obj's, then its Input (§12, ui_spec §9.6).
   await expect(sections).toHaveCount(4);
   await expect(sections.nth(3)).toHaveAttribute('data-section', 'input');
-  await expect(sections.nth(0).locator('.field').evaluateAll((fields) => fields.map((f) => f.getAttribute('data-field')))).resolves.toEqual(['x', 'y', 'width', 'height']);
+  await expect(sections.nth(0).locator('.field').evaluateAll((fields) => fields.map((f) => f.getAttribute('data-field')))).resolves.toEqual(['x', 'y', 'width', 'height', 'overflow']);
   await expect(sections.nth(1).locator('.field').evaluateAll((fields) => fields.map((f) => f.getAttribute('data-field')))).resolves.toEqual([
     'time',
     'format',
@@ -356,6 +356,23 @@ test('a value the validator rejects is flagged at its field, with the validator�
   await expect(width.locator('.field-problem.error')).toContainText('display is 256px wide');
   await expect(page.getByRole('tooltip')).toHaveCount(0);
   await expect(field(page, 'height').locator('.field-problem')).toHaveCount(0);
+});
+
+test('overflow sits beside the geometry, shows its default, and writes visible as one attribute (§11.3)', async ({ page }) => {
+  await open(page);
+  await clickCanvas(page, 220, 57); // sys_clock, which does not write overflow
+  const geometry = panel(page).locator('.panel-section[data-section="geometry"]');
+  const overflow = geometry.locator('[data-field="overflow"]');
+  await expect(overflow).toHaveAttribute('data-written', 'false');
+  await expect(overflow.getByRole('button', { name: 'clip', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await overflow.getByRole('button', { name: 'About overflow' }).hover();
+  await expect(page.getByRole('tooltip').locator('.field-tooltip-help')).toContainText("visible, its container's clip");
+
+  await overflow.getByRole('button', { name: 'visible', exact: true }).click();
+  await expect.poll(async () => (await changedLines(page))[0]).toContain('overflow="visible"');
+  expect(await changedLines(page)).toHaveLength(1);
+  await expect(overflow).toHaveAttribute('data-written', 'true');
+  await expect(panel(page).locator('.problem, .field-error')).toHaveCount(0);
 });
 
 test('a prop at its default is greyed with no reset; a collection widget states its storage, a framework one no RAM line', async ({ page }) => {

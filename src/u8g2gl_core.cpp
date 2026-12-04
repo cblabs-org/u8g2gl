@@ -224,7 +224,7 @@ void u8g2gl_render_object(
     // to the full display first, then the caller's state is restored. Neither
     // touches the other's state.
     u8g2gl_state_saver saver(display);
-    const u8g2gl_clip_scope clip(display, objs, parents, index);
+    const u8g2gl_clip_scope clip(display, objs, parents, index, U8G2GL_CLIP_EFFECTIVE);
 
     // --- Step 3: Draw, unless there is nothing left to draw into ---
     // An empty clip is the normal outcome for an element wholly outside its
@@ -279,23 +279,27 @@ bool u8g2gl_repaint_object(U8G2& display, u8g2gl_obj& obj) {
 }
 
 // u8g2gl_clip_scope
-// Sets the clip window to one object's effective clip, through the two
-// functions that own that rule — u8g2gl_effective_clip() for the rect and
-// u8g2gl_apply_clip() for the window — and nothing else.
+// Sets the clip window to one of an object's clip regions, through the
+// functions that own those rules — u8g2gl_content_clip() or
+// u8g2gl_effective_clip() for the rect and u8g2gl_apply_clip() for the
+// window — and nothing else.
 //   display — receives the clip window
 //   objs    — flat array, document order
 //   parents — parallel index array, or nullptr for each object's own
 //   index   — the object whose clip is wanted
+//   region  — its content, or its effective clip
 u8g2gl_clip_scope::u8g2gl_clip_scope(
     U8G2& display,
     u8g2gl_obj* const* objs,
     const uint8_t* parents,
-    uint8_t index
+    uint8_t index,
+    u8g2gl_clip_region_t region
 )
     : display_(display),
       // u8g2gl_apply_clip() rejects an empty rect itself, leaving the display
-      // untouched, so an empty effective clip needs no check of its own here.
-      applied_(u8g2gl_apply_clip(display, u8g2gl_effective_clip(objs, parents, index))) {
+      // untouched, so an empty clip needs no check of its own here.
+      applied_(u8g2gl_apply_clip(display, region == U8G2GL_CLIP_EFFECTIVE ? u8g2gl_effective_clip(objs, parents, index)
+                                                                          : u8g2gl_content_clip(objs, parents, index))) {
 }
 
 // ~u8g2gl_clip_scope
