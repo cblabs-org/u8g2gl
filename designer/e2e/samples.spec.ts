@@ -14,9 +14,10 @@
  *          value; and none of it touches the project's XML on disk.
  * Description: The tests that draw a project widget need its editor Wasm, so
  *              they need Emscripten 5.0.3 on PATH and skip without it. The
- *              active set is chosen per screen for the session, and a screen
- *              with no choice opens on its first own set, so a test with one
- *              set that fills the departures screen opens on it. A collection
+ *              active set is a view setting of the browser, per project and
+ *              screen, so a test chooses it in the page's storage before the
+ *              designer loads, as a user's earlier choice would have left it;
+ *              a screen with no choice opens on its first own set. A collection
  *              widget with no rows draws nothing, so its region's lit pixels
  *              say whether the set's rows reached it.
  */
@@ -30,6 +31,8 @@ import { bufferText, clickCanvas, litIn, nextFrames, openFile, openShell, select
 
 const SCREEN = 'screens/screen_departures.xml';
 const SET = 'samples/typical.json';
+/** The departures fixture's project name, which keys the browser's view settings. */
+const PROJECT = 'probe';
 /** The departures fixture's conventional sets, as the CLI's per-set parity test has them. */
 const SAMPLE_FIXTURES = join(REPO, 'cli', 'test', 'node', 'design', 'test-run', 'fixtures', 'departures-samples');
 /** Where the formation and the service list draw on the departures screen. */
@@ -79,6 +82,14 @@ function fixtureXml(): Map<string, string> {
 /** @brief Asserts every project XML file on disk is byte for byte the fixture's. */
 function expectXmlUntouched(): void {
   for (const [path, text] of fixtureXml()) expect(session?.read(path), path).toBe(text);
+}
+
+/** @brief Seeds this browser's remembered choice for the departures screen, before the designer loads. */
+async function rememberSet(page: Page, name: string): Promise<void> {
+  await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
+    key: `u8g2gl.samples:${PROJECT}`,
+    value: JSON.stringify({ [SCREEN]: name }),
+  });
 }
 
 /** @brief Chooses a set (or none) in the page, as the browser remembers it. */
@@ -133,7 +144,7 @@ test('a clock bound to a time subject ticks on the canvas with no input, and hol
   expect(await pixelsIn(page, clock), 'a frozen clock does not tick').toBe(frozen);
 });
 
-test("each screen opens on its own first set, the Data dropdown lists a screen's own sets before the others, and a chosen none is kept", async ({ page }) => {
+test("each screen opens on its own first set, the Data dropdown lists a screen's own sets before the others, and a chosen none is kept and survives a reload", async ({ page }) => {
   // Two screens. `board` has rows for departures, so it is departures' own;
   // `offline` names the other screen; `zz-every` names none, so it fits both.
   const OTHER = 'screens/screen_other.xml';
@@ -196,14 +207,24 @@ test("each screen opens on its own first set, the Data dropdown lists a screen's
   await openFile(page, OTHER);
   await expect.poll(listed).toEqual(onOther);
   await expect(select).toHaveValue('zz-every');
+
+  // --- A reload keeps each screen's choice: remembered per browser, by project and screen ---
+  await page.reload();
+  await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });
+  await openFile(page, OTHER);
+  await expect.poll(listed).toEqual(onOther);
+  await expect(select).toHaveValue('zz-every');
+  await openFile(page, SCREEN);
+  await expect.poll(listed).toEqual(onDepartures);
+  await expect(select).toHaveValue('');
   expectXmlUntouched();
 });
 
 test('a set file on disk fills the formation and the service list on the canvas, and the XML on disk is unchanged', async ({ page }) => {
   test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
   test.setTimeout(600_000);
-  // The departures screen opens on typical: its first own set (ui_spec §11.4).
   session = await startDesign({ toolchain: true, files: { [SET]: TYPICAL } });
+  await rememberSet(page, 'typical');
   await openWithWasm(page);
 
   // --- The set's rows are drawn: both collections have lit pixels ---
@@ -340,8 +361,8 @@ test('CSV pasted into the service list lands its good rows, names every refused 
 });
 
 test('selecting a collection on the canvas opens its grid in the view', async ({ page }) => {
-  // The departures screen opens on typical: its first own set (ui_spec §11.4).
   session = await startDesign({ files: { [SET]: TYPICAL } });
+  await rememberSet(page, 'typical');
   await openShell(page, session.url);
   await openFile(page, SCREEN);
   await page.getByRole('button', { name: /live/ }).click();

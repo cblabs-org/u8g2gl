@@ -39,7 +39,7 @@ import {
   serialiseSampleSet,
   validSetName,
 } from '../../src/samples/sample-set';
-import { ActiveSampleSet } from '../../src/samples/active-sample-set';
+import { ACTIVE_SAMPLE_SET_KEY, ActiveSampleSet } from '../../src/samples/active-sample-set';
 import { sampleShapeOf, type SampleShape } from '../../src/samples/sample-shape';
 import { runTextPipeline } from '../../src/pipeline/live-pipeline';
 import { classifyProjectFile, ProjectModelCache } from '../../src/project/project-model';
@@ -361,4 +361,60 @@ test('the choice is per screen: a screen opens on its first own set, none withou
   active.showScreen(A);
   active.removed('alpha');
   expect(active.nameFor(C)).toBeUndefined(); // the default: C has no own sets
+});
+
+test('the per-screen choices are remembered per browser by project and screen; a stale or old-shaped one is the default', () => {
+  const A = 'screens/a.xml';
+  const B = 'screens/b.xml';
+  const sets = new Set(['alpha', 'beta']);
+  const catalogue = { has: (name: string) => sets.has(name), own: (file: string | undefined) => (file === A ? ['alpha', 'beta'] : ['beta']) };
+  const memory = new Map<string, string>();
+  const storage = { getItem: (key: string) => memory.get(key) ?? null, setItem: (key: string, value: string) => void memory.set(key, value) };
+  const open = (): ActiveSampleSet => {
+    const active = new ActiveSampleSet(storage);
+    active.useCatalogue(catalogue);
+    active.load('probe');
+    return active;
+  };
+
+  // --- Chosen in one page, remembered in the next, by screen; a chosen none too ---
+  const first = open();
+  first.showScreen(A);
+  first.choose('beta');
+  first.showScreen(B);
+  first.choose(undefined);
+  expect(JSON.parse(memory.get(`${ACTIVE_SAMPLE_SET_KEY}probe`) ?? '')).toEqual({ [A]: 'beta', [B]: '' });
+  const second = open();
+  expect(second.nameFor(A)).toBe('beta');
+  expect(second.nameFor(B)).toBeUndefined();
+  // Another project's choices are its own.
+  const other = new ActiveSampleSet(storage);
+  other.useCatalogue(catalogue);
+  other.load('elsewhere');
+  expect(other.nameFor(A)).toBe('alpha');
+
+  // --- A rename and a delete update what is remembered ---
+  second.renamed('beta', 'gamma');
+  sets.add('gamma');
+  expect(open().nameFor(A)).toBe('gamma');
+  second.showScreen(A);
+  second.removed('gamma');
+  expect(JSON.parse(memory.get(`${ACTIVE_SAMPLE_SET_KEY}probe`) ?? '')).toEqual({ [A]: '', [B]: '' });
+
+  // --- A remembered set that is gone, or the old single-name shape, opens on the first own set ---
+  memory.set(`${ACTIVE_SAMPLE_SET_KEY}probe`, JSON.stringify({ [A]: 'deleted-since' }));
+  expect(open().nameFor(A)).toBe('alpha');
+  memory.set(`${ACTIVE_SAMPLE_SET_KEY}probe`, 'beta');
+  expect(open().nameFor(A)).toBe('alpha');
+
+  // --- No storage, or one that throws: it works for the page and remembers nothing ---
+  const throwing = { getItem: (): string => { throw new Error('denied'); }, setItem: (): void => { throw new Error('denied'); } };
+  for (const without of [null, throwing]) {
+    const page = new ActiveSampleSet(without);
+    page.useCatalogue(catalogue);
+    page.load('probe');
+    page.showScreen(A);
+    page.choose('beta');
+    expect(page.name.get()).toBe('beta');
+  }
 });

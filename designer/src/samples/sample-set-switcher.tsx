@@ -12,8 +12,8 @@
  *              rest under "Other sets" (ui_spec §11.4), each group in name
  *              order. Its tooltip names the keyboard cycle, which the shell
  *              binds (`app.tsx`) and `SampleSets.cycle()` performs in the same
- *              order. The choice is the current screen's, for the session,
- *              never an edit.
+ *              order. The choice is the current screen's, remembered per
+ *              browser, never an edit.
  *
  * Exports:
  * - NEXT_SET_SHORTCUT:     The next-set key, as tooltips write it
