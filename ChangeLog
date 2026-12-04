@@ -8,6 +8,37 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
+2026-12-04	cli v0.31.xx	U8G2GL
+  * 0.31.0: The gaps DB-1 found (DB1-GAPS). A time subject's sample value
+    is its value at t = 0, and it runs: sample + floor(t / 1000), on the
+    canvas from the first frame after an apply, and in Run from boot, by
+    one rule (wasm/sample_clock.h); the freeze toggle pins t = 0. A sample
+    set may list its screens ("screens", optional, format still 1); without
+    it a set fits the screens its rows name, with neither every screen. New
+    U8G2GL_SAMPLE_SCREEN_NOT_LISTED. The Data dropdown lists the current
+    screen's own sets first, then Other sets; the choice is per screen for
+    the session, and a screen opens on its first own set. Run checks each
+    screen against its own sets only. A screen's top-level element past the
+    display's far edge is the warning U8G2GL_OFF_PANEL, not an error, and
+    generates; before the origin, a negative size or past a parent stay
+    errors. overflow="clip|visible" on every element with a box, additive
+    within schema 0.7, emitted only where written; the panel shows it with
+    the geometry. Generated output changes only by the runtime floor, 0.18.0;
+    schema 0.7 unchanged.
+
+2026-12-04	runtime v0.18.xx	U8G2GL
+  * 0.18.0: overflow (design_spec 11.3). u8g2gl_overflow_t and
+    set_overflow()/get_overflow(), kept in U8G2GL_FLAG_OVERFLOW_VISIBLE, so
+    sizeof(u8g2gl_obj) is unchanged. u8g2gl_effective_clip() takes the
+    parent's clip for a visible object, the panel at the top level; the new
+    u8g2gl_content_clip() is the box-bounded region its children are
+    clipped within. u8g2gl_clip_scope takes a u8g2gl_clip_region_t,
+    defaulting to the content region, which is what a generated draw call
+    inside a container has always used; u8g2gl_render_object() uses the
+    effective one. An element past the panel's far edge draws only its
+    on-panel part, now tested over a guarded buffer. No heap.
+    Built and tested against U8G2 2.36.18.
+
 2026-12-01	cli v0.30.xx	U8G2GL
   * 0.30.0: Saved widget frames, the gallery, rows in a preview, and Run
     for a widget (ui_spec 7.2, 11.6). samples/widget-previews.json holds
