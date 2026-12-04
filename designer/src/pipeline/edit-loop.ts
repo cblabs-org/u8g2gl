@@ -662,10 +662,13 @@ export class EditLoop {
       assets: this.assets.current,
       activeFile: this.workspace.activeFile.get(),
       targetName: this.workspace.activeTarget.name.get(),
-      sampleSet: activeSetPath(this.workspace.activeSampleSet.name.get()),
+      sampleSet: (screenFile) => activeSetPath(this.workspace.activeSampleSet.nameFor(screenFile)),
       frameOf: (widget) => this.workspace.widgetFrames.choiceOf(widget),
       freeOf: (widget) => this.workspace.widgetFrames.freeOf(widget),
     });
+    // The screen whose set this frame drew with is now the one the Data
+    // dropdown and the Sample data view show the choice of (ui_spec §11.4).
+    this.workspace.activeSampleSet.showScreen(result.sampleScreen);
     this.assets.ensure(result.model.globals, texts.get('globals.xml') ?? '');
     this.widget.set(result.widget);
     this.growFrame(result);

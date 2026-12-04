@@ -21,14 +21,24 @@
  *              Creating, duplicating, renaming and deleting a set are file
  *              operations the author asks for by name, so they happen on disk
  *              at once; the view asks before a delete. A rename writes the new
- *              file from the current text, then deletes the old, and the active
- *              set follows it. Deleting the active set leaves none active.
+ *              file from the current text, then deletes the old, and every
+ *              screen's choice follows it. Deleting the active set leaves none
+ *              active on the current screen.
+ *
+ *              Each set fits some screens (`sampleSetFit()`, ui_spec §11.1).
+ *              `ordered()` splits the sets, for a screen, into its own sets
+ *              and the others, each in name order: the switcher lists them so,
+ *              the keyboard cycle steps through them so, and a screen with no
+ *              choice opens on its first own set (`ActiveSampleSet`).
  *
  * Exports:
  * - SetChange:          A pure change to a set's document
  * - SampleSets:         The sets
  *
  *     - names:          The sets' names, sorted
+ *     - revision:       Counts edits to any set, which may change its fit
+ *     - fitOf():        Which screens a set fits
+ *     - ordered():      A screen's own sets, then the others
  *     - pathOf():       A set's path
  *     - documentOf():   A set's document, if it parses
  *     - isDirty():      Whether its buffer is unsaved
@@ -39,7 +49,8 @@
  *     - rename():       A new name, the active set following
  *     - remove():       Delete one
  *     - save():         Save one
- *     - cycle():        Make the next or previous set active, none included
+ *     - cycle():        Make the next or previous set active, none included,
+ *                       in the current screen's order
  *
  *     Document changes:
  * - withValue():        A subject's value written, or removed to inherit
@@ -52,13 +63,16 @@ import { Observable } from '../state/observable';
 import type { ActiveSampleSet } from './active-sample-set';
 import type { ProjectDocuments } from '../documents/project-documents';
 import {
+  fitsScreen,
   isSampleSetPath,
   readSampleSetDocument,
+  sampleSetFit,
   sampleSetName,
   sampleSetPath,
   serialiseSampleSet,
   validSetName,
   type SampleSetDocument,
+  type SampleSetFit,
 } from './sample-set';
 
 /** A pure change to a set's document: returns the new document. */
@@ -68,6 +82,8 @@ export type SetChange = (document: SampleSetDocument) => SampleSetDocument;
 export class SampleSets {
   /** The sets' names, sorted: what the view lists and the switcher cycles. */
   readonly names = new Observable<readonly string[]>([]);
+  /** Counts changes to any set's text, which may change which screens it fits. */
+  readonly revision = new Observable<number>(0);
 
   private readonly documents: ProjectDocuments;
   private readonly active: ActiveSampleSet;
@@ -93,10 +109,37 @@ export class SampleSets {
         .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
       const current = this.names.get();
       if (names.length !== current.length || names.some((name, i) => name !== current[i])) this.names.set(names);
+      this.active.refresh();
     };
-    // The workspace lives as long as the page, so this is never unsubscribed.
+    // The workspace lives as long as the page, so these are never unsubscribed.
     this.documents.files.subscribe(refresh);
+    // A set's text decides its fit, so an edit to one may change the set a
+    // screen with no choice opens on.
+    const changed = (path: string): void => {
+      if (!isSampleSetPath(path)) return;
+      this.revision.set(this.revision.get() + 1);
+      this.active.refresh();
+    };
+    this.documents.onDidChangeContent(changed);
+    this.documents.onDidChangeOnDisk(changed);
+    this.active.useCatalogue({ has: (name) => this.names.get().includes(name), own: (screen) => this.ordered(screen).own });
     refresh();
+  }
+
+  /** @brief Which screens a set fits, from its current text (ui_spec §11.1). */
+  fitOf(name: string): SampleSetFit {
+    return sampleSetFit(this.documents.textOf(sampleSetPath(name)));
+  }
+
+  /**
+   * @brief A screen's own sets (those that fit it) and the others, each in
+   *        name order: the order the switcher lists and the cycle steps.
+   */
+  ordered(screenFile: string | undefined): { readonly own: readonly string[]; readonly other: readonly string[] } {
+    const own: string[] = [];
+    const other: string[] = [];
+    for (const name of this.names.get()) (fitsScreen(this.fitOf(name), screenFile) ? own : other).push(name);
+    return { own, other };
   }
 
   /** @brief A set's project path. */
@@ -169,26 +212,29 @@ export class SampleSets {
     if (refused !== undefined) return refused;
     const removed = await this.documents.remove(sampleSetPath(name));
     if (!removed) return `'${to}' was created, but '${name}' could not be deleted: see Output`;
-    if (this.active.name.get() === name) this.active.choose(to);
+    this.active.renamed(name, to);
     return undefined;
   }
 
   /** @brief Deletes a set from disk. The caller has asked first. */
   async remove(name: string): Promise<boolean> {
     const removed = await this.documents.remove(sampleSetPath(name));
-    if (removed && this.active.name.get() === name) this.active.choose(undefined);
+    if (removed) this.active.removed(name);
     return removed;
   }
 
   /**
-   * @brief Makes the next (1) or previous (-1) set active, in name order, with
-   *        none (the initial values) as the stop before the first: the canvas
-   *        switcher's keyboard cycle, so one layout is swept against every set.
+   * @brief Makes the next (1) or previous (-1) set active on the current
+   *        screen, in the switcher's order (its own sets, then the others),
+   *        with none (the initial values) as the stop before the first: the
+   *        canvas switcher's keyboard cycle, so one layout is swept against
+   *        every set.
    *
    * @return The set now active, or undefined for none.
    */
   cycle(by: 1 | -1): string | undefined {
-    const stops: (string | undefined)[] = [undefined, ...this.names.get()];
+    const { own, other } = this.ordered(this.active.screen.get());
+    const stops: (string | undefined)[] = [undefined, ...own, ...other];
     const current = this.active.name.get();
     const at = Math.max(0, stops.indexOf(stops.includes(current) ? current : undefined));
     const next = stops[(at + by + stops.length) % stops.length];

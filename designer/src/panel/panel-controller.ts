@@ -1016,12 +1016,12 @@ function sameSummary(a: PanelSummary, b: PanelSummary): boolean {
 // which addresses only an instance written in a screen, by name, and only
 // its own <data>: nested collections and nested instances take none there.
 //   widget    — the widget context
-//   workspace — the session, for the active sample set
+//   workspace — the session, for the sample set active on the usage's screen
 function rowsTarget(widget: WidgetContext, workspace: Workspace): RowsTarget {
   if (widget.savedFrame !== undefined) return { kind: 'saved', name: widget.savedFrame };
   if (widget.usage === undefined) return { kind: 'free' };
   const usage = widget.usages.find((candidate) => usageKey(candidate) === widget.usage);
-  const set = workspace.activeSampleSet.name.get();
+  const set = workspace.activeSampleSet.nameFor(usage?.screenFile);
   if (usage === undefined || usage.screenFile === undefined || usage.chain.length !== 1) {
     return { kind: 'none', reason: 'A sample set gives rows only to an instance written in a screen; this usage is inside another widget.' };
   }

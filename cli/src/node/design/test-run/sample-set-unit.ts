@@ -74,6 +74,11 @@ export interface TestRunSampleSet {
   readonly values: Readonly<Record<string, Scalar>>;
   /** Checked rows: by screen name, element name, then data name. */
   readonly rows: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, readonly Readonly<Record<string, Scalar | readonly string[]>>[]>>>>>>;
+  /**
+   * The screens, by name, the set is checked on: those it fits (ui_spec
+   * §11.1). Absent, every screen.
+   */
+  readonly screens?: readonly string[];
 }
 
 /** One scene element, as far as the unit needs it. */
@@ -107,6 +112,9 @@ export function parseTestRunSampleSets(sets: unknown): readonly TestRunSampleSet
       return 'each sample set needs a name, values and rows';
     }
     if (names.has(set.name)) return `sample set '${set.name}' is sent twice`;
+    if (set.screens !== undefined && (!Array.isArray(set.screens) || !set.screens.every((screen) => typeof screen === 'string'))) {
+      return `sample set '${set.name}': screens must be a list of screen names`;
+    }
     names.add(set.name);
     if (!Object.values(set.values).every(isScalar)) return `sample set '${set.name}': a value must be a string, number or boolean`;
     for (const elements of Object.values(set.rows)) {

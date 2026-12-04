@@ -30,7 +30,7 @@
  *     - projectSections: Each project file's section rows, for the Explorer
  *     - designHidden:   The elements the author hid in the designer (never exported)
  *     - activeTarget:   The target the designer shows (per browser, never exported)
- *     - activeSampleSet: The sample set the canvas shows (per browser, never exported)
+ *     - activeSampleSet: The sample set each screen shows (per session, never exported)
  *     - widgetFrames:   The frame each widget is previewed in (per browser, never exported)
  *     - samples:        The project's sample sets, and every change to them
  *     - savedFrames:    Every write to the saved-frames file (ui_spec §7.2)
@@ -273,7 +273,6 @@ export class Workspace {
   start(): void {
     this.designHidden.load(this.projectName.get());
     this.activeTarget.load(this.projectName.get());
-    this.activeSampleSet.load(this.projectName.get());
     this.widgetFrames.load(this.projectName.get());
     this.documents.onDidChangeOnDisk((path) => this.wasm.fileChanged(path));
     this.loop.start();

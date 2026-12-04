@@ -14,11 +14,11 @@
  *          value; and none of it touches the project's XML on disk.
  * Description: The tests that draw a project widget need its editor Wasm, so
  *              they need Emscripten 5.0.3 on PATH and skip without it. The
- *              active set is a view setting of the browser, so a test chooses
- *              it in the page's storage before the designer loads, as a user's
- *              earlier choice would have left it. A collection widget with no
- *              rows draws nothing, so its region's lit pixels say whether the
- *              set's rows reached it.
+ *              active set is chosen per screen for the session, and a screen
+ *              with no choice opens on its first own set, so a test with one
+ *              set that fills the departures screen opens on it. A collection
+ *              widget with no rows draws nothing, so its region's lit pixels
+ *              say whether the set's rows reached it.
  */
 
 import { expect, test, type Page } from '@playwright/test';
@@ -32,8 +32,6 @@ const SCREEN = 'screens/screen_departures.xml';
 const SET = 'samples/typical.json';
 /** The departures fixture's conventional sets, as the CLI's per-set parity test has them. */
 const SAMPLE_FIXTURES = join(REPO, 'cli', 'test', 'node', 'design', 'test-run', 'fixtures', 'departures-samples');
-/** The departures fixture's project name, which keys the browser's view settings. */
-const PROJECT = 'probe';
 /** Where the formation and the service list draw on the departures screen. */
 const FORMATION = { x: 0, y: 17, width: 256, height: 32 } as const;
 const SERVICES = { x: 0, y: 51, width: 190, height: 13 } as const;
@@ -135,11 +133,77 @@ test('a clock bound to a time subject ticks on the canvas with no input, and hol
   expect(await pixelsIn(page, clock), 'a frozen clock does not tick').toBe(frozen);
 });
 
+test("each screen opens on its own first set, the Data dropdown lists a screen's own sets before the others, and a chosen none is kept", async ({ page }) => {
+  // Two screens. `board` has rows for departures, so it is departures' own;
+  // `offline` names the other screen; `zz-every` names none, so it fits both.
+  const OTHER = 'screens/screen_other.xml';
+  const other = '<?xml version="1.0" encoding="UTF-8"?>\n<screen name="other">\n    <view>\n        <u8g2gl_label name="note" x="0" y="0" width="120" height="13" font="u8g2_font_6x10_mr" bind_text="platform" />\n    </view>\n</screen>\n';
+  session = await startDesign({
+    files: {
+      [OTHER]: other,
+      'samples/board.json': TYPICAL,
+      'samples/offline.json': '{ "u8g2gl_samples": 1, "screens": ["screens/screen_other.xml"], "values": { "platform": "Offline" } }\n',
+      'samples/zz-every.json': '{ "u8g2gl_samples": 1, "values": { "platform": "7" } }\n',
+    },
+  });
+  await openShell(page, session.url);
+  const select = page.getByRole('combobox', { name: 'Sample set' });
+  // The options as listed: own sets first, then the Other sets group.
+  const listed = (): Promise<string[]> =>
+    select.evaluate((element) =>
+      Array.from((element as HTMLSelectElement).children).map((child) =>
+        child instanceof HTMLOptGroupElement
+          ? `${child.label}: ${Array.from(child.children)
+              .map((o) => (o as HTMLOptionElement).value)
+              .join(', ')}`
+          : (child as HTMLOptionElement).value,
+      ),
+    );
+
+  // --- departures: opens on board, its first own set ---
+  await openFile(page, SCREEN);
+  await expect.poll(listed).toEqual(['', 'board', 'zz-every', 'Other sets: offline']);
+  await expect(select).toHaveValue('board');
+
+  // --- other: opens on offline, and lists board under Other sets ---
+  await openFile(page, OTHER);
+  await expect.poll(listed).toEqual(['', 'offline', 'zz-every', 'Other sets: board']);
+  await expect(select).toHaveValue('offline');
+  // The keyboard cycle follows the same order, none the stop before the first.
+  await page.keyboard.press('Alt+BracketRight');
+  await expect(select).toHaveValue('zz-every');
+  await page.keyboard.press('Alt+BracketRight');
+  await expect(select).toHaveValue('board');
+  await page.keyboard.press('Alt+BracketRight');
+  await expect(select).toHaveValue('');
+
+  // --- Back to departures: *no sample set* chosen there is kept, and other keeps its own choice ---
+  // Each screen's grouping says which screen the dropdown is choosing for, so
+  // a choice is made only once the canvas has switched.
+  const onDepartures = ['', 'board', 'zz-every', 'Other sets: offline'];
+  const onOther = ['', 'offline', 'zz-every', 'Other sets: board'];
+  await openFile(page, SCREEN);
+  await expect.poll(listed).toEqual(onDepartures);
+  await expect(select).toHaveValue('board');
+  await select.selectOption('');
+  await openFile(page, OTHER);
+  await expect.poll(listed).toEqual(onOther);
+  await expect(select).toHaveValue('');
+  await select.selectOption('zz-every');
+  await openFile(page, SCREEN);
+  await expect.poll(listed).toEqual(onDepartures);
+  await expect(select).toHaveValue('');
+  await openFile(page, OTHER);
+  await expect.poll(listed).toEqual(onOther);
+  await expect(select).toHaveValue('zz-every');
+  expectXmlUntouched();
+});
+
 test('a set file on disk fills the formation and the service list on the canvas, and the XML on disk is unchanged', async ({ page }) => {
   test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
   test.setTimeout(600_000);
+  // The departures screen opens on typical: its first own set (ui_spec §11.4).
   session = await startDesign({ toolchain: true, files: { [SET]: TYPICAL } });
-  await page.addInitScript((key) => window.localStorage.setItem(key, 'typical'), `u8g2gl.samples:${PROJECT}`);
   await openWithWasm(page);
 
   // --- The set's rows are drawn: both collections have lit pixels ---
@@ -276,8 +340,8 @@ test('CSV pasted into the service list lands its good rows, names every refused 
 });
 
 test('selecting a collection on the canvas opens its grid in the view', async ({ page }) => {
+  // The departures screen opens on typical: its first own set (ui_spec §11.4).
   session = await startDesign({ files: { [SET]: TYPICAL } });
-  await page.addInitScript((key) => window.localStorage.setItem(key, 'typical'), `u8g2gl.samples:${PROJECT}`);
   await openShell(page, session.url);
   await openFile(page, SCREEN);
   await page.getByRole('button', { name: /live/ }).click();

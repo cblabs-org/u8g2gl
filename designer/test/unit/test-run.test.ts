@@ -91,7 +91,18 @@ test('Run is unavailable for each reason it can be, and waits for a rebuild rath
 const UNTIL_DEADLINE_MS = 10_000;
 
 /** A fake target, a fake server, and a controller over them. */
-function harness(options: { harnessFrame?: Uint8Array; fail?: string; activated?: Uint8Array } = {}) {
+function harness(
+  options: {
+    harnessFrame?: Uint8Array;
+    fail?: string;
+    activated?: Uint8Array;
+    /** The project's screens, by name and file; `home` alone by default. */
+    screens?: ReadonlyArray<{ name: string; file: string }>;
+    /** The sample sets, as the workspace lists them. */
+    sets?: ReadonlyArray<{ name: string; text: string }>;
+  } = {},
+) {
+  const screens = options.screens ?? [{ name: 'home', file: 'screens/screen_home.xml' }];
   const status = new Observable<WasmStatus>({ kind: 'current', hash: 'h' });
   const canvas = new Observable<{ placeholders: readonly unknown[]; stale: boolean }>({ placeholders: [], stale: false });
   const wellFormed = new Observable<boolean>(true);
@@ -150,8 +161,8 @@ function harness(options: { harnessFrame?: Uint8Array; fail?: string; activated?
         scene: '{}',
         screen: 'home',
         subjectValues: '{}',
-        model: { screens: [{ name: 'home', loc: { file: 'screens/screen_home.xml' } }], project: { targets: [] } },
-        sampleShape: { subjects: [], collections: [], screenFiles: new Set(), elements: new Map() },
+        model: { screens: screens.map(({ name, file }) => ({ name, loc: { file } })), project: { targets: [] } },
+        sampleShape: { subjects: [], collections: [], screenFiles: new Set(screens.map(({ file }) => file)), elements: new Map() },
       },
       assets: undefined,
     } as unknown as CompletedRun),
@@ -160,7 +171,7 @@ function harness(options: { harnessFrame?: Uint8Array; fail?: string; activated?
     settled: () => Promise.resolve(),
     restoreCanvas: () => restored.push(1),
     dirtyDocuments: () => [{ path: 'screens/screen_home.xml', content: '<screen/>', version: '3' }],
-    sampleSets: () => [],
+    sampleSets: () => options.sets ?? [],
     activeSampleSet: () => undefined,
     gallery: new Observable<boolean>(false),
     onEdit: (listener) => {
@@ -172,9 +183,18 @@ function harness(options: { harnessFrame?: Uint8Array; fail?: string; activated?
   const bytes = Buffer.from(options.harnessFrame ?? live).toString('base64');
   let nextId = 0;
   // The job's records: queued at submission, finished when released.
+  // The job's cases, as it runs them: every screen with the initial values,
+  // then with each set that names it, or names no screen.
+  let runs: unknown[] | undefined;
   globalThis.fetch = (async (url: string, init?: RequestInit) => {
     if (init?.method === 'POST') {
-      posted.push(JSON.parse(String(init.body)));
+      const body = JSON.parse(String(init.body)) as { sets: Array<{ name: string; screens?: string[] }> };
+      posted.push(body);
+      const frames = TEST_RUN_TIMES.map((time) => ({ time, sha256: '', bytes }));
+      runs =
+        options.sets === undefined
+          ? undefined
+          : screens.flatMap(({ name }) => [null, ...body.sets.filter((set) => set.screens?.includes(name) ?? true).map((set) => set.name)].map((set) => ({ screen: name, set, frames })));
       nextId++;
       return new Response(JSON.stringify({ id: String(nextId), status: 'queued' }));
     }
@@ -187,7 +207,7 @@ function harness(options: { harnessFrame?: Uint8Array; fail?: string; activated?
           : {
               id,
               status: 'succeeded',
-              result: { display: { width: 8, height: 8 }, frames: TEST_RUN_TIMES.map((time) => ({ time, sha256: '', bytes })) },
+              result: { display: { width: 8, height: 8 }, frames: TEST_RUN_TIMES.map((time) => ({ time, sha256: '', bytes })), ...(runs !== undefined ? { runs } : {}) },
             },
       ),
     );
@@ -350,4 +370,38 @@ test('Run after a pause is off by default; on, it runs once, PAUSE_MS after the 
   } finally {
     delete (globalThis as { localStorage?: unknown }).localStorage;
   }
+});
+
+test("Run checks each screen against its own sets: the sets a screen fits, by their screens or rows, or that name none", async () => {
+  const set = (body: Record<string, unknown>): string => JSON.stringify({ u8g2gl_samples: 1, values: {}, rows: {}, ...body });
+  const h = harness({
+    screens: [
+      { name: 'board', file: 'screens/screen_board.xml' },
+      { name: 'system', file: 'screens/screen_system.xml' },
+    ],
+    sets: [
+      { name: 'busy', text: set({ rows: { 'screens/screen_board.xml': {} } }) },
+      { name: 'everywhere', text: set({}) },
+      { name: 'offline', text: set({ screens: ['screens/screen_system.xml'] }) },
+    ],
+  });
+  h.controller.run();
+  await h.until(() => h.controller.view.get().kind === 'parity');
+  // board: initial, busy, everywhere; system: initial, everywhere, offline. Not 2 × 4.
+  const view = h.controller.view.get() as unknown as { cases: Array<{ screen: string; set: string | null }> };
+  expect(view.cases.map(({ screen, set }) => `${screen} ${set ?? '-'}`)).toEqual([
+    'board -',
+    'board busy',
+    'board everywhere',
+    'system -',
+    'system everywhere',
+    'system offline',
+  ]);
+  // Each set names the screens the server runs it on.
+  expect((h.posted[0] as { sets: Array<{ name: string; screens: string[] }> }).sets.map(({ name, screens }) => [name, screens])).toEqual([
+    ['busy', ['board']],
+    ['everywhere', ['board', 'system']],
+    ['offline', ['system']],
+  ]);
+  expect(h.logs.some((line) => /across 6 cases/.test(line))).toBe(true);
 });

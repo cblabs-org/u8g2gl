@@ -27,16 +27,19 @@ import {
   checkSampleSet,
   collectionDataJson,
   emptySampleSet,
+  fitsScreen,
   isSampleSetPath,
   jsonPath,
   readSampleSetDocument,
   SAMPLE_CODES,
+  sampleSetFit,
   sampleSetName,
   sampleSetPath,
   sampleValuesJson,
   serialiseSampleSet,
   validSetName,
 } from '../../src/samples/sample-set';
+import { ActiveSampleSet } from '../../src/samples/active-sample-set';
 import { sampleShapeOf, type SampleShape } from '../../src/samples/sample-shape';
 import { runTextPipeline } from '../../src/pipeline/live-pipeline';
 import { classifyProjectFile, ProjectModelCache } from '../../src/project/project-model';
@@ -245,7 +248,7 @@ test('an unknown member and a values or rows of the wrong shape are problems, ne
   expect(problems.map((p) => p.message)).toEqual([
     'values: must be an object of subject values',
     'rows["screens/screen_departures.xml"]: must be an object keyed by element name',
-    'extra: not part of the sample-set format; expected "values" or "rows"',
+    'extra: not part of the sample-set format; expected "screens", "values" or "rows"',
   ]);
   // Nothing a set holds can throw: a deep, odd or hostile document is checked or refused.
   for (const text of ['', '   ', '{"u8g2gl_samples":1,"rows":{"screens/screen_departures.xml":{"services":[null,1,"x",[[]]]}}}', '['.repeat(200)]) {
@@ -284,4 +287,78 @@ test('the live pipeline draws the active set: its values over the initial ones, 
   // A set chosen whose file is gone draws as no set.
   const gone = runTextPipeline({ texts, cache, assets, activeFile: SCREEN, sampleSet: 'samples/missing.json' });
   expect(gone.collectionData).toBeUndefined();
+});
+
+test('a set fits the screens it lists; without a list, the screens its rows name; with neither, every screen', () => {
+  const OTHER = 'screens/screen_other.xml';
+  // Listed: exactly those, whatever the rows say.
+  const listed = sampleSetFit(setText({ screens: [OTHER], rows: { [SCREEN]: { formation: [CARRIAGE] } } }));
+  expect(fitsScreen(listed, OTHER)).toBe(true);
+  expect(fitsScreen(listed, SCREEN)).toBe(false);
+  // An empty list fits no screen: it lists none.
+  expect(fitsScreen(sampleSetFit(setText({ screens: [] })), SCREEN)).toBe(false);
+  // Rows only: the screens they name.
+  const byRows = sampleSetFit(setText({ values: { platform: '4' }, rows: { [SCREEN]: { formation: [CARRIAGE] } } }));
+  expect(fitsScreen(byRows, SCREEN)).toBe(true);
+  expect(fitsScreen(byRows, OTHER)).toBe(false);
+  expect(fitsScreen(byRows, undefined)).toBe(false);
+  // Neither, or rows that are empty: every screen, as before `screens` existed.
+  for (const text of [setText({ values: { platform: '4' } }), setText({ values: {}, rows: {} })]) {
+    const every = sampleSetFit(text);
+    expect(fitsScreen(every, SCREEN) && fitsScreen(every, OTHER) && fitsScreen(every, undefined)).toBe(true);
+  }
+  // A list of the wrong shape is ignored, so the rows decide; a set that does not parse fits every screen.
+  expect(fitsScreen(sampleSetFit(setText({ screens: SCREEN, rows: { [OTHER]: {} } })), SCREEN)).toBe(false);
+  expect(fitsScreen(sampleSetFit('{ not json'), OTHER)).toBe(true);
+});
+
+test('screens is checked: an unknown screen, a list of the wrong shape, and rows for a screen it leaves out', () => {
+  const codes = (body: Record<string, unknown>): string[] => checkSampleSet(SET, setText(body), SHAPE).problems.map((p) => `${p.code} ${p.message}`);
+  // A clean list is part of the format, not a stray member.
+  expect(codes({ screens: [SCREEN], values: {}, rows: { [SCREEN]: { formation: [CARRIAGE] } } })).toEqual([]);
+  // A screen the project does not read, located at the entry.
+  const unknown = checkSampleSet(SET, setText({ screens: [SCREEN, 'screens/screen_nope.xml'] }), SHAPE).problems;
+  expect(unknown.map((p) => [p.code, p.severity, p.message])).toEqual([
+    [SAMPLE_CODES.UNKNOWN_SCREEN, 'warning', 'screens[1]: the project has no screen in that file'],
+  ]);
+  expect(unknown[0]?.line).toBe(5);
+  // Not an array of strings.
+  for (const screens of [SCREEN, [1], { [SCREEN]: true }]) {
+    expect(codes({ screens })).toEqual([`${SAMPLE_CODES.SHAPE} screens: must be an array of screen files, as "rows" names them`]);
+  }
+  // Rows for a screen the list leaves out: a warning of its own, and the rows still apply.
+  const OTHER_SHAPE: SampleShape = { ...SHAPE, screenFiles: new Set([...SHAPE.screenFiles, 'screens/screen_other.xml']) };
+  const left = checkSampleSet(SET, setText({ screens: ['screens/screen_other.xml'], rows: { [SCREEN]: { formation: [CARRIAGE] } } }), OTHER_SHAPE);
+  expect(left.problems.map((p) => [p.code, p.severity])).toEqual([[SAMPLE_CODES.SCREEN_NOT_LISTED, 'warning']]);
+  expect(left.problems[0]?.message).toContain(`rows["${SCREEN}"]`);
+  expect(collectionDataJson(left.applied, SCREEN)).toBeDefined();
+});
+
+test('the choice is per screen: a screen opens on its first own set, none without one, and a chosen none is kept', () => {
+  const A = 'screens/a.xml';
+  const B = 'screens/b.xml';
+  const C = 'screens/c.xml';
+  const own: Record<string, string[]> = { [A]: ['alpha', 'beta'], [B]: ['gamma'], [C]: [] };
+  const active = new ActiveSampleSet();
+  active.useCatalogue({ has: (name) => name !== 'missing', own: (file) => own[file ?? ''] ?? [] });
+  active.showScreen(A);
+  expect(active.name.get()).toBe('alpha');
+  active.choose('beta');
+  active.showScreen(B);
+  expect(active.name.get()).toBe('gamma');
+  active.choose(undefined);
+  active.showScreen(C);
+  expect(active.name.get()).toBeUndefined();
+  // Back to each: its own choice, *no sample set* included.
+  active.showScreen(A);
+  expect(active.name.get()).toBe('beta');
+  expect(active.nameFor(B)).toBeUndefined();
+  // A rename follows; a delete leaves the current screen on none and the others on their default.
+  active.renamed('beta', 'delta');
+  expect(active.nameFor(A)).toBe('delta');
+  active.showScreen(C);
+  active.choose('alpha');
+  active.showScreen(A);
+  active.removed('alpha');
+  expect(active.nameFor(C)).toBeUndefined(); // the default: C has no own sets
 });

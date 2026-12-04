@@ -145,5 +145,9 @@ describe('the staged sample-set unit', () => {
     expect(parseTestRunSampleSets([{ name: 'a', values: { x: {} }, rows: {} }])).toMatch(/a value must be/);
     expect(parseTestRunSampleSets([{ name: 'a', values: {}, rows: { s: { e: { d: [{ c: [1] }] } } } }])).toMatch(/a row must be/);
     expect(parseTestRunSampleSets(Array.from({ length: 33 }, (_, i) => ({ ...SET, name: String(i) })))).toMatch(/at most 32/);
+    // A set may name the screens it is run on (ui_spec §11.1), by screen name.
+    expect(parseTestRunSampleSets([{ ...SET, screens: ['departures'] }])).toEqual([{ ...SET, screens: ['departures'] }]);
+    expect(parseTestRunSampleSets([{ ...SET, screens: 'departures' }])).toBe("sample set 'typical': screens must be a list of screen names");
+    expect(parseTestRunSampleSets([{ ...SET, screens: [1] }])).toBe("sample set 'typical': screens must be a list of screen names");
   });
 });

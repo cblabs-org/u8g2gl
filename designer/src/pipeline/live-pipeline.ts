@@ -84,6 +84,7 @@
  * Exports:
  * - Rect:                  A device-space rectangle
  * - CompiledAssets:        The fonts and images compileProjectAssets() produced
+ * - SampleSetResolver:     The set a screen file shows
  * - TextPipelineInput:     Texts, cache, assets and the active screen
  * - TextPipelineResult:    Diagnostics, scene, hit targets, placements, storage and stage timings
  * - TEXT_STAGES:           The stages, in order
@@ -169,6 +170,9 @@ export interface Rect {
 /** What `compileProjectAssets()` produced: the scene's fonts and images. */
 export type CompiledAssets = CompileProjectAssetsResult;
 
+/** The project path of the sample set a screen file shows, if any (ui_spec §11.4). */
+export type SampleSetResolver = (screenFile: string | undefined) => string | undefined;
+
 /** Everything one run needs. */
 export interface TextPipelineInput {
   /** Every project document's current text, by project-relative path. */
@@ -188,9 +192,11 @@ export interface TextPipelineInput {
   /**
    * The project path of the sample set the canvas shows
    * (`samples/active-sample-set.ts`); none, or a path not among the texts,
-   * draws the declared values only.
+   * draws the declared values only. A function names the set per screen file
+   * (ui_spec §11.4: each screen has its own choice), and is asked for the
+   * screen drawn, or for a widget's usage, the screen that usage is in.
    */
-  readonly sampleSet?: string | undefined;
+  readonly sampleSet?: string | SampleSetResolver | undefined;
   /**
    * The frame chosen for a widget (`WidgetFrames`), by tag; read only when the
    * active file is a widget manifest. None opens it on its first usage, else
@@ -359,6 +365,11 @@ export interface TextPipelineResult {
   /** What of the active set checks clean; nothing when none is active. */
   readonly sampleApplied: AppliedSampleSet;
   /**
+   * The screen file whose sample set the frame draws with: the screen drawn,
+   * or in widget context the drawn usage's screen, else the widget's file.
+   */
+  readonly sampleScreen: string | undefined;
+  /**
    * The `applySampleData` JSON the canvas draws with: `subjectValues`, with
    * the active set's values over them.
    */
@@ -427,7 +438,8 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
   // reads word for word as the project's run reports it, and is kept once.
   const tag = widgetOfFile(model, input.activeFile);
   const previews = savedFramesOf(input.texts, model);
-  const setRows = activeSetRows(input.texts, input.sampleSet);
+  const setFor: SampleSetResolver = typeof input.sampleSet === 'function' ? input.sampleSet : () => input.sampleSet as string | undefined;
+  const setRows = activeSetRows(input.texts, setFor);
   const framed =
     tag === undefined || input.activeFile === undefined
       ? undefined
@@ -523,14 +535,16 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
   const sampleShape = sampleShapeOf(model);
   const sampleProblems: Diagnostic[] = [...previews.problems];
   let sampleApplied = NO_SAMPLES;
+  const screenFile = context !== undefined ? context.file : model.screens[screenIndex]?.loc?.file;
+  const sampleScreen = context !== undefined ? (context.usages.find((usage) => usageKey(usage) === context.usage)?.screenFile ?? context.file) : screenFile;
+  const activeSet = setFor(sampleScreen);
   for (const [path, text] of input.texts) {
     if (!isSampleSetPath(path)) continue;
     const check = checkSampleSet(path, text, sampleShape);
     sampleProblems.push(...check.problems);
-    if (path === input.sampleSet) sampleApplied = check.applied;
+    if (path === activeSet) sampleApplied = check.applied;
   }
   const subjectValues = declaredValues(model.globals);
-  const screenFile = context !== undefined ? context.file : model.screens[screenIndex]?.loc?.file;
 
   return {
     model,
@@ -552,6 +566,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
     sampleShape,
     sampleProblems,
     sampleApplied,
+    sampleScreen,
     sampleValues: sampleValuesJson(subjectValues, sampleApplied),
     // A widget's frame fills its own collections, by identifier, as a screen's are filled.
     collectionData: context !== undefined ? frameCollectionData(context) : collectionDataJson(sampleApplied, screenFile),
@@ -699,16 +714,16 @@ function savedFramesOf(texts: ReadonlyMap<string, string>, model: ProjectModel):
 }
 
 // activeSetRows
-// A lookup of the active sample set's rows for one element of one screen
-// file, as written; undefined when no set is active, the set does not parse,
-// or it has none for that element.
-//   texts     — every document's current text
-//   sampleSet — the active set's path, if any
-function activeSetRows(texts: ReadonlyMap<string, string>, sampleSet: string | undefined): (file: string | undefined, element: string) => readonly unknown[] | undefined {
-  const text = sampleSet === undefined ? undefined : texts.get(sampleSet);
-  const document = text === undefined ? undefined : readSampleSetDocument(text);
+// A lookup of the rows of the set active on one screen file for one of its
+// elements, as written; undefined when no set is active there, the set does
+// not parse, or it has none for that element.
+//   texts  — every document's current text
+//   setFor — the active set's path for a screen file, if any
+function activeSetRows(texts: ReadonlyMap<string, string>, setFor: SampleSetResolver): (file: string | undefined, element: string) => readonly unknown[] | undefined {
   return (file, element) => {
-    const rows = file === undefined ? undefined : document?.rows[file]?.[element];
+    const path = file === undefined ? undefined : setFor(file);
+    const text = path === undefined ? undefined : texts.get(path);
+    const rows = file === undefined || text === undefined ? undefined : readSampleSetDocument(text)?.rows[file]?.[element];
     return Array.isArray(rows) ? rows : undefined;
   };
 }

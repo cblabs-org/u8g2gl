@@ -8,9 +8,11 @@
  *          active sample set chosen where its effect is seen, so one layout can
  *          be swept against every set in seconds, by mouse or by keyboard.
  * Description: A dropdown like the toolbar's Zoom: "No sample set" (the
- *              initial values) and each set by name. Its tooltip names the
- *              keyboard cycle, which the shell binds (`app.tsx`) and
- *              `SampleSets.cycle()` performs. A view setting of this browser,
+ *              initial values), then the current screen's own sets, then the
+ *              rest under "Other sets" (ui_spec §11.4), each group in name
+ *              order. Its tooltip names the keyboard cycle, which the shell
+ *              binds (`app.tsx`) and `SampleSets.cycle()` performs in the same
+ *              order. The choice is the current screen's, for the session,
  *              never an edit.
  *
  * Exports:
@@ -33,17 +35,24 @@ export function SampleSetSwitcher(): React.JSX.Element {
   const workspace = useWorkspace();
   const names = useObservable(workspace.samples.names);
   const active = useObservable(workspace.activeSampleSet.name);
+  // The screen's own sets depend on its file and on each set's text: both
+  // are subscribed to, and the grouping is read on each render.
+  useObservable(workspace.activeSampleSet.screen);
+  useObservable(workspace.samples.revision);
+  const { own, other } = workspace.samples.ordered(workspace.activeSampleSet.screen.get());
   const value = active !== undefined && names.includes(active) ? active : '';
+  const option = (name: string): React.JSX.Element => (
+    <option key={name} value={name}>
+      {name}
+    </option>
+  );
   return (
-    <label className="sample-switcher" title={`The sample set the canvas shows. Next: ${NEXT_SET_SHORTCUT}, previous: ${PREVIOUS_SET_SHORTCUT}`}>
+    <label className="sample-switcher" title={`The sample set the canvas shows on this screen. Next: ${NEXT_SET_SHORTCUT}, previous: ${PREVIOUS_SET_SHORTCUT}`}>
       Data{' '}
-      <select aria-label="Sample set" value={value} data-sets={names.length} onChange={(event) => workspace.activeSampleSet.choose(event.target.value === '' ? undefined : event.target.value)}>
+      <select aria-label="Sample set" value={value} data-sets={names.length} data-own={own.length} onChange={(event) => workspace.activeSampleSet.choose(event.target.value === '' ? undefined : event.target.value)}>
         <option value="">no sample set</option>
-        {names.map((name) => (
-          <option key={name} value={name}>
-            {name}
-          </option>
-        ))}
+        {own.map(option)}
+        {other.length > 0 && <optgroup label="Other sets">{other.map(option)}</optgroup>}
       </select>
     </label>
   );
