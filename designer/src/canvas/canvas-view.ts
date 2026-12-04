@@ -70,9 +70,11 @@ export interface OverlayRect {
   /**
    * `selection` a selected element; `placeholder` a widget the Wasm cannot
    * draw; `problem` an element an error is in, hatched (EDITOR-DESIGN §3.8);
-   * `outline` any drawn element's box, while the Outlines toggle is on.
+   * `warning` the part of an element past the panel's far edge, hatched in
+   * the warning colour (`U8G2GL_OFF_PANEL`, ui_spec §15); `outline` any drawn
+   * element's box, while the Outlines toggle is on.
    */
-  readonly kind: 'selection' | 'placeholder' | 'problem' | 'outline';
+  readonly kind: 'selection' | 'placeholder' | 'problem' | 'warning' | 'outline';
   /**
    * A selection only: whether its eight box handles are drawn. False for a
    * single selected line, whose handles are its two ends (`setVertices`);
@@ -95,6 +97,7 @@ const OVERLAY_COLOUR: Readonly<Record<OverlayRect['kind'], string>> = {
   selection: '#4f8cff',
   placeholder: 'rgba(230, 180, 80, 0.7)',
   problem: '#ff5a5f',
+  warning: 'rgba(255, 191, 0, 0.9)',
   outline: 'rgba(255, 191, 0, 0.8)',
 };
 
@@ -112,7 +115,7 @@ const OUTLINE_DASH = [2, 2];
  * placeholders, and the selection on top, so a selected element's box is
  * never covered by its own outline.
  */
-const OVERLAY_ORDER: Readonly<Record<OverlayRect['kind'], number>> = { problem: 0, outline: 1, placeholder: 2, selection: 3 };
+const OVERLAY_ORDER: Readonly<Record<OverlayRect['kind'], number>> = { problem: 0, warning: 0, outline: 1, placeholder: 2, selection: 3 };
 
 /**
  * @brief The overlay's rectangles in the order they are drawn: by kind, as
@@ -311,8 +314,8 @@ export class CanvasView {
     // --- Step 2: Hatching, element outlines and placeholders under, selections over ---
     for (const rect of overlayOrder(this.overlayRects)) {
       const box = this.screenBox(rect);
-      if (rect.kind === 'problem') {
-        this.drawHatch(context, box);
+      if (rect.kind === 'problem' || rect.kind === 'warning') {
+        this.drawHatch(context, box, rect.kind);
         continue;
       }
       if (rect.kind === 'outline') {
@@ -392,15 +395,16 @@ export class CanvasView {
 
   // drawHatch
   // Diagonal lines across the element's box, clipped to it, and its outline:
-  // the frame's pixels show through between the lines.
-  private drawHatch(context: CanvasRenderingContext2D, box: Box): void {
+  // the frame's pixels show through between the lines. Red for an error,
+  // amber for a warning (the off-panel part of an element).
+  private drawHatch(context: CanvasRenderingContext2D, box: Box, kind: 'problem' | 'warning'): void {
     context.save();
     context.beginPath();
     context.rect(box.x, box.y, box.width, box.height);
     context.clip();
     context.setLineDash([]);
     context.lineWidth = 1;
-    context.strokeStyle = 'rgba(255, 90, 95, 0.75)';
+    context.strokeStyle = kind === 'problem' ? 'rgba(255, 90, 95, 0.75)' : 'rgba(255, 191, 0, 0.75)';
     context.beginPath();
     for (let offset = -box.height; offset < box.width; offset += HATCH_SPACING) {
       context.moveTo(box.x + offset, box.y + box.height);
@@ -408,7 +412,7 @@ export class CanvasView {
     }
     context.stroke();
     context.restore();
-    context.strokeStyle = OVERLAY_COLOUR.problem;
+    context.strokeStyle = OVERLAY_COLOUR[kind];
     context.strokeRect(box.x + 0.5, box.y + 0.5, box.width - 1, box.height - 1);
   }
 

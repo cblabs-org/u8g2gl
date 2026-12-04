@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="edges">
+    <view>
+        <!-- A container 16 px past the bottom edge, as a legacy list row sits
+             at y 54 + 13: its child centres on the declared height, and its
+             border's bottom side is off the panel, so it is not drawn. -->
+        <u8g2gl_obj name="row" x="0" y="54" width="60" height="26" border="true">
+            <u8g2gl_label name="row_text" x="2" y="2" width="56" height="10"
+                          font="u8g2_font_6x10_mr" text="Row" />
+        </u8g2gl_obj>
+
+        <!-- A box object 12 px past the right edge: filled, so every on-panel
+             column to the last one is lit. -->
+        <u8g2gl_obj name="tab" x="100" y="0" width="40" height="12" border="true" />
+
+        <!-- A drawn box past both far edges. -->
+        <u8g2gl_box name="corner" x="120" y="56" width="20" height="20" />
+    </view>
+</screen>

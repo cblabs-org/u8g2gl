@@ -350,13 +350,17 @@ describe('bounds for the target being generated (§7.2, §7.3)', () => {
     expect(wide.errors).toBe(0);
     expect(wide.files.length).toBeGreaterThan(0);
 
-    expect(narrow.files).toEqual([]);
+    expect(withCode(wide.diagnostics, DIAGNOSTIC_CODES.OFF_PANEL)).toEqual([]);
+
+    // On the narrow panel the banner runs past the right edge: a warning, and
+    // generate emits code as for any element (Q1a).
     expect(narrow.target).toBe('narrow');
-    expect(narrow.errors).toBe(1);
-    const found = withCode(narrow.diagnostics, DIAGNOSTIC_CODES.OUT_OF_BOUNDS);
+    expect(narrow.errors).toBe(0);
+    expect(narrow.files.length).toBeGreaterThan(0);
+    const found = withCode(narrow.diagnostics, DIAGNOSTIC_CODES.OFF_PANEL);
     expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({ file: SCREEN_FILE, line: 3, offendingText: '200' });
-    expect(found[0]?.message).toContain("Element '<u8g2gl_label>' extends to x=200, display is 128px wide");
+    expect(found[0]).toMatchObject({ file: SCREEN_FILE, line: 3, severity: 'warning' });
+    expect(found[0]?.message).toContain("Element '<u8g2gl_label>' runs 72px past the display's right edge along x; display is 128px wide");
   });
 });
 
@@ -379,7 +383,7 @@ describe('coordinates fit int16_t (§13.2)', () => {
   });
 
   it('a representable value outside its container is a bounds error only', () => {
-    const diagnostics = run('        <u8g2gl_label name="o" x="100" y="0" width="100" height="5" />');
+    const diagnostics = run('        <u8g2gl_label name="o" x="-100" y="0" width="100" height="5" />');
     expect(withCode(diagnostics, DIAGNOSTIC_CODES.OUT_OF_BOUNDS)).toHaveLength(1);
     expect(withCode(diagnostics, DIAGNOSTIC_CODES.COORDINATE_OUT_OF_RANGE)).toEqual([]);
   });

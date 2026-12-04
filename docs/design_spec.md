@@ -273,6 +273,8 @@ A generated per-container `layout()` function was considered and rejected — it
 
 *Trigger to revisit:* hand-written relayout appearing as friction across three or more real screens — the same trigger [D-7] sets for `<row>`/`<col>`.
 
+**Amended 2026-12-04 (DB1-GAPS Q1a): past the panel is a warning.** An element is bounds-checked against its container (§7.2), and running past it is an error, with one exception: a screen's **top-level** element whose box, or what it draws, runs past the display's far edge, right or bottom, is the warning `U8G2GL_OFF_PANEL`, located at the element and naming the axis and the pixels past the edge. It keeps its declared size, so its children, paging and centring use that size, and `generate` emits it as any other element. The runtime clips its drawing to its box intersected with the panel (§11.3), so nothing is drawn, or written, past the frame buffer. Starting before the display's origin, a negative size, and running past a **parent** container's edge stay errors. *Why:* replicated legacy layouts place rows and clocks partly off the panel on purpose (a list row at y 54 + 13 on a 64-row panel), and cutting the height at the panel changes what the widget centres and pages by.
+
 ### [D-21] Static capacities are generated from the document, not configured by hand
 
 **The generator computes every static capacity — objects per screen, bindings per object, total bindings, styles — from the document it is compiling, and emits them as a generated header. Exceeding a capacity is an arithmetic fact at build time, never a silent failure on the device.**
@@ -1090,6 +1092,13 @@ not only where they're used.
 
 **Bounds are checked for the target being generated**, not only the default
 target, because a screen that fits one display can overflow another (§7.3).
+
+**Past the panel's far edge is a warning, at the top level only** ([D-20] as
+amended by DB1-GAPS Q1a). A screen's top-level element whose box, or what it
+draws, runs past the display's right or bottom edge is `U8G2GL_OFF_PANEL`, a
+warning: it keeps its declared size and draws only its part on the panel.
+Before the display's origin, a negative size, or past a parent container's
+edge is still `U8G2GL_OUT_OF_BOUNDS`, an error.
 
 **Elements that aren't rectangles are bounds-checked by what they actually
 draw**: a pixel by its 1×1 box, a line by the box around its endpoints, a
@@ -2450,7 +2459,7 @@ error: screens/screen_home.xml:14:32
 
 - Unknown identifiers (fonts, images, subjects, elements, styles) suggest the nearest declared name by edit distance.
 - An unknown `setup=` display suggests near matches from the display catalogue (§5.2); a page-mode constructor is rejected with its `_F_` equivalent named.
-- Geometry errors report computed values: `element extends to x=264, display is 256px wide (0..255)`.
+- Geometry errors report computed values: `element extends to x=-8, display is 256px wide (0..255)`; an element past the panel's far edge is a warning that says how far: `runs 8px past the display's right edge along x` ([D-20]).
 - Over-constrained anchors name all three conflicting attributes.
 - `bind_text_fmt` conversion mismatches report both the format specifier and the subject's declared type.
 - Capacity declarations that exceed a configured RAM budget produce a warning naming the widget and the byte count.

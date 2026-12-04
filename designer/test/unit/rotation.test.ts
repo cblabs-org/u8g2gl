@@ -62,7 +62,7 @@ test('at R1 the canvas, the scene and hit-testing all see a 64×256 display', ()
 test('at R0 the same screen is laid out on 256×64, and the low element falls outside', () => {
   const result = run(project('R0'));
   expect(result.display).toEqual({ width: 256, height: 64 });
-  expect(result.diagnostics.map((d) => d.code)).toContain('U8G2GL_OUT_OF_BOUNDS');
+  expect(result.diagnostics.map((d) => d.code)).toContain('U8G2GL_OFF_PANEL');
   expect(outsideElements(result.bounds, 256, 64).map((e) => e.name)).toEqual(['low']);
 });
 

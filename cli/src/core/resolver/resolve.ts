@@ -132,6 +132,12 @@ export interface ResolvedGeometry {
 export interface Container extends DisplaySize {
   /** Names the container in diagnostics: "display", or "containing element '<tag>'". */
   readonly label: string;
+  /**
+   * True for the display itself: the container of a screen's top-level
+   * elements, past whose far edge an element is a warning rather than an
+   * error ([D-20], `U8G2GL_OFF_PANEL`).
+   */
+  readonly isDisplay?: true;
 }
 
 /**
@@ -517,7 +523,7 @@ export function createResolverContext(
  *        at screen level `#parent_width` and `#screen_width` coincide).
  */
 export function displayContainer(context: ResolverContext): Container {
-  return { label: 'display', ...context.display };
+  return { label: 'display', isDisplay: true, ...context.display };
 }
 
 // geometryText

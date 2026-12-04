@@ -104,6 +104,22 @@ const CORPUS: readonly CorpusProject[] = [
       unlit: [[64, 0], [64, 16]], // rounded and styled: their top-left corners
     },
   },
+  // Top-level elements past the display's right and bottom edges ([D-20],
+  // DB1-GAPS Q1a): a warning, not a refusal, and each draws its part on the
+  // panel only. Lit: the on-panel sides of each outline, to the last column
+  // and row; unlit: where a side off the panel would have been drawn inside.
+  {
+    name: 'off panel',
+    dir: join(__dirname, 'fixtures', 'off-panel'),
+    expectPixels: {
+      lit: [
+        [30, 54], [0, 60], [59, 60], // row: top, left and right sides
+        [110, 0], [100, 6], [110, 11], // tab: top, left and bottom sides
+        [120, 56], [127, 63], // corner: filled to the last column and row
+      ],
+      unlit: [[30, 63], [127, 6]], // row and tab inside: their far sides are off the panel
+    },
+  },
 ];
 
 /** The editor API of wasm/u8g2gl_editor.mjs, as the corpus drives it. */

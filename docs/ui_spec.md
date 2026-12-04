@@ -508,7 +508,7 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 
 **Alignment.** Edge and centre guides against siblings and display bounds appear during drag, with a snap threshold of 3 *screen* pixels — not device pixels, so it stays usable at 1×. Snapping is to integers only; there is no sub-pixel position. An align toolbar (left/centre/right, top/middle/bottom, distribute) acts on multi-selection.
 
-**Overflow is an error.** An element extending past the display is drawn with a hatched indicator and raised in Problems, because §15 requires the generator to reject it.
+**Overflow is an error; past the panel is a warning.** An element extending past its container, or starting before the display's origin, is drawn with a hatched indicator and raised in Problems as an error, because the generator rejects it. A screen's top-level element that runs past the display's far edge, right or bottom, is allowed (design_spec [D-20], *DB1-GAPS Q1a, 2026-12-04*): its part off the panel is hatched in the warning colour, in the overlay's margin, and it is a warning in Problems, `U8G2GL_OFF_PANEL`. It keeps its declared size, the frame stays live, and Run is not blocked; the device draws only its part on the panel.
 
 **Composite instances render inline** but are not editable in place — selecting one selects the instance and offers *Open element*.
 
@@ -869,6 +869,8 @@ Per [design_spec.md §1.5](design_spec.md), omission is the default.
 *Status, 2026-10-31 (S-1).* The C4 decision is taken. Schema 0.5 adds palette metadata, without icons; `<previews>` is deferred to E-3; property grouping and `visible_when` are declined.
 
 *Status, 2026-11-10 (S-2).* Schema 0.6 adds the icon: `icon` on `<api>`, a name from the vendored Lucide set. Palette metadata is complete.
+
+*Status, 2026-12-04 (DB1-GAPS Q1a).* A screen's top-level element past the display's far edge, right or bottom, is now a warning, `U8G2GL_OFF_PANEL`, and no longer a reason for the generator to reject the screen (design_spec [D-20]). It changes no schema surface: the canvas shows the off-panel part hatched as a warning (§8), and the element keeps its declared size.
 
 **This section has a deadline.** PR-02 freezes schema 0.3. The schema must be an editor's document model first and a compiler input second ([design_spec.md §1.2](design_spec.md)): a compiler can ignore what it does not need, but an editor cannot invent what was never stored. Risk R-8 tracks this.
 

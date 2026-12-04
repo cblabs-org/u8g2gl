@@ -72,12 +72,14 @@ describe('validation honours the target rotation (design_spec §5.1)', () => {
     expect(summary(validate(atRotation(loaded, rotation)).diagnostics)).toEqual([]);
   });
 
-  it('reports the same layout at R0 as out of bounds against the native 64px height', () => {
+  it('reports the same layout at R0 as running past the native 64px height', () => {
     const result = validate(atRotation(loaded, 'R0'));
-    const outOfBounds = result.diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS);
-    expect(outOfBounds.map((d) => d.message)).toEqual([
-      "Element '<u8g2gl_box>' extends to y=240, display is 64px high (0..63).",
-      "Element '<u8g2gl_box>' extends to y=256, display is 64px high (0..63).",
+    // A top-level element past the panel's far edge is a warning (DB1-GAPS Q1a).
+    expect(result.diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS)).toEqual([]);
+    const outOfBounds = result.diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OFF_PANEL);
+    expect(outOfBounds.map((d) => d.message.split('. It keeps')[0])).toEqual([
+      "Element '<u8g2gl_box>' runs 176px past the display's bottom edge along y; display is 64px high (0..63)",
+      "Element '<u8g2gl_box>' runs 192px past the display's bottom edge along y; display is 64px high (0..63)",
     ]);
     // R0 is not a rotation that changed the size, so nothing says "rotated".
     expect(outOfBounds.every((d) => !d.message.includes('rotated'))).toBe(true);
@@ -94,10 +96,12 @@ describe('validation honours the target rotation (design_spec §5.1)', () => {
     const landscape = loadProject(LANDSCAPE);
     expect(summary(validate(landscape.model).diagnostics)).toEqual([]);
     const result = validate(atRotation(landscape, 'R1'));
-    const messages = result.diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS).map((d) => d.message);
+    const messages = result.diagnostics
+      .filter((d) => d.code === DIAGNOSTIC_CODES.OUT_OF_BOUNDS || d.code === DIAGNOSTIC_CODES.OFF_PANEL)
+      .map((d) => d.message);
     expect(messages.length).toBeGreaterThan(0);
-    expect(messages).toContain(
-      "Element '<status_bar>' extends to x=128, display 64×128 (128×64 rotated 90°) is 64px wide (0..63).",
+    expect(messages.map((m) => m.split('. It keeps')[0])).toContain(
+      "Element '<status_bar>' runs 64px past the display's right edge along x; display 64×128 (128×64 rotated 90°) is 64px wide (0..63)",
     );
     expect(messages.every((m) => m.includes('display 64×128 (128×64 rotated 90°)'))).toBe(true);
     const r3 = validate(atRotation(landscape, 'R3')).diagnostics.map((d) => d.message);

@@ -45,11 +45,19 @@ test('a valid project has a scene and is well-formed', () => {
 });
 
 test('an overflow is an error, and the scene is still described, so the canvas stays live', () => {
-  const result = run(BOXES.replace('name="right" x="100"', 'name="right" x="120"'));
+  const result = run(BOXES.replace('name="right" x="100"', 'name="right" x="-4"'));
   expect(result.diagnostics.map((d) => d.code)).toContain('U8G2GL_OUT_OF_BOUNDS');
   expect(result.errors).toBeGreaterThan(0);
   expect(result.scene).toBeDefined();
   expect(result.wellFormed).toBe(true);
+  expect(result.bounds.get('right')).toEqual({ x: -4, y: 0, width: 20, height: 10 });
+});
+
+test('past the panel is a warning, not an error: the scene is described and nothing blocks Run (ui_spec §15)', () => {
+  const result = run(BOXES.replace('name="right" x="100"', 'name="right" x="120"'));
+  expect(result.diagnostics.map((d) => [d.code, d.severity])).toContainEqual(['U8G2GL_OFF_PANEL', 'warning']);
+  expect(result.errors).toBe(0);
+  expect(result.scene).toBeDefined();
   expect(result.bounds.get('right')).toEqual({ x: 120, y: 0, width: 20, height: 10 });
 });
 

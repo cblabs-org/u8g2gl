@@ -317,6 +317,17 @@ function outOfBounds(diagnostics: readonly Diagnostic[]): string[] {
     .map((d) => `${d.offendingText ?? ''}@${d.line}`);
 }
 
+// offPanel
+// Each U8G2GL_OFF_PANEL warning as `<pixels past> <edge>@<line>` (Q1a).
+function offPanel(diagnostics: readonly Diagnostic[]): string[] {
+  return diagnostics
+    .filter((d) => d.code === DIAGNOSTIC_CODES.OFF_PANEL && d.severity === 'warning')
+    .map((d) => {
+      const [, past, edge] = /runs (\d+)px past the display's (\w+) edge/.exec(d.message) ?? [];
+      return `${past} ${edge}@${d.line}`;
+    });
+}
+
 describe('ruling 6: what is drawn is bounds-checked (§7.2)', () => {
   it('a quarter-circle at a display corner passes, in both journeys, at every corner', () => {
     const result = journeys(
@@ -338,31 +349,38 @@ describe('ruling 6: what is drawn is bounds-checked (§7.2)', () => {
     expect(result.validated.diagnostics[0]?.message).toContain("draws to x=-10 (x - radius");
   });
 
-  it('a radius larger than the display is refused (closes WO8a finding 1)', () => {
+  it('a radius larger than the display is refused (closes WO8a finding 1): before the origin an error, past the far edges a warning', () => {
     const result = journeys('        <u8g2gl_circle name="c" x="64" y="32" radius="500" />');
     expectAgreement(result);
-    expect(outOfBounds(result.validated.diagnostics)).toHaveLength(4);
+    expect(outOfBounds(result.validated.diagnostics)).toEqual(['500@3', '500@3']);
+    expect(offPanel(result.validated.diagnostics)).toEqual(['437 right@3', '469 bottom@3']);
   });
 
   it('an ellipse is bounded per axis by rx and ry', () => {
     const result = journeys('        <u8g2gl_ellipse name="e" x="64" y="32" rx="10" ry="40" />');
     expectAgreement(result);
-    expect(outOfBounds(result.validated.diagnostics)).toEqual(['40@3', '40@3']);
+    expect(outOfBounds(result.validated.diagnostics)).toEqual(['40@3']);
+    expect(offPanel(result.validated.diagnostics)).toEqual(['9 bottom@3']);
   });
 
-  it('a pixel is a 1×1 box: one past the edge is refused, the last pixel is not', () => {
+  it('a pixel is a 1×1 box: one past the far edge is a warning, one before the origin refused, the last pixel neither', () => {
     const inside = journeys('        <u8g2gl_pixel name="p" x="127" y="63" />');
     expectAgreement(inside);
     expect(inside.validated.errors).toBe(0);
     const outside = journeys('        <u8g2gl_pixel name="p" x="128" y="20" />');
     expectAgreement(outside);
-    expect(outOfBounds(outside.validated.diagnostics)).toEqual(['128@3']);
+    expect(outOfBounds(outside.validated.diagnostics)).toEqual([]);
+    expect(offPanel(outside.validated.diagnostics)).toEqual(['1 right@3']);
+    const before = journeys('        <u8g2gl_pixel name="p" x="-1" y="20" />');
+    expectAgreement(before);
+    expect(outOfBounds(before.validated.diagnostics)).toEqual(['-1@3']);
   });
 
   it('an hline is one pixel high, so its y is bounded too', () => {
     const result = journeys('        <u8g2gl_hline name="h" x="0" y="64" width="10" />');
     expectAgreement(result);
-    expect(outOfBounds(result.validated.diagnostics)).toEqual(['64@3']);
+    expect(outOfBounds(result.validated.diagnostics)).toEqual([]);
+    expect(offPanel(result.validated.diagnostics)).toEqual(['1 bottom@3']);
   });
 
   it('a line and a triangle are bounded by the box around their points', () => {
@@ -373,7 +391,8 @@ describe('ruling 6: what is drawn is bounds-checked (§7.2)', () => {
       ].join('\n'),
     );
     expectAgreement(result);
-    expect(outOfBounds(result.validated.diagnostics)).toEqual(['130@4']);
+    expect(outOfBounds(result.validated.diagnostics)).toEqual([]);
+    expect(offPanel(result.validated.diagnostics)).toEqual(['3 right@4']);
   });
 
   it('is measured against the containing element, for the target generated', () => {
