@@ -64,6 +64,13 @@
  *              two lines, and the two props whose closing line changed get
  *              their new end column.
  *
+ *              `u8g2gl_obj.xml`'s `overflow` prop is another: one `<prop>` line
+ *              is inserted after `height`'s, so the record gains that element,
+ *              its locations worked out by the rule the recorded `height` line
+ *              follows (each attribute at its name and its value's first
+ *              character, the element ending at its `/`), and every location
+ *              after it moves down one line.
+ *
  * Exports:
  *   Golden shapes:
  *   - FrozenDiagnostic:       One diagnostic as recorded
