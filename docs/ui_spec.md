@@ -175,7 +175,7 @@ How an edit becomes pixels. Every surface in this document sits over this pipeli
 
 ### 4.2 Animation in the canvas
 
-Widgets animate ([D-15]). The canvas runs the same `ui_handler()` loop, so scrolling labels scroll and clocks blink while designing. A **freeze toggle** stops the clock and pins animations at t=0 for stable pixel comparison — essential when aligning against an animating element.
+Widgets animate ([D-15]). The canvas runs the same `ui_handler()` loop, so scrolling labels scroll and clocks blink while designing. A **freeze toggle** stops the clock and pins animations at t=0 for stable pixel comparison — essential when aligning against an animating element. Time subjects run with the same clock and stop with it, at their sample value (§11.1).
 
 ### 4.3 Selection synchronisation
 
@@ -686,6 +686,7 @@ An element bound to a subject with no sample value renders a visible placeholder
 
 - `u8g2gl_samples` is the format version, 1.
 - `values` is keyed by subject name: a string, an integer (int, and time in seconds), or a boolean, by the subject's type.
+- **A time subject's value is its value at t = 0, and it runs** (*DB1-GAPS G3, 2026-12-04*). At time t it reads `value + floor(t / 1000)`, in seconds, as an application setting it from an RTC would; with no set, or a set that leaves it out, the initial value plays the same part. The canvas counts t from the first frame after the scene, screen or set changes, so switching any of them restarts it at 0, and the freeze toggle (§4.2) pins t = 0. Run applies the same rule at each frame time, to both halves, so a seconds clock is checked as it ticks. The subject notifies only when its value changes, once a second. An unknown time (`U8G2GL_TIME_UNKNOWN`) stays unknown.
 - `rows` is keyed by the screen's project-relative file, forward slashes, then the element's name. Each element's rows are an array of objects keyed by the manifest's `<field>` names; a `repeat` field is an array of strings. A set addresses an element's only `<data>`: an element whose manifest declares several is a problem.
 - A set name is letters, digits, spaces, `_`, `.` and `-`, starting with a letter or digit, so the file name is portable.
 - The designer writes two-space JSON with a final newline, in the document's own member order, so one edited value is one changed line.

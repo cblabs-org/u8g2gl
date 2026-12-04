@@ -25,6 +25,13 @@
  *              `renderFrame()` ticks animating objects, renders into a virtual
  *              U8G2 display buffer, and returns a pointer to the raw buffer.
  *
+ *              A time subject's sample value is its value at t = 0
+ *              (ui_spec §11.1): renderFrame() advances it by
+ *              u8g2gl_sample_time_at() (sample_clock.h), the rule the test-run
+ *              harness also applies, with t counted from the first frame
+ *              after an apply. A clock therefore ticks on the canvas; the
+ *              subject notifies only when its value changes, once a second.
+ *
  *              Sizes are the scene's, not constants: the display buffer is
  *              allocated for the scene's display, the object arena for the
  *              classes the active screen constructs and for each collection's
@@ -140,6 +147,7 @@
 
 #include "U8g2lib.h"
 #include "memory_display.h"
+#include "sample_clock.h"
 #include "scene_json.h"
 #include "u8g2gl/u8g2gl_coord.h"
 #include "u8g2gl/u8g2gl_core.h"
@@ -193,10 +201,27 @@ public:
         : observer_storage(observers), u8g2gl_subject_bool_base(slots.data(), observers) {}
 };
 
+// A time subject also keeps its sample: its value at t = 0, from which
+// renderFrame() advances it with the elapsed time (sample_clock.h), so a
+// clock ticks on the canvas as it does on the device.
 class host_time_subject : private observer_storage, public u8g2gl_subject_time_base {
 public:
     explicit host_time_subject(uint8_t observers)
         : observer_storage(observers), u8g2gl_subject_time_base(slots.data(), observers) {}
+
+    /** @brief Set the value at t = 0, and the value now to it. */
+    void set_sample(uint32_t epoch_secs) {
+        sample_ = epoch_secs;
+        set(epoch_secs);
+    }
+
+    /** @brief Set the value at t; notifies only when that changes the value. */
+    void advance(uint32_t elapsed_ms) {
+        set(u8g2gl_sample_time_at(sample_, elapsed_ms));
+    }
+
+private:
+    uint32_t sample_ = 0;
 };
 
 class host_string_subject : private string_storage, public u8g2gl_subject_string_base {
@@ -320,6 +345,14 @@ std::string s_last_error;
 // later error in the same call replaces.
 bool s_last_is_warning = false;
 std::vector<std::unique_ptr<subject_slot>> s_subjects;
+
+// The time subjects' clock (sample_clock.h): t is counted from the first
+// frame rendered after a scene, screen or sample apply, so switching any of
+// them restarts it at 0, as the objects' own animations restart when they are
+// rebuilt. A frame earlier than that first one (the freeze toggle's 0 after a
+// running frame) is t = 0.
+bool s_clock_started = false;
+uint32_t s_clock_origin_ms = 0;
 
 const scene_json* s_active_screen = nullptr;
 std::vector<u8g2gl_obj*> s_objects;
@@ -1568,6 +1601,7 @@ void teardown() {
     s_named_styles.clear();
     s_callbacks.clear();
     s_subjects.clear();
+    s_clock_started = false;
     s_scene = scene_json{};
     clear_last_error();
     s_display.release();
@@ -1695,6 +1729,7 @@ int selectScreen(const char* screen_name) {
     }
     end_preview();
     destroy_objects();
+    s_clock_started = false;
     if (!build_screen(screen_name)) {
         return 0;
     }
@@ -1719,6 +1754,7 @@ int applySampleData(const char* sample_data_json) {
         set_error("sample data must be a valid JSON object");
         return 0;
     }
+    s_clock_started = false;
 
     for (const auto& pair : data.object) {
         subject_slot* slot = find_subject(pair.first);
@@ -1744,7 +1780,7 @@ int applySampleData(const char* sample_data_json) {
                 break;
             case U8G2GL_SUBJECT_TIME:
                 if (val.is_number()) {
-                    slot->time_subject->set(static_cast<uint32_t>(val.as_int()));
+                    slot->time_subject->set_sample(static_cast<uint32_t>(val.as_int()));
                 }
                 break;
         }
@@ -1871,7 +1907,20 @@ uint8_t* renderFrame(uint32_t current_ms) {
         warn("font '" + s_missing_fonts.front() + "' is not loaded, so it is drawn in u8g2_font_4x6_tr");
     }
 
-    // --- Step 1: Tick animation lifecycle on active objects ---
+    // --- Step 1: Advance the time subjects, then tick the objects ---
+    // The subjects first, as an application sets its time before
+    // ui_handler() ticks: a clock bound to one sees the new second in this
+    // frame, and restarts its blink phase from this frame's time.
+    if (!s_clock_started) {
+        s_clock_started = true;
+        s_clock_origin_ms = current_ms;
+    }
+    const uint32_t elapsed_ms = current_ms >= s_clock_origin_ms ? current_ms - s_clock_origin_ms : 0;
+    for (const auto& slot : s_subjects) {
+        if (slot->time_subject) {
+            slot->time_subject->advance(elapsed_ms);
+        }
+    }
     for (u8g2gl_obj* obj : s_objects) {
         if (obj != nullptr) {
             obj->tick(current_ms);

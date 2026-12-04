@@ -33,6 +33,10 @@
  * - u8g2gl_harness_display_width:   The project's panel width in pixels
  * - u8g2gl_harness_display_height:  The project's panel height in pixels
  *
+ * Defined by the sample-set unit (the design server's, beside the table):
+ * - u8g2gl_harness_time_subjects[]:      Every time subject, in declaration order
+ * - u8g2gl_harness_time_subject_count:   How many
+ *
  * Defined by the harness, called by the screen table unit's callbacks:
  * - u8g2gl_harness_record_callback(): One reached callback, for runEvents()
  *
@@ -45,6 +49,7 @@
 #include <cstdint>
 
 #include "u8g2gl/u8g2gl_core.h"
+#include "u8g2gl/u8g2gl_subject.h"
 
 /** One row of the screen table: what the harness can activate. */
 struct u8g2gl_harness_screen {
@@ -56,6 +61,15 @@ extern const u8g2gl_harness_screen u8g2gl_harness_screens[];
 extern const uint8_t u8g2gl_harness_screen_count;
 extern const int32_t u8g2gl_harness_display_width;
 extern const int32_t u8g2gl_harness_display_height;
+
+/**
+ * The project's time subjects, which the harness advances from their values
+ * after boot with each frame's time (sample_clock.h), as the editor bridge
+ * advances the canvas's. Defined by the sample-set unit; the array holds one
+ * null entry when the project has none, because C++ has no empty array.
+ */
+extern u8g2gl_subject_time_base* const u8g2gl_harness_time_subjects[];
+extern const uint16_t u8g2gl_harness_time_subject_count;
 
 /**
  * @brief Records that a callback was reached (§12.3), for runEvents().

@@ -6,6 +6,7 @@
 #include <cstdint>
 
 #include "ui.hpp"
+#include "harness.h"
 
 namespace {
 
@@ -13,6 +14,12 @@ namespace {
 int s_sample_set = -1;
 
 }  // namespace
+
+// The time subjects the harness advances with each frame's time.
+u8g2gl_subject_time_base* const u8g2gl_harness_time_subjects[] = {
+    nullptr,
+};
+const uint16_t u8g2gl_harness_time_subject_count = 0;
 
 extern "C" {
 

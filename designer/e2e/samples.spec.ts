@@ -10,8 +10,8 @@
  *          canvas as an XML edit would; the Sample data view's typed grids,
  *          paste, set management and canvas link; the subjects table's set
  *          columns; the conventional sets, swept from the keyboard; a test run
- *          reporting parity per set; and none of it touches the project's XML
- *          on disk.
+ *          reporting parity per set; a time subject running from its sample
+ *          value; and none of it touches the project's XML on disk.
  * Description: The tests that draw a project widget need its editor Wasm, so
  *              they need Emscripten 5.0.3 on PATH and skip without it. The
  *              active set is a view setting of the browser, so a test chooses
@@ -96,6 +96,44 @@ async function openWithWasm(page: Page): Promise<void> {
   await page.getByRole('button', { name: /live/ }).click();
   await nextFrames(page, 3);
 }
+
+/** @brief A hash of a device rectangle's pixels on the frame canvas. */
+async function pixelsIn(page: Page, rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number }): Promise<string> {
+  return page.evaluate((rect) => {
+    const context = document.querySelector<HTMLCanvasElement>('.canvas-frame canvas.frame')?.getContext('2d');
+    if (context == null) return '';
+    const data = context.getImageData(rect.x, rect.y, rect.width, rect.height).data;
+    let hash = 2166136261;
+    for (let i = 0; i < data.length; i += 4) hash = Math.imul(hash ^ (data[i] ?? 0), 16777619);
+    return (hash >>> 0).toString(16);
+  }, rect);
+}
+
+test('a clock bound to a time subject ticks on the canvas with no input, and holds while frozen', async ({ page }) => {
+  // The departures screen's `sys_clock` shows `system_time` as HH:MM:SS
+  // (ui_spec §11.1: the sample value is the time at t = 0, and it runs).
+  const clock = { x: 190, y: 51, width: 66, height: 13 } as const;
+  session = await startDesign();
+  await openShell(page, session.url);
+  await openFile(page, SCREEN);
+  // Settled, so no build's arrival re-applies the scene and restarts the clock.
+  await expect(page.locator('.status-item.wasm')).toHaveAttribute('data-wasm', /none|current|failed/, { timeout: 400_000 });
+  await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
+  expect(await litIn(page, clock), 'the clock draws').toBeGreaterThan(0);
+
+  // --- Live: the seconds change with nothing typed or clicked ---
+  const first = await pixelsIn(page, clock);
+  await expect.poll(() => pixelsIn(page, clock), { timeout: 5_000, intervals: [100] }).not.toBe(first);
+
+  // --- Frozen: t is pinned at 0, so the clock holds its sample value ---
+  await page.getByRole('button', { name: /live/ }).click();
+  await expect(page.getByRole('button', { name: /frozen/ })).toBeVisible();
+  await nextFrames(page, 3);
+  const frozen = await pixelsIn(page, clock);
+  await page.waitForTimeout(2_500);
+  await nextFrames(page, 3);
+  expect(await pixelsIn(page, clock), 'a frozen clock does not tick').toBe(frozen);
+});
 
 test('a set file on disk fills the formation and the service list on the canvas, and the XML on disk is unchanged', async ({ page }) => {
   test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');

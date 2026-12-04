@@ -29,6 +29,13 @@
  *              redraw (nothing dirty) therefore shows the frame before it, as
  *              the panel would.
  *
+ *              A time subject's value after boot is its value at t = 0
+ *              (ui_spec §11.1): before each frame runScreen() sets each one,
+ *              through the subject as an application setting it from an RTC
+ *              would, to u8g2gl_sample_time_at() of that value and the frame's
+ *              time (sample_clock.h), the rule the editor bridge applies to
+ *              the canvas. The subject notifies only when its value changes.
+ *
  *              `ui_init()` constructs every screen once, and firmware has no
  *              teardown, so one module instance runs one screen from boot:
  *              the caller instantiates the module afresh for each screen. A
@@ -78,6 +85,7 @@
 #include "U8g2lib.h"
 #include "harness.h"
 #include "memory_display.h"
+#include "sample_clock.h"
 #include "u8g2gl/u8g2gl_core.h"
 #include "u8g2gl/u8g2gl_input.h"
 
@@ -102,6 +110,19 @@ uint32_t s_now_ms = 0;
 // The registered tick callback: the time runScreen() is rendering.
 uint32_t harness_tick() {
     return s_now_ms;
+}
+
+// Each time subject's value at t = 0: what ui_init() and the sample set left
+// it at, read once boot has applied both.
+std::vector<uint32_t> s_time_samples;
+
+// advance_time_subjects
+// Sets each time subject to its value at a frame's time, before the frame.
+//   elapsed_ms — the frame's time, t
+void advance_time_subjects(uint32_t elapsed_ms) {
+    for (uint16_t i = 0; i < u8g2gl_harness_time_subject_count; ++i) {
+        u8g2gl_harness_time_subjects[i]->set(u8g2gl_sample_time_at(s_time_samples[i], elapsed_ms));
+    }
 }
 
 // What runEvents() kept beside each frame: the screen active after the step,
@@ -147,6 +168,10 @@ bool boot(int index) {
     u8g2gl_set_tick_cb(harness_tick);
     ui_init();
     u8g2gl_harness_apply_sample_set();
+    s_time_samples.clear();
+    for (uint16_t i = 0; i < u8g2gl_harness_time_subject_count; ++i) {
+        s_time_samples.push_back(u8g2gl_harness_time_subjects[i]->get());
+    }
     u8g2gl_set_active_screen(u8g2gl_harness_screens[index].screen);
     return true;
 }
@@ -220,7 +245,8 @@ int getDisplayHeight() {
  * @brief Boot the firmware code, activate one screen, and keep a frame at each time.
  *
  * Registers the clock, calls `ui_init()` at t = 0, activates the screen, then
- * for each time sets the clock and calls `ui_handler()`, keeping the buffer.
+ * for each time sets the clock and the time subjects (sample_clock.h) and
+ * calls `ui_handler()`, keeping the buffer.
  *
  * @param index    The screen, as getScreenName() numbers them.
  * @param times_ms Times in milliseconds, non-decreasing; the caller's memory.
@@ -254,6 +280,7 @@ int runScreen(int index, const uint32_t* times_ms, int count) {
     s_frames.reserve(static_cast<size_t>(count));
     for (int i = 0; i < count; ++i) {
         s_now_ms = times_ms[i];
+        advance_time_subjects(s_now_ms);
         keep_frame();
     }
     return 1;
