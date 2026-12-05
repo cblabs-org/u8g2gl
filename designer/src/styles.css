@@ -101,6 +101,13 @@ button { font: inherit; color: inherit; }
 .file.inert { color: var(--text-dim); cursor: default; }
 .file-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .file .dirty-mark { flex: none; color: var(--accent); }
+/* A widget's kind (ui_spec §6): quiet, after the name, never cut by its ellipsis. */
+.kind-badge { flex: none; margin-left: auto; padding: 0 5px; border: 1px solid #3a3f47; border-radius: 8px; color: var(--text-dim); font-size: 10px; line-height: 14px; white-space: nowrap; }
+.panel-title .kind-badge { margin-left: 8px; vertical-align: middle; }
+/* A widget's Layout and Source group rows, and the C++ banner above its frame. */
+.group-row .group-name { color: var(--text-dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+.cpp-banner { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 4px 10px; border-radius: 3px; background: #263040; color: #d6e4ff; font-size: 12px; }
+.cpp-banner button { cursor: pointer; }
 
 /* --- A screen's disclosure, in the file row's left gutter, and its element rows --- */
 .screen-entry { position: relative; }

@@ -187,7 +187,8 @@ test('a Palette drop lands in the widget’s <view>, shows in its Explorer tree,
   const entry = page.locator('.sidebar li', { has: page.locator(`.file[data-path="${WIDGET}"]`) });
   // The widget on the canvas expands when first shown, as a screen does.
   await expect(entry.locator('.disclosure')).toHaveAttribute('aria-expanded', 'true');
-  await expect(entry.getByRole('treeitem')).toHaveText([/^title/, /^badge/, /^rule/, /^box_1/]);
+  // The element rows, under the widget's Layout group.
+  await expect(entry.locator('[role="treeitem"][data-row^="element:"]')).toHaveText([/^title/, /^badge/, /^rule/, /^box_1/]);
 
   await clickCanvas(page, 41, 2);
   expect(await page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.selection.current.get().names)).toEqual(['box_1']);

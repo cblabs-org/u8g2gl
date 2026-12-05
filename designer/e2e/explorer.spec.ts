@@ -45,7 +45,8 @@ test('groups the project by what an author edits; a widget is one entry, opening
   // --- The groups, in order, and what each lists ---
   await expect(explorer.locator('.file-group h2')).toHaveText(['Project', 'Screens', 'Widgets', 'Assets']);
   const group = (title: string) => explorer.locator('.file-group').filter({ has: page.getByRole('heading', { name: title }) });
-  await expect(group('Widgets').locator('.file')).toHaveText(['wd_probe_box', 'wd_service_list', 'wd_train_formation']);
+  // The names alone: each widget's row also carries its kind badge.
+  await expect(group('Widgets').locator('.file .file-label')).toHaveText(['wd_probe_box', 'wd_service_list', 'wd_train_formation']);
   await expect(group('Assets').locator('.file')).toHaveText(['fonts/small.bdf']);
 
   // --- Neither a widget's C++ nor anything generated is listed ---
@@ -54,7 +55,7 @@ test('groups the project by what an author edits; a widget is one entry, opening
 
   // --- A widget's entry opens its manifest ---
   await openFile(page, 'widgets/wd_service_list/wd_service_list.xml');
-  await expect(group('Widgets').locator('.file.active')).toHaveText('wd_service_list');
+  await expect(group('Widgets').locator('.file.active .file-label')).toHaveText('wd_service_list');
 });
 
 // row
@@ -130,11 +131,12 @@ test('the context menu opens by right-click, Shift+F10 and the context-menu key,
   await expect(menu(page)).toBeVisible();
 
   // --- A submenu opens on → and closes on ←, back to its parent ---
+  // The manifest, then its files in the Source group's order, header first.
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('menu', { name: 'View source…' }).getByRole('menuitem')).toHaveText([
     'wd_service_list.xml',
-    'wd_service_list.cpp',
     'wd_service_list.hpp',
+    'wd_service_list.cpp',
   ]);
   expect(await focusedItem(page)).toBe('wd_service_list.xml');
   await page.keyboard.press('ArrowLeft');

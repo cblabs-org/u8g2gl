@@ -9,6 +9,10 @@
  *          on top of each other on the canvas. A row selects its element,
  *          exactly as a click on the canvas does, and a selection made on the
  *          canvas or in the XML lights its rows. Selecting is never an edit.
+ *          Under a widget the same tree says how the widget is built: a
+ *          *Layout* group of its `<view>`'s elements and a *Source* group of
+ *          the files in its folder, so a C++ widget shows its `.hpp` and
+ *          `.cpp` rather than an empty list.
  * Description: A WAI-ARIA tree: `role="tree"` per screen, a `treeitem` per
  *              element with `aria-level`, `aria-selected` and, on a row with
  *              children, `aria-expanded`. Rows are in document order, which is
@@ -37,6 +41,15 @@
  *              is marked with its stop number (◎2, §12.2), from the ring as
  *              written.
  *
+ *              Given `groups` (a widget, or a shared code folder), the rows sit
+ *              under up to two group rows at level 1, in the same tree and
+ *              with the same keys: **Layout**, the element rows (absent for a
+ *              widget with no `<view>`), and **Source**, a row per file that
+ *              a click or Enter opens read-only (ui_spec §10) and whose context
+ *              menu the caller supplies. Which groups are open is the caller's,
+ *              so it is remembered with the screens'. A widget with neither
+ *              says so in one quiet line.
+ *
  *              The view subscribes to the selection itself, and only to this
  *              screen's part of it, so a selection change re-renders the tree
  *              that shows it and not the Explorer around it; nothing here
@@ -46,6 +59,7 @@
  * Exports:
  * - HIDDEN_BY_DATA:        The "hidden by data" mark's explanation
  * - HIDING_NEEDS_REBUILD:  Why every eye is disabled on a Wasm that cannot hide
+ * - WidgetGroups:          A widget's Layout and Source groups, for the tree
  * - ElementTreeView:       The component
  */
 
@@ -58,6 +72,7 @@ import type { RuntimeHidden } from '../pipeline/edit-loop';
 import { NO_SELECTION, type Selection } from '../selection/selection-model';
 import type { Observable } from '../state/observable';
 import type { EditorModule } from '../wasm/editor-module';
+import { isCppSource } from './file-actions';
 
 /** The {@link ElementTreeView}'s properties. */
 interface ElementTreeViewProps {
@@ -82,7 +97,32 @@ interface ElementTreeViewProps {
    * selection rather than replacing it.
    */
   readonly onSelect: (name: string, toggle: boolean) => void;
+  /** A widget's or a shared code folder's groups; absent for a screen, whose rows are its elements. */
+  readonly groups?: WidgetGroups;
 }
+
+/** The two groups a widget's tree is made of, and what their rows do. */
+export interface WidgetGroups {
+  /** Whether it has a `<view>`, so a Layout group of its elements. */
+  readonly hasLayout: boolean;
+  /** Its Source rows' files, in the order listed (`sourceOrder()`). */
+  readonly sources: readonly string[];
+  /** The folder the files are in, which their row labels are relative to. */
+  readonly folder: string;
+  /** Whether the Layout group is open. */
+  readonly layoutOpen: boolean;
+  /** Whether the Source group is open. */
+  readonly sourceOpen: boolean;
+  /** Opens or closes a group. */
+  readonly onToggle: (group: GroupName, open: boolean) => void;
+  /** Opens a Source row's file read-only. */
+  readonly onOpenSource: (path: string) => void;
+  /** Opens a Source row's context menu, at the pointer or the row. */
+  readonly onSourceMenu: (event: React.MouseEvent | React.KeyboardEvent, path: string) => void;
+}
+
+/** A widget tree's group. */
+type GroupName = 'layout' | 'source';
 
 /** The "hidden by data" mark's explanation. */
 export const HIDDEN_BY_DATA = 'Hidden on the device: its hidden attribute, or its bindings with the current sample data — the device would not draw it';
@@ -96,6 +136,15 @@ const INDENT_PX = 12;
 /** Pixels before a top-level row's content, matching the Explorer's file rows. */
 const ROW_START_PX = 26;
 
+/** What a widget with neither a `<view>` nor any file beside its manifest shows. */
+const NOTHING_TO_SHOW = 'no layout and no source files';
+
+// Row keys: every treeitem carries one in `data-row`, so the keys and the
+// roving tab stop treat element, group and Source rows alike.
+const elementKey = (name: string): string => `element:${name}`;
+const groupKey = (group: GroupName): string => `group:${group}`;
+const sourceKey = (path: string): string => `source:${path}`;
+
 /** @brief One screen's element rows, as a tree. */
 export function ElementTreeView({
   file,
@@ -107,6 +156,7 @@ export function ElementTreeView({
   module,
   iconOf,
   onSelect,
+  groups,
 }: ElementTreeViewProps): React.JSX.Element {
   countRender('ElementTree');
   // This screen's selection, or none: a selection in another file is the same
@@ -152,10 +202,21 @@ export function ElementTreeView({
     row?.scrollIntoView({ block: 'nearest' });
   }, [first, origin, selected]);
 
+  // The rows that can take the tab stop: the element rows only when they are
+  // shown, which under a widget means while its Layout group is open.
+  const elementsShown = groups === undefined || (groups.hasLayout && groups.layoutOpen);
+  const keys = new Set<string>();
+  if (groups !== undefined) {
+    if (groups.hasLayout) keys.add(groupKey('layout'));
+    if (groups.sources.length > 0) keys.add(groupKey('source'));
+    if (groups.sourceOpen) for (const path of groups.sources) keys.add(sourceKey(path));
+  }
+  const present = (key: string | undefined): boolean =>
+    key !== undefined && (keys.has(key) || (elementsShown && key.startsWith('element:') && findNode(nodes, key.slice('element:'.length)) !== undefined));
   // The row in the tab order: the first selected one shown, else the last
   // focused one still present, else the first.
-  const present = (name: string | undefined): boolean => name !== undefined && findNode(nodes, name) !== undefined;
-  const tabStop = selected.find((name) => present(name)) ?? (present(focused) ? focused : nodes[0]?.name);
+  const firstKey = groups === undefined ? (nodes[0] === undefined ? undefined : elementKey(nodes[0].name)) : [...keys][0];
+  const tabStop = selected.map(elementKey).find((key) => present(key)) ?? (present(focused) ? focused : firstKey);
 
   const toggleCollapsed = (name: string, collapse: boolean): void => {
     const next = new Set(collapsed);
@@ -166,16 +227,18 @@ export function ElementTreeView({
 
   // onKeyDown
   // The tree's keys, on whichever row has focus. Rows are found in the DOM, so
-  // a collapsed row's children, which are not rendered, are skipped.
+  // a collapsed row's children, which are not rendered, are skipped. Whether a
+  // row can open is read from its `aria-expanded`, so element, group and
+  // Source rows share one handler.
   const onKeyDown = (event: React.KeyboardEvent): void => {
     const target = event.target as HTMLElement;
     if (target.getAttribute('role') !== 'treeitem' || tree.current === null) return;
-    const name = target.dataset['name'] ?? '';
+    const key = target.dataset['row'] ?? '';
     const rows = [...tree.current.querySelectorAll<HTMLElement>('[role="treeitem"]')];
     const index = rows.indexOf(target);
-    const node = findNode(nodes, name);
-    const hasChildren = node !== undefined && node.children.length > 0;
-    const isCollapsed = collapsed.has(name);
+    const expandedState = target.getAttribute('aria-expanded');
+    const hasChildren = expandedState !== null;
+    const isCollapsed = expandedState === 'false';
     let next: HTMLElement | undefined;
     switch (event.key) {
       case 'ArrowDown':
@@ -191,15 +254,23 @@ export function ElementTreeView({
         next = rows[rows.length - 1];
         break;
       case 'ArrowRight':
-        if (hasChildren && isCollapsed) toggleCollapsed(name, false);
+        if (hasChildren && isCollapsed) setOpen(key, true);
         else if (hasChildren) next = rows[index + 1];
         break;
       case 'ArrowLeft':
-        if (hasChildren && !isCollapsed) toggleCollapsed(name, true);
+        if (hasChildren && !isCollapsed) setOpen(key, false);
         else next = target.parentElement?.closest<HTMLElement>('[role="treeitem"]') ?? undefined;
         break;
       case 'Enter':
-        onSelect(name, event.shiftKey || event.metaKey || event.ctrlKey);
+        activate(key, event.shiftKey || event.metaKey || event.ctrlKey);
+        break;
+      case 'F10':
+        if (!event.shiftKey || !key.startsWith('source:')) return;
+        groups?.onSourceMenu(event, key.slice('source:'.length));
+        break;
+      case 'ContextMenu':
+        if (!key.startsWith('source:')) return;
+        groups?.onSourceMenu(event, key.slice('source:'.length));
         break;
       default:
         return;
@@ -208,6 +279,25 @@ export function ElementTreeView({
     event.stopPropagation();
     next?.focus();
   };
+
+  // setOpen
+  // Opens or closes the row `key` names: an element row's children, or a group.
+  function setOpen(key: string, open: boolean): void {
+    if (key.startsWith('group:')) groups?.onToggle(key.slice('group:'.length) as GroupName, open);
+    else if (key.startsWith('element:')) toggleCollapsed(key.slice('element:'.length), !open);
+  }
+
+  // activate
+  // Enter on a row: an element row selects (toggling with a modifier), a Source
+  // row opens its file read-only, a group row opens or closes.
+  function activate(key: string, toggle: boolean): void {
+    if (key.startsWith('element:')) onSelect(key.slice('element:'.length), toggle);
+    else if (key.startsWith('source:')) groups?.onOpenSource(key.slice('source:'.length));
+    else if (key.startsWith('group:')) {
+      const group = key.slice('group:'.length) as GroupName;
+      groups?.onToggle(group, !(group === 'layout' ? groups.layoutOpen : groups.sourceOpen));
+    }
+  }
 
   // eye
   // A row's eye: hides or shows the element in the designer. A click on it is
@@ -263,9 +353,10 @@ export function ElementTreeView({
           aria-selected={isSelected}
           aria-expanded={hasChildren ? open : undefined}
           data-name={node.name}
-          tabIndex={node.name === tabStop ? 0 : -1}
+          data-row={elementKey(node.name)}
+          tabIndex={elementKey(node.name) === tabStop ? 0 : -1}
           onFocus={(event) => {
-            if (event.target === event.currentTarget) setFocused(node.name);
+            if (event.target === event.currentTarget) setFocused(elementKey(node.name));
           }}
         >
           <div
@@ -306,22 +397,116 @@ export function ElementTreeView({
                 <Icon name="circle-slash" size={12} />
               </span>
             )}
-            {eye(node, inHidden, node.name === tabStop)}
+            {eye(node, inHidden, elementKey(node.name) === tabStop)}
           </div>
           {open && <ul role="group">{renderNodes(node.children, level + 1, hiddenFrom)}</ul>}
         </li>
       );
     });
 
-  return (
-    <ul ref={tree} role="tree" aria-label={`Elements of ${label}`} aria-multiselectable="true" className="element-tree" data-file={file} onKeyDown={onKeyDown}>
-      {nodes.length === 0 ? (
+  // groupRow
+  // A group's row at level 1: a twisty, its name, and its rows nested in it
+  // while open. A group with no rows is a leaf.
+  //   group    — which group
+  //   label    — its name, as shown
+  //   open     — whether its rows are shown
+  //   children — its rows, rendered while open
+  const groupRow = (group: GroupName, label: string, open: boolean, empty: boolean, children: () => React.JSX.Element[]): React.JSX.Element => (
+    <li
+      key={groupKey(group)}
+      role="treeitem"
+      aria-label={label}
+      aria-level={1}
+      aria-expanded={empty ? undefined : open}
+      data-row={groupKey(group)}
+      data-group={group}
+      tabIndex={groupKey(group) === tabStop ? 0 : -1}
+      onFocus={(event) => {
+        if (event.target === event.currentTarget) setFocused(groupKey(group));
+      }}
+    >
+      <div
+        className="element-row group-row"
+        style={{ paddingLeft: ROW_START_PX }}
+        title={empty ? `${label}: nothing named in it` : `${open ? 'Hide' : 'Show'} ${label}`}
+        onClick={(event) => {
+          (event.currentTarget.parentElement as HTMLElement).focus();
+          if (!empty) groups?.onToggle(group, !open);
+        }}
+      >
+        <span className="element-twisty" aria-hidden="true">
+          {empty ? '' : open ? '▾' : '▸'}
+        </span>
+        <span className="element-name group-name">{label}</span>
+      </div>
+      {open && !empty && <ul role="group">{children()}</ul>}
+    </li>
+  );
+
+  // sourceRows
+  // The Source group's rows: one per file, labelled relative to the folder.
+  const sourceRows = (list: WidgetGroups): React.JSX.Element[] =>
+    list.sources.map((path) => (
+      <li
+        key={path}
+        role="treeitem"
+        aria-label={path.slice(path.lastIndexOf('/') + 1)}
+        aria-level={2}
+        data-row={sourceKey(path)}
+        data-path={path}
+        tabIndex={sourceKey(path) === tabStop ? 0 : -1}
+        onFocus={(event) => {
+          if (event.target === event.currentTarget) setFocused(sourceKey(path));
+        }}
+        onContextMenu={(event) => {
+          event.stopPropagation();
+          list.onSourceMenu(event, path);
+        }}
+      >
+        <div
+          className="element-row source-row"
+          style={{ paddingLeft: ROW_START_PX + INDENT_PX }}
+          title={`${path} (read-only)`}
+          onClick={(event) => {
+            (event.currentTarget.parentElement as HTMLElement).focus();
+            list.onOpenSource(path);
+          }}
+        >
+          <span className="element-twisty" aria-hidden="true" />
+          <Icon name={isCppSource(path) ? 'file-code' : 'file'} size={14} className="element-icon" />
+          <span className="element-name">{path.slice(list.folder.length + 1)}</span>
+        </div>
+      </li>
+    ));
+
+  // body
+  // The tree's rows: a screen's elements, or a widget's groups.
+  const body = (): React.JSX.Element | React.JSX.Element[] => {
+    if (groups === undefined) {
+      return nodes.length === 0 ? (
         <li className="element-empty" role="none">
           No named elements
         </li>
       ) : (
         renderNodes(nodes, 1, undefined)
-      )}
+      );
+    }
+    if (!groups.hasLayout && groups.sources.length === 0) {
+      return (
+        <li className="element-empty" role="none">
+          {NOTHING_TO_SHOW}
+        </li>
+      );
+    }
+    const rows: React.JSX.Element[] = [];
+    if (groups.hasLayout) rows.push(groupRow('layout', 'Layout', groups.layoutOpen, nodes.length === 0, () => renderNodes(nodes, 2, undefined)));
+    if (groups.sources.length > 0) rows.push(groupRow('source', 'Source', groups.sourceOpen, false, () => sourceRows(groups)));
+    return rows;
+  };
+
+  return (
+    <ul ref={tree} role="tree" aria-label={`${groups === undefined ? 'Elements' : 'Layout and source'} of ${label}`} aria-multiselectable="true" className="element-tree" data-file={file} onKeyDown={onKeyDown}>
+      {body()}
     </ul>
   );
 }

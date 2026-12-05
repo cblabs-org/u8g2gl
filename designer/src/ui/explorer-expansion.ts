@@ -18,6 +18,10 @@
  *              everything then starts collapsed, still expands and collapses,
  *              and is simply not remembered.
  *
+ *              The same store keeps a widget's *Layout* and *Source* groups
+ *              (`groupKey()`), whose never-set state is open instead: an
+ *              author who expands a widget has asked to see how it is built.
+ *
  * Exports:
  * - EXPANSION_KEY:       Where this browser remembers the state, before the project's name
  * - ExplorerExpansion:   The state
@@ -28,6 +32,9 @@
  *     Changing:
  *     - setExpanded():     Expand or collapse one screen, and remember it
  *     - shown():           The canvas shows a screen: expand it if never set
+ *     - isOpen():          One key's state, or a fallback when never set
+ *
+ * - groupKey():          The key a widget's Layout or Source group is kept under
  */
 
 import { Observable } from '../state/observable';
@@ -35,6 +42,15 @@ import { browserStorage, type SettingStorage } from '../state/setting-storage';
 
 /** Where this browser remembers the expanded screens; the project's name follows. */
 export const EXPANSION_KEY = 'u8g2gl.explorer.expanded:';
+
+/**
+ * @brief The key a widget's Layout or Source group is remembered under: its
+ *        entry's path, then the group. `#` cannot start a project path's
+ *        segment the Explorer lists, so it never names a file.
+ */
+export function groupKey(path: string, group: 'layout' | 'source'): string {
+  return `${path}#${group}`;
+}
 
 /** The Explorer's expanded screens, remembered per browser and project. */
 export class ExplorerExpansion {
@@ -71,6 +87,15 @@ export class ExplorerExpansion {
    */
   shown(file: string): void {
     if (!this.states.has(file)) this.setExpanded(file, true);
+  }
+
+  /**
+   * @brief Whether `key` is expanded, or `fallback` when its state was never
+   *        set. Read during a render that `expanded` triggers, since every
+   *        change publishes a new set.
+   */
+  isOpen(key: string, fallback: boolean): boolean {
+    return this.states.get(key) ?? fallback;
   }
 
   // expandedSet

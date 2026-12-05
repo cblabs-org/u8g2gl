@@ -121,6 +121,8 @@ import type { TextEdit } from '@u8g2gl/core/cst/index.js';
 import FONT_HEIGHTS from '@u8g2gl/data/u8g2-font-heights.json' with { type: 'json' };
 import type { WidgetProp } from './from-prop';
 import { groupFiles } from '../ui/explorer-groups';
+import { isCppSource } from '../ui/file-actions';
+import { widgetKind, type WidgetKind } from '../ui/widget-kind';
 import { CanvasEditor } from '../editing/canvas-editor';
 import { propTypesOf } from '../samples/saved-frames';
 import { withRows } from '../samples/sample-sets';
@@ -149,6 +151,8 @@ export interface PanelSummary {
   readonly resize: string | undefined;
   /** Diagnostics about the element rather than one attribute (a missing required prop). */
   readonly problems: readonly FieldProblem[];
+  /** In widget context with nothing selected, how the widget is built, for the heading's badge. */
+  readonly kind?: WidgetKind;
 }
 
 /** A font the project declares, and its pixel height where the browser can know it. */
@@ -803,6 +807,7 @@ export class PanelController {
     const layout: PanelLayout = { tag: cst.root.name, origin: undefined, drawing: false, sections: [] };
     const view = this.ensureView('screen', widget.file, [ROOT_TARGET], layout);
     const elements = namedCstElements(cst).size;
+    const kind = widgetKind(run.result.model.manifests.get(widget.tag)?.declared);
     view.summary.set({
       title: '<widget>',
       subtitle: widget.tag,
@@ -818,6 +823,7 @@ export class PanelController {
       ],
       resize: undefined,
       problems: [],
+      ...(kind === undefined ? {} : { kind }),
     });
     // Its <api>, each prop with the problems written inside it.
     this.api.set({
@@ -840,7 +846,7 @@ export class PanelController {
     const entry = groupFiles(this.workspace.documents.files.get())
       .find((group) => group.title === 'Widgets')
       ?.entries.find((candidate) => candidate.path === widget.file);
-    return { tag: widget.tag, file: widget.file, hasView: widget.hasView, cpp: entry?.files.slice(1) ?? [] };
+    return { tag: widget.tag, file: widget.file, hasView: widget.hasView, cpp: (entry?.sources ?? []).filter(isCppSource) };
   }
 
   // updateFields
@@ -1007,6 +1013,7 @@ function sameSummary(a: PanelSummary, b: PanelSummary): boolean {
     a.subtitle === b.subtitle &&
     a.notes.join('\n') === b.notes.join('\n') &&
     a.resize === b.resize &&
+    a.kind === b.kind &&
     a.problems.map((p) => p.message).join('\n') === b.problems.map((p) => p.message).join('\n')
   );
 }

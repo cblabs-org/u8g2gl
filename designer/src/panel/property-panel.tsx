@@ -31,7 +31,9 @@
  *              prop ▾**, which writes `$name` for one of the widget's props of
  *              a type the field takes, and a field that takes its value from a
  *              prop says *from prop name* with the frame's value beside it
- *              (ui_spec §7.2). A widget drawn by C++ says its drawing cannot be
+ *              (ui_spec §7.2). With nothing selected, the heading carries the
+ *              widget's kind badge (*layout*, *C++* or *layout + C++*, ui_spec
+ *              §6). A widget drawn by C++ says its drawing cannot be
  *              edited here, with **View source** and **Open in editor** for
  *              its sources (ui_spec §7.2). With nothing selected there, the
  *              widget's props table and the frame's values and rows follow
@@ -60,6 +62,7 @@
  * - PropertyPanel:  The region
  */
 
+import { KIND_LABEL, KIND_TITLE } from '../ui/widget-kind';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Icon } from '../icons/icon';
 import { panelCommitted, panelRenderStarted } from '../perf/panel-probe';
@@ -124,10 +127,17 @@ function PanelHeader({ summary }: { readonly summary: Observable<PanelSummary> }
   countRender('PanelHeader');
   panelRenderStarted();
   useLayoutEffect(panelCommitted);
-  const { title, subtitle, notes, resize, problems } = useObservable(summary);
+  const { title, subtitle, notes, resize, problems, kind } = useObservable(summary);
   return (
     <div className="panel-header">
-      <div className="panel-title">{title}</div>
+      <div className="panel-title">
+        {title}
+        {kind !== undefined && (
+          <span className="kind-badge" data-kind={kind} title={KIND_TITLE[kind]}>
+            {KIND_LABEL[kind]}
+          </span>
+        )}
+      </div>
       <div className="panel-subtitle">{subtitle}</div>
       {notes.map((note) => (
         <p key={note} className="panel-note">

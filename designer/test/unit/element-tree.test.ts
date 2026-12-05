@@ -16,7 +16,7 @@
 
 import { expect, test } from '@playwright/test';
 import { descendantNames, elementTree, nextTrees, type ElementNode } from '../../src/documents/element-tree';
-import { EXPANSION_KEY, ExplorerExpansion } from '../../src/ui/explorer-expansion';
+import { EXPANSION_KEY, ExplorerExpansion, groupKey } from '../../src/ui/explorer-expansion';
 
 const SCREEN = [
   '<screen name="home">',
@@ -100,6 +100,18 @@ test('expanded screens are remembered per project; the canvas screen expands onl
   expect(storage.data.get(`${EXPANSION_KEY}departures`)).toBe('{"screens/a.xml":false,"screens/b.xml":true}');
   expect([...new ExplorerExpansion('departures', storage).expanded.get()]).toEqual(['screens/b.xml']);
   expect([...new ExplorerExpansion('other', storage).expanded.get()]).toEqual([]);
+});
+
+test('a widget\'s Layout and Source groups start open, and their state is remembered with the screens\'', () => {
+  const storage = memoryStorage();
+  const expansion = new ExplorerExpansion('departures', storage);
+  const source = groupKey('widgets/wd_a/wd_a.xml', 'source');
+  expect(expansion.isOpen(source, true)).toBe(true);
+  expansion.setExpanded(source, false);
+  expect(expansion.isOpen(source, true)).toBe(false);
+  expect(expansion.isOpen(groupKey('widgets/wd_a/wd_a.xml', 'layout'), true)).toBe(true);
+  expect(new ExplorerExpansion('departures', storage).isOpen(source, true)).toBe(false);
+  expect(storage.data.get(`${EXPANSION_KEY}departures`)).toBe('{"widgets/wd_a/wd_a.xml#source":false}');
 });
 
 test('storage that throws or holds rubbish leaves everything collapsed and still working', () => {
