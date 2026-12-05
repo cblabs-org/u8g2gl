@@ -88,7 +88,8 @@
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../schema/diagnostic.js';
 import { isStyleAttribute, STYLE_ATTRIBUTES } from '../../schema/globals.js';
 import { namedStyles } from '../../schema/widget-node.js';
-import type { ManifestRegistry } from '../../manifest/index.js';
+import { isHybrid, viewMembers, type ManifestRegistry } from '../../manifest/index.js';
+import { ATTACH_VIEW_METHOD } from './view-base.js';
 import {
   EVENTS_TABLE,
   RING_TABLE,
@@ -104,6 +105,7 @@ import {
   storageDerivation,
   storageIdentifiers,
   U8G2GL_NO_PARENT,
+  walkRealised,
   type CollectionStorage,
   type RealisedElement,
   type RealisedScreen,
@@ -248,7 +250,9 @@ function cpp(element: { readonly identifier: string }): string {
 function describeObject(object: RealisedElement, objects: readonly RealisedElement[], placement: Placement): string {
   const index = object.objectIndex ?? 0;
   const parts: string[] = [String(index)];
-  if (placement.manifest.declared.view !== undefined) {
+  if (isHybrid(placement.manifest.declared)) {
+    parts.push('layout + C++ widget');
+  } else if (placement.manifest.declared.view !== undefined) {
     parts.push('composite container');
   }
   if (object.parentIndex !== U8G2GL_NO_PARENT) {
@@ -614,6 +618,52 @@ function inputTableLines(input: ScreenInput, ringTable: string, eventsTable: str
   return lines;
 }
 
+/** One layout + C++ widget on the screen, and the objects its base class points at. */
+interface HybridView {
+  readonly object: RealisedElement;
+  /** Its members' objects, in its base class's parameter order. */
+  readonly members: readonly RealisedElement[];
+}
+
+// hybridViews
+// Every layout + C++ widget among a screen's objects, with its members, in
+// post-order: a hybrid nested in another comes before the one containing it,
+// which is the order their on_view_ready() hooks run in (§6.5).
+//   elements  — the screen's realised top-level elements
+//   placed    — each object's placement, for its manifest
+//   manifests — the registry, to hold the members to viewMembers()' list
+function hybridViews(
+  elements: readonly RealisedElement[],
+  placed: (element: RealisedElement) => Placement,
+  manifests: ManifestRegistry,
+): HybridView[] {
+  const found: HybridView[] = [];
+  const visit = (nodes: readonly RealisedElement[]): void => {
+    for (const node of nodes) {
+      visit(node.children);
+      if (node.objectIndex === undefined || !isHybrid(placed(node).manifest.declared)) continue;
+      // Its members are the objects written in its own <view>: expanded
+      // through this instance last, and marked by realisation.
+      const members: RealisedElement[] = [];
+      walkRealised(node.children, (child) => {
+        const site = child.element.instantiation[child.element.instantiation.length - 1];
+        if (site?.identifier === node.identifier && child.reasons.includes('typed_child_pointer')) members.push(child);
+      });
+      // The base class's parameters are viewMembers(), from the manifest; the
+      // two lists are built from one document, so a difference is a broken
+      // pipeline, never a user error.
+      const expected = viewMembers(placed(node).manifest.declared, manifests).map((member) => member.name);
+      const actual = members.map((member) => member.element.name);
+      if (expected.join(',') !== actual.join(',')) {
+        throw new Error(`'${node.identifier}' has members [${actual.join(', ')}], but its base class takes [${expected.join(', ')}].`);
+      }
+      found.push({ object: node, members });
+    }
+  };
+  visit(elements);
+  return found;
+}
+
 // stepsOrNone
 // A step's lines, or a comment saying the step has nothing to do, so every
 // init reads with the same four steps whatever the screen holds.
@@ -813,13 +863,40 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     const [first, ...rest] = block.heading;
     return ['', `    // --- Step ${index + 2}: ${first ?? ''}`, ...rest, ...block.body];
   });
+  // A layout + C++ widget is handed its elements as soon as they exist, before
+  // anything is configured, and told its view is ready after everything is
+  // (§6.5). A screen with none emits exactly what it always did.
+  const views = hybridViews(realised.elements, placed, manifests);
+  const construct =
+    views.length === 0
+      ? ['    // Every object above is a default-constructed static (§13.7); nothing to do.']
+      : [
+          '    // Every object above is a default-constructed static (§13.7). Each layout +',
+          "    // C++ widget is then handed its <view>'s elements, before anything is",
+          "    // configured, so its own setters can reach them (design_spec §6.5).",
+          ...[...views]
+            .sort((a, b) => (a.object.objectIndex ?? 0) - (b.object.objectIndex ?? 0))
+            .map(({ object, members }) => `    ${cpp(object)}.${ATTACH_VIEW_METHOD}(${members.map((member) => `&${cpp(member)}`).join(', ')});`),
+        ];
+  const ready =
+    views.length === 0
+      ? []
+      : [
+          '',
+          `    // --- Step ${INIT_STEPS.length + 2}: Each layout + C++ widget's view is ready (design_spec §6.5) ---`,
+          '    // Last, once every object is configured and bound; a nested widget before',
+          '    // the one containing it. Called through u8g2gl_obj, where the hook is',
+          '    // declared, so an element of the same name cannot hide it.',
+          ...views.map(({ object }) => `    static_cast<u8g2gl_obj&>(${cpp(object)}).on_view_ready();`),
+        ];
   lines.push(
     '',
-    section(`init: construct, ${INIT_STEPS.map((step) => stepBlocks[step].title).join(', ')} (§13.7)`),
+    section(`init: construct, ${INIT_STEPS.map((step) => stepBlocks[step].title).join(', ')}${views.length === 0 ? '' : ', view ready'} (§13.7)`),
     `void ${fn('init')}() {`,
     '    // --- Step 1: Construct ---',
-    '    // Every object above is a default-constructed static (§13.7); nothing to do.',
+    ...construct,
     ...initSteps,
+    ...ready,
     '}',
     '',
     section('activate / deactivate (§12.4)'),

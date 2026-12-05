@@ -1,0 +1,47 @@
+/*
+ * U8G2GL — declarative UI for U8G2 monochrome displays
+ * Copyright (c) 2026 Matt McNeill (CB Labs)
+ * SPDX-License-Identifier: MIT
+ *
+ * File: widgets/wd_meter/wd_meter.cpp
+ * Purpose: wd_meter's behaviour: what it records at construction and when its
+ *          view is ready, and how it moves, resizes and hides its elements.
+ * Description: Every change goes through the elements' own setters, which mark
+ *              the frame dirty, so the class never needs to.
+ */
+#include "wd_meter.hpp"
+
+#include <cstring>
+
+wd_meter::wd_meter() {
+    // The generated base sets the members after construction; reading them
+    // here is the one place it is allowed, and only to prove they are null.
+    members_null_at_construction_ = caption == nullptr && panel == nullptr && value == nullptr;
+}
+
+void wd_meter::on_view_ready() {
+    // Every element is built and configured by now: `value` carries its
+    // designed text, which init set after handing the members over.
+    members_set_when_ready_ = caption != nullptr && panel != nullptr && value != nullptr &&
+                              value->get_text() != nullptr && std::strcmp(value->get_text(), "0") == 0;
+    ready_ = true;
+}
+
+void wd_meter::show_value(bool shown) {
+    value->set_hidden(!shown);
+}
+
+void wd_meter::slide_caption(int16_t dx) {
+    caption->set_x(static_cast<int16_t>(get_x() + dx));
+}
+
+// on_size_changed
+// Keeps the caption and the panel as wide as the meter. Init resizes the
+// meter before it configures its elements, so this also runs then, while the
+// members are set but not yet configured; init then sets each element's
+// designed geometry, which is the same.
+void wd_meter::on_size_changed() {
+    if (caption == nullptr || panel == nullptr) return;
+    caption->set_w(get_w());
+    panel->set_w(get_w());
+}

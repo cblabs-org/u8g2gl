@@ -62,7 +62,7 @@ import type { ElementArgDef, PropDef } from '../../schema/widget-manifest.js';
 import { isStyleAttribute } from '../../schema/globals.js';
 import { FLAG_COMPARISONS, namedStyles, staticChildrenOf, type EventChild, type WidgetNode } from '../../schema/widget-node.js';
 import { eventsOf } from '../../schema/input-model.js';
-import { ROOT_CLASS_MANIFEST, type EffectiveManifest, type ManifestRegistry } from '../../manifest/index.js';
+import { isHybrid, ROOT_CLASS_MANIFEST, type EffectiveManifest, type ManifestRegistry } from '../../manifest/index.js';
 import { geometryBindingFor, type ResolvedElement, type ResolvedScreen } from '../../resolver/index.js';
 import {
   elementHandleIdentifier,
@@ -304,14 +304,16 @@ export function placeScreen(
  *
  * By [D-12] an element's tag *is* its class — except a composite, whose
  * container is a plain `u8g2gl_obj` (§13.12, corrected): a composite has no C++
- * of its own (§6.4). A framework class's header is `u8g2gl/<tag>.h`; a project
- * class's is `<tag>.hpp`, beside its manifest, as §6.5 lays a custom element out.
+ * of its own (§6.4). A layout + C++ widget does: its tag is its author's class,
+ * which derives from the generated `<tag>_view` (§6.5). A framework class's
+ * header is `u8g2gl/<tag>.h`; a project class's is `<tag>.hpp`, beside its
+ * manifest, as §6.5 lays a custom element out.
  *
  * @param manifest The element's effective manifest.
  * @return The class name and its `#include` line.
  */
 export function classOf(manifest: EffectiveManifest): { readonly name: string; readonly include: string } {
-  if (manifest.declared.view !== undefined) {
+  if (manifest.declared.view !== undefined && !isHybrid(manifest.declared)) {
     return { name: ROOT_CLASS_MANIFEST, include: `#include "u8g2gl/${ROOT_CLASS_MANIFEST}.h"` };
   }
   return manifest.origin === 'framework'

@@ -55,6 +55,7 @@ import {
   type EffectiveManifest,
   type ManifestRegistry,
 } from '../manifest/manifest-registry.js';
+import { isHybrid } from '../manifest/hybrid.js';
 import {
   withInstantiation,
   type ExpandedElement,
@@ -210,10 +211,8 @@ interface DecisionContext {
 // Every condition of §13.5's rule that holds for one element, in
 // REALISATION_REASONS order.
 //
-// Conditions that cannot fire in PR-04 are evaluated all the same — a focus ring
-// and an event are refused until PR-09, a composite's typed child pointer until
-// a later PR — so that the reason reported is the true one the day they are allowed,
-// and so that switching them on needs no change here.
+// Every condition is evaluated, whether or not it changes the outcome, so the
+// reason reported is the true one (§13.5).
 //   element     — the expanded element
 //   manifest    — its effective manifest, or undefined for an unknown tag
 //   classBacked — whether the element has a C++ class at all
@@ -241,26 +240,25 @@ function reasonsOf(
       element.instantiation.length === 0 && element.name !== '' && context.focusEntries.has(element.name),
     composite: manifest?.view !== undefined,
     has_children: element.children.length > 0,
-    // The enclosing composite has a C++ class of its own, so its generated code
-    // holds a typed member pointer to this child ([D-6] as [D-18] amends it).
-    // Only a *direct* child: a deeper element is reached through its own parent,
-    // not through the composite. Refused until a later PR, and modelled here.
-    typed_child_pointer: hasOwnClass(context.parent, context.manifests),
+    // The element is written in the <view> of a layout + C++ widget, whose
+    // generated base class holds a typed member pointer to it ([D-6] as [D-18]
+    // amends it): every named element of that view with a class, nested ones
+    // included, as hybrid.ts's viewMembers() lists them. A drawing element has
+    // no object to point at, so it is no member and this does not hold.
+    typed_child_pointer: classBacked && element.name !== '' && writtenInHybrid(element, context.manifests),
   };
   return REALISATION_REASONS.filter((reason) => held[reason]);
 }
 
-// hasOwnClass
-// Whether an element is a composite that also declares a C++ class of its own.
-// Read from the **declared** manifest: the registry gives every composite
-// `u8g2gl_obj` as its base, so only a declared `extends` means the author wrote
-// a class for it — the same test validate-not-yet-supported.ts makes.
-function hasOwnClass(element: ExpandedElement | undefined, manifests: ManifestRegistry): boolean {
-  if (element === undefined) {
-    return false;
-  }
-  const manifest = manifests.get(element.node.tag);
-  return manifest?.view !== undefined && manifest.declared.extends !== undefined;
+// writtenInHybrid
+// Whether an element is written in a layout + C++ widget's <view>: the
+// instance it was most recently expanded through is a hybrid. An element
+// written inside an instance on a screen was not expanded through it, and an
+// element of a nested instance's own <view> was expanded through that one, so
+// neither counts. Read from the **declared** manifest (hybrid.ts's isHybrid()).
+function writtenInHybrid(element: ExpandedElement, manifests: ManifestRegistry): boolean {
+  const site = element.instantiation[element.instantiation.length - 1];
+  return site !== undefined && isHybrid(manifests.get(site.tag)?.declared);
 }
 
 // needsObjectDiagnostic
@@ -300,7 +298,7 @@ const REASON_PROSE: Record<RealisationReason, string> = {
   focus_ring_member: 'a <focus_ring> names it',
   composite: 'it is a composite',
   has_children: 'it has nested children',
-  typed_child_pointer: 'its composite holds a typed pointer to it',
+  typed_child_pointer: 'its layout + C++ widget holds a typed pointer to it',
 };
 
 // placeElement

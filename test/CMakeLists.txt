@@ -1304,6 +1304,49 @@ target_compile_options(test_storage_sizeof PRIVATE
 )
 u8g2gl_discover_tests(test_storage_sizeof)
 
+# --- Layout + C++ widgets (design_spec §6.5) ---
+# The CLI's hybrid-project fixture: its committed generated units, with each
+# widget's generated base class <name>_view.hpp, built with the widgets' own
+# classes. The class reaches its <view>'s elements through typed members set
+# by generated init, and on_view_ready() runs once they are configured; the
+# frame checks need U8G2's own pixels, so the runtime is the one compiled
+# against real U8G2, as test_style_border's is, with U8G2's fonts.
+# cli/test/generator/hybrid-golden.test.ts fails if regenerating the fixture
+# changes a committed byte.
+set(U8G2GL_HYBRID_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/hybrid-project)
+
+add_executable(test_hybrid_widgets
+    test_hybrid_widgets.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${U8G2GL_HYBRID_DIR}/expected/ui.cpp
+    ${U8G2GL_HYBRID_DIR}/expected/ui_fonts.cpp
+    ${U8G2GL_HYBRID_DIR}/expected/ui_images.cpp
+    ${U8G2GL_HYBRID_DIR}/expected/ui_screen_home.cpp
+    ${U8G2GL_HYBRID_DIR}/expected/ui_styles.cpp
+    ${U8G2GL_HYBRID_DIR}/expected/ui_subjects.cpp
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_meter/wd_meter.cpp
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_pair/wd_pair.cpp
+)
+target_include_directories(test_hybrid_widgets PRIVATE
+    ${U8G2GL_HYBRID_DIR}/expected
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_meter
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_pair
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_hybrid_widgets SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_hybrid_widgets PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_hybrid_widgets PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_hybrid_widgets)
+
 # --- Fill guard: a <data> that disagrees with its C++ fails the editor build ---
 # The generated registry static_asserts that a <data>'s declared fields can call
 # its access method (schema 0.7, design_spec §9.2), so a manifest out of step
