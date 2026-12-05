@@ -1,0 +1,36 @@
+# E-5: hybrid widgets (layout + C++) and widget transparency
+
+**Status: APPROVED by the owner 2026-12-05 ("Approve as recommended"): Q1a, Q2a, Q3a and Q4a.**
+
+**Plan:** [PLAN-E-5.md](PLAN-E-5.md). **Work orders:** [WORKORDERS-E-5.md](WORKORDERS-E-5.md).
+**Base:** `origin/main` @ `66c7f1b`. Schema 0.7 (unreleased), runtime 0.18.0, CLI 0.31.0.
+
+## Approved scope
+
+- **Part A, transparency (all three kinds):**
+  - the Explorer lists each widget's *Layout* (its `<view>`'s elements) and its *Source* (its
+    `.hpp`, `.cpp` and other files, opening read-only);
+  - kind badges;
+  - a canvas banner for C++-only widgets;
+  - shared C++ folders listed under Widgets.
+- **Part B, hybrid widgets:**
+  - a widget with both `<view>` and `extends` is built instead of refused, with no schema change;
+  - **Q1a:** a generated base class (`<name>_view`) holds a typed pointer to every named element
+    of the `<view>`, nested ones included, and the author's class derives from it;
+  - a new `on_view_ready()` hook;
+  - **Q2a:** the canvas runs the class over the layout, with a **Layout only** toggle;
+  - **Q3a:** New widget… asks the kind and writes C++ stubs once;
+  - a rename or removal lists the member's C++ uses first, and a C++ build error is a Problem at
+    its line;
+  - design_spec §6 makes the hybrid the canonical widget, with a worked example.
+- **Q4a:** porting replica widgets to hybrids is a later step, after E-5 merges.
+- **Versions:** runtime 0.19.0, CLI 0.32.0. The schema is unchanged.
+- **Not in scope:** repeaters (Q-8); a hybrid's own `<focus_ring>`; run-time anchors; editing
+  C++ in the designer; the replica; foundation.
+
+## Status log
+
+| Date | Event |
+|---|---|
+| 2026-12-05 | PA drafted E-5 at the owner's request: "I was actually thinking that we should have something a bit more like visual basic 6.0 … the canonical approach should be to have an initial view and then the c++ would modify, rezize, hide, animate and edit the properties", and "I'd also like to design in a bit more transparency into all the 3 types … it would be good to be able to view the c++ files instead and see how the widget is built. Same in the hybrid varieties." The owner then asked how Q3 works as the layout changes, and the PA added the answer to the plan. |
+| 2026-12-05 | **Approved by the owner.** Asked "Approve E-5 with Q1a, Q2a, Q3a and Q4a?", the owner replied, in their own words: **"Approve as recommended"**. PA branched `u8g2gl-e5/wo1-transparency` from `origin/main` @ `66c7f1b` in `../U8G2GL-gdb1` (no upstream) and issued WO1–WO5: [WORKORDERS-E-5.md](WORKORDERS-E-5.md). |
