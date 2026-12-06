@@ -20,14 +20,18 @@
  *          `0.15.2-beta.1`, into the packed `package.json`, so the installed
  *          CLI reports, and stamps into generated code, the channel it was
  *          released on.
- * Description: Run as `prepack`, it refuses unless the tree is clean at HEAD,
- *              HEAD carries a `cli-v*` release tag that
+ * Description: Run as `prepack`, it refuses unless the tree is clean at HEAD
+ *              and HEAD carries a `cli-v*` release tag that
  *              scripts/release-version.mjs accepts (its core equal to
- *              `package.json`'s), and the Emscripten on PATH is the pinned
- *              version, then:
- *              1. builds the framework editor Wasm into a fresh build directory;
- *              2. builds the designer (production) against it;
- *              3. builds the CLI;
+ *              `package.json`'s), then:
+ *              1. builds the CLI, whose toolchain detection the next step
+ *                 needs, and checks that the Emscripten it selects is the
+ *                 pinned version;
+ *              2. builds the framework editor Wasm into a fresh build
+ *                 directory, through scripts/with-toolchain.mjs, so it is
+ *                 compiled by the toolchain U8G2GL selects (its own install
+ *                 by default), never by whatever emsdk a shell has sourced;
+ *              3. builds the designer (production) against it;
  *              4. stages `designer/` and `framework/`, each stamped with the
  *                 tag's full version and the commit (package-copy.ts), and
  *                 copies in the repository's `THIRD-PARTY-NOTICES.md`, which
@@ -59,6 +63,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const CLI_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO_ROOT = resolve(CLI_ROOT, '..');
 const DESIGNER_ROOT = join(REPO_ROOT, 'designer');
+/** Runs one command in the selected toolchain's environment (scripts/with-toolchain.mjs). */
+const WITH_TOOLCHAIN = join(REPO_ROOT, 'scripts', 'with-toolchain.mjs');
 /** Where the framework editor Wasm is built; removed first, so it is never reused. */
 const WASM_BUILD = join(REPO_ROOT, 'build', 'package-wasm');
 /** What is staged, inside the CLI package: all of it git-ignored, all of it removed at postpack. */
@@ -109,6 +115,14 @@ function run(command, args, options = {}) {
 function capture(command, args) {
   const result = spawnSync(command, args, { encoding: 'utf8', cwd: REPO_ROOT, shell: process.platform === 'win32' });
   return result.error === undefined && result.status === 0 ? result.stdout : undefined;
+}
+
+// withToolchain
+// The argument list that runs a command through scripts/with-toolchain.mjs,
+// for run() and spawnSync() with Node as the command.
+//   command, args — what to run in the toolchain's environment
+function withToolchain(command, args) {
+  return [WITH_TOOLCHAIN, command, ...args];
 }
 
 // removeStaged
@@ -180,8 +194,8 @@ function pinnedEmscripten() {
 
 // checkPreconditions
 // The tree must be clean at HEAD, so the stamp's commit is the whole truth
-// about what was packed; and Emscripten must be the pinned version, so the
-// bundled framework editor Wasm is the one CI builds. Returns the commit.
+// about what was packed. Returns the commit. The toolchain is checked in
+// build(), once the CLI whose detection selects it is built.
 function checkPreconditions() {
   // --- Step 1: A clean tree at HEAD ---
   const status = capture('git', ['status', '--porcelain']);
@@ -199,35 +213,46 @@ function checkPreconditions() {
     refuse("the U8G2 submodule is not checked out: 'git submodule update --init --checkout extern/u8g2'");
   }
 
-  // --- Step 2: The pinned Emscripten, on PATH ---
-  const pinned = pinnedEmscripten();
-  const version = capture('emcc', ['--version']);
-  if (version === undefined) {
-    refuse(`no emcc on PATH: activate Emscripten ${pinned} (emsdk_env) first`);
-  }
-  const found = /\b(\d+\.\d+\.\d+)\b/.exec(version.split('\n')[0] ?? '')?.[1];
-  if (found !== pinned) {
-    refuse(`emcc on PATH is ${found ?? 'an unknown version'}, not the pinned ${pinned}`);
-  }
-
-  // --- Step 3: The designer's dependencies, which the build needs ---
+  // --- Step 2: The designer's dependencies, which the build needs ---
   if (!existsSync(join(DESIGNER_ROOT, 'node_modules'))) {
     refuse("the designer's dependencies are not installed: 'npm ci' in designer/");
   }
   return commit;
 }
 
-// build
-// Stages 1 to 3 in the header's list, in that order: the designer bundles the
-// framework editor Wasm, and the CLI is built last so its dist/ is the one
-// staged beside them.
-function build() {
-  // --- Step 1: The framework editor Wasm, from an empty build directory ---
-  rmSync(WASM_BUILD, { recursive: true, force: true });
-  run('emcmake', ['cmake', '-S', REPO_ROOT, '-B', WASM_BUILD, '-DCMAKE_BUILD_TYPE=Release']);
-  run('cmake', ['--build', WASM_BUILD, `-j${availableParallelism()}`, '--target', 'u8g2gl_editor']);
+// checkToolchain
+// Stage 1's check: the Emscripten the CLI selects (with-toolchain.mjs asks it)
+// must report the pinned version, so the bundled framework editor Wasm is the
+// one CI builds. Detection already insists on the pin; this reads the
+// compiler's own banner, which is what actually compiles.
+function checkToolchain() {
+  const pinned = pinnedEmscripten();
+  const result = spawnSync(process.execPath, withToolchain('emcc', ['--version']), { encoding: 'utf8', cwd: REPO_ROOT });
+  if (result.error !== undefined || result.status !== 0) {
+    refuse(`no Emscripten ${pinned} to build with:\n${(result.stderr ?? '').trim() || result.error?.message || 'emcc --version failed'}`);
+  }
+  const found = /\b(\d+\.\d+\.\d+)\b/.exec(result.stdout.split('\n')[0] ?? '')?.[1];
+  if (found !== pinned) {
+    refuse(`the selected emcc is ${found ?? 'an unknown version'}, not the pinned ${pinned}`);
+  }
+}
 
-  // --- Step 2: The designer (production), bundling that Wasm ---
+// build
+// Stages 1 to 3 in the header's list, in that order: the CLI first, because
+// with-toolchain.mjs asks its detection which Emscripten to use; then the
+// framework editor Wasm, which the designer bundles.
+function build() {
+  // --- Step 1: The CLI, then the toolchain it selects ---
+  run('npm', ['run', 'build'], { cwd: CLI_ROOT });
+  checkToolchain();
+
+  // --- Step 2: The framework editor Wasm, from an empty build directory ---
+  rmSync(WASM_BUILD, { recursive: true, force: true });
+  // Node itself needs no shell, and a shell would split an execPath with spaces.
+  run(process.execPath, withToolchain('emcmake', ['cmake', '-S', REPO_ROOT, '-B', WASM_BUILD, '-DCMAKE_BUILD_TYPE=Release']), { shell: false });
+  run(process.execPath, withToolchain('cmake', ['--build', WASM_BUILD, `-j${availableParallelism()}`, '--target', 'u8g2gl_editor']), { shell: false });
+
+  // --- Step 3: The designer (production), bundling that Wasm ---
   const wasmDir = join(WASM_BUILD, 'wasm');
   run('npm', ['run', 'build'], { cwd: DESIGNER_ROOT, env: { ...process.env, U8G2GL_FRAMEWORK_WASM_DIR: wasmDir } });
   const dist = join(DESIGNER_ROOT, 'dist');
@@ -241,9 +266,6 @@ function build() {
   if (existsSync(join(dist, 'E2E-TEST-BUILD'))) {
     refuse('designer/dist/ is the end-to-end test build, not the production one');
   }
-
-  // --- Step 3: The CLI ---
-  run('npm', ['run', 'build'], { cwd: CLI_ROOT });
   return dist;
 }
 

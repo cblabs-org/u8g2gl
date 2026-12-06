@@ -41,7 +41,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { emscriptenOnPath, startDesign, type DesignSession } from './support/design-session';
+import { toolchainAvailable, startDesign, type DesignSession } from './support/design-session';
 import { BUDGET_MS, FORCED_STALL_MS, MAX_MISSED_SHARE, percentile, round, SAMPLES, spread, type Spread, THROTTLE, twentyElementScreen, WARMUP } from './support/latency';
 import { openFile, openShell, placeCaret } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
@@ -278,7 +278,7 @@ test('self-test of the frame gate: keystrokes forced to miss their frame are eac
 
 test('keystrokes while a test run compiles (reported): the same gates, measured with the server compiling and linking the harness', async ({ page, browserName }) => {
   test.skip(browserName !== 'chromium', 'CPU throttling is a Chromium DevTools feature');
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(900_000);
   session = await startDesign({ toolchain: true });
   await openShell(page, session.url);

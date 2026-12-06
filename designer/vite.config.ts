@@ -60,9 +60,8 @@ function frameworkWasm(dir: string): Plugin {
       if (missing.length > 0) {
         this.warn(
           `no framework editor Wasm at ${dir} (missing ${missing.join(', ')}): ` +
-            'the designer will render nothing without a project toolchain. Build it with ' +
-            "'emcmake cmake -B build-wasm && cmake --build build-wasm --target u8g2gl_editor', " +
-            'or set U8G2GL_FRAMEWORK_WASM_DIR.',
+            "the designer will render nothing without a project toolchain. Build it with 'npm run build:wasm' " +
+            "at the repository root (it uses U8G2GL's own Emscripten), or set U8G2GL_FRAMEWORK_WASM_DIR.",
         );
         return;
       }

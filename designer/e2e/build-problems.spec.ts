@@ -11,14 +11,14 @@
  *          mismatch overlay does, while its verdict stays, marked stale
  *          (ui_spec, Problems).
  * Description: Both need the project renderer, so they need Emscripten 5.0.3
- *              on PATH and skip with a message without it. The editor build's
+ *              (u8g2gl toolchain status) and skip with a message without it. The editor build's
  *              failure is the real server's; the refused run's record is
  *              served in the page, since nothing a valid project does makes
  *              the real server refuse a run the canvas could draw.
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { emscriptenOnPath, PROJECT_FIXTURE, startDesign, type DesignSession } from './support/design-session';
+import { toolchainAvailable, PROJECT_FIXTURE, startDesign, type DesignSession } from './support/design-session';
 import { openFile, openShell, placeCaret } from './support/shell';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -38,7 +38,7 @@ async function problemCodes(page: Page): Promise<string[]> {
 }
 
 test('a pin written into u8g2gl.xml on disk is one problem once the editor build has failed, not two', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   const project = readFileSync(join(PROJECT_FIXTURE, 'u8g2gl.xml'), 'utf8').replace('rotation="R0" />', 'rotation="R0" cs="5" />');
   session = await startDesign({ toolchain: true, files: { 'u8g2gl.xml': project } });
@@ -52,7 +52,7 @@ test('a pin written into u8g2gl.xml on disk is one problem once the editor build
 });
 
 test("after a refused test run, an edit clears the run's problems; the verdict stays, marked stale", async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ toolchain: true });
   await openShell(page, session.url);

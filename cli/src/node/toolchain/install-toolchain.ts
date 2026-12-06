@@ -11,7 +11,10 @@
  *          moved tag cannot change the compiler; and it only ever writes inside
  *          its own versioned directory, so an emsdk the user installed
  *          themselves is never modified, wherever it is.
- * Description: Detection first: a usable toolchain means nothing to do. Then
+ * Description: Detection first: a usable toolchain means nothing to do. A
+ *              pinned em++ on PATH counts only when the request asks for PATH;
+ *              by default the managed install is what is checked for, so a
+ *              copy on PATH nobody chose does not stop it being installed. Then
  *              consent, a shallow clone of emsdk at the pinned tag, a check that
  *              the checkout's HEAD is the pinned commit, `emsdk install` and
  *              `emsdk activate` (emsdk verifies its archives' checksums), and
@@ -26,7 +29,7 @@
  * - consentQuestion():    The question asked before downloading
  */
 
-import { detectToolchain, type SelectedToolchain } from './detect-toolchain.js';
+import { detectToolchain, type SelectedToolchain, type ToolchainRequest } from './detect-toolchain.js';
 import type { ToolchainHost } from './toolchain-host.js';
 import {
   EMSCRIPTEN_VERSION,
@@ -49,6 +52,8 @@ export interface InstallOptions {
   readonly log: (line: string) => void;
   /** Let emsdk's own progress reach the terminal. Off in tests. */
   readonly showProgress?: boolean;
+  /** Which source counts as already usable; read from the environment when absent. */
+  readonly request?: ToolchainRequest;
 }
 
 /** What installToolchain() did. */
@@ -70,13 +75,14 @@ export function consentQuestion(layout: ManagedLayout): string {
  *
  * Writes only beneath `options.cacheRoot`, and only after consent.
  *
- * @return `already` if PATH or the managed install is usable; `declined` if
+ * @return `already` if the requested source (by default the managed install)
+ *         is usable; `declined` if
  *         consent was refused (nothing written); `installed`; or `failed` with
  *         the reason, the partial checkout removed.
  */
 export async function installToolchain(host: ToolchainHost, options: InstallOptions): Promise<InstallOutcome> {
   // --- Step 1: Nothing to do if a usable toolchain exists ---
-  const status = await detectToolchain(host, options.cacheRoot);
+  const status = await detectToolchain(host, options.cacheRoot, options.request);
   if (status.selected !== undefined) {
     return { kind: 'already', toolchain: status.selected };
   }
@@ -142,7 +148,9 @@ export async function installToolchain(host: ToolchainHost, options: InstallOpti
 
   // --- Step 6: Mark the install complete, last ---
   host.writeText(layout.marker, `${JSON.stringify({ version: EMSCRIPTEN_VERSION, commit: EMSDK_COMMIT }, null, 2)}\n`);
-  const installed = await detectToolchain(host, options.cacheRoot);
+  // The managed install is checked for directly: it is what was just installed,
+  // whatever source the request named.
+  const installed = await detectToolchain(host, options.cacheRoot, { choice: 'managed', from: 'default' });
   if (installed.selected === undefined) {
     return fail(host, layout, 'the install completed but is not detected as usable.');
   }

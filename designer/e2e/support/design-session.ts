@@ -16,6 +16,11 @@
  *              lock never touch the user's, and — unless the test asks for the
  *              toolchain — a PATH with no Emscripten on it, which is the
  *              state in which a project with no toolchain must still open.
+ *              A test that asks for the toolchain gets the one the built CLI
+ *              selects for the runner (`toolchain status`): the managed
+ *              install is linked into the session's home, where detection
+ *              looks, and an em++ on PATH that U8G2GL_TOOLCHAIN=path chose is
+ *              asked for again in the session.
  *              Its editor (`U8G2GL_EDITOR`) is a Node no-op, so an "Open in
  *              editor" can never start the user's own.
  *              It refuses to run against the wrong designer build: most tests
@@ -27,11 +32,11 @@
  * - REPO, PROJECT_FIXTURE:   Where things are
  * - DesignSession:           A running server and its project copy
  * - startDesign():           Start one
- * - emscriptenOnPath():      Whether the runner's PATH has Emscripten 5.0.3
+ * - toolchainAvailable():    Whether the built CLI selects an Emscripten for the runner
  */
 
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -66,7 +71,7 @@ export interface StartOptions {
   readonly files?: Readonly<Record<string, string>>;
   /** Files or directories to delete from the copy before the server starts, by project path. */
   readonly remove?: readonly string[];
-  /** Whether the server may find Emscripten (on the runner's PATH). */
+  /** Whether the server may find Emscripten: the toolchain the CLI selects for the runner. */
   readonly toolchain?: boolean;
   /**
    * Which designer build `designer/dist/` must be: the end-to-end test build
@@ -114,20 +119,24 @@ export async function startDesign(options: StartOptions = {}): Promise<DesignSes
   }
 
   // --- Step 3: The server, with or without a toolchain in reach ---
-  const path = options.toolchain === true ? (process.env.PATH ?? '') : withoutEmscripten(process.env.PATH ?? '');
+  // The editor is Node with an empty script, so an "Open in editor" that
+  // reached the server would start nothing visible. The tests intercept
+  // those requests in the page; this is the second barrier, and it also
+  // keeps a U8G2GL_EDITOR in the runner's environment out of the session.
+  const env: NodeJS.ProcessEnv = {
+    ...withoutEmsdkVariables(process.env),
+    PATH: options.toolchain === true ? (process.env.PATH ?? '') : withoutEmscripten(process.env.PATH ?? ''),
+    HOME: home,
+    XDG_CACHE_HOME: join(home, '.cache'),
+    U8G2GL_EDITOR: `"${process.execPath}" -e ""`,
+  };
+  delete env.U8G2GL_TOOLCHAIN;
+  if (options.toolchain === true) {
+    giveToolchain(env);
+  }
   const child = spawn(process.execPath, [CLI, 'design', project, '--no-open', '--json', '--port', '0'], {
     stdio: ['ignore', 'pipe', 'pipe'],
-    // The editor is Node with an empty script, so an "Open in editor" that
-    // reached the server would start nothing visible. The tests intercept
-    // those requests in the page; this is the second barrier, and it also
-    // keeps a U8G2GL_EDITOR in the runner's environment out of the session.
-    env: {
-      ...withoutEmsdkVariables(process.env),
-      PATH: path,
-      HOME: home,
-      XDG_CACHE_HOME: join(home, '.cache'),
-      U8G2GL_EDITOR: `"${process.execPath}" -e ""`,
-    },
+    env,
   });
   let stderr = '';
   child.stderr?.on('data', (chunk) => (stderr += String(chunk)));
@@ -146,10 +155,55 @@ export async function startDesign(options: StartOptions = {}): Promise<DesignSes
   };
 }
 
-/** @brief Whether Emscripten 5.0.3 is on the runner's PATH, so a project build can run. */
-export function emscriptenOnPath(): boolean {
-  const result = spawnSync('em++', ['--version'], { encoding: 'utf8' });
-  return result.status === 0 && /\b5\.0\.3\b/.test(result.stdout);
+/** The parts of the built CLI's `toolchain status --json` the sessions read. */
+interface ToolchainStatusJson {
+  readonly selected: { readonly source: 'managed' | 'path'; readonly envScript?: string } | null;
+  readonly managed: { readonly root: string };
+}
+
+// toolchainStatus
+// The built CLI's own `toolchain status --json` in an environment, so these
+// tests and the CLI cannot disagree about which Emscripten there is.
+//   env — the environment to detect in
+function toolchainStatus(env: NodeJS.ProcessEnv): ToolchainStatusJson {
+  const result = spawnSync(process.execPath, [CLI, 'toolchain', 'status', '--json'], { env, encoding: 'utf8' });
+  return JSON.parse(result.stdout) as ToolchainStatusJson;
+}
+
+/** The runner's selection, read once: undefined until asked. */
+let runnerSelection: ToolchainStatusJson['selected'] | undefined;
+
+// runnerToolchain
+// The Emscripten the built CLI selects for the runner, or null for none.
+function runnerToolchain(): ToolchainStatusJson['selected'] {
+  runnerSelection ??= existsSync(CLI) ? toolchainStatus(process.env).selected : null;
+  return runnerSelection;
+}
+
+/** @brief Whether the built CLI selects an Emscripten 5.0.3 for the runner, so a project build can run. */
+export function toolchainAvailable(): boolean {
+  return runnerToolchain() !== null;
+}
+
+// giveToolchain
+// Puts the runner's toolchain within a session's reach. The managed install
+// is linked into the session home's cache directory, at the path the CLI
+// reports it would look in for that home, never copied (it is over a
+// gigabyte); an em++ on PATH is asked for again, PATH being the runner's.
+//   env — the session's environment, its home set; modified
+function giveToolchain(env: NodeJS.ProcessEnv): void {
+  const selected = runnerToolchain();
+  if (selected === null) {
+    throw new Error('no Emscripten 5.0.3 for the session: guard the test with toolchainAvailable()');
+  }
+  if (selected.source === 'path') {
+    env.U8G2GL_TOOLCHAIN = 'path';
+    return;
+  }
+  const target = toolchainStatus(env).managed.root;
+  mkdirSync(dirname(target), { recursive: true });
+  // rmSync of the session directory removes the link, never what it points at.
+  symlinkSync(dirname(selected.envScript ?? ''), target, process.platform === 'win32' ? 'junction' : 'dir');
 }
 
 // withoutEmscripten

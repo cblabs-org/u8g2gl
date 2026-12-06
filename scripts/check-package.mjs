@@ -38,19 +38,24 @@
  *              designer's dependencies are copied.
  *              Prints the tarball and unpacked sizes. The CLI runs with its
  *              home directory inside the work directory, so its build caches
- *              never touch the user's. Needs the pinned Emscripten on PATH and
- *              the designer's dependencies installed.
+ *              never touch the user's; the toolchain the checkout's CLI selects
+ *              (scripts/with-toolchain.mjs) is made visible there, so nothing
+ *              needs Emscripten on PATH. Needs the CLI built, U8G2GL's own
+ *              Emscripten installed (`u8g2gl toolchain install`, or an em++ on
+ *              PATH with U8G2GL_TOOLCHAIN=path), and the designer's
+ *              dependencies installed.
  *              Usage: node scripts/check-package.mjs [--work <dir>]
  *                     (default work directory: tmp/check-package/)
  */
 
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { constants, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { constants, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { scanText } from './check-home-paths.mjs';
 import { nextTag, releaseTagsAtHead } from './release-version.mjs';
+import { CLI_DIST, selectToolchain } from './with-toolchain.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const CLI_ROOT = join(REPO_ROOT, 'cli');
@@ -383,6 +388,27 @@ async function checkDesign(cli, project, env) {
   }
 }
 
+// exposeToolchain
+// Makes the toolchain the checkout selects visible to the installed CLI,
+// which runs with its own home (Step 4). The managed install is linked into
+// that home's cache directory, where detection looks, rather than copied
+// (it is over a gigabyte) or put on PATH (where it would not be used unless
+// asked for). An em++ on PATH that U8G2GL_TOOLCHAIN=path asked for needs
+// nothing: the environment carries both.
+//   toolchain — the checkout's SelectedToolchain
+//   env       — the installed CLI's environment, its home already set
+async function exposeToolchain(toolchain, env) {
+  if (toolchain.source !== 'managed') {
+    return;
+  }
+  const paths = await import(pathToFileURL(join(CLI_DIST, 'toolchain', 'toolchain-paths.js')).href);
+  const managedRoot = dirname(toolchain.envScript);
+  const cacheRoot = paths.toolchainCacheRoot(process.platform, env, env.HOME);
+  mkdirSync(cacheRoot, { recursive: true });
+  // A junction on Windows, which needs no privilege; a symlink elsewhere.
+  symlinkSync(managedRoot, join(cacheRoot, basename(managedRoot)), process.platform === 'win32' ? 'junction' : 'dir');
+}
+
 // main
 // The steps of the header, in order, then the sizes.
 async function main() {
@@ -391,6 +417,13 @@ async function main() {
   const work = resolve(workArg >= 0 ? process.argv[workArg + 1] : join(REPO_ROOT, 'tmp', 'check-package'));
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
+
+  // --- Step 0b: The toolchain, before anything slow: the CLI's own answer ---
+  const selection = await selectToolchain();
+  if (selection.error !== undefined) {
+    fail(selection.error);
+  }
+  step(`Emscripten ${selection.toolchain.version}: ${selection.toolchain.source === 'managed' ? 'the managed install' : `em++ on PATH, ${selection.toolchain.emxx}`}`);
 
   // --- Step 1: Pack, at the release tag here or in a tagged clone ---
   let source = { root: REPO_ROOT, tag: cliTagAtHead(REPO_ROOT) };
@@ -418,11 +451,12 @@ async function main() {
   step(`the installed CLI reports ${version}`);
 
   // --- Step 4: The CLI on a copy of the departures fixture ---
-  // Its home is inside the work directory, so the toolchain detection and the
-  // build caches it writes stay there; PATH still carries the pinned em++.
+  // Its home is inside the work directory, so the build caches it writes stay
+  // there; the selected toolchain is made visible in it.
   const home = join(work, 'home');
   mkdirSync(home, { recursive: true });
   const env = { ...process.env, HOME: home, USERPROFILE: home, XDG_CACHE_HOME: join(home, '.cache'), LOCALAPPDATA: join(home, 'AppData', 'Local') };
+  await exposeToolchain(selection.toolchain, env);
   const project = join(work, 'project');
   cpSync(FIXTURE, project, { recursive: true });
   if (!existsSync(join(work, 'install', 'node_modules', '.bin', process.platform === 'win32' ? 'u8g2gl.cmd' : 'u8g2gl'))) {

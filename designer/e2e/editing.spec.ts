@@ -20,7 +20,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
-import { emscriptenOnPath, PROJECT_FIXTURE, startDesign, type DesignSession } from './support/design-session';
+import { toolchainAvailable, PROJECT_FIXTURE, startDesign, type DesignSession } from './support/design-session';
 import { bufferText, canvasPixels, frameInfo, nextFrames, openFile, openShell, placeCaret } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
 import type { Placeholder } from '../src/wasm/editor-module';
@@ -104,8 +104,8 @@ test('with no toolchain the project opens, framework elements render, project wi
   await expect(page.locator('.placeholder-note')).toContainText('3 elements shown as placeholders');
 });
 
-test('with Emscripten 5.0.3 on PATH, the project renderer replaces the placeholders', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+test('with Emscripten 5.0.3 available, the project renderer replaces the placeholders', async ({ page }) => {
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(420_000);
   session = await startDesign({ toolchain: true });
   await openShell(page, session.url);

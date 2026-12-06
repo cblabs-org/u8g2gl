@@ -13,7 +13,7 @@
  *          reporting parity per set; a time subject running from its sample
  *          value; and none of it touches the project's XML on disk.
  * Description: The tests that draw a project widget need its editor Wasm, so
- *              they need Emscripten 5.0.3 on PATH and skip without it. The
+ *              they need Emscripten 5.0.3 (u8g2gl toolchain status) and skip without it. The
  *              active set is a view setting of the browser, per project and
  *              screen, so a test chooses it in the page's storage before the
  *              designer loads, as a user's earlier choice would have left it;
@@ -26,7 +26,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type { TestHandle } from '../src/test-hooks';
-import { emscriptenOnPath, PROJECT_FIXTURE, REPO, startDesign, type DesignSession } from './support/design-session';
+import { toolchainAvailable, PROJECT_FIXTURE, REPO, startDesign, type DesignSession } from './support/design-session';
 import { bufferText, clickCanvas, litIn, nextFrames, openFile, openShell, selectedNames } from './support/shell';
 
 const SCREEN = 'screens/screen_departures.xml';
@@ -221,7 +221,7 @@ test("each screen opens on its own first set, the Data dropdown lists a screen's
 });
 
 test('a set file on disk fills the formation and the service list on the canvas, and the XML on disk is unchanged', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ toolchain: true, files: { [SET]: TYPICAL } });
   await rememberSet(page, 'typical');
@@ -275,7 +275,7 @@ async function createSet(page: Page, name: string): Promise<void> {
 }
 
 test('the formation grid fills the canvas, one undo step per edit, saved into the set and never into the XML', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ toolchain: true });
   await openWithWasm(page);
@@ -340,7 +340,7 @@ test('the formation grid fills the canvas, one undo step per edit, saved into th
 });
 
 test('CSV pasted into the service list lands its good rows, names every refused value, and draws', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ toolchain: true });
   await openWithWasm(page);
@@ -446,7 +446,7 @@ test('the subjects table has a sample column per set beside the compiled-in init
 const switcher = (page: Page) => page.getByRole('combobox', { name: 'Sample set' });
 
 test('the conventional sets are offered while samples/ is empty, and Alt+] / Alt+[ sweep the canvas through them', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ toolchain: true });
   await openWithWasm(page);
@@ -484,7 +484,7 @@ test('the conventional sets are offered while samples/ is empty, and Alt+] / Alt
 });
 
 test('a test run checks every set: parity is reported for each case, and the bug report names its set', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   const sets = Object.fromEntries(
     ['typical', 'empty', 'longest-plausible', 'worst-case'].map((name) => [`samples/${name}.json`, readFileSync(join(SAMPLE_FIXTURES, `${name}.json`), 'utf8')]),

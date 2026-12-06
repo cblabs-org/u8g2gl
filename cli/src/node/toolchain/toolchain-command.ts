@@ -6,11 +6,13 @@
  * File: src/node/toolchain/toolchain-command.ts
  * Purpose: `u8g2gl toolchain install | status | path` — the user's handle on
  *          the Emscripten the design server builds the project editor Wasm
- *          with. `status` explains which one would be used and why another is
- *          not; `path` prints what to source or run, for scripts and CI;
- *          `install` fetches the pinned one, after asking.
- * Description: `parseToolchainArgs` turns the command line into options (the
- *              CLI reports its errors as usage errors). `runToolchainCommand`
+ *          with. `status` explains which one would be used, why, and which
+ *          copy on PATH it is ignoring; `path` prints what to source or run,
+ *          for scripts and CI; `install` fetches the pinned one, after asking.
+ * Description: `parseToolchainArgs` turns the command line into options,
+ *              including the toolchain request from `--toolchain` (status and
+ *              path) and `U8G2GL_TOOLCHAIN` (the CLI reports its errors as
+ *              usage errors). `runToolchainCommand`
  *              detects or installs through the injected host and prints prose,
  *              or one JSON object under `--json`. It returns the exit code
  *              rather than exiting, so it can be tested.
@@ -25,7 +27,15 @@
  */
 
 import { createInterface } from 'node:readline';
-import { detectToolchain, type SelectedToolchain, type ToolchainStatus } from './detect-toolchain.js';
+import {
+  detectToolchain,
+  noToolchainMessage,
+  resolveToolchainRequest,
+  selectionReason,
+  type SelectedToolchain,
+  type ToolchainRequest,
+  type ToolchainStatus,
+} from './detect-toolchain.js';
 import { installToolchain, type InstallOutcome } from './install-toolchain.js';
 import type { ToolchainHost } from './toolchain-host.js';
 import { EMSCRIPTEN_VERSION } from './toolchain-paths.js';
@@ -38,6 +48,8 @@ export interface ToolchainArgs {
   readonly verb: ToolchainVerb;
   /** `--yes`: install without asking. */
   readonly yes: boolean;
+  /** Which source to use: `--toolchain`, else `U8G2GL_TOOLCHAIN`, else the managed install. */
+  readonly request: ToolchainRequest;
 }
 
 /** Where the command's output and question go. */
@@ -52,16 +64,29 @@ const VERBS: readonly ToolchainVerb[] = ['install', 'status', 'path'];
 /**
  * @brief Parses `toolchain`'s arguments (global flags already removed).
  *
+ * @param args The arguments after `toolchain`.
+ * @param env  The environment `U8G2GL_TOOLCHAIN` is read from; an unknown
+ *             value there is a usage error, as an unknown `--toolchain` is.
  * @return The options, or `{ error }` describing the first problem.
  */
-export function parseToolchainArgs(args: readonly string[]): ToolchainArgs | { readonly error: string } {
+export function parseToolchainArgs(
+  args: readonly string[],
+  env: Readonly<Record<string, string | undefined>> = process.env,
+): ToolchainArgs | { readonly error: string } {
   let verb: ToolchainVerb | undefined;
   let yes = false;
-  for (const arg of args) {
+  let flag: string | undefined;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] ?? '';
     if (arg === '--yes' || arg === '-y') {
       yes = true;
+    } else if (arg === '--toolchain') {
+      flag = args[++i];
+      if (flag === undefined || flag.startsWith('-')) {
+        return { error: "--toolchain needs a value: 'managed' or 'path'." };
+      }
     } else if (arg.startsWith('-')) {
-      return { error: `Unknown option '${arg}' for toolchain. Options: --yes (install only).` };
+      return { error: `Unknown option '${arg}' for toolchain. Options: --yes (install only), --toolchain managed|path (status and path only).` };
     } else if (verb === undefined && (VERBS as readonly string[]).includes(arg)) {
       verb = arg as ToolchainVerb;
     } else {
@@ -74,7 +99,16 @@ export function parseToolchainArgs(args: readonly string[]): ToolchainArgs | { r
   if (yes && verb !== 'install') {
     return { error: `--yes applies only to 'toolchain install'.` };
   }
-  return { verb, yes };
+  // install puts U8G2GL's own copy in place, whatever is on PATH, so there is
+  // nothing for --toolchain to choose between there.
+  if (flag !== undefined && verb === 'install') {
+    return { error: `--toolchain applies only to 'toolchain status' and 'toolchain path'.` };
+  }
+  const request = resolveToolchainRequest(flag, env);
+  if ('error' in request) {
+    return request;
+  }
+  return { verb, yes, request };
 }
 
 /**
@@ -103,6 +137,7 @@ export async function runToolchainCommand(
       confirm: io.confirm,
       log: json ? () => undefined : io.out,
       showProgress: !json,
+      request: args.request,
     });
     if (json) {
       io.out(JSON.stringify(outcomeJson(outcome)));
@@ -119,15 +154,15 @@ export async function runToolchainCommand(
   }
 
   // --- Step 2: status and path both start from detection ---
-  const status = await detectToolchain(host, cacheRoot);
+  const status = await detectToolchain(host, cacheRoot, args.request);
   const selected = status.selected;
   if (json) {
-    io.out(JSON.stringify(args.verb === 'path' ? (selected === undefined ? { error: noneMessage() } : describe(selected)) : statusJson(status)));
+    io.out(JSON.stringify(args.verb === 'path' ? (selected === undefined ? { error: noToolchainMessage(status) } : describe(selected)) : statusJson(status)));
     return selected === undefined ? 1 : 0;
   }
   if (args.verb === 'path') {
     if (selected === undefined) {
-      io.err(`u8g2gl toolchain path: ${noneMessage()}`);
+      io.err(`u8g2gl toolchain path: ${noToolchainMessage(status)}`);
       return 1;
     }
     // The env script for the managed install, because its em++ needs the
@@ -187,12 +222,24 @@ function describe(toolchain: SelectedToolchain): Record<string, string> {
 }
 
 // statusJson
-// Everything detection found, for `status --json`.
+// Everything detection found, for `status --json`: the same facts as the
+// prose, so a script never has to parse it. `reason` is why the selected
+// toolchain is used, or what to do when there is none.
 function statusJson(status: ToolchainStatus): Record<string, unknown> {
   return {
     required: EMSCRIPTEN_VERSION,
+    request: status.request,
     selected: status.selected === undefined ? null : describe(status.selected),
-    path: status.onPath === undefined ? null : { emxx: status.onPath.emxx, version: status.onPath.version ?? null },
+    reason: selectionReason(status) ?? noToolchainMessage(status),
+    path:
+      status.onPath === undefined
+        ? null
+        : {
+            emxx: status.onPath.emxx,
+            version: status.onPath.version ?? null,
+            used: status.selected?.source === 'path',
+            ignored: status.pathIgnored,
+          },
     managed: {
       root: status.managed.layout.root,
       installed: status.managed.installed,
@@ -203,13 +250,21 @@ function statusJson(status: ToolchainStatus): Record<string, unknown> {
 }
 
 // statusLines
-// The human `status` report: what is used, then each candidate's state.
+// The human `status` report: what is used and why, then each candidate's
+// state, a pinned copy on PATH that is not used marked as ignored.
 function statusLines(status: ToolchainStatus): string[] {
+  const reason = selectionReason(status);
+  const onPath = status.onPath;
   const lines = [
     status.selected === undefined
-      ? `Emscripten ${EMSCRIPTEN_VERSION}: none available. ${noneMessage()}`
+      ? `Emscripten ${EMSCRIPTEN_VERSION}: none available. ${noToolchainMessage(status)}`
       : `Emscripten ${status.selected.version}: using ${sourceText(status.selected)}`,
-    `  PATH:    ${status.onPath === undefined ? 'no em++' : `${status.onPath.emxx} (${status.onPath.version ?? 'version unknown'})`}`,
+    ...(reason === undefined ? [] : [`  why:     ${reason}`]),
+    `  PATH:    ${
+      onPath === undefined
+        ? 'no em++'
+        : `${onPath.emxx} (${onPath.version ?? 'version unknown'})${status.pathIgnored ? ', ignored: not asked for' : ''}`
+    }`,
     `  managed: ${status.managed.installed ? 'installed' : status.managed.incomplete ? 'incomplete' : 'not installed'} (${status.managed.layout.root})`,
   ];
   return [...lines, ...status.notes.map((note) => `  note: ${note}`)];
@@ -219,10 +274,4 @@ function statusLines(status: ToolchainStatus): string[] {
 // Where a selected toolchain came from, in a phrase.
 function sourceText(toolchain: SelectedToolchain): string {
   return toolchain.source === 'path' ? `em++ on PATH, ${toolchain.emxx}` : `the managed install, ${toolchain.envScript ?? toolchain.emxx}`;
-}
-
-// noneMessage
-// What to do when there is no usable toolchain.
-function noneMessage(): string {
-  return `Run 'u8g2gl toolchain install', or put Emscripten ${EMSCRIPTEN_VERSION}'s em++ on PATH.`;
 }
