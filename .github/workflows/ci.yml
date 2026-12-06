@@ -46,19 +46,17 @@ jobs:
         run: cd cli && npm ci
       - name: Test
         run: cd cli && npm test
+      - name: with-toolchain.mjs test (a fake managed install; needs the built CLI)
+        run: |
+          cd cli && npm run build && cd ..
+          node --test scripts/with-toolchain.test.mjs
 
   wasm-tests:
-    # The editor Wasm, built and run in CI. Emscripten is the pinned release, installed the way `u8g2gl toolchain install` does:
-    # emsdk cloned at the pinned tag, its HEAD checked against the pinned
-    # commit, then `emsdk install` / `activate` (emsdk verifies its own
-    # archives). No third-party setup action. Cached by version and commit.
+    # The editor Wasm, built and run in CI. Emscripten is U8G2GL's own managed
+    # install, put in place by `u8g2gl toolchain install --yes` exactly as a
+    # user's is, cached on the pin, and reached through
+    # scripts/with-toolchain.mjs. No third-party setup action.
     runs-on: ubuntu-latest
-    env:
-      # The same pin as cli/src/node/toolchain/toolchain-paths.ts
-      # (EMSCRIPTEN_VERSION, EMSDK_COMMIT): change both together, or CI builds
-      # with a compiler the toolchain code refuses.
-      EMSDK_VERSION: '5.0.3'
-      EMSDK_COMMIT: a620cf1d71c62dfdfbb0c01fe0a371e2af2dda6c
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Init U8G2 submodule
@@ -67,38 +65,52 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
+      - name: Install and build the CLI
+        # First: the toolchain is installed by the built CLI, and the pin is
+        # read from it. The Wasm tests also need it: they inject each fixture's
+        # fonts and images as the designer does (wasm/test/inject-assets.mjs),
+        # gathered by the built CLI's own loaders.
+        run: cd cli && npm ci && npm run build
+      - name: Read the Emscripten pin
+        # From cli/src/node/toolchain/toolchain-paths.ts, through the built CLI,
+        # so the pin and the cache directory live in one place: never repeated here.
+        id: pin
+        run: |
+          node --input-type=module -e "
+            import { homedir } from 'node:os';
+            const p = await import('./cli/dist/node/toolchain/toolchain-paths.js');
+            const root = p.managedLayout(p.toolchainCacheRoot(process.platform, process.env, homedir()), process.platform).root;
+            console.log('version=' + p.EMSCRIPTEN_VERSION);
+            console.log('commit=' + p.EMSDK_COMMIT);
+            console.log('root=' + root);
+          " >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
       - name: Cache Emscripten
-        id: emsdk-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/emsdk
-          key: emsdk-${{ runner.os }}-${{ env.EMSDK_VERSION }}-${{ env.EMSDK_COMMIT }}
-      - name: Install Emscripten ${{ env.EMSDK_VERSION }} (pinned)
-        if: steps.emsdk-cache.outputs.cache-hit != 'true'
+          path: ${{ steps.pin.outputs.root }}
+          key: emsdk-${{ runner.os }}-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.commit }}
+      - name: Install Emscripten (u8g2gl toolchain install)
+        # The path users take: the CLI clones emsdk at the pinned tag, checks
+        # its HEAD against the pinned commit, and runs emsdk install / activate
+        # (emsdk verifies its own archives). On a cache hit it finds the
+        # complete install and downloads nothing.
         run: |
-          git -c advice.detachedHead=false clone --depth 1 --branch "$EMSDK_VERSION" \
-            https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
-          "$HOME/emsdk/emsdk" install "$EMSDK_VERSION"
-          "$HOME/emsdk/emsdk" activate "$EMSDK_VERSION"
-      - name: Verify the emsdk checkout is the pinned commit
+          node cli/dist/node/cli.js toolchain install --yes
+          node cli/dist/node/cli.js toolchain status
+      - name: Verify the managed install is the pinned commit
         # On a cache hit too: a cache is only as trustworthy as its key.
         run: |
-          HEAD_COMMIT=$(git -C "$HOME/emsdk" rev-parse HEAD)
-          if [ "$HEAD_COMMIT" != "$EMSDK_COMMIT" ]; then
-            echo "::error::emsdk is at $HEAD_COMMIT, not the pinned $EMSDK_COMMIT"
+          HEAD_COMMIT=$(git -C "${{ steps.pin.outputs.root }}" rev-parse HEAD)
+          if [ "$HEAD_COMMIT" != "${{ steps.pin.outputs.commit }}" ]; then
+            echo "::error::emsdk is at $HEAD_COMMIT, not the pinned ${{ steps.pin.outputs.commit }}"
             exit 1
           fi
       - name: Build the framework editor Wasm
         run: |
-          source "$HOME/emsdk/emsdk_env.sh"
-          emcc --version | head -1
-          emcmake cmake -B build-wasm -DCMAKE_BUILD_TYPE=Release
-          cmake --build build-wasm -j$(nproc) --target u8g2gl_editor u8g2gl_editor_collections u8g2gl_editor_compiled_assets u8g2gl_editor_input u8g2gl_harness_input
-      - name: Install and build the CLI
-        # Before the Wasm tests: they inject each fixture's fonts and images
-        # as the designer does (wasm/test/inject-assets.mjs), gathered by the
-        # built CLI's own loaders, since the editor Wasm compiles in none.
-        run: cd cli && npm ci && npm run build
+          node scripts/with-toolchain.mjs emcc --version | head -1
+          node scripts/with-toolchain.mjs emcmake cmake -B build-wasm -DCMAKE_BUILD_TYPE=Release
+          node scripts/with-toolchain.mjs cmake --build build-wasm -j$(nproc) --target u8g2gl_editor u8g2gl_editor_collections u8g2gl_editor_compiled_assets u8g2gl_editor_input u8g2gl_harness_input
       - name: Wasm snapshot test (D-9 parity golden)
         run: node wasm/test/snapshot.test.mjs
       - name: Wasm placeholder test
@@ -122,34 +134,31 @@ jobs:
         # hide a broken job, so the message fails the step.
         run: |
           set -o pipefail
-          source "$HOME/emsdk/emsdk_env.sh"
           cd cli
-          npx vitest run test/node/design/build test/node/design/test-run test/node/toolchain 2>&1 | tee "$RUNNER_TEMP/wasm-cli-tests.txt"
+          node ../scripts/with-toolchain.mjs npx vitest run test/node/design/build test/node/design/test-run test/node/toolchain 2>&1 | tee "$RUNNER_TEMP/wasm-cli-tests.txt"
           if grep -q "skipped, no Emscripten" "$RUNNER_TEMP/wasm-cli-tests.txt"; then
             echo "::error::the Emscripten-dependent CLI tests were skipped: no toolchain detected"
             exit 1
           fi
-          node dist/node/cli.js toolchain status
 
   designer-e2e:
     # The designer end to end: the built CLI's `u8g2gl design` serving the
     # built designer, driven by Playwright in Chromium, Firefox and WebKit,
     # headless. It checks editing reaches the canvas, Problems rows, saving
-    # beside an IDE, the no-toolchain fallback and keystroke latency. The
+    # beside an IDE, the no-toolchain fallback, Install toolchain… (against an
+    # imitated install that downloads nothing) and keystroke latency. The
     # framework editor Wasm is built first because the designer bundles it.
-    # Emscripten is the same pinned emsdk as wasm-tests and is on PATH for the
-    # suite, so the project-renderer test runs too; the no-toolchain tests take
-    # it off PATH for their own server. The keystroke latency gates report here
-    # without failing the job (CI machines vary; the numbers are in the uploaded
-    # keystroke-performance.json) and gate locally.
+    # Emscripten is the managed install, as in wasm-tests; the tests that build
+    # get it from the CLI's own detection, linked into each session's home,
+    # and the no-toolchain tests start their server with none in reach. The
+    # keystroke latency gates report here without failing the job (CI machines
+    # vary; the numbers are in the uploaded keystroke-performance.json) and
+    # gate locally.
     #
     # The suite runs against the end-to-end test build, which carries test
     # hooks. The production build is then built, checked by grep to contain no
     # hook, and its own editing test run in all three engines.
     runs-on: ubuntu-latest
-    env:
-      EMSDK_VERSION: '5.0.3'
-      EMSDK_COMMIT: a620cf1d71c62dfdfbb0c01fe0a371e2af2dda6c
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Init U8G2 submodule
@@ -158,33 +167,48 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
+      - name: Install and build the CLI
+        # First: the toolchain is installed by the built CLI, and the pin is read from it.
+        run: cd cli && npm ci && npm run build
+      - name: Read the Emscripten pin
+        # From cli/src/node/toolchain/toolchain-paths.ts, through the built CLI,
+        # so the pin and the cache directory live in one place: never repeated here.
+        id: pin
+        run: |
+          node --input-type=module -e "
+            import { homedir } from 'node:os';
+            const p = await import('./cli/dist/node/toolchain/toolchain-paths.js');
+            const root = p.managedLayout(p.toolchainCacheRoot(process.platform, process.env, homedir()), process.platform).root;
+            console.log('version=' + p.EMSCRIPTEN_VERSION);
+            console.log('commit=' + p.EMSDK_COMMIT);
+            console.log('root=' + root);
+          " >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
       - name: Cache Emscripten
-        id: emsdk-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/emsdk
-          key: emsdk-${{ runner.os }}-${{ env.EMSDK_VERSION }}-${{ env.EMSDK_COMMIT }}
-      - name: Install Emscripten ${{ env.EMSDK_VERSION }} (pinned)
-        if: steps.emsdk-cache.outputs.cache-hit != 'true'
+          path: ${{ steps.pin.outputs.root }}
+          key: emsdk-${{ runner.os }}-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.commit }}
+      - name: Install Emscripten (u8g2gl toolchain install)
+        # The path users take: the CLI clones emsdk at the pinned tag, checks
+        # its HEAD against the pinned commit, and runs emsdk install / activate
+        # (emsdk verifies its own archives). On a cache hit it finds the
+        # complete install and downloads nothing.
         run: |
-          git -c advice.detachedHead=false clone --depth 1 --branch "$EMSDK_VERSION" \
-            https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
-          "$HOME/emsdk/emsdk" install "$EMSDK_VERSION"
-          "$HOME/emsdk/emsdk" activate "$EMSDK_VERSION"
-      - name: Verify the emsdk checkout is the pinned commit
+          node cli/dist/node/cli.js toolchain install --yes
+          node cli/dist/node/cli.js toolchain status
+      - name: Verify the managed install is the pinned commit
+        # On a cache hit too: a cache is only as trustworthy as its key.
         run: |
-          HEAD_COMMIT=$(git -C "$HOME/emsdk" rev-parse HEAD)
-          if [ "$HEAD_COMMIT" != "$EMSDK_COMMIT" ]; then
-            echo "::error::emsdk is at $HEAD_COMMIT, not the pinned $EMSDK_COMMIT"
+          HEAD_COMMIT=$(git -C "${{ steps.pin.outputs.root }}" rev-parse HEAD)
+          if [ "$HEAD_COMMIT" != "${{ steps.pin.outputs.commit }}" ]; then
+            echo "::error::emsdk is at $HEAD_COMMIT, not the pinned ${{ steps.pin.outputs.commit }}"
             exit 1
           fi
       - name: Build the framework editor Wasm
         run: |
-          source "$HOME/emsdk/emsdk_env.sh"
-          emcmake cmake -B build-wasm -DCMAKE_BUILD_TYPE=Release
-          cmake --build build-wasm -j$(nproc) --target u8g2gl_editor
-      - name: Build the CLI
-        run: cd cli && npm ci && npm run build
+          node scripts/with-toolchain.mjs emcmake cmake -B build-wasm -DCMAKE_BUILD_TYPE=Release
+          node scripts/with-toolchain.mjs cmake --build build-wasm -j$(nproc) --target u8g2gl_editor
       - name: Build the designer (end-to-end test build)
         run: cd designer && npm ci && npm run build:e2e
       - name: Install Playwright's browsers
@@ -192,15 +216,12 @@ jobs:
       - name: Designer unit tests
         run: cd designer && npm run test:unit
       - name: Designer end-to-end tests
-        # emsdk_env.sh puts emsdk's own Node first on PATH; the runner's Node 22
-        # is put back in front, so the suite runs on the Node every other job uses.
+        # Through with-toolchain, as every job that needs Emscripten runs. It
+        # adds no Node of emsdk's to PATH, so the suite runs on the runner's
+        # Node 22, as every other job does.
         run: |
-          RUNNER_NODE_DIR=$(dirname "$(command -v node)")
-          source "$HOME/emsdk/emsdk_env.sh"
-          export PATH="$RUNNER_NODE_DIR:$PATH"
           node --version
-          em++ --version | head -1
-          cd designer && npm run test:e2e
+          cd designer && node ../scripts/with-toolchain.mjs npm run test:e2e
       - name: Build the designer (production) and check it carries no test hook
         run: |
           cd designer && npm run build
@@ -227,11 +248,8 @@ jobs:
     # design, building the project editor Wasm and a test run through the
     # design server. It also holds the tarball to its allowlist and checks it
     # for home-folder paths. The tarball and unpacked sizes are in the log.
-    # Emscripten is the same pinned emsdk as wasm-tests.
+    # Emscripten is the managed install, as in wasm-tests.
     runs-on: ubuntu-latest
-    env:
-      EMSDK_VERSION: '5.0.3'
-      EMSDK_COMMIT: a620cf1d71c62dfdfbb0c01fe0a371e2af2dda6c
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Init U8G2 submodule
@@ -240,40 +258,53 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
+      - name: Install and build the CLI
+        # First: the toolchain is installed by the built CLI, and the pin is read from it.
+        run: cd cli && npm ci && npm run build
+      - name: Read the Emscripten pin
+        # From cli/src/node/toolchain/toolchain-paths.ts, through the built CLI,
+        # so the pin and the cache directory live in one place: never repeated here.
+        id: pin
+        run: |
+          node --input-type=module -e "
+            import { homedir } from 'node:os';
+            const p = await import('./cli/dist/node/toolchain/toolchain-paths.js');
+            const root = p.managedLayout(p.toolchainCacheRoot(process.platform, process.env, homedir()), process.platform).root;
+            console.log('version=' + p.EMSCRIPTEN_VERSION);
+            console.log('commit=' + p.EMSDK_COMMIT);
+            console.log('root=' + root);
+          " >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
       - name: Cache Emscripten
-        id: emsdk-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/emsdk
-          key: emsdk-${{ runner.os }}-${{ env.EMSDK_VERSION }}-${{ env.EMSDK_COMMIT }}
-      - name: Install Emscripten ${{ env.EMSDK_VERSION }} (pinned)
-        if: steps.emsdk-cache.outputs.cache-hit != 'true'
+          path: ${{ steps.pin.outputs.root }}
+          key: emsdk-${{ runner.os }}-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.commit }}
+      - name: Install Emscripten (u8g2gl toolchain install)
+        # The path users take: the CLI clones emsdk at the pinned tag, checks
+        # its HEAD against the pinned commit, and runs emsdk install / activate
+        # (emsdk verifies its own archives). On a cache hit it finds the
+        # complete install and downloads nothing.
         run: |
-          git -c advice.detachedHead=false clone --depth 1 --branch "$EMSDK_VERSION" \
-            https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
-          "$HOME/emsdk/emsdk" install "$EMSDK_VERSION"
-          "$HOME/emsdk/emsdk" activate "$EMSDK_VERSION"
-      - name: Verify the emsdk checkout is the pinned commit
+          node cli/dist/node/cli.js toolchain install --yes
+          node cli/dist/node/cli.js toolchain status
+      - name: Verify the managed install is the pinned commit
+        # On a cache hit too: a cache is only as trustworthy as its key.
         run: |
-          HEAD_COMMIT=$(git -C "$HOME/emsdk" rev-parse HEAD)
-          if [ "$HEAD_COMMIT" != "$EMSDK_COMMIT" ]; then
-            echo "::error::emsdk is at $HEAD_COMMIT, not the pinned $EMSDK_COMMIT"
+          HEAD_COMMIT=$(git -C "${{ steps.pin.outputs.root }}" rev-parse HEAD)
+          if [ "$HEAD_COMMIT" != "${{ steps.pin.outputs.commit }}" ]; then
+            echo "::error::emsdk is at $HEAD_COMMIT, not the pinned ${{ steps.pin.outputs.commit }}"
             exit 1
           fi
-      - name: Install the CLI's and the designer's build dependencies
-        run: |
-          cd cli && npm ci
-          cd ../designer && npm ci
+      - name: Install the designer's build dependencies
+        run: cd designer && npm ci
       - name: Pack, install and use the package
-        # emsdk_env.sh puts emsdk's own Node first on PATH; the runner's Node 22
-        # is put back in front, so the package is checked on the Node every
-        # other job uses.
+        # Not wrapped in with-toolchain: check-package and prepack reach the
+        # toolchain through it themselves, so this step also proves the package
+        # needs no Emscripten on PATH.
         run: |
-          RUNNER_NODE_DIR=$(dirname "$(command -v node)")
-          source "$HOME/emsdk/emsdk_env.sh"
-          export PATH="$RUNNER_NODE_DIR:$PATH"
           node --version
-          emcc --version | head -1
+          if command -v emcc; then echo "::error::emcc is on PATH; the check must run without it"; exit 1; fi
           node scripts/check-package.mjs
 
   determinism-check:
