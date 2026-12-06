@@ -70,7 +70,7 @@ import {
 } from './format-display.js';
 import { parseDesignArgs, runDesignCommand } from './design/design-command.js';
 import { nodeToolchainHost } from './toolchain/toolchain-host.js';
-import { INSTALLED_SIZE, toolchainCacheRoot } from './toolchain/toolchain-paths.js';
+import { EMSCRIPTEN_VERSION, INSTALLED_SIZE, toolchainCacheRoot } from './toolchain/toolchain-paths.js';
 import { parseToolchainArgs, runToolchainCommand, terminalConfirm } from './toolchain/toolchain-command.js';
 import { fixMissingNames, type NameFixRecord } from './fix-names.js';
 import { getGeneratorVersion } from './generator-version.js';
@@ -220,7 +220,7 @@ Design Options:
                   code-insiders and cursor are opened at the line.
     --toolchain <managed|path>
                   The Emscripten the session builds with: 'managed' (U8G2GL's
-                  own install, the default) or 'path' (an em++ 5.0.3 on PATH).
+                  own install, the default) or 'path' (an em++ ${EMSCRIPTEN_VERSION} on PATH).
                   Default: U8G2GL_TOOLCHAIN, else managed. With no managed
                   install the designer offers to install it, after showing
                   the size, source and destination.

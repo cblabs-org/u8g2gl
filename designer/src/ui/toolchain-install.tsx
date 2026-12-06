@@ -19,19 +19,13 @@
  *              closes it and sends nothing.
  *
  * Exports:
- * - wantsToolchain():          Whether the editor Wasm lacks only a toolchain
  * - InstallToolchainButton:    The offer
  * - ToolchainInstallDialog:    The confirmation
  */
 
-import type { WasmStatus } from '../wasm/editor-wasm-controller';
+import { wantsToolchain } from '../toolchain/toolchain-installer';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
-
-/** @brief Whether the editor Wasm cannot build for want of an Emscripten, which an install fixes. */
-export function wantsToolchain(status: WasmStatus): boolean {
-  return status.kind === 'none' && status.code === 'no-emscripten';
-}
 
 /**
  * @brief "Install toolchain…", where the designer says there is no toolchain.

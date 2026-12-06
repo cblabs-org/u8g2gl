@@ -220,6 +220,7 @@ export async function detectToolchain(host: ToolchainHost, cacheRoot: string, re
 /**
  * @brief Why the selected toolchain is the one in use, as a phrase.
  *
+ * @param status What detectToolchain found.
  * @return For example "the default" or "U8G2GL_TOOLCHAIN=path asked for it";
  *         undefined when nothing was selected.
  */
@@ -238,6 +239,7 @@ export function selectionReason(status: ToolchainStatus): string | undefined {
  * @brief What to do when nothing was selected: why, then both ways forward,
  *        the managed install and an `em++` on PATH.
  *
+ * @param status What detectToolchain found, with nothing selected.
  * @return One or two sentences, ending in a full stop; for `status`, `path`,
  *         the build jobs' failures and `scripts/with-toolchain.mjs`.
  */

@@ -152,7 +152,7 @@ test('without a toolchain Run is disabled and says why; without a source tree it
   await openShell(page, session.url);
   await expect(page.locator('.status-item.wasm')).toHaveAttribute('data-wasm', 'none', { timeout: 30_000 });
   await expect(run(page).button).toBeDisabled();
-  await expect(run(page).button).toHaveAttribute('data-reason', "no toolchain: Install toolchain… sets one up, as 'u8g2gl toolchain install' does");
+  await expect(run(page).button).toHaveAttribute('data-reason', "no toolchain: Install toolchain… or 'u8g2gl toolchain install' sets one up ('u8g2gl toolchain status' says what is missing)");
   await session.stop();
 
   // An npm install has no runtime sources beside the CLI; the server answers

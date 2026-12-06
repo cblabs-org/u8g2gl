@@ -78,7 +78,7 @@ import { Observable } from './state/observable';
 import { TestRunController } from './test-run/test-run-controller';
 import { saveTarget } from './ui/save-status';
 import { EditorWasmController } from './wasm/editor-wasm-controller';
-import { ToolchainInstaller } from './toolchain/toolchain-installer';
+import { ToolchainInstaller, wantsToolchain } from './toolchain/toolchain-installer';
 import type { FontBrowseRequest } from './fonts/font-browse';
 import { EXPECTED_VERSION_HEADER } from '@u8g2gl/core/project-fs/served-project-file-system.js';
 
@@ -234,7 +234,7 @@ export class Workspace {
     this.toolchain = new ToolchainInstaller(session, (line) => this.log(line), () => this.wasm.rebuild(), () => this.showOutput());
     this.wasm.status.subscribe(() => {
       const status = this.wasm.status.get();
-      if (status.kind === 'none' && status.code === 'no-emscripten') void this.toolchain.refresh();
+      if (wantsToolchain(status)) void this.toolchain.refresh();
     });
     this.loop = new EditLoop(this, this.wasm);
     // The drawn frame's hit targets carry its screen's file. They are replaced

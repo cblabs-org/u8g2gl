@@ -14,10 +14,14 @@
  *          touch the real machine.
  * Description: `ToolchainHost` is the interface; `nodeToolchainHost()` is the
  *              real implementation over `node:child_process` and `node:fs`.
+ *              A process's output can pass straight to the terminal (the
+ *              CLI's install), be captured, or be relayed line by line as it
+ *              arrives (`onLine`), which is how the design server streams an
+ *              install's progress to the designer.
  *
  * Exports:
  * - RunResult:            A finished process's exit code and output
- * - RunOptions:           Working directory and environment for one process
+ * - RunOptions:           Working directory, environment, terminal passthrough or line relay for one process
  * - ToolchainHost:        The injected effects
  * - nodeToolchainHost():  The real host
  */

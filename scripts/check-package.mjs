@@ -10,9 +10,10 @@
  *          exactly what an installed CLI lacks, so only a real pack and a real
  *          install can show that the staged designer and framework are found,
  *          complete and current.
- * Description: Packs the CLI (its `prepack` builds and stages everything, and
- *              refuses a dirty tree, an untagged HEAD or an unpinned
- *              Emscripten), then:
+ * Description: Asks the checkout's CLI which Emscripten it would use, and
+ *              stops at once if there is none. Then packs the CLI (its
+ *              `prepack` builds and stages everything, and refuses a dirty
+ *              tree, an untagged HEAD or an unpinned Emscripten), then:
  *              1. checks the tarball's file list against the package's
  *                 allowlist, and every file in it for home-folder paths and
  *                 the owner's address;
@@ -418,7 +419,7 @@ async function main() {
   rmSync(work, { recursive: true, force: true });
   mkdirSync(work, { recursive: true });
 
-  // --- Step 0b: The toolchain, before anything slow: the CLI's own answer ---
+  // --- Step 0, continued: The toolchain, the CLI's own answer, before anything slow ---
   const selection = await selectToolchain();
   if (selection.error !== undefined) {
     fail(selection.error);

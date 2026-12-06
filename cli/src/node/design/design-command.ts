@@ -5,9 +5,8 @@
  *
  * File: src/node/design/design-command.ts
  * Purpose: `u8g2gl design [project-dir] [--port N] [--no-open] [--editor CMD]
- *          [--toolchain managed|path]` — the
- *          served-first entry point to the designer. It
- *          owns everything about the server's life that the server itself
+ *          [--toolchain managed|path]` — the served-first entry point to the
+ *          designer. It owns everything about the server's life that the server itself
  *          should not: finding an already-running server for the project and
  *          attaching to it, the lock file (and a warning when git would commit
  *          it), printing and opening the URL, and a clean Ctrl-C.

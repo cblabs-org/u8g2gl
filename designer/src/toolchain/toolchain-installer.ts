@@ -34,6 +34,7 @@
  * - TOOLCHAIN_ROUTE, TOOLCHAIN_INSTALL_ROUTE: The server's routes
  * - ToolchainOffer:      What an install would be, as the server describes it
  * - InstallerPhase:      Where the offer stands
+ * - wantsToolchain():    Whether the editor Wasm lacks only a toolchain
  * - ToolchainInstaller:  The controller
  *
  *     - phase, offer:     What the status bar, Run and the dialog read
@@ -45,6 +46,7 @@
 
 import type { DesignSession } from '../session';
 import { Observable } from '../state/observable';
+import type { WasmStatus } from '../wasm/editor-wasm-controller';
 
 /** What an install would be and whether to offer it. */
 export const TOOLCHAIN_ROUTE = '/api/toolchain';
@@ -81,6 +83,15 @@ interface StatusBody extends ToolchainOffer {
 
 /** Where the offer stands; see the file header. */
 export type InstallerPhase = 'unknown' | 'offer' | 'confirming' | 'installing' | 'none';
+
+/**
+ * @brief Whether the editor Wasm cannot build for want of an Emscripten, which
+ *        an install fixes (a missing source tree is not: an install would not
+ *        fix it).
+ */
+export function wantsToolchain(status: WasmStatus): boolean {
+  return status.kind === 'none' && status.code === 'no-emscripten';
+}
 
 /** "Install toolchain…": the offer, the confirmation and the install. */
 export class ToolchainInstaller {

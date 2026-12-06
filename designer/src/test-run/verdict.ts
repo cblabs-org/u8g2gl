@@ -278,7 +278,7 @@ export function runAvailability(inputs: RunInputs): RunAvailability {
     return { state: 'unavailable', reason: 'no U8G2GL source tree beside this CLI (an npm install): the test run cannot be built' };
   }
   if (inputs.cannotBuild !== undefined || inputs.wasm === 'none') {
-    return { state: 'unavailable', reason: "no toolchain: Install toolchain… sets one up, as 'u8g2gl toolchain install' does" };
+    return { state: 'unavailable', reason: "no toolchain: Install toolchain… or 'u8g2gl toolchain install' sets one up ('u8g2gl toolchain status' says what is missing)" };
   }
   if (inputs.wasm === 'loading' || inputs.wasm === 'building' || inputs.wasm === 'stale') {
     return { state: 'wait', reason: 'the editor Wasm is being rebuilt' };

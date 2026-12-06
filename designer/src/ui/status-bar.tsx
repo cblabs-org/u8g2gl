@@ -45,6 +45,7 @@ import { countRender } from '../perf/render-count';
 import { describeNotSaved } from './session-status';
 import { describeUnsaved } from './save-status';
 import { orientedNote } from '../forms/display-picker-model';
+import { wantsToolchain } from '../toolchain/toolchain-installer';
 import { InstallToolchainButton } from './toolchain-install';
 import type { DisplayRecord } from '@u8g2gl/core/schema/display-record.js';
 
@@ -86,7 +87,7 @@ export function StatusBar({ onShowOutput }: { readonly onShowOutput: () => void 
   const errors = problems.filter((row) => row.severity === 'error').length;
   const warnings = problems.filter((row) => row.severity === 'warning').length;
   const phase = useObservable(workspace.toolchain.phase);
-  const offered = status.kind === 'none' && status.code === 'no-emscripten' && (phase === 'offer' || phase === 'confirming' || phase === 'installing');
+  const offered = wantsToolchain(status) && (phase === 'offer' || phase === 'confirming' || phase === 'installing');
   const reason = status.kind === 'none' || status.kind === 'failed' ? status.reason : undefined;
   return (
     <footer className="status-bar">

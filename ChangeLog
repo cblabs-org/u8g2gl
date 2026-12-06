@@ -9,7 +9,7 @@ history is in git. See docs/RELEASING.md.
 
 
 2026-12-06	cli v0.32.xx	U8G2GL
-  * 0.32.0: Emscripten is part of the U8G2GL installation (T-1). The
+  * 0.32.0: Emscripten is part of the U8G2GL installation. The
     managed install is the default and the only source unless asked: an
     em++ on PATH is used only with --toolchain path (design, toolchain
     status, toolchain path) or U8G2GL_TOOLCHAIN=path, and only at 5.0.3;

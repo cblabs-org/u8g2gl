@@ -94,7 +94,9 @@ export class ToolchainInstaller {
    * and the session uses the managed install: with `--toolchain path` an
    * install would not change what the builds use.
    *
-   * @param since How many output lines the caller already has.
+   * @param since How many output lines the caller already has; a negative
+   *              count is taken as 0.
+   * @return The body, with only the lines after `since`.
    */
   async describe(since: number): Promise<Record<string, unknown>> {
     const status = await detectToolchain(this.host, this.cacheRoot, this.request);
