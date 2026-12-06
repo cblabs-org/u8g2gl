@@ -89,6 +89,18 @@ const CORPUS: readonly CorpusProject[] = [
       unlit: [[39, 17], [103, 17], [39, 55]],
     },
   },
+  // The worked layout + C++ widget: a status bar whose class, offline at
+  // boot, hides the Wi-Fi icon and slides the title into its place. Lit: the
+  // title's H where the icon was designed; unlit: the icon's top arc and
+  // the top of the H where it was designed, at x = 10.
+  {
+    name: 'status bar',
+    dir: join(CLI_ROOT, 'test', 'fixtures', 'status-bar-project'),
+    expectPixels: { lit: [[0, 5], [4, 5]], unlit: [[1, 2], [10, 2]] },
+  },
+  // One widget of each kind exactly as New widget… writes it, C++ stubs
+  // unedited: both targets build and run them as written.
+  { name: 'new widgets', dir: join(CLI_ROOT, 'test', 'generator', 'fixtures', 'new-widget-project') },
   // Two screens, each with a focus ring whose first member is a button: on
   // activation it is focused and drawn inverted, on both targets (§12.2).
   { name: 'input_menu', dir: join(FRAMEWORK_ROOT, 'test', 'input_menu') },

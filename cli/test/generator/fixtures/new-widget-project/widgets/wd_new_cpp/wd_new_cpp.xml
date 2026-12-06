@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="wd_new_cpp" extends="u8g2gl_obj">
+    <api>
+    </api>
+</widget>

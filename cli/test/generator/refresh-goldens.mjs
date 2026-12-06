@@ -6,7 +6,7 @@
  * File: test/generator/refresh-goldens.mjs
  * Purpose: Rewrites every committed generator expectation: the WO9 golden files
  *          from the `emit-project` fixture, the `overflow-project` and
- *          `hybrid-project` fixtures', the compile-layer fixture's
+ *          `hybrid-project` and `new-widget-project` fixtures', the compile-layer fixture's
  *          `generated/` directory, which the C++ test suite builds, the
  *          large-font guard fixture's, whose fonts unit it compiles, and the
  *          static-children, collection-data and fill-guard fixtures', firmware
@@ -60,6 +60,14 @@ const FIXTURES = [
     project: resolve(here, 'fixtures/hybrid-project'),
     expected: resolve(here, 'fixtures/hybrid-project/expected'),
     editor: resolve(here, 'fixtures/hybrid-project/expected_editor'),
+  },
+  // Widgets exactly as New widget… writes them, one of each kind
+  // (new-widget-golden.test.ts), compiled with their unedited stubs by the
+  // C++ suite (test_new_widget_stubs.cpp).
+  {
+    project: resolve(here, 'fixtures/new-widget-project'),
+    expected: resolve(here, 'fixtures/new-widget-project/expected'),
+    editor: resolve(here, 'fixtures/new-widget-project/expected_editor'),
   },
   {
     project: resolve(here, '../../../test/generated_fixture'),

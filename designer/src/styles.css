@@ -425,3 +425,6 @@ button { font: inherit; color: inherit; }
 .member-use:hover { background: #2c3036; }
 .member-use-at { flex: none; color: var(--text-dim); }
 .member-use code { font-family: ui-monospace, Menlo, monospace; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+/* New widget…'s kind (ui/new-widget-form.tsx): three choices on one line. */
+.new-widget-kind { display: flex; gap: 10px; margin: 0; padding: 0; border: none; }
+.new-widget-kind legend { float: left; margin-right: 4px; padding: 0; }

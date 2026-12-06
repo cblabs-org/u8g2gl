@@ -332,9 +332,10 @@ export class ProjectDocuments {
   }
 
   /**
-   * @brief Writes a new document: created on disk at once, never over a file
-   *        that exists. Creating a sample set is the author's explicit action,
-   *        so it does not wait for a save.
+   * @brief Writes a new file: created on disk at once, never over a file
+   *        that exists. Creating a sample set or a widget is the author's
+   *        explicit action, so it does not wait for a save. A file that is not
+   *        a project document (a widget's C++ stub) is listed but not loaded.
    *
    * @param path A project path no file has.
    * @param text Its text.
@@ -346,7 +347,9 @@ export class ProjectDocuments {
       this.log(result.code === 'conflict' ? `${path} already exists: not created` : `could not create ${path}: ${result.message}`);
       return result.code === 'conflict' ? 'conflict' : 'failed';
     }
-    this.disk.set(path, { text, version: result.version, bom: false });
+    // A file the pipeline does not read — a widget's C++ stub — is listed,
+    // never loaded as a document.
+    if (this.isDocument(path)) this.disk.set(path, { text, version: result.version, bom: false });
     if (!this.files.get().includes(path)) {
       this.files.set([...this.files.get(), path].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)));
     }

@@ -1379,6 +1379,46 @@ target_compile_options(test_hybrid_editor PRIVATE
 )
 u8g2gl_discover_tests(test_hybrid_editor)
 
+# --- New widget…: each kind's stubs build and run as written (ui_spec §7.2) ---
+# The CLI's new-widget-project fixture holds widgets exactly as the designer's
+# New widget… writes them, stubs unedited: its committed generated units are
+# built with those stubs and run. cli/test/generator/new-widget-golden.test.ts
+# fails if regenerating the fixture changes a committed byte, and the
+# designer's unit suite if New widget… would write different stubs.
+set(U8G2GL_NEW_WIDGET_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/new-widget-project)
+
+add_executable(test_new_widget_stubs
+    test_new_widget_stubs.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui.cpp
+    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_fonts.cpp
+    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_images.cpp
+    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_screen_home.cpp
+    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_styles.cpp
+    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_subjects.cpp
+    ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_hybrid/wd_new_hybrid.cpp
+    ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_cpp/wd_new_cpp.cpp
+)
+target_include_directories(test_new_widget_stubs PRIVATE
+    ${U8G2GL_NEW_WIDGET_DIR}/expected
+    ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_hybrid
+    ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_cpp
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_new_widget_stubs SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_new_widget_stubs PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_new_widget_stubs PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_new_widget_stubs)
+
 # --- Fill guard: a <data> that disagrees with its C++ fails the editor build ---
 # The generated registry static_asserts that a <data>'s declared fields can call
 # its access method (schema 0.7, design_spec §9.2), so a manifest out of step

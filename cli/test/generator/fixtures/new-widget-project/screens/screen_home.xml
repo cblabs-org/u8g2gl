@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- One instance of each new widget, as the Palette would place them. -->
+<screen name="home">
+    <view>
+        <wd_new_layout name="layout_1" x="0" y="0" width="16" height="8" />
+        <wd_new_hybrid name="hybrid_1" x="20" y="0" width="16" height="8" />
+        <wd_new_cpp name="cpp_1" x="40" y="0" width="16" height="8" />
+    </view>
+</screen>

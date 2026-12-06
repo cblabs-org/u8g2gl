@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The status bar at boot, as its class draws it: offline, so no icon, and
+     the title where the icon was. Layout only shows it as designed. -->
+<screen name="home">
+    <view>
+        <wd_status_bar name="bar" x="0" y="0" width="128" height="10" />
+    </view>
+</screen>

@@ -14,7 +14,8 @@
  *          compiles and runs the same goldens (test/test_hybrid_widgets.cpp).
  * Description: The `hybrid-project` fixture is generated as the goldens were
  *              (refresh-goldens.mjs, the fixed golden version) and compared byte
- *              for byte with `fixtures/hybrid-project/expected/`. The edge
+ *              for byte with `fixtures/hybrid-project/expected/`, and its
+ *              editor target with `expected_editor/`. The edge
  *              cases edit a manifest's text in memory.
  */
 
@@ -23,6 +24,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compileProjectAssets } from '../../src/core/assets/index.js';
 import { generate } from '../../src/core/generator/index.js';
+import { emitEditorFiles } from '../../src/core/generator/emit/index.js';
 import { buildGenerateReport } from '../../src/core/generator/report/index.js';
 import { parseWidgetManifestFile } from '../../src/core/parser/index.js';
 import { DIAGNOSTIC_CODES } from '../../src/core/schema/diagnostic.js';
@@ -75,6 +77,26 @@ describe('layout + C++ widgets: the generated base class and init (design_spec Â
     ]);
     expect(file('wd_meter_view.hpp')).not.toContain('rule');
     expect(file('wd_meter_view.hpp')).toContain('class wd_meter_view : public u8g2gl_obj {');
+  });
+
+  it('generates the editor target byte for byte as its golden, which the editor host builds', () => {
+    const editor = emitEditorFiles({
+      project: loaded.model.project,
+      globals: loaded.model.globals,
+      screens: loaded.model.screens,
+      realised: generated.realised!,
+      resolved: generated.resolved!,
+      manifests: loaded.model.manifests,
+      capacities: generated.capacities!,
+      images: compiledAssets.images,
+      compiledFonts: compiledAssets.fonts,
+      bdfLicenceFiles: loaded.bdfLicenceFiles,
+      generatorVersion: GOLDEN_GENERATOR_VERSION,
+      target: generated.target ?? '',
+    }).files;
+    const dir = join(fixtureDir, 'expected_editor');
+    expect(editor.map((f) => f.path).sort()).toEqual(readdirSync(dir).sort());
+    for (const f of editor) expect(f.content, f.path).toBe(readFileSync(join(dir, f.path), 'utf8'));
   });
 
   it("types a nested widget's member as its own class, and includes its header", () => {
