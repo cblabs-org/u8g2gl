@@ -165,3 +165,20 @@ As your final message:
 - what only a CI run can prove;
 - every flake with both runs;
 - anything you stopped on.
+
+# WO5 — PA review fix (`u8g2gl-t1/wo4-docs`, on top of `5908cd2`)
+
+The PA reviewed the WO1–WO4 report. The PA accepts all nine of the worker's choices, including
+`release-tag.yml`. One gap remains:
+
+- [ ] **`build:bdfconv` goes through the managed toolchain too.** `cli/src/node/build-bdfconv.ts`
+      still finds Emscripten via `--emsdk`, `EMSDK` or `PATH`, which is the route the owner ruled
+      out ("We should not be using one from elsewhere").
+  - Make it use `detectToolchain()`, so it follows the same rule as everything else: the managed
+    install by default, and a `PATH` copy only with `--toolchain path` or `U8G2GL_TOOLCHAIN=path`.
+  - Remove `--emsdk` and the `EMSDK` lookup, and update its help and header.
+  - **Do not regenerate the committed bdfconv artefact.** Show instead that a dry check (version
+    detection and the build command it would run) selects the managed install. If the tool has no
+    dry mode, add a `--check` that stops before building.
+  - Tests against a fake host, as WO1's detection tests do.
+- [ ] Re-run the CLI suite and the home-path guard. Commit on `u8g2gl-t1/wo4-docs`, and report.
