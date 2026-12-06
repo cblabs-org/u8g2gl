@@ -70,7 +70,7 @@ import {
 } from './format-display.js';
 import { parseDesignArgs, runDesignCommand } from './design/design-command.js';
 import { nodeToolchainHost } from './toolchain/toolchain-host.js';
-import { toolchainCacheRoot } from './toolchain/toolchain-paths.js';
+import { INSTALLED_SIZE, toolchainCacheRoot } from './toolchain/toolchain-paths.js';
 import { parseToolchainArgs, runToolchainCommand, terminalConfirm } from './toolchain/toolchain-command.js';
 import { fixMissingNames, type NameFixRecord } from './fix-names.js';
 import { getGeneratorVersion } from './generator-version.js';
@@ -218,6 +218,12 @@ Design Options:
                   'code' or 'subl --wait' (default: U8G2GL_EDITOR, else the
                   app the system associates with the file). code,
                   code-insiders and cursor are opened at the line.
+    --toolchain <managed|path>
+                  The Emscripten the session builds with: 'managed' (U8G2GL's
+                  own install, the default) or 'path' (an em++ 5.0.3 on PATH).
+                  Default: U8G2GL_TOOLCHAIN, else managed. With no managed
+                  install the designer offers to install it, after showing
+                  the size, source and destination.
   Listens on 127.0.0.1 only. The printed URL carries a per-session token;
   requests without it are refused. A second 'design' in the same project
   attaches to the running server and prints its URL. Ctrl-C stops it.
@@ -227,11 +233,17 @@ Toolchain Options:
   u8g2gl toolchain status                      Which Emscripten the designer would use, and why
   u8g2gl toolchain path                        Print the env script (managed) or em++ (PATH) to use
   u8g2gl toolchain install [--yes]             Install the pinned Emscripten into the user cache
-                                               (asks first: about 1.6 GB; --yes skips the question)
-  Only Emscripten at exactly the pinned version is used: an em++ on PATH at
-  that version, else the managed install. status and path exit 1 when there is
-  none. An emsdk you installed yourself is never modified.
-  --json: status { "required", "selected", "path", "managed", "notes" };
+                                               (asks first, giving the size; --yes skips the
+                                               question). Size: ${INSTALLED_SIZE}
+    --toolchain <managed|path>
+                  For status and path: which Emscripten to look for. Default:
+                  U8G2GL_TOOLCHAIN, else managed.
+  The managed install, U8G2GL's own, is the default. An em++ on PATH is used
+  only when --toolchain path or U8G2GL_TOOLCHAIN=path asks for it, and only at
+  exactly the pinned version; neither falls back to the other. status and path
+  exit 1 when the one asked for is missing. An emsdk you installed yourself is
+  never modified.
+  --json: status { "required", "selected", "request", "reason", "path", "managed", "notes" };
           path { "source", "version", "emxx", "envScript"? };
           install { "outcome": "already" | "installed" | "declined" | "failed", ... }
 
@@ -1191,7 +1203,7 @@ export async function runCli(rawArgs: readonly string[]): Promise<void> {
   if (subcommand === 'design') {
     const parsed = parseDesignArgs(subcommandArgs);
     if ('error' in parsed) {
-      exitWithUsageError(json, parsed.error);
+      exitWithUsageError(json, parsed.error, 'design');
     }
     await runDesignCommand(parsed, json);
     return;
@@ -1202,7 +1214,7 @@ export async function runCli(rawArgs: readonly string[]): Promise<void> {
   if (subcommand === 'toolchain') {
     const parsed = parseToolchainArgs(subcommandArgs);
     if ('error' in parsed) {
-      exitWithUsageError(json, parsed.error);
+      exitWithUsageError(json, parsed.error, 'toolchain');
     }
     const host = nodeToolchainHost();
     const code = await runToolchainCommand(parsed, json, host, toolchainCacheRoot(host.platform, host.env, host.home), {

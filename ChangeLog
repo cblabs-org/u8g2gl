@@ -8,6 +8,24 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
+2026-12-06	cli v0.32.xx	U8G2GL
+  * 0.32.0: Emscripten is part of the U8G2GL installation (T-1). The
+    managed install is the default and the only source unless asked: an
+    em++ on PATH is used only with --toolchain path (design, toolchain
+    status, toolchain path) or U8G2GL_TOOLCHAIN=path, and only at 5.0.3;
+    neither falls back to the other, and an unasked-for copy on PATH is
+    reported as ignored. toolchain status says why (--json gains request
+    and reason). The designer offers Install toolchain... beside the status
+    bar's "no toolchain" and beside Run: a confirmation stating size,
+    source and destination, then the CLI's own installer through the
+    design server, progress in Output, and a rebuild of the project editor
+    Wasm. Cancel sends nothing. scripts/with-toolchain.mjs runs a command
+    with the toolchain the CLI selects; npm run build:wasm, packaging and
+    check-package use it and need no Emscripten on PATH. CI installs with
+    toolchain install --yes, cached on the pin read from the built CLI. A
+    usage error from design or toolchain points at that command's options.
+    Generated output unchanged; runtime 0.18 and schema 0.7 unchanged.
+
 2026-12-04	cli v0.31.xx	U8G2GL
   * 0.31.0: The gaps DB-1 found (DB1-GAPS). A time subject's sample value
     is its value at t = 0, and it runs: sample + floor(t / 1000), on the

@@ -52,16 +52,19 @@ npx u8g2gl display <setup> --snippet   # the board code that constructs a displa
 Drawing your project's own widgets in the designer, and the **Run** test (the
 generated firmware run frame by frame against the canvas), compile C++ to
 WebAssembly. That needs [Emscripten](https://emscripten.org/) at the exact
-version the CLI pins. If the designer reports that there is no toolchain:
+version the CLI pins, and U8G2GL installs its own. If the designer reports that
+there is no toolchain, press its **Install toolchain…**, or run:
 
 ```sh
 npx u8g2gl toolchain install
 ```
 
-It asks before downloading anything and states the size first: about 1.3 GB
+Either asks before downloading anything and states the size first: about 1.3 GB
 installed, about 2 GB once in use. It installs into your user cache directory,
-never into the project, and an Emscripten you installed yourself at the pinned
-version is used as it is (`u8g2gl toolchain status` shows which).
+never into the project. An Emscripten you installed yourself is left alone and
+not used, unless you ask for it with `--toolchain path` or
+`U8G2GL_TOOLCHAIN=path`, and then only at the pinned version
+(`u8g2gl toolchain status` shows which is used, and why).
 
 ## The runtime library comes from PlatformIO
 

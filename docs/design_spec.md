@@ -1012,6 +1012,38 @@ Run needs the toolchain and the U8G2GL source tree, and is unavailable while the
 canvas shows placeholders or the document does not parse, since there is then no
 comparable frame.
 
+#### Where the toolchain comes from
+
+*2026-12-06 (T-1, the owner's decisions Q1a, Q2a and Q3a).* The project editor
+Wasm and Run are compiled with **Emscripten 5.0.3**, pinned with its emsdk commit
+in `cli/src/node/toolchain/toolchain-paths.ts`, because a widget compiled by any
+other Emscripten is not the same renderer. That Emscripten is **U8G2GL's own**:
+`u8g2gl toolchain install` clones emsdk at the pinned release into the user's cache
+directory, checks the checkout against the pinned commit, and has emsdk install
+and activate it. Nothing outside that directory is touched, and an emsdk the user
+installed for something else is never modified.
+
+**The `PATH` rule.** The managed install is the default and the only source
+unless one is asked for. An `em++` on `PATH` is used only when
+`--toolchain path` (on `design`, `toolchain status` and `toolchain path`) or
+`U8G2GL_TOOLCHAIN=path` asks for it, and only at exactly the pinned version. There
+is no fallback either way: a requested `PATH` copy that is missing or another
+version selects nothing, and with the managed install missing an `em++` that
+happens to be on `PATH` is reported, as ignored, and not used. So a machine with
+another project's Emscripten on `PATH` builds the designer's renderer with the
+compiler U8G2GL pinned, not with whatever came first. `toolchain status` names
+the source it would use and why.
+
+**Getting it.** The CLI's `toolchain install` asks first, giving the size. The
+designer offers the same install where it shows placeholders (ui_spec §6, *Install
+toolchain…*), behind a confirmation stating size, source and destination, and
+rebuilds when it is done. The repository's own builds reach the same install
+through `scripts/with-toolchain.mjs`, which runs a command in the environment the
+CLI's detection selects: `npm run build:wasm` builds the framework Wasm with it,
+packaging and `scripts/check-package.mjs` need no Emscripten on `PATH`, and CI
+installs with `u8g2gl toolchain install --yes`, cached on the pin it reads from
+the built CLI (§17.3).
+
 #### Worked examples, built and rendered
 
 Two custom elements exist as reference implementations, written against this
@@ -2690,6 +2722,8 @@ Until then there was none — no workflow, no hooks, nothing automated — and e
 | **The §13.9 determinism condition** | Generated output changing without a generator version bump |
 
 The cross-compile is the one with no substitute. The other two replace a human's diligence with a machine's; this one reaches a place no human reading host output can go.
+
+**Emscripten in CI is installed the way users install it.** *2026-12-06 (T-1, Q3a).* The Wasm, designer end-to-end and package jobs, and the release-tag package job, build the CLI, read the pin and the managed directory from it, run `u8g2gl toolchain install --yes` and verify the checkout against the pinned commit; the directory is cached under a key made from the pin, so a cache hit downloads nothing and the pin is spelled only in `toolchain-paths.ts`. The builds run through `scripts/with-toolchain.mjs`, and the package jobs fail if `emcc` is on `PATH`, so they also prove the package needs none there.
 
 **Both arguments were vindicated inside PR-06 itself.** The observer-removal work introduced a use-after-free — a stack-local subject outlived by the objects bound to it — that was **silent on macOS and segfaulted fourteen tests on Linux**. The CI built in that PR caught a defect introduced by that PR, which is the same class as the xtensa ambiguity: a host-only suite on one developer's machine cannot see what another environment does.
 
