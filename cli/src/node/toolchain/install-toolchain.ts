@@ -52,6 +52,12 @@ export interface InstallOptions {
   readonly log: (line: string) => void;
   /** Let emsdk's own progress reach the terminal. Off in tests. */
   readonly showProgress?: boolean;
+  /**
+   * git's and emsdk's own output, line by line as it arrives, for a caller
+   * with no terminal to hand over (the design server). Not used with
+   * `showProgress`, which gives them the terminal instead.
+   */
+  readonly output?: (line: string) => void;
   /** Which source counts as already usable; read from the environment when absent. */
   readonly request?: ToolchainRequest;
 }
@@ -105,11 +111,12 @@ export async function installToolchain(host: ToolchainHost, options: InstallOpti
   host.makeDir(options.cacheRoot);
   const env = withoutUserEmsdk(host.env);
   const progress = options.showProgress === true;
+  const relay = !progress && options.output !== undefined ? { onLine: options.output } : {};
   options.log(`Cloning emsdk ${EMSCRIPTEN_VERSION} from ${EMSDK_REPOSITORY}`);
   const clone = await host.run(
     'git',
     ['-c', 'advice.detachedHead=false', 'clone', '--depth', '1', '--branch', EMSCRIPTEN_VERSION, EMSDK_REPOSITORY, layout.root],
-    { env, inherit: progress },
+    { env, inherit: progress, ...relay },
   );
   if (clone.code !== 0) {
     return fail(host, layout, `git clone failed: ${lastLine(clone.stderr)}`);
@@ -136,7 +143,7 @@ export async function installToolchain(host: ToolchainHost, options: InstallOpti
   // it does not make Step 4 redundant: Step 4 is what makes that manifest trusted.
   for (const verb of ['install', 'activate'] as const) {
     options.log(`emsdk ${verb} ${EMSCRIPTEN_VERSION}`);
-    const result = await host.run(layout.emsdk, [verb, EMSCRIPTEN_VERSION], { cwd: layout.root, env, inherit: progress });
+    const result = await host.run(layout.emsdk, [verb, EMSCRIPTEN_VERSION], { cwd: layout.root, env, inherit: progress, ...relay });
     if (result.code !== 0) {
       return fail(host, layout, `emsdk ${verb} failed: ${lastLine(result.stderr || result.stdout)}`);
     }

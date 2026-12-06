@@ -21,6 +21,10 @@
  *              install is linked into the session's home, where detection
  *              looks, and an em++ on PATH that U8G2GL_TOOLCHAIN=path chose is
  *              asked for again in the session.
+ *              A test of "Install toolchain…" asks for `fakeInstall`: the
+ *              server is then `fake-install-server.mjs`, the built CLI's own
+ *              server on a fake host whose git and emsdk are imitated, and the
+ *              session reports which of them the server ran.
  *              Its editor (`U8G2GL_EDITOR`) is a Node no-op, so an "Open in
  *              editor" can never start the user's own.
  *              It refuses to run against the wrong designer build: most tests
@@ -33,6 +37,7 @@
  * - DesignSession:           A running server and its project copy
  * - startDesign():           Start one
  * - toolchainAvailable():    Whether the built CLI selects an Emscripten for the runner
+ * - managedToolchainAvailable(): Whether that Emscripten is the managed install
  */
 
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
@@ -48,6 +53,8 @@ export const PROJECT_FIXTURE = join(REPO, 'cli', 'test', 'fixtures', 'departures
 const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
 /** Scratch, inside the worktree and git-ignored. */
 const SCRATCH = join(REPO, 'tmp', 'e2e');
+/** The design server with an imitated toolchain install (see its header). */
+const FAKE_INSTALL_SERVER = join(REPO, 'designer', 'e2e', 'support', 'fake-install-server.mjs');
 
 /** A running `u8g2gl design` and the project copy it serves. */
 export interface DesignSession {
@@ -61,6 +68,8 @@ export interface DesignSession {
   read(path: string): string;
   /** Writes a project file, as an IDE beside the designer would. */
   write(path: string, text: string): void;
+  /** Under `fakeInstall`, every git and emsdk command the server ran, in order; else empty. */
+  installRuns(): ReadonlyArray<{ readonly command: string; readonly args: readonly string[] }>;
   /** Stops the server and deletes the copy. */
   stop(): Promise<void>;
 }
@@ -73,6 +82,13 @@ export interface StartOptions {
   readonly remove?: readonly string[];
   /** Whether the server may find Emscripten: the toolchain the CLI selects for the runner. */
   readonly toolchain?: boolean;
+  /**
+   * Serve with `fake-install-server.mjs`: no toolchain until "Install
+   * toolchain…" runs the imitated install, which links the runner's managed
+   * install when `linkRunnerToolchain` is set (so the rebuild compiles), and
+   * lays down stand-in drivers otherwise.
+   */
+  readonly fakeInstall?: { readonly linkRunnerToolchain: boolean };
   /**
    * Which designer build `designer/dist/` must be: the end-to-end test build
    * (`npm run build:e2e`, with the test hooks) by default, or the production
@@ -134,10 +150,13 @@ export async function startDesign(options: StartOptions = {}): Promise<DesignSes
   if (options.toolchain === true) {
     giveToolchain(env);
   }
-  const child = spawn(process.execPath, [CLI, 'design', project, '--no-open', '--json', '--port', '0'], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-    env,
-  });
+  const runsLog = join(root, 'install-runs.jsonl');
+  const fake = options.fakeInstall;
+  const args =
+    fake === undefined
+      ? [CLI, 'design', project, '--no-open', '--json', '--port', '0']
+      : [FAKE_INSTALL_SERVER, project, join(home, 'cache'), runsLog, ...(fake.linkRunnerToolchain ? [runnerManagedRoot()] : [])];
+  const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], env });
   let stderr = '';
   child.stderr?.on('data', (chunk) => (stderr += String(chunk)));
   const url = await firstUrl(child, () => stderr);
@@ -148,6 +167,13 @@ export async function startDesign(options: StartOptions = {}): Promise<DesignSes
     file: (p) => join(project, ...p.split('/')),
     read: (p) => readFileSync(join(project, ...p.split('/')), 'utf8'),
     write: (p, text) => writeFileSync(join(project, ...p.split('/')), text),
+    installRuns: () =>
+      existsSync(runsLog)
+        ? readFileSync(runsLog, 'utf8')
+            .split('\n')
+            .filter((line) => line !== '')
+            .map((line) => JSON.parse(line) as { command: string; args: string[] })
+        : [],
     stop: async () => {
       await stopChild(child);
       rmSync(root, { recursive: true, force: true });
@@ -183,6 +209,21 @@ function runnerToolchain(): ToolchainStatusJson['selected'] {
 /** @brief Whether the built CLI selects an Emscripten 5.0.3 for the runner, so a project build can run. */
 export function toolchainAvailable(): boolean {
   return runnerToolchain() !== null;
+}
+
+/** @brief Whether that Emscripten is the managed install, which a fake install can link to. */
+export function managedToolchainAvailable(): boolean {
+  return runnerToolchain()?.source === 'managed';
+}
+
+// runnerManagedRoot
+// The runner's managed install's directory, for a fake install to link to.
+function runnerManagedRoot(): string {
+  const selected = runnerToolchain();
+  if (selected?.source !== 'managed' || selected.envScript === undefined) {
+    throw new Error('no managed Emscripten 5.0.3 for the runner: guard the test with managedToolchainAvailable()');
+  }
+  return dirname(selected.envScript);
 }
 
 // giveToolchain

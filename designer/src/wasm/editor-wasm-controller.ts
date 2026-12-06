@@ -43,6 +43,7 @@
  *     - start():              Load the framework module and request a build
  *     - spareInstance():      A second instance of the loaded module, for previews
  *     - fileChanged():        Note a project file change
+ *     - rebuild():            Build again, as after a toolchain is installed
  *     - dispose():            Stop polling
  */
 
@@ -188,6 +189,18 @@ export class EditorWasmController {
     }
     if (this.loadedHash !== undefined) {
       this.status.set({ kind: 'stale', hash: this.loadedHash });
+    }
+    this.requestBuild();
+  }
+
+  /**
+   * @brief Builds again with nothing changed in the project: after a
+   *        toolchain was installed, so the server can now build. With no
+   *        project module loaded yet the indicator shows `building`.
+   */
+  rebuild(): void {
+    if (this.loadedHash === undefined) {
+      this.status.set({ kind: 'building' });
     }
     this.requestBuild();
   }

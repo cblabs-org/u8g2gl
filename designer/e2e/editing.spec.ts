@@ -92,7 +92,8 @@ test('with no toolchain the project opens, framework elements render, project wi
   const status = page.locator('.status-item.wasm');
   await expect(status).toHaveAttribute('data-wasm', 'none', { timeout: 30_000 });
   await expect(status).toContainText('no toolchain');
-  await expect(status).toContainText('u8g2gl toolchain install');
+  // What to do about it sits beside it (toolchain-install.spec.ts follows it through).
+  await expect(page.locator('.install-toolchain-status')).toHaveText('Install toolchain…');
 
   const drawn = await placeholders(page);
   expect(drawn.map((p) => `${p.name}:${p.tag}`).sort()).toEqual(['formation:wd_train_formation', 'row0:wd_service_list', 'services:wd_service_list']);

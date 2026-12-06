@@ -15,7 +15,8 @@
  *              reports its errors as usage errors). `startOrAttach` is the
  *              testable core: it either attaches to a live server named by the
  *              project's lock, or replaces a stale lock, starts a server with
- *              the `editor-wasm` build job and the test run registered and
+ *              the `editor-wasm` build job, the test run and the toolchain
+ *              install (toolchain-install.ts) registered and
  *              the built designer (if there is one) at `/`, and takes the lock.
  *              The editor command (`--editor`, else `U8G2GL_EDITOR`) is split
  *              here, once, into the `FileOpener` the server's open and reveal
@@ -39,6 +40,7 @@ import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { registerEditorWasmJob } from './build/editor-wasm-job.js';
 import { registerTestRun } from './test-run/register-test-run.js';
+import { registerToolchainInstall } from './toolchain-install.js';
 import { startDesignServer, type DesignServer } from './design-server.js';
 import { isLockLive, lockIgnoreWarning, readLock, removeLockIfOwned, tryCreateLock, type DesignLock } from './lock-file.js';
 import { FileOpener, parseEditorCommand, type EditorCommand } from './file-opener.js';
@@ -180,6 +182,7 @@ export async function startOrAttach(
   const jobOptions = toolchain !== undefined ? { toolchain } : {};
   registerEditorWasmJob(server.builds, jobOptions);
   registerTestRun(server, jobOptions);
+  registerToolchainInstall(server, jobOptions);
   const lock: DesignLock = { pid: process.pid, port: server.port, token: server.token, url: server.url };
   if (!tryCreateLock(projectRoot, lock)) {
     // Another instance won the race between Step 1 and here: defer to it.

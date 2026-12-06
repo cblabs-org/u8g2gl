@@ -7,7 +7,9 @@
  * Purpose: The status bar of ui_spec §6, with one addition for served mode:
  *          the editor Wasm indicator, which says whether the canvas is drawing
  *          with this project's own widgets — and, when it is not, why and what
- *          to do. Clicking it opens Output, where the builds are logged.
+ *          to do. Clicking it opens Output, where the builds are logged. When
+ *          what is missing is an Emscripten, "Install toolchain…" sits beside
+ *          it (toolchain-install.tsx).
  * Description: Each item reads its own observable, so a change to one does not
  *              re-render the others. The selection geometry is its own
  *              component for that reason: a selection change, or a drag that
@@ -43,6 +45,7 @@ import { countRender } from '../perf/render-count';
 import { describeNotSaved } from './session-status';
 import { describeUnsaved } from './save-status';
 import { orientedNote } from '../forms/display-picker-model';
+import { InstallToolchainButton } from './toolchain-install';
 import type { DisplayRecord } from '@u8g2gl/core/schema/display-record.js';
 
 /**
@@ -50,8 +53,10 @@ import type { DisplayRecord } from '@u8g2gl/core/schema/display-record.js';
  *
  * @param status       The controller's state.
  * @param placeholders How many elements the canvas shows as placeholders.
+ * @param offered      Whether "Install toolchain…" is shown beside it, in
+ *                     which case the text need not name the CLI command.
  */
-export function describeWasm(status: WasmStatus, placeholders: number): string {
+export function describeWasm(status: WasmStatus, placeholders: number, offered = false): string {
   const shown = placeholders > 0 ? ` · ${placeholders} placeholder${placeholders === 1 ? '' : 's'}` : '';
   switch (status.kind) {
     case 'loading':
@@ -63,7 +68,9 @@ export function describeWasm(status: WasmStatus, placeholders: number): string {
     case 'stale':
       return `◐ editor Wasm: stale ${status.hash.slice(0, 8)}, rebuilding${shown}`;
     case 'none':
-      return `○ editor Wasm: no toolchain, project widgets are placeholders. Run 'u8g2gl toolchain install'`;
+      return offered
+        ? '○ editor Wasm: no toolchain, project widgets are placeholders'
+        : `○ editor Wasm: no toolchain, project widgets are placeholders. Run 'u8g2gl toolchain install'`;
     case 'failed':
       return `✕ editor Wasm: build failed${status.hash !== undefined ? `, showing ${status.hash.slice(0, 8)}` : ''}${shown}`;
   }
@@ -78,12 +85,15 @@ export function StatusBar({ onShowOutput }: { readonly onShowOutput: () => void 
   const problems = useObservable(workspace.problems);
   const errors = problems.filter((row) => row.severity === 'error').length;
   const warnings = problems.filter((row) => row.severity === 'warning').length;
+  const phase = useObservable(workspace.toolchain.phase);
+  const offered = status.kind === 'none' && status.code === 'no-emscripten' && (phase === 'offer' || phase === 'confirming' || phase === 'installing');
   const reason = status.kind === 'none' || status.kind === 'failed' ? status.reason : undefined;
   return (
     <footer className="status-bar">
       <button type="button" className="status-item wasm" data-wasm={status.kind} title={reason ?? 'Open Output'} onClick={onShowOutput}>
-        {describeWasm(status, frame.placeholders.length)}
+        {describeWasm(status, frame.placeholders.length, offered)}
       </button>
+      <InstallToolchainButton place="status" />
       <span className="status-item problems-count">
         ⛔ {errors} ⚠ {warnings}
       </span>
