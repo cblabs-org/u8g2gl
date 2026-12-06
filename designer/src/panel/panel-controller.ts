@@ -346,17 +346,28 @@ export class PanelController {
    * element lands in the text as it is now. A commit that changes nothing
    * makes no edit and no undo stop.
    *
+   * Renaming an element a layout + C++ widget's class uses by name asks the
+   * author first (`MemberGuard`, ui_spec §7.2): the commit then returns false
+   * and is written, from the text as it is by then, only once confirmed.
+   *
    * @param key   The field's attribute.
    * @param value The decoded value to write, or undefined to remove the
    *              attribute and fall back to the manifest's default (reset).
-   * @return True if the text changed.
+   * @return True if the text changed now.
    */
   commit(key: string, value: string | undefined): boolean {
     const view = this.view.get();
     if (view.kind === 'empty' || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return false;
-    const model = this.workspace.documents.open(view.file);
-    if (model === undefined) return false;
-    return this.apply(view.file, attributeEdits(model.getValue(), view.file, view.names, key, value));
+    const write = (): boolean => {
+      const model = this.workspace.documents.open(view.file);
+      return model !== undefined && this.apply(view.file, attributeEdits(model.getValue(), view.file, view.names, key, value));
+    };
+    const asked = key === 'name' && view.kind === 'elements' ? this.workspace.memberGuard.check(view.file, view.names, 'rename') : undefined;
+    if (asked === undefined) return write();
+    void asked.then((confirmed) => {
+      if (confirmed && this.workspace.loop.lastRun.get()?.result.wellFormed !== false) write();
+    });
+    return false;
   }
 
   /**

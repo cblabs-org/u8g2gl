@@ -1347,6 +1347,38 @@ target_compile_options(test_hybrid_widgets PRIVATE
 )
 u8g2gl_discover_tests(test_hybrid_widgets)
 
+# The same fixture's editor target, built by the editor host as the designer's
+# canvas builds it: each widget its own class, handed its members, and ready
+# after init (design_spec §6.5).
+add_executable(test_hybrid_editor
+    test_hybrid_editor.cpp
+    editor_host/editor_host.cpp
+    editor_host/scene_json.cpp
+    ${U8G2GL_FIXTURE_DIR}/support/fixture_u8g2_fonts.cpp
+    ${U8G2GL_HYBRID_DIR}/expected_editor/ui_editor_registry.cpp
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_meter/wd_meter.cpp
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_pair/wd_pair.cpp
+)
+target_include_directories(test_hybrid_editor PRIVATE
+    ${U8G2GL_HYBRID_DIR}/expected
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_meter
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_pair
+    ${U8G2GL_FIXTURE_DIR}/support
+    ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
+)
+target_compile_definitions(test_hybrid_editor PRIVATE
+    U8G2GL_HYBRID_SCENE_PATH="${U8G2GL_HYBRID_DIR}/expected_editor/ui_scene.json"
+    U8G2GL_HYBRID_SCRATCH_DIR="${CMAKE_CURRENT_BINARY_DIR}"
+)
+target_link_libraries(test_hybrid_editor PRIVATE
+    u8g2gl_editor_runtime
+    GTest::gtest_main
+)
+target_compile_options(test_hybrid_editor PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_hybrid_editor)
+
 # --- Fill guard: a <data> that disagrees with its C++ fails the editor build ---
 # The generated registry static_asserts that a <data>'s declared fields can call
 # its access method (schema 0.7, design_spec §9.2), so a manifest out of step

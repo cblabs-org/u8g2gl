@@ -79,8 +79,8 @@ describe('layout + C++ widgets: the generated base class and init (design_spec Â
 
   it("types a nested widget's member as its own class, and includes its header", () => {
     expect(lines('wd_pair_view.hpp', '= nullptr;')).toEqual([
-      'u8g2gl_label* title = nullptr;  // <u8g2gl_label name="title">, line 8',
-      'wd_meter* inner = nullptr;  // <wd_meter name="inner">, line 10',
+      'u8g2gl_label* title = nullptr;  // <u8g2gl_label name="title">, line 9',
+      'wd_meter* inner = nullptr;  // <wd_meter name="inner">, line 11',
     ]);
     expect(lines('wd_pair_view.hpp', '#include')).toEqual([
       '#include "u8g2gl/u8g2gl_label.h"',

@@ -8,7 +8,8 @@
  *          fixture with custom widgets), unmodified, compiled with its own
  *          widgets' C++ and rendered; a widget edit's rebuild, timed (reported,
  *          not gated); the build hash read back from the Wasm; a compile error
- *          located in the widget; and the job on the design server's queue.
+ *          located in the widget, and in a layout + C++ widget's class at its
+ *          exact line; and the job on the design server's queue.
  * Description: Needs Emscripten 5.0.3 (on PATH, or the managed install). Without
  *              one every case here is skipped with a message, so the suite
  *              still passes on a machine that has none. All cases share one
@@ -29,6 +30,9 @@ import { makeTempDir, removeTempDirs } from '../temp-project.js';
 import { fakeHost } from '../../toolchain/fake-host.js';
 import { FRAMEWORK_ROOT, DEPARTURES_PROJECT } from './departures-project.js';
 import { injectProjectAssets } from './inject-project-assets.js';
+
+/** A project of layout + C++ widgets: the generator's hybrid fixture. */
+const HYBRID_PROJECT = join(FRAMEWORK_ROOT, 'cli', 'test', 'generator', 'fixtures', 'hybrid-project');
 
 const host = nodeToolchainHost();
 // Detection only reads the real cache directory; nothing here writes it.
@@ -147,6 +151,22 @@ describe.skipIf(toolchain === undefined)('the project editor Wasm build (needs E
     );
     expect(result.diagnostics.find((d) => d.severity === 'error')?.line).toBeLessThanOrEqual(lines);
   }, 120_000);
+
+  it("locates a compile error in a layout + C++ widget's class at its own line", async () => {
+    const broken = join(makeTempDir('wasm-broken-hybrid'), 'project');
+    cpSync(HYBRID_PROJECT, broken, { recursive: true });
+    const file = join(broken, 'widgets', 'wd_pair', 'wd_pair.cpp');
+    const lines = readFileSync(file, 'utf8').split('\n');
+    const line = lines.findIndex((text) => text.includes('title->set_hidden(true);')) + 1;
+    // A member the base class does not declare: the error is on that line.
+    lines[line - 1] = lines[line - 1]!.replace('title->', 'titel->');
+    writeFileSync(file, lines.join('\n'));
+    const result = await build('O1', broken);
+    expect(result.status).toBe('failed');
+    expect(result.diagnostics).toContainEqual(
+      expect.objectContaining({ code: 'U8G2GL_EDITOR_COMPILE', severity: 'error', file: 'widgets/wd_pair/wd_pair.cpp', line }),
+    );
+  }, 300_000);
 
   it('runs as the editor-wasm job on the design server\'s queue', async () => {
     const queue = new BuildQueue(project);

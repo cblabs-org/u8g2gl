@@ -84,6 +84,18 @@
  *                `bind_y`) carries `origin`: its container's absolute corner on
  *                that axis, which the host adds to the subject's value as
  *                firmware does (§7.2).
+ *              - `view`, on a layout + C++ widget's object (design_spec §6.5):
+ *                `{ base, members }`, the class it extends and its members'
+ *                object indices in its generated base's parameter order. The
+ *                host hands it those objects after constructing them all and
+ *                before the first init step, as firmware init does, and draws
+ *                it as `base` instead when the canvas shows the layout only.
+ *                With it, on the screen, `view_ready`: the object indices
+ *                whose on_view_ready() the host calls after the last init
+ *                step, in firmware's order, a nested widget first. Both were
+ *                added to version 6 without a bump: the scene, the registry
+ *                and the host that reads them are built by one CLI, and a
+ *                screen with no such widget is described exactly as before.
  *              - Every element carries `source`: `{ file, line, column, start,
  *                end }`, where it is written, or null. `start` and `end` are the
  *                element's whole range as text offsets; they were added to
@@ -119,6 +131,7 @@ import { imageDeclarations } from './images.js';
 import {
   classOf,
   flagComparison,
+  hybridViews,
   INIT_STEPS,
   placeScreen,
   rectangleOf,
@@ -127,6 +140,7 @@ import {
   styleOverridesOf,
   writtenProperties,
   type FlagComparison,
+  type HybridView,
   type Placement,
 } from './screen-model.js';
 import { styleIdentifiers } from './styles.js';
@@ -279,6 +293,7 @@ function objectJson(
   element: RealisedElement,
   placement: Placement,
   blocks: readonly CollectionStorage[],
+  view: { readonly [key: string]: Json },
 ): { [key: string]: Json } {
   const rectangle = rectangleOf(element, placement);
   const bindings: Json[] = [];
@@ -331,6 +346,28 @@ function objectJson(
     bindings,
     flags,
     ...eventsJson(element),
+    ...view,
+  };
+}
+
+// viewJson
+// A layout + C++ widget's `view` (design_spec §6.5): the class it extends,
+// which the canvas's Layout only draws it as, and its members' object
+// indices in its generated base's parameter order. Nothing for any other
+// object.
+//   view      — the widget and its members, or undefined
+//   manifests — the registry, for the class it extends
+function viewJson(view: HybridView | undefined, manifests: ManifestRegistry): { [key: string]: Json } {
+  if (view === undefined) return {};
+  const extended = manifests.get(view.manifest.declared.extends ?? '');
+  if (extended === undefined) {
+    throw new Error(`'${view.object.identifier}' extends a class the registry refuses.`);
+  }
+  return {
+    view: {
+      base: classOf(extended).name,
+      members: view.members.map((member) => member.objectIndex ?? null),
+    },
   };
 }
 
@@ -448,6 +485,8 @@ function screenJson(
     }
     return placement;
   };
+  const views = hybridViews(realised.elements, placed, manifests);
+  const viewOf = (element: RealisedElement): HybridView | undefined => views.find((view) => view.object === element);
   return {
     name: realised.screen.name,
     objects: realised.objects.length,
@@ -459,9 +498,13 @@ function screenJson(
             step.element,
             placed(step.element),
             collections.filter((block) => block.element === step.element),
+            viewJson(viewOf(step.element), manifests),
           )
         : drawCallJson(step.element, placed(step.element)),
     ),
+    // The order the host calls each layout + C++ widget's on_view_ready() in,
+    // after the last init step: firmware init's order, a nested widget first.
+    ...(views.length === 0 ? {} : { view_ready: views.map((view) => view.object.objectIndex ?? null) }),
   };
 }
 

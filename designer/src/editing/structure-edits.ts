@@ -29,6 +29,7 @@
  * - Placed:             A selected element and its parent
  * - topSelected():      The selected elements that are not inside another selected one
  * - deleteEdits():      Remove the selected elements
+ * - deletedNames():     Every name a delete removes: the selected and their named descendants
  * - Duplication:        A duplicate's edits and the copies' names
  * - duplicateEdits():   Copy the selected elements after themselves
  */
@@ -81,6 +82,27 @@ export function topSelected(cst: CstDocument, names: readonly string[]): Placed[
  */
 export function deleteEdits(cst: CstDocument, names: readonly string[]): TextEdit[] {
   return topSelected(cst, names).flatMap(({ element }) => removeElement(cst, element));
+}
+
+/**
+ * @brief Every name a delete of the selected elements removes from the text:
+ *        each selected element's and each of its named descendants', since
+ *        they go with it. What a guard on a name's uses must check, so a
+ *        container's delete is not passed for the children it takes along.
+ *
+ * @param cst   The current text's CST.
+ * @param names The selected names; any not in the document are ignored.
+ * @return The names, in document order.
+ */
+export function deletedNames(cst: CstDocument, names: readonly string[]): string[] {
+  const found: string[] = [];
+  const walk = (element: CstElement): void => {
+    const name = nameOf(element);
+    if (name !== undefined) found.push(name);
+    for (const child of element.children) if (child.kind === 'element') walk(child);
+  };
+  for (const { element } of topSelected(cst, names)) walk(element);
+  return found;
 }
 
 /** A duplicate: its edits, and each original's copy's name, in document order. */

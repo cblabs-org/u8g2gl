@@ -21,7 +21,12 @@
  * - widgetKind():     A manifest's kind, or undefined for one that is neither
  * - KIND_LABEL:       The badge's text for each kind
  * - KIND_TITLE:       The badge's one-sentence explanation for each kind
+ * - memberDeclarations(): A layout + C++ widget's members, as its class declares them
  */
+
+import { isHybrid, viewMembers, type ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
+import type { WidgetManifest } from '@u8g2gl/core/schema/widget-manifest.js';
+import { classOf } from '@u8g2gl/core/generator/emit/screen-model.js';
 
 /** How a widget is built: its `<view>`, its C++ class, or both. */
 export type WidgetKind = 'layout' | 'cpp' | 'hybrid';
@@ -66,3 +71,24 @@ export const KIND_TITLE: Readonly<Record<WidgetKind, string>> = {
   cpp: 'A C++ widget: its class draws it, and it has no <view> to edit on the canvas.',
   hybrid: 'A layout + C++ widget: its <view> is the initial layout, and its C++ class moves, hides and changes those elements at run time.',
 };
+
+/**
+ * @brief A layout + C++ widget's members, each as its generated base class
+ *        declares it (`u8g2gl_label* caption`), by the element's name: what
+ *        the Explorer marks its Layout rows with (ui_spec §6), so an author
+ *        sees which elements the class reaches and by what name. From the
+ *        same list the generator emits the base from, so the two never differ.
+ *
+ * @param declared The widget's manifest as written, or undefined.
+ * @param manifests The registry, for each member's class.
+ * @return Name → declaration; empty for any other kind of widget.
+ */
+export function memberDeclarations(declared: WidgetManifest | undefined, manifests: ManifestRegistry | undefined): ReadonlyMap<string, string> {
+  const declarations = new Map<string, string>();
+  if (declared === undefined || manifests === undefined || !isHybrid(declared)) return declarations;
+  for (const member of viewMembers(declared, manifests)) {
+    const manifest = manifests.get(member.tag);
+    if (manifest !== undefined) declarations.set(member.name, `${classOf(manifest).name}* ${member.name}`);
+  }
+  return declarations;
+}

@@ -78,6 +78,17 @@ const CORPUS: readonly CorpusProject[] = [
   // It declares a <focus_ring>, which builds (§12.2), so its frames are compared too.
   { name: 'valid-project', dir: join(CLI_ROOT, 'test', 'integration', 'fixtures', 'valid-project') },
   { name: 'emit-project', dir: join(CLI_ROOT, 'test', 'generator', 'fixtures', 'emit-project') },
+  // Layout + C++ widgets (design_spec §6.5), each built with its own class on
+  // both targets, handed its members and ready after init. Lit: each meter's
+  // panel border, its right edge; unlit: inside a panel, clear of its value.
+  {
+    name: 'hybrid-project',
+    dir: join(CLI_ROOT, 'test', 'generator', 'fixtures', 'hybrid-project'),
+    expectPixels: {
+      lit: [[59, 17], [123, 17], [59, 55]],
+      unlit: [[39, 17], [103, 17], [39, 55]],
+    },
+  },
   // Two screens, each with a focus ring whose first member is a button: on
   // activation it is focused and drawn inverted, on both targets (§12.2).
   { name: 'input_menu', dir: join(FRAMEWORK_ROOT, 'test', 'input_menu') },

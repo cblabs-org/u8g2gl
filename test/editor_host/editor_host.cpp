@@ -244,6 +244,32 @@ bool editor_host::build_object(const scene_json& element) {
     return true;
 }
 
+// attach_view
+// A layout + C++ widget's members (design_spec §6.5): the objects the scene
+// names, in its generated base's parameter order, handed over after every
+// object exists and before any is configured, as firmware init does. The
+// runtime checks each against the class the base declares before casting.
+bool editor_host::attach_view(size_t index, const scene_json& element) {
+    if (!element.has("view")) {
+        return true;
+    }
+    const std::string& name = element.get("name").as_string();
+    std::vector<u8g2gl_obj*> members;
+    std::vector<const char*> tags;
+    for (const scene_json& member : element.get("view").get("members").items()) {
+        const int32_t at = member.as_int();
+        if (!member.is_number() || at < 0 || static_cast<size_t>(at) >= objects_.size()) {
+            return fail(name + ": its view names an object the screen does not have");
+        }
+        members.push_back(objects_[static_cast<size_t>(at)]);
+        tags.push_back(classes_[static_cast<size_t>(at)]->tag);
+    }
+    if (!u8g2gl_editor_attach_view(*classes_[index], objects_[index], members.data(), tags.data(), members.size())) {
+        return fail(name + ": its view's members are not the classes its base class takes");
+    }
+    return true;
+}
+
 // attach_storage
 // Each of an object's collections (§9.2): the layout the scene describes, its
 // bytes from the arena, and a view handed to the widget keyed by the block's
@@ -457,6 +483,12 @@ bool editor_host::build(const std::string& screen) {
     if (static_cast<int32_t>(objects_.size()) != screen_->get("objects").as_int()) {
         return fail("object count disagrees with the scene");
     }
+    // Each layout + C++ widget gets its members before anything is configured.
+    for (size_t i = 0; i < objects.size(); ++i) {
+        if (!attach_view(i, *objects[i])) {
+            return false;
+        }
+    }
     // --- Steps 2-4: Configure, in the order the scene gives ---
     // The firmware init's order travels in the scene (screen-model.ts's
     // INIT_STEPS), so the host never states its own.
@@ -474,6 +506,14 @@ bool editor_host::build(const std::string& screen) {
     }
     if (scene_.get("init").items().size() != 3) {
         return fail("the scene's init order does not name the three configuring steps");
+    }
+    // --- Step 5: Each layout + C++ widget's view is ready, a nested one first ---
+    for (const scene_json& ready : screen_->get("view_ready").items()) {
+        const int32_t at = ready.as_int();
+        if (!ready.is_number() || at < 0 || static_cast<size_t>(at) >= objects_.size()) {
+            return fail("view_ready names an object the screen does not have");
+        }
+        objects_[static_cast<size_t>(at)]->on_view_ready();
     }
     return true;
 }

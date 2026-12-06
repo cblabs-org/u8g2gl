@@ -160,6 +160,7 @@ export async function buildEditorWasm(options: EditorWasmBuildOptions): Promise<
   // headers, since any of them can change what it compiles to.
   const projectHeaders = hashFiles([
     ...prepared.widgetHeaders,
+    ...prepared.viewHeaders,
     join(prepared.generatedDir, 'ui.hpp'),
     join(prepared.generatedDir, 'u8g2gl_generated_config.h'),
   ]);

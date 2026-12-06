@@ -158,6 +158,7 @@ import {
   type WidgetPreviewsCheck,
 } from '../samples/widget-previews';
 import type { StaticChild } from '@u8g2gl/core/schema/widget-node.js';
+import { screenHasViews } from '../canvas/layout-only';
 
 /** A device-space rectangle. */
 export interface Rect {
@@ -383,6 +384,12 @@ export interface TextPipelineResult {
   readonly timings: Readonly<Record<TextStage, number>>;
   /** The widget the canvas shows, in widget context; undefined while a screen is shown. */
   readonly widget: WidgetContext | undefined;
+  /**
+   * Whether the screen drawn holds a layout + C++ widget (design_spec §6.5),
+   * whose class the canvas runs over its layout: when the toolbar offers
+   * Layout only (ui_spec §7.2).
+   */
+  readonly views: boolean;
 }
 
 /** The text pipeline's stages, in the order a run takes them. */
@@ -469,6 +476,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
   const screenIndex = context !== undefined ? -1 : model.screens.findIndex((s) => s.name === screen);
   const wellFormed = !diagnostics.diagnostics.some((d) => d.code === DIAGNOSTIC_CODES.MALFORMED_XML);
   let scene: string | undefined;
+  let views = false;
   let bounds: ReadonlyMap<string, Rect> = new Map();
   let placed: ReadonlyMap<string, Rect> = new Map();
   let targets: readonly HitTarget[] = [];
@@ -480,6 +488,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
     // A frame that leaves out a required prop is not drawn: what it would
     // draw is not what any instance draws, and a test run could not build it.
     scene = preview.scene === undefined || context?.frameRefusal !== undefined ? undefined : JSON.stringify(preview.scene);
+    views = scene !== undefined && screenHasViews(preview.scene, PREVIEW_SCREEN_NAME);
     if (scene !== undefined) ({ bounds, placed, targets, placements, drawnBy } = selectable(previewSteps(preview.elements)));
   } else if (wellFormed && context === undefined && target !== undefined && input.assets !== undefined) {
     try {
@@ -490,25 +499,25 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
         manifests: model.manifests,
       });
       storage = storageByName(capacities.collections, screen);
-      scene = JSON.stringify(
-        describeScenes({
-          project: {
-            project: model.project,
-            globals: model.globals,
-            screens: model.screens,
-            capacities,
-            manifests: model.manifests,
-            images: input.assets.images,
-            compiledFonts: input.assets.fonts,
-            bdfLicenceFiles: new Map(),
-            stamp: '',
-          },
-          realised: realisation.screens,
-          resolved: pipeline.resolution.screens,
+      const described = describeScenes({
+        project: {
+          project: model.project,
+          globals: model.globals,
+          screens: model.screens,
+          capacities,
           manifests: model.manifests,
-          generated: { source: 'u8g2gl.xml', schema: model.project.schema, generator: 'designer', target: target.name },
-        }),
-      );
+          images: input.assets.images,
+          compiledFonts: input.assets.fonts,
+          bdfLicenceFiles: new Map(),
+          stamp: '',
+        },
+        realised: realisation.screens,
+        resolved: pipeline.resolution.screens,
+        manifests: model.manifests,
+        generated: { source: 'u8g2gl.xml', schema: model.project.schema, generator: 'designer', target: target.name },
+      });
+      scene = JSON.stringify(described);
+      views = screenHasViews(described, screen);
       const realised = realisation.screens[screenIndex];
       const resolved = pipeline.resolution.screens[screenIndex];
       if (realised !== undefined && resolved !== undefined) {
@@ -519,6 +528,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
       // one is a defect, which must not pass for the "unbuildable" state.
       if (diagnostics.errors === 0) throw error;
       scene = undefined;
+      views = false;
       bounds = new Map();
       placed = new Map();
       targets = [];
@@ -572,6 +582,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
     collectionData: context !== undefined ? frameCollectionData(context) : collectionDataJson(sampleApplied, screenFile),
     timings,
     widget: context,
+    views,
   };
 }
 

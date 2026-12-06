@@ -9,7 +9,8 @@
  *          it that meter as a member typed as wd_meter, so the pair drives the
  *          meter through the meter's own class.
  * Description: Records whether its meter was ready before it, which is the
- *              order generated init promises (a nested widget first).
+ *              order generated init promises (a nested widget first), and
+ *              hides its title once its view is ready.
  *
  * Exported Classes:
  * - wd_pair: A meter beside a title

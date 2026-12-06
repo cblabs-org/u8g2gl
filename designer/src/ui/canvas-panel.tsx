@@ -20,7 +20,10 @@
  *              selection, so selecting or dragging re-renders none of it. The
  *              toolbar sets the zoom (1× to 8×, or fit), the animation
  *              freeze and the Outlines toggle, which boxes every drawn
- *              element on the overlay and is remembered per browser. It holds
+ *              element on the overlay and is remembered per browser. While
+ *              the drawn screen holds a layout + C++ widget, whose class the
+ *              canvas runs over its layout, it offers Layout only, which
+ *              draws the layout without the class and is remembered too. It holds
  *              Save for the drawn screen (`canvas-save-button.tsx`), the align and distribute buttons
  *              (`align-toolbar.tsx`), which share the gestures' edit path and
  *              subscribe to the selection themselves, and Run with the last
@@ -57,6 +60,8 @@ import { useEffect, useRef, useState } from 'react';
 import { CanvasView } from '../canvas/canvas-view';
 import { CanvasEditor } from '../editing/canvas-editor';
 import { planInsert } from '../editing/insert-element';
+import { deletedNames } from '../editing/structure-edits';
+import { parseCst } from '@u8g2gl/core/cst/index.js';
 import { projectNames } from '../documents/element-names';
 import { CanvasGestures } from '../selection/canvas-gestures';
 import { AlignToolbar } from './align-toolbar';
@@ -84,6 +89,8 @@ export function CanvasPanel(): React.JSX.Element {
   const state = useObservable(loop.frameState);
   const frozen = useObservable(loop.frozen);
   const outlines = useObservable(loop.outlines);
+  const layoutOnly = useObservable(loop.layoutOnly);
+  const views = useObservable(loop.views);
   const widget = useObservable(loop.widget);
   const gallery = useObservable(loop.gallery) && widget !== undefined;
   const isFramework = useObservable(workspace.wasm.isFramework);
@@ -128,6 +135,11 @@ export function CanvasPanel(): React.JSX.Element {
       takenNames: () => {
         const run = loop.lastRun.get();
         return run === undefined ? new Set<string>() : projectNames(run.result.model);
+      },
+      // A delete takes its selection's named descendants with it, so each is checked.
+      guardDelete: (file, names) => {
+        const text = workspace.documents.textOf(file);
+        return text === undefined ? undefined : workspace.memberGuard.check(file, deletedNames(parseCst(text, file).cst, names), 'delete');
       },
     });
     return () => {
@@ -197,6 +209,17 @@ export function CanvasPanel(): React.JSX.Element {
         <button type="button" aria-pressed={frozen} onClick={() => loop.frozen.set(!frozen)} title="Pin animation at t = 0">
           {frozen ? '❚❚ frozen' : '▶ live'}
         </button>
+        {views && (
+          <button
+            type="button"
+            className="layout-only-toggle"
+            aria-pressed={layoutOnly}
+            onClick={() => loop.layoutOnly.set(!layoutOnly)}
+            title="Draw each layout + C++ widget's layout alone, without its class running"
+          >
+            Layout only
+          </button>
+        )}
         <button type="button" className="outlines-toggle" aria-pressed={outlines} onClick={() => loop.outlines.set(!outlines)} title="Show every element's box">
           ⬚ Outlines
         </button>

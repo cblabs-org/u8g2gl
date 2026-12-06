@@ -72,7 +72,7 @@ import { ExplorerExpansion, groupKey } from './explorer-expansion';
 import { groupFiles, type ExplorerEntry, type ExplorerGroup } from './explorer-groups';
 import { entryMenu, sourceMenu, type EntryCommands } from './explorer-menu';
 import type { MenuItem } from './menu-item';
-import { KIND_LABEL, KIND_TITLE, widgetKind, type WidgetKind } from './widget-kind';
+import { KIND_LABEL, KIND_TITLE, memberDeclarations, widgetKind, type WidgetKind } from './widget-kind';
 import { FileActions, hostPlatform } from './file-actions';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
@@ -112,6 +112,12 @@ export function Explorer(): React.JSX.Element {
   // kindOf
   // A Widgets entry's kind, from its manifest as the last run parsed it.
   const kindOf = useCallback((entry: ExplorerEntry): WidgetKind | undefined => (entry.shared ? undefined : widgetKind(registry?.get(entry.label)?.declared)), [registry]);
+  // membersOf
+  // A layout + C++ widget's members, as its class declares them, for its rows.
+  const membersOf = useCallback(
+    (entry: ExplorerEntry): ReadonlyMap<string, string> => (entry.shared ? new Map() : memberDeclarations(registry?.get(entry.label)?.declared, registry)),
+    [registry],
+  );
   const iconOf = useCallback(
     (tag: string): string => {
       const api = registry?.get(tag)?.declared.api;
@@ -298,6 +304,7 @@ export function Explorer(): React.JSX.Element {
                               onToggle: (which, on) => expansion.setExpanded(groupKey(path, which), on),
                               onOpenSource: (source) => workspace.openFile({ path: source }),
                               onSourceMenu: (event, source) => openMenu(event, `${source.slice(source.lastIndexOf('/') + 1)} actions`, sourceMenu(source, commands)),
+                              members: membersOf(entry),
                             },
                           }
                         : {})}

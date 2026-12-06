@@ -119,6 +119,12 @@ export interface WidgetGroups {
   readonly onOpenSource: (path: string) => void;
   /** Opens a Source row's context menu, at the pointer or the row. */
   readonly onSourceMenu: (event: React.MouseEvent | React.KeyboardEvent, path: string) => void;
+  /**
+   * A layout + C++ widget's members, by element name, as its class declares
+   * them (`u8g2gl_label* caption`): shown on each such Layout row in place of
+   * its tag. Empty for any other widget.
+   */
+  readonly members?: ReadonlyMap<string, string>;
 }
 
 /** A widget tree's group. */
@@ -386,7 +392,13 @@ export function ElementTreeView({
             )}
             <Icon name={iconOf(node.tag)} size={14} className="element-icon" />
             <span className="element-name">{node.name}</span>
-            <span className="element-tag">{node.tag}</span>
+            {groups?.members?.has(node.name) === true ? (
+              <span className="member-mark" title={`Its class reaches it as the member ${groups.members.get(node.name) ?? ''} (design_spec §6.5)`}>
+                {groups.members.get(node.name)}
+              </span>
+            ) : (
+              <span className="element-tag">{node.tag}</span>
+            )}
             {node.ring !== undefined && (
               <span className="ring-mark" role="img" aria-label={`focus ring stop ${node.ring}`} title={`Focus ring stop ${node.ring} (§12.2)`}>
                 ◎{node.ring}

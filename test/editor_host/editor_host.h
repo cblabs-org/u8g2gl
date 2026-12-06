@@ -22,6 +22,9 @@
  *              the runtime's side, then configures them in the order the scene's
  *              `init` gives — the firmware init's own order: rectangle and
  *              properties, styles and overrides, bindings and flag directives.
+ *              A layout + C++ widget (design_spec §6.5) is handed its members
+ *              between construction and the first step, and its on_view_ready()
+ *              runs after the last, in the scene's `view_ready` order.
  *              `render()` walks the draw order: objects through
  *              u8g2gl_render_object(), draw calls through draw-by-name after
  *              their guard, inside u8g2gl_clip_scope where the scene says.
@@ -132,6 +135,7 @@ private:
     bool subject_type_of(const scene_json& json, u8g2gl_subject_type_t* out) const;
     bool build_object(const scene_json& element);
     bool configure_object(size_t index, const scene_json& element);
+    bool attach_view(size_t index, const scene_json& element);
     bool attach_storage(size_t index, const scene_json& element);
     bool apply_styles(size_t index, const scene_json& element);
     bool bind_object(size_t index, const scene_json& element);

@@ -130,6 +130,8 @@ constexpr rect kLeftValueRect = {2, 12, 40, 10};
 constexpr rect kRightValueRect = {66, 12, 40, 10};
 constexpr rect kLeftCaptionDesigned = {0, 0, 30, 10};  // "Meter": five 6-px glyphs
 constexpr rect kLeftCaptionSlid = {30, 0, 30, 10};
+constexpr rect kPairTitleRect = {0, 28, 60, 10};
+constexpr rect kPairInnerCaptionRect = {0, 38, 30, 10};
 
 }  // namespace
 
@@ -180,6 +182,16 @@ TEST(HybridWidget, ANestedWidgetIsAMemberOfItsOwnClassAndReadyFirst) {
 }
 
 // --- The class drives its layout, and the frame shows it ---
+
+TEST(HybridWidget, WhatTheClassDoesWhenItsViewIsReadyIsInTheFirstFrame) {
+    // wd_pair hides its designed title, "Pair" at (0, 28), in on_view_ready().
+    real_display real;
+    frame(real);
+    EXPECT_TRUE(ui_home_pair.title_element()->is_hidden());
+    EXPECT_EQ(real.lit(kPairTitleRect), 0);
+    EXPECT_GT(real.lit(kPairInnerCaptionRect), 0) << "the meter beneath it is drawn";
+}
+
 
 TEST(HybridWidget, TheClassHidesAnElementOfOneInstanceOnly) {
     real_display before;

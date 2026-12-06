@@ -37,8 +37,8 @@ protected:
     // Null while the widget's constructor runs: never touch them there. Set
     // before any setter is called; on_view_ready() is the first hook at which
     // every element is also configured.
-    u8g2gl_label* title = nullptr;  // <u8g2gl_label name="title">, line 8
-    wd_meter* inner = nullptr;  // <wd_meter name="inner">, line 10
+    u8g2gl_label* title = nullptr;  // <u8g2gl_label name="title">, line 9
+    wd_meter* inner = nullptr;  // <wd_meter name="inner">, line 11
 };
 
 #endif  // WD_PAIR_VIEW_HPP

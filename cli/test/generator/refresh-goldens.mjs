@@ -54,8 +54,13 @@ const FIXTURES = [
   { project: resolve(here, 'fixtures/overflow-project'), expected: resolve(here, 'fixtures/overflow-project/expected') },
   // Layout + C++ widgets (design_spec §6.5): each one's generated base class
   // and the init that fills it, compiled with the widgets' own classes by the
-  // C++ suite (test_hybrid_widgets.cpp).
-  { project: resolve(here, 'fixtures/hybrid-project'), expected: resolve(here, 'fixtures/hybrid-project/expected') },
+  // C++ suite (test_hybrid_widgets.cpp), and the editor target, which the
+  // editor host builds the same screen from (test_hybrid_editor.cpp).
+  {
+    project: resolve(here, 'fixtures/hybrid-project'),
+    expected: resolve(here, 'fixtures/hybrid-project/expected'),
+    editor: resolve(here, 'fixtures/hybrid-project/expected_editor'),
+  },
   {
     project: resolve(here, '../../../test/generated_fixture'),
     expected: resolve(here, '../../../test/generated_fixture/generated'),

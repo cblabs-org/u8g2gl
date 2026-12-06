@@ -237,6 +237,23 @@ bool u8g2gl_editor_set_rect(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, int
     return true;
 }
 
+// u8g2gl_editor_attach_view
+// Checks every member's class before the thunk casts to it: a cast to the
+// wrong class would be undefined behaviour the canvas could not report.
+bool u8g2gl_editor_attach_view(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, u8g2gl_obj* const* members,
+                               const char* const* member_tags, size_t count) {
+    if (obj == nullptr || cls.attach_view == nullptr || count != cls.view_member_count) {
+        return false;
+    }
+    for (size_t i = 0; i < count; ++i) {
+        if (members[i] == nullptr || member_tags[i] == nullptr || std::strcmp(member_tags[i], cls.view_members[i]) != 0) {
+            return false;
+        }
+    }
+    cls.attach_view(obj, members);
+    return true;
+}
+
 bool u8g2gl_editor_set_property(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, const char* name,
                                 const u8g2gl_editor_value& value) {
     const u8g2gl_editor_property* property = u8g2gl_editor_find_property(cls, name);

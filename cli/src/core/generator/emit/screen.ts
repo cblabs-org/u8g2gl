@@ -88,7 +88,7 @@
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../schema/diagnostic.js';
 import { isStyleAttribute, STYLE_ATTRIBUTES } from '../../schema/globals.js';
 import { namedStyles } from '../../schema/widget-node.js';
-import { isHybrid, viewMembers, type ManifestRegistry } from '../../manifest/index.js';
+import { isHybrid, type ManifestRegistry } from '../../manifest/index.js';
 import { ATTACH_VIEW_METHOD } from './view-base.js';
 import {
   EVENTS_TABLE,
@@ -105,7 +105,6 @@ import {
   storageDerivation,
   storageIdentifiers,
   U8G2GL_NO_PARENT,
-  walkRealised,
   type CollectionStorage,
   type RealisedElement,
   type RealisedScreen,
@@ -122,6 +121,7 @@ import {
   placeScreen,
   argPropOf,
   elementHandles,
+  hybridViews,
   needsComposedBaseStyle,
   rectangleOf,
   screenInputOf,
@@ -616,52 +616,6 @@ function inputTableLines(input: ScreenInput, ringTable: string, eventsTable: str
     );
   }
   return lines;
-}
-
-/** One layout + C++ widget on the screen, and the objects its base class points at. */
-interface HybridView {
-  readonly object: RealisedElement;
-  /** Its members' objects, in its base class's parameter order. */
-  readonly members: readonly RealisedElement[];
-}
-
-// hybridViews
-// Every layout + C++ widget among a screen's objects, with its members, in
-// post-order: a hybrid nested in another comes before the one containing it,
-// which is the order their on_view_ready() hooks run in (§6.5).
-//   elements  — the screen's realised top-level elements
-//   placed    — each object's placement, for its manifest
-//   manifests — the registry, to hold the members to viewMembers()' list
-function hybridViews(
-  elements: readonly RealisedElement[],
-  placed: (element: RealisedElement) => Placement,
-  manifests: ManifestRegistry,
-): HybridView[] {
-  const found: HybridView[] = [];
-  const visit = (nodes: readonly RealisedElement[]): void => {
-    for (const node of nodes) {
-      visit(node.children);
-      if (node.objectIndex === undefined || !isHybrid(placed(node).manifest.declared)) continue;
-      // Its members are the objects written in its own <view>: expanded
-      // through this instance last, and marked by realisation.
-      const members: RealisedElement[] = [];
-      walkRealised(node.children, (child) => {
-        const site = child.element.instantiation[child.element.instantiation.length - 1];
-        if (site?.identifier === node.identifier && child.reasons.includes('typed_child_pointer')) members.push(child);
-      });
-      // The base class's parameters are viewMembers(), from the manifest; the
-      // two lists are built from one document, so a difference is a broken
-      // pipeline, never a user error.
-      const expected = viewMembers(placed(node).manifest.declared, manifests).map((member) => member.name);
-      const actual = members.map((member) => member.element.name);
-      if (expected.join(',') !== actual.join(',')) {
-        throw new Error(`'${node.identifier}' has members [${actual.join(', ')}], but its base class takes [${expected.join(', ')}].`);
-      }
-      found.push({ object: node, members });
-    }
-  };
-  visit(elements);
-  return found;
 }
 
 // stepsOrNone

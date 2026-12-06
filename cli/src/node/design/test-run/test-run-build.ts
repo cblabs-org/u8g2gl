@@ -175,6 +175,7 @@ export async function buildTestRunHarness(options: TestRunBuildOptions): Promise
     .map((name) => join(prepared.generatedDir, name));
   const projectHeaders = hashFiles([
     ...prepared.widgetHeaders,
+    ...prepared.viewHeaders,
     join(prepared.generatedDir, 'ui.hpp'),
     join(prepared.generatedDir, 'u8g2gl_generated_config.h'),
   ]);

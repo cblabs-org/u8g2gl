@@ -54,6 +54,8 @@
  *   into one base before it is applied (§10, focus_style)
  * - ProjectInput, projectInputOf(): Whether a project has input, and the
  *   callbacks `ui.hpp` declares (§12.3)
+ * - HybridView, hybridViews(): Each layout + C++ widget on a screen and its
+ *   members, in the order their views become ready (design_spec §6.5)
  */
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../schema/diagnostic.js';
@@ -62,7 +64,7 @@ import type { ElementArgDef, PropDef } from '../../schema/widget-manifest.js';
 import { isStyleAttribute } from '../../schema/globals.js';
 import { FLAG_COMPARISONS, namedStyles, staticChildrenOf, type EventChild, type WidgetNode } from '../../schema/widget-node.js';
 import { eventsOf } from '../../schema/input-model.js';
-import { isHybrid, ROOT_CLASS_MANIFEST, type EffectiveManifest, type ManifestRegistry } from '../../manifest/index.js';
+import { isHybrid, ROOT_CLASS_MANIFEST, viewMembers, type EffectiveManifest, type ManifestRegistry } from '../../manifest/index.js';
 import { geometryBindingFor, type ResolvedElement, type ResolvedScreen } from '../../resolver/index.js';
 import {
   elementHandleIdentifier,
@@ -70,6 +72,7 @@ import {
   type RealisedBinding,
   type RealisedElement,
   type RealisedScreen,
+  walkRealised,
 } from '../../realise/index.js';
 import { objectIdentifier } from '../../resolver/mangle.js';
 import { resolvedLiteralFor } from './draw-args.js';
@@ -717,4 +720,59 @@ export function projectInputOf(realised: readonly RealisedScreen[] | undefined):
     }
   }
   return { hasInput, callbacks };
+}
+
+/** One layout + C++ widget on the screen, and the objects its base class points at. */
+export interface HybridView {
+  readonly object: RealisedElement;
+  /** Its effective manifest. */
+  readonly manifest: EffectiveManifest;
+  /** Its members' objects, in its base class's parameter order. */
+  readonly members: readonly RealisedElement[];
+}
+
+/**
+ * @brief Every layout + C++ widget among a screen's objects, with its members
+ *        (design_spec §6.5), in post-order: a widget nested in another comes
+ *        before the one containing it, which is the order their
+ *        on_view_ready() hooks run in. Both targets read it, so firmware init
+ *        and the editor host hand over the same objects in the same order.
+ *
+ * @param elements  The screen's realised top-level elements.
+ * @param placed    Each object's placement, for its manifest.
+ * @param manifests The registry, to hold the members to viewMembers()' list.
+ * @throws Error when the members realisation marked differ from the generated
+ *         base's parameters: two lists from one document, so a broken
+ *         pipeline, never a user error.
+ */
+export function hybridViews(
+  elements: readonly RealisedElement[],
+  placed: (element: RealisedElement) => Placement,
+  manifests: ManifestRegistry,
+): HybridView[] {
+  const found: HybridView[] = [];
+  const visit = (nodes: readonly RealisedElement[]): void => {
+    for (const node of nodes) {
+      visit(node.children);
+      if (node.objectIndex === undefined || !isHybrid(placed(node).manifest.declared)) continue;
+      // Its members are the objects written in its own <view>: expanded
+      // through this instance last, and marked by realisation.
+      const members: RealisedElement[] = [];
+      walkRealised(node.children, (child) => {
+        const site = child.element.instantiation[child.element.instantiation.length - 1];
+        if (site?.identifier === node.identifier && child.reasons.includes('typed_child_pointer')) members.push(child);
+      });
+      // The base class's parameters are viewMembers(), from the manifest; the
+      // two lists are built from one document, so a difference is a broken
+      // pipeline, never a user error.
+      const expected = viewMembers(placed(node).manifest.declared, manifests).map((member) => member.name);
+      const actual = members.map((member) => member.element.name);
+      if (expected.join(',') !== actual.join(',')) {
+        throw new Error(`'${node.identifier}' has members [${actual.join(', ')}], but its base class takes [${expected.join(', ')}].`);
+      }
+      found.push({ object: node, manifest: placed(node).manifest, members });
+    }
+  };
+  visit(elements);
+  return found;
 }

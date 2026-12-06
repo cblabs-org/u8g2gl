@@ -47,7 +47,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve, sep } from 'node:path';
 import { compileProjectAssets } from '../../../core/assets/index.js';
-import { emitEditorFiles } from '../../../core/generator/emit/index.js';
+import { emitEditorFiles, viewBasePath } from '../../../core/generator/emit/index.js';
+import { isHybrid } from '../../../core/manifest/index.js';
 import { generate } from '../../../core/generator/index.js';
 import type { Diagnostic } from '../../../core/schema/diagnostic.js';
 import { getGeneratorVersion } from '../../generator-version.js';
@@ -81,6 +82,12 @@ export type PreparedBuild =
       readonly widgetUnits: readonly string[];
       /** Every widget header, absolute: a change to one recompiles the project's units. */
       readonly widgetHeaders: readonly string[];
+      /**
+       * Each layout + C++ widget's generated base class header, absolute
+       * (design_spec §6.5): its class includes it, so a change to one
+       * recompiles the project's units as a widget header's does.
+       */
+      readonly viewHeaders: readonly string[];
       /** SHA-256 hex of every input (see the file header). */
       readonly buildHash: string;
       /** Warnings from generation. */
@@ -191,6 +198,9 @@ export async function prepareBuild(projectRoot: string, cacheRoot: string, frame
     widgetDirs,
     widgetUnits: widgetFiles.filter((file) => UNIT_EXTENSIONS.some((ext) => file.endsWith(ext))),
     widgetHeaders: widgetFiles.filter((file) => HEADER_EXTENSIONS.some((ext) => file.endsWith(ext))),
+    viewHeaders: loaded.model.manifests.declaredComposites
+      .filter((manifest) => isHybrid(manifest) && loaded.model.manifests.get(manifest.name)?.origin === 'project')
+      .map((manifest) => join(generatedDir, viewBasePath(manifest.name))),
     buildHash: hash.digest('hex'),
     diagnostics: result.diagnostics,
   };
