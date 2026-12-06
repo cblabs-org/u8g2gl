@@ -70,8 +70,10 @@ Execute **WO1, then WO2, then WO3, then WO4, then WO5**.
     `build:e2e` before `test:e2e`, and run `npm run build` before `test:e2e:production`.
   - **Goldens:** `node cli/test/generator/refresh-goldens.mjs` leaves every existing file
     unchanged, until WO5.
-  - **Emscripten:** `source ~/Documents/Projects/departures-board/tools/layoutsim/emsdk/emsdk_env.sh`.
-    Never commit that path.
+  - **Emscripten:** U8G2GL's own managed install, and no other:
+    `source "$(node cli/dist/node/cli.js toolchain path)"`. `toolchain status` must say "using the
+    managed install". Never source an emsdk from anywhere else (revised 2026-12-06 at the owner's
+    direction; see PROJECT.md).
   - **Known flakes,** still to be reported: e2e `performance.spec.ts:168` and `:224`,
     `drag-performance.spec.ts:189`, `design-hidden.spec.ts:144`, webkit `editing.spec.ts:41`;
     CLI `sample-sets.test.ts` and integration tests near vitest's 5 s limit under load.
@@ -225,3 +227,15 @@ As your final message:
 - anything outside the obvious places and why;
 - every flake with both runs;
 - anything you stopped on.
+
+## PA notes before resuming WO3 (2026-12-06)
+
+- **Emscripten:** installed as U8G2GL's managed toolchain, 5.0.3 in the user cache. Use it as the
+  Emscripten line above says, rebuild `build-wasm`, and re-run the Wasm suite and `check-package`
+  before WO3.
+- **Ruling on drawing elements:** a named drawing element (box, line, …) in a hybrid's `<view>`
+  gets no member. It compiles to draw calls with no object to point at ([D-18]), and forcing an
+  object would trip `DRAWING_ELEMENT_NEEDS_OBJECT`. "Every named element" means every element
+  realised as an object. Document this in WO5's design_spec text.
+- **The branch prefix:** an earlier, finished project also used `u8g2gl-e5/` (November). Its
+  branches don't collide with these; leave them alone.
