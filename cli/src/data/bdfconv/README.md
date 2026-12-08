@@ -17,12 +17,16 @@ Regenerate only when the U8G2 submodule (`extern/u8g2`) or the pinned Emscripten
 version changes. From `cli/`:
 
 ```bash
-npm run build:bdfconv -- --emsdk /path/to/emsdk
+npm run build:bdfconv -- --check   # which emcc, and the command; writes nothing
+npm run build:bdfconv
 ```
 
+- **It uses U8G2GL's own Emscripten** (`u8g2gl toolchain install`), as every
+  other U8G2GL build does. An `em++` on `PATH` is used only with
+  `--toolchain path` or `U8G2GL_TOOLCHAIN=path`; an emsdk named by `EMSDK`, or
+  first on `PATH`, is otherwise never used, and `--emsdk` is refused.
 - **Emscripten must be exactly 5.0.3.** The script refuses any other version
-  and names both. It finds `emcc` through `--emsdk`, then the `EMSDK`
-  environment variable, then `PATH`.
+  and names both.
 - It builds bdfconv from `extern/u8g2/tools/font/bdfconv/` by default; pass
   `--u8g2-path` (or set `U8G2_PATH`) to use another U8G2 tree.
 - It rewrites all three files. A rebuild from the same inputs is byte-identical,

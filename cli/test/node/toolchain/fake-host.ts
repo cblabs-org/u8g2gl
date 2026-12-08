@@ -10,7 +10,8 @@
  *          a script that imitates git and emsdk just far enough (a clone makes
  *          a directory, `rev-parse` reports a configurable commit, `emsdk
  *          install` lays down an em++ and its version file, and each prints a
- *          line of progress to a caller that relays output).
+ *          line of progress to a caller that relays output; `emcc --version`
+ *          prints what the test says).
  * Description: `fakeHost()` builds the host and its command log; `fakeEmscripten()`
  *              writes a stand-in em++ with a version file into a directory, as
  *              an emsdk on PATH would have.
@@ -48,6 +49,8 @@ export interface FakeHostOptions {
   readonly failStep?: 'clone' | 'install' | 'activate';
   /** What `em++ --version` prints, for an em++ with no version file. */
   readonly versionOutput?: string;
+  /** What `emcc --version` prints; without it, emcc fails to run. */
+  readonly emccVersionOutput?: string;
   /** Awaited before `emsdk install` finishes, so a test can hold an install in progress. */
   readonly installGate?: Promise<void>;
 }
@@ -99,6 +102,9 @@ export function fakeHost(options: FakeHostOptions = {}): FakeHost {
     }
     if (command.endsWith('em++') && args[0] === '--version') {
       return options.versionOutput === undefined ? failed : ok(options.versionOutput);
+    }
+    if (command.endsWith('emcc') && args[0] === '--version') {
+      return options.emccVersionOutput === undefined ? failed : ok(options.emccVersionOutput);
     }
     return { code: null, stdout: '', stderr: `fake host: unexpected command ${command}` };
   };

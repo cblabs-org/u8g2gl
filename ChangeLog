@@ -21,7 +21,9 @@ history is in git. See docs/RELEASING.md.
     design server, progress in Output, and a rebuild of the project editor
     Wasm. Cancel sends nothing. scripts/with-toolchain.mjs runs a command
     with the toolchain the CLI selects; npm run build:wasm, packaging and
-    check-package use it and need no Emscripten on PATH. CI installs with
+    check-package use it and need no Emscripten on PATH; build:bdfconv
+    chooses by the same rule (--emsdk is refused; --check shows the emcc
+    and command and writes nothing). CI installs with
     toolchain install --yes, cached on the pin read from the built CLI. A
     usage error from design or toolchain points at that command's options.
     Generated output unchanged; runtime 0.18 and schema 0.7 unchanged.
