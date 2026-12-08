@@ -239,3 +239,38 @@ As your final message:
   realised as an object. Document this in WO5's design_spec text.
 - **The branch prefix:** an earlier, finished project also used `u8g2gl-e5/` (November). Its
   branches don't collide with these; leave them alone.
+
+# WO6 — PA verification fix (`u8g2gl-e5/wo5-docs`, on top of `64d43ef`)
+
+The PA verified WO1–WO5 at `64d43ef`, one suite at a time: CLI 3453 (`sample-sets.test.ts`
+failed under load, passed alone twice), ctest 606, Wasm 9/9, designer unit 433, e2e 218,
+production 3/3, check-package PASS; the 9 changed goldens differ only in the runtime floor.
+
+**PA ruling on the worker's open point 1 (hybrid prop setters).** A hybrid is both kinds at once
+([D-18]: one vocabulary), so its `<api>` props follow both rules:
+- a `$name` in the `<view>` is substituted, as for a layout widget, which is today's behaviour;
+- a prop that declares `setter=` has its setter called, as for a C++ widget. It is called after
+  `u8g2gl_attach_view()`, and before `on_view_ready()`, so the class sees its values when the hook
+  runs.
+
+A prop may do both. Silently ignoring a `setter=` is the defect.
+
+- [ ] **Firmware target:** the generated init calls a hybrid's setter props in the same place and
+      form as a C++ widget's, between the attach and `on_view_ready()`.
+- [ ] **Editor target:** the editor registry gives a hybrid the same setter thunks as a C++ widget,
+      so the property panel's edits reach the class live, and the host calls them in the same
+      order.
+- [ ] **The example:** give the status bar a `connected` prop (`type="bool"`, `setter="set_connected"`,
+      default `true`) in place of starting offline, and use it on the example screen.
+- [ ] **Tests:**
+  - a golden for the `hybrid-project` fixture with a setter prop;
+  - ctest showing the setter runs before `on_view_ready()`, with the value visible there;
+  - Wasm or e2e showing a panel edit of the prop changes the canvas;
+  - Run at parity on the example.
+- [ ] **design_spec §6.5:** state the rule above.
+- [ ] Re-run every suite one at a time. Commit on `u8g2gl-e5/wo5-docs`, and report.
+
+**Open point 2 (no element rename UI)** is accepted as it stands. The guard is wired into the name
+commit and unit-tested, and a rename UI is not part of E-5.
+
+**Open point 3:** the leftovers flagged against a stale `main` are accepted.
