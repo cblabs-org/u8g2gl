@@ -18,6 +18,7 @@
  *
  * Exports:
  * - WidgetKind:       'layout', 'cpp' or 'hybrid'
+ * - KindFacts:        The two facts the kind is read from
  * - widgetKind():     A manifest's kind, or undefined for one that is neither
  * - KIND_LABEL:       The badge's text for each kind
  * - KIND_TITLE:       The badge's one-sentence explanation for each kind

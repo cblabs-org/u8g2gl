@@ -31,6 +31,7 @@
  *
  * Exports:
  * - viewBasePath():       The header's path in the output directory
+ * - ViewBaseFile:         One emitted base class header
  * - ATTACH_VIEW_METHOD:   The method generated init hands a hybrid its elements through
  * - emitViewBaseHeaders(): Every hybrid's base class header, and any diagnostic
  */

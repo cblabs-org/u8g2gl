@@ -11,9 +11,9 @@
  *          reason. Project units first, in a fixed order, then screens in load
  *          order.
  * Description: `emitProjectFiles()` renders every generated file — the project
- *              units (WO9), `ui.cpp` with `ui_init()`, each layout + C++
+ *              units, `ui.cpp` with `ui_init()`, each layout + C++
  *              widget's base class (`<name>_view.hpp`, design_spec §6.5), and
- *              one translation unit per screen (WO10) — and returns them with
+ *              one translation unit per screen — and returns them with
  *              any diagnostics emission raised.
  *
  *              It also re-exports the two **shared helpers** the rest of the

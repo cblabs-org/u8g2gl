@@ -1088,7 +1088,9 @@ bool views_ready() {
 
 // build_screen
 // Builds one screen: sizes the arena for its classes, constructs its objects,
-// then runs the scene's init steps in the scene's order.
+// hands each layout + C++ widget its members, runs the scene's init steps in
+// the scene's order, then tells each such widget its view is ready — the
+// firmware's order (design_spec §6.5).
 //   screen_name — a screen in s_scene
 bool build_screen(const std::string& screen_name) {
     // --- Step 1: Locate screen in parsed scene ---
@@ -1123,14 +1125,14 @@ bool build_screen(const std::string& screen_name) {
         }
     }
 
-    // Each layout + C++ widget gets its members before anything is configured.
+    // --- Step 3: Hand each layout + C++ widget its members, before anything is configured ---
     for (size_t i = 0; i < objects.size(); ++i) {
         if (!attach_view(i, *objects[i])) {
             return false;
         }
     }
 
-    // --- Step 3: Configure objects per scene's init sequence ---
+    // --- Step 4: Configure objects per scene's init sequence ---
     for (const scene_json& step : s_scene.get("init").items()) {
         const std::string& step_name = step.as_string();
         for (size_t i = 0; i < objects.size(); ++i) {
@@ -1144,11 +1146,12 @@ bool build_screen(const std::string& screen_name) {
         }
     }
 
+    // --- Step 5: Each layout + C++ widget's view is ready, a nested one first ---
     if (!views_ready()) {
         return false;
     }
 
-    // --- Step 4: Point the screen's runtime descriptor at its objects ---
+    // --- Step 6: Point the screen's runtime descriptor at its objects ---
     const size_t screen_index = screen_index_of(screen_name);
     if (screen_index < s_descriptors.size()) {
         u8g2gl_screen& descriptor = s_descriptors[screen_index];
