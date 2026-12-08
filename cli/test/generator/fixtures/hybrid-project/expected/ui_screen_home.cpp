@@ -103,6 +103,7 @@ void ui_screen_home_init() {
     ui_obj_left_value.set_text("0");
 
     ui_obj_right.set_coords(64, 0, 60, 26);
+    ui_obj_right.set_limit(50);
 
     ui_obj_right_caption.set_coords(64, 0, 60, 10);
     ui_obj_right_caption.set_font(ui_font_u8g2_font_6x10_mr);
@@ -122,6 +123,7 @@ void ui_screen_home_init() {
     ui_obj_pair_title.set_text("Pair");
 
     ui_obj_pair_inner.set_coords(0, 38, 60, 26);
+    ui_obj_pair_inner.set_limit(75);
 
     ui_obj_pair_inner_caption.set_coords(0, 38, 60, 10);
     ui_obj_pair_inner_caption.set_font(ui_font_u8g2_font_6x10_mr);

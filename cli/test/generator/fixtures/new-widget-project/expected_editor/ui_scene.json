@@ -84,7 +84,8 @@
           "flags": [],
           "view": {
             "base": "u8g2gl_obj",
-            "members": []
+            "members": [],
+            "props": []
           }
         },
         {

@@ -393,10 +393,16 @@ export function rectangleOf(object: RealisedElement, placement: Placement): Rect
  *
  * A composite's own `<api>` props are **template parameters** (§6.4, §13.6):
  * expansion has already substituted them into the `<view>`, and the container is
- * a plain `u8g2gl_obj` with no such setter. The manifest parser nonetheless
- * gives every prop without `setter=` or `draw=` a default `set_<name>`, so
- * without this filter `title_subject="…"` would emit `bar.set_title_subject(…)`,
- * which does not compile. Only the props the container inherits are its own.
+ * a plain `u8g2gl_obj` with no such setter, so without this filter
+ * `title_subject="…"` would emit `bar.set_title_subject(…)`, which does not
+ * compile. Only the props the container inherits are its own.
+ *
+ * A layout + C++ widget is both kinds at once (design_spec §6.5): its own props
+ * are substituted into its `<view>` too, and one that declares `setter=` is
+ * also called on its class, as a C++ widget's is. The parser invents no
+ * `set_<name>` for a prop of a manifest with a `<view>`, so a setter here is
+ * always one its author wrote. This step runs after the attach and before
+ * on_view_ready(), so the class sees the value when the hook runs.
  *
  * @param placement The object's manifest and device-space model.
  * @return Each written setter prop with the literal the resolver settled.
@@ -404,7 +410,9 @@ export function rectangleOf(object: RealisedElement, placement: Placement): Rect
 export function writtenProperties(placement: Placement): readonly WrittenProperty[] {
   const written: WrittenProperty[] = [];
   const declared = placement.manifest.declared;
-  const templateParameters = new Set(declared.view === undefined ? [] : declared.api.props.map((prop) => prop.name));
+  const templateParameters = new Set(
+    declared.view === undefined || isHybrid(declared) ? [] : declared.api.props.map((prop) => prop.name),
+  );
   for (const prop of placement.manifest.api.props) {
     if (
       prop.setter === undefined ||

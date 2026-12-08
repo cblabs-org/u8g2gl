@@ -2,11 +2,14 @@
 <!-- A layout + C++ widget. The <view> is the bar as designed, online: the
      icon, the title beside it and the clock at the right edge. The class in
      wd_status_bar.hpp reaches each by name and, while the device is offline,
-     hides the icon and slides the title into its place. It starts offline,
-     as a device does before it joins a network; the application calls
-     set_connected() when that changes. -->
+     hides the icon and slides the title into its place. `connected` is a
+     setter prop: init calls set_connected() before the view is ready, and
+     the application calls it again when the connection changes. -->
 <widget name="wd_status_bar" extends="u8g2gl_obj">
-    <api label="Status bar" category="Indicators" description="A title, a Wi-Fi icon shown only while connected, and the time." />
+    <api label="Status bar" category="Indicators" description="A title, a Wi-Fi icon shown only while connected, and the time.">
+        <prop name="connected" type="bool" default="true" setter="set_connected"
+              help="Whether the device is online. Offline hides the icon and moves the title into its place." />
+    </api>
     <view>
         <u8g2gl_glyph name="wifi" x="0" y="1" width="8" height="8"
                       font="u8g2_font_open_iconic_embedded_1x_t" glyph="80" />

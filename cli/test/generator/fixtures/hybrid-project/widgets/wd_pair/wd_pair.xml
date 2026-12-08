@@ -8,6 +8,6 @@
     <view>
         <u8g2gl_label name="title" x="0" y="0" width="60" height="10"
                       font="u8g2_font_6x10_mr" text="Pair" />
-        <wd_meter name="inner" x="0" y="10" width="60" height="26" />
+        <wd_meter name="inner" x="0" y="10" width="60" height="26" limit="75" />
     </view>
 </widget>

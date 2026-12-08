@@ -24,9 +24,11 @@
 class wd_status_bar : public wd_status_bar_view {
 public:
     /**
-     * @brief Whether the device is online. Offline hides the icon and moves
-     *        the title to where the icon is; online restores both. The bar
-     *        starts offline; the application calls this when that changes.
+     * @brief Whether the device is online: the setter of the `connected` prop.
+     *        Offline hides the icon and moves the title to where the icon is;
+     *        online restores both. Init calls it with the designed value
+     *        before on_view_ready(); the application calls it when that
+     *        changes.
      * @param connected The state.
      */
     void set_connected(bool connected);
@@ -45,7 +47,7 @@ private:
     /** Milliseconds between one-pixel steps of the slide. */
     static constexpr uint32_t kSlideStepMs = 40;
 
-    bool connected_ = false;
+    bool connected_ = true;  // The prop's default, which init does not restate.
     bool ready_ = false;
     int16_t title_home_x_ = 0;
     uint32_t last_step_ms_ = 0;

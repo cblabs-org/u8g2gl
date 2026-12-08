@@ -85,11 +85,14 @@
  *                that axis, which the host adds to the subject's value as
  *                firmware does (§7.2).
  *              - `view`, on a layout + C++ widget's object (design_spec §6.5):
- *                `{ base, members }`, the class it extends and its members'
- *                object indices in its generated base's parameter order. The
- *                host hands it those objects after constructing them all and
- *                before the first init step, as firmware init does, and draws
- *                it as `base` instead when the canvas shows the layout only.
+ *                `{ base, members, props }`, the class it extends, its
+ *                members' object indices in its generated base's parameter
+ *                order, and the names of its own setter props. The host hands
+ *                it those objects after constructing them all and before the
+ *                first init step, as firmware init does. When the canvas
+ *                shows the layout only it draws it as `base` instead, and
+ *                drops `props` from its properties: the base has no setter
+ *                for them.
  *                With it, on the screen, `view_ready`: the object indices
  *                whose on_view_ready() the host calls after the last init
  *                step, in firmware's order, a nested widget first. Both were
@@ -352,9 +355,10 @@ function objectJson(
 
 // viewJson
 // A layout + C++ widget's `view` (design_spec §6.5): the class it extends,
-// which the canvas's Layout only draws it as, and its members' object
-// indices in its generated base's parameter order. Nothing for any other
-// object.
+// which the canvas's Layout only draws it as, its members' object indices in
+// its generated base's parameter order, and the names of its own setter props,
+// which the class declares and the base does not, so Layout only leaves them
+// unset. Nothing for any other object.
 //   view      — the widget and its members, or undefined
 //   manifests — the registry, for the class it extends
 function viewJson(view: HybridView | undefined, manifests: ManifestRegistry): { [key: string]: Json } {
@@ -367,6 +371,7 @@ function viewJson(view: HybridView | undefined, manifests: ManifestRegistry): { 
     view: {
       base: classOf(extended).name,
       members: view.members.map((member) => member.objectIndex ?? null),
+      props: view.manifest.declared.api.props.filter((prop) => prop.setter !== undefined).map((prop) => prop.name),
     },
   };
 }

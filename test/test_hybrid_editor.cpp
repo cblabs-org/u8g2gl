@@ -12,7 +12,8 @@
  *          init does (design_spec §6.5): the registry constructs it as its own
  *          class, the host hands it the objects its scene `view` names, each
  *          checked against the class its generated base declares, and calls
- *          on_view_ready() after the last init step, a nested widget first. The
+ *          on_view_ready() after the last init step, a nested widget first, with
+ *          its own setter props called before it, as firmware init does. The
  *          designer's canvas runs the class this way, so its frame is the
  *          device's (test_hybrid_widgets.cpp checks the device's).
  *
@@ -83,6 +84,23 @@ TEST(HybridEditor, MembersAreNullInTheConstructorAndTheViewIsReadyLastANestedOne
         EXPECT_TRUE(meter(host, at)->members_set_when_ready()) << at;
     }
     EXPECT_TRUE(static_cast<const wd_pair*>(host.object(kPair))->inner_ready_first());
+    host.teardown();
+}
+
+TEST(HybridEditor, ASetterPropIsCalledBeforeOnViewReadyAndSetByNameReachesTheClass) {
+    editor_host host(ui_editor_registry());
+    build(host, U8G2GL_HYBRID_SCENE_PATH);
+
+    // --- Step 1: The host calls it between the attach and on_view_ready(), as init does ---
+    EXPECT_EQ(meter(host, kRight)->limit_when_ready(), 50);
+    EXPECT_EQ(meter(host, kPairInner)->limit_when_ready(), 75);
+    EXPECT_EQ(meter(host, kLeft)->limit_when_ready(), 100) << "left at its default";
+
+    // --- Step 2: The registry's set-by-name thunk, which a panel edit uses, calls the class's setter ---
+    const u8g2gl_editor_class* cls = u8g2gl_editor_find_class(ui_editor_registry(), "wd_meter");
+    ASSERT_NE(cls, nullptr);
+    EXPECT_TRUE(u8g2gl_editor_set_property(*cls, host.object(kLeft), "limit", u8g2gl_editor_int(20)));
+    EXPECT_EQ(meter(host, kLeft)->get_limit(), 20);
     host.teardown();
 }
 

@@ -19,8 +19,11 @@ history is in git. See docs/RELEASING.md.
     reported as typed_child_pointer. The editor registry and scene (still
     version 6) carry the same, so the canvas draws the layout with the
     class running and Run is at parity; Layout only, per browser, draws the
-    layout alone. The Explorer marks each member with its declaration, and
-    a delete the designer makes that takes a member the class uses lists
+    layout alone. A widget's own prop that declares setter= is substituted
+    into its <view> as before and also has its setter called, after the
+    members are handed over and before on_view_ready(), on both targets.
+    The Explorer marks each member with its declaration, and a delete the
+    designer makes that takes a member the class uses lists
     each use in the widget's sources and writes only on confirm. Explorer
     kind badges and the widget's C++ as read-only Source rows. New widget…
     asks Layout, Layout + C++ (the default) or C++, and writes a C++ kind's

@@ -71,9 +71,9 @@ describe('layout + C++ widgets: the generated base class and init (design_spec Â
 
   it('gives the base class a member for every named element with a class, nested ones included, and none for a drawing element', () => {
     expect(lines('wd_meter_view.hpp', '= nullptr;')).toEqual([
-      'u8g2gl_label* caption = nullptr;  // <u8g2gl_label name="caption">, line 8',
-      'u8g2gl_obj* panel = nullptr;  // <u8g2gl_obj name="panel">, line 10',
-      'u8g2gl_label* value = nullptr;  // <u8g2gl_label name="value">, line 11',
+      'u8g2gl_label* caption = nullptr;  // <u8g2gl_label name="caption">, line 13',
+      'u8g2gl_obj* panel = nullptr;  // <u8g2gl_obj name="panel">, line 15',
+      'u8g2gl_label* value = nullptr;  // <u8g2gl_label name="value">, line 16',
     ]);
     expect(file('wd_meter_view.hpp')).not.toContain('rule');
     expect(file('wd_meter_view.hpp')).toContain('class wd_meter_view : public u8g2gl_obj {');
@@ -139,6 +139,15 @@ describe('layout + C++ widgets: the generated base class and init (design_spec Â
     ]);
     const init = file(unit).split('void ui_screen_home_init() {')[1]!.split('\n}\n')[0]!;
     expect(init.lastIndexOf('.set_text(')).toBeLessThan(init.indexOf('on_view_ready()'));
+  });
+
+  it("calls a written setter prop on the class after the attach and before on_view_ready(); a default is not restated", () => {
+    const unit = 'ui_screen_home.cpp';
+    // The right meter's, written on the screen, and the pair's meter's, written in wd_pair's <view>.
+    expect(lines(unit, '.set_limit(')).toEqual(['ui_obj_right.set_limit(50);', 'ui_obj_pair_inner.set_limit(75);']);
+    const init = file(unit).split('void ui_screen_home_init() {')[1]!.split('\n}\n')[0]!;
+    expect(init.lastIndexOf('u8g2gl_attach_view(')).toBeLessThan(init.indexOf('.set_limit('));
+    expect(init.lastIndexOf('.set_limit(')).toBeLessThan(init.indexOf('on_view_ready()'));
   });
 
   it('says in the budget report that each member is an object because its widget points at it', () => {

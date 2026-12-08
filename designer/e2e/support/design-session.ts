@@ -24,7 +24,7 @@
  *              removes the lock.
  *
  * Exports:
- * - REPO, PROJECT_FIXTURE, HYBRID_FIXTURE: Where things are
+ * - REPO, PROJECT_FIXTURE, HYBRID_FIXTURE, STATUS_BAR_FIXTURE: Where things are
  * - DesignSession:           A running server and its project copy
  * - startDesign():           Start one
  * - emscriptenOnPath():      Whether the runner's PATH has Emscripten 5.0.3
@@ -41,6 +41,8 @@ export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..',
 export const PROJECT_FIXTURE = join(REPO, 'cli', 'test', 'fixtures', 'departures-project');
 /** The generator's fixture of layout + C++ widgets: a class over each widget's `<view>`. */
 export const HYBRID_FIXTURE = join(REPO, 'cli', 'test', 'generator', 'fixtures', 'hybrid-project');
+/** The worked layout + C++ widget: a status bar whose `connected` prop calls its class's setter. */
+export const STATUS_BAR_FIXTURE = join(REPO, 'cli', 'test', 'fixtures', 'status-bar-project');
 /** The built CLI. */
 const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
 /** Scratch, inside the worktree and git-ignored. */

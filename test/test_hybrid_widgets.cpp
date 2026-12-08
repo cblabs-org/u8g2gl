@@ -16,7 +16,8 @@
  *          configured, when on_view_ready() runs; each of two instances points
  *          at its own objects; a widget nested in another is ready first; and
  *          the class can move, resize and hide an element, with the frame
- *          showing each change.
+ *          showing each change. A prop of its own that declares setter= is
+ *          called on the class before on_view_ready(), which sees its value.
  *
  * Description: Builds the fixture's committed generated units with the
  *              widgets' own classes (cli/test/generator/fixtures/hybrid-project/
@@ -160,6 +161,24 @@ TEST(HybridWidget, MembersAreNullInTheConstructorAndSetAndConfiguredWhenTheViewI
         EXPECT_TRUE(meter->is_ready());
         EXPECT_TRUE(meter->members_set_when_ready()) << "every member set, and `value` carrying its designed text";
     }
+}
+
+// --- Its props: a setter prop is called before the view is ready ---
+
+TEST(HybridWidget, ASetterPropIsCalledBeforeOnViewReadyWhichSeesItsValue) {
+    ensure_ui_initialised();
+    wd_meter* inner = ui_home_pair.inner_element();
+    ASSERT_NE(inner, nullptr);
+
+    // Written on the screen, and on the meter inside wd_pair's own <view>.
+    EXPECT_EQ(ui_home_right.get_limit(), 50);
+    EXPECT_EQ(ui_home_right.limit_when_ready(), 50) << "set_limit() ran before on_view_ready()";
+    EXPECT_EQ(inner->get_limit(), 75);
+    EXPECT_EQ(inner->limit_when_ready(), 75);
+
+    // Left at its default, which init does not restate.
+    EXPECT_EQ(ui_home_left.get_limit(), 100);
+    EXPECT_EQ(ui_home_left.limit_when_ready(), 100);
 }
 
 // --- A widget nested in another ---

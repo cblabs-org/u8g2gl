@@ -81,21 +81,28 @@ test('a layout + C++ widget marks each member with its declaration; a drawing el
   expect(memberDeclarations(manifests.get('u8g2gl_label')?.declared, manifests).size).toBe(0);
 });
 
-test('Layout only builds each layout + C++ widget as the class it extends, without its members or ready hook', () => {
+test('Layout only builds each layout + C++ widget as the class it extends, without its members, ready hook or own setter props', () => {
+  const hidden = { name: 'hidden', value: 'false' };
+  const limit = { name: 'limit', value: '50' };
   const scene = {
     screens: [
       {
         name: 'home',
         view_ready: [1],
-        elements: [{ class: 'u8g2gl_label' }, { class: 'wd_meter', view: { base: 'u8g2gl_obj', members: [2] } }, { class: 'u8g2gl_label' }],
+        elements: [
+          { class: 'u8g2gl_label' },
+          { class: 'wd_meter', properties: [hidden, limit], view: { base: 'u8g2gl_obj', members: [2], props: ['limit'] } },
+          { class: 'u8g2gl_label' },
+        ],
       },
     ],
   };
   const text = JSON.stringify(scene);
   expect(screenHasViews(scene, 'home')).toBe(true);
   expect(screenHasViews(scene, 'other')).toBe(false);
+  // The base has no set_limit(): the class's prop is dropped, the inherited one kept.
   expect(JSON.parse(layoutOnlyScene(text))).toEqual({
-    screens: [{ name: 'home', elements: [{ class: 'u8g2gl_label' }, { class: 'u8g2gl_obj' }, { class: 'u8g2gl_label' }] }],
+    screens: [{ name: 'home', elements: [{ class: 'u8g2gl_label' }, { class: 'u8g2gl_obj', properties: [hidden] }, { class: 'u8g2gl_label' }] }],
   });
   // A scene with no such widget is returned as it came.
   const plain = JSON.stringify({ screens: [{ name: 'home', elements: [{ class: 'u8g2gl_label' }] }] });

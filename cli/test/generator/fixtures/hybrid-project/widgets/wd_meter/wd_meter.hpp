@@ -14,6 +14,8 @@
  *              so the suite can check each instance points at its own objects.
  *              on_size_changed() keeps the caption and panel as wide as the
  *              meter, the one place the class repositions its children.
+ *              set_limit() is the setter of its `limit` prop, which init calls
+ *              before on_view_ready(), so the hook records the value it saw.
  *
  * Exported Classes:
  * - wd_meter: A caption over a bordered panel holding a value
@@ -38,10 +40,22 @@ public:
     bool is_ready() const { return ready_; }
     /** @brief Whether every member was set, and `value` configured, when it ran. */
     bool members_set_when_ready() const { return members_set_when_ready_; }
+    /** @brief The limit on_view_ready() saw, or -1 before it has run. */
+    int32_t limit_when_ready() const { return limit_when_ready_; }
 
     const u8g2gl_label* caption_element() const { return caption; }  ///< @brief The `caption` member.
     const u8g2gl_obj* panel_element() const { return panel; }        ///< @brief The `panel` member.
     const u8g2gl_label* value_element() const { return value; }      ///< @brief The nested `value` member.
+
+    // --- Its prop ---
+
+    /**
+     * @brief The setter of the `limit` prop.
+     * @param limit The highest value the meter shows.
+     */
+    void set_limit(int32_t limit) { limit_ = limit; }
+    /** @brief The limit last set. */
+    int32_t get_limit() const { return limit_; }
 
     // --- What the class does with its layout ---
 
@@ -66,6 +80,8 @@ private:
     bool members_null_at_construction_ = false;
     bool ready_ = false;
     bool members_set_when_ready_ = false;
+    int32_t limit_ = 100;  // The manifest's default, which init does not restate.
+    int32_t limit_when_ready_ = -1;
 };
 
 #endif  // WD_METER_HPP

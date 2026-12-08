@@ -1481,6 +1481,13 @@ static const u8g2gl_editor_property ui_editor_wd_meter_properties[] = {
             return false;
         },
         U8G2GL_EDITOR_ENUM},
+    // limit (int)
+    {"limit",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<wd_meter*>(obj)->set_limit(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
 };
 static const u8g2gl_editor_binding ui_editor_wd_meter_bindings[] = {
     // bind_text (string subject)
@@ -1853,7 +1860,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_wd_meter_bindings,
         nullptr,
         nullptr,
-        sizeof(wd_meter), alignof(wd_meter), 12, 6, 0, 0,
+        sizeof(wd_meter), alignof(wd_meter), 13, 6, 0, 0,
         [](u8g2gl_obj* obj, u8g2gl_obj* const* members) {
             static_cast<wd_meter*>(obj)->u8g2gl_attach_view(static_cast<u8g2gl_label*>(members[0]), static_cast<u8g2gl_obj*>(members[1]), static_cast<u8g2gl_label*>(members[2]));
         },

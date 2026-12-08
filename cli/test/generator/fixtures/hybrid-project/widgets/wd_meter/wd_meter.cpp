@@ -5,7 +5,8 @@
  *
  * File: widgets/wd_meter/wd_meter.cpp
  * Purpose: wd_meter's behaviour: what it records at construction and when its
- *          view is ready, and how it moves, resizes and hides its elements.
+ *          view is ready, including the limit its setter was given, and how
+ *          it moves, resizes and hides its elements.
  * Description: Every change goes through the elements' own setters, which mark
  *              the frame dirty, so the class never needs to.
  */
@@ -24,6 +25,8 @@ void wd_meter::on_view_ready() {
     // designed text, which init set after handing the members over.
     members_set_when_ready_ = caption != nullptr && panel != nullptr && value != nullptr &&
                               value->get_text() != nullptr && std::strcmp(value->get_text(), "0") == 0;
+    // Init calls the prop setters before this hook, so a written limit is here.
+    limit_when_ready_ = limit_;
     ready_ = true;
 }
 

@@ -1000,6 +1000,23 @@ there rather than on each generated base so the editor host, which builds
 objects by class name, can call it through any `u8g2gl_obj*`. It adds a vtable
 slot and no per-object bytes.
 
+**Its props.** A layout + C++ widget is both kinds at once ([D-18]: one
+vocabulary), so its own `<api>` props follow both rules. A `$name` in its
+`<view>` is substituted, as for a layout widget (§6.4). A prop that declares
+`setter=` also has its setter called on the class, as for a C++ widget, in
+step 3: after `u8g2gl_attach_view()` and before `on_view_ready()`, so the class
+sees the value when the hook runs. A prop may do both. A prop that declares no
+`setter=` gets none invented: it is a template parameter only. As for any
+setter, a value the author leaves at the default is not restated, so the
+class's own initial state must be the manifest's default. The elements are not
+yet configured when the setter runs, so a setter that changes them stores the
+value and applies it from `on_view_ready()`, as the status bar's
+`set_connected()` does. On the editor target the registry gives the class a
+set-by-name thunk per setter prop, as for any classed element, and the host
+calls them in the same order. The canvas's Layout only builds the widget as
+the class it extends, which has no such setters, so it calls none of them:
+the scene lists them in the widget's `view` for that reason.
+
 **Run-time geometry.** The class moves and resizes its elements with their own
 setters (`set_x`, `set_coords`, `set_hidden`, …), from `on_view_ready()`,
 `tick()`, or a method the application calls. Element coordinates are

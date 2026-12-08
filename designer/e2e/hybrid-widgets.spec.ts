@@ -11,11 +11,14 @@
  *          the C++; the canvas draws the view with the
  *          class running — a child the class hides is hidden — and Layout only,
  *          remembered across a reload, shows the view alone; a canvas edit
- *          writes the XML geometry; Run gives parity; and a C++ error is a
- *          Problem at its line that opens the read-only source there.
+ *          writes the XML geometry; Run gives parity; a panel edit of a
+ *          widget's setter prop reaches its class and changes the canvas; and
+ *          a C++ error is a Problem at its line that opens the read-only
+ *          source there.
  * Description: The generator's hybrid fixture: `wd_meter` (caption, a panel
  *              holding value, and a rule) twice on the home screen, and
- *              `wd_pair`, whose class hides its title. The marks and the guard
+ *              `wd_pair`, whose class hides its title; and the status-bar
+ *              example, whose `connected` prop is a setter. The marks and the guard
  *              come from the manifests and the sources, so those tests need no
  *              toolchain; drawing, Run and the build's errors need the
  *              project's editor Wasm, so Emscripten 5.0.3 on PATH, and skip
@@ -25,7 +28,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { emscriptenOnPath, HYBRID_FIXTURE, startDesign, type DesignSession } from './support/design-session';
+import { emscriptenOnPath, HYBRID_FIXTURE, startDesign, STATUS_BAR_FIXTURE, type DesignSession } from './support/design-session';
 import { bufferText, clickCanvas, litIn, openFile, openShell, selectedNames } from './support/shell';
 
 const METER = 'widgets/wd_meter/wd_meter.xml';
@@ -182,6 +185,35 @@ test('the canvas runs the class, Layout only shows the view alone and is remembe
   await expect.poll(() => bufferText(page, SCREEN)).toContain('<wd_meter name="right" x="65" y="0"');
 
   // --- Run: the firmware target, with the classes, matches the canvas ---
+  await expect(page.locator('.run-button')).toHaveAttribute('data-availability', 'ready');
+  await page.locator('.run-button').click();
+  await expect(page.locator('.verdict')).toHaveAttribute('data-verdict', 'parity', { timeout: 300_000 });
+});
+
+test('a panel edit of a layout + C++ widget’s setter prop reaches its class, changes the canvas, and Run gives parity', async ({ page }) => {
+  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.setTimeout(600_000);
+  session = await startDesign({ fixture: STATUS_BAR_FIXTURE, toolchain: true });
+  await openShell(page, session.url);
+  await projectRenderer(page);
+  await openFile(page, SCREEN);
+  // The Wi-Fi icon's top arc, drawn only while connected; the title, slid
+  // into the icon's place offline, leaves this pixel clear.
+  const arc = { x: 1, y: 2, width: 1, height: 1 };
+
+  // --- Offline as written: the class hid the icon ---
+  await expect.poll(() => litIn(page, arc)).toBe(0);
+
+  // --- The panel's switch writes the prop, and the class's setter shows the icon ---
+  await clickCanvas(page, 50, 5);
+  expect((await selectedNames(page)).names).toEqual(['bar']);
+  const connected = page.getByRole('complementary', { name: 'Properties' }).locator('[data-field="connected"]').getByRole('switch', { name: 'connected' });
+  await expect(connected).toHaveAttribute('aria-checked', 'false');
+  await connected.click();
+  await expect.poll(() => bufferText(page, SCREEN)).toContain('connected="true"');
+  await expect.poll(() => litIn(page, arc)).toBe(1);
+
+  // --- Run: the firmware target calls the same setter, and matches the canvas ---
   await expect(page.locator('.run-button')).toHaveAttribute('data-availability', 'ready');
   await page.locator('.run-button').click();
   await expect(page.locator('.verdict')).toHaveAttribute('data-verdict', 'parity', { timeout: 300_000 });
