@@ -10,7 +10,9 @@
  *          on, and Run is an action whose result is one line of the toolbar
  *          (§4.3).
  * Description: `TestRunControls` is the button, disabled with its reason as
- *              the tooltip when Run is unavailable, and the verdict, which
+ *              the tooltip when Run is unavailable (with "Install
+ *              toolchain…" beside it when the reason is a missing
+ *              Emscripten), and the verdict, which
  *              re-renders once a second while it shows an age, and beside it
  *              the *after a pause* setting. A run of more than one case (a
  *              screen with each sample set, or each gallery tile of a widget)
@@ -33,6 +35,7 @@ import { caseLabel, verdictText } from '../test-run/verdict';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
+import { InstallToolchainButton } from './toolchain-install';
 
 /** ⌘↵ on a Mac, Ctrl+Enter elsewhere, as the button's tooltip names it. */
 export const RUN_SHORTCUT = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘↵' : 'Ctrl+Enter';
@@ -74,6 +77,7 @@ export function TestRunControls(): React.JSX.Element {
       >
         ▶ Run
       </button>
+      {disabled && <InstallToolchainButton place="run" />}
       <label className="after-pause" title="Run 2 s after the last edit. Off by default; remembered by this browser">
         <input type="checkbox" aria-label="Run after a pause" checked={afterPause} onChange={(event) => testRun.setAfterPause(event.target.checked)} />
         after a pause

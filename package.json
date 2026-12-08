@@ -1,0 +1,9 @@
+{
+  "name": "u8g2gl-repository",
+  "private": true,
+  "description": "Repository-level scripts for U8G2GL. The npm package is cli/; this file only gives the framework builds a name.",
+  "license": "MIT",
+  "scripts": {
+    "build:wasm": "node scripts/with-toolchain.mjs emcmake cmake -B build-wasm -DCMAKE_BUILD_TYPE=Release && node scripts/with-toolchain.mjs cmake --build build-wasm -j"
+  }
+}

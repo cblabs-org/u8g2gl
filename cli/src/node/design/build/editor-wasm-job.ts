@@ -11,7 +11,9 @@
  *          and buildEditorWasm()'s.
  * Description: Params `{ "testRun": true }` link at `-O3`; anything else at
  *              `-O1`. The toolchain is detected at each run, so installing one
- *              while the server runs is picked up by the next build. A failed
+ *              while the server runs is picked up by the next build; which
+ *              source counts (the managed install, or PATH when asked for) is
+ *              the request `design` was started with. A failed
  *              build throws, its diagnostics formatted compiler-style one per
  *              line (`file:line:column: error: message [code]`), which the
  *              queue records as the job's error. The two failures that mean
@@ -29,7 +31,7 @@
 
 import { BuildJobFailure, type BuildQueue } from '../build-queue.js';
 import { formatDiagnostics } from '../../format-diagnostic.js';
-import { detectToolchain } from '../../toolchain/detect-toolchain.js';
+import { detectToolchain, noToolchainMessage, type ToolchainRequest } from '../../toolchain/detect-toolchain.js';
 import { nodeToolchainHost, type ToolchainHost } from '../../toolchain/toolchain-host.js';
 import { EMSCRIPTEN_VERSION, toolchainCacheRoot } from '../../toolchain/toolchain-paths.js';
 import { buildEditorWasm, EDITOR_WASM_JOB, editorBuildCacheRoot, type OptimisationLevel } from './editor-wasm-build.js';
@@ -55,6 +57,8 @@ export interface EditorWasmJobOptions {
   readonly host?: ToolchainHost;
   /** The toolchain cache (detection's managed install lives beneath it). */
   readonly toolchainCacheRoot?: string;
+  /** Which source to build with; the host's `U8G2GL_TOOLCHAIN`, else the managed install, when absent. */
+  readonly toolchain?: ToolchainRequest;
   /** The editor build cache. */
   readonly buildCacheRoot?: string;
   /** The framework sources (locateFrameworkRoot()); `null` for none. */
@@ -87,9 +91,10 @@ export function registerEditorWasmJob(queue: BuildQueue, options: EditorWasmJobO
         'no U8G2GL framework sources: none staged in this package, and no source tree beside the CLI, so the project editor Wasm cannot be built',
       );
     }
-    const { selected } = await detectToolchain(host, cacheRoot);
+    const status = await detectToolchain(host, cacheRoot, options.toolchain);
+    const selected = status.selected;
     if (selected === undefined) {
-      throw new BuildJobFailure(EDITOR_WASM_FAILURE.noEmscripten, `no Emscripten ${EMSCRIPTEN_VERSION}: run 'u8g2gl toolchain install'`);
+      throw new BuildJobFailure(EDITOR_WASM_FAILURE.noEmscripten, `no Emscripten ${EMSCRIPTEN_VERSION}: ${noToolchainMessage(status)}`);
     }
 
     // --- Step 2: Build, and turn a failure into the queue's error ---

@@ -559,3 +559,23 @@ describe('WO9: validate --fix-names end-to-end', () => {
     expect(readFileSync(join(validProjectDir, 'screens/screen_home.xml'), 'utf-8')).toBe(before);
   });
 });
+
+describe('usage errors name the command whose options they point at', () => {
+  it.each([
+    [['toolchain', 'status', '--toolchain', 'bogus'], 'toolchain'],
+    [['design', '--toolchain', 'bogus'], 'design'],
+  ])('%j points at %s', async (args, command) => {
+    const res = await runCliSubprocess(args);
+    expect(res.code).toBe(2);
+    expect(res.stderr).toContain("'bogus' is not a toolchain");
+    expect(res.stderr).toContain(`Run 'u8g2gl --help' for ${command}'s options.`);
+  });
+
+  it('--help documents --toolchain, U8G2GL_TOOLCHAIN and the installed size', async () => {
+    const res = await runCliSubprocess(['--help']);
+    expect(res.stdout).toContain('--toolchain <managed|path>');
+    expect(res.stdout).toContain('U8G2GL_TOOLCHAIN=path');
+    expect(res.stdout).toContain('about 1.3 GB installed');
+    expect(res.stdout).not.toContain('1.6 GB');
+  });
+});

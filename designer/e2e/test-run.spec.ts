@@ -14,7 +14,7 @@
  *          on, then runs after an edit and is remembered; and the self-test
  *          hook's flipped pixel shows `≠ 1 px differ`, the overlay with both
  *          hashes, and a bug report.
- * Description: The tests that build need Emscripten 5.0.3 on PATH and skip
+ * Description: The tests that build need Emscripten 5.0.3 (u8g2gl toolchain status) and skip
  *              with a message without it. Each starts its own server, whose
  *              cache is its own, so every first Run builds cold.
  */
@@ -22,7 +22,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { emscriptenOnPath, startDesign, type DesignSession } from './support/design-session';
+import { toolchainAvailable, startDesign, type DesignSession } from './support/design-session';
 import { bufferText, openFile, openShell, placeCaret } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
 
@@ -46,7 +46,7 @@ async function projectRendererCurrent(page: Page): Promise<void> {
 }
 
 test('Run on departures shows ✓ parity, testing the unsaved buffer and leaving the file alone; an edit after marks it stale', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ toolchain: true });
   await openShell(page, session.url);
@@ -83,7 +83,7 @@ test('Run on departures shows ✓ parity, testing the unsaved buffer and leaving
 });
 
 test('⌘↵ inside Monaco runs and inserts no line', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ toolchain: true });
   await openShell(page, session.url);
@@ -102,7 +102,7 @@ test('⌘↵ inside Monaco runs and inserts no line', async ({ page }) => {
 });
 
 test('Run waits for the editor Wasm build, then runs; not well-formed and errors disable it with the reason', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ toolchain: true });
   await openShell(page, session.url);
@@ -152,7 +152,7 @@ test('without a toolchain Run is disabled and says why; without a source tree it
   await openShell(page, session.url);
   await expect(page.locator('.status-item.wasm')).toHaveAttribute('data-wasm', 'none', { timeout: 30_000 });
   await expect(run(page).button).toBeDisabled();
-  await expect(run(page).button).toHaveAttribute('data-reason', "no toolchain: run 'u8g2gl toolchain install'");
+  await expect(run(page).button).toHaveAttribute('data-reason', "no toolchain: Install toolchain… or 'u8g2gl toolchain install' sets one up ('u8g2gl toolchain status' says what is missing)");
   await session.stop();
 
   // An npm install has no runtime sources beside the CLI; the server answers
@@ -170,7 +170,7 @@ test('without a toolchain Run is disabled and says why; without a source tree it
 });
 
 test('self-test: one flipped harness pixel shows ≠ 1 px differ, the overlay with both hashes, and a bug report', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ toolchain: true });
   await openShell(page, session.url);
@@ -214,7 +214,7 @@ test('self-test: one flipped harness pixel shows ≠ 1 px differ, the overlay wi
 });
 
 test('Run after a pause: off by default; turned on, an edit runs it with no press, and the browser remembers', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ toolchain: true });
   await openShell(page, session.url);

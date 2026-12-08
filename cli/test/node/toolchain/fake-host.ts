@@ -9,7 +9,9 @@
  *          git-ignored tmp/; every process is faked: recorded, and answered by
  *          a script that imitates git and emsdk just far enough (a clone makes
  *          a directory, `rev-parse` reports a configurable commit, `emsdk
- *          install` lays down an em++ and its version file).
+ *          install` lays down an em++ and its version file, and each prints a
+ *          line of progress to a caller that relays output; `emcc --version`
+ *          prints what the test says).
  * Description: `fakeHost()` builds the host and its command log; `fakeEmscripten()`
  *              writes a stand-in em++ with a version file into a directory, as
  *              an emsdk on PATH would have.
@@ -47,6 +49,10 @@ export interface FakeHostOptions {
   readonly failStep?: 'clone' | 'install' | 'activate';
   /** What `em++ --version` prints, for an em++ with no version file. */
   readonly versionOutput?: string;
+  /** What `emcc --version` prints; without it, emcc fails to run. */
+  readonly emccVersionOutput?: string;
+  /** Awaited before `emsdk install` finishes, so a test can hold an install in progress. */
+  readonly installGate?: Promise<void>;
 }
 
 /** The host, and what it was asked to run. */
@@ -67,6 +73,7 @@ export function fakeHost(options: FakeHostOptions = {}): FakeHost {
     const ok = (stdout = ''): RunResult => ({ code: 0, stdout, stderr: '' });
     const failed: RunResult = { code: 1, stdout: '', stderr: 'simulated failure\n' };
     if (command === 'git' && args.includes('clone')) {
+      runOptions.onLine?.('Cloning into emsdk...');
       if (options.failStep === 'clone') {
         return failed;
       }
@@ -80,6 +87,11 @@ export function fakeHost(options: FakeHostOptions = {}): FakeHost {
       return ok(`${options.cloneCommit ?? EMSDK_COMMIT}\n`);
     }
     if (command.endsWith('emsdk') && (args[0] === 'install' || args[0] === 'activate')) {
+      if (args[0] === 'install') {
+        runOptions.onLine?.('Downloading: 50%');
+        // The checkout exists by now, as a real install's half-written one would.
+        await options.installGate;
+      }
       if (options.failStep === args[0]) {
         return failed;
       }
@@ -90,6 +102,9 @@ export function fakeHost(options: FakeHostOptions = {}): FakeHost {
     }
     if (command.endsWith('em++') && args[0] === '--version') {
       return options.versionOutput === undefined ? failed : ok(options.versionOutput);
+    }
+    if (command.endsWith('emcc') && args[0] === '--version') {
+      return options.emccVersionOutput === undefined ? failed : ok(options.emccVersionOutput);
     }
     return { code: null, stdout: '', stderr: `fake host: unexpected command ${command}` };
   };

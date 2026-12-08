@@ -5,7 +5,8 @@
  *
  * File: test/node/toolchain/toolchain.test.ts
  * Purpose: The managed toolchain's contract, entirely against a fake host:
- *          which Emscripten is used and why, that installing asks first, pins
+ *          which Emscripten is used and why (the managed install by default, a
+ *          copy on PATH only when asked for), that installing asks first, pins
  *          by commit and cleans up after itself, and that an emsdk the user
  *          installed is never touched. Nothing here can reach the network or
  *          the real cache directory.
@@ -13,10 +14,17 @@
  *              under tmp/ and drives detection, installation or the command.
  */
 
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { detectToolchain, parseEmscriptenVersion } from '../../../src/node/toolchain/detect-toolchain.js';
+import {
+  detectToolchain,
+  noToolchainMessage,
+  parseEmscriptenVersion,
+  resolveToolchainRequest,
+  selectionReason,
+  type ToolchainRequest,
+} from '../../../src/node/toolchain/detect-toolchain.js';
 import { installToolchain } from '../../../src/node/toolchain/install-toolchain.js';
 import { parseToolchainArgs, runToolchainCommand } from '../../../src/node/toolchain/toolchain-command.js';
 import {
@@ -94,15 +102,120 @@ describe('parseEmscriptenVersion', () => {
   });
 });
 
+/** The request `U8G2GL_TOOLCHAIN=path` or `--toolchain path` makes. */
+const ASK_PATH: ToolchainRequest = { choice: 'path', from: 'flag' };
+
+// managedInstall
+// A complete managed install (stand-in drivers and the marker) under a fresh cache root.
+function managedInstall(): { cache: string; layout: ReturnType<typeof managedLayout> } {
+  const cache = makeTempDir('tc-cache');
+  const layout = managedLayout(cache, 'darwin');
+  fakeEmscripten(layout.emscriptenDir, EMSCRIPTEN_VERSION);
+  writeFileSync(layout.marker, '{}\n');
+  return { cache, layout };
+}
+
+describe('resolveToolchainRequest', () => {
+  it('defaults to the managed install, reads U8G2GL_TOOLCHAIN, and lets the flag win', () => {
+    expect(resolveToolchainRequest(undefined, {})).toEqual({ choice: 'managed', from: 'default' });
+    expect(resolveToolchainRequest(undefined, { U8G2GL_TOOLCHAIN: '' })).toEqual({ choice: 'managed', from: 'default' });
+    expect(resolveToolchainRequest(undefined, { U8G2GL_TOOLCHAIN: 'managed' })).toEqual({ choice: 'managed', from: 'environment' });
+    expect(resolveToolchainRequest(undefined, { U8G2GL_TOOLCHAIN: 'path' })).toEqual({ choice: 'path', from: 'environment' });
+    expect(resolveToolchainRequest('managed', { U8G2GL_TOOLCHAIN: 'path' })).toEqual({ choice: 'managed', from: 'flag' });
+  });
+
+  it('refuses an unknown value, naming where it came from and both choices', () => {
+    const fromEnv = resolveToolchainRequest(undefined, { U8G2GL_TOOLCHAIN: 'emsdk' });
+    expect('error' in fromEnv && fromEnv.error).toMatch(/^U8G2GL_TOOLCHAIN='emsdk' is not a toolchain: use 'managed' .* or 'path' /);
+    const fromFlag = resolveToolchainRequest('PATH', {});
+    expect('error' in fromFlag && fromFlag.error).toMatch(/^--toolchain 'PATH' is not a toolchain: use 'managed' .* or 'path' /);
+  });
+});
+
 describe('detectToolchain', () => {
-  it('uses an em++ on PATH at exactly the pinned version', async () => {
+  it('managed only: uses the managed install, as the default', async () => {
+    const { cache, layout } = managedInstall();
+    const { host } = fakeHost({ path: '/usr/bin' });
+    const status = await detectToolchain(host, cache);
+    expect(status.selected).toMatchObject({ source: 'managed', emxx: layout.emxx, envScript: layout.envScript });
+    expect(status.request).toEqual({ choice: 'managed', from: 'default' });
+    expect(status.pathIgnored).toBe(false);
+    expect(selectionReason(status)).toMatch(/^the default; an em\+\+ on PATH is used only when U8G2GL_TOOLCHAIN=path or --toolchain path asks for it/);
+  });
+
+  it('PATH only, not asked for: selects nothing, and names both ways forward', async () => {
     const dir = fakeEmscripten(join(makeTempDir('tc-path'), 'emscripten'), EMSCRIPTEN_VERSION);
     const { host, runs } = fakeHost({ path: `/nowhere:${dir}` });
     const status = await detectToolchain(host, makeTempDir('tc-cache'));
+    expect(status.selected).toBeUndefined();
+    expect(status.onPath).toEqual({ emxx: join(dir, 'em++'), version: EMSCRIPTEN_VERSION });
+    expect(status.pathIgnored).toBe(true);
+    expect(status.notes.join('\n')).toMatch(/is 5\.0\.3, but is not used: .*U8G2GL_TOOLCHAIN=path or --toolchain path/);
+    const message = noToolchainMessage(status);
+    expect(message).toMatch(/Run 'u8g2gl toolchain install'/);
+    expect(message).toContain(`or use the em++ 5.0.3 already on PATH (${join(dir, 'em++')}) with U8G2GL_TOOLCHAIN=path or --toolchain path`);
+    expect(runs).toEqual([]);
+  });
+
+  it('PATH only, asked for: uses it at exactly the pinned version', async () => {
+    const dir = fakeEmscripten(join(makeTempDir('tc-path'), 'emscripten'), EMSCRIPTEN_VERSION);
+    const { host, runs } = fakeHost({ path: `/nowhere:${dir}` });
+    const status = await detectToolchain(host, makeTempDir('tc-cache'), ASK_PATH);
     expect(status.selected).toMatchObject({ source: 'path', version: EMSCRIPTEN_VERSION, emxx: join(dir, 'em++') });
     expect(status.selected?.emcc).toBe(join(dir, 'emcc'));
+    expect(status.pathIgnored).toBe(false);
     expect(status.notes).toEqual([]);
+    expect(selectionReason(status)).toBe('--toolchain path asked for it');
     expect(runs).toEqual([]);
+  });
+
+  it('both: the managed install by default, PATH when asked for', async () => {
+    const { cache, layout } = managedInstall();
+    const dir = fakeEmscripten(join(makeTempDir('tc-path'), 'emscripten'), EMSCRIPTEN_VERSION);
+    const { host } = fakeHost({ path: dir });
+    const byDefault = await detectToolchain(host, cache);
+    expect(byDefault.selected).toMatchObject({ source: 'managed', emxx: layout.emxx });
+    expect(byDefault.pathIgnored).toBe(true);
+    const asked = await detectToolchain(host, cache, ASK_PATH);
+    expect(asked.selected).toMatchObject({ source: 'path', emxx: join(dir, 'em++') });
+  });
+
+  it('both, asked for through U8G2GL_TOOLCHAIN in the environment: uses PATH', async () => {
+    const { cache } = managedInstall();
+    const dir = fakeEmscripten(join(makeTempDir('tc-path'), 'emscripten'), EMSCRIPTEN_VERSION);
+    const { host } = fakeHost({ path: dir, env: { U8G2GL_TOOLCHAIN: 'path' } });
+    const status = await detectToolchain(host, cache);
+    expect(status.selected?.source).toBe('path');
+    expect(selectionReason(status)).toBe('U8G2GL_TOOLCHAIN=path asked for it');
+  });
+
+  it('PATH asked for at the wrong version: selects nothing, never falling back to the managed install', async () => {
+    const { cache } = managedInstall();
+    const dir = fakeEmscripten(join(makeTempDir('tc-old'), 'emscripten'), '4.0.6');
+    const { host } = fakeHost({ path: dir });
+    const status = await detectToolchain(host, cache, ASK_PATH);
+    expect(status.selected).toBeUndefined();
+    expect(status.onPath).toEqual({ emxx: join(dir, 'em++'), version: '4.0.6' });
+    expect(status.notes.join('\n')).toMatch(/is 4\.0\.6, not 5\.0\.3; it is not used/);
+    expect(noToolchainMessage(status)).toMatch(
+      /^--toolchain path asks for Emscripten 5\.0\.3 on PATH, and the em\+\+ on PATH \(.*\) is 4\.0\.6\. .*drop --toolchain path to use U8G2GL's own install/,
+    );
+  });
+
+  it('PATH asked for with none on PATH: says so', async () => {
+    const { host } = fakeHost({ path: '/nowhere', env: { U8G2GL_TOOLCHAIN: 'path' } });
+    const status = await detectToolchain(host, makeTempDir('tc-cache'));
+    expect(status.selected).toBeUndefined();
+    expect(noToolchainMessage(status)).toMatch(/^U8G2GL_TOOLCHAIN=path asks for Emscripten 5\.0\.3 on PATH, and there is no em\+\+ on PATH\./);
+  });
+
+  it('an unknown U8G2GL_TOOLCHAIN selects nothing, even with both available, and the message is the refusal', async () => {
+    const { cache } = managedInstall();
+    const dir = fakeEmscripten(join(makeTempDir('tc-path'), 'emscripten'), EMSCRIPTEN_VERSION);
+    const { host } = fakeHost({ path: dir, env: { U8G2GL_TOOLCHAIN: 'both' } });
+    const status = await detectToolchain(host, cache);
+    expect(status.selected).toBeUndefined();
+    expect(noToolchainMessage(status)).toMatch(/^U8G2GL_TOOLCHAIN='both' is not a toolchain: use 'managed' .* or 'path'/);
   });
 
   it('reports an em++ on PATH at 4.0.6 and does not use it', async () => {
@@ -111,6 +224,7 @@ describe('detectToolchain', () => {
     const status = await detectToolchain(host, makeTempDir('tc-cache'));
     expect(status.selected).toBeUndefined();
     expect(status.onPath).toEqual({ emxx: join(dir, 'em++'), version: '4.0.6' });
+    expect(status.pathIgnored).toBe(false);
     expect(status.notes.join('\n')).toMatch(/is 4\.0\.6, not 5\.0\.3; it is not used/);
   });
 
@@ -118,7 +232,7 @@ describe('detectToolchain', () => {
     const old = fakeEmscripten(join(makeTempDir('tc-first'), 'emscripten'), '4.0.6');
     const pinned = fakeEmscripten(join(makeTempDir('tc-second'), 'emscripten'), EMSCRIPTEN_VERSION);
     const { host } = fakeHost({ path: `${old}:${pinned}` });
-    const status = await detectToolchain(host, makeTempDir('tc-cache'));
+    const status = await detectToolchain(host, makeTempDir('tc-cache'), ASK_PATH);
     expect(status.selected).toBeUndefined();
     expect(status.onPath?.version).toBe('4.0.6');
   });
@@ -126,9 +240,22 @@ describe('detectToolchain', () => {
   it('falls back to em++ --version when there is no version file', async () => {
     const dir = fakeEmscripten(join(makeTempDir('tc-nofile'), 'emscripten'), undefined);
     const { host, runs } = fakeHost({ path: dir, versionOutput: 'emcc (Emscripten) 5.0.3 (abc)\n' });
-    const status = await detectToolchain(host, makeTempDir('tc-cache'));
+    const status = await detectToolchain(host, makeTempDir('tc-cache'), ASK_PATH);
     expect(status.selected?.source).toBe('path');
     expect(runs.map((run) => run.args)).toEqual([['--version']]);
+  });
+
+  it('names the Python emsdk installed in the managed checkout as EMSDK_PYTHON, as emsdk_env.sh does', async () => {
+    const { cache, layout } = managedInstall();
+    const python = join(layout.root, 'python', '3.13.3_64bit', 'bin', 'python3');
+    const { host } = fakeHost({ path: '/usr/bin', env: { EMSDK_PYTHON: '/user/python3' } });
+    expect((await detectToolchain(host, cache)).selected?.env.EMSDK_PYTHON).toBeUndefined();
+
+    writeFileSync(join(layout.root, '.emscripten'), "import os\nPYTHON = emsdk_path + '/python/3.13.3_64bit/bin/python3'\n");
+    expect((await detectToolchain(host, cache)).selected?.env.EMSDK_PYTHON).toBeUndefined();
+    mkdirSync(dirname(python), { recursive: true });
+    writeFileSync(python, '#!/bin/sh\n');
+    expect((await detectToolchain(host, cache)).selected?.env.EMSDK_PYTHON).toBe(python);
   });
 
   it('uses the managed install once its marker exists, with an environment naming it', async () => {
@@ -147,16 +274,6 @@ describe('detectToolchain', () => {
     expect(marked.selected?.env.EMSDK).toBe(layout.root);
     expect(marked.selected?.env.EM_CONFIG).toBeUndefined();
     expect(marked.selected?.env.PATH).toBe(`${layout.root}:${layout.emscriptenDir}:/usr/bin`);
-  });
-
-  it('prefers PATH at the pinned version over the managed install', async () => {
-    const cache = makeTempDir('tc-cache');
-    const layout = managedLayout(cache, 'darwin');
-    fakeEmscripten(layout.emscriptenDir, EMSCRIPTEN_VERSION);
-    const dir = fakeEmscripten(join(makeTempDir('tc-path'), 'emscripten'), EMSCRIPTEN_VERSION);
-    const { host } = fakeHost({ path: dir });
-    host.writeText(layout.marker, '{}\n');
-    expect((await detectToolchain(host, cache)).selected?.source).toBe('path');
   });
 });
 
@@ -286,11 +403,26 @@ describe('installToolchain', () => {
     }
   });
 
-  it('installs nothing when PATH already has the pinned version', async () => {
+  it('installs the managed copy when PATH has the pinned version but nobody asked for it', async () => {
+    const dir = fakeEmscripten(join(makeTempDir('tc-path'), 'emscripten'), EMSCRIPTEN_VERSION);
+    const cache = makeTempDir('tc-cache');
+    const { host } = fakeHost({ path: dir });
+    const outcome = await installToolchain(host, { cacheRoot: cache, assumeYes: true, confirm: async () => true, log: () => undefined });
+    expect(outcome.kind).toBe('installed');
+    expect(outcome.kind === 'installed' && outcome.toolchain.source).toBe('managed');
+  });
+
+  it('installs nothing when PATH is asked for and has the pinned version', async () => {
     const dir = fakeEmscripten(join(makeTempDir('tc-path'), 'emscripten'), EMSCRIPTEN_VERSION);
     const cache = join(makeTempDir('tc-cache'), 'u8g2gl');
     const { host, runs } = fakeHost({ path: dir });
-    const outcome = await installToolchain(host, { cacheRoot: cache, assumeYes: true, confirm: async () => true, log: () => undefined });
+    const outcome = await installToolchain(host, {
+      cacheRoot: cache,
+      assumeYes: true,
+      confirm: async () => true,
+      log: () => undefined,
+      request: ASK_PATH,
+    });
     expect(outcome.kind).toBe('already');
     expect(runs).toEqual([]);
     expect(host.exists(cache)).toBe(false);
@@ -298,51 +430,92 @@ describe('installToolchain', () => {
 });
 
 describe('toolchain command', () => {
+  const MANAGED: ToolchainRequest = { choice: 'managed', from: 'default' };
+
   it('parses its verbs and refuses anything else', () => {
-    expect(parseToolchainArgs(['status'])).toEqual({ verb: 'status', yes: false });
-    expect(parseToolchainArgs(['install', '--yes'])).toEqual({ verb: 'install', yes: true });
-    expect(parseToolchainArgs([])).toHaveProperty('error');
-    expect(parseToolchainArgs(['frobnicate'])).toHaveProperty('error');
-    expect(parseToolchainArgs(['status', '--yes'])).toHaveProperty('error');
-    expect(parseToolchainArgs(['install', '--force'])).toHaveProperty('error');
+    expect(parseToolchainArgs(['status'], {})).toEqual({ verb: 'status', yes: false, request: MANAGED });
+    expect(parseToolchainArgs(['install', '--yes'], {})).toEqual({ verb: 'install', yes: true, request: MANAGED });
+    expect(parseToolchainArgs([], {})).toHaveProperty('error');
+    expect(parseToolchainArgs(['frobnicate'], {})).toHaveProperty('error');
+    expect(parseToolchainArgs(['status', '--yes'], {})).toHaveProperty('error');
+    expect(parseToolchainArgs(['install', '--force'], {})).toHaveProperty('error');
+  });
+
+  it('takes --toolchain on status and path, reads U8G2GL_TOOLCHAIN, and refuses unknown values as usage errors', () => {
+    expect(parseToolchainArgs(['status', '--toolchain', 'path'], {})).toEqual({ verb: 'status', yes: false, request: ASK_PATH });
+    expect(parseToolchainArgs(['--toolchain', 'path', 'path'], {})).toEqual({ verb: 'path', yes: false, request: ASK_PATH });
+    expect(parseToolchainArgs(['status'], { U8G2GL_TOOLCHAIN: 'path' })).toMatchObject({ request: { choice: 'path', from: 'environment' } });
+    expect(parseToolchainArgs(['status', '--toolchain'], {})).toHaveProperty('error');
+    expect(parseToolchainArgs(['install', '--toolchain', 'path'], {})).toHaveProperty('error');
+    const flag = parseToolchainArgs(['status', '--toolchain', 'emsdk'], {});
+    expect('error' in flag && flag.error).toMatch(/--toolchain 'emsdk'.*'managed'.*'path'/);
+    const variable = parseToolchainArgs(['path'], { U8G2GL_TOOLCHAIN: 'emsdk' });
+    expect('error' in variable && variable.error).toMatch(/U8G2GL_TOOLCHAIN='emsdk'.*'managed'.*'path'/);
   });
 
   it('status says what is used and why the PATH one is not', async () => {
     const dir = fakeEmscripten(join(makeTempDir('tc-old'), 'emscripten'), '4.0.6');
     const { host } = fakeHost({ path: dir });
     const { out, io } = quietIo();
-    const code = await runToolchainCommand({ verb: 'status', yes: false }, false, host, makeTempDir('tc-cache'), io);
+    const code = await runToolchainCommand({ verb: 'status', yes: false, request: MANAGED }, false, host, makeTempDir('tc-cache'), io);
     expect(code).toBe(1);
     expect(out[0]).toMatch(/none available/);
     expect(out.join('\n')).toMatch(/4\.0\.6, not 5\.0\.3/);
   });
 
-  it('path prints em++ for PATH, and JSON under --json', async () => {
+  it('status names the managed install, why, and the pinned copy on PATH it is ignoring, in prose and JSON', async () => {
+    const { cache, layout } = managedInstall();
     const dir = fakeEmscripten(join(makeTempDir('tc-path'), 'emscripten'), EMSCRIPTEN_VERSION);
     const { host } = fakeHost({ path: dir });
     const human = quietIo();
-    expect(await runToolchainCommand({ verb: 'path', yes: false }, false, host, makeTempDir('tc-cache'), human.io)).toBe(0);
+    expect(await runToolchainCommand({ verb: 'status', yes: false, request: MANAGED }, false, host, cache, human.io)).toBe(0);
+    expect(human.out[0]).toBe(`Emscripten 5.0.3: using the managed install, ${layout.envScript}`);
+    expect(human.out[1]).toMatch(/^ {2}why: {5}the default; an em\+\+ on PATH is used only when U8G2GL_TOOLCHAIN=path or --toolchain path asks for it$/);
+    expect(human.out[2]).toBe(`  PATH:    ${join(dir, 'em++')} (5.0.3), ignored: not asked for`);
+
+    const json = quietIo();
+    await runToolchainCommand({ verb: 'status', yes: false, request: MANAGED }, true, host, cache, json.io);
+    expect(JSON.parse(json.out[0] ?? '')).toMatchObject({
+      required: '5.0.3',
+      request: { choice: 'managed', from: 'default' },
+      selected: { source: 'managed', version: '5.0.3', emxx: layout.emxx, envScript: layout.envScript },
+      reason: expect.stringMatching(/^the default/),
+      path: { emxx: join(dir, 'em++'), version: '5.0.3', used: false, ignored: true },
+      managed: { root: layout.root, installed: true, incomplete: false },
+    });
+  });
+
+  it('status with no managed install and an unrequested pinned copy on PATH exits 1, naming both ways forward', async () => {
+    const dir = fakeEmscripten(join(makeTempDir('tc-path'), 'emscripten'), EMSCRIPTEN_VERSION);
+    const { host } = fakeHost({ path: dir });
+    const { out, io } = quietIo();
+    expect(await runToolchainCommand({ verb: 'status', yes: false, request: MANAGED }, false, host, makeTempDir('tc-cache'), io)).toBe(1);
+    expect(out[0]).toMatch(/^Emscripten 5\.0\.3: none available\. U8G2GL's own Emscripten 5\.0\.3 is not installed\. Run 'u8g2gl toolchain install', or use the em\+\+ 5\.0\.3 already on PATH/);
+  });
+
+  it('path prints em++ for PATH when asked for, and JSON under --json', async () => {
+    const dir = fakeEmscripten(join(makeTempDir('tc-path'), 'emscripten'), EMSCRIPTEN_VERSION);
+    const { host } = fakeHost({ path: dir });
+    const human = quietIo();
+    expect(await runToolchainCommand({ verb: 'path', yes: false, request: ASK_PATH }, false, host, makeTempDir('tc-cache'), human.io)).toBe(0);
     expect(human.out).toEqual([join(dir, 'em++')]);
     const json = quietIo();
-    await runToolchainCommand({ verb: 'path', yes: false }, true, host, makeTempDir('tc-cache'), json.io);
+    await runToolchainCommand({ verb: 'path', yes: false, request: ASK_PATH }, true, host, makeTempDir('tc-cache'), json.io);
     expect(JSON.parse(json.out[0] ?? '')).toEqual({ source: 'path', version: '5.0.3', emxx: join(dir, 'em++') });
   });
 
   it('path prints the env script for the managed install', async () => {
-    const cache = makeTempDir('tc-cache');
-    const layout = managedLayout(cache, 'darwin');
-    fakeEmscripten(layout.emscriptenDir, EMSCRIPTEN_VERSION);
+    const { cache, layout } = managedInstall();
     const { host } = fakeHost();
-    host.writeText(layout.marker, '{}\n');
     const { out, io } = quietIo();
-    await runToolchainCommand({ verb: 'path', yes: false }, false, host, cache, io);
+    await runToolchainCommand({ verb: 'path', yes: false, request: MANAGED }, false, host, cache, io);
     expect(out).toEqual([layout.envScript]);
   });
 
   it('install asks, and declining exits 1 having run nothing', async () => {
     const { host, runs } = fakeHost();
     const { asked, err, io } = quietIo(false);
-    const code = await runToolchainCommand({ verb: 'install', yes: false }, false, host, makeTempDir('tc-cache'), io);
+    const code = await runToolchainCommand({ verb: 'install', yes: false, request: MANAGED }, false, host, makeTempDir('tc-cache'), io);
     expect(code).toBe(1);
     expect(asked).toHaveLength(1);
     expect(err).toEqual(['Nothing installed.']);

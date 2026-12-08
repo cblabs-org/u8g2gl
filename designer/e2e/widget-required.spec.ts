@@ -19,7 +19,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { emscriptenOnPath, startDesign, type DesignSession } from './support/design-session';
+import { toolchainAvailable, startDesign, type DesignSession } from './support/design-session';
 import { openShell } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
 
@@ -118,7 +118,7 @@ test('a frame saved without a required font is a Problem at the frame, is not dr
 });
 
 test('Save frame… seeds the required font from the first usage, so the saved frame draws and Run gives parity, alone and in the gallery', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ toolchain: true });
   await openShell(page, session.url);

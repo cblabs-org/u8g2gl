@@ -19,7 +19,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { emscriptenOnPath, startDesign, type DesignSession } from './support/design-session';
+import { toolchainAvailable, startDesign, type DesignSession } from './support/design-session';
 import { openShell } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
 
@@ -73,7 +73,7 @@ async function openFormation(page: Page): Promise<void> {
 }
 
 test('Run on a widget’s saved frame builds its synthetic screen with its rows and gives parity', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   await openFormation(page);
   await expect(run(page).button).toHaveAttribute('data-availability', 'ready');
@@ -102,7 +102,7 @@ test('Run on a widget’s saved frame builds its synthetic screen with its rows 
 });
 
 test('Run with the gallery shown checks every tile and reports each one', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   await openFormation(page);
   await page.getByRole('button', { name: '▦ Gallery' }).click();

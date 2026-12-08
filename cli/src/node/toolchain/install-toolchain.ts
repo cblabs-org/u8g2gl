@@ -11,7 +11,10 @@
  *          moved tag cannot change the compiler; and it only ever writes inside
  *          its own versioned directory, so an emsdk the user installed
  *          themselves is never modified, wherever it is.
- * Description: Detection first: a usable toolchain means nothing to do. Then
+ * Description: Detection first: a usable toolchain means nothing to do. A
+ *              pinned em++ on PATH counts only when the request asks for PATH;
+ *              by default the managed install is what is checked for, so a
+ *              copy on PATH nobody chose does not stop it being installed. Then
  *              consent, a shallow clone of emsdk at the pinned tag, a check that
  *              the checkout's HEAD is the pinned commit, `emsdk install` and
  *              `emsdk activate` (emsdk verifies its archives' checksums), and
@@ -26,7 +29,7 @@
  * - consentQuestion():    The question asked before downloading
  */
 
-import { detectToolchain, type SelectedToolchain } from './detect-toolchain.js';
+import { detectToolchain, type SelectedToolchain, type ToolchainRequest } from './detect-toolchain.js';
 import type { ToolchainHost } from './toolchain-host.js';
 import {
   EMSCRIPTEN_VERSION,
@@ -49,6 +52,14 @@ export interface InstallOptions {
   readonly log: (line: string) => void;
   /** Let emsdk's own progress reach the terminal. Off in tests. */
   readonly showProgress?: boolean;
+  /**
+   * git's and emsdk's own output, line by line as it arrives, for a caller
+   * with no terminal to hand over (the design server). Not used with
+   * `showProgress`, which gives them the terminal instead.
+   */
+  readonly output?: (line: string) => void;
+  /** Which source counts as already usable; read from the environment when absent. */
+  readonly request?: ToolchainRequest;
 }
 
 /** What installToolchain() did. */
@@ -70,13 +81,14 @@ export function consentQuestion(layout: ManagedLayout): string {
  *
  * Writes only beneath `options.cacheRoot`, and only after consent.
  *
- * @return `already` if PATH or the managed install is usable; `declined` if
+ * @return `already` if the requested source (by default the managed install)
+ *         is usable; `declined` if
  *         consent was refused (nothing written); `installed`; or `failed` with
  *         the reason, the partial checkout removed.
  */
 export async function installToolchain(host: ToolchainHost, options: InstallOptions): Promise<InstallOutcome> {
   // --- Step 1: Nothing to do if a usable toolchain exists ---
-  const status = await detectToolchain(host, options.cacheRoot);
+  const status = await detectToolchain(host, options.cacheRoot, options.request);
   if (status.selected !== undefined) {
     return { kind: 'already', toolchain: status.selected };
   }
@@ -99,11 +111,12 @@ export async function installToolchain(host: ToolchainHost, options: InstallOpti
   host.makeDir(options.cacheRoot);
   const env = withoutUserEmsdk(host.env);
   const progress = options.showProgress === true;
+  const relay = !progress && options.output !== undefined ? { onLine: options.output } : {};
   options.log(`Cloning emsdk ${EMSCRIPTEN_VERSION} from ${EMSDK_REPOSITORY}`);
   const clone = await host.run(
     'git',
     ['-c', 'advice.detachedHead=false', 'clone', '--depth', '1', '--branch', EMSCRIPTEN_VERSION, EMSDK_REPOSITORY, layout.root],
-    { env, inherit: progress },
+    { env, inherit: progress, ...relay },
   );
   if (clone.code !== 0) {
     return fail(host, layout, `git clone failed: ${lastLine(clone.stderr)}`);
@@ -130,7 +143,7 @@ export async function installToolchain(host: ToolchainHost, options: InstallOpti
   // it does not make Step 4 redundant: Step 4 is what makes that manifest trusted.
   for (const verb of ['install', 'activate'] as const) {
     options.log(`emsdk ${verb} ${EMSCRIPTEN_VERSION}`);
-    const result = await host.run(layout.emsdk, [verb, EMSCRIPTEN_VERSION], { cwd: layout.root, env, inherit: progress });
+    const result = await host.run(layout.emsdk, [verb, EMSCRIPTEN_VERSION], { cwd: layout.root, env, inherit: progress, ...relay });
     if (result.code !== 0) {
       return fail(host, layout, `emsdk ${verb} failed: ${lastLine(result.stderr || result.stdout)}`);
     }
@@ -142,7 +155,9 @@ export async function installToolchain(host: ToolchainHost, options: InstallOpti
 
   // --- Step 6: Mark the install complete, last ---
   host.writeText(layout.marker, `${JSON.stringify({ version: EMSCRIPTEN_VERSION, commit: EMSDK_COMMIT }, null, 2)}\n`);
-  const installed = await detectToolchain(host, options.cacheRoot);
+  // The managed install is checked for directly: it is what was just installed,
+  // whatever source the request named.
+  const installed = await detectToolchain(host, options.cacheRoot, { choice: 'managed', from: 'default' });
   if (installed.selected === undefined) {
     return fail(host, layout, 'the install completed but is not detected as usable.');
   }

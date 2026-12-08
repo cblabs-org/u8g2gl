@@ -15,8 +15,8 @@
 #              - `package`, for a `cli-v*` tag only: scripts/check-package.mjs
 #                packs the CLI as the tag (HEAD carries it), installs it, and
 #                confirms the installed CLI reports, and `generate` stamps, the
-#                tag's full version. Emscripten is the same pinned emsdk as
-#                ci.yml's package job.
+#                tag's full version. Emscripten is the managed install
+#                (`u8g2gl toolchain install`), as in ci.yml's package job.
 #              ci.yml is unchanged, and still runs on pull requests and main.
 
 name: Release tag
@@ -54,11 +54,6 @@ jobs:
     if: startsWith(github.ref_name, 'cli-v')
     needs: check
     runs-on: ubuntu-latest
-    env:
-      # The same pin as ci.yml's package job and
-      # cli/src/node/toolchain/toolchain-paths.ts: change all three together.
-      EMSDK_VERSION: '5.0.3'
-      EMSDK_COMMIT: a620cf1d71c62dfdfbb0c01fe0a371e2af2dda6c
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -69,38 +64,48 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '22'
+      - name: Install and build the CLI
+        # First: the toolchain is installed by the built CLI, and the pin is read from it.
+        run: cd cli && npm ci && npm run build
+      - name: Read the Emscripten pin
+        # From cli/src/node/toolchain/toolchain-paths.ts, through the built CLI,
+        # so the pin and the cache directory live in one place: never repeated here.
+        id: pin
+        run: |
+          node --input-type=module -e "
+            import { homedir } from 'node:os';
+            const p = await import('./cli/dist/node/toolchain/toolchain-paths.js');
+            const root = p.managedLayout(p.toolchainCacheRoot(process.platform, process.env, homedir()), process.platform).root;
+            console.log('version=' + p.EMSCRIPTEN_VERSION);
+            console.log('commit=' + p.EMSDK_COMMIT);
+            console.log('root=' + root);
+          " >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
       - name: Cache Emscripten
-        id: emsdk-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/emsdk
-          key: emsdk-${{ runner.os }}-${{ env.EMSDK_VERSION }}-${{ env.EMSDK_COMMIT }}
-      - name: Install Emscripten ${{ env.EMSDK_VERSION }} (pinned)
-        if: steps.emsdk-cache.outputs.cache-hit != 'true'
+          path: ${{ steps.pin.outputs.root }}
+          key: emsdk-${{ runner.os }}-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.commit }}
+      - name: Install Emscripten (u8g2gl toolchain install)
+        # As in ci.yml: the path users take. On a cache hit it finds the
+        # complete install and downloads nothing.
         run: |
-          git -c advice.detachedHead=false clone --depth 1 --branch "$EMSDK_VERSION" \
-            https://github.com/emscripten-core/emsdk.git "$HOME/emsdk"
-          "$HOME/emsdk/emsdk" install "$EMSDK_VERSION"
-          "$HOME/emsdk/emsdk" activate "$EMSDK_VERSION"
-      - name: Verify the emsdk checkout is the pinned commit
+          node cli/dist/node/cli.js toolchain install --yes
+          node cli/dist/node/cli.js toolchain status
+      - name: Verify the managed install is the pinned commit
         # On a cache hit too: a cache is only as trustworthy as its key.
         run: |
-          HEAD_COMMIT=$(git -C "$HOME/emsdk" rev-parse HEAD)
-          if [ "$HEAD_COMMIT" != "$EMSDK_COMMIT" ]; then
-            echo "::error::emsdk is at $HEAD_COMMIT, not the pinned $EMSDK_COMMIT"
+          HEAD_COMMIT=$(git -C "${{ steps.pin.outputs.root }}" rev-parse HEAD)
+          if [ "$HEAD_COMMIT" != "${{ steps.pin.outputs.commit }}" ]; then
+            echo "::error::emsdk is at $HEAD_COMMIT, not the pinned ${{ steps.pin.outputs.commit }}"
             exit 1
           fi
-      - name: Install the CLI's and the designer's build dependencies
-        run: |
-          cd cli && npm ci
-          cd ../designer && npm ci
+      - name: Install the designer's build dependencies
+        run: cd designer && npm ci
       - name: Pack as ${{ github.ref_name }}, install and use the package
-        # As in ci.yml: emsdk_env.sh puts emsdk's own Node first on PATH, and
-        # the runner's Node 22 is put back in front.
+        # As in ci.yml: check-package reaches the managed toolchain itself, so
+        # it runs with no Emscripten on PATH.
         run: |
-          RUNNER_NODE_DIR=$(dirname "$(command -v node)")
-          source "$HOME/emsdk/emsdk_env.sh"
-          export PATH="$RUNNER_NODE_DIR:$PATH"
           node --version
-          emcc --version | head -1
+          if command -v emcc; then echo "::error::emcc is on PATH; the check must run without it"; exit 1; fi
           node scripts/check-package.mjs
