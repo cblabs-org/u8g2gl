@@ -26,7 +26,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { emscriptenOnPath, PROJECT_FIXTURE, startDesign, type DesignSession } from './support/design-session';
+import { toolchainAvailable, PROJECT_FIXTURE, startDesign, type DesignSession } from './support/design-session';
 import { bufferText, canvasPixels, clickCanvas, nextFrames, openFile, openShell, selectedNames } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
 
@@ -248,7 +248,7 @@ test('a row inside a hidden one is hidden by its parent; the device’s own hidi
 });
 
 test('a test run with an element hidden still reports parity: it draws the exported view', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ toolchain: true });
   await openShell(page, session.url);

@@ -23,7 +23,7 @@
  */
 
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { emscriptenOnPath, startDesign, type DesignSession } from './support/design-session';
+import { toolchainAvailable, startDesign, type DesignSession } from './support/design-session';
 import { openFile, openShell } from './support/shell';
 
 const WIDGET = 'widgets/wd_service_list/wd_service_list.xml';
@@ -210,7 +210,7 @@ test('Open in editor and Reveal send the project path with the token; Copy path 
 });
 
 test('a Problems row on a widget\'s C++ opens its read-only tab at the line', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   const broken = 'widgets/wd_probe_box/wd_probe_box.cpp';
   session = await startDesign({ toolchain: true });

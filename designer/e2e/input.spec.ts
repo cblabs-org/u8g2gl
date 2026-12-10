@@ -19,7 +19,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { emscriptenOnPath, PROJECT_FIXTURE, startDesign, type DesignSession } from './support/design-session';
+import { toolchainAvailable, PROJECT_FIXTURE, startDesign, type DesignSession } from './support/design-session';
 import { bufferText, canvasPixels, clickCanvas, litIn, openFile, openShell } from './support/shell';
 
 const MENU = 'screens/screen_menu.xml';
@@ -258,7 +258,7 @@ test('the input controls fit the panel, one event per two lines, and each has it
 });
 
 test('Run on screens with a focus ring reports parity: the canvas side activates each screen, as the device does, and leaves the editing canvas unfocused', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   // Both screens ring their buttons: activation focuses each first member,
   // which draws inverted on the device (§12.2), so the canvas must too.

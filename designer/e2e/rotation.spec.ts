@@ -14,7 +14,7 @@
  * Description: Against the real `u8g2gl design` on a copy of the departures
  *              project (256×64 SSD1322 at R0), in the end-to-end test build.
  *              The canvas's size is read from its toolbar. The Run test needs
- *              Emscripten 5.0.3 on PATH and skips without it; it reads the
+ *              Emscripten 5.0.3 (u8g2gl toolchain status) and skips without it; it reads the
  *              firmware frame's size from the server's own test-run record.
  */
 
@@ -22,7 +22,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import type { TestHandle } from '../src/test-hooks';
-import { emscriptenOnPath, PROJECT_FIXTURE, startDesign, type DesignSession } from './support/design-session';
+import { toolchainAvailable, PROJECT_FIXTURE, startDesign, type DesignSession } from './support/design-session';
 import { bufferText, openFile, openShell } from './support/shell';
 
 let session: DesignSession | undefined;
@@ -113,7 +113,7 @@ test('R0 → R2 keeps the size, so it applies at once with no preview', async ({
 });
 
 test('Run on a portrait project draws a 64×256 firmware frame, at parity with the canvas', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   // Written before the server starts, as an author's portrait project would be.
   const project = readFileSync(join(PROJECT_FIXTURE, 'u8g2gl.xml'), 'utf8');

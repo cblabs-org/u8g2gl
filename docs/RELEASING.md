@@ -55,9 +55,14 @@ node scripts/release-version.mjs check <tag>
 
 # Pack the CLI, install it where no source tree is visible, and use it. With a
 # cli-v* tag at HEAD it packs this checkout as that tag; without one it packs a
-# throwaway clone tagged cli-v<core>-dev.1. Needs the pinned Emscripten (5.0.3)
-# on PATH and the designer's dependencies installed.
+# throwaway clone tagged cli-v<core>-dev.1. Needs U8G2GL's managed Emscripten
+# (`u8g2gl toolchain install`, once) and the designer's dependencies installed;
+# it reaches the toolchain through scripts/with-toolchain.mjs, so none is
+# needed on PATH.
 node scripts/check-package.mjs
+
+# Build the framework editor Wasm into build-wasm/ with the same toolchain.
+npm run build:wasm
 ```
 
 Pushing a `runtime-v*` or `cli-v*` tag runs `.github/workflows/release-tag.yml`:
@@ -137,11 +142,12 @@ git submodule update --init --checkout extern/u8g2
    The "Release tag" workflow checks the tag, then packs the CLI as it and
    checks the installed package.
 
-3. **Check the package locally, at the tag**, with the pinned Emscripten
-   active:
+3. **Check the package locally, at the tag.** The script finds U8G2GL's
+   managed Emscripten itself, through `scripts/with-toolchain.mjs`; nothing is
+   sourced and nothing need be on `PATH`. If `node cli/dist/node/cli.js
+   toolchain status` says there is none, run `toolchain install` once first.
 
    ```bash
-   source <your emsdk>/emsdk_env.sh      # Emscripten 5.0.3
    node scripts/check-package.mjs
    ```
 
@@ -284,7 +290,7 @@ node scripts/release-version.mjs check cli-v0.15.2-beta.1
 # Push both, and wait for both "Release tag" runs to go green
 git push origin runtime-v0.11.1-beta.1 cli-v0.15.2-beta.1
 
-# Check, pack and publish the CLI beta (pinned Emscripten 5.0.3 active)
+# Check, pack and publish the CLI beta (with the managed Emscripten installed)
 node scripts/check-package.mjs
 mkdir -p tmp/release
 (cd cli && npm pack --pack-destination ../tmp/release)

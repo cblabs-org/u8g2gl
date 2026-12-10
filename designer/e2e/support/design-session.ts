@@ -16,6 +16,15 @@
  *              lock never touch the user's, and — unless the test asks for the
  *              toolchain — a PATH with no Emscripten on it, which is the
  *              state in which a project with no toolchain must still open.
+ *              A test that asks for the toolchain gets the one the built CLI
+ *              selects for the runner (`toolchain status`): the managed
+ *              install is linked into the session's home, where detection
+ *              looks, and an em++ on PATH that U8G2GL_TOOLCHAIN=path chose is
+ *              asked for again in the session.
+ *              A test of "Install toolchain…" asks for `fakeInstall`: the
+ *              server is then `fake-install-server.mjs`, the built CLI's own
+ *              server on a fake host whose git and emsdk are imitated, and the
+ *              session reports which of them the server ran.
  *              Its editor (`U8G2GL_EDITOR`) is a Node no-op, so an "Open in
  *              editor" can never start the user's own.
  *              It refuses to run against the wrong designer build: most tests
@@ -27,11 +36,12 @@
  * - REPO, PROJECT_FIXTURE, HYBRID_FIXTURE, STATUS_BAR_FIXTURE: Where things are
  * - DesignSession:           A running server and its project copy
  * - startDesign():           Start one
- * - emscriptenOnPath():      Whether the runner's PATH has Emscripten 5.0.3
+ * - toolchainAvailable():    Whether the built CLI selects an Emscripten for the runner
+ * - managedToolchainAvailable(): Whether that Emscripten is the managed install
  */
 
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -47,6 +57,8 @@ export const STATUS_BAR_FIXTURE = join(REPO, 'cli', 'test', 'fixtures', 'status-
 const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
 /** Scratch, inside the worktree and git-ignored. */
 const SCRATCH = join(REPO, 'tmp', 'e2e');
+/** The design server with an imitated toolchain install (see its header). */
+const FAKE_INSTALL_SERVER = join(REPO, 'designer', 'e2e', 'support', 'fake-install-server.mjs');
 
 /** A running `u8g2gl design` and the project copy it serves. */
 export interface DesignSession {
@@ -60,6 +72,8 @@ export interface DesignSession {
   read(path: string): string;
   /** Writes a project file, as an IDE beside the designer would. */
   write(path: string, text: string): void;
+  /** Under `fakeInstall`, every git and emsdk command the server ran, in order; else empty. */
+  installRuns(): ReadonlyArray<{ readonly command: string; readonly args: readonly string[] }>;
   /** Stops the server and deletes the copy. */
   stop(): Promise<void>;
 }
@@ -72,8 +86,15 @@ export interface StartOptions {
   readonly files?: Readonly<Record<string, string>>;
   /** Files or directories to delete from the copy before the server starts, by project path. */
   readonly remove?: readonly string[];
-  /** Whether the server may find Emscripten (on the runner's PATH). */
+  /** Whether the server may find Emscripten: the toolchain the CLI selects for the runner. */
   readonly toolchain?: boolean;
+  /**
+   * Serve with `fake-install-server.mjs`: no toolchain until "Install
+   * toolchain…" runs the imitated install, which links the runner's managed
+   * install when `linkRunnerToolchain` is set (so the rebuild compiles), and
+   * lays down stand-in drivers otherwise.
+   */
+  readonly fakeInstall?: { readonly linkRunnerToolchain: boolean };
   /**
    * Which designer build `designer/dist/` must be: the end-to-end test build
    * (`npm run build:e2e`, with the test hooks) by default, or the production
@@ -121,21 +142,28 @@ export async function startDesign(options: StartOptions = {}): Promise<DesignSes
   }
 
   // --- Step 3: The server, with or without a toolchain in reach ---
-  const path = options.toolchain === true ? (process.env.PATH ?? '') : withoutEmscripten(process.env.PATH ?? '');
-  const child = spawn(process.execPath, [CLI, 'design', project, '--no-open', '--json', '--port', '0'], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-    // The editor is Node with an empty script, so an "Open in editor" that
-    // reached the server would start nothing visible. The tests intercept
-    // those requests in the page; this is the second barrier, and it also
-    // keeps a U8G2GL_EDITOR in the runner's environment out of the session.
-    env: {
-      ...withoutEmsdkVariables(process.env),
-      PATH: path,
-      HOME: home,
-      XDG_CACHE_HOME: join(home, '.cache'),
-      U8G2GL_EDITOR: `"${process.execPath}" -e ""`,
-    },
-  });
+  // The editor is Node with an empty script, so an "Open in editor" that
+  // reached the server would start nothing visible. The tests intercept
+  // those requests in the page; this is the second barrier, and it also
+  // keeps a U8G2GL_EDITOR in the runner's environment out of the session.
+  const env: NodeJS.ProcessEnv = {
+    ...withoutEmsdkVariables(process.env),
+    PATH: options.toolchain === true ? (process.env.PATH ?? '') : withoutEmscripten(process.env.PATH ?? ''),
+    HOME: home,
+    XDG_CACHE_HOME: join(home, '.cache'),
+    U8G2GL_EDITOR: `"${process.execPath}" -e ""`,
+  };
+  delete env.U8G2GL_TOOLCHAIN;
+  if (options.toolchain === true) {
+    giveToolchain(env);
+  }
+  const runsLog = join(root, 'install-runs.jsonl');
+  const fake = options.fakeInstall;
+  const args =
+    fake === undefined
+      ? [CLI, 'design', project, '--no-open', '--json', '--port', '0']
+      : [FAKE_INSTALL_SERVER, project, join(home, 'cache'), runsLog, ...(fake.linkRunnerToolchain ? [runnerManagedRoot()] : [])];
+  const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], env });
   let stderr = '';
   child.stderr?.on('data', (chunk) => (stderr += String(chunk)));
   const url = await firstUrl(child, () => stderr);
@@ -146,6 +174,13 @@ export async function startDesign(options: StartOptions = {}): Promise<DesignSes
     file: (p) => join(project, ...p.split('/')),
     read: (p) => readFileSync(join(project, ...p.split('/')), 'utf8'),
     write: (p, text) => writeFileSync(join(project, ...p.split('/')), text),
+    installRuns: () =>
+      existsSync(runsLog)
+        ? readFileSync(runsLog, 'utf8')
+            .split('\n')
+            .filter((line) => line !== '')
+            .map((line) => JSON.parse(line) as { command: string; args: string[] })
+        : [],
     stop: async () => {
       await stopChild(child);
       rmSync(root, { recursive: true, force: true });
@@ -153,10 +188,70 @@ export async function startDesign(options: StartOptions = {}): Promise<DesignSes
   };
 }
 
-/** @brief Whether Emscripten 5.0.3 is on the runner's PATH, so a project build can run. */
-export function emscriptenOnPath(): boolean {
-  const result = spawnSync('em++', ['--version'], { encoding: 'utf8' });
-  return result.status === 0 && /\b5\.0\.3\b/.test(result.stdout);
+/** The parts of the built CLI's `toolchain status --json` the sessions read. */
+interface ToolchainStatusJson {
+  readonly selected: { readonly source: 'managed' | 'path'; readonly envScript?: string } | null;
+  readonly managed: { readonly root: string };
+}
+
+// toolchainStatus
+// The built CLI's own `toolchain status --json` in an environment, so these
+// tests and the CLI cannot disagree about which Emscripten there is.
+//   env — the environment to detect in
+function toolchainStatus(env: NodeJS.ProcessEnv): ToolchainStatusJson {
+  const result = spawnSync(process.execPath, [CLI, 'toolchain', 'status', '--json'], { env, encoding: 'utf8' });
+  return JSON.parse(result.stdout) as ToolchainStatusJson;
+}
+
+/** The runner's selection, read once: undefined until asked. */
+let runnerSelection: ToolchainStatusJson['selected'] | undefined;
+
+// runnerToolchain
+// The Emscripten the built CLI selects for the runner, or null for none.
+function runnerToolchain(): ToolchainStatusJson['selected'] {
+  runnerSelection ??= existsSync(CLI) ? toolchainStatus(process.env).selected : null;
+  return runnerSelection;
+}
+
+/** @brief Whether the built CLI selects an Emscripten 5.0.3 for the runner, so a project build can run. */
+export function toolchainAvailable(): boolean {
+  return runnerToolchain() !== null;
+}
+
+/** @brief Whether that Emscripten is the managed install, which a fake install can link to. */
+export function managedToolchainAvailable(): boolean {
+  return runnerToolchain()?.source === 'managed';
+}
+
+// runnerManagedRoot
+// The runner's managed install's directory, for a fake install to link to.
+function runnerManagedRoot(): string {
+  const selected = runnerToolchain();
+  if (selected?.source !== 'managed' || selected.envScript === undefined) {
+    throw new Error('no managed Emscripten 5.0.3 for the runner: guard the test with managedToolchainAvailable()');
+  }
+  return dirname(selected.envScript);
+}
+
+// giveToolchain
+// Puts the runner's toolchain within a session's reach. The managed install
+// is linked into the session home's cache directory, at the path the CLI
+// reports it would look in for that home, never copied (it is over a
+// gigabyte); an em++ on PATH is asked for again, PATH being the runner's.
+//   env — the session's environment, its home set; modified
+function giveToolchain(env: NodeJS.ProcessEnv): void {
+  const selected = runnerToolchain();
+  if (selected === null) {
+    throw new Error('no Emscripten 5.0.3 for the session: guard the test with toolchainAvailable()');
+  }
+  if (selected.source === 'path') {
+    env.U8G2GL_TOOLCHAIN = 'path';
+    return;
+  }
+  const target = toolchainStatus(env).managed.root;
+  mkdirSync(dirname(target), { recursive: true });
+  // rmSync of the session directory removes the link, never what it points at.
+  symlinkSync(dirname(selected.envScript ?? ''), target, process.platform === 'win32' ? 'junction' : 'dir');
 }
 
 // withoutEmscripten

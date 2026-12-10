@@ -62,21 +62,36 @@ afterEach(async () => {
 afterAll(removeTempDirs);
 
 describe('parseDesignArgs()', () => {
+  const managed = { choice: 'managed', from: 'default' };
   it.each([
-    [[], { projectDir: '.', port: 0, open: true }],
-    [['proj', '--no-open'], { projectDir: 'proj', port: 0, open: false }],
-    [['--port', '5199', 'proj'], { projectDir: 'proj', port: 5199, open: true }],
-    [['--editor', 'subl --wait', 'proj'], { projectDir: 'proj', port: 0, open: true, editor: 'subl --wait' }],
+    [[], { projectDir: '.', port: 0, open: true, toolchain: managed }],
+    [['proj', '--no-open'], { projectDir: 'proj', port: 0, open: false, toolchain: managed }],
+    [['--port', '5199', 'proj'], { projectDir: 'proj', port: 5199, open: true, toolchain: managed }],
+    [['--editor', 'subl --wait', 'proj'], { projectDir: 'proj', port: 0, open: true, editor: 'subl --wait', toolchain: managed }],
+    [['--toolchain', 'path', 'proj'], { projectDir: 'proj', port: 0, open: true, toolchain: { choice: 'path', from: 'flag' } }],
   ])('parses %j', (args, expected) => {
-    expect(parseDesignArgs(args)).toEqual(expected);
+    expect(parseDesignArgs(args, {})).toEqual(expected);
   });
 
-  it.each([[['--port']], [['--port', 'x']], [['--port', '70000']], [['--port', '-1']], [['--nope']], [['a', 'b']], [['--editor']], [['--editor', '  ']]])(
+  it.each([
+    [['--port']], [['--port', 'x']], [['--port', '70000']], [['--port', '-1']], [['--nope']], [['a', 'b']], [['--editor']], [['--editor', '  ']],
+    [['--toolchain']], [['--toolchain', 'emsdk']], [['--toolchain', '--no-open']],
+  ])(
     'refuses %j',
     (args) => {
-      expect(parseDesignArgs(args)).toHaveProperty('error');
+      expect(parseDesignArgs(args, {})).toHaveProperty('error');
     },
   );
+
+  it('reads U8G2GL_TOOLCHAIN, lets --toolchain override it, and refuses an unknown value naming both choices', () => {
+    expect(parseDesignArgs([], { U8G2GL_TOOLCHAIN: 'path' })).toMatchObject({ toolchain: { choice: 'path', from: 'environment' } });
+    expect(parseDesignArgs(['--toolchain', 'managed'], { U8G2GL_TOOLCHAIN: 'path' })).toMatchObject({
+      toolchain: { choice: 'managed', from: 'flag' },
+    });
+    const refused = parseDesignArgs([], { U8G2GL_TOOLCHAIN: 'emsdk' });
+    expect(refused).toHaveProperty('error');
+    expect('error' in refused && refused.error).toMatch(/U8G2GL_TOOLCHAIN='emsdk'.*'managed'.*'path'/);
+  });
 });
 
 describe('resolveEditorCommand()', () => {

@@ -66,7 +66,7 @@
 import { BuildJobFailure, type BuildQueue } from '../build-queue.js';
 import { formatDiagnostics } from '../../format-diagnostic.js';
 import { getGeneratorVersion } from '../../generator-version.js';
-import { detectToolchain, type SelectedToolchain } from '../../toolchain/detect-toolchain.js';
+import { detectToolchain, noToolchainMessage, type SelectedToolchain, type ToolchainRequest } from '../../toolchain/detect-toolchain.js';
 import { nodeToolchainHost, type ToolchainHost } from '../../toolchain/toolchain-host.js';
 import { EMSCRIPTEN_VERSION, toolchainCacheRoot } from '../../toolchain/toolchain-paths.js';
 import { RUNTIME_VERSION } from '../../../data/runtime-version.js';
@@ -252,6 +252,8 @@ export interface TestRunJobOptions {
   readonly host?: ToolchainHost;
   /** The toolchain cache (detection's managed install lives beneath it). */
   readonly toolchainCacheRoot?: string;
+  /** Which source to build with; the host's `U8G2GL_TOOLCHAIN`, else the managed install, when absent. */
+  readonly toolchain?: ToolchainRequest;
   /** The editor build cache, shared with `editor-wasm`. */
   readonly buildCacheRoot?: string;
   /** The framework sources (locateFrameworkRoot()); `null` for none. */
@@ -434,9 +436,10 @@ export function registerTestRunJob(queue: BuildQueue, options: TestRunJobOptions
         'no U8G2GL framework sources: none staged in this package, and no source tree beside the CLI, so the test-run harness cannot be built',
       );
     }
-    const { selected } = await detectToolchain(host, cacheRoot);
+    const status = await detectToolchain(host, cacheRoot, options.toolchain);
+    const selected = status.selected;
     if (selected === undefined) {
-      throw new BuildJobFailure(EDITOR_WASM_FAILURE.noEmscripten, `no Emscripten ${EMSCRIPTEN_VERSION}: run 'u8g2gl toolchain install'`);
+      throw new BuildJobFailure(EDITOR_WASM_FAILURE.noEmscripten, `no Emscripten ${EMSCRIPTEN_VERSION}: ${noToolchainMessage(status)}`);
     }
 
     // --- Step 2: Run, and turn a failed build into the queue's error ---

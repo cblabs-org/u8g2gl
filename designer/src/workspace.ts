@@ -35,6 +35,7 @@
  *     - samples:        The project's sample sets, and every change to them
  *     - savedFrames:    Every write to the saved-frames file (ui_spec §7.2)
  *     - wasm, loop:     The editor Wasm and the edit loop
+ *     - toolchain:      "Install toolchain…": the offer, its confirmation and the install
  *     - testRun:        Run and its parity verdict
  *     - memberGuard:    Asks before an edit renames or removes a member a widget's C++ uses
  *     - formHighlight:  The range of the project-file form's focused section, for the XML
@@ -79,6 +80,7 @@ import { Observable } from './state/observable';
 import { TestRunController } from './test-run/test-run-controller';
 import { saveTarget } from './ui/save-status';
 import { EditorWasmController } from './wasm/editor-wasm-controller';
+import { ToolchainInstaller, wantsToolchain } from './toolchain/toolchain-installer';
 import type { FontBrowseRequest } from './fonts/font-browse';
 import { EXPECTED_VERSION_HEADER } from '@u8g2gl/core/project-fs/served-project-file-system.js';
 
@@ -189,6 +191,8 @@ export class Workspace {
   readonly savedFrames: SavedFrames;
   /** The editor Wasm the canvas draws with. */
   readonly wasm: EditorWasmController;
+  /** "Install toolchain…", offered while the editor Wasm has no Emscripten. */
+  readonly toolchain: ToolchainInstaller;
   /** The live loop from text to pixels. */
   readonly loop: EditLoop;
   /** Run: the firmware target checked against the live canvas. */
@@ -232,6 +236,13 @@ export class Workspace {
       if (selection.origin !== 'text' && selection.file !== undefined) this.openFile({ path: selection.file });
     });
     this.wasm = new EditorWasmController(session, (line) => this.log(line));
+    // The offer is asked for when the editor Wasm reports no Emscripten, and
+    // an install that succeeds rebuilds it, which is what makes Run available.
+    this.toolchain = new ToolchainInstaller(session, (line) => this.log(line), () => this.wasm.rebuild(), () => this.showOutput());
+    this.wasm.status.subscribe(() => {
+      const status = this.wasm.status.get();
+      if (wantsToolchain(status)) void this.toolchain.refresh();
+    });
     this.loop = new EditLoop(this, this.wasm);
     this.memberGuard = new MemberGuard({
       manifests: () => this.loop.lastRun.get()?.result.model.manifests,

@@ -225,6 +225,21 @@ button { font: inherit; color: inherit; }
 .status-item.unsaved-save { cursor: pointer; border: 0; border-radius: 3px; background: var(--accent); color: #fff; padding: 0 8px; }
 .status-item.unsaved-save:hover { filter: brightness(1.15); }
 .status-item.not-saved { cursor: pointer; border: 0; background: none; padding: 0; color: var(--error); }
+
+/* --- Install toolchain…: the offer and its confirmation --- */
+.install-toolchain { cursor: pointer; border: 1px solid var(--accent); border-radius: 3px; background: var(--bg); color: var(--text); padding: 0 8px; font: inherit; }
+.install-toolchain:disabled { opacity: 0.6; cursor: default; }
+.toolchain-dialog-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45); }
+.toolchain-dialog { max-width: 560px; padding: 12px 14px; background: var(--bg-sunken); border: 1px solid var(--accent); border-radius: 4px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); color: var(--text); }
+.toolchain-dialog h4 { margin: 0 0 8px; font-size: 13px; font-weight: 600; }
+.toolchain-dialog p { margin: 0 0 8px; color: var(--text-dim); }
+.toolchain-dialog dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0 0 10px; }
+.toolchain-dialog dt { color: var(--text-dim); }
+.toolchain-dialog dd { margin: 0; }
+.toolchain-dialog code { font: 11px ui-monospace, Menlo, monospace; word-break: break-all; }
+.toolchain-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.toolchain-actions .action { padding: 2px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--info); cursor: pointer; }
+.toolchain-actions .action.primary { color: var(--text); border-color: var(--accent); }
 .status-spacer { flex: 1; }
 
 /* --- Panels --- */

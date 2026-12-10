@@ -8,8 +8,8 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
-2026-12-06	cli v0.32.xx	U8G2GL
-  * 0.32.0: Layout + C++ widgets (design_spec 6.5), the canonical widget.
+2026-12-10	cli v0.33.xx	U8G2GL
+  * 0.33.0: Layout + C++ widgets (design_spec 6.5), the canonical widget.
     A manifest with both a <view> and extends is built, no longer refused:
     the generator writes generated/<name>_view.hpp, a base class with one
     typed protected member per named, class-backed element of the <view>
@@ -30,7 +30,7 @@ history is in git. See docs/RELEASING.md.
     .hpp and .cpp stubs once, never over a file. Generated output changes
     only by the runtime floor, 0.19.0; schema 0.7 unchanged.
 
-2026-12-06	runtime v0.19.xx	U8G2GL
+2026-12-10	runtime v0.19.xx	U8G2GL
   * 0.19.0: Layout + C++ widgets (design_spec 6.5). u8g2gl_obj gains the
     virtual on_view_ready(), called once after a widget's whole init, a
     nested widget before its container; the default does nothing. A vtable
@@ -39,6 +39,26 @@ history is in git. See docs/RELEASING.md.
     u8g2gl_editor_attach_view() checks the tags before handing members
     over. No heap.
     Built and tested against U8G2 2.36.18.
+
+2026-12-06	cli v0.32.xx	U8G2GL
+  * 0.32.0: Emscripten is part of the U8G2GL installation. The
+    managed install is the default and the only source unless asked: an
+    em++ on PATH is used only with --toolchain path (design, toolchain
+    status, toolchain path) or U8G2GL_TOOLCHAIN=path, and only at 5.0.3;
+    neither falls back to the other, and an unasked-for copy on PATH is
+    reported as ignored. toolchain status says why (--json gains request
+    and reason). The designer offers Install toolchain... beside the status
+    bar's "no toolchain" and beside Run: a confirmation stating size,
+    source and destination, then the CLI's own installer through the
+    design server, progress in Output, and a rebuild of the project editor
+    Wasm. Cancel sends nothing. scripts/with-toolchain.mjs runs a command
+    with the toolchain the CLI selects; npm run build:wasm, packaging and
+    check-package use it and need no Emscripten on PATH; build:bdfconv
+    chooses by the same rule (--emsdk is refused; --check shows the emcc
+    and command and writes nothing). CI installs with
+    toolchain install --yes, cached on the pin read from the built CLI. A
+    usage error from design or toolchain points at that command's options.
+    Generated output unchanged; runtime 0.18 and schema 0.7 unchanged.
 
 2026-12-04	cli v0.31.xx	U8G2GL
   * 0.31.0: The gaps DB-1 found (DB1-GAPS). A time subject's sample value

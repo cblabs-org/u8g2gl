@@ -42,6 +42,7 @@ import { ProblemsPanel } from './problems-panel';
 import { sourceTitle } from './file-actions';
 import { SourcePanel } from './source-panel';
 import { StatusBar } from './status-bar';
+import { ToolchainInstallDialog } from './toolchain-install';
 import { WorkspaceContext } from './workspace-context';
 import { countRender } from '../perf/render-count';
 import { PropertyPanel } from '../panel/property-panel';
@@ -204,6 +205,7 @@ export function App({ workspace }: { readonly workspace: Workspace }): React.JSX
           <StatusBar onShowOutput={() => workspace.showOutput()} />
         </div>
         <MemberGuardDialog />
+        <ToolchainInstallDialog />
       </div>
     </WorkspaceContext.Provider>
   );

@@ -14,10 +14,14 @@
  *          touch the real machine.
  * Description: `ToolchainHost` is the interface; `nodeToolchainHost()` is the
  *              real implementation over `node:child_process` and `node:fs`.
+ *              A process's output can pass straight to the terminal (the
+ *              CLI's install), be captured, or be relayed line by line as it
+ *              arrives (`onLine`), which is how the design server streams an
+ *              install's progress to the designer.
  *
  * Exports:
  * - RunResult:            A finished process's exit code and output
- * - RunOptions:           Working directory and environment for one process
+ * - RunOptions:           Working directory, environment, terminal passthrough or line relay for one process
  * - ToolchainHost:        The injected effects
  * - nodeToolchainHost():  The real host
  */
@@ -40,6 +44,13 @@ export interface RunOptions {
   readonly env?: NodeJS.ProcessEnv;
   /** Show the process's output to the user as it runs (a long download). */
   readonly inherit?: boolean;
+  /**
+   * Each line of the process's output (stdout and stderr) as it arrives, for
+   * a caller that relays progress rather than handing over the terminal (the
+   * design server's install). Ignored with `inherit`. Carriage-return
+   * progress redraws count as lines too, so a percentage arrives as it moves.
+   */
+  readonly onLine?: (line: string) => void;
 }
 
 /**
@@ -88,10 +99,21 @@ export function nodeToolchainHost(): ToolchainHost {
           // a cache path containing cmd.exe metacharacters (& | ^) would break it.
           shell: process.platform === 'win32',
         });
-        child.stdout?.on('data', (chunk: Buffer) => (stdout += chunk.toString()));
-        child.stderr?.on('data', (chunk: Buffer) => (stderr += chunk.toString()));
+        const lines = { stdout: lineSplitter(options.onLine), stderr: lineSplitter(options.onLine) };
+        child.stdout?.on('data', (chunk: Buffer) => {
+          stdout += chunk.toString();
+          lines.stdout.push(chunk.toString());
+        });
+        child.stderr?.on('data', (chunk: Buffer) => {
+          stderr += chunk.toString();
+          lines.stderr.push(chunk.toString());
+        });
         child.on('error', (error) => resolve({ code: null, stdout, stderr: stderr + error.message }));
-        child.on('close', (code) => resolve({ code, stdout, stderr }));
+        child.on('close', (code) => {
+          lines.stdout.end();
+          lines.stderr.end();
+          resolve({ code, stdout, stderr });
+        });
       }),
     exists: (path) => existsSync(path),
     readText: (path) => {
@@ -110,6 +132,30 @@ export function nodeToolchainHost(): ToolchainHost {
       } catch {
         return path;
       }
+    },
+  };
+}
+
+// lineSplitter
+// Turns a stream's chunks into whole lines for RunOptions.onLine, holding a
+// partial line until its end arrives. A line ends at \n or at a lone \r (a
+// progress redraw). Blank lines are dropped. Does nothing without a callback.
+//   onLine — the callback, or undefined
+function lineSplitter(onLine: ((line: string) => void) | undefined): { push(chunk: string): void; end(): void } {
+  let pending = '';
+  const emit = (line: string): void => {
+    if (line.trim() !== '') onLine?.(line.trimEnd());
+  };
+  return {
+    push(chunk) {
+      if (onLine === undefined) return;
+      const parts = (pending + chunk).split(/\r\n|\n|\r/);
+      pending = parts.pop() ?? '';
+      parts.forEach(emit);
+    },
+    end() {
+      emit(pending);
+      pending = '';
     },
   };
 }

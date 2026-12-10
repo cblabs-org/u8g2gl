@@ -13,12 +13,12 @@
  *              collection that draws nothing without rows; `wd_service_list`
  *              is used on the departures screen as `services`. C++ widgets are
  *              drawn only by the project's editor Wasm, so these tests need
- *              Emscripten 5.0.3 on PATH and skip without it. Each test starts
+ *              Emscripten 5.0.3 (u8g2gl toolchain status) and skip without it. Each test starts
  *              its own server.
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { emscriptenOnPath, startDesign, type DesignSession } from './support/design-session';
+import { toolchainAvailable, startDesign, type DesignSession } from './support/design-session';
 import { openShell } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
 
@@ -53,7 +53,7 @@ async function lit(page: Page): Promise<number> {
 }
 
 test('rows added to a saved frame in the panel are drawn at once, and Update writes them', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({
     toolchain: true,
@@ -98,7 +98,7 @@ test('rows added to a saved frame in the panel are drawn at once, and Update wri
 });
 
 test('a usage frame draws the active sample set’s rows for its instance, as its screen does', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({
     toolchain: true,

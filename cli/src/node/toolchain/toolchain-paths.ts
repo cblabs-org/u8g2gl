@@ -33,9 +33,9 @@ import { join, win32, posix } from 'node:path';
 
 /**
  * The pinned Emscripten release. A widget compiled by any other is not the same renderer.
- * `.github/workflows/ci.yml`'s `wasm-tests` job pins the same version and commit
- * (EMSDK_VERSION, EMSDK_COMMIT): change both together, or CI builds with a
- * compiler this code refuses.
+ * The workflows (`ci.yml`, `release-tag.yml`) read this and EMSDK_COMMIT from
+ * the built CLI for their cache key, and install with `u8g2gl toolchain install`,
+ * so the pin is spelled here and nowhere else.
  */
 export const EMSCRIPTEN_VERSION = '5.0.3';
 
