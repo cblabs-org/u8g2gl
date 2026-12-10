@@ -89,3 +89,15 @@ test('an int field accepts integers and #-expressions as typed, and refuses the 
   expect(intDraftError('')).toMatch(/integer/);
   expect(intDraftError('2147483648')).toMatch(/int32_t/);
 });
+
+test('a label’s valign is committed as one attribute, rewritten in place, and reset away', () => {
+  const top = commit(['plat_num'], 'valign', 'top');
+  expect(changedLines(TEXT, top)).toEqual([
+    '        <u8g2gl_label name="plat_num" x="4" y="20" width="20" height="24" font="u8g2_font_helvR08_tr" align="center" bind_text="platform" valign="top" />',
+  ]);
+  const bottom = commit(['plat_num'], 'valign', 'bottom', top);
+  expect(changedLines(TEXT, bottom)).toEqual([
+    '        <u8g2gl_label name="plat_num" x="4" y="20" width="20" height="24" font="u8g2_font_helvR08_tr" align="center" bind_text="platform" valign="bottom" />',
+  ]);
+  expect(commit(['plat_num'], 'valign', undefined, bottom)).toBe(TEXT);
+});

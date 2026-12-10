@@ -894,6 +894,31 @@ target_compile_options(test_ambient_state PRIVATE
 )
 u8g2gl_discover_tests(test_ambient_state)
 
+# --- Real U8G2: a label's vertical alignment ---
+# Where `valign` puts the text is a matter of glyph metrics, which only real
+# U8G2 has: each case is compared with a reference U8G2 draws at the promised
+# row. Built exactly as test_ambient_state is, with U8G2's fonts.
+add_executable(test_label_valign
+    test_label_valign.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_label_valign PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_label_valign SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_label_valign PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_label_valign PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_label_valign)
+
 # --- Real U8G2: a style's `border` draws a one-pixel outline (§10) ---
 # The framework draws the outline for every element, after its render(), inside
 # its clip and state guard. Whether a frame pixel really lands, is clipped, or

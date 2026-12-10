@@ -68,9 +68,10 @@ test('a framework widget: geometry pinned first in pairs, its own props in decla
   expect(keys(layout)).toEqual({
     // overflow, the box's clip (§11.3), on its own row after the pairs.
     geometry: [['x', 'y'], ['width', 'height'], ['overflow']],
-    // Declared order: text, font, align, long_mode...; font and align override
-    // u8g2gl_obj's, so they are the label's own. bind_text is redeclared too.
-    element: [['text'], ['font'], ['align'], ['long_mode'], ['scroll_px_per_sec'], ['initial_delay_ms'], ['static_dwell_ms'], ['bind_text']],
+    // Declared order: text, font, align, valign, long_mode...; font and align
+    // override u8g2gl_obj's, so they are the label's own. bind_text is
+    // redeclared too.
+    element: [['text'], ['font'], ['align'], ['valign'], ['long_mode'], ['scroll_px_per_sec'], ['initial_delay_ms'], ['static_dwell_ms'], ['bind_text']],
     inherited: [
       ['hidden'],
       ['disabled'],
@@ -121,6 +122,7 @@ test('a drawing element: no inherited group, its own props in declaration order'
 test('field specs carry what the editors need: enum members, draw colours, a binding’s subject types', () => {
   const fields = new Map(layoutOf('u8g2gl_label').sections.flatMap((s) => s.rows.flat()).map((spec) => [spec.key, spec]));
   expect(fields.get('long_mode')).toMatchObject({ type: 'enum', options: ['clip', 'dots', 'scroll', 'scroll_circular'], default: 'clip' });
+  expect(fields.get('valign')).toMatchObject({ type: 'enum', options: ['top', 'center', 'bottom'], default: 'center', source: 'u8g2gl_label' });
   expect(fields.get('draw_color')).toMatchObject({ type: 'color', options: ['0', '1', 'xor'], source: 'u8g2gl_obj' });
   expect(fields.get('font')).toMatchObject({ type: 'font', required: true, source: 'u8g2gl_label' });
   expect(fields.get('bind_text')).toMatchObject({ kind: 'binding', type: 'subject', subjectTypes: ['string', 'int'] });

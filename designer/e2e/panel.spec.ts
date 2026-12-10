@@ -23,7 +23,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PROJECT_FIXTURE, startDesign, type DesignSession } from './support/design-session';
-import { bufferText, clickCanvas, nextFrames, openFile, openShell, placeCaret, selectedNames } from './support/shell';
+import { bufferText, clickCanvas, litIn, nextFrames, openFile, openShell, placeCaret, selectedNames } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
 
 const SCREEN = 'screens/screen_departures.xml';
@@ -252,6 +252,53 @@ test('a toggle, a segmented control and a dropdown each commit their choice; res
   await expect.poll(async () => (await changedLines(page))[0]).not.toContain('blink=');
   await expect(field(page, 'blink')).toHaveAttribute('data-written', 'false');
   await expect(field(page, 'blink').getByRole('button', { name: 'Reset blink' })).toHaveCount(0);
+});
+
+test('a label’s valign is a segmented control; each value commits one line and moves the text on the canvas', async ({ page }) => {
+  // The formation draws across rows 17..48 at every column, so it is left out
+  // here: what is lit beside the platform number is then the number alone.
+  const text = PROJECT_TEXT.split('\n').filter((line) => !line.includes('name="formation"')).join('\n');
+  session = await startDesign({ files: { [SCREEN]: text } });
+  await openShell(page, session.url);
+  await openFile(page, SCREEN);
+  await page.getByRole('button', { name: /live/ }).click();
+  const changed = async (): Promise<string[]> => {
+    const before = text.split('\n');
+    return (await bufferText(page, SCREEN)).split('\n').filter((line, i) => line !== before[i]);
+  };
+
+  // plat_num: 4, 20, 20 × 24, helvR08 (an 11 px glyph box), drawing "9". The
+  // spare height is 13 rows: centred, the glyph box spans rows 26..36; at the
+  // top, 20..30; at the bottom, 33..43. The two bands below are inside the
+  // box's columns and clear of the centred glyph box.
+  await placeCaret(page, SCREEN, 'name="plat_num"');
+  await expect(panel(page).locator('.panel-subtitle')).toHaveText('plat_num');
+  const valign = field(page, 'valign');
+  await expect(valign.locator('.segmented button')).toHaveText(['top', 'center', 'bottom']);
+  await expect(valign).toHaveAttribute('data-written', 'false');
+  const upper = { x: 4, y: 20, width: 20, height: 6 };
+  const lower = { x: 4, y: 38, width: 20, height: 6 };
+  await nextFrames(page, 2);
+  expect(await litIn(page, upper)).toBe(0);
+  expect(await litIn(page, lower)).toBe(0);
+
+  // --- top: one line, and the text drawn in the upper band, not the lower ---
+  await valign.getByRole('button', { name: 'top', exact: true }).click();
+  await expect.poll(changed).toEqual([expect.stringContaining('valign="top"')]);
+  await expect.poll(async () => litIn(page, upper)).toBeGreaterThan(0);
+  expect(await litIn(page, lower)).toBe(0);
+
+  // --- bottom: the same line rewritten, and the text drawn in the lower band ---
+  await valign.getByRole('button', { name: 'bottom', exact: true }).click();
+  await expect.poll(changed).toEqual([expect.stringContaining('valign="bottom"')]);
+  await expect.poll(async () => litIn(page, lower)).toBeGreaterThan(0);
+  expect(await litIn(page, upper)).toBe(0);
+
+  // --- Reset: the attribute goes, and the text is centred again ---
+  await valign.getByRole('button', { name: 'Reset valign' }).click();
+  await expect.poll(() => bufferText(page, SCREEN)).toBe(text);
+  await expect.poll(async () => litIn(page, lower)).toBe(0);
+  expect(await litIn(page, upper)).toBe(0);
 });
 
 test('a binding’s dropdown offers only subjects of a type it accepts, and choosing one binds it', async ({ page }) => {

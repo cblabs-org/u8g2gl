@@ -71,6 +71,11 @@
  *              character, the element ending at its `/`), and every location
  *              after it moves down one line.
  *
+ *              `u8g2gl_label.xml`'s `valign` prop follows the same rule: four
+ *              `<prop>` lines are inserted after `align`'s, so the record
+ *              gains that element and every location after it moves down four
+ *              lines.
+ *
  * Exports:
  *   Golden shapes:
  *   - FrozenDiagnostic:       One diagnostic as recorded

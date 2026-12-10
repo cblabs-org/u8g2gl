@@ -23,6 +23,7 @@
  *
  * Exported Types:
  * - u8g2gl_align_t: Text alignment
+ * - u8g2gl_valign_t: A label's vertical text alignment
  * - u8g2gl_color_t: Draw color (0, 1, XOR)
  * - u8g2gl_font_mode_t: Font rendering mode
  * - u8g2gl_bitmap_mode_t: Bitmap rendering mode
@@ -63,6 +64,16 @@ enum u8g2gl_align_t : uint8_t {
     U8G2GL_ALIGN_LEFT = 0,
     U8G2GL_ALIGN_CENTER,
     U8G2GL_ALIGN_RIGHT
+};
+
+// u8g2gl_label vertical text alignment: where the glyph box (ascent to
+// descent, the height the label measures) sits within the label's box. A
+// label's own property, not a style one, so it is not settable in <style>.
+// Enumerator spelling matches the manifest's `emit="U8G2GL_VALIGN_{VALUE^^}"`.
+enum u8g2gl_valign_t : uint8_t {
+    U8G2GL_VALIGN_TOP = 0,     ///< Glyph box top at the label's top edge.
+    U8G2GL_VALIGN_CENTER,      ///< Centred in the label's height. Default.
+    U8G2GL_VALIGN_BOTTOM,      ///< Glyph box bottom at the label's bottom edge.
 };
 
 // Color enum (WO6 Finding C: explicit narrow base type, was untyped `int`)
