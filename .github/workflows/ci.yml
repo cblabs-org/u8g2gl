@@ -33,7 +33,7 @@ jobs:
       - name: Init U8G2 submodule
         # CLI tests need BDF font files from extern/u8g2
         run: git submodule update --init --checkout extern/u8g2
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       - name: No home-folder paths in tracked files
@@ -62,7 +62,7 @@ jobs:
       - name: Init U8G2 submodule
         # .gitmodules sets update = none; override with --checkout
         run: git submodule update --init --checkout extern/u8g2
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       - name: Install and build the CLI
@@ -164,7 +164,7 @@ jobs:
       - name: Init U8G2 submodule
         # .gitmodules sets update = none; override with --checkout
         run: git submodule update --init --checkout extern/u8g2
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       - name: Install and build the CLI
@@ -255,7 +255,7 @@ jobs:
       - name: Init U8G2 submodule
         # .gitmodules sets update = none; override with --checkout
         run: git submodule update --init --checkout extern/u8g2
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       - name: Install and build the CLI
