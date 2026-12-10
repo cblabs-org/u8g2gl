@@ -399,6 +399,39 @@ target_compile_options(test_binding PRIVATE
 
 u8g2gl_discover_tests(test_binding)
 
+# --- The per-object binding cap, above 255 ---
+# The per-object count once lived in a uint8_t, so a cap of 256 or more wrapped
+# it and the cap was never enforced (GCC reported it as -Wtype-limits). This
+# checks the cap against a runtime built with a cap of 300, so any narrowing of
+# the count fails here. A second runtime build is needed because the cap is a
+# compile-time setting of the runtime itself.
+add_library(u8g2gl_wide_cap STATIC ${U8G2GL_RUNTIME_SOURCES})
+target_include_directories(u8g2gl_wide_cap PUBLIC
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+)
+target_compile_definitions(u8g2gl_wide_cap PUBLIC
+    U8G2GL_MAX_BINDINGS_PER_OBJ=300
+)
+target_compile_options(u8g2gl_wide_cap PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+
+add_executable(test_binding_wide_cap
+    test_binding_wide_cap.cpp
+)
+
+target_link_libraries(test_binding_wide_cap PRIVATE
+    u8g2gl_wide_cap
+    GTest::gtest_main
+)
+
+target_compile_options(test_binding_wide_cap PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+
+u8g2gl_discover_tests(test_binding_wide_cap)
+
 # --- Runtime version (u8g2gl_version.h, §16) ---
 
 add_executable(test_version

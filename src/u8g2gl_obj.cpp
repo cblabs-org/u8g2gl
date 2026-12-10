@@ -583,12 +583,19 @@ static u8g2gl_binding_desc* u8g2gl_allocate_binding(u8g2gl_obj* obj) {
         return nullptr;
     }
 
+#if U8G2GL_MAX_BINDINGS_PER_OBJ == 0
+    // The generator emits a cap of 0 for a project with no bindings, so there
+    // is no slot to give. Returning here, rather than comparing a count against
+    // 0, also keeps GCC's -Wtype-limits quiet in those builds.
+    return nullptr;
+#else
     // --- Step 1: Enforce the per-object cap ---
     // The pool is shared, so without this one object could consume every slot
     // and starve the rest of the screen. Capping per object turns exhaustion
     // into a local, diagnosable failure instead of an unrelated widget silently
-    // losing its binding.
-    uint8_t count = 0;
+    // losing its binding. The count is a size_t so a cap of 256 or more cannot
+    // wrap it and switch the cap off.
+    size_t count = 0;
     for (size_t i = 0; i < U8G2GL_MAX_TOTAL_BINDINGS; ++i) {
         if (s_binding_pool[i].active && s_binding_pool[i].obj == obj) {
             count++;
@@ -611,6 +618,7 @@ static u8g2gl_binding_desc* u8g2gl_allocate_binding(u8g2gl_obj* obj) {
         }
     }
     return nullptr;
+#endif
 }
 
 // u8g2gl_remove_binding_observer
