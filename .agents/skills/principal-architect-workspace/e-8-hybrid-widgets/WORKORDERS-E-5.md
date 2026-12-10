@@ -20,7 +20,7 @@ You are a senior engineer and execution-focused worker. You are **not** the Prin
 
 Execute **WO1, then WO2, then WO3, then WO4, then WO5**.
 
-**Parent project:** `e-5-hybrid-widgets` ([PROJECT.md](PROJECT.md)). The plan is
+**Parent project:** `e-8-hybrid-widgets` ([PROJECT.md](PROJECT.md)). The plan is
 [PLAN-E-5.md](PLAN-E-5.md).
 - **Read first:** the whole of PROJECT.md and PLAN-E-5.md, including the section under Q3 on how
   the layout and the C++ stay in step. The owner's approval is recorded in both status logs

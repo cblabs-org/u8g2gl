@@ -1,4 +1,7 @@
-# E-5: hybrid widgets (layout + C++) and widget transparency
+# E-8: hybrid widgets (layout + C++) and widget transparency
+
+**Renamed from E-5 on 2026-12-10** (owner: "ok to rename"). E-5, E-6 and E-7 were already taken by
+#59, #60 and #61. The branches keep their `u8g2gl-e5/` names, and the work orders say E-5.
 
 **Status: APPROVED by the owner 2026-12-05 ("Approve as recommended"): Q1a, Q2a, Q3a and Q4a.**
 
@@ -39,3 +42,5 @@
 | 2026-12-08 | **WO6 done (`9f397e6`) and E-5 verified by the PA**, one suite at a time with the managed Emscripten: CLI 3454, ctest 608, Wasm 9/9, designer unit 433, e2e 219, production 3/3, check-package PASS, home-path guard passes; modified goldens differ only in the runtime floor. PA accepted the worker's unrequested fix: Layout only drops a hybrid's own setter props (its base class has no setter for them). **Browser check** (status-bar fixture, PA port): Layout and Source groups, kind badge and C++ banner, View source read-only, Layout only shows the layout without the class's changes, `connected` prop listed, New widget… (layout + C++) writes stubs and builds clean. T-1 merged first (#74) and took CLI 0.32.0, so E-5 takes **0.33.0** when brought up to date with `main`. |
 | 2026-12-10 | Asked "May I merge main into E-5, take CLI 0.33.0, re-verify, push and open its PR?", the owner replied: **"Yes, go ahead"**. PA merged `origin/main` @ `6d54cd5` (T-1) into `u8g2gl-e5/wo5-docs`: ChangeLog gains a cli v0.33.xx section, `app.tsx` keeps both dialogs. CLI 0.33.0; runtime 0.19.0 and schema 0.7 unchanged. |
 | 2026-12-10 | **Merged tip verified by the PA.** The merge broke `build:e2e`: T-1 had replaced the e2e helper `emscriptenOnPath()` with `toolchainAvailable()`, which E-5's two new specs still imported. PA fixed it (`f81827b`). Then, one suite at a time with no Emscripten on `PATH`: CLI 3492, ctest 608, Wasm 9/9, designer unit 439, e2e 222, production 3/3, check-package PASS (`u8g2gl-0.33.0.tgz`), home-path guard passes, no golden changed against `main`. |
+| 2026-12-10 | Asked to rename the project (proposed as E-6), the owner replied: **"ok to rename"**. E-6 and E-7 were taken (#60, #61), so PA named it **E-8**; PR #76 retitled. |
+| 2026-12-10 | **Merged** by the owner: PR #76, merge commit `7fefb27`. Runtime 0.19.0, CLI 0.33.0 on `main`. Records folder renamed `e-8-hybrid-widgets`. |
