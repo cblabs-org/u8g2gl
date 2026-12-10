@@ -1,7 +1,7 @@
 # DB-2: the departures board as U8G2GL's exemplar
 
 **Status: APPROVED by the owner 2026-12-10 ("Approve as recommended"): Q1a, Q2a and Q3a.**
-**WO1's list of library additions awaits the owner (Q3a). No work order is issued yet.**
+**WO1's additions A1–A3 approved by the owner 2026-12-10. WO1 issued:** [WORKORDERS-DB-2-WO1.md](WORKORDERS-DB-2-WO1.md).
 
 **Plan:** [PLAN-DB-2.md](PLAN-DB-2.md).
 **Base:**
@@ -29,7 +29,7 @@
 - **Licence:** departures-board content (CC BY-NC-SA) never enters U8G2GL (MIT). Library
   features are built and tested with U8G2GL's own fixtures.
 
-## WO1's library additions (proposed, awaiting the owner)
+## WO1's library additions (approved)
 
 Found by reading the nine widgets against the built-ins on `main`:
 
@@ -56,3 +56,4 @@ Anything else a later work order turns up is listed for the owner before that wo
 |---|---|
 | 2026-12-10 | The owner, on the 43 quirks: "in general we should try and do most of it in u8g2gl, and then it's ok to move into custom code int he widgets - ultimately I think this is a good test and exemplar of the power of the library (should this be done as part of the next phase?)". PA drafted DB-2. |
 | 2026-12-10 | **Approved by the owner.** Asked "Approve DB-2 with Q1a, Q2a and Q3a, or discuss first?", the owner replied, in their own words: **"Approve as recommended"**. PA created the records branch `u8g2gl-db2/pa-records` (worktree `../U8G2GL-db2`) from `origin/main` @ `7fefb27`, and drafted WO1's additions (A1–A3) for the owner, per Q3a. |
+| 2026-12-10 | **WO1's additions approved by the owner.** Asked "Approve WO1's additions A1–A3, or discuss first?", the owner replied, in their own words: **"ok approved the additions"**. PA issued WO1 ([WORKORDERS-DB-2-WO1.md](WORKORDERS-DB-2-WO1.md)), stacked on #77 (`u8g2gl-fix/type-limits` @ `950dcea`) because #77 had not yet merged, in the worktree `../U8G2GL-db2wo1`. |
