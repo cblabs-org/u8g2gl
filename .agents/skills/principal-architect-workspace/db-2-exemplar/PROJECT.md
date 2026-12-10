@@ -1,0 +1,59 @@
+# DB-2: the departures board as U8G2GL's exemplar
+
+**Status: APPROVED by the owner 2026-12-10 ("Approve as recommended"): Q1a, Q2a and Q3a.**
+**WO1's additions A1–A3 approved by the owner 2026-12-10. WO1 issued:** [WORKORDERS-DB-2-WO1.md](WORKORDERS-DB-2-WO1.md).
+
+**Plan:** [PLAN-DB-2.md](PLAN-DB-2.md).
+**Base:**
+- U8G2GL: `origin/main` @ `7fefb27` (E-8 merged). Schema 0.7 (unreleased), runtime 0.19.0,
+  CLI 0.33.0. The `-Wtype-limits` fix (#77: runtime 0.19.1, CLI 0.33.1) is open; WO1 starts from
+  `main` after it merges.
+- The replica: departures-board `u8g2gl-db1/wo7-gaps-cleanup` @ `564c8e0`. Its checkout
+  `../departures-board-db1` has one uncommitted change that is not the PA's
+  (`screens/screen_nr_replica.xml`, row 0's columns, dated 2026-12-05). DB-2 works in its own
+  worktree and leaves that file alone.
+
+## Approved scope
+
+- **Q1a, the quirks:** REPLICATION.md §4's recommendations.
+  - **Fix:** 4, 7, 9, 11, 12, 21, 22, 23, 25, 27, 28, 30, 32, 33, 36, 37, 43.
+  - **Keep:** 2, 6, 13, 17, 20, 26, 31, 35, 39, 42.
+  - **Doesn't matter:** whatever the simplest U8G2GL build gives.
+  - The board-code quirks (27, 30, 32, 33, 36, 37) are fixed in the sample sets.
+- **Q2a:** the service list becomes layout + C++ now, its row a view the class repeats.
+  Repeaters (Q-8) stay a later project.
+- **Q3a:** the PA lists each work order's library additions, and the owner approves the list
+  before that work order starts.
+- **The ladder:** each widget moves to layout only, else layout + C++, else C++ only. A widget
+  that needs C++ only because a built-in lacks a feature gets the feature in U8G2GL instead.
+- **Licence:** departures-board content (CC BY-NC-SA) never enters U8G2GL (MIT). Library
+  features are built and tested with U8G2GL's own fixtures.
+
+## WO1's library additions (approved)
+
+Found by reading the nine widgets against the built-ins on `main`:
+
+| # | Addition | Kind | For | Why |
+|---|---|---|---|---|
+| A1 | `u8g2gl_label` `valign="top\|center\|bottom"`, default `center` | schema, additive | `wd_text` | The label always centres vertically; the board's text sits at the top of its box |
+| A2 | `u8g2gl_progress_bar` `frame="true\|false"`, default `true`; unframed, the fill uses the whole box | schema, additive | `wd_progress_bar` (gap 15) | The built-in always frames; the board's bar is an unframed 2 px fill |
+| A3 | A clip read/restore API: a scope object that narrows the clip and restores it on exit | runtime C++ only | the service list (Q2a), the formation, quirk 4 | Widgets read `u8g2_t`'s clip directly today (gap 8) |
+
+**Not needed:** the clock. `u8g2gl_clock` already has the digit columns, the secondary font and
+a steady seconds colon (quirk 20, keep). Quirk 17 (keep) is a box 1 px narrower, 21 is a wider
+box, 22 and 28 are an explicit alignment, and `overflow="visible"` exists. So `wd_clock` should
+become the built-in with no library change.
+
+**Versions:** runtime 0.20.0 (new API), CLI 0.34.0 (new attributes); the goldens move only by
+the runtime floor. Schema stays 0.7: both attributes are additive, and 0.7 is unreleased.
+**Designer:** both attributes appear in the property panel (owner principle), with e2e coverage.
+
+Anything else a later work order turns up is listed for the owner before that work order starts.
+
+## Status log
+
+| Date | Event |
+|---|---|
+| 2026-12-10 | The owner, on the 43 quirks: "in general we should try and do most of it in u8g2gl, and then it's ok to move into custom code int he widgets - ultimately I think this is a good test and exemplar of the power of the library (should this be done as part of the next phase?)". PA drafted DB-2. |
+| 2026-12-10 | **Approved by the owner.** Asked "Approve DB-2 with Q1a, Q2a and Q3a, or discuss first?", the owner replied, in their own words: **"Approve as recommended"**. PA created the records branch `u8g2gl-db2/pa-records` (worktree `../U8G2GL-db2`) from `origin/main` @ `7fefb27`, and drafted WO1's additions (A1–A3) for the owner, per Q3a. |
+| 2026-12-10 | **WO1's additions approved by the owner.** Asked "Approve WO1's additions A1–A3, or discuss first?", the owner replied, in their own words: **"ok approved the additions"**. PA issued WO1 ([WORKORDERS-DB-2-WO1.md](WORKORDERS-DB-2-WO1.md)), stacked on #77 (`u8g2gl-fix/type-limits` @ `950dcea`) because #77 had not yet merged, in the worktree `../U8G2GL-db2wo1`. |
