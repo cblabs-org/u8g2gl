@@ -34,11 +34,14 @@
  *          u8g2gl_repaint_object() (u8g2gl_core.h), so widget authors normally
  *          never construct one themselves.
  *
- *          What it cannot save is the clip window. U8G2 has no clip getter, so
- *          nothing can save and restore it. Clip lifetime belongs to
- *          u8g2gl_clip_scope (u8g2gl_core.h), which u8g2gl_render_object()
- *          declares after this saver so the clip resets to the full display
- *          before the rest of the state is restored.
+ *          What it does not save is the clip window. Clip lifetime belongs to
+ *          the clip guards in u8g2gl_core.h: u8g2gl_clip_scope, which
+ *          u8g2gl_render_object() declares after this saver so the clip resets
+ *          to the full display before the rest of the state is restored, and
+ *          u8g2gl_nested_clip, with which widget code narrows the clip and
+ *          puts back what it found (read through u8g2gl_get_clip(): U8G2 has
+ *          no getter function, but its state struct holds the window). Keeping
+ *          the clip out of this guard keeps one owner for it.
  *
  * Description: Scope guard that captures U8G2's ambient drawing state,
  *              establishes the framework's font position, reference height and
@@ -98,7 +101,7 @@ extern "C" u8g2_uint_t u8g2_font_calc_vref_top(u8g2_t* u8g2);
  * clips to its own box, so the framework establishes all: the height it centres
  * on covers every glyph the font can draw.
  *
- * It does not save the clip window — see the file header for why, and who is
+ * It does not save the clip window — see the file header for who is
  * responsible instead.
  *
  * Cost: it compares before it sets, both when establishing the baseline and

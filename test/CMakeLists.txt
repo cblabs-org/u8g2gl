@@ -943,6 +943,30 @@ target_compile_options(test_progress_frame PRIVATE
 )
 u8g2gl_discover_tests(test_progress_frame)
 
+# --- Real U8G2: reading the clip window, and the nestable widget guard ---
+# u8g2gl_get_clip() reads U8G2's state struct and u8g2gl_nested_clip narrows
+# and restores through it; which pixels a window keeps is U8G2's to decide.
+# Built as test_container_edge_pixels is.
+add_executable(test_nested_clip
+    test_nested_clip.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_nested_clip PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_nested_clip SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_nested_clip PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    GTest::gtest_main
+)
+target_compile_options(test_nested_clip PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_nested_clip)
+
 # --- Real U8G2: a style's `border` draws a one-pixel outline (§10) ---
 # The framework draws the outline for every element, after its render(), inside
 # its clip and state guard. Whether a frame pixel really lands, is clipped, or

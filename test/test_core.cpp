@@ -759,6 +759,58 @@ TEST_F(Core, ApplyClipPinsExclusiveCornerConvention) {
     EXPECT_EQ(display.last_clip_y1, 16);   // y + h, not y + h - 1
 }
 
+// u8g2gl_get_clip() reads the window from U8G2's state struct; with no clip
+// set it is the whole display (test_nested_clip.cpp proves both in real U8G2).
+TEST_F(Core, GetClipReadsTheWindowAndNoClipIsTheWholeDisplay) {
+    U8G2 display;
+    u8g2gl_rect clip = u8g2gl_get_clip(display);
+    EXPECT_EQ(clip.x, 0);
+    EXPECT_EQ(clip.y, 0);
+    EXPECT_EQ(clip.w, 128);
+    EXPECT_EQ(clip.h, 64);
+
+    ASSERT_TRUE(u8g2gl_apply_clip(display, { 12, 7, 30, 9 }));
+    clip = u8g2gl_get_clip(display);
+    EXPECT_EQ(clip.x, 12);
+    EXPECT_EQ(clip.y, 7);
+    EXPECT_EQ(clip.w, 30);
+    EXPECT_EQ(clip.h, 9);
+}
+
+// The guard sets its window and restores the one it found through
+// u8g2gl_apply_clip(), which stays the one caller of setClipWindow(): it never
+// resets to the full display as u8g2gl_clip_scope does.
+TEST_F(Core, NestedClipRestoresThroughApplyClipNotMaxClip) {
+    U8G2 display;
+    ASSERT_TRUE(u8g2gl_apply_clip(display, { 10, 10, 40, 20 }));
+    {
+        u8g2gl_nested_clip clip(display, { 0, 0, 20, 20 });
+        EXPECT_TRUE(clip.drawable());
+        EXPECT_EQ(display.last_clip_x0, 10);
+        EXPECT_EQ(display.last_clip_y0, 10);
+        EXPECT_EQ(display.last_clip_x1, 20);
+        EXPECT_EQ(display.last_clip_y1, 20);
+    }
+    EXPECT_EQ(display.set_clip_window_count, 3);
+    EXPECT_EQ(display.max_clip_window_count, 0);
+    EXPECT_EQ(display.last_clip_x0, 10);
+    EXPECT_EQ(display.last_clip_y0, 10);
+    EXPECT_EQ(display.last_clip_x1, 50);
+    EXPECT_EQ(display.last_clip_y1, 30);
+}
+
+// An empty intersection sets nothing and restores nothing.
+TEST_F(Core, NestedClipWithNoOverlapTouchesNothing) {
+    U8G2 display;
+    ASSERT_TRUE(u8g2gl_apply_clip(display, { 10, 10, 10, 10 }));
+    {
+        u8g2gl_nested_clip clip(display, { 40, 40, 5, 5 });
+        EXPECT_FALSE(clip.drawable());
+    }
+    EXPECT_EQ(display.set_clip_window_count, 1);
+    EXPECT_EQ(display.max_clip_window_count, 0);
+}
+
 TEST_F(Core, ApplyClipClampsNegativeOrigin) {
     U8G2 display;
     const u8g2gl_rect rect = { -3, -5, 10, 8 };

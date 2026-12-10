@@ -464,8 +464,10 @@ void u8g2gl_label::render_scroll(U8G2& display, const char* text, int16_t draw_y
         // ancestor's — is already in force. Setting a clip of the label's own
         // bounds here, then resetting to the full display, used to replace that
         // clip, so a scrolling label inside a narrower container painted outside
-        // the container (WO4 F6). U8G2 cannot report the clip, so a widget has
-        // no way to narrow it and put it back; it must leave it alone.
+        // the container (WO4 F6). The framework's clip is already exactly the
+        // label's box within its ancestors, so there is nothing to narrow; a
+        // widget that does need a narrower clip uses u8g2gl_nested_clip, which
+        // restores the window it found.
         //
         // x_ - scroll_x_ is negative on every step once the marquee starts; it
         // wraps explicitly and U8G2 draws the visible part (u8g2gl_coord_pos()).
