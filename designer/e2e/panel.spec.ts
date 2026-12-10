@@ -301,6 +301,56 @@ test('a label’s valign is a segmented control; each value commits one line and
   expect(await litIn(page, upper)).toBe(0);
 });
 
+test('a progress bar’s frame is a switch; off commits one line and the canvas fills the whole box', async ({ page }) => {
+  // A bar in the formation's place (the formation left out), clear of every
+  // other element: 40, 36, 100 × 8, half full, solid.
+  const bar = '        <u8g2gl_progress_bar name="bar" x="40" y="36" width="100" height="8" value="50" fill_style="solid" />';
+  const text = PROJECT_TEXT.split('\n')
+    .map((line) => (line.includes('name="formation"') ? bar : line))
+    .join('\n');
+  session = await startDesign({ files: { [SCREEN]: text } });
+  await openShell(page, session.url);
+  await openFile(page, SCREEN);
+  await page.getByRole('button', { name: /live/ }).click();
+  const changed = async (): Promise<string[]> => {
+    const before = text.split('\n');
+    return (await bufferText(page, SCREEN)).split('\n').filter((line, i) => line !== before[i]);
+  };
+
+  await placeCaret(page, SCREEN, 'name="bar"');
+  await expect(panel(page).locator('.panel-subtitle')).toHaveText('bar');
+  const frame = field(page, 'frame').getByRole('switch', { name: 'frame' });
+  await expect(frame).toHaveAttribute('aria-checked', 'true');
+  await expect(field(page, 'frame')).toHaveAttribute('data-written', 'false');
+
+  // Framed: the frame is lit along the whole top and bottom edges, the
+  // unfilled half included. Unframed, those pixels are the empty half of the
+  // fill. The fill's own top row is the frame's row plus one, framed, and the
+  // box's top row, unframed.
+  const unfilledTopEdge = { x: 100, y: 36, width: 39, height: 1 };
+  const unfilledBottomEdge = { x: 100, y: 43, width: 39, height: 1 };
+  const filledTopRow = { x: 41, y: 36, width: 49, height: 1 };
+  await nextFrames(page, 2);
+  expect(await litIn(page, unfilledTopEdge)).toBe(39);
+  expect(await litIn(page, unfilledBottomEdge)).toBe(39);
+
+  // --- Off: one line, no frame, and the fill from the box's own corner ---
+  await frame.click();
+  await expect.poll(changed).toEqual([expect.stringContaining('frame="false"')]);
+  await expect.poll(async () => litIn(page, unfilledTopEdge)).toBe(0);
+  expect(await litIn(page, unfilledBottomEdge)).toBe(0);
+  // Half of the full 100 px width, every one of the 8 rows: the whole box's
+  // left half, and nothing right of it.
+  expect(await litIn(page, filledTopRow)).toBe(49);
+  expect(await litIn(page, { x: 40, y: 36, width: 50, height: 8 })).toBe(400);
+  expect(await litIn(page, { x: 90, y: 36, width: 50, height: 8 })).toBe(0);
+
+  // --- Reset: the attribute goes, and the frame is back ---
+  await field(page, 'frame').getByRole('button', { name: 'Reset frame' }).click();
+  await expect.poll(() => bufferText(page, SCREEN)).toBe(text);
+  await expect.poll(async () => litIn(page, unfilledTopEdge)).toBe(39);
+});
+
 test('a binding’s dropdown offers only subjects of a type it accepts, and choosing one binds it', async ({ page }) => {
   await open(page);
   await clickCanvas(page, 220, 57); // sys_clock: bind_time takes a time subject

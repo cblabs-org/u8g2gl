@@ -354,6 +354,120 @@ TEST(ProgressBar, BindValueAnimatesLikeSetValue) {
     EXPECT_EQ(bar.get_value(), 100u);
 }
 
+// =====================================================================
+// frame: default, guard, the outline contract, and the unframed fill
+// (test_progress_frame.cpp proves the same in real U8G2 pixels)
+// =====================================================================
+
+TEST(ProgressBarFrame, DefaultIsFramed) {
+    u8g2gl_progress_bar bar;
+    EXPECT_TRUE(bar.get_frame());
+    EXPECT_TRUE(bar.draws_own_outline());
+}
+
+TEST(ProgressBarFrame, SetFrameMarksDirtyOnlyOnChange) {
+    u8g2gl_progress_bar bar;
+    bar.clear_dirty();
+    bar.set_frame(true);  // already framed
+    EXPECT_FALSE(bar.is_dirty());
+    bar.set_frame(false);
+    EXPECT_TRUE(bar.is_dirty());
+    EXPECT_FALSE(bar.get_frame());
+}
+
+// Unframed, the bar draws nothing on its edge, so a style's `border` is the
+// framework's to draw, as on any element.
+TEST(ProgressBarFrame, DrawsOwnOutlineFollowsTheFrame) {
+    u8g2gl_progress_bar bar;
+    bar.set_frame(false);
+    EXPECT_FALSE(bar.draws_own_outline());
+    bar.set_frame(true);
+    EXPECT_TRUE(bar.draws_own_outline());
+}
+
+// The same bar as RenderSolid, unframed: no frame, and the fill starts at
+// the box's own corner, its full height, half its full width.
+TEST(ProgressBarFrame, UnframedSolidFillsFromTheBoxCorner) {
+    u8g2gl_progress_bar bar;
+    bar.set_coords(10, 20, 102, 12);
+    bar.set_fill_style(U8G2GL_FILL_SOLID);
+    bar.set_frame(false);
+    bar.set_value(50);
+
+    U8G2 display;
+    bar.render(display);
+
+    EXPECT_EQ(display.draw_frame_count, 0);
+    EXPECT_EQ(display.draw_box_count, 1);
+    EXPECT_EQ(display.last_draw_box_x, 10);
+    EXPECT_EQ(display.last_draw_box_y, 20);
+    EXPECT_EQ(display.last_draw_box_w, 51);  // 50% of 102
+    EXPECT_EQ(display.last_draw_box_h, 12);
+}
+
+// A box too small to frame is still a fill when unframed: 2 px high draws.
+TEST(ProgressBarFrame, UnframedTwoPixelBarDraws) {
+    u8g2gl_progress_bar bar;
+    bar.set_coords(0, 0, 100, 2);
+    bar.set_fill_style(U8G2GL_FILL_SOLID);
+    bar.set_frame(false);
+    bar.set_value(100);
+
+    U8G2 display;
+    bar.render(display);
+
+    EXPECT_EQ(display.draw_box_count, 1);
+    EXPECT_EQ(display.last_draw_box_w, 100);
+    EXPECT_EQ(display.last_draw_box_h, 2);
+}
+
+// An unframed box with no area still draws nothing.
+TEST(ProgressBarFrame, UnframedEmptyBoxDrawsNothing) {
+    u8g2gl_progress_bar bar;
+    bar.set_coords(0, 0, 100, 0);
+    bar.set_frame(false);
+    bar.set_value(100);
+
+    U8G2 display;
+    bar.render(display);
+
+    EXPECT_EQ(display.draw_box_count, 0);
+    EXPECT_EQ(display.draw_pixel_count, 0);
+}
+
+// The percentage text is centred in the box either way.
+TEST(ProgressBarFrame, UnframedPercentTextIsCentredInTheBox) {
+    U8G2 framed_display;
+    U8G2 unframed_display;
+    for (bool frame : {true, false}) {
+        u8g2gl_progress_bar bar;
+        bar.set_coords(0, 0, 102, 12);
+        bar.set_font(s_mock_font);
+        bar.set_value(45);
+        bar.set_show_percent_text(true);
+        bar.set_frame(frame);
+        bar.render(frame ? framed_display : unframed_display);
+    }
+    EXPECT_STREQ(unframed_display.last_draw_utf8_buf, "45%");
+    EXPECT_EQ(unframed_display.last_draw_utf8_x, framed_display.last_draw_utf8_x);
+    EXPECT_EQ(unframed_display.last_draw_utf8_y, framed_display.last_draw_utf8_y);
+}
+
+// Animation does not depend on the frame.
+TEST(ProgressBarFrame, UnframedAnimatesAsFramed) {
+    u8g2gl_progress_bar framed;
+    u8g2gl_progress_bar unframed;
+    unframed.set_frame(false);
+    for (u8g2gl_progress_bar* bar : {&framed, &unframed}) {
+        bar->set_animate_duration_ms(1000);
+        bar->set_value(100);
+        bar->tick(0);
+        bar->tick(500);
+    }
+    EXPECT_EQ(unframed.get_value(), framed.get_value());
+    EXPECT_EQ(unframed.get_value(), 50);
+}
+
 TEST(ProgressBar, SizeOf) {
     std::cout << "\n================ u8g2gl_progress_bar SIZEOF REPORT ================" << std::endl;
     std::cout << "sizeof(u8g2gl_obj):          " << sizeof(u8g2gl_obj) << " bytes" << std::endl;

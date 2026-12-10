@@ -919,6 +919,30 @@ target_compile_options(test_label_valign PRIVATE
 )
 u8g2gl_discover_tests(test_label_valign)
 
+# --- Real U8G2: a progress bar with and without its track frame ---
+# Every display pixel is checked against the picture `frame` promises, worked
+# out independently of the widget. Built as test_label_valign is.
+add_executable(test_progress_frame
+    test_progress_frame.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_progress_frame PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_progress_frame SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_progress_frame PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_progress_frame PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_progress_frame)
+
 # --- Real U8G2: a style's `border` draws a one-pixel outline (§10) ---
 # The framework draws the outline for every element, after its render(), inside
 # its clip and state guard. Whether a frame pixel really lands, is clipped, or

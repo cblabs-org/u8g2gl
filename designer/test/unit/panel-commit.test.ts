@@ -101,3 +101,14 @@ test('a label’s valign is committed as one attribute, rewritten in place, and 
   ]);
   expect(commit(['plat_num'], 'valign', undefined, bottom)).toBe(TEXT);
 });
+
+test('a progress bar’s frame is committed as one attribute and reset away', () => {
+  // The departures screen has no bar, so one is added beside plat_box first.
+  const line = '        <u8g2gl_progress_bar name="bar" x="0" y="60" width="128" height="2" />';
+  const withBar = TEXT.replace(/(\n {8}<u8g2gl_box name="plat_box"[^\n]*)/, `$1\n${line}`);
+  const unframed = commit(['bar'], 'frame', 'false', withBar);
+  expect(changedLines(withBar, unframed)).toEqual([
+    '        <u8g2gl_progress_bar name="bar" x="0" y="60" width="128" height="2" frame="false" />',
+  ]);
+  expect(commit(['bar'], 'frame', undefined, unframed)).toBe(withBar);
+});

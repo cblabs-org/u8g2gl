@@ -14,7 +14,9 @@
  *          memory discipline ([D-1], [PD-3]). Supports integer-based linear
  *          interpolation between percent states, customizable fill style
  *          (checkered stipple or solid), and optional centered numeric
- *          percentage readouts.
+ *          percentage readouts. The track frame is optional: unframed, the
+ *          fill uses the whole box, so a bar can be as little as one pixel
+ *          high.
  *
  * Description: Declarations for u8g2gl_progress_bar widget class, including
  *              percent manipulation, animation duration, fill style, percentage
@@ -28,6 +30,7 @@
  *     - set_animate_duration_ms(): Set transition animation duration (0 = instant)
  *     - set_fill_style():          Choose between solid or stipple fill pattern
  *     - set_show_percent_text():   Toggle display of numeric percentage text
+ *     - set_frame():               Draw the track frame, or fill the whole box
  *
  *     Binding:
  *     - bind_value():              Drive the target percentage from an int subject
@@ -38,12 +41,13 @@
  *     - get_animate_duration_ms(): Retrieve configured animation duration
  *     - get_fill_style():          Retrieve active fill style
  *     - get_show_percent_text():   Retrieve percentage text visibility
+ *     - get_frame():               Retrieve whether the track frame is drawn
  *
  *     Lifecycle (overrides):
  *     - tick():                    Advance animation; return ~60 FPS or U8G2GL_IDLE
  *     - render():                  Draw track frame, fill pattern, and optional label
  *     - render_animation_update(): Targeted partial refresh during blocked loop
- *     - draws_own_outline():       Always true: the track frames the box, so the
+ *     - draws_own_outline():       True while the track frame is drawn, so the
  *                                  framework's style `border` outline is skipped
  *
  * Exported Types:
@@ -78,7 +82,7 @@ public:
      * @brief Default constructor.
      *
      * Constructs a progress bar with 0% progress, instant transition (0ms),
-     * stipple fill style, and hidden percentage text.
+     * stipple fill style, hidden percentage text, and the track frame drawn.
      */
     u8g2gl_progress_bar() = default;
 
@@ -117,6 +121,25 @@ public:
      * @param show True to render percentage text, false to hide.
      */
     void set_show_percent_text(bool show);
+
+    /**
+     * @brief Draw the track frame, or leave it out and fill the whole box.
+     *
+     * Framed (the default), a one-pixel frame is drawn on the box and the fill
+     * runs inside it, so the fill is two pixels narrower and shorter than the
+     * box and a box of 2 px or less in either direction draws nothing.
+     * Unframed, nothing is drawn on the box's edge and the fill uses all of
+     * it: a value of 100 sets every pixel of the box, and the fill width
+     * scales across the full width. Stipple, the percentage text and the
+     * animation behave the same either way; the text is centred in the box.
+     *
+     * Unframed, the bar no longer frames its own box, so a style's `border`
+     * draws the outline as it does on any element (draws_own_outline()).
+     * Marks the frame dirty if the value actually changes.
+     *
+     * @param frame true to draw the track frame, false to fill the whole box.
+     */
+    void set_frame(bool frame);
 
     // --- Binding ---
 
@@ -177,6 +200,13 @@ public:
      */
     bool get_show_percent_text() const;
 
+    /**
+     * @brief Query whether the track frame is drawn.
+     *
+     * @return The value last passed to set_frame(), or true.
+     */
+    bool get_frame() const;
+
     // --- Lifecycle ---
 
     /**
@@ -194,22 +224,29 @@ public:
     /**
      * @brief Render the progress bar into the U8G2 display buffer.
      *
-     * Draws the outer track frame, fills the bar according to active fill style
-     * (checkered stipple or solid), and optionally draws centered percentage text.
+     * Draws the outer track frame unless set_frame(false), fills the bar
+     * according to active fill style (checkered stipple or solid) inside the
+     * frame or across the whole box, and optionally draws centered percentage
+     * text.
      *
      * @param display U8G2 display context to draw into.
      */
     void render(U8G2& display) override;
 
     /**
-     * @brief Report that render() already frames this element's box.
+     * @brief Report whether render() frames this element's box itself.
      *
-     * The track is a square frame on the bar's own box, on every render, so a style's `border` outline (§10) would draw
-     * those pixels a second time. Under `draw_color` xor the second pass erases
-     * the first. In colours 0 and 1 it would add rounded corner pixels inside that square frame whenever the style sets a radius. So the framework
-     * leaves the outline out, and `border` adds nothing here.
+     * Framed (the default), the track is a square frame on the bar's own box,
+     * on every render, so a style's `border` outline (§10) would draw those
+     * pixels a second time. Under `draw_color` xor the second pass erases the
+     * first. In colours 0 and 1 it would add rounded corner pixels inside that
+     * square frame whenever the style sets a radius. So the framework leaves
+     * the outline out, and `border` adds nothing to a framed bar.
      *
-     * @return true, always.
+     * Unframed (set_frame(false)), render() draws nothing on the box's edge,
+     * so `border` draws the outline as on any other element, over the fill.
+     *
+     * @return The value of get_frame(): true while the track frame is drawn.
      */
     bool draws_own_outline() const override;
 
@@ -240,6 +277,7 @@ private:
     uint8_t start_percent_ = 0;                           ///< Starting percentage at animation start
     u8g2gl_fill_style_t fill_style_ = U8G2GL_FILL_STIPPLE;///< Fill pattern (solid or checkered stipple)
     bool show_percent_text_ = false;                      ///< Whether to render numeric "NN%" text
+    bool frame_ = true;                                   ///< Whether the track frame is drawn
     bool anim_started_ = false;                           ///< True if animation start timestamp initialized
 };
 

@@ -76,6 +76,10 @@
  *              gains that element and every location after it moves down four
  *              lines.
  *
+ *              `u8g2gl_progress_bar.xml`'s `frame` prop is another: two
+ *              `<prop>` lines are inserted after `fill_style`'s, and every
+ *              location after them moves down two lines.
+ *
  * Exports:
  *   Golden shapes:
  *   - FrozenDiagnostic:       One diagnostic as recorded

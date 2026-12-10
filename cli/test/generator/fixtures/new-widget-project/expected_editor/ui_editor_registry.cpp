@@ -1001,6 +1001,13 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_progress_bar_properties[] =
             return false;
         },
         U8G2GL_EDITOR_ENUM},
+    // frame (bool)
+    {"frame",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_progress_bar*>(obj)->set_frame(value.boolean);
+            return true;
+        },
+        U8G2GL_EDITOR_BOOL},
     // animate_duration_ms (int)
     {"animate_duration_ms",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -1829,7 +1836,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_progress_bar_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_progress_bar), alignof(u8g2gl_progress_bar), 16, 7, 0, 0},
+        sizeof(u8g2gl_progress_bar), alignof(u8g2gl_progress_bar), 17, 7, 0, 0},
     // u8g2gl_switch
     {"u8g2gl_switch",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_switch(); },

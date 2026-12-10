@@ -5,7 +5,8 @@
  *
  * File: test/generator/refresh-goldens.mjs
  * Purpose: Rewrites every committed generator expectation: the WO9 golden files
- *          from the `emit-project` fixture, the `overflow-project`, `valign-project` and
+ *          from the `emit-project` fixture, the `overflow-project`, `valign-project`,
+ *          `progress-frame-project` and
  *          `hybrid-project` and `new-widget-project` fixtures', the compile-layer fixture's
  *          `generated/` directory, which the C++ test suite builds, the
  *          large-font guard fixture's, whose fonts unit it compiles, and the
@@ -55,6 +56,12 @@ const FIXTURES = [
   // A label's `valign`: set_valign() emitted where it is written only
   // (valign-golden.test.ts).
   { project: resolve(here, 'fixtures/valign-project'), expected: resolve(here, 'fixtures/valign-project/expected') },
+  // A progress bar's `frame`: set_frame() emitted where it is written only
+  // (progress-frame-golden.test.ts).
+  {
+    project: resolve(here, 'fixtures/progress-frame-project'),
+    expected: resolve(here, 'fixtures/progress-frame-project/expected'),
+  },
   // Layout + C++ widgets (design_spec §6.5): each one's generated base class
   // and the init that fills it, compiled with the widgets' own classes by the
   // C++ suite (test_hybrid_widgets.cpp), and the editor target, which the

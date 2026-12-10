@@ -7,6 +7,8 @@
           values="solid,stipple" default="stipple"
           emit="U8G2GL_FILL_{VALUE^^}"
           help="Fill pattern for progress bar (solid or 2x2 checkered stipple)." />
+    <prop name="frame" type="bool" setter="set_frame" default="true"
+          help="Draw a one-pixel frame on the box, with the fill inside it. False draws no frame, and the fill uses the whole box." />
     <prop name="animate_duration_ms" type="int" setter="set_animate_duration_ms" default="0"
           help="Animation duration in milliseconds for value transitions (0 = instant)." />
     <prop name="show_percent_text" type="bool" setter="set_show_percent_text" default="false"

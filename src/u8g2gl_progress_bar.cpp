@@ -11,14 +11,16 @@
  * Purpose: Implements the animated progress bar widget. Ports the smooth
  *          integer linear interpolation and checkered stipple fill pattern
  *          from legacy ProgressBarWidget while adhering to U8G2GL's strict
- *          zero-heap allocation discipline ([D-1], [PD-3]). Renders outer track,
+ *          zero-heap allocation discipline ([D-1], [PD-3]). Renders the outer
+ *          track (unless unframed, when the fill takes the whole box), the
  *          fill pattern (solid or 2x2 checkered stipple), and optional centered
  *          percentage string using stack-allocated buffers.
  *
  * Description: Implementation of u8g2gl_progress_bar methods: set_value,
  *              set_animate_duration_ms, set_fill_style, set_show_percent_text,
- *              get_value, get_target_value, get_animate_duration_ms,
- *              get_fill_style, get_show_percent_text, draws_own_outline, tick, render, and
+ *              set_frame, get_value, get_target_value, get_animate_duration_ms,
+ *              get_fill_style, get_show_percent_text, get_frame,
+ *              draws_own_outline, tick, render, and
  *              render_animation_update.
  */
 #include "u8g2gl/u8g2gl_progress_bar.h"
@@ -95,6 +97,17 @@ void u8g2gl_progress_bar::set_show_percent_text(bool show) {
     }
 }
 
+// u8g2gl_progress_bar::set_frame
+// Draws the track frame, or leaves it out so the fill takes the whole box.
+// Guarded on the value actually changing (§11.2).
+//   frame — true to draw the frame, false to fill the whole box
+void u8g2gl_progress_bar::set_frame(bool frame) {
+    if (frame_ != frame) {
+        frame_ = frame;
+        mark_dirty();
+    }
+}
+
 // u8g2gl_progress_bar::bind_value
 // Binds the target percentage to an int subject through the base object's
 // shared pool, so it is counted like every other binding ([D-21]).
@@ -155,6 +168,12 @@ bool u8g2gl_progress_bar::get_show_percent_text() const {
     return show_percent_text_;
 }
 
+// u8g2gl_progress_bar::get_frame
+// Queries whether the track frame is drawn.
+bool u8g2gl_progress_bar::get_frame() const {
+    return frame_;
+}
+
 // u8g2gl_progress_bar::tick
 // Advances animation interpolation toward target_percent_.
 // Returns 16ms deadline while animating (~60 FPS), or U8G2GL_IDLE when at target.
@@ -205,10 +224,12 @@ uint32_t u8g2gl_progress_bar::tick(uint32_t now_ms) {
 }
 
 // u8g2gl_progress_bar::draws_own_outline
-// Always true: render() frames the box on every call (Step 3), so a style's
-// `border` outline would be the same frame twice, cancelled under xor.
+// The frame flag: a framed bar draws its own frame on the box (Step 3), so a
+// style's `border` outline would be the same frame twice, cancelled under xor.
+// An unframed bar draws nothing on its edge, so `border` is left to draw it,
+// as the button's outline is left to the framework at border_width 0.
 bool u8g2gl_progress_bar::draws_own_outline() const {
-    return true;
+    return frame_;
 }
 
 // u8g2gl_progress_bar::render
@@ -216,7 +237,11 @@ bool u8g2gl_progress_bar::draws_own_outline() const {
 //   display — U8G2 display driver instance
 void u8g2gl_progress_bar::render(U8G2& display) {
     // --- Step 1: Validate geometry ---
-    if (w_ <= 2 || h_ <= 2) {
+    // The frame takes one pixel on every side, so a framed bar needs more than
+    // two in each direction to have a fill at all; an unframed one fills from
+    // its first pixel, so a 2 px high bar is a 2 px high fill.
+    const int16_t inset = frame_ ? 1 : 0;
+    if (w_ <= 2 * inset || h_ <= 2 * inset) {
         return;
     }
 
@@ -227,16 +252,23 @@ void u8g2gl_progress_bar::render(U8G2& display) {
     display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
     display.setFontMode(static_cast<uint8_t>(style_.font_mode));
 
-    // --- Step 3: Draw outer track frame ---
+    // --- Step 3: Draw outer track frame, unless unframed ---
     // The frame, fill and stipple pixels go through the u8g2gl_draw_* functions,
     // which issue exactly the U8G2 calls this used to and own their coordinate
     // conversion (rules in u8g2gl_draw.h and u8g2gl_coord.h). A bar partly off
     // the left or top edge draws its visible part.
-    u8g2gl_draw_box(display, x_, y_, w_, h_, false);
+    if (frame_) {
+        u8g2gl_draw_box(display, x_, y_, w_, h_, false);
+    }
 
-    // --- Step 4: Calculate fill width ---
-    int16_t inner_w = static_cast<int16_t>(w_ - 2);
-    int16_t inner_h = static_cast<int16_t>(h_ - 2);
+    // --- Step 4: Calculate the fill area and width ---
+    // Inside the frame, or the whole box when there is none: the same
+    // arithmetic with an inset of 1 or 0, so a framed bar draws exactly as it
+    // always has.
+    const int16_t inner_x = static_cast<int16_t>(x_ + inset);
+    const int16_t inner_y = static_cast<int16_t>(y_ + inset);
+    int16_t inner_w = static_cast<int16_t>(w_ - 2 * inset);
+    int16_t inner_h = static_cast<int16_t>(h_ - 2 * inset);
     int16_t fill = static_cast<int16_t>((static_cast<int32_t>(current_percent_) * inner_w) / 100);
 
     // --- Step 5: Draw fill pattern ---
@@ -247,16 +279,15 @@ void u8g2gl_progress_bar::render(U8G2& display) {
             bool toggle = (i % 2 == 0);
             for (int16_t row = 0; row < inner_h; row++) {
                 if ((row + (toggle ? 0 : 1)) % 2 == 0) {
-                    u8g2gl_draw_pixel(display, static_cast<int16_t>(x_ + 1 + i),
-                                      static_cast<int16_t>(y_ + 1 + row));
+                    u8g2gl_draw_pixel(display, static_cast<int16_t>(inner_x + i),
+                                      static_cast<int16_t>(inner_y + row));
                 }
             }
         }
     } else {
         // Solid fill
         if (fill > 0) {
-            u8g2gl_draw_box(display, static_cast<int16_t>(x_ + 1),
-                            static_cast<int16_t>(y_ + 1), fill, inner_h);
+            u8g2gl_draw_box(display, inner_x, inner_y, fill, inner_h);
         }
     }
 
