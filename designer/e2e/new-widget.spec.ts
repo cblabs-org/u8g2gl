@@ -12,12 +12,12 @@
  *          the project's editor build compiles as written; so does C++; and a
  *          stub that would overwrite a file is refused, naming it.
  * Description: The departures project. Each test starts its own server on a
- *              fresh copy. The editor build needs Emscripten 5.0.3 on PATH,
+ *              fresh copy. The editor build needs the Emscripten the CLI selects,
  *              and that test skips without it.
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { emscriptenOnPath, startDesign, type DesignSession } from './support/design-session';
+import { toolchainAvailable, startDesign, type DesignSession } from './support/design-session';
 import { bufferText, dropTag, openShell } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
 
@@ -84,7 +84,7 @@ test('New widget… writes the manifest, opens it on its free frame, and the Pal
 });
 
 test('Layout + C++ is the default: its stubs are written with the manifest and the editor builds them as written; so does C++', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ toolchain: true });
   await openShell(page, session.url);

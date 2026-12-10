@@ -21,14 +21,14 @@
  *              example, whose `connected` prop is a setter. The marks and the guard
  *              come from the manifests and the sources, so those tests need no
  *              toolchain; drawing, Run and the build's errors need the
- *              project's editor Wasm, so Emscripten 5.0.3 on PATH, and skip
+ *              project's editor Wasm, so the Emscripten the CLI selects, and skip
  *              without it. Each test starts its own server.
  */
 
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { emscriptenOnPath, HYBRID_FIXTURE, startDesign, STATUS_BAR_FIXTURE, type DesignSession } from './support/design-session';
+import { toolchainAvailable, HYBRID_FIXTURE, startDesign, STATUS_BAR_FIXTURE, type DesignSession } from './support/design-session';
 import { bufferText, clickCanvas, litIn, openFile, openShell, selectedNames } from './support/shell';
 
 const METER = 'widgets/wd_meter/wd_meter.xml';
@@ -153,7 +153,7 @@ test('deleting a container asks for the members it takes; a drawing element is d
 });
 
 test('the canvas runs the class, Layout only shows the view alone and is remembered, an edit writes the XML, and Run gives parity', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ fixture: HYBRID_FIXTURE, toolchain: true });
   await openShell(page, session.url);
@@ -191,7 +191,7 @@ test('the canvas runs the class, Layout only shows the view alone and is remembe
 });
 
 test('a panel edit of a layout + C++ widget’s setter prop reaches its class, changes the canvas, and Run gives parity', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   session = await startDesign({ fixture: STATUS_BAR_FIXTURE, toolchain: true });
   await openShell(page, session.url);
@@ -220,7 +220,7 @@ test('a panel edit of a layout + C++ widget’s setter prop reaches its class, c
 });
 
 test('a C++ error in a layout + C++ widget’s class is a Problem at its line, and opens the read-only source there', async ({ page }) => {
-  test.skip(!emscriptenOnPath(), 'skipped, no Emscripten 5.0.3 on PATH');
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
   test.setTimeout(600_000);
   const broken = readFileSync(join(HYBRID_FIXTURE, PAIR_CPP), 'utf8').replace('title->set_hidden(true);', 'titel->set_hidden(true);');
   session = await startDesign({ fixture: HYBRID_FIXTURE, toolchain: true, files: { [PAIR_CPP]: broken } });
