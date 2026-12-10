@@ -121,6 +121,8 @@ import type { TextEdit } from '@u8g2gl/core/cst/index.js';
 import FONT_HEIGHTS from '@u8g2gl/data/u8g2-font-heights.json' with { type: 'json' };
 import type { WidgetProp } from './from-prop';
 import { groupFiles } from '../ui/explorer-groups';
+import { isCppSource } from '../ui/file-actions';
+import { widgetKind, type WidgetKind } from '../ui/widget-kind';
 import { CanvasEditor } from '../editing/canvas-editor';
 import { propTypesOf } from '../samples/saved-frames';
 import { withRows } from '../samples/sample-sets';
@@ -149,6 +151,8 @@ export interface PanelSummary {
   readonly resize: string | undefined;
   /** Diagnostics about the element rather than one attribute (a missing required prop). */
   readonly problems: readonly FieldProblem[];
+  /** In widget context with nothing selected, how the widget is built, for the heading's badge. */
+  readonly kind?: WidgetKind;
 }
 
 /** A font the project declares, and its pixel height where the browser can know it. */
@@ -342,17 +346,28 @@ export class PanelController {
    * element lands in the text as it is now. A commit that changes nothing
    * makes no edit and no undo stop.
    *
+   * Renaming an element a layout + C++ widget's class uses by name asks the
+   * author first (`MemberGuard`, ui_spec §7.2): the commit then returns false
+   * and is written, from the text as it is by then, only once confirmed.
+   *
    * @param key   The field's attribute.
    * @param value The decoded value to write, or undefined to remove the
    *              attribute and fall back to the manifest's default (reset).
-   * @return True if the text changed.
+   * @return True if the text changed now.
    */
   commit(key: string, value: string | undefined): boolean {
     const view = this.view.get();
     if (view.kind === 'empty' || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return false;
-    const model = this.workspace.documents.open(view.file);
-    if (model === undefined) return false;
-    return this.apply(view.file, attributeEdits(model.getValue(), view.file, view.names, key, value));
+    const write = (): boolean => {
+      const model = this.workspace.documents.open(view.file);
+      return model !== undefined && this.apply(view.file, attributeEdits(model.getValue(), view.file, view.names, key, value));
+    };
+    const asked = key === 'name' && view.kind === 'elements' ? this.workspace.memberGuard.check(view.file, view.names, 'rename') : undefined;
+    if (asked === undefined) return write();
+    void asked.then((confirmed) => {
+      if (confirmed && this.workspace.loop.lastRun.get()?.result.wellFormed !== false) write();
+    });
+    return false;
   }
 
   /**
@@ -803,6 +818,7 @@ export class PanelController {
     const layout: PanelLayout = { tag: cst.root.name, origin: undefined, drawing: false, sections: [] };
     const view = this.ensureView('screen', widget.file, [ROOT_TARGET], layout);
     const elements = namedCstElements(cst).size;
+    const kind = widgetKind(run.result.model.manifests.get(widget.tag)?.declared);
     view.summary.set({
       title: '<widget>',
       subtitle: widget.tag,
@@ -818,6 +834,7 @@ export class PanelController {
       ],
       resize: undefined,
       problems: [],
+      ...(kind === undefined ? {} : { kind }),
     });
     // Its <api>, each prop with the problems written inside it.
     this.api.set({
@@ -840,7 +857,7 @@ export class PanelController {
     const entry = groupFiles(this.workspace.documents.files.get())
       .find((group) => group.title === 'Widgets')
       ?.entries.find((candidate) => candidate.path === widget.file);
-    return { tag: widget.tag, file: widget.file, hasView: widget.hasView, cpp: entry?.files.slice(1) ?? [] };
+    return { tag: widget.tag, file: widget.file, hasView: widget.hasView, cpp: (entry?.sources ?? []).filter(isCppSource) };
   }
 
   // updateFields
@@ -1007,6 +1024,7 @@ function sameSummary(a: PanelSummary, b: PanelSummary): boolean {
     a.subtitle === b.subtitle &&
     a.notes.join('\n') === b.notes.join('\n') &&
     a.resize === b.resize &&
+    a.kind === b.kind &&
     a.problems.map((p) => p.message).join('\n') === b.problems.map((p) => p.message).join('\n')
   );
 }

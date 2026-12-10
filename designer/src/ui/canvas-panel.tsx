@@ -20,7 +20,10 @@
  *              selection, so selecting or dragging re-renders none of it. The
  *              toolbar sets the zoom (1× to 8×, or fit), the animation
  *              freeze and the Outlines toggle, which boxes every drawn
- *              element on the overlay and is remembered per browser. It holds
+ *              element on the overlay and is remembered per browser. While
+ *              the drawn screen holds a layout + C++ widget, whose class the
+ *              canvas runs over its layout, it offers Layout only, which
+ *              draws the layout without the class and is remembered too. It holds
  *              Save for the drawn screen (`canvas-save-button.tsx`), the align and distribute buttons
  *              (`align-toolbar.tsx`), which share the gestures' edit path and
  *              subscribe to the selection themselves, and Run with the last
@@ -42,7 +45,11 @@
  *              edits the manifest's `<view>`, as on a screen. The Gallery
  *              toggle shows every saved frame and usage at once in place of
  *              the single frame (`widget-gallery.tsx`), which stays mounted
- *              beneath so the loop keeps its view.
+ *              beneath so the loop keeps its view. A widget with no `<view>`
+ *              shows a banner above its frame (`CppWidgetBanner`): it draws
+ *              itself in C++ and has nothing to edit here, with **View
+ *              source** for its `.cpp`. The banner is laid out above the
+ *              frame, never over it, so it hides none of what the C++ draws.
  *
  * Exports:
  * - CanvasPanel:  The component
@@ -53,6 +60,8 @@ import { useEffect, useRef, useState } from 'react';
 import { CanvasView } from '../canvas/canvas-view';
 import { CanvasEditor } from '../editing/canvas-editor';
 import { planInsert } from '../editing/insert-element';
+import { deletedNames } from '../editing/structure-edits';
+import { parseCst } from '@u8g2gl/core/cst/index.js';
 import { projectNames } from '../documents/element-names';
 import { CanvasGestures } from '../selection/canvas-gestures';
 import { AlignToolbar } from './align-toolbar';
@@ -66,6 +75,8 @@ import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
 import { ProjectFormHost } from '../forms/project-form';
+import { groupFiles } from './explorer-groups';
+import { isCppSource } from './file-actions';
 
 /** Zoom choices; 0 means fit to the panel. */
 const ZOOMS = [0, 1, 2, 3, 4, 6, 8] as const;
@@ -78,6 +89,8 @@ export function CanvasPanel(): React.JSX.Element {
   const state = useObservable(loop.frameState);
   const frozen = useObservable(loop.frozen);
   const outlines = useObservable(loop.outlines);
+  const layoutOnly = useObservable(loop.layoutOnly);
+  const views = useObservable(loop.views);
   const widget = useObservable(loop.widget);
   const gallery = useObservable(loop.gallery) && widget !== undefined;
   const isFramework = useObservable(workspace.wasm.isFramework);
@@ -122,6 +135,11 @@ export function CanvasPanel(): React.JSX.Element {
       takenNames: () => {
         const run = loop.lastRun.get();
         return run === undefined ? new Set<string>() : projectNames(run.result.model);
+      },
+      // A delete takes its selection's named descendants with it, so each is checked.
+      guardDelete: (file, names) => {
+        const text = workspace.documents.textOf(file);
+        return text === undefined ? undefined : workspace.memberGuard.check(file, deletedNames(parseCst(text, file).cst, names), 'delete');
       },
     });
     return () => {
@@ -191,6 +209,17 @@ export function CanvasPanel(): React.JSX.Element {
         <button type="button" aria-pressed={frozen} onClick={() => loop.frozen.set(!frozen)} title="Pin animation at t = 0">
           {frozen ? '❚❚ frozen' : '▶ live'}
         </button>
+        {views && (
+          <button
+            type="button"
+            className="layout-only-toggle"
+            aria-pressed={layoutOnly}
+            onClick={() => loop.layoutOnly.set(!layoutOnly)}
+            title="Draw each layout + C++ widget's layout alone, without its class running"
+          >
+            Layout only
+          </button>
+        )}
         <button type="button" className="outlines-toggle" aria-pressed={outlines} onClick={() => loop.outlines.set(!outlines)} title="Show every element's box">
           ⬚ Outlines
         </button>
@@ -202,6 +231,7 @@ export function CanvasPanel(): React.JSX.Element {
             canvas's own gestures never see its drag. */}
         <WidgetGallery />
         <div className="canvas-frame-wrap" hidden={gallery}>
+          <CppWidgetBanner />
           <div className="canvas-frame" ref={container} data-frame={state.frame} data-lit={state.lit} data-stale={state.stale}>
             <canvas className="frame" ref={frame} aria-label="Canvas" />
             <canvas className="overlay" ref={overlay} />
@@ -212,6 +242,36 @@ export function CanvasPanel(): React.JSX.Element {
       {/* While u8g2gl.xml or globals.xml is active, its form covers the canvas
           half; the canvas stays mounted beneath, so the loop keeps its view. */}
       <ProjectFormHost />
+    </div>
+  );
+}
+
+/**
+ * @brief In element context, for a widget with no `<view>`: a banner above the
+ *        frame saying it draws itself in C++ and has no layout to edit, with
+ *        **View source** opening its `.cpp` (ui_spec §7.2). Nothing for a
+ *        screen, or a widget with a `<view>`.
+ */
+function CppWidgetBanner(): React.JSX.Element | null {
+  const workspace = useWorkspace();
+  const widget = useObservable(workspace.loop.widget);
+  const files = useObservable(workspace.documents.files);
+  if (widget === undefined || widget.hasView) return null;
+  // Its implementation, else any of its C++, as the Explorer lists them.
+  const sources =
+    groupFiles(files)
+      .find((group) => group.title === 'Widgets')
+      ?.entries.find((entry) => entry.path === widget.file)
+      ?.sources?.filter(isCppSource) ?? [];
+  const source = sources.find((path) => path.toLowerCase().endsWith('.cpp')) ?? sources[0];
+  return (
+    <div className="cpp-banner" role="note" data-widget={widget.tag}>
+      <span>{`${widget.tag} draws itself in C++: it has no layout to edit here.`}</span>
+      {source !== undefined && (
+        <button type="button" className="action" onClick={() => workspace.openFile({ path: source })}>
+          View source
+        </button>
+      )}
     </div>
   );
 }

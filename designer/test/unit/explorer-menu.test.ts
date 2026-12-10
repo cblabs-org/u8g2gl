@@ -6,13 +6,14 @@
  * File: designer/test/unit/explorer-menu.test.ts
  * Purpose: Which items an Explorer entry's context menu holds, what each
  *          acts on, and the platform's reveal label; and the source tab's
- *          read-only title.
- * Description: `entryMenu()` with recording commands, on literal entries.
+ *          read-only title; and a widget's Source row's menu.
+ * Description: `entryMenu()` and `sourceMenu()` with recording commands, on
+ *              literal entries.
  */
 
 import { expect, test } from '@playwright/test';
 import type { MenuItem } from '../../src/ui/menu-item';
-import { entryMenu, type EntryCommands } from '../../src/ui/explorer-menu';
+import { entryMenu, sourceMenu, type EntryCommands } from '../../src/ui/explorer-menu';
 import { isCppSource, revealLabel, sourceTitle } from '../../src/ui/file-actions';
 
 const WIDGET = {
@@ -111,4 +112,13 @@ test('a screen’s Show all elements is enabled only while one of its elements i
   expect(calls).toEqual(['show-all screens/screen_a.xml']);
   // No other group has it.
   expect(entryMenu(WIDGET, 'Widgets', 'macOS', commands).some((item) => item.id === 'show-all-elements')).toBe(false);
+});
+
+test('a Source row\'s menu: View source and Open in editor, each on its own file; Open only for a type the server opens', () => {
+  const { calls, commands } = recording();
+  const items = sourceMenu('widgets/wd_a/wd_a.cpp', commands);
+  expect(shape(items)).toEqual(['View source', 'Open in editor']);
+  for (const item of items) item.onSelect?.();
+  expect(calls).toEqual(['view widgets/wd_a/wd_a.cpp', 'open widgets/wd_a/wd_a.cpp']);
+  expect(shape(sourceMenu('widgets/wd_a/tool.sh', commands))).toEqual(['View source']);
 });

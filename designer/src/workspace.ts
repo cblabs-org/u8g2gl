@@ -37,6 +37,7 @@
  *     - wasm, loop:     The editor Wasm and the edit loop
  *     - toolchain:      "Install toolchain…": the offer, its confirmation and the install
  *     - testRun:        Run and its parity verdict
+ *     - memberGuard:    Asks before an edit renames or removes a member a widget's C++ uses
  *     - formHighlight:  The range of the project-file form's focused section, for the XML
  *     - formCaret:      Where the XML caret is in a project file, for its form
  *     - formReveal:     The form section the Explorer last asked to show
@@ -71,6 +72,7 @@ import { nextSectionRows, type SectionRow } from './forms/form-sections';
 import { ProjectDocuments, type SaveOutcome } from './documents/project-documents';
 import type { ProblemRow } from './pipeline/diagnostics';
 import { EditLoop } from './pipeline/edit-loop';
+import { MemberGuard } from './editing/member-guard';
 import { classifyProjectFile } from './project/project-model';
 import type { DesignSession } from './session';
 import { SelectionModel } from './selection/selection-model';
@@ -195,6 +197,11 @@ export class Workspace {
   readonly loop: EditLoop;
   /** Run: the firmware target checked against the live canvas. */
   readonly testRun: TestRunController;
+  /**
+   * The guard on renaming or deleting an element a layout + C++ widget's class
+   * uses by name: the canvas and the panel ask it before writing such an edit.
+   */
+  readonly memberGuard: MemberGuard;
 
   /**
    * @param fs      The served project file system, connected.
@@ -237,6 +244,14 @@ export class Workspace {
       if (wantsToolchain(status)) void this.toolchain.refresh();
     });
     this.loop = new EditLoop(this, this.wasm);
+    this.memberGuard = new MemberGuard({
+      manifests: () => this.loop.lastRun.get()?.result.model.manifests,
+      files: () => this.documents.files.get(),
+      read: async (path) => {
+        const read = await this.documents.fileSystem.read(path);
+        return read.ok ? read.text : undefined;
+      },
+    });
     // The drawn frame's hit targets carry its screen's file. They are replaced
     // on every run; `canvasFile` notifies only when the file itself moves.
     this.loop.hitTargets.subscribe(() => this.canvasFile.set(this.loop.hitTargets.get().file));

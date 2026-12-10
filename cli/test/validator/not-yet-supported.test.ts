@@ -161,7 +161,8 @@ describe('validateNotYetSupported (PR-04 WO5b)', () => {
     const warned = deferred(validate({ ...inputWith(extra), refusalPolicy: 'warning' }).diagnostics);
     const refused = deferred(validate({ ...inputWith(extra), refusalPolicy: 'error' }).diagnostics);
 
-    expect(byDefault).toHaveLength(2);
+    // The ring alone: the classed card is a layout + C++ widget, which builds.
+    expect(byDefault).toHaveLength(1);
     expect(byDefault).toEqual(warned);
     expect(warned.every((d) => d.severity === 'warning')).toBe(true);
     expect(refused.every((d) => d.severity === 'error')).toBe(true);
@@ -175,23 +176,14 @@ describe('validateNotYetSupported (PR-04 WO5b)', () => {
     expect(found.filter((d) => d.file === 'widgets/wd_card/wd_card.xml')).toEqual([]);
   });
 
-  // Checked on the parsed model here; since PR-04 WO7 the parser keeps `extends`
-  // on a manifest with a <view>, and test/integration/classed-composite.test.ts
-  // proves the same refusal from real XML.
-  it('reports a composite that also extends a C++ class, deferred to a later PR, from the declared manifest', () => {
+  // A layout + C++ widget (design_spec §6.5) builds: its base class is
+  // generated. test/integration/classed-composite.test.ts proves the same from
+  // real XML.
+  it('no longer reports a composite that also extends a C++ class: a layout + C++ widget builds', () => {
     const card = parseWidgetManifestFile(CARD_COMPOSITE_XML, 'widgets/wd_card/wd_card.xml').value!;
     const classed: WidgetManifest = { ...card, extends: 'u8g2gl_obj' };
 
-    const found = deferred(validateNotYetSupported(inputWith([classed])));
-    const composite = found.find((d) => d.offendingText === 'wd_card');
-
-    expect(composite?.message).toBe(
-      "Composite <wd_card> also extends C++ class 'u8g2gl_obj': a composite with a C++ class of its own — " +
-        "it is delivered in a later PR, and 'u8g2gl generate' refuses it until then.",
-    );
-    expect(composite?.file).toBe('widgets/wd_card/wd_card.xml');
-    // A composite with no declared `extends` inherits u8g2gl_obj through the
-    // registry, and that is not a class of its own.
+    expect(deferred(validateNotYetSupported(inputWith([classed]))).some((d) => d.offendingText === 'wd_card')).toBe(false);
     expect(deferred(validateNotYetSupported(inputWith([card]))).some((d) => d.offendingText === 'wd_card')).toBe(false);
   });
 });

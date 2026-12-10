@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Widgets exactly as New widget… writes them, one of each kind, with no
+     edits: the designer's unit suite checks each file against what it writes
+     today, and the C++ suite and the editor build compile them as they are. -->
+<u8g2gl schema="0.7" name="new_widget_project" version="1.0.0">
+    <targets>
+        <target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />
+    </targets>
+</u8g2gl>

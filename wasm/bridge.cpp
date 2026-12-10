@@ -43,6 +43,12 @@
  *              name it. The binding pool is the runtime's, sized by the
  *              project's generated configuration.
  *
+ *              A layout + C++ widget (design_spec §6.5) is handed its members,
+ *              the objects its scene element's `view` names, between
+ *              construction and the first init step, and its on_view_ready()
+ *              runs after the last, in the screen's `view_ready` order: firmware
+ *              init's sequence, so its class runs on the canvas as on the device.
+ *
  *              An element whose class the registry does not know (a widget the
  *              loaded Wasm was not built with) does not fail the scene: it is
  *              built as a placeholder object at its rectangle, drawn in draw
@@ -1033,9 +1039,58 @@ bool bind_object(size_t index, const scene_json& element) {
     return true;
 }
 
+// attach_view
+// Hands a layout + C++ widget its members (design_spec §6.5): the objects the
+// scene's `view` names, in its generated base's parameter order, after every
+// object exists and before any is configured, as firmware init does. The
+// runtime checks each member's class before casting. A widget built as a
+// placeholder, its class not in this Wasm, has no members to take.
+//   index   — the widget's object index
+//   element — its scene element
+bool attach_view(size_t index, const scene_json& element) {
+    if (!element.has("view") || s_classes[index] == nullptr) {
+        return true;
+    }
+    const std::string& name = element.get("name").as_string();
+    std::vector<u8g2gl_obj*> members;
+    std::vector<const char*> tags;
+    for (const scene_json& member : element.get("view").get("members").items()) {
+        const int32_t at = member.as_int();
+        if (!member.is_number() || at < 0 || static_cast<size_t>(at) >= s_objects.size()) {
+            return fail(name + ": its view names an object the screen does not have");
+        }
+        const u8g2gl_editor_class* cls = s_classes[static_cast<size_t>(at)];
+        members.push_back(s_objects[static_cast<size_t>(at)]);
+        tags.push_back(cls != nullptr ? cls->tag : nullptr);
+    }
+    if (!u8g2gl_editor_attach_view(*s_classes[index], s_objects[index], members.data(), tags.data(), members.size())) {
+        return fail(name + ": its view's members are not the classes its base class takes");
+    }
+    return true;
+}
+
+// views_ready
+// Calls each layout + C++ widget's on_view_ready() in the scene's
+// `view_ready` order, a nested widget first, after the last init step, as
+// firmware init does. A placeholder is not the widget's class: it is skipped.
+bool views_ready() {
+    for (const scene_json& ready : s_active_screen->get("view_ready").items()) {
+        const int32_t at = ready.as_int();
+        if (!ready.is_number() || at < 0 || static_cast<size_t>(at) >= s_objects.size()) {
+            return fail("view_ready names an object the screen does not have");
+        }
+        if (s_classes[static_cast<size_t>(at)] != nullptr) {
+            s_objects[static_cast<size_t>(at)]->on_view_ready();
+        }
+    }
+    return true;
+}
+
 // build_screen
 // Builds one screen: sizes the arena for its classes, constructs its objects,
-// then runs the scene's init steps in the scene's order.
+// hands each layout + C++ widget its members, runs the scene's init steps in
+// the scene's order, then tells each such widget its view is ready — the
+// firmware's order (design_spec §6.5).
 //   screen_name — a screen in s_scene
 bool build_screen(const std::string& screen_name) {
     // --- Step 1: Locate screen in parsed scene ---
@@ -1070,7 +1125,14 @@ bool build_screen(const std::string& screen_name) {
         }
     }
 
-    // --- Step 3: Configure objects per scene's init sequence ---
+    // --- Step 3: Hand each layout + C++ widget its members, before anything is configured ---
+    for (size_t i = 0; i < objects.size(); ++i) {
+        if (!attach_view(i, *objects[i])) {
+            return false;
+        }
+    }
+
+    // --- Step 4: Configure objects per scene's init sequence ---
     for (const scene_json& step : s_scene.get("init").items()) {
         const std::string& step_name = step.as_string();
         for (size_t i = 0; i < objects.size(); ++i) {
@@ -1084,7 +1146,12 @@ bool build_screen(const std::string& screen_name) {
         }
     }
 
-    // --- Step 4: Point the screen's runtime descriptor at its objects ---
+    // --- Step 5: Each layout + C++ widget's view is ready, a nested one first ---
+    if (!views_ready()) {
+        return false;
+    }
+
+    // --- Step 6: Point the screen's runtime descriptor at its objects ---
     const size_t screen_index = screen_index_of(screen_name);
     if (screen_index < s_descriptors.size()) {
         u8g2gl_screen& descriptor = s_descriptors[screen_index];

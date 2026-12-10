@@ -74,6 +74,9 @@
  *
  *     Collection storage (virtual, §9.2):
  *     - attach_rows():       Receive a `<data>`'s generated storage at init
+ *
+ *     Layout + C++ widgets (virtual, §6.5):
+ *     - on_view_ready():     Its <view>'s elements are built and configured
  */
 #ifndef U8G2GL_OBJ_H
 #define U8G2GL_OBJ_H
@@ -574,6 +577,29 @@ public:
      *                   Keep a copy, not the reference.
      */
     virtual void attach_rows(uint8_t data_index, const u8g2gl_rows& rows);
+
+    // --- Layout + C++ widgets (design_spec §6.5) ---
+
+    /**
+     * @brief Called once, at init, when a layout + C++ widget's `<view>` is
+     *        ready: its elements are constructed, its member pointers to them
+     *        are set, and every object on the screen is configured and bound.
+     *
+     * A widget with both a `<view>` and a C++ class derives from the generated
+     * `<name>_view`, which holds a typed pointer to each named element of the
+     * view. Those pointers are null while the widget's constructor runs, so a
+     * constructor must never touch them; they are set before any setter is
+     * called, and this hook runs after the whole of init, so it is the first
+     * point at which the class may move, resize, hide or change its elements
+     * from the designed state. A layout + C++ widget nested in another is
+     * ready before the one containing it.
+     *
+     * Declared here rather than on each generated base so that the editor
+     * host, which constructs objects by class name, can call it through any
+     * `u8g2gl_obj*`. Adds a vtable slot only; no per-object bytes. The default
+     * does nothing: an element with no `<view>` has nothing to prepare.
+     */
+    virtual void on_view_ready();
 
     // --- Escape hatch ---
 

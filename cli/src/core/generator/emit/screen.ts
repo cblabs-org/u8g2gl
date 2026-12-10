@@ -88,7 +88,8 @@
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../schema/diagnostic.js';
 import { isStyleAttribute, STYLE_ATTRIBUTES } from '../../schema/globals.js';
 import { namedStyles } from '../../schema/widget-node.js';
-import type { ManifestRegistry } from '../../manifest/index.js';
+import { isHybrid, type ManifestRegistry } from '../../manifest/index.js';
+import { ATTACH_VIEW_METHOD } from './view-base.js';
 import {
   EVENTS_TABLE,
   RING_TABLE,
@@ -120,6 +121,7 @@ import {
   placeScreen,
   argPropOf,
   elementHandles,
+  hybridViews,
   needsComposedBaseStyle,
   rectangleOf,
   screenInputOf,
@@ -248,7 +250,9 @@ function cpp(element: { readonly identifier: string }): string {
 function describeObject(object: RealisedElement, objects: readonly RealisedElement[], placement: Placement): string {
   const index = object.objectIndex ?? 0;
   const parts: string[] = [String(index)];
-  if (placement.manifest.declared.view !== undefined) {
+  if (isHybrid(placement.manifest.declared)) {
+    parts.push('layout + C++ widget');
+  } else if (placement.manifest.declared.view !== undefined) {
     parts.push('composite container');
   }
   if (object.parentIndex !== U8G2GL_NO_PARENT) {
@@ -813,13 +817,40 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     const [first, ...rest] = block.heading;
     return ['', `    // --- Step ${index + 2}: ${first ?? ''}`, ...rest, ...block.body];
   });
+  // A layout + C++ widget is handed its elements as soon as they exist, before
+  // anything is configured, and told its view is ready after everything is
+  // (§6.5). A screen with none emits exactly what it always did.
+  const views = hybridViews(realised.elements, placed, manifests);
+  const construct =
+    views.length === 0
+      ? ['    // Every object above is a default-constructed static (§13.7); nothing to do.']
+      : [
+          '    // Every object above is a default-constructed static (§13.7). Each layout +',
+          "    // C++ widget is then handed its <view>'s elements, before anything is",
+          "    // configured, so its own setters can reach them (design_spec §6.5).",
+          ...[...views]
+            .sort((a, b) => (a.object.objectIndex ?? 0) - (b.object.objectIndex ?? 0))
+            .map(({ object, members }) => `    ${cpp(object)}.${ATTACH_VIEW_METHOD}(${members.map((member) => `&${cpp(member)}`).join(', ')});`),
+        ];
+  const ready =
+    views.length === 0
+      ? []
+      : [
+          '',
+          `    // --- Step ${INIT_STEPS.length + 2}: Each layout + C++ widget's view is ready (design_spec §6.5) ---`,
+          '    // Last, once every object is configured and bound; a nested widget before',
+          '    // the one containing it. Called through u8g2gl_obj, where the hook is',
+          '    // declared, so an element of the same name cannot hide it.',
+          ...views.map(({ object }) => `    static_cast<u8g2gl_obj&>(${cpp(object)}).on_view_ready();`),
+        ];
   lines.push(
     '',
-    section(`init: construct, ${INIT_STEPS.map((step) => stepBlocks[step].title).join(', ')} (§13.7)`),
+    section(`init: construct, ${INIT_STEPS.map((step) => stepBlocks[step].title).join(', ')}${views.length === 0 ? '' : ', view ready'} (§13.7)`),
     `void ${fn('init')}() {`,
     '    // --- Step 1: Construct ---',
-    '    // Every object above is a default-constructed static (§13.7); nothing to do.',
+    ...construct,
     ...initSteps,
+    ...ready,
     '}',
     '',
     section('activate / deactivate (§12.4)'),

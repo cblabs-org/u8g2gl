@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A layout + C++ widget: the <view> is its initial layout, and the class in
+     wd_meter.hpp reaches `caption`, `panel` and the nested `value` as members.
+     The rule is a drawing element, which has no object and so no member.
+     `limit` declares a setter, so init calls set_limit() on the class, after
+     the members are handed over and before on_view_ready(). -->
+<widget name="wd_meter" extends="u8g2gl_obj">
+    <api label="Meter" category="Indicators" description="A caption over a bordered panel holding a value.">
+        <prop name="limit" type="int" default="100" setter="set_limit"
+              help="The highest value the meter shows." />
+    </api>
+    <view>
+        <u8g2gl_label name="caption" x="0" y="0" width="60" height="10"
+                      font="u8g2_font_6x10_mr" text="Meter" />
+        <u8g2gl_obj name="panel" x="0" y="10" width="60" height="14" border="true">
+            <u8g2gl_label name="value" x="2" y="2" width="40" height="10"
+                          font="u8g2_font_6x10_mr" text="0" />
+        </u8g2gl_obj>
+        <u8g2gl_hline name="rule" x="0" y="25" width="60" />
+    </view>
+</widget>

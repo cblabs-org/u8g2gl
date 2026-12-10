@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <fonts>
+        <builtin name="u8g2_font_6x10_mr" />
+        <!-- Open Iconic's embedded set: glyph 80 is its Wi-Fi icon, 8×8. -->
+        <builtin name="u8g2_font_open_iconic_embedded_1x_t" />
+    </fonts>
+</globals>

@@ -1304,6 +1304,121 @@ target_compile_options(test_storage_sizeof PRIVATE
 )
 u8g2gl_discover_tests(test_storage_sizeof)
 
+# --- Layout + C++ widgets (design_spec §6.5) ---
+# The CLI's hybrid-project fixture: its committed generated units, with each
+# widget's generated base class <name>_view.hpp, built with the widgets' own
+# classes. The class reaches its <view>'s elements through typed members set
+# by generated init, and on_view_ready() runs once they are configured; the
+# frame checks need U8G2's own pixels, so the runtime is the one compiled
+# against real U8G2, as test_style_border's is, with U8G2's fonts.
+# cli/test/generator/hybrid-golden.test.ts fails if regenerating the fixture
+# changes a committed byte.
+set(U8G2GL_HYBRID_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/hybrid-project)
+
+add_executable(test_hybrid_widgets
+    test_hybrid_widgets.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${U8G2GL_HYBRID_DIR}/expected/ui.cpp
+    ${U8G2GL_HYBRID_DIR}/expected/ui_fonts.cpp
+    ${U8G2GL_HYBRID_DIR}/expected/ui_images.cpp
+    ${U8G2GL_HYBRID_DIR}/expected/ui_screen_home.cpp
+    ${U8G2GL_HYBRID_DIR}/expected/ui_styles.cpp
+    ${U8G2GL_HYBRID_DIR}/expected/ui_subjects.cpp
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_meter/wd_meter.cpp
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_pair/wd_pair.cpp
+)
+target_include_directories(test_hybrid_widgets PRIVATE
+    ${U8G2GL_HYBRID_DIR}/expected
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_meter
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_pair
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_hybrid_widgets SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_hybrid_widgets PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_hybrid_widgets PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_hybrid_widgets)
+
+# The same fixture's editor target, built by the editor host as the designer's
+# canvas builds it: each widget its own class, handed its members, and ready
+# after init (design_spec §6.5).
+add_executable(test_hybrid_editor
+    test_hybrid_editor.cpp
+    editor_host/editor_host.cpp
+    editor_host/scene_json.cpp
+    ${U8G2GL_FIXTURE_DIR}/support/fixture_u8g2_fonts.cpp
+    ${U8G2GL_HYBRID_DIR}/expected_editor/ui_editor_registry.cpp
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_meter/wd_meter.cpp
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_pair/wd_pair.cpp
+)
+target_include_directories(test_hybrid_editor PRIVATE
+    ${U8G2GL_HYBRID_DIR}/expected
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_meter
+    ${U8G2GL_HYBRID_DIR}/widgets/wd_pair
+    ${U8G2GL_FIXTURE_DIR}/support
+    ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
+)
+target_compile_definitions(test_hybrid_editor PRIVATE
+    U8G2GL_HYBRID_SCENE_PATH="${U8G2GL_HYBRID_DIR}/expected_editor/ui_scene.json"
+    U8G2GL_HYBRID_SCRATCH_DIR="${CMAKE_CURRENT_BINARY_DIR}"
+)
+target_link_libraries(test_hybrid_editor PRIVATE
+    u8g2gl_editor_runtime
+    GTest::gtest_main
+)
+target_compile_options(test_hybrid_editor PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_hybrid_editor)
+
+# --- New widget…: each kind's stubs build and run as written (ui_spec §7.2) ---
+# The CLI's new-widget-project fixture holds widgets exactly as the designer's
+# New widget… writes them, stubs unedited: its committed generated units are
+# built with those stubs and run. cli/test/generator/new-widget-golden.test.ts
+# fails if regenerating the fixture changes a committed byte, and the
+# designer's unit suite if New widget… would write different stubs.
+set(U8G2GL_NEW_WIDGET_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/new-widget-project)
+
+add_executable(test_new_widget_stubs
+    test_new_widget_stubs.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui.cpp
+    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_fonts.cpp
+    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_images.cpp
+    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_screen_home.cpp
+    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_styles.cpp
+    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_subjects.cpp
+    ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_hybrid/wd_new_hybrid.cpp
+    ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_cpp/wd_new_cpp.cpp
+)
+target_include_directories(test_new_widget_stubs PRIVATE
+    ${U8G2GL_NEW_WIDGET_DIR}/expected
+    ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_hybrid
+    ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_cpp
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_new_widget_stubs SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_new_widget_stubs PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_new_widget_stubs PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_new_widget_stubs)
+
 # --- Fill guard: a <data> that disagrees with its C++ fails the editor build ---
 # The generated registry static_asserts that a <data>'s declared fields can call
 # its access method (schema 0.7, design_spec §9.2), so a manifest out of step

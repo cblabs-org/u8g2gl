@@ -11,9 +11,10 @@
  *          reason. Project units first, in a fixed order, then screens in load
  *          order.
  * Description: `emitProjectFiles()` renders every generated file — the project
- *              units (WO9), `ui.cpp` with `ui_init()`, and one translation unit
- *              per screen (WO10) — and returns them with any diagnostics
- *              emission raised.
+ *              units, `ui.cpp` with `ui_init()`, each layout + C++
+ *              widget's base class (`<name>_view.hpp`, design_spec §6.5), and
+ *              one translation unit per screen — and returns them with
+ *              any diagnostics emission raised.
  *
  *              It also re-exports the two **shared helpers** the rest of the
  *              programme is built on — the §13.2 value spelling and the
@@ -33,6 +34,8 @@
  *   (screen.ts), `ui.cpp` (ui-init.ts) and the coordinate translation they share
  *   with WO11 (placement.ts)
  * - ProjectEmissionInput, ProjectEmission, emitProjectFiles()
+ * - viewBasePath, ATTACH_VIEW_METHOD, emitViewBaseHeaders (view-base.ts) — a
+ *   layout + C++ widget's generated base class (design_spec §6.5)
  * - TargetKind, TARGET_KINDS, emitEditorFiles() — the editor target (WO11):
  *   the registry (editor-registry.ts) and the scene description (scene.ts),
  *   emitted from the same model through the screen model (screen-model.ts)
@@ -59,6 +62,7 @@ import { emitUiInitUnit, UI_INIT_UNIT } from './ui-init.js';
 import type { DisplayContract, EmittedUnit, ProjectEmitInput } from './unit.js';
 import { EDITOR_REGISTRY_UNIT, emitEditorRegistryUnit } from './editor-registry.js';
 import { emitSceneFile, SCENE_FILE } from './scene.js';
+import { emitViewBaseHeaders } from './view-base.js';
 
 export { cppEnumerator, cppStringLiteral, cppValue } from './value.js';
 export {
@@ -109,6 +113,7 @@ export { emitScreenUnit, screenUnitPath, type ScreenEmitInput } from './screen.j
 export { absoluteElement, childOrigin, DISPLAY_ORIGIN, type Origin } from './placement.js';
 export { EDITOR_REGISTRY_UNIT, editorTypeEnumerator, emitEditorRegistryUnit } from './editor-registry.js';
 export { describeScenes, emitSceneFile, SCENE_FILE, SCENE_FORMAT_VERSION, type SceneInput } from './scene.js';
+export { ATTACH_VIEW_METHOD, emitViewBaseHeaders, viewBasePath } from './view-base.js';
 
 /** Everything emission needs about one build. */
 export interface ProjectEmissionInput {
@@ -184,8 +189,9 @@ const PROJECT_UNITS: readonly UnitPlan[] = [
 ];
 
 /**
- * @brief Emits every generated file: the project units, then one unit per
- *        screen in load order (§13.7, §13.9).
+ * @brief Emits every generated file: the project units, then each layout +
+ *        C++ widget's base class, then one unit per screen in load order
+ *        (§13.7, §13.9).
  *
  * @param input Project, globals, screens, capacities, assets and the stamp's
  *              inputs.
@@ -230,7 +236,14 @@ export function emitProjectFiles(input: ProjectEmissionInput): ProjectEmission {
     }
   }
 
-  // --- Step 2: One unit per screen, in load order (§13.7) ---
+  // --- Step 2: Each layout + C++ widget's base class, in declaration order (§6.5) ---
+  // Its author's header includes it, so it is written whether or not a screen
+  // uses the widget.
+  const bases = emitViewBaseHeaders(input.manifests, stampFor);
+  diagnostics.push(...bases.diagnostics);
+  files.push(...bases.files.map((file) => ({ path: file.path, content: file.content })));
+
+  // --- Step 3: One unit per screen, in load order (§13.7) ---
   // Realisation and resolution were built from the same expanded screens in the
   // same order, so the three lists line up by position. A mismatch is a broken
   // pipeline, not a user error.

@@ -8,7 +8,8 @@
  *          (a fixture with custom widgets) generated for its firmware target,
  *          compiled with its widgets' C++ and the runtime at -O3, and its
  *          real frame loop run on the memory display; its object sharing with
- *          the editor Wasm build; a compile error located in the widget; the
+ *          the editor Wasm build; a compile error located in the widget, and in
+ *          a layout + C++ widget's class at its exact line; the
  *          harness's refusal to boot twice; and the `test-run` job on the
  *          design server, testing an unsaved buffer and writing a bug report.
  * Description: Needs Emscripten 5.0.3 (on PATH, or the managed install). Without
@@ -267,6 +268,24 @@ describe.skipIf(toolchain === undefined)('the test-run job (needs Emscripten)', 
     const done = brokenQueue.get(record!.id);
     expect(done?.status).toBe('failed');
     expect(done?.error).toMatch(/^error: widgets\/wd_probe_box\/wd_probe_box\.cpp:\d+:\d+$/m);
+  }, 300_000);
+
+  it("reports a compile error in a layout + C++ widget's class at its own line", async () => {
+    const broken = join(makeTempDir('job-broken-hybrid'), 'project');
+    cpSync(join(FRAMEWORK_ROOT, 'cli', 'test', 'generator', 'fixtures', 'hybrid-project'), broken, { recursive: true });
+    const file = join(broken, 'widgets', 'wd_pair', 'wd_pair.cpp');
+    const lines = readFileSync(file, 'utf8').split('\n');
+    const line = lines.findIndex((text) => text.includes('title->set_hidden(true);')) + 1;
+    // A member the base class does not declare: the error is on that line.
+    lines[line - 1] = lines[line - 1]!.replace('title->', 'titel->');
+    writeFileSync(file, lines.join('\n'));
+    const brokenQueue = new BuildQueue(broken);
+    registerTestRunJob(brokenQueue, { buildCacheRoot: cache, frameworkRoot: FRAMEWORK_ROOT });
+    const record = brokenQueue.submit(TEST_RUN_JOB, { screen: 'home', documents: [] });
+    await brokenQueue.idle();
+    const done = brokenQueue.get(record!.id);
+    expect(done?.status).toBe('failed');
+    expect(done?.error).toMatch(new RegExp(`^error: widgets/wd_pair/wd_pair\\.cpp:${line}:\\d+$`, 'm'));
   }, 300_000);
 
   it('a bug report holds the run\'s own harness frame and the live frame it was sent', async () => {

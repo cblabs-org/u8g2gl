@@ -94,6 +94,8 @@ const PROJECTS: readonly ParityProject[] = [
   { name: 'generated_fixture', dir: join(FRAMEWORK_ROOT, 'test', 'generated_fixture'), subjects: { show_panel: true } },
   { name: 'valid-project', dir: join(CLI_ROOT, 'test', 'integration', 'fixtures', 'valid-project') },
   { name: 'emit-project', dir: join(CLI_ROOT, 'test', 'generator', 'fixtures', 'emit-project') },
+  // Layout + C++ widgets (design_spec §6.5): the preview runs the class too.
+  { name: 'hybrid-project', dir: join(CLI_ROOT, 'test', 'generator', 'fixtures', 'hybrid-project') },
   // C++ collection widgets, with static children (<column>), filled from a sample set's rows.
   {
     name: 'departures',

@@ -22,7 +22,9 @@
  *
  *              When the design session ends, a banner shows above it all
  *              (`session-banner.tsx`), and while any buffer is unsaved the
- *              browser asks before the page is reloaded or closed.
+ *              browser asks before the page is reloaded or closed. The member
+ *              guard's question (`member-guard-dialog.tsx`) shows over it all
+ *              while one is open.
  *
  * Exports:
  * - App:  The shell
@@ -45,6 +47,7 @@ import { WorkspaceContext } from './workspace-context';
 import { countRender } from '../perf/render-count';
 import { PropertyPanel } from '../panel/property-panel';
 import { SessionBanner } from './session-banner';
+import { MemberGuardDialog } from './member-guard-dialog';
 import { useUnsavedGuard } from './use-unsaved-guard';
 import { Palette } from '../palette/palette';
 import { FontsView } from '../fonts/fonts-view';
@@ -201,6 +204,7 @@ export function App({ workspace }: { readonly workspace: Workspace }): React.JSX
           <PropertyPanel />
           <StatusBar onShowOutput={() => workspace.showOutput()} />
         </div>
+        <MemberGuardDialog />
         <ToolchainInstallDialog />
       </div>
     </WorkspaceContext.Provider>

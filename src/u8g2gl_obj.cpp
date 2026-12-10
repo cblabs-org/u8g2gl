@@ -226,6 +226,12 @@ bool u8g2gl_obj::draws_own_outline() const {
 void u8g2gl_obj::attach_rows(uint8_t /*data_index*/, const u8g2gl_rows& /*rows*/) {
 }
 
+// u8g2gl_obj::on_view_ready
+// Default: an element with no <view> of its own has nothing to prepare. A
+// layout + C++ widget overrides it to adjust its elements once they exist.
+void u8g2gl_obj::on_view_ready() {
+}
+
 void u8g2gl_obj::render_animation_update(U8G2& /*display*/, uint32_t /*now_ms*/) {
     // Default: no-op
 }

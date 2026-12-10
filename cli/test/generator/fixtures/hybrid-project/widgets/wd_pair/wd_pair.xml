@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A layout + C++ widget with another in its <view>: its class reaches the
+     nested <wd_meter> as a member, typed as that widget's own class, and the
+     meter's own elements stay the meter's. Its class hides the title, so the
+     frame shows the class running and differs from the layout alone. -->
+<widget name="wd_pair" extends="u8g2gl_obj">
+    <api label="Pair" category="Indicators" description="A meter under a title its class hides." />
+    <view>
+        <u8g2gl_label name="title" x="0" y="0" width="60" height="10"
+                      font="u8g2_font_6x10_mr" text="Pair" />
+        <wd_meter name="inner" x="0" y="10" width="60" height="26" limit="75" />
+    </view>
+</widget>

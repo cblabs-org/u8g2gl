@@ -245,25 +245,49 @@ describe('realisation — the rule is evaluated whole, not short-circuited', () 
     expect(byIdentifier(result, 'btn').reasons).toContain('event');
   });
 
-  it("records a composite's typed child pointer, a condition a later PR enables", () => {
-    // A composite that also declares a C++ class of its own holds typed member
-    // pointers to its children ([D-6] as [D-18] amends it). Refused until a later PR,
-    // and modelled here so the reason is true the day it is allowed.
+  it("records a typed child pointer for each named element of a layout + C++ widget's <view>, nested ones included", () => {
+    // Its class reaches them as members of its generated base ([D-6],
+    // design_spec §6.5), so each must be an object to point at.
     const classed = composite(
       'fancy_bar',
       '',
-      `        <u8g2gl_label name="inner" x="0" y="0" width="20" height="10" font="${FONT}" text="x" />`,
+      [
+        `        <u8g2gl_label name="inner" x="0" y="0" width="20" height="10" font="${FONT}" text="x" />`,
+        '        <u8g2gl_obj name="frame" x="20" y="0" width="20" height="10">',
+        `            <u8g2gl_label name="deep" x="0" y="0" width="20" height="10" font="${FONT}" text="y" />`,
+        '        </u8g2gl_obj>',
+        '        <u8g2gl_hline name="rule" x="0" y="10" width="40" />',
+      ].join('\n'),
       ' extends="u8g2gl_obj"',
     );
-    const result = realise(
-      '        <fancy_bar name="fb" x="0" y="0" width="40" height="11" />',
-      [classed],
-    );
-    expect(byIdentifier(result, 'fb_inner').reasons).toContain('typed_child_pointer');
+    const result = realise('        <fancy_bar name="fb" x="0" y="0" width="40" height="11" />', [classed]);
+    for (const identifier of ['fb_inner', 'fb_frame', 'fb_deep']) {
+      expect(byIdentifier(result, identifier).reasons, identifier).toContain('typed_child_pointer');
+    }
+    // A drawing element has no class, so no member and no object for one.
+    expect(byIdentifier(result, 'fb_rule').realisation).toBe('draw_calls');
     // Its plain sibling composite gets no such reason.
     expect(byIdentifier(realise(WORKED_EXAMPLE, [STATUS_BAR]), 'bar_location').reasons).not.toContain(
       'typed_child_pointer',
     );
+  });
+
+  it("gives a hybrid nested in a hybrid's <view> the reason, and its own elements too, as its class's members", () => {
+    const inner = composite(
+      'meter',
+      '',
+      `        <u8g2gl_label name="value" x="0" y="0" width="20" height="10" font="${FONT}" text="0" />`,
+      ' extends="u8g2gl_obj"',
+    );
+    const outer = composite('pair', '', '        <meter name="m" x="0" y="0" width="20" height="10" />', ' extends="u8g2gl_obj"');
+    const result = realise('        <pair name="p" x="0" y="0" width="40" height="11" />', [inner, outer]);
+    expect(byIdentifier(result, 'p_m').reasons).toContain('typed_child_pointer');
+    expect(byIdentifier(result, 'p_m_value').reasons).toContain('typed_child_pointer');
+    // A layout widget's elements are nobody's members.
+    const plain = composite('plain', '', '        <meter name="m" x="0" y="0" width="20" height="10" />');
+    const plainResult = realise('        <plain name="q" x="0" y="0" width="40" height="11" />', [inner, plain]);
+    expect(byIdentifier(plainResult, 'q_m').reasons).not.toContain('typed_child_pointer');
+    expect(byIdentifier(plainResult, 'q_m_value').reasons).toContain('typed_child_pointer');
   });
 
   it('refuses an element with no class that something needs an object of', () => {

@@ -95,6 +95,8 @@
  *     - shownPlacements:  `placements` without what the designer hid, for the gestures
  *     - runtimeHidden:    What the last run's frame left out by the runtime's rules
  *     - outlines:         Whether every element's box is outlined (remembered)
+ *     - layoutOnly:       Whether a layout + C++ widget is drawn without its class (remembered)
+ *     - views:            Whether the drawn screen holds a layout + C++ widget
  *     - overlay:          The overlay's rectangles as last composed
  *     - placements:       The drawn elements' placements, for canvas edits
  *     - canvasEditing:    False while a document is not well-formed (§3.8)
@@ -127,6 +129,7 @@ import { loadedMonaco } from '../monaco/monaco';
 import type { CanvasView, OverlayRect } from '../canvas/canvas-view';
 import { countLit } from '../canvas/framebuffer';
 import { outlineRects, readOutlines, writeOutlines } from '../canvas/outlines';
+import { layoutOnlyScene, readLayoutOnly, writeLayoutOnly } from '../canvas/layout-only';
 import { isLineShaped } from '../editing/line-ends';
 import { ProjectAssets } from '../project/project-assets';
 import { ProjectModelCache } from '../project/project-model';
@@ -225,6 +228,14 @@ export class EditLoop {
    * remembered. Overlay only: the frame's pixels never change with it.
    */
   readonly outlines = new Observable<boolean>(readOutlines());
+  /**
+   * Whether a layout + C++ widget is drawn as its layout alone, without its
+   * class running (ui_spec §7.2's Layout only toggle). Off unless this browser
+   * remembers it on; each change is remembered and redraws.
+   */
+  readonly layoutOnly = new Observable<boolean>(readLayoutOnly());
+  /** Whether the screen drawn holds a layout + C++ widget, so the toolbar offers Layout only. */
+  readonly views = new Observable<boolean>(false);
   /** The selectable element rectangles of the drawn screen, by name. */
   readonly bounds = new Observable<ReadonlyMap<string, Rect>>(new Map());
   /**
@@ -308,6 +319,8 @@ export class EditLoop {
   private applied: EditorModule | undefined;
   /** The scene the applied module was last given, so a preview knows when the text moved on. */
   private appliedScene: string | undefined;
+  /** Whether that scene was applied as the layout alone. */
+  private appliedLayoutOnly = false;
   /** The file the canvas showed when the preview started, to return to. */
   private previewReturn: string | undefined;
   private tickHandle: number | undefined;
@@ -357,6 +370,11 @@ export class EditLoop {
       this.wasm.module.subscribe(request),
       this.wasm.buildDiagnostics.subscribe(request),
       this.frozen.subscribe(request),
+      // Layout only is a different scene for the same text.
+      this.layoutOnly.subscribe(() => {
+        writeLayoutOnly(this.layoutOnly.get());
+        request();
+      }),
       // Hiding is applied in the run, after its own applyScene.
       this.workspace.designHidden.hidden.subscribe(request),
       this.workspace.documents.onDidChangeOnDisk((path) => {
@@ -671,6 +689,7 @@ export class EditLoop {
     this.workspace.activeSampleSet.showScreen(result.sampleScreen);
     this.assets.ensure(result.model.globals, texts.get('globals.xml') ?? '');
     this.widget.set(result.widget);
+    this.views.set(result.views);
     this.growFrame(result);
     // A build's or a test run's diagnostics that repeat a live one are dropped:
     // both run `generate`, which fails on the errors already reported here.
@@ -702,14 +721,23 @@ export class EditLoop {
       // already holds the screen the preview is on, rebuilt by a load or a
       // back: applying again would end the preview. Any other scene, or
       // another module, ends it, and the run applies as usual.
-      const previewing = this.preview.get() !== undefined && module === this.applied && result.scene === this.appliedScene;
+      // A layout + C++ widget drawn as its layout alone is the same scene with
+      // each such widget built as the class it extends (layout-only.ts).
+      const layoutOnly = result.views && this.layoutOnly.get();
+      const previewing =
+        this.preview.get() !== undefined && module === this.applied && result.scene === this.appliedScene && layoutOnly === this.appliedLayoutOnly;
       if (!previewing && this.preview.get() !== undefined) {
         this.endPreview('the text changed, so the preview ended');
       }
       const applied =
         previewing ||
-        (module.applyScene(result.scene) && module.selectScreen(result.screen) && module.applySampleData(result.sampleValues));
-      if (applied && !previewing) this.appliedScene = result.scene;
+        (module.applyScene(layoutOnly ? layoutOnlyScene(result.scene) : result.scene) &&
+          module.selectScreen(result.screen) &&
+          module.applySampleData(result.sampleValues));
+      if (applied && !previewing) {
+        this.appliedScene = result.scene;
+        this.appliedLayoutOnly = layoutOnly;
+      }
       // The active set's rows, which the rebuild just cleared. They were
       // checked as the bridge checks them, so a refusal here means the loaded
       // Wasm is older than its widgets' <data> (or lacks their class): the

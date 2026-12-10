@@ -8,6 +8,38 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
+2026-12-10	cli v0.33.xx	U8G2GL
+  * 0.33.0: Layout + C++ widgets (design_spec 6.5), the canonical widget.
+    A manifest with both a <view> and extends is built, no longer refused:
+    the generator writes generated/<name>_view.hpp, a base class with one
+    typed protected member per named, class-backed element of the <view>
+    (nested ones included; a drawing element has none), and init hands each
+    instance its own elements before configuring anything and calls
+    on_view_ready() last, a nested widget first. Each member is an object,
+    reported as typed_child_pointer. The editor registry and scene (still
+    version 6) carry the same, so the canvas draws the layout with the
+    class running and Run is at parity; Layout only, per browser, draws the
+    layout alone. A widget's own prop that declares setter= is substituted
+    into its <view> as before and also has its setter called, after the
+    members are handed over and before on_view_ready(), on both targets.
+    The Explorer marks each member with its declaration, and a delete the
+    designer makes that takes a member the class uses lists
+    each use in the widget's sources and writes only on confirm. Explorer
+    kind badges and the widget's C++ as read-only Source rows. New widget…
+    asks Layout, Layout + C++ (the default) or C++, and writes a C++ kind's
+    .hpp and .cpp stubs once, never over a file. Generated output changes
+    only by the runtime floor, 0.19.0; schema 0.7 unchanged.
+
+2026-12-10	runtime v0.19.xx	U8G2GL
+  * 0.19.0: Layout + C++ widgets (design_spec 6.5). u8g2gl_obj gains the
+    virtual on_view_ready(), called once after a widget's whole init, a
+    nested widget before its container; the default does nothing. A vtable
+    slot, no per-object bytes. The editor runtime's class table takes an
+    optional attach_view thunk with its member tags, and
+    u8g2gl_editor_attach_view() checks the tags before handing members
+    over. No heap.
+    Built and tested against U8G2 2.36.18.
+
 2026-12-06	cli v0.32.xx	U8G2GL
   * 0.32.0: Emscripten is part of the U8G2GL installation. The
     managed install is the default and the only source unless asked: an

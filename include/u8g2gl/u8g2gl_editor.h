@@ -37,7 +37,8 @@
  * - u8g2gl_editor_value:     One property or argument value, tagged with its §13.2 type
  * - u8g2gl_editor_property:  Set-by-name thunk for one manifest `<prop>`
  * - u8g2gl_editor_binding:   Bind-by-name thunk for one `<bind>`, per subject type
- * - u8g2gl_editor_class:     Construct-by-name entry for one classed element
+ * - u8g2gl_editor_class:     Construct-by-name entry for one classed element,
+ *                             and a layout + C++ widget's attach-view thunk
  * - u8g2gl_editor_element:   Add-by-name entry for one static child kind (`<column>`, §6.5)
  * - u8g2gl_editor_count:     A `capacity`, `repeat` or `max_len`: a literal, or an instance prop
  * - u8g2gl_editor_field:     One `<field>` of a `<data>` row, with its declared rules
@@ -65,6 +66,7 @@
  *     By name:
  *     - u8g2gl_editor_construct() / _destroy(): Placement into host storage
  *     - u8g2gl_editor_set_rect():      The rectangle setter
+ *     - u8g2gl_editor_attach_view():   A layout + C++ widget's members, class-checked
  *     - u8g2gl_editor_set_property():  Set-by-name, type-checked
  *     - u8g2gl_editor_add_element():   A static child by name, type-checked
  *     - u8g2gl_editor_fill():          A `<data>` block's rows by name, type-checked
@@ -193,6 +195,13 @@ using u8g2gl_editor_rect_fn = void (*)(u8g2gl_obj* obj, int16_t x, int16_t y, in
 using u8g2gl_editor_bind_fn = bool (*)(u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin);
 /** @brief Placement-construct the class into `storage`. */
 using u8g2gl_editor_construct_fn = u8g2gl_obj* (*)(void* storage);
+/**
+ * @brief Hands a layout + C++ widget its `<view>`'s elements (design_spec §6.5):
+ *        the host's objects for its members, in its generated base's parameter
+ *        order, which the thunk casts to each member's class and passes to
+ *        `u8g2gl_attach_view()`, as firmware init does.
+ */
+using u8g2gl_editor_attach_fn = void (*)(u8g2gl_obj* obj, u8g2gl_obj* const* members);
 /**
  * @brief Call a static child's access method (`add_column(width, align)`).
  * @param args One value per argument, in declaration order; every one present.
@@ -335,6 +344,13 @@ struct u8g2gl_editor_class {
     uint8_t binding_count;
     uint8_t element_count;
     uint8_t data_count;
+
+    // --- A layout + C++ widget's view (design_spec §6.5) ---
+    // Last and defaulted, so an entry for any other class leaves them out and
+    // reads as it did before they existed.
+    u8g2gl_editor_attach_fn attach_view = nullptr;  ///< nullptr unless it is a layout + C++ widget
+    const char* const* view_members = nullptr;      ///< Each member's class, in parameter order
+    uint8_t view_member_count = 0;
 };
 
 /** @brief Draw-by-name for one drawing element — a `draw=`-only manifest ([D-18]). */
@@ -436,6 +452,23 @@ void u8g2gl_editor_destroy(u8g2gl_obj* obj);
  */
 bool u8g2gl_editor_set_rect(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, int16_t x, int16_t y, int16_t w,
                             int16_t h);
+
+/**
+ * @brief Hand a layout + C++ widget its `<view>`'s elements (design_spec §6.5),
+ *        as firmware init's `u8g2gl_attach_view()` call does.
+ *
+ * The thunk casts each member to the class its generated base declares, so the
+ * host's objects are checked against that list first: a scene whose members
+ * are not those classes, in that order, is refused rather than cast.
+ *
+ * @param members      The host's objects, in the base's parameter order.
+ * @param member_tags  The class each was constructed as, in the same order.
+ * @param count        How many there are.
+ * @return false if the class is not a layout + C++ widget, or the count or any
+ *         class differs from its base's. Nothing is attached in those cases.
+ */
+bool u8g2gl_editor_attach_view(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, u8g2gl_obj* const* members,
+                               const char* const* member_tags, size_t count);
 
 /**
  * @brief Set-by-name.

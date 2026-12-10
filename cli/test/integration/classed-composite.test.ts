@@ -5,10 +5,9 @@
  *
  * File: test/integration/classed-composite.test.ts
  * Purpose: Proves, through the built CLI and real XML on disk, that a composite
- *          declaring its own C++ class (`<widget extends="…"><view>`) is refused
- *          as not yet supported — a warning in `validate`, an error in `generate`
- *          (PR-04 decision 1). Before PR-04 WO7 the parser dropped `extends` on
- *          such a manifest, so this refusal could not fire from XML (WO5b F1).
+ *          declaring its own C++ class (`<widget extends="…"><view>`), a layout
+ *          + C++ widget (design_spec §6.5), validates cleanly and generates,
+ *          with its generated base class `<name>_view.hpp` among the files.
  * Description: Builds a throwaway project under the git-ignored cli/tmp/ and runs
  *              dist/node/cli.js in a child process.
  */
@@ -79,25 +78,19 @@ function createProject(): string {
   return dir;
 }
 
-describe('a composite with its own C++ class, from real XML (PR-04 WO7)', () => {
-  it('validate warns and generate refuses, with U8G2GL_NOT_YET_SUPPORTED at the manifest', async () => {
+describe('a composite with its own C++ class, from real XML (design_spec §6.5)', () => {
+  it('validates with no diagnostic, and generate writes its base class beside the other units', async () => {
     const dir = createProject();
 
     const validated = await runCli(['validate', dir, '--json']);
     const validateJson = JSON.parse(validated.stdout) as CliJson;
     expect(validated.code).toBe(0);
-    expect(validateJson.errors).toBe(0);
-    expect(validateJson.diagnostics.map((d) => [d.code, d.severity, d.file, d.line])).toEqual([
-      ['U8G2GL_NOT_YET_SUPPORTED', 'warning', 'widgets/card/card.xml', 1],
-    ]);
-    expect(validateJson.diagnostics[0]?.message).toContain("Composite <card> also extends C++ class 'u8g2gl_obj'");
+    expect(validateJson.diagnostics).toEqual([]);
 
     const generated = await runCli(['generate', dir, '--json']);
     const generateJson = JSON.parse(generated.stdout) as CliJson;
-    expect(generated.code).toBe(1);
-    expect(generateJson.files).toEqual([]);
-    expect(generateJson.diagnostics.map((d) => [d.code, d.severity, d.file, d.line])).toEqual([
-      ['U8G2GL_NOT_YET_SUPPORTED', 'error', 'widgets/card/card.xml', 1],
-    ]);
+    expect(generated.code).toBe(0);
+    expect(generateJson.errors).toBe(0);
+    expect(JSON.stringify(generateJson.files)).toContain('card_view.hpp');
   });
 });

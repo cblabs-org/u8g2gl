@@ -39,7 +39,12 @@
  *                the same `u8g2gl_draw_*` function the firmware call does, its
  *                defaults spelled by `cppValue()`;
  *              - a **composite** gets nothing: it is expanded before the editor
- *                sees it, and its container is a plain `u8g2gl_obj` (§13.12).
+ *                sees it, and its container is a plain `u8g2gl_obj` (§13.12);
+ *              - a **layout + C++ widget** (design_spec §6.5) is expanded too,
+ *                but its container is its own class, so it gets a class entry
+ *                as a C++ widget does, plus the class of each member of its
+ *                generated base and a thunk that hands the host's objects to
+ *                `u8g2gl_attach_view()` in that base's parameter order.
  *              Plus the `bind_flag_if_*` directives per subject type and the flag
  *              bits, from the tables firmware emission uses.
  *
@@ -71,7 +76,7 @@
  * - emitEditorRegistryUnit(): Emit `ui_editor_registry.cpp`
  */
 
-import { BINDING_FLAGS, isDrawingElement, type EffectiveManifest, type ManifestRegistry } from '../../manifest/index.js';
+import { BINDING_FLAGS, isDrawingElement, isHybrid, viewMembers, type EffectiveManifest, type ManifestRegistry } from '../../manifest/index.js';
 import { COLOR_VALUES } from '../../schema/globals.js';
 import {
   dataCountOf,
@@ -499,7 +504,7 @@ interface ClassEntry {
 // classEntry
 // A classed element's tables and its entry in `ui_editor_classes[]`.
 //   manifest — its effective manifest
-function classEntry(manifest: EffectiveManifest): ClassEntry {
+function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry): ClassEntry {
   const { name: cls, include } = classOf(manifest);
   const tag = manifest.name;
   const lines: string[] = [section(`${tag}: class (${manifest.origin}${manifest.chain.length > 1 ? `, extends ${manifest.chain.slice(1).join(' → ')}` : ''})`)];
@@ -556,9 +561,14 @@ function classEntry(manifest: EffectiveManifest): ClassEntry {
   const data = manifest.api.data ?? [];
   lines.push(...dataTables(tag, cls, data, manifest.declared.api.props));
 
-  // --- Step 5: The class entry: construct, rectangle, tables, storage needs ---
+  // --- Step 5: A layout + C++ widget's members, and the thunk that hands them over ---
+  const view = isHybrid(manifest.declared) ? viewEntry(manifest, cls, manifests) : undefined;
+  if (view !== undefined) lines.push(...view.lines);
+
+  // --- Step 6: The class entry: construct, rectangle, tables, storage needs ---
   const propertyCount = properties.filter((line) => line.startsWith('// ')).length;
   const bindingCount = manifest.api.bindings.length;
+  const counts = `sizeof(${cls}), alignof(${cls}), ${propertyCount}, ${bindingCount}, ${elements.length}, ${data.length}`;
   const initialiser = [
     `// ${tag}`,
     `{${cppStringLiteral(tag)},`,
@@ -570,9 +580,49 @@ function classEntry(manifest: EffectiveManifest): ClassEntry {
     `    ${bindingCount > 0 ? bindingTable : 'nullptr'},`,
     `    ${elements.length > 0 ? `ui_editor_${tag}_elements` : 'nullptr'},`,
     `    ${data.length > 0 ? `ui_editor_${tag}_data` : 'nullptr'},`,
-    `    sizeof(${cls}), alignof(${cls}), ${propertyCount}, ${bindingCount}, ${elements.length}, ${data.length}},`,
+    ...(view === undefined ? [`    ${counts}},`] : [`    ${counts},`, ...view.initialiser]),
   ];
   return { lines, initialiser, include };
+}
+
+// viewEntry
+// A layout + C++ widget's member table and the attach-view fields of its class
+// entry (design_spec §6.5): each member's class, which the host's objects are
+// checked against, and the thunk that casts each to that class and calls the
+// generated base's `u8g2gl_attach_view()` with them in its parameter order,
+// as firmware init does.
+//   manifest  — the hybrid's effective manifest
+//   cls       — its class
+//   manifests — the registry, for each member's class
+function viewEntry(manifest: EffectiveManifest, cls: string, manifests: ManifestRegistry): { lines: string[]; initialiser: string[] } {
+  const tag = manifest.name;
+  const members = viewMembers(manifest.declared, manifests).map((member) => {
+    const memberManifest = manifests.get(member.tag);
+    if (memberManifest === undefined) {
+      throw new Error(`<${member.tag}> '${member.name}' has no manifest; viewMembers() lists only known tags.`);
+    }
+    return { name: member.name, cls: classOf(memberManifest).name };
+  });
+  const table = `ui_editor_${tag}_view_members`;
+  const lines =
+    members.length === 0
+      ? []
+      : [
+          `// <${tag}>'s <view>, as members: the class of each, in u8g2gl_attach_view()'s order.`,
+          `static const char* const ${table}[] = {`,
+          ...members.map((member) => `    ${cppStringLiteral(member.cls)},  // ${member.name}`),
+          '};',
+        ];
+  const args = members.map((member, index) => `static_cast<${member.cls}*>(members[${index}])`);
+  const call = `static_cast<${cls}*>(obj)->u8g2gl_attach_view(${args.join(', ')});`;
+  const initialiser = [
+    '    [](u8g2gl_obj* obj, u8g2gl_obj* const* members) {',
+    ...(members.length === 0 ? ['        (void)members;'] : []),
+    `        ${call}`,
+    '    },',
+    `    ${members.length === 0 ? 'nullptr' : table}, ${members.length}},`,
+  ];
+  return { lines, initialiser };
 }
 
 // drawArgument
@@ -748,10 +798,12 @@ export function emitEditorRegistryUnit(input: EditorRegistryInput): EmittedUnit 
     }
     if (isDrawingElement(manifest.declared)) {
       drawings.push(drawingEntry(manifest));
-    } else if (manifest.declared.view !== undefined) {
+    } else if (manifest.declared.view !== undefined && !isHybrid(manifest.declared)) {
       composites.push(tag);
     } else {
-      classes.push(classEntry(manifest));
+      // A layout + C++ widget is a class like any other, with its view's
+      // members besides (design_spec §6.5).
+      classes.push(classEntry(manifest, manifests));
     }
   }
 

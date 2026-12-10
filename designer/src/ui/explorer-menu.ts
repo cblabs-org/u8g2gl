@@ -16,6 +16,7 @@
  * Exports:
  * - EntryCommands:  What the menu's items do
  * - entryMenu():    The menu items for an entry
+ * - sourceMenu():   The menu items for one of a widget's Source rows
  */
 
 import { isOpenablePath } from '@u8g2gl/core/project-fs/openable-files.js';
@@ -82,5 +83,20 @@ export function entryMenu(entry: ExplorerEntry, group: ExplorerGroup['title'], p
       onSelect: () => commands.showAllElements(entry.path),
     });
   }
+  return items;
+}
+
+/**
+ * @brief The context menu for one of a widget's Source rows (ui_spec §6):
+ *        **View source**, which opens it read-only (§10), and **Open in
+ *        editor**, offered only for a type the server will open, as on an
+ *        entry.
+ *
+ * @param path     The row's file.
+ * @param commands What each item does.
+ */
+export function sourceMenu(path: string, commands: Pick<EntryCommands, 'view' | 'openInEditor'>): MenuItem[] {
+  const items: MenuItem[] = [{ id: 'view-source', label: 'View source', onSelect: () => commands.view(path) }];
+  if (isOpenablePath(path)) items.push({ id: 'open-in-editor', label: 'Open in editor', onSelect: () => commands.openInEditor(path) });
   return items;
 }

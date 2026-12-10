@@ -33,7 +33,7 @@
  *              removes the lock.
  *
  * Exports:
- * - REPO, PROJECT_FIXTURE:   Where things are
+ * - REPO, PROJECT_FIXTURE, HYBRID_FIXTURE, STATUS_BAR_FIXTURE: Where things are
  * - DesignSession:           A running server and its project copy
  * - startDesign():           Start one
  * - toolchainAvailable():    Whether the built CLI selects an Emscripten for the runner
@@ -49,6 +49,10 @@ import { fileURLToPath } from 'node:url';
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 /** The departures project the acceptance criteria name. */
 export const PROJECT_FIXTURE = join(REPO, 'cli', 'test', 'fixtures', 'departures-project');
+/** The generator's fixture of layout + C++ widgets: a class over each widget's `<view>`. */
+export const HYBRID_FIXTURE = join(REPO, 'cli', 'test', 'generator', 'fixtures', 'hybrid-project');
+/** The worked layout + C++ widget: a status bar whose `connected` prop calls its class's setter. */
+export const STATUS_BAR_FIXTURE = join(REPO, 'cli', 'test', 'fixtures', 'status-bar-project');
 /** The built CLI. */
 const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
 /** Scratch, inside the worktree and git-ignored. */
@@ -76,6 +80,8 @@ export interface DesignSession {
 
 /** Options for {@link startDesign}. */
 export interface StartOptions {
+  /** The project to copy; the departures project by default. */
+  readonly fixture?: string;
   /** Files to write into the copy before the server starts, by project path. */
   readonly files?: Readonly<Record<string, string>>;
   /** Files or directories to delete from the copy before the server starts, by project path. */
@@ -98,7 +104,8 @@ export interface StartOptions {
 }
 
 /**
- * @brief Starts `u8g2gl design` on a fresh copy of the departures project.
+ * @brief Starts `u8g2gl design` on a fresh copy of the departures project,
+ *        or of `options.fixture`.
  *
  * @throws Error if the CLI or designer is not built, or the server does not start.
  */
@@ -124,7 +131,7 @@ export async function startDesign(options: StartOptions = {}): Promise<DesignSes
   const root = mkdtempSync(join(SCRATCH, 'session-'));
   const project = join(root, 'project');
   const home = join(root, 'home');
-  cpSync(PROJECT_FIXTURE, project, { recursive: true });
+  cpSync(options.fixture ?? PROJECT_FIXTURE, project, { recursive: true });
   mkdirSync(home);
   for (const path of options.remove ?? []) {
     rmSync(join(project, path), { recursive: true, force: true });

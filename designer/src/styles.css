@@ -101,6 +101,13 @@ button { font: inherit; color: inherit; }
 .file.inert { color: var(--text-dim); cursor: default; }
 .file-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .file .dirty-mark { flex: none; color: var(--accent); }
+/* A widget's kind (ui_spec §6): quiet, after the name, never cut by its ellipsis. */
+.kind-badge { flex: none; margin-left: auto; padding: 0 5px; border: 1px solid #3a3f47; border-radius: 8px; color: var(--text-dim); font-size: 10px; line-height: 14px; white-space: nowrap; }
+.panel-title .kind-badge { margin-left: 8px; vertical-align: middle; }
+/* A widget's Layout and Source group rows, and the C++ banner above its frame. */
+.group-row .group-name { color: var(--text-dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+.cpp-banner { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 4px 10px; border-radius: 3px; background: #263040; color: #d6e4ff; font-size: 12px; }
+.cpp-banner button { cursor: pointer; }
 
 /* --- A screen's disclosure, in the file row's left gutter, and its element rows --- */
 .screen-entry { position: relative; }
@@ -136,11 +143,14 @@ button { font: inherit; color: inherit; }
 .element-icon { flex: none; color: var(--text-dim); }
 .element-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .element-tag { flex: none; color: var(--text-dim); font-size: 11px; }
+/* A layout + C++ widget's member, as its class declares it: quieter than the name, in code type. */
+.member-mark { flex: none; color: var(--text-dim); font-size: 11px; font-family: ui-monospace, Menlo, monospace; }
 .element-empty { padding: 1px 12px 1px 38px; color: var(--text-dim); font-style: italic; }
 /* Hidden in the designer: dimmed, so the canvas is visibly not the exported view. */
 .element-row.design-hidden > .element-icon,
 .element-row.design-hidden > .element-name,
-.element-row.design-hidden > .element-tag { opacity: 0.45; }
+.element-row.design-hidden > .element-tag,
+.element-row.design-hidden > .member-mark { opacity: 0.45; }
 /* Hidden by the data: a quiet mark, never the eye. */
 .data-hidden-mark { flex: none; display: inline-flex; color: var(--text-dim); opacity: 0.8; }
 /* A focus ring member's stop number (§12.2). */
@@ -409,3 +419,27 @@ button { font: inherit; color: inherit; }
 .explorer-actions { padding: 6px 10px; }
 .new-widget-form { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
 .new-widget-form input[type="number"] { width: 56px; }
+/* The member guard's question (ui/member-guard-dialog.tsx): above everything, centred. */
+.member-guard {
+  position: fixed;
+  z-index: 1000;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 560px;
+  padding: 10px 12px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+.member-guard p { margin: 0 0 6px; }
+.member-uses { margin: 0 0 8px; padding: 0; list-style: none; max-height: 240px; overflow: auto; }
+.member-use { display: flex; gap: 8px; width: 100%; padding: 2px 4px; background: none; border: none; color: var(--text); text-align: left; cursor: pointer; }
+.member-use:hover { background: #2c3036; }
+.member-use-at { flex: none; color: var(--text-dim); }
+.member-use code { font-family: ui-monospace, Menlo, monospace; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+/* New widget…'s kind (ui/new-widget-form.tsx): three choices on one line. */
+.new-widget-kind { display: flex; gap: 10px; margin: 0; padding: 0; border: none; }
+.new-widget-kind legend { float: left; margin-right: 4px; padding: 0; }

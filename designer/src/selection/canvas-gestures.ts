@@ -134,6 +134,12 @@ export interface GestureHost {
   readonly log: (line: string) => void;
   /** Every name the project uses now, which a duplicate's copies must avoid. */
   readonly takenNames: () => ReadonlySet<string>;
+  /**
+   * Asks before a delete of the selected `names` removes a member a layout +
+   * C++ widget's class uses (`MemberGuard.check`): undefined to delete at
+   * once, else the answer.
+   */
+  readonly guardDelete: (file: string, names: readonly string[]) => Promise<boolean> | undefined;
 }
 
 /** What a press does if it becomes a drag, decided at pointer-down. */
@@ -503,7 +509,10 @@ export class CanvasGestures {
   // remove
   // Deletes the selected elements, as one undo stop, and clears the selection.
   // A referenced element is deleted all the same; what then fails to resolve
-  // shows in Problems.
+  // shows in Problems. A delete that takes a member a layout + C++ widget's
+  // class uses waits for the author's answer first (ui_spec §7.2); it is
+  // then made from the text as it is by that time, by name, so typing in the
+  // meantime does not misplace it.
   private remove(): void {
     const { file, names } = this.host.selection.current.get();
     if (file === undefined || names.length === 0 || this.press !== undefined) return;
@@ -511,9 +520,19 @@ export class CanvasGestures {
       this.host.element.title = EDITING_OFF_REASON;
       return;
     }
-    this.host.editor.apply(file, (text) => deleteEdits(parseCst(text, file).cst, names));
-    this.cycler.reset();
-    this.host.selection.clear();
+    const doRemove = (): void => {
+      this.host.editor.apply(file, (text) => deleteEdits(parseCst(text, file).cst, names));
+      this.cycler.reset();
+      this.host.selection.clear();
+    };
+    const asked = this.host.guardDelete(file, names);
+    if (asked === undefined) {
+      doRemove();
+      return;
+    }
+    void asked.then((confirmed) => {
+      if (confirmed && this.host.canvasEditing.get()) doRemove();
+    });
   }
 
   // hover

@@ -93,10 +93,10 @@ export const MAX_OBJECTS_PER_SCREEN = 254;
  *                           container object with its own box ([D-18]).
  * - `has_children`        — something is nested inside it, so it is the thing
  *                           they are positioned and clipped against.
- * - `typed_child_pointer` — its enclosing composite has a C++ class of its own,
- *                           whose generated code holds a typed member pointer to
- *                           it ([D-6] as [D-18] amends it). Refused until a
- *                           later PR; modelled here.
+ * - `typed_child_pointer` — it is a named element, with a class, of a layout +
+ *                           C++ widget's `<view>` (nested ones included), whose
+ *                           generated base class holds a typed member pointer
+ *                           to it ([D-6] as [D-18] amends it, design_spec §6.5).
  */
 export type RealisationReason =
   | 'class_backed'

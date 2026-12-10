@@ -251,6 +251,8 @@ Each widget class ships an `<api>` manifest the generator reads at build time; g
 
 *Consequences:* composites become real container objects (≈40 bytes on a 32-bit target, against [D-1]'s 16 KB floor); bindable primitives are served by **free draw functions** shared by the firmware and editor targets rather than by per-primitive classes; `components/` and `<component>` are removed; §13.6's inlining survives only as an unobservable optimisation. Schema 0.4.
 
+*Amended 2026-12-06 (E-5):* an element with **both** a `<view>` and a class — a *layout + C++* widget — was declared here but refused by the generator until now. It is built (§6.5): the `<view>` is the widget's initial layout, and its class, deriving from a generated base, reaches every named element of that layout through a typed member and moves, resizes, hides and changes them at run time. It is the canonical widget (§6); layout-only and C++-only are its two simpler cases. No schema change: the vocabulary already allowed `<view>` with `extends`.
+
 ### [D-19] Text overflow is a label property, not a widget type
 
 **`u8g2gl_label` carries `long_mode="clip|dots|scroll|scroll_circular"`, default `clip`. `truncate` is deleted and `u8g2gl_scrolling_label` is removed.**
@@ -610,6 +612,21 @@ The four-tier model of earlier drafts is withdrawn. It described the generator's
 *output* and leaked that into the author's vocabulary; see [D-18] for the full
 reasoning.
 
+**The canonical user widget is layout + C++** (*2026-12-06, E-5*): a `<view>`
+that is its initial layout, designed on the canvas, and a C++ class that drives
+that layout at run time — moving, resizing, hiding, animating and changing its
+elements through the setters they already have (§6.5, *Layout + C++ widgets*).
+The two other kinds are its simpler cases, each with one half left out:
+
+| Kind | Manifest | Built from | When |
+|---|---|---|---|
+| **Layout + C++** | `<view>` and `extends` | the `<view>`, then its class over it | the default: a designed layout with behaviour |
+| **Layout** | `<view>`, no `extends` | the `<view>` alone (§6.4) | a static assembly nothing needs to drive |
+| **C++** | `extends`, no `<view>` | its class alone (§6.5) | the structure itself depends on run-time data, or the drawing is pixel arithmetic |
+
+The designer's New widget… offers the three, layout + C++ first, and writes a
+C++ kind's class as stubs that build as written (ui_spec §7.2).
+
 ### 6.1 How an element is realised
 
 > An element gets an **object** if and only if it must remember something
@@ -923,9 +940,105 @@ access method, so a manifest out of step with its widget fails the editor
 build, naming the widget and the data.
 
 **An element may have a `<view>`, C++, or both.** A widget that declares both
-gets its children built from the `<view>` and its behaviour from its class,
-which is how a designed static assembly can be driven by hand-written
-repetition — the case §6.5's predecessor could not express.
+gets its children built from the `<view>` and its behaviour from its class:
+the canonical widget (§6), described next.
+
+#### Layout + C++ widgets
+
+*2026-12-06 (E-5).* A manifest with both a `<view>` and `extends` is a
+**layout + C++** widget. The worked example is
+[`wd_status_bar`](../cli/test/fixtures/status-bar-project/widgets/wd_status_bar/):
+a title, a Wi-Fi icon and a clock laid out on the canvas, and a class that,
+while the device is offline, hides the icon and slides the title into its place.
+
+```xml
+<widget name="wd_status_bar" extends="u8g2gl_obj">
+    <api label="Status bar" />
+    <view>
+        <u8g2gl_glyph name="wifi" x="0" y="1" width="8" height="8"
+                      font="u8g2_font_open_iconic_embedded_1x_t" glyph="80" />
+        <u8g2gl_label name="title" x="10" y="0" width="70" height="10"
+                      font="u8g2_font_6x10_mr" text="Home" />
+        <u8g2gl_clock name="time_of_day" right="0" y="0" width="30" height="10"
+                      font="u8g2_font_6x10_mr" format="hh_mm" />
+    </view>
+</widget>
+```
+
+**The generated base class.** For each such widget the generator writes
+`<name>_view.hpp` into `generated/`, a class `<name>_view` deriving from the
+class `extends` names, with one **protected typed member** per named element of
+the `<view>` that has a class — `u8g2gl_label* title`, and for a nested widget
+its own class, `wd_meter* inner` — nested elements included, in document order.
+The author's class derives from it (`class wd_status_bar : public
+wd_status_bar_view`) and reaches its elements by those names, never by a lookup
+([D-6]). The base is rewritten on every build, so an element added to the
+`<view>` is a member at once, and one renamed or removed fails the C++ build at
+the line that uses it. A drawing element (§6.2) has no object and so **no
+member**, named or not: `<u8g2gl_hline name="rule">` in a `<view>` is drawn,
+but the class cannot reach it. An element the class must move or hide is given a
+class-backed tag (a box drawn as an `u8g2gl_obj` with a border, say). The name
+`<name>_view` is reserved by the widget: another element so named is
+`U8G2GL_GENERATED_NAME_COLLISION`.
+
+**Construction order.** Generated init, per instance:
+
+1. constructs the widget's object and every element of its `<view>` as objects;
+   the members are **null while the widget's constructor runs**, so a
+   constructor must not touch them;
+2. hands the widget its elements (`u8g2gl_attach_view()`, generated; never
+   called by hand), before anything is configured, so the widget's own setters
+   may already reach them;
+3. configures the widget, then each element, with its designed geometry and
+   properties, as for a layout widget;
+4. calls **`on_view_ready()`** last, once the whole of init is done: the first
+   point at which the class may change its elements from the designed state.
+   A layout + C++ widget nested in another is ready before its container.
+
+`on_view_ready()` is a virtual of `u8g2gl_obj` (default: nothing), declared
+there rather than on each generated base so the editor host, which builds
+objects by class name, can call it through any `u8g2gl_obj*`. It adds a vtable
+slot and no per-object bytes.
+
+**Its props.** A layout + C++ widget is both kinds at once ([D-18]: one
+vocabulary), so its own `<api>` props follow both rules. A `$name` in its
+`<view>` is substituted, as for a layout widget (§6.4). A prop that declares
+`setter=` also has its setter called on the class, as for a C++ widget, in
+step 3: after `u8g2gl_attach_view()` and before `on_view_ready()`, so the class
+sees the value when the hook runs. A prop may do both. A prop that declares no
+`setter=` gets none invented: it is a template parameter only. As for any
+setter, a value the author leaves at the default is not restated, so the
+class's own initial state must be the manifest's default. The elements are not
+yet configured when the setter runs, so a setter that changes them stores the
+value and applies it from `on_view_ready()`, as the status bar's
+`set_connected()` does. On the editor target the registry gives the class a
+set-by-name thunk per setter prop, as for any classed element, and the host
+calls them in the same order. The canvas's Layout only builds the widget as
+the class it extends, which has no such setters, so it calls none of them:
+the scene lists them in the widget's `view` for that reason.
+
+**Run-time geometry.** The class moves and resizes its elements with their own
+setters (`set_x`, `set_coords`, `set_hidden`, …), from `on_view_ready()`,
+`tick()`, or a method the application calls. Element coordinates are
+absolute, as for every object. Anchors stay build-time ([D-7]): a `right="0"`
+is resolved once, against the designed size. A widget whose elements must
+follow its own size at run time overrides **`on_size_changed()`**, which runs
+whenever the widget is resized, including once during init, while the members
+are set but the elements not yet configured — so it checks them for null and
+expects init to apply the designed geometry after it.
+
+**Both targets, and the canvas.** The editor target builds the same widget with
+its class and the same generated base: its registry entry hands the members
+over by tag and the scene records each widget's members and the screen's
+ready order, so the canvas draws the `<view>` with the class running, as the
+device does, and Run checks it at parity. The canvas's **Layout only** toggle
+draws the `<view>` alone (ui_spec §7.2).
+
+**The budget cost.** Every member is an **object** whatever its tag
+(realisation reason `typed_child_pointer`, §13.5): a label that would otherwise
+compile to draw calls costs its object. The base class adds one pointer per
+member to the widget's own object (4 bytes each on a 32-bit target). The budget
+report names each such element and why.
 
 **Where the line actually falls.** A `<view>` is a *static* structure: the
 generator resolves it at build time, so it can express "three carriages" but not
@@ -2098,7 +2211,10 @@ Concretely, an object is emitted when *any* of the following holds:
 - it has an `<event_cb>` or event child;
 - it is a member of a `<focus_ring>`;
 - it is a composite, or has children;
-- a parent composite's generated code holds a typed pointer to it;
+- a parent composite's generated code holds a typed pointer to it — every named,
+  class-backed element of a layout + C++ widget's `<view>`, which its class
+  reaches as a member (§6.5; reason `typed_child_pointer`). A drawing element
+  has no class, so it is never a member and stays draw calls;
 Otherwise the generator emits draw calls. **Nothing about the element's tag
 decides this** — a `<u8g2gl_label>` may be either, and so may a `<u8g2gl_box>`.
 
@@ -2207,6 +2323,13 @@ runs in four steps:
 Instantiating a composite twice yields two independent containers with distinct
 identifiers. The generator holds typed member pointers to any child its own code
 must reach ([D-6]); children reachable only from XML are ordinary tree members.
+
+**A layout + C++ widget expands the same way**, with its class in place of the
+container (§6.5): the container object is the widget's own class, every named,
+class-backed element anywhere in its `<view>` — not only its direct children —
+is a member that init hands over before configuring anything, and
+`on_view_ready()` runs after the whole of init, a nested widget before the one
+containing it. Each instance's members point at that instance's own elements.
 
 **Inlining survives only as an optimisation.** Where a composite carries no
 state, no bindings, no events and no focus members, its container adds nothing

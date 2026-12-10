@@ -39,9 +39,15 @@
  *              except that a screen's menu also offers "Show all elements",
  *              for the elements hidden in the designer.
  *
- *              A widget has the same disclosure: its rows are its manifest's
- *              `<view>`, which its row opens on the canvas in widget context
- *              (ui_spec §7.2); a widget drawn by C++ alone has none.
+ *              A widget has the same disclosure, which shows how it is built
+ *              (ui_spec §6): a *Layout* group of its manifest's `<view>`'s
+ *              elements, which its row opens on the canvas in widget context
+ *              (ui_spec §7.2), and a *Source* group of the files in its
+ *              folder, which open read-only. A badge beside its name says
+ *              its kind — *layout*, *C++* or *layout + C++* (`widget-kind.ts`)
+ *              — read from the manifest as the last run parsed it. A folder
+ *              under `widgets/` with no manifest is *shared code*: a row with
+ *              a Source group and nothing to open.
  *
  *              **New widget…** (`new-widget-form.tsx`) writes a new
  *              widget manifest and opens it in widget context.
@@ -62,19 +68,22 @@ import { ContextMenu } from './context-menu';
 import { ElementTreeView } from './element-tree-view';
 import { SectionTreeView } from './section-tree-view';
 import { isFormFile } from '../forms/form-model';
-import { ExplorerExpansion } from './explorer-expansion';
+import { ExplorerExpansion, groupKey } from './explorer-expansion';
 import { groupFiles, type ExplorerEntry, type ExplorerGroup } from './explorer-groups';
-import { entryMenu, type EntryCommands } from './explorer-menu';
+import { entryMenu, sourceMenu, type EntryCommands } from './explorer-menu';
+import type { MenuItem } from './menu-item';
+import { KIND_LABEL, KIND_TITLE, memberDeclarations, widgetKind, type WidgetKind } from './widget-kind';
 import { FileActions, hostPlatform } from './file-actions';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
 import { NewWidgetButton } from './new-widget-form';
 
-/** An open menu: the entry it is for, and where. */
+/** An open menu: what it is for, its items, and where. */
 interface OpenMenu {
-  readonly entry: ExplorerEntry;
-  readonly group: ExplorerGroup['title'];
+  /** Its accessible name. */
+  readonly label: string;
+  readonly items: readonly MenuItem[];
   readonly x: number;
   readonly y: number;
   /** The row that opened it, which takes focus back when it closes. */
@@ -99,6 +108,15 @@ export function Explorer(): React.JSX.Element {
   const registry = useSyncExternalStore(
     (onChange) => loop.lastRun.subscribe(onChange),
     () => loop.lastRun.get()?.result.model.manifests,
+  );
+  // kindOf
+  // A Widgets entry's kind, from its manifest as the last run parsed it.
+  const kindOf = useCallback((entry: ExplorerEntry): WidgetKind | undefined => (entry.shared ? undefined : widgetKind(registry?.get(entry.label)?.declared)), [registry]);
+  // membersOf
+  // A layout + C++ widget's members, as its class declares them, for its rows.
+  const membersOf = useCallback(
+    (entry: ExplorerEntry): ReadonlyMap<string, string> => (entry.shared ? new Map() : memberDeclarations(registry?.get(entry.label)?.declared, registry)),
+    [registry],
   );
   const iconOf = useCallback(
     (tag: string): string => {
@@ -157,22 +175,29 @@ export function Explorer(): React.JSX.Element {
   }, []);
 
   // openMenu
-  // Opens the menu for an entry, at the pointer, or for the keyboard at the
-  // row's lower left, as a native tree places it.
-  const openMenu = (event: React.MouseEvent | React.KeyboardEvent, entry: ExplorerEntry, group: ExplorerGroup['title']): void => {
+  // Opens a menu at the pointer, or for the keyboard at the row's lower left,
+  // as a native tree places it.
+  //   label — the menu's accessible name
+  //   items — what it holds
+  const openMenu = (event: React.MouseEvent | React.KeyboardEvent, label: string, items: readonly MenuItem[]): void => {
     event.preventDefault();
     const row = event.currentTarget as HTMLElement;
     const box = row.getBoundingClientRect();
     // A context-menu event the keyboard raised has no pointer position.
     const atPointer = 'clientX' in event && (event.clientX !== 0 || event.clientY !== 0);
     setMenu({
-      entry,
-      group,
+      label,
+      items,
       row,
       x: atPointer ? event.clientX : box.left + 12,
       y: atPointer ? event.clientY : box.bottom,
     });
   };
+
+  // openEntryMenu
+  // An entry's menu (`entryMenu()`).
+  const openEntryMenu = (event: React.MouseEvent | React.KeyboardEvent, entry: ExplorerEntry, group: ExplorerGroup['title']): void =>
+    openMenu(event, `${entry.label} actions`, entryMenu(entry, group, hostPlatform(), commands));
 
   return (
     <aside className="sidebar" aria-label="Explorer">
@@ -185,15 +210,20 @@ export function Explorer(): React.JSX.Element {
               const { label, path } = entry;
               const openable = workspace.documents.isDocument(path);
               const unsaved = dirty.has(path);
-              // A screen discloses its elements; so does a widget, its <view>'s
-              // (ui_spec §7.2), which it is edited through in widget context.
               const isScreen = group.title === 'Screens';
-              const hasElements = isScreen || (group.title === 'Widgets' && openable);
+              // A widget, and a shared code folder, disclose how they are
+              // built: their Layout and Source groups (ui_spec §6).
+              const isWidget = group.title === 'Widgets';
+              const kind = isWidget ? kindOf(entry) : undefined;
               // u8g2gl.xml and globals.xml disclose their form's sections, as
               // a screen discloses its elements (ui_spec §6).
               const hasSections = group.title === 'Project' && isFormFile(path);
-              const expandable = hasElements || hasSections;
+              const expandable = isScreen || isWidget || hasSections;
               const open = expandable && expanded.has(path);
+              const what = isScreen ? 'elements' : isWidget ? 'layout and source' : 'sections';
+              // Before the first run reads the manifest, rows in its buffer
+              // are taken as a <view>.
+              const hasLayout = kind === undefined ? !entry.shared && (trees.get(path)?.length ?? 0) > 0 : kind !== 'cpp';
               return (
                 <li key={path} className={expandable ? 'screen-entry' : undefined}>
                   {expandable && (
@@ -201,8 +231,8 @@ export function Explorer(): React.JSX.Element {
                       type="button"
                       className="disclosure"
                       aria-expanded={open}
-                      aria-label={`${open ? 'Hide' : 'Show'} the ${hasElements ? 'elements' : 'sections'} of ${label}`}
-                      title={`${open ? 'Hide' : 'Show'} the ${hasElements ? 'elements' : 'sections'} of ${label}`}
+                      aria-label={`${open ? 'Hide' : 'Show'} the ${what} of ${label}`}
+                      title={`${open ? 'Hide' : 'Show'} the ${what} of ${label}`}
                       onClick={() => expansion.setExpanded(path, !open)}
                     >
                       {open ? '▾' : '▸'}
@@ -210,16 +240,25 @@ export function Explorer(): React.JSX.Element {
                   )}
                   <button
                     type="button"
-                    className={`file${path === active ? ' active' : ''}${openable ? '' : ' inert'}${unsaved ? ' dirty' : ''}`}
-                    title={openable ? `${path}${unsaved ? ' (unsaved)' : ''}` : `${path} (not edited in the designer)`}
+                    className={`file${path === active ? ' active' : ''}${openable || entry.shared ? '' : ' inert'}${unsaved ? ' dirty' : ''}`}
+                    title={
+                      entry.shared
+                        ? `${path}/: shared code, C++ the widgets use, with no manifest of its own`
+                        : openable
+                          ? `${path}${unsaved ? ' (unsaved)' : ''}`
+                          : `${path} (not edited in the designer)`
+                    }
                     data-path={path}
-                    aria-disabled={openable ? undefined : true}
+                    data-shared={entry.shared ? 'true' : undefined}
+                    aria-disabled={openable || entry.shared ? undefined : true}
                     onClick={() => {
-                      if (openable) workspace.openFile({ path });
+                      // Shared code has nothing to open, so its row shows its files.
+                      if (entry.shared) expansion.setExpanded(path, !open);
+                      else if (openable) workspace.openFile({ path });
                     }}
-                    onContextMenu={(event) => openMenu(event, entry, group.title)}
+                    onContextMenu={(event) => openEntryMenu(event, entry, group.title)}
                     onKeyDown={(event) => {
-                      if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') openMenu(event, entry, group.title);
+                      if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') openEntryMenu(event, entry, group.title);
                     }}
                   >
                     <span className="file-label">{label}</span>
@@ -229,21 +268,46 @@ export function Explorer(): React.JSX.Element {
                         ●
                       </span>
                     )}
+                    {kind !== undefined && (
+                      <span className="kind-badge" data-kind={kind} title={KIND_TITLE[kind]}>
+                        {KIND_LABEL[kind]}
+                      </span>
+                    )}
+                    {entry.shared && (
+                      <span className="kind-badge" data-kind="shared" title="C++ the widgets share: a folder under widgets/ with no manifest of its own.">
+                        shared code
+                      </span>
+                    )}
                   </button>
                   {open && hasSections && (
                     <SectionTreeView file={path} rows={sections.get(path) ?? []} onOpen={(key) => workspace.revealFormSection(path, key)} />
                   )}
-                  {open && hasElements && (
+                  {open && (isScreen || isWidget) && (
                     <ElementTreeView
                       file={path}
                       label={label}
-                      nodes={trees.get(path) ?? []}
+                      nodes={hasLayout ? (trees.get(path) ?? []) : []}
                       selection={workspace.selection.current}
                       designHidden={workspace.designHidden}
                       runtimeHidden={workspace.loop.runtimeHidden}
                       module={workspace.wasm.module}
                       iconOf={iconOf}
                       onSelect={(element, toggle) => selectElement(path, element, toggle)}
+                      {...(isWidget
+                        ? {
+                            groups: {
+                              hasLayout,
+                              sources: entry.sources ?? [],
+                              folder: entry.shared ? path : path.slice(0, path.lastIndexOf('/')),
+                              layoutOpen: expansion.isOpen(groupKey(path, 'layout'), true),
+                              sourceOpen: expansion.isOpen(groupKey(path, 'source'), true),
+                              onToggle: (which, on) => expansion.setExpanded(groupKey(path, which), on),
+                              onOpenSource: (source) => workspace.openFile({ path: source }),
+                              onSourceMenu: (event, source) => openMenu(event, `${source.slice(source.lastIndexOf('/') + 1)} actions`, sourceMenu(source, commands)),
+                              members: membersOf(entry),
+                            },
+                          }
+                        : {})}
                     />
                   )}
                 </li>
@@ -258,8 +322,8 @@ export function Explorer(): React.JSX.Element {
       </div>
       {menu !== undefined && (
         <ContextMenu
-          label={`${menu.entry.label} actions`}
-          items={entryMenu(menu.entry, menu.group, hostPlatform(), commands)}
+          label={menu.label}
+          items={menu.items}
           x={menu.x}
           y={menu.y}
           onClose={closeMenu}

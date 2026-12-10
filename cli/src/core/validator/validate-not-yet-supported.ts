@@ -17,8 +17,6 @@
  *              nothing. Both runs report the same code at the same location, from
  *              this one code path, so the two journeys cannot drift apart.
  *              Reports, in document order:
- *              - a composite that also has a C++ class (`view` + `extends`)
- *                → a later PR (deferred past PR-08, which delivered collections)
  *              - a `<focus_ring>` in a composite's own template → a later PR.
  *                A ring is a screen's (§12.2) and names elements written in
  *                that screen; what a widget's own ring would mean inside the
@@ -27,7 +25,9 @@
  *                built (§12).
  *              A declared static child (`<column>`, an `<element>` of its
  *              parent's manifest, §6.5) is no longer refused: schema 0.7's
- *              generator builds it.
+ *              generator builds it. Nor is a composite with a C++ class of its
+ *              own (`view` + `extends`, a layout + C++ widget): the generator
+ *              builds its base class (§6.5). Its own `<focus_ring>` still is.
  *
  * Exports:
  * - RefusalPolicy:                'warning' (authoring) or 'error' (build)
@@ -70,11 +70,10 @@ export type RefusalPolicy = 'warning' | 'error';
  */
 export const DEFAULT_REFUSAL_POLICY: RefusalPolicy = 'warning';
 
-// The PR that delivers each deferred construct. Named once so the messages
-// cannot disagree with each other, and so each PR finds its own entries here.
-// Neither has a PR yet: nothing that ships needs one, so each is deferred to
-// "a later PR" rather than given a number nothing plans for.
-const CLASSED_COMPOSITES_PR = 'a later PR';
+// The PR that delivers each deferred construct, named once so the messages
+// cannot disagree with each other. It has no PR yet: nothing that ships needs
+// one, so it is deferred to "a later PR" rather than given a number nothing
+// plans for.
 const COMPOSITE_FOCUS_RING_PR = 'a later PR';
 
 // deferredDiagnostic
@@ -141,20 +140,6 @@ export function validateNotYetSupported(input: ValidateInput): readonly Diagnost
   const diagnostics: Diagnostic[] = [];
 
   for (const composite of input.manifests.declaredComposites) {
-    // Checked on the declared manifest: the registry gives every composite
-    // u8g2gl_obj as its base, so only a declared `extends` means the author
-    // wrote a C++ class for it.
-    if (composite.view !== undefined && composite.extends !== undefined) {
-      diagnostics.push(
-        deferredDiagnostic(
-          severity,
-          `Composite <${composite.name}> also extends C++ class '${composite.extends}': a composite ` +
-            `with a C++ class of its own — ${refusalClause(CLASSED_COMPOSITES_PR)}.`,
-          composite.loc,
-          composite.name,
-        ),
-      );
-    }
     checkCompositeRing(composite.view, composite.name, severity, diagnostics);
   }
 
