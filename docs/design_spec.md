@@ -704,10 +704,10 @@ C++.
 
 | XML Tag | Description | Key Properties |
 |---|---|---|
-| `<u8g2gl_label>` | Text with alignment and overflow handling | `text`, `bind_text`, `bind_text_fmt`, `font`, `align`, `long_mode`, `scroll_px_per_sec`, `initial_delay_ms`, `static_dwell_ms` |
+| `<u8g2gl_label>` | Text with alignment and overflow handling | `text`, `bind_text`, `bind_text_fmt`, `font`, `align`, `valign`, `long_mode`, `scroll_px_per_sec`, `initial_delay_ms`, `static_dwell_ms` |
 | `<u8g2gl_xbm>` | Monochrome bitmap | `src`, `bitmap_mode` |
 | `<u8g2gl_glyph>` | Single glyph from an icon font | `glyph`, `font` |
-| `<u8g2gl_progress_bar>` | Animated progress indicator | `bind_value`, `bind_text`, `fill_style`, `animate_duration_ms` |
+| `<u8g2gl_progress_bar>` | Animated progress indicator | `bind_value`, `bind_text`, `fill_style`, `frame`, `animate_duration_ms` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
 | `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border_width`, `focus_style` |
@@ -726,6 +726,34 @@ the label, not a second widget:
 arriving from LVGL will try it, so the omission is documented rather than
 silent. `truncate` is deleted; `long_mode="clip"` is its replacement and says
 what it does.
+
+**`valign="top|center|bottom"`** (*DB-2, 2026-12-10; additive within schema
+0.7*) places a label's text vertically, default `center`. The text's box is
+the glyph box the label measures, ascent to descent, under the reference height
+the framework establishes (every glyph of the font, §11.3), so the placement
+does not move as the text changes:
+
+| `valign` | The glyph box |
+|---|---|
+| `top` | Its top at the label's top edge |
+| `center` | Centred in the label's height, an odd spare row below the text. **Default** |
+| `bottom` | Its bottom at the label's bottom edge |
+
+It applies in every `long_mode`, the marquee and the ellipsis included. It is a
+label property, not a style property, so it is set per label and not in a
+`<style>`. The generator emits `set_valign()` only where it is written.
+
+**`frame="true|false"`** (*DB-2, 2026-12-10; additive within schema 0.7*) on
+`<u8g2gl_progress_bar>`, default `true`. Framed, a one-pixel frame is drawn on
+the box and the fill runs inside it, so a box of 2 px or less in either
+direction draws nothing. Unframed, no frame is drawn and the fill uses the
+whole box: a value of 100 sets every pixel of it, the fill width scales across
+the full width, and a bar one or two pixels high draws. Stipple, the
+percentage text (centred in the box) and the animation behave the same either
+way. A framed bar frames its own box, so a style `border` adds nothing to it;
+an unframed one does not, so `border` outlines it as on any element
+(`draws_own_outline()`). The generator emits `set_frame()` only where it is
+written.
 
 **The clock binds to a wall-clock subject and schedules only its colon.** Bound
 (`bind_time`) to a time subject that a `u8g2gl_wall_clock` keeps current
@@ -1831,9 +1859,26 @@ Two phases, not three. Widgets do not clear their own background — `clearBuffe
 
 `tick()` returns its own next deadline, and `ui_handler()` returns the minimum across all widgets ([D-15]). A widget knows this cheaply: a clock blinking at 500 ms returns the remainder to the next toggle (the blink is locked to changes in the clock's time value, and those per-second changes come from the wall clock's timer (§11.1), not from the clock's own `tick()`), a scrolling label returns the time left until its next step is due (never 0, and measured from the previous due time rather than from when the step ran, so the scroll holds its configured rate), a static label returns `UINT32_MAX`. Widget authors who do not care may return `UINT32_MAX` and lose nothing but the sleep hint.
 
-**The clip window's far corner is excluded.** `u8g2.h:352/354` document `clip_x1`/`clip_y1` as "(excluded)", so an element occupying `x .. x+w-1` is clipped with `setClipWindow(x, y, x+w, y+h)`; the `x+w-1` form of earlier drafts lost the last column and row. **The state saver is the boundary between the application's U8G2 state and the framework's: U8G2GL's state inside each object's render, the caller's at every other moment.** On entry it captures draw colour, font, font mode, bitmap mode, font position, reference-height mode and (where U8G2 is built with font rotation) font direction — each readable from U8G2's state struct (`u8g2.h`) though U8G2 offers getters for few of them — and establishes the framework's text baseline, which every text widget assumes: `setFontPosTop()`, `setFontRefHeightAll()` and direction 0. The reference height is all, not U8G2's default text mode, because every text widget centres on `getAscent() - getDescent()` and clips to its own box, so the height it centres on must cover every glyph the font can draw rather than `A` and `g`. Font, colour and the font and bitmap modes are not established: widgets set them from their style. Each item is compared before it is set, on entry and on exit, so a caller already in the framework's state pays a load per item. On exit it restores everything it captured, the font before the reference-height mode: each height-mode setter recomputes the reference ascent and descent from the current font (`u8g2_UpdateRefHeight()`), so the last computation is the caller's font in the caller's mode. A null font (a display that has had `begin()` but no `setFont()`) is written back directly, because `u8g2_SetFont()` would read a font header at address 0; the height-mode setters read nothing on a null font. Nothing allocates. The one thing it cannot save is the clip window — U8G2 has no clip getter — so clip lifetime is the render wrapper's responsibility: it sets the clip before a widget draws and resets it afterwards. A widget's blocked-loop repaint ([D-5]) runs inside the same guard, through `u8g2gl_repaint_object()`, clipped to the widget's own bounds.
+**The clip window's far corner is excluded.** `u8g2.h:352/354` document `clip_x1`/`clip_y1` as "(excluded)", so an element occupying `x .. x+w-1` is clipped with `setClipWindow(x, y, x+w, y+h)`; the `x+w-1` form of earlier drafts lost the last column and row. **The state saver is the boundary between the application's U8G2 state and the framework's: U8G2GL's state inside each object's render, the caller's at every other moment.** On entry it captures draw colour, font, font mode, bitmap mode, font position, reference-height mode and (where U8G2 is built with font rotation) font direction — each readable from U8G2's state struct (`u8g2.h`) though U8G2 offers getters for few of them — and establishes the framework's text baseline, which every text widget assumes: `setFontPosTop()`, `setFontRefHeightAll()` and direction 0. The reference height is all, not U8G2's default text mode, because every text widget centres on `getAscent() - getDescent()` and clips to its own box, so the height it centres on must cover every glyph the font can draw rather than `A` and `g`. Font, colour and the font and bitmap modes are not established: widgets set them from their style. Each item is compared before it is set, on entry and on exit, so a caller already in the framework's state pays a load per item. On exit it restores everything it captured, the font before the reference-height mode: each height-mode setter recomputes the reference ascent and descent from the current font (`u8g2_UpdateRefHeight()`), so the last computation is the caller's font in the caller's mode. A null font (a display that has had `begin()` but no `setFont()`) is written back directly, because `u8g2_SetFont()` would read a font header at address 0; the height-mode setters read nothing on a null font. Nothing allocates. It does not save the clip window, which has owners of its own: the render wrapper sets the clip before a widget draws and resets it afterwards (`u8g2gl_clip_scope`), and a widget that clips part of its own drawing narrows it and restores it with `u8g2gl_nested_clip` (below). A widget's blocked-loop repaint ([D-5]) runs inside the same guard, through `u8g2gl_repaint_object()`, clipped to the widget's own bounds.
 
 The clip window is set by the framework, not the widget. It is containment insurance: a widget that miscalculates a text width cannot corrupt its neighbours. It costs two comparisons per drawn pixel and is worth it.
+
+**Clipping inside a widget: `u8g2gl_nested_clip`** (*DB-2, 2026-12-10; runtime 0.20, C++ only*). A widget that draws sub-areas of its own box (the rows of a list, the cells of a table) clips each one inside the clip the framework set for it, and must leave that clip as it found it: the rest of its `render()`, and the style outline drawn after it, still need it. U8G2 has no clip getter function, but its state struct holds the window, so the runtime reads it: `u8g2gl_get_clip(display)` returns the window in force as a `u8g2gl_rect` in `u8g2gl_apply_clip()`'s convention (far corner excluded, clamped to the display), so applying it sets the same window back; with no clip set it is the whole display. `u8g2gl_nested_clip` is the guard built on it. Constructed with a rect, it reads the window, narrows it to the intersection, and on destruction applies the window it read, so the clip only ever narrows and guards nest, each restoring the one outside it. `drawable()` is false when the intersection is empty, and the window is then untouched. Both the narrowing and the restore go through `u8g2gl_apply_clip()`, which stays the one caller of `setClipWindow()`. A widget clipping its rows:
+
+```cpp
+void my_list::render(U8G2& display) {
+    for (uint8_t row = 0; row < row_count_; ++row) {
+        const u8g2gl_rect cell = {x_, static_cast<int16_t>(y_ + row * row_h_), w_, row_h_};
+        u8g2gl_nested_clip clip(display, cell);  // the cell, within the widget's clip
+        if (!clip.drawable()) {
+            continue;                            // this row is outside the clip
+        }
+        display.drawUTF8(x_, cell.y, rows_[row]);  // a long row stops at its cell
+    }                                            // the widget's clip is back here
+}
+```
+
+`u8g2gl_clip_scope`, the framework's own guard around an object, is unchanged: it sets an object's clip from the tree and resets to the full display, and scopes do not nest. Widget code uses `u8g2gl_nested_clip`; it does not read `u8g2_t`'s clip fields itself.
 
 **`overflow="clip|visible"`** (*DB1-GAPS Q3a, 2026-12-04; additive within schema 0.7*). An optional attribute on every element with a box (every element that extends `u8g2gl_obj`; a drawing element has no clip of its own to change), default `clip`, and an unknown value is an error at the attribute. `clip` is the rule above: the element's box intersected with every ancestor's (`u8g2gl_content_clip()`). `visible` sets the element's clip to its **parent's** clip instead (`u8g2gl_effective_clip()`): it can draw past its own box, but never past its container, and at the top level never past the panel. Its children clip as they always do, to their own boxes within their ancestors', and a draw call inside it is clipped to its box, where an object child would be (`u8g2gl_clip_scope`'s content region). The runtime keeps it in a flag bit (`U8G2GL_FLAG_OVERFLOW_VISIBLE`, `set_overflow()`), so an object grows by nothing. The generator emits `set_overflow()` only where the attribute is written, so a project that writes none generates exactly as before; the editor Wasm and the test-run harness apply the same runtime rule, so the canvas and Run agree. *Why:* a firmware clock draws its digits past its box on some legacy layouts, and the only escape was a widget resetting U8G2's clip window itself, which the framework cannot see or check.
 
