@@ -43,8 +43,10 @@
  *
  *     Clipping:
  *     - u8g2gl_apply_clip():           The one place a rect becomes a setClipWindow() call
+ *     - u8g2gl_get_clip():             The clip window in force, as a rect u8g2gl_apply_clip() takes
  *     - u8g2gl_clip_region_t:          Which clip a scope sets: an object's content or its effective clip
  *     - u8g2gl_clip_scope:             RAII: draw inside one object's clip, reset on exit
+ *     - u8g2gl_nested_clip:            RAII for widget code: narrow the clip in force, restore it on exit
  */
 #ifndef U8G2GL_CORE_H
 #define U8G2GL_CORE_H
@@ -213,6 +215,31 @@ void u8g2gl_frame_dirty_observer(void* user_data);
 bool u8g2gl_apply_clip(U8G2& display, const u8g2gl_rect& clip);
 
 /**
+ * @brief The display's clip window now, in the convention u8g2gl_apply_clip()
+ *        takes, so that applying it sets the same window back.
+ *
+ * U8G2 has no clip getter function, but its state struct holds the window
+ * (`u8g2_t`'s `clip_x0`, `clip_y0`, `clip_x1`, `clip_y1`, the far corner
+ * excluded, as u8g2gl_apply_clip() sets it), and that is what this reads. The
+ * result is {clip_x0, clip_y0, clip_x1 - clip_x0, clip_y1 - clip_y0}, with the
+ * far corner clamped to the display, exactly as u8g2gl_apply_clip() clamps it.
+ *
+ * With no clip set — a display after begin(), or after setMaxClipWindow(),
+ * which U8G2 records as a window reaching the largest coordinate it can hold
+ * — the far corner clamps to the display, so the result is the whole display:
+ * {0, 0, getDisplayWidth(), getDisplayHeight()}. Applying that sets a window
+ * the size of the display rather than U8G2's unbounded one, which clips
+ * nothing more.
+ *
+ * Reading the struct needs no write, so the display is taken const; U8G2's own
+ * accessors are not const-qualified, which the implementation works around.
+ *
+ * @param display U8G2 instance whose clip window is read.
+ * @return The clip window, in device pixels, far corner exclusive.
+ */
+u8g2gl_rect u8g2gl_get_clip(const U8G2& display);
+
+/**
  * @brief Which of an object's two clip regions a u8g2gl_clip_scope sets (§11.3).
  *
  * They differ only for an object whose overflow is U8G2GL_OVERFLOW_VISIBLE.
@@ -265,10 +292,12 @@ enum u8g2gl_clip_region_t : uint8_t {
  * first, and a generated draw call keeps its build-time guard (§13.5).
  *
  * @note On destruction the clip window is the full display, not whatever it
- *       was before construction — U8G2 has no clip getter, so it cannot be
- *       saved. That is the correct state between elements, because every clip
- *       is computed from ancestors rather than nested inside an active one.
- *       Scopes must therefore not be nested.
+ *       was before construction. That is the correct state between elements,
+ *       because every clip is computed from ancestors rather than nested inside
+ *       an active one, and it is what this guard promises. Scopes must
+ *       therefore not be nested. The window in force can be read
+ *       (u8g2gl_get_clip()); a widget that clips part of its own drawing uses
+ *       u8g2gl_nested_clip, which restores what it found.
  */
 class u8g2gl_clip_scope {
 public:
@@ -309,6 +338,78 @@ public:
 
 private:
     U8G2& display_;
+    bool applied_;
+};
+
+/**
+ * @brief Narrow the clip window for exactly as long as this guard is in scope,
+ *        and put back the window it found. For widget code.
+ *
+ * A widget that draws sub-areas of its own box — the rows of a list, the cells
+ * of a table — clips each one inside the clip the framework set for it
+ * (u8g2gl_render_object()), and must leave that clip as it found it for the
+ * rest of its render() and for the style outline drawn after it.
+ * Construction reads the window in force (u8g2gl_get_clip()), intersects it
+ * with @p rect (u8g2gl_rect_intersect()), and applies the intersection through
+ * u8g2gl_apply_clip(); destruction applies the window it read. So the clip
+ * only ever narrows, a guard can never widen past its widget's own clip, and
+ * guards nest: each restores the one outside it.
+ *
+ * @code
+ * void my_list::render(U8G2& display) {
+ *     for (uint8_t row = 0; row < row_count_; ++row) {
+ *         const u8g2gl_rect cell = {x_, static_cast<int16_t>(y_ + row * row_h_), w_, row_h_};
+ *         u8g2gl_nested_clip clip(display, cell);
+ *         if (!clip.drawable()) {
+ *             continue;  // this row is wholly outside the widget's clip
+ *         }
+ *         display.drawUTF8(...);  // a long row stops at the cell's edge
+ *     }   // the widget's own clip is back here
+ * }
+ * @endcode
+ *
+ * The restored window is the one read: the same rectangle, but where the
+ * window was U8G2's unbounded one (no clip set), it comes back as the whole
+ * display (see u8g2gl_get_clip()), which clips nothing more. Destroy guards in
+ * reverse order of construction — scope does this — or an outer guard would
+ * restore under an inner one.
+ *
+ * Distinct from u8g2gl_clip_scope, the framework's own guard around an object,
+ * which sets an object's clip from the tree and resets to the full display.
+ */
+class u8g2gl_nested_clip {
+public:
+    /**
+     * @brief Narrow the clip to @p rect within the window in force.
+     *
+     * @param display U8G2 instance to clip. Must outlive this guard.
+     * @param rect    The region to allow, in device pixels. Only its
+     *                intersection with the current window is applied.
+     */
+    u8g2gl_nested_clip(U8G2& display, const u8g2gl_rect& rect);
+
+    /** @brief Put back the window found at construction, if this guard set one. */
+    ~u8g2gl_nested_clip();
+
+    /**
+     * @brief Whether anything may be drawn inside this guard.
+     *
+     * @return false when @p rect and the window in force do not overlap, or
+     *         the overlap lies wholly off the display. The window was then left
+     *         untouched, as u8g2gl_apply_clip() leaves it, so the caller must
+     *         draw nothing: what is in force is not the narrowed clip.
+     */
+    bool drawable() const { return applied_; }
+
+    // Non-copyable, non-movable: a copy would restore the window twice.
+    u8g2gl_nested_clip(const u8g2gl_nested_clip&) = delete;
+    u8g2gl_nested_clip& operator=(const u8g2gl_nested_clip&) = delete;
+    u8g2gl_nested_clip(u8g2gl_nested_clip&&) = delete;
+    u8g2gl_nested_clip& operator=(u8g2gl_nested_clip&&) = delete;
+
+private:
+    U8G2& display_;
+    u8g2gl_rect saved_;
     bool applied_;
 };
 

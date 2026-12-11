@@ -89,3 +89,26 @@ test('an int field accepts integers and #-expressions as typed, and refuses the 
   expect(intDraftError('')).toMatch(/integer/);
   expect(intDraftError('2147483648')).toMatch(/int32_t/);
 });
+
+test('a label’s valign is committed as one attribute, rewritten in place, and reset away', () => {
+  const top = commit(['plat_num'], 'valign', 'top');
+  expect(changedLines(TEXT, top)).toEqual([
+    '        <u8g2gl_label name="plat_num" x="4" y="20" width="20" height="24" font="u8g2_font_helvR08_tr" align="center" bind_text="platform" valign="top" />',
+  ]);
+  const bottom = commit(['plat_num'], 'valign', 'bottom', top);
+  expect(changedLines(TEXT, bottom)).toEqual([
+    '        <u8g2gl_label name="plat_num" x="4" y="20" width="20" height="24" font="u8g2_font_helvR08_tr" align="center" bind_text="platform" valign="bottom" />',
+  ]);
+  expect(commit(['plat_num'], 'valign', undefined, bottom)).toBe(TEXT);
+});
+
+test('a progress bar’s frame is committed as one attribute and reset away', () => {
+  // The departures screen has no bar, so one is added beside plat_box first.
+  const line = '        <u8g2gl_progress_bar name="bar" x="0" y="60" width="128" height="2" />';
+  const withBar = TEXT.replace(/(\n {8}<u8g2gl_box name="plat_box"[^\n]*)/, `$1\n${line}`);
+  const unframed = commit(['bar'], 'frame', 'false', withBar);
+  expect(changedLines(withBar, unframed)).toEqual([
+    '        <u8g2gl_progress_bar name="bar" x="0" y="60" width="128" height="2" frame="false" />',
+  ]);
+  expect(commit(['bar'], 'frame', undefined, unframed)).toBe(withBar);
+});

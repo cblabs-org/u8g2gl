@@ -14532,11 +14532,11 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_label.xml",
-   "sha256": "4c17f0808bdf1a8c4429084b3820bf238c0585a7cb352b4c3b491e7cbfe77ffb",
+   "sha256": "59c2b5c8a255ac97da322ed2c3e59bf2b48fda222a207dcd68d40494beb24c78",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "34:1",
+    "endLoc": "38:1",
     "attributes": [
      [
       "name",
@@ -14556,7 +14556,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "33:3",
+      "endLoc": "37:3",
       "attributes": [
        [
         "label",
@@ -14717,47 +14717,47 @@
        {
         "name": "prop",
         "loc": "12:5",
-        "endLoc": "18:63",
+        "endLoc": "15:132",
         "attributes": [
          [
           "name",
-          "long_mode",
+          "valign",
           "12:17",
           "12:11"
          ],
          [
           "type",
           "enum",
-          "12:34",
-          "12:28"
+          "12:31",
+          "12:25"
          ],
          [
           "setter",
-          "set_long_mode",
-          "12:48",
-          "12:40"
+          "set_valign",
+          "12:45",
+          "12:37"
          ],
          [
           "values",
-          "clip,dots,scroll,scroll_circular",
+          "top,center,bottom",
           "13:19",
           "13:11"
          ],
          [
           "default",
-          "clip",
-          "13:62",
-          "13:53"
+          "center",
+          "13:47",
+          "13:38"
          ],
          [
           "emit",
-          "U8G2GL_LONG_{VALUE^^}",
+          "U8G2GL_VALIGN_{VALUE^^}",
           "14:17",
           "14:11"
          ],
          [
           "help",
-          "Overflow behaviour when text exceeds the widget width:\n                clip hard-clips at the bounds; dots truncates with an\n                ellipsis; scroll and scroll_circular marquee the text.\n                Labels are single-line, so there is no wrap.",
+          "Vertical text alignment within bounds: the top or bottom of the font's glyph box at the label's edge, or centred.",
           "15:17",
           "15:11"
          ]
@@ -14767,38 +14767,89 @@
        },
        {
         "name": "prop",
-        "loc": "19:5",
-        "endLoc": "21:58",
+        "loc": "16:5",
+        "endLoc": "22:63",
+        "attributes": [
+         [
+          "name",
+          "long_mode",
+          "16:17",
+          "16:11"
+         ],
+         [
+          "type",
+          "enum",
+          "16:34",
+          "16:28"
+         ],
+         [
+          "setter",
+          "set_long_mode",
+          "16:48",
+          "16:40"
+         ],
+         [
+          "values",
+          "clip,dots,scroll,scroll_circular",
+          "17:19",
+          "17:11"
+         ],
+         [
+          "default",
+          "clip",
+          "17:62",
+          "17:53"
+         ],
+         [
+          "emit",
+          "U8G2GL_LONG_{VALUE^^}",
+          "18:17",
+          "18:11"
+         ],
+         [
+          "help",
+          "Overflow behaviour when text exceeds the widget width:\n                clip hard-clips at the bounds; dots truncates with an\n                ellipsis; scroll and scroll_circular marquee the text.\n                Labels are single-line, so there is no wrap.",
+          "19:17",
+          "19:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "23:5",
+        "endLoc": "25:58",
         "attributes": [
          [
           "name",
           "scroll_px_per_sec",
-          "19:17",
-          "19:11"
+          "23:17",
+          "23:11"
          ],
          [
           "type",
           "int",
-          "19:42",
-          "19:36"
+          "23:42",
+          "23:36"
          ],
          [
           "setter",
           "set_scroll_px_per_sec",
-          "19:55",
-          "19:47"
+          "23:55",
+          "23:47"
          ],
          [
           "default",
           "25",
-          "19:87",
-          "19:78"
+          "23:87",
+          "23:78"
          ],
          [
           "help",
           "Marquee scroll speed in pixels per second. Used only when\n                long_mode is scroll or scroll_circular.",
-          "20:17",
-          "20:11"
+          "24:17",
+          "24:11"
          ]
         ],
         "comments": [],
@@ -14806,38 +14857,38 @@
        },
        {
         "name": "prop",
-        "loc": "22:5",
-        "endLoc": "24:73",
+        "loc": "26:5",
+        "endLoc": "28:73",
         "attributes": [
          [
           "name",
           "initial_delay_ms",
-          "22:17",
-          "22:11"
+          "26:17",
+          "26:11"
          ],
          [
           "type",
           "int",
-          "22:41",
-          "22:35"
+          "26:41",
+          "26:35"
          ],
          [
           "setter",
           "set_initial_delay_ms",
-          "22:54",
-          "22:46"
+          "26:54",
+          "26:46"
          ],
          [
           "default",
           "3000",
-          "22:85",
-          "22:76"
+          "26:85",
+          "26:76"
          ],
          [
           "help",
           "Initial pause delay in milliseconds before scrolling starts.\n                Used only when long_mode is scroll or scroll_circular.",
-          "23:17",
-          "23:11"
+          "27:17",
+          "27:11"
          ]
         ],
         "comments": [],
@@ -14845,70 +14896,37 @@
        },
        {
         "name": "prop",
-        "loc": "25:5",
-        "endLoc": "28:58",
+        "loc": "29:5",
+        "endLoc": "32:58",
         "attributes": [
          [
           "name",
           "static_dwell_ms",
-          "25:17",
-          "25:11"
-         ],
-         [
-          "type",
-          "int",
-          "25:40",
-          "25:34"
-         ],
-         [
-          "setter",
-          "set_static_dwell_ms",
-          "25:53",
-          "25:45"
-         ],
-         [
-          "default",
-          "5000",
-          "25:83",
-          "25:74"
-         ],
-         [
-          "help",
-          "Dwell duration in milliseconds for text that fits within\n                bounds before signalling completion. Used only when\n                long_mode is scroll or scroll_circular.",
-          "26:17",
-          "26:11"
-         ]
-        ],
-        "comments": [],
-        "children": []
-       },
-       {
-        "name": "bind",
-        "loc": "29:5",
-        "endLoc": "30:31",
-        "attributes": [
-         [
-          "name",
-          "bind_text",
           "29:17",
           "29:11"
          ],
          [
           "type",
-          "string",
-          "29:34",
-          "29:28"
+          "int",
+          "29:40",
+          "29:34"
          ],
          [
           "setter",
-          "bind_text",
-          "29:50",
-          "29:42"
+          "set_static_dwell_ms",
+          "29:53",
+          "29:45"
          ],
          [
-          "fmt",
-          "bind_text_fmt",
-          "30:16",
+          "default",
+          "5000",
+          "29:83",
+          "29:74"
+         ],
+         [
+          "help",
+          "Dwell duration in milliseconds for text that fits within\n                bounds before signalling completion. Used only when\n                long_mode is scroll or scroll_circular.",
+          "30:17",
           "30:11"
          ]
         ],
@@ -14917,32 +14935,65 @@
        },
        {
         "name": "bind",
-        "loc": "31:5",
-        "endLoc": "32:31",
+        "loc": "33:5",
+        "endLoc": "34:31",
         "attributes": [
          [
           "name",
           "bind_text",
-          "31:17",
-          "31:11"
+          "33:17",
+          "33:11"
          ],
          [
           "type",
-          "int",
-          "31:34",
-          "31:28"
+          "string",
+          "33:34",
+          "33:28"
          ],
          [
           "setter",
           "bind_text",
-          "31:47",
-          "31:39"
+          "33:50",
+          "33:42"
          ],
          [
           "fmt",
           "bind_text_fmt",
-          "32:16",
-          "32:11"
+          "34:16",
+          "34:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "35:5",
+        "endLoc": "36:31",
+        "attributes": [
+         [
+          "name",
+          "bind_text",
+          "35:17",
+          "35:11"
+         ],
+         [
+          "type",
+          "int",
+          "35:34",
+          "35:28"
+         ],
+         [
+          "setter",
+          "bind_text",
+          "35:47",
+          "35:39"
+         ],
+         [
+          "fmt",
+          "bind_text_fmt",
+          "36:16",
+          "36:11"
          ]
         ],
         "comments": [],
@@ -16209,11 +16260,11 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_progress_bar.xml",
-   "sha256": "770e1f104fb7b816376b36704039aefa734d6548f45938a2af2ab26fa49a28a7",
+   "sha256": "f8fd6bbbad47c376fc3b2f5fd2a07e995aa382f239648bb23c95bc0950b8f824",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "18:1",
+    "endLoc": "20:1",
     "attributes": [
      [
       "name",
@@ -16233,7 +16284,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "17:3",
+      "endLoc": "19:3",
       "attributes": [
        [
         "label",
@@ -16355,35 +16406,35 @@
        {
         "name": "prop",
         "loc": "10:5",
-        "endLoc": "11:90",
+        "endLoc": "11:133",
         "attributes": [
          [
           "name",
-          "animate_duration_ms",
+          "frame",
           "10:17",
           "10:11"
          ],
          [
           "type",
-          "int",
-          "10:44",
-          "10:38"
+          "bool",
+          "10:30",
+          "10:24"
          ],
          [
           "setter",
-          "set_animate_duration_ms",
-          "10:57",
-          "10:49"
+          "set_frame",
+          "10:44",
+          "10:36"
          ],
          [
           "default",
-          "0",
-          "10:91",
-          "10:82"
+          "true",
+          "10:64",
+          "10:55"
          ],
          [
           "help",
-          "Animation duration in milliseconds for value transitions (0 = instant).",
+          "Draw a one-pixel frame on the box, with the fill inside it. False draws no frame, and the fill uses the whole box.",
           "11:17",
           "11:11"
          ]
@@ -16394,35 +16445,35 @@
        {
         "name": "prop",
         "loc": "12:5",
-        "endLoc": "13:75",
+        "endLoc": "13:90",
         "attributes": [
          [
           "name",
-          "show_percent_text",
+          "animate_duration_ms",
           "12:17",
           "12:11"
          ],
          [
           "type",
-          "bool",
-          "12:42",
-          "12:36"
+          "int",
+          "12:44",
+          "12:38"
          ],
          [
           "setter",
-          "set_show_percent_text",
-          "12:56",
-          "12:48"
+          "set_animate_duration_ms",
+          "12:57",
+          "12:49"
          ],
          [
           "default",
-          "false",
-          "12:88",
-          "12:79"
+          "0",
+          "12:91",
+          "12:82"
          ],
          [
           "help",
-          "Render numeric percentage text centered in progress bar.",
+          "Animation duration in milliseconds for value transitions (0 = instant).",
           "13:17",
           "13:11"
          ]
@@ -16433,29 +16484,35 @@
        {
         "name": "prop",
         "loc": "14:5",
-        "endLoc": "15:58",
+        "endLoc": "15:75",
         "attributes": [
          [
           "name",
-          "font",
+          "show_percent_text",
           "14:17",
           "14:11"
          ],
          [
           "type",
-          "font",
-          "14:29",
-          "14:23"
+          "bool",
+          "14:42",
+          "14:36"
          ],
          [
           "setter",
-          "set_font",
-          "14:43",
-          "14:35"
+          "set_show_percent_text",
+          "14:56",
+          "14:48"
+         ],
+         [
+          "default",
+          "false",
+          "14:88",
+          "14:79"
          ],
          [
           "help",
-          "Font used for centered percentage text.",
+          "Render numeric percentage text centered in progress bar.",
           "15:17",
           "15:11"
          ]
@@ -16464,27 +16521,60 @@
         "children": []
        },
        {
-        "name": "bind",
+        "name": "prop",
         "loc": "16:5",
-        "endLoc": "16:60",
+        "endLoc": "17:58",
         "attributes": [
          [
           "name",
-          "bind_value",
+          "font",
           "16:17",
           "16:11"
          ],
          [
           "type",
+          "font",
+          "16:29",
+          "16:23"
+         ],
+         [
+          "setter",
+          "set_font",
+          "16:43",
+          "16:35"
+         ],
+         [
+          "help",
+          "Font used for centered percentage text.",
+          "17:17",
+          "17:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "18:5",
+        "endLoc": "18:60",
+        "attributes": [
+         [
+          "name",
+          "bind_value",
+          "18:17",
+          "18:11"
+         ],
+         [
+          "type",
           "int",
-          "16:35",
-          "16:29"
+          "18:35",
+          "18:29"
          ],
          [
           "setter",
           "bind_value",
-          "16:48",
-          "16:40"
+          "18:48",
+          "18:40"
          ]
         ],
         "comments": [],

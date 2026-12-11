@@ -116,8 +116,8 @@ struct u8g2_font_decode_t {
 /**
  * @brief U8G2's state struct, reduced to what the runtime reads.
  *
- * Real U8G2 has no getFont(), font-mode, bitmap-mode or font-position getter;
- * that state is readable only here, through getU8g2(). Keeping the stub to the
+ * Real U8G2 has no getFont(), font-mode, bitmap-mode, font-position or
+ * clip-window getter; that state is readable only here, through getU8g2(). Keeping the stub to the
  * same field names stops the runtime compiling against an accessor or a field
  * that does not exist. Defaults are u8g2_SetupBuffer()'s (u8g2_setup.c): no
  * font, draw colour 1, solid modes, baseline position, text reference height.
@@ -131,6 +131,13 @@ struct u8g2_t {
     uint8_t bitmap_transparency = 0;             ///< Bitmap mode, as set by setBitmapMode()
     uint8_t draw_color = 1;                      ///< Draw colour, as set by setDrawColor()
     uint8_t font_height_mode = U8G2_FONT_HEIGHT_MODE_TEXT;  ///< As set by setFontRefHeight*()
+    // The clip window, far corner excluded, as setClipWindow() stores it; the
+    // largest coordinate on both far edges means no clip, as
+    // u8g2_SetMaxClipWindow() (u8g2_setup.c) records it and the stub starts.
+    u8g2_uint_t clip_x0 = 0;                     ///< Left edge of the clip window
+    u8g2_uint_t clip_y0 = 0;                     ///< Top edge of the clip window
+    u8g2_uint_t clip_x1 = static_cast<u8g2_uint_t>(~static_cast<u8g2_uint_t>(0));  ///< Right edge (excluded)
+    u8g2_uint_t clip_y1 = static_cast<u8g2_uint_t>(~static_cast<u8g2_uint_t>(0));  ///< Bottom edge (excluded)
 
     u8g2_t();
 };
@@ -518,10 +525,18 @@ public:
         last_clip_y0 = y0;
         last_clip_x1 = x1;
         last_clip_y1 = y1;
+        u8g2.clip_x0 = x0;
+        u8g2.clip_y0 = y0;
+        u8g2.clip_x1 = x1;
+        u8g2.clip_y1 = y1;
     }
     void setMaxClipWindow() {
         log_call("setMaxClipWindow", {});
         max_clip_window_count++;
+        u8g2.clip_x0 = 0;
+        u8g2.clip_y0 = 0;
+        u8g2.clip_x1 = static_cast<u8g2_uint_t>(~static_cast<u8g2_uint_t>(0));
+        u8g2.clip_y1 = static_cast<u8g2_uint_t>(~static_cast<u8g2_uint_t>(0));
     }
     void setFontPosTop() {
         log_call("setFontPosTop", {});
