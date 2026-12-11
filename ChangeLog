@@ -8,6 +8,31 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
+2026-12-11	cli v0.35.xx	U8G2GL
+  * 0.35.0: The label's long_mode help says what dots now draws: the
+    longest prefix of whole glyphs that fits with "...", aligned by align.
+    Generated code requires runtime 0.21.0, so every generated config's
+    two runtime floor lines move; no other generated output changes. The
+    designer's canvas draws the new dots, since its preview is the runtime.
+
+2026-12-11	runtime v0.21.xx	U8G2GL
+  * 0.21.0: u8g2gl_label's long_mode="dots" draws differently when the
+    text overflows. It used to draw the whole text and paint "..." over a
+    cleared patch at the box's right edge, which could cut a glyph in half,
+    and a centred or right-aligned text started left of the box, so its
+    first glyphs were lost. It now draws the longest prefix of whole UTF-8
+    glyphs whose width with "..." fits the label, then "...", and aligns
+    that shortened text by align, as a text that fits is: from the left,
+    centred, or ending at the right edge. If not even "..." fits, "..." is
+    drawn from the box's left and clipped. A text that fits, clip, scroll
+    and scroll_circular are unchanged, as are valign, colour, font mode
+    and the clip. The prefix is measured once per change and cached; each
+    render composes it and "..." in a stack buffer, at most
+    U8G2GL_LABEL_DOTS_PREFIX_MAX (64) bytes of prefix. No heap, and no copy
+    of the text in the object; u8g2gl_label does not grow (88 bytes on a
+    64-bit host, 68 on Wasm).
+    Built and tested against U8G2 2.36.18.
+
 2026-12-10	cli v0.34.xx	U8G2GL
   * 0.34.0: Two label and progress bar attributes, both additive within
     the unreleased schema 0.7 (it stays 0.7). u8g2gl_label takes
