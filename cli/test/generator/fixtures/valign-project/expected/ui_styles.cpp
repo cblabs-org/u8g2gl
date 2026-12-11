@@ -7,6 +7,16 @@
 #include "ui.hpp"
 
 // --- Styles (§10) ---
-// The project declares no styles.
 
-void ui_styles_init() {}
+// sink
+u8g2gl_style ui_style_sink;
+
+// --- Style properties (§10) ---
+// Set through the setters, never a brace initialiser: the setters are what
+// record the property in set_mask, and without that a style merged over an
+// element would apply nothing (u8g2gl_style.h).
+
+void ui_styles_init() {
+    // sink
+    ui_style_sink.set_valign(U8G2GL_VALIGN_BOTTOM);
+}

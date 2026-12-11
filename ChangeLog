@@ -21,6 +21,13 @@ history is in git. See docs/RELEASING.md.
     config. The editor registry gains a thunk for each, so the designer's
     property panel shows both (a segmented control and a switch) and the
     canvas draws them.
+    valign is then a style property, as align is (stacked fix): a <style>
+    sets it, an element's own valign wins over its style's, style_valign
+    overrides it inline, and every element takes it, though only the label
+    draws by it. u8g2gl_obj's manifest declares it, so each registry gains a
+    valign thunk per class, and a label's set_valign() is emitted beside
+    its align, before its text. The style card offers it, and its label
+    sample draws it.
 
 2026-12-10	runtime v0.20.xx	U8G2GL
   * 0.20.0: u8g2gl_label::set_valign() and u8g2gl_valign_t; set_frame() on
@@ -31,6 +38,13 @@ history is in git. See docs/RELEASING.md.
     and u8g2gl_nested_clip is a nestable guard for widget code that
     narrows the clip in force and restores what it found, through
     u8g2gl_apply_clip(). u8g2gl_clip_scope is unchanged. No heap.
+    valign is then a u8g2gl_style property (stacked fix): a field,
+    U8G2GL_STYLE_VALIGN (bit 10), u8g2gl_style::set_valign(), and
+    u8g2gl_obj::set_valign(), which the label inherits; get_valign() reads
+    the resolved style. Merging, clear_except() and focus treat it as
+    align. Pixels are unchanged for every value. u8g2gl_style and every
+    object grow 4 bytes on 32-bit targets (u8g2gl_obj 36 -> 40 on xtensa
+    and Wasm); a 64-bit host's sizes are unchanged.
     Built and tested against U8G2 2.36.18.
 
 2026-12-10	cli v0.33.xx	U8G2GL

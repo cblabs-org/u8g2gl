@@ -500,6 +500,9 @@ public:
     void set_border(bool b);
     void set_radius(int16_t r);
     void set_align(u8g2gl_align_t a);
+    // Vertical text alignment. Every element accepts it, as every element
+    // accepts align, but only u8g2gl_label draws by it; others ignore it.
+    void set_valign(u8g2gl_valign_t v);
     void set_font_mode(u8g2gl_font_mode_t m);
     void set_bitmap_mode(u8g2gl_bitmap_mode_t m);
 

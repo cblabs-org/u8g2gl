@@ -34,6 +34,7 @@
  *   - SubjectDecl: Reactive observable subject declaration
  *   - DrawColor: Monochrome pixel draw mode ('0' | '1' | 'xor')
  *   - TextAlign: Horizontal text alignment ('left' | 'center' | 'right')
+ *   - TextValign: Vertical text alignment ('top' | 'center' | 'bottom')
  *   - FontMode: Font background mode ('solid' | 'transparent')
  *   - BitmapMode: Bitmap background mode ('solid' | 'transparent')
  *   - StyleDecl: Named style properties definition
@@ -122,6 +123,7 @@ export type {
   SubjectDecl,
   DrawColor,
   TextAlign,
+  TextValign,
   FontMode,
   BitmapMode,
   StyleDecl,

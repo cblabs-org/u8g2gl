@@ -55,6 +55,7 @@ import {
   FONT_MODE_VALUES,
   STYLE_PROPERTIES,
   TEXT_ALIGN_VALUES,
+  TEXT_VALIGN_VALUES,
   type StyleProperty,
   type StylePropertyKey,
 } from './globals.js';
@@ -377,6 +378,7 @@ const STYLE_PROPERTY_HELP: Readonly<Record<StylePropertyKey, string>> = {
   border: 'Draws a one-pixel outline around the element.',
   radius: 'Rounds the corners, in pixels. Twice the radius may not exceed the smaller of the element\'s width and height (§10).',
   align: 'Horizontal alignment of text within the element\'s width.',
+  valign: 'Vertical alignment of text within the element\'s height: top, center or bottom. A label draws by it; other elements ignore it.',
   fontMode: 'Text background: solid paints the glyph box, transparent only the glyphs.',
   bitmapMode: 'Bitmap background: solid paints the whole image, transparent only its set pixels.',
 };
@@ -392,6 +394,8 @@ function styleValueType(property: StyleProperty): VocabularyValueType {
       return { kind: 'enum', values: COLOR_VALUES };
     case 'align':
       return { kind: 'enum', values: TEXT_ALIGN_VALUES };
+    case 'valign':
+      return { kind: 'enum', values: TEXT_VALIGN_VALUES };
     case 'fontMode':
       return { kind: 'enum', values: FONT_MODE_VALUES };
     case 'bitmapMode':
@@ -591,7 +595,7 @@ const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
       },
     ],
   },
-  groupElement('styles', 'Styles', 'Named sets of the nine style properties, applied with <style name> (§10).'),
+  groupElement('styles', 'Styles', `Named sets of the ${STYLE_PROPERTIES.length} style properties, applied with <style name> (§10).`),
   {
     id: 'style',
     file: 'globals.xml',

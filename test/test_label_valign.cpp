@@ -24,7 +24,9 @@
  *              - dots: the text and its ellipsis lie wholly in the rows the
  *                glyph box occupies for that value;
  *              - centre is the default, and setting it explicitly draws the
- *                same frame as never setting it.
+ *                same frame as never setting it;
+ *              - a named style's valign places the text as the label's own
+ *                does, and the label's own wins over the style's.
  *              The reference is drawn under the state the framework
  *              establishes for every render (font position top, reference
  *              height over every glyph; u8g2gl_state_saver) and the label's
@@ -40,6 +42,7 @@
 
 #include "u8g2gl/u8g2gl_core.h"
 #include "u8g2gl/u8g2gl_label.h"
+#include "u8g2gl/u8g2gl_style.h"
 #include "u8g2gl/u8g2gl_tree.h"
 
 namespace {
@@ -231,6 +234,80 @@ TEST(LabelValignPixels, CenterIsTheDefaultAndUnchanged) {
     set.set_text("Plat");
     set.set_valign(U8G2GL_VALIGN_CENTER);
     EXPECT_EQ(render_label(real, set), before);
+}
+
+// valign is a style property (§10), as align is: a named style that sets it
+// moves the text to the promised row for every value, at both fonts, and
+// draws exactly what the label's own setting of the same value draws.
+TEST(LabelValignPixels, StyleSetsValignForEveryValueAndFont) {
+    real_display real;
+    for (const uint8_t* font : kFonts) {
+        const int font_height = glyph_box_height(real.display(), font);
+        for (u8g2gl_valign_t valign : kValues) {
+            u8g2gl_style style;
+            style.set_valign(valign);
+            u8g2gl_label label;
+            label.set_coords(kX, kY, kW, kH);
+            label.set_font(font);
+            label.set_text("Hgjy");
+            label.apply_style(style);
+            EXPECT_EQ(label.get_valign(), valign);
+
+            const frame_t drawn = render_label(real, label);
+            EXPECT_EQ(drawn, render_reference(real, font, "Hgjy", kX, expected_top(valign, font_height)))
+                << "valign " << static_cast<int>(valign);
+        }
+    }
+}
+
+// A style's bottom really changes the label's pixels: it differs from the
+// unstyled (centred) frame.
+TEST(LabelValignPixels, StyleValignChangesThePixels) {
+    real_display real;
+    u8g2gl_label plain;
+    plain.set_coords(kX, kY, kW, kH);
+    plain.set_font(u8g2_font_6x10_tf);
+    plain.set_text("Plat");
+    const frame_t centred = render_label(real, plain);
+
+    u8g2gl_style bottom;
+    bottom.set_valign(U8G2GL_VALIGN_BOTTOM);
+    u8g2gl_label styled;
+    styled.set_coords(kX, kY, kW, kH);
+    styled.set_font(u8g2_font_6x10_tf);
+    styled.set_text("Plat");
+    styled.apply_style(bottom);
+    EXPECT_GT(lit_count(centred), 0);
+    EXPECT_NE(render_label(real, styled), centred);
+}
+
+// The label's own valign wins over its style's, whether the style is applied
+// before or after it, as generated code applies styles then own attributes.
+TEST(LabelValignPixels, OwnValignOverridesTheStyles) {
+    real_display real;
+    const uint8_t* font = u8g2_font_helvR08_tr;
+    const int font_height = glyph_box_height(real.display(), font);
+    const frame_t top = render_reference(real, font, "Plat", kX, expected_top(U8G2GL_VALIGN_TOP, font_height));
+
+    u8g2gl_style bottom;
+    bottom.set_valign(U8G2GL_VALIGN_BOTTOM);
+
+    u8g2gl_label style_first;
+    style_first.set_coords(kX, kY, kW, kH);
+    style_first.set_font(font);
+    style_first.set_text("Plat");
+    style_first.apply_style(bottom);
+    style_first.set_valign(U8G2GL_VALIGN_TOP);
+    EXPECT_EQ(render_label(real, style_first), top);
+
+    u8g2gl_label own_first;
+    own_first.set_coords(kX, kY, kW, kH);
+    own_first.set_font(font);
+    own_first.set_text("Plat");
+    own_first.set_valign(U8G2GL_VALIGN_TOP);
+    own_first.apply_style(bottom);
+    EXPECT_EQ(own_first.get_valign(), U8G2GL_VALIGN_TOP);
+    EXPECT_EQ(render_label(real, own_first), top);
 }
 
 // A scrolling label takes the same row: at the origin and after the marquee

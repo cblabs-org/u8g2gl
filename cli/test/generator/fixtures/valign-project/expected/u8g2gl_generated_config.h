@@ -58,7 +58,7 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 20, 0);
 // which is why this header must be included first (§13.7).
 
 // The busiest screen is 'valign'.
-#define U8G2GL_MAX_OBJECTS_PER_SCREEN 5
+#define U8G2GL_MAX_OBJECTS_PER_SCREEN 8
 
 // No object binds a subject.
 #define U8G2GL_MAX_BINDINGS_PER_OBJ 0
@@ -69,7 +69,7 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 20, 0);
 // under -Wpedantic; the budget still reports the true figure, 0.
 #define U8G2GL_MAX_TOTAL_BINDINGS 1
 
-// The project declares no styles.
-#define U8G2GL_MAX_STYLES 0
+// Distinct styles: sink.
+#define U8G2GL_MAX_STYLES 1
 
 #endif // U8G2GL_GENERATED_CONFIG_H

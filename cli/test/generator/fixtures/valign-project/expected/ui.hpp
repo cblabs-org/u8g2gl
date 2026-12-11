@@ -64,7 +64,7 @@ bool ui_display_matches(U8G2& display);
 // globals.xml declares no subjects.
 
 // --- Styles (§10) ---
-// The project declares no styles.
+extern u8g2gl_style ui_style_sink;
 
 // --- Fonts (§14.1) ---
 extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
@@ -92,6 +92,9 @@ extern u8g2gl_label& ui_valign_middle;
 extern u8g2gl_label& ui_valign_bottom;
 extern u8g2gl_label& ui_valign_unset;
 extern u8g2gl_label& ui_valign_marquee;
+extern u8g2gl_label& ui_valign_styled;
+extern u8g2gl_label& ui_valign_own;
+extern u8g2gl_label& ui_valign_overridden;
 
 // --- Project (§13.7) ---
 // init is ordered: construct, set properties, apply styles, then register

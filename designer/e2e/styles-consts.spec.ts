@@ -9,7 +9,8 @@
  *          by the real renderer and drawn again when the style changes, each
  *          captioned with what it draws, a style's border outline included,
  *          with no note left saying the border is not drawn; an invert and a
- *          radius edit show on the button; and it shows its users and its
+ *          radius edit show on the button; a valign edit, a style property as
+ *          align is, moves the label and not the button; and it shows its users and its
  *          radius bound; a constant lists a reference written inside an
  *          expression;
  *          and removing a style or a constant still used is refused, naming
@@ -64,7 +65,7 @@ test('a style card shows its preview, users and radius bound, and captions the b
   const card = form(page).locator('.form-item[data-element="style"]');
   await expect(card.locator('canvas[data-style-preview="boxed"][data-part="label"]')).not.toHaveAttribute('data-drawn', '0');
   await expect(card.locator('.style-sample figcaption')).toHaveText([
-    /^Label: font, draw colour, font mode, alignment, and border \(a one-pixel outline, rounded by radius\)$/,
+    /^Label: font, draw colour, font mode, alignment, vertical alignment, and border \(a one-pixel outline, rounded by radius\)$/,
     /^Button: .*invert.*radius.*padding.*border, which its own border_width frame stands in for when border_width is above 0$/,
   ]);
   await expect(card.locator('.style-facts .field-problem')).toHaveCount(0);
@@ -99,6 +100,28 @@ test('an invert edit and a radius edit each show on the button sample', async ({
   await expect.poll(() => bufferText(page, 'globals.xml')).toContain('invert="true" radius="4" />');
   await expect.poll(async () => Number(await button.getAttribute('data-drawn'))).toBeGreaterThan(drawn);
   await expect.poll(() => previewOf(page, 'boxed', 'button')).not.toBe(before);
+});
+
+test('a style’s valign is a field as align is: bottom writes the attribute and moves the label sample, not the button', async ({ page }) => {
+  await open(page);
+  const card = form(page).locator('.form-item[data-element="style"]');
+  const label = card.locator('canvas[data-style-preview="boxed"][data-part="label"]');
+  const button = card.locator('canvas[data-style-preview="boxed"][data-part="button"]');
+  await expect(label).not.toHaveAttribute('data-drawn', '0');
+  await expect(button).not.toHaveAttribute('data-drawn', '0');
+
+  const valign = card.locator('.form-field[data-field="style/valign"]');
+  await expect(valign.locator('.segmented button')).toHaveText(['top', 'center', 'bottom']);
+  const drawn = Number(await label.getAttribute('data-drawn'));
+  const labelBefore = await previewOf(page, 'boxed', 'label');
+  const buttonBefore = await previewOf(page, 'boxed', 'button');
+
+  await valign.getByRole('button', { name: 'bottom', exact: true }).click();
+  await expect.poll(() => bufferText(page, 'globals.xml')).toContain('<style name="boxed" border="true" padding="1" valign="bottom" />');
+  await expect.poll(async () => Number(await label.getAttribute('data-drawn'))).toBeGreaterThan(drawn);
+  await expect.poll(() => previewOf(page, 'boxed', 'label')).not.toBe(labelBefore);
+  // Only a label draws by valign: the button's pixels are as they were.
+  expect(await previewOf(page, 'boxed', 'button')).toBe(buttonBefore);
 });
 
 test('a constant lists each reference by file and attribute, one inside an expression included', async ({ page }) => {

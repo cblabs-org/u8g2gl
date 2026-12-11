@@ -14532,7 +14532,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_label.xml",
-   "sha256": "59c2b5c8a255ac97da322ed2c3e59bf2b48fda222a207dcd68d40494beb24c78",
+   "sha256": "0c83adf28e505961f169325e903523228fde7dcd08b9bb14144b83557433846a",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -14717,7 +14717,7 @@
        {
         "name": "prop",
         "loc": "12:5",
-        "endLoc": "15:132",
+        "endLoc": "15:163",
         "attributes": [
          [
           "name",
@@ -14757,7 +14757,7 @@
          ],
          [
           "help",
-          "Vertical text alignment within bounds: the top or bottom of the font's glyph box at the label's edge, or centred.",
+          "Vertical text alignment within bounds: the top or bottom of the font's glyph box at the label's edge, or centred. A style property, as align is.",
           "15:17",
           "15:11"
          ]
@@ -15216,11 +15216,11 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_obj.xml",
-   "sha256": "419277fd9cacbbab42c9fcb138d5461ad8019df22023180491c0df8adf1f55e2",
+   "sha256": "ad530b585cbe39425653a731c04ebefb894bf8af52ab158e68a1d214d580c3a4",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "27:1",
+    "endLoc": "28:1",
     "attributes": [
      [
       "name",
@@ -15234,7 +15234,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "26:3",
+      "endLoc": "27:3",
       "attributes": [
        [
         "label",
@@ -15806,49 +15806,49 @@
        {
         "name": "prop",
         "loc": "18:5",
-        "endLoc": "18:221",
+        "endLoc": "18:216",
         "attributes": [
          [
           "name",
-          "font_mode",
+          "valign",
           "18:17",
           "18:11"
          ],
          [
           "type",
           "enum",
-          "18:34",
-          "18:28"
+          "18:31",
+          "18:25"
          ],
          [
           "setter",
-          "set_font_mode",
-          "18:48",
-          "18:40"
+          "set_valign",
+          "18:45",
+          "18:37"
          ],
          [
           "values",
-          "solid,transparent",
-          "18:71",
-          "18:63"
+          "top,center,bottom",
+          "18:65",
+          "18:57"
          ],
          [
           "default",
-          "solid",
-          "18:99",
-          "18:90"
+          "center",
+          "18:93",
+          "18:84"
          ],
          [
           "emit",
-          "U8G2GL_FONT_MODE_{VALUE^^}",
-          "18:112",
-          "18:106"
+          "U8G2GL_VALIGN_{VALUE^^}",
+          "18:107",
+          "18:101"
          ],
          [
           "help",
-          "Text background: solid paints the glyph box, transparent only the glyphs.",
-          "18:146",
-          "18:140"
+          "Vertical text alignment. Only a label draws by it; other elements ignore it.",
+          "18:138",
+          "18:132"
          ]
         ],
         "comments": [],
@@ -15857,82 +15857,100 @@
        {
         "name": "prop",
         "loc": "19:5",
-        "endLoc": "19:235",
+        "endLoc": "19:221",
         "attributes": [
          [
           "name",
-          "bitmap_mode",
+          "font_mode",
           "19:17",
           "19:11"
          ],
          [
           "type",
           "enum",
-          "19:36",
-          "19:30"
+          "19:34",
+          "19:28"
          ],
          [
           "setter",
-          "set_bitmap_mode",
-          "19:50",
-          "19:42"
+          "set_font_mode",
+          "19:48",
+          "19:40"
          ],
          [
           "values",
           "solid,transparent",
-          "19:75",
-          "19:67"
+          "19:71",
+          "19:63"
          ],
          [
           "default",
           "solid",
-          "19:103",
-          "19:94"
+          "19:99",
+          "19:90"
          ],
          [
           "emit",
-          "U8G2GL_BITMAP_MODE_{VALUE^^}",
-          "19:116",
-          "19:110"
+          "U8G2GL_FONT_MODE_{VALUE^^}",
+          "19:112",
+          "19:106"
          ],
          [
           "help",
-          "Bitmap background: solid paints the whole image, transparent only its set pixels.",
-          "19:152",
-          "19:146"
+          "Text background: solid paints the glyph box, transparent only the glyphs.",
+          "19:146",
+          "19:140"
          ]
         ],
         "comments": [],
         "children": []
        },
        {
-        "name": "bind",
+        "name": "prop",
         "loc": "20:5",
-        "endLoc": "20:81",
+        "endLoc": "20:235",
         "attributes": [
          [
           "name",
-          "bind_text",
+          "bitmap_mode",
           "20:17",
           "20:11"
          ],
          [
           "type",
-          "string",
-          "20:34",
-          "20:28"
+          "enum",
+          "20:36",
+          "20:30"
          ],
          [
           "setter",
-          "bind_text",
+          "set_bitmap_mode",
           "20:50",
           "20:42"
          ],
          [
-          "fmt",
-          "bind_text_fmt",
-          "20:66",
-          "20:61"
+          "values",
+          "solid,transparent",
+          "20:75",
+          "20:67"
+         ],
+         [
+          "default",
+          "solid",
+          "20:103",
+          "20:94"
+         ],
+         [
+          "emit",
+          "U8G2GL_BITMAP_MODE_{VALUE^^}",
+          "20:116",
+          "20:110"
+         ],
+         [
+          "help",
+          "Bitmap background: solid paints the whole image, transparent only its set pixels.",
+          "20:152",
+          "20:146"
          ]
         ],
         "comments": [],
@@ -15941,7 +15959,7 @@
        {
         "name": "bind",
         "loc": "21:5",
-        "endLoc": "21:78",
+        "endLoc": "21:81",
         "attributes": [
          [
           "name",
@@ -15951,21 +15969,21 @@
          ],
          [
           "type",
-          "int",
+          "string",
           "21:34",
           "21:28"
          ],
          [
           "setter",
           "bind_text",
-          "21:47",
-          "21:39"
+          "21:50",
+          "21:42"
          ],
          [
           "fmt",
           "bind_text_fmt",
-          "21:63",
-          "21:58"
+          "21:66",
+          "21:61"
          ]
         ],
         "comments": [],
@@ -15974,25 +15992,31 @@
        {
         "name": "bind",
         "loc": "22:5",
-        "endLoc": "22:52",
+        "endLoc": "22:78",
         "attributes": [
          [
           "name",
-          "bind_x",
+          "bind_text",
           "22:17",
           "22:11"
          ],
          [
           "type",
           "int",
-          "22:31",
-          "22:25"
+          "22:34",
+          "22:28"
          ],
          [
           "setter",
-          "bind_x",
-          "22:44",
-          "22:36"
+          "bind_text",
+          "22:47",
+          "22:39"
+         ],
+         [
+          "fmt",
+          "bind_text_fmt",
+          "22:63",
+          "22:58"
          ]
         ],
         "comments": [],
@@ -16005,7 +16029,7 @@
         "attributes": [
          [
           "name",
-          "bind_y",
+          "bind_x",
           "23:17",
           "23:11"
          ],
@@ -16017,7 +16041,7 @@
          ],
          [
           "setter",
-          "bind_y",
+          "bind_x",
           "23:44",
           "23:36"
          ]
@@ -16028,25 +16052,25 @@
        {
         "name": "bind",
         "loc": "24:5",
-        "endLoc": "24:60",
+        "endLoc": "24:52",
         "attributes": [
          [
           "name",
-          "bind_width",
+          "bind_y",
           "24:17",
           "24:11"
          ],
          [
           "type",
           "int",
-          "24:35",
-          "24:29"
+          "24:31",
+          "24:25"
          ],
          [
           "setter",
-          "bind_width",
-          "24:48",
-          "24:40"
+          "bind_y",
+          "24:44",
+          "24:36"
          ]
         ],
         "comments": [],
@@ -16055,25 +16079,52 @@
        {
         "name": "bind",
         "loc": "25:5",
-        "endLoc": "25:62",
+        "endLoc": "25:60",
         "attributes": [
          [
           "name",
-          "bind_height",
+          "bind_width",
           "25:17",
           "25:11"
          ],
          [
           "type",
           "int",
-          "25:36",
-          "25:30"
+          "25:35",
+          "25:29"
+         ],
+         [
+          "setter",
+          "bind_width",
+          "25:48",
+          "25:40"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "26:5",
+        "endLoc": "26:62",
+        "attributes": [
+         [
+          "name",
+          "bind_height",
+          "26:17",
+          "26:11"
+         ],
+         [
+          "type",
+          "int",
+          "26:36",
+          "26:30"
          ],
          [
           "setter",
           "bind_height",
-          "25:49",
-          "25:41"
+          "26:49",
+          "26:41"
          ]
         ],
         "comments": [],

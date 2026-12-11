@@ -261,11 +261,17 @@ TEST(LabelValign, SetValignMarksDirty) {
     EXPECT_EQ(label.get_valign(), U8G2GL_VALIGN_TOP);
 }
 
+// set_valign() is u8g2gl_obj's style setter, guarded as set_align() is: on the
+// value and on the property being set. Setting it again to the same value is
+// no change; the first explicit set of the default is one, because it records
+// the property as the label's own (§10), which a later style cannot override.
 TEST(LabelValign, SetValignUnchangedDoesNotMarkDirty) {
     u8g2gl_label label;
+    label.set_valign(U8G2GL_VALIGN_CENTER);
     label.clear_dirty();
-    label.set_valign(U8G2GL_VALIGN_CENTER);  // already the default
+    label.set_valign(U8G2GL_VALIGN_CENTER);
     EXPECT_FALSE(label.is_dirty());
+    EXPECT_TRUE(label.get_resolved_style().has(U8G2GL_STYLE_VALIGN));
 }
 
 // Glyph box 12 high (ascent 10, descent -2) in a box at y 5, 20 high: top

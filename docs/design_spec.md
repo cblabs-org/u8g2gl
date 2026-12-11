@@ -740,8 +740,11 @@ does not move as the text changes:
 | `bottom` | Its bottom at the label's bottom edge |
 
 It applies in every `long_mode`, the marquee and the ellipsis included. It is a
-label property, not a style property, so it is set per label and not in a
-`<style>`. The generator emits `set_valign()` only where it is written.
+style property (§10), as `align` is (*DB-2 WO1e, 2026-12-11*): a `<style>` may
+set it, `style_valign` overrides it inline, and the label's own `valign` wins
+over both by §10's precedence. Every element takes it, as every element takes
+`align`, but only the label draws by it; others ignore it. The generator emits
+`set_valign()` only where it is written.
 
 **`frame="true|false"`** (*DB-2, 2026-12-10; additive within schema 0.7*) on
 `<u8g2gl_progress_bar>`, default `true`. Framed, a one-pixel frame is drawn on
@@ -1675,6 +1678,7 @@ Monochrome collapses the styling domain to a small set:
 | `border` | `true` / `false` | 1px outline on the element's box, drawn by the framework — see below |
 | `radius` | int px | Rounded corners. Bounded: `2 · radius ≤ min(width, height)` — see below |
 | `align` | `left` / `center` / `right` | Text alignment |
+| `valign` | `top` / `center` / `bottom` | Vertical text alignment; only a label draws by it (§6.3) |
 | `font_mode` | `solid` / `transparent` | Text background |
 | `bitmap_mode` | `solid` / `transparent` | XBM background |
 
@@ -1710,7 +1714,7 @@ Past the bound, the band U8G2 draws between the corner discs — `w - r - r`, `u
 <u8g2gl_label text="Title"><style name="header" /></u8g2gl_label>
 ```
 
-Inline overrides use the `style_` prefix: `style_invert="true"`. Inline overrides are restricted to the nine properties in the table above: `style_` tells a reader "this is styling", and a general per-element override of any property that happens to have a setter is a different feature, which §1.5 says waits for a demonstrated need.
+Inline overrides use the `style_` prefix: `style_invert="true"`. Inline overrides are restricted to the ten properties in the table above: `style_` tells a reader "this is styling", and a general per-element override of any property that happens to have a setter is a different feature, which §1.5 says waits for a demonstrated need.
 
 **An element's own attributes win over a named style**, and so do its inline `style_` overrides: an attribute on the element is the more specific statement of intent, the same rule CSS and LVGL use. That applies to styles applied later too — a `focus_style` (§12) must not overwrite a property the element set itself. The generator handles init by applying named styles before properties (§13.7). The runtime keeps the rule at run time (PR-09, ruling 3):
 
@@ -1719,6 +1723,8 @@ Inline overrides use the `style_` prefix: `style_invert="true"`. Inline override
 - **Gaining focus merges the `focus_style`**, below the object's own properties as above. **Losing it** clears every property not in the mask and merges the base again, so the object draws exactly as it did before — a setter called while it was focused included.
 - **Several named styles on a ring member with a `focus_style`** are merged, in order, into one base the generator emits for it, because an object remembers one base. The resolved style is the same either way.
 - **Cost:** one pointer per object; the mask fills padding that was already there. Measured: `sizeof(u8g2gl_obj)` 48 → 56 bytes on a 64-bit host, 32 → 36 on 32-bit (Wasm). An element with no `focus_style` never has its style touched by focus.
+
+**`valign` costs every object four bytes on a 32-bit target** (*DB-2 WO1e*). It is one more one-byte field in `u8g2gl_style`, which every object embeds, and on a 32-bit target the style had no spare padding byte. Measured: `sizeof(u8g2gl_style)` 16 → 20 and `sizeof(u8g2gl_obj)` 36 → 40 on xtensa (ESP32) and Wasm alike, `u8g2gl_label` 64 → 68; on a 64-bit host the byte fills padding and nothing grows (24, 56, 88). The label's own `valign` field went, but its byte sat in padding, so the label saves nothing to offset it.
 
 **Omitted from LVGL Pro** (no monochrome meaning): `bg_color`, `bg_opa`, `bg_grad_*`, `shadow_*`, `transform_scale`, `text_color`, `<bind_style>`.
 

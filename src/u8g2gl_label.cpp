@@ -19,7 +19,7 @@
  *          set_text() text. Before PR-04 WO10b every path here read only the
  *          literal, so a bound label drew nothing at all.
  *
- * Description: Implementation of set_text, get_text, the valign and long_mode accessors,
+ * Description: Implementation of set_text, get_text, get_valign, the long_mode accessors,
  *              scroll configuration, current_text and the text-binding hook,
  *              tick, render and its two per-mode helpers, and
  *              render_animation_update for u8g2gl_label.
@@ -92,22 +92,11 @@ const char* u8g2gl_label::current_text(char (&buffer)[U8G2GL_BOUND_TEXT_BUFFER_S
     return bound != nullptr ? bound : text_;
 }
 
-// u8g2gl_label::set_valign
-// Changes where the text sits vertically, guarded on the value actually
-// changing. Only the drawing row moves: the measured width, the overflow
-// decision and the marquee position do not depend on it, so nothing is
-// remeasured or rewound.
-//   valign — one of the U8G2GL_VALIGN_* values; see the header for each
-void u8g2gl_label::set_valign(u8g2gl_valign_t valign) {
-    if (valign == valign_) {
-        return;
-    }
-    valign_ = valign;
-    mark_dirty();
-}
-
+// u8g2gl_label::get_valign
+// Reads the resolved style: set_valign() is u8g2gl_obj's style setter, so the
+// label's own value, a style's, or the default all land in style_.valign.
 u8g2gl_valign_t u8g2gl_label::get_valign() const {
-    return valign_;
+    return style_.valign;
 }
 
 // u8g2gl_label::set_long_mode
@@ -419,7 +408,7 @@ void u8g2gl_label::render(U8G2& display) {
     display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
     display.setFontMode(static_cast<uint8_t>(style_.font_mode));
 
-    // --- Step 4: Place the glyph box vertically, per valign_ ---
+    // --- Step 4: Place the glyph box vertically, per the resolved valign ---
     // The y coordinate is the top of the glyph box: the framework's state
     // guard, u8g2gl_state_saver, establishes setFontPosTop() around every
     // render (§11.3). getAscent() is positive, getDescent() negative, so
@@ -430,9 +419,9 @@ void u8g2gl_label::render(U8G2& display) {
     int font_height = static_cast<int>(display.getAscent()) - static_cast<int>(display.getDescent());
     int y_offset = 0;
     if (h_ > 0) {
-        if (valign_ == U8G2GL_VALIGN_BOTTOM) {
+        if (style_.valign == U8G2GL_VALIGN_BOTTOM) {
             y_offset = h_ - font_height;
-        } else if (valign_ == U8G2GL_VALIGN_CENTER) {
+        } else if (style_.valign == U8G2GL_VALIGN_CENTER) {
             y_offset = (h_ - font_height) / 2;
         }
         // U8G2GL_VALIGN_TOP: the glyph box's top is the label's top.
@@ -456,7 +445,7 @@ void u8g2gl_label::render(U8G2& display) {
 // behaviour.
 //   display — U8G2 display driver instance
 //   text    — the text to draw, already resolved by render()
-//   draw_y  — the glyph box's top y, placed by render() per valign_
+//   draw_y  — the glyph box's top y, placed by render() per style_.valign
 void u8g2gl_label::render_scroll(U8G2& display, const char* text, int16_t draw_y) {
     if (needs_scroll_) {
         // Marquee scrolling: draw with the scroll offset and set no clip. The
@@ -509,7 +498,7 @@ void u8g2gl_label::render_scroll(U8G2& display, const char* text, int16_t draw_y
 // refresh (render_animation_update(), below), so it introduces no new pattern.
 //   display — U8G2 display driver instance
 //   text    — the text to draw, already resolved by render()
-//   draw_y  — the glyph box's top y, placed by render() per valign_
+//   draw_y  — the glyph box's top y, placed by render() per style_.valign
 //   dots    — true to overdraw the ellipsis when text overflows
 void u8g2gl_label::render_static(U8G2& display, const char* text, int16_t draw_y, bool dots) {
     // clip has no measurement (Step 2 skips it), so its overflow test uses the

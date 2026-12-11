@@ -105,6 +105,16 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_button_properties[] = {
             return false;
         },
         U8G2GL_EDITOR_ENUM},
+    // valign (enum)
+    {"valign",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_button* self = static_cast<u8g2gl_button*>(obj);
+            if (u8g2gl_editor_is(value, "top")) { self->set_valign(U8G2GL_VALIGN_TOP); return true; }
+            if (u8g2gl_editor_is(value, "center")) { self->set_valign(U8G2GL_VALIGN_CENTER); return true; }
+            if (u8g2gl_editor_is(value, "bottom")) { self->set_valign(U8G2GL_VALIGN_BOTTOM); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // font_mode (enum)
     {"font_mode",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -266,6 +276,16 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_clock_properties[] = {
             if (u8g2gl_editor_is(value, "left")) { self->set_align(U8G2GL_ALIGN_LEFT); return true; }
             if (u8g2gl_editor_is(value, "center")) { self->set_align(U8G2GL_ALIGN_CENTER); return true; }
             if (u8g2gl_editor_is(value, "right")) { self->set_align(U8G2GL_ALIGN_RIGHT); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
+    // valign (enum)
+    {"valign",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_clock* self = static_cast<u8g2gl_clock*>(obj);
+            if (u8g2gl_editor_is(value, "top")) { self->set_valign(U8G2GL_VALIGN_TOP); return true; }
+            if (u8g2gl_editor_is(value, "center")) { self->set_valign(U8G2GL_VALIGN_CENTER); return true; }
+            if (u8g2gl_editor_is(value, "bottom")) { self->set_valign(U8G2GL_VALIGN_BOTTOM); return true; }
             return false;
         },
         U8G2GL_EDITOR_ENUM},
@@ -457,6 +477,16 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_glyph_properties[] = {
             return false;
         },
         U8G2GL_EDITOR_ENUM},
+    // valign (enum)
+    {"valign",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_glyph* self = static_cast<u8g2gl_glyph*>(obj);
+            if (u8g2gl_editor_is(value, "top")) { self->set_valign(U8G2GL_VALIGN_TOP); return true; }
+            if (u8g2gl_editor_is(value, "center")) { self->set_valign(U8G2GL_VALIGN_CENTER); return true; }
+            if (u8g2gl_editor_is(value, "bottom")) { self->set_valign(U8G2GL_VALIGN_BOTTOM); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // font_mode (enum)
     {"font_mode",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -614,6 +644,16 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
             return false;
         },
         U8G2GL_EDITOR_ENUM},
+    // valign (enum)
+    {"valign",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_label* self = static_cast<u8g2gl_label*>(obj);
+            if (u8g2gl_editor_is(value, "top")) { self->set_valign(U8G2GL_VALIGN_TOP); return true; }
+            if (u8g2gl_editor_is(value, "center")) { self->set_valign(U8G2GL_VALIGN_CENTER); return true; }
+            if (u8g2gl_editor_is(value, "bottom")) { self->set_valign(U8G2GL_VALIGN_BOTTOM); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // font_mode (enum)
     {"font_mode",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -639,16 +679,6 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
             return true;
         },
         U8G2GL_EDITOR_STRING},
-    // valign (enum)
-    {"valign",
-        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            u8g2gl_label* self = static_cast<u8g2gl_label*>(obj);
-            if (u8g2gl_editor_is(value, "top")) { self->set_valign(U8G2GL_VALIGN_TOP); return true; }
-            if (u8g2gl_editor_is(value, "center")) { self->set_valign(U8G2GL_VALIGN_CENTER); return true; }
-            if (u8g2gl_editor_is(value, "bottom")) { self->set_valign(U8G2GL_VALIGN_BOTTOM); return true; }
-            return false;
-        },
-        U8G2GL_EDITOR_ENUM},
     // long_mode (enum)
     {"long_mode",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -813,6 +843,16 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_obj_properties[] = {
             return false;
         },
         U8G2GL_EDITOR_ENUM},
+    // valign (enum)
+    {"valign",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_obj* self = static_cast<u8g2gl_obj*>(obj);
+            if (u8g2gl_editor_is(value, "top")) { self->set_valign(U8G2GL_VALIGN_TOP); return true; }
+            if (u8g2gl_editor_is(value, "center")) { self->set_valign(U8G2GL_VALIGN_CENTER); return true; }
+            if (u8g2gl_editor_is(value, "bottom")) { self->set_valign(U8G2GL_VALIGN_BOTTOM); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // font_mode (enum)
     {"font_mode",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -960,6 +1000,16 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_progress_bar_properties[] =
             if (u8g2gl_editor_is(value, "left")) { self->set_align(U8G2GL_ALIGN_LEFT); return true; }
             if (u8g2gl_editor_is(value, "center")) { self->set_align(U8G2GL_ALIGN_CENTER); return true; }
             if (u8g2gl_editor_is(value, "right")) { self->set_align(U8G2GL_ALIGN_RIGHT); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
+    // valign (enum)
+    {"valign",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_progress_bar* self = static_cast<u8g2gl_progress_bar*>(obj);
+            if (u8g2gl_editor_is(value, "top")) { self->set_valign(U8G2GL_VALIGN_TOP); return true; }
+            if (u8g2gl_editor_is(value, "center")) { self->set_valign(U8G2GL_VALIGN_CENTER); return true; }
+            if (u8g2gl_editor_is(value, "bottom")) { self->set_valign(U8G2GL_VALIGN_BOTTOM); return true; }
             return false;
         },
         U8G2GL_EDITOR_ENUM},
@@ -1158,6 +1208,16 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_switch_properties[] = {
             return false;
         },
         U8G2GL_EDITOR_ENUM},
+    // valign (enum)
+    {"valign",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_switch* self = static_cast<u8g2gl_switch*>(obj);
+            if (u8g2gl_editor_is(value, "top")) { self->set_valign(U8G2GL_VALIGN_TOP); return true; }
+            if (u8g2gl_editor_is(value, "center")) { self->set_valign(U8G2GL_VALIGN_CENTER); return true; }
+            if (u8g2gl_editor_is(value, "bottom")) { self->set_valign(U8G2GL_VALIGN_BOTTOM); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // font_mode (enum)
     {"font_mode",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -1323,6 +1383,16 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_xbm_properties[] = {
             return false;
         },
         U8G2GL_EDITOR_ENUM},
+    // valign (enum)
+    {"valign",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_xbm* self = static_cast<u8g2gl_xbm*>(obj);
+            if (u8g2gl_editor_is(value, "top")) { self->set_valign(U8G2GL_VALIGN_TOP); return true; }
+            if (u8g2gl_editor_is(value, "center")) { self->set_valign(U8G2GL_VALIGN_CENTER); return true; }
+            if (u8g2gl_editor_is(value, "bottom")) { self->set_valign(U8G2GL_VALIGN_BOTTOM); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // font_mode (enum)
     {"font_mode",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -1477,6 +1547,16 @@ static const u8g2gl_editor_property ui_editor_wd_service_list_properties[] = {
             if (u8g2gl_editor_is(value, "left")) { self->set_align(U8G2GL_ALIGN_LEFT); return true; }
             if (u8g2gl_editor_is(value, "center")) { self->set_align(U8G2GL_ALIGN_CENTER); return true; }
             if (u8g2gl_editor_is(value, "right")) { self->set_align(U8G2GL_ALIGN_RIGHT); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
+    // valign (enum)
+    {"valign",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            wd_service_list* self = static_cast<wd_service_list*>(obj);
+            if (u8g2gl_editor_is(value, "top")) { self->set_valign(U8G2GL_VALIGN_TOP); return true; }
+            if (u8g2gl_editor_is(value, "center")) { self->set_valign(U8G2GL_VALIGN_CENTER); return true; }
+            if (u8g2gl_editor_is(value, "bottom")) { self->set_valign(U8G2GL_VALIGN_BOTTOM); return true; }
             return false;
         },
         U8G2GL_EDITOR_ENUM},
@@ -1717,6 +1797,16 @@ static const u8g2gl_editor_property ui_editor_wd_train_formation_properties[] = 
             return false;
         },
         U8G2GL_EDITOR_ENUM},
+    // valign (enum)
+    {"valign",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            wd_train_formation* self = static_cast<wd_train_formation*>(obj);
+            if (u8g2gl_editor_is(value, "top")) { self->set_valign(U8G2GL_VALIGN_TOP); return true; }
+            if (u8g2gl_editor_is(value, "center")) { self->set_valign(U8G2GL_VALIGN_CENTER); return true; }
+            if (u8g2gl_editor_is(value, "bottom")) { self->set_valign(U8G2GL_VALIGN_BOTTOM); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
     // font_mode (enum)
     {"font_mode",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -1912,7 +2002,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_button_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_button), alignof(u8g2gl_button), 14, 6, 0, 0},
+        sizeof(u8g2gl_button), alignof(u8g2gl_button), 15, 6, 0, 0},
     // u8g2gl_clock
     {"u8g2gl_clock",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_clock(); },
@@ -1921,7 +2011,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_clock_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_clock), alignof(u8g2gl_clock), 16, 7, 0, 0},
+        sizeof(u8g2gl_clock), alignof(u8g2gl_clock), 17, 7, 0, 0},
     // u8g2gl_glyph
     {"u8g2gl_glyph",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_glyph(); },
@@ -1930,7 +2020,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_glyph_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_glyph), alignof(u8g2gl_glyph), 13, 6, 0, 0},
+        sizeof(u8g2gl_glyph), alignof(u8g2gl_glyph), 14, 6, 0, 0},
     // u8g2gl_label
     {"u8g2gl_label",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_label(); },
@@ -1948,7 +2038,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_obj_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_obj), alignof(u8g2gl_obj), 12, 6, 0, 0},
+        sizeof(u8g2gl_obj), alignof(u8g2gl_obj), 13, 6, 0, 0},
     // u8g2gl_progress_bar
     {"u8g2gl_progress_bar",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_progress_bar(); },
@@ -1957,7 +2047,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_progress_bar_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_progress_bar), alignof(u8g2gl_progress_bar), 17, 7, 0, 0},
+        sizeof(u8g2gl_progress_bar), alignof(u8g2gl_progress_bar), 18, 7, 0, 0},
     // u8g2gl_switch
     {"u8g2gl_switch",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_switch(); },
@@ -1966,7 +2056,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_switch_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_switch), alignof(u8g2gl_switch), 13, 7, 0, 0},
+        sizeof(u8g2gl_switch), alignof(u8g2gl_switch), 14, 7, 0, 0},
     // u8g2gl_xbm
     {"u8g2gl_xbm",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_xbm(); },
@@ -1975,7 +2065,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_xbm_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_xbm), alignof(u8g2gl_xbm), 13, 6, 0, 0},
+        sizeof(u8g2gl_xbm), alignof(u8g2gl_xbm), 14, 6, 0, 0},
     // wd_service_list
     {"wd_service_list",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) wd_service_list(); },
@@ -1984,7 +2074,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_wd_service_list_bindings,
         ui_editor_wd_service_list_elements,
         ui_editor_wd_service_list_data,
-        sizeof(wd_service_list), alignof(wd_service_list), 17, 6, 1, 1},
+        sizeof(wd_service_list), alignof(wd_service_list), 18, 6, 1, 1},
     // wd_train_formation
     {"wd_train_formation",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) wd_train_formation(); },
@@ -1993,7 +2083,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_wd_train_formation_bindings,
         nullptr,
         ui_editor_wd_train_formation_data,
-        sizeof(wd_train_formation), alignof(wd_train_formation), 13, 6, 0, 1},
+        sizeof(wd_train_formation), alignof(wd_train_formation), 14, 6, 0, 1},
 };
 
 static const u8g2gl_editor_drawing ui_editor_drawings[] = {
