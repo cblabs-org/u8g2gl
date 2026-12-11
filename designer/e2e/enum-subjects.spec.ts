@@ -8,8 +8,10 @@
  *          shows an enum subject's values and offers them as the choice of its
  *          initial value; a sample set's value is picked from them by name,
  *          and the canvas, which the editor Wasm sets by index, follows the
- *          pick; and an enum subject is created and edited in the table as an
- *          int subject is.
+ *          pick; an enum subject is created and edited in the table as an
+ *          int subject is; and a glyph whose bind_index is bound to it draws
+ *          the value's glyph from its table, with glyphs, index and
+ *          bind_index in the property panel.
  * Description: Against the real `u8g2gl design` on a copy of the CLI's
  *              `enum-project` fixture, whose `rain_note` label is shown only
  *              while `weather` is `rain`. It draws built-in widgets only, so
@@ -22,13 +24,14 @@ import { expect, test, type Page } from '@playwright/test';
 import { join } from 'node:path';
 import type { TestHandle } from '../src/test-hooks';
 import { REPO, startDesign, type DesignSession } from './support/design-session';
-import { bufferText, litIn, openFile, openShell } from './support/shell';
+import { bufferText, clickCanvas, litIn, openFile, openShell } from './support/shell';
 
 /** The CLI's enum-subject generator fixture. */
 const FIXTURE = join(REPO, 'cli', 'test', 'generator', 'fixtures', 'enum-project');
 const SCREEN = 'screens/screen_home.xml';
-/** Where the rain note draws, as the fixture places it. */
+/** Where the rain note and the sky glyph draw, as the fixture places them. */
 const RAIN_NOTE = { x: 0, y: 0, width: 60, height: 12 } as const;
+const SKY = { x: 64, y: 44, width: 20, height: 20 } as const;
 /** A set that starts on the initial value's own name. */
 const WET = `${JSON.stringify({ u8g2gl_samples: 1, values: { weather: 'clear' }, rows: {} }, null, 2)}\n`;
 
@@ -93,4 +96,28 @@ test('an enum subject is created in the table with two values, and its initial v
   await expect(created.locator('[data-column="type"] .subject-type')).toHaveText('enum');
   await created.locator('[data-column="value"]').getByRole('button', { name: 'on' }).click();
   await expect.poll(() => bufferText(page, 'globals.xml')).toContain('<enum name="subject_1" values="off,on" value="on" />');
+});
+
+test('a glyph bound to an enum draws its value’s glyph from the table and follows the sample set; the panel shows glyphs, index and bind_index', async ({ page }) => {
+  const set = (weather: string): string => `${JSON.stringify({ u8g2gl_samples: 1, values: { weather }, rows: {} }, null, 2)}\n`;
+  session = await startDesign({ fixture: FIXTURE, files: { 'samples/rain.json': set('rain'), 'samples/none.json': set('none') } });
+  await openShell(page, session.url);
+  await openFile(page, SCREEN);
+
+  // --- The canvas: the table's glyph at the value's index; none is a space ---
+  await choose(page, 'rain');
+  await expect.poll(() => litIn(page, SKY)).toBeGreaterThan(0);
+  const rain = await litIn(page, SKY);
+  await choose(page, 'none');
+  await expect.poll(() => litIn(page, SKY)).toBe(0);
+  await choose(page, 'rain');
+  await expect.poll(() => litIn(page, SKY)).toBe(rain);
+
+  // --- The panel: the table, the index and its binding ---
+  await clickCanvas(page, SKY.x + SKY.width / 2, SKY.y + SKY.height / 2);
+  const panel = page.getByRole('complementary', { name: 'Properties' });
+  await expect(panel.locator('.panel-title')).toHaveText('u8g2gl_glyph');
+  await expect(panel.locator('[data-field="glyphs"]')).toHaveCount(1);
+  await expect(panel.locator('[data-field="index"]')).toHaveCount(1);
+  await expect(panel.locator('[data-field="bind_index"]').getByRole('combobox', { name: 'bind_index' })).toHaveValue('weather');
 });

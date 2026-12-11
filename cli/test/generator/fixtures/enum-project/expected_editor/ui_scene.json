@@ -29,14 +29,16 @@
   ],
   "styles": [],
   "fonts": [
-    "u8g2_font_6x10_mr"
+    "u8g2_font_6x10_mr",
+    "u8g2_font_unifont_t_symbols"
   ],
   "images": [],
   "screens": [
     {
       "name": "home",
-      "objects": 5,
+      "objects": 6,
       "parents": [
+        null,
         null,
         null,
         null,
@@ -239,6 +241,55 @@
               "subject": "weather",
               "subject_type": "int",
               "fmt": "%d"
+            }
+          ],
+          "flags": []
+        },
+        {
+          "name": "sky",
+          "tag": "u8g2gl_glyph",
+          "realisation": "object",
+          "source": {
+            "file": "screens/screen_home.xml",
+            "line": 26,
+            "column": 9,
+            "start": 1509,
+            "end": 1718
+          },
+          "class": "u8g2gl_glyph",
+          "object": 5,
+          "parent": null,
+          "rect": [
+            64,
+            44,
+            20,
+            20
+          ],
+          "properties": [
+            {
+              "name": "font",
+              "value": "u8g2_font_unifont_t_symbols"
+            },
+            {
+              "name": "align",
+              "value": "center"
+            },
+            {
+              "name": "valign",
+              "value": "center"
+            },
+            {
+              "name": "glyphs",
+              "value": " ☀☁☂"
+            }
+          ],
+          "styles": [],
+          "style_overrides": [],
+          "bindings": [
+            {
+              "name": "bind_index",
+              "subject": "weather",
+              "subject_type": "int"
             }
           ],
           "flags": []

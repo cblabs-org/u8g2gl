@@ -111,7 +111,7 @@ describe('enum subjects: the generated C++', () => {
         '    UI_WEATHER_PARTLY_CLOUDY = 2,',
         '    UI_WEATHER_RAIN = 3,',
         '};',
-        'extern u8g2gl_subject_int_n<4> ui_subject_weather;',
+        'extern u8g2gl_subject_int_n<5> ui_subject_weather;',
         'void ui_set_weather(ui_weather_t value);',
       ].join('\n'),
     );
@@ -122,7 +122,7 @@ describe('enum subjects: the generated C++', () => {
 
   it('stores it as an int subject booting on its value, or its first value when none is written', () => {
     const subjects = generated.files.find((file) => file.path === 'ui_subjects.cpp')?.content ?? '';
-    expect(subjects).toContain('u8g2gl_subject_int_n<4> ui_subject_weather(UI_WEATHER_CLEAR);');
+    expect(subjects).toContain('u8g2gl_subject_int_n<5> ui_subject_weather(UI_WEATHER_CLEAR);');
     expect(subjects).toContain('u8g2gl_subject_int_n<1> ui_subject_mode(UI_MODE_OFF);');
   });
 
@@ -134,7 +134,15 @@ describe('enum subjects: the generated C++', () => {
       'ui_obj_dry_note.bind_flag_if_gt(&ui_subject_weather, 2, U8G2GL_FLAG_HIDDEN);',
       'ui_obj_level.bind_value(&ui_subject_weather);',
       'ui_obj_index_text.bind_text(&ui_subject_weather, "%d");',
+      'ui_obj_sky.bind_index(&ui_subject_weather);',
     ]);
+  });
+
+  it("chooses a glyph from a table by the enum's index: the table a string literal the widget points at", () => {
+    const unit = generated.files.find((file) => file.path === 'ui_screen_home.cpp')?.content ?? '';
+    expect(unit).toContain('    ui_obj_sky.set_glyphs(" \\342\\230\\200\\342\\230\\201\\342\\230\\202");');
+    expect(unit).not.toContain('ui_obj_sky.set_glyph(');
+    expect(unit).not.toContain('ui_obj_sky.set_index(');
   });
 });
 
@@ -159,7 +167,7 @@ describe('enum subjects: the rules on a declaration', () => {
       [DIAGNOSTIC_CODES.INVALID_NAME, 'very wet'],
     ]);
     const located = result.diagnostics.find((d) => d.offendingText === '2wet');
-    expect([located?.file, located?.line]).toEqual(['globals.xml', 8]);
+    expect([located?.file, located?.line]).toEqual(['globals.xml', 9]);
   });
 
   it('an empty value, as a doubled comma writes, is no identifier', async () => {

@@ -14160,11 +14160,11 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_glyph.xml",
-   "sha256": "1043db51f562d2506d13ba77a72152b24bad25c3ffb0f94693f45090678fee3d",
+   "sha256": "db34b678f91e8df6dcbbbad7715c8258f123426e25b096c919955940d3959025",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "9:1",
+    "endLoc": "17:1",
     "attributes": [
      [
       "name",
@@ -14184,7 +14184,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "8:3",
+      "endLoc": "16:3",
       "attributes": [
        [
         "label",
@@ -14200,15 +14200,15 @@
        ],
        [
         "description",
-        "One character drawn from a font, such as an icon from an icon font.",
+        "One character from a font, such as an icon: a fixed glyph, or one of a table chosen by an index.",
         "3:53",
         "3:40"
        ],
        [
         "icon",
         "case-sensitive",
-        "3:128",
-        "3:122"
+        "3:157",
+        "3:151"
        ]
       ],
       "comments": [],
@@ -14216,7 +14216,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "5:58",
+        "endLoc": "5:92",
         "attributes": [
          [
           "name",
@@ -14237,14 +14237,8 @@
           "4:35"
          ],
          [
-          "required",
-          "true",
-          "4:64",
-          "4:54"
-         ],
-         [
           "help",
-          "16-bit glyph codepoint from font table.",
+          "The glyph's 16-bit codepoint in the font. Write this or glyphs, not both.",
           "5:17",
           "5:11"
          ]
@@ -14255,37 +14249,136 @@
        {
         "name": "prop",
         "loc": "6:5",
-        "endLoc": "7:50",
+        "endLoc": "9:49",
         "attributes": [
          [
           "name",
-          "font",
+          "glyphs",
           "6:17",
           "6:11"
          ],
          [
           "type",
+          "string",
+          "6:31",
+          "6:25"
+         ],
+         [
+          "setter",
+          "set_glyphs",
+          "6:47",
+          "6:39"
+         ],
+         [
+          "help",
+          "A table of glyphs, one per character, which index chooses from: index 0 is the first.\n                Write the characters themselves, any UTF-8 the font has. A space draws nothing.\n                Write this or glyph, not both.",
+          "7:17",
+          "7:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "10:5",
+        "endLoc": "12:68",
+        "attributes": [
+         [
+          "name",
+          "index",
+          "10:17",
+          "10:11"
+         ],
+         [
+          "type",
+          "int",
+          "10:30",
+          "10:24"
+         ],
+         [
+          "setter",
+          "set_index",
+          "10:43",
+          "10:35"
+         ],
+         [
+          "default",
+          "0",
+          "10:63",
+          "10:54"
+         ],
+         [
+          "help",
+          "Which of glyphs is drawn, from 0. Outside the table, nothing is drawn.\n                bind_index drives it from an int or enum subject.",
+          "11:17",
+          "11:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "13:5",
+        "endLoc": "14:50",
+        "attributes": [
+         [
+          "name",
           "font",
-          "6:29",
-          "6:23"
+          "13:17",
+          "13:11"
+         ],
+         [
+          "type",
+          "font",
+          "13:29",
+          "13:23"
          ],
          [
           "setter",
           "set_font",
-          "6:43",
-          "6:35"
+          "13:43",
+          "13:35"
          ],
          [
           "required",
           "true",
-          "6:63",
-          "6:53"
+          "13:63",
+          "13:53"
          ],
          [
           "help",
           "U8G2 font containing the glyph.",
-          "7:17",
-          "7:11"
+          "14:17",
+          "14:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "15:5",
+        "endLoc": "15:60",
+        "attributes": [
+         [
+          "name",
+          "bind_index",
+          "15:17",
+          "15:11"
+         ],
+         [
+          "type",
+          "int",
+          "15:35",
+          "15:29"
+         ],
+         [
+          "setter",
+          "bind_index",
+          "15:48",
+          "15:40"
          ]
         ],
         "comments": [],

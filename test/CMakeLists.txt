@@ -919,6 +919,31 @@ target_compile_options(test_label_valign PRIVATE
 )
 u8g2gl_discover_tests(test_label_valign)
 
+# --- Real U8G2: a glyph's table, index and placement ---
+# Which glyph a table and index choose, and where align and valign put it, are
+# matters of glyph metrics, which only real U8G2 has: the placement reference is
+# a one-character u8g2gl_label in the same box. Built as test_label_valign is.
+add_executable(test_glyph_pixels
+    test_glyph_pixels.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_glyph_pixels PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_glyph_pixels SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_glyph_pixels PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_glyph_pixels PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_glyph_pixels)
+
 # --- Real U8G2: a label's dots mode ---
 # Which whole glyphs fit before "...", and where the shortened text is then
 # aligned, are matters of glyph metrics, which only real U8G2 has: each case is

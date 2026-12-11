@@ -58,13 +58,13 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 21, 0);
 // which is why this header must be included first (§13.7).
 
 // The busiest screen is 'home'.
-#define U8G2GL_MAX_OBJECTS_PER_SCREEN 5
+#define U8G2GL_MAX_OBJECTS_PER_SCREEN 6
 
 // The busiest object is 'rain_note'.
 #define U8G2GL_MAX_BINDINGS_PER_OBJ 1
 
 // The true sum across every object, never objects x bindings ([D-21]).
-#define U8G2GL_MAX_TOTAL_BINDINGS 5
+#define U8G2GL_MAX_TOTAL_BINDINGS 6
 
 // The project declares no styles.
 #define U8G2GL_MAX_STYLES 0

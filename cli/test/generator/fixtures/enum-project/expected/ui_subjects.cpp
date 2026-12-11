@@ -8,8 +8,8 @@
 
 // --- Subjects (§8) — storage sized from this document ([D-21]) ---
 
-// weather: 4 observers; 4 object bindings; no frame-dirty observer.
-u8g2gl_subject_int_n<4> ui_subject_weather(UI_WEATHER_CLEAR);
+// weather: 5 observers; 5 object bindings; no frame-dirty observer.
+u8g2gl_subject_int_n<5> ui_subject_weather(UI_WEATHER_CLEAR);
 
 // mode: 1 observer; 1 object binding; no frame-dirty observer.
 u8g2gl_subject_int_n<1> ui_subject_mode(UI_MODE_OFF);

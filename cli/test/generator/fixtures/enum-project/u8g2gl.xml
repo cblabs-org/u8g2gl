@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- A generator fixture for enum subjects (§8.1): an int subject whose values
      have names. It generates a C++ enum and a typed setter, binds wherever an
-     int subject does, and a flag directive's ref_value may name a value. The
-     C++ suite compiles it (test_enum_subjects.cpp) and sets each value. -->
+     int subject does, and a flag directive's ref_value may name a value; a
+     glyph's bind_index chooses one of its glyphs by it. The C++ suite compiles
+     it (test_enum_subjects.cpp) and sets each value. -->
 <u8g2gl schema="0.7" name="enum_project" version="1.0.0">
     <targets>
         <target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />

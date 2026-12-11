@@ -222,12 +222,10 @@ describe('a setter prop outside the ten is refused: UNKNOWN_ATTRIBUTE in both jo
   });
 
   it('a refused override does not satisfy a required prop', () => {
-    // `glyph` is required and has a setter; only the attribute supplies it now.
-    const result = journeys(
-      `        <u8g2gl_glyph name="g" x="0" y="0" width="10" height="10" font="${FONT}" style_glyph="65" />`,
-    );
+    // `src` is required and has a setter; only the attribute supplies it now.
+    const result = journeys(`        <u8g2gl_xbm name="g" x="0" y="0" width="10" height="10" style_src="icon" />`);
     expect(errorsOf(result.validated.diagnostics).sort()).toEqual(
-      [`${DIAGNOSTIC_CODES.MISSING_REQUIRED}:glyph`, `${DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE}:style_glyph`].sort(),
+      [`${DIAGNOSTIC_CODES.MISSING_REQUIRED}:src`, `${DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE}:style_src`].sort(),
     );
     expect(errorsOf(result.generated.diagnostics).sort()).toEqual(errorsOf(result.validated.diagnostics).sort());
   });

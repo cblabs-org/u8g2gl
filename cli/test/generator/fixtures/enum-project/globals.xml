@@ -2,6 +2,7 @@
 <globals>
     <fonts>
         <builtin name="u8g2_font_6x10_mr" />
+        <builtin name="u8g2_font_unifont_t_symbols" />
     </fonts>
     <subjects>
         <!-- Boots on its written value, clear (index 1). -->

@@ -261,7 +261,39 @@ Each widget class ships an `<api>` manifest the generator reads at build time; g
 
 *Rationale:* the two manifests were identical but for three properties, so six declarations were maintained in two places. Overflow was already expressed twice and inconsistently — as a boolean on one widget, and as an entire second widget for the third behaviour. LVGL's single `lv_label` with a `long_mode` enum is both the familiar model (§1.4) and the correct one.
 
-*Cost:* roughly 16 bytes per label instance, since every label now carries scroll state. `wrap` is deliberately **not** offered — U8G2GL labels are single-line.
+*Cost:* roughly 16 bytes per label instance, since every label now carries scroll state. **`<u8g2gl_glyph>`** (*DB-2; runtime 0.22, CLI 0.36*) draws one glyph of
+its font: either `glyph`, a 16-bit codepoint, or one character of `glyphs`,
+a table written as the characters themselves, chosen by `index` (default 0),
+which `bind_index` drives from an int or enum subject (§8.1):
+
+```xml
+<enum name="weather" values="none,clear,cloudy,rain" />
+<u8g2gl_glyph name="sky" x="64" y="44" width="20" height="20"
+              font="u8g2_font_unifont_t_symbols" glyphs=" ☀☁☂"
+              bind_index="weather" align="center" />
+```
+
+The table is UTF-8, one glyph per character, so the index counts characters,
+not bytes. A space in it, an index below 0 or past its end, malformed UTF-8,
+or a character past U+FFFF (U8G2's `drawGlyph()` takes 16 bits) draws
+nothing — `none` above is a space for that reason. `glyph` is no longer
+required; write one of `glyph` and `glyphs`. The widget is zero-copy ([D-1]):
+`glyphs` is generated as a string literal the widget points at, and it is
+decoded where it is drawn, walking at most `index` characters, rather than
+cached, so the widget costs one pointer and one `int32_t` more than before
+(`sizeof` 64 → 72 bytes on a 64-bit host, 44 → 52 on wasm32).
+
+**Placement.** The glyph is placed in its box exactly as a one-character
+`<u8g2gl_label>` is: horizontally by `align` (default `left`) against the
+glyph's width as U8G2 measures it, vertically by `valign` (default `center`)
+against the font's ascent less its descent. A box with no width or no height
+places the glyph at its `x` or `y` on that axis. This applies to `glyph` as
+well as `glyphs`. **It moves an existing glyph:** before runtime 0.22 the glyph
+was drawn with its box's top-left as the font's reference point, whatever
+`align` and `valign` said, so a glyph in a box taller than its font now
+draws centred vertically unless `valign="top"` is written.
+
+`wrap` is deliberately **not** offered — U8G2GL labels are single-line.
 
 ### [D-20] Geometry is bindable; runtime layout belongs to the application
 
@@ -706,7 +738,7 @@ C++.
 |---|---|---|
 | `<u8g2gl_label>` | Text with alignment and overflow handling | `text`, `bind_text`, `bind_text_fmt`, `font`, `align`, `valign`, `long_mode`, `scroll_px_per_sec`, `initial_delay_ms`, `static_dwell_ms` |
 | `<u8g2gl_xbm>` | Monochrome bitmap | `src`, `bitmap_mode` |
-| `<u8g2gl_glyph>` | Single glyph from an icon font | `glyph`, `font` |
+| `<u8g2gl_glyph>` | Single glyph from an icon font, fixed or chosen from a table by an index | `glyph`, `glyphs`, `index`, `bind_index`, `font`, `align`, `valign` |
 | `<u8g2gl_progress_bar>` | Animated progress indicator | `bind_value`, `bind_text`, `fill_style`, `frame`, `animate_duration_ms` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
@@ -3228,7 +3260,7 @@ Re-scoped from v0.1. The largest change: the Wasm renderer moves from Phase 3 to
 | **Q-9** | **`setter=` has a third meaning.** On a `<bind>`, `setter=` names a *prop*, not a method: `<bind name="bind_width" setter="width">`. §13.1 says [D-18] removed `setter=`'s double meaning by introducing `draw=`, and this is a third one. **Sharpened by PR-4R2 (2026-10-06):** this is no longer only untidy. The overloaded attribute is what allowed a manifest to reach a geometry setter under another name, generating a call that did not compile, because [D-20] keys origin, clamp and anchor by the binding's *name*. §13.1 now refuses the alias, so the defect is closed — but it closed with a validation rule rather than by removing the ambiguity that produced it. The demonstrated need §1.5 was waiting for has arrived. Resolve at the next schema bump; `prop=` is the obvious candidate. **Partly answered in schema 0.7 (runtime 0.22, CLI 0.36):** `prop=` now exists on `<bind>`, for layout + C++ widgets only (§13.1), where the generator writes the bind method into the generated base. The rest stays open: a drawing manifest's `setter=` still names a prop, and whether `prop=` should replace that use is undecided | Next schema bump |
 | **Q-10** | **Text properties live on the base object.** `font`, `align` and text binding are on `u8g2gl_obj`, so every element inherits them — including a box or a line that can't use them. The editor's property panel will show them. That conflicts with the standards' "do not grow `u8g2gl_obj` to serve one widget". Options: an intermediate text base class, or leave the C++ as it is and hide the properties per manifest. Decide before E-2 builds the property panel on top of it *E-D ruling, 2026-10-26 ([EDITOR-DESIGN.md](../.agents/skills/principal-architect-workspace/e-d-editor-design/EDITOR-DESIGN.md) §7):* (1) since [D-18] a box or a line does not extend `u8g2gl_obj`, so the example above is out of date; the question remains for obj-derived classes that draw no text and for every project widget. (2) E-2's panel shows a widget's own props first, then inherited ones in a collapsed *From u8g2gl_obj* group. (3) An intermediate text class is rejected for now. (4) Hiding an inherited prop per manifest is schema surface, decided at checkpoint C4. | E-2 |
 | **Q-11** | **The catalogue doesn't record its source.** [D-14] builds the display catalogue from U8G2's own tables, but `catalogue.json` doesn't record which U8G2 version or commit it came from, and the builder takes `--u8g2-path` without recording it. So the catalogue can't be reproduced, or diffed across a U8G2 upgrade. Record the source commit in the catalogue. **CLOSED by PR-04 WO4c (2026-09-15):** U8G2 is a git submodule at `extern/u8g2` pinned to 2.36.18, the builder defaults to it, and the tag and commit are recorded in `cli/src/data/catalogue-source.json` — a sibling file, so the `CATALOGUE` export's shape is unchanged | **Closed** |
-| **Q-12** | **`bind_src` / `bind_glyph`.** §6.3 used to list them, but no manifest declared them and nothing in the runtime implemented them, so they've been removed. Binding an image or icon glyph to a subject — a Wi-Fi strength icon, say — is the likely first real need. This is additive, a minor bump. Defer until a screen needs it | Phase 2 |
+| ~~Q-12~~ | ~~**`bind_src` / `bind_glyph`.** §6.3 used to list them, but no manifest declared them and nothing in the runtime implemented them, so they've been removed. Binding an image or icon glyph to a subject — a Wi-Fi strength icon, say — is the likely first real need.~~ | **Resolved** in schema 0.7 (runtime 0.22, CLI 0.36) for a glyph: `<u8g2gl_glyph>`'s `glyphs` table and `bind_index`, which an int or enum subject (§8.1) drives (§6.3). No `bind_glyph` taking a codepoint was added: a table names the glyphs a screen can show, where a codepoint subject would let the application draw any. An image chosen by a subject remains one `<u8g2gl_xbm>` per image with `bind_flag_if_*` |
 | **Q-13** | **`$prop` interpolation inside text.** A whole-value `$name` substitutes; `text="Hi $who"` does not, and is a hard error as of PR-04 (WO7b) rather than passing `$who` through to generated output. Interpolation is additive, so §1.5 applies: defer until a real composite needs a composed string, then decide at the next schema bump | Next schema bump |
 | **Q-14** | **Send only dirty tiles.** [D-4]'s redraw stays full-frame. The question is whether to *send* only the tiles covered by the union of dirty object bounds, including each moved or hidden object's previous bounds, using U8G2's `updateDisplayArea()`. Measure bus time per frame, whole buffer against dirty tiles only, on I²C and on SPI, for one real departures-board screen. Adopt it only if the saving matters. **SPI half answered:** SPI (SSD1322, 10 MHz) measured 2026-10-13: full frame 11.8 ms, one label's tiles 4.4 ms; the saving is material above roughly 10 frames/s. **I²C open.** U8G2 can also cap how many tiles go out per call, which fits `ui_handler()`'s cooperative scheduling ([D-15]). Prior art: UiUiUi ([concept.md §4.2](concept.md)) | Q-4 / Phase 1 exit |
 | **Q-15** | **A "cards" element** — one container showing exactly one of its children, chosen by an integer subject, equivalent to UiUiUi's `UICards`. Today this takes `bind_flag_if` on every child, which is clumsy. It would switch between modes or pages within one region of a screen — the mechanism a carousel would drive. It is *not* a modal: modals need overlays and z-order beyond document order, which ui_spec §7.3 excludes, and a cards element needs neither. It would be a *mechanism*. Carousel *policy* stays in `modules/U8G2GLDisplay`, as ui_spec §7.3 already rules. It adds schema surface, so §1.5 applies: defer until E-3's navigation design or a departures-board carousel actually needs it | E-3 |

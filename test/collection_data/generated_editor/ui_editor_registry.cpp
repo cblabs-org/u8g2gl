@@ -512,6 +512,20 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_glyph_properties[] = {
             return true;
         },
         U8G2GL_EDITOR_INT},
+    // glyphs (string)
+    {"glyphs",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_glyph*>(obj)->set_glyphs(value.text);
+            return true;
+        },
+        U8G2GL_EDITOR_STRING},
+    // index (int)
+    {"index",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_glyph*>(obj)->set_index(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
 };
 static const u8g2gl_editor_binding ui_editor_u8g2gl_glyph_bindings[] = {
     // bind_text (string subject)
@@ -560,6 +574,14 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_glyph_bindings[] = {
             if (origin != 0) { return false; }
             if (fmt != nullptr) { return false; }
             return static_cast<u8g2gl_glyph*>(obj)->bind_height(static_cast<u8g2gl_subject_int_base*>(subject));
+        },
+        U8G2GL_SUBJECT_INT},
+    // bind_index (int subject)
+    {"bind_index",
+        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
+            if (origin != 0) { return false; }
+            if (fmt != nullptr) { return false; }
+            return static_cast<u8g2gl_glyph*>(obj)->bind_index(static_cast<u8g2gl_subject_int_base*>(subject));
         },
         U8G2GL_SUBJECT_INT},
 };
@@ -2020,7 +2042,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_glyph_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_glyph), alignof(u8g2gl_glyph), 14, 6, 0, 0},
+        sizeof(u8g2gl_glyph), alignof(u8g2gl_glyph), 16, 7, 0, 0},
     // u8g2gl_label
     {"u8g2gl_label",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_label(); },

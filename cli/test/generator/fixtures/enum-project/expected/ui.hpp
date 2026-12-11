@@ -69,7 +69,7 @@ enum ui_weather_t : int32_t {
     UI_WEATHER_PARTLY_CLOUDY = 2,
     UI_WEATHER_RAIN = 3,
 };
-extern u8g2gl_subject_int_n<4> ui_subject_weather;
+extern u8g2gl_subject_int_n<5> ui_subject_weather;
 void ui_set_weather(ui_weather_t value);
 
 // mode (enum, held as an int: the index of its value)
@@ -85,6 +85,7 @@ void ui_set_mode(ui_mode_t value);
 
 // --- Fonts (§14.1) ---
 extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
+extern const uint8_t* const ui_font_u8g2_font_unifont_t_symbols;
 
 // --- Images (§14.2) ---
 // globals.xml declares no <xbm> images.
@@ -92,6 +93,7 @@ extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
 // --- Element classes, for the handles below (§9.2) ---
 // Declared, not included: a handle is a reference, which needs no complete
 // type. To call through one, include the class's own header.
+class u8g2gl_glyph;
 class u8g2gl_label;
 class u8g2gl_progress_bar;
 
@@ -110,6 +112,7 @@ extern u8g2gl_label& ui_home_mode_note;
 extern u8g2gl_label& ui_home_dry_note;
 extern u8g2gl_progress_bar& ui_home_level;
 extern u8g2gl_label& ui_home_index_text;
+extern u8g2gl_glyph& ui_home_sky;
 
 // --- Project (§13.7) ---
 // init is ordered: construct, set properties, apply styles, then register

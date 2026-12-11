@@ -6,6 +6,7 @@
 
 #include "ui.hpp"
 
+#include "u8g2gl/u8g2gl_glyph.h"
 #include "u8g2gl/u8g2gl_label.h"
 #include "u8g2gl/u8g2gl_progress_bar.h"
 
@@ -15,6 +16,7 @@ static u8g2gl_label ui_obj_mode_note;  // 1
 static u8g2gl_label ui_obj_dry_note;  // 2
 static u8g2gl_progress_bar ui_obj_level;  // 3
 static u8g2gl_label ui_obj_index_text;  // 4
+static u8g2gl_glyph ui_obj_sky;  // 5
 
 // --- Handles: the named objects ui.hpp declares (§9.2) ---
 u8g2gl_label& ui_home_rain_note = ui_obj_rain_note;
@@ -22,6 +24,7 @@ u8g2gl_label& ui_home_mode_note = ui_obj_mode_note;
 u8g2gl_label& ui_home_dry_note = ui_obj_dry_note;
 u8g2gl_progress_bar& ui_home_level = ui_obj_level;
 u8g2gl_label& ui_home_index_text = ui_obj_index_text;
+u8g2gl_glyph& ui_home_sky = ui_obj_sky;
 
 // --- Object and parent tables (§13.3) ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],
@@ -33,6 +36,7 @@ static u8g2gl_obj* const ui_screen_home_objs[] = {
     &ui_obj_dry_note,
     &ui_obj_level,
     &ui_obj_index_text,
+    &ui_obj_sky,
 };
 static const uint8_t ui_screen_home_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_rain_note
@@ -40,6 +44,7 @@ static const uint8_t ui_screen_home_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_dry_note
     U8G2GL_NO_PARENT,  // ui_obj_level
     U8G2GL_NO_PARENT,  // ui_obj_index_text
+    U8G2GL_NO_PARENT,  // ui_obj_sky
 };
 
 // --- init: construct, apply styles, set properties, register bindings (§13.7) ---
@@ -68,6 +73,12 @@ void ui_screen_home_init() {
     ui_obj_index_text.set_coords(0, 44, 60, 12);
     ui_obj_index_text.set_font(ui_font_u8g2_font_6x10_mr);
 
+    ui_obj_sky.set_coords(64, 44, 20, 20);
+    ui_obj_sky.set_font(ui_font_u8g2_font_unifont_t_symbols);
+    ui_obj_sky.set_align(U8G2GL_ALIGN_CENTER);
+    ui_obj_sky.set_valign(U8G2GL_VALIGN_CENTER);
+    ui_obj_sky.set_glyphs(" \342\230\200\342\230\201\342\230\202");
+
     // --- Step 4: Register bindings, last, so no observer fires against a
     // partly configured object (§13.7) ---
     // Each bind_*() returns false only when a pool is full. The pools are
@@ -77,6 +88,7 @@ void ui_screen_home_init() {
     ui_obj_dry_note.bind_flag_if_gt(&ui_subject_weather, 2, U8G2GL_FLAG_HIDDEN);
     ui_obj_level.bind_value(&ui_subject_weather);
     ui_obj_index_text.bind_text(&ui_subject_weather, "%d");
+    ui_obj_sky.bind_index(&ui_subject_weather);
 }
 
 // --- activate / deactivate (§12.4) ---
@@ -94,6 +106,7 @@ uint32_t ui_screen_home_tick(uint32_t now_ms) {
     next = u8g2gl_min(next, ui_obj_dry_note.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_level.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_index_text.tick(now_ms));
+    next = u8g2gl_min(next, ui_obj_sky.tick(now_ms));
     return next;
 }
 
@@ -110,13 +123,14 @@ void ui_screen_home_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 2);  // ui_obj_dry_note
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 3);  // ui_obj_level
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 4);  // ui_obj_index_text
+    u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 5);  // ui_obj_sky
 }
 
 // --- The screen descriptor ui_handler() drives (§12.4) ---
 u8g2gl_screen ui_screen_home = {
     ui_screen_home_objs,
     ui_screen_home_parents,
-    5,
+    6,
     ui_screen_home_init,
     ui_screen_home_activate,
     ui_screen_home_deactivate,

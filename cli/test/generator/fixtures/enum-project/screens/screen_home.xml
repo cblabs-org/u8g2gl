@@ -21,5 +21,10 @@
                              bind_value="weather" />
         <u8g2gl_label name="index_text" x="0" y="44" width="60" height="12"
                       font="u8g2_font_6x10_mr" bind_text="weather" bind_text_fmt="%d" />
+        <!-- A glyph chosen by the enum: one per value, in order. none is a
+             space, which draws nothing; centred in its box. -->
+        <u8g2gl_glyph name="sky" x="64" y="44" width="20" height="20"
+                      font="u8g2_font_unifont_t_symbols" glyphs=" ☀☁☂"
+                      bind_index="weather" align="center" valign="center" />
     </view>
 </screen>

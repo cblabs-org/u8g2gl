@@ -13,8 +13,9 @@
  *          int subject holding its value's index, booting on its written value
  *          or its first; its typed setter takes the generated enum; a flag
  *          bound with a ref_value naming a value follows it, as does anything
- *          an int subject binds; and it costs exactly what an int subject
- *          costs, with no runtime type of its own.
+ *          an int subject binds, a glyph's bind_index among them; and it
+ *          costs exactly what an int subject costs, with no runtime type of
+ *          its own.
  *
  * Description: Builds the fixture's committed generated units with the
  *              runtime compiled against real U8G2, so a frame shows each
@@ -29,6 +30,7 @@
 #include <U8g2lib.h>
 
 #include "ui.hpp"
+#include "u8g2gl/u8g2gl_glyph.h"
 #include "u8g2gl/u8g2gl_label.h"
 #include "u8g2gl/u8g2gl_progress_bar.h"
 
@@ -45,8 +47,9 @@ struct rect {
     int h;
 };
 
-// The rain note's box, as screen_home.xml places it.
+// The rain note's and the sky glyph's boxes, as screen_home.xml places them.
 constexpr rect kRainNote = {0, 0, 60, 12};
+constexpr rect kSky = {64, 44, 20, 20};
 
 // A real U8G2 C++ object over a full frame buffer, with no hardware behind it,
 // as test_hybrid_widgets.cpp builds it.
@@ -156,4 +159,25 @@ TEST(EnumSubject, BindsWhereverAnIntSubjectDoesAsItsIndex) {
     EXPECT_EQ(ui_home_level.get_target_value(), 2);
     ui_set_weather(UI_WEATHER_CLEAR);
     EXPECT_EQ(ui_home_level.get_target_value(), 1);
+}
+
+TEST(EnumSubject, AGlyphBoundByIndexDrawsTheValuesGlyph) {
+    ensure_ui_initialised();
+    // " ☀☁☂": one glyph per value, in order.
+    EXPECT_EQ(ui_home_sky.get_index(), UI_WEATHER_CLEAR);
+    EXPECT_EQ(ui_home_sky.drawn_glyph(), 0x2600);
+
+    ui_set_weather(UI_WEATHER_RAIN);
+    EXPECT_EQ(ui_home_sky.drawn_glyph(), 0x2602);
+    real_display rain;
+    ui_screen_home.render_fn(rain.display());
+    EXPECT_GT(rain.lit(kSky), 0);
+
+    ui_set_weather(UI_WEATHER_NONE);
+    EXPECT_EQ(ui_home_sky.drawn_glyph(), 0) << "none is the table's space";
+    real_display none;
+    ui_screen_home.render_fn(none.display());
+    EXPECT_EQ(none.lit(kSky), 0);
+
+    ui_set_weather(UI_WEATHER_CLEAR);
 }
