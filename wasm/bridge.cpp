@@ -886,7 +886,7 @@ std::string style_text(const scene_json& value) {
 
 // style_from
 // One scene style as the runtime style generated ui_styles_init() builds: each
-// of §10's nine properties through its u8g2gl_style setter, so set_mask holds
+// of §10's ten properties through its u8g2gl_style setter, so set_mask holds
 // exactly what the author set. The font resolves as an element's does.
 //   style — the scene style, `{ name, properties: [{ name, value }] }`
 //   out   — receives the properties
@@ -914,6 +914,8 @@ bool style_from(const scene_json& style, u8g2gl_style* out) {
             out->set_radius(static_cast<int16_t>(std::atoi(text.c_str())));
         } else if (name == "align") {
             out->set_align(text == "center" ? U8G2GL_ALIGN_CENTER : text == "right" ? U8G2GL_ALIGN_RIGHT : U8G2GL_ALIGN_LEFT);
+        } else if (name == "valign") {
+            out->set_valign(text == "top" ? U8G2GL_VALIGN_TOP : text == "bottom" ? U8G2GL_VALIGN_BOTTOM : U8G2GL_VALIGN_CENTER);
         } else if (name == "font_mode") {
             out->set_font_mode(text == "transparent" ? U8G2GL_FONT_MODE_TRANSPARENT : U8G2GL_FONT_MODE_SOLID);
         } else if (name == "bitmap_mode") {

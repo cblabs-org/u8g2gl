@@ -6,7 +6,7 @@
  * File: src/core/validator/value-rules.ts
  * Purpose: What a `bool` and an `enum` value may be, as one rule each. An
  *          element's attribute, an element's `style_*` override and a `<style>`'s
- *          own property all set the same nine §10 properties through the same
+ *          own property all set the same ten §10 properties through the same
  *          `u8g2gl_obj` props, so they must accept exactly the same values and
  *          say the same thing when they do not. Before PR-04 WO11b's follow-up
  *          they did not: Pass 1 carried its own sets for a style's `draw_color`,

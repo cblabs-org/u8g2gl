@@ -65,6 +65,11 @@ void u8g2gl_style::set_align(u8g2gl_align_t a) {
     set_mask |= U8G2GL_STYLE_ALIGN;
 }
 
+void u8g2gl_style::set_valign(u8g2gl_valign_t v) {
+    valign = v;
+    set_mask |= U8G2GL_STYLE_VALIGN;
+}
+
 void u8g2gl_style::set_font_mode(u8g2gl_font_mode_t m) {
     font_mode = m;
     set_mask |= U8G2GL_STYLE_FONT_MODE;
@@ -114,6 +119,9 @@ void u8g2gl_style::merge_from(const u8g2gl_style& other, uint16_t keep_mask) {
     if (take & U8G2GL_STYLE_ALIGN) {
         align = other.align;
     }
+    if (take & U8G2GL_STYLE_VALIGN) {
+        valign = other.valign;
+    }
     if (take & U8G2GL_STYLE_FONT_MODE) {
         font_mode = other.font_mode;
     }
@@ -152,6 +160,9 @@ void u8g2gl_style::clear_except(uint16_t keep_mask) {
     if (drop & U8G2GL_STYLE_ALIGN) {
         align = defaults.align;
     }
+    if (drop & U8G2GL_STYLE_VALIGN) {
+        valign = defaults.valign;
+    }
     if (drop & U8G2GL_STYLE_FONT_MODE) {
         font_mode = defaults.font_mode;
     }
@@ -169,6 +180,7 @@ void u8g2gl_style::clear() {
     border = false;
     radius = 0;
     align = U8G2GL_ALIGN_LEFT;
+    valign = U8G2GL_VALIGN_CENTER;
     font_mode = U8G2GL_FONT_MODE_SOLID;
     bitmap_mode = U8G2GL_BITMAP_MODE_SOLID;
     set_mask = 0;

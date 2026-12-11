@@ -18,12 +18,13 @@
  * - SubjectDecl: Reactive observable subject declaration
  * - COLOR_VALUES, DrawColor: §10's draw colours, the one list, and the type derived from it
  * - TEXT_ALIGN_VALUES, TextAlign: §10's alignments, the list and the type derived from it
+ * - TEXT_VALIGN_VALUES, TextValign: §10's vertical alignments, likewise
  * - FONT_MODE_VALUES, FontMode: §10's font background modes, the list and its type
  * - BITMAP_MODE_VALUES, BitmapMode: §10's bitmap background modes, the list and its type
  * - StyleDecl: Named style properties definition
  * - StylePropertyKey, StyleProperty, STYLE_PROPERTIES: §10's style properties, the one list
- * - STYLE_ATTRIBUTES: The nine canonical attributes, derived from STYLE_PROPERTIES
- * - isStyleAttribute(): Whether a `style_<name>` override names one of the nine (§10)
+ * - STYLE_ATTRIBUTES: The canonical attributes, derived from STYLE_PROPERTIES
+ * - isStyleAttribute(): Whether a `style_<name>` override names one of them (§10)
  * - styleProperties(): A style's declared properties by attribute, in applied order
  * - FontDecl: Discriminated union of font definitions (BDF or U8G2 built-in)
  * - BdfFontDecl: Custom BDF font definition with optional glyph range
@@ -125,6 +126,16 @@ export const TEXT_ALIGN_VALUES = ['left', 'center', 'right'] as const;
 export type TextAlign = (typeof TEXT_ALIGN_VALUES)[number];
 
 /**
+ * The vertical text alignments (§10), in order, as `valign` and `u8g2gl_obj`'s
+ * `valign` prop accept them. Only `u8g2gl_label` draws by it, as only
+ * text-drawing elements draw by `align`.
+ */
+export const TEXT_VALIGN_VALUES = ['top', 'center', 'bottom'] as const;
+
+/** Vertical text alignment options (§10), derived from {@link TEXT_VALIGN_VALUES}. */
+export type TextValign = (typeof TEXT_VALIGN_VALUES)[number];
+
+/**
  * The font background modes (§10), in order:
  * - 'solid': Overwrites background pixels with complementary colour
  * - 'transparent': Leaves underlying framebuffer pixels intact
@@ -160,6 +171,8 @@ export interface StyleDecl {
   readonly radius?: number;
   /** Text alignment within element width. */
   readonly align?: TextAlign;
+  /** Vertical text alignment within element height; a label draws by it. */
+  readonly valign?: TextValign;
   /** Font drawing mode. */
   readonly fontMode?: FontMode;
   /** Bitmap drawing mode. */
@@ -191,7 +204,17 @@ export interface StyleDecl {
 }
 
 /** The `StyleDecl` members that are style properties (§10). */
-export type StylePropertyKey = 'font' | 'drawColor' | 'invert' | 'padding' | 'border' | 'radius' | 'align' | 'fontMode' | 'bitmapMode';
+export type StylePropertyKey =
+  | 'font'
+  | 'drawColor'
+  | 'invert'
+  | 'padding'
+  | 'border'
+  | 'radius'
+  | 'align'
+  | 'valign'
+  | 'fontMode'
+  | 'bitmapMode';
 
 /** One style property of §10's table. */
 export interface StyleProperty {
@@ -226,23 +249,24 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   { key: 'border', attribute: 'border', setter: 'set_border', kind: 'bool' },
   { key: 'radius', attribute: 'radius', setter: 'set_radius', kind: 'int' },
   { key: 'align', attribute: 'align', setter: 'set_align', kind: 'text' },
+  { key: 'valign', attribute: 'valign', setter: 'set_valign', kind: 'text' },
   { key: 'fontMode', attribute: 'font_mode', setter: 'set_font_mode', kind: 'text', aliases: ['fontMode'] },
   { key: 'bitmapMode', attribute: 'bitmap_mode', setter: 'set_bitmap_mode', kind: 'text', aliases: ['bitmapMode'] },
 ];
 
 /**
- * §10's nine style attributes, canonical snake_case, in {@link STYLE_PROPERTIES}
+ * §10's style attributes, canonical snake_case, in {@link STYLE_PROPERTIES}
  * order — derived from that table, never written out a second time. The order
  * is the table's so a message listing them is the same on every run (§13.9).
  */
 export const STYLE_ATTRIBUTES: readonly string[] = STYLE_PROPERTIES.map((property) => property.attribute);
 
 /**
- * @brief Whether `name` is one of §10's nine style properties, and so may be
+ * @brief Whether `name` is one of §10's style properties, and so may be
  *        overridden inline as `style_<name>`.
  *
  * **The one rule for inline overrides** (PR-4R WO2). §10 restricts `style_*` to
- * the nine: `style_` tells a reader "this is styling", and a general per-element
+ * them: `style_` tells a reader "this is styling", and a general per-element
  * override of any prop that happens to have a setter is a different feature,
  * which §1.5 says waits for a demonstrated need. The validator refuses what
  * fails it and the screen model applies only what passes it, so the firmware
@@ -256,7 +280,7 @@ export const STYLE_ATTRIBUTES: readonly string[] = STYLE_PROPERTIES.map((propert
  * prop of that name to apply it through ([D-17]).
  *
  * @param name The overridden property, without the `style_` prefix.
- * @return true for exactly the nine {@link STYLE_ATTRIBUTES}.
+ * @return true for exactly the {@link STYLE_ATTRIBUTES}.
  */
 export function isStyleAttribute(name: string): boolean {
   return STYLE_ATTRIBUTES.includes(name);

@@ -5,7 +5,7 @@
  *
  * File: src/core/generator/emit/styles.ts
  * Purpose: The styles unit — one `u8g2gl_style` per declared style (§10, §13.4).
- *          Monochrome collapses styling to nine properties, so a style is a flat
+ *          Monochrome collapses styling to ten properties, so a style is a flat
  *          struct rather than a cascade; what it still needs is a record of
  *          *which* properties were set, because that is what lets a style
  *          selectively override an element's own values.

@@ -15,5 +15,14 @@
         <u8g2gl_label name="marquee" x="0" y="34" width="60" height="30"
                       font="u8g2_font_6x10_mr" text="A line far wider than its box"
                       long_mode="scroll" valign="bottom" />
+        <!-- From a style: bottom, with no valign of the label's own. -->
+        <u8g2gl_label name="styled" x="62" y="34" width="20" height="30"
+                      font="u8g2_font_6x10_mr" text="S" style="sink" />
+        <!-- The label's own valign wins over its style's. -->
+        <u8g2gl_label name="own" x="84" y="34" width="20" height="30"
+                      font="u8g2_font_6x10_mr" text="O" style="sink" valign="top" />
+        <!-- An inline override, as style_align is. -->
+        <u8g2gl_label name="overridden" x="106" y="34" width="20" height="30"
+                      font="u8g2_font_6x10_mr" text="I" style_valign="top" />
     </view>
 </screen>

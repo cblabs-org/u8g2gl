@@ -8,11 +8,13 @@
  *
  * File: include/u8g2gl/u8g2gl_style.h
  * Purpose: The complete visual vocabulary for a 1-bit display. Monochrome
- *          collapses styling to nine properties — there is no colour, no
+ *          collapses styling to ten properties — there is no colour, no
  *          gradient, no opacity and no shadow to describe — so this is a flat
  *          struct rather than the cascade a colour framework needs. (`truncate`
- *          was the tenth; PR-3R WO2 deleted it — [D-19]'s long_mode="clip" on
- *          u8g2gl_label replaces what it did.)
+ *          was once among them; PR-3R WO2 deleted it — [D-19]'s
+ *          long_mode="clip" on u8g2gl_label replaces what it did.) `valign`
+ *          joined `align` here so a `<style>` can set both; only u8g2gl_label
+ *          reads it, as only text-drawing elements read `align`.
  *
  *          A set_mask bitfield records which properties were explicitly set, so
  *          merging a named style over an object's own overrides can tell "set to
@@ -25,7 +27,7 @@
  *              properties
  *
  * Exported Classes:
- * - u8g2gl_style: struct holding the 9 style properties
+ * - u8g2gl_style: struct holding the 10 style properties
  *
  *     Style API:
  *     - set_font(), etc.: Individual property setters, recording set_mask
@@ -54,6 +56,7 @@ enum u8g2gl_style_prop_t : uint16_t {
     // as harmless noise instead of silently meaning a different property.
     U8G2GL_STYLE_FONT_MODE    = (1 << 8),
     U8G2GL_STYLE_BITMAP_MODE  = (1 << 9),
+    U8G2GL_STYLE_VALIGN       = (1 << 10),
 };
 
 struct u8g2gl_style {
@@ -69,6 +72,7 @@ struct u8g2gl_style {
 
     u8g2gl_color_t draw_color = U8G2GL_COLOR_1;
     u8g2gl_align_t align = U8G2GL_ALIGN_LEFT;
+    u8g2gl_valign_t valign = U8G2GL_VALIGN_CENTER;  // Read by u8g2gl_label only
     u8g2gl_font_mode_t font_mode = U8G2GL_FONT_MODE_SOLID;
     u8g2gl_bitmap_mode_t bitmap_mode = U8G2GL_BITMAP_MODE_SOLID;
     bool invert = false;
@@ -82,6 +86,7 @@ struct u8g2gl_style {
     void set_border(bool b);
     void set_radius(int16_t r);
     void set_align(u8g2gl_align_t a);
+    void set_valign(u8g2gl_valign_t v);
     void set_font_mode(u8g2gl_font_mode_t m);
     void set_bitmap_mode(u8g2gl_bitmap_mode_t m);
 
