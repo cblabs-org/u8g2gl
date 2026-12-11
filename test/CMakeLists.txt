@@ -1510,6 +1510,42 @@ target_compile_options(test_hybrid_editor PRIVATE
 )
 u8g2gl_discover_tests(test_hybrid_editor)
 
+# --- Enum subjects: an int subject with named values (design_spec §8.1) ---
+# The CLI's enum-project fixture's committed generated units, built with the
+# runtime compiled against real U8G2: each enum's typed setter moves the flags
+# bound by a value's name, and the frame shows it.
+# cli/test/generator/enum-golden.test.ts fails if regenerating the fixture
+# changes a committed byte.
+set(U8G2GL_ENUM_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/enum-project)
+
+add_executable(test_enum_subjects
+    test_enum_subjects.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${U8G2GL_ENUM_DIR}/expected/ui.cpp
+    ${U8G2GL_ENUM_DIR}/expected/ui_fonts.cpp
+    ${U8G2GL_ENUM_DIR}/expected/ui_images.cpp
+    ${U8G2GL_ENUM_DIR}/expected/ui_screen_home.cpp
+    ${U8G2GL_ENUM_DIR}/expected/ui_styles.cpp
+    ${U8G2GL_ENUM_DIR}/expected/ui_subjects.cpp
+)
+target_include_directories(test_enum_subjects PRIVATE
+    ${U8G2GL_ENUM_DIR}/expected
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_enum_subjects SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_enum_subjects PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_enum_subjects PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_enum_subjects)
+
 # --- New widget…: each kind's stubs build and run as written (ui_spec §7.2) ---
 # The CLI's new-widget-project fixture holds widgets exactly as the designer's
 # New widget… writes them, stubs unedited: its committed generated units are

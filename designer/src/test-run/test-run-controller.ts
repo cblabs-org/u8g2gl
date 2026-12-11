@@ -417,7 +417,7 @@ export class TestRunController {
     let refusal: string | undefined;
     for (const screen of screens) {
       for (const set of [undefined, ...sets.filter((candidate) => fitsScreen(candidate.fit, screen.file))]) {
-        const values = set === undefined ? result.subjectValues : sampleValuesJson(result.subjectValues, set.applied);
+        const values = set === undefined ? result.subjectValues : sampleValuesJson(result.subjectValues, set.applied, result.sampleShape.subjects);
         const rows = set === undefined ? undefined : collectionDataJson(set.applied, screen.file);
         // Activated last, as the firmware boots: data first, then the screen,
         // whose activation focuses its ring's first visible, enabled member

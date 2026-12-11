@@ -207,6 +207,7 @@ const ITEM_KINDS: Readonly<Record<string, ReferenceKind>> = {
   'subject-string': 'subject',
   'subject-bool': 'subject',
   'subject-time': 'subject',
+  'subject-enum': 'subject',
   'const-int': 'const',
   'const-string': 'const',
   style: 'style',

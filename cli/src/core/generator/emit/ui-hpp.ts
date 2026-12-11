@@ -90,7 +90,7 @@ import { GENERATED_CONFIG_HEADER } from './generated-config.js';
 import { fontDeclarations } from './fonts.js';
 import { imageDeclarations, PROGMEM_MACRO } from './images.js';
 import { STYLES_INIT_FUNCTION, styleIdentifiers } from './styles.js';
-import { SUBJECTS_INIT_FUNCTION, subjectDeclarations } from './subjects.js';
+import { SUBJECTS_INIT_FUNCTION, subjectDeclarations, subjectEnumLines } from './subjects.js';
 import { includeBlock, section, type DisplayContract, type EmittedUnit, type ProjectEmitInput } from './unit.js';
 import { elementHandles, projectInputOf, type ElementHandle } from './screen-model.js';
 import { UI_DISPATCH_FUNCTION } from '../../schema/input-model.js';
@@ -269,7 +269,13 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
     lines.push('// globals.xml declares no subjects.');
   }
   for (const { subject, type, identifier, setter } of subjects) {
-    lines.push('', `// ${subject.name} (${subject.type})`, `extern ${type} ${identifier};`, `${setter};`);
+    if (subject.values !== undefined) {
+      // An enum subject: an int subject holding the index of its value (§8.1).
+      lines.push('', `// ${subject.name} (enum, held as an int: the index of its value)`, ...subjectEnumLines(subject));
+    } else {
+      lines.push('', `// ${subject.name} (${subject.type})`);
+    }
+    lines.push(`extern ${type} ${identifier};`, `${setter};`);
   }
 
   // --- Styles (§10) ---

@@ -48,6 +48,12 @@ export interface SampleSubject {
   readonly initial: string | undefined;
   /** A string subject's capacity in characters, when declared. */
   readonly maxLen: number | undefined;
+  /**
+   * An enum subject's value names, in index order (§8.1); undefined for any
+   * other subject. A set gives an enum subject one of these names, never its
+   * index, and the canvas is given the index.
+   */
+  readonly values: readonly string[] | undefined;
   /** The fonts of the elements that draw it (`bind_text`), in document order, each once. */
   readonly fonts: readonly string[];
 }
@@ -164,7 +170,7 @@ export function sampleShapeOf(model: ProjectModel): SampleShape {
   }
   // --- Step 2: The subjects, each with the fonts that draw it ---
   const subjects = (model.globals.subjects ?? []).map(
-    (s): SampleSubject => ({ name: s.name, type: s.type, initial: s.default, maxLen: s.maxLen, fonts: drawnIn.get(s.name) ?? [] }),
+    (s): SampleSubject => ({ name: s.name, type: s.type, initial: s.default, maxLen: s.maxLen, values: s.values, fonts: drawnIn.get(s.name) ?? [] }),
   );
   return { subjects, collections, screenFiles, elements };
 }

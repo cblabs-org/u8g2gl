@@ -13,8 +13,8 @@
  *          prefix rule is written once.
  * Description: Spelling helpers for every row of §13.4's table: screen functions
  *              (§13.7) and the screen's object and parent tables (§13.3), objects,
- *              composite children, subjects and their setters, fonts, images and
- *              styles.
+ *              composite children, subjects and their setters (and an enum
+ *              subject's type and enumerators), fonts, images and styles.
  *
  *              **Every emitted object is `ui_obj_<name>`** (Chief Architect,
  *              2026-09-19, §13.4): a bare `clock` collided with `<time.h>`'s
@@ -58,7 +58,7 @@
  *   STYLES_INIT_FUNCTION, RUNTIME_HANDLER_FUNCTION: the fixed names in the `ui_`
  *   namespace, each spelled once and each in the collision table
  * - screenFunctionIdentifier(), screenTableIdentifier(), screenDescriptorIdentifier(), subjectIdentifier(),
- *   subjectSetterIdentifier(), fontIdentifier(), imageIdentifier(),
+ *   subjectSetterIdentifier(), subjectEnumIdentifier(), subjectEnumeratorIdentifier(), fontIdentifier(), imageIdentifier(),
  *   styleIdentifier(), objectIdentifier(), childIdentifier(): Spell one identifier
  * - mangleIdentifiers():              Build and collision-check a project's table
  */
@@ -138,6 +138,8 @@ export type IdentifierKind =
   | 'object'
   | 'subject'
   | 'subject_setter'
+  | 'subject_enum'
+  | 'subject_enumerator'
   | 'font'
   | 'image'
   | 'style';
@@ -271,6 +273,25 @@ export function subjectIdentifier(subject: string): string {
 /** `ui_set_temperature`. */
 export function subjectSetterIdentifier(subject: string): string {
   return `ui_set_${subject}`;
+}
+
+/**
+ * @brief An enum subject's C++ enum type (§8.1): `ui_<subject>_t`, as a
+ *        facade's type is spelled (`ui_<screen>_<element>_<data>_t`).
+ */
+export function subjectEnumIdentifier(subject: string): string {
+  return `ui_${subject}_t`;
+}
+
+/**
+ * @brief One value's enumerator in an enum subject's type: `UI_` and the
+ *        subject and value names upper-cased, joined by `_`, as the runtime's
+ *        enumerators are spelled (`U8G2GL_ALIGN_LEFT`):
+ *        `UI_WEATHER_CONDITION_PARTLY_CLOUDY`. Two names may meet once
+ *        joined, or once upper-cased; the collision table checks them.
+ */
+export function subjectEnumeratorIdentifier(subject: string, value: string): string {
+  return `UI_${subject}_${value}`.toUpperCase();
 }
 
 /**
@@ -567,6 +588,23 @@ export function mangleIdentifiers(input: MangleInput): IdentifierTable {
       const description = `subject '${subject.name}'`;
       global.push(makeEntry(subjectIdentifier(subject.name), 'subject', description, subject.loc, `subject:${subject.name}`));
       global.push(makeEntry(subjectSetterIdentifier(subject.name), 'subject_setter', description, subject.loc, `subject:${subject.name}`));
+      // An enum subject's type and enumerators are declared in ui.hpp too,
+      // each value keyed apart: two values spelling one enumerator collide.
+      if (subject.values !== undefined) {
+        const valuesLoc = subject.attributeLocs?.values?.value ?? subject.loc;
+        global.push(makeEntry(subjectEnumIdentifier(subject.name), 'subject_enum', description, subject.loc, `subject:${subject.name}`));
+        for (const value of subject.values) {
+          global.push(
+            makeEntry(
+              subjectEnumeratorIdentifier(subject.name, value),
+              'subject_enumerator',
+              `value '${value}' of subject '${subject.name}'`,
+              valuesLoc,
+              `subject:${subject.name}:${value}`,
+            ),
+          );
+        }
+      }
     }
   }
   for (const font of globals?.fonts ?? []) {

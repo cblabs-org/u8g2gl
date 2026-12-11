@@ -32,6 +32,7 @@
  *   - ConstDecl: Named compile-time constant
  *   - SubjectType: Scalar subject type union ('int' | 'string' | 'bool' | 'time')
  *   - SubjectDecl: Reactive observable subject declaration
+ *   - isEnumSubject(), enumValueIndex(), enumInitialIndex(): An enum subject's values (§8.1)
  *   - DrawColor: Monochrome pixel draw mode ('0' | '1' | 'xor')
  *   - TextAlign: Horizontal text alignment ('left' | 'center' | 'right')
  *   - TextValign: Vertical text alignment ('top' | 'center' | 'bottom')
@@ -133,7 +134,10 @@ export type {
   ImageDecl,
   XbmImageDecl,
   ConvertImageDecl,
+  SubjectAttributeLocations,
 } from './globals.js';
+
+export { isEnumSubject, enumValueIndex, enumInitialIndex } from './globals.js';
 
 export {
   PROJECT_VOCABULARY,

@@ -31,6 +31,9 @@
  *              it was before sets existed. Deterministic: the same sets and
  *              project always give the same text, so its object is reused.
  *
+ *              An enum subject is set by its value's name, through its typed
+ *              setter: `ui_set_weather(UI_WEATHER_CLEAR)` (§8.1).
+ *
  *              It also lists the project's time subjects
  *              (`u8g2gl_harness_time_subjects[]`, wasm/harness.h), which the
  *              harness advances from their values at t = 0 with each frame's
@@ -50,7 +53,7 @@
 
 import type { ManifestRegistry } from '../../../core/manifest/manifest-registry.js';
 import { collectionFacadeIdentifiers } from '../../../core/realise/index.js';
-import { subjectIdentifier, subjectSetterIdentifier } from '../../../core/resolver/index.js';
+import { subjectEnumeratorIdentifier, subjectIdentifier, subjectSetterIdentifier } from '../../../core/resolver/index.js';
 import type { SubjectType } from '../../../core/schema/globals.js';
 import { loadProject } from '../../load-project.js';
 
@@ -91,6 +94,11 @@ interface SceneObject {
 export interface SampleStage {
   /** The subjects, by name, with their types. */
   readonly subjects: ReadonlyMap<string, SubjectType>;
+  /**
+   * Each enum subject's value names, by subject name (§8.1). A set gives an
+   * enum subject a value's name, which its typed setter takes as the enumerator.
+   */
+  readonly enumValues: ReadonlyMap<string, readonly string[]>;
   /** The manifests: a class's `<data>`. */
   readonly manifests: ManifestRegistry;
   /** Each screen's objects in the scene, by screen name. */
@@ -142,6 +150,7 @@ export function parseTestRunSampleSets(sets: unknown): readonly TestRunSampleSet
 export function readSampleStage(projectRoot: string, sceneJson: string): SampleStage {
   const loaded = loadProject(projectRoot);
   const subjects = new Map((loaded.model.globals.subjects ?? []).map((s) => [s.name, s.type] as const));
+  const enumValues = new Map((loaded.model.globals.subjects ?? []).flatMap((s) => (s.values === undefined ? [] : [[s.name, s.values] as const])));
   const scene = JSON.parse(sceneJson) as { screens?: Array<{ name?: string; elements?: Array<Record<string, unknown>> }> };
   const objects = new Map<string, SceneObject[]>();
   for (const screen of scene.screens ?? []) {
@@ -155,7 +164,7 @@ export function readSampleStage(projectRoot: string, sceneJson: string): SampleS
       ),
     );
   }
-  return { subjects, manifests: loaded.model.manifests, objects };
+  return { subjects, enumValues, manifests: loaded.model.manifests, objects };
 }
 
 /**
@@ -176,6 +185,15 @@ export function sampleSetUnit(sets: readonly TestRunSampleSet[], stage: SampleSt
     for (const [subject, value] of Object.entries(set.values)) {
       const type = stage.subjects.get(subject);
       if (type === undefined) return refuse(set, `the project has no subject '${subject}'`);
+      const names = stage.enumValues.get(subject);
+      if (names !== undefined) {
+        // An enum subject is set by its value's name, through its typed setter.
+        if (typeof value !== 'string' || !names.includes(value)) {
+          return refuse(set, `'${subject}' is an enum subject, so its value is one of ${names.join(', ')}, not ${JSON.stringify(value)}`);
+        }
+        body.push(`    ${subjectSetterIdentifier(subject)}(${subjectEnumeratorIdentifier(subject, value)});`);
+        continue;
+      }
       const literal = subjectLiteral(type, value);
       if (literal === undefined) return refuse(set, `'${subject}' is ${article(type)} ${type} subject, so ${JSON.stringify(value)} cannot be its value`);
       body.push(`    ${subjectSetterIdentifier(subject)}(${literal});`);

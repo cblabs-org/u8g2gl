@@ -239,8 +239,21 @@ test('wrong subject value types are problems; the set’s values go over the ini
     'values.box_fill: must be an integer: box_fill is an int subject',
     'values.system_time: must be a whole number of seconds: system_time is a time subject',
   ]);
-  const merged = JSON.parse(sampleValuesJson(JSON.stringify({ platform: '9', row0_dest: 'London Paddington', box_fill: 8 }), applied)) as Record<string, unknown>;
+  const merged = JSON.parse(sampleValuesJson(JSON.stringify({ platform: '9', row0_dest: 'London Paddington', box_fill: 8 }), applied, SHAPE.subjects)) as Record<string, unknown>;
   expect(merged).toEqual({ platform: '9', row0_dest: 'Reading', box_fill: 8 });
+});
+
+test('an enum subject takes one of its value names: a number or an unknown name is a problem naming the values, and the canvas is given the index', () => {
+  const weather = { name: 'weather', type: 'int', initial: 'clear', maxLen: undefined, values: ['none', 'clear', 'rain'], fonts: [] } as const;
+  const shape: SampleShape = { ...SHAPE, subjects: [...SHAPE.subjects, weather] };
+  const wrong = checkSampleSet(SET, setText({ values: { weather: 2 } }), shape);
+  expect(wrong.problems.map((p) => p.message)).toEqual(["values.weather: must be one of none, clear, rain: weather is an enum subject, set by a value's name"]);
+  const unknown = checkSampleSet(SET, setText({ values: { weather: 'snow' } }), shape);
+  expect(unknown.problems.map((p) => p.message)).toEqual(["values.weather: 'snow' is not a value of weather: one of none, clear, rain"]);
+  const { problems, applied } = checkSampleSet(SET, setText({ values: { weather: 'rain' } }), shape);
+  expect(problems).toEqual([]);
+  expect(applied.values).toEqual({ weather: 'rain' });
+  expect(JSON.parse(sampleValuesJson(JSON.stringify({ weather: 1 }), applied, shape.subjects))).toEqual({ weather: 2 });
 });
 
 test('an unknown member and a values or rows of the wrong shape are problems, never a crash', () => {

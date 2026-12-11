@@ -399,9 +399,15 @@ export function checkSampleSet(file: string, text: string, shape: SampleShape): 
  *
  * int: an integer in `int32_t`; time: a non-negative integer; bool: true or
  * false; string: a string no longer than the subject's `max_len`, counted in
- * characters.
+ * characters; enum: the name of one of its values, never a number (§8.1).
  */
 export function subjectValueProblem(subject: SampleSubject, value: unknown): string | undefined {
+  if (subject.values !== undefined) {
+    // An enum subject takes a value's name, never its index (§8.1).
+    const allowed = subject.values.join(', ');
+    if (typeof value !== 'string') return `must be one of ${allowed}: ${subject.name} is an enum subject, set by a value's name`;
+    return subject.values.includes(value) ? undefined : `'${value}' is not a value of ${subject.name}: one of ${allowed}`;
+  }
   switch (subject.type) {
     case 'int':
       if (typeof value !== 'number' || !Number.isInteger(value)) return `must be an integer: ${subject.name} is an int subject`;
@@ -473,10 +479,19 @@ export function jsonPath(path: readonly (string | number)[]): string {
  *
  * @param initialJson The initial values' JSON, as the live pipeline makes it.
  * @param applied     What of the active set checks clean.
+ * @param subjects    The project's subjects: an enum subject's value name is
+ *                    given to the canvas as its index.
  */
-export function sampleValuesJson(initialJson: string, applied: AppliedSampleSet): string {
+export function sampleValuesJson(initialJson: string, applied: AppliedSampleSet, subjects: readonly SampleSubject[]): string {
   if (Object.keys(applied.values).length === 0) return initialJson;
-  return JSON.stringify({ ...(JSON.parse(initialJson) as Record<string, unknown>), ...applied.values });
+  // The canvas sets an enum subject by index, as the int subject it is (§8.1).
+  const indexed = Object.fromEntries(
+    Object.entries(applied.values).map(([name, value]) => {
+      const index = subjects.find((subject) => subject.name === name)?.values?.indexOf(String(value)) ?? -1;
+      return [name, index >= 0 ? index : value];
+    }),
+  );
+  return JSON.stringify({ ...(JSON.parse(initialJson) as Record<string, unknown>), ...indexed });
 }
 
 /**

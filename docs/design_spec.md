@@ -1387,6 +1387,48 @@ Together with `#screen_width` / `#screen_height`, the above means **one screen f
 
 The `time` type is new in 0.2. v0.1 used `bind_time="system_time"` in examples without ever declaring the type it referred to.
 
+#### Enum subjects
+
+An `<enum>` subject is a value from a fixed list of names (schema 0.7, runtime 0.22, CLI 0.36):
+
+```xml
+<subjects>
+    <enum name="weather_condition" values="none,clear,partly_cloudy,rain" value="none" />
+</subjects>
+```
+
+**It is an int subject, not a fifth type.** At run time it is an int subject holding the index of its value, `none` 0, `clear` 1 and so on, so it costs exactly what an int subject with as many observers costs, and it binds wherever an int subject binds — a `bind_value`, a `bind_text` with `%d`, a `<u8g2gl_glyph>`'s `bind_index`. There is no runtime enum type.
+
+What the generator adds is the names. `ui.hpp` declares a C++ enum of the values and a setter that takes it, and only it:
+
+```cpp
+enum ui_weather_condition_t : int32_t {
+    UI_WEATHER_CONDITION_NONE = 0,
+    UI_WEATHER_CONDITION_CLEAR = 1,
+    UI_WEATHER_CONDITION_PARTLY_CLOUDY = 2,
+    UI_WEATHER_CONDITION_RAIN = 3,
+};
+void ui_set_weather_condition(ui_weather_condition_t value);
+```
+
+The type is `ui_<name>_t`, as a collection facade's is (§9.2), and each enumerator is `UI_`, the subject's name and the value's, upper-cased, as the runtime spells its own (`U8G2GL_ALIGN_LEFT`). It is `int32_t`-based because the subject holds an `int32_t`. The subject is stored as `u8g2gl_subject_int_n<N>`, constructed with its value's enumerator.
+
+| Rule | Diagnostic |
+|---|---|
+| `values` is written | `U8G2GL_MISSING_REQUIRED` |
+| at least two values (one would be a constant) | `U8G2GL_MISSING_REQUIRED`, at `values` |
+| each value a C identifier | `U8G2GL_INVALID_NAME`, at `values` |
+| no value twice | `U8G2GL_DUPLICATE_NAME`, at `values` |
+| no enumerator with `__`, which C++ reserves | `U8G2GL_INVALID_NAME`, at `values` |
+| no two enumerators the same once upper-cased (`rain,RAIN`), nor the same as another generated name | `U8G2GL_NAME_COLLISION`, naming both |
+| `value`, when written, one of the values — a name, never an index; absent, the first | `U8G2GL_INVALID_ENUM_VALUE`, at `value` |
+
+**In a flag directive** (§8.4) an enum subject's `ref_value` may name a value, `ref_value="rain"`, which the generator resolves to its index; an index is still accepted. A name the enum lacks is `U8G2GL_INVALID_ENUM_VALUE` naming its values.
+
+**In a sample set** (ui_spec §11) an enum subject's value is its value's name, `"weather_condition": "rain"`; a number or a name it lacks is a problem naming the allowed values. The designer sets the canvas by index, and a test run sets the firmware through the typed setter, `ui_set_weather_condition(UI_WEATHER_CONDITION_RAIN)`.
+
+Reordering `values` changes what each index means: an application that stores or transmits the index, rather than the enumerator, must be rebuilt with the new order.
+
 ### 8.2 String Subject Storage
 
 Setting a string subject **copies** into a framework-owned fixed buffer sized by `max_len`. The caller's buffer may be freed or reused immediately.
@@ -1442,7 +1484,7 @@ Note the asymmetry this creates with the drawing set — a bound `<u8g2gl_box>` 
 
 Variants: `bind_flag_if_eq`, `_if_not_eq`, `_if_gt`, `_if_lt`. Flags: `hidden`, `disabled`.
 
-An int subject takes all four variants and an integer `ref_value`. A bool subject takes `_if_eq` and `_if_not_eq`, and its `ref_value` is `true`, `false`, `0` or `1`; the generator always emits it as a C++ `bool`, `0` as `false` and `1` as `true` (§13.8).
+An int subject takes all four variants and an integer `ref_value`; an enum subject (§8.1), being one, takes them too, and its `ref_value` may also name one of its values. A bool subject takes `_if_eq` and `_if_not_eq`, and its `ref_value` is `true`, `false`, `0` or `1`; the generator always emits it as a C++ `bool`, `0` as `false` and `1` as `true` (§13.8).
 
 **C++ callback escape hatch:**
 ```xml

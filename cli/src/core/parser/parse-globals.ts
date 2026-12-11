@@ -5,7 +5,8 @@
  *
  * File: src/core/parser/parse-globals.ts
  * Purpose: Transforms raw XML AST into typed Globals declarations (§5.3).
- * Description: Parses compile-time constants (§7.2), reactive data subjects (§8),
+ * Description: Parses compile-time constants (§7.2), reactive data subjects (§8)
+ *              (an `<enum>` subject as an int subject with named values),
  *              monochrome styles (§10), BDF/builtin fonts (§14.1), and image
  *              assets (§14.2), threading source coordinate locations through all nodes.
  *
@@ -33,6 +34,7 @@ import type {
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import {
   getAttribute,
+  getAttributeLocation,
   getAttributeValue,
   getChildren,
   getNumberAttribute,
@@ -145,6 +147,32 @@ function parseConsts(
   return result;
 }
 
+// parseEnumSubject
+// An `<enum>` subject (§8.1): an int subject whose values have names. Its
+// `values` are split on commas and trimmed, and kept as written, empty items
+// and all, so Pass 1 can say what is wrong with them; `value` is the name the
+// subject boots with, kept as written for the same reason. Both locations are
+// kept so a refusal points at the attribute.
+//   child — the `<enum>` element
+function parseEnumSubject(child: RawXmlElement, filename: string, diagnostics: Diagnostic[]): SubjectDecl {
+  const nameAttr = requireAttribute(child, 'name', filename, diagnostics);
+  const written = getAttributeValue(child, 'values');
+  const value = getAttributeValue(child, 'value') ?? getAttributeValue(child, 'default');
+  const valuesLoc = getAttributeLocation(child, 'values');
+  const valueLoc = getAttributeLocation(child, 'value') ?? getAttributeLocation(child, 'default');
+  return {
+    name: nameAttr?.value ?? '',
+    type: 'int',
+    default: value,
+    values: written === undefined ? [] : written.split(',').map((item) => item.trim()),
+    attributeLocs: {
+      ...(valuesLoc ? { values: valuesLoc } : {}),
+      ...(valueLoc ? { value: valueLoc } : {}),
+    },
+    loc: child.loc,
+  };
+}
+
 /**
  * Parses <subjects> block containing reactive variable declarations.
  */
@@ -157,7 +185,9 @@ function parseSubjects(
   const validTypes = new Set(['int', 'string', 'bool', 'time']);
 
   for (const child of subjectsEl.children) {
-    if (validTypes.has(child.name)) {
+    if (child.name === 'enum') {
+      result.push(parseEnumSubject(child, filename, diagnostics));
+    } else if (validTypes.has(child.name)) {
       const nameAttr = requireAttribute(child, 'name', filename, diagnostics);
       const name = nameAttr?.value ?? '';
       const type = child.name as SubjectType;

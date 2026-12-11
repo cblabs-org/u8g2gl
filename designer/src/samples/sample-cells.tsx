@@ -110,7 +110,17 @@ export function SubjectValueCell({
   const label = `${subject.name} in ${set}`;
   // --- Step 2: The control, by the subject's type ---
   const control =
-    subject.type === 'bool' ? (
+    subject.values !== undefined ? (
+      // An enum subject: a choice of its values, by name (§8.1); empty inherits.
+      <select aria-label={label} value={inherited ? '' : String(value)} onChange={(event) => onCommit(event.target.value === '' ? undefined : event.target.value)}>
+        <option value="">{subject.initial ?? subject.values[0] ?? ''} (inherited)</option>
+        {(inherited || subject.values.includes(String(value)) ? subject.values : [String(value), ...subject.values]).map((option) => (
+          <option key={option} value={option}>
+            {option}
+          </option>
+        ))}
+      </select>
+    ) : subject.type === 'bool' ? (
       <input type="checkbox" aria-label={label} checked={inherited ? subject.initial === 'true' : value === true} onChange={(event) => onCommit(event.target.checked)} />
     ) : (
       <DraftInput

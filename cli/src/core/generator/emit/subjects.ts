@@ -18,6 +18,13 @@
  *              `max_len` and not a value — the buffer is sized by the template
  *              argument, and `set()` is the only way in.
  *
+ *              **An enum subject is an int subject** (§8.1). It is stored as
+ *              one and costs what one costs; what it adds is a C++ enum,
+ *              `ui_<name>_t : int32_t`, with one `UI_<NAME>_<VALUE>`
+ *              enumerator per value at its index, and a setter taking that
+ *              enum instead of an `int32_t`, so an application cannot pass a
+ *              number the subject has no value for without a cast.
+ *
  *              **`max_len + 1` bytes, from §8.2.** `max_len` is usable
  *              characters excluding the terminator, and the runtime template
  *              allocates `MaxLen + 1` for exactly that reason. So the declared
@@ -35,11 +42,18 @@
  * - SUBJECTS_UNIT:           The unit's file name
  * - SUBJECTS_INIT_FUNCTION:  The function that applies string initial values
  * - subjectDeclarations():   Each subject's type and setter, for `ui.hpp`
+ * - subjectEnumLines():      An enum subject's C++ enum, for `ui.hpp`
  * - emitSubjectsUnit():      Emit `ui_subjects.cpp`
  */
 
-import type { SubjectDecl, SubjectType } from '../../schema/globals.js';
-import { SUBJECTS_INIT_FUNCTION, subjectIdentifier, subjectSetterIdentifier } from '../../resolver/index.js';
+import { enumInitialIndex, type SubjectDecl, type SubjectType } from '../../schema/globals.js';
+import {
+  SUBJECTS_INIT_FUNCTION,
+  subjectEnumIdentifier,
+  subjectEnumeratorIdentifier,
+  subjectIdentifier,
+  subjectSetterIdentifier,
+} from '../../resolver/index.js';
 import type { SubjectObservers } from '../../realise/index.js';
 import { cppStringLiteral } from './value.js';
 import { declarationError, section, type EmittedUnit, type ProjectEmitInput } from './unit.js';
@@ -118,6 +132,9 @@ function templateArgumentsFor(subject: SubjectDecl, observers: number): string {
 //   subject — the declaration
 //   report  — receives a diagnostic when the value does not fit the type
 function initialValueFor(subject: SubjectDecl, report: (diagnostic: Diagnostic) => void): string | undefined {
+  if (subject.values !== undefined) {
+    return enumInitialValue(subject, report);
+  }
   const declared = subject.default;
   if (declared === undefined || declared === '' || subject.type === 'string') {
     return undefined;
@@ -164,6 +181,51 @@ function initialValueFor(subject: SubjectDecl, report: (diagnostic: Diagnostic) 
   return String(Number(value));
 }
 
+// enumInitialValue
+// An enum subject's constructor argument: the enumerator of its `value`, or of
+// its first value when it writes none, so the subject always starts on a value
+// it has. Pass 1 refuses a `value` the enum lacks; one reaching here is
+// reported in the same words rather than guessed at.
+//   subject — an enum subject
+//   report  — receives a diagnostic when `value` names no value
+function enumInitialValue(subject: SubjectDecl, report: (diagnostic: Diagnostic) => void): string | undefined {
+  const index = enumInitialIndex(subject);
+  const values = subject.values ?? [];
+  const value = index === undefined ? undefined : values[index];
+  if (value === undefined) {
+    report(
+      declarationError(
+        `Subject '${subject.name}' is an <enum> whose value '${subject.default ?? ''}' is not one of its ` +
+          `values: ${values.join(', ')} (§8.1).`,
+        subject.loc,
+        subject.default ?? '',
+      ),
+    );
+    return undefined;
+  }
+  return subjectEnumeratorIdentifier(subject.name, value);
+}
+
+/**
+ * @brief An enum subject's C++ enum, as `ui.hpp` declares it: one enumerator
+ *        per value at its index (§8.1).
+ *
+ * `int32_t`-based because the subject holds an `int32_t`: every enumerator is
+ * exactly a value the subject can hold, and the setter's argument converts
+ * without a narrowing step.
+ *
+ * @param subject An enum subject.
+ * @return The declaration's lines.
+ */
+export function subjectEnumLines(subject: SubjectDecl): readonly string[] {
+  const values = subject.values ?? [];
+  return [
+    `enum ${subjectEnumIdentifier(subject.name)} : int32_t {`,
+    ...values.map((value, index) => `    ${subjectEnumeratorIdentifier(subject.name, value)} = ${index},`),
+    '};',
+  ];
+}
+
 /** One subject's generated declarations, for `ui.hpp` to re-declare. */
 export interface SubjectDeclaration {
   readonly subject: SubjectDecl;
@@ -193,7 +255,9 @@ export function subjectDeclarations(input: ProjectEmitInput): readonly SubjectDe
     const observers = observersFor(counted.get(subject.name));
     const type = SPELLINGS[subject.type].template(templateArgumentsFor(subject, observers));
     const identifier = subjectIdentifier(subject.name);
-    const setter = `void ${subjectSetterIdentifier(subject.name)}(${SPELLINGS[subject.type].parameter})`;
+    // An enum subject's setter takes its enum (§8.1): the typed setter only.
+    const parameter = subject.values !== undefined ? `${subjectEnumIdentifier(subject.name)} value` : SPELLINGS[subject.type].parameter;
+    const setter = `void ${subjectSetterIdentifier(subject.name)}(${parameter})`;
     return { subject, type, identifier, setter, observers };
   });
 }

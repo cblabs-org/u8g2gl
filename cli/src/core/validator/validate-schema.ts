@@ -37,7 +37,8 @@
  *              the four built-in constant names are reserved (§7.2), and a prop
  *              may not be both `required` and defaulted. A subject's initial
  *              value must fit its type, and a string's its `max_len` (PR-04
- *              WO11b). Every `<style>` property is held to the `u8g2gl_obj` prop
+ *              WO11b). An `<enum>` subject's `values` must be two or more
+ *              distinct C identifiers and its `value` one of them (§8.1). Every `<style>` property is held to the `u8g2gl_obj` prop
  *              it is applied through, on global and screen-local styles alike,
  *              through the one bool and enum rule an element's attribute uses
  *              (value-rules.ts; PR-04 WO11b finding 12).
@@ -69,8 +70,16 @@ import {
 import { ROOT_CLASS_MANIFEST, isDrawingElement, type ManifestRegistry } from '../manifest/manifest-registry.js';
 import { isHybrid } from '../manifest/hybrid.js';
 import { geometryBindingFor, geometryBindingNamed } from '../resolver/geometry-bindings.js';
-import { BUILTIN_CONSTANTS, INT32_MAX, INT32_MIN, integerLiteralValue } from '../resolver/index.js';
-import { COLOR_VALUES, STYLE_PROPERTIES, type StyleDecl, type SubjectDecl, type SubjectType } from '../schema/globals.js';
+import { BUILTIN_CONSTANTS, INT32_MAX, INT32_MIN, integerLiteralValue, subjectEnumeratorIdentifier } from '../resolver/index.js';
+import {
+  COLOR_VALUES,
+  STYLE_PROPERTIES,
+  enumValueIndex,
+  isEnumSubject,
+  type StyleDecl,
+  type SubjectDecl,
+  type SubjectType,
+} from '../schema/globals.js';
 import { convertDeclProblems } from '../images/convert-decl.js';
 import { findClosest } from '../catalogue/edit-distance.js';
 import { booleanValueError, enumValueError } from './value-rules.js';
@@ -356,8 +365,8 @@ const TIME_MAX = 4294967295;
 //   subject — the declaration
 function checkSubjectValue(subject: SubjectDecl): Diagnostic | undefined {
   const declared = subject.default;
-  if (declared === undefined || declared === '') {
-    return undefined;
+  if (declared === undefined || declared === '' || isEnumSubject(subject)) {
+    return undefined; // An enum's value is a name: checkEnumSubject() holds it.
   }
   const mismatch = (why: string): Diagnostic =>
     createDiagnostic(
@@ -410,6 +419,100 @@ function checkSubjectValue(subject: SubjectDecl): Diagnostic | undefined {
     default:
       return undefined;
   }
+}
+
+/** What an enum subject's value names must be: C identifiers (§8.1). */
+const C_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+// checkEnumSubject
+// An `<enum>` subject's declaration (§8.1): `values` written, each a C
+// identifier, none twice, at least two of them, and none making an enumerator
+// with `__` (reserved to the C++ implementation) once joined to the subject's
+// name; `value`, when written, one of them. Each is reported at the attribute
+// at fault. Two values whose enumerators meet once upper-cased are the
+// collision table's (mangle.ts), which names both.
+//   subject — an enum subject
+function checkEnumSubject(subject: SubjectDecl): readonly Diagnostic[] {
+  const values = subject.values ?? [];
+  const valuesAt = subject.attributeLocs?.values?.value ?? subject.loc;
+  const owner = `<enum> subject '${subject.name}'`;
+
+  // --- Step 1: values= is written, and names at least two values ---
+  if (subject.attributeLocs?.values === undefined) {
+    return [
+      createDiagnostic(
+        DIAGNOSTIC_CODES.MISSING_REQUIRED,
+        `Missing required attribute 'values' on ${owner}: its value names, comma-separated, e.g. ` +
+          `values="none,clear,rain" (§8.1).`,
+        subject.loc,
+        'values',
+      ),
+    ];
+  }
+  const diagnostics: Diagnostic[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    // --- Step 2: Each a C identifier, written once ---
+    if (!C_IDENTIFIER.test(value)) {
+      diagnostics.push(
+        createDiagnostic(
+          DIAGNOSTIC_CODES.INVALID_NAME,
+          `${owner} has the value '${value}', which is not a C identifier: a value is a name, letters, ` +
+            `digits and '_', not starting with a digit (§8.1).`,
+          valuesAt,
+          value,
+        ),
+      );
+      continue;
+    }
+    if (seen.has(value)) {
+      diagnostics.push(
+        createDiagnostic(DIAGNOSTIC_CODES.DUPLICATE_NAME, `${owner} lists the value '${value}' twice (§8.1).`, valuesAt, value),
+      );
+      continue;
+    }
+    seen.add(value);
+    const enumerator = subjectEnumeratorIdentifier(subject.name, value);
+    if (enumerator.includes('__')) {
+      diagnostics.push(
+        createDiagnostic(
+          DIAGNOSTIC_CODES.INVALID_NAME,
+          `${owner}'s value '${value}' is generated as '${enumerator}', which contains a double underscore ` +
+            `('__'), which C++ reserves (§13.4). Rename the value.`,
+          valuesAt,
+          value,
+        ),
+      );
+    }
+  }
+  if (values.length < 2) {
+    diagnostics.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.MISSING_REQUIRED,
+        `${owner} has ${values.length === 1 ? 'one value' : 'no values'}; an enum needs at least two, ` +
+          `comma-separated (§8.1). A subject with one value would be a constant.`,
+        valuesAt,
+        'values',
+      ),
+    );
+  }
+
+  // --- Step 3: value=, when written, is one of them ---
+  const declared = subject.default?.trim();
+  if (declared !== undefined && declared !== '' && enumValueIndex(subject, declared) === undefined) {
+    const candidates = values.filter((value) => C_IDENTIFIER.test(value));
+    const closest = findClosest(declared, candidates);
+    diagnostics.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
+        `${owner} boots with value '${declared}', which is not one of its values: ${candidates.join(', ')} (§8.1).`,
+        subject.attributeLocs?.value?.value ?? subject.loc,
+        declared,
+        closest.length > 0 ? closest : candidates,
+      ),
+    );
+  }
+  return diagnostics;
 }
 
 /**
@@ -968,6 +1071,9 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
       const valueDiagnostic = checkSubjectValue(s);
       if (valueDiagnostic) {
         diagnostics.push(valueDiagnostic);
+      }
+      if (isEnumSubject(s)) {
+        diagnostics.push(...checkEnumSubject(s));
       }
     }
 

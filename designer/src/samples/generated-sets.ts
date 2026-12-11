@@ -177,11 +177,16 @@ export function conventionalSets(shape: SampleShape, measure: TextMeasure): { re
 
 // subjectValue
 // A subject's value in an empty or full set: a string empty, or at its
-// max_len of the widest glyph; a number at 0; a bool false.
+// max_len of the widest glyph; a number at 0; a bool false; an enum its first
+// value, or in full its last.
 //   subject — the subject
 //   kind    — empty or full
 //   glyph   — the widest glyph of the fonts drawing it, asked for only when needed
 function subjectValue(subject: SampleSubject, kind: GeneratedKind, glyph: () => string): SampleScalar {
+  // An enum subject is set by name (§8.1): its first value, or in full its last.
+  if (subject.values !== undefined) {
+    return (kind === 'full' ? subject.values[subject.values.length - 1] : subject.values[0]) ?? '';
+  }
   switch (subject.type) {
     case 'string':
       return kind === 'full' ? glyph().repeat(subject.maxLen ?? DEFAULT_STRING_LEN) : '';
@@ -222,6 +227,7 @@ function nameText(field: SampleField): string {
 // A subject's initial value as a set's JSON value; undefined when none is declared.
 function initialValue(subject: SampleSubject): SampleScalar | undefined {
   if (subject.initial === undefined) return undefined;
+  if (subject.values !== undefined) return subject.initial;
   if (subject.type === 'bool') return subject.initial === 'true';
   if (subject.type === 'string') return subject.initial;
   const number = Number(subject.initial);

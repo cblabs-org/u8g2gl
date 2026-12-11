@@ -144,6 +144,8 @@ export {
   RUNTIME_HANDLER_FUNCTION,
   subjectIdentifier,
   subjectSetterIdentifier,
+  subjectEnumIdentifier,
+  subjectEnumeratorIdentifier,
   fontIdentifier,
   fontDataIdentifier,
   imageIdentifier,

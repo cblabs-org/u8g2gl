@@ -7,7 +7,7 @@
  * Purpose: Rewrites every committed generator expectation: the WO9 golden files
  *          from the `emit-project` fixture, the `overflow-project`, `valign-project`,
  *          `progress-frame-project` and
- *          `hybrid-project` and `new-widget-project` fixtures', the compile-layer fixture's
+ *          `hybrid-project`, `new-widget-project` and `enum-project` fixtures', the compile-layer fixture's
  *          `generated/` directory, which the C++ test suite builds, the
  *          large-font guard fixture's, whose fonts unit it compiles, and the
  *          static-children, collection-data and fill-guard fixtures', firmware
@@ -78,6 +78,14 @@ const FIXTURES = [
     project: resolve(here, 'fixtures/new-widget-project'),
     expected: resolve(here, 'fixtures/new-widget-project/expected'),
     editor: resolve(here, 'fixtures/new-widget-project/expected_editor'),
+  },
+  // Enum subjects (§8.1): each one's C++ enum and typed setter, compiled and
+  // set by the C++ suite (test_enum_subjects.cpp), and the editor target the
+  // canvas builds the same screen from.
+  {
+    project: resolve(here, 'fixtures/enum-project'),
+    expected: resolve(here, 'fixtures/enum-project/expected'),
+    editor: resolve(here, 'fixtures/enum-project/expected_editor'),
   },
   {
     project: resolve(here, '../../../test/generated_fixture'),

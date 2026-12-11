@@ -150,4 +150,20 @@ describe('the staged sample-set unit', () => {
     expect(parseTestRunSampleSets([{ ...SET, screens: 'departures' }])).toBe("sample set 'typical': screens must be a list of screen names");
     expect(parseTestRunSampleSets([{ ...SET, screens: [1] }])).toBe("sample set 'typical': screens must be a list of screen names");
   });
+
+  it("sets an enum subject by its value's name through its typed setter, and refuses a number or a name it lacks", () => {
+    const enumStage: SampleStage = {
+      ...stage,
+      subjects: new Map([...stage.subjects, ['weather', 'int']]),
+      enumValues: new Map([['weather', ['none', 'clear', 'rain']]]),
+    };
+    const staged = sampleSetUnit([{ name: 'wet', values: { weather: 'rain' }, rows: {} }], enumStage);
+    expect(staged.ok && staged.source).toContain('    ui_set_weather(UI_WEATHER_RAIN);');
+    const refused = (value: string | number): string => {
+      const unit = sampleSetUnit([{ name: 'bad', values: { weather: value }, rows: {} }], enumStage);
+      return unit.ok ? 'staged' : unit.message;
+    };
+    expect(refused(2)).toBe("sample set 'bad': 'weather' is an enum subject, so its value is one of none, clear, rain, not 2");
+    expect(refused('snow')).toBe(`sample set 'bad': 'weather' is an enum subject, so its value is one of none, clear, rain, not "snow"`);
+  });
 });

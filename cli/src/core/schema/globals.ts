@@ -16,6 +16,10 @@
  * - ConstDecl: Named compile-time constant integer or string
  * - SubjectType: Scalar subject data type ('int' | 'string' | 'bool' | 'time')
  * - SubjectDecl: Reactive observable subject declaration
+ * - SubjectAttributeLocations: Where an enum subject's `values` and `value` were written
+ * - isEnumSubject(): Whether a subject is an enum subject (an `<enum>`, §8.1)
+ * - enumValueIndex(): A value name's index in an enum subject, if it has the name
+ * - enumInitialIndex(): The index an enum subject boots with
  * - COLOR_VALUES, DrawColor: §10's draw colours, the one list, and the type derived from it
  * - TEXT_ALIGN_VALUES, TextAlign: §10's alignments, the list and the type derived from it
  * - TEXT_VALIGN_VALUES, TextValign: §10's vertical alignments, likewise
@@ -34,7 +38,7 @@
  * - ConvertImageDecl: Image converted at build-time with threshold or dither
  */
 
-import type { SourceLocation } from './source-location.js';
+import type { AttributeLocation, SourceLocation } from './source-location.js';
 
 /**
  * Top-level container representing parsed contents of `globals.xml`.
@@ -90,8 +94,60 @@ export interface SubjectDecl {
    * Per §8.2, framework allocates `maxLen + 1` bytes of static storage.
    */
   readonly maxLen?: number;
+  /**
+   * An enum subject's values, in declaration order, as written (§8.1):
+   * `<enum name="weather" values="none,clear,rain" value="none"/>`. Present
+   * exactly for an `<enum>`, whose `type` is `int`: at run time it is an int
+   * subject holding the index of its value, so everything an int subject binds
+   * to, it binds to, and it costs what an int subject costs. Its `default` is
+   * the value's *name* as written; {@link enumInitialIndex} reads it.
+   */
+  readonly values?: readonly string[];
+  /** Where `values` and `value` were written, for those that were. */
+  readonly attributeLocs?: SubjectAttributeLocations;
   /** Source location where the subject was declared. */
   readonly loc?: SourceLocation;
+}
+
+/** The written locations of an enum subject's `values` and `value`. */
+export interface SubjectAttributeLocations {
+  readonly values?: AttributeLocation;
+  readonly value?: AttributeLocation;
+}
+
+/**
+ * @brief Whether a subject is an enum subject (`<enum>`, §8.1).
+ *
+ * @param subject The declaration.
+ */
+export function isEnumSubject(subject: SubjectDecl): subject is SubjectDecl & { readonly values: readonly string[] } {
+  return subject.values !== undefined;
+}
+
+/**
+ * @brief A value name's index in an enum subject: what the int subject holds
+ *        for it.
+ *
+ * @param subject The declaration.
+ * @param name    A value's name, compared exactly.
+ * @return The index, or undefined when the subject is no enum or has no such value.
+ */
+export function enumValueIndex(subject: SubjectDecl, name: string): number | undefined {
+  const index = subject.values?.indexOf(name) ?? -1;
+  return index < 0 ? undefined : index;
+}
+
+/**
+ * @brief The index an enum subject boots with: its `value`'s, or the first
+ *        value's (0) when it writes none.
+ *
+ * @param subject An enum subject.
+ * @return The index, or undefined when `value` names no value (Pass 1's
+ *         `U8G2GL_INVALID_ENUM_VALUE`).
+ */
+export function enumInitialIndex(subject: SubjectDecl): number | undefined {
+  const written = subject.default?.trim();
+  return written === undefined || written === '' ? 0 : enumValueIndex(subject, written);
 }
 
 /**

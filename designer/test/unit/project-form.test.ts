@@ -88,6 +88,22 @@ test('adding the first subject to a file with no <subjects> writes the container
   expect(parseGlobalsFile(after, 'globals.xml').value?.subjects.map((s) => s.name)).toEqual(['subject_1']);
 });
 
+test('an enum subject is created wherever an int subject is, seeded with two values, and its value and values edit', () => {
+  const text = '<globals>\n    <subjects>\n        <int name="count" />\n    </subjects>\n</globals>\n';
+  const after = change('globals.xml', text, { kind: 'add', list: 'globals.xml>subjects', itemKind: 'subject-enum' });
+  expect(after).toBe('<globals>\n    <subjects>\n        <int name="count" />\n        <enum name="subject_1" values="off,on" />\n    </subjects>\n</globals>\n');
+  const parsed = parseGlobalsFile(after, 'globals.xml').value?.subjects.at(-1);
+  expect([parsed?.name, parsed?.type, parsed?.values]).toEqual(['subject_1', 'int', ['off', 'on']]);
+  const item = findList(form('globals.xml', after), 'globals.xml>subjects')?.items.at(-1);
+  const field = (attribute: string): string => item?.fields.find((f) => f.attribute.name === attribute)?.key ?? '';
+  const edited = change('globals.xml', change('globals.xml', after, { kind: 'set', field: field('values'), value: 'off,on,auto' }), {
+    kind: 'set',
+    field: field('value'),
+    value: 'auto',
+  });
+  expect(edited).toContain('<enum name="subject_1" values="off,on,auto" value="auto" />');
+});
+
 test('adding a subject to the fixture appends one line with a fresh name; removing it restores the text', () => {
   const after = change('globals.xml', GLOBALS, { kind: 'add', list: 'globals.xml>subjects', itemKind: 'subject-string' });
   const added = after.split('\n').filter((line) => !GLOBALS.split('\n').includes(line));
