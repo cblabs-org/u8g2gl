@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A generator fixture for a label's `valign`: one label per value, and one
+     that does not write it. The generator emits set_valign() only where it is
+     written, so a label without it generates as it always has. -->
+<u8g2gl schema="0.7" name="valign_project" version="1.0.0">
+    <targets>
+        <target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />
+    </targets>
+    <output dir="generated" />
+</u8g2gl>

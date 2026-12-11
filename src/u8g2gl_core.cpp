@@ -24,9 +24,12 @@
  *              the blocked-loop repaint that shares the wrapper's state guard
  *              ([D-5]), the style `border` outline both of them draw (§10),
  *              u8g2gl_apply_clip(), the single owner of the clip-corner
- *              convention, and u8g2gl_clip_scope, the one set-and-reset of an
+ *              convention, u8g2gl_get_clip(), which reads the window back in
+ *              that convention, u8g2gl_clip_scope, the one set-and-reset of an
  *              object's clip — its effective clip for the render wrapper, its
- *              content clip for a bound draw call inside it
+ *              content clip for a bound draw call inside it — and
+ *              u8g2gl_nested_clip, the narrow-and-restore widget code uses
+ *              inside that clip
  */
 #include "u8g2gl/u8g2gl_core.h"
 #include "u8g2gl/u8g2gl_coord.h"
@@ -303,14 +306,75 @@ u8g2gl_clip_scope::u8g2gl_clip_scope(
 }
 
 // ~u8g2gl_clip_scope
-// Resets the window this guard set. The state saver cannot do it, because U8G2
-// has no clip getter; the full display is the right state to leave, because no
-// clip is ever nested inside another's active clip — each is computed from its
-// ancestors. Nothing is reset when nothing was set.
+// Resets the window this guard set. The full display is the right state to
+// leave, because no framework clip is ever nested inside another's active clip
+// — each is computed from its ancestors — so there is nothing to put back.
+// Nothing is reset when nothing was set.
 u8g2gl_clip_scope::~u8g2gl_clip_scope() {
     if (applied_) {
         display_.setMaxClipWindow();
     }
+}
+
+// u8g2gl_nested_clip
+// Reads the window in force, narrows it to its intersection with `rect`, and
+// keeps what it read for the destructor. The intersection, not `rect`, is
+// applied, so a guard can never widen past the clip it was constructed in.
+//   display — receives the clip window
+//   rect    — the region to allow; only its overlap with the window is used
+u8g2gl_nested_clip::u8g2gl_nested_clip(U8G2& display, const u8g2gl_rect& rect)
+    : display_(display),
+      saved_(u8g2gl_get_clip(display)),
+      // An empty intersection is rejected by u8g2gl_apply_clip(), which then
+      // leaves the window untouched, so it needs no check of its own here.
+      applied_(u8g2gl_apply_clip(display, u8g2gl_rect_intersect(rect, saved_))) {
+}
+
+// ~u8g2gl_nested_clip
+// Puts back the window found at construction, through u8g2gl_apply_clip() so
+// that function stays the one caller of setClipWindow(). Nothing is restored
+// when nothing was set: the window is still the one found.
+u8g2gl_nested_clip::~u8g2gl_nested_clip() {
+    if (applied_) {
+        u8g2gl_apply_clip(display_, saved_);
+    }
+}
+
+// u8g2gl_get_clip
+// Reads the window from U8G2's state struct, the far corner clamped to the
+// display as u8g2gl_apply_clip() clamps it, so the two are inverses.
+//   display — the U8G2 instance whose window is read
+u8g2gl_rect u8g2gl_get_clip(const U8G2& display) {
+    // --- Step 1: Read the window and the display size ---
+    // U8G2's accessors are not const-qualified though neither writes, so the
+    // const display is cast for the two reads; nothing is modified.
+    U8G2& readable = const_cast<U8G2&>(display);
+    const u8g2_t* u8g2 = readable.getU8g2();
+    const int32_t display_w = static_cast<int32_t>(readable.getDisplayWidth());
+    const int32_t display_h = static_cast<int32_t>(readable.getDisplayHeight());
+    const int32_t x0 = static_cast<int32_t>(u8g2->clip_x0);
+    const int32_t y0 = static_cast<int32_t>(u8g2->clip_y0);
+    int32_t x1 = static_cast<int32_t>(u8g2->clip_x1);
+    int32_t y1 = static_cast<int32_t>(u8g2->clip_y1);
+
+    // --- Step 2: Clamp the far corner to the display ---
+    // setMaxClipWindow() records the largest u8g2_uint_t, which is wider than
+    // any display and, under U8G2_16BIT, wider than int16_t: clamped, "no
+    // clip" reads as the whole display.
+    if (x1 > display_w) {
+        x1 = display_w;
+    }
+    if (y1 > display_h) {
+        y1 = display_h;
+    }
+
+    // --- Step 3: The rect, empty if the window has no area left ---
+    // A window wholly off the display, which u8g2gl_apply_clip() never sets,
+    // reads as an empty rect rather than a negative size.
+    const int32_t w = x1 > x0 ? x1 - x0 : 0;
+    const int32_t h = y1 > y0 ? y1 - y0 : 0;
+    return {static_cast<int16_t>(x0 > INT16_MAX ? INT16_MAX : x0), static_cast<int16_t>(y0 > INT16_MAX ? INT16_MAX : y0),
+            static_cast<int16_t>(w), static_cast<int16_t>(h)};
 }
 
 // u8g2gl_apply_clip

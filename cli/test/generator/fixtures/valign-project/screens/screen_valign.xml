@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="valign">
+    <view>
+        <!-- Four boxes taller than the font, so each value places the text differently. -->
+        <u8g2gl_label name="top" x="0" y="0" width="30" height="30"
+                      font="u8g2_font_6x10_mr" text="Top" valign="top" />
+        <u8g2gl_label name="middle" x="32" y="0" width="30" height="30"
+                      font="u8g2_font_6x10_mr" text="Mid" valign="center" />
+        <u8g2gl_label name="bottom" x="64" y="0" width="30" height="30"
+                      font="u8g2_font_6x10_mr" text="Bot" valign="bottom" />
+        <!-- Not written: the default, centre, and no setter call. -->
+        <u8g2gl_label name="unset" x="96" y="0" width="30" height="30"
+                      font="u8g2_font_6x10_mr" text="Def" />
+        <!-- Under a scrolling long_mode too. -->
+        <u8g2gl_label name="marquee" x="0" y="34" width="60" height="30"
+                      font="u8g2_font_6x10_mr" text="A line far wider than its box"
+                      long_mode="scroll" valign="bottom" />
+    </view>
+</screen>

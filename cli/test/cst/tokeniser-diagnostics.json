@@ -440,7 +440,7 @@
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_label.xml",
-      "sha256": "4c17f0808bdf1a8c4429084b3820bf238c0585a7cb352b4c3b491e7cbfe77ffb",
+      "sha256": "59c2b5c8a255ac97da322ed2c3e59bf2b48fda222a207dcd68d40494beb24c78",
       "diagnostics": []
     },
     {
@@ -460,7 +460,7 @@
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_progress_bar.xml",
-      "sha256": "770e1f104fb7b816376b36704039aefa734d6548f45938a2af2ab26fa49a28a7",
+      "sha256": "f8fd6bbbad47c376fc3b2f5fd2a07e995aa382f239648bb23c95bc0950b8f824",
       "diagnostics": []
     },
     {

@@ -9,6 +9,10 @@
           values="left,center,right" default="left"
           emit="U8G2GL_ALIGN_{VALUE^^}"
           help="Horizontal text alignment within bounds." />
+    <prop name="valign" type="enum" setter="set_valign"
+          values="top,center,bottom" default="center"
+          emit="U8G2GL_VALIGN_{VALUE^^}"
+          help="Vertical text alignment within bounds: the top or bottom of the font's glyph box at the label's edge, or centred." />
     <prop name="long_mode" type="enum" setter="set_long_mode"
           values="clip,dots,scroll,scroll_circular" default="clip"
           emit="U8G2GL_LONG_{VALUE^^}"

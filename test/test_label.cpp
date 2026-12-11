@@ -244,6 +244,101 @@ TEST(Label, InheritsFromObj) {
 }
 
 // =====================================================================
+// valign: default, guard, and the row each value draws at
+// (test_label_valign.cpp proves the same in real U8G2 pixels)
+// =====================================================================
+
+TEST(LabelValign, DefaultIsCenter) {
+    u8g2gl_label label;
+    EXPECT_EQ(label.get_valign(), U8G2GL_VALIGN_CENTER);
+}
+
+TEST(LabelValign, SetValignMarksDirty) {
+    u8g2gl_label label;
+    label.clear_dirty();
+    label.set_valign(U8G2GL_VALIGN_TOP);
+    EXPECT_TRUE(label.is_dirty());
+    EXPECT_EQ(label.get_valign(), U8G2GL_VALIGN_TOP);
+}
+
+TEST(LabelValign, SetValignUnchangedDoesNotMarkDirty) {
+    u8g2gl_label label;
+    label.clear_dirty();
+    label.set_valign(U8G2GL_VALIGN_CENTER);  // already the default
+    EXPECT_FALSE(label.is_dirty());
+}
+
+// Glyph box 12 high (ascent 10, descent -2) in a box at y 5, 20 high: top
+// draws at 5, centre at 5 + (20 - 12) / 2 = 9, bottom at 5 + 20 - 12 = 13.
+// A label with no height draws at its y whatever the value.
+TEST(LabelValign, EachValueDrawsAtItsRow) {
+    struct row_case {
+        u8g2gl_valign_t valign;
+        int16_t h;
+        int expected_y;
+    };
+    const row_case cases[] = {
+        {U8G2GL_VALIGN_TOP, 20, 5},    {U8G2GL_VALIGN_CENTER, 20, 9}, {U8G2GL_VALIGN_BOTTOM, 20, 13},
+        {U8G2GL_VALIGN_TOP, 0, 5},     {U8G2GL_VALIGN_CENTER, 0, 5},  {U8G2GL_VALIGN_BOTTOM, 0, 5},
+    };
+    for (const row_case& c : cases) {
+        U8G2 display;
+        display.ascent_val = 10;
+        display.descent_val = -2;
+        u8g2gl_label label;
+        label.set_coords(0, 5, 50, c.h);
+        label.set_text("Row");
+        label.set_valign(c.valign);
+        label.render(display);
+        EXPECT_EQ(display.last_draw_utf8_y, c.expected_y)
+            << "valign " << static_cast<int>(c.valign) << ", h " << c.h;
+    }
+}
+
+// The ellipsis is drawn on the same row as the text it ends.
+TEST(LabelValign, DotsEllipsisFollowsTheRow) {
+    U8G2 display;
+    display.ascent_val = 10;
+    display.descent_val = -2;
+    display.custom_utf8_width = [](const char* s) -> int {
+        return std::string(s) == "..." ? 12 : 200;
+    };
+    u8g2gl_label label;
+    label.set_coords(0, 5, 50, 20);
+    label.set_long_mode(U8G2GL_LONG_DOTS);
+    label.set_text("This text is much wider than the widget");
+    label.set_valign(U8G2GL_VALIGN_BOTTOM);
+    label.render(display);
+    EXPECT_STREQ(display.last_draw_utf8_text, "...");
+    EXPECT_EQ(display.last_draw_utf8_y, 13);
+}
+
+// Changing valign moves only the row: a scrolling label keeps its place in
+// the marquee rather than rewinding.
+TEST(LabelValign, ChangingItDoesNotRewindTheMarquee) {
+    U8G2 display;
+    display.utf8_width_val = 200;
+    u8g2gl_label label;
+    label.set_coords(0, 0, 60, 16);
+    label.set_long_mode(U8G2GL_LONG_SCROLL);
+    label.set_text("A long marquee line that needs scrolling");
+    label.set_scroll_px_per_sec(100);
+    label.set_initial_delay_ms(0);
+    label.render(display);
+    uint32_t now = 1000;
+    label.tick(now);
+    for (int step = 0; step < 3; ++step) {
+        now += 10;
+        label.tick(now);
+    }
+    label.render(display);
+    const int scrolled_x = display.last_draw_utf8_x;
+    label.set_valign(U8G2GL_VALIGN_TOP);
+    label.render(display);
+    EXPECT_EQ(display.last_draw_utf8_x, scrolled_x);
+}
+
+// =====================================================================
 // long_mode: default, guard, and dots coverage
 // =====================================================================
 

@@ -8,7 +8,35 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
+2026-12-10	cli v0.34.xx	U8G2GL
+  * 0.34.0: Two label and progress bar attributes, both additive within
+    the unreleased schema 0.7 (it stays 0.7). u8g2gl_label takes
+    valign="top|center|bottom", default center: the glyph box's top at the
+    label's top, centred as before, or its bottom at the label's bottom, in
+    every long_mode. u8g2gl_progress_bar takes frame="true|false", default
+    true: false draws no frame and the fill uses the whole box, so a 2 px
+    high bar draws. Each is emitted (set_valign(), set_frame()) only where
+    it is written, so a project that writes neither generates as before,
+    but for the runtime floor, which moves to 0.20.0 in every generated
+    config. The editor registry gains a thunk for each, so the designer's
+    property panel shows both (a segmented control and a switch) and the
+    canvas draws them.
+
+2026-12-10	runtime v0.20.xx	U8G2GL
+  * 0.20.0: u8g2gl_label::set_valign() and u8g2gl_valign_t; set_frame() on
+    u8g2gl_progress_bar, whose draws_own_outline() now follows it, so a
+    style border outlines an unframed bar. Neither object grows.
+    u8g2gl_get_clip() reads the clip window from U8G2's state struct in
+    u8g2gl_apply_clip()'s convention (the whole display when none is set),
+    and u8g2gl_nested_clip is a nestable guard for widget code that
+    narrows the clip in force and restores what it found, through
+    u8g2gl_apply_clip(). u8g2gl_clip_scope is unchanged. No heap.
+    Built and tested against U8G2 2.36.18.
+
 2026-12-10	cli v0.33.xx	U8G2GL
+  * 0.33.1: Generated code requires runtime 0.19.1, so every generated
+    config's two runtime floor lines move; no other generated output
+    changes.
   * 0.33.0: Layout + C++ widgets (design_spec 6.5), the canonical widget.
     A manifest with both a <view> and extends is built, no longer refused:
     the generator writes generated/<name>_view.hpp, a base class with one
@@ -31,6 +59,12 @@ history is in git. See docs/RELEASING.md.
     only by the runtime floor, 0.19.0; schema 0.7 unchanged.
 
 2026-12-10	runtime v0.19.xx	U8G2GL
+  * 0.19.1: The per-object binding cap is enforced at any value. The
+    count was a uint8_t, so a U8G2GL_MAX_BINDINGS_PER_OBJ of 256 or more
+    wrapped it and the cap was never reached. A cap of 0, which the
+    generator writes for a project with no bindings, now refuses a binding
+    before scanning the pool. Both cases were GCC -Wtype-limits warnings.
+    Built and tested against U8G2 2.36.18.
   * 0.19.0: Layout + C++ widgets (design_spec 6.5). u8g2gl_obj gains the
     virtual on_view_ready(), called once after a widget's whole init, a
     nested widget before its container; the default does nothing. A vtable
