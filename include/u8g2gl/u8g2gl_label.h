@@ -71,6 +71,18 @@
 class U8G2;
 
 /**
+ * @brief The most bytes of its text a `long_mode="dots"` label draws before
+ *        its "...".
+ *
+ * A label holds no copy of its text ([D-1]), so each render composes the
+ * shortened text, prefix then "...", in a stack buffer of this many bytes plus
+ * four. 64 holds a 256 px label of 4 px glyphs. A box that would hold a longer
+ * prefix ends its text after the last whole glyph within this many bytes, and
+ * the shorter result is aligned as any shortened text is.
+ */
+static constexpr uint8_t U8G2GL_LABEL_DOTS_PREFIX_MAX = 64;
+
+/**
  * @brief The framework's text display widget.
  *
  * Renders static or bound text on monochrome U8G2 displays. Holds only a
@@ -154,9 +166,18 @@ public:
      * | Value               | Behaviour                                        |
      * |---------------------|---------------------------------------------------|
      * | U8G2GL_LONG_CLIP    | Hard clip at the widget bounds. **Default.**       |
-     * | U8G2GL_LONG_DOTS    | Truncate with an ellipsis.                         |
+     * | U8G2GL_LONG_DOTS    | Whole glyphs and an ellipsis, aligned; see below.  |
      * | U8G2GL_LONG_SCROLL  | Marquee; see below.                                |
      * | U8G2GL_LONG_SCROLL_CIRCULAR | Marquee that never signals completion.     |
+     *
+     * `U8G2GL_LONG_DOTS`, when the text is wider than the widget, draws the
+     * longest prefix of **whole UTF-8 glyphs** whose width with "..." after it
+     * fits the widget's width, then "...", and aligns that shortened text by
+     * `align` as a text that fits is aligned: so no glyph is cut, and nothing
+     * of a centred or right-aligned text is lost off the left. When not even
+     * "..." fits, it is drawn from the widget's left and the clip cuts it. The
+     * prefix is at most U8G2GL_LABEL_DOTS_PREFIX_MAX bytes. A text that fits
+     * draws as under `U8G2GL_LONG_CLIP`.
      *
      * There is no `wrap` value. U8G2GL labels are single-line by design — there
      * is no runtime layout pass to re-flow a second line into ([D-7]) — so a
@@ -357,14 +378,33 @@ private:
     // u8g2gl_label::render_static
     // Non-marquee render path shared by clip and dots: draws once, aligned
     // per style_.align, relying on the framework's ambient clip window (§11.3)
-    // to hard-clip at the bounds. dots additionally overdraws an ellipsis when
-    // the measured text is wider than the widget — see the .cpp for why this
-    // needs no truncated copy of the string.
+    // to hard-clip at the bounds. A dots text that overflows draws its
+    // shortened text instead, through render_dots().
     //   display — U8G2 display driver instance
     //   text    — the text to draw, resolved by render()
     //   draw_y  — the glyph box's top y, placed per style_.valign, already computed
-    //   dots    — true to overdraw the ellipsis when text overflows
+    //   dots    — true under U8G2GL_LONG_DOTS
     void render_static(U8G2& display, const char* text, int16_t draw_y, bool dots);
+
+    // u8g2gl_label::render_dots
+    // Draws an overflowing dots text: the cached whole-glyph prefix and "...",
+    // composed on the stack and aligned by dots_width_.
+    //   display — U8G2 display driver instance
+    //   text    — the text, resolved by render(); the prefix is its first dots_bytes_
+    //   draw_y  — the glyph box's top y, placed per style_.valign, already computed
+    void render_dots(U8G2& display, const char* text, int16_t draw_y);
+
+    // u8g2gl_label::fit_dots
+    // Measures, once per change, the longest whole-glyph prefix of `text` that
+    // fits the widget's width with "..." after it, into dots_bytes_ and
+    // dots_width_. Called from render()'s measurement, the label's font set.
+    //   display — U8G2 display driver instance, for measuring
+    //   text    — the overflowing text
+    void fit_dots(U8G2& display, const char* text);
+
+    // u8g2gl_label::aligned_x
+    // Where a text `width` px wide starts in the widget, per style_.align.
+    int16_t aligned_x(int width) const;
 
     // u8g2gl_label::schedule
     // Stores the next due time and returns the delay to report: always >= 1,
@@ -386,10 +426,12 @@ private:
     uint32_t next_due_ms_ = 0;            ///< When the next step, or the end of the dwell, is due
     int16_t scroll_x_ = 0;                ///< Current marquee horizontal pixel offset
     int16_t message_width_ = 0;           ///< Measured text pixel width under active font
+    int16_t dots_width_ = 0;              ///< dots, overflowing: width of the shortened text, prefix and "..."
     uint16_t initial_delay_ms_ = 3000;    ///< Milliseconds before scroll begins
     uint16_t static_dwell_ms_ = 5000;     ///< Milliseconds before static text finishes
     uint8_t scroll_px_per_sec_ = 25;      ///< Marquee speed in pixels per second
     uint8_t step_rem_ = 0;                ///< Carried remainder of 1000 / speed, so the rate is exact
+    uint8_t dots_bytes_ = 0;              ///< dots, overflowing: bytes of the whole-glyph prefix before "..."
     u8g2gl_long_mode_t long_mode_ = U8G2GL_LONG_CLIP;  ///< Overflow behaviour ([D-19])
     bool needs_scroll_ = false;           ///< True if a scrolling mode's text width > widget width
     bool needs_layout_ = true;            ///< True if text measurement is required

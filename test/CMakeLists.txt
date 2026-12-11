@@ -919,6 +919,31 @@ target_compile_options(test_label_valign PRIVATE
 )
 u8g2gl_discover_tests(test_label_valign)
 
+# --- Real U8G2: a label's dots mode ---
+# Which whole glyphs fit before "...", and where the shortened text is then
+# aligned, are matters of glyph metrics, which only real U8G2 has: each case is
+# compared with a reference U8G2 draws by hand. Built as test_label_valign is.
+add_executable(test_label_dots
+    test_label_dots.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_label_dots PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_label_dots SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_label_dots PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_label_dots PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_label_dots)
+
 # --- Real U8G2: a progress bar with and without its track frame ---
 # Every display pixel is checked against the picture `frame` promises, worked
 # out independently of the widget. Built as test_label_valign is.

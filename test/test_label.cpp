@@ -369,28 +369,154 @@ TEST(Label, SetLongModeUnchangedDoesNotMarkDirty) {
     EXPECT_FALSE(label.is_dirty());
 }
 
-TEST(Label, DotsDrawsFullTextPlusEllipsisWhenOverflowing) {
+namespace {
+
+// five_px_per_byte
+// A stub font whose every byte is 5 px wide, so a longer text measures wider.
+int five_px_per_byte(const char* s) {
+    return static_cast<int>(std::strlen(s)) * 5;
+}
+
+// one_px_per_byte
+// A stub font whose every byte is 1 px wide, so a box can hold more glyphs
+// than the label's prefix bound.
+int one_px_per_byte(const char* s) {
+    return static_cast<int>(std::strlen(s));
+}
+
+// five_px_per_glyph
+// A stub font whose every UTF-8 glyph is 5 px wide, however many bytes it has:
+// continuation bytes (10xxxxxx) add nothing.
+int five_px_per_glyph(const char* s) {
+    int glyphs = 0;
+    for (const char* p = s; *p != '\0'; ++p) {
+        glyphs += ((static_cast<uint8_t>(*p) & 0xC0) != 0x80) ? 1 : 0;
+    }
+    return glyphs * 5;
+}
+
+// s_width_calls / counting_width
+// A five_px_per_byte font that counts how often the label measures.
+int s_width_calls = 0;
+int counting_width(const char* s) {
+    ++s_width_calls;
+    return five_px_per_byte(s);
+}
+
+}  // namespace
+
+TEST(Label, DotsDrawsTheShortenedTextOnceWhenOverflowing) {
     u8g2gl_label label;
     label.set_coords(0, 0, 50, 16);
     label.set_long_mode(U8G2GL_LONG_DOTS);
     label.set_text("This text is much wider than the widget");
 
     U8G2 display;
-    display.utf8_width_val = 200; // wider than w=50
-    display.custom_utf8_width = [](const char* s) -> int {
-        std::string str(s);
-        return (str == "...") ? 12 : 200;
-    };
+    display.custom_utf8_width = five_px_per_byte;
 
     label.render(display);
 
-    // The framework's ambient clip window does the actual clipping (§11.3,
-    // not exercised by the U8G2 stub); this label still issues the full-text
-    // draw plus an ellipsis overdraw at the right edge.
-    EXPECT_GE(display.draw_utf8_count, 2);
-    // Last draw is the ellipsis, positioned at x + w - dots_width = 0+50-12 = 38
-    EXPECT_EQ(display.last_draw_utf8_x, 38);
-    EXPECT_STREQ(display.last_draw_utf8_text, "...");
+    // The longest whole-glyph prefix whose width with "..." fits 50 px is
+    // 7 bytes: 5 * (7 + 3) = 50. It is drawn once, with "..." after it, from
+    // the box's left; no full-width draw and no cleared patch.
+    EXPECT_EQ(display.draw_utf8_count, 1);
+    EXPECT_EQ(display.draw_box_count, 0);
+    EXPECT_STREQ(display.last_draw_utf8_buf, "This te...");
+    EXPECT_EQ(display.last_draw_utf8_x, 0);
+}
+
+// The shortened text is aligned as a text that fits is: centred in the box,
+// or ending at its right edge.
+TEST(Label, DotsAlignsTheShortenedText) {
+    struct align_case {
+        u8g2gl_align_t align;
+        int expected_x;
+    };
+    // "This te..." in a 52 px box at x=10: 50 px wide, so 2 px spare.
+    const align_case cases[] = {
+        {U8G2GL_ALIGN_LEFT, 10},
+        {U8G2GL_ALIGN_CENTER, 11},
+        {U8G2GL_ALIGN_RIGHT, 12},
+    };
+    for (const align_case& c : cases) {
+        u8g2gl_label label;
+        label.set_coords(10, 0, 52, 16);
+        label.set_align(c.align);
+        label.set_long_mode(U8G2GL_LONG_DOTS);
+        label.set_text("This text is much wider than the widget");
+
+        U8G2 display;
+        display.custom_utf8_width = five_px_per_byte;
+        label.render(display);
+        EXPECT_STREQ(display.last_draw_utf8_buf, "This te...") << "align " << static_cast<int>(c.align);
+        EXPECT_EQ(display.last_draw_utf8_x, c.expected_x) << "align " << static_cast<int>(c.align);
+    }
+}
+
+// The cut never splits a multi-byte glyph: with 5 px glyphs, four of the
+// three-byte "€" and "..." fit 35 px, five do not, and the prefix is twelve
+// bytes, not a byte or two into the fifth.
+TEST(Label, DotsCutsBetweenWholeMultiByteGlyphs) {
+    u8g2gl_label label;
+    label.set_coords(0, 0, 38, 16);
+    label.set_long_mode(U8G2GL_LONG_DOTS);
+    label.set_text("\xE2\x82\xAC\xE2\x82\xAC\xE2\x82\xAC\xE2\x82\xAC\xE2\x82\xAC\xE2\x82\xAC\xE2\x82\xAC\xE2\x82\xAC");
+
+    U8G2 display;
+    display.custom_utf8_width = five_px_per_glyph;
+    label.render(display);
+    EXPECT_STREQ(display.last_draw_utf8_buf, "\xE2\x82\xAC\xE2\x82\xAC\xE2\x82\xAC\xE2\x82\xAC...");
+}
+
+// The prefix is bounded at U8G2GL_LABEL_DOTS_PREFIX_MAX bytes. A box that
+// would hold more of the text draws that many bytes and "...", and aligns the
+// shorter result in the box as any shortened text: a 300-byte text of 1 px
+// glyphs overflows a right-aligned 200 px box, which would hold 197 bytes and
+// "...", and ends 64 + 3 px of text at its right edge.
+TEST(Label, DotsBoundsThePrefixAndAlignsWhatItDraws) {
+    static_assert(U8G2GL_LABEL_DOTS_PREFIX_MAX == 64, "the expectations below assume a 64-byte bound");
+    const std::string text(300, 'a');
+    u8g2gl_label label;
+    label.set_coords(0, 0, 200, 16);
+    label.set_align(U8G2GL_ALIGN_RIGHT);
+    label.set_long_mode(U8G2GL_LONG_DOTS);
+    label.set_text(text.c_str());
+
+    U8G2 display;
+    display.custom_utf8_width = one_px_per_byte;
+    label.render(display);
+    EXPECT_EQ(display.draw_utf8_count, 1);
+    EXPECT_EQ(display.last_draw_utf8_x, 200 - (64 + 3));
+
+    // The drawn text is the 64-byte prefix and "...": its width says so, and
+    // its start (the stub keeps 31 bytes) is the text's.
+    EXPECT_EQ(std::string(display.last_draw_utf8_buf), std::string(31, 'a'));
+}
+
+// The prefix is measured once per change, not every frame: a second render
+// of the same text measures nothing, and a new text is measured again.
+TEST(Label, DotsMeasuresOncePerChange) {
+    u8g2gl_label label;
+    label.set_coords(0, 0, 50, 16);
+    label.set_long_mode(U8G2GL_LONG_DOTS);
+    label.set_text("This text is much wider than the widget");
+
+    U8G2 display;
+    display.custom_utf8_width = counting_width;
+    s_width_calls = 0;
+    label.render(display);
+    EXPECT_GT(s_width_calls, 0);
+
+    const int after_first = s_width_calls;
+    label.render(display);
+    label.render(display);
+    EXPECT_EQ(s_width_calls, after_first);
+    EXPECT_STREQ(display.last_draw_utf8_buf, "This te...");
+
+    label.set_text("Another text far wider than the widget");
+    label.render(display);
+    EXPECT_GT(s_width_calls, after_first);
+    EXPECT_STREQ(display.last_draw_utf8_buf, "Another...");
 }
 
 TEST(Label, DotsDoesNotDrawEllipsisWhenTextFits) {
@@ -1115,10 +1241,9 @@ TEST(LabelBoundText, DotsOnALongBoundStringTruncatesAndReMeasuresOnChange) {
     U8G2 display;
     display.custom_utf8_width = width_by_length;
     label.render(display);
-    // The whole bound text, then the ellipsis at x + w - width("...") = 60 - 15.
-    EXPECT_EQ(drawn_texts(display),
-              (std::vector<std::string>{"A message far wider than this l", "..."}));   // log copies 31 bytes
-    EXPECT_EQ(display.last_draw_utf8_x, 45);
+    // The longest prefix that fits 60 px with "...": 5 * (9 + 3) = 60.
+    EXPECT_EQ(drawn_texts(display), std::vector<std::string>{"A message..."});
+    EXPECT_EQ(display.last_draw_utf8_x, 0);
 
     // The subject now fits. The cached width must be re-measured, or the stale
     // overflow would still draw an ellipsis over text that fits.

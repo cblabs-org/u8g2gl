@@ -19,10 +19,15 @@
  *          set_text() text. Before PR-04 WO10b every path here read only the
  *          literal, so a bound label drew nothing at all.
  *
+ *          dots shortens an overflowing text to whole glyphs and "..." and
+ *          aligns the result, still without a copy in the object: the prefix
+ *          length is measured once per change (fit_dots()) and each render
+ *          composes the prefix and "..." on its own stack (render_dots()).
+ *
  * Description: Implementation of set_text, get_text, get_valign, the long_mode accessors,
  *              scroll configuration, current_text and the text-binding hook,
- *              tick, render and its two per-mode helpers, and
- *              render_animation_update for u8g2gl_label.
+ *              tick, render and its per-mode helpers (the dots fit among
+ *              them), and render_animation_update for u8g2gl_label.
  */
 #include "u8g2gl/u8g2gl_label.h"
 #include "u8g2gl/u8g2gl_coord.h"
@@ -30,6 +35,8 @@
 #include "u8g2gl/u8g2gl_draw.h"
 #include "u8g2gl/u8g2gl_helpers.h"
 #include "u8g2gl/u8g2gl_state_saver.h"
+
+#include <cstring>
 
 // U8G2's header is `U8g2lib.h` in every distribution — the Arduino library, the
 // pinned submodule (extern/u8g2/cppsrc/, checked by the root CMakeLists.txt) and
@@ -40,6 +47,12 @@
 #elif __has_include("U8g2lib.h")
 #include "U8g2lib.h"
 #endif
+
+// What dots draws after a shortened text, and the stack buffer a render
+// composes the two in: the longest prefix, "...", and its terminator.
+static constexpr char U8G2GL_LABEL_ELLIPSIS[] = "...";
+static constexpr size_t U8G2GL_LABEL_DOTS_BUFFER_SIZE =
+    U8G2GL_LABEL_DOTS_PREFIX_MAX + sizeof(U8G2GL_LABEL_ELLIPSIS);
 
 // u8g2gl_label::set_text
 // Stores pointer to the text string and invalidates measured layout if it
@@ -394,6 +407,10 @@ void u8g2gl_label::render(U8G2& display) {
         overflow_ = (w_ > 0) && (message_width_ > w_);
         needs_scroll_ = overflow_ &&
             (long_mode_ == U8G2GL_LONG_SCROLL || long_mode_ == U8G2GL_LONG_SCROLL_CIRCULAR);
+        // dots measures its shortened text here too, so a frame only draws it.
+        if (overflow_ && long_mode_ == U8G2GL_LONG_DOTS) {
+            fit_dots(display, text);
+        }
         reset_scroll();
         needs_layout_ = false;
     }
@@ -483,49 +500,118 @@ void u8g2gl_label::render_scroll(U8G2& display, const char* text, int16_t draw_y
     display.drawUTF8(u8g2gl_coord_pos(draw_x), u8g2gl_coord_pos(draw_y), text);
 }
 
+// u8g2gl_label::aligned_x
+// Where a text of the given width starts, per style_.align: the widget's left,
+// centred in it, or ending at its right. A text wider than the widget starts
+// left of it under centre and right; the clip cuts what overhangs.
+//   width — the drawn text's width, in pixels
+int16_t u8g2gl_label::aligned_x(int width) const {
+    if (style_.align == U8G2GL_ALIGN_CENTER) {
+        return static_cast<int16_t>(x_ + (w_ - width) / 2);
+    }
+    if (style_.align == U8G2GL_ALIGN_RIGHT) {
+        return static_cast<int16_t>(x_ + (w_ - width));
+    }
+    return x_;
+}
+
 // u8g2gl_label::render_static
 // Non-marquee render path for clip and dots. Draws once; the framework's
 // ambient clip window (§11.3) — already set before render() is called, per
 // u8g2gl_obj::render()'s contract — hard-clips it at the bounds, which is all
-// "clip" needs to do.
-//
-// dots turns that same clip into an ellipsis without a truncated copy of the
-// string: a zero-copy label has no buffer to build one in ([D-1]), and the
-// text may point into flash or a subject the caller owns, not memory this
-// widget may write through. Instead, when the measured width overflows, a
-// small box is cleared at the right edge and "..." is drawn on top — the same
-// clear-then-redraw idiom u8g2gl_scrolling_label already used for partial
-// refresh (render_animation_update(), below), so it introduces no new pattern.
+// "clip" needs to do. A dots text that overflows is drawn shortened, by
+// render_dots(); a dots text that fits draws exactly as clip does.
 //   display — U8G2 display driver instance
 //   text    — the text to draw, already resolved by render()
 //   draw_y  — the glyph box's top y, placed by render() per style_.valign
-//   dots    — true to overdraw the ellipsis when text overflows
+//   dots    — true under U8G2GL_LONG_DOTS
 void u8g2gl_label::render_static(U8G2& display, const char* text, int16_t draw_y, bool dots) {
-    // clip has no measurement (Step 2 skips it), so its overflow test uses the
-    // live width; dots always measures in Step 2, so message_width_ is current.
-    int text_width = dots ? message_width_ : static_cast<int>(display.getUTF8Width(text));
-
-    int16_t draw_x = x_;
-    if (style_.align == U8G2GL_ALIGN_CENTER) {
-        draw_x = static_cast<int16_t>(x_ + (w_ - text_width) / 2);
-    } else if (style_.align == U8G2GL_ALIGN_RIGHT) {
-        draw_x = static_cast<int16_t>(x_ + (w_ - text_width));
+    if (dots && overflow_) {
+        render_dots(display, text, draw_y);
+        return;
     }
-    // For U8G2GL_ALIGN_LEFT, draw_x remains x_.
+
+    // clip has no measurement (Step 2 skips it), so it uses the live width;
+    // dots always measures in Step 2, so message_width_ is current.
+    const int text_width = dots ? message_width_ : static_cast<int>(display.getUTF8Width(text));
 
     // drawUTF8 is used rather than drawStr for full UTF-8 Unicode character
-    // support. Centred or right-aligned text wider than the label starts left
-    // of it, so this origin can be negative: see u8g2gl_coord_pos().
-    display.drawUTF8(u8g2gl_coord_pos(draw_x), u8g2gl_coord_pos(draw_y), text);
+    // support. Under clip, centred or right-aligned text wider than the label
+    // starts left of it, so this origin can be negative: see u8g2gl_coord_pos().
+    display.drawUTF8(u8g2gl_coord_pos(aligned_x(text_width)), u8g2gl_coord_pos(draw_y), text);
+}
 
-    if (dots && overflow_) {
-        int dots_width = static_cast<int>(display.getUTF8Width("..."));
-        int16_t dots_x = static_cast<int16_t>(x_ + w_ - dots_width);
-        display.setDrawColor(0);
-        u8g2gl_draw_box(display, dots_x, y_, static_cast<int16_t>(dots_width), h_);
-        display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
-        display.drawUTF8(u8g2gl_coord_pos(dots_x), u8g2gl_coord_pos(draw_y), "...");
+// u8g2gl_label::fit_dots
+// The shortened text is measured as U8G2 measures any text — the prefix and
+// "..." together, in one getUTF8Width() — so it is aligned by the same width a
+// text that fits is, to the pixel, and its last dot ends inside the box. The
+// prefix is grown a whole glyph at a time: a glyph is its lead byte and the
+// continuation bytes (10xxxxxx) after it, so the cut can never fall inside
+// one. Each candidate is composed in a stack buffer because U8G2 measures only
+// a terminated string, and the text itself may be in flash or a subject's
+// storage, which this widget must not write to ([D-1]).
+//   display — U8G2 display driver instance, the label's font already set
+//   text    — the overflowing text
+void u8g2gl_label::fit_dots(U8G2& display, const char* text) {
+    // --- Step 1: "..." alone, drawn whether or not any glyph fits ---
+    char buffer[U8G2GL_LABEL_DOTS_BUFFER_SIZE];
+    std::memcpy(buffer, U8G2GL_LABEL_ELLIPSIS, sizeof(U8G2GL_LABEL_ELLIPSIS));
+    dots_bytes_ = 0;
+    dots_width_ = static_cast<int16_t>(display.getUTF8Width(buffer));
+    if (dots_width_ > w_) {
+        // Not even "..." fits: render_dots() draws it from the left.
+        return;
     }
+
+    // --- Step 2: Grow the prefix a whole glyph at a time while it fits ---
+    // The candidate always ends in "...", so adding a glyph adds its advance,
+    // which U8G2 fonts do not make negative: the first glyph that does not fit
+    // ends the search. A newline ends it too, because U8G2 stops drawing there.
+    size_t end = 0;
+    while (text[end] != '\0' && text[end] != '\n') {
+        size_t next = end + 1;
+        while ((static_cast<uint8_t>(text[next]) & 0xC0) == 0x80) {
+            ++next;
+        }
+        if (next > U8G2GL_LABEL_DOTS_PREFIX_MAX) {
+            // The bound: the prefix ends at the last whole glyph within it.
+            break;
+        }
+        std::memcpy(buffer + end, text + end, next - end);
+        std::memcpy(buffer + next, U8G2GL_LABEL_ELLIPSIS, sizeof(U8G2GL_LABEL_ELLIPSIS));
+        const int16_t width = static_cast<int16_t>(display.getUTF8Width(buffer));
+        if (width > w_) {
+            break;
+        }
+        dots_bytes_ = static_cast<uint8_t>(next);
+        dots_width_ = width;
+        end = next;
+    }
+}
+
+// u8g2gl_label::render_dots
+// Composes the cached prefix and "..." on this call's stack and draws them
+// aligned by the width fit_dots() measured. When "..." alone is wider than the
+// widget there is nothing to align: it starts at the widget's left and the
+// clip cuts its end, so the start of the ellipsis is what shows.
+//   display — U8G2 display driver instance
+//   text    — the text, already resolved by render()
+//   draw_y  — the glyph box's top y, placed by render() per style_.valign
+void u8g2gl_label::render_dots(U8G2& display, const char* text, int16_t draw_y) {
+    // --- Step 1: Compose the shortened text ---
+    // The copy stops at a terminator as well as at dots_bytes_, so a text
+    // shortened behind the cache's back cannot be read past its end.
+    char shortened[U8G2GL_LABEL_DOTS_BUFFER_SIZE];
+    size_t n = 0;
+    while (n < dots_bytes_ && text[n] != '\0') {
+        shortened[n] = text[n];
+        ++n;
+    }
+    std::memcpy(shortened + n, U8G2GL_LABEL_ELLIPSIS, sizeof(U8G2GL_LABEL_ELLIPSIS));
+
+    // --- Step 2: Align it, and draw it ---
+    const int16_t draw_x = (dots_width_ > w_) ? x_ : aligned_x(dots_width_);
+    display.drawUTF8(u8g2gl_coord_pos(draw_x), u8g2gl_coord_pos(draw_y), shortened);
 }
 
 // u8g2gl_label::render_animation_update
