@@ -718,7 +718,7 @@ the label, not a second widget:
 | `long_mode` | Behaviour |
 |---|---|
 | `clip` | Hard clip at the widget bounds. **Default** |
-| `dots` | Truncate with an ellipsis |
+| `dots` | Shorten to whole glyphs and an ellipsis, aligned |
 | `scroll` | Marquee, reversing at each end |
 | `scroll_circular` | Marquee, wrapping continuously |
 
@@ -726,6 +726,25 @@ the label, not a second widget:
 arriving from LVGL will try it, so the omission is documented rather than
 silent. `truncate` is deleted; `long_mode="clip"` is its replacement and says
 what it does.
+
+**`dots`** (*DB-2, 2026-12-11; runtime 0.21.0*). A text that fits draws as
+under `clip`. A text wider than the label draws as its longest prefix of
+**whole UTF-8 glyphs** whose width with `"..."` after it fits the label's
+width, followed by `"..."`, and that shortened text is **aligned by `align`**
+as a text that fits is: from the box's left, centred, or ending at its right.
+The width is U8G2's measure of the shortened text itself, the one a fitting
+text is aligned by, so a glyph is never cut and nothing of a centred or
+right-aligned text is lost off the left. If not even `"..."` fits, it is drawn
+from the box's left and the clip cuts it. `valign`, colour, font mode and the
+clip apply as in every mode. The label stays zero-copy ([D-1]): the prefix
+length and the shortened width are measured once per change of text, mode,
+size or binding, and each render composes the prefix and `"..."` in a bounded
+buffer on its stack. The prefix is at most 64 bytes
+(`U8G2GL_LABEL_DOTS_PREFIX_MAX`), enough for a 256 px label at a 4 px advance;
+a box that would hold more ends its text there, and aligns what it draws.
+Before 0.21.0, `dots` drew the whole text and painted `"..."` over a cleared
+patch at the right edge, which could cut a glyph in half and, centred or
+right-aligned, lost the text's start.
 
 **`valign="top|center|bottom"`** (*DB-2, 2026-12-10; additive within schema
 0.7*) places a label's text vertically, default `center`. The text's box is

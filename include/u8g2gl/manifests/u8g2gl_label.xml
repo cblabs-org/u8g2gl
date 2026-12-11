@@ -17,9 +17,9 @@
           values="clip,dots,scroll,scroll_circular" default="clip"
           emit="U8G2GL_LONG_{VALUE^^}"
           help="Overflow behaviour when text exceeds the widget width:
-                clip hard-clips at the bounds; dots truncates with an
-                ellipsis; scroll and scroll_circular marquee the text.
-                Labels are single-line, so there is no wrap." />
+                clip hard-clips at the bounds; dots draws as many whole characters
+                as fit, then an ellipsis, aligned as fitting text is; scroll and
+                scroll_circular marquee the text. Labels are single-line, so there is no wrap." />
     <prop name="scroll_px_per_sec" type="int" setter="set_scroll_px_per_sec" default="25"
           help="Marquee scroll speed in pixels per second. Used only when
                 long_mode is scroll or scroll_circular." />

@@ -57,7 +57,7 @@ test('the framework label’s long_mode reads as the manifest declares it: user 
   expect(longMode === undefined ? undefined : fieldFacts(longMode)).toBe('enum · clip | dots | scroll | scroll_circular · default clip');
   // Help spans lines in the XML; the tooltip shows it with its whitespace collapsed.
   expect(longMode?.help?.replace(/\s+/g, ' ')).toBe(
-    'Overflow behaviour when text exceeds the widget width: clip hard-clips at the bounds; dots truncates with an ellipsis; ' +
-      'scroll and scroll_circular marquee the text. Labels are single-line, so there is no wrap.',
+    'Overflow behaviour when text exceeds the widget width: clip hard-clips at the bounds; dots draws as many whole characters as fit, then an ellipsis, ' +
+      'aligned as fitting text is; scroll and scroll_circular marquee the text. Labels are single-line, so there is no wrap.',
   );
 });
