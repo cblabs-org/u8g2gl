@@ -40,13 +40,11 @@ You are a senior engineer and execution-focused worker. You are **not** the Prin
 
 # Where you work
 
-- **Worktree:** create it yourself from the departures-board checkout:
-  `git -C ../departures-board-db1 worktree add --no-track -b u8g2gl-db2/wo2b-simple-widgets ../departures-board-db2 564c8e0`.
-  That is the DB-1 tip (`u8g2gl-db1/wo7-gaps-cleanup`). Then work only in `../departures-board-db2`.
-- **Built outputs:** a new worktree has none of the git-ignored builds. Copy these from
-  `../departures-board-db1` with `cp -Rp` (timestamps kept), changing nothing there:
-  `tools/layoutsim/build/`, `tools/layoutsim/web/dist/`, `tools/bdfconv/bdfconv` and
-  `modules/displayManager/fonts/fonts.cpp`.
+- **Worktree:** `../departures-board-db2`, on `u8g2gl-db2/wo2b-simple-widgets`, created by the PA
+  from `564c8e0`, the DB-1 tip (`u8g2gl-db1/wo7-gaps-cleanup`), with no upstream set. Work only there.
+- **Built outputs:** the PA copied the git-ignored builds from `../departures-board-db1` with
+  `cp -Rp` (timestamps kept): `tools/layoutsim/build/`, `tools/layoutsim/web/dist/`,
+  `tools/bdfconv/bdfconv` and `modules/displayManager/fonts/fonts.cpp`.
 - **Emscripten:** U8G2GL's managed install only. `parity.mjs` finds it through the CLI's own
   detection. If anything must be rebuilt with `em++`, run it under
   `node ../U8G2GL-db2wo2/scripts/with-toolchain.mjs …`. **Never** source departures-board's
