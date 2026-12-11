@@ -14532,7 +14532,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_label.xml",
-   "sha256": "0c83adf28e505961f169325e903523228fde7dcd08b9bb14144b83557433846a",
+   "sha256": "7b5a45eda23d84e534b61ad6df1fd9152bbd674d81592e21500f28bd171cb667",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -14768,7 +14768,7 @@
        {
         "name": "prop",
         "loc": "16:5",
-        "endLoc": "22:63",
+        "endLoc": "22:97",
         "attributes": [
          [
           "name",
@@ -14808,7 +14808,7 @@
          ],
          [
           "help",
-          "Overflow behaviour when text exceeds the widget width:\n                clip hard-clips at the bounds; dots truncates with an\n                ellipsis; scroll and scroll_circular marquee the text.\n                Labels are single-line, so there is no wrap.",
+          "Overflow behaviour when text exceeds the widget width:\n                clip hard-clips at the bounds; dots draws as many whole characters\n                as fit, then an ellipsis, aligned as fitting text is; scroll and\n                scroll_circular marquee the text. Labels are single-line, so there is no wrap.",
           "19:17",
           "19:11"
          ]

@@ -88,6 +88,11 @@
  *              value changes and the element's end column moves right by the
  *              sentence's length; nothing else moves.
  *
+ *              `u8g2gl_label.xml`'s `long_mode` help, rewritten for the new
+ *              `dots` within the same four lines, is one more: that `help`
+ *              value changes and the element's end column moves right by the
+ *              34 characters its last line grew (63 to 97); nothing else moves.
+ *
  * Exports:
  *   Golden shapes:
  *   - FrozenDiagnostic:       One diagnostic as recorded
