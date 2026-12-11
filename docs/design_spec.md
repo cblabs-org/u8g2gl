@@ -277,7 +277,12 @@ The table is UTF-8, one glyph per character, so the index counts characters,
 not bytes. A space in it, an index below 0 or past its end, malformed UTF-8,
 or a character past U+FFFF (U8G2's `drawGlyph()` takes 16 bits) draws
 nothing — `none` above is a space for that reason. `glyph` is no longer
-required; write one of `glyph` and `glyphs`. The widget is zero-copy ([D-1]):
+required. **Precedence:** when `glyphs` is written it is drawn and `glyph`
+is ignored; with neither, nothing is drawn, as `glyph="0"` always drew
+nothing. Writing both, or neither, is not a diagnostic: a rule that exactly
+one is written would need either new manifest vocabulary (schema surface,
+§1.5) or element names in the validator ([D-17]), and was dropped for this
+documented precedence. The widget is zero-copy ([D-1]):
 `glyphs` is generated as a string literal the widget points at, and it is
 decoded where it is drawn, walking at most `index` characters, rather than
 cached, so the widget costs one pointer and one `int32_t` more than before

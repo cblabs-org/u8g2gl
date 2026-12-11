@@ -193,6 +193,23 @@ TEST(GlyphPixels, ACharacterPastSixteenBitsOrMalformedDrawsNothing) {
     EXPECT_EQ(glyph.drawn_glyph(), 0);
 }
 
+TEST(GlyphPixels, WithNeitherAGlyphNorATableNothingIsDrawnAndATableWinsOverAGlyph) {
+    real_display real;
+    u8g2gl_glyph neither;
+    neither.set_coords(kX, kY, kW, kH);
+    neither.set_font(u8g2_font_6x10_tf);
+    EXPECT_EQ(neither.drawn_glyph(), 0);
+    EXPECT_EQ(lit_count(render(real, neither)), 0);
+
+    u8g2gl_glyph both;
+    both.set_coords(kX, kY, kW, kH);
+    both.set_font(u8g2_font_6x10_tf);
+    both.set_glyph('Q');
+    both.set_glyphs("AB");
+    both.set_index(1);
+    EXPECT_EQ(render(real, both), codepoint_frame(real, u8g2_font_6x10_tf, 'B')) << "glyphs wins when set";
+}
+
 // --- Placement: as a one-character label ---
 
 TEST(GlyphPixels, EveryAlignAndValignPlacesItAsAOneCharacterLabel) {

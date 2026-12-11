@@ -28,6 +28,10 @@
  *              in the widget's box by the resolved `align` and `valign`, as a
  *              one-character u8g2gl_label is.
  *
+ *              Precedence: while a table is set it is drawn, whatever
+ *              set_glyph() holds; with neither a table nor a codepoint
+ *              (the default, as glyph="0" always was) nothing is drawn.
+ *
  * Exported Classes:
  * - u8g2gl_glyph: Single glyph display widget inheriting from u8g2gl_obj.
  *

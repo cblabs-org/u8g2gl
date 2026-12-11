@@ -8,6 +8,42 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
+2026-12-11	cli v0.36.xx	U8G2GL
+  * 0.36.0: Three additions, all additive within the unreleased schema 0.7
+    (it stays 0.7). prop= on a <bind> of a layout + C++ widget names one of
+    its props: the generated <name>_view base gains the bind method and its
+    observer, which calls the prop's setter, so the class writes no binding
+    code; prop= anywhere else is U8G2GL_INAPPLICABLE_BIND_PROP (new).
+    Enum subjects: <enum name values value/> in <subjects> is an int subject
+    holding its value's index, the int subject's cost; ui.hpp declares
+    enum ui_<name>_t : int32_t with UI_<NAME>_<VALUE> enumerators and a
+    ui_set_<name>() taking only that enum. A flag directive's ref_value and
+    a sample set may name a value. u8g2gl_glyph's manifest gains glyphs,
+    index and bind_index, and glyph is no longer required; glyphs is drawn
+    when written, and with neither nothing is drawn. Every editor registry
+    lists the glyph's new setters. Generated code requires runtime 0.22.0,
+    so every generated config's two runtime floor lines move. The designer
+    creates and edits enum subjects, offers their values in the sample
+    editor, and shows glyphs, index and bind_index in the property panel.
+
+2026-12-11	runtime v0.22.xx	U8G2GL
+  * 0.22.0: u8g2gl_glyph draws one glyph of a table: set_glyphs() takes a
+    UTF-8 string, one glyph per character, kept as a pointer and decoded
+    where it is drawn; set_index() chooses one, and bind_index() drives it
+    from an int (or enum) subject. A space, an index outside the table,
+    malformed UTF-8 or a character past U+FFFF draws nothing. While a table
+    is set it is drawn instead of set_glyph()'s codepoint.
+    THIS MOVES EXISTING GLYPHS. A glyph is now placed in its box by align
+    and valign exactly as a one-character u8g2gl_label is, whether it comes
+    from glyph or glyphs. Before, it was drawn with the box's top-left as
+    the font's reference point whatever align and valign said. With the
+    defaults (align left, valign center) a glyph in a box taller than its
+    font now draws centred vertically; write valign="top" to keep the old
+    row. A box with no width or height places the glyph at its x or y on
+    that axis, as before. No heap; u8g2gl_glyph grows by a pointer and an
+    int32_t, from 64 to 72 bytes on a 64-bit host and 44 to 52 on Wasm.
+    Built and tested against U8G2 2.36.18.
+
 2026-12-11	cli v0.35.xx	U8G2GL
   * 0.35.0: The label's long_mode help says what dots now draws: the
     longest prefix of whole glyphs that fits with "...", aligned by align.
