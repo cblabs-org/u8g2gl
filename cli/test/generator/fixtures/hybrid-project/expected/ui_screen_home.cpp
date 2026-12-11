@@ -138,7 +138,10 @@ void ui_screen_home_init() {
 
     // --- Step 4: Register bindings, last, so no observer fires against a
     // partly configured object (§13.7) ---
-    // No bindings to register.
+    // Each bind_*() returns false only when a pool is full. The pools are
+    // sized from exactly these bindings ([D-21]), so the result is not checked.
+    ui_obj_right.bind_level(&ui_subject_reading);
+    ui_obj_right.bind_online(&ui_subject_link_up);
 
     // --- Step 5: Each layout + C++ widget's view is ready (design_spec §6.5) ---
     // Last, once every object is configured and bound; a nested widget before

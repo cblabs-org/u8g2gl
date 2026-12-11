@@ -18,6 +18,8 @@
  *          the class can move, resize and hide an element, with the frame
  *          showing each change. A prop of its own that declares setter= is
  *          called on the class before on_view_ready(), which sees its value.
+ *          A prop bound with prop= on <bind> is bound through the generated
+ *          base's own bind method, whose observer calls the prop's setter.
  *
  * Description: Builds the fixture's committed generated units with the
  *              widgets' own classes (cli/test/generator/fixtures/hybrid-project/
@@ -273,4 +275,51 @@ TEST(HybridWidget, TheClassResizesAnElementFromOnSizeChanged) {
     frame(back);
     EXPECT_TRUE(back.pixel(59, 17));
     EXPECT_FALSE(back.pixel(39, 17));
+}
+
+// --- Generated bindings: prop= on <bind> (design_spec §13.1) ---
+// The right meter binds `level` to the int subject `reading` and `online` to
+// the bool subject `link_up`. The class declares neither binding: its
+// generated base, wd_meter_view, writes bind_level() and bind_online(), whose
+// observers call set_level() and set_online() with the subject's value.
+
+TEST(HybridWidget, AGeneratedBindingCallsThePropsSetterWithTheValueAtInit) {
+    ensure_ui_initialised();
+    EXPECT_EQ(ui_home_right.get_level(), 42) << "the subject's initial value, applied when the binding registered";
+    EXPECT_EQ(ui_home_right.get_level_calls(), 1);
+    EXPECT_TRUE(ui_home_right.is_online());
+    EXPECT_EQ(ui_home_right.get_online_calls(), 1);
+
+    // The left meter binds nothing: its setters are never called.
+    EXPECT_EQ(ui_home_left.get_level_calls(), 0);
+    EXPECT_EQ(ui_home_left.get_online_calls(), 0);
+}
+
+TEST(HybridWidget, SettingTheSubjectCallsTheSetterAgain) {
+    ensure_ui_initialised();
+    const int calls = ui_home_right.get_level_calls();
+    ui_set_reading(-7);
+    EXPECT_EQ(ui_home_right.get_level(), -7);
+    EXPECT_EQ(ui_home_right.get_level_calls(), calls + 1);
+    ui_set_reading(42);
+    EXPECT_EQ(ui_home_right.get_level(), 42);
+}
+
+TEST(HybridWidget, ABoundBoolPropDrivesTheClassAndTheFrameShowsIt) {
+    real_display before;
+    frame(before);
+    const int right_value = before.lit(kRightValueRect);
+    ASSERT_GT(right_value, 0);
+
+    ui_set_link_up(false);
+    EXPECT_FALSE(ui_home_right.is_online());
+    real_display offline;
+    frame(offline);
+    EXPECT_EQ(offline.lit(kRightValueRect), 0) << "set_online(false) hid the value";
+    EXPECT_GT(offline.lit(kLeftValueRect), 0) << "the unbound meter is untouched";
+
+    ui_set_link_up(true);
+    real_display online;
+    frame(online);
+    EXPECT_EQ(online.lit(kRightValueRect), right_value);
 }

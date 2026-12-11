@@ -3,4 +3,8 @@
     <fonts>
         <builtin name="u8g2_font_6x10_mr" />
     </fonts>
+    <subjects>
+        <int name="reading" value="42" />
+        <bool name="link_up" value="true" />
+    </subjects>
 </globals>

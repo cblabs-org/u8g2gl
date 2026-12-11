@@ -71,12 +71,32 @@ describe('layout + C++ widgets: the generated base class and init (design_spec ย
 
   it('gives the base class a member for every named element with a class, nested ones included, and none for a drawing element', () => {
     expect(lines('wd_meter_view.hpp', '= nullptr;')).toEqual([
-      'u8g2gl_label* caption = nullptr;  // <u8g2gl_label name="caption">, line 13',
-      'u8g2gl_obj* panel = nullptr;  // <u8g2gl_obj name="panel">, line 15',
-      'u8g2gl_label* value = nullptr;  // <u8g2gl_label name="value">, line 16',
+      'u8g2gl_label* caption = nullptr;  // <u8g2gl_label name="caption">, line 22',
+      'u8g2gl_obj* panel = nullptr;  // <u8g2gl_obj name="panel">, line 24',
+      'u8g2gl_label* value = nullptr;  // <u8g2gl_label name="value">, line 25',
     ]);
     expect(file('wd_meter_view.hpp')).not.toContain('rule');
     expect(file('wd_meter_view.hpp')).toContain('class wd_meter_view : public u8g2gl_obj {');
+  });
+
+  it('writes each prop= binding into the base: a bind method and an observer calling the prop setter (ยง13.1)', () => {
+    const base = file('wd_meter_view.hpp');
+    expect(base).toContain('class wd_meter;');
+    expect(lines('wd_meter_view.hpp', 'bool bind_')).toEqual([
+      'bool bind_level(u8g2gl_subject_int_base* subject) {',
+      'bool bind_online(u8g2gl_subject_bool_base* subject) {',
+    ]);
+    expect(lines('wd_meter_view.hpp', 'self->set_')).toEqual(['self->set_level(subject->get());', 'self->set_online(subject->get());']);
+    expect(base).toContain('template <typename Self = wd_meter>');
+    // The class declares neither: its header has no bind method of its own.
+    expect(readFileSync(join(fixtureDir, 'widgets/wd_meter/wd_meter.hpp'), 'utf8')).not.toMatch(/bool bind_|add_value_binding/);
+    // A hybrid with no prop= binding gets neither the forward declaration nor a template.
+    expect(file('wd_pair_view.hpp')).not.toContain('template');
+    // Init binds the instance that writes them, last, as any binding.
+    expect(lines('ui_screen_home.cpp', '.bind_')).toEqual([
+      'ui_obj_right.bind_level(&ui_subject_reading);',
+      'ui_obj_right.bind_online(&ui_subject_link_up);',
+    ]);
   });
 
   it('generates the editor target byte for byte as its golden, which the editor host builds', () => {

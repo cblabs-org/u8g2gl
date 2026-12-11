@@ -92,7 +92,11 @@
  *                first init step, as firmware init does. When the canvas
  *                shows the layout only it draws it as `base` instead, and
  *                drops `props` from its properties: the base has no setter
- *                for them.
+ *                for them. `bindings`, present when the class declares any
+ *                binding its base does not have (a `prop=` binding, whose
+ *                method is in the generated base, or a hand-written one),
+ *                names them, and Layout only drops those from its bindings
+ *                for the same reason.
  *                With it, on the screen, `view_ready`: the object indices
  *                whose on_view_ready() the host calls after the last init
  *                step, in firmware's order, a nested widget first. Both were
@@ -358,7 +362,10 @@ function objectJson(
 // which the canvas's Layout only draws it as, its members' object indices in
 // its generated base's parameter order, and the names of its own setter props,
 // which the class declares and the base does not, so Layout only leaves them
-// unset. Nothing for any other object.
+// unset; and, when there are any, the names of its own bindings the base does
+// not have, which Layout only leaves unbound for the same reason. `bindings` is
+// left out when empty, so a widget with none is described as before. Nothing
+// for any other object.
 //   view      — the widget and its members, or undefined
 //   manifests — the registry, for the class it extends
 function viewJson(view: HybridView | undefined, manifests: ManifestRegistry): { [key: string]: Json } {
@@ -367,11 +374,16 @@ function viewJson(view: HybridView | undefined, manifests: ManifestRegistry): { 
   if (extended === undefined) {
     throw new Error(`'${view.object.identifier}' extends a class the registry refuses.`);
   }
+  const inherited = new Set(extended.api.bindings.map((binding) => binding.name));
+  const bindings = [
+    ...new Set(view.manifest.declared.api.bindings.map((binding) => binding.name).filter((name) => !inherited.has(name))),
+  ];
   return {
     view: {
       base: classOf(extended).name,
       members: view.members.map((member) => member.objectIndex ?? null),
       props: view.manifest.declared.api.props.filter((prop) => prop.setter !== undefined).map((prop) => prop.name),
+      ...(bindings.length > 0 ? { bindings } : {}),
     },
   };
 }

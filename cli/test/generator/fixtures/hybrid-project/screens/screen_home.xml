@@ -1,11 +1,13 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- <wd_meter> twice, so each instance has its own members, and <wd_pair>,
      whose class holds a <wd_meter> of its own. The right meter writes its
-     setter prop; the left one leaves it at its default. -->
+     setter prop; the left one leaves it at its default. The right meter's
+     level and online are bound to subjects through its generated bindings. -->
 <screen name="home">
     <view>
         <wd_meter name="left" x="0" y="0" width="60" height="26" />
-        <wd_meter name="right" x="64" y="0" width="60" height="26" limit="50" />
+        <wd_meter name="right" x="64" y="0" width="60" height="26" limit="50"
+                  bind_level="reading" bind_online="link_up" />
         <wd_pair name="pair" x="0" y="28" width="60" height="36" />
     </view>
 </screen>

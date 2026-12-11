@@ -60,14 +60,11 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 21, 0);
 // The busiest screen is 'home'.
 #define U8G2GL_MAX_OBJECTS_PER_SCREEN 14
 
-// No object binds a subject.
-#define U8G2GL_MAX_BINDINGS_PER_OBJ 0
+// The busiest object is 'right'.
+#define U8G2GL_MAX_BINDINGS_PER_OBJ 2
 
 // The true sum across every object, never objects x bindings ([D-21]).
-// The document declares no bindings. The pool is floored at 1 rather than 0
-// because a zero-length array is ill-formed in standard C++ and would warn
-// under -Wpedantic; the budget still reports the true figure, 0.
-#define U8G2GL_MAX_TOTAL_BINDINGS 1
+#define U8G2GL_MAX_TOTAL_BINDINGS 2
 
 // The project declares no styles.
 #define U8G2GL_MAX_STYLES 0

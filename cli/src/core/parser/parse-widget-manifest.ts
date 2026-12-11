@@ -194,22 +194,29 @@ export function parseWidgetManifest(
         const bindTypeAttr = requireAttribute(child, 'type', filename, diagnostics);
         const bindName = bindNameAttr?.value ?? '';
         const bindType = bindTypeAttr?.value ?? 'string';
+        // A `prop=` binding's method is generated under the binding's own
+        // name (§13.1), so its setter defaults exactly as a hand-written one's
+        // does; writing both is the schema pass's OVERCONSTRAINED.
         const setter = getAttributeValue(child, 'setter') ?? bindName;
+        const prop = getAttributeValue(child, 'prop');
         const fmt = getAttributeValue(child, 'fmt');
         const nameLoc = getAttributeLocation(child, 'name');
         const typeLoc = getAttributeLocation(child, 'type');
         const setterLoc = getAttributeLocation(child, 'setter');
+        const propLoc = getAttributeLocation(child, 'prop');
 
         bindings.push({
           name: bindName,
           type: bindType,
           setter,
+          ...(prop !== undefined ? { prop } : {}),
           fmt,
           loc: child.loc,
           attributeLocs: {
             ...(nameLoc ? { name: nameLoc } : {}),
             ...(typeLoc ? { type: typeLoc } : {}),
             ...(setterLoc ? { setter: setterLoc } : {}),
+            ...(propLoc ? { prop: propLoc } : {}),
           },
         });
       } else if (child.name === 'element') {

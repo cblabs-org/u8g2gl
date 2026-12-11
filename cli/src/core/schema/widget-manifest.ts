@@ -222,8 +222,20 @@ export interface BindDef {
   readonly name: string;
   /** Accepted subject type (e.g. "string", "int", "bool", "time"). */
   readonly type: string;
-  /** C++ method name registering the binding (e.g. "bind_text"). */
+  /**
+   * C++ method name registering the binding (e.g. "bind_text"). For a binding
+   * declared with `prop=`, it is the binding's own name: the generated base
+   * of a layout + C++ widget declares a method of that name (§6.5, §13.1).
+   */
   readonly setter: string;
+  /**
+   * The `<prop>` of the same widget a layout + C++ widget's binding feeds
+   * (`<bind name="bind_rssi" type="int" prop="rssi"/>`, §13.1). The generator
+   * then writes the bind method and its observer into the widget's generated
+   * base, and the observer calls the prop's `setter`; the class declares
+   * neither. Absent for a binding whose method is written by hand (`setter=`).
+   */
+  readonly prop?: string;
   /** Optional format string setter method name (e.g. "bind_text_fmt"). */
   readonly fmt?: string;
   /** Source location where this binding definition was declared. */
@@ -241,6 +253,7 @@ export interface BindAttributeLocations {
   readonly name?: AttributeLocation;
   readonly type?: AttributeLocation;
   readonly setter?: AttributeLocation;
+  readonly prop?: AttributeLocation;
 }
 
 /**

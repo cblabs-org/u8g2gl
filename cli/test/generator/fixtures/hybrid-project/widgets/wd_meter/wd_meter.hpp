@@ -16,6 +16,10 @@
  *              meter, the one place the class repositions its children.
  *              set_limit() is the setter of its `limit` prop, which init calls
  *              before on_view_ready(), so the hook records the value it saw.
+ *              set_level() and set_online() are the setters of its bound props:
+ *              the generated base's bind_level() and bind_online() call them
+ *              with the subject's value, and this class declares no binding.
+ *              They count their calls so the suite can see each one arrive.
  *
  * Exported Classes:
  * - wd_meter: A caption over a bordered panel holding a value
@@ -57,6 +61,31 @@ public:
     /** @brief The limit last set. */
     int32_t get_limit() const { return limit_; }
 
+    // --- Its bound props (prop= bindings, written by the generated base) ---
+
+    /**
+     * @brief The setter of the `level` prop, which bind_level() calls.
+     * @param level The value the meter shows.
+     */
+    void set_level(int32_t level) {
+        level_ = level;
+        ++level_calls_;
+    }
+    /** @brief The level last set. */
+    int32_t get_level() const { return level_; }
+    /** @brief How many times set_level() has been called. */
+    int get_level_calls() const { return level_calls_; }
+
+    /**
+     * @brief The setter of the `online` prop, which bind_online() calls.
+     * @param online False hides the value; true shows it.
+     */
+    void set_online(bool online);
+    /** @brief Whether the meter was last set online. */
+    bool is_online() const { return online_; }
+    /** @brief How many times set_online() has been called. */
+    int get_online_calls() const { return online_calls_; }
+
     // --- What the class does with its layout ---
 
     /**
@@ -82,6 +111,10 @@ private:
     bool members_set_when_ready_ = false;
     int32_t limit_ = 100;  // The manifest's default, which init does not restate.
     int32_t limit_when_ready_ = -1;
+    int32_t level_ = 0;     // The manifest's default.
+    bool online_ = true;    // The manifest's default.
+    int level_calls_ = 0;
+    int online_calls_ = 0;
 };
 
 #endif  // WD_METER_HPP

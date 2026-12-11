@@ -1067,6 +1067,15 @@ calls them in the same order. The canvas's Layout only builds the widget as
 the class it extends, which has no such setters, so it calls none of them:
 the scene lists them in the widget's `view` for that reason.
 
+**Its bindings.** A prop with a setter may also be bound, with no C++ for the
+binding: `<bind name="bind_signal" type="int" prop="signal"/>` in the `<api>`
+makes the generator write `bind_signal()` and its observer into the generated
+base, and the observer calls `set_signal()` on the class with the subject's
+value (§13.1). Init registers it with every other binding, after step 3 and
+before step 4, so its first call reaches a configured view. Layout only binds
+none of the class's own bindings, for the same reason it calls none of its
+setters; the scene lists them in the widget's `view` too.
+
 **Run-time geometry.** The class moves and resizes its elements with their own
 setters (`set_x`, `set_coords`, `set_hidden`, …), from `on_view_ready()`,
 `tick()`, or a method the application calls. Element coordinates are
@@ -2126,6 +2135,44 @@ on widget and composite manifests alike, because a manifest is data ([D-17]) and
 unvalidated data is a crash with extra steps. The diagnostic is
 `U8G2GL_BINDING_ALIAS`; the type mismatch reuses `U8G2GL_TYPE_MISMATCH`.
 
+#### `prop=` on `<bind>` — a generated binding for a layout + C++ widget
+
+A layout + C++ widget (§6.5) binds one of its own props with `prop=`, and writes
+no C++ for the binding:
+
+```xml
+<prop name="signal" type="int" default="0" setter="set_signal" />
+<bind name="bind_signal" type="int" prop="signal" />
+```
+
+The generator writes `bind_signal()` into the widget's generated base
+(`<name>_view.hpp`), with a private observer that calls the prop's setter on the
+class with the subject's value: at once when the binding registers, and on every
+change. The class declares the setter, as it does for any setter prop, and
+declares neither the bind method nor the observer. The setter marks the frame
+dirty as every setter must (§11.2). An instance binds it like any binding,
+`<wd_wifi bind_signal="wifi_signal"/>`, and generated init calls it with the
+other bindings, last.
+
+The class derives from its generated base, so it is incomplete where the base is
+declared. The bind method and its observer are therefore templates whose
+parameter defaults to the class, instantiated where init calls them, after the
+class's header is included. The base stays one header: no generated `.cpp`, no
+virtual call, and the binding costs what a hand-written one does, one pool slot
+and one observer.
+
+| Rule | Diagnostic, at the attribute at fault |
+|---|---|
+| `prop=` on a manifest that is not a layout + C++ widget. A plain class writes `setter=` naming a bind method it declares; a drawing element's `setter=` names its own prop (Q-9); a layout-only widget has no class | `U8G2GL_INAPPLICABLE_BIND_PROP`, at `prop=` |
+| `prop=` and `setter=` on one `<bind>`: the method is generated under the binding's name | `U8G2GL_OVERCONSTRAINED`, at `setter=` |
+| `prop=` naming no prop of the widget's own `<api>` | `U8G2GL_UNKNOWN_PROP`, at `prop=`, suggesting the closest props with a setter |
+| `prop=` naming a prop with no `setter=` | `U8G2GL_MISSING_REQUIRED`, at `prop=` |
+| A `type` the prop does not take: an `int` prop takes an `int` subject (an enum subject is one, §8.1), a `bool` a `bool`, a `string` a `string`; a prop of any other type is not bindable | `U8G2GL_TYPE_MISMATCH`, at `type=` (or at `prop=` for a prop no subject carries) |
+| A binding name the class it extends already has, which the generated method would hide | `U8G2GL_DUPLICATE_NAME`, at `name=` |
+
+`setter=` on `<bind>` keeps every meaning it has today, on every kind of
+manifest.
+
 #### Palette metadata on `<api>` — schema 0.5
 
 `<api>` itself takes three optional attributes, read by the designer's Palette
@@ -2737,6 +2784,11 @@ Two properties make this useful rather than decorative:
    |---|---|
    | `U8G2GL_WIDGET_ASSET_SYMBOL` | A widget's own C++ (a `.cpp`, `.cc`, `.h` or `.hpp` in its directory) names a generated font or image symbol (`ui_font_…`, `ui_fontdata_…`, `ui_image_…`). Error, at the symbol, telling the author to take it through a `type="font"` or `type="image"` prop. Comments and string literals are not read; application code is never scanned. Reported by `validate`, `generate` and the designer's editor build alike |
    | `U8G2GL_GLYPH_OUTSIDE_RANGE` | Static text (a string prop's literal, or a binding format's literal part) uses a character its `<bdf>` font's `range` leaves out, naming the characters. Warning, at the attribute; no generated output changes. Built-in fonts and unranged `<bdf>` fonts are not checked |
+   And the one `prop=` on a manifest's `<bind>` adds (§13.1, CLI 0.36):
+
+   | Code | When |
+   |---|---|
+   | `U8G2GL_INAPPLICABLE_BIND_PROP` | `prop=` on a `<bind>` of a manifest that is not a layout + C++ widget. Error, at `prop=`, saying what that kind of manifest writes instead |
 2. **Suggestions are structured** — the near-miss candidates behind "did you mean 'small_09'?" appear as a list, so a caller can apply a fix programmatically rather than regex the sentence.
 
 This is the mechanism by which "diagnostics are the product" (§1.2) actually pays off. A model that receives `{"code":"U8G2GL_UNKNOWN_FONT","suggestions":["small_09"],"line":14}` converges in one iteration. One that receives `Error: invalid XML` does not converge at all.
@@ -3131,7 +3183,7 @@ Re-scoped from v0.1. The largest change: the Wasm renderer moves from Phase 3 to
 | ~~Q-6~~ | ~~Framework licence~~ | **Resolved** — MIT, see §22 |
 | **Q-7** | The property panel needs conditional visibility (`visible_when`) — `scroll_px_per_sec` and friends are meaningless unless `long_mode` is a scrolling value ([D-19]). Additive schema; LVGL Pro has the identical problem and does not solve it *E-D ruling, 2026-10-26 ([EDITOR-DESIGN.md](../.agents/skills/principal-architect-workspace/e-d-editor-design/EDITOR-DESIGN.md) §7):* **later.** `visible_when` is schema surface, decided with the other missing panel features at checkpoint C4. Until then E-2's panel shows every prop and must not hardcode a visibility rule, which `[UD-5]` forbids. | Phase 3 |
 | **Q-8** | **Repeaters.** A `<view>` is a static structure, so it can express "three carriages" but not "N carriages" (§6.5). A composite instantiated N times against a declared-capacity collection (§9) would let list rows and similar repeating structures be *designed* rather than hand-written in C++ — it is the difference between the designer reaching `wd_service_list`-shaped problems and not. Schema surface, so §1.5 applies: defer until a real screen demonstrates the need | Phase 2 |
-| **Q-9** | **`setter=` has a third meaning.** On a `<bind>`, `setter=` names a *prop*, not a method: `<bind name="bind_width" setter="width">`. §13.1 says [D-18] removed `setter=`'s double meaning by introducing `draw=`, and this is a third one. **Sharpened by PR-4R2 (2026-10-06):** this is no longer only untidy. The overloaded attribute is what allowed a manifest to reach a geometry setter under another name, generating a call that did not compile, because [D-20] keys origin, clamp and anchor by the binding's *name*. §13.1 now refuses the alias, so the defect is closed — but it closed with a validation rule rather than by removing the ambiguity that produced it. The demonstrated need §1.5 was waiting for has arrived. Resolve at the next schema bump; `prop=` is the obvious candidate | Next schema bump |
+| **Q-9** | **`setter=` has a third meaning.** On a `<bind>`, `setter=` names a *prop*, not a method: `<bind name="bind_width" setter="width">`. §13.1 says [D-18] removed `setter=`'s double meaning by introducing `draw=`, and this is a third one. **Sharpened by PR-4R2 (2026-10-06):** this is no longer only untidy. The overloaded attribute is what allowed a manifest to reach a geometry setter under another name, generating a call that did not compile, because [D-20] keys origin, clamp and anchor by the binding's *name*. §13.1 now refuses the alias, so the defect is closed — but it closed with a validation rule rather than by removing the ambiguity that produced it. The demonstrated need §1.5 was waiting for has arrived. Resolve at the next schema bump; `prop=` is the obvious candidate. **Partly answered in schema 0.7 (runtime 0.22, CLI 0.36):** `prop=` now exists on `<bind>`, for layout + C++ widgets only (§13.1), where the generator writes the bind method into the generated base. The rest stays open: a drawing manifest's `setter=` still names a prop, and whether `prop=` should replace that use is undecided | Next schema bump |
 | **Q-10** | **Text properties live on the base object.** `font`, `align` and text binding are on `u8g2gl_obj`, so every element inherits them — including a box or a line that can't use them. The editor's property panel will show them. That conflicts with the standards' "do not grow `u8g2gl_obj` to serve one widget". Options: an intermediate text base class, or leave the C++ as it is and hide the properties per manifest. Decide before E-2 builds the property panel on top of it *E-D ruling, 2026-10-26 ([EDITOR-DESIGN.md](../.agents/skills/principal-architect-workspace/e-d-editor-design/EDITOR-DESIGN.md) §7):* (1) since [D-18] a box or a line does not extend `u8g2gl_obj`, so the example above is out of date; the question remains for obj-derived classes that draw no text and for every project widget. (2) E-2's panel shows a widget's own props first, then inherited ones in a collapsed *From u8g2gl_obj* group. (3) An intermediate text class is rejected for now. (4) Hiding an inherited prop per manifest is schema surface, decided at checkpoint C4. | E-2 |
 | **Q-11** | **The catalogue doesn't record its source.** [D-14] builds the display catalogue from U8G2's own tables, but `catalogue.json` doesn't record which U8G2 version or commit it came from, and the builder takes `--u8g2-path` without recording it. So the catalogue can't be reproduced, or diffed across a U8G2 upgrade. Record the source commit in the catalogue. **CLOSED by PR-04 WO4c (2026-09-15):** U8G2 is a git submodule at `extern/u8g2` pinned to 2.36.18, the builder defaults to it, and the tag and commit are recorded in `cli/src/data/catalogue-source.json` — a sibling file, so the `CATALOGUE` export's shape is unchanged | **Closed** |
 | **Q-12** | **`bind_src` / `bind_glyph`.** §6.3 used to list them, but no manifest declared them and nothing in the runtime implemented them, so they've been removed. Binding an image or icon glyph to a subject — a Wi-Fi strength icon, say — is the likely first real need. This is additive, a minor bump. Defer until a screen needs it | Phase 2 |
