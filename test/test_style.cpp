@@ -15,10 +15,12 @@
  *          style silently renders with the wrong property.
  *
  * Description: The style value type — defaults, the set-flag a setter raises,
- *              setting every property, clear(), and the four merge cases (set
- *              over set, set over unset, onto empty, repeated). Then applying
+ *              setting every property, clear(), the four merge cases (set
+ *              over set, set over unset, onto empty, repeated), and valign
+ *              through merge_from() and clear_except(). Then applying
  *              styles through u8g2gl_obj: a named style, an inline override
- *              beating it, several styles stacking in order, and a reported
+ *              beating it (valign through a focus style too), several styles
+ *              stacking in order, and a reported
  *              sizeof for u8g2gl_style and u8g2gl_obj so a footprint change
  *              shows up in the test log ([D-1]'s static-footprint promise).
  */
@@ -43,6 +45,10 @@ static const uint8_t dummy_font_b[] = { 0x03, 0x04 };
 // replaces it), removing one of the three bools — the packed size does not
 // shrink below 24 because the struct was already padded to its 8-byte pointer
 // alignment, so one fewer bool still rounds up to the same total.
+//
+// `valign` joining as a style property (a fifth uint8_t enum) takes one of the
+// padding bytes that left: 8 + 4 + 2 + five enums 5 + two bools 2 = 21, still
+// padded to 24.
 static_assert(sizeof(u8g2gl_style) <= 24,
               "sizeof(u8g2gl_style) grew past the WO6 Finding C packed size; "
               "check member ordering and enum base types");
@@ -59,6 +65,8 @@ TEST(Style, DefaultState) {
     EXPECT_FALSE(s.has(U8G2GL_STYLE_ALIGN));
     EXPECT_FALSE(s.has(U8G2GL_STYLE_FONT_MODE));
     EXPECT_FALSE(s.has(U8G2GL_STYLE_BITMAP_MODE));
+    EXPECT_FALSE(s.has(U8G2GL_STYLE_VALIGN));
+    EXPECT_EQ(s.valign, U8G2GL_VALIGN_CENTER);
 }
 
 TEST(Style, SetMarksFlag) {
@@ -90,6 +98,7 @@ TEST(Style, SetAllProperties) {
     s.set_align(U8G2GL_ALIGN_RIGHT);
     s.set_font_mode(U8G2GL_FONT_MODE_TRANSPARENT);
     s.set_bitmap_mode(U8G2GL_BITMAP_MODE_TRANSPARENT);
+    s.set_valign(U8G2GL_VALIGN_BOTTOM);
 
     uint16_t expected_mask = U8G2GL_STYLE_FONT |
                              U8G2GL_STYLE_DRAW_COLOR |
@@ -99,7 +108,8 @@ TEST(Style, SetAllProperties) {
                              U8G2GL_STYLE_RADIUS |
                              U8G2GL_STYLE_ALIGN |
                              U8G2GL_STYLE_FONT_MODE |
-                             U8G2GL_STYLE_BITMAP_MODE;
+                             U8G2GL_STYLE_BITMAP_MODE |
+                             U8G2GL_STYLE_VALIGN;
 
     EXPECT_EQ(s.set_mask, expected_mask);
     EXPECT_TRUE(s.has(U8G2GL_STYLE_FONT));
@@ -111,6 +121,7 @@ TEST(Style, SetAllProperties) {
     EXPECT_TRUE(s.has(U8G2GL_STYLE_ALIGN));
     EXPECT_TRUE(s.has(U8G2GL_STYLE_FONT_MODE));
     EXPECT_TRUE(s.has(U8G2GL_STYLE_BITMAP_MODE));
+    EXPECT_TRUE(s.has(U8G2GL_STYLE_VALIGN));
 
     EXPECT_EQ(s.font, dummy_font_a);
     EXPECT_EQ(s.draw_color, U8G2GL_COLOR_0);
@@ -121,6 +132,7 @@ TEST(Style, SetAllProperties) {
     EXPECT_EQ(s.align, U8G2GL_ALIGN_RIGHT);
     EXPECT_EQ(s.font_mode, U8G2GL_FONT_MODE_TRANSPARENT);
     EXPECT_EQ(s.bitmap_mode, U8G2GL_BITMAP_MODE_TRANSPARENT);
+    EXPECT_EQ(s.valign, U8G2GL_VALIGN_BOTTOM);
 }
 
 TEST(Style, Clear) {
@@ -129,6 +141,7 @@ TEST(Style, Clear) {
     s.set_draw_color(U8G2GL_COLOR_XOR);
     s.set_invert(true);
     s.set_padding(8);
+    s.set_valign(U8G2GL_VALIGN_TOP);
     EXPECT_NE(s.set_mask, 0);
 
     s.clear();
@@ -142,7 +155,55 @@ TEST(Style, Clear) {
     EXPECT_EQ(s.align, U8G2GL_ALIGN_LEFT);
     EXPECT_EQ(s.font_mode, U8G2GL_FONT_MODE_SOLID);
     EXPECT_EQ(s.bitmap_mode, U8G2GL_BITMAP_MODE_SOLID);
+    EXPECT_EQ(s.valign, U8G2GL_VALIGN_CENTER);
     EXPECT_FALSE(s.has(U8G2GL_STYLE_FONT));
+    EXPECT_FALSE(s.has(U8G2GL_STYLE_VALIGN));
+}
+
+// valign merges as align does: a style that sets it overwrites, one that does
+// not leaves it, and keep_mask protects it.
+TEST(Style, MergeHandlesValign) {
+    u8g2gl_style base;
+    base.set_valign(U8G2GL_VALIGN_TOP);
+
+    u8g2gl_style silent;
+    silent.set_align(U8G2GL_ALIGN_RIGHT);
+    base.merge_from(silent);
+    EXPECT_EQ(base.valign, U8G2GL_VALIGN_TOP);
+
+    u8g2gl_style overlay;
+    overlay.set_valign(U8G2GL_VALIGN_BOTTOM);
+    base.merge_from(overlay, U8G2GL_STYLE_VALIGN);
+    EXPECT_EQ(base.valign, U8G2GL_VALIGN_TOP) << "keep_mask names valign";
+
+    base.merge_from(overlay);
+    EXPECT_EQ(base.valign, U8G2GL_VALIGN_BOTTOM);
+    EXPECT_TRUE(base.has(U8G2GL_STYLE_VALIGN));
+
+    u8g2gl_style empty;
+    empty.merge_from(overlay);
+    EXPECT_EQ(empty.set_mask, U8G2GL_STYLE_VALIGN);
+    EXPECT_EQ(empty.valign, U8G2GL_VALIGN_BOTTOM);
+}
+
+// clear_except() resets valign to its default and drops its bit, unless kept.
+TEST(Style, ClearExceptHandlesValign) {
+    u8g2gl_style dropped;
+    dropped.set_valign(U8G2GL_VALIGN_BOTTOM);
+    dropped.set_align(U8G2GL_ALIGN_RIGHT);
+    dropped.clear_except(U8G2GL_STYLE_ALIGN);
+    EXPECT_EQ(dropped.valign, U8G2GL_VALIGN_CENTER);
+    EXPECT_FALSE(dropped.has(U8G2GL_STYLE_VALIGN));
+    EXPECT_EQ(dropped.align, U8G2GL_ALIGN_RIGHT);
+
+    u8g2gl_style kept;
+    kept.set_valign(U8G2GL_VALIGN_BOTTOM);
+    kept.set_align(U8G2GL_ALIGN_RIGHT);
+    kept.clear_except(U8G2GL_STYLE_VALIGN);
+    EXPECT_EQ(kept.valign, U8G2GL_VALIGN_BOTTOM);
+    EXPECT_TRUE(kept.has(U8G2GL_STYLE_VALIGN));
+    EXPECT_EQ(kept.align, U8G2GL_ALIGN_LEFT);
+    EXPECT_EQ(kept.set_mask, U8G2GL_STYLE_VALIGN);
 }
 
 TEST(Style, MergeOverwritesSetProps) {
@@ -245,6 +306,35 @@ TEST(ObjStyle, InlineOverrideWins) {
 
     EXPECT_EQ(obj.get_resolved_style().align, U8G2GL_ALIGN_CENTER);
     EXPECT_TRUE(obj.get_resolved_style().has(U8G2GL_STYLE_ALIGN));
+}
+
+// An object's own valign wins over a style's, whichever comes first, and
+// survives a focus style that sets valign being applied and taken away.
+TEST(ObjStyle, OwnValignWinsOverStyles) {
+    u8g2gl_style named;
+    named.set_valign(U8G2GL_VALIGN_BOTTOM);
+
+    u8g2gl_obj styled_first;
+    styled_first.apply_style(named);
+    EXPECT_EQ(styled_first.get_resolved_style().valign, U8G2GL_VALIGN_BOTTOM);
+    styled_first.set_valign(U8G2GL_VALIGN_TOP);
+    EXPECT_EQ(styled_first.get_resolved_style().valign, U8G2GL_VALIGN_TOP);
+
+    u8g2gl_obj own_first;
+    own_first.set_valign(U8G2GL_VALIGN_TOP);
+    own_first.apply_style(named);
+    EXPECT_EQ(own_first.get_resolved_style().valign, U8G2GL_VALIGN_TOP);
+
+    // A focus style's valign applies to an object without its own, and losing
+    // focus restores the base style's.
+    u8g2gl_style focus;
+    focus.set_valign(U8G2GL_VALIGN_TOP);
+    u8g2gl_obj focusable;
+    focusable.apply_style(named);
+    focusable.set_focused(true, &focus);
+    EXPECT_EQ(focusable.get_resolved_style().valign, U8G2GL_VALIGN_TOP);
+    focusable.set_focused(false, &focus);
+    EXPECT_EQ(focusable.get_resolved_style().valign, U8G2GL_VALIGN_BOTTOM);
 }
 
 TEST(ObjStyle, MultipleStylesStack) {

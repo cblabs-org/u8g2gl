@@ -30,7 +30,7 @@
  *              name a property the element sets and fit its type (WO10 finding
  *              8); and a drawing element, which has no object, may carry no
  *              style at all (§13.5) — each refused with the code emission used.
- *              PR-4R WO2 narrowed overrides to §10's nine style properties
+ *              PR-4R WO2 narrowed overrides to §10's ten style properties
  *              (`isStyleAttribute`, the rule the screen model applies too), so
  *              `style_text` is refused although a label has a `text` setter.
  *
@@ -363,7 +363,7 @@ function suppliedByStyle(node: WidgetNode, name: string, styles: StyleScope): bo
 // A value can come from four places, and any one satisfies `required` (PR-04
 // WO11b, WO10b finding 1): the attribute written; a geometry binding for it
 // ([D-20] — `bind_x` supplies `x`, from the resolver's one table); a `style_*`
-// override of it, if it is one of §10's nine (any other override is refused and
+// override of it, if it is one of §10's ten (any other override is refused and
 // never applied, PR-4R WO2); or a named style the element applies that declares
 // it (§10).
 // Before, only the first counted, so a label had to write `font=` beside the
@@ -467,7 +467,7 @@ function checkStyleOverride(node: WidgetNode, name: string, value: string, prop:
 // - a drawing element compiles to a draw call with no object, so it has
 //   nothing to apply a style to (§13.5); a named style on one is refused here,
 //   with the code emission used;
-// - an override must name one of §10's nine style properties
+// - an override must name one of §10's ten style properties
 //   (isStyleAttribute, PR-4R WO2) — even a prop the element has a setter for is
 //   refused otherwise, because §10 restricts inline overrides to styling;
 // - it must name a property the element sets through a setter — the one it is
@@ -492,8 +492,8 @@ function checkStyles(node: WidgetNode, manifest: EffectiveManifest, atScreenLeve
     );
   }
 
-  // --- Step 2: Each override names one of §10's nine, which the element sets, and fits its type ---
-  // Unless the plain attribute is the remedy (below), the nine this element can
+  // --- Step 2: Each override names one of §10's ten, which the element sets, and fits its type ---
+  // Unless the plain attribute is the remedy (below), the ten this element can
   // take are the only useful suggestions: offering a setter prop outside them
   // would suggest another refusal.
   const settable = manifest.api.props
@@ -506,7 +506,7 @@ function checkStyles(node: WidgetNode, manifest: EffectiveManifest, atScreenLeve
       // one rule the screen model also applies, so no target applies it. When
       // the element declares the prop, the attribute is what the author meant,
       // and it is then the only suggestion: suggestions are machine-applicable
-      // ([D-16]), and the closest of the nine by spelling would rewrite the
+      // ([D-16]), and the closest of the ten by spelling would rewrite the
       // override into a different property (style_text into style_font).
       const declared = manifest.api.props.some((candidate) => candidate.name === name);
       const remedy = declared ? ` Write it as the attribute '${name}' instead.` : '';

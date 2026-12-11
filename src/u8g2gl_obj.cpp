@@ -253,6 +253,7 @@ static bool u8g2gl_style_fields_equal(const u8g2gl_style& a, const u8g2gl_style&
            a.set_mask == b.set_mask &&
            a.draw_color == b.draw_color &&
            a.align == b.align &&
+           a.valign == b.valign &&
            a.font_mode == b.font_mode &&
            a.bitmap_mode == b.bitmap_mode &&
            a.invert == b.invert &&
@@ -406,6 +407,15 @@ void u8g2gl_obj::set_align(u8g2gl_align_t a) {
         return;
     }
     style_.set_align(a);
+    mark_dirty();
+}
+
+void u8g2gl_obj::set_valign(u8g2gl_valign_t v) {
+    own_style_mask_ |= U8G2GL_STYLE_VALIGN;
+    if (style_.has(U8G2GL_STYLE_VALIGN) && v == style_.valign) {
+        return;
+    }
+    style_.set_valign(v);
     mark_dirty();
 }
 

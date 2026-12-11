@@ -10,7 +10,8 @@
  *          with none there is no bound); the preview's project, which must
  *          validate and apply the style; each place a constant is used; and
  *          the removal guard for styles and constants. The captions say what
- *          the runtime draws of a style on each sample, its `border` included.
+ *          the runtime draws of a style on each sample, its `border` included,
+ *          and a style's card offers `valign` as it offers `align`.
  * Description: A project written inline, read by the CLI's reference finder
  *              over the designer's own model cache, as the forms read it.
  */
@@ -96,6 +97,18 @@ test('the preview is a label and a button in the style over the project\'s own g
   expect(label).not.toMatch(/invert|padding/);
   // A style with a font of its own: the samples name none, so the style's applies.
   expect(styleSampleTexts(GLOBALS, 'x', 'u8g2_font_6x10_mr', 'u8g2_font_6x10_mr').get('screens/screen_fonts_view.xml')).not.toContain(' font=');
+});
+
+test('a style\'s card has a valign field beside align, with the vertical alignments, and the label caption names it', () => {
+  const style = item('style', 'plain');
+  const names = style.fields.map((field) => field.attribute.name);
+  expect(names.indexOf('valign')).toBe(names.indexOf('align') + 1);
+  const valign = style.fields.find((field) => field.attribute.name === 'valign');
+  expect(valign?.attribute.type).toEqual({ kind: 'enum', values: ['top', 'center', 'bottom'] });
+  expect(valign?.value).toBeUndefined();
+  // Only the label draws by valign; the button's caption says so.
+  expect(STYLE_SAMPLES.find((sample) => sample.part === 'label')?.caption).toMatch(/alignment, vertical alignment,/);
+  expect(STYLE_SAMPLES.find((sample) => sample.part === 'button')?.caption).toMatch(/^Button: those but vertical alignment,/);
 });
 
 test('a constant lists every reference by file and attribute, one inside an expression included', () => {

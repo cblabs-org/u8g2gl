@@ -14,6 +14,9 @@ static u8g2gl_label ui_obj_middle;  // 1
 static u8g2gl_label ui_obj_bottom;  // 2
 static u8g2gl_label ui_obj_unset;  // 3
 static u8g2gl_label ui_obj_marquee;  // 4
+static u8g2gl_label ui_obj_styled;  // 5
+static u8g2gl_label ui_obj_own;  // 6
+static u8g2gl_label ui_obj_overridden;  // 7
 
 // --- Handles: the named objects ui.hpp declares (§9.2) ---
 u8g2gl_label& ui_valign_top = ui_obj_top;
@@ -21,6 +24,9 @@ u8g2gl_label& ui_valign_middle = ui_obj_middle;
 u8g2gl_label& ui_valign_bottom = ui_obj_bottom;
 u8g2gl_label& ui_valign_unset = ui_obj_unset;
 u8g2gl_label& ui_valign_marquee = ui_obj_marquee;
+u8g2gl_label& ui_valign_styled = ui_obj_styled;
+u8g2gl_label& ui_valign_own = ui_obj_own;
+u8g2gl_label& ui_valign_overridden = ui_obj_overridden;
 
 // --- Object and parent tables (§13.3) ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],
@@ -32,6 +38,9 @@ static u8g2gl_obj* const ui_screen_valign_objs[] = {
     &ui_obj_bottom,
     &ui_obj_unset,
     &ui_obj_marquee,
+    &ui_obj_styled,
+    &ui_obj_own,
+    &ui_obj_overridden,
 };
 static const uint8_t ui_screen_valign_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_top
@@ -39,6 +48,9 @@ static const uint8_t ui_screen_valign_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_bottom
     U8G2GL_NO_PARENT,  // ui_obj_unset
     U8G2GL_NO_PARENT,  // ui_obj_marquee
+    U8G2GL_NO_PARENT,  // ui_obj_styled
+    U8G2GL_NO_PARENT,  // ui_obj_own
+    U8G2GL_NO_PARENT,  // ui_obj_overridden
 };
 
 // --- init: construct, apply styles, set properties, register bindings (§13.7) ---
@@ -47,23 +59,25 @@ void ui_screen_valign_init() {
     // Every object above is a default-constructed static (§13.7); nothing to do.
 
     // --- Step 2: Apply styles (§10) ---
-    // No styles to apply.
+    ui_obj_styled.apply_style(ui_style_sink);
+    ui_obj_own.apply_style(ui_style_sink);
+    ui_obj_overridden.set_valign(U8G2GL_VALIGN_TOP);
 
     // --- Step 3: Set properties ---
     ui_obj_top.set_coords(0, 0, 30, 30);
     ui_obj_top.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_obj_top.set_text("Top");
     ui_obj_top.set_valign(U8G2GL_VALIGN_TOP);
+    ui_obj_top.set_text("Top");
 
     ui_obj_middle.set_coords(32, 0, 30, 30);
     ui_obj_middle.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_obj_middle.set_text("Mid");
     ui_obj_middle.set_valign(U8G2GL_VALIGN_CENTER);
+    ui_obj_middle.set_text("Mid");
 
     ui_obj_bottom.set_coords(64, 0, 30, 30);
     ui_obj_bottom.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_obj_bottom.set_text("Bot");
     ui_obj_bottom.set_valign(U8G2GL_VALIGN_BOTTOM);
+    ui_obj_bottom.set_text("Bot");
 
     ui_obj_unset.set_coords(96, 0, 30, 30);
     ui_obj_unset.set_font(ui_font_u8g2_font_6x10_mr);
@@ -71,9 +85,22 @@ void ui_screen_valign_init() {
 
     ui_obj_marquee.set_coords(0, 34, 60, 30);
     ui_obj_marquee.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_obj_marquee.set_text("A line far wider than its box");
     ui_obj_marquee.set_valign(U8G2GL_VALIGN_BOTTOM);
+    ui_obj_marquee.set_text("A line far wider than its box");
     ui_obj_marquee.set_long_mode(U8G2GL_LONG_SCROLL);
+
+    ui_obj_styled.set_coords(62, 34, 20, 30);
+    ui_obj_styled.set_font(ui_font_u8g2_font_6x10_mr);
+    ui_obj_styled.set_text("S");
+
+    ui_obj_own.set_coords(84, 34, 20, 30);
+    ui_obj_own.set_font(ui_font_u8g2_font_6x10_mr);
+    ui_obj_own.set_valign(U8G2GL_VALIGN_TOP);
+    ui_obj_own.set_text("O");
+
+    ui_obj_overridden.set_coords(106, 34, 20, 30);
+    ui_obj_overridden.set_font(ui_font_u8g2_font_6x10_mr);
+    ui_obj_overridden.set_text("I");
 
     // --- Step 4: Register bindings, last, so no observer fires against a
     // partly configured object (§13.7) ---
@@ -95,6 +122,9 @@ uint32_t ui_screen_valign_tick(uint32_t now_ms) {
     next = u8g2gl_min(next, ui_obj_bottom.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_unset.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_marquee.tick(now_ms));
+    next = u8g2gl_min(next, ui_obj_styled.tick(now_ms));
+    next = u8g2gl_min(next, ui_obj_own.tick(now_ms));
+    next = u8g2gl_min(next, ui_obj_overridden.tick(now_ms));
     return next;
 }
 
@@ -111,13 +141,16 @@ void ui_screen_valign_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_valign_objs, ui_screen_valign_parents, 2);  // ui_obj_bottom
     u8g2gl_render_object(display, ui_screen_valign_objs, ui_screen_valign_parents, 3);  // ui_obj_unset
     u8g2gl_render_object(display, ui_screen_valign_objs, ui_screen_valign_parents, 4);  // ui_obj_marquee
+    u8g2gl_render_object(display, ui_screen_valign_objs, ui_screen_valign_parents, 5);  // ui_obj_styled
+    u8g2gl_render_object(display, ui_screen_valign_objs, ui_screen_valign_parents, 6);  // ui_obj_own
+    u8g2gl_render_object(display, ui_screen_valign_objs, ui_screen_valign_parents, 7);  // ui_obj_overridden
 }
 
 // --- The screen descriptor ui_handler() drives (§12.4) ---
 u8g2gl_screen ui_screen_valign = {
     ui_screen_valign_objs,
     ui_screen_valign_parents,
-    5,
+    8,
     ui_screen_valign_init,
     ui_screen_valign_activate,
     ui_screen_valign_deactivate,

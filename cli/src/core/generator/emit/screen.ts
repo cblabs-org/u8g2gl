@@ -338,7 +338,7 @@ function styleLines(object: RealisedElement, placement: Placement, context: Scre
     }
   }
   // What is left was not applied for one of two reasons (PR-4R WO2), and the
-  // message says which: the key is not one of §10's nine, whether or not the
+  // message says which: the key is not one of §10's ten, whether or not the
   // element has a setter for it; or it is, and the element has no setter to
   // apply it with. The same split, and wording, as Pass 4's checkStyles().
   for (const key of overrides.unknown) {

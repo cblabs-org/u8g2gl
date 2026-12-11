@@ -3,4 +3,8 @@
     <fonts>
         <builtin name="u8g2_font_6x10_mr" />
     </fonts>
+    <!-- valign is a style property, as align is: a style may set it. -->
+    <styles>
+        <style name="sink" valign="bottom" />
+    </styles>
 </globals>

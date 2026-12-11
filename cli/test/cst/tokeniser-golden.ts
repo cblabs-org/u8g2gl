@@ -80,6 +80,14 @@
  *              `<prop>` lines are inserted after `fill_style`'s, and every
  *              location after them moves down two lines.
  *
+ *              `valign` becoming a style property is two more. In
+ *              `u8g2gl_obj.xml` one `<prop>` line is inserted after `align`'s,
+ *              by the same rule as `overflow`'s, and every location after it
+ *              moves down one line. In `u8g2gl_label.xml` a sentence is
+ *              appended to `valign`'s `help` value on its own line, so that
+ *              value changes and the element's end column moves right by the
+ *              sentence's length; nothing else moves.
+ *
  * Exports:
  *   Golden shapes:
  *   - FrozenDiagnostic:       One diagnostic as recorded

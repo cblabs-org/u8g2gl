@@ -117,8 +117,9 @@ export interface StyleSample {
 /**
  * The preview's two samples, side by side, inset so a frame shows whole. What
  * each draws is what its `render()` reads of the style, plus the one thing the
- * framework draws for every element: a label its font, draw colour, font mode
- * and alignment (`u8g2gl_label.cpp`); a button those, and `invert`, `radius`,
+ * framework draws for every element: a label its font, draw colour, font mode,
+ * alignment and vertical alignment (`u8g2gl_label.cpp`); a button those but
+ * vertical alignment, which only a label draws by, and `invert`, `radius`,
  * and `padding` beside a left or right alignment (`u8g2gl_button.cpp`). On
  * both, `border` is a one-pixel outline on the element's box, rounded by
  * `radius`, which the framework draws after the element (`u8g2gl_core.cpp`,
@@ -133,7 +134,7 @@ export const STYLE_SAMPLES: readonly StyleSample[] = [
     y: 2,
     width: 96,
     height: 22,
-    caption: 'Label: font, draw colour, font mode, alignment, and border (a one-pixel outline, rounded by radius)',
+    caption: 'Label: font, draw colour, font mode, alignment, vertical alignment, and border (a one-pixel outline, rounded by radius)',
   },
   {
     part: 'button',
@@ -143,7 +144,7 @@ export const STYLE_SAMPLES: readonly StyleSample[] = [
     width: 96,
     height: 22,
     caption:
-      'Button: those, invert (a filled box, when not disabled), radius (box and frame), padding beside a left or right alignment, and border, which its own border_width frame stands in for when border_width is above 0',
+      'Button: those but vertical alignment, invert (a filled box, when not disabled), radius (box and frame), padding beside a left or right alignment, and border, which its own border_width frame stands in for when border_width is above 0',
   },
 ];
 

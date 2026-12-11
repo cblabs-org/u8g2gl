@@ -5,7 +5,7 @@
  *
  * File: test/validator/style-override-restriction.test.ts
  * Purpose: Pins PR-4R WO2: an inline `style_<name>` override is accepted only
- *          when `<name>` is one of §10's nine style properties **and** the
+ *          when `<name>` is one of §10's ten style properties **and** the
  *          element has a setter for it. Before, any prop with a setter could be
  *          overridden, so `style_text="x"` validated and was emitted as
  *          `set_text`. Two places decide whether an override applies — Pass 4
@@ -17,7 +17,7 @@
  * Description: One in-memory project per case, real XML parsed so diagnostics
  *              carry real locations. The accepted cases are table-driven over
  *              STYLE_PROPERTIES, with each value drawn from the element's own
- *              manifest, so no list of the nine is written here.
+ *              manifest, so no list of the ten is written here.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -130,9 +130,9 @@ function sampleValue(prop: PropDef): string {
 }
 
 describe('the rule is stated once, from STYLE_PROPERTIES (§10)', () => {
-  it('holds exactly the nine canonical attributes, in table order', () => {
+  it('holds exactly the ten canonical attributes, in table order', () => {
     expect(STYLE_ATTRIBUTES).toEqual(STYLE_PROPERTIES.map((property) => property.attribute));
-    expect(STYLE_ATTRIBUTES).toHaveLength(9);
+    expect(STYLE_ATTRIBUTES).toHaveLength(10);
     for (const attribute of STYLE_ATTRIBUTES) {
       expect(isStyleAttribute(attribute)).toBe(true);
     }
@@ -146,14 +146,14 @@ describe('the rule is stated once, from STYLE_PROPERTIES (§10)', () => {
     }
   });
 
-  it('refuses a setter prop outside the nine', () => {
+  it('refuses a setter prop outside the ten', () => {
     expect(isStyleAttribute('text')).toBe(false);
     expect(isStyleAttribute('long_mode')).toBe(false);
     expect(isStyleAttribute('hidden')).toBe(false);
   });
 });
 
-describe('each of the nine is accepted on an element that sets it: validated and generated', () => {
+describe('each of the ten is accepted on an element that sets it: validated and generated', () => {
   it.each(STYLE_PROPERTIES.map((property) => [property.attribute, property.setter] as const))(
     'style_%s on a u8g2gl_label',
     (attribute, setter) => {
@@ -170,8 +170,8 @@ describe('each of the nine is accepted on an element that sets it: validated and
   );
 });
 
-describe('a setter prop outside the nine is refused: UNKNOWN_ATTRIBUTE in both journeys', () => {
-  it('style_text="x" on a u8g2gl_label, naming all nine', () => {
+describe('a setter prop outside the ten is refused: UNKNOWN_ATTRIBUTE in both journeys', () => {
+  it('style_text="x" on a u8g2gl_label, naming all ten', () => {
     const result = journeys(label('style_text="x"'));
     expect(errorsOf(result.validated.diagnostics)).toEqual([`${DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE}:style_text`]);
     expect(errorsOf(result.generated.diagnostics)).toEqual(errorsOf(result.validated.diagnostics));
@@ -193,7 +193,7 @@ describe('a setter prop outside the nine is refused: UNKNOWN_ATTRIBUTE in both j
 
   // PR-4R WO5 R6: suggestions are machine-applicable ([D-16]). For a prop the
   // element declares, the message's remedy is the plain attribute, so that is
-  // the one suggestion; the closest of the nine by spelling (style_font for
+  // the one suggestion; the closest of the ten by spelling (style_font for
   // style_text) would rewrite the override into a different property.
   it.each([
     ['style_text="x"', 'text'],
@@ -205,7 +205,7 @@ describe('a setter prop outside the nine is refused: UNKNOWN_ATTRIBUTE in both j
     expect(refusal.suggestions).toEqual([plain]);
   });
 
-  it('an override naming no prop suggests only overrides the element can take, from among the nine', () => {
+  it('an override naming no prop suggests only overrides the element can take, from among the ten', () => {
     const result = journeys(label('style_font_mod="transparent"'));
     const refusal = result.validated.diagnostics.find((d) => d.offendingText === 'style_font_mod')!;
     expect(refusal.message).not.toContain('Write it as the attribute');
@@ -274,7 +274,7 @@ describe('emission says which reason refused an override (PR-4R WO5 R5)', () => 
     return emitScreenUnit({ realised: result.generated.realised![0]!, resolved, manifests, collections: [], stamp: '' }).diagnostics;
   }
 
-  it('a setter prop outside the nine is refused as not a style override, not for want of a setter', () => {
+  it('a setter prop outside the ten is refused as not a style override, not for want of a setter', () => {
     const diagnostics = emittedWith({ text: 'x' });
     expect(errorsOf(diagnostics)).toEqual([`${DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE}:style_text`]);
     expect(diagnostics[0]!.message).toContain('is not a style override');
@@ -282,8 +282,8 @@ describe('emission says which reason refused an override (PR-4R WO5 R5)', () => 
     expect(diagnostics[0]!.message).not.toContain('setter');
   });
 
-  it('one of the nine the element has no setter for is refused for want of a setter (the control)', () => {
-    // Every framework element with an object sets all nine, so the label's
+  it('one of the ten the element has no setter for is refused for want of a setter (the control)', () => {
+    // Every framework element with an object sets all ten, so the label's
     // manifest is served without its `font_mode` prop.
     const withoutFontMode: ManifestRegistry = {
       get: (tag) => {

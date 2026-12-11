@@ -41,8 +41,8 @@
  *     - on_text_binding_changed(): (override) re-measure when a bound subject changes
  *
  *     Vertical alignment:
- *     - set_valign():            Place the text at the top, centre or bottom of the box
- *     - get_valign():            Query the vertical alignment
+ *     - set_valign():            (inherited style setter) top, centre or bottom of the box
+ *     - get_valign():            Query the resolved vertical alignment
  *
  *     Overflow:
  *     - set_long_mode():         Select clip / dots / scroll / scroll_circular
@@ -75,9 +75,10 @@ class U8G2;
  *
  * Renders static or bound text on monochrome U8G2 displays. Holds only a
  * pointer to the string (`text_`) to guarantee zero-copy operation and minimal
- * memory footprint. Styling (font, draw color, font mode, alignment) is
- * inherited from the base `u8g2gl_obj` style definition; overflow behaviour is
- * this class's own `long_mode` property ([D-19]).
+ * memory footprint. Styling (font, draw color, font mode, alignment and
+ * vertical alignment) is inherited from the base `u8g2gl_obj` style
+ * definition; overflow behaviour is this class's own `long_mode` property
+ * ([D-19]).
  */
 class u8g2gl_label : public u8g2gl_obj {
 public:
@@ -118,15 +119,19 @@ public:
     const char* get_text() const;
 
     // --- Vertical alignment ---
+    // set_valign() is u8g2gl_obj's style setter, inherited: `valign` is a style
+    // property (§10) as `align` is, so a `<style>` may set it, and the label's
+    // own setting wins over a style's. The label is the one element that
+    // draws by it.
+    //
+    // | Value                 | The glyph box (ascent to descent)           |
+    // |-----------------------|---------------------------------------------|
+    // | U8G2GL_VALIGN_TOP     | Its top at the label's top edge             |
+    // | U8G2GL_VALIGN_CENTER  | Centred in the label's height. **Default.** |
+    // | U8G2GL_VALIGN_BOTTOM  | Its bottom at the label's bottom edge       |
 
     /**
-     * @brief Place the text vertically within the label's box.
-     *
-     * | Value                 | The glyph box (ascent to descent)          |
-     * |-----------------------|--------------------------------------------|
-     * | U8G2GL_VALIGN_TOP     | Its top at the label's top edge            |
-     * | U8G2GL_VALIGN_CENTER  | Centred in the label's height. **Default.** |
-     * | U8G2GL_VALIGN_BOTTOM  | Its bottom at the label's bottom edge      |
+     * @brief Query the vertical alignment the label draws by.
      *
      * The glyph box is the font's reference height, which the framework sets
      * to cover every glyph the font can draw (u8g2gl_state_saver), so `top`
@@ -136,17 +141,8 @@ public:
      * at the top under `bottom`, and at both under `center`; the clip keeps
      * the overhang inside the label.
      *
-     * A label property rather than a style one, unlike the horizontal
-     * alignment: it is set per label and cannot be given in a `<style>`.
-     * Marks the frame dirty if the value actually changes.
-     *
-     * @param valign One of the U8G2GL_VALIGN_* values above.
-     */
-    void set_valign(u8g2gl_valign_t valign);
-
-    /**
-     * @brief Query the vertical alignment.
-     * @return The value last passed to set_valign(), or U8G2GL_VALIGN_CENTER.
+     * @return The resolved style's `valign`: the label's own set_valign(), else
+     *         a style's, else U8G2GL_VALIGN_CENTER.
      */
     u8g2gl_valign_t get_valign() const;
 
@@ -355,7 +351,7 @@ private:
     // than one long function mixing three unrelated drawing strategies.
     //   display — U8G2 display driver instance
     //   text    — the text to draw, resolved by render()
-    //   draw_y  — the glyph box's top y, placed per valign_, already computed
+    //   draw_y  — the glyph box's top y, placed per style_.valign, already computed
     void render_scroll(U8G2& display, const char* text, int16_t draw_y);
 
     // u8g2gl_label::render_static
@@ -366,7 +362,7 @@ private:
     // needs no truncated copy of the string.
     //   display — U8G2 display driver instance
     //   text    — the text to draw, resolved by render()
-    //   draw_y  — the glyph box's top y, placed per valign_, already computed
+    //   draw_y  — the glyph box's top y, placed per style_.valign, already computed
     //   dots    — true to overdraw the ellipsis when text overflows
     void render_static(U8G2& display, const char* text, int16_t draw_y, bool dots);
 
@@ -395,7 +391,6 @@ private:
     uint8_t scroll_px_per_sec_ = 25;      ///< Marquee speed in pixels per second
     uint8_t step_rem_ = 0;                ///< Carried remainder of 1000 / speed, so the rate is exact
     u8g2gl_long_mode_t long_mode_ = U8G2GL_LONG_CLIP;  ///< Overflow behaviour ([D-19])
-    u8g2gl_valign_t valign_ = U8G2GL_VALIGN_CENTER;    ///< Vertical placement of the glyph box
     bool needs_scroll_ = false;           ///< True if a scrolling mode's text width > widget width
     bool needs_layout_ = true;            ///< True if text measurement is required
     bool scroll_finished_ = false;        ///< True when cycle or dwell completes
