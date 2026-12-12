@@ -963,6 +963,26 @@ target_compile_options(test_child_events PRIVATE
 )
 u8g2gl_discover_tests(test_child_events)
 
+# --- A moved container carries its contents (§7.2) ---
+# set_x, set_y and set_coords on hand-built trees, as generated code lays them
+# out: where the descendants are found (the open scope, the active screen, or
+# no tree), nested containers, position bindings' origins, and a bound
+# container, which only hand-written code may give children (Q-16).
+add_executable(test_container_move
+    test_container_move.cpp
+)
+target_include_directories(test_container_move PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+)
+target_link_libraries(test_container_move PRIVATE
+    u8g2gl
+    GTest::gtest_main
+)
+target_compile_options(test_container_move PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_container_move)
+
 # --- Real U8G2: a label's dots mode ---
 # Which whole glyphs fit before "...", and where the shortened text is then
 # aligned, are matters of glyph metrics, which only real U8G2 has: each case is

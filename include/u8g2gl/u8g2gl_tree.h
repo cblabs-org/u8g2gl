@@ -81,7 +81,10 @@ struct u8g2gl_rect {
  * container per object to answer questions nobody asks.
  *
  * The trade to be aware of: "iterate my children" requires scanning the whole
- * array. If a future feature needs that in a hot path, this is the decision to
+ * array. One feature does: a moved container carries its descendants
+ * (u8g2gl_obj::set_coords(), §7.2), and finds them by that scan. It is paid
+ * only when a position actually changes, never per frame, and allocates
+ * nothing. If a future feature needs it in a hot path, this is the decision to
  * revisit.
  */
 

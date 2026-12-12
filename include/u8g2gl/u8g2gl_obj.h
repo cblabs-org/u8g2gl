@@ -32,7 +32,8 @@
  * - u8g2gl_obj: base class for all widgets
  *
  *     Geometry:
- *     - set_coords():        Position and size in device pixels
+ *     - set_coords():        Position and size in device pixels; a move
+ *                            carries the object's contents with it
  *     - set_x/y/w/h():       Per-axis setters, for binding a single axis
  *     - get_x/y/w/h():       Individual accessors
  *
@@ -123,12 +124,23 @@ public:
     /**
      * @brief Set position and size, in device pixels.
      *
-     * Coordinates are absolute, not relative to a parent — layout is fully
-     * resolved at build time ([D-7]), so the generator emits final values here
-     * and nothing recomputes them at runtime. The parent relationship affects
-     * clipping and visibility only (see u8g2gl_tree.h), never position.
+     * THE COORDINATE CONTRACT. A child's position is written relative to its
+     * container in the XML, resolved to an absolute device position at build
+     * time ([D-7]), and **stays relative to its container when the container
+     * moves**: moving an object (a changed x or y, here or through set_x() /
+     * set_y()) moves every descendant by the same amount, and the container
+     * origin each descendant's position binding adds (bind_x(), bind_y()) with
+     * it. So get_x() and get_y() are absolute, always, and a child keeps the
+     * place it was given inside its container. Resizing moves nothing.
      *
-     * Marks the frame dirty if any of the four values actually changes.
+     * Positions are stored absolute rather than relative ([A-3]): no object
+     * grows, and drawing code reads its own box directly. The descendants are
+     * found in the screen's tree, the one in the open u8g2gl_event_scope
+     * (tick, render, input, generated init) or else the active screen's; an
+     * object on neither moves alone. No layout is recomputed at run time.
+     *
+     * Marks the frame dirty if any of the four values actually changes, and
+     * each carried descendant dirty with it.
      *
      * @param x Left edge.
      * @param y Top edge.
@@ -143,7 +155,8 @@ public:
      * Exists so a `bind_width`-style observer bound to a single geometry
      * subject ([D-20]) has a setter to call — it receives one value and has
      * nothing sensible to pass for the other three axes that set_coords()
-     * requires. Marks the frame dirty if the value actually changes.
+     * requires. A change carries every descendant with it, as set_coords()
+     * says. Marks the frame dirty if the value actually changes.
      *
      * @param x Left edge.
      */
@@ -152,8 +165,9 @@ public:
     /**
      * @brief Set the top edge alone, in device pixels.
      *
-     * See set_x() for why a per-axis setter exists ([D-20]). Marks the frame
-     * dirty if the value actually changes.
+     * See set_x() for why a per-axis setter exists ([D-20]). A change carries
+     * every descendant with it, as set_coords() says. Marks the frame dirty if
+     * the value actually changes.
      *
      * @param y Top edge.
      */
@@ -357,17 +371,18 @@ public:
      *
      * A bound coordinate means what a literal one means: a position inside the
      * element's container. The runtime stores absolute coordinates, so the
-     * container's absolute origin — fixed at build time, and emitted by the
-     * generator as a literal — is passed here and added to every value: a child
-     * of a container at x=40 bound to 5 is at x=45. A screen-level element
-     * passes 0.
+     * container's absolute origin — the generator emits its designed corner as
+     * a literal — is passed here and added to every value: a child of a
+     * container at x=40 bound to 5 is at x=45. A screen-level element passes
+     * 0. When the container moves, the origin moves with it (set_coords()), so
+     * the next value is still placed inside the container.
      *
      * Each change calls set_x(origin + value), so the frame is marked dirty only
      * when the position actually changes — a moved element on an otherwise
      * static screen is redrawn (§11.2). The current value is applied
-     * immediately. This is the whole of runtime layout: nothing re-resolves
-     * anchors, and a container whose own position is bound may have no children
-     * in schema 0.4 (§7.2). **The sum is clamped to int16_t, not each term**, so
+     * immediately. Nothing re-resolves anchors. A container whose own position
+     * is bound may have no children in generated code (§7.2, Q-16); one built
+     * by hand carries them as any moved container does. **The sum is clamped to int16_t, not each term**, so
      * a large origin plus a large value pins the element at the edge of the
      * coordinate space instead of wrapping.
      *
@@ -832,6 +847,24 @@ private:
     static void on_y_bound(void* binding);
     static void on_width_bound(void* binding);
     static void on_height_bound(void* binding);
+
+    /**
+     * @brief Move every descendant of this object by the move it just made,
+     *        and the origins their position bindings add (§7.2).
+     *
+     * Called by set_coords(), set_x() and set_y() after a change of x or y.
+     * Finds the descendants in the open u8g2gl_event_scope's tree, otherwise
+     * the active screen's; does nothing for an object on neither. Each sum is
+     * clamped into int16_t. Allocates nothing; a non-virtual member, so it
+     * costs no per-object bytes.
+     *
+     * @param dx Horizontal move.
+     * @param dy Vertical move.
+     */
+    void carry_descendants(int32_t dx, int32_t dy);
+
+    // A carried descendant's bind_x / bind_y origins, moved with its container.
+    static void shift_position_origins(const u8g2gl_obj* obj, int32_t dx, int32_t dy);
 };
 
 #endif // U8G2GL_OBJ_H
