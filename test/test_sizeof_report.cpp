@@ -133,6 +133,21 @@ TEST(SizeOfReport, AllWidgets) {
     // Three words: buffer, layout and capacity. The rows themselves are the
     // generated buffer's, reported by §18, not part of any widget.
     EXPECT_LE(sizeof(u8g2gl_rows), 3u * sizeof(void*));
+
+    // --- Exact figures on a 64-bit host ---
+    // Child events (on_child_event()) are a vtable slot and the clock's report
+    // state lives in its repacked flag word, so no element grew. Exact, so a
+    // byte added later is caught here rather than hidden under a ceiling.
+    if (kPointerBits == 64) {
+        EXPECT_EQ(sizeof(u8g2gl_obj), 56u);
+        EXPECT_EQ(sizeof(u8g2gl_label), 88u);
+        EXPECT_EQ(sizeof(u8g2gl_xbm), 64u);
+        EXPECT_EQ(sizeof(u8g2gl_glyph), 72u);
+        EXPECT_EQ(sizeof(u8g2gl_progress_bar), 72u);
+        EXPECT_EQ(sizeof(u8g2gl_clock), 80u);
+        EXPECT_EQ(sizeof(u8g2gl_switch), 64u);
+        EXPECT_EQ(sizeof(u8g2gl_button), 72u);
+    }
 }
 
 // Measures the width the §18 RAM budget is actually a claim about. ESP32,
@@ -168,6 +183,19 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_LE(sizeof(u8g2gl_button), 80u);
     EXPECT_LE(sizeof(u8g2gl_timer), 40u);
     EXPECT_LE(sizeof(u8g2gl_wall_clock), 56u);
+
+    // Exact figures measured on wasm32 with the managed Emscripten (the editor
+    // build's width): no element grew with child events, the clock included,
+    // whose 56 bytes had no padding to spare and whose report state lives in
+    // its repacked flag word.
+    EXPECT_EQ(sizeof(u8g2gl_obj), 40u);
+    EXPECT_EQ(sizeof(u8g2gl_label), 68u);
+    EXPECT_EQ(sizeof(u8g2gl_xbm), 44u);
+    EXPECT_EQ(sizeof(u8g2gl_glyph), 52u);
+    EXPECT_EQ(sizeof(u8g2gl_progress_bar), 56u);
+    EXPECT_EQ(sizeof(u8g2gl_clock), 56u);
+    EXPECT_EQ(sizeof(u8g2gl_switch), 44u);
+    EXPECT_EQ(sizeof(u8g2gl_button), 48u);
 }
 
 // Reports the RAM cost of PR-3R WO7's default change: raising

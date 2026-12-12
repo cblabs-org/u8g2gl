@@ -687,6 +687,112 @@ TEST_F(ChildEvents, AnInstantChangeIsNotAnAnimation) {
     EXPECT_TRUE(root.heard.empty());
 }
 
+// --- The clock: MINUTE_CHANGED and TIME_UNKNOWN ---
+
+// A listener with a clock inside it. The scope is opened per test step, so a
+// test can also tick outside one.
+struct clock_tree {
+    listener root;
+    u8g2gl_clock clock;
+    std::array<u8g2gl_obj*, 2> objs{{&root, &clock}};
+    std::array<uint8_t, 2> parents{{U8G2GL_NO_PARENT, 0}};
+
+    void tick_in_scope(uint32_t now_ms) {
+        const u8g2gl_event_scope scope(objs.data(), parents.data(), 2);
+        clock.tick(now_ms);
+    }
+    std::vector<u8g2gl_trigger_t> heard() const { return events_from(root, &clock); }
+};
+
+constexpr uint32_t kTenFive = 10u * 3600u + 5u * 60u;   // 10:05:00
+
+TEST_F(ChildEvents, TheFirstKnownTimeAndEachNewMinuteOfferMinuteChanged) {
+    clock_tree t;
+    t.clock.set_time(kTenFive);
+    t.tick_in_scope(0);
+    EXPECT_EQ(t.heard(), (std::vector<u8g2gl_trigger_t>{U8G2GL_TRIGGER_MINUTE_CHANGED}));
+
+    t.clock.set_time(kTenFive + 30);        // a new second, the same minute
+    t.tick_in_scope(1000);
+    EXPECT_EQ(t.heard().size(), 1u);
+
+    t.clock.set_time(kTenFive + 60);        // 10:06
+    t.tick_in_scope(2000);
+    EXPECT_EQ(t.heard().size(), 2u);
+
+    t.clock.set_time(kTenFive + 60 + 86400);  // 10:06 the next day: shows the same
+    t.tick_in_scope(3000);
+    EXPECT_EQ(t.heard().size(), 2u);
+}
+
+TEST_F(ChildEvents, ATimeSetWithNoScopeIsReportedOnTheNextTickInOne) {
+    clock_tree t;
+    t.clock.set_time(kTenFive);             // as at init, or with the screen off
+    t.clock.tick(0);                        // a tick outside any scope
+    EXPECT_TRUE(t.heard().empty());
+    t.tick_in_scope(10);
+    EXPECT_EQ(t.heard(), (std::vector<u8g2gl_trigger_t>{U8G2GL_TRIGGER_MINUTE_CHANGED}));
+}
+
+TEST_F(ChildEvents, AChangeUndoneBeforeATickInScopeIsNotReported) {
+    clock_tree t;
+    t.clock.set_time(kTenFive);
+    t.tick_in_scope(0);
+    t.clock.set_time(kTenFive + 60);        // 10:06 while off screen...
+    t.clock.tick(100);
+    t.clock.set_time(kTenFive);             // ...and back to 10:05
+    t.tick_in_scope(200);
+    EXPECT_EQ(t.heard().size(), 1u);
+}
+
+TEST_F(ChildEvents, AKnownTimeBecomingUnknownOffersTimeUnknownOnce) {
+    clock_tree t;
+    t.clock.set_time(kTenFive);
+    t.tick_in_scope(0);
+    t.clock.set_time(U8G2GL_TIME_UNKNOWN);
+    t.tick_in_scope(1000);
+    t.tick_in_scope(2000);                  // still unknown: not repeated
+    EXPECT_EQ(t.heard(), (std::vector<u8g2gl_trigger_t>{U8G2GL_TRIGGER_MINUTE_CHANGED,
+                                                         U8G2GL_TRIGGER_TIME_UNKNOWN}));
+    t.clock.set_time(kTenFive);             // known again, even the same minute
+    t.tick_in_scope(3000);
+    EXPECT_EQ(t.heard().back(), U8G2GL_TRIGGER_MINUTE_CHANGED);
+    EXPECT_EQ(t.heard().size(), 3u);
+}
+
+TEST_F(ChildEvents, AClockThatStartsUnknownReportsOnlyWhenItsTimeIsKnown) {
+    clock_tree t;
+    t.clock.set_time(U8G2GL_TIME_UNKNOWN);
+    t.tick_in_scope(0);
+    EXPECT_TRUE(t.heard().empty());
+    t.clock.set_time(kTenFive);
+    t.tick_in_scope(1000);
+    EXPECT_EQ(t.heard(), (std::vector<u8g2gl_trigger_t>{U8G2GL_TRIGGER_MINUTE_CHANGED}));
+}
+
+TEST_F(ChildEvents, TheClockReportsWithItsBlinkOff) {
+    clock_tree t;
+    t.clock.set_blink(false);
+    t.clock.set_time(kTenFive);
+    EXPECT_EQ(t.clock.tick(0), U8G2GL_IDLE);  // nothing to schedule, as before
+    t.tick_in_scope(1);
+    EXPECT_EQ(t.heard().size(), 1u);
+}
+
+TEST_F(ChildEvents, TheRepackedFlagsKeepTheClocksDefaultsAndBlink) {
+    u8g2gl_clock clock;
+    EXPECT_TRUE(clock.is_colon_visible());
+    EXPECT_TRUE(clock.is_blink_enabled());
+    clock.set_time(kTenFive);
+    EXPECT_EQ(clock.tick(0), 500u);          // the restart shows the colon for half a cycle
+    EXPECT_TRUE(clock.is_colon_visible());
+    clock.tick(500);
+    EXPECT_FALSE(clock.is_colon_visible());
+    clock.set_blink(false);
+    EXPECT_FALSE(clock.is_blink_enabled());
+    EXPECT_TRUE(clock.is_colon_visible());
+}
+
 // --- ui_handler() and the escape hatch open the scope ---
 
 u8g2gl_label* g_tick_label = nullptr;
