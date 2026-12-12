@@ -269,8 +269,9 @@ describe('§13.12 — the worked example generates as the spec prints it', () =>
     expect(unit).not.toContain('ui_obj_bar.set_font');
   });
 
-  it('aggregates tick over every object with u8g2gl_min ([D-15])', () => {
+  it('aggregates tick over every object with u8g2gl_min ([D-15]), inside the screen\'s tree (§7.1)', () => {
     expect(body(unit, 'uint32_t ui_screen_home_tick(uint32_t now_ms)')).toEqual([
+      '    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 5);',
       '    uint32_t next = U8G2GL_IDLE;',
       '    next = u8g2gl_min(next, ui_obj_bar.tick(now_ms));',
       '    next = u8g2gl_min(next, ui_obj_bar_location.tick(now_ms));',

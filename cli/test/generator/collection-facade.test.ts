@@ -95,12 +95,14 @@ describe('the facade object and its definition', () => {
     expect(header).toContain('#include <initializer_list>');
   });
 
-  it('forwards begin, the access method and commit to the widget, in the screen unit', () => {
+  it("forwards begin, the access method and commit to the widget inside its screen's tree, after the tables", () => {
     const unit = file(result, 'ui_screen_home.cpp');
+    const scope = '    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 1);';
     expect(unit).toContain('const ui_home_t_rows_t ui_home_t_rows{};');
-    expect(unit).toContain('void ui_home_t_rows_t::begin() const { ui_obj_t.begin(); }');
-    expect(unit).toContain('    return u8g2gl_row_added([&] { return ui_obj_t.put(n); });');
-    expect(unit).toContain('void ui_home_t_rows_t::commit() const { ui_obj_t.commit(); }');
+    expect(unit).toContain(['void ui_home_t_rows_t::begin() const {', scope, '    ui_obj_t.begin();', '}'].join('\n'));
+    expect(unit).toContain(['bool ui_home_t_rows_t::add_row(int32_t n) const {', scope, '    return u8g2gl_row_added([&] { return ui_obj_t.put(n); });', '}'].join('\n'));
+    expect(unit).toContain(['void ui_home_t_rows_t::commit() const {', scope, '    ui_obj_t.commit();', '}'].join('\n'));
+    expect(unit.indexOf('static const uint8_t ui_screen_home_parents[]')).toBeLessThan(unit.indexOf('const ui_home_t_rows_t ui_home_t_rows{};'));
   });
 });
 

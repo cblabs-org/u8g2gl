@@ -2788,6 +2788,8 @@ static const uint8_t ui_screen_home_parents[] = {
 };
 
 void ui_screen_home_init() {
+    // This screen's tree, so a container moved during init carries its contents (§7.1)
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 5);
     ui_obj_bar.set_coords(0, 0, 256, 11);
 
     ui_obj_bar_location.set_coords(0, 0, 204, 11);       // right="52" → 256-52
@@ -2813,6 +2815,8 @@ void ui_screen_home_init() {
 }
 
 uint32_t ui_screen_home_tick(uint32_t ms) {
+    // This screen's tree, so a container moved from a tick() carries its contents (§7.1)
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 5);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_bar_location.tick(ms));
     next = u8g2gl_min(next, ui_obj_bar_clock.tick(ms));
