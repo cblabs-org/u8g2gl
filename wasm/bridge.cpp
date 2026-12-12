@@ -309,7 +309,7 @@ private:
 
 // The scene description version this bridge reads: `version` in ui_scene.json,
 // written by the CLI's scene emitter (emit/scene.ts). Bump both together.
-constexpr int32_t kSceneVersion = 6;
+constexpr int32_t kSceneVersion = 7;
 
 // Virtual display, sized for each scene (memory_display.h, shared with the
 // test-run harness so both hosts hold their frames the same way)
@@ -1127,6 +1127,11 @@ bool build_screen(const std::string& screen_name) {
         }
     }
 
+    // The built tree is in scope for the rest of the build, as generated init
+    // scopes its screen's, so a container a setter, a binding or
+    // on_view_ready() moves carries its contents (§7.2).
+    const u8g2gl_event_scope tree_scope(s_objects.data(), s_parents.data(), static_cast<uint8_t>(s_objects.size()));
+
     // --- Step 3: Hand each layout + C++ widget its members, before anything is configured ---
     for (size_t i = 0; i < objects.size(); ++i) {
         if (!attach_view(i, *objects[i])) {
@@ -1362,6 +1367,17 @@ bool evaluate_visibility(const scene_json& element, bool* shown) {
 bool render_draw_call(U8G2& display, const scene_json& element, bool* guarded) {
     *guarded = false;
     const std::string& name = element.get("name").as_string();
+    // A draw call inside a container is placed from the container's current
+    // corner, as firmware spells `u8g2gl_coord_bound(ui_obj_c.get_x(), 25)`,
+    // so it follows a moved container (§7.2).
+    const u8g2gl_obj* container = nullptr;
+    if (element.has("container")) {
+        const int32_t at = element.get("container").as_int();
+        if (at < 0 || static_cast<size_t>(at) >= s_objects.size()) {
+            return fail(name + ": container names missing object");
+        }
+        container = s_objects[static_cast<size_t>(at)];
+    }
     const u8g2gl_editor_registry& reg = ui_editor_registry();
     const u8g2gl_editor_drawing* drawing =
         u8g2gl_editor_find_drawing(reg, element.get("tag").as_string().c_str());
@@ -1386,6 +1402,15 @@ bool render_draw_call(U8G2& display, const scene_json& element, bool* guarded) {
             return fail(name + "." + param + ": no such argument");
         }
         u8g2gl_editor_value& arg = args[static_cast<size_t>(index)];
+        // A position the scene marks with an `axis` is relative to the container.
+        int16_t corner = 0;
+        const bool relative = argument.has("axis");
+        if (relative) {
+            if (container == nullptr) {
+                return fail(name + "." + param + ": relative position with no container");
+            }
+            corner = argument.get("axis").as_string() == "y" ? container->get_y() : container->get_x();
+        }
         if (argument.has("subject")) {
             subject_slot* slot = find_subject(argument.get("subject").as_string());
             if (slot == nullptr) {
@@ -1393,12 +1418,15 @@ bool render_draw_call(U8G2& display, const scene_json& element, bool* guarded) {
             }
             arg = u8g2gl_editor_read_subject(slot->base, slot->type);
             if (arg.type == U8G2GL_EDITOR_INT) {
-                const int16_t origin =
-                    argument.has("origin") ? static_cast<int16_t>(argument.get("origin").as_int()) : 0;
+                const int16_t origin = relative               ? corner
+                                       : argument.has("origin") ? static_cast<int16_t>(argument.get("origin").as_int())
+                                                                : 0;
                 arg.integer = u8g2gl_coord_bound(origin, arg.integer);
             }
         } else if (!value_for(drawing->params[index].type, argument.get("value"), name + "." + param, &arg)) {
             return false;
+        } else if (relative && arg.type == U8G2GL_EDITOR_INT) {
+            arg.integer = u8g2gl_coord_bound(corner, arg.integer);
         }
     }
 
@@ -1826,6 +1854,9 @@ int applySampleData(const char* sample_data_json) {
     }
     s_clock_started = false;
 
+    // A subject's observers run now: the built tree is in scope, as the active
+    // screen is on the device, so a container they move carries its contents.
+    const u8g2gl_event_scope tree_scope(s_objects.data(), s_parents.data(), static_cast<uint8_t>(s_objects.size()));
     for (const auto& pair : data.object) {
         subject_slot* slot = find_subject(pair.first);
         if (slot == nullptr) {
@@ -1946,6 +1977,8 @@ int applyCollectionData(const char* collection_json) {
     }
 
     // --- Step 2: Fill each, through the widget's own ingestion API ---
+    // In the built tree's scope, so a container the widget moves carries its contents.
+    const u8g2gl_event_scope tree_scope(s_objects.data(), s_parents.data(), static_cast<uint8_t>(s_objects.size()));
     for (const auto& fill : fills) {
         size_t accepted = 0;
         if (!u8g2gl_editor_fill(*s_classes[fill->object], s_objects[fill->object], fill->data->name, fill->rows.data(),

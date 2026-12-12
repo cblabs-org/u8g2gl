@@ -22,6 +22,7 @@
  */
 #include "u8g2gl/u8g2gl_glyph.h"
 #include "u8g2gl/u8g2gl_coord.h"
+#include "u8g2gl/u8g2gl_label.h"
 
 // U8G2's header is `U8g2lib.h` in every distribution — the Arduino library, the
 // pinned submodule (extern/u8g2/cppsrc/, checked by the root CMakeLists.txt) and
@@ -223,14 +224,15 @@ void u8g2gl_glyph::render(U8G2& display) {
     display.setFontMode(static_cast<uint8_t>(style_.font_mode));
 
     // --- Step 3: Place it as a one-character label is ---
-    // The same arithmetic as u8g2gl_label: the glyph's width as U8G2 measures
-    // the character's UTF-8, its box's height as the font's ascent less its
+    // The same arithmetic as u8g2gl_label: the glyph's width as the label
+    // measures the character's UTF-8, by its advance, as drawUTF8() draws it
+    // (u8g2gl_text_advance()), its box's height as the font's ascent less its
     // descent, with the font position at the top (u8g2gl_state_saver, §11.3).
     // An axis with no extent has nothing to place against: the glyph draws at
     // the widget's own x or y, as it always did.
     char encoded[4];
     encode_utf8(codepoint, encoded);
-    const int width = static_cast<int>(display.getUTF8Width(encoded));
+    const int width = u8g2gl_text_advance(display, encoded);
     const int font_height = static_cast<int>(display.getAscent()) - static_cast<int>(display.getDescent());
     int x_offset = 0;
     if (w_ > 0) {

@@ -28,7 +28,9 @@
  *              everything else the text the author wrote, which the host maps
  *              through the registry entry's declared type.
  *
- *              Format, version 6 (version 6 added a screen's `ring` and an
+ *              Format, version 7 (version 7 made a draw call's positions
+ *              inside a container relative to it, with `container` and each
+ *              position's `axis`; version 6 added a screen's `ring` and an
  *              object's `events`; version 5 an object's `storage`;
  *              version 4 an object's `static_children`; version 3 a draw
  *              call's `clip`; version 2 `origin`; version 1 had none of them):
@@ -53,6 +55,15 @@
  *                only when the call is clipped, `clip`: the object index whose
  *                effective clip it is drawn inside, as firmware draws it inside
  *                a `u8g2gl_clip_scope` (§13.5). Absent means unclipped.
+ *                A draw call inside a container carries `container`, its
+ *                nearest enclosing object's index, and each of its positions
+ *                (`x`, `y`, every endpoint; written or bound) carries `axis`
+ *                (`x` or `y`): its `value`, or the subject's, is then relative
+ *                to that object, and the host adds the object's current corner
+ *                on that axis when it draws, as firmware spells
+ *                `u8g2gl_coord_bound(ui_obj_left.get_x(), 25)`, so the call
+ *                follows a moved container (§7.2). Such a bound position has
+ *                no `origin`.
  *              - `static_children`: `{ element, args: [{ name, value }] }` per
  *                static child (§6.5), in document order, applied in the
  *                `properties` step after the properties, through the class's
@@ -80,10 +91,11 @@
  *                `callback` (with `callback`). The host runs them through the
  *                runtime's dispatch, as firmware does; a callback is reported
  *                to the caller, not run. Absent on an object with none.
- *              - A binding or bound argument that sets a position (`bind_x`,
- *                `bind_y`) carries `origin`: its container's absolute corner on
+ *              - An object's binding that sets a position (`bind_x`, `bind_y`)
+ *                carries `origin`: its container's designed absolute corner on
  *                that axis, which the host adds to the subject's value as
- *                firmware does (§7.2).
+ *                firmware does, and which moves with the container (§7.2). A
+ *                draw call's bound position on the screen carries origin 0.
  *              - `view`, on a layout + C++ widget's object (design_spec §6.5):
  *                `{ base, members, props }`, the class it extends, its
  *                members' object indices in its generated base's parameter
@@ -161,7 +173,7 @@ export const SCENE_FILE = 'ui_scene.json';
  * The format version. A host checks it before reading anything else; bump it
  * for any change a host would read differently.
  */
-export const SCENE_FORMAT_VERSION = 6;
+export const SCENE_FORMAT_VERSION = 7;
 
 /** Everything describing the scenes needs. */
 export interface SceneInput {
@@ -435,13 +447,20 @@ function ringJson(realised: RealisedScreen): { [key: string]: Json } {
 // clip it is drawn inside, by the rule firmware emission reads.
 //   element   — the realised draw-call element
 //   placement — its manifest and device-space model
-function drawCallJson(element: RealisedElement, placement: Placement): { [key: string]: Json } {
+function drawCallJson(
+  element: RealisedElement,
+  placement: Placement,
+  objects: readonly RealisedElement[],
+): { [key: string]: Json } {
   const args: Json[] = [];
+  // Inside a container, positions are relative to its current corner (§7.2).
+  const container = element.parentIndex === U8G2GL_NO_PARENT ? undefined : objects[element.parentIndex];
   const sources = drawArgumentSources({
     manifest: placement.manifest,
     resolved: placement.absolute,
     bindings: element.bindings,
     origin: placement.origin,
+    container,
   });
   for (const argument of sources) {
     if (argument.kind === 'bound') {
@@ -450,9 +469,14 @@ function drawCallJson(element: RealisedElement, placement: Placement): { [key: s
         subject: argument.binding.subject,
         subject_type: argument.binding.subjectType ?? null,
         ...(argument.origin === undefined ? {} : { origin: argument.origin }),
+        ...(argument.axis === undefined ? {} : { axis: argument.axis }),
       });
     } else if (argument.kind === 'written') {
-      args.push({ name: argument.prop.name, value: jsonValue(argument.prop.type, argument.literal) });
+      args.push({
+        name: argument.prop.name,
+        value: jsonValue(argument.prop.type, argument.literal),
+        ...(argument.axis === undefined ? {} : { axis: argument.axis }),
+      });
     }
   }
   const visibility: Json[] = (element.visibility ?? []).map((term): Json => {
@@ -480,6 +504,7 @@ function drawCallJson(element: RealisedElement, placement: Placement): { [key: s
     arguments: args,
     visibility,
     ...(clip === undefined ? {} : { clip }),
+    ...(container === undefined ? {} : { container: element.parentIndex }),
   };
 }
 
@@ -517,7 +542,7 @@ function screenJson(
             collections.filter((block) => block.element === step.element),
             viewJson(viewOf(step.element), manifests),
           )
-        : drawCallJson(step.element, placed(step.element)),
+        : drawCallJson(step.element, placed(step.element), realised.objects),
     ),
     // The order the host calls each layout + C++ widget's on_view_ready() in,
     // after the last init step: firmware init's order, a nested widget first.

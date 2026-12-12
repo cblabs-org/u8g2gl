@@ -37,6 +37,10 @@
 // avoid. A real change is still marked immediately, so no repaint is lost.
 // A change of width or height (never a pure move) also calls on_size_changed(),
 // so a widget that caches a measurement against its size can discard it.
+// A change of x or y carries every descendant by the same amount
+// (carry_descendants(), below the binding pool), so an element keeps the place
+// it was given inside its container when the container moves (§7.2). A resize
+// carries nothing.
 
 void u8g2gl_obj::on_size_changed() {}
 
@@ -45,12 +49,17 @@ void u8g2gl_obj::set_coords(int16_t x, int16_t y, int16_t w, int16_t h) {
         return;
     }
     const bool size_changed = (w != w_) || (h != h_);
+    const int32_t dx = static_cast<int32_t>(x) - x_;
+    const int32_t dy = static_cast<int32_t>(y) - y_;
     x_ = x;
     y_ = y;
     w_ = w;
     h_ = h;
     if (size_changed) {
         on_size_changed();
+    }
+    if (dx != 0 || dy != 0) {
+        carry_descendants(dx, dy);
     }
     mark_dirty();
 }
@@ -59,7 +68,9 @@ void u8g2gl_obj::set_x(int16_t x) {
     if (x == x_) {
         return;
     }
+    const int32_t dx = static_cast<int32_t>(x) - x_;
     x_ = x;
+    carry_descendants(dx, 0);
     mark_dirty();
 }
 
@@ -67,7 +78,9 @@ void u8g2gl_obj::set_y(int16_t y) {
     if (y == y_) {
         return;
     }
+    const int32_t dy = static_cast<int32_t>(y) - y_;
     y_ = y;
+    carry_descendants(0, dy);
     mark_dirty();
 }
 
@@ -1097,6 +1110,120 @@ void u8g2gl_obj::on_height_bound(void* binding) {
     int16_t v = 0;
     if (u8g2gl_obj* obj = u8g2gl_bound_coord(binding_object(binding), binding_subject(binding), 0, v)) {
         obj->set_h(v);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Carrying a container's contents (§7.2, [A-3])
+//
+// Positions are stored absolute, so a container's move must be applied to
+// everything inside it, or its contents stay where they were. The alternative,
+// storing each position relative to its parent and adding the ancestors' origins
+// when drawing, changes what get_x() means to every drawing widget, or costs a
+// parent pointer or a cached position in every object. Carrying costs neither:
+// no object grows, get_x() keeps its meaning, and the work is paid only when a
+// position actually changes, never per frame.
+//
+// An object holds no link to its screen, so its descendants are found in the
+// tree the runtime already names: the open u8g2gl_event_scope (a tick, render,
+// input, generated init, the editor host's build and frame), otherwise the
+// active screen, which is where an application's setter between frames lands.
+// An object found in neither moves alone. That is reached by moving an object
+// of a screen that is not active, outside any scope, or one built by hand into
+// no screen at all; it is safe, because nothing is read through a pointer the
+// tree did not supply, and the object's own move is unaffected.
+// ---------------------------------------------------------------------------
+
+// u8g2gl_tree_parent
+// An object's parent index in a tree, from the parallel table when there is one.
+//   objs    — the tree's objects
+//   parents — parent index per object, or nullptr for each object's own
+//   index   — the object, already checked to be in range and non-null
+static uint8_t u8g2gl_tree_parent(u8g2gl_obj* const* objs, const uint8_t* parents, uint8_t index) {
+    return parents != nullptr ? parents[index] : objs[index]->get_parent_index();
+}
+
+// u8g2gl_descends_from
+// Whether `index` lies inside `ancestor`, at any depth. Bounded by the tree's
+// size, so a malformed parent table cannot loop.
+//   objs, parents, count — the tree
+//   index    — the candidate descendant
+//   ancestor — the container
+static bool u8g2gl_descends_from(u8g2gl_obj* const* objs, const uint8_t* parents, uint8_t count, uint8_t index,
+                                 uint8_t ancestor) {
+    uint8_t parent = u8g2gl_tree_parent(objs, parents, index);
+    for (uint8_t step = 0; step < count && parent < count; ++step) {
+        if (parent == ancestor) {
+            return true;
+        }
+        if (objs[parent] == nullptr) {
+            return false;
+        }
+        parent = u8g2gl_tree_parent(objs, parents, parent);
+    }
+    return false;
+}
+
+// u8g2gl_obj::shift_position_origins
+// Moves the container origin of each position binding (bind_x / bind_y) `obj`
+// holds by the container's move, so the binding's next value still lands
+// relative to the container rather than where the container used to be (§7.2).
+//   obj    — a carried descendant
+//   dx, dy — the container's move
+void u8g2gl_obj::shift_position_origins(const u8g2gl_obj* obj, int32_t dx, int32_t dy) {
+    for (u8g2gl_binding_desc& b : s_binding_pool) {
+        if (!b.active || b.obj != obj) {
+            continue;
+        }
+        if (b.cb == &u8g2gl_obj::on_x_bound) {
+            b.coord_origin = u8g2gl_coord_bound(b.coord_origin, dx);
+        } else if (b.cb == &u8g2gl_obj::on_y_bound) {
+            b.coord_origin = u8g2gl_coord_bound(b.coord_origin, dy);
+        }
+    }
+}
+
+// u8g2gl_obj::carry_descendants
+// Moves every descendant of this object by the move this object just made.
+// Each descendant is moved directly, not through its own setter, so a nested
+// container's contents are moved once, by this walk, rather than again by
+// their container's. Sums are clamped into int16_t as a bound position is.
+//   dx, dy — this object's move; at least one is non-zero
+void u8g2gl_obj::carry_descendants(int32_t dx, int32_t dy) {
+    // --- Step 1: The tree this object is on: the open scope's, else the active screen's ---
+    u8g2gl_obj* const* objs = nullptr;
+    const uint8_t* parents = nullptr;
+    uint8_t count = 0;
+    if (const u8g2gl_event_scope* scope = u8g2gl_event_scope::current()) {
+        objs = scope->objs();
+        parents = scope->parents();
+        count = scope->count();
+    } else if (const u8g2gl_screen* screen = u8g2gl_get_active_screen()) {
+        objs = screen->objs;
+        parents = screen->parents;
+        count = screen->obj_count;
+    }
+    if (objs == nullptr) {
+        return;
+    }
+    uint8_t self = 0;
+    while (self < count && objs[self] != this) {
+        ++self;
+    }
+    if (self == count) {
+        return;  // not on that tree: it moves alone (see the section note)
+    }
+
+    // --- Step 2: Move each descendant, and the origins its position bindings add ---
+    for (uint8_t i = 0; i < count; ++i) {
+        u8g2gl_obj* obj = objs[i];
+        if (i == self || obj == nullptr || !u8g2gl_descends_from(objs, parents, count, i, self)) {
+            continue;
+        }
+        obj->x_ = u8g2gl_coord_bound(obj->x_, dx);
+        obj->y_ = u8g2gl_coord_bound(obj->y_, dy);
+        shift_position_origins(obj, dx, dy);
+        obj->mark_dirty();
     }
 }
 

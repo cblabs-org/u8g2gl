@@ -194,8 +194,15 @@ void u8g2gl_frame_dirty_observer(void* user_data);
  * the active screen's tick and render, u8g2gl_dispatch() around input, focus
  * changes around the screen whose focus moves, and the escape hatch
  * (render_animation_update()) around the active screen — and the editor host
- * opens one around its own tick and render, so the designer canvas delivers
- * events without activating a screen or moving focus.
+ * opens one around its own build, tick and render, so the designer canvas
+ * delivers events without activating a screen or moving focus. Generated init
+ * opens one around its own screen's init, which runs before any screen is
+ * active.
+ *
+ * The same tree is where a moved container finds the descendants it carries
+ * (u8g2gl_obj::set_coords(), §7.2): the scope's tree when one is open,
+ * otherwise the active screen's, which is where an application's setter
+ * between frames lands.
  *
  * An element holds no link to its parent: the hierarchy is the screen's flat
  * `parents[]` table ([A-3]), and an element does not know its screen. A

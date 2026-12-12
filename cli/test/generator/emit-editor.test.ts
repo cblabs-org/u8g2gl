@@ -361,17 +361,20 @@ describe('the scene description (WO11, ui_spec §4.1 step 6)', () => {
   });
 
   it('gives a position binding its container origin, as firmware passes it (§7.2)', () => {
-    // track sits at (40, 10): its object child's bind_x and its draw-call child's
-    // bound x both carry 40; dot, on the screen, carries 0.
+    // track sits at (40, 10): its object child's bind_x carries 40, its designed
+    // corner, which the runtime moves with it. Its draw-call child's positions
+    // are relative to track's current corner, as firmware reads it at draw
+    // time: the bound x and the written y (0 inside track) each name their
+    // axis, and the call names track (object 0) as its container. dot, on the
+    // screen, carries 0.
     expect(element(byName('bounds'), 'track_readout').bindings).toEqual([
       { name: 'bind_x', subject: 'knob_x', subject_type: 'int', origin: 40 },
     ]);
-    expect(element(byName('bounds'), 'track_knob').arguments).toContainEqual({
-      name: 'x',
-      subject: 'knob_x',
-      subject_type: 'int',
-      origin: 40,
-    });
+    const knob = element(byName('bounds'), 'track_knob');
+    expect(knob.arguments).toContainEqual({ name: 'x', subject: 'knob_x', subject_type: 'int', axis: 'x' });
+    expect(knob.arguments).toContainEqual({ name: 'y', value: 0, axis: 'y' });
+    expect(knob.arguments).toContainEqual({ name: 'width', value: 4 });
+    expect(knob.container).toBe(0);
     expect(element(byName('bounds'), 'dot').arguments).toContainEqual({
       name: 'x',
       subject: 'knob_x',
@@ -382,7 +385,7 @@ describe('the scene description (WO11, ui_spec §4.1 step 6)', () => {
     expect(element(byName('bounds'), 'temp').bindings).toEqual([
       { name: 'bind_text', subject: 'temperature', subject_type: 'int', fmt: '%d°C' },
     ]);
-    expect(scene.version).toBe(6);
+    expect(scene.version).toBe(7);
   });
 
   it('marks a bound draw call inside a container with the object whose clip it is drawn in (§13.5)', () => {

@@ -301,7 +301,7 @@ describe('§13.12 — the worked example generates as the spec prints it', () =>
   });
 });
 
-describe('draw calls — guards, hoisting and absolute coordinates (§13.5)', () => {
+describe('draw calls — guards, hoisting and container-relative coordinates (§13.5, §7.2)', () => {
   const result = generateProject({
     screens: {
       home: `
@@ -320,14 +320,16 @@ describe('draw calls — guards, hoisting and absolute coordinates (§13.5)', ()
     expect(result.diagnostics).toEqual([]);
   });
 
-  it('guards a draw call under a composite with the build-time ancestor check, in device coordinates', () => {
+  it('guards a draw call under a composite with the build-time ancestor check, placed from its container', () => {
     // frame sits at (10, 20); its children resolve relative to it (§13.6 step
-    // 4) and are emitted in absolute coordinates, which is what the runtime draws in.
+    // 4), and a draw call is placed from the frame's current corner at draw
+    // time, so it follows the frame when the frame moves (§7.2). At rest that
+    // is (10, 20) and (10, 21), the device coordinates the runtime draws in.
     expect(render.slice(0, 5)).toEqual([
       '    u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 0);',
       '    if (!ui_obj_box.is_hidden()) {',
-      '        u8g2gl_draw_hline(display, 10, 20, 40);',
-      '        u8g2gl_draw_hline(display, 10, 21, 40);',
+      '        u8g2gl_draw_hline(display, u8g2gl_coord_bound(ui_obj_box.get_x(), 0), u8g2gl_coord_bound(ui_obj_box.get_y(), 0), 40);',
+      '        u8g2gl_draw_hline(display, u8g2gl_coord_bound(ui_obj_box.get_x(), 0), u8g2gl_coord_bound(ui_obj_box.get_y(), 1), 40);',
       '    }',
     ]);
   });
@@ -338,7 +340,7 @@ describe('draw calls — guards, hoisting and absolute coordinates (§13.5)', ()
     expect(render.slice(5, 9)).toEqual([
       '    u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 1);',
       '    if (!ui_obj_box.is_hidden()) {',
-      '        u8g2gl_draw_hline(display, 10, 35, 40);',
+      '        u8g2gl_draw_hline(display, u8g2gl_coord_bound(ui_obj_box.get_x(), 0), u8g2gl_coord_bound(ui_obj_box.get_y(), 15), 40);',
       '    }',
     ]);
   });
@@ -501,9 +503,13 @@ describe('bound positions are container-relative (§7.2, [D-20] amendment, rulin
     expect(result.diagnostics).toEqual([]);
   });
 
-  it("adds a draw call's container origin into its bound argument", () => {
-    // The composite's knob is bound inside a container at (40, 20).
-    expect(render).toContain('            u8g2gl_draw_box(display, u8g2gl_coord_bound(40, ui_subject_level.get()), 20, 4, 4, true, 0);');
+  it("adds a draw call's container's current corner into its bound argument", () => {
+    // The composite's knob is bound inside a container designed at (40, 20):
+    // its bound x is added to the container's corner as it is when drawn, so
+    // it stays relative to a container that has moved (§7.2).
+    expect(render).toContain(
+      '            u8g2gl_draw_box(display, u8g2gl_coord_bound(ui_obj_box.get_x(), ui_subject_level.get()), u8g2gl_coord_bound(ui_obj_box.get_y(), 0), 4, 4, true, 0);',
+    );
   });
 
   it("passes an object's container origin to bind_x and bind_y as a literal", () => {
@@ -548,7 +554,7 @@ describe('a bound draw call inside a container is drawn inside its clip (§13.5,
       '    if (!ui_obj_box.is_hidden()) {',
       "        u8g2gl_clip_scope clip(display, ui_screen_home_objs, ui_screen_home_parents, 0);  // ui_obj_box's effective clip (§13.5)",
       '        if (clip.drawable()) {',
-      '            u8g2gl_draw_box(display, u8g2gl_coord_bound(40, ui_subject_level.get()), 20, 4, 4, true, 0);  // box_knob: no object (§13.5)',
+      '            u8g2gl_draw_box(display, u8g2gl_coord_bound(ui_obj_box.get_x(), ui_subject_level.get()), u8g2gl_coord_bound(ui_obj_box.get_y(), 0), 4, 4, true, 0);  // box_knob: no object (§13.5)',
       '        }',
       '    }',
     ]);
@@ -562,20 +568,18 @@ describe('a bound draw call inside a container is drawn inside its clip (§13.5,
       '    if (!ui_obj_c.is_hidden()) {',
       "        u8g2gl_clip_scope clip(display, ui_screen_home_objs, ui_screen_home_parents, 2);  // ui_obj_c's effective clip (§13.5)",
       '        if (clip.drawable()) {',
-      '            u8g2gl_draw_box(display, 10, 40, u8g2gl_coord_bound(0, ui_subject_level.get()), 6, true, 0);  // grow: no object (§13.5)',
+      '            u8g2gl_draw_box(display, u8g2gl_coord_bound(ui_obj_c.get_x(), 0), u8g2gl_coord_bound(ui_obj_c.get_y(), 0), u8g2gl_coord_bound(0, ui_subject_level.get()), 6, true, 0);  // grow: no object (§13.5)',
       '        }',
       '    }',
     ]);
   });
 
   it('gives a clipped call a block of its own, so a literal sibling with the same guard is not hoisted into it', () => {
-    const still = render.indexOf('        u8g2gl_draw_box(display, 12, 42, 4, 4, true, 0);  // still: no object (§13.5)');
+    const stillCall =
+      '        u8g2gl_draw_box(display, u8g2gl_coord_bound(ui_obj_c.get_x(), 2), u8g2gl_coord_bound(ui_obj_c.get_y(), 2), 4, 4, true, 0);  // still: no object (§13.5)';
+    const still = render.indexOf(stillCall);
     expect(still).toBeGreaterThan(0);
-    expect(render.slice(still - 1, still + 2)).toEqual([
-      '    if (!ui_obj_c.is_hidden()) {',
-      '        u8g2gl_draw_box(display, 12, 42, 4, 4, true, 0);  // still: no object (§13.5)',
-      '    }',
-    ]);
+    expect(render.slice(still - 1, still + 2)).toEqual(['    if (!ui_obj_c.is_hidden()) {', stillCall, '    }']);
   });
 
   it('does not wrap a literal child of a container — §7.2 already refuses its overhang', () => {
@@ -585,6 +589,51 @@ describe('a bound draw call inside a container is drawn inside its clip (§13.5,
   it('does not wrap a bound element on the screen, which has no container', () => {
     expect(render).toContain(
       '    u8g2gl_draw_box(display, u8g2gl_coord_bound(0, ui_subject_level.get()), 56, 2, 2, true, 0);  // dot: no object (§13.5)',
+    );
+  });
+});
+
+describe('a draw call inside a container is placed from its current corner (§7.2, [D-18])', () => {
+  // A moved container carries its object children; a draw call has no object
+  // to carry, so each of its positions is read from the container's corner at
+  // draw time instead. Lengths are not positions and stay literal.
+  const result = generateProject({
+    screens: {
+      home: `
+        <u8g2gl_obj name="c" x="10" y="40" width="40" height="20">
+            <u8g2gl_line name="diag" x1="1" y1="2" x2="30" y2="15" />
+            <u8g2gl_circle name="ring" x="20" y="10" radius="4" />
+        </u8g2gl_obj>
+        <u8g2gl_line name="free" x1="0" y1="0" x2="5" y2="5" />`,
+    },
+  });
+  const unit = file(result, 'ui_screen_home.cpp');
+  const render = renderCode(unit, 'home');
+
+  it('generates without a diagnostic', () => {
+    expect(result.diagnostics).toEqual([]);
+  });
+
+  it("spells every endpoint from the container's corner on its own axis", () => {
+    expect(render).toContain(
+      '        u8g2gl_draw_line(display, u8g2gl_coord_bound(ui_obj_c.get_x(), 1), u8g2gl_coord_bound(ui_obj_c.get_y(), 2), ' +
+        'u8g2gl_coord_bound(ui_obj_c.get_x(), 30), u8g2gl_coord_bound(ui_obj_c.get_y(), 15));',
+    );
+  });
+
+  it('moves a centre but not a radius', () => {
+    expect(render).toContain(
+      '        u8g2gl_draw_circle(display, u8g2gl_coord_bound(ui_obj_c.get_x(), 20), u8g2gl_coord_bound(ui_obj_c.get_y(), 10), 4, false, U8G2GL_DRAW_SEGMENT_ALL);',
+    );
+  });
+
+  it('keeps literal positions for a draw call on the screen — the control', () => {
+    expect(render).toContain('    u8g2gl_draw_line(display, 0, 0, 5, 5);');
+  });
+
+  it("opens the screen's tree as init's scope, so a move during init carries contents", () => {
+    expect(body(unit, 'void ui_screen_home_init()')).toContain(
+      '    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 1);',
     );
   });
 });

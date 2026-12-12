@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <fonts>
+        <builtin name="u8g2_font_6x10_mr" />
+    </fonts>
+    <subjects>
+        <!-- An x inside the tray, so the bound pip and dot are relative to it. -->
+        <int name="dot_x" value="30" />
+    </subjects>
+</globals>

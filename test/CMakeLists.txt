@@ -963,6 +963,26 @@ target_compile_options(test_child_events PRIVATE
 )
 u8g2gl_discover_tests(test_child_events)
 
+# --- A moved container carries its contents (§7.2) ---
+# set_x, set_y and set_coords on hand-built trees, as generated code lays them
+# out: where the descendants are found (the open scope, the active screen, or
+# no tree), nested containers, position bindings' origins, and a bound
+# container, which only hand-written code may give children (Q-16).
+add_executable(test_container_move
+    test_container_move.cpp
+)
+target_include_directories(test_container_move PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+)
+target_link_libraries(test_container_move PRIVATE
+    u8g2gl
+    GTest::gtest_main
+)
+target_compile_options(test_container_move PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_container_move)
+
 # --- Real U8G2: a label's dots mode ---
 # Which whole glyphs fit before "...", and where the shortened text is then
 # aligned, are matters of glyph metrics, which only real U8G2 has: each case is
@@ -987,6 +1007,31 @@ target_compile_options(test_label_dots PRIVATE
     -Wall -Wextra -Wpedantic
 )
 u8g2gl_discover_tests(test_label_dots)
+
+# --- Real U8G2: a label measures text as it draws it ---
+# A font whose "1" has a left bearing, so getUTF8Width() and the drawn width
+# differ: "1 min" in a 16 px column shortens to "1...", which fits, and a text
+# that fits is aligned by its drawn width. Built as test_label_dots is.
+add_executable(test_label_advance
+    test_label_advance.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_label_advance PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_label_advance SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_label_advance PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_label_advance PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_label_advance)
 
 # --- Real U8G2: a progress bar with and without its track frame ---
 # Every display pixel is checked against the picture `frame` promises, worked
@@ -1996,3 +2041,69 @@ set_tests_properties(
     RealU8g2.RuntimeCompilesAgainstRealHeaders
     PROPERTIES RESOURCE_LOCK u8g2gl_build_tree
 )
+
+# --- A class moving a container of its <view> (§7.2) ---
+# The CLI's container-move-project fixture: a layout + C++ widget whose class
+# moves `tray` from on_view_ready() and from tick(). Built with its class
+# against real U8G2, the tray's object, drawn and bound contents are checked
+# in pixels where the class leaves the tray; built by the editor host from
+# the editor target, the same moves are checked in the stub's call log.
+# container-move-golden.test.ts fails if regenerating the fixture changes a
+# committed byte.
+set(U8G2GL_CONTAINER_MOVE_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/container-move-project)
+
+add_executable(test_container_move_fixture
+    test_container_move_fixture.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_fonts.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_images.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_screen_home.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_styles.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_subjects.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/widgets/wd_slider/wd_slider.cpp
+)
+target_include_directories(test_container_move_fixture PRIVATE
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected
+    ${U8G2GL_CONTAINER_MOVE_DIR}/widgets/wd_slider
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_container_move_fixture SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_container_move_fixture PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_container_move_fixture PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_container_move_fixture)
+
+add_executable(test_container_move_editor
+    test_container_move_editor.cpp
+    editor_host/editor_host.cpp
+    editor_host/scene_json.cpp
+    ${U8G2GL_FIXTURE_DIR}/support/fixture_u8g2_fonts.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected_editor/ui_editor_registry.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/widgets/wd_slider/wd_slider.cpp
+)
+target_include_directories(test_container_move_editor PRIVATE
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected
+    ${U8G2GL_CONTAINER_MOVE_DIR}/widgets/wd_slider
+    ${U8G2GL_FIXTURE_DIR}/support
+    ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
+)
+target_compile_definitions(test_container_move_editor PRIVATE
+    U8G2GL_CONTAINER_MOVE_SCENE_PATH="${U8G2GL_CONTAINER_MOVE_DIR}/expected_editor/ui_scene.json"
+)
+target_link_libraries(test_container_move_editor PRIVATE
+    u8g2gl_editor_runtime
+    GTest::gtest_main
+)
+target_compile_options(test_container_move_editor PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_container_move_editor)

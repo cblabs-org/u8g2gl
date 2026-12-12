@@ -29,7 +29,8 @@
  *              tick (which raises SCROLL_CYCLE), render and its per-mode
  *              helpers (the shared measurement, which raises OVERFLOW_CHANGED,
  *              and the dots fit among them), and render_animation_update for
- *              u8g2gl_label.
+ *              u8g2gl_label; and u8g2gl_text_advance(), the width it
+ *              measures every text by.
  */
 #include "u8g2gl/u8g2gl_label.h"
 #include "u8g2gl/u8g2gl_coord.h"
@@ -55,6 +56,31 @@
 static constexpr char U8G2GL_LABEL_ELLIPSIS[] = "...";
 static constexpr size_t U8G2GL_LABEL_DOTS_BUFFER_SIZE =
     U8G2GL_LABEL_DOTS_PREFIX_MAX + sizeof(U8G2GL_LABEL_ELLIPSIS);
+
+// What U8G2's UTF-8 decoder returns at the end of a text (a terminator or a
+// newline, where drawUTF8() stops) and while a glyph's bytes are incomplete.
+static constexpr uint16_t U8G2GL_UTF8_END = 0xFFFF;
+static constexpr uint16_t U8G2GL_UTF8_PENDING = 0xFFFE;
+
+// u8g2gl_text_advance
+// Decodes as drawUTF8() does, glyph by glyph, and adds each glyph's advance;
+// see the declaration for why this, not getUTF8Width(), is the label's width.
+//   display — U8G2 display driver instance, its font set
+//   text    — a terminated UTF-8 text, not nullptr
+int u8g2gl_text_advance(U8G2& display, const char* text) {
+    u8g2_t* u8g2 = display.getU8g2();
+    u8x8_utf8_init(u8g2_GetU8x8(u8g2));
+    int width = 0;
+    for (const char* at = text;; ++at) {
+        const uint16_t encoding = u8x8_utf8_next(u8g2_GetU8x8(u8g2), static_cast<uint8_t>(*at));
+        if (encoding == U8G2GL_UTF8_END) {
+            return width;
+        }
+        if (encoding != U8G2GL_UTF8_PENDING) {
+            width += u8g2_GetGlyphWidth(u8g2, encoding);
+        }
+    }
+}
 
 // u8g2gl_label::set_text
 // Stores pointer to the text string and invalidates measured layout if it
@@ -503,7 +529,7 @@ void u8g2gl_label::render(U8G2& display) {
 bool u8g2gl_label::measure(U8G2& display, const char* text) {
     const bool had_overflow = overflow_;
     const bool empty = text == nullptr || text[0] == '\0';
-    message_width_ = empty ? 0 : static_cast<int16_t>(display.getUTF8Width(text));
+    message_width_ = empty ? 0 : static_cast<int16_t>(u8g2gl_text_advance(display, text));
     overflow_ = (w_ > 0) && (message_width_ > w_);
     needs_scroll_ = overflow_ &&
         (long_mode_ == U8G2GL_LONG_SCROLL || long_mode_ == U8G2GL_LONG_SCROLL_CIRCULAR);
@@ -598,7 +624,7 @@ void u8g2gl_label::render_static(U8G2& display, const char* text, int16_t draw_y
 
     // clip has no measurement (Step 2 skips it), so it uses the live width;
     // dots always measures in Step 2, so message_width_ is current.
-    const int text_width = dots ? message_width_ : static_cast<int>(display.getUTF8Width(text));
+    const int text_width = dots ? message_width_ : u8g2gl_text_advance(display, text);
 
     // drawUTF8 is used rather than drawStr for full UTF-8 Unicode character
     // support. Under clip, centred or right-aligned text wider than the label
@@ -607,50 +633,51 @@ void u8g2gl_label::render_static(U8G2& display, const char* text, int16_t draw_y
 }
 
 // u8g2gl_label::fit_dots
-// The shortened text is measured as U8G2 measures any text — the prefix and
-// "..." together, in one getUTF8Width() — so it is aligned by the same width a
-// text that fits is, to the pixel, and its last dot ends inside the box. The
-// prefix is grown a whole glyph at a time: a glyph is its lead byte and the
-// continuation bytes (10xxxxxx) after it, so the cut can never fall inside
-// one. Each candidate is composed in a stack buffer because U8G2 measures only
-// a terminated string, and the text itself may be in flash or a subject's
-// storage, which this widget must not write to ([D-1]).
+// The shortened text is measured as it is drawn: its glyphs' advances, the
+// prefix's and the ellipsis's, which add, so it is aligned by the width a text
+// that fits is aligned by, to the pixel, and its last dot ends inside the box.
+// The prefix grows a glyph at a time, in U8G2's own decoding, and is cut only
+// where a glyph is complete, so the cut can never fall inside one. Nothing is
+// composed: the text itself may be in flash or a subject's storage, which this
+// widget must not write to ([D-1]), and render_dots() composes what it draws.
 //   display — U8G2 display driver instance, the label's font already set
 //   text    — the overflowing text
 void u8g2gl_label::fit_dots(U8G2& display, const char* text) {
     // --- Step 1: "..." alone, drawn whether or not any glyph fits ---
-    char buffer[U8G2GL_LABEL_DOTS_BUFFER_SIZE];
-    std::memcpy(buffer, U8G2GL_LABEL_ELLIPSIS, sizeof(U8G2GL_LABEL_ELLIPSIS));
+    const int ellipsis_width = u8g2gl_text_advance(display, U8G2GL_LABEL_ELLIPSIS);
     dots_bytes_ = 0;
-    dots_width_ = static_cast<int16_t>(display.getUTF8Width(buffer));
-    if (dots_width_ > w_) {
+    dots_width_ = static_cast<int16_t>(ellipsis_width);
+    if (ellipsis_width > w_) {
         // Not even "..." fits: render_dots() draws it from the left.
         return;
     }
 
     // --- Step 2: Grow the prefix a whole glyph at a time while it fits ---
-    // The candidate always ends in "...", so adding a glyph adds its advance,
-    // which U8G2 fonts do not make negative: the first glyph that does not fit
-    // ends the search. A newline ends it too, because U8G2 stops drawing there.
-    size_t end = 0;
-    while (text[end] != '\0' && text[end] != '\n') {
-        size_t next = end + 1;
-        while ((static_cast<uint8_t>(text[next]) & 0xC0) == 0x80) {
-            ++next;
+    // Adding a glyph adds its advance, which U8G2 fonts do not make negative,
+    // so the first glyph that does not fit ends the search. The decoder ends
+    // the text at a newline too, as drawUTF8() does.
+    u8g2_t* u8g2 = display.getU8g2();
+    u8x8_utf8_init(u8g2_GetU8x8(u8g2));
+    int prefix_width = 0;
+    for (size_t end = 0;;) {
+        const uint16_t encoding = u8x8_utf8_next(u8g2_GetU8x8(u8g2), static_cast<uint8_t>(text[end]));
+        if (encoding == U8G2GL_UTF8_END) {
+            break;
         }
-        if (next > U8G2GL_LABEL_DOTS_PREFIX_MAX) {
+        ++end;
+        if (encoding == U8G2GL_UTF8_PENDING) {
+            continue;
+        }
+        if (end > U8G2GL_LABEL_DOTS_PREFIX_MAX) {
             // The bound: the prefix ends at the last whole glyph within it.
             break;
         }
-        std::memcpy(buffer + end, text + end, next - end);
-        std::memcpy(buffer + next, U8G2GL_LABEL_ELLIPSIS, sizeof(U8G2GL_LABEL_ELLIPSIS));
-        const int16_t width = static_cast<int16_t>(display.getUTF8Width(buffer));
-        if (width > w_) {
+        prefix_width += u8g2_GetGlyphWidth(u8g2, encoding);
+        if (prefix_width + ellipsis_width > w_) {
             break;
         }
-        dots_bytes_ = static_cast<uint8_t>(next);
-        dots_width_ = width;
-        end = next;
+        dots_bytes_ = static_cast<uint8_t>(end);
+        dots_width_ = static_cast<int16_t>(prefix_width + ellipsis_width);
     }
 }
 

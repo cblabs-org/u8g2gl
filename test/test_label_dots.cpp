@@ -110,10 +110,16 @@ int lit_count(const frame_t& f) {
 }
 
 // measure
-// A text's width in a font, as U8G2 measures it.
+// A text's width in a font as U8G2 draws it: the advance drawUTF8() returns,
+// drawn into an empty clip window so nothing reaches the buffer. Found by
+// drawing rather than by the label's own measurement, so the reference is
+// independent of it.
 int measure(U8G2& display, const uint8_t* font, const std::string& text) {
     display.setFont(font);
-    return static_cast<int>(display.getUTF8Width(text.c_str()));
+    display.setClipWindow(0, 0, 0, 0);
+    const int width = static_cast<int>(display.drawUTF8(0, 0, text.c_str()));
+    display.setMaxClipWindow();
+    return width;
 }
 
 // glyph_box_height
@@ -200,14 +206,13 @@ const u8g2gl_align_t kAligns[] = {U8G2GL_ALIGN_LEFT, U8G2GL_ALIGN_CENTER, U8G2GL
 
 // The independent search agrees with arithmetic on the monospace font, so the
 // reference the other cases compare with is itself checked: 6x10 advances 6 px
-// a glyph, and "..." measures two advances plus the last dot's ink.
+// a glyph, and "..." is drawn three advances wide.
 TEST(LabelDotsPixels, TheReferenceSearchAgreesWithArithmetic) {
     real_display real;
     U8G2& display = real.display();
     const uint8_t* font = u8g2_font_6x10_tf;
     const int dots_width = measure(display, font, "...");
-    ASSERT_GT(dots_width, 12);
-    ASSERT_LE(dots_width, 18);
+    ASSERT_EQ(dots_width, 18);
     // Whole glyphs that fit: 6 * n + dots_width <= kW.
     const size_t glyphs = static_cast<size_t>((kW - dots_width) / 6);
     EXPECT_EQ(expected_shortened(display, font, kLongText, kW),
