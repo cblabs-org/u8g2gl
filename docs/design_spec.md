@@ -215,6 +215,8 @@ Anchors and stacking helpers (§7.2) are resolved to literal integers during gen
 
 *Rationale:* v0.1's blanket rejection of layout was over-applied. The anti-flex argument — rounding artefacts, coarse font metrics, precious pixels — is an argument against *fractional distribution*, not against arithmetic. `right="0"` and "stack these three widths left to right" are exact integer operations. Rejecting them forced v0.1 into "maintain a separate screen file per display size", which makes the `<targets>` mechanism nearly worthless and hands users N hand-synchronised copies of every screen.
 
+*Changed (DB-2, runtime 0.25.0): a container's move carries its contents.* Moving an object at run time moves every element inside it by the same delta (§7.1), so a child written relative to its container stays where it was placed in it. That is translation, not layout: nothing is measured, grown or distributed, a resize moves nothing, and anchors are still resolved once against the designed size. [D-7] holds as written; what changed is that "relative to the container" now stays true after build time, not only at it.
+
 ### [D-8] Collections are not subjects
 
 Scalar subjects are `int`, `string`, `bool`, `time`. Structured/tabular data uses a generated typed API on the widget instance, with framework-owned storage. See §9.
@@ -769,9 +771,9 @@ under `clip`. A text wider than the label draws as its longest prefix of
 **whole UTF-8 glyphs** whose width with `"..."` after it fits the label's
 width, followed by `"..."`, and that shortened text is **aligned by `align`**
 as a text that fits is: from the box's left, centred, or ending at its right.
-The width is U8G2's measure of the shortened text itself, the one a fitting
-text is aligned by, so a glyph is never cut and nothing of a centred or
-right-aligned text is lost off the left. If not even `"..."` fits, it is drawn
+The width is the shortened text's drawn width, the one a fitting text is
+aligned by, so a glyph is never cut and nothing of a centred or right-aligned
+text is lost off the left. If not even `"..."` fits, it is drawn
 from the box's left and the clip cuts it. `valign`, colour, font mode and the
 clip apply as in every mode. The label stays zero-copy ([D-1]): the prefix
 length and the shortened width are measured once per change of text, mode,
@@ -782,6 +784,18 @@ a box that would hold more ends its text there, and aligns what it draws.
 Before 0.21.0, `dots` drew the whole text and painted `"..."` over a cleared
 patch at the right edge, which could cut a glyph in half and, centred or
 right-aligned, lost the text's start.
+
+**A label measures text as it draws it** (*DB-2, runtime 0.25.0*). Every width
+a label measures — overflow, the marquee's extent, alignment, and `dots`'
+shortened text and its `"..."` — is the text's **drawn width**: the sum of its
+glyphs' advances, the value `drawUTF8()` returns (`u8g2gl_text_advance()`). It
+used to be U8G2's `getUTF8Width()`, which adds the first glyph's left bearing
+and takes the last glyph's ink extent in place of its advance: in a font whose
+glyphs have a left bearing that is wider than the room the glyphs take, so
+`"1 min"` in a 16 px column shortened to `"..."` alone when `"1..."` fits, and a
+centred text sat a pixel off. A glyph, placed as a one-character label is,
+measures the same way. Other built-ins (button, clock, progress bar) still
+measure with `getUTF8Width()`.
 
 **`valign="top|center|bottom"`** (*DB-2, 2026-12-10; additive within schema
 0.7*) places a label's text vertically, default `center`. The text's box is
@@ -1135,7 +1149,10 @@ setters; the scene lists them in the widget's `view` too.
 **Run-time geometry.** The class moves and resizes its elements with their own
 setters (`set_x`, `set_coords`, `set_hidden`, …), from `on_view_ready()`,
 `tick()`, or a method the application calls. Element coordinates are
-absolute, as for every object. Anchors stay build-time ([D-7]): a `right="0"`
+stored absolute, as for every object, and moving an element moves everything
+inside it (§7.1): a class that slides a container of its `<view>` moves only
+the container, and its objects and its drawn elements keep their places in it.
+Anchors stay build-time ([D-7]): a `right="0"`
 is resolved once, against the designed size. A widget whose elements must
 follow its own size at run time overrides **`on_size_changed()`**, which runs
 whenever the widget is resized, including once during init, while the members
@@ -1379,6 +1396,8 @@ On a 480×320 colour TFT a 1px rounding error is invisible. On a 128×64 monochr
 
 Absolute positioning is therefore the model. What v0.1 got wrong was concluding that *no* positional arithmetic is acceptable.
 
+**Children are placed relative to their container, and stay there when it moves** (*DB-2, runtime 0.25.0*). An element's `x` and `y` are written relative to its container, resolved to absolute positions at build time, and stored absolute: `get_x()` and `get_y()` are display coordinates, and no object holds a parent pointer or a relative position ([A-3]). Moving an object at run time — `set_x()`, `set_y()`, or `set_coords()` with a changed corner — moves every descendant by the same delta, objects at once and drawn elements at their next draw, so what was placed inside a container stays where it was placed. A resize (`set_w()`, `set_h()`, or `set_coords()` with the same corner) moves nothing else. The move finds the descendants in the screen's tree, `objs[]` and `parents[]` (§13.3): the tree in scope (`u8g2gl_event_scope`, which `ui_handler()`'s tick and render, a screen's init and the editor's build open), otherwise the active screen. An object on neither moves alone — reached only by moving an inactive screen's object outside any scope, or an object built by hand in no screen — which is safe, because nothing walks a tree that isn't there. A descendant with a bound position keeps it relative to the container: the move shifts the binding's origin with it, so the next value lands inside the moved container. The cost is one scan of the tree, paid only on a move. It is translation, not layout ([D-7]).
+
 ### 7.2 Build-Time Layout Helpers
 
 Per **[D-7]**, these resolve to literal integers during generation. Nothing ships to the device.
@@ -1431,14 +1450,21 @@ would reject valid designs, such as a quarter-circle corner at the edge of the
 display, where every pixel drawn is inside it.
 
 **Bound coordinates are container-relative, like literal ones.** `bind_x="offset"`
-on a child of a container at x=40 puts the child at 40 + offset. The container's
-origin is fixed at build time, so this needs no runtime layout ([D-7], [D-20]).
+on a child of a container at x=40 puts the child at 40 + offset. The origin is
+the container's position, resolved at build time, and it moves when the
+container moves (§7.1): an object child's binding origin is shifted with it, and
+a drawn element's bound position is added to the container's current corner
+when it is drawn (§13.5). This needs no runtime layout ([D-7], [D-20]).
 
 **In schema 0.4, a container whose own position is bound may have no children.**
-Children's positions are fixed at build time, so they can't follow a container
-that moves at run time. And because every element must be fully positioned, "no
-positioned children" means no children at all. This is a validation error, not a
-silent misplacement. It can be lifted later without breaking anything; see Q-16.
+When this rule was made, children's positions were fixed at build time, so they
+couldn't follow a container that moves at run time. And because every element
+must be fully positioned, "no positioned children" means no children at all.
+This is a validation error, not a silent misplacement. Since runtime 0.25.0 a
+move carries a container's children (§7.1), bound container geometry included,
+but the rule stays until Q-16 is decided; a hand-written container with a bound
+position carries its children today. It can be lifted later without breaking
+anything; see Q-16.
 
 **Centring.** `hcenter="true"` / `vcenter="true"` centre within the parent. Odd remainders round down, deterministically and identically in preview and firmware.
 
@@ -2052,6 +2078,8 @@ Two phases, not three. Widgets do not clear their own background — `clearBuffe
 
 **A third hook, outside both phases: `on_size_changed()`.** `u8g2gl_obj` calls it when an element's width or height changes, which under [D-20] can happen at run time through a bound dimension. A widget that caches anything derived from its own size must recompute there. The scrolling label is the case that forced it: it precomputes a scroll extent from its width, and a resize left that extent stale, so the text scrolled against the old geometry. A widget with no size-derived state does not override it.
 
+**A move is not a hook.** Moving an element (§7.1) carries its descendants inside the setter, in whichever phase it happens — `tick()`, `on_view_ready()`, a binding, init, or the application between frames — and marks each of them dirty, so the next render draws them in place. No built-in moves itself: the marquee, the clock, the progress bar and focus change what they draw, never their own position, so none relied on its children staying put.
+
 `tick()` returns its own next deadline, and `ui_handler()` returns the minimum across all widgets ([D-15]). A widget knows this cheaply: a clock blinking at 500 ms returns the remainder to the next toggle (the blink is locked to changes in the clock's time value, and those per-second changes come from the wall clock's timer (§11.1), not from the clock's own `tick()`), a scrolling label returns the time left until its next step is due (never 0, and measured from the previous due time rather than from when the step ran, so the scroll holds its configured rate), a static label returns `UINT32_MAX`. Widget authors who do not care may return `UINT32_MAX` and lose nothing but the sleep hint.
 
 **The clip window's far corner is excluded.** `u8g2.h:352/354` document `clip_x1`/`clip_y1` as "(excluded)", so an element occupying `x .. x+w-1` is clipped with `setClipWindow(x, y, x+w, y+h)`; the `x+w-1` form of earlier drafts lost the last column and row. **The state saver is the boundary between the application's U8G2 state and the framework's: U8G2GL's state inside each object's render, the caller's at every other moment.** On entry it captures draw colour, font, font mode, bitmap mode, font position, reference-height mode and (where U8G2 is built with font rotation) font direction — each readable from U8G2's state struct (`u8g2.h`) though U8G2 offers getters for few of them — and establishes the framework's text baseline, which every text widget assumes: `setFontPosTop()`, `setFontRefHeightAll()` and direction 0. The reference height is all, not U8G2's default text mode, because every text widget centres on `getAscent() - getDescent()` and clips to its own box, so the height it centres on must cover every glyph the font can draw rather than `A` and `g`. Font, colour and the font and bitmap modes are not established: widgets set them from their style. Each item is compared before it is set, on entry and on exit, so a caller already in the framework's state pays a load per item. On exit it restores everything it captured, the font before the reference-height mode: each height-mode setter recomputes the reference ascent and descent from the current font (`u8g2_UpdateRefHeight()`), so the last computation is the caller's font in the caller's mode. A null font (a display that has had `begin()` but no `setFont()`) is written back directly, because `u8g2_SetFont()` would read a font header at address 0; the height-mode setters read nothing on a null font. Nothing allocates. It does not save the clip window, which has owners of its own: the render wrapper sets the clip before a widget draws and resets it afterwards (`u8g2gl_clip_scope`), and a widget that clips part of its own drawing narrows it and restores it with `u8g2gl_nested_clip` (below). A widget's blocked-loop repaint ([D-5]) runs inside the same guard, through `u8g2gl_repaint_object()`, clipped to the widget's own bounds.
@@ -2444,6 +2472,8 @@ static const uint8_t ui_screen_home_parents[] = {
 
 The parent index is `uint8_t`, and `U8G2GL_NO_PARENT` takes one of its values, so a screen holds at most **254** objects. Exceeding that is a hard validator error; the index does not widen. [D-21] considered `uint16_t` and rejected it: it would cost a byte on every object to serve screens nobody authors for a 128×64 display. Effective visibility and clipping are computed by walking *up* the parent chain at render time — depth is 2–4 in practice, so the walk is a handful of comparisons and no child lists are stored.
 
+**A move walks the same table down** (*DB-2, runtime 0.25.0*). Moving an object carries its descendants (§7.1): the setter finds itself in the tree in scope, or the active screen's, and moves every later object whose parent chain reaches it, since a parent always precedes its children. [A-3] is unchanged — no child lists, no parent pointer, positions stored absolute — and the scan is paid only on a move, never per frame.
+
 ### 13.4 Identifier mangling
 
 XML names are author-facing; C++ identifiers are generated. The mapping is total, deterministic, and collision-checked.
@@ -2534,6 +2564,8 @@ u8g2gl_draw_box(d, 4, 20, ui_subject_level.get(), 6, true, 0);  // bound width
 ```
 
 **The illustration is simplified.** A bound integer argument is emitted through the same clamp the object path uses — `u8g2gl_coord_bound(<container origin>, <subject read>)` — so both realisations agree, as the rule at the end of this section requires. The bare reads above show *where* the value is read, not the exact call.
+
+**A draw call inside a container is placed from the container's current corner** (*DB-2, CLI 0.40.0*), so it follows a move (§7.1) as an object child does. Its position arguments — `x`/`y`, line endpoints, triangle vertices, a circle's centre — are emitted as `u8g2gl_coord_bound(<container>.get_x(), <relative value>)`, the relative value being the written position less the container's designed corner, or the subject read for a bound one; sizes and radii are not positions and stay literal. A draw call directly under `<view>` keeps its literal position. The editor scene (format 7) records each draw call's `container` and each position argument's `axis`, and the canvas places them the same way.
 
 Two consequences:
 
@@ -3354,7 +3386,7 @@ Re-scoped from v0.1. The largest change: the Wasm renderer moves from Phase 3 to
 | **Q-19** | **Generated storage and reporting for collection widgets.** ~~§9.2's generated storage, typed API and RAM report did not exist; a collection widget carried its manifest defaults' storage (2,304 bytes for a service list whatever its `max_rows`) and §18 could not report it.~~ **Closed 2026-11-24 by PR-08.** A `<data>`'s row has a fixed layout derived from its fields (§6.5); the generator allocates capacity × row bytes per instance from that instance's props and hands it to the widget through `u8g2gl_obj::attach_rows()` and `u8g2gl_rows`; §18 reports each instance's storage exactly, with its derivation; firmware fills it through the generated facade `ui_<screen>_<element>_<data>` (§9.2). Two service lists declaring `max_rows="1"` and `max_rows="10"` now cost 152 and 1,520 bytes. The manifest's `help="Determines allocated RAM"` is true, and the designer's panel states the figure for a widget with `<data>`; a project widget without `<data>` keeps the muted *RAM cost not reported* line. | **Closed** (PR-08) |
 | **Q-18** | **Arduino IDE packaging.** The runtime ships as a PlatformIO library; the Arduino one is deferred (§16). Arduino 1.5 compiles only `src/`, and the public headers are in `include/u8g2gl/`. Options: relocate the headers (breaks the CMake and PlatformIO layout), carry a forwarding include path (a second path to keep in step), or **build a flattened release artefact** — the recommendation, because it leaves the working layout alone. Not urgent: there are no Arduino users yet. But [D-11] commits `generated/` *for* that audience, so deferring it indefinitely would quietly drop the reason `generated/` is in the repository at all. **Trigger:** after the PR-07 gate, or the first Arduino IDE user | After PR-07 |
 | **Q-17** | **Manifest diagnostics locate at the element, not the attribute.** **CLOSED by E-1b (PR #24, merged 2026-10-28):** every attribute now carries a name range and a value range from the CST, and the manifest diagnostics below report at the attribute — eight cases moved from the `<widget>` tag, with `U8G2GL_DRAWING_ELEMENT_EXTENDS` at the attribute's name, since the fix is to delete it. The `<bind>` refusals stay at the `<bind>` tag, which is the element at fault. The original question follows. An `extends` that names an unknown element, a drawing element or a cycle, and a `<bind>` refused by §13.1, all report at the `<widget>` tag rather than the attribute at fault. §15.1 requires **file, line and column** and the offending text, and §1.2 makes diagnostics the product rather than polish, so this is the spec unmet rather than a nicety. It needs the manifest parser to record attribute locations, which it does not today. Found by PR-4R3's PA (2026-10-06); it does not block PR-05, and the editor will feel it hardest — a property panel that can only say "something in this manifest" is not much of a panel. **Trigger:** the next PR that touches the manifest parser, or E-1, whichever comes first *E-D ruling, 2026-10-26 ([EDITOR-DESIGN.md](../.agents/skills/principal-architect-workspace/e-d-editor-design/EDITOR-DESIGN.md) §7):* **E-1b closes it.** E-1b gives every attribute a name range and a value range from the CST and passes them to the manifest parser's diagnostics; its acceptance requires every diagnostic listed here to report the attribute's column. | **Closed** |
-| **Q-16** | **Children that follow their container.** Schema 0.4 forbids children inside a container whose position is bound (§7.2), because children's positions are fixed at build time. That rules out sliding panels and carousels — the very cases where you'd bind a container's position. Lifting it needs no layout pass: the runtime already walks each object's ancestors every frame for clipping and visibility ([A-3]), and adding up the ancestors' origins in that same walk would move children with their parent. That's translation, not layout, so [D-7] and [D-20] still hold. It touches every render path, so it waits until a real screen needs it — probably alongside Q-15 in E-3 | E-3 |
+| **Q-16** | **Children that follow their container.** Schema 0.4 forbids children inside a container whose position is bound (§7.2), because children's positions are fixed at build time. That rules out sliding panels and carousels — the very cases where you'd bind a container's position. Lifting it needs no layout pass: the runtime already walks each object's ancestors every frame for clipping and visibility ([A-3]), and adding up the ancestors' origins in that same walk would move children with their parent. That's translation, not layout, so [D-7] and [D-20] still hold. It touches every render path, so it waits until a real screen needs it — probably alongside Q-15 in E-3. *Update (DB-2, runtime 0.25.0):* the runtime half has landed by another route — a move carries the descendants (§7.1) rather than a render walk adding origins — and a bound container's move carries its children in hand-written C++. The schema rule is unchanged; lifting it is what remains | E-3 |
 
 ---
 
