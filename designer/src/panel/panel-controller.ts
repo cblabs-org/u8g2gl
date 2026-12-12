@@ -88,11 +88,14 @@
  *     - widgetNote:    The widget's C++, in widget context, observable
  *     - api:           The widget's props table, in widget context, observable
  *     - editApi():     Add, remove, reorder or set a prop, as one undo stop
+ *     - editBinds():   Add, remove or change a `<bind>` declaration, as one undo stop
  *     - planPropRename(), renameProp(): What renaming a prop changes, and doing it
  *     - setFrameValue(): A prop value in the free or saved frame shown
  *     - setFrameRows(): A collection's rows in the frame shown (a saved frame's, the free frame's, or a usage's sample set)
  *     - updateSavedFrame(), revertSavedFrame(): Write a saved frame's edited values and rows, or drop them
  *     - editEvents():  Add, remove, reorder or change an event, as one undo stop
+ *     - flags:         The selected element's flag conditions (§8.4), observable
+ *     - editFlags():   Add, remove or change a flag condition, as one undo stop
  *     - editRing():    Add, remove or reorder a ring member, or set wrap, as one undo stop
  *     - commit():      Write a field's value, or remove it (reset), as one undo stop
  *     - editStaticChildren(): Add, remove, reorder or set a static child, as one undo stop
@@ -115,6 +118,7 @@ import { fieldState, sameFieldState, type FieldState } from './field-state';
 import { panelLayout, sharedLayout, type FieldSpec, type PanelLayout } from './panel-layout';
 import { staticChildEdits, staticChildTables, type StaticChildAction, type StaticChildTable } from './static-children';
 import { elementEventEdits, elementEvents, type ElementEvent, type ElementEventEdit } from './element-events';
+import { flagConditionEdits, flagConditions, type FlagCondition, type FlagConditionEdit } from './flag-conditions';
 import { focusRingEdits, focusRingOf, type FocusRingEdit, type FocusRingView } from './focus-ring';
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { TextEdit } from '@u8g2gl/core/cst/index.js';
@@ -128,7 +132,7 @@ import { propTypesOf } from '../samples/saved-frames';
 import { withRows } from '../samples/sample-sets';
 import type { FrameCollection } from '../samples/widget-previews';
 import { usageKey } from '../project/widget-frames';
-import { apiEdits, apiRows, planPropRename, propReferences, type ApiAction, type ApiRow, type PropRenamePlan } from './widget-api';
+import { apiEdits, apiRows, bindEdits, bindRows, planPropRename, propReferences, type ApiAction, type ApiRow, type BindAction, type BindRow, type PropRenamePlan } from './widget-api';
 
 /** Each bundled U8G2 font's pixel height, by symbol, as the catalogue build read it. */
 const BUILTIN_FONT_HEIGHTS: Readonly<Record<string, number | undefined>> = FONT_HEIGHTS;
@@ -166,6 +170,8 @@ export interface FontOption {
 export interface SubjectOption {
   readonly name: string;
   readonly type: string;
+  /** An enum subject's values, in order (§8.1); undefined for any other. */
+  readonly values?: readonly string[];
 }
 
 /** An image the project declares, and its bitmap once compiled. */
@@ -202,6 +208,13 @@ export interface ElementInput {
   readonly ringPosition: number | undefined;
 }
 
+/** One element's flag conditions (§8.4), each with the problems located in it. */
+export interface ElementFlags {
+  readonly rows: readonly (FlagCondition & { readonly problems: readonly FieldProblem[] })[];
+  /** A drawing element has no object, so no `disabled` flag ([D-18]). */
+  readonly drawing: boolean;
+}
+
 /** The screen's ring as the panel shows it, each member with its problems. */
 export interface RingPanel extends FocusRingView {
   readonly problems: readonly (readonly FieldProblem[])[];
@@ -227,6 +240,10 @@ export interface ApiView {
   readonly cpp: boolean;
   /** Its props, in order, each with the problems located in it. */
   readonly rows: readonly (ApiRow & { readonly problems: readonly FieldProblem[] })[];
+  /** Whether it is a layout + C++ widget (a `<view>` and C++), so a bind may name a prop with `prop=` (§13.1). */
+  readonly hybrid: boolean;
+  /** Its `<bind>` declarations, in order, each with the problems located in it. */
+  readonly binds: readonly (BindRow & { readonly problems: readonly FieldProblem[] })[];
   /**
    * The frame drawn and the prop values the panel edits: a saved frame's,
    * with its unwritten edits over them, else the free frame's (a usage's are
@@ -301,6 +318,8 @@ export class PanelController {
   readonly options = new Observable<PanelOptions>({ fonts: [], subjects: [], styles: [], images: [], screens: [] }, sameOptions);
   /** The one selected element's input (§12); undefined for a screen or several elements. */
   readonly input = new Observable<ElementInput | undefined>(undefined, sameJson);
+  /** The selected element's flag conditions, in screen and widget context alike. */
+  readonly flags = new Observable<ElementFlags | undefined>(undefined, sameJson);
   /** The shown screen's focus ring (§12.2); undefined while elements are selected. */
   readonly ring = new Observable<RingPanel | undefined>(undefined, sameJson);
   /**
@@ -404,6 +423,22 @@ export class PanelController {
   }
 
   /**
+   * @brief Adds, removes or changes one of the selected element's flag
+   *        conditions (§8.4), as one undo stop.
+   *
+   * @param action The table action.
+   * @return True if the text changed.
+   */
+  editFlags(action: FlagConditionEdit): boolean {
+    const view = this.view.get();
+    const name = view.kind === 'elements' && view.names.length === 1 ? view.names[0] : undefined;
+    if (view.kind !== 'elements' || name === undefined || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return false;
+    const model = this.workspace.documents.open(view.file);
+    if (model === undefined) return false;
+    return this.apply(view.file, flagConditionEdits(model.getValue(), view.file, name, action));
+  }
+
+  /**
    * @brief Adds, removes or reorders a member of the shown screen's focus
    *        ring, or sets its wrap (§12.2), as one undo stop. Adds only what
    *        the author picked: membership is never inferred.
@@ -443,6 +478,24 @@ export class PanelController {
     const model = this.workspace.documents.open(api.file);
     if (model === undefined) return undefined;
     this.apply(api.file, apiEdits(model.getValue(), api.file, action));
+    return undefined;
+  }
+
+  /**
+   * @brief Adds, removes or changes one of the shown widget's `<bind>`
+   *        declarations (§13.1), as one undo stop in its manifest. Unlike its
+   *        props, a widget with C++ edits its binds here: a `prop=` bind is
+   *        generated, and a `setter=` bind names a method the author writes.
+   *
+   * @param action The binds-table action.
+   * @return Why it was refused, or undefined when it was made (or changed nothing).
+   */
+  editBinds(action: BindAction): string | undefined {
+    const api = this.api.get();
+    if (api === undefined || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return 'The XML is not well-formed, so no edit can be placed in it.';
+    const model = this.workspace.documents.open(api.file);
+    if (model === undefined) return undefined;
+    this.apply(api.file, bindEdits(model.getValue(), api.file, action));
     return undefined;
   }
 
@@ -742,7 +795,17 @@ export class PanelController {
       element === undefined || manifest === undefined ? [] : staticChildTables(element, manifest.api.elements, manifest.name),
     );
 
-    // --- Step 5: Its input, for one element (§12); none in widget context (ui_spec §7.2) ---
+    // --- Step 5: Its flag conditions, for one element, in either context (§8.4) ---
+    this.flags.set(
+      element === undefined || cst === undefined
+        ? undefined
+        : {
+            rows: flagConditions(element).map((row) => ({ ...row, problems: problemsWithin(cst, run.result.diagnostics, row.range) })),
+            drawing: view.layout.drawing,
+          },
+    );
+
+    // --- Step 6: Its input, for one element (§12); none in widget context (ui_spec §7.2) ---
     this.ring.set(undefined);
     if (element === undefined || cst === undefined || only === undefined || run.result.widget !== undefined) {
       this.input.set(undefined);
@@ -763,6 +826,7 @@ export class PanelController {
     this.api.set(undefined);
     this.staticChildren.set([]);
     this.input.set(undefined);
+    this.flags.set(undefined);
     const file = run.result.screenFile;
     const cst = file === undefined ? undefined : this.cstOf(file);
     if (file === undefined || cst?.root === undefined) {
@@ -809,6 +873,7 @@ export class PanelController {
     const widget = run.result.widget;
     this.staticChildren.set([]);
     this.input.set(undefined);
+    this.flags.set(undefined);
     this.ring.set(undefined);
     const cst = widget === undefined ? undefined : this.cstOf(widget.file);
     if (widget === undefined || cst?.root === undefined) {
@@ -842,6 +907,8 @@ export class PanelController {
       file: widget.file,
       cpp: (this.widgetNote.get()?.cpp.length ?? 0) > 0,
       rows: apiRows(cst).map((row) => ({ ...row, problems: problemsWithin(cst, run.result.diagnostics, row.range) })),
+      hybrid: widget.hasView && (this.widgetNote.get()?.cpp.length ?? 0) > 0,
+      binds: bindRows(cst).map((row) => ({ ...row, problems: problemsWithin(cst, run.result.diagnostics, row.range) })),
       frame: frameValuesOf(widget),
       frameRows: { collections: widget.collections, values: widget.rows, target: rowsTarget(widget, this.workspace), edited: Object.keys(widget.rowEdits).length > 0 },
     });
@@ -896,6 +963,7 @@ export class PanelController {
     this.api.set(undefined);
     this.staticChildren.set([]);
     this.input.set(undefined);
+    this.flags.set(undefined);
     this.ring.set(undefined);
     if (key === this.viewKey) return;
     this.viewKey = key;
@@ -983,7 +1051,7 @@ function optionsOf(run: CompletedRun): PanelOptions {
       name: font.name,
       height: font.kind === 'builtin' ? BUILTIN_FONT_HEIGHTS[font.name] : run.assets?.fonts.get(font.name)?.bytes[10],
     })),
-    subjects: globals.subjects.map((subject) => ({ name: subject.name, type: subject.type })),
+    subjects: globals.subjects.map((subject) => ({ name: subject.name, type: subject.type, ...(subject.values === undefined ? {} : { values: subject.values }) })),
     styles: [...globals.styles.map((style) => style.name), ...(screen?.styles ?? []).map((style) => style.name)],
     images: globals.images.map((image) => {
       const compiled = run.assets?.images.get(image.name);
@@ -1082,7 +1150,7 @@ function sameTables(a: readonly StaticChildTable[], b: readonly StaticChildTable
 // and is the same array on every run until then.
 function sameOptions(a: PanelOptions, b: PanelOptions): boolean {
   const fonts = (o: PanelOptions): string => o.fonts.map((f) => `${f.name}:${f.height ?? ''}`).join(',');
-  const subjects = (o: PanelOptions): string => o.subjects.map((s) => `${s.name}:${s.type}`).join(',');
+  const subjects = (o: PanelOptions): string => o.subjects.map((s) => `${s.name}:${s.type}:${(s.values ?? []).join('|')}`).join(',');
   const sameImages =
     a.images.length === b.images.length &&
     a.images.every((image, i) => image.name === b.images[i]?.name && image.bytes === b.images[i]?.bytes);

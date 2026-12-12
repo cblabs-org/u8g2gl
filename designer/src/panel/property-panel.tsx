@@ -44,6 +44,14 @@
  *              a row per child with each argument's own typed control, and
  *              add, remove and move up/down. Each change is one undo stop.
  *
+ *              One selected element, in a screen or a widget's <view>, has its
+ *              **Conditions** (§8.4): each `bind_flag_if_*` as a variant, a
+ *              subject picked from the project's int, enum and bool subjects,
+ *              a `ref_value` (an enum's values by name, a bool's true and
+ *              false, an int typed) and a flag, with add and remove. Only the
+ *              variants the subject's type takes are offered, and `disabled`
+ *              is not offered on a drawing element, which has no object.
+ *
  *              Input (§12) is authored here too, so nothing in it is XML-only.
  *              One selected element ends with its **Input** section: its place
  *              in the screen's ring, its `focus_style` picked from the named
@@ -80,6 +88,7 @@ import type { FieldState } from './field-state';
 import type { FieldSpec, PanelSection } from './panel-layout';
 import type { StaticChildTable } from './static-children';
 import { EVENT_ACTIONS, type EventAction } from './element-events';
+import { FLAG_NAMES, refValuesFor, variantsFor, type FlagSubject, type FlagVariant } from './flag-conditions';
 import { EVENT_TRIGGERS } from '@u8g2gl/core/schema/input-model.js';
 import type { EventTrigger } from '@u8g2gl/core/schema/widget-node.js';
 import './panel.css';
@@ -111,6 +120,7 @@ export function PropertyPanel(): React.JSX.Element {
             <Section key={`${view.file}:${view.names.join(',')}:${section.id}`} section={section} fields={view.fields} controller={controller} />
           ))}
           <StaticChildren controller={controller} />
+          <FlagConditionsSection controller={controller} />
           <ElementInputSection controller={controller} />
           <FocusRingSection controller={controller} />
         </>
@@ -701,6 +711,95 @@ function ElementInputSection({ controller }: { readonly controller: PanelControl
         </select>
         <button type="button" className="action" onClick={() => controller.editEvents({ kind: 'add', action: adding, trigger: 'press', target: defaultTarget(adding) })}>
           Add event
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * @brief The selected element's flag conditions (§8.4): a row each — variant,
+ *        subject, reference, flag, remove — and Add condition. Each row is two
+ *        lines, so it fits the panel at any width.
+ */
+function FlagConditionsSection({ controller }: { readonly controller: PanelController }): React.JSX.Element | null {
+  countRender('PanelFlags');
+  const flags = useObservable(controller.flags);
+  const options = useObservable(controller.options);
+  if (flags === undefined) return null;
+  // A flag compares an int (an enum is one) or a bool.
+  const subjects: readonly FlagSubject[] = options.subjects.filter((subject) => subject.type === 'int' || subject.type === 'bool');
+  const subjectOf = (name: string): FlagSubject | undefined => subjects.find((subject) => subject.name === name);
+  const flagNames = FLAG_NAMES.filter((flag) => flag !== 'disabled' || !flags.drawing);
+  return (
+    <section className="panel-section element-flags" data-section="flags">
+      <h3>Conditions</h3>
+      {flags.rows.length === 0 && <p className="panel-note">No conditions: a subject can hide or disable this element when it compares to a value.</p>}
+      <ol className="event-list flag-list">
+        {flags.rows.map((row, index) => {
+          const subject = subjectOf(row.subject);
+          const variants = variantsFor(subject);
+          const named = refValuesFor(subject);
+          const label = `Condition ${index + 1}`;
+          return (
+            <li key={index} className="event-row flag-row" data-row={index} data-variant={row.variant}>
+              <div className="event-head">
+                <select aria-label={`${label} subject`} value={row.subject} onChange={(change) => {
+                  const next = subjectOf(change.target.value);
+                  if (next !== undefined) controller.editFlags({ kind: 'subject', row: index, subject: next });
+                }}>
+                  {subject === undefined && <option value={row.subject}>{row.subject === '' ? '(none)' : row.subject}</option>}
+                  {subjects.map((option) => (
+                    <option key={option.name} value={option.name}>
+                      {option.name}
+                    </option>
+                  ))}
+                </select>
+                <select aria-label={`${label} variant`} value={row.variant} onChange={(change) => controller.editFlags({ kind: 'variant', row: index, variant: change.target.value as FlagVariant })}>
+                  {[...new Set([...variants, row.variant])].map((variant) => (
+                    <option key={variant} value={variant}>
+                      {variant}
+                    </option>
+                  ))}
+                </select>
+                <span className="row-actions">
+                  <button type="button" aria-label={`Remove condition ${index + 1}`} title="Remove" onClick={() => controller.editFlags({ kind: 'remove', row: index })}>
+                    ✕
+                  </button>
+                </span>
+              </div>
+              <div className="event-target">
+                <span className="event-target-kind">ref_value</span>
+                {named.length > 0 ? (
+                  <select aria-label={`${label} ref_value`} value={row.refValue} onChange={(change) => controller.editFlags({ kind: 'ref_value', row: index, value: change.target.value })}>
+                    {named.includes(row.refValue) ? null : <option value={row.refValue}>{row.refValue === '' ? '(none)' : row.refValue}</option>}
+                    {named.map((value) => (
+                      <option key={value} value={value}>
+                        {value}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <CallbackInput label={`${label} ref_value`} value={row.refValue} commit={(value) => controller.editFlags({ kind: 'ref_value', row: index, value })} />
+                )}
+                <span className="event-target-kind">flag</span>
+                <select aria-label={`${label} flag`} value={row.flag} onChange={(change) => controller.editFlags({ kind: 'flag', row: index, flag: change.target.value })}>
+                  {(flagNames as readonly string[]).includes(row.flag) ? null : <option value={row.flag}>{row.flag === '' ? '(none)' : row.flag}</option>}
+                  {flagNames.map((flag) => (
+                    <option key={flag} value={flag}>
+                      {flag}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <RowProblems problems={row.problems} />
+            </li>
+          );
+        })}
+      </ol>
+      <div className="field-actions">
+        <button type="button" className="action" onClick={() => controller.editFlags({ kind: 'add', subject: subjects[0] })}>
+          Add condition
         </button>
       </div>
     </section>

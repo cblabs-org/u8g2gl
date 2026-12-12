@@ -416,7 +416,7 @@ A user-authored element, edited on the canvas as a screen is, but in a **frame**
 Per [D-18] there are no longer two kinds of user element, so the editor's split narrows to its real cause — **whether the element has a `<view>`**:
 
 - **An element with a `<view>`** is fully editable: layout, properties, `<api>` props and defaults.
-- **An element rendered by C++** exposes its `<api>` and a preview only. The editor shows whatever the Wasm runtime draws and cannot edit it. The panel says so, with **View source** and **Open in editor** for its sources, and a banner above the frame says the same with **View source** for its `.cpp` (§6), rather than appearing broken. Its `<api>` is read-only apart from each prop's default and help: its props are its class's interface, which the designer cannot check (E-4 Q2a).
+- **An element rendered by C++** exposes its `<api>` and a preview only. The editor shows whatever the Wasm runtime draws and cannot edit it. The panel says so, with **View source** and **Open in editor** for its sources, and a banner above the frame says the same with **View source** for its `.cpp` (§6), rather than appearing broken. Its `<api>` is read-only apart from each prop's default and help, and its binds: its props are its class's interface, which the designer cannot check (E-4 Q2a).
 - **An element with both** ([D-18]) — a *layout + C++* widget — edits its `<view>`, and the canvas draws it **with its class running**, as the device does: each named element the class reaches is handed to it as a member, and its `on_view_ready()` runs before the first frame, so a child the class hides is hidden and one it moves is moved. The canvas is honest that it is showing a designed structure a class drives. *Revised 2026-12-06 (E-5).*
 
 **Layout + C++ widgets** (*2026-12-06, E-5*). What the canvas adds for an element with both:
@@ -470,7 +470,7 @@ With nothing selected, the property panel's **Frame rows** edits the current fra
 
 **Run.** Run checks the element's frame as it checks a screen (§11.4): the current frame, or every tile while the gallery shows. Each frame's synthetic screen, with its prop values, static children and rows, is built by the same firmware-target harness a screen is, and compared with the live frame: parity, or a mismatch with its pixels drawn on the frame (in the single view). The firmware draws each frame at the top left of the project's first target's display, so its pixels are compared within the frame alone, and Run is off, saying so, for a frame larger than that display, a frame without a required prop, or a gallery with no frame. A problem the build reports in a frame's synthetic screen is put at the frame — in `samples/widget-previews.json`, at the usage, or at the manifest for the free frame — and named after it, never at a file the author cannot open. With several frames the verdict is per frame. *2026-12-01 (E-4b).*
 
-**The `<api>` editor.** With nothing selected, the property panel lists the element's props: name, type, default (the control a field of that type gets), required, help and an enum's values, with add, remove and move up and down, each one undo stop. **Renaming** a prop lists every file it changes before anything is written, then rewrites its declaration, every `$name` in the `<view>` and the attribute on every instance in the project's screens and other elements' `<view>`s — one undo stop per file, as a globals rename is (§6.4). **Removing** a prop still in use is refused, naming each reference. Below the table, the current frame's prop values (the free frame's on a usage, whose values are its arguments) and its rows.
+**The `<api>` editor.** With nothing selected, the property panel lists the element's props: name, type, default (the control a field of that type gets), required, help and an enum's values, with add, remove and move up and down, each one undo stop. **Renaming** a prop lists every file it changes before anything is written, then rewrites its declaration, every `$name` in the `<view>` and the attribute on every instance in the project's screens and other elements' `<view>`s — one undo stop per file, as a globals rename is (§6.4). **Removing** a prop still in use is refused, naming each reference. Then its **Binds** (design_spec §13.1), edited as the props are: a row per `<bind>` with its name, its subject type, and its target — **setter**, a bind method's name, or, on a layout + C++ element, **prop**, one of its int, bool or string props, chosen from them; choosing a prop sets the bind's type to the prop's. × removes a row. **Add bind** appends one: on a layout + C++ element, for the prop chosen beside it (first offered: a prop no bind feeds yet), `<bind name="bind_<prop>" type="<its type>" prop="<prop>" />`; otherwise, or with *a setter* chosen, `<bind name="bind_N" type="int" setter="bind_N" />`. Each change is one undo stop, and each row shows the validator's problems located inside it, as a prop's row does. An element with C++ edits its binds here too, though not its props: a `prop=` bind is generated, and a `setter=` bind names a method its author writes. *2026-12-12 (DB-2 WO4, A9).* Below the tables, the current frame's prop values (the free frame's on a usage, whose values are its arguments) and its rows.
 
 **New widget…** in the Explorer asks for a name and a **kind** — *Layout*, *Layout + C++* (the default) or *C++* — and refuses a name §13.4 forbids or an element already has. It writes `widgets/<name>/<name>.xml`: an empty `<api>`, and an empty `<view>` unless the kind is *C++*; a C++ kind `extends="u8g2gl_obj"`. For a C++ kind it also writes, **once, at creation**, `<name>.hpp` and `<name>.cpp`: a short header naming the file and its purpose, and no licence or author lines, since the project's licence is its author's; the class, deriving from the generated `<name>_view` (*Layout + C++*) or from `u8g2gl_obj` (*C++*); and empty `on_view_ready()` and `tick()` (*Layout + C++*) or `tick()` and `render()` (*C++*), each with a one-line comment saying when it runs. The stubs build and run as written. The C++ is written before the manifest, so the build the manifest starts finds its class. A file it would write that already exists is refused, named, before anything is written: New widget… never writes over a file. The designer never edits the stubs afterwards; they are the author's. It opens the manifest in element context on the free frame at the cap; it is in the Palette at once. *Extract to widget* — a selection on a screen made into an element and an instance — is a later project. *Kinds and stubs 2026-12-06 (E-5).*
 
@@ -608,6 +608,27 @@ and the smallest text edit, computed from the current text with the element
 found by name, as every field is (§10). A table shows for one selected element
 only. A static child is never named, so opening a screen never writes a name
 into one ([U-1]).
+
+### 9.5a Conditions: an element's flag conditions
+
+*2026-12-12 (DB-2 WO4, A9).* An element's `bind_flag_if_*` conditions
+(design_spec §8.4) are authored here, so none is XML-only. One selected element,
+on a screen or in an element's `<view>`, has a **Conditions** section: a row per
+condition in document order, each two lines — its subject, picked from the
+project's int, enum and bool subjects, its variant and ×; then its `ref_value`
+and its flag. Only the variants the subject's type takes are offered: all four
+(`eq`, `not_eq`, `gt`, `lt`) for an int or an enum, `eq` and `not_eq` for a
+bool. The reference is offered by name where it has one — an enum subject's
+values, a bool's `true` and `false` — and typed for an int, committed on Enter or
+on leaving the field. The flag is `hidden` or `disabled`; a drawing element,
+which has no object, is offered `hidden` only. **Add condition** appends
+`<bind_flag_if_eq subject="…" ref_value="…" flag="hidden" />` on the first
+subject, its reference the enum's first value, `true`, or 0. Choosing a subject
+whose type does not take the row's variant or reference moves them to ones it
+does (`eq`; the first value, `true` or 0), so the row stays valid. A value written
+by hand that the table does not offer, such as a widget's `$prop` subject, is
+shown as written. Every change is one undo stop and the smallest text edit, as
+every field is (§10), and each row shows the problems located inside it.
 
 ### 9.6 Input: events, focus_style and the focus ring
 
