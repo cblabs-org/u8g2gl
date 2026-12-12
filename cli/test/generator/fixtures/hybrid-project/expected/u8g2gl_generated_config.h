@@ -46,9 +46,9 @@ U8G2GL_REQUIRE_SCHEMA_VERSION(0, 7);
 // report a syntax error instead of a refusal, so say what is needed here.
 // The call sits in the #else, so a runtime without the macro reports only this #error.
 #ifndef U8G2GL_REQUIRE_RUNTIME_AT_LEAST
-#error "This code requires u8g2gl runtime 0.21.0 or newer, but the runtime in use predates this runtime version check. Update the u8g2gl runtime library, or regenerate with a u8g2gl CLI matching the runtime."
+#error "This code requires u8g2gl runtime 0.22.0 or newer, but the runtime in use predates this runtime version check. Update the u8g2gl runtime library, or regenerate with a u8g2gl CLI matching the runtime."
 #else
-U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 21, 0);
+U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 22, 0);
 #endif
 
 // --- Static capacities, counted from this document ([D-21]) ---
@@ -60,14 +60,11 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 21, 0);
 // The busiest screen is 'home'.
 #define U8G2GL_MAX_OBJECTS_PER_SCREEN 14
 
-// No object binds a subject.
-#define U8G2GL_MAX_BINDINGS_PER_OBJ 0
+// The busiest object is 'right'.
+#define U8G2GL_MAX_BINDINGS_PER_OBJ 2
 
 // The true sum across every object, never objects x bindings ([D-21]).
-// The document declares no bindings. The pool is floored at 1 rather than 0
-// because a zero-length array is ill-formed in standard C++ and would warn
-// under -Wpedantic; the budget still reports the true figure, 0.
-#define U8G2GL_MAX_TOTAL_BINDINGS 1
+#define U8G2GL_MAX_TOTAL_BINDINGS 2
 
 // The project declares no styles.
 #define U8G2GL_MAX_STYLES 0

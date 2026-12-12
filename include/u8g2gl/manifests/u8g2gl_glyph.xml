@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_glyph" extends="u8g2gl_obj">
-  <api label="Glyph" category="Images" description="One character drawn from a font, such as an icon from an icon font." icon="case-sensitive">
-    <prop name="glyph" type="int" setter="set_glyph" required="true"
-          help="16-bit glyph codepoint from font table." />
+  <api label="Glyph" category="Images" description="One character from a font, such as an icon: a fixed glyph, or one of a table chosen by an index." icon="case-sensitive">
+    <prop name="glyph" type="int" setter="set_glyph"
+          help="The glyph's 16-bit codepoint in the font. glyphs, when written, is drawn instead.
+                With neither, nothing is drawn." />
+    <prop name="glyphs" type="string" setter="set_glyphs"
+          help="A table of glyphs, one per character, which index chooses from: index 0 is the first.
+                Write the characters themselves, any UTF-8 the font has. A space draws nothing.
+                When written, it is drawn instead of glyph." />
+    <prop name="index" type="int" setter="set_index" default="0"
+          help="Which of glyphs is drawn, from 0. Outside the table, nothing is drawn.
+                bind_index drives it from an int or enum subject." />
     <prop name="font" type="font" setter="set_font" required="true"
           help="U8G2 font containing the glyph." />
+    <bind name="bind_index" type="int" setter="bind_index" />
   </api>
 </widget>

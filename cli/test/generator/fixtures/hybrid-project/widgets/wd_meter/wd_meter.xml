@@ -3,11 +3,20 @@
      wd_meter.hpp reaches `caption`, `panel` and the nested `value` as members.
      The rule is a drawing element, which has no object and so no member.
      `limit` declares a setter, so init calls set_limit() on the class, after
-     the members are handed over and before on_view_ready(). -->
+     the members are handed over and before on_view_ready().
+     `level` and `online` are bound with prop=: the generated base writes
+     bind_level() and bind_online(), whose observers call set_level() and
+     set_online() on the class, which declares neither binding. -->
 <widget name="wd_meter" extends="u8g2gl_obj">
     <api label="Meter" category="Indicators" description="A caption over a bordered panel holding a value.">
         <prop name="limit" type="int" default="100" setter="set_limit"
               help="The highest value the meter shows." />
+        <prop name="level" type="int" default="0" setter="set_level"
+              help="The value the meter shows." />
+        <prop name="online" type="bool" default="true" setter="set_online"
+              help="Whether the value is live; false hides it." />
+        <bind name="bind_level" type="int" prop="level" />
+        <bind name="bind_online" type="bool" prop="online" />
     </api>
     <view>
         <u8g2gl_label name="caption" x="0" y="0" width="60" height="10"

@@ -107,6 +107,25 @@ test('Layout only builds each layout + C++ widget as the class it extends, witho
   // A scene with no such widget is returned as it came.
   const plain = JSON.stringify({ screens: [{ name: 'home', elements: [{ class: 'u8g2gl_label' }] }] });
   expect(layoutOnlyScene(plain)).toBe(plain);
+
+  // A binding the class declares (a prop= binding's method is in its generated
+  // base) is dropped too; one the base has is kept.
+  const level = { name: 'bind_level', subject: 'reading', subject_type: 'int' };
+  const width = { name: 'bind_width', subject: 'w', subject_type: 'int' };
+  const bound = {
+    screens: [
+      {
+        name: 'home',
+        view_ready: [0],
+        elements: [
+          { class: 'wd_meter', bindings: [level, width], view: { base: 'u8g2gl_obj', members: [], props: ['level'], bindings: ['bind_level'] } },
+        ],
+      },
+    ],
+  };
+  expect(JSON.parse(layoutOnlyScene(JSON.stringify(bound)))).toEqual({
+    screens: [{ name: 'home', elements: [{ class: 'u8g2gl_obj', bindings: [width] }] }],
+  });
 });
 
 test('Layout only is remembered per browser, and off when storage fails', () => {

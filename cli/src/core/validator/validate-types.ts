@@ -35,7 +35,8 @@
  *              `<bind_flag_if_*>` must name one of §8.4's two flags (PR-04 WO5a
  *              finding 1), be a comparison the runtime provides for its subject's
  *              type — the schema's `FLAG_COMPARISONS`, the one table — and carry a
- *              `ref_value` that fits the subject's type (PR-04 WO11b).
+ *              `ref_value` that fits the subject's type (PR-04 WO11b); an enum
+ *              subject's may name one of its values (§8.1).
  *
  * Exports:
  * - validateTypes(input): Runs Pass 5 type compatibility validation
@@ -297,6 +298,21 @@ function checkElement(
           cmpVal,
         ),
       );
+    } else if (subject.values !== undefined && !/^-?\d+$/.test(cmpVal)) {
+      // An enum subject's ref may name one of its values (§8.1), or be an index.
+      if (!subject.values.includes(cmpVal)) {
+        const closest = findClosest(cmpVal, subject.values);
+        report(
+          createTypeDiagnostic(
+            DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
+            `Comparison value '${cmpVal}' in <${child.type}> is not a value of enum subject '${subject.name}': ` +
+              `${subject.values.join(', ')} (§8.1).`,
+            child.loc ?? node.loc,
+            cmpVal,
+            closest.length > 0 ? closest : [...subject.values],
+          ),
+        );
+      }
     } else if (subject.type === 'int' && !/^-?\d+$/.test(cmpVal)) {
       report(
         createTypeDiagnostic(

@@ -261,7 +261,44 @@ Each widget class ships an `<api>` manifest the generator reads at build time; g
 
 *Rationale:* the two manifests were identical but for three properties, so six declarations were maintained in two places. Overflow was already expressed twice and inconsistently — as a boolean on one widget, and as an entire second widget for the third behaviour. LVGL's single `lv_label` with a `long_mode` enum is both the familiar model (§1.4) and the correct one.
 
-*Cost:* roughly 16 bytes per label instance, since every label now carries scroll state. `wrap` is deliberately **not** offered — U8G2GL labels are single-line.
+*Cost:* roughly 16 bytes per label instance, since every label now carries scroll state. **`<u8g2gl_glyph>`** (*DB-2; runtime 0.22, CLI 0.36*) draws one glyph of
+its font: either `glyph`, a 16-bit codepoint, or one character of `glyphs`,
+a table written as the characters themselves, chosen by `index` (default 0),
+which `bind_index` drives from an int or enum subject (§8.1):
+
+```xml
+<enum name="weather" values="none,clear,cloudy,rain" />
+<u8g2gl_glyph name="sky" x="64" y="44" width="20" height="20"
+              font="u8g2_font_unifont_t_symbols" glyphs=" ☀☁☂"
+              bind_index="weather" align="center" />
+```
+
+The table is UTF-8, one glyph per character, so the index counts characters,
+not bytes. A space in it, an index below 0 or past its end, malformed UTF-8,
+or a character past U+FFFF (U8G2's `drawGlyph()` takes 16 bits) draws
+nothing — `none` above is a space for that reason. `glyph` is no longer
+required. **Precedence:** when `glyphs` is written it is drawn and `glyph`
+is ignored; with neither, nothing is drawn, as `glyph="0"` always drew
+nothing. Writing both, or neither, is not a diagnostic: a rule that exactly
+one is written would need either new manifest vocabulary (schema surface,
+§1.5) or element names in the validator ([D-17]), and was dropped for this
+documented precedence. The widget is zero-copy ([D-1]):
+`glyphs` is generated as a string literal the widget points at, and it is
+decoded where it is drawn, walking at most `index` characters, rather than
+cached, so the widget costs one pointer and one `int32_t` more than before
+(`sizeof` 64 → 72 bytes on a 64-bit host, 44 → 52 on wasm32).
+
+**Placement.** The glyph is placed in its box exactly as a one-character
+`<u8g2gl_label>` is: horizontally by `align` (default `left`) against the
+glyph's width as U8G2 measures it, vertically by `valign` (default `center`)
+against the font's ascent less its descent. A box with no width or no height
+places the glyph at its `x` or `y` on that axis. This applies to `glyph` as
+well as `glyphs`. **It moves an existing glyph:** before runtime 0.22 the glyph
+was drawn with its box's top-left as the font's reference point, whatever
+`align` and `valign` said, so a glyph in a box taller than its font now
+draws centred vertically unless `valign="top"` is written.
+
+`wrap` is deliberately **not** offered — U8G2GL labels are single-line.
 
 ### [D-20] Geometry is bindable; runtime layout belongs to the application
 
@@ -706,7 +743,7 @@ C++.
 |---|---|---|
 | `<u8g2gl_label>` | Text with alignment and overflow handling | `text`, `bind_text`, `bind_text_fmt`, `font`, `align`, `valign`, `long_mode`, `scroll_px_per_sec`, `initial_delay_ms`, `static_dwell_ms` |
 | `<u8g2gl_xbm>` | Monochrome bitmap | `src`, `bitmap_mode` |
-| `<u8g2gl_glyph>` | Single glyph from an icon font | `glyph`, `font` |
+| `<u8g2gl_glyph>` | Single glyph from an icon font, fixed or chosen from a table by an index | `glyph`, `glyphs`, `index`, `bind_index`, `font`, `align`, `valign` |
 | `<u8g2gl_progress_bar>` | Animated progress indicator | `bind_value`, `bind_text`, `fill_style`, `frame`, `animate_duration_ms` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
@@ -1067,6 +1104,15 @@ calls them in the same order. The canvas's Layout only builds the widget as
 the class it extends, which has no such setters, so it calls none of them:
 the scene lists them in the widget's `view` for that reason.
 
+**Its bindings.** A prop with a setter may also be bound, with no C++ for the
+binding: `<bind name="bind_signal" type="int" prop="signal"/>` in the `<api>`
+makes the generator write `bind_signal()` and its observer into the generated
+base, and the observer calls `set_signal()` on the class with the subject's
+value (§13.1). Init registers it with every other binding, after step 3 and
+before step 4, so its first call reaches a configured view. Layout only binds
+none of the class's own bindings, for the same reason it calls none of its
+setters; the scene lists them in the widget's `view` too.
+
 **Run-time geometry.** The class moves and resizes its elements with their own
 setters (`set_x`, `set_coords`, `set_hidden`, …), from `on_view_ready()`,
 `tick()`, or a method the application calls. Element coordinates are
@@ -1378,6 +1424,48 @@ Together with `#screen_width` / `#screen_height`, the above means **one screen f
 
 The `time` type is new in 0.2. v0.1 used `bind_time="system_time"` in examples without ever declaring the type it referred to.
 
+#### Enum subjects
+
+An `<enum>` subject is a value from a fixed list of names (schema 0.7, runtime 0.22, CLI 0.36):
+
+```xml
+<subjects>
+    <enum name="weather_condition" values="none,clear,partly_cloudy,rain" value="none" />
+</subjects>
+```
+
+**It is an int subject, not a fifth type.** At run time it is an int subject holding the index of its value, `none` 0, `clear` 1 and so on, so it costs exactly what an int subject with as many observers costs, and it binds wherever an int subject binds — a `bind_value`, a `bind_text` with `%d`, a `<u8g2gl_glyph>`'s `bind_index`. There is no runtime enum type.
+
+What the generator adds is the names. `ui.hpp` declares a C++ enum of the values and a setter that takes it, and only it:
+
+```cpp
+enum ui_weather_condition_t : int32_t {
+    UI_WEATHER_CONDITION_NONE = 0,
+    UI_WEATHER_CONDITION_CLEAR = 1,
+    UI_WEATHER_CONDITION_PARTLY_CLOUDY = 2,
+    UI_WEATHER_CONDITION_RAIN = 3,
+};
+void ui_set_weather_condition(ui_weather_condition_t value);
+```
+
+The type is `ui_<name>_t`, as a collection facade's is (§9.2), and each enumerator is `UI_`, the subject's name and the value's, upper-cased, as the runtime spells its own (`U8G2GL_ALIGN_LEFT`). It is `int32_t`-based because the subject holds an `int32_t`. The subject is stored as `u8g2gl_subject_int_n<N>`, constructed with its value's enumerator.
+
+| Rule | Diagnostic |
+|---|---|
+| `values` is written | `U8G2GL_MISSING_REQUIRED` |
+| at least two values (one would be a constant) | `U8G2GL_MISSING_REQUIRED`, at `values` |
+| each value a C identifier | `U8G2GL_INVALID_NAME`, at `values` |
+| no value twice | `U8G2GL_DUPLICATE_NAME`, at `values` |
+| no enumerator with `__`, which C++ reserves | `U8G2GL_INVALID_NAME`, at `values` |
+| no two enumerators the same once upper-cased (`rain,RAIN`), nor the same as another generated name | `U8G2GL_NAME_COLLISION`, naming both |
+| `value`, when written, one of the values — a name, never an index; absent, the first | `U8G2GL_INVALID_ENUM_VALUE`, at `value` |
+
+**In a flag directive** (§8.4) an enum subject's `ref_value` may name a value, `ref_value="rain"`, which the generator resolves to its index; an index is still accepted. A name the enum lacks is `U8G2GL_INVALID_ENUM_VALUE` naming its values.
+
+**In a sample set** (ui_spec §11) an enum subject's value is its value's name, `"weather_condition": "rain"`; a number or a name it lacks is a problem naming the allowed values. The designer sets the canvas by index, and a test run sets the firmware through the typed setter, `ui_set_weather_condition(UI_WEATHER_CONDITION_RAIN)`.
+
+Reordering `values` changes what each index means: an application that stores or transmits the index, rather than the enumerator, must be rebuilt with the new order.
+
 ### 8.2 String Subject Storage
 
 Setting a string subject **copies** into a framework-owned fixed buffer sized by `max_len`. The caller's buffer may be freed or reused immediately.
@@ -1433,7 +1521,7 @@ Note the asymmetry this creates with the drawing set — a bound `<u8g2gl_box>` 
 
 Variants: `bind_flag_if_eq`, `_if_not_eq`, `_if_gt`, `_if_lt`. Flags: `hidden`, `disabled`.
 
-An int subject takes all four variants and an integer `ref_value`. A bool subject takes `_if_eq` and `_if_not_eq`, and its `ref_value` is `true`, `false`, `0` or `1`; the generator always emits it as a C++ `bool`, `0` as `false` and `1` as `true` (§13.8).
+An int subject takes all four variants and an integer `ref_value`; an enum subject (§8.1), being one, takes them too, and its `ref_value` may also name one of its values. A bool subject takes `_if_eq` and `_if_not_eq`, and its `ref_value` is `true`, `false`, `0` or `1`; the generator always emits it as a C++ `bool`, `0` as `false` and `1` as `true` (§13.8).
 
 **C++ callback escape hatch:**
 ```xml
@@ -2126,6 +2214,44 @@ on widget and composite manifests alike, because a manifest is data ([D-17]) and
 unvalidated data is a crash with extra steps. The diagnostic is
 `U8G2GL_BINDING_ALIAS`; the type mismatch reuses `U8G2GL_TYPE_MISMATCH`.
 
+#### `prop=` on `<bind>` — a generated binding for a layout + C++ widget
+
+A layout + C++ widget (§6.5) binds one of its own props with `prop=`, and writes
+no C++ for the binding:
+
+```xml
+<prop name="signal" type="int" default="0" setter="set_signal" />
+<bind name="bind_signal" type="int" prop="signal" />
+```
+
+The generator writes `bind_signal()` into the widget's generated base
+(`<name>_view.hpp`), with a private observer that calls the prop's setter on the
+class with the subject's value: at once when the binding registers, and on every
+change. The class declares the setter, as it does for any setter prop, and
+declares neither the bind method nor the observer. The setter marks the frame
+dirty as every setter must (§11.2). An instance binds it like any binding,
+`<wd_wifi bind_signal="wifi_signal"/>`, and generated init calls it with the
+other bindings, last.
+
+The class derives from its generated base, so it is incomplete where the base is
+declared. The bind method and its observer are therefore templates whose
+parameter defaults to the class, instantiated where init calls them, after the
+class's header is included. The base stays one header: no generated `.cpp`, no
+virtual call, and the binding costs what a hand-written one does, one pool slot
+and one observer.
+
+| Rule | Diagnostic, at the attribute at fault |
+|---|---|
+| `prop=` on a manifest that is not a layout + C++ widget. A plain class writes `setter=` naming a bind method it declares; a drawing element's `setter=` names its own prop (Q-9); a layout-only widget has no class | `U8G2GL_INAPPLICABLE_BIND_PROP`, at `prop=` |
+| `prop=` and `setter=` on one `<bind>`: the method is generated under the binding's name | `U8G2GL_OVERCONSTRAINED`, at `setter=` |
+| `prop=` naming no prop of the widget's own `<api>` | `U8G2GL_UNKNOWN_PROP`, at `prop=`, suggesting the closest props with a setter |
+| `prop=` naming a prop with no `setter=` | `U8G2GL_MISSING_REQUIRED`, at `prop=` |
+| A `type` the prop does not take: an `int` prop takes an `int` subject (an enum subject is one, §8.1), a `bool` a `bool`, a `string` a `string`; a prop of any other type is not bindable | `U8G2GL_TYPE_MISMATCH`, at `type=` (or at `prop=` for a prop no subject carries) |
+| A binding name the class it extends already has, which the generated method would hide | `U8G2GL_DUPLICATE_NAME`, at `name=` |
+
+`setter=` on `<bind>` keeps every meaning it has today, on every kind of
+manifest.
+
 #### Palette metadata on `<api>` — schema 0.5
 
 `<api>` itself takes three optional attributes, read by the designer's Palette
@@ -2737,6 +2863,11 @@ Two properties make this useful rather than decorative:
    |---|---|
    | `U8G2GL_WIDGET_ASSET_SYMBOL` | A widget's own C++ (a `.cpp`, `.cc`, `.h` or `.hpp` in its directory) names a generated font or image symbol (`ui_font_…`, `ui_fontdata_…`, `ui_image_…`). Error, at the symbol, telling the author to take it through a `type="font"` or `type="image"` prop. Comments and string literals are not read; application code is never scanned. Reported by `validate`, `generate` and the designer's editor build alike |
    | `U8G2GL_GLYPH_OUTSIDE_RANGE` | Static text (a string prop's literal, or a binding format's literal part) uses a character its `<bdf>` font's `range` leaves out, naming the characters. Warning, at the attribute; no generated output changes. Built-in fonts and unranged `<bdf>` fonts are not checked |
+   And the one `prop=` on a manifest's `<bind>` adds (§13.1, CLI 0.36):
+
+   | Code | When |
+   |---|---|
+   | `U8G2GL_INAPPLICABLE_BIND_PROP` | `prop=` on a `<bind>` of a manifest that is not a layout + C++ widget. Error, at `prop=`, saying what that kind of manifest writes instead |
 2. **Suggestions are structured** — the near-miss candidates behind "did you mean 'small_09'?" appear as a list, so a caller can apply a fix programmatically rather than regex the sentence.
 
 This is the mechanism by which "diagnostics are the product" (§1.2) actually pays off. A model that receives `{"code":"U8G2GL_UNKNOWN_FONT","suggestions":["small_09"],"line":14}` converges in one iteration. One that receives `Error: invalid XML` does not converge at all.
@@ -3131,10 +3262,10 @@ Re-scoped from v0.1. The largest change: the Wasm renderer moves from Phase 3 to
 | ~~Q-6~~ | ~~Framework licence~~ | **Resolved** — MIT, see §22 |
 | **Q-7** | The property panel needs conditional visibility (`visible_when`) — `scroll_px_per_sec` and friends are meaningless unless `long_mode` is a scrolling value ([D-19]). Additive schema; LVGL Pro has the identical problem and does not solve it *E-D ruling, 2026-10-26 ([EDITOR-DESIGN.md](../.agents/skills/principal-architect-workspace/e-d-editor-design/EDITOR-DESIGN.md) §7):* **later.** `visible_when` is schema surface, decided with the other missing panel features at checkpoint C4. Until then E-2's panel shows every prop and must not hardcode a visibility rule, which `[UD-5]` forbids. | Phase 3 |
 | **Q-8** | **Repeaters.** A `<view>` is a static structure, so it can express "three carriages" but not "N carriages" (§6.5). A composite instantiated N times against a declared-capacity collection (§9) would let list rows and similar repeating structures be *designed* rather than hand-written in C++ — it is the difference between the designer reaching `wd_service_list`-shaped problems and not. Schema surface, so §1.5 applies: defer until a real screen demonstrates the need | Phase 2 |
-| **Q-9** | **`setter=` has a third meaning.** On a `<bind>`, `setter=` names a *prop*, not a method: `<bind name="bind_width" setter="width">`. §13.1 says [D-18] removed `setter=`'s double meaning by introducing `draw=`, and this is a third one. **Sharpened by PR-4R2 (2026-10-06):** this is no longer only untidy. The overloaded attribute is what allowed a manifest to reach a geometry setter under another name, generating a call that did not compile, because [D-20] keys origin, clamp and anchor by the binding's *name*. §13.1 now refuses the alias, so the defect is closed — but it closed with a validation rule rather than by removing the ambiguity that produced it. The demonstrated need §1.5 was waiting for has arrived. Resolve at the next schema bump; `prop=` is the obvious candidate | Next schema bump |
+| **Q-9** | **`setter=` has a third meaning.** On a `<bind>`, `setter=` names a *prop*, not a method: `<bind name="bind_width" setter="width">`. §13.1 says [D-18] removed `setter=`'s double meaning by introducing `draw=`, and this is a third one. **Sharpened by PR-4R2 (2026-10-06):** this is no longer only untidy. The overloaded attribute is what allowed a manifest to reach a geometry setter under another name, generating a call that did not compile, because [D-20] keys origin, clamp and anchor by the binding's *name*. §13.1 now refuses the alias, so the defect is closed — but it closed with a validation rule rather than by removing the ambiguity that produced it. The demonstrated need §1.5 was waiting for has arrived. Resolve at the next schema bump; `prop=` is the obvious candidate. **Partly answered in schema 0.7 (runtime 0.22, CLI 0.36):** `prop=` now exists on `<bind>`, for layout + C++ widgets only (§13.1), where the generator writes the bind method into the generated base. The rest stays open: a drawing manifest's `setter=` still names a prop, and whether `prop=` should replace that use is undecided | Next schema bump |
 | **Q-10** | **Text properties live on the base object.** `font`, `align` and text binding are on `u8g2gl_obj`, so every element inherits them — including a box or a line that can't use them. The editor's property panel will show them. That conflicts with the standards' "do not grow `u8g2gl_obj` to serve one widget". Options: an intermediate text base class, or leave the C++ as it is and hide the properties per manifest. Decide before E-2 builds the property panel on top of it *E-D ruling, 2026-10-26 ([EDITOR-DESIGN.md](../.agents/skills/principal-architect-workspace/e-d-editor-design/EDITOR-DESIGN.md) §7):* (1) since [D-18] a box or a line does not extend `u8g2gl_obj`, so the example above is out of date; the question remains for obj-derived classes that draw no text and for every project widget. (2) E-2's panel shows a widget's own props first, then inherited ones in a collapsed *From u8g2gl_obj* group. (3) An intermediate text class is rejected for now. (4) Hiding an inherited prop per manifest is schema surface, decided at checkpoint C4. | E-2 |
 | **Q-11** | **The catalogue doesn't record its source.** [D-14] builds the display catalogue from U8G2's own tables, but `catalogue.json` doesn't record which U8G2 version or commit it came from, and the builder takes `--u8g2-path` without recording it. So the catalogue can't be reproduced, or diffed across a U8G2 upgrade. Record the source commit in the catalogue. **CLOSED by PR-04 WO4c (2026-09-15):** U8G2 is a git submodule at `extern/u8g2` pinned to 2.36.18, the builder defaults to it, and the tag and commit are recorded in `cli/src/data/catalogue-source.json` — a sibling file, so the `CATALOGUE` export's shape is unchanged | **Closed** |
-| **Q-12** | **`bind_src` / `bind_glyph`.** §6.3 used to list them, but no manifest declared them and nothing in the runtime implemented them, so they've been removed. Binding an image or icon glyph to a subject — a Wi-Fi strength icon, say — is the likely first real need. This is additive, a minor bump. Defer until a screen needs it | Phase 2 |
+| ~~Q-12~~ | ~~**`bind_src` / `bind_glyph`.** §6.3 used to list them, but no manifest declared them and nothing in the runtime implemented them, so they've been removed. Binding an image or icon glyph to a subject — a Wi-Fi strength icon, say — is the likely first real need.~~ | **Resolved** in schema 0.7 (runtime 0.22, CLI 0.36) for a glyph: `<u8g2gl_glyph>`'s `glyphs` table and `bind_index`, which an int or enum subject (§8.1) drives (§6.3). No `bind_glyph` taking a codepoint was added: a table names the glyphs a screen can show, where a codepoint subject would let the application draw any. An image chosen by a subject remains one `<u8g2gl_xbm>` per image with `bind_flag_if_*` |
 | **Q-13** | **`$prop` interpolation inside text.** A whole-value `$name` substitutes; `text="Hi $who"` does not, and is a hard error as of PR-04 (WO7b) rather than passing `$who` through to generated output. Interpolation is additive, so §1.5 applies: defer until a real composite needs a composed string, then decide at the next schema bump | Next schema bump |
 | **Q-14** | **Send only dirty tiles.** [D-4]'s redraw stays full-frame. The question is whether to *send* only the tiles covered by the union of dirty object bounds, including each moved or hidden object's previous bounds, using U8G2's `updateDisplayArea()`. Measure bus time per frame, whole buffer against dirty tiles only, on I²C and on SPI, for one real departures-board screen. Adopt it only if the saving matters. **SPI half answered:** SPI (SSD1322, 10 MHz) measured 2026-10-13: full frame 11.8 ms, one label's tiles 4.4 ms; the saving is material above roughly 10 frames/s. **I²C open.** U8G2 can also cap how many tiles go out per call, which fits `ui_handler()`'s cooperative scheduling ([D-15]). Prior art: UiUiUi ([concept.md §4.2](concept.md)) | Q-4 / Phase 1 exit |
 | **Q-15** | **A "cards" element** — one container showing exactly one of its children, chosen by an integer subject, equivalent to UiUiUi's `UICards`. Today this takes `bind_flag_if` on every child, which is clumsy. It would switch between modes or pages within one region of a screen — the mechanism a carousel would drive. It is *not* a modal: modals need overlays and z-order beyond document order, which ui_spec §7.3 excludes, and a cards element needs neither. It would be a *mechanism*. Carousel *policy* stays in `modules/U8G2GLDisplay`, as ui_spec §7.3 already rules. It adds schema surface, so §1.5 applies: defer until E-3's navigation design or a departures-board carousel actually needs it | E-3 |

@@ -238,12 +238,14 @@ export function newItemName(list: FormList, kind: VocabularyElement): string {
 
 // seedValue
 // What a required attribute of a new item starts as: a fresh name, the
-// caller's value, the default, or the plainest value of its type.
+// caller's value, the default, the vocabulary's seed (an enum subject's two
+// values), or the plainest value of its type.
 function seedValue(list: FormList, kind: VocabularyElement, attribute: VocabularyAttribute, values: Readonly<Record<string, string>>): string {
   const given = values[attribute.name];
   if (given !== undefined) return given;
   if (attribute.name === 'name') return newItemName(list, kind);
   if (attribute.default !== undefined) return attribute.default;
+  if (attribute.seed !== undefined) return attribute.seed;
   switch (attribute.type.kind) {
     case 'int':
       return '0';

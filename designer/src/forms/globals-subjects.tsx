@@ -7,6 +7,7 @@
  * Purpose: globals.xml's subjects as a table (ui_spec §6.4): one row per
  *          subject with its name, type, the value the firmware boots with,
  *          its value in each sample set beside it (ruling 10, ui_spec §11),
+ *          an enum subject's values, with its initial value a choice of them,
  *          a string's `max_len` with what it costs, and who binds it, so the
  *          author sees at a glance what each subject is for and what it
  *          costs, and can go straight to a binding.
@@ -59,6 +60,26 @@ export function stringCost(maxLen: string | undefined): number | undefined {
   return Number.isInteger(count) && count >= 0 ? count + 1 : undefined;
 }
 
+// enumValuesOf
+// An enum subject's values as written, split as the parser splits them, with
+// the empty ones dropped; undefined for any other subject.
+function enumValuesOf(item: FormNode): readonly string[] | undefined {
+  const field = fieldOf(item, 'values');
+  if (field === undefined) return undefined;
+  return (field.value ?? '')
+    .split(',')
+    .map((value) => value.trim())
+    .filter((value) => value !== '');
+}
+
+// enumChoice
+// An enum subject's initial value offered as a choice of its values (§8.1),
+// rather than as free text: the field as the vocabulary declares it, typed as
+// an enum of the values the row writes.
+function enumChoice(field: FormField, values: readonly string[]): FormField {
+  return { ...field, attribute: { ...field.attribute, type: { kind: 'enum', values } } };
+}
+
 // fieldOf
 // An item's field for an attribute.
 function fieldOf(item: FormNode, attribute: string): FormField | undefined {
@@ -98,10 +119,10 @@ export function SubjectsTable({
   const setDocuments = new Map(sets.map((set) => [set, workspace.samples.documentOf(set)]));
   // cell
   // One field's generic control, or nothing for an attribute this kind lacks.
-  const cell = (item: FormNode, attribute: string): ReactNode => {
+  const cell = (item: FormNode, attribute: string, shown?: (field: FormField) => FormField): ReactNode => {
     const field = fieldOf(item, attribute);
     if (field === undefined) return <span className="subject-none">—</span>;
-    return <FieldControl field={field} options={state.options} readOnly={readOnly} problems={state.problems.byField.get(field.key) ?? NONE} commit={(value) => actions.set(field.key, value)} />;
+    return <FieldControl field={shown?.(field) ?? field} options={state.options} readOnly={readOnly} problems={state.problems.byField.get(field.key) ?? NONE} commit={(value) => actions.set(field.key, value)} />;
   };
   return (
     <div className="subjects-table-wrap" data-list={list.key}>
@@ -136,6 +157,7 @@ export function SubjectsTable({
             {list.items.map((item, i) => {
               const name = fieldOf(item, 'name')?.value ?? '';
               const maxLen = fieldOf(item, 'max_len');
+              const values = enumValuesOf(item);
               const cost = maxLen === undefined ? undefined : stringCost(maxLen.value ?? maxLen.attribute.default);
               const users = refs === undefined || name === '' ? [] : nameUsers(refs, 'subject', name);
               const label = `${item.element.label} ${name}`;
@@ -159,8 +181,9 @@ export function SubjectsTable({
                     <span className="subject-type" title={item.element.help}>
                       {item.element.tag}
                     </span>
+                    {values !== undefined && <div className="subject-values">{cell(item, 'values')}</div>}
                   </td>
-                  <td data-column="value">{cell(item, 'value')}</td>
+                  <td data-column="value">{cell(item, 'value', values === undefined ? undefined : (field) => enumChoice(field, values))}</td>
                   {sets.map((set) => {
                     const subject = sampleSubjects.find((candidate) => candidate.name === name);
                     const document = setDocuments.get(set);

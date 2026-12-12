@@ -61,7 +61,14 @@
 bool ui_display_matches(U8G2& display);
 
 // --- Subjects (§8) ---
-// globals.xml declares no subjects.
+
+// reading (int)
+extern u8g2gl_subject_int_n<1> ui_subject_reading;
+void ui_set_reading(int32_t value);
+
+// link_up (bool)
+extern u8g2gl_subject_bool_n<1> ui_subject_link_up;
+void ui_set_link_up(bool value);
 
 // --- Styles (§10) ---
 // The project declares no styles.

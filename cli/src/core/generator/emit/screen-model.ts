@@ -146,7 +146,8 @@ export interface FlagComparison {
   readonly refType: 'bool' | 'int';
   /**
    * `ref_value` as written, except that a bool subject's `0`/`1` — which Pass 5
-   * accepts beside `true`/`false` — is normalised to `false`/`true`.
+   * accepts beside `true`/`false` — is normalised to `false`/`true`, and an
+   * enum subject's value name to its index (§8.1).
    */
   readonly ref: string;
   /** The flag name, e.g. `hidden`. */
@@ -503,11 +504,15 @@ export function flagComparison(binding: RealisedBinding, owner: string, tag: str
   // `true`/`false`, and the runtime's one bool overload takes a bool, so an
   // integer literal must never reach it (see FlagComparison.refType).
   const isBool = binding.subjectType === 'bool';
+  // An enum subject's ref may name a value (§8.1): the subject holds its index.
+  // Pass 5 refuses a name the enum lacks; one reaching here passes through for
+  // cppValue() to refuse, as a bool's does.
+  const index = binding.subjectValues?.indexOf(ref) ?? -1;
   return {
     method: binding.attribute,
     clearWhen: comparison.clearWhen,
     refType: isBool ? 'bool' : 'int',
-    ref: isBool ? boolRef(ref) : ref,
+    ref: isBool ? boolRef(ref) : index >= 0 ? String(index) : ref,
     flag: binding.flag ?? '',
   };
 }

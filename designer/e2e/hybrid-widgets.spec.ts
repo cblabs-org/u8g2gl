@@ -14,7 +14,8 @@
  *          writes the XML geometry; Run gives parity; a panel edit of a
  *          widget's setter prop reaches its class and changes the canvas; and
  *          a C++ error is a Problem at its line that opens the read-only
- *          source there.
+ *          source there. A prop bound with prop= follows a sample set's
+ *          subject through the class's setter.
  * Description: The generator's hybrid fixture: `wd_meter` (caption, a panel
  *              holding value, and a rule) twice on the home screen, and
  *              `wd_pair`, whose class hides its title; and the status-bar
@@ -28,6 +29,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import type { TestHandle } from '../src/test-hooks';
 import { toolchainAvailable, HYBRID_FIXTURE, startDesign, STATUS_BAR_FIXTURE, type DesignSession } from './support/design-session';
 import { bufferText, clickCanvas, litIn, openFile, openShell, selectedNames } from './support/shell';
 
@@ -37,6 +39,9 @@ const PAIR_CPP = 'widgets/wd_pair/wd_pair.cpp';
 const SCREEN = 'screens/screen_home.xml';
 /** Where the pair's title is drawn on the home screen, when it is drawn. */
 const PAIR_TITLE = { x: 0, y: 28, width: 60, height: 10 };
+/** Where each meter's value is drawn on the home screen, when it is drawn. */
+const LEFT_VALUE = { x: 2, y: 12, width: 40, height: 10 };
+const RIGHT_VALUE = { x: 66, y: 12, width: 40, height: 10 };
 
 /** The 1-based line of wd_pair.cpp that hides the title. */
 const HIDE_LINE = readFileSync(join(HYBRID_FIXTURE, PAIR_CPP), 'utf8').split('\n').findIndex((line) => line.includes('title->set_hidden(true);')) + 1;
@@ -217,6 +222,35 @@ test('a panel edit of a layout + C++ widget’s setter prop reaches its class, c
   await expect(page.locator('.run-button')).toHaveAttribute('data-availability', 'ready');
   await page.locator('.run-button').click();
   await expect(page.locator('.verdict')).toHaveAttribute('data-verdict', 'parity', { timeout: 300_000 });
+});
+
+test('a layout + C++ widget’s prop bound with prop= follows a sample set’s subject on the canvas, through its class', async ({ page }) => {
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
+  test.setTimeout(600_000);
+  // The right meter binds `online` to the bool subject link_up (true as
+  // declared); its generated bind_online() calls set_online(), which hides the
+  // value while offline. The set gives link_up false.
+  const offline = `${JSON.stringify({ u8g2gl_samples: 1, values: { link_up: false } }, null, 2)}\n`;
+  session = await startDesign({ fixture: HYBRID_FIXTURE, toolchain: true, files: { 'samples/offline.json': offline } });
+  await openShell(page, session.url);
+  await projectRenderer(page);
+  await openFile(page, SCREEN);
+  const choose = (name: string | undefined): Promise<void> =>
+    page.evaluate((name) => (window as unknown as TestHandle).__u8g2gl.activeSampleSet.choose(name), name);
+
+  // --- No set: the declared value, online, draws the right meter's value ---
+  await choose(undefined);
+  await expect.poll(() => litIn(page, RIGHT_VALUE)).toBeGreaterThan(0);
+
+  // --- The set takes the link down: the class hides the value ---
+  await choose('offline');
+  await expect.poll(() => litIn(page, RIGHT_VALUE)).toBe(0);
+  await expect.poll(() => litIn(page, LEFT_VALUE)).toBeGreaterThan(0);
+
+  // --- And back ---
+  await choose(undefined);
+  await expect.poll(() => litIn(page, RIGHT_VALUE)).toBeGreaterThan(0);
+  expect(session.read(SCREEN)).toBe(readFileSync(join(HYBRID_FIXTURE, SCREEN), 'utf8'));
 });
 
 test('a C++ error in a layout + C++ widget’s class is a Problem at its line, and opens the read-only source there', async ({ page }) => {

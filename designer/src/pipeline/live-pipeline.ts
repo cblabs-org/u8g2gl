@@ -114,7 +114,7 @@ import {
 import { createScreenPipeline, drawnExtent, findOrientedDisplay } from '@u8g2gl/core/resolver/index.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { ProjectModel } from '@u8g2gl/core/generator/check-project.js';
-import type { Globals } from '@u8g2gl/core/schema/globals.js';
+import { enumInitialIndex, isEnumSubject, type Globals } from '@u8g2gl/core/schema/globals.js';
 import type { ProjectModelCache } from '../project/project-model';
 import { pickTarget } from '../project/active-target';
 import type { Target } from '@u8g2gl/core/schema/project.js';
@@ -577,7 +577,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
     sampleProblems,
     sampleApplied,
     sampleScreen,
-    sampleValues: sampleValuesJson(subjectValues, sampleApplied),
+    sampleValues: sampleValuesJson(subjectValues, sampleApplied, sampleShape.subjects),
     // A widget's frame fills its own collections, by identifier, as a screen's are filled.
     collectionData: context !== undefined ? frameCollectionData(context) : collectionDataJson(sampleApplied, screenFile),
     timings,
@@ -852,7 +852,7 @@ function storageByName(
 
 // declaredValues
 // The subjects' declared `value`s as JSON for applySampleData: numbers for int
-// and time, booleans for bool, text otherwise. An undeclared value is left out,
+// and time, an enum's index, booleans for bool, text otherwise. An undeclared value is left out,
 // so the subject keeps the runtime default the scene gave it.
 //   globals — the project's globals
 function declaredValues(globals: Globals): string {
@@ -860,7 +860,11 @@ function declaredValues(globals: Globals): string {
   for (const subject of globals.subjects ?? []) {
     const value = subject.default;
     if (value === undefined) continue;
-    if (subject.type === 'int' || subject.type === 'time') {
+    if (isEnumSubject(subject)) {
+      // An enum subject is an int subject holding its value's index (§8.1).
+      const index = enumInitialIndex(subject);
+      if (index !== undefined) values[subject.name] = index;
+    } else if (subject.type === 'int' || subject.type === 'time') {
       const number = Number(value);
       if (Number.isFinite(number)) values[subject.name] = number;
     } else if (subject.type === 'bool') {

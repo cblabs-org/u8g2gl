@@ -512,6 +512,20 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_glyph_properties[] = {
             return true;
         },
         U8G2GL_EDITOR_INT},
+    // glyphs (string)
+    {"glyphs",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_glyph*>(obj)->set_glyphs(value.text);
+            return true;
+        },
+        U8G2GL_EDITOR_STRING},
+    // index (int)
+    {"index",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_glyph*>(obj)->set_index(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
 };
 static const u8g2gl_editor_binding ui_editor_u8g2gl_glyph_bindings[] = {
     // bind_text (string subject)
@@ -560,6 +574,14 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_glyph_bindings[] = {
             if (origin != 0) { return false; }
             if (fmt != nullptr) { return false; }
             return static_cast<u8g2gl_glyph*>(obj)->bind_height(static_cast<u8g2gl_subject_int_base*>(subject));
+        },
+        U8G2GL_SUBJECT_INT},
+    // bind_index (int subject)
+    {"bind_index",
+        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
+            if (origin != 0) { return false; }
+            if (fmt != nullptr) { return false; }
+            return static_cast<u8g2gl_glyph*>(obj)->bind_index(static_cast<u8g2gl_subject_int_base*>(subject));
         },
         U8G2GL_SUBJECT_INT},
 };
@@ -1585,6 +1607,20 @@ static const u8g2gl_editor_property ui_editor_wd_meter_properties[] = {
             return true;
         },
         U8G2GL_EDITOR_INT},
+    // level (int)
+    {"level",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<wd_meter*>(obj)->set_level(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
+    // online (bool)
+    {"online",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<wd_meter*>(obj)->set_online(value.boolean);
+            return true;
+        },
+        U8G2GL_EDITOR_BOOL},
 };
 static const u8g2gl_editor_binding ui_editor_wd_meter_bindings[] = {
     // bind_text (string subject)
@@ -1635,6 +1671,22 @@ static const u8g2gl_editor_binding ui_editor_wd_meter_bindings[] = {
             return static_cast<wd_meter*>(obj)->bind_height(static_cast<u8g2gl_subject_int_base*>(subject));
         },
         U8G2GL_SUBJECT_INT},
+    // bind_level (int subject)
+    {"bind_level",
+        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
+            if (origin != 0) { return false; }
+            if (fmt != nullptr) { return false; }
+            return static_cast<wd_meter*>(obj)->bind_level(static_cast<u8g2gl_subject_int_base*>(subject));
+        },
+        U8G2GL_SUBJECT_INT},
+    // bind_online (bool subject)
+    {"bind_online",
+        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
+            if (origin != 0) { return false; }
+            if (fmt != nullptr) { return false; }
+            return static_cast<wd_meter*>(obj)->bind_online(static_cast<u8g2gl_subject_bool_base*>(subject));
+        },
+        U8G2GL_SUBJECT_BOOL},
 };
 // <wd_meter>'s <view>, as members: the class of each, in u8g2gl_attach_view()'s order.
 static const char* const ui_editor_wd_meter_view_members[] = {
@@ -1913,7 +1965,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_glyph_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_glyph), alignof(u8g2gl_glyph), 14, 6, 0, 0},
+        sizeof(u8g2gl_glyph), alignof(u8g2gl_glyph), 16, 7, 0, 0},
     // u8g2gl_label
     {"u8g2gl_label",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_label(); },
@@ -1967,7 +2019,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_wd_meter_bindings,
         nullptr,
         nullptr,
-        sizeof(wd_meter), alignof(wd_meter), 14, 6, 0, 0,
+        sizeof(wd_meter), alignof(wd_meter), 16, 8, 0, 0,
         [](u8g2gl_obj* obj, u8g2gl_obj* const* members) {
             static_cast<wd_meter*>(obj)->u8g2gl_attach_view(static_cast<u8g2gl_label*>(members[0]), static_cast<u8g2gl_obj*>(members[1]), static_cast<u8g2gl_label*>(members[2]));
         },

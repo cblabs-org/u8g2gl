@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <fonts>
+        <builtin name="u8g2_font_6x10_mr" />
+        <builtin name="u8g2_font_unifont_t_symbols" />
+    </fonts>
+    <subjects>
+        <!-- Boots on its written value, clear (index 1). -->
+        <enum name="weather" values="none,clear,partly_cloudy,rain" value="clear" />
+        <!-- No value written: boots on the first, off (index 0). -->
+        <enum name="mode" values="off,on" />
+    </subjects>
+</globals>

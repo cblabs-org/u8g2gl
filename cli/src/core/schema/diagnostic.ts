@@ -176,6 +176,14 @@ export const DIAGNOSTIC_CODES = {
    */
   BINDING_ALIAS: 'U8G2GL_BINDING_ALIAS',
   /**
+   * A `<bind prop="…">` in a manifest that is not a layout + C++ widget
+   * (§6.5, §13.1). Only a hybrid has a generated base to write the bind method
+   * into; a plain class writes `setter=` naming a bind method it declares, and
+   * a drawing element's `setter=` names one of its own props (Q-9). Located at
+   * `prop=`; the message says what to write instead.
+   */
+  INAPPLICABLE_BIND_PROP: 'U8G2GL_INAPPLICABLE_BIND_PROP',
+  /**
    * A `<bind_flag_if_*>` directive names a flag the element cannot carry — today
    * `flag="disabled"` on a drawing element (§8.4, [D-18]). The flag set is fixed
    * at `hidden` and `disabled`; `hidden` applies to every element, but a drawing

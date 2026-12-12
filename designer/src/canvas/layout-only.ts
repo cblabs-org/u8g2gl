@@ -16,8 +16,8 @@
  *              screen with `view_ready`; drawing the layout only is the same
  *              scene with each such object built as the class it extends,
  *              neither handed its members nor told its view is ready, and
- *              given none of the class's own setter props, which is exactly
- *              how a layout widget's container is built. So the toggle
+ *              given none of the class's own setter props or bindings, which
+ *              is exactly how a layout widget's container is built. So the toggle
  *              needs nothing from the editor Wasm. The setting is remembered
  *              per browser, as Outlines is; storage that is missing or throws
  *              leaves it off and simply not remembered.
@@ -41,7 +41,12 @@ interface SceneShape {
   screens?: {
     name?: unknown;
     view_ready?: unknown;
-    elements?: { class?: unknown; properties?: { name?: unknown }[]; view?: { base?: unknown; props?: unknown } }[];
+    elements?: {
+      class?: unknown;
+      properties?: { name?: unknown }[];
+      bindings?: { name?: unknown }[];
+      view?: { base?: unknown; props?: unknown; bindings?: unknown };
+    }[];
   }[];
 }
 
@@ -87,8 +92,8 @@ export function screenHasViews(scene: unknown, screen: string | undefined): bool
 
 /**
  * @brief A scene with every layout + C++ widget drawn as its layout alone:
- *        built as the class it extends, without its members, its ready hook
- *        or its own setter props, which that class has no setter for.
+ *        built as the class it extends, without its members, its ready hook,
+ *        or its own setter props and bindings, which that class lacks.
  *
  * @param text The scene as JSON text.
  * @return The changed text, or `text` itself when no screen holds such a widget.
@@ -102,8 +107,10 @@ export function layoutOnlyScene(text: string): string {
     for (const element of screen.elements ?? []) {
       if (element.view === undefined) continue;
       const own = Array.isArray(element.view.props) ? (element.view.props as unknown[]) : [];
+      const ownBindings = Array.isArray(element.view.bindings) ? (element.view.bindings as unknown[]) : [];
       element.class = element.view.base;
       if (element.properties !== undefined) element.properties = element.properties.filter((property) => !own.includes(property.name));
+      if (element.bindings !== undefined) element.bindings = element.bindings.filter((binding) => !ownBindings.includes(binding.name));
       delete element.view;
     }
     changed = true;

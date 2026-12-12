@@ -14160,11 +14160,11 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_glyph.xml",
-   "sha256": "1043db51f562d2506d13ba77a72152b24bad25c3ffb0f94693f45090678fee3d",
+   "sha256": "55582437bf55a9fab99d89d9922e78a52be9b97b2f6be0f034b2857ed4eec9a4",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "9:1",
+    "endLoc": "18:1",
     "attributes": [
      [
       "name",
@@ -14184,7 +14184,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "8:3",
+      "endLoc": "17:3",
       "attributes": [
        [
         "label",
@@ -14200,15 +14200,15 @@
        ],
        [
         "description",
-        "One character drawn from a font, such as an icon from an icon font.",
+        "One character from a font, such as an icon: a fixed glyph, or one of a table chosen by an index.",
         "3:53",
         "3:40"
        ],
        [
         "icon",
         "case-sensitive",
-        "3:128",
-        "3:122"
+        "3:157",
+        "3:151"
        ]
       ],
       "comments": [],
@@ -14216,7 +14216,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "5:58",
+        "endLoc": "6:50",
         "attributes": [
          [
           "name",
@@ -14237,14 +14237,8 @@
           "4:35"
          ],
          [
-          "required",
-          "true",
-          "4:64",
-          "4:54"
-         ],
-         [
           "help",
-          "16-bit glyph codepoint from font table.",
+          "The glyph's 16-bit codepoint in the font. glyphs, when written, is drawn instead.\n                With neither, nothing is drawn.",
           "5:17",
           "5:11"
          ]
@@ -14254,38 +14248,137 @@
        },
        {
         "name": "prop",
-        "loc": "6:5",
-        "endLoc": "7:50",
+        "loc": "7:5",
+        "endLoc": "10:62",
+        "attributes": [
+         [
+          "name",
+          "glyphs",
+          "7:17",
+          "7:11"
+         ],
+         [
+          "type",
+          "string",
+          "7:31",
+          "7:25"
+         ],
+         [
+          "setter",
+          "set_glyphs",
+          "7:47",
+          "7:39"
+         ],
+         [
+          "help",
+          "A table of glyphs, one per character, which index chooses from: index 0 is the first.\n                Write the characters themselves, any UTF-8 the font has. A space draws nothing.\n                When written, it is drawn instead of glyph.",
+          "8:17",
+          "8:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "11:5",
+        "endLoc": "13:68",
+        "attributes": [
+         [
+          "name",
+          "index",
+          "11:17",
+          "11:11"
+         ],
+         [
+          "type",
+          "int",
+          "11:30",
+          "11:24"
+         ],
+         [
+          "setter",
+          "set_index",
+          "11:43",
+          "11:35"
+         ],
+         [
+          "default",
+          "0",
+          "11:63",
+          "11:54"
+         ],
+         [
+          "help",
+          "Which of glyphs is drawn, from 0. Outside the table, nothing is drawn.\n                bind_index drives it from an int or enum subject.",
+          "12:17",
+          "12:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "14:5",
+        "endLoc": "15:50",
         "attributes": [
          [
           "name",
           "font",
-          "6:17",
-          "6:11"
+          "14:17",
+          "14:11"
          ],
          [
           "type",
           "font",
-          "6:29",
-          "6:23"
+          "14:29",
+          "14:23"
          ],
          [
           "setter",
           "set_font",
-          "6:43",
-          "6:35"
+          "14:43",
+          "14:35"
          ],
          [
           "required",
           "true",
-          "6:63",
-          "6:53"
+          "14:63",
+          "14:53"
          ],
          [
           "help",
           "U8G2 font containing the glyph.",
-          "7:17",
-          "7:11"
+          "15:17",
+          "15:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "bind",
+        "loc": "16:5",
+        "endLoc": "16:60",
+        "attributes": [
+         [
+          "name",
+          "bind_index",
+          "16:17",
+          "16:11"
+         ],
+         [
+          "type",
+          "int",
+          "16:35",
+          "16:29"
+         ],
+         [
+          "setter",
+          "bind_index",
+          "16:48",
+          "16:40"
          ]
         ],
         "comments": [],

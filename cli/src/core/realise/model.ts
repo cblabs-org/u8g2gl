@@ -152,6 +152,11 @@ export interface RealisedBinding {
   /** The subject's declared type; absent when no subject of that name is declared (Pass 2's error). */
   readonly subjectType?: SubjectType;
   /**
+   * An enum subject's value names, in index order (§8.1), so a directive's
+   * `ref_value` may name a value; absent for any other subject.
+   */
+  readonly subjectValues?: readonly string[];
+  /**
    * The `<bind>` whose `type` matches the subject's, for an attribute binding.
    * Absent when the element's manifest declares no overload accepting that type
    * — Pass 5's `U8G2GL_TYPE_MISMATCH`, which refuses the build before emission.

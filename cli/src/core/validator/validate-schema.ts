@@ -37,7 +37,8 @@
  *              the four built-in constant names are reserved (§7.2), and a prop
  *              may not be both `required` and defaulted. A subject's initial
  *              value must fit its type, and a string's its `max_len` (PR-04
- *              WO11b). Every `<style>` property is held to the `u8g2gl_obj` prop
+ *              WO11b). An `<enum>` subject's `values` must be two or more
+ *              distinct C identifiers and its `value` one of them (§8.1). Every `<style>` property is held to the `u8g2gl_obj` prop
  *              it is applied through, on global and screen-local styles alike,
  *              through the one bool and enum rule an element's attribute uses
  *              (value-rules.ts; PR-04 WO11b finding 12).
@@ -67,9 +68,18 @@ import {
   type WidgetManifest,
 } from '../schema/widget-manifest.js';
 import { ROOT_CLASS_MANIFEST, isDrawingElement, type ManifestRegistry } from '../manifest/manifest-registry.js';
+import { isHybrid } from '../manifest/hybrid.js';
 import { geometryBindingFor, geometryBindingNamed } from '../resolver/geometry-bindings.js';
-import { BUILTIN_CONSTANTS, INT32_MAX, INT32_MIN, integerLiteralValue } from '../resolver/index.js';
-import { COLOR_VALUES, STYLE_PROPERTIES, type StyleDecl, type SubjectDecl, type SubjectType } from '../schema/globals.js';
+import { BUILTIN_CONSTANTS, INT32_MAX, INT32_MIN, integerLiteralValue, subjectEnumeratorIdentifier } from '../resolver/index.js';
+import {
+  COLOR_VALUES,
+  STYLE_PROPERTIES,
+  enumValueIndex,
+  isEnumSubject,
+  type StyleDecl,
+  type SubjectDecl,
+  type SubjectType,
+} from '../schema/globals.js';
 import { convertDeclProblems } from '../images/convert-decl.js';
 import { findClosest } from '../catalogue/edit-distance.js';
 import { booleanValueError, enumValueError } from './value-rules.js';
@@ -355,8 +365,8 @@ const TIME_MAX = 4294967295;
 //   subject — the declaration
 function checkSubjectValue(subject: SubjectDecl): Diagnostic | undefined {
   const declared = subject.default;
-  if (declared === undefined || declared === '') {
-    return undefined;
+  if (declared === undefined || declared === '' || isEnumSubject(subject)) {
+    return undefined; // An enum's value is a name: checkEnumSubject() holds it.
   }
   const mismatch = (why: string): Diagnostic =>
     createDiagnostic(
@@ -411,6 +421,100 @@ function checkSubjectValue(subject: SubjectDecl): Diagnostic | undefined {
   }
 }
 
+/** What an enum subject's value names must be: C identifiers (§8.1). */
+const C_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+// checkEnumSubject
+// An `<enum>` subject's declaration (§8.1): `values` written, each a C
+// identifier, none twice, at least two of them, and none making an enumerator
+// with `__` (reserved to the C++ implementation) once joined to the subject's
+// name; `value`, when written, one of them. Each is reported at the attribute
+// at fault. Two values whose enumerators meet once upper-cased are the
+// collision table's (mangle.ts), which names both.
+//   subject — an enum subject
+function checkEnumSubject(subject: SubjectDecl): readonly Diagnostic[] {
+  const values = subject.values ?? [];
+  const valuesAt = subject.attributeLocs?.values?.value ?? subject.loc;
+  const owner = `<enum> subject '${subject.name}'`;
+
+  // --- Step 1: values= is written, and names at least two values ---
+  if (subject.attributeLocs?.values === undefined) {
+    return [
+      createDiagnostic(
+        DIAGNOSTIC_CODES.MISSING_REQUIRED,
+        `Missing required attribute 'values' on ${owner}: its value names, comma-separated, e.g. ` +
+          `values="none,clear,rain" (§8.1).`,
+        subject.loc,
+        'values',
+      ),
+    ];
+  }
+  const diagnostics: Diagnostic[] = [];
+  const seen = new Set<string>();
+  for (const value of values) {
+    // --- Step 2: Each a C identifier, written once ---
+    if (!C_IDENTIFIER.test(value)) {
+      diagnostics.push(
+        createDiagnostic(
+          DIAGNOSTIC_CODES.INVALID_NAME,
+          `${owner} has the value '${value}', which is not a C identifier: a value is a name, letters, ` +
+            `digits and '_', not starting with a digit (§8.1).`,
+          valuesAt,
+          value,
+        ),
+      );
+      continue;
+    }
+    if (seen.has(value)) {
+      diagnostics.push(
+        createDiagnostic(DIAGNOSTIC_CODES.DUPLICATE_NAME, `${owner} lists the value '${value}' twice (§8.1).`, valuesAt, value),
+      );
+      continue;
+    }
+    seen.add(value);
+    const enumerator = subjectEnumeratorIdentifier(subject.name, value);
+    if (enumerator.includes('__')) {
+      diagnostics.push(
+        createDiagnostic(
+          DIAGNOSTIC_CODES.INVALID_NAME,
+          `${owner}'s value '${value}' is generated as '${enumerator}', which contains a double underscore ` +
+            `('__'), which C++ reserves (§13.4). Rename the value.`,
+          valuesAt,
+          value,
+        ),
+      );
+    }
+  }
+  if (values.length < 2) {
+    diagnostics.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.MISSING_REQUIRED,
+        `${owner} has ${values.length === 1 ? 'one value' : 'no values'}; an enum needs at least two, ` +
+          `comma-separated (§8.1). A subject with one value would be a constant.`,
+        valuesAt,
+        'values',
+      ),
+    );
+  }
+
+  // --- Step 3: value=, when written, is one of them ---
+  const declared = subject.default?.trim();
+  if (declared !== undefined && declared !== '' && enumValueIndex(subject, declared) === undefined) {
+    const candidates = values.filter((value) => C_IDENTIFIER.test(value));
+    const closest = findClosest(declared, candidates);
+    diagnostics.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
+        `${owner} boots with value '${declared}', which is not one of its values: ${candidates.join(', ')} (§8.1).`,
+        subject.attributeLocs?.value?.value ?? subject.loc,
+        declared,
+        closest.length > 0 ? closest : candidates,
+      ),
+    );
+  }
+  return diagnostics;
+}
+
 /**
  * The subject type a prop of each type can be bound to (§13.2, §8.4). Only three
  * prop types have a subject type of their own; a `time` subject has no prop to
@@ -429,7 +533,8 @@ const SUBJECT_TYPE_OF_PROP: Readonly<Partial<Record<PropType, SubjectType>>> = {
 // Checks each `<bind>` a widget manifest declares against the setter it targets
 // (§13.1, §13.2: a subject must match the type its target accepts; a setter the
 // `extends` chain already binds keeps its inherited name, and a drawing manifest's
-// own geometry prop keeps its [D-20] name). Pass 5
+// own geometry prop keeps its [D-20] name; a `prop=` binding is held to
+// checkPropBinding()'s rules instead). Pass 5
 // checks a subject against the *declared* `<bind>`; this checks the declaration
 // itself, which is the only path a mistyped subject could otherwise take.
 //   manifest  — a widget manifest as declared
@@ -455,7 +560,12 @@ function checkBindDeclarations(
   const drawingProps: readonly PropDef[] = isDrawingElement(manifest) ? (manifest.api?.props ?? []) : [];
 
   for (const bind of bindings) {
-    // --- Step 2: A binding the inherited chain already has fixes the name and types ---
+    // --- Step 2: A `prop=` binding is generated, so it has rules of its own ---
+    if (bind.prop !== undefined) {
+      diagnostics.push(...checkPropBinding(manifest, bind, inherited));
+      continue;
+    }
+    // --- Step 3: A binding the inherited chain already has fixes the name and types ---
     // The binding is one already declared under this setter.
     const sharing = inherited.filter((candidate) => candidate.setter === bind.setter);
     if (sharing.length > 0 && !sharing.some((candidate) => candidate.name === bind.name)) {
@@ -487,7 +597,7 @@ function checkBindDeclarations(
       continue;
     }
 
-    // --- Step 3: Otherwise a drawing manifest's setter= names one of its props ---
+    // --- Step 4: Otherwise a drawing manifest's setter= names one of its props ---
     const prop = drawingProps.find((candidate) => candidate.name === bind.setter);
     if (prop === undefined) {
       continue; // A new method on the author's own class: the C++ compiler checks it.
@@ -512,6 +622,125 @@ function checkBindDeclarations(
         ),
       );
     }
+  }
+  return diagnostics;
+}
+
+// checkPropBinding
+// A `<bind prop="x">` (§13.1): the generator writes its bind method into a
+// layout + C++ widget's generated base, and that method's observer calls prop
+// x's setter. So the manifest must be a hybrid, `setter=` must not also be
+// written (the method is generated under the binding's name), the prop must be
+// the widget's own and declare a setter, the subject type must be the one the
+// prop takes, and the name must not hide a binding the base class already has.
+// Each diagnostic points at the attribute to change.
+//   manifest  — the declaring manifest, as declared
+//   bind      — a binding carrying `prop`
+//   inherited — the bindings of the class it extends
+function checkPropBinding(manifest: WidgetManifest, bind: BindDef, inherited: readonly BindDef[]): readonly Diagnostic[] {
+  const propName = bind.prop ?? '';
+  const propLoc = bind.attributeLocs?.prop?.value ?? bind.loc;
+  const where = `Widget '${manifest.name}' declares <bind name="${bind.name}" prop="${propName}">`;
+
+  // --- Step 1: Only a hybrid has a generated base to write the method into ---
+  if (!isHybrid(manifest)) {
+    const instead = isDrawingElement(manifest)
+      ? `A drawing element binds its own prop with setter="${propName}" (§13.1).`
+      : manifest.view !== undefined
+        ? `A layout-only widget has no class to call a setter on: bind an element inside its <view> instead, ` +
+          `or give the widget a C++ class (extends=) to make it a layout + C++ widget (§6.5).`
+        : `Write setter= naming a bind method your class declares, or give the widget a <view> to make it a ` +
+          `layout + C++ widget (§6.5).`;
+    return [
+      createDiagnostic(
+        DIAGNOSTIC_CODES.INAPPLICABLE_BIND_PROP,
+        `${where}, but prop= is generated only for a layout + C++ widget (a <view> and extends=). ${instead}`,
+        propLoc,
+        propName,
+      ),
+    ];
+  }
+
+  // --- Step 2: The method is generated under the binding's own name ---
+  const diagnostics: Diagnostic[] = [];
+  const setterLoc = bind.attributeLocs?.setter;
+  if (setterLoc !== undefined) {
+    diagnostics.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.OVERCONSTRAINED,
+        `${where} and setter="${bind.setter}". With prop= the generated base writes the bind method ` +
+          `'${bind.name}' itself, so there is no setter to name: remove setter= (§13.1).`,
+        setterLoc.name,
+        'setter',
+      ),
+    );
+  }
+  if (inherited.some((candidate) => candidate.name === bind.name)) {
+    diagnostics.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.DUPLICATE_NAME,
+        `${where}, but '${manifest.extends ?? ''}' already has a binding named '${bind.name}', which the ` +
+          `generated method would hide. Name the binding after its prop, e.g. name="bind_${propName}" (§13.1).`,
+        bind.attributeLocs?.name?.value ?? bind.loc,
+        bind.name,
+      ),
+    );
+  }
+
+  // --- Step 3: The prop is the widget's own, with a setter to call ---
+  const own = manifest.api?.props ?? [];
+  const prop = own.find((candidate) => candidate.name === propName);
+  if (prop === undefined) {
+    const settable = own.filter((candidate) => candidate.setter !== undefined).map((candidate) => candidate.name);
+    const closest = findClosest(propName, settable);
+    diagnostics.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.UNKNOWN_PROP,
+        `${where}, but '${manifest.name}' declares no prop '${propName}' in its <api>` +
+          `${settable.length > 0 ? `; its props with a setter are ${settable.map((name) => `'${name}'`).join(', ')}` : ''} (§13.1).`,
+        propLoc,
+        propName,
+        closest.length > 0 ? closest : settable,
+      ),
+    );
+    return diagnostics;
+  }
+  if (prop.setter === undefined) {
+    diagnostics.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.MISSING_REQUIRED,
+        `${where}, but prop '${prop.name}' declares no setter=, so there is no method for the binding to ` +
+          `call. Add setter="set_${prop.name}" to the <prop> and declare it on the class (§13.1).`,
+        propLoc,
+        propName,
+      ),
+    );
+    return diagnostics;
+  }
+
+  // --- Step 4: The subject type is the one the prop takes ---
+  const subjectType = SUBJECT_TYPE_OF_PROP[prop.type];
+  if (subjectType === undefined) {
+    diagnostics.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.TYPE_MISMATCH,
+        `${where}, but prop '${prop.name}' is of type '${prop.type}', which no subject carries. A bound prop ` +
+          `is an int, a bool or a string (§13.1, §13.2).`,
+        propLoc,
+        propName,
+      ),
+    );
+  } else if (subjectType !== bind.type) {
+    diagnostics.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.TYPE_MISMATCH,
+        `${where} type="${bind.type}", but prop '${prop.name}' is of type '${prop.type}' and takes a ` +
+          `'${subjectType}' subject (§13.2). Declare type="${subjectType}".`,
+        bind.attributeLocs?.type?.value ?? bind.loc,
+        bind.type,
+        [subjectType],
+      ),
+    );
   }
   return diagnostics;
 }
@@ -842,6 +1071,9 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
       const valueDiagnostic = checkSubjectValue(s);
       if (valueDiagnostic) {
         diagnostics.push(valueDiagnostic);
+      }
+      if (isEnumSubject(s)) {
+        diagnostics.push(...checkEnumSubject(s));
       }
     }
 

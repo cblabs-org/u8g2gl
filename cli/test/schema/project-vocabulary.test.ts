@@ -126,7 +126,9 @@ function writeFile(file: VocabularyFile, values: Values = new Map()): string {
 function parseFile(file: VocabularyFile, xml: string): unknown {
   const result = file === 'u8g2gl.xml' ? parseProjectFile(xml, file) : parseGlobalsFile(xml, file);
   if (result.value === undefined) throw new Error(`${file} did not parse:\n${xml}\n${JSON.stringify(result.diagnostics, null, 2)}`);
-  return JSON.parse(JSON.stringify(result.value, (k: string, v: unknown) => (k === 'loc' || k === 'written' ? undefined : v)));
+  // Where a value is written is not what it means: an alternative spelling
+  // moves its column, so locations are left out of the comparison.
+  return JSON.parse(JSON.stringify(result.value, (k: string, v: unknown) => (k === 'loc' || k === 'written' || k === 'attributeLocs' ? undefined : v)));
 }
 
 // --- Reading the parser sources ------------------------------------------------

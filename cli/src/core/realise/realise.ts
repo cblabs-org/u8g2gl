@@ -189,6 +189,7 @@ function bindingsOf(
       attribute: child.type,
       subject: child.subject,
       ...(subject ? { subjectType: subject.type } : {}),
+      ...(subject?.values !== undefined ? { subjectValues: subject.values } : {}),
       ...(child.flag !== undefined ? { flag: child.flag } : {}),
       directive: child,
       ...(loc ? { loc } : {}),

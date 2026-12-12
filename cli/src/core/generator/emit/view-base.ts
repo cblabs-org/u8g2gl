@@ -29,6 +29,16 @@
  *              whole of init. The attach method carries the reserved `u8g2gl_`
  *              prefix (§13.4), so no element name can collide with it.
  *
+ *              Each `<bind prop="x">` the manifest declares (§13.1) is written
+ *              here too: a public `bind_x()` that registers a value binding,
+ *              and a private observer that calls prop x's setter on the class
+ *              with the subject's value. The class declares neither. The
+ *              class derives from this base, so it is incomplete here; both
+ *              are therefore templates on the class (defaulted to it), and
+ *              are instantiated only where generated init calls `bind_x()`,
+ *              which includes the class's header. That keeps the whole base
+ *              in one header, with no generated `.cpp` and no virtual call.
+ *
  * Exports:
  * - viewBasePath():       The header's path in the output directory
  * - ViewBaseFile:         One emitted base class header
@@ -37,7 +47,7 @@
  */
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../schema/diagnostic.js';
-import type { WidgetManifest } from '../../schema/widget-manifest.js';
+import type { BindDef, PropDef, WidgetManifest } from '../../schema/widget-manifest.js';
 import { isHybrid, viewBaseClassName, viewMembers, type ManifestRegistry, type ViewMember } from '../../manifest/index.js';
 import { classOf } from './screen-model.js';
 import { includeBlock, section } from './unit.js';
@@ -66,6 +76,74 @@ function memberClass(member: ViewMember, manifests: ManifestRegistry): { readonl
     throw new Error(`<${member.tag}> '${member.name}' has no manifest; viewMembers() lists only known tags.`);
   }
   return classOf(manifest);
+}
+
+/** One `<bind prop="x">`, with the prop whose setter its observer calls. */
+interface PropBinding {
+  readonly bind: BindDef;
+  readonly prop: PropDef & { readonly setter: string };
+}
+
+// propBindings
+// The manifest's `prop=` bindings, in declaration order, each with its prop.
+// Pass 1 refuses one whose prop is unknown or has no setter, so a generation
+// that reaches here never sees one; it is skipped rather than guessed at.
+//   manifest — the hybrid, as declared
+function propBindings(manifest: WidgetManifest): readonly PropBinding[] {
+  const found: PropBinding[] = [];
+  for (const bind of manifest.api.bindings) {
+    if (bind.prop === undefined) continue;
+    const prop = manifest.api.props.find((candidate) => candidate.name === bind.prop);
+    if (prop?.setter !== undefined) found.push({ bind, prop: { ...prop, setter: prop.setter } });
+  }
+  return found;
+}
+
+// observerName
+// The private observer a `prop=` binding registers: `u8g2gl_on_<binding>`,
+// in the reserved prefix (§13.4), so no element member can take its name.
+function observerName(bind: BindDef): string {
+  return `u8g2gl_on_${bind.name}`;
+}
+
+// bindMethodLines
+// One `prop=` binding's public bind method, as the class's other public
+// members are indented.
+//   cls     — the hybrid's own class, which the template defaults to
+//   binding — the binding and its prop
+function bindMethodLines(cls: string, { bind, prop }: PropBinding): string[] {
+  const subject = `u8g2gl_subject_${bind.type}_base`;
+  return [
+    '    /**',
+    `     * @brief Bind the \`${prop.name}\` prop to ${bind.type === 'int' ? 'an' : 'a'} ${bind.type} subject: ${prop.setter}() is`,
+    "     *        called with the subject's value now and on every change.",
+    `     * @param subject Must outlive the widget; generated subjects do.`,
+    "     * @return false when the binding pool or the subject's observers are full.",
+    '     */',
+    `    template <typename Self = ${cls}>`,
+    `    bool ${bind.name}(${subject}* subject) {`,
+    `        return add_value_binding(subject, U8G2GL_SUBJECT_${bind.type.toUpperCase()}, &${observerName(bind)}<Self>);`,
+    '    }',
+  ];
+}
+
+// observerLines
+// One `prop=` binding's private observer: the handle back to the widget and
+// the subject, then the prop's setter with the value.
+//   binding — the binding and its prop
+function observerLines({ bind, prop }: PropBinding): string[] {
+  const subject = `u8g2gl_subject_${bind.type}_base`;
+  return [
+    `    template <typename Self>`,
+    `    static void ${observerName(bind)}(void* binding) {`,
+    '        Self* self = static_cast<Self*>(binding_object(binding));',
+    `        auto* subject = static_cast<${subject}*>(binding_subject(binding));`,
+    '        if (self == nullptr || subject == nullptr) {',
+    '            return;',
+    '        }',
+    `        self->${prop.setter}(subject->get());`,
+    '    }',
+  ];
 }
 
 // collision
@@ -99,12 +177,20 @@ function headerFor(manifest: WidgetManifest, manifests: ManifestRegistry, stamp:
   }
   const baseClass = classOf(extended);
   const members = viewMembers(manifest, manifests).map((member) => ({ member, cls: memberClass(member, manifests) }));
+  const bound = propBindings(manifest);
   const guard = `${base.toUpperCase()}_HPP`;
   const source = manifest.loc?.file ?? `widgets/${manifest.name}/${manifest.name}.xml`;
 
   // --- Step 2: The header ---
   const lines: string[] = [stamp.trimEnd(), '', `#ifndef ${guard}`, `#define ${guard}`, ''];
-  lines.push(includeBlock([baseClass.include, ...members.map(({ cls }) => cls.include)]), '');
+  const subjectInclude = bound.length > 0 ? ['#include "u8g2gl/u8g2gl_subject.h"'] : [];
+  lines.push(includeBlock([baseClass.include, ...members.map(({ cls }) => cls.include), ...subjectInclude]), '');
+  if (bound.length > 0) {
+    lines.push(
+      `class ${manifest.name};  // The class its bindings call; it derives from ${base}`,
+      '',
+    );
+  }
   lines.push(
     section(`<${manifest.name}>'s <view>, as members (design_spec §6.5)`),
     `// The base class of the layout + C++ widget <${manifest.name}>: its class,`,
@@ -132,6 +218,15 @@ function headerFor(manifest: WidgetManifest, manifests: ManifestRegistry, stamp:
     for (const { member } of members) lines.push(`        this->${member.name} = ${member.name};`);
     lines.push('    }');
   }
+  if (bound.length > 0) {
+    lines.push(
+      '',
+      "    // --- Bindings the manifest declares with prop= (design_spec §13.1) ---",
+      '    // Templates on the class, which is incomplete here: each is instantiated',
+      '    // where generated init calls it, after the class header is included.',
+    );
+    for (const binding of bound) lines.push('', ...bindMethodLines(manifest.name, binding));
+  }
   lines.push('');
   if (members.length === 0) {
     lines.push('    // The <view> has no named element with a class, so no member.');
@@ -143,6 +238,10 @@ function headerFor(manifest: WidgetManifest, manifests: ManifestRegistry, stamp:
       '    // every element is also configured.',
       ...members.map(({ member, cls }) => `    ${cls.name}* ${member.name} = nullptr;  // <${member.tag} name="${member.name}">${member.loc !== undefined ? `, line ${member.loc.line}` : ''}`),
     );
+  }
+  if (bound.length > 0) {
+    lines.push('', 'private:', "    // Each binding's observer: the prop's setter, called with the subject's value.");
+    bound.forEach((binding, index) => lines.push(...(index > 0 ? [''] : []), ...observerLines(binding)));
   }
   lines.push('};', '', `#endif  // ${guard}`, '');
   return lines.join('\n');

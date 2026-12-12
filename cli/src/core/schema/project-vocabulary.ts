@@ -94,6 +94,12 @@ export interface VocabularyAttribute {
   readonly required: boolean;
   /** What applies when it is absent, as it would be written; undefined when nothing does. */
   readonly default?: string;
+  /**
+   * What a new element writes for this required attribute when it has no
+   * default and its type's plainest value would be refused: an enum subject's
+   * `values`, which needs two names.
+   */
+  readonly seed?: string;
   /** What it means, in plain words (design_spec §5.1–§5.3, §8, §10, §14). */
   readonly help: string;
   /** Shown, never edited in a form: changing it is a migration, not an edit (§15.4). */
@@ -482,6 +488,44 @@ function groupElement(tag: string, label: string, help: string): VocabularyEleme
   return { id: tag, file: 'globals.xml', tag, label, parent: 'globals', repeats: false, help, attributes: [] };
 }
 
+// enumSubjectElement
+// An `<enum>` subject (§8.1): an int subject whose values have names. It is not
+// a fifth subject type: at run time it is an int subject holding its value's
+// index, which is why it is described apart from subjectElement().
+function enumSubjectElement(): VocabularyElement {
+  return {
+    id: 'subject-enum',
+    file: 'globals.xml',
+    tag: 'enum',
+    label: 'Enum subject',
+    parent: 'subjects',
+    repeats: true,
+    help:
+      'An enum subject (§8.1): one of a fixed list of named values, which the firmware sets with ' +
+      'ui_set_<name>(UI_<NAME>_<VALUE>). It is held as an int, the index of its value, so it binds wherever an ' +
+      'int subject does and costs what one costs.',
+    attributes: [
+      nameAttribute('subject', 'Bindings name it bare (`bind_index="weather"`), and the firmware sets it through ui_set_<name>().'),
+      {
+        name: 'values',
+        type: { kind: 'string' },
+        required: true,
+        seed: 'off,on',
+        help:
+          'Its values, comma-separated, in order: at least two, each a C identifier, none twice. A value is held as ' +
+          'its index, so the first is 0; reordering them changes what each index means.',
+      },
+      {
+        name: 'value',
+        type: { kind: 'string' },
+        required: false,
+        help: 'The value the firmware boots with, compiled in: one of its values. When absent, the first.',
+        alternatives: [{ element: 'subject-enum', name: 'default' }],
+      },
+    ],
+  };
+}
+
 const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
   {
     id: 'globals',
@@ -498,6 +542,7 @@ const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
   subjectElement('string', 'String subject', { kind: 'string' }, 'It must fit max_len.'),
   subjectElement('bool', 'Bool subject', { kind: 'bool' }, 'true or false.'),
   subjectElement('time', 'Time subject', { kind: 'int' }, 'Unix seconds; a clock draws it.'),
+  enumSubjectElement(),
   groupElement('fonts', 'Fonts', 'The fonts styles and elements may use (§14.1).'),
   {
     id: 'font-builtin',

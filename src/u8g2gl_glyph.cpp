@@ -13,8 +13,12 @@
  *          style properties. Avoids heap allocations or secondary bitmap storage
  *          by using glyphs directly from compiled U8G2 font tables.
  *
- * Description: Implementation of set_glyph, get_glyph, tick, and render methods
- *              for the u8g2gl_glyph widget.
+ * Description: Implementation of set_glyph, get_glyph, the table and its
+ *              index, tick, and render methods for the u8g2gl_glyph widget.
+ *              The table is decoded where it is drawn, not cached: walking a
+ *              few UTF-8 characters costs less than the RAM a cache would
+ *              hold for every glyph widget, and there is nothing to keep in
+ *              step with the pointer.
  */
 #include "u8g2gl/u8g2gl_glyph.h"
 #include "u8g2gl/u8g2gl_coord.h"
@@ -28,6 +32,70 @@
 #elif __has_include("U8g2lib.h")
 #include "U8g2lib.h"
 #endif
+
+namespace {
+
+/** What decode_utf8() returns for a malformed or truncated sequence. */
+constexpr uint32_t kMalformed = 0xFFFFFFFFu;
+
+// decode_utf8
+// One UTF-8 character's codepoint, advancing `text` past it. A malformed lead
+// or continuation byte yields kMalformed and advances one byte, so a walk over
+// bad text still ends. The terminator is never consumed.
+//   text — the position to read from; moved past the character read
+uint32_t decode_utf8(const char*& text) {
+    const auto lead = static_cast<uint8_t>(*text);
+    int extra = 0;
+    uint32_t codepoint = 0;
+    if (lead < 0x80) {
+        codepoint = lead;
+    } else if ((lead & 0xE0) == 0xC0) {
+        codepoint = lead & 0x1F;
+        extra = 1;
+    } else if ((lead & 0xF0) == 0xE0) {
+        codepoint = lead & 0x0F;
+        extra = 2;
+    } else if ((lead & 0xF8) == 0xF0) {
+        codepoint = lead & 0x07;
+        extra = 3;
+    } else {
+        ++text;
+        return kMalformed;
+    }
+    ++text;
+    for (int i = 0; i < extra; ++i) {
+        const auto next = static_cast<uint8_t>(*text);
+        if ((next & 0xC0) != 0x80) {
+            return kMalformed;  // Truncated: the terminator or a new lead stays unread.
+        }
+        codepoint = (codepoint << 6) | (next & 0x3F);
+        ++text;
+    }
+    return codepoint;
+}
+
+// encode_utf8
+// A 16-bit codepoint as UTF-8 into `out`, terminated, for measuring it as
+// U8G2 measures a label's text.
+//   codepoint — the glyph
+//   out       — at least four bytes
+void encode_utf8(uint16_t codepoint, char* out) {
+    if (codepoint < 0x80) {
+        out[0] = static_cast<char>(codepoint);
+        out[1] = '\0';
+    } else if (codepoint < 0x800) {
+        out[0] = static_cast<char>(0xC0 | (codepoint >> 6));
+        out[1] = static_cast<char>(0x80 | (codepoint & 0x3F));
+        out[2] = '\0';
+    } else {
+        out[0] = static_cast<char>(0xE0 | (codepoint >> 12));
+        out[1] = static_cast<char>(0x80 | ((codepoint >> 6) & 0x3F));
+        out[2] = static_cast<char>(0x80 | (codepoint & 0x3F));
+        out[3] = '\0';
+    }
+}
+
+}  // namespace
 
 // u8g2gl_glyph::set_glyph
 // Assigns 16-bit glyph codepoint and flags the object as dirty.
@@ -44,6 +112,90 @@ uint16_t u8g2gl_glyph::get_glyph() const {
     return glyph_;
 }
 
+// u8g2gl_glyph::set_glyphs
+// Keeps the table's pointer, never a copy ([D-1]), and flags a redraw.
+//   table — UTF-8 glyphs, one per character, or nullptr for none
+void u8g2gl_glyph::set_glyphs(const char* table) {
+    glyphs_ = table;
+    mark_dirty();
+}
+
+// u8g2gl_glyph::get_glyphs
+// Accessor for the table pointer.
+const char* u8g2gl_glyph::get_glyphs() const {
+    return glyphs_;
+}
+
+// u8g2gl_glyph::set_index
+// Chooses the table's glyph. An unchanged index schedules no frame (§11.2), so
+// a subject re-notifying the same value costs nothing.
+//   index — zero-based; outside the table draws nothing
+void u8g2gl_glyph::set_index(int32_t index) {
+    if (index == index_) {
+        return;
+    }
+    index_ = index;
+    mark_dirty();
+}
+
+// u8g2gl_glyph::get_index
+// Accessor for the index.
+int32_t u8g2gl_glyph::get_index() const {
+    return index_;
+}
+
+// u8g2gl_glyph::bind_index
+// Registers the observer that applies an int subject's value as the index.
+//   subject — the subject; an enum subject holds its value's index
+bool u8g2gl_glyph::bind_index(u8g2gl_subject_int_base* subject) {
+    return add_value_binding(subject, U8G2GL_SUBJECT_INT, &u8g2gl_glyph::on_index_changed);
+}
+
+// u8g2gl_glyph::on_index_changed
+// Observer callback registered only by bind_index(), so the downcast is safe.
+//   binding — handle from add_value_binding(); inactive after destruction
+void u8g2gl_glyph::on_index_changed(void* binding) {
+    auto* glyph = static_cast<u8g2gl_glyph*>(binding_object(binding));
+    auto* subject = static_cast<u8g2gl_subject_int_base*>(binding_subject(binding));
+    if (!glyph || !subject) {
+        return;
+    }
+    glyph->set_index(subject->get());
+}
+
+// u8g2gl_glyph::drawn_glyph
+// The codepoint render() draws: the table's index-th character when a table is
+// set, otherwise the single codepoint. Walks the table from its start.
+// Returns 0 when nothing is drawn.
+uint16_t u8g2gl_glyph::drawn_glyph() const {
+    // --- Step 1: No table: the single codepoint ---
+    if (glyphs_ == nullptr) {
+        return glyph_;
+    }
+    if (index_ < 0) {
+        return 0;
+    }
+
+    // --- Step 2: Walk to the index-th character ---
+    const char* cursor = glyphs_;
+    for (int32_t i = 0; i < index_; ++i) {
+        if (*cursor == '\0') {
+            return 0;
+        }
+        (void)decode_utf8(cursor);
+    }
+    if (*cursor == '\0') {
+        return 0;  // Past the table's end.
+    }
+
+    // --- Step 3: Its codepoint, if U8G2 can draw it and it is not a space ---
+    const uint32_t codepoint = decode_utf8(cursor);
+    if (codepoint == kMalformed || codepoint > 0xFFFFu || codepoint == ' ') {
+        return 0;
+    }
+    return static_cast<uint16_t>(codepoint);
+}
+
 // u8g2gl_glyph::tick
 // Static widget lifecycle: returns U8G2GL_IDLE as glyphs do not animate.
 // Enables low-power MCU sleep hinting ([D-15]).
@@ -57,8 +209,9 @@ uint32_t u8g2gl_glyph::tick(uint32_t now_ms) {
 // Draws the glyph onto the display according to resolved styling and coordinates.
 //   display — U8G2 display driver instance
 void u8g2gl_glyph::render(U8G2& display) {
-    // --- Step 1: Early exit if no glyph is assigned ---
-    if (glyph_ == 0) {
+    // --- Step 1: Early exit if nothing is drawn ---
+    const uint16_t codepoint = drawn_glyph();
+    if (codepoint == 0) {
         return;
     }
 
@@ -69,8 +222,35 @@ void u8g2gl_glyph::render(U8G2& display) {
     display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
     display.setFontMode(static_cast<uint8_t>(style_.font_mode));
 
-    // --- Step 3: Draw glyph ---
+    // --- Step 3: Place it as a one-character label is ---
+    // The same arithmetic as u8g2gl_label: the glyph's width as U8G2 measures
+    // the character's UTF-8, its box's height as the font's ascent less its
+    // descent, with the font position at the top (u8g2gl_state_saver, §11.3).
+    // An axis with no extent has nothing to place against: the glyph draws at
+    // the widget's own x or y, as it always did.
+    char encoded[4];
+    encode_utf8(codepoint, encoded);
+    const int width = static_cast<int>(display.getUTF8Width(encoded));
+    const int font_height = static_cast<int>(display.getAscent()) - static_cast<int>(display.getDescent());
+    int x_offset = 0;
+    if (w_ > 0) {
+        if (style_.align == U8G2GL_ALIGN_CENTER) {
+            x_offset = (w_ - width) / 2;
+        } else if (style_.align == U8G2GL_ALIGN_RIGHT) {
+            x_offset = w_ - width;
+        }
+    }
+    int y_offset = 0;
+    if (h_ > 0) {
+        if (style_.valign == U8G2GL_VALIGN_BOTTOM) {
+            y_offset = h_ - font_height;
+        } else if (style_.valign == U8G2GL_VALIGN_CENTER) {
+            y_offset = (h_ - font_height) / 2;
+        }
+    }
+
+    // --- Step 4: Draw glyph ---
     // The origin wraps explicitly; U8G2's glyph renderer clips a glyph partly
     // off the left or top edge to its visible part — see u8g2gl_coord_pos().
-    display.drawGlyph(u8g2gl_coord_pos(x_), u8g2gl_coord_pos(y_), glyph_);
+    display.drawGlyph(u8g2gl_coord_pos(x_ + x_offset), u8g2gl_coord_pos(y_ + y_offset), codepoint);
 }

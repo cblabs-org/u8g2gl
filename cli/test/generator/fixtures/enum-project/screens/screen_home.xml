@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="home">
+    <view>
+        <!-- Shown only while it rains: ref_value names a value. -->
+        <u8g2gl_label name="rain_note" x="0" y="0" width="60" height="12"
+                      font="u8g2_font_6x10_mr" text="Rain">
+            <bind_flag_if_not_eq subject="weather" ref_value="rain" flag="hidden" />
+        </u8g2gl_label>
+        <!-- Hidden while the mode is off. -->
+        <u8g2gl_label name="mode_note" x="64" y="0" width="60" height="12"
+                      font="u8g2_font_6x10_mr" text="On">
+            <bind_flag_if_eq subject="mode" ref_value="off" flag="hidden" />
+        </u8g2gl_label>
+        <!-- An index still works as a ref_value: hidden past partly_cloudy (2). -->
+        <u8g2gl_label name="dry_note" x="0" y="16" width="60" height="12"
+                      font="u8g2_font_6x10_mr" text="Dry">
+            <bind_flag_if_gt subject="weather" ref_value="2" flag="hidden" />
+        </u8g2gl_label>
+        <!-- An enum subject binds wherever an int subject does: its index. -->
+        <u8g2gl_progress_bar name="level" x="0" y="32" width="120" height="8"
+                             bind_value="weather" />
+        <u8g2gl_label name="index_text" x="0" y="44" width="60" height="12"
+                      font="u8g2_font_6x10_mr" bind_text="weather" bind_text_fmt="%d" />
+        <!-- A glyph chosen by the enum: one per value, in order. none is a
+             space, which draws nothing; centred in its box. -->
+        <u8g2gl_glyph name="sky" x="64" y="44" width="20" height="20"
+                      font="u8g2_font_unifont_t_symbols" glyphs=" ☀☁☂"
+                      bind_index="weather" align="center" valign="center" />
+    </view>
+</screen>

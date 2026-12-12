@@ -6,7 +6,8 @@
  * File: widgets/wd_meter/wd_meter.cpp
  * Purpose: wd_meter's behaviour: what it records at construction and when its
  *          view is ready, including the limit its setter was given, and how
- *          it moves, resizes and hides its elements.
+ *          it moves, resizes and hides its elements, and what its bound
+ *          `online` prop does.
  * Description: Every change goes through the elements' own setters, which mark
  *              the frame dirty, so the class never needs to.
  */
@@ -28,6 +29,18 @@ void wd_meter::on_view_ready() {
     // Init calls the prop setters before this hook, so a written limit is here.
     limit_when_ready_ = limit_;
     ready_ = true;
+}
+
+// wd_meter::set_online
+// The setter bind_online() calls: hides the value while the meter is offline.
+// Bindings register after every element is configured, so `value` is set
+// whenever a binding calls this; a direct call before attach is tolerated.
+void wd_meter::set_online(bool online) {
+    online_ = online;
+    ++online_calls_;
+    if (value != nullptr) {
+        value->set_hidden(!online);
+    }
 }
 
 void wd_meter::show_value(bool shown) {

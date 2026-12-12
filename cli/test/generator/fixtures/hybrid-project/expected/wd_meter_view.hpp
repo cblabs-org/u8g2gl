@@ -9,6 +9,9 @@
 
 #include "u8g2gl/u8g2gl_label.h"
 #include "u8g2gl/u8g2gl_obj.h"
+#include "u8g2gl/u8g2gl_subject.h"
+
+class wd_meter;  // The class its bindings call; it derives from wd_meter_view
 
 // --- <wd_meter>'s <view>, as members (design_spec §6.5) ---
 // The base class of the layout + C++ widget <wd_meter>: its class,
@@ -34,13 +37,61 @@ public:
         this->value = value;
     }
 
+    // --- Bindings the manifest declares with prop= (design_spec §13.1) ---
+    // Templates on the class, which is incomplete here: each is instantiated
+    // where generated init calls it, after the class header is included.
+
+    /**
+     * @brief Bind the `level` prop to an int subject: set_level() is
+     *        called with the subject's value now and on every change.
+     * @param subject Must outlive the widget; generated subjects do.
+     * @return false when the binding pool or the subject's observers are full.
+     */
+    template <typename Self = wd_meter>
+    bool bind_level(u8g2gl_subject_int_base* subject) {
+        return add_value_binding(subject, U8G2GL_SUBJECT_INT, &u8g2gl_on_bind_level<Self>);
+    }
+
+    /**
+     * @brief Bind the `online` prop to a bool subject: set_online() is
+     *        called with the subject's value now and on every change.
+     * @param subject Must outlive the widget; generated subjects do.
+     * @return false when the binding pool or the subject's observers are full.
+     */
+    template <typename Self = wd_meter>
+    bool bind_online(u8g2gl_subject_bool_base* subject) {
+        return add_value_binding(subject, U8G2GL_SUBJECT_BOOL, &u8g2gl_on_bind_online<Self>);
+    }
+
 protected:
     // Null while the widget's constructor runs: never touch them there. Set
     // before any setter is called; on_view_ready() is the first hook at which
     // every element is also configured.
-    u8g2gl_label* caption = nullptr;  // <u8g2gl_label name="caption">, line 13
-    u8g2gl_obj* panel = nullptr;  // <u8g2gl_obj name="panel">, line 15
-    u8g2gl_label* value = nullptr;  // <u8g2gl_label name="value">, line 16
+    u8g2gl_label* caption = nullptr;  // <u8g2gl_label name="caption">, line 22
+    u8g2gl_obj* panel = nullptr;  // <u8g2gl_obj name="panel">, line 24
+    u8g2gl_label* value = nullptr;  // <u8g2gl_label name="value">, line 25
+
+private:
+    // Each binding's observer: the prop's setter, called with the subject's value.
+    template <typename Self>
+    static void u8g2gl_on_bind_level(void* binding) {
+        Self* self = static_cast<Self*>(binding_object(binding));
+        auto* subject = static_cast<u8g2gl_subject_int_base*>(binding_subject(binding));
+        if (self == nullptr || subject == nullptr) {
+            return;
+        }
+        self->set_level(subject->get());
+    }
+
+    template <typename Self>
+    static void u8g2gl_on_bind_online(void* binding) {
+        Self* self = static_cast<Self*>(binding_object(binding));
+        auto* subject = static_cast<u8g2gl_subject_bool_base*>(binding_subject(binding));
+        if (self == nullptr || subject == nullptr) {
+            return;
+        }
+        self->set_online(subject->get());
+    }
 };
 
 #endif  // WD_METER_VIEW_HPP
