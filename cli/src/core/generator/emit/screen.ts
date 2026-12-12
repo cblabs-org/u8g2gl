@@ -486,11 +486,14 @@ function drawCallStep(
   // *something* then does — WO7b's positioning rule covers an under-determined
   // start, not a size that is simply absent. So a box with no width and no
   // bind_width reaches here, and is refused rather than thrown on.
+  // Inside a container, positions are spelled from its current corner (§7.2).
+  const container = element.parentIndex === U8G2GL_NO_PARENT ? undefined : context.objects[element.parentIndex];
   const sources = drawArgumentSources({
     manifest: placement.manifest,
     resolved: placement.absolute,
     bindings: element.bindings,
     origin: placement.origin,
+    container,
   });
   const missing = sources.filter((source) => source.kind === 'none').map((source) => source.prop);
   if (missing.length > 0) {
@@ -513,6 +516,7 @@ function drawCallStep(
     resolved: placement.absolute,
     bindings: element.bindings,
     origin: placement.origin,
+    container,
   });
   const statement = `${call.fn}(display, ${call.args.join(', ')});  // ${element.identifier}: no object (§13.5)`;
   const guard = guardOf(element, node.tag, context);
@@ -520,8 +524,8 @@ function drawCallStep(
   if (clipObject === undefined) {
     return { guard, lines: [`    ${statement}`], ownBlock: false };
   }
-  const container = context.objects[clipObject];
-  const containerName = container === undefined ? String(clipObject) : cpp(container);
+  const clipContainer = context.objects[clipObject];
+  const containerName = clipContainer === undefined ? String(clipObject) : cpp(clipContainer);
   return {
     guard,
     lines: [
@@ -847,6 +851,15 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     '',
     section(`init: construct, ${INIT_STEPS.map((step) => stepBlocks[step].title).join(', ')}${views.length === 0 ? '' : ', view ready'} (§13.7)`),
     `void ${fn('init')}() {`,
+    ...(hasObjects
+      ? [
+          "    // This screen's tree is in scope for the whole of init, which runs before",
+          '    // any screen is active, so a container moved during init (by a setter, a',
+          "    // binding or a widget's view-ready hook) carries its contents (§7.2).",
+          `    const u8g2gl_event_scope tree_scope(${objs}, ${parents}, ${objects.length});`,
+          '',
+        ]
+      : []),
     '    // --- Step 1: Construct ---',
     ...construct,
     ...initSteps,
@@ -886,6 +899,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     '    // container and a hidden container hides its children (§11.3). A draw',
     '    // call has no object, so its visibility is the build-time guard (§13.5).',
     "    // A bound draw call inside a container is drawn inside that container's clip, as an object would be (§13.5).",
+    "    // A draw call inside a container is placed from the container's current corner, so it follows a move (§7.2).",
     ...(renderSteps.length === 0 ? ['    (void)display;'] : renderBody(renderSteps)),
     '}',
     '',

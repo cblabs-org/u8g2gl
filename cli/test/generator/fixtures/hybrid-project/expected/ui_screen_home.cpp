@@ -76,6 +76,11 @@ static const uint8_t ui_screen_home_parents[] = {
 
 // --- init: construct, apply styles, set properties, register bindings, view ready (§13.7) ---
 void ui_screen_home_init() {
+    // This screen's tree is in scope for the whole of init, which runs before
+    // any screen is active, so a container moved during init (by a setter, a
+    // binding or a widget's view-ready hook) carries its contents (§7.2).
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 14);
+
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static (§13.7). Each layout +
     // C++ widget is then handed its <view>'s elements, before anything is
@@ -188,19 +193,20 @@ void ui_screen_home_render(U8G2& display) {
     // container and a hidden container hides its children (§11.3). A draw
     // call has no object, so its visibility is the build-time guard (§13.5).
     // A bound draw call inside a container is drawn inside that container's clip, as an object would be (§13.5).
+    // A draw call inside a container is placed from the container's current corner, so it follows a move (§7.2).
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 0);  // ui_obj_left
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 1);  // ui_obj_left_caption
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 2);  // ui_obj_left_panel
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 3);  // ui_obj_left_value
     if (!ui_obj_left.is_hidden()) {
-        u8g2gl_draw_hline(display, 0, 25, 60);  // left_rule: no object (§13.5)
+        u8g2gl_draw_hline(display, u8g2gl_coord_bound(ui_obj_left.get_x(), 0), u8g2gl_coord_bound(ui_obj_left.get_y(), 25), 60);  // left_rule: no object (§13.5)
     }
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 4);  // ui_obj_right
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 5);  // ui_obj_right_caption
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 6);  // ui_obj_right_panel
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 7);  // ui_obj_right_value
     if (!ui_obj_right.is_hidden()) {
-        u8g2gl_draw_hline(display, 64, 25, 60);  // right_rule: no object (§13.5)
+        u8g2gl_draw_hline(display, u8g2gl_coord_bound(ui_obj_right.get_x(), 0), u8g2gl_coord_bound(ui_obj_right.get_y(), 25), 60);  // right_rule: no object (§13.5)
     }
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 8);  // ui_obj_pair
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 9);  // ui_obj_pair_title
@@ -209,7 +215,7 @@ void ui_screen_home_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 12);  // ui_obj_pair_inner_panel
     u8g2gl_render_object(display, ui_screen_home_objs, ui_screen_home_parents, 13);  // ui_obj_pair_inner_value
     if (!ui_obj_pair.is_hidden() && !ui_obj_pair_inner.is_hidden()) {
-        u8g2gl_draw_hline(display, 0, 63, 60);  // pair_inner_rule: no object (§13.5)
+        u8g2gl_draw_hline(display, u8g2gl_coord_bound(ui_obj_pair_inner.get_x(), 0), u8g2gl_coord_bound(ui_obj_pair_inner.get_y(), 25), 60);  // pair_inner_rule: no object (§13.5)
     }
 }
 

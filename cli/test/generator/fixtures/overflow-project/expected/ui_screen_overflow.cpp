@@ -40,6 +40,11 @@ static const uint8_t ui_screen_overflow_parents[] = {
 
 // --- init: construct, apply styles, set properties, register bindings (§13.7) ---
 void ui_screen_overflow_init() {
+    // This screen's tree is in scope for the whole of init, which runs before
+    // any screen is active, so a container moved during init (by a setter, a
+    // binding or a widget's view-ready hook) carries its contents (§7.2).
+    const u8g2gl_event_scope tree_scope(ui_screen_overflow_objs, ui_screen_overflow_parents, 4);
+
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static (§13.7); nothing to do.
 
@@ -93,6 +98,7 @@ void ui_screen_overflow_render(U8G2& display) {
     // container and a hidden container hides its children (§11.3). A draw
     // call has no object, so its visibility is the build-time guard (§13.5).
     // A bound draw call inside a container is drawn inside that container's clip, as an object would be (§13.5).
+    // A draw call inside a container is placed from the container's current corner, so it follows a move (§7.2).
     u8g2gl_render_object(display, ui_screen_overflow_objs, ui_screen_overflow_parents, 0);  // ui_obj_panel
     u8g2gl_render_object(display, ui_screen_overflow_objs, ui_screen_overflow_parents, 1);  // ui_obj_boxed
     u8g2gl_render_object(display, ui_screen_overflow_objs, ui_screen_overflow_parents, 2);  // ui_obj_spilling

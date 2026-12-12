@@ -38,6 +38,16 @@
  *                 properties holds it, never re-parsed from the attribute text;
  *              3. **declared default** — the manifest's.
  *
+ *              **Inside a container, a position follows the container** (§7.2):
+ *              an element drawn without an object has no position of its own
+ *              to carry when its nearest enclosing object moves, so each of
+ *              its positions (`x`, `y`, every endpoint) is spelled from that
+ *              object's *current* corner: `u8g2gl_coord_bound(ui_obj_left.get_x(),
+ *              25)` for a written one, and the same with the subject's read in
+ *              place of `25` for a bound one. It then moves exactly as an
+ *              object child does, which is what keeps realisation unobservable
+ *              ([D-18]). An element on the screen keeps literal positions.
+ *
  *              The leading `U8G2& display` parameter is *not* returned: it is
  *              not a prop, and the caller emitting the statement supplies it.
  *              Isomorphic; deterministic (§13.9).
@@ -47,6 +57,7 @@
  * - BOUND_INTEGER_HELPER: The runtime function a bound integer argument is spelled through
  * - DrawCall:            A free function and its argument list
  * - DrawCallInput:       What assembling one needs
+ * - PositionAxis:        The corner axis a position is spelled from
  * - DrawFunction:        A drawing element's function and argument props
  * - DrawArgumentSource:  Where one argument comes from — bound, written, default
  * - drawFunctionOf():    The function and argument order (shared with the editor registry)
@@ -61,7 +72,8 @@ import type { EffectiveManifest } from '../../manifest/manifest-registry.js';
 import type { PropDef } from '../../schema/widget-manifest.js';
 import { subjectIdentifier, type ResolvedElement } from '../../resolver/index.js';
 import { U8G2GL_NO_PARENT, type RealisedBinding, type RealisedElement } from '../../realise/index.js';
-import { boundPositionOrigin, DISPLAY_ORIGIN, type Origin } from './placement.js';
+import { objectIdentifier } from '../../resolver/mangle.js';
+import { boundPositionOrigin, DISPLAY_ORIGIN, POSITION_BINDINGS, type Origin } from './placement.js';
 import { cppValue } from './value.js';
 
 /**
@@ -117,14 +129,23 @@ export interface DrawFunction {
   readonly props: readonly PropDef[];
 }
 
+/** The corner axis of the enclosing object a position is spelled from. */
+export type PositionAxis = 'x' | 'y';
+
 /**
  * Where one argument of a draw call comes from. `none` is a prop with no binding,
  * no written value and no default — a gap in validation, which the firmware
  * emitter refuses before spelling the call.
  *
- * A `bound` source's `origin` is what is added to the subject's value: the
- * container's absolute origin for a bound position (§7.2), undefined for any
- * other bound prop. The firmware call spells undefined as `0`
+ * `axis` is present on a position of an element inside a container: the value
+ * (the `literal`, or the subject's) is then relative to the enclosing object,
+ * and is added to that object's current corner on `axis` at draw time, so the
+ * element follows the object when it moves (§7.2). Absent, a `literal` is the
+ * absolute value.
+ *
+ * A `bound` source's `origin` is what is added to the subject's value when it
+ * has no `axis`: 0 for a position on the screen, undefined for any other bound
+ * prop. The firmware call spells undefined as `0`
  * ({@link BOUND_INTEGER_HELPER}); the scene leaves it out, and the editor host
  * reads its absence as 0, so the two clamp the same sum.
  */
@@ -134,8 +155,14 @@ export type DrawArgumentSource =
       readonly kind: 'bound';
       readonly binding: RealisedBinding;
       readonly origin: number | undefined;
+      readonly axis?: PositionAxis;
     }
-  | { readonly prop: PropDef; readonly kind: 'written' | 'default'; readonly literal: string }
+  | {
+      readonly prop: PropDef;
+      readonly kind: 'written' | 'default';
+      readonly literal: string;
+      readonly axis?: PositionAxis;
+    }
   | { readonly prop: PropDef; readonly kind: 'none' };
 
 /** Everything {@link drawCallFor} needs about one drawing element. */
@@ -147,10 +174,16 @@ export interface DrawCallInput {
   /** Its bindings, with the overload realisation already chose (WO8b). */
   readonly bindings: readonly RealisedBinding[];
   /**
-   * Its container's absolute corner, which a bound position is relative to
-   * (§7.2). Absent means the display's corner — an element on the screen.
+   * Its container's designed absolute corner (§7.2). Absent means the
+   * display's corner — an element on the screen.
    */
   readonly origin?: Origin;
+  /**
+   * Its nearest enclosing object, whose current corner its positions are
+   * spelled from (§7.2); absent for an element on the screen. When present,
+   * `origin` is that object's designed corner.
+   */
+  readonly container?: RealisedElement;
 }
 
 // argumentError
@@ -162,6 +195,23 @@ function argumentError(manifest: EffectiveManifest, prop: PropDef, why: string):
     `Cannot emit the '${prop.name}' argument of <${manifest.name}>'s draw call: ${why}. Emission runs ` +
       `only on a validated document, so this is a gap in validation (§13.1, §13.2).`,
   );
+}
+
+// positionAxisOf
+// The axis a prop positions the element along, or undefined for a length or
+// any non-coordinate prop: `x` and `y` themselves, and each endpoint the
+// resolver settled as a point.
+//   prop     — the prop
+//   resolved — the element, for its endpoints' axes
+function positionAxisOf(prop: PropDef, resolved: ResolvedElement): PositionAxis | undefined {
+  if (prop.name === 'x' || prop.name === 'y') {
+    return prop.name;
+  }
+  const extra = resolved.extras.find((candidate) => candidate.attribute === prop.name);
+  if (extra?.kind !== 'point' || extra.axis === undefined) {
+    return undefined;
+  }
+  return extra.axis === 'horizontal' ? 'x' : 'y';
 }
 
 /**
@@ -285,21 +335,31 @@ export function drawFunctionOf(manifest: EffectiveManifest): DrawFunction {
  * @throws Error as {@link drawFunctionOf} does.
  */
 export function drawArgumentSources(input: DrawCallInput): readonly DrawArgumentSource[] {
-  const { manifest, resolved, bindings } = input;
+  const { manifest, resolved, bindings, container } = input;
+  const origin = input.origin ?? DISPLAY_ORIGIN;
   return drawFunctionOf(manifest).props.map((prop): DrawArgumentSource => {
+    // --- Step 1: Bound — inside a container, from its current corner ---
     const bound = bindingFor(prop, bindings);
     if (bound !== undefined) {
-      return {
-        prop,
-        kind: 'bound',
-        binding: bound,
-        origin: boundPositionOrigin(bound.attribute, input.origin ?? DISPLAY_ORIGIN),
-      };
+      const axis = container === undefined ? undefined : POSITION_BINDINGS[bound.attribute];
+      return axis === undefined
+        ? { prop, kind: 'bound', binding: bound, origin: boundPositionOrigin(bound.attribute, origin) }
+        : { prop, kind: 'bound', binding: bound, origin: undefined, axis };
     }
+
+    // --- Step 2: Written — a position inside a container, relative to it ---
+    // The resolver settled it absolute, from the container's designed corner,
+    // so that corner comes off again: what remains is the place the author gave
+    // it inside the container, which the current corner is added to.
     const literal = resolvedLiteralFor(prop, resolved);
     if (literal !== undefined) {
-      return { prop, kind: 'written', literal };
+      const axis = container === undefined ? undefined : positionAxisOf(prop, resolved);
+      return axis === undefined
+        ? { prop, kind: 'written', literal }
+        : { prop, kind: 'written', literal: String(Number(literal) - origin[axis]), axis };
     }
+
+    // --- Step 3: The declared default ---
     return prop.default !== undefined ? { prop, kind: 'default', literal: prop.default } : { prop, kind: 'none' };
   });
 }
@@ -315,8 +375,16 @@ export function drawArgumentSources(input: DrawCallInput): readonly DrawArgument
  *         see {@link argumentError}.
  */
 export function drawCallFor(input: DrawCallInput): DrawCall {
-  const { manifest } = input;
+  const { manifest, container } = input;
   const { fn } = drawFunctionOf(manifest);
+  // The enclosing object's current corner on an axis, which a position inside
+  // it is added to; read at draw time, so a moved container is followed.
+  const corner = (axis: PositionAxis): string => {
+    if (container === undefined) {
+      throw new Error(`A position of <${manifest.name}> is container-relative but no container was given.`);
+    }
+    return `${objectIdentifier(container.identifier)}.get_${axis}()`;
+  };
 
   // Each argument from its source: bound, then written, then the declared default.
   const args = drawArgumentSources(input).map((source) => {
@@ -328,12 +396,19 @@ export function drawCallFor(input: DrawCallInput): DrawCall {
         if (source.prop.type !== 'int') {
           return read;
         }
+        if (source.axis !== undefined) {
+          return `${BOUND_INTEGER_HELPER}(${corner(source.axis)}, ${read})`;
+        }
         const origin = cppValue({ name: 'origin', type: 'int' }, String(source.origin ?? 0));
         return `${BOUND_INTEGER_HELPER}(${origin}, ${read})`;
       }
       case 'written':
       case 'default':
-        return cppValue(source.prop, source.literal);
+        // A position inside a container goes through the same clamp a bound
+        // one does, so the two realisations agree at the edge of int16_t.
+        return source.axis === undefined
+          ? cppValue(source.prop, source.literal)
+          : `${BOUND_INTEGER_HELPER}(${corner(source.axis)}, ${cppValue(source.prop, source.literal)})`;
       case 'none':
         throw argumentError(
           manifest,

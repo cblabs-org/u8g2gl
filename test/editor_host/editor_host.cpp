@@ -57,7 +57,7 @@ bool editor_host::load(const std::string& scene_path) {
     if (!parse_error.empty()) {
         return fail(parse_error);
     }
-    if (scene_.get("format").as_string() != "u8g2gl-scene" || scene_.get("version").as_int() != 6) {
+    if (scene_.get("format").as_string() != "u8g2gl-scene" || scene_.get("version").as_int() != 7) {
         return fail("not a version 6 u8g2gl scene description");
     }
     for (const scene_json& described : scene_.get("subjects").items()) {
@@ -483,6 +483,10 @@ bool editor_host::build(const std::string& screen) {
     if (static_cast<int32_t>(objects_.size()) != screen_->get("objects").as_int()) {
         return fail("object count disagrees with the scene");
     }
+    // The built tree is in scope for the rest of the build, as generated init
+    // scopes its screen's, so a container a setter, a binding or
+    // on_view_ready() moves carries its contents (§7.2).
+    const u8g2gl_event_scope tree_scope(objects_.data(), parents_.data(), static_cast<uint8_t>(objects_.size()));
     // Each layout + C++ widget gets its members before anything is configured.
     for (size_t i = 0; i < objects.size(); ++i) {
         if (!attach_view(i, *objects[i])) {
@@ -554,8 +558,12 @@ bool editor_host::visible(const scene_json& element, bool* shown) {
 // Draw-by-name: each argument placed by its param's name; a bound one read from
 // its subject now and clamped with its origin, as firmware's
 // `u8g2gl_coord_bound(origin, ui_subject_x.get())` is at draw time; an absent
-// one left NONE for the thunk's default. A call the scene marks `clip` is drawn
-// inside that object's u8g2gl_clip_scope, the guard firmware draws it inside.
+// one left NONE for the thunk's default. A position the scene marks with an
+// `axis` is relative to the call's `container`, and is added to that object's
+// current corner, as firmware's `u8g2gl_coord_bound(ui_obj_c.get_x(), 25)`
+// is, so the call follows a moved container (§7.2). A call the scene marks
+// `clip` is drawn inside that object's u8g2gl_clip_scope, the guard firmware
+// draws it inside.
 bool editor_host::draw_call(U8G2& display, const scene_json& element) {
     const std::string& name = element.get("name").as_string();
     const u8g2gl_editor_drawing* drawing =
@@ -570,6 +578,14 @@ bool editor_host::draw_call(U8G2& display, const scene_json& element) {
     if (!shown) {
         return true;
     }
+    const u8g2gl_obj* container = nullptr;
+    if (element.has("container")) {
+        const int32_t at = element.get("container").as_int();
+        if (at < 0 || static_cast<size_t>(at) >= objects_.size()) {
+            return fail(name + ": container names a missing object");
+        }
+        container = objects_[static_cast<size_t>(at)];
+    }
     std::vector<u8g2gl_editor_value> args(drawing->param_count);
     for (const scene_json& argument : element.get("arguments").items()) {
         const std::string& param = argument.get("name").as_string();
@@ -578,6 +594,15 @@ bool editor_host::draw_call(U8G2& display, const scene_json& element) {
             return fail(name + "." + param + ": no such argument");
         }
         u8g2gl_editor_value& arg = args[static_cast<size_t>(index)];
+        // A position inside a container: the container's current corner on its axis.
+        int16_t corner = 0;
+        const bool relative = argument.has("axis");
+        if (relative) {
+            if (container == nullptr) {
+                return fail(name + "." + param + ": a relative position with no container");
+            }
+            corner = argument.get("axis").as_string() == "y" ? container->get_y() : container->get_x();
+        }
         if (argument.has("subject")) {
             subject_slot* slot = subject(argument.get("subject").as_string());
             if (slot == nullptr) {
@@ -591,12 +616,15 @@ bool editor_host::draw_call(U8G2& display, const scene_json& element) {
             // container-relative (§7.2) and carries its origin in the scene; a
             // size carries none and clamps with 0, as firmware spells it.
             if (arg.type == U8G2GL_EDITOR_INT) {
-                const int16_t origin =
-                    argument.has("origin") ? static_cast<int16_t>(argument.get("origin").as_int()) : 0;
+                const int16_t origin = relative               ? corner
+                                       : argument.has("origin") ? static_cast<int16_t>(argument.get("origin").as_int())
+                                                                : 0;
                 arg.integer = u8g2gl_coord_bound(origin, arg.integer);
             }
         } else if (!value_for(drawing->params[index].type, argument.get("value"), name + "." + param, &arg)) {
             return false;
+        } else if (relative && arg.type == U8G2GL_EDITOR_INT) {
+            arg.integer = u8g2gl_coord_bound(corner, arg.integer);
         }
     }
     // Arguments are read before the clip is set rather than after, as firmware
