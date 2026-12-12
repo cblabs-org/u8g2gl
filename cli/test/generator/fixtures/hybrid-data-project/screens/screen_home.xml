@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Two <wd_headlines>, so each instance has its own storage sized from its
+     own capacity: `news` declares 3 headlines and writes its setter prop,
+     `alerts` leaves both at their defaults. -->
+<screen name="home">
+    <view>
+        <wd_headlines name="news" x="0" y="0" width="120" height="12"
+                      max_headlines="3" start_index="1" />
+        <wd_headlines name="alerts" x="0" y="20" width="120" height="12" />
+    </view>
+</screen>

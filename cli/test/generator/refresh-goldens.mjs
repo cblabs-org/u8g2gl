@@ -7,7 +7,7 @@
  * Purpose: Rewrites every committed generator expectation: the WO9 golden files
  *          from the `emit-project` fixture, the `overflow-project`, `valign-project`,
  *          `progress-frame-project` and
- *          `hybrid-project`, `events-project`, `new-widget-project` and `enum-project` fixtures', the compile-layer fixture's
+ *          `hybrid-project`, `events-project`, `new-widget-project`, `enum-project` and `hybrid-data-project` fixtures', the compile-layer fixture's
  *          `generated/` directory, which the C++ test suite builds, the
  *          large-font guard fixture's, whose fonts unit it compiles, and the
  *          static-children, collection-data and fill-guard fixtures', firmware
@@ -94,6 +94,15 @@ const FIXTURES = [
     project: resolve(here, 'fixtures/enum-project'),
     expected: resolve(here, 'fixtures/enum-project/expected'),
     editor: resolve(here, 'fixtures/enum-project/expected_editor'),
+  },
+  // Run-time data on a layout + C++ widget (§6.5): its storage, facade,
+  // attach_rows() and fill entry, compiled and filled by the C++ suite
+  // (test_hybrid_data.cpp), and the editor target the canvas fills from a
+  // sample set (hybrid-data-golden.test.ts checks the goldens).
+  {
+    project: resolve(here, 'fixtures/hybrid-data-project'),
+    expected: resolve(here, 'fixtures/hybrid-data-project/expected'),
+    editor: resolve(here, 'fixtures/hybrid-data-project/expected_editor'),
   },
   {
     project: resolve(here, '../../../test/generated_fixture'),

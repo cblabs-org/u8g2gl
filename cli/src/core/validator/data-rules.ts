@@ -17,7 +17,8 @@
  *              section 9. A project manifest on a schema before 0.7 is told to
  *              declare 0.7, once per `<data>`, and nothing more is judged: the
  *              block is not yet part of its vocabulary. Otherwise the block
- *              must belong to a manifest with a class of its own, name a C++
+ *              must belong to a manifest with a class of its own (a C++-only
+ *              or a layout + C++ widget), name a C++
  *              identifier as its access method, and resolve every count; each
  *              field must have a type a row can carry and only the bounds that
  *              type takes (`repeat` only on a string field). Names are unique
@@ -33,6 +34,7 @@ import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { CPP_KEYWORDS } from '../schema/cpp-keywords.js';
 import { ROOT_CLASS_MANIFEST, isDrawingElement } from '../manifest/manifest-registry.js';
+import { isHybrid } from '../manifest/hybrid.js';
 import {
   DATA_FIELD_TYPES,
   dataCountOf,
@@ -91,10 +93,13 @@ function nameLoc(decl: WidgetData | WidgetDataField, attr: string): SourceLocati
 
 // hasOwnClass
 // Whether a manifest declares an element with a C++ class of its own, which
-// is what a `<data>`'s access method must be called on. A drawing element
-// ([D-18]) has free functions only, and a composite is a plain `u8g2gl_obj`
-// container (§13.12); neither has a method to call.
+// is what a `<data>`'s access method must be called on: a C++-only widget, or
+// a layout + C++ widget (a `<view>` and `extends`), whose class derives from
+// its generated base and so has the method (§6.5). A drawing element ([D-18])
+// has free functions only, and a layout-only widget (a `<view>`, no class) is
+// a plain `u8g2gl_obj` container (§13.12); neither has a method to call.
 function hasOwnClass(manifest: WidgetManifest): boolean {
+  if (isHybrid(manifest)) return true;
   if (manifest.view !== undefined || isDrawingElement(manifest)) return false;
   return manifest.extends !== undefined || manifest.name === ROOT_CLASS_MANIFEST;
 }
@@ -286,8 +291,12 @@ export function checkDataDeclarations(manifest: WidgetManifest, olderSchema: str
         error(
           DIAGNOSTIC_CODES.INVALID_DATA_DECLARATION,
           `<data name="${data.name}"> on '${manifest.name}', which has no C++ class of its own: a <data> ` +
-            `names a method on the widget's class, and a ` +
-            `${manifest.view !== undefined ? 'composite is a plain u8g2gl_obj container (§13.12)' : 'drawing element has only free functions ([D-18])'}.`,
+            `names a method on the widget's class, and ` +
+            (manifest.view !== undefined
+              ? 'a layout-only widget is a plain u8g2gl_obj container (§13.12). Give the widget a C++ class ' +
+                '(extends=) to make it a layout + C++ widget, whose class takes the rows (§6.5).'
+              : 'a drawing element has only free functions ([D-18]). Make it a C++ widget (extends=, with a class ' +
+                'declaring the access method), or give the rows to a widget that has one (§6.5).'),
           data.loc,
           'data',
         ),
