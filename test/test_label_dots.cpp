@@ -110,16 +110,28 @@ int lit_count(const frame_t& f) {
 }
 
 // measure
-// A text's width in a font as U8G2 draws it: the advance drawUTF8() returns,
-// drawn into an empty clip window so nothing reaches the buffer. Found by
-// drawing rather than by the label's own measurement, so the reference is
-// independent of it.
+// A text's drawn width in a font: its last lit column plus one, the text drawn
+// unclipped from x = 0 into a cleared buffer, which is cleared again after.
+// Found from pixels rather than by the label's own measurement, so the
+// reference is independent of it. Every text measured here ends in a glyph
+// with ink.
 int measure(U8G2& display, const uint8_t* font, const std::string& text) {
+    display.clearBuffer();
     display.setFont(font);
-    display.setClipWindow(0, 0, 0, 0);
-    const int width = static_cast<int>(display.drawUTF8(0, 0, text.c_str()));
+    display.setFontPosTop();
     display.setMaxClipWindow();
-    return width;
+    display.drawUTF8(0, 0, text.c_str());
+    const uint8_t* buf = display.getBufferPtr();
+    int last = -1;
+    for (int x = 0; x < kDisplayWidth; ++x) {
+        for (int page = 0; page < kDisplayHeight / 8; ++page) {
+            if (buf[page * kDisplayWidth + x] != 0) {
+                last = x;
+            }
+        }
+    }
+    display.clearBuffer();
+    return last + 1;
 }
 
 // glyph_box_height
@@ -206,13 +218,14 @@ const u8g2gl_align_t kAligns[] = {U8G2GL_ALIGN_LEFT, U8G2GL_ALIGN_CENTER, U8G2GL
 
 // The independent search agrees with arithmetic on the monospace font, so the
 // reference the other cases compare with is itself checked: 6x10 advances 6 px
-// a glyph, and "..." is drawn three advances wide.
+// a glyph, and "..." is drawn two advances and the last dot's ink wide.
 TEST(LabelDotsPixels, TheReferenceSearchAgreesWithArithmetic) {
     real_display real;
     U8G2& display = real.display();
     const uint8_t* font = u8g2_font_6x10_tf;
     const int dots_width = measure(display, font, "...");
-    ASSERT_EQ(dots_width, 18);
+    ASSERT_GT(dots_width, 12);
+    ASSERT_LT(dots_width, 18);
     // Whole glyphs that fit: 6 * n + dots_width <= kW.
     const size_t glyphs = static_cast<size_t>((kW - dots_width) / 6);
     EXPECT_EQ(expected_shortened(display, font, kLongText, kW),

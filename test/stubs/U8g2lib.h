@@ -109,9 +109,10 @@ struct u8g2_t;
  */
 typedef u8g2_uint_t (*u8g2_font_calc_vref_fnptr)(u8g2_t* u8g2);
 
-/** @brief U8G2's glyph-decode state, reduced to the two fields read back. */
+/** @brief U8G2's glyph-decode state, reduced to the fields read back. */
 struct u8g2_font_decode_t {
     uint8_t is_transparent = 0;  ///< Font mode, as set by setFontMode()
+    int8_t glyph_width = 0;      ///< The last measured glyph's bitmap width; the stub's glyphs have none
 #ifdef U8G2_WITH_FONT_ROTATION
     uint8_t dir = 0;             ///< Font direction, as set by setFontDirection()
 #endif
@@ -164,6 +165,7 @@ struct u8g2_t {
     u8g2_uint_t clip_x1 = static_cast<u8g2_uint_t>(~static_cast<u8g2_uint_t>(0));  ///< Right edge (excluded)
     u8g2_uint_t clip_y1 = static_cast<u8g2_uint_t>(~static_cast<u8g2_uint_t>(0));  ///< Bottom edge (excluded)
     u8x8_t u8x8;                                 ///< The UTF-8 decoder, as real U8G2's first member
+    int8_t glyph_x_offset = 0;                   ///< The last measured glyph's x offset, as u8g2_GetGlyphWidth() leaves it
     U8G2* owner = nullptr;                       ///< Stub only: whose widths a glyph's advance reads; set by getU8g2()
 
     u8g2_t();
@@ -227,6 +229,9 @@ inline uint16_t u8x8_utf8_next(u8x8_t* u8x8, uint8_t b) {
  *        text read since u8x8_utf8_init() grew with this glyph. Defined after
  *        U8G2, whose widths it reads. Returns int, not U8G2's int8_t, because a
  *        stub width is a whole text's and may exceed one glyph's range.
+ *        It leaves a bitmap width of 0, as for a glyph with no bitmap, so a
+ *        text's drawn width (the last glyph counted by its advance) is the
+ *        stub's width too.
  */
 inline int u8g2_GetGlyphWidth(u8g2_t* u8g2, uint16_t requested_encoding);
 
@@ -750,6 +755,8 @@ inline int u8g2_GetGlyphWidth(u8g2_t* u8g2, uint16_t /*requested_encoding*/) {
     if (u8g2->owner == nullptr) {
         return 0;
     }
+    u8g2->font_decode.glyph_width = 0;
+    u8g2->glyph_x_offset = 0;
     u8x8_t& u8x8 = u8g2->u8x8;
     const int width = u8g2->owner->text_width(u8x8.measured);
     const int advance = width - u8x8.measured_width;

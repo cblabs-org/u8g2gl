@@ -787,13 +787,16 @@ right-aligned, lost the text's start.
 
 **A label measures text as it draws it** (*DB-2, runtime 0.25.0*). Every width
 a label measures — overflow, the marquee's extent, alignment, and `dots`'
-shortened text and its `"..."` — is the text's **drawn width**: the sum of its
-glyphs' advances, the value `drawUTF8()` returns (`u8g2gl_text_advance()`). It
-used to be U8G2's `getUTF8Width()`, which adds the first glyph's left bearing
-and takes the last glyph's ink extent in place of its advance: in a font whose
-glyphs have a left bearing that is wider than the room the glyphs take, so
-`"1 min"` in a 16 px column shortened to `"..."` alone when `"1..."` fits, and a
-centred text sat a pixel off. A glyph, placed as a one-character label is,
+shortened text and its `"..."` — is the text's **drawn width**, from its origin
+to its last lit column: the advances of every glyph but the last, plus the last
+glyph's x offset and bitmap width, a last glyph with no bitmap (a space) counted
+by its advance (`u8g2gl_text_drawn_width()`). It used to be U8G2's
+`getUTF8Width()`, which adds the first glyph's left bearing a second time: in a
+font whose glyphs have one, `"1 min"` in a 16 px column shortened to `"..."`
+alone when `"1..."` fits. It is not the advance sum `drawUTF8()` returns either:
+that counts the last glyph's trailing space, so right-aligned text would end
+short of its box's last column and centred text sit left. Right-aligned text
+ends on its box's last column. A glyph, placed as a one-character label is,
 measures the same way. Other built-ins (button, clock, progress bar) still
 measure with `getUTF8Width()`.
 
@@ -1152,6 +1155,11 @@ setters (`set_x`, `set_coords`, `set_hidden`, …), from `on_view_ready()`,
 stored absolute, as for every object, and moving an element moves everything
 inside it (§7.1): a class that slides a container of its `<view>` moves only
 the container, and its objects and its drawn elements keep their places in it.
+From init, `tick()` and the collection facades this holds whichever screen is
+shown, because each opens its screen's tree. A method the application calls by
+hand on a widget of a screen that is not shown moves the container alone,
+unless the application opens that screen's scope for the call
+(`u8g2gl_event_scope`) or the move is made in `tick()` (§7.1).
 Anchors stay build-time ([D-7]): a `right="0"`
 is resolved once, against the designed size. A widget whose elements must
 follow its own size at run time overrides **`on_size_changed()`**, which runs
@@ -1396,7 +1404,7 @@ On a 480×320 colour TFT a 1px rounding error is invisible. On a 128×64 monochr
 
 Absolute positioning is therefore the model. What v0.1 got wrong was concluding that *no* positional arithmetic is acceptable.
 
-**Children are placed relative to their container, and stay there when it moves** (*DB-2, runtime 0.25.0*). An element's `x` and `y` are written relative to its container, resolved to absolute positions at build time, and stored absolute: `get_x()` and `get_y()` are display coordinates, and no object holds a parent pointer or a relative position ([A-3]). Moving an object at run time — `set_x()`, `set_y()`, or `set_coords()` with a changed corner — moves every descendant by the same delta, objects at once and drawn elements at their next draw, so what was placed inside a container stays where it was placed. A resize (`set_w()`, `set_h()`, or `set_coords()` with the same corner) moves nothing else. The move finds the descendants in the screen's tree, `objs[]` and `parents[]` (§13.3): the tree in scope (`u8g2gl_event_scope`, which `ui_handler()`'s tick and render, a screen's init and the editor's build open), otherwise the active screen. An object on neither moves alone — reached only by moving an inactive screen's object outside any scope, or an object built by hand in no screen — which is safe, because nothing walks a tree that isn't there. A descendant with a bound position keeps it relative to the container: the move shifts the binding's origin with it, so the next value lands inside the moved container. The cost is one scan of the tree, paid only on a move. It is translation, not layout ([D-7]).
+**Children are placed relative to their container, and stay there when it moves** (*DB-2, runtime 0.25.0*). An element's `x` and `y` are written relative to its container, resolved to absolute positions at build time, and stored absolute: `get_x()` and `get_y()` are display coordinates, and no object holds a parent pointer or a relative position ([A-3]). Moving an object at run time — `set_x()`, `set_y()`, or `set_coords()` with a changed corner — moves every descendant by the same delta, objects at once and drawn elements at their next draw, so what was placed inside a container stays where it was placed. A resize (`set_w()`, `set_h()`, or `set_coords()` with the same corner) moves nothing else. The move finds the descendants in the screen's tree, `objs[]` and `parents[]` (§13.3): the tree in scope (`u8g2gl_event_scope`), otherwise the active screen. Every generated entry point that runs widget code which can move geometry opens its own screen's tree for the call — a screen's init, its `tick()`, and each collection facade's `begin()`, `add_row()` and `commit()` (§9.2) — as do `ui_handler()`'s tick and render and the editor's build, so a class that moves a container while taking rows carries its contents whether or not its screen is shown, and inside another screen's scope too, which the facade's replaces for the call and then restores. An object on neither tree moves alone, which is safe, because nothing walks a tree that isn't there. That is reached by an object built by hand in no screen, and by **a hand-written call on an object of a screen that is not shown**: a setter, or a class method that moves a container, called from application code outside that screen's scope moves the object alone and leaves its contents where they were. The caller opens the screen's scope for the call (`const u8g2gl_event_scope scope(&ui_screen_away);`), or makes the move from that screen's `tick()`. The same holds for a subject set while its screen is not shown when the binding calls a class setter that moves a container: subject setters are global and open no screen's tree. A descendant with a bound position keeps it relative to the container: the move shifts the binding's origin with it, so the next value lands inside the moved container. The cost is one scan of the tree, paid only on a move. It is translation, not layout ([D-7]).
 
 ### 7.2 Build-Time Layout Helpers
 
@@ -1452,9 +1460,10 @@ display, where every pixel drawn is inside it.
 **Bound coordinates are container-relative, like literal ones.** `bind_x="offset"`
 on a child of a container at x=40 puts the child at 40 + offset. The origin is
 the container's position, resolved at build time, and it moves when the
-container moves (§7.1): an object child's binding origin is shifted with it, and
-a drawn element's bound position is added to the container's current corner
-when it is drawn (§13.5). This needs no runtime layout ([D-7], [D-20]).
+container moves (§7.1): an object child's binding origin is shifted with it
+whenever the move carries the child (on a screen that is not shown, only inside
+that screen's scope, §7.1), and a drawn element's bound position is added to the
+container's current corner when it is drawn (§13.5). This needs no runtime layout ([D-7], [D-20]).
 
 **In schema 0.4, a container whose own position is bound may have no children.**
 When this rule was made, children's positions were fixed at build time, so they

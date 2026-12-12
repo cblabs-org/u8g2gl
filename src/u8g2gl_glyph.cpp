@@ -225,14 +225,14 @@ void u8g2gl_glyph::render(U8G2& display) {
 
     // --- Step 3: Place it as a one-character label is ---
     // The same arithmetic as u8g2gl_label: the glyph's width as the label
-    // measures the character's UTF-8, by its advance, as drawUTF8() draws it
-    // (u8g2gl_text_advance()), its box's height as the font's ascent less its
+    // measures the character's UTF-8, as it is drawn
+    // (u8g2gl_text_drawn_width()), its box's height as the font's ascent less its
     // descent, with the font position at the top (u8g2gl_state_saver, §11.3).
     // An axis with no extent has nothing to place against: the glyph draws at
     // the widget's own x or y, as it always did.
     char encoded[4];
     encode_utf8(codepoint, encoded);
-    const int width = u8g2gl_text_advance(display, encoded);
+    const int width = u8g2gl_text_drawn_width(display, encoded);
     const int font_height = static_cast<int>(display.getAscent()) - static_cast<int>(display.getDescent());
     int x_offset = 0;
     if (w_ > 0) {
