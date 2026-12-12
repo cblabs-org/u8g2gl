@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A layout + C++ widget with run-time data: the <view> is one label, and
+     the class in wd_headlines.hpp takes headlines through begin(),
+     add_headline() once per row and commit(), keeps them in the storage the
+     generator hands it through attach_rows(), and shows the one at
+     `start_index` in the label. `max_headlines` sizes the storage and has no
+     setter: a layout + C++ widget's prop with no setter= is a template
+     parameter only. `start_index` has a setter, so init calls it, after the
+     view is attached and before the rows and on_view_ready(). -->
+<widget name="wd_headlines" extends="u8g2gl_obj">
+    <api label="Headlines" category="Indicators" description="One headline at a time, from rows the application fills.">
+        <prop name="max_headlines" type="int" default="4"
+              help="Headline capacity. Determines allocated RAM." />
+        <prop name="start_index" type="int" default="0" setter="set_start_index"
+              help="The headline shown first." />
+        <data name="headlines" access="add_headline" capacity="max_headlines" help="The headlines, in the order to show them.">
+            <field name="text" type="string" max_len="20" help="The headline's text." />
+        </data>
+    </api>
+    <view>
+        <u8g2gl_label name="line" x="0" y="0" width="120" height="12"
+                      font="u8g2_font_6x10_mr" text="" long_mode="dots" />
+    </view>
+</widget>

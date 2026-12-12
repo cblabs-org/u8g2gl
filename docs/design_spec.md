@@ -972,8 +972,13 @@ the access method, in its parameter order:
 `capacity`, `repeat` and `max_len` are each an int literal or the name of an int
 `<prop>` of the same widget, so the capacity an instance declares
 (`max_rows="10"`) is the one the RAM budget reports. A widget may declare more than
-one `<data>`. A `<data>` belongs only to a manifest with a C++ class of its own,
-never to a drawing element or a composite; its `access` must be a C++ identifier.
+one `<data>`. A `<data>` belongs only to a manifest with a C++ class of its own:
+a C++-only widget or a layout + C++ widget, never a layout-only widget or a
+drawing element; its `access` must be a C++ identifier. *2026-12-12 (DB-2
+A10):* a layout + C++ widget's instance gets exactly what a C++-only widget's
+does (storage, facade, `attach_rows()`, the editor's fill entry), and its rows
+are attached in init's "properties" step, after its setters and before
+`on_view_ready()`, so the class can use them from that hook on.
 Each rule is reported at the attribute at fault as
 `U8G2GL_INVALID_DATA_DECLARATION` (§15.3).
 
@@ -1077,7 +1082,9 @@ class-backed tag (a box drawn as an `u8g2gl_obj` with a border, say). The name
    called by hand), before anything is configured, so the widget's own setters
    may already reach them;
 3. configures the widget, then each element, with its designed geometry and
-   properties, as for a layout widget;
+   properties, as for a layout widget; the widget's own configuration is its
+   geometry, its setters, then each `<data>`'s rows (`attach_rows()`, §6.5's
+   run-time data), so the rows are attached before the next step;
 4. calls **`on_view_ready()`** last, once the whole of init is done: the first
    point at which the class may change its elements from the designed state.
    A layout + C++ widget nested in another is ready before its container.

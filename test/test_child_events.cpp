@@ -28,8 +28,9 @@
  *                event loaded another screen;
  *              - focus: FOCUS_GAINED and FOCUS_LOST on ring transitions only;
  *              - the label: SCROLL_CYCLE for each mode's cycle, OVERFLOW_CHANGED
- *                from the measurement in every long_mode, a handler changing
- *                state during the render;
+ *                from the measurement in every long_mode, and from a buffer
+ *                rewritten in place once refresh_text() says so, a handler
+ *                changing state during the render;
  *              - the progress bar: ANIMATION_DONE, never for an instant change;
  *              - the clock: MINUTE_CHANGED and TIME_UNKNOWN, detected in tick();
  *              - ui_handler() and the escape hatch opening the scope.
@@ -39,6 +40,7 @@
 #include <U8g2lib.h>
 
 #include <array>
+#include <cstring>
 #include <vector>
 
 #include "u8g2gl/u8g2gl_button.h"
@@ -600,6 +602,83 @@ TEST_F(ChildEvents, EmptyingAnOverflowingTextOffersOverflowChanged) {
     t.label.set_text("");
     t.label.render(display);
     EXPECT_EQ(t.root.heard.size(), 2u);
+}
+
+// --- The label: refresh_text() on a buffer rewritten in place ---
+
+TEST_F(ChildEvents, RefreshTextOffersOverflowChangedWhenARewrittenBufferFlipsOverflow) {
+    for (u8g2gl_long_mode_t mode :
+         {U8G2GL_LONG_CLIP, U8G2GL_LONG_DOTS, U8G2GL_LONG_SCROLL, U8G2GL_LONG_SCROLL_CIRCULAR}) {
+        label_tree t;
+        U8G2 display;
+        char buffer[32] = "fits";
+        t.label.set_coords(0, 0, 50, 10);
+        t.label.set_long_mode(mode);
+        display.utf8_width_val = 20;
+        t.label.set_text(buffer);
+        t.label.render(display);
+        EXPECT_TRUE(t.root.heard.empty()) << "mode " << mode;
+
+        // Rewritten wider in place: unnoticed until refresh_text(), and
+        // re-setting the same pointer does not notice it either.
+        std::strcpy(buffer, "now far too wide");
+        display.utf8_width_val = 80;
+        t.label.set_text(buffer);
+        t.label.render(display);
+        EXPECT_TRUE(t.root.heard.empty()) << "mode " << mode;
+
+        t.label.refresh_text();
+        t.label.render(display);
+        ASSERT_EQ(t.root.heard.size(), 1u) << "mode " << mode;
+        EXPECT_EQ(t.root.heard[0].event, U8G2GL_TRIGGER_OVERFLOW_CHANGED);
+
+        // And back: it fits again.
+        std::strcpy(buffer, "fits");
+        display.utf8_width_val = 20;
+        t.label.refresh_text();
+        t.label.render(display);
+        EXPECT_EQ(t.root.heard.size(), 2u) << "mode " << mode;
+    }
+}
+
+TEST_F(ChildEvents, RefreshTextRestartsAFinishedDwellAndStartsAScrollWhenTheTextNowOverflows) {
+    label_tree t;
+    U8G2 display;
+    char buffer[32] = "fits";
+    display.utf8_width_val = 20;
+    t.label.set_coords(0, 0, 50, 10);
+    t.label.set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR);
+    t.label.set_scroll_px_per_sec(100);     // one pixel each 10 ms
+    t.label.set_initial_delay_ms(0);
+    t.label.set_static_dwell_ms(500);
+    t.label.set_text(buffer);
+    t.label.render(display);
+
+    // --- The fitting text dwells and finishes ---
+    tick_through(t.label, 0, 600);
+    EXPECT_TRUE(t.label.is_scroll_finished());
+    EXPECT_EQ(t.cycles(), 1u);
+    t.root.heard.clear();
+
+    // --- Rewritten wider, refreshed: the finished dwell restarts, dirty ---
+    std::strcpy(buffer, "now far too wide");
+    display.utf8_width_val = 70;
+    t.label.clear_dirty();
+    t.label.refresh_text();
+    EXPECT_FALSE(t.label.is_scroll_finished());
+    EXPECT_TRUE(t.label.is_dirty());
+    EXPECT_EQ(t.label.tick(601), 1u);       // a measurement is pending: draw now
+    t.label.render(display);
+    ASSERT_EQ(t.root.heard.size(), 1u);
+    EXPECT_EQ(t.root.heard[0].event, U8G2GL_TRIGGER_OVERFLOW_CHANGED);
+    t.root.heard.clear();
+
+    // --- It now scrolls: from 0 to 100 px (70 + the 30 px gap) is 101 steps ---
+    tick_through(t.label, 602, 602 + 1000);
+    EXPECT_EQ(t.cycles(), 0u);
+    tick_through(t.label, 602 + 1001, 602 + 1030);
+    EXPECT_EQ(t.cycles(), 1u);
+    EXPECT_EQ(t.root.heard[0].event, U8G2GL_TRIGGER_SCROLL_CYCLE);
 }
 
 // A handler may change state while the label is rendering; the change is

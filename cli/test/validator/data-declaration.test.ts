@@ -288,16 +288,32 @@ describe('the <data> rules', () => {
     });
   });
 
-  it('refuses a <data> on a drawing element and on a composite, which have no class', () => {
+  it('refuses a <data> on a drawing element and on a layout-only widget, which have no class, saying what to do instead', () => {
     const drawing =
       '<widget name="wd_list">\n  <api>\n    <prop name="width" type="int" draw="u8g2gl_draw_box" />\n' +
       '    <data name="rows" access="add_row" />\n  </api>\n</widget>\n';
-    expect(onlyDiagnostic(drawing).message).toContain('drawing element has only free functions');
+    const drawn = onlyDiagnostic(drawing);
+    expect(drawn.code).toBe(DIAGNOSTIC_CODES.INVALID_DATA_DECLARATION);
+    expect(drawn.message).toContain('drawing element has only free functions');
+    expect(drawn.message).toContain('Make it a C++ widget (extends=');
 
-    const composite =
+    const layoutOnly =
       '<widget name="wd_list">\n  <api>\n    <data name="rows" access="add_row" />\n  </api>\n' +
       '  <view><u8g2gl_box name="b" x="0" y="0" width="4" height="4" /></view>\n</widget>\n';
-    expect(onlyDiagnostic(composite).message).toContain('composite is a plain u8g2gl_obj container');
+    const laid = onlyDiagnostic(layoutOnly);
+    expect(laid.code).toBe(DIAGNOSTIC_CODES.INVALID_DATA_DECLARATION);
+    expect(laid.message).toContain('a layout-only widget is a plain u8g2gl_obj container');
+    expect(laid.message).toContain('Give the widget a C++ class (extends=) to make it a layout + C++ widget');
+  });
+
+  it('accepts a <data> on a layout + C++ widget (a <view> and a class), as on a C++-only one', () => {
+    const hybrid =
+      '<widget name="wd_list" extends="u8g2gl_obj">\n  <api>\n' +
+      '    <prop name="max_lines" type="int" default="4" />\n' +
+      '    <data name="rows" access="add_row" capacity="max_lines">\n' +
+      '      <field name="text" type="string" max_len="16" />\n    </data>\n  </api>\n' +
+      '  <view><u8g2gl_obj name="panel" x="0" y="0" width="40" height="10" /></view>\n</widget>\n';
+    expect(dataDiagnostics(hybrid)).toEqual([]);
   });
 });
 

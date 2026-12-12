@@ -76,6 +76,14 @@ const char* u8g2gl_label::get_text() const {
     return text_;
 }
 
+// u8g2gl_label::refresh_text
+// The public way to say the buffer behind text_ was rewritten in place. The
+// pointer is unchanged, so set_text()'s guard would ignore it; the work is
+// exactly a binding notification's, so both share invalidate_text().
+void u8g2gl_label::refresh_text() {
+    invalidate_text();
+}
+
 // u8g2gl_label::invalidate_text
 // The drawn text changed: its measured width is stale, so dots and the
 // scrolling modes re-measure on the next render (which also rewinds the
