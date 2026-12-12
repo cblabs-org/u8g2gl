@@ -106,11 +106,20 @@ describe('a class moving a container of its view: the container-move-project fix
     expect(ready).toBeGreaterThan(scope);
   });
 
+  it("opens the home screen's tree in each facade call, whichever screen is shown", () => {
+    const unit = file('ui_screen_home.cpp');
+    const scope = '    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 4);';
+    for (const method of ['void ui_home_slider_shifts_t::begin() const {', 'bool ui_home_slider_shifts_t::add_row(int32_t dx) const {', 'void ui_home_slider_shifts_t::commit() const {']) {
+      expect(unit, method).toContain(`${method}\n${scope}\n`);
+    }
+    expect(unit.indexOf('static const uint8_t ui_screen_home_parents[]')).toBeLessThan(unit.indexOf('const ui_home_slider_shifts_t ui_home_slider_shifts{};'));
+  });
+
   it('marks the drawn elements in the scene relative to the tray, object 1', () => {
     const scene = JSON.parse(editor.files.find((f) => f.path === 'ui_scene.json')!.content) as {
-      screens: { elements: SceneDrawCall[] }[];
+      screens: { name: string; elements: SceneDrawCall[] }[];
     };
-    const elements = scene.screens[0]!.elements;
+    const elements = scene.screens.find((screen) => screen.name === 'home')!.elements;
     for (const name of ['slider_mark', 'slider_dot']) {
       const call = elements.find((e) => e.name === name)!;
       expect(call.container, name).toBe(1);

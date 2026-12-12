@@ -26,18 +26,6 @@ static constexpr u8g2gl_rows_field ui_rows_board_rows_fields[] = {
 static constexpr u8g2gl_rows_layout ui_rows_board_rows_layout = {ui_rows_board_rows_fields, 100, 1};
 alignas(4) static uint8_t ui_rows_board_rows[400];
 
-// --- Collection facades: the typed fill API ui.hpp declares (§9.2) ---
-// Each forwards to the widget's own begin(), access method and commit().
-const ui_board_board_rows_t ui_board_board_rows{};
-void ui_board_board_rows_t::begin() const { ui_obj_board.begin(); }
-bool ui_board_board_rows_t::add_row(const char* const* cells, size_t cells_count) const {
-    return u8g2gl_row_added([&] { return ui_obj_board.add_row(cells, cells_count); });
-}
-bool ui_board_board_rows_t::add_row(std::initializer_list<const char*> cells) const {
-    return add_row(cells.begin(), cells.size());
-}
-void ui_board_board_rows_t::commit() const { ui_obj_board.commit(); }
-
 // --- Object and parent tables (§13.3) ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],
 // or U8G2GL_NO_PARENT directly under <view>. Visibility and clipping walk
@@ -48,6 +36,27 @@ static u8g2gl_obj* const ui_screen_board_objs[] = {
 static const uint8_t ui_screen_board_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_board
 };
+
+// --- Collection facades: the typed fill API ui.hpp declares (§9.2) ---
+// Each forwards to the widget's own begin(), access method and commit(),
+// inside this screen's tree, so a container the widget moves while taking
+// rows carries its contents whether or not this screen is shown (§7.1).
+const ui_board_board_rows_t ui_board_board_rows{};
+void ui_board_board_rows_t::begin() const {
+    const u8g2gl_event_scope tree_scope(ui_screen_board_objs, ui_screen_board_parents, 1);
+    ui_obj_board.begin();
+}
+bool ui_board_board_rows_t::add_row(const char* const* cells, size_t cells_count) const {
+    const u8g2gl_event_scope tree_scope(ui_screen_board_objs, ui_screen_board_parents, 1);
+    return u8g2gl_row_added([&] { return ui_obj_board.add_row(cells, cells_count); });
+}
+bool ui_board_board_rows_t::add_row(std::initializer_list<const char*> cells) const {
+    return add_row(cells.begin(), cells.size());
+}
+void ui_board_board_rows_t::commit() const {
+    const u8g2gl_event_scope tree_scope(ui_screen_board_objs, ui_screen_board_parents, 1);
+    ui_obj_board.commit();
+}
 
 // --- init: construct, apply styles, set properties, register bindings (§13.7) ---
 void ui_screen_board_init() {
@@ -87,6 +96,10 @@ void ui_screen_board_deactivate() {}
 
 // --- tick: the soonest deadline across every object ([D-15]) ---
 uint32_t ui_screen_board_tick(uint32_t now_ms) {
+    // This screen's tree, so a container an object moves from its tick()
+    // carries its contents even when the application ticks a screen that
+    // is not shown; inside ui_handler() it is the tree already open (§7.1).
+    const u8g2gl_event_scope tree_scope(ui_screen_board_objs, ui_screen_board_parents, 1);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_board.tick(now_ms));
     return next;

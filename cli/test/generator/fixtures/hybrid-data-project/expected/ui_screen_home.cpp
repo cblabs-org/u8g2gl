@@ -37,21 +37,6 @@ static constexpr u8g2gl_rows_field ui_rows_alerts_headlines_fields[] = {
 static constexpr u8g2gl_rows_layout ui_rows_alerts_headlines_layout = {ui_rows_alerts_headlines_fields, 24, 1};
 alignas(4) static uint8_t ui_rows_alerts_headlines[96];
 
-// --- Collection facades: the typed fill API ui.hpp declares (§9.2) ---
-// Each forwards to the widget's own begin(), access method and commit().
-const ui_home_news_headlines_t ui_home_news_headlines{};
-void ui_home_news_headlines_t::begin() const { ui_obj_news.begin(); }
-bool ui_home_news_headlines_t::add_row(const char* text) const {
-    return u8g2gl_row_added([&] { return ui_obj_news.add_headline(text); });
-}
-void ui_home_news_headlines_t::commit() const { ui_obj_news.commit(); }
-const ui_home_alerts_headlines_t ui_home_alerts_headlines{};
-void ui_home_alerts_headlines_t::begin() const { ui_obj_alerts.begin(); }
-bool ui_home_alerts_headlines_t::add_row(const char* text) const {
-    return u8g2gl_row_added([&] { return ui_obj_alerts.add_headline(text); });
-}
-void ui_home_alerts_headlines_t::commit() const { ui_obj_alerts.commit(); }
-
 // --- Object and parent tables (§13.3) ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],
 // or U8G2GL_NO_PARENT directly under <view>. Visibility and clipping walk
@@ -68,6 +53,37 @@ static const uint8_t ui_screen_home_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_alerts
     2,  // ui_obj_alerts_line
 };
+
+// --- Collection facades: the typed fill API ui.hpp declares (§9.2) ---
+// Each forwards to the widget's own begin(), access method and commit(),
+// inside this screen's tree, so a container the widget moves while taking
+// rows carries its contents whether or not this screen is shown (§7.1).
+const ui_home_news_headlines_t ui_home_news_headlines{};
+void ui_home_news_headlines_t::begin() const {
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 4);
+    ui_obj_news.begin();
+}
+bool ui_home_news_headlines_t::add_row(const char* text) const {
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 4);
+    return u8g2gl_row_added([&] { return ui_obj_news.add_headline(text); });
+}
+void ui_home_news_headlines_t::commit() const {
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 4);
+    ui_obj_news.commit();
+}
+const ui_home_alerts_headlines_t ui_home_alerts_headlines{};
+void ui_home_alerts_headlines_t::begin() const {
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 4);
+    ui_obj_alerts.begin();
+}
+bool ui_home_alerts_headlines_t::add_row(const char* text) const {
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 4);
+    return u8g2gl_row_added([&] { return ui_obj_alerts.add_headline(text); });
+}
+void ui_home_alerts_headlines_t::commit() const {
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 4);
+    ui_obj_alerts.commit();
+}
 
 // --- init: construct, apply styles, set properties, register bindings, view ready (§13.7) ---
 void ui_screen_home_init() {
@@ -125,6 +141,10 @@ void ui_screen_home_deactivate() {}
 
 // --- tick: the soonest deadline across every object ([D-15]) ---
 uint32_t ui_screen_home_tick(uint32_t now_ms) {
+    // This screen's tree, so a container an object moves from its tick()
+    // carries its contents even when the application ticks a screen that
+    // is not shown; inside ui_handler() it is the tree already open (§7.1).
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 4);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_news.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_news_line.tick(now_ms));

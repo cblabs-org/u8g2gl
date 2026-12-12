@@ -38,9 +38,9 @@ protected:
     // Null while the widget's constructor runs: never touch them there. Set
     // before any setter is called; on_view_ready() is the first hook at which
     // every element is also configured.
-    u8g2gl_obj* tray = nullptr;  // <u8g2gl_obj name="tray">, line 9
-    u8g2gl_label* tag = nullptr;  // <u8g2gl_label name="tag">, line 10
-    u8g2gl_label* pip = nullptr;  // <u8g2gl_label name="pip">, line 13
+    u8g2gl_obj* tray = nullptr;  // <u8g2gl_obj name="tray">, line 19
+    u8g2gl_label* tag = nullptr;  // <u8g2gl_label name="tag">, line 20
+    u8g2gl_label* pip = nullptr;  // <u8g2gl_label name="pip">, line 23
 };
 
 #endif  // WD_SLIDER_VIEW_HPP

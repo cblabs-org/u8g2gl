@@ -10,6 +10,7 @@
 #include "u8g2gl/u8g2gl_draw.h"
 #include "u8g2gl/u8g2gl_label.h"
 #include "u8g2gl/u8g2gl_obj.h"
+#include "u8g2gl/u8g2gl_rows.h"
 #include "wd_slider.hpp"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
@@ -22,6 +23,17 @@ static u8g2gl_label ui_obj_slider_pip;  // 3  child of ui_obj_slider_tray
 
 // --- Handles: the named objects ui.hpp declares (§9.2) ---
 wd_slider& ui_home_slider = ui_obj_slider;
+
+// --- Collection storage: one buffer per instance per <data> (§9.2, §18) ---
+// Each sized from its own instance's props, capacity x row bytes; the row
+// layout follows from the manifest's <field>s, so this is the buffer's size,
+// never an assumption about the widget's.
+// slider <data name="shifts">: 2 rows × 4 bytes (dx: int, 4 bytes, at 0; padded to 4) = 8 bytes
+static constexpr u8g2gl_rows_field ui_rows_slider_shifts_fields[] = {
+    {0, 4, 1, U8G2GL_FIELD_INT},  // dx
+};
+static constexpr u8g2gl_rows_layout ui_rows_slider_shifts_layout = {ui_rows_slider_shifts_fields, 4, 1};
+alignas(4) static uint8_t ui_rows_slider_shifts[8];
 
 // --- Object and parent tables (§13.3) ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],
@@ -39,6 +51,24 @@ static const uint8_t ui_screen_home_parents[] = {
     1,  // ui_obj_slider_tag
     1,  // ui_obj_slider_pip
 };
+
+// --- Collection facades: the typed fill API ui.hpp declares (§9.2) ---
+// Each forwards to the widget's own begin(), access method and commit(),
+// inside this screen's tree, so a container the widget moves while taking
+// rows carries its contents whether or not this screen is shown (§7.1).
+const ui_home_slider_shifts_t ui_home_slider_shifts{};
+void ui_home_slider_shifts_t::begin() const {
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 4);
+    ui_obj_slider.begin();
+}
+bool ui_home_slider_shifts_t::add_row(int32_t dx) const {
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 4);
+    return u8g2gl_row_added([&] { return ui_obj_slider.add_shift(dx); });
+}
+void ui_home_slider_shifts_t::commit() const {
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 4);
+    ui_obj_slider.commit();
+}
 
 // --- init: construct, apply styles, set properties, register bindings, view ready (§13.7) ---
 void ui_screen_home_init() {
@@ -58,6 +88,7 @@ void ui_screen_home_init() {
 
     // --- Step 3: Set properties ---
     ui_obj_slider.set_coords(10, 20, 100, 30);
+    ui_obj_slider.attach_rows(0, u8g2gl_rows(ui_rows_slider_shifts, 2, &ui_rows_slider_shifts_layout));  // <data name="shifts">
 
     ui_obj_slider_tray.set_coords(10, 20, 40, 20);
     ui_obj_slider_tray.set_border(true);
@@ -92,6 +123,10 @@ void ui_screen_home_deactivate() {}
 
 // --- tick: the soonest deadline across every object ([D-15]) ---
 uint32_t ui_screen_home_tick(uint32_t now_ms) {
+    // This screen's tree, so a container an object moves from its tick()
+    // carries its contents even when the application ticks a screen that
+    // is not shown; inside ui_handler() it is the tree already open (§7.1).
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 4);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_slider.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_slider_tray.tick(now_ms));

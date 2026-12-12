@@ -1650,6 +1650,32 @@ static const u8g2gl_editor_binding ui_editor_wd_slider_bindings[] = {
         },
         U8G2GL_SUBJECT_INT},
 };
+static const u8g2gl_editor_field ui_editor_wd_slider_shifts_fields[] = {
+    {"dx", nullptr, {nullptr, 0}, {nullptr, -1}, INT32_MIN, INT32_MAX, U8G2GL_EDITOR_INT, 0, false},
+};
+static const auto ui_editor_wd_slider_shifts_call = [](auto* s, auto... a) -> decltype(s->add_shift(a...)) { return s->add_shift(a...); };
+static_assert(std::is_invocable_v<decltype(ui_editor_wd_slider_shifts_call), wd_slider*, int32_t>,
+              "wd_slider <data name=\"shifts\">: add_shift() cannot be called with the fields the manifest declares (dx: int as int32_t); make the <field>s match the method's parameters");
+static const u8g2gl_editor_data ui_editor_wd_slider_data[] = {
+    // <data name="shifts"> → begin(), add_shift() per row, commit()
+    {"shifts", "add_shift",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_cell* const* rows, size_t row_count, size_t* accepted) -> bool {
+            wd_slider* self = static_cast<wd_slider*>(obj);
+            self->begin();
+            size_t taken = 0;
+            bool ok = true;
+            for (size_t r = 0; r < row_count && ok; ++r) {
+                const u8g2gl_editor_cell* c = rows[r];
+                ok = u8g2gl_editor_row_call(self, [c](wd_slider* s) { return ui_editor_wd_slider_shifts_call(s, c[0].value.integer); });
+                taken += ok ? 1 : 0;
+            }
+            // The rows taken are published even after a refusal, as on the device.
+            self->commit();
+            *accepted = taken;
+            return ok;
+        },
+        ui_editor_wd_slider_shifts_fields, {"max_shifts", 2}, 1},
+};
 // <wd_slider>'s <view>, as members: the class of each, in u8g2gl_attach_view()'s order.
 static const char* const ui_editor_wd_slider_view_members[] = {
     "u8g2gl_obj",  // tray
@@ -1815,8 +1841,8 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_wd_slider_properties,
         ui_editor_wd_slider_bindings,
         nullptr,
-        nullptr,
-        sizeof(wd_slider), alignof(wd_slider), 13, 6, 0, 0,
+        ui_editor_wd_slider_data,
+        sizeof(wd_slider), alignof(wd_slider), 13, 6, 0, 1,
         [](u8g2gl_obj* obj, u8g2gl_obj* const* members) {
             static_cast<wd_slider*>(obj)->u8g2gl_attach_view(static_cast<u8g2gl_obj*>(members[0]), static_cast<u8g2gl_label*>(members[1]), static_cast<u8g2gl_label*>(members[2]));
         },

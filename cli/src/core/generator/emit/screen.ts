@@ -753,10 +753,6 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
       "// layout follows from the manifest's <field>s, so this is the buffer's size,",
       "// never an assumption about the widget's.",
       ...collections.flatMap(storageLines),
-      '',
-      section('Collection facades: the typed fill API ui.hpp declares (§9.2)'),
-      "// Each forwards to the widget's own begin(), access method and commit().",
-      ...collections.flatMap((storage) => facadeDefinition(facadeOf(storage))),
     );
   }
 
@@ -776,6 +772,20 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
           `    ${object.parentIndex === U8G2GL_NO_PARENT ? 'U8G2GL_NO_PARENT' : String(object.parentIndex)},  // ${cpp(object)}`,
       ),
       '};',
+    );
+  }
+
+  // The facades follow the tables: each call opens this screen's tree, so
+  // whatever the widget moves while taking rows carries its contents even
+  // when this screen is not the one shown (§7.1).
+  if (collections.length > 0) {
+    lines.push(
+      '',
+      section('Collection facades: the typed fill API ui.hpp declares (§9.2)'),
+      "// Each forwards to the widget's own begin(), access method and commit(),",
+      "// inside this screen's tree, so a container the widget moves while taking",
+      '// rows carries its contents whether or not this screen is shown (§7.1).',
+      ...collections.flatMap((storage) => facadeDefinition(facadeOf(storage), `${objs}, ${parents}, ${objects.length}`)),
     );
   }
 
@@ -884,6 +894,10 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     `uint32_t ${fn('tick')}(uint32_t now_ms) {`,
     ...(hasObjects
       ? [
+          '    // This screen\'s tree, so a container an object moves from its tick()',
+          '    // carries its contents even when the application ticks a screen that',
+          '    // is not shown; inside ui_handler() it is the tree already open (§7.1).',
+          `    const u8g2gl_event_scope tree_scope(${objs}, ${parents}, ${objects.length});`,
           '    uint32_t next = U8G2GL_IDLE;',
           ...objects.map((object) => `    next = u8g2gl_min(next, ${cpp(object)}.tick(now_ms));`),
           '    return next;',

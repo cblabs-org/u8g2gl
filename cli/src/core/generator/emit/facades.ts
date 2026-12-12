@@ -11,8 +11,12 @@
  *          stays out of a widget's API and each row's arguments are checked by
  *          the compiler against the `<field>`s the manifest declares. Each call
  *          forwards to the widget's own `begin()`, declared access method and
- *          `commit()`, so the facade adds no behaviour and no RAM: its methods
- *          are `const` and the object is a `const` empty struct.
+ *          `commit()`, so the facade adds no RAM: its methods are `const` and
+ *          the object is a `const` empty struct. What it adds is its
+ *          screen's tree: `begin()`, `add_row()` and `commit()` each open
+ *          the owning screen's `u8g2gl_event_scope` for the call, so a class
+ *          that moves a container while taking rows carries the container's
+ *          contents even when the screen is not the one shown (§7.1).
  *
  *          `ui.hpp` declares a facade (`facadeDeclaration()`) and the screen
  *          unit that owns the object defines it (`facadeDefinition()`); both
@@ -158,17 +162,24 @@ export function facadeDeclaration(facade: Facade): string[] {
 
 /**
  * @brief The facade's object and methods, as the screen unit that owns the
- *        widget defines them.
+ *        widget defines them, after the screen's object and parent tables.
  *
  * @param facade The facade.
+ * @param scope  The owning screen's tree, as the `u8g2gl_event_scope`
+ *               constructor's arguments: `objs, parents, count`.
  * @return The lines, unindented.
  */
-export function facadeDefinition(facade: Facade): string[] {
+export function facadeDefinition(facade: Facade, scope: string): string[] {
   const forwarded = facade.parameters.map((parameter) => parameter.name).join(', ');
+  const treeScope = `    const u8g2gl_event_scope tree_scope(${scope});`;
   const lines = [
     `const ${facade.type} ${facade.object}{};`,
-    `void ${facade.type}::begin() const { ${facade.target}.begin(); }`,
+    `void ${facade.type}::begin() const {`,
+    treeScope,
+    `    ${facade.target}.begin();`,
+    '}',
     `bool ${facade.type}::add_row(${spelled(facade.parameters)}) const {`,
+    treeScope,
     `    return u8g2gl_row_added([&] { return ${facade.target}.${facade.access}(${forwarded}); });`,
     '}',
   ];
@@ -182,6 +193,6 @@ export function facadeDefinition(facade: Facade): string[] {
       .join(', ');
     lines.push(`bool ${facade.type}::add_row(${listParameters(facade)}) const {`, `    return add_row(${fromLists});`, '}');
   }
-  lines.push(`void ${facade.type}::commit() const { ${facade.target}.commit(); }`);
+  lines.push(`void ${facade.type}::commit() const {`, treeScope, `    ${facade.target}.commit();`, '}');
   return lines;
 }

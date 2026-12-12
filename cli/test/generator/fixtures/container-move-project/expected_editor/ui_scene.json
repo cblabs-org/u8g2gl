@@ -30,6 +30,50 @@
   "images": [],
   "screens": [
     {
+      "name": "away",
+      "objects": 1,
+      "parents": [
+        null
+      ],
+      "elements": [
+        {
+          "name": "note",
+          "tag": "u8g2gl_label",
+          "realisation": "object",
+          "source": {
+            "file": "screens/screen_away.xml",
+            "line": 6,
+            "column": 9,
+            "start": 225,
+            "end": 347
+          },
+          "class": "u8g2gl_label",
+          "object": 0,
+          "parent": null,
+          "rect": [
+            0,
+            0,
+            60,
+            12
+          ],
+          "properties": [
+            {
+              "name": "font",
+              "value": "u8g2_font_6x10_mr"
+            },
+            {
+              "name": "text",
+              "value": "Away"
+            }
+          ],
+          "styles": [],
+          "style_overrides": [],
+          "bindings": [],
+          "flags": []
+        }
+      ]
+    },
+    {
       "name": "home",
       "objects": 4,
       "parents": [
@@ -60,6 +104,23 @@
             30
           ],
           "properties": [],
+          "storage": [
+            {
+              "data": "shifts",
+              "capacity": 2,
+              "row_bytes": 4,
+              "bytes": 8,
+              "fields": [
+                {
+                  "name": "dx",
+                  "type": "int",
+                  "offset": 0,
+                  "size": 4,
+                  "repeat": 1
+                }
+              ]
+            }
+          ],
           "styles": [],
           "style_overrides": [],
           "bindings": [],
@@ -80,10 +141,10 @@
           "realisation": "object",
           "source": {
             "file": "widgets/wd_slider/wd_slider.xml",
-            "line": 9,
+            "line": 19,
             "column": 9,
-            "start": 511,
-            "end": 1042
+            "start": 1064,
+            "end": 1595
           },
           "class": "u8g2gl_obj",
           "object": 1,
@@ -111,10 +172,10 @@
           "realisation": "object",
           "source": {
             "file": "widgets/wd_slider/wd_slider.xml",
-            "line": 10,
+            "line": 20,
             "column": 13,
-            "start": 597,
-            "end": 719
+            "start": 1150,
+            "end": 1272
           },
           "class": "u8g2gl_label",
           "object": 2,
@@ -146,10 +207,10 @@
           "realisation": "draw_calls",
           "source": {
             "file": "widgets/wd_slider/wd_slider.xml",
-            "line": 12,
+            "line": 22,
             "column": 13,
-            "start": 732,
-            "end": 784
+            "start": 1285,
+            "end": 1337
           },
           "arguments": [
             {
@@ -183,10 +244,10 @@
           "realisation": "object",
           "source": {
             "file": "widgets/wd_slider/wd_slider.xml",
-            "line": 13,
+            "line": 23,
             "column": 13,
-            "start": 797,
-            "end": 933
+            "start": 1350,
+            "end": 1486
           },
           "class": "u8g2gl_label",
           "object": 3,
@@ -225,10 +286,10 @@
           "realisation": "draw_calls",
           "source": {
             "file": "widgets/wd_slider/wd_slider.xml",
-            "line": 15,
+            "line": 25,
             "column": 13,
-            "start": 946,
-            "end": 1020
+            "start": 1499,
+            "end": 1573
           },
           "arguments": [
             {
