@@ -42,7 +42,10 @@
  * - u8g2_uint_t: U8G2's pixel coordinate type (uint16_t, U8G2_16BIT)
  * - u8g2_font_calc_vref_fnptr: U8G2's font-position function pointer type
  * - u8g2_font_decode_t: U8G2's glyph-decode state, reduced to mode and direction
+ * - u8x8_t:      U8G2's UTF-8 decoder state, plus the text one measurement has read
  * - u8g2_t:      U8G2's state struct, reduced to the members the runtime reads
+ * - u8x8_utf8_init/next, u8g2_GetGlyphWidth, u8g2_GetU8x8: U8G2's glyph-by-glyph
+ *                measurement, a glyph's advance telescoping the stub's text width
  * - u8g2_stub_call: One entry of the ordered call log
  * - U8G2:        Recording test double for U8G2's C++ class
  *
@@ -53,7 +56,7 @@
  *                 setFontPosTop/Baseline/Bottom/Center, setFontDirection,
  *                 setFontRefHeightText/ExtendedText/All
  *     Clipping:   setClipWindow, setMaxClipWindow
- *     Metrics:    getUTF8Width, getStrWidth, getAscent, getDescent,
+ *     Metrics:    getUTF8Width, getStrWidth, getAscent, getDescent, text_width,
  *                 getMaxCharWidth/Height, getDisplayWidth/Height
  *     Frame:      clearBuffer, sendBuffer, updateDisplayArea
  *     Call log:   call_log[], call_log_count, call_log_overflowed()
@@ -63,6 +66,7 @@
 
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <initializer_list>
 
 /**
@@ -113,6 +117,27 @@ struct u8g2_font_decode_t {
 #endif
 };
 
+class U8G2;
+
+/**
+ * @brief U8G2's UTF-8 decoder state (u8x8.h), and the bytes one measurement
+ *        has decoded so far.
+ *
+ * Real U8G2 measures a glyph by its encoding alone. The stub has no fonts:
+ * its widths are a whole text's (U8G2::text_width()), so a glyph's advance is
+ * how much the text read so far grew by it, and a measurement's advances add
+ * up to the stub's width of the whole text, whatever a test's width function.
+ * u8x8_utf8_init() starts a measurement, as it starts U8G2's.
+ */
+struct u8x8_t {
+    uint8_t utf8_state = 0;     ///< Continuation bytes still due, as U8G2's decoder keeps
+    uint16_t encoding = 0;      ///< The glyph being decoded
+    static constexpr size_t kMeasuredCapacity = 1024;
+    char measured[kMeasuredCapacity] = {};  ///< The text decoded since u8x8_utf8_init(), terminated
+    size_t measured_length = 0;             ///< Bytes in measured
+    int measured_width = 0;                 ///< The stub's width of measured, as last advanced
+};
+
 /**
  * @brief U8G2's state struct, reduced to what the runtime reads.
  *
@@ -138,9 +163,72 @@ struct u8g2_t {
     u8g2_uint_t clip_y0 = 0;                     ///< Top edge of the clip window
     u8g2_uint_t clip_x1 = static_cast<u8g2_uint_t>(~static_cast<u8g2_uint_t>(0));  ///< Right edge (excluded)
     u8g2_uint_t clip_y1 = static_cast<u8g2_uint_t>(~static_cast<u8g2_uint_t>(0));  ///< Bottom edge (excluded)
+    u8x8_t u8x8;                                 ///< The UTF-8 decoder, as real U8G2's first member
+    U8G2* owner = nullptr;                       ///< Stub only: whose widths a glyph's advance reads; set by getU8g2()
 
     u8g2_t();
 };
+
+/** @brief U8G2's decoder state from its state struct (a cast in u8g2.h; a member here). */
+#define u8g2_GetU8x8(u8g2) (&(u8g2)->u8x8)
+
+/**
+ * @brief U8G2's UTF-8 decoder (u8x8_8x8.c), under its own names, which
+ *        drawUTF8() and its measurement use: the same states and the same two
+ *        sentinels, 0xFFFF at a terminator or newline and 0xFFFE while a
+ *        glyph's bytes are incomplete. The stub also records each byte read.
+ */
+inline void u8x8_utf8_init(u8x8_t* u8x8) {
+    u8x8->utf8_state = 0;
+    u8x8->measured_length = 0;
+    u8x8->measured[0] = '\0';
+    u8x8->measured_width = 0;
+}
+
+inline uint16_t u8x8_utf8_next(u8x8_t* u8x8, uint8_t b) {
+    if (b == 0 || b == '\n') {
+        return 0x0ffff;
+    }
+    if (u8x8->measured_length + 1 >= u8x8_t::kMeasuredCapacity) {
+        std::fprintf(stderr, "U8G2 stub: a measured text is longer than %zu bytes\n", u8x8_t::kMeasuredCapacity - 1);
+        std::abort();
+    }
+    u8x8->measured[u8x8->measured_length++] = static_cast<char>(b);
+    u8x8->measured[u8x8->measured_length] = '\0';
+    if (u8x8->utf8_state == 0) {
+        if (b >= 0xfc) {
+            u8x8->utf8_state = 5;
+            b &= 1;
+        } else if (b >= 0xf8) {
+            u8x8->utf8_state = 4;
+            b &= 3;
+        } else if (b >= 0xf0) {
+            u8x8->utf8_state = 3;
+            b &= 7;
+        } else if (b >= 0xe0) {
+            u8x8->utf8_state = 2;
+            b &= 15;
+        } else if (b >= 0xc0) {
+            u8x8->utf8_state = 1;
+            b &= 0x01f;
+        } else {
+            return b;
+        }
+        u8x8->encoding = b;
+        return 0x0fffe;
+    }
+    u8x8->utf8_state--;
+    u8x8->encoding = static_cast<uint16_t>((u8x8->encoding << 6) | (b & 0x03f));
+    return u8x8->utf8_state != 0 ? 0x0fffe : u8x8->encoding;
+}
+
+/**
+ * @brief A glyph's advance (u8g2_font.c): how much the stub's width of the
+ *        text read since u8x8_utf8_init() grew with this glyph. Defined after
+ *        U8G2, whose widths it reads. Returns int, not U8G2's int8_t, because a
+ *        stub width is a whole text's and may exceed one glyph's range.
+ */
+inline int u8g2_GetGlyphWidth(u8g2_t* u8g2, uint16_t requested_encoding);
 
 /**
  * @brief The four font-position functions, under U8G2's own names and C
@@ -499,6 +587,7 @@ public:
 
     /** @brief U8G2's own state; the only way real U8G2 exposes the current font. */
     u8g2_t* getU8g2() {
+        u8g2.owner = this;  // here, not in a constructor, so a copied stub measures by its own widths
         return &u8g2;
     }
 
@@ -581,10 +670,16 @@ public:
     }
 
     u8g2_uint_t getUTF8Width(const char* s) {
-        if (custom_utf8_width != nullptr) {
-            return static_cast<u8g2_uint_t>(custom_utf8_width(s));
-        }
-        return static_cast<u8g2_uint_t>(utf8_width_val);
+        return static_cast<u8g2_uint_t>(text_width(s));
+    }
+
+    /**
+     * @brief Stub only: a text's width, custom_utf8_width's if set, else
+     *        utf8_width_val. getUTF8Width() returns it, and a measurement's
+     *        glyph advances (u8g2_GetGlyphWidth()) add up to it.
+     */
+    int text_width(const char* s) const {
+        return custom_utf8_width != nullptr ? custom_utf8_width(s) : utf8_width_val;
     }
 
     int8_t getMaxCharWidth() {
@@ -650,5 +745,16 @@ private:
 
     u8g2_t u8g2;
 };
+
+inline int u8g2_GetGlyphWidth(u8g2_t* u8g2, uint16_t /*requested_encoding*/) {
+    if (u8g2->owner == nullptr) {
+        return 0;
+    }
+    u8x8_t& u8x8 = u8g2->u8x8;
+    const int width = u8g2->owner->text_width(u8x8.measured);
+    const int advance = width - u8x8.measured_width;
+    u8x8.measured_width = width;
+    return advance;
+}
 
 #endif // U8G2LIB_H

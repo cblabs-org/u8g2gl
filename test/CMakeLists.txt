@@ -1008,6 +1008,31 @@ target_compile_options(test_label_dots PRIVATE
 )
 u8g2gl_discover_tests(test_label_dots)
 
+# --- Real U8G2: a label measures text as it draws it ---
+# A font whose "1" has a left bearing, so getUTF8Width() and the drawn width
+# differ: "1 min" in a 16 px column shortens to "1...", which fits, and a text
+# that fits is aligned by its drawn width. Built as test_label_dots is.
+add_executable(test_label_advance
+    test_label_advance.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_label_advance PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_label_advance SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_label_advance PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_label_advance PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_label_advance)
+
 # --- Real U8G2: a progress bar with and without its track frame ---
 # Every display pixel is checked against the picture `frame` promises, worked
 # out independently of the widget. Built as test_label_valign is.
