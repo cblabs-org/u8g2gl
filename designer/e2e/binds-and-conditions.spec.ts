@@ -25,16 +25,16 @@ import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import type { TestHandle } from '../src/test-hooks';
 import { HYBRID_FIXTURE, REPO, startDesign, type DesignSession } from './support/design-session';
-import { bufferText, clickCanvas, litIn, openFile, openShell, selectedNames } from './support/shell';
+import { bufferText, clickCanvas, frameInfo, litIn, openFile, openShell, selectedNames } from './support/shell';
 
 const METER = 'widgets/wd_meter/wd_meter.xml';
 const ENUM_FIXTURE = join(REPO, 'cli', 'test', 'generator', 'fixtures', 'enum-project');
 const SCREEN = 'screens/screen_home.xml';
 /**
- * The home screen, with a plain label added that nothing binds yet. The canvas
- * of a project with no C++ is the framework's editor Wasm, whose binding pool
- * is sized for its own fixture (one binding per object), so the condition goes
- * on an element with none.
+ * The home screen, with a label whose text is already bound to the subject.
+ * A condition added to it is the element's second binding, which the canvas of
+ * a project with no C++ (the framework's editor Wasm) must accept: it used to
+ * be sized for its own test fixture, one binding per object, and refused it.
  */
 const HOME = `<?xml version="1.0" encoding="UTF-8"?>
 <screen name="home">
@@ -44,7 +44,7 @@ const HOME = `<?xml version="1.0" encoding="UTF-8"?>
             <bind_flag_if_not_eq subject="weather" ref_value="rain" flag="hidden" />
         </u8g2gl_label>
         <u8g2gl_label name="note" x="0" y="44" width="60" height="12"
-                      font="u8g2_font_6x10_mr" text="Note" />
+                      font="u8g2_font_6x10_mr" bind_text="weather" bind_text_fmt="%d" />
     </view>
 </screen>
 `;
@@ -125,7 +125,7 @@ test('an element gains a flag condition on an enum subject by value name, the ca
   await choose('wet');
   await expect.poll(() => litIn(page, NOTE)).toBeGreaterThan(0);
 
-  // --- Select the label: no conditions yet ---
+  // --- Select the label, its text already bound: no conditions yet ---
   await clickCanvas(page, 10, 50);
   expect((await selectedNames(page)).names).toEqual(['note']);
   const conditions = page.locator('.property-panel .element-flags');
@@ -140,7 +140,8 @@ test('an element gains a flag condition on an enum subject by value name, the ca
   await row.getByLabel('Condition 1 ref_value').selectOption('rain');
   await expect.poll(() => bufferText(page, SCREEN)).toContain('<bind_flag_if_eq subject="weather" ref_value="rain" flag="hidden" />');
 
-  // --- The canvas follows the set: hidden while it rains, shown when clear ---
+  // --- The canvas accepts the second binding and follows the set: hidden while it rains, shown when clear ---
+  await expect.poll(async () => (await frameInfo(page)).stale).toBe(false);
   await expect.poll(() => litIn(page, NOTE)).toBe(0);
   await choose('dry');
   await expect.poll(() => litIn(page, NOTE)).toBeGreaterThan(0);

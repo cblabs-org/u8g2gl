@@ -20,6 +20,13 @@ history is in git. See docs/RELEASING.md.
     bind_flag_if_* conditions in the property panel (subject, the variants
     its type takes, ref_value by an enum's value names or a bool's
     true/false, flag), each edit one undo stop. Schema stays 0.7.
+    The canvas for a project with no C++ no longer refuses valid scenes:
+    the framework editor Wasm was built with the test fixture's capacities
+    (one binding per object, seven in all, nine objects per screen), so an
+    element with a binding and a flag condition was refused although the
+    CLI accepted it. wasm/editor_config.h now sets ceilings that admit any
+    valid project (254 objects per screen, 64 bindings per object, 2048 in
+    all, 254 styles); they size only the browser's binding pool.
 
 2026-12-12	runtime v0.23.xx	U8G2GL
   * 0.23.0: Child events for C++ extensions. u8g2gl_obj gains
