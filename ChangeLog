@@ -8,6 +8,24 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
+2026-12-12	cli v0.39.xx	U8G2GL
+  * 0.39.0: An <element> (static children, such as <column>) is accepted on
+    a layout + C++ widget (a <view> and extends=), as on a C++-only one: it
+    and a <data> are now held to one predicate, a manifest with a C++ class
+    of its own. A layout-only widget and a drawing element are still
+    refused, U8G2GL_INVALID_DATA_DECLARATION now saying what to do instead.
+    No generator change was needed: each instance of such a widget gets what
+    a C++-only widget's instance gets (one access call per child with its
+    arguments, the scene's calls and the editor's add-by-name entry), made in
+    init's properties step after its setters and before its <data> rows and
+    on_view_ready(), so the class has them from that hook on; the generated
+    <name>_view.hpp is unchanged. The designer's property panel edits such a
+    widget's static children as a C++-only widget's (add, remove, reorder,
+    edit an argument, each one undo stop) and the canvas follows. Runtime
+    stays 0.24.0, so no existing golden moves. A new generator fixture,
+    hybrid-static-project, is compiled and run by the C++ suite and edited
+    in the designer. Schema stays 0.7.
+
 2026-12-12	cli v0.38.xx	U8G2GL
   * 0.38.0: A <data> is accepted on a layout + C++ widget (a <view> and
     extends=), as on a C++-only one: a <data> belongs to any manifest with a
