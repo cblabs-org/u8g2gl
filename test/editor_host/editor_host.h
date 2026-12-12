@@ -27,7 +27,9 @@
  *              runs after the last, in the scene's `view_ready` order.
  *              `render()` walks the draw order: objects through
  *              u8g2gl_render_object(), draw calls through draw-by-name after
- *              their guard, inside u8g2gl_clip_scope where the scene says.
+ *              their guard, inside u8g2gl_clip_scope where the scene says, a
+ *              position inside a container from its current corner (§7.2).
+ *              `tick()` ticks every object inside the built tree's scope.
  *              Every refusal is recorded in `error()` rather than skipped, so
  *              an element the registry cannot build fails the test instead of
  *              silently vanishing from both sides.
@@ -43,7 +45,7 @@
  * - editor_host: The host
  *     Setup:    load(), provide_font(), provide_image()
  *     Subjects: set_int(), set_bool(), set_string(), set_time()
- *     Screen:   build(), render(), teardown(), object_count(), object()
+ *     Screen:   build(), render(), tick(), teardown(), object_count(), object()
  *     Result:   error()
  */
 #ifndef U8G2GL_TEST_EDITOR_HOST_H
@@ -99,6 +101,15 @@ public:
 
     /** @brief Render the built screen in draw order. False, with error(), on a refusal. */
     bool render(U8G2& display);
+
+    /**
+     * @brief Tick every object of the built screen once, inside the built
+     *        tree's scope, as the Wasm bridge's renderFrame() does before it
+     *        draws: so a class moving a container from tick() carries its
+     *        contents, and a child event reaches its ancestors.
+     * @param now_ms The time passed to each object's tick().
+     */
+    void tick(uint32_t now_ms);
 
     /** @brief Destroy every object, releasing its bindings. */
     void teardown();

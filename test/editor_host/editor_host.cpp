@@ -672,6 +672,19 @@ bool editor_host::render(U8G2& display) {
     return true;
 }
 
+// tick
+// Every object's tick(), in object order, inside the built tree's scope: the
+// Wasm bridge's renderFrame() step 1, so a move from tick() carries contents.
+//   now_ms — passed to each tick()
+void editor_host::tick(uint32_t now_ms) {
+    const u8g2gl_event_scope tree_scope(objects_.data(), parents_.data(), static_cast<uint8_t>(objects_.size()));
+    for (u8g2gl_obj* obj : objects_) {
+        if (obj != nullptr) {
+            obj->tick(now_ms);
+        }
+    }
+}
+
 // teardown
 // Destroys every object in reverse construction order, releasing its binding
 // slots, and returns the arena to empty.

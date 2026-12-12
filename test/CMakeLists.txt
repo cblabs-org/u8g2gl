@@ -2016,3 +2016,69 @@ set_tests_properties(
     RealU8g2.RuntimeCompilesAgainstRealHeaders
     PROPERTIES RESOURCE_LOCK u8g2gl_build_tree
 )
+
+# --- A class moving a container of its <view> (§7.2) ---
+# The CLI's container-move-project fixture: a layout + C++ widget whose class
+# moves `tray` from on_view_ready() and from tick(). Built with its class
+# against real U8G2, the tray's object, drawn and bound contents are checked
+# in pixels where the class leaves the tray; built by the editor host from
+# the editor target, the same moves are checked in the stub's call log.
+# container-move-golden.test.ts fails if regenerating the fixture changes a
+# committed byte.
+set(U8G2GL_CONTAINER_MOVE_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/container-move-project)
+
+add_executable(test_container_move_fixture
+    test_container_move_fixture.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_fonts.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_images.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_screen_home.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_styles.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_subjects.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/widgets/wd_slider/wd_slider.cpp
+)
+target_include_directories(test_container_move_fixture PRIVATE
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected
+    ${U8G2GL_CONTAINER_MOVE_DIR}/widgets/wd_slider
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_container_move_fixture SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_container_move_fixture PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_container_move_fixture PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_container_move_fixture)
+
+add_executable(test_container_move_editor
+    test_container_move_editor.cpp
+    editor_host/editor_host.cpp
+    editor_host/scene_json.cpp
+    ${U8G2GL_FIXTURE_DIR}/support/fixture_u8g2_fonts.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected_editor/ui_editor_registry.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/widgets/wd_slider/wd_slider.cpp
+)
+target_include_directories(test_container_move_editor PRIVATE
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected
+    ${U8G2GL_CONTAINER_MOVE_DIR}/widgets/wd_slider
+    ${U8G2GL_FIXTURE_DIR}/support
+    ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
+)
+target_compile_definitions(test_container_move_editor PRIVATE
+    U8G2GL_CONTAINER_MOVE_SCENE_PATH="${U8G2GL_CONTAINER_MOVE_DIR}/expected_editor/ui_scene.json"
+)
+target_link_libraries(test_container_move_editor PRIVATE
+    u8g2gl_editor_runtime
+    GTest::gtest_main
+)
+target_compile_options(test_container_move_editor PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_container_move_editor)

@@ -8,7 +8,7 @@
  *          from the `emit-project` fixture, the `overflow-project`, `valign-project`,
  *          `progress-frame-project` and
  *          `hybrid-project`, `events-project`, `new-widget-project`, `enum-project`, `hybrid-data-project` and
- *          `hybrid-static-project` fixtures', the compile-layer fixture's
+ *          `hybrid-static-project` and `container-move-project` fixtures', the compile-layer fixture's
  *          `generated/` directory, which the C++ test suite builds, the
  *          large-font guard fixture's, whose fonts unit it compiles, and the
  *          static-children, collection-data and fill-guard fixtures', firmware
@@ -114,6 +114,16 @@ const FIXTURES = [
     project: resolve(here, 'fixtures/hybrid-static-project'),
     expected: resolve(here, 'fixtures/hybrid-static-project/expected'),
     editor: resolve(here, 'fixtures/hybrid-static-project/expected_editor'),
+  },
+  // A class moving a container of its <view> (§7.2): the tray's object, drawn
+  // and bound contents follow it, compiled and run by the C++ suite
+  // (test_container_move_fixture.cpp), and built by the editor host
+  // (test_container_move_editor.cpp) and the designer canvas from the editor
+  // target (container-move-golden.test.ts checks the goldens).
+  {
+    project: resolve(here, 'fixtures/container-move-project'),
+    expected: resolve(here, 'fixtures/container-move-project/expected'),
+    editor: resolve(here, 'fixtures/container-move-project/expected_editor'),
   },
   {
     project: resolve(here, '../../../test/generated_fixture'),

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- One <wd_slider>. Its tray is designed at (10, 20); the class moves it
+     20 right when its view is ready, then 1 down on each of its first 8
+     ticks, to (30, 28). -->
+<screen name="home">
+    <view>
+        <wd_slider name="slider" x="10" y="20" width="100" height="30" />
+    </view>
+</screen>
