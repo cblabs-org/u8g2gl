@@ -28,6 +28,7 @@
  *                clipped, whatever the alignment;
  *              - a bound text that changes from fitting to overflowing and
  *                back;
+ *              - a buffer rewritten in place, re-measured by refresh_text();
  *              - valign top with dots.
  */
 #include <gtest/gtest.h>
@@ -332,6 +333,50 @@ TEST(LabelDotsPixels, ABoundTextReMeasuresFromFittingToOverflowingAndBack) {
     EXPECT_EQ(render_label(real, label), whole(shortened.c_str()));
 
     message.set("Fits again");
+    EXPECT_EQ(render_label(real, label), whole("Fits again"));
+}
+
+// A buffer the label points at, rewritten in place, is drawn by its old
+// measurement until refresh_text() says so; set_text() with the same pointer
+// stays a no-op. After refresh_text() the long text is shortened, and after a
+// second rewrite and refresh the short text is drawn whole again.
+TEST(LabelDotsPixels, RefreshTextReMeasuresABufferRewrittenInPlace) {
+    real_display real;
+    const uint8_t* font = u8g2_font_helvR08_tr;
+    const int font_height = glyph_box_height(real.display(), font);
+    const int top = centred_top(kY, kH, font_height);
+    const u8g2gl_rect box = {kX, kY, kW, kH};
+
+    char buffer[48] = "Fits";
+    u8g2gl_label label;
+    label.set_coords(kX, kY, kW, kH);
+    label.set_font(font);
+    label.set_align(U8G2GL_ALIGN_CENTER);
+    label.set_long_mode(U8G2GL_LONG_DOTS);
+    label.set_text(buffer);
+
+    const auto whole = [&](const char* text) {
+        return render_reference(real, font, text, expected_x(U8G2GL_ALIGN_CENTER, kX, kW, measure(real.display(), font, text)),
+                                top, box);
+    };
+    const std::string shortened = expected_shortened(real.display(), font, kLongText, kW);
+
+    EXPECT_EQ(render_label(real, label), whole("Fits"));
+
+    // --- Rewritten in place: the stale measurement draws no ellipsis ---
+    std::strcpy(buffer, kLongText);
+    const frame_t stale = render_label(real, label);
+    EXPECT_NE(stale, whole(shortened.c_str()));
+    label.set_text(buffer);  // the same pointer: a no-op, as documented
+    EXPECT_EQ(render_label(real, label), stale);
+
+    // --- refresh_text(): re-measured, so shortened ---
+    label.refresh_text();
+    EXPECT_EQ(render_label(real, label), whole(shortened.c_str()));
+
+    // --- And back: the short text is whole again, with no stale ellipsis ---
+    std::strcpy(buffer, "Fits again");
+    label.refresh_text();
     EXPECT_EQ(render_label(real, label), whole("Fits again"));
 }
 

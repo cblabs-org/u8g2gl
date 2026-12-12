@@ -38,6 +38,7 @@
  *     Content:
  *     - set_text():              Set pointer to text string (zero-copy)
  *     - get_text():              Retrieve the literal text pointer
+ *     - refresh_text():          The text pointed at changed in place; re-measure
  *     - on_text_binding_changed(): (override) re-measure when a bound subject changes
  *
  *     Vertical alignment:
@@ -135,6 +136,22 @@ public:
      * @return Pointer to null-terminated UTF-8 string, or nullptr if none set.
      */
     const char* get_text() const;
+
+    /**
+     * @brief The text this label points at has changed in place: re-measure
+     *        it, restart a finished dwell, and mark the label dirty.
+     *
+     * A label holds a pointer, never a copy ([D-1]), so a class that rewrites
+     * the buffer it handed to set_text() changes what is drawn without the
+     * label knowing; and set_text() with the same pointer is a no-op by
+     * design, so it cannot be used to say so. This is how to say so: `dots`
+     * and the scrolling modes re-measure on the next render (which rewinds
+     * the marquee, and offers OVERFLOW_CHANGED if the text started or stopped
+     * overflowing), a finished cycle or dwell starts over, and a frame is
+     * scheduled. A bound subject needs no call: its own notification does
+     * the same.
+     */
+    void refresh_text();
 
     // --- Vertical alignment ---
     // set_valign() is u8g2gl_obj's style setter, inherited: `valign` is a style
