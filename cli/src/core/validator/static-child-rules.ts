@@ -14,9 +14,11 @@
  *          the same declaration and must agree on which argument types exist.
  * Description: Two checks. `checkElementDeclarations()` runs per declared
  *              manifest in Pass 1: an `<element>` needs a class to call its
- *              access method on, the method must be a C++ identifier, names are
- *              unique, and each `<arg>` must have a type a literal can be
- *              written as, with `values` exactly when it is an enum.
+ *              access method on (a C++-only or a layout + C++ widget, the
+ *              same test a `<data>` is held to), the method must be a C++
+ *              identifier, names are unique, and each `<arg>` must have a type
+ *              a literal can be written as, with `values` exactly when it is
+ *              an enum.
  *              `checkStaticChildren()` runs per element instance in Pass 4: each
  *              static child is held to its `<arg>`s — every argument written, no
  *              other attribute, each value of its type. A `$prop` value inside
@@ -33,7 +35,7 @@ import type { SourceLocation } from '../schema/source-location.js';
 import { CPP_KEYWORDS } from '../schema/cpp-keywords.js';
 import { DATA_FIELD_TYPES, type ElementArgDef, type ElementDef, type PropType, type WidgetManifest } from '../schema/widget-manifest.js';
 import { staticChildrenOf, type WidgetNode } from '../schema/widget-node.js';
-import { ROOT_CLASS_MANIFEST, isDrawingElement } from '../manifest/manifest-registry.js';
+import { hasOwnClass } from '../manifest/hybrid.js';
 import { findClosest } from '../catalogue/edit-distance.js';
 import { booleanValueError, enumValueError } from './value-rules.js';
 
@@ -147,20 +149,22 @@ function checkArg(arg: ElementArgDef, where: string, out: Diagnostic[]): void {
 export function checkElementDeclarations(manifest: WidgetManifest): Diagnostic[] {
   const out: Diagnostic[] = [];
   const seen = new Set<string>();
-  const hasClass =
-    manifest.view === undefined &&
-    !isDrawingElement(manifest) &&
-    (manifest.extends !== undefined || manifest.name === ROOT_CLASS_MANIFEST);
+  const hasClass = hasOwnClass(manifest);
   for (const element of manifest.api.elements) {
     const where = `widget '${manifest.name}' <element name="${element.name}">`;
 
-    // --- Step 1: Only a class has a method to call ---
+    // --- Step 1: Only a class has a method to call: a C++-only or a layout + C++ widget ---
     if (!hasClass) {
       out.push(
         error(
           DIAGNOSTIC_CODES.INVALID_DATA_DECLARATION,
           `<element name="${element.name}"> on '${manifest.name}', which has no C++ class of its own: an ` +
-            `<element> names a method on the widget's class (§6.5).`,
+            `<element> names a method on the widget's class, and ` +
+            (manifest.view !== undefined
+              ? 'a layout-only widget is a plain u8g2gl_obj container (§13.12). Give the widget a C++ class ' +
+                '(extends=) to make it a layout + C++ widget, whose class takes the static children (§6.5).'
+              : 'a drawing element has only free functions ([D-18]). Make it a C++ widget (extends=, with a class ' +
+                'declaring the access method), or give the static children to a widget that has one (§6.5).'),
           element.loc,
           'element',
         ),

@@ -28,7 +28,9 @@ import { emitEditorFiles } from '../../src/core/generator/emit/index.js';
 import { parseScreenFile, parseWidgetManifestFile, staticChildNamesOf } from '../../src/core/parser/index.js';
 import { DIAGNOSTIC_CODES } from '../../src/core/schema/diagnostic.js';
 import { isElementNode, staticChildrenOf } from '../../src/core/schema/widget-node.js';
-import { buildManifestRegistry, parseFrameworkManifests } from '../../src/core/manifest/index.js';
+import { buildManifestRegistry, hasOwnClass, parseFrameworkManifests } from '../../src/core/manifest/index.js';
+import { checkElementDeclarations } from '../../src/core/validator/static-child-rules.js';
+import { checkDataDeclarations } from '../../src/core/validator/data-rules.js';
 import { FRAMEWORK_MANIFESTS } from '../../src/data/manifests.js';
 import { loadProject } from '../../src/node/load-project.js';
 
@@ -215,6 +217,63 @@ describe('<element> declarations', () => {
   it('refuses an access that is not a C++ identifier', () => {
     expect(declarationProblems('<element name="column" access="add column" />')).toMatchObject([
       { code: DIAGNOSTIC_CODES.INVALID_DATA_DECLARATION, offendingText: 'add column' },
+    ]);
+  });
+});
+
+describe('<element> on each kind of widget: only a class has a method to call (§6.5)', () => {
+  const COLUMN = '<element name="column" access="add_column"><arg name="width" type="int" /></element>';
+  const VIEW = '<view><u8g2gl_label name="cell" x="0" y="0" width="40" height="12" text="" /></view>';
+  /** One manifest of each kind, each declaring the same `<element>`. */
+  const KINDS = {
+    cppOnly: `<widget name="wd_list" extends="u8g2gl_obj">\n  <api>\n    ${COLUMN}\n  </api>\n</widget>\n`,
+    hybrid: `<widget name="wd_list" extends="u8g2gl_obj">\n  <api>\n    ${COLUMN}\n  </api>\n  ${VIEW}\n</widget>\n`,
+    layoutOnly: `<widget name="wd_list">\n  <api>\n    ${COLUMN}\n  </api>\n  ${VIEW}\n</widget>\n`,
+    drawing:
+      '<widget name="wd_list">\n  <api>\n    <prop name="width" type="int" draw="u8g2gl_draw_box" />\n' +
+      `    ${COLUMN}\n  </api>\n</widget>\n`,
+  } as const;
+  const manifest = (kind: keyof typeof KINDS) => parseWidgetManifestFile(KINDS[kind], 'widgets/wd_list/wd_list.xml').value!;
+
+  it('accepts an <element> on a layout + C++ widget (a <view> and a class), as on a C++-only one', () => {
+    expect(checkElementDeclarations(manifest('cppOnly'))).toEqual([]);
+    expect(checkElementDeclarations(manifest('hybrid'))).toEqual([]);
+  });
+
+  it('refuses one on a layout-only widget, saying to give it a class', () => {
+    const found = checkElementDeclarations(manifest('layoutOnly'));
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ code: DIAGNOSTIC_CODES.INVALID_DATA_DECLARATION, offendingText: 'element' });
+    expect(found[0]?.message).toContain('a layout-only widget is a plain u8g2gl_obj container');
+    expect(found[0]?.message).toContain('Give the widget a C++ class (extends=) to make it a layout + C++ widget');
+  });
+
+  it('refuses one on a drawing element, saying to make it a C++ widget', () => {
+    const found = checkElementDeclarations(manifest('drawing'));
+    expect(found).toHaveLength(1);
+    expect(found[0]).toMatchObject({ code: DIAGNOSTIC_CODES.INVALID_DATA_DECLARATION, offendingText: 'element' });
+    expect(found[0]?.message).toContain('drawing element has only free functions');
+    expect(found[0]?.message).toContain('Make it a C++ widget (extends=');
+  });
+
+  it('holds an <element> and a <data> to the one predicate, so they agree on every kind', () => {
+    const verdicts = (Object.keys(KINDS) as (keyof typeof KINDS)[]).map((kind) => {
+      const withData = parseWidgetManifestFile(
+        KINDS[kind].replace(COLUMN, '<data name="rows" access="add_row"><field name="text" type="string" max_len="8" /></data>'),
+        'widgets/wd_list/wd_list.xml',
+      ).value!;
+      return {
+        kind,
+        ownClass: hasOwnClass(manifest(kind)),
+        elementAccepted: checkElementDeclarations(manifest(kind)).length === 0,
+        dataAccepted: checkDataDeclarations(withData, undefined).length === 0,
+      };
+    });
+    expect(verdicts).toEqual([
+      { kind: 'cppOnly', ownClass: true, elementAccepted: true, dataAccepted: true },
+      { kind: 'hybrid', ownClass: true, elementAccepted: true, dataAccepted: true },
+      { kind: 'layoutOnly', ownClass: false, elementAccepted: false, dataAccepted: false },
+      { kind: 'drawing', ownClass: false, elementAccepted: false, dataAccepted: false },
     ]);
   });
 });

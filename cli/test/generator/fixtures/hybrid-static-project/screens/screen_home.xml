@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Two <wd_columns>: `table` writes three columns, one of each alignment,
+     and its setter prop; `pair` writes two and leaves `gap` at its default,
+     so its third cell has no column and is hidden until one is added. -->
+<screen name="home">
+    <view>
+        <wd_columns name="table" x="0" y="0" width="120" height="12" gap="2">
+            <column width="30" align="left" />
+            <column width="50" align="center" />
+            <column width="36" align="right" />
+        </wd_columns>
+        <wd_columns name="pair" x="0" y="20" width="120" height="12">
+            <column width="40" align="right" />
+            <column width="40" align="left" />
+        </wd_columns>
+    </view>
+</screen>
