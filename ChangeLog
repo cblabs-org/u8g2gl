@@ -8,6 +8,51 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
+2026-12-12	cli v0.37.xx	U8G2GL
+  * 0.37.0: No generator change: generated code requires runtime 0.23.0, so
+    every generated config's two runtime floor lines move, and nothing else
+    in any golden. A new generator fixture, events-project, is a layout +
+    C++ widget whose class hears a nested label's SCROLL_CYCLE; the C++
+    suite compiles and ticks it and the designer canvas runs it. The
+    designer edits a widget's <bind> declarations in its API view (name,
+    type, setter= or, on a layout + C++ widget, prop= chosen from its
+    props, with the validator's problems in each row) and an element's
+    bind_flag_if_* conditions in the property panel (subject, the variants
+    its type takes, ref_value by an enum's value names or a bool's
+    true/false, flag), each edit one undo stop. Schema stays 0.7.
+    The canvas for a project with no C++ no longer refuses valid scenes:
+    the framework editor Wasm was built with the test fixture's capacities
+    (one binding per object, seven in all, nine objects per screen), so an
+    element with a binding and a flag condition was refused although the
+    CLI accepted it. wasm/editor_config.h now sets ceilings that admit any
+    valid project (254 objects per screen, 64 bindings per object, 2048 in
+    all, 254 styles); they size only the browser's binding pool.
+
+2026-12-12	runtime v0.23.xx	U8G2GL
+  * 0.23.0: Child events for C++ extensions. u8g2gl_obj gains
+    virtual bool on_child_event(u8g2gl_obj* source, u8g2gl_trigger_t event),
+    false by default: an event on an element is offered to its parent, then
+    its parent's parent, until a hook returns true or the root is passed;
+    the element itself is not offered its own. The tree is the screen's
+    objs and parents tables, opened by ui_handler() around its tick and its
+    render, by u8g2gl_dispatch() and the focus calls, and by the editor
+    bridge. u8g2gl_trigger_t gains FOCUS_GAINED, FOCUS_LOST, SCROLL_CYCLE,
+    OVERFLOW_CHANGED, ANIMATION_DONE, MINUTE_CHANGED and TIME_UNKNOWN; PRESS,
+    LONG_PRESS and VALUE_CHANGED also reach the hook, after the element's
+    own response and its event_cb callbacks, whose order is unchanged. No
+    new event has an XML trigger.
+    THE LABEL'S DWELL NOW REPEATS. Text that fits in scroll or
+    scroll_circular ends a cycle every static_dwell_ms and tick() asks to
+    be woken for the next, where before it settled after the first dwell
+    (is_scroll_finished() still latches on the first). A dwell of 0 cycles
+    once. A clip label now measures its text, once per change, so
+    OVERFLOW_CHANGED fires in every long_mode.
+    No element grows: on a 64-bit host u8g2gl_obj 56, label 88, xbm 64,
+    glyph 72, progress_bar 72, clock 80, switch 64, button 72 bytes; on
+    Wasm 40, 68, 44, 52, 56, 56, 44, 48, now asserted exactly by the sizeof
+    tests. The clock's three bools and the event state share one uint16_t
+    bitfield. Built and tested against U8G2 2.36.18.
+
 2026-12-11	cli v0.36.xx	U8G2GL
   * 0.36.0: Three additions, all additive within the unreleased schema 0.7
     (it stays 0.7). prop= on a <bind> of a layout + C++ widget names one of

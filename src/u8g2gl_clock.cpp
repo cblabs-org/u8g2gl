@@ -17,10 +17,11 @@
  *          u8g2gl_wall_clock keeps current, which is why tick() schedules only
  *          the blink, phase-locked to each change of the time (§11.1).
  *
- * Description: Implementation of u8g2gl_clock methods: set_format,
- *              set_secondary_font, set_blink, set_time, get_format,
+ * Description: Implementation of u8g2gl_clock methods: the constructor,
+ *              set_format, set_secondary_font, set_blink, set_time, get_format,
  *              get_secondary_font, is_blink_enabled, get_time, is_colon_visible,
- *              tick, render, and render_animation_update.
+ *              tick and the time report it makes (MINUTE_CHANGED and
+ *              TIME_UNKNOWN), render, and render_animation_update.
  */
 #include "u8g2gl/u8g2gl_clock.h"
 #include "u8g2gl/u8g2gl_coord.h"
@@ -40,6 +41,13 @@ static constexpr uint32_t U8G2GL_CLOCK_BLINK_HALF_MS = 500;
 #elif __has_include("U8g2lib.h")
 #include "U8g2lib.h"
 #endif
+
+// u8g2gl_clock::u8g2gl_clock
+// Initialises the packed flags, which as bit-fields take no default member
+// initialisers in C++17: colon shown, blink on, a blink cycle due to start,
+// and nothing yet reported.
+u8g2gl_clock::u8g2gl_clock()
+    : show_colon_(1), blink_enabled_(1), blink_restart_(1), reported_(REPORTED_NOTHING), reported_minute_(0) {}
 
 // u8g2gl_clock::set_format
 // Selects between HH:MM and HH:MM:SS display modes.
@@ -155,6 +163,10 @@ bool u8g2gl_clock::is_colon_visible() const {
 // toggling repeatedly to catch up. Never returns 0.
 //   now_ms — current system timestamp in milliseconds
 uint32_t u8g2gl_clock::tick(uint32_t now_ms) {
+    // --- Step 0: Report the time shown, if it differs from the last report ---
+    // First, so it happens with blink off and with the time unknown too.
+    report_time();
+
     // --- Step 1: Nothing to schedule with blink off or the time unknown ---
     // An unknown time shows a steady "--:--"; a blinking colon between dashes
     // would suggest a clock that is running. The colon is already up: both
@@ -189,6 +201,40 @@ uint32_t u8g2gl_clock::tick(uint32_t now_ms) {
     // On time, the due time is now + (500 - late) with late < 500, so this is
     // always at least 1.
     return next_blink_due_ms_ - now_ms;
+}
+
+// u8g2gl_clock::report_time
+// The clock's child events. Detected by comparison, here in tick(), and never
+// in set_time(): a time is often set where no tree is in scope (the binding's
+// first call at init, a wall clock's timer while this screen is off), and an
+// event offered there would reach nobody. Comparing against the last report
+// instead means such a time is reported on the first tick on screen, and a
+// change that has been undone by then is not reported at all. The report is
+// recorded only once it has been offered, so a tick outside any scope (a test
+// calling tick() directly) leaves it to be offered by a later one.
+void u8g2gl_clock::report_time() {
+    if (epoch_seconds_ == U8G2GL_TIME_UNKNOWN) {
+        // Only a known, reported time becoming unknown is an event; a clock
+        // that starts unknown is not reported until its time is known.
+        if (reported_ == REPORTED_KNOWN) {
+            if (offer_child_event(U8G2GL_TRIGGER_TIME_UNKNOWN)) {
+                reported_ = REPORTED_UNKNOWN;
+            }
+        } else {
+            reported_ = REPORTED_UNKNOWN;
+        }
+        return;
+    }
+    // The minute of the day is exactly the minute shown: the same HH:MM a
+    // day apart looks the same, so it is no change.
+    const uint16_t minute = static_cast<uint16_t>((epoch_seconds_ % 86400u) / 60u);
+    if (reported_ == REPORTED_KNOWN && reported_minute_ == minute) {
+        return;
+    }
+    if (offer_child_event(U8G2GL_TRIGGER_MINUTE_CHANGED)) {
+        reported_ = REPORTED_KNOWN;
+        reported_minute_ = minute & 0x7FFu;
+    }
 }
 
 // u8g2gl_clock::render
@@ -329,6 +375,8 @@ void u8g2gl_clock::render(U8G2& display) {
 //   display — U8G2 display driver instance
 //   now_ms  — current system timestamp in milliseconds
 void u8g2gl_clock::render_animation_update(U8G2& display, uint32_t now_ms) {
+    // Outside ui_handler(), so the tick's child events need their own scope.
+    const u8g2gl_event_scope event_scope;
     bool old_colon = show_colon_;
     tick(now_ms);
 

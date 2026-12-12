@@ -44,6 +44,10 @@
  *     - render():             Draw formatted time with dual-font baseline alignment
  *     - render_animation_update(): Targeted partial refresh during blocked loop
  *
+ *     Child events it raises (u8g2gl_obj::on_child_event()), from tick():
+ *     - MINUTE_CHANGED:       The minute it shows changed, or first became known
+ *     - TIME_UNKNOWN:         A known time became unknown ("--:--")
+ *
  * Exported Types:
  * - u8g2gl_clock_format_t: Clock format enum (HH_MM or HH_MM_SS), explicit uint8_t base
  */
@@ -87,9 +91,10 @@ public:
      * @brief Default constructor.
      *
      * Constructs a clock widget defaulting to HH_MM format with blinking enabled
-     * and epoch seconds at 0 (00:00).
+     * and epoch seconds at 0 (00:00). Defined, not defaulted, because its flags
+     * are bit-fields, which C++17 cannot give default member initialisers.
      */
-    u8g2gl_clock() = default;
+    u8g2gl_clock();
 
     // --- Configuration ---
 
@@ -202,6 +207,15 @@ public:
      * Blink off, or the time unknown, returns U8G2GL_IDLE: the per-second
      * deadline belongs to the wall clock's timer, not to this widget.
      *
+     * Also where the clock reports to its ancestors
+     * (u8g2gl_obj::on_child_event()): it compares the time it shows with what
+     * it last reported, and offers MINUTE_CHANGED when the shown minute differs
+     * (including the first known time) and TIME_UNKNOWN when a reported known
+     * time has become unknown. Compared here rather than in set_time(), where
+     * no tree may be in scope (at init, or while the screen is off), so a time
+     * set then is reported on the first tick on screen; a time that has gone
+     * back to what was last reported by then is not reported at all.
+     *
      * @param now_ms Current system timestamp in milliseconds.
      * @return Milliseconds until the next blink toggle, never 0; or U8G2GL_IDLE.
      */
@@ -235,17 +249,34 @@ private:
      */
     static void on_time_changed(void* binding);
 
+    // u8g2gl_clock::report_time
+    // Compares the time shown with what was last reported and offers
+    // MINUTE_CHANGED or TIME_UNKNOWN to the ancestors; called from tick().
+    void report_time();
+
     // Members ordered largest-alignment-first to prevent struct padding holes:
     // pointer (8B) -> uint32_t (4B) -> uint8_t/bool/enum (1B)
     const uint8_t* secondary_font_ = nullptr;            ///< Optional font for seconds digits
     uint32_t epoch_seconds_ = 0;                         ///< Stored epoch time in seconds
     uint32_t next_blink_due_ms_ = 0;                     ///< When the next colon toggle is due
     u8g2gl_clock_format_t format_ = U8G2GL_CLOCK_HH_MM;  ///< Active display format mode
-    bool show_colon_ = true;                             ///< Current colon visibility state
-    bool blink_enabled_ = true;                          ///< Whether colon blink animation is enabled
+
+    // What the clock last reported to its ancestors (child events).
+    static constexpr uint16_t REPORTED_NOTHING = 0;  ///< Nothing reported yet
+    static constexpr uint16_t REPORTED_KNOWN = 1;    ///< A minute: reported_minute_
+    static constexpr uint16_t REPORTED_UNKNOWN = 2;  ///< TIME_UNKNOWN, or started unknown
+
+    // One 16-bit word of flags, initialised by the constructor. The three
+    // flags were bools, a byte each; packing them frees the 13 bits the
+    // child events need without growing the clock: it is 56 bytes on wasm32
+    // with no padding to spare, and stays 56 (80 on a 64-bit host).
+    uint16_t show_colon_ : 1;        ///< Current colon visibility state
+    uint16_t blink_enabled_ : 1;     ///< Whether colon blink animation is enabled
     /// The next tick() starts a new blink cycle. Also the "not started" state: a
     /// due time of 0 is a legitimate tick, so it cannot double as a sentinel.
-    bool blink_restart_ = true;
+    uint16_t blink_restart_ : 1;
+    uint16_t reported_ : 2;          ///< REPORTED_*: what tick() last offered
+    uint16_t reported_minute_ : 11;  ///< Minute of the day last reported (0..1439), when KNOWN
 };
 
 #endif // U8G2GL_CLOCK_H

@@ -115,6 +115,10 @@ struct u8g2gl_obj_event {
  *   switch toggles, u8g2gl_obj::on_press_input()), then its `press` events, then
  *   — when the press changed its value — its `value_changed` events.
  * - **The two long events** run the focused element's `long_press` events.
+ * - **After those**, while the screen is still showing, the same events are
+ *   offered to the element's ancestors' u8g2gl_obj::on_child_event() hooks:
+ *   PRESS or LONG_PRESS, then VALUE_CHANGED when the press changed the value.
+ *   A focus move offers FOCUS_LOST and FOCUS_GAINED the same way.
  *
  * An element's events run in table order, and stop as soon as one changes the
  * active screen: the rest belong to a screen that is no longer showing.

@@ -29,6 +29,16 @@
  *              already has (its own props or those it inherits, `name`
  *              included), or a file that would change but does not parse.
  *
+ *              Its `<bind>` declarations (§13.1) are a second table, edited as
+ *              the props are: add appends a `<bind>` after the last one (or
+ *              the last prop); set writes its `name` or `type`; its target is
+ *              either `setter=`, a bind method the class declares, or, on a
+ *              layout + C++ widget, `prop=`, one of the widget's own props,
+ *              whose subject type the bind then takes; remove deletes it. A
+ *              bind is named by nothing outside its manifest but an instance's
+ *              attribute, which the validator reports, so a rename is a plain
+ *              set.
+ *
  * Exports:
  * - API_PROP_TYPES:     The types a prop may have (§13.2)
  * - ApiRow:             One prop as the table shows it
@@ -39,6 +49,12 @@
  * - apiEdits():         The edits one table action makes
  * - propReferences():   Every reference to a prop in the project
  * - planPropRename():   The plan for renaming a prop
+ * - API_BIND_TYPES:     The subject types a bind may take (§8)
+ * - BindRow:            One `<bind>` as its table shows it
+ * - BindAction:         One action on the binds table
+ * - bindRows():         The manifest's binds, in order
+ * - bindEdits():        The edits one binds-table action makes
+ * - bindTypeOfProp():   The subject type a prop= bind of a prop takes
  */
 
 import {
@@ -99,6 +115,38 @@ export interface PropReference {
 export type PropRenamePlan =
   | { readonly ok: true; readonly files: readonly { readonly file: string; readonly edits: readonly TextEdit[] }[] }
   | { readonly ok: false; readonly reason: string };
+
+/** The subject types a `<bind>` may declare (§8), in the order its table offers them. */
+export const API_BIND_TYPES: readonly string[] = ['int', 'bool', 'string', 'time'];
+
+/** One `<bind>` as its table shows it: each attribute as written, if it is. */
+export interface BindRow {
+  readonly name: string;
+  readonly type: string;
+  /** `setter=` as written; absent means the bind's own name, or a prop= bind. */
+  readonly setter: string | undefined;
+  /** `prop=` as written: a layout + C++ widget's generated bind. */
+  readonly prop: string | undefined;
+  /** Where the row's element is, for its problems. */
+  readonly range: { readonly start: number; readonly end: number };
+}
+
+/** One action on the binds table, on the row at `index` in its order. */
+export type BindAction =
+  | {
+      readonly kind: 'add';
+      /** The prop a layout + C++ widget's new bind feeds; undefined for a `setter=` bind. */
+      readonly prop: string | undefined;
+    }
+  | { readonly kind: 'remove'; readonly index: number }
+  | { readonly kind: 'set'; readonly index: number; readonly attribute: 'name' | 'type'; readonly value: string }
+  | {
+      readonly kind: 'target';
+      readonly index: number;
+      /** `setter=` a method, or `prop=` one of the widget's props. */
+      readonly mode: 'setter' | 'prop';
+      readonly value: string;
+    };
 
 // childElements
 // An element's element children, in order.
@@ -178,6 +226,105 @@ export function apiEdits(text: string, file: string, action: ApiAction): TextEdi
       const existing = prop.attributes.find((attribute) => attribute.name === action.attribute);
       if (action.value === undefined) return existing === undefined ? [] : removeAttribute(cst, existing);
       return existing === undefined ? insertAttribute(cst, prop, action.attribute, action.value) : replaceAttributeValue(existing, action.value);
+    }
+  }
+}
+
+// bindsOf
+// The manifest's <bind> rows, in order.
+//   cst — the manifest's tree
+function bindsOf(cst: CstDocument): readonly CstElement[] {
+  const { api } = apiOf(cst);
+  return api === undefined ? [] : childElements(api).filter((child) => child.name === 'bind');
+}
+
+/**
+ * @brief The subject type a `prop=` bind of a prop takes (§13.2): an int, a
+ *        bool or a string prop's own; undefined for any other type, which no
+ *        subject carries.
+ *
+ * @param propType The prop's type, as written.
+ */
+export function bindTypeOfProp(propType: string): string | undefined {
+  return propType === 'int' || propType === 'bool' || propType === 'string' ? propType : undefined;
+}
+
+/**
+ * @brief The manifest's binds, in the order its `<api>` declares them.
+ *
+ * @param cst The manifest's tree.
+ */
+export function bindRows(cst: CstDocument): BindRow[] {
+  return bindsOf(cst).map((bind) => ({
+    name: attributeOf(bind, 'name') ?? '',
+    type: attributeOf(bind, 'type') ?? '',
+    setter: attributeOf(bind, 'setter'),
+    prop: attributeOf(bind, 'prop'),
+    range: { start: bind.start, end: bind.end },
+  }));
+}
+
+// setOrInsert
+// The edits that make one attribute hold `value`.
+function setOrInsert(cst: CstDocument, element: CstElement, name: string, value: string): TextEdit[] {
+  const existing = element.attributes.find((attribute) => attribute.name === name);
+  if (existing === undefined) return insertAttribute(cst, element, name, value);
+  return existing.value === value ? [] : replaceAttributeValue(existing, value);
+}
+
+/**
+ * @brief The text edits one binds-table action makes to the manifest.
+ *
+ * @param text   The manifest's current text.
+ * @param file   Its project path.
+ * @param action The action.
+ * @return Non-overlapping edits in the coordinates of `text`; empty when the
+ *         action changes nothing or names a row the text no longer has.
+ */
+export function bindEdits(text: string, file: string, action: BindAction): TextEdit[] {
+  const { cst } = parseCst(text, file);
+  const { api, props } = apiOf(cst);
+  const binds = bindsOf(cst);
+  switch (action.kind) {
+    case 'add': {
+      if (api === undefined) return [];
+      // --- After the last bind, else the last prop, else first in the <api> ---
+      const after = binds.at(-1) ?? props.at(-1);
+      const index = after === undefined ? 0 : childElements(api).indexOf(after) + 1;
+      const taken = new Set(binds.map((bind) => attributeOf(bind, 'name')));
+      if (action.prop !== undefined) {
+        // A prop= bind is named after its prop and takes the prop's subject type.
+        const prop = props.find((candidate) => attributeOf(candidate, 'name') === action.prop);
+        const type = bindTypeOfProp(prop === undefined ? '' : (attributeOf(prop, 'type') ?? '')) ?? 'int';
+        let name = `bind_${action.prop}`;
+        for (let n = 2; taken.has(name); n += 1) name = `bind_${action.prop}_${n}`;
+        return insertElement(cst, api, index, `<bind name="${name}" type="${type}" prop="${action.prop}" />`);
+      }
+      let n = 1;
+      while (taken.has(`bind_${n}`)) n += 1;
+      return insertElement(cst, api, index, `<bind name="bind_${n}" type="int" setter="bind_${n}" />`);
+    }
+    case 'remove': {
+      const bind = binds[action.index];
+      return bind === undefined ? [] : removeElement(cst, bind);
+    }
+    case 'set': {
+      const bind = binds[action.index];
+      return bind === undefined ? [] : setOrInsert(cst, bind, action.attribute, action.value);
+    }
+    case 'target': {
+      const bind = binds[action.index];
+      if (bind === undefined) return [];
+      const other = bind.attributes.find((attribute) => attribute.name === (action.mode === 'setter' ? 'prop' : 'setter'));
+      const edits = other === undefined ? [] : removeAttribute(cst, other);
+      // --- The target, and for a prop= bind the prop's subject type ---
+      edits.push(...setOrInsert(cst, bind, action.mode, action.value));
+      if (action.mode === 'prop') {
+        const prop = props.find((candidate) => attributeOf(candidate, 'name') === action.value);
+        const type = bindTypeOfProp(prop === undefined ? '' : (attributeOf(prop, 'type') ?? ''));
+        if (type !== undefined) edits.push(...setOrInsert(cst, bind, 'type', type));
+      }
+      return edits;
     }
   }
 }

@@ -1175,6 +1175,69 @@ no such members. An element that wants box-like drawing has two routes, and
 neither of them extends the box. Declare a drawing element of its own (`draw=`
 props, no `extends`), or extend `u8g2gl_obj` and draw from your own class.
 
+#### Child events for C++ extensions
+
+*2026-12-12 (owner, DB-2 WO4, A8).* A C++ class can hear what happens to the
+elements inside it, through one hook every element has:
+
+```cpp
+virtual bool on_child_event(u8g2gl_obj* source, u8g2gl_trigger_t event);
+```
+
+It is declared on `u8g2gl_obj` and returns `false` by default. It is a vtable
+slot only: no element grows by a byte (the sizeof tests prove it, host and
+wasm32). A layout + C++ widget overrides it to react — a message carousel can
+change its message when the message's label ends a cycle — instead of polling
+its elements every tick or asking for an XML attribute only C++ would use. The
+generator's `events-project` fixture is the worked example: its `wd_ticker`
+hears the cycles of a label nested in a container of its `<view>`, compiled
+(`test/test_child_event_fixture.cpp`) and on the designer canvas.
+
+**Delivery.** An event on an element is offered to that element's parent, then
+the parent's parent, and so on, until a hook returns `true` or the root is
+passed. The element itself is never offered its own event; a container with no
+override passes it on. One protected helper, `offer_child_event()`, does the
+walk, and every firing site calls it.
+
+The hierarchy is the screen's flat object array and its `parents[]` table
+([A-3]); an element holds no parent pointer. So the walk runs over the **tree
+in scope**: `ui_handler()` opens a scope on the active screen around its tick
+and around its render, `u8g2gl_dispatch()` and the focus calls open one on the
+screen they act on, and the editor's bridge opens one on the canvas's tree. An
+element's own `render_animation_update()` (the escape hatch, §11) opens the
+scope already open, or the active screen. Events are therefore detected where
+a scope is open — in tick, render and input, never in a setter — and an event
+whose state no longer differs by the time it is detected is not fired. The
+scope type, `u8g2gl_event_scope`, is framework-internal: a class handles events
+and never opens one.
+
+A handler may change state at once. During a tick or input that is ordinary;
+during a render, `ui_handler()` has already cleared the screen's dirty flag
+before drawing, so an element the handler marks dirty is drawn on the next
+frame, and the frame in progress is never redrawn under it.
+
+**The events.** All are values of `u8g2gl_trigger_t`, the enum the input
+triggers already used, extended; the three input events keep their XML
+`event_cb` triggers, and no new event has one.
+
+| Element | Event | Fires when |
+|---|---|---|
+| Any element | `PRESS`, `LONG_PRESS` | A press or long press reaches it while it has focus — offered after its own response and its `event_cb` callbacks |
+| Any element | `FOCUS_GAINED`, `FOCUS_LOST` | The focus ring moves onto it or off it (`set_focused()`); never for a re-focus of the same element. Leaving a screen loses its focus; entering one gains it |
+| Switch | `VALUE_CHANGED` | Input toggles it — after its `event_cb` callbacks |
+| Label | `SCROLL_CYCLE` | `scroll_circular` text wraps round; `scroll` text is back at its start; text that fits ends each `static_dwell_ms` (a dwell of 0 is one cycle). Every cycle; a new text, mode or size restarts the count |
+| Label | `OVERFLOW_CHANGED` | Its measured text starts or stops being wider than its box, in any `long_mode`, where the measurement happens (render) |
+| Progress bar | `ANIMATION_DONE` | Its animated fill reaches its target; not for an instant change (`animate_duration_ms` 0) |
+| Clock | `MINUTE_CHANGED` | The minute it shows changes, including when its time first becomes known |
+| Clock | `TIME_UNKNOWN` | Its known time becomes unknown (`--:--`); not repeated while it stays so |
+
+**New events are added to this table.** The general rule (§1.5) is to add an
+event only when a widget needs it; for this first set the owner chose to list
+the obvious ones for the controls that exist, now, so an extension finds them
+already there. An element that changes only when the application or a binding
+changes it (a glyph's index, any element's visibility) has no event, because
+the application already knows.
+
 #### Fonts and images: exactly two routes
 
 *2026-11-20 (owner, E-2k2, K5).* A widget gets a font or an image in one of two ways:

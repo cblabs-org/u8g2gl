@@ -15,7 +15,7 @@
 
 import { expect, test } from '@playwright/test';
 import { applyEdits, parseCst } from '@u8g2gl/core/cst/index.js';
-import { apiEdits, apiRows, planPropRename, propReferences } from '../../src/panel/widget-api';
+import { apiEdits, apiRows, bindEdits, bindRows, planPropRename, propReferences } from '../../src/panel/widget-api';
 
 const METER = 'widgets/wd_meter/wd_meter.xml';
 const HEADER = 'widgets/wd_header/wd_header.xml';
@@ -104,4 +104,53 @@ test('a rename is refused for a forbidden name, a name the widget already takes,
   const broken = new Map(TEXTS);
   broken.set(HOME, '<screen name="home"><view><wd_meter inset="3"</view></screen>');
   expect(planPropRename(broken, 'wd_meter', METER, 'inset', 'pad', taken)).toMatchObject({ ok: false, reason: expect.stringContaining(`${HOME} is not well-formed`) });
+});
+
+// --- <bind> declarations (§13.1) ---
+
+const HYBRID = 'widgets/wd_gauge/wd_gauge.xml';
+const HYBRID_TEXT = [
+  '<widget name="wd_gauge" extends="u8g2gl_obj">',
+  '  <api>',
+  '    <prop name="level" type="int" default="0" setter="set_level" />',
+  '    <prop name="online" type="bool" default="true" setter="set_online" />',
+  '    <bind name="bind_level" type="int" prop="level" />',
+  '  </api>',
+  '  <view />',
+  '</widget>',
+  '',
+].join('\n');
+
+// bindAct
+// The manifest after one binds-table action.
+function bindAct(action: Parameters<typeof bindEdits>[2], text = HYBRID_TEXT): string {
+  return applyEdits(text, bindEdits(text, HYBRID, action));
+}
+
+test('the bind rows are the <api>’s binds, in order, as written', () => {
+  expect(bindRows(parseCst(HYBRID_TEXT, HYBRID).cst).map(({ range: _range, ...row }) => row)).toEqual([{ name: 'bind_level', type: 'int', setter: undefined, prop: 'level' }]);
+  expect(bindRows(parseCst(METER_TEXT, METER).cst)).toEqual([]);
+});
+
+test('add writes a prop= bind named after its prop, typed as it, after the last bind', () => {
+  expect(bindAct({ kind: 'add', prop: 'online' })).toBe(
+    HYBRID_TEXT.replace('prop="level" />\n', 'prop="level" />\n    <bind name="bind_online" type="bool" prop="online" />\n'),
+  );
+  // A second bind of the same prop takes the next free name.
+  expect(bindAct({ kind: 'add', prop: 'level' })).toContain('<bind name="bind_level_2" type="int" prop="level" />');
+  // A setter bind, after the last prop when there is no bind.
+  expect(bindAct({ kind: 'add', prop: undefined }, METER_TEXT)).toBe(
+    METER_TEXT.replace('default="2" />\n', 'default="2" />\n    <bind name="bind_1" type="int" setter="bind_1" />\n'),
+  );
+});
+
+test('name, type, target and remove are each a minimal edit; a prop target takes its prop’s type', () => {
+  expect(bindAct({ kind: 'set', index: 0, attribute: 'name', value: 'bind_lvl' })).toBe(HYBRID_TEXT.replace('name="bind_level"', 'name="bind_lvl"'));
+  expect(bindAct({ kind: 'set', index: 0, attribute: 'type', value: 'string' })).toBe(HYBRID_TEXT.replace('type="int" prop', 'type="string" prop'));
+  expect(bindAct({ kind: 'target', index: 0, mode: 'prop', value: 'online' })).toBe(HYBRID_TEXT.replace('type="int" prop="level"', 'type="bool" prop="online"'));
+  const setter = bindAct({ kind: 'target', index: 0, mode: 'setter', value: 'bind_level' });
+  expect(setter).toBe(HYBRID_TEXT.replace('prop="level"', 'setter="bind_level"'));
+  // And back: the setter goes and the prop comes.
+  expect(bindAct({ kind: 'target', index: 0, mode: 'prop', value: 'level' }, setter)).toBe(HYBRID_TEXT);
+  expect(bindAct({ kind: 'remove', index: 0 })).toBe(HYBRID_TEXT.replace('    <bind name="bind_level" type="int" prop="level" />\n', ''));
 });

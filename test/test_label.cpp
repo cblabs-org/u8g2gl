@@ -837,9 +837,10 @@ TEST(Label, ShortTextDoesNotScrollInEitherMode) {
         // Establish the initial-delay deadline (default 3000ms), then jump
         // straight past the static dwell deadline that follows it (default
         // 5000ms more) — this is the no-scroll path (Step 4), which never
-        // touches scroll_x_.
+        // touches scroll_x_. The dwell repeats (one SCROLL_CYCLE each), so the
+        // tick reports the next dwell's end rather than going idle.
         label.tick(0);
-        EXPECT_TRUE(label.tick(8001) == U8G2GL_IDLE);
+        EXPECT_EQ(label.tick(8001), 4999u);
 
         label.render(display);
         // No marquee offset applied: render_scroll's static-fit centering
@@ -868,12 +869,16 @@ TEST(LabelScroll, StaticTextDwell) {
     EXPECT_EQ(label.tick(4000), 5000u);
     EXPECT_FALSE(label.is_scroll_finished());
 
-    // Tick at t=9000: dwell finished! Returns U8G2GL_IDLE
-    EXPECT_EQ(label.tick(9000), U8G2GL_IDLE);
+    // Tick at t=9000: the first dwell is finished, and latches. The next
+    // dwell runs from its end (each completed dwell is a SCROLL_CYCLE), so the
+    // tick reports 5000 ms to the next one instead of going idle.
+    EXPECT_EQ(label.tick(9000), 5000u);
     EXPECT_TRUE(label.is_scroll_finished());
 
-    // Subsequent tick stays idle
-    EXPECT_EQ(label.tick(9500), U8G2GL_IDLE);
+    // A tick within the second dwell reports what is left of it, and the
+    // finished state stays latched.
+    EXPECT_EQ(label.tick(9500), 4500u);
+    EXPECT_TRUE(label.is_scroll_finished());
 }
 
 // Replaces RenderSetsClipWindow (WO4b, F6). That test asserted the marquee set a

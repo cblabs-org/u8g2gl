@@ -66,6 +66,12 @@
  *     - on_press_input():    (virtual) a press reached this focused object; the
  *                            switch toggles
  *
+ *     Child events (design_spec "Child events for C++ extensions"):
+ *     - on_child_event():    (virtual) something happened to a descendant;
+ *                            return true to stop it travelling further up
+ *     - offer_child_event(): (protected) offer an event that happened to this
+ *                            element to its ancestors, nearest first
+ *
  *     Lifecycle (virtual):
  *     - tick():              Advance animation; returns next deadline
  *     - render():            Draw to the U8G2 buffer
@@ -485,6 +491,32 @@ public:
      */
     virtual bool on_press_input();
 
+    /**
+     * @brief Something happened to an element this one contains, at any depth
+     *        (design_spec "Child events for C++ extensions").
+     *
+     * The hook a C++ extension overrides to hear its children: a layout + C++
+     * widget learns that a label in its `<view>` finished a scroll cycle, that
+     * a nested switch was toggled, that focus moved onto one of its elements.
+     * An event is offered to the source's parent first, then its parent's
+     * parent, and so on, until a hook returns true or the root is passed. The
+     * source itself is never offered its own event. The events are the
+     * u8g2gl_trigger_t kinds; design_spec lists when each fires.
+     *
+     * Runs synchronously where the event is detected: in input dispatch, a
+     * focus change, a tick, or a render. A handler may change any state (set a
+     * label's text, move or hide an element); the change marks the frame dirty
+     * and takes effect on the next frame. A handler must not call
+     * u8g2gl_dispatch(), which is not re-entrant, and must not draw. Adds a
+     * vtable slot only; no per-object bytes. The default handles nothing.
+     *
+     * @param source The element the event happened to; a descendant of this one.
+     * @param event  What happened.
+     * @return true when the event is handled, which stops it travelling further
+     *         up; false to pass it on to the next ancestor.
+     */
+    virtual bool on_child_event(u8g2gl_obj* source, u8g2gl_trigger_t event);
+
     // Individual style setters that generated code calls as inline overrides,
     // and an attribute setter for a style property calls too. Each records the
     // property as the object's own, so no named style applied later overwrites
@@ -642,6 +674,32 @@ protected:
     uint8_t parent_index_ = U8G2GL_NO_PARENT;
     uint16_t own_style_mask_ = 0;  ///< u8g2gl_style_prop_t bits this object's own setters set (§10)
     u8g2gl_style style_;    ///< Resolved style — embedded, not referenced, so no indirection per draw
+
+    // --- Child events (design_spec "Child events for C++ extensions") ---
+
+    /**
+     * @brief Offer an event that happened to this element to its ancestors'
+     *        on_child_event() hooks, nearest first, until one handles it.
+     *
+     * Every place an event fires calls this, and only from where a child-event
+     * scope is open (u8g2gl_event_scope): a tick, a render, input, a focus
+     * change. It finds this element in the scope's tree and walks the tree's
+     * parent indices upward, so an element needs no link to its parent. The
+     * walk is bounded by the tree's size, so a malformed parent table cannot
+     * loop. Allocates nothing.
+     *
+     * @param event What happened to this element.
+     * @return true when the event was offered: a scope is open and this element
+     *         is in its tree (whether or not a hook handled it). false when it
+     *         could not be, which lets a widget detecting a change of state
+     *         keep the change unreported and offer it again from a later tick.
+     */
+    bool offer_child_event(u8g2gl_trigger_t event);
+
+    // Input dispatch offers a press's events (PRESS, LONG_PRESS,
+    // VALUE_CHANGED) on the pressed element's behalf, after the element's own
+    // response and its XML events; it is the one caller outside the class.
+    friend bool u8g2gl_dispatch(u8g2gl_event_t event);
 
     // --- Value bindings for subclasses (§8.4, PR-04 WO2) ---
 

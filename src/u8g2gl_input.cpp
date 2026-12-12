@@ -18,9 +18,10 @@
  *          own state is the screen stack alone.
  *
  * Description: Focusability, focus movement with and without wrap, the press
- *              path (an element's own response, then its events), and the
- *              fixed-depth stack of (screen, focus position) behind load and
- *              back
+ *              path (an element's own response, then its events, then its
+ *              ancestors' child-event hooks), the child-event scopes input
+ *              runs in, and the fixed-depth stack of (screen, focus position)
+ *              behind load and back
  */
 #include "u8g2gl/u8g2gl_input.h"
 #include "u8g2gl/u8g2gl_config.h"
@@ -175,11 +176,15 @@ void run_events(u8g2gl_screen& screen, u8g2gl_obj& target, uint8_t index, u8g2gl
 // element's own response first (a switch toggles), so its `press` callbacks
 // see the new value; then its events for the trigger; then, if the press
 // changed its value and the screen is still showing, its `value_changed`
-// events. A member that became unfocusable while focused takes no press.
+// events. The caller then offers the same events to its ancestors' hooks, so
+// the order the XML events have always run in is untouched. A member that
+// became unfocusable while focused takes no press.
 //   screen  — the active screen
 //   trigger — PRESS or LONG_PRESS
+//   pressed — set to the member the press reached, for the caller's offers
+//   changed — set to whether the press changed the member's value
 // Returns true when the press reached a member.
-bool press_focused(u8g2gl_screen& screen, u8g2gl_trigger_t trigger) {
+bool press_focused(u8g2gl_screen& screen, u8g2gl_trigger_t trigger, u8g2gl_obj** pressed, bool* changed) {
     // --- Step 1: Find a focused member that can still take the press ---
     if (!focusable(screen, screen.focus_pos)) {
         return false;
@@ -188,11 +193,12 @@ bool press_focused(u8g2gl_screen& screen, u8g2gl_trigger_t trigger) {
     u8g2gl_obj& target = *screen.objs[index];
 
     // --- Step 2: The element's own response, before any event runs ---
-    const bool changed = trigger == U8G2GL_TRIGGER_PRESS && target.on_press_input();
+    *pressed = &target;
+    *changed = trigger == U8G2GL_TRIGGER_PRESS && target.on_press_input();
 
     // --- Step 3: Its events, then value_changed if input changed the value ---
     run_events(screen, target, index, trigger);
-    if (changed) {
+    if (*changed) {
         run_events(screen, target, index, U8G2GL_TRIGGER_VALUE_CHANGED);
     }
     return true;
@@ -206,6 +212,9 @@ bool press_focused(u8g2gl_screen& screen, u8g2gl_trigger_t trigger) {
 //   screen    — the screen just activated
 //   focus_pos — position to restore, or U8G2GL_NO_FOCUS
 void u8g2gl_focus_enter(u8g2gl_screen& screen, uint8_t focus_pos) {
+    // The screen's own scope, so FOCUS_GAINED reaches its ancestors whether
+    // focus enters from dispatch, a screen load, or the application.
+    const u8g2gl_event_scope event_scope(&screen);
     const uint8_t pos = focusable(screen, focus_pos) ? focus_pos : first_focusable(screen, true);
     focus_at(screen, pos);
 }
@@ -215,17 +224,24 @@ void u8g2gl_focus_enter(u8g2gl_screen& screen, uint8_t focus_pos) {
 // undone while it is off screen and a later load starts from the first member.
 //   screen — the screen being deactivated
 void u8g2gl_focus_leave(u8g2gl_screen& screen) {
+    const u8g2gl_event_scope event_scope(&screen);
     focus_at(screen, U8G2GL_NO_FOCUS);
 }
 
 // u8g2gl_dispatch
-// Maps one event onto the active screen's ring: a move, a press, or nothing.
+// Maps one event onto the active screen's ring: a move, a press, or nothing;
+// for a press, then offers its events to the pressed member's ancestors.
 //   event — the event the application read from its hardware
 bool u8g2gl_dispatch(u8g2gl_event_t event) {
     u8g2gl_screen* screen = u8g2gl_get_active_screen();
     if (screen == nullptr || screen->ring == nullptr || screen->ring_count == 0) {
         return false;  // §12.2: a screen with no ring ignores input
     }
+    // Input is one of the places child events fire (focus moves, presses), so
+    // it runs inside the active screen's scope. A press that loads another
+    // screen opens that screen's scopes for its own focus changes, nested in
+    // this one, and they close before control returns here.
+    const u8g2gl_event_scope event_scope(screen);
     switch (event) {
         case U8G2GL_EVENT_ENCODER_CW:
         case U8G2GL_EVENT_BUTTON_NEXT:
@@ -235,10 +251,29 @@ bool u8g2gl_dispatch(u8g2gl_event_t event) {
             return move_focus(*screen, false);
         case U8G2GL_EVENT_ENCODER_CLICK:
         case U8G2GL_EVENT_BUTTON_PRESS:
-            return press_focused(*screen, U8G2GL_TRIGGER_PRESS);
         case U8G2GL_EVENT_ENCODER_LONG_CLICK:
-        case U8G2GL_EVENT_BUTTON_LONG_PRESS:
-            return press_focused(*screen, U8G2GL_TRIGGER_LONG_PRESS);
+        case U8G2GL_EVENT_BUTTON_LONG_PRESS: {
+            const u8g2gl_trigger_t trigger =
+                (event == U8G2GL_EVENT_ENCODER_LONG_CLICK || event == U8G2GL_EVENT_BUTTON_LONG_PRESS)
+                    ? U8G2GL_TRIGGER_LONG_PRESS
+                    : U8G2GL_TRIGGER_PRESS;
+            u8g2gl_obj* pressed = nullptr;
+            bool changed = false;
+            if (!press_focused(*screen, trigger, &pressed, &changed)) {
+                return false;
+            }
+            // The ancestors' hooks hear the press after its own response and
+            // its XML events, while the screen is still showing: an event that
+            // loaded another screen leaves this one's objects off screen, and
+            // on the editor target already rebuilt.
+            if (u8g2gl_get_active_screen() == screen) {
+                pressed->offer_child_event(trigger);
+            }
+            if (changed && u8g2gl_get_active_screen() == screen) {
+                pressed->offer_child_event(U8G2GL_TRIGGER_VALUE_CHANGED);
+            }
+            return true;
+        }
         case U8G2GL_EVENT_NONE:
             break;
     }

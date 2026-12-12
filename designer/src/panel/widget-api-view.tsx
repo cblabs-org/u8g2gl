@@ -19,6 +19,13 @@
  *              C++ only the defaults and help are enabled, and the section
  *              says why (ui_spec §7.2).
  *
+ *              Then its binds (§13.1), each as its props are edited: name,
+ *              subject type, and its target — `setter=` a bind method, or on a
+ *              layout + C++ widget `prop=` one of its props, chosen from them
+ *              — with remove, Add bind, and each row's problems. A widget with
+ *              C++ edits these too: a `prop=` bind is generated, and a
+ *              `setter=` bind names a method its author writes.
+ *
  *              Below the table, the frame's values: on the free frame, view
  *              state of this browser; on a saved frame, edits shown at once on
  *              the canvas and written only by **Update** (or dropped by
@@ -29,7 +36,7 @@
  *              usage's from the active sample set.
  *
  * Exports:
- * - WidgetApiSection:  The props table, and the frame's values and rows
+ * - WidgetApiSection:  The props and binds tables, and the frame's values and rows
  */
 
 import { memo, useEffect, useState } from 'react';
@@ -39,7 +46,7 @@ import { FieldEditor } from './editors';
 import type { FieldState } from './field-state';
 import type { FieldSpec } from './panel-layout';
 import type { ApiView, PanelController } from './panel-controller';
-import { API_PROP_TYPES, type ApiRow, type PropRenamePlan } from './widget-api';
+import { API_BIND_TYPES, API_PROP_TYPES, bindTypeOfProp, type ApiRow, type PropRenamePlan } from './widget-api';
 import { RowsGrid } from '../samples/samples-view';
 
 /**
@@ -122,6 +129,7 @@ export const WidgetApiSection = memo(function WidgetApiSection({ controller }: {
           </p>
         )}
       </section>
+      <BindsSection api={api} controller={controller} />
       <SavedFrameEdits api={api} controller={controller} />
       <FreeValues api={api} controller={controller} />
       <FrameRows api={api} controller={controller} />
@@ -207,6 +215,107 @@ function ApiRowView({
         </p>
       ))}
     </div>
+  );
+}
+
+/**
+ * @brief The widget's `<bind>` declarations (§13.1): a row each, with its name,
+ *        subject type and target, and Add bind. On a layout + C++ widget a new
+ *        bind may feed one of its props (`prop=`), offered first for a prop no
+ *        bind feeds yet.
+ */
+function BindsSection({ api, controller }: { readonly api: ApiView; readonly controller: PanelController }): React.JSX.Element {
+  const [refusal, setRefusal] = useState<string | undefined>(undefined);
+  // Another widget drops the last refusal.
+  useEffect(() => setRefusal(undefined), [api.file]);
+  const bindable = api.rows.filter((row) => row.name !== '' && bindTypeOfProp(row.type) !== undefined).map((row) => row.name);
+  const fed = new Set(api.binds.map((bind) => bind.prop));
+  const firstFree = api.hybrid ? (bindable.find((name) => !fed.has(name)) ?? '') : '';
+  const [adding, setAdding] = useState<string | undefined>(undefined);
+  const target = adding !== undefined && (adding === '' || bindable.includes(adding)) ? adding : firstFree;
+  const act = (outcome: string | undefined): void => setRefusal(outcome);
+  return (
+    <section className="panel-section widget-binds" data-section="binds">
+      <h3>Binds</h3>
+      {api.binds.length === 0 && <p className="panel-note">No binds: an instance binds only the subjects its base element takes.</p>}
+      {api.binds.map((bind, index) => {
+        const label = bind.name === '' ? `bind ${index + 1}` : bind.name;
+        const mode = bind.prop !== undefined ? 'prop' : 'setter';
+        return (
+          <div key={`${index}:${bind.name}`} className="bind-row" data-bind={bind.name}>
+            <div className="api-line">
+              <TextCell label={`${label} name`} value={bind.name} disabled={false} commit={(value) => act(controller.editBinds({ kind: 'set', index, attribute: 'name', value: value.trim() }))} />
+              <select aria-label={`${label} type`} value={bind.type} onChange={(event) => act(controller.editBinds({ kind: 'set', index, attribute: 'type', value: event.target.value }))}>
+                {API_BIND_TYPES.includes(bind.type) ? null : <option value={bind.type}>{bind.type || 'no type'}</option>}
+                {API_BIND_TYPES.map((type) => (
+                  <option key={type} value={type}>
+                    {type}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="api-line">
+              <select
+                aria-label={`${label} target`}
+                value={mode}
+                onChange={(event) => {
+                  const next = event.target.value as 'setter' | 'prop';
+                  act(controller.editBinds({ kind: 'target', index, mode: next, value: next === 'prop' ? (firstFree || bindable[0] || '') : bind.name }));
+                }}
+              >
+                <option value="setter">setter</option>
+                {(api.hybrid || mode === 'prop') && <option value="prop">prop</option>}
+              </select>
+              {mode === 'prop' ? (
+                <select aria-label={`${label} prop`} value={bind.prop} onChange={(event) => act(controller.editBinds({ kind: 'target', index, mode: 'prop', value: event.target.value }))}>
+                  {bindable.includes(bind.prop ?? '') ? null : <option value={bind.prop}>{bind.prop || 'no prop'}</option>}
+                  {bindable.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <TextCell
+                  label={`${label} setter`}
+                  value={bind.setter ?? bind.name}
+                  disabled={false}
+                  commit={(value) => act(controller.editBinds({ kind: 'target', index, mode: 'setter', value: value.trim() }))}
+                />
+              )}
+              <button type="button" className="action" aria-label={`Remove ${label}`} onClick={() => act(controller.editBinds({ kind: 'remove', index }))}>
+                ✕
+              </button>
+            </div>
+            {bind.problems.map((problem) => (
+              <p key={problem.message} className={`field-problem ${problem.severity}`}>
+                {problem.message}
+              </p>
+            ))}
+          </div>
+        );
+      })}
+      <div className="field-actions">
+        {api.hybrid && (
+          <select aria-label="New bind feeds" value={target} onChange={(event) => setAdding(event.target.value)}>
+            <option value="">a setter</option>
+            {bindable.map((name) => (
+              <option key={name} value={name}>
+                {`prop ${name}`}
+              </option>
+            ))}
+          </select>
+        )}
+        <button type="button" className="action" onClick={() => act(controller.editBinds({ kind: 'add', prop: target === '' ? undefined : target }))}>
+          Add bind
+        </button>
+      </div>
+      {refusal !== undefined && (
+        <p className="field-problem error api-refusal" role="alert">
+          {refusal}
+        </p>
+      )}
+    </section>
   );
 }
 

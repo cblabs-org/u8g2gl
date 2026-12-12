@@ -59,6 +59,12 @@
  *     - tick():                  Advance marquee state; idle outside scroll modes
  *     - render():                Draw text per the resolved long_mode
  *     - render_animation_update(): Targeted partial refresh during blocked loop
+ *
+ *     Child events it raises (u8g2gl_obj::on_child_event()):
+ *     - SCROLL_CYCLE:            A scrolling mode's cycle, or a fitting text's
+ *                                dwell, completed (from tick())
+ *     - OVERFLOW_CHANGED:        Its text started or stopped being wider than
+ *                                its box (from the measurement in render())
  */
 #ifndef U8G2GL_LABEL_H
 #define U8G2GL_LABEL_H
@@ -253,6 +259,12 @@ public:
     /**
      * @brief Set dwell timeout for text that fits (no scrolling needed) before
      *        signaling completion.
+     *
+     * Under a scrolling long_mode a fitting text completes a cycle every
+     * dwell, each one offering SCROLL_CYCLE to the label's ancestors; a dwell
+     * of 0 completes once, then the label idles until its text, mode or size
+     * changes.
+     *
      * @param ms Dwell timeout in milliseconds past initial delay (default: 5000).
      */
     void set_static_dwell_ms(uint16_t ms);
@@ -271,8 +283,10 @@ public:
      * Under U8G2GL_LONG_SCROLL and U8G2GL_LONG_SCROLL_CIRCULAR alike: always
      * false — both modes run their marquee indefinitely (one reversing, one
      * wrapping; see set_long_mode()), so neither has a cycle to signal as
-     * finished. For text that fits (no scroll needed), true after the dwell
-     * timeout expires. Meaningless outside a scrolling long_mode.
+     * finished. For text that fits (no scroll needed), true once the first
+     * dwell has expired, and it stays true while later dwells repeat (each
+     * offering SCROLL_CYCLE, which is how a C++ extension hears every cycle of
+     * either mode). Meaningless outside a scrolling long_mode.
      *
      * @return true if the cycle or dwell has finished, false otherwise.
      */
@@ -298,6 +312,13 @@ public:
      * the schedule rather than bursting. The returned deadline is the time to
      * the next due time and is never 0. Clock arithmetic is wrap-safe.
      *
+     * Offers SCROLL_CYCLE to the label's ancestors (u8g2gl_obj::on_child_event())
+     * once per cycle: when `scroll_circular` text wraps round, when `scroll`
+     * text arrives back at its start, and when a fitting text completes a
+     * dwell, every `static_dwell_ms`. The count restarts, from the initial
+     * delay, when the text, mode or size changes. A fitting text therefore
+     * keeps waking the loop once per dwell rather than going idle.
+     *
      * @param now_ms Current timestamp in milliseconds.
      * @return Milliseconds until next tick deadline (>= 1), or U8G2GL_IDLE.
      */
@@ -314,6 +335,11 @@ public:
      * on the clip u8g2gl_render_object() has already set (§11.3), which bounds
      * the label by its ancestors as well as itself. Called directly, outside
      * that wrapper, it draws unclipped.
+     *
+     * Measures the text once per change of text, font, mode or size, in every
+     * mode (clip measures only for this), and after drawing offers
+     * OVERFLOW_CHANGED to the label's ancestors when the text has started or
+     * stopped being wider than the box.
      *
      * @param display U8G2 display context to draw into.
      */
@@ -401,6 +427,15 @@ private:
     //   display — U8G2 display driver instance, for measuring
     //   text    — the overflowing text
     void fit_dots(U8G2& display, const char* text);
+
+    // u8g2gl_label::measure
+    // Takes the text's width once per change, and with it every decision that
+    // depends on it: overflow, whether a scrolling mode scrolls, the dots fit.
+    // The one measurement site, shared by render() and the escape hatch.
+    //   display — U8G2 display driver instance, its font already the label's
+    //   text    — the text, resolved by the caller; nullptr or "" measures 0
+    // Returns true when overflow_ changed, for OVERFLOW_CHANGED.
+    bool measure(U8G2& display, const char* text);
 
     // u8g2gl_label::aligned_x
     // Where a text `width` px wide starts in the widget, per style_.align.
