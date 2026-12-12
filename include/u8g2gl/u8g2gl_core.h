@@ -41,6 +41,10 @@
  *     - u8g2gl_repaint_object():       Clear and re-render one object while the main loop is blocked
  *     - u8g2gl_frame_dirty_observer(): Subject observer that marks the active screen dirty
  *
+ *     Child events (framework-internal):
+ *     - u8g2gl_event_scope:            RAII: the screen tree whose elements' child
+ *                                      events can be delivered now
+ *
  *     Clipping:
  *     - u8g2gl_apply_clip():           The one place a rect becomes a setClipWindow() call
  *     - u8g2gl_get_clip():             The clip window in force, as a rect u8g2gl_apply_clip() takes
@@ -177,6 +181,80 @@ void u8g2gl_mark_dirty();
  *                  u8g2gl_observer_cb.
  */
 void u8g2gl_frame_dirty_observer(void* user_data);
+
+// --- Child-event scope (framework-internal) ---
+
+/**
+ * @brief RAII: names the screen tree being ticked, rendered or given input, so
+ *        an element's child events can find its ancestors (design_spec "Child
+ *        events for C++ extensions").
+ *
+ * **Framework-internal: an application never needs one.** The runtime opens a
+ * scope around everything that can raise a child event — ui_handler() around
+ * the active screen's tick and render, u8g2gl_dispatch() around input, focus
+ * changes around the screen whose focus moves, and the escape hatch
+ * (render_animation_update()) around the active screen — and the editor host
+ * opens one around its own tick and render, so the designer canvas delivers
+ * events without activating a screen or moving focus.
+ *
+ * An element holds no link to its parent: the hierarchy is the screen's flat
+ * `parents[]` table ([A-3]), and an element does not know its screen. A
+ * per-object pointer would cost every element bytes, so instead the runtime
+ * keeps one static reference to the tree in scope, and delivery
+ * (u8g2gl_obj::offer_child_event()) finds the source in that tree's objects
+ * and walks its parent indices upward. With no scope open, or a source not in
+ * the tree in scope, nothing is delivered; that is why events are only ever
+ * detected where a scope is open (tick, render, input), never in a setter.
+ *
+ * Scopes nest: a scope remembers the one it replaced and restores it on exit,
+ * so a press that loads another screen scopes each screen's focus change to
+ * that screen and returns to the dispatching screen's afterwards. Single
+ * threaded, like the rest of the runtime.
+ */
+class u8g2gl_event_scope {
+public:
+    /**
+     * @brief Scope a tree given as its arrays, as the editor host keeps them.
+     *
+     * @param objs    Objects in document order. Must outlive the scope.
+     * @param parents Parent index per object, parallel to @p objs, or nullptr
+     *                to read each object's own parent index.
+     * @param count   Entries in both arrays.
+     */
+    u8g2gl_event_scope(u8g2gl_obj* const* objs, const uint8_t* parents, uint8_t count);
+
+    /**
+     * @brief Scope a screen's tree. A null @p screen scopes an empty tree, so
+     *        nothing is delivered inside it.
+     */
+    explicit u8g2gl_event_scope(const u8g2gl_screen* screen);
+
+    /**
+     * @brief Scope for the escape hatch (render_animation_update()), which the
+     *        application calls outside ui_handler(): the open scope's tree when
+     *        one is open, otherwise the active screen's.
+     */
+    u8g2gl_event_scope();
+
+    /** @brief Restore the scope this one replaced. */
+    ~u8g2gl_event_scope();
+
+    u8g2gl_event_scope(const u8g2gl_event_scope&) = delete;
+    u8g2gl_event_scope& operator=(const u8g2gl_event_scope&) = delete;
+
+    /** @brief The innermost open scope, or nullptr when none is open. */
+    static const u8g2gl_event_scope* current();
+
+    u8g2gl_obj* const* objs() const;   ///< @brief The tree's objects, document order.
+    const uint8_t* parents() const;    ///< @brief Parent index per object, or nullptr.
+    uint8_t count() const;             ///< @brief Entries in both arrays.
+
+private:
+    const u8g2gl_event_scope* previous_;  ///< The scope this one replaced; restored on exit
+    u8g2gl_obj* const* objs_;
+    const uint8_t* parents_;
+    uint8_t count_;
+};
 
 // --- Clipping ---
 

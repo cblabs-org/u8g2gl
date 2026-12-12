@@ -26,8 +26,10 @@
  *
  * Description: Implementation of set_text, get_text, get_valign, the long_mode accessors,
  *              scroll configuration, current_text and the text-binding hook,
- *              tick, render and its per-mode helpers (the dots fit among
- *              them), and render_animation_update for u8g2gl_label.
+ *              tick (which raises SCROLL_CYCLE), render and its per-mode
+ *              helpers (the shared measurement, which raises OVERFLOW_CHANGED,
+ *              and the dots fit among them), and render_animation_update for
+ *              u8g2gl_label.
  */
 #include "u8g2gl/u8g2gl_label.h"
 #include "u8g2gl/u8g2gl_coord.h"
@@ -266,20 +268,40 @@ uint32_t u8g2gl_label::tick(uint32_t now_ms) {
     }
 
     // --- Step 4: Handle text that fits (no scroll needed) ---
-    // next_due_ms_ is the end of the initial delay here; the dwell runs from it.
+    // next_due_ms_ is when the current dwell began: the end of the initial
+    // delay for the first, the end of the previous dwell after that. Each
+    // completed dwell is one cycle (SCROLL_CYCLE), so a fitting text cycles
+    // like a scrolling one and a carousel moves on after it; is_scroll_finished()
+    // latches on the first and stays true. A dwell of 0 would cycle every
+    // millisecond, so it completes once and the label idles.
     if (!needs_scroll_) {
-        if (scroll_finished_) {
+        if (scroll_finished_ && static_dwell_ms_ == 0) {
             return U8G2GL_IDLE;
         }
 
         const uint32_t dwell_deadline = next_due_ms_ + static_dwell_ms_;
         const int32_t remaining = static_cast<int32_t>(dwell_deadline - now_ms);
-        if (remaining <= 0) {
-            scroll_finished_ = true;
-            return U8G2GL_IDLE;
+        if (remaining > 0) {
+            return static_cast<uint32_t>(remaining);
         }
 
-        return static_cast<uint32_t>(remaining);
+        scroll_finished_ = true;
+        uint32_t delay = U8G2GL_IDLE;
+        if (static_dwell_ms_ > 0) {
+            // The next dwell runs from this one's end, so the cycles keep their
+            // period; a wake more than a whole dwell late restarts from now
+            // rather than firing a burst of cycles to catch up.
+            // next_due_ms_ holds the dwell's start on this path, as the first
+            // dwell's does, so the delay is worked out here and not through
+            // schedule(), which would store the dwell's end there. It is at
+            // least 1: the start is at most now and less than a dwell ago.
+            next_due_ms_ = (static_cast<uint32_t>(-remaining) >= static_dwell_ms_) ? now_ms : dwell_deadline;
+            delay = next_due_ms_ + static_dwell_ms_ - now_ms;
+        }
+        // Offered last, with the schedule settled: a handler that sets new
+        // text restarts the label (needs_layout_), which the next tick sees.
+        offer_child_event(U8G2GL_TRIGGER_SCROLL_CYCLE);
+        return delay;
     }
 
     // --- Step 5: Not yet due: report the time left, which is at least 1 ---
@@ -307,6 +329,7 @@ uint32_t u8g2gl_label::tick(uint32_t now_ms) {
     }
 
     // --- Step 7: Advance the marquee one pixel, and pick the next due time ---
+    bool cycled = false;  // scroll_circular wrapped round: one cycle, offered in Step 8
     // U8G2GL_LONG_SCROLL reverses (LV_LABEL_LONG_SCROLL bounces);
     // U8G2GL_LONG_SCROLL_CIRCULAR below wraps (LV_LABEL_LONG_SCROLL_CIRCULAR
     // loops). These are LVGL's own semantics (§1.4), not a copy-paste split
@@ -340,25 +363,29 @@ uint32_t u8g2gl_label::tick(uint32_t now_ms) {
             scroll_x_--;
             if (scroll_x_ <= 0) {
                 // Back at the origin: clamp, dwell, flip to depart forward
-                // again. Reversing is endless (no controller watches for a
-                // finished cycle — see is_scroll_finished()), so this pair
-                // of dwells repeats indefinitely rather than latching.
+                // again. Reversing is endless, so this pair of dwells repeats
+                // indefinitely rather than latching is_scroll_finished(); a
+                // C++ extension hears each return through SCROLL_CYCLE.
                 scroll_x_ = 0;
                 scroll_forward_ = true;
                 step_rem_ = 0;
                 mark_dirty();
-                return schedule(now_ms, now_ms + static_dwell_ms_);
+                // Back at its start: one cycle of `scroll` (SCROLL_CYCLE),
+                // offered once the dwell is scheduled.
+                const uint32_t delay = schedule(now_ms, now_ms + static_dwell_ms_);
+                offer_child_event(U8G2GL_TRIGGER_SCROLL_CYCLE);
+                return delay;
             }
         }
     } else {
-        // U8G2GL_LONG_SCROLL_CIRCULAR: unchanged from WO2. When the string has
-        // fully exited screen left (plus 30px gap for visual polish), wrap to
-        // re-enter smoothly from the right edge. Never latches
-        // scroll_finished_ — it is meant to loop forever with no controller
-        // watching for a finished cycle.
+        // U8G2GL_LONG_SCROLL_CIRCULAR: when the string has fully exited
+        // screen left (plus 30px gap for visual polish), wrap to re-enter
+        // smoothly from the right edge. Never latches scroll_finished_ — it
+        // loops forever; each wrap is one cycle, offered as SCROLL_CYCLE.
         scroll_x_++;
         if (scroll_x_ > message_width_ + 30) {
             scroll_x_ = static_cast<int16_t>(-w_);
+            cycled = true;
         }
     }
 
@@ -372,50 +399,34 @@ uint32_t u8g2gl_label::tick(uint32_t now_ms) {
         step_rem_ = static_cast<uint8_t>(rem);
     }
     mark_dirty();
-    return schedule(now_ms, base_ms + next_interval_ms);
+    const uint32_t delay = schedule(now_ms, base_ms + next_interval_ms);
+    if (cycled) {
+        offer_child_event(U8G2GL_TRIGGER_SCROLL_CYCLE);
+    }
+    return delay;
 }
 
 // u8g2gl_label::render
 // Draws the text onto the display, dispatching to the per-long_mode path.
 //   display — U8G2 display driver instance
 void u8g2gl_label::render(U8G2& display) {
-    // --- Step 1: Resolve the text; early exit if null or empty ---
+    // --- Step 1: Resolve the text ---
     // The bound value is read here, at render time, into a stack buffer:
     // U8G2GL_BOUND_TEXT_BUFFER_SIZE bytes for the duration of this call and
     // none per label. U8G2 only draws from the pointer, so nothing outlives it.
     char buffer[U8G2GL_BOUND_TEXT_BUFFER_SIZE];
     const char* text = current_text(buffer);
+
+    // An empty text measures 0 px with no call to U8G2, so a text emptied
+    // while it overflowed still reports that it no longer does.
     if (text == nullptr || text[0] == '\0') {
+        if (needs_layout_ && measure(display, text)) {
+            offer_child_event(U8G2GL_TRIGGER_OVERFLOW_CHANGED);
+        }
         return;
     }
 
-    // --- Step 2: Measure text once per content/font/mode change ---
-    // clip needs no metrics at all — the framework's ambient clip window
-    // (§11.3) already hard-clips it with no help from here, which is exactly
-    // what "clip" promises. dots, scroll and scroll_circular all need to know
-    // the text's pixel width, so the measurement is shared across them rather
-    // than duplicated ([D-19]'s cost accounting: "dots mode needs text
-    // measurement too, so message_width_ and needs_layout_ are shared rather
-    // than added"). A bound text keeps the cache honest through
-    // on_text_binding_changed(), which invalidates it on every change, so a
-    // bound label pays the measurement once per change, not once per frame.
-    if (needs_layout_ && long_mode_ != U8G2GL_LONG_CLIP) {
-        if (style_.font != nullptr) {
-            display.setFont(style_.font);
-        }
-        message_width_ = static_cast<int16_t>(display.getUTF8Width(text));
-        overflow_ = (w_ > 0) && (message_width_ > w_);
-        needs_scroll_ = overflow_ &&
-            (long_mode_ == U8G2GL_LONG_SCROLL || long_mode_ == U8G2GL_LONG_SCROLL_CIRCULAR);
-        // dots measures its shortened text here too, so a frame only draws it.
-        if (overflow_ && long_mode_ == U8G2GL_LONG_DOTS) {
-            fit_dots(display, text);
-        }
-        reset_scroll();
-        needs_layout_ = false;
-    }
-
-    // --- Step 3: Apply resolved styles ---
+    // --- Step 2: Apply resolved styles ---
     // U8G2 state is scoped and saved by the framework's u8g2gl_state_saver
     // (§11.3), so font and color changes do not leak into subsequently
     // rendered widgets.
@@ -424,6 +435,14 @@ void u8g2gl_label::render(U8G2& display) {
     }
     display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
     display.setFontMode(static_cast<uint8_t>(style_.font_mode));
+
+    // --- Step 3: Measure text once per content/font/mode/size change ---
+    // Under the font just set, so measuring adds no U8G2 state change: a frame
+    // that measures issues the same calls as one that does not. A bound text
+    // keeps the cache honest through on_text_binding_changed(), which
+    // invalidates it on every change, so a bound label pays the measurement
+    // once per change, not once per frame.
+    const bool overflow_changed = needs_layout_ && measure(display, text);
 
     // --- Step 4: Place the glyph box vertically, per the resolved valign ---
     // The y coordinate is the top of the glyph box: the framework's state
@@ -451,6 +470,44 @@ void u8g2gl_label::render(U8G2& display) {
     } else {
         render_static(display, text, draw_y, long_mode_ == U8G2GL_LONG_DOTS);
     }
+
+    // --- Step 6: Report a change of overflow, once this label is drawn ---
+    // Last, so nothing below uses `text` or the measurement after a handler
+    // has run: a handler may set new text or a new size, which only marks the
+    // label for re-measurement and the frame dirty (ui_handler() cleared the
+    // flag before rendering), so the change is drawn on the next frame. The
+    // render loop walks a fixed array, so nothing a handler changes can
+    // disturb it.
+    if (overflow_changed) {
+        offer_child_event(U8G2GL_TRIGGER_OVERFLOW_CHANGED);
+    }
+}
+
+// u8g2gl_label::measure
+// The width decides everything that depends on the text: overflow (reported
+// in every mode, so even clip measures once per change), whether a scrolling
+// mode scrolls, and dots' shortened text. Measured once per change rather than
+// per frame ([D-19]'s cost accounting shares message_width_ and needs_layout_
+// across the modes). clip is not rewound: it has no marquee, and a rewind
+// would mark the frame dirty and cost a second frame for nothing.
+//   display — U8G2 display driver instance, the label's font set
+//   text    — the text; nullptr or "" measures as 0 px wide
+bool u8g2gl_label::measure(U8G2& display, const char* text) {
+    const bool had_overflow = overflow_;
+    const bool empty = text == nullptr || text[0] == '\0';
+    message_width_ = empty ? 0 : static_cast<int16_t>(display.getUTF8Width(text));
+    overflow_ = (w_ > 0) && (message_width_ > w_);
+    needs_scroll_ = overflow_ &&
+        (long_mode_ == U8G2GL_LONG_SCROLL || long_mode_ == U8G2GL_LONG_SCROLL_CIRCULAR);
+    // dots measures its shortened text here too, so a frame only draws it.
+    if (overflow_ && long_mode_ == U8G2GL_LONG_DOTS) {
+        fit_dots(display, text);
+    }
+    if (long_mode_ != U8G2GL_LONG_CLIP) {
+        reset_scroll();
+    }
+    needs_layout_ = false;
+    return overflow_ != had_overflow;
 }
 
 // u8g2gl_label::render_scroll
@@ -630,6 +687,10 @@ void u8g2gl_label::render_animation_update(U8G2& display, uint32_t now_ms) {
         return;
     }
 
+    // Called outside ui_handler(), so this path opens its own child-event
+    // scope: the tick and the measurement below can both raise events.
+    const u8g2gl_event_scope event_scope;
+
     // --- Step 1: Early exit if text is null or empty ---
     char buffer[U8G2GL_BOUND_TEXT_BUFFER_SIZE];
     const char* text = current_text(buffer);
@@ -639,16 +700,22 @@ void u8g2gl_label::render_animation_update(U8G2& display, uint32_t now_ms) {
 
     // --- Step 2: Measure text if layout is uninitialized ---
     // Measuring needs the label's font; the guard puts the caller's back.
+    // The shared measurement, so this path reports overflow as render() does.
     if (needs_layout_) {
-        const u8g2gl_state_saver saver(display);
-        if (style_.font != nullptr) {
-            display.setFont(style_.font);
+        bool overflow_changed = false;
+        {
+            const u8g2gl_state_saver saver(display);
+            if (style_.font != nullptr) {
+                display.setFont(style_.font);
+            }
+            overflow_changed = measure(display, text);
         }
-        message_width_ = static_cast<int16_t>(display.getUTF8Width(text));
-        overflow_ = (w_ > 0) && (message_width_ > w_);
-        needs_scroll_ = overflow_;
-        reset_scroll();
-        needs_layout_ = false;
+        if (overflow_changed) {
+            offer_child_event(U8G2GL_TRIGGER_OVERFLOW_CHANGED);
+            if (needs_layout_) {
+                return;  // A handler changed the text or size: nothing measured is current
+            }
+        }
     }
 
     // --- Step 3: Text that fits only needs to tick its dwell timer ---

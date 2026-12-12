@@ -29,7 +29,8 @@
  *              object's clip — its effective clip for the render wrapper, its
  *              content clip for a bound draw call inside it — and
  *              u8g2gl_nested_clip, the narrow-and-restore widget code uses
- *              inside that clip
+ *              inside that clip, and u8g2gl_event_scope, the reference to the
+ *              tree whose child events can be delivered now
  */
 #include "u8g2gl/u8g2gl_core.h"
 #include "u8g2gl/u8g2gl_coord.h"
@@ -178,6 +179,63 @@ static_assert(
 //   user_data — unused
 void u8g2gl_frame_dirty_observer(void* /*user_data*/) {
     u8g2gl_mark_dirty();
+}
+
+// The innermost open child-event scope; nullptr when none is open. A third
+// pointer of module state, and the only one that lives on the C++ stack: each
+// scope links to the one it replaced, so nesting needs no fixed-depth array.
+static const u8g2gl_event_scope* s_event_scope = nullptr;
+
+// u8g2gl_event_scope::u8g2gl_event_scope
+// Opens a scope over a tree given as its arrays, replacing the open one.
+//   objs    — the tree's objects, document order
+//   parents — parent index per object, or nullptr for each object's own
+//   count   — entries in both arrays
+u8g2gl_event_scope::u8g2gl_event_scope(u8g2gl_obj* const* objs, const uint8_t* parents, uint8_t count)
+    : previous_(s_event_scope), objs_(objs), parents_(parents), count_(count) {
+    s_event_scope = this;
+}
+
+// u8g2gl_event_scope::u8g2gl_event_scope
+// Opens a scope over a screen's tree; a null screen is an empty tree, which
+// still replaces the open scope, so nothing outside it is reached by mistake.
+//   screen — the screen whose tree is in scope, or nullptr
+u8g2gl_event_scope::u8g2gl_event_scope(const u8g2gl_screen* screen)
+    : u8g2gl_event_scope(screen != nullptr ? screen->objs : nullptr,
+                         screen != nullptr ? screen->parents : nullptr,
+                         screen != nullptr ? screen->obj_count : 0) {}
+
+// u8g2gl_event_scope::u8g2gl_event_scope
+// The escape hatch's scope. An object repainting itself while the loop is
+// blocked belongs to the active screen, as mark_dirty() already assumes; but
+// inside an open scope (the editor host's) that scope's tree is the one the
+// object is in, so it is kept.
+u8g2gl_event_scope::u8g2gl_event_scope()
+    : u8g2gl_event_scope(s_event_scope != nullptr ? s_event_scope->objs_
+                                                  : (s_active_screen != nullptr ? s_active_screen->objs : nullptr),
+                         s_event_scope != nullptr ? s_event_scope->parents_
+                                                  : (s_active_screen != nullptr ? s_active_screen->parents : nullptr),
+                         s_event_scope != nullptr ? s_event_scope->count_
+                                                  : (s_active_screen != nullptr ? s_active_screen->obj_count : 0)) {}
+
+u8g2gl_event_scope::~u8g2gl_event_scope() {
+    s_event_scope = previous_;
+}
+
+const u8g2gl_event_scope* u8g2gl_event_scope::current() {
+    return s_event_scope;
+}
+
+u8g2gl_obj* const* u8g2gl_event_scope::objs() const {
+    return objs_;
+}
+
+const uint8_t* u8g2gl_event_scope::parents() const {
+    return parents_;
+}
+
+uint8_t u8g2gl_event_scope::count() const {
+    return count_;
 }
 
 // draw_style_outline
@@ -478,7 +536,12 @@ uint32_t ui_handler(U8G2& display) {
     }
 
     // --- Step 2: Tick all widgets, and keep the earlier deadline ---
+    // Tick runs inside the active screen's child-event scope, so an event a
+    // widget detects here reaches its ancestors. Scoped per step, not once for
+    // both: a hook may change the active screen, and the render must then be
+    // scoped to the screen it actually draws.
     if (s_active_screen->tick_fn) {
+        const u8g2gl_event_scope event_scope(s_active_screen);
         next_deadline = u8g2gl_min(next_deadline, s_active_screen->tick_fn(now));
     }
 
@@ -496,6 +559,9 @@ uint32_t ui_handler(U8G2& display) {
         s_active_screen->dirty = false;
         display.clearBuffer();
         if (s_active_screen->render_fn) {
+            // The measurement a label takes while drawing raises its events
+            // here (OVERFLOW_CHANGED), so the render is scoped as the tick is.
+            const u8g2gl_event_scope event_scope(s_active_screen);
             s_active_screen->render_fn(display);
         }
         display.sendBuffer();

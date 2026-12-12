@@ -20,8 +20,8 @@
  *              set_animate_duration_ms, set_fill_style, set_show_percent_text,
  *              set_frame, get_value, get_target_value, get_animate_duration_ms,
  *              get_fill_style, get_show_percent_text, get_frame,
- *              draws_own_outline, tick, render, and
- *              render_animation_update.
+ *              draws_own_outline, tick (which raises ANIMATION_DONE on the
+ *              animation's last step), render, and render_animation_update.
  */
 #include "u8g2gl/u8g2gl_progress_bar.h"
 #include "u8g2gl/u8g2gl_coord.h"
@@ -220,6 +220,12 @@ uint32_t u8g2gl_progress_bar::tick(uint32_t now_ms) {
         return 16;
     }
 
+    // --- Step 5: The animation's last step: report it ---
+    // Reached only from a tick that began with the fill short of its target,
+    // so an instant change (animate_duration_ms 0), which set_value() snaps
+    // before any tick sees it, never reports one. Offered last, so a handler
+    // that sets a new value starts a fresh animation from the settled fill.
+    offer_child_event(U8G2GL_TRIGGER_ANIMATION_DONE);
     return U8G2GL_IDLE;
 }
 
@@ -312,6 +318,8 @@ void u8g2gl_progress_bar::render(U8G2& display) {
 //   display — U8G2 display driver instance
 //   now_ms  — current system timestamp in milliseconds
 void u8g2gl_progress_bar::render_animation_update(U8G2& display, uint32_t now_ms) {
+    // Outside ui_handler(), so the tick's ANIMATION_DONE needs its own scope.
+    const u8g2gl_event_scope event_scope;
     uint8_t old_percent = current_percent_;
     tick(now_ms);
 

@@ -944,6 +944,25 @@ target_compile_options(test_glyph_pixels PRIVATE
 )
 u8g2gl_discover_tests(test_glyph_pixels)
 
+# --- Child events for C++ extensions ---
+# The bubbling hook, the scope that lets an element find its ancestors, and
+# each listed event, on the stub: these are matters of order and timing, not
+# of pixels.
+add_executable(test_child_events
+    test_child_events.cpp
+)
+target_include_directories(test_child_events PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+)
+target_link_libraries(test_child_events PRIVATE
+    u8g2gl
+    GTest::gtest_main
+)
+target_compile_options(test_child_events PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_child_events)
+
 # --- Real U8G2: a label's dots mode ---
 # Which whole glyphs fit before "...", and where the shortened text is then
 # aligned, are matters of glyph metrics, which only real U8G2 has: each case is

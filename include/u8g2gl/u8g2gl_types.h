@@ -155,13 +155,29 @@ enum u8g2gl_event_t : uint8_t {
 };
 
 /**
- * @brief What an element's event fires on (§12.3); also passed to an
- *        `<event_cb>` callback, so one callback can serve several triggers.
+ * @brief What happened to an element: what an element's event fires on
+ *        (§12.3), and what a C++ extension hears through
+ *        u8g2gl_obj::on_child_event() (design_spec "Child events for C++
+ *        extensions").
+ *
+ * The first three are the input triggers. They alone have an XML trigger
+ * (`<event_cb trigger=…>`), so they alone appear in a generated event table
+ * and reach an `<event_cb>` callback. The rest are offered only to the hook:
+ * C++ only, no attribute, no schema. New kinds are appended, so the values
+ * already emitted into generated tables never change.
  */
 enum u8g2gl_trigger_t : uint8_t {
     U8G2GL_TRIGGER_PRESS = 0,           ///< A press reached the focused element
     U8G2GL_TRIGGER_LONG_PRESS,          ///< A long press reached the focused element
     U8G2GL_TRIGGER_VALUE_CHANGED,       ///< Input changed the element's value; never a binding or a setter
+    // --- Hook only: no XML trigger ---
+    U8G2GL_TRIGGER_FOCUS_GAINED,        ///< The focus ring moved onto the element
+    U8G2GL_TRIGGER_FOCUS_LOST,          ///< The focus ring moved off the element
+    U8G2GL_TRIGGER_SCROLL_CYCLE,        ///< Label: a scroll cycle, or a fitting text's dwell, completed
+    U8G2GL_TRIGGER_OVERFLOW_CHANGED,    ///< Label: its text started or stopped being wider than its box
+    U8G2GL_TRIGGER_ANIMATION_DONE,      ///< Progress bar: its animated fill reached its target
+    U8G2GL_TRIGGER_MINUTE_CHANGED,      ///< Clock: the minute it shows changed, or first became known
+    U8G2GL_TRIGGER_TIME_UNKNOWN,        ///< Clock: its time became unknown ("--:--")
 };
 
 #endif // U8G2GL_TYPES_H

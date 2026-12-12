@@ -20,7 +20,8 @@
  *
  * Description: Accessors for geometry, flags, parent index, dirty state and
  *              style; default no-op implementations of the virtual lifecycle;
- *              and the shared binding pool with its observer callbacks
+ *              child-event delivery up the tree in scope; and the shared
+ *              binding pool with its observer callbacks
  */
 #include "u8g2gl/u8g2gl_obj.h"
 #include "u8g2gl/u8g2gl_coord.h"
@@ -282,10 +283,14 @@ void u8g2gl_obj::apply_style(const u8g2gl_style& style) {
 // Takes or loses focus for the focus ring. The flag changes either way; the
 // resolved style changes only when there is a focus style, so an element with
 // none keeps its style untouched. The mark is unconditional because the flag
-// alone changes what a button draws.
+// alone changes what a button draws. FOCUS_GAINED or FOCUS_LOST is offered to
+// the ancestors last, once the object's look is settled, and only when the
+// flag actually changed: the ring never re-focuses the member it is on, and a
+// repeated call is not a transition.
 //   focused     — true to take focus, false to lose it
 //   focus_style — the ring member's focus style, or nullptr
 void u8g2gl_obj::set_focused(bool focused, const u8g2gl_style* focus_style) {
+    const bool was_focused = is_focused();
     if (focused) {
         set_flag(U8G2GL_FLAG_FOCUSED);
         if (focus_style != nullptr) {
@@ -305,6 +310,9 @@ void u8g2gl_obj::set_focused(bool focused, const u8g2gl_style* focus_style) {
         }
     }
     mark_dirty();
+    if (focused != was_focused) {
+        offer_child_event(focused ? U8G2GL_TRIGGER_FOCUS_GAINED : U8G2GL_TRIGGER_FOCUS_LOST);
+    }
 }
 
 bool u8g2gl_obj::is_focused() const {
@@ -316,6 +324,53 @@ bool u8g2gl_obj::is_focused() const {
 // `press` events still run.
 bool u8g2gl_obj::on_press_input() {
     return false;
+}
+
+// u8g2gl_obj::on_child_event
+// Default: an element with no C++ extension handles nothing, so every event
+// passes on to the next ancestor.
+bool u8g2gl_obj::on_child_event(u8g2gl_obj* /*source*/, u8g2gl_trigger_t /*event*/) {
+    return false;
+}
+
+// u8g2gl_obj::offer_child_event
+// Delivers an event upward through the tree in scope. An element holds no link
+// to its parent (the hierarchy is the screen's parents[] table, [A-3]), so the
+// walk starts by finding this element in the scope's objects: one scan of at
+// most 255 pointers, paid only when an event fires, never per frame.
+//   event — what happened to this element
+bool u8g2gl_obj::offer_child_event(u8g2gl_trigger_t event) {
+    // --- Step 1: Find this element in the tree in scope ---
+    const u8g2gl_event_scope* scope = u8g2gl_event_scope::current();
+    if (scope == nullptr || scope->objs() == nullptr) {
+        return false;
+    }
+    u8g2gl_obj* const* objs = scope->objs();
+    const uint8_t* parents = scope->parents();
+    const uint8_t count = scope->count();
+    uint8_t index = 0;
+    while (index < count && objs[index] != this) {
+        ++index;
+    }
+    if (index == count) {
+        return false;
+    }
+
+    // --- Step 2: Offer it to each ancestor, nearest first ---
+    // At most count - 1 ancestors exist in a well-formed tree, so the bound
+    // only matters for a malformed parent table, which it keeps from looping.
+    uint8_t parent = parents != nullptr ? parents[index] : get_parent_index();
+    for (uint8_t step = 0; step < count && parent < count; ++step) {
+        u8g2gl_obj* ancestor = objs[parent];
+        if (ancestor == nullptr || ancestor == this) {
+            break;  // the source is never offered its own event, even in a cycle
+        }
+        if (ancestor->on_child_event(this, event)) {
+            break;
+        }
+        parent = parents != nullptr ? parents[parent] : ancestor->get_parent_index();
+    }
+    return true;
 }
 
 const u8g2gl_style& u8g2gl_obj::get_resolved_style() const {

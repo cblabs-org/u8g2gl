@@ -50,6 +50,9 @@
  *     - draws_own_outline():       True while the track frame is drawn, so the
  *                                  framework's style `border` outline is skipped
  *
+ *     Child events it raises (u8g2gl_obj::on_child_event()):
+ *     - ANIMATION_DONE:            Its animated fill reached its target (from tick())
+ *
  * Exported Types:
  * - u8g2gl_fill_style_t: Fill pattern enum (SOLID or STIPPLE), explicit uint8_t base
  */
@@ -215,6 +218,10 @@ public:
      * When animating toward a new target, interpolates current_percent_ using
      * integer arithmetic and requests a ~60 FPS update interval (16ms).
      * Returns U8G2GL_IDLE once the target percentage is reached.
+     *
+     * The tick whose step reaches the target offers ANIMATION_DONE to the
+     * bar's ancestors (u8g2gl_obj::on_child_event()). An instant change
+     * (animate_duration_ms 0) is not an animation and offers nothing.
      *
      * @param now_ms Current system timestamp in milliseconds.
      * @return Milliseconds until next tick deadline (16ms when animating, or U8G2GL_IDLE).

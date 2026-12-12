@@ -1185,6 +1185,7 @@ const char* trigger_name(u8g2gl_trigger_t trigger) {
         case U8G2GL_TRIGGER_PRESS: return "press";
         case U8G2GL_TRIGGER_LONG_PRESS: return "long_press";
         case U8G2GL_TRIGGER_VALUE_CHANGED: return "value_changed";
+        default: break;  // The hook-only kinds have no XML trigger, so no event table holds one
     }
     return "press";
 }
@@ -1990,6 +1991,11 @@ uint8_t* renderFrame(uint32_t current_ms) {
             slot->time_subject->advance(elapsed_ms);
         }
     }
+    // The built screen's tree is in scope for the tick and the render, as
+    // ui_handler() scopes the active screen's, so a child event a widget
+    // detects reaches a C++ extension's hook on the canvas without the screen
+    // being activated, which would move focus outside input preview.
+    const u8g2gl_event_scope event_scope(s_objects.data(), s_parents.data(), static_cast<uint8_t>(s_objects.size()));
     for (u8g2gl_obj* obj : s_objects) {
         if (obj != nullptr) {
             obj->tick(current_ms);
