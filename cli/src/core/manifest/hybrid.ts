@@ -11,7 +11,10 @@
  *          and the init that fills it), the editor target and the designer's
  *          Explorer all ask these two questions, and must get the same answer
  *          in the same order or the generated base and the init that calls it
- *          disagree. Kept here, in the manifest layer both the validator and
+ *          disagree. It also states which manifests have a C++ class of their
+ *          own, the one test both a `<data>` and an `<element>` (§6.5) are
+ *          held to, so the two rules can never disagree about a layout + C++
+ *          widget. Kept here, in the manifest layer both the validator and
  *          the generator already read, so neither imports the other (§4 of the
  *          house standards: a table two layers share lives in neither).
  * Description: A hybrid is read from the **declared** manifest — a `<view>`
@@ -24,10 +27,14 @@
  *              element written inside a nested instance in the `<view>` is
  *              written in this view, so it is a member too; the nested
  *              element's own `<view>` is not, being that element's.
- *              Isomorphic; never throws.
+ *              A manifest has a class of its own when it is a C++-only
+ *              widget or a hybrid; a layout-only widget is a plain
+ *              `u8g2gl_obj` container (§13.12) and a drawing element has free
+ *              functions only ([D-18]). Isomorphic; never throws.
  *
  * Exports:
  * - isHybrid():          Whether a manifest is a layout + C++ widget
+ * - hasOwnClass():       Whether a manifest has a C++ class of its own
  * - ViewMember:          One member: the element's name, tag and where it is written
  * - viewMembers():       A hybrid's members, in document order
  * - viewBaseClassName(): The generated base class a hybrid's class derives from
@@ -36,7 +43,7 @@
 import type { SourceLocation } from '../schema/source-location.js';
 import type { WidgetManifest } from '../schema/widget-manifest.js';
 import { isElementNode, type WidgetNode } from '../schema/widget-node.js';
-import { isDrawingElement, type ManifestRegistry } from './manifest-registry.js';
+import { ROOT_CLASS_MANIFEST, isDrawingElement, type ManifestRegistry } from './manifest-registry.js';
 
 /**
  * @brief Whether a manifest, as declared, is a layout + C++ widget: it has a
@@ -47,6 +54,24 @@ import { isDrawingElement, type ManifestRegistry } from './manifest-registry.js'
  */
 export function isHybrid(declared: WidgetManifest | undefined): boolean {
   return declared?.view !== undefined && declared.extends !== undefined;
+}
+
+/**
+ * @brief Whether a manifest, as declared, has a C++ class of its own: a
+ *        C++-only widget, or a layout + C++ widget, whose class derives from
+ *        its generated base (§6.5).
+ *
+ * What a `<data>`'s and an `<element>`'s access method is called on. A drawing
+ * element ([D-18]) has free functions only, and a layout-only widget (a
+ * `<view>`, no class) is a plain `u8g2gl_obj` container (§13.12); neither has
+ * a method to call. The root class counts, being a class with no `extends`.
+ *
+ * @param declared The manifest as written.
+ */
+export function hasOwnClass(declared: WidgetManifest): boolean {
+  if (isHybrid(declared)) return true;
+  if (declared.view !== undefined || isDrawingElement(declared)) return false;
+  return declared.extends !== undefined || declared.name === ROOT_CLASS_MANIFEST;
 }
 
 /** One element of a hybrid's `<view>` that its class reaches as a member. */

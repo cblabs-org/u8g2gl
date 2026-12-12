@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A layout + C++ widget with static children: the <view> is three labels,
+     and the class in wd_columns.hpp takes one add_column() call per
+     <column> an instance writes, then lays its labels out side by side from
+     them in on_view_ready(): each label at its column's x and width, with its
+     column's alignment. A label with no column is hidden. `gap` has a setter,
+     so init calls it after the view is attached and before the columns. -->
+<widget name="wd_columns" extends="u8g2gl_obj">
+    <api label="Columns" category="Text" description="Three cells side by side, laid out from the instance's columns.">
+        <prop name="gap" type="int" default="0" setter="set_gap"
+              help="Pixels between one column and the next." />
+        <element name="column" access="add_column" help="One column, left to right.">
+            <arg name="width" type="int" help="Column width in pixels." />
+            <arg name="align" type="enum" values="left,center,right" emit="U8G2GL_ALIGN_{VALUE^^}" help="Text alignment within the column." />
+        </element>
+    </api>
+    <view>
+        <u8g2gl_label name="cell0" x="0" y="0" width="40" height="12"
+                      font="u8g2_font_6x10_mr" text="AB" />
+        <u8g2gl_label name="cell1" x="40" y="0" width="40" height="12"
+                      font="u8g2_font_6x10_mr" text="CD" />
+        <u8g2gl_label name="cell2" x="80" y="0" width="40" height="12"
+                      font="u8g2_font_6x10_mr" text="EF" />
+    </view>
+</widget>

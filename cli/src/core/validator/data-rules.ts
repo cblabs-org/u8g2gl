@@ -33,8 +33,7 @@
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { CPP_KEYWORDS } from '../schema/cpp-keywords.js';
-import { ROOT_CLASS_MANIFEST, isDrawingElement } from '../manifest/manifest-registry.js';
-import { isHybrid } from '../manifest/hybrid.js';
+import { hasOwnClass } from '../manifest/hybrid.js';
 import {
   DATA_FIELD_TYPES,
   dataCountOf,
@@ -89,19 +88,6 @@ function valueLoc(decl: WidgetData | WidgetDataField, attr: string): SourceLocat
 }
 function nameLoc(decl: WidgetData | WidgetDataField, attr: string): SourceLocation | undefined {
   return decl.attributeLocs?.[attr]?.name ?? decl.loc;
-}
-
-// hasOwnClass
-// Whether a manifest declares an element with a C++ class of its own, which
-// is what a `<data>`'s access method must be called on: a C++-only widget, or
-// a layout + C++ widget (a `<view>` and `extends`), whose class derives from
-// its generated base and so has the method (§6.5). A drawing element ([D-18])
-// has free functions only, and a layout-only widget (a `<view>`, no class) is
-// a plain `u8g2gl_obj` container (§13.12); neither has a method to call.
-function hasOwnClass(manifest: WidgetManifest): boolean {
-  if (isHybrid(manifest)) return true;
-  if (manifest.view !== undefined || isDrawingElement(manifest)) return false;
-  return manifest.extends !== undefined || manifest.name === ROOT_CLASS_MANIFEST;
 }
 
 // countProblem

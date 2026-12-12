@@ -1598,6 +1598,44 @@ target_compile_options(test_hybrid_data PRIVATE
 )
 u8g2gl_discover_tests(test_hybrid_data)
 
+# --- Static children on a layout + C++ widget (design_spec §6.5) ---
+# The CLI's hybrid-static-project fixture: a widget with a <view>, a class and
+# an <element>, built with its class against real U8G2. Init calls the class
+# once per <column> after its setter and before on_view_ready(), which lays
+# the view out from them. hybrid-static-golden.test.ts fails if regenerating
+# the fixture changes a committed byte.
+set(U8G2GL_HYBRID_STATIC_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/hybrid-static-project)
+
+add_executable(test_hybrid_static
+    test_hybrid_static.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${U8G2GL_HYBRID_STATIC_DIR}/expected/ui.cpp
+    ${U8G2GL_HYBRID_STATIC_DIR}/expected/ui_fonts.cpp
+    ${U8G2GL_HYBRID_STATIC_DIR}/expected/ui_images.cpp
+    ${U8G2GL_HYBRID_STATIC_DIR}/expected/ui_screen_home.cpp
+    ${U8G2GL_HYBRID_STATIC_DIR}/expected/ui_styles.cpp
+    ${U8G2GL_HYBRID_STATIC_DIR}/expected/ui_subjects.cpp
+    ${U8G2GL_HYBRID_STATIC_DIR}/widgets/wd_columns/wd_columns.cpp
+)
+target_include_directories(test_hybrid_static PRIVATE
+    ${U8G2GL_HYBRID_STATIC_DIR}/expected
+    ${U8G2GL_HYBRID_STATIC_DIR}/widgets/wd_columns
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_hybrid_static SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_hybrid_static PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_hybrid_static PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_hybrid_static)
+
 # The same fixture's editor target, built by the editor host as the designer's
 # canvas builds it: each widget its own class, handed its members, and ready
 # after init (design_spec §6.5).

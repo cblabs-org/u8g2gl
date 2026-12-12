@@ -944,6 +944,16 @@ spelled through its `emit=` pattern exactly as a setter's value is.
   child, and an unknown child of a widget that declares static children is an
   error naming the ones it takes. A static child is the widget's own: `<element>`
   is not inherited through `extends`.
+- *Where.* An `<element>` belongs only to a manifest with a C++ class of its
+  own: a C++-only widget or a layout + C++ widget, never a layout-only widget or
+  a drawing element (the same test as a `<data>`'s); its `access` must be a C++
+  identifier. *2026-12-12 (DB-2 A12):* a layout + C++ widget's instance gets
+  exactly what a C++-only widget's does (one access call per child, the scene's
+  calls, the editor's add-by-name entry), and its calls are made in init's
+  "properties" step, after its setters and before its `<data>` rows and
+  `on_view_ready()`, so the class has them from that hook on. Its `<view>`'s
+  elements are configured after its calls, so a layout the class derives from
+  them is applied in `on_view_ready()`.
 - *Parsing.* Only a manifest can say that `<column>` is a static child, so every
   loader parses the manifests before the screens and passes their `<element>`
   names to the screen parser (the CLI's `loadProject()` and `--fix-names`, the
@@ -1083,8 +1093,10 @@ class-backed tag (a box drawn as an `u8g2gl_obj` with a border, say). The name
    may already reach them;
 3. configures the widget, then each element, with its designed geometry and
    properties, as for a layout widget; the widget's own configuration is its
-   geometry, its setters, then each `<data>`'s rows (`attach_rows()`, §6.5's
-   run-time data), so the rows are attached before the next step;
+   geometry, its setters, its static children (one `access` call per child,
+   §6.5's `<element>`), then each `<data>`'s rows (`attach_rows()`, §6.5's
+   run-time data), so the calls are made and the rows attached before the
+   next step;
 4. calls **`on_view_ready()`** last, once the whole of init is done: the first
    point at which the class may change its elements from the designed state.
    A layout + C++ widget nested in another is ready before its container.
@@ -2920,7 +2932,7 @@ Two properties make this useful rather than decorative:
 
    | Code | When |
    |---|---|
-   | `U8G2GL_INVALID_DATA_DECLARATION` | A `<data>` on a manifest with no class of its own; an `access` that is not a C++ identifier; a `capacity`, `repeat` or `max_len` that is neither an int literal nor an int prop of the widget; a field type no row can carry; a bound its type does not take (`repeat` only on a string); a non-integer `min`/`max`, or `min` above `max`; an enum with no values. The same code for an `<element>` with no class, a non-identifier `access`, or an `<arg>` whose type no literal can be or an enum with no values. Error, at the attribute |
+   | `U8G2GL_INVALID_DATA_DECLARATION` | A `<data>` on a manifest with no class of its own (a layout-only widget or a drawing element); an `access` that is not a C++ identifier; a `capacity`, `repeat` or `max_len` that is neither an int literal nor an int prop of the widget; a field type no row can carry; a bound its type does not take (`repeat` only on a string); a non-integer `min`/`max`, or `min` above `max`; an enum with no values. The same code for an `<element>` with no class, a non-identifier `access`, or an `<arg>` whose type no literal can be or an enum with no values. Error, at the attribute |
    | `U8G2GL_INVALID_ENUM_VALUE` | An unknown `<field>` or `<arg>` type, with the allowed types as suggestions; a static child's enum argument outside its values |
    | `U8G2GL_DUPLICATE_NAME` | A `<data>`, `<field>`, `<element>` or `<arg>` name written twice in its scope |
    | `U8G2GL_NEWER_SCHEMA_REQUIRED` | A `<data>` in a 0.4–0.6 project's own manifest (§15.4) |
