@@ -42,8 +42,8 @@ and this file.
 
 # Where you work
 
-- **Worktree:** `../departures-board-db2`. Create branch `u8g2gl-db2/wo3b-icons` from the
-  current `u8g2gl-db2/wo2b-simple-widgets` tip (`b1ccb69`) with no upstream, and work only there.
+- **Worktree:** `../departures-board-db2`. The PA created branch `u8g2gl-db2/wo3b-icons` from the
+  current `u8g2gl-db2/wo2b-simple-widgets` tip (`b1ccb69`) with no upstream; work only there.
 - **Built outputs:** already present from WO2b (`tools/layoutsim/build/`,
   `tools/layoutsim/web/dist/`, `tools/bdfconv/bdfconv`, `modules/displayManager/fonts/fonts.cpp`,
   `.pio/libdeps/esp32dev/{U8g2,ArduinoJson}`).
