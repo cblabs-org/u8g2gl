@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- One <wd_ticker>: its message cycles every dwell, and its class counts
+     the cycles and shows its marker on the first. -->
+<screen name="home">
+    <view>
+        <wd_ticker name="ticker" x="0" y="0" width="80" height="30" />
+    </view>
+</screen>

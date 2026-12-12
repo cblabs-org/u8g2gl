@@ -33,7 +33,7 @@
  *              removes the lock.
  *
  * Exports:
- * - REPO, PROJECT_FIXTURE, HYBRID_FIXTURE, STATUS_BAR_FIXTURE: Where things are
+ * - REPO, PROJECT_FIXTURE, HYBRID_FIXTURE, EVENTS_FIXTURE, STATUS_BAR_FIXTURE: Where things are
  * - DesignSession:           A running server and its project copy
  * - startDesign():           Start one
  * - toolchainAvailable():    Whether the built CLI selects an Emscripten for the runner
@@ -51,6 +51,8 @@ export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..',
 export const PROJECT_FIXTURE = join(REPO, 'cli', 'test', 'fixtures', 'departures-project');
 /** The generator's fixture of layout + C++ widgets: a class over each widget's `<view>`. */
 export const HYBRID_FIXTURE = join(REPO, 'cli', 'test', 'generator', 'fixtures', 'hybrid-project');
+/** The generator's child-event fixture: a class that hears its nested label's SCROLL_CYCLE. */
+export const EVENTS_FIXTURE = join(REPO, 'cli', 'test', 'generator', 'fixtures', 'events-project');
 /** The worked layout + C++ widget: a status bar whose `connected` prop calls its class's setter. */
 export const STATUS_BAR_FIXTURE = join(REPO, 'cli', 'test', 'fixtures', 'status-bar-project');
 /** The built CLI. */

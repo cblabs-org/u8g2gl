@@ -7,7 +7,7 @@
  * Purpose: Rewrites every committed generator expectation: the WO9 golden files
  *          from the `emit-project` fixture, the `overflow-project`, `valign-project`,
  *          `progress-frame-project` and
- *          `hybrid-project`, `new-widget-project` and `enum-project` fixtures', the compile-layer fixture's
+ *          `hybrid-project`, `events-project`, `new-widget-project` and `enum-project` fixtures', the compile-layer fixture's
  *          `generated/` directory, which the C++ test suite builds, the
  *          large-font guard fixture's, whose fonts unit it compiles, and the
  *          static-children, collection-data and fill-guard fixtures', firmware
@@ -70,6 +70,14 @@ const FIXTURES = [
     project: resolve(here, 'fixtures/hybrid-project'),
     expected: resolve(here, 'fixtures/hybrid-project/expected'),
     editor: resolve(here, 'fixtures/hybrid-project/expected_editor'),
+  },
+  // Child events for C++ extensions: a layout + C++ widget whose class hears
+  // a nested label's SCROLL_CYCLE, compiled and ticked by the C++ suite
+  // (test_child_event_fixture.cpp) and run by the designer canvas
+  // (events-golden.test.ts checks the goldens).
+  {
+    project: resolve(here, 'fixtures/events-project'),
+    expected: resolve(here, 'fixtures/events-project/expected'),
   },
   // Widgets exactly as New widget… writes them, one of each kind
   // (new-widget-golden.test.ts), compiled with their unedited stubs by the

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A layout + C++ widget whose class handles a child event. `message` is
+     nested in `frame`, a container with no hook, so its SCROLL_CYCLE passes
+     the container before it reaches the class. The text fits, so each cycle
+     is one dwell. `marker` is designed hidden: the layout alone never shows
+     it, and the class shows it on the first cycle. -->
+<widget name="wd_ticker" extends="u8g2gl_obj">
+    <api label="Ticker" category="Indicators" description="A message whose cycles its class counts." />
+    <view>
+        <u8g2gl_obj name="frame" x="0" y="0" width="80" height="14" border="true">
+            <u8g2gl_label name="message" x="2" y="2" width="76" height="10"
+                          font="u8g2_font_6x10_mr" text="Hi" long_mode="scroll_circular"
+                          initial_delay_ms="200" static_dwell_ms="300" />
+        </u8g2gl_obj>
+        <u8g2gl_label name="marker" x="0" y="16" width="80" height="12"
+                      font="u8g2_font_6x10_mr" text="Cycled" hidden="true" />
+    </view>
+</widget>

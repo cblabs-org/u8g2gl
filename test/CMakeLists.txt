@@ -1522,6 +1522,44 @@ target_compile_options(test_hybrid_widgets PRIVATE
 )
 u8g2gl_discover_tests(test_hybrid_widgets)
 
+# --- Child events on generated code (design_spec "Child events for C++ extensions") ---
+# The CLI's events-project fixture: a layout + C++ widget whose class hears the
+# SCROLL_CYCLE of a label nested in a container of its <view>, built with the
+# class and ticked through ui_handler(), against real U8G2 so the class's
+# reaction is checked in U8G2's own pixels. events-golden.test.ts fails if
+# regenerating the fixture changes a committed byte.
+set(U8G2GL_EVENTS_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/events-project)
+
+add_executable(test_child_event_fixture
+    test_child_event_fixture.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${U8G2GL_EVENTS_DIR}/expected/ui.cpp
+    ${U8G2GL_EVENTS_DIR}/expected/ui_fonts.cpp
+    ${U8G2GL_EVENTS_DIR}/expected/ui_images.cpp
+    ${U8G2GL_EVENTS_DIR}/expected/ui_screen_home.cpp
+    ${U8G2GL_EVENTS_DIR}/expected/ui_styles.cpp
+    ${U8G2GL_EVENTS_DIR}/expected/ui_subjects.cpp
+    ${U8G2GL_EVENTS_DIR}/widgets/wd_ticker/wd_ticker.cpp
+)
+target_include_directories(test_child_event_fixture PRIVATE
+    ${U8G2GL_EVENTS_DIR}/expected
+    ${U8G2GL_EVENTS_DIR}/widgets/wd_ticker
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_child_event_fixture SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_child_event_fixture PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_child_event_fixture PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_child_event_fixture)
+
 # The same fixture's editor target, built by the editor host as the designer's
 # canvas builds it: each widget its own class, handed its members, and ready
 # after init (design_spec §6.5).
