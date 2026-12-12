@@ -8,6 +8,31 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
+2026-12-12	cli v0.38.xx	U8G2GL
+  * 0.38.0: A <data> is accepted on a layout + C++ widget (a <view> and
+    extends=), as on a C++-only one: a <data> belongs to any manifest with a
+    C++ class of its own. A layout-only widget and a drawing element are
+    still refused, U8G2GL_INVALID_DATA_DECLARATION now saying what to do
+    instead. No generator change was needed: each instance of such a widget
+    gets what a C++-only collection's instance gets (row storage sized by its
+    own capacity, the facade, the attach_rows() call and the editor's fill
+    entry), and its rows are attached in init's properties step, after its
+    setters and before on_view_ready(), so the class can use them from that
+    hook on; the generated <name>_view.hpp is unchanged. The designer canvas
+    fills such a widget's rows from a sample set. Generated code requires
+    runtime 0.24.0, so every generated config's two runtime floor lines move,
+    and nothing else in any existing golden. A new generator fixture,
+    hybrid-data-project, is compiled and filled by the C++ suite and filled
+    from a sample set by the designer canvas. Schema stays 0.7.
+
+2026-12-12	runtime v0.24.xx	U8G2GL
+  * 0.24.0: u8g2gl_label gains refresh_text(): the text it already points at
+    was rewritten in place, so it re-measures (dots and the scrolling modes,
+    offering OVERFLOW_CHANGED if the text started or stopped overflowing),
+    restarts a finished cycle or dwell and marks itself dirty. set_text()
+    with the same pointer stays a no-op. No element grows: the sizeof tests
+    are unchanged. Built and tested against U8G2 2.36.18.
+
 2026-12-12	cli v0.37.xx	U8G2GL
   * 0.37.0: No generator change: generated code requires runtime 0.23.0, so
     every generated config's two runtime floor lines move, and nothing else
