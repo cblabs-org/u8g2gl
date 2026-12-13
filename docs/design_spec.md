@@ -796,8 +796,15 @@ font whose glyphs have one, `"1 min"` in a 16 px column shortened to `"..."`
 alone when `"1..."` fits. It is not the advance sum `drawUTF8()` returns either:
 that counts the last glyph's trailing space, so right-aligned text would end
 short of its box's last column and centred text sit left. Right-aligned text
-ends on its box's last column. A glyph, placed as a one-character label is,
-measures the same way. Other built-ins (button, clock, progress bar) still
+ends on its box's last column. **Centred text centres its lit span**, from the
+first glyph's left bearing to the drawn width (`u8g2gl_text_left_bearing()`,
+`u8g2gl_text_centred_offset()`): the drawn width counts the bearing on the left
+only, so centring by it alone would sit the ink a pixel right, where U8G2's
+balanced width centres it. The spare columns are split with an odd one to the
+right, as for a text with no bearing, which is placed exactly as before; a first
+glyph with no bitmap has bearing 0. Fit, `dots` and right alignment use the
+drawn width; left alignment uses neither. A glyph, placed as a one-character
+label is, measures and centres the same way. Other built-ins (button, clock, progress bar) still
 measure with `getUTF8Width()`.
 
 **`valign="top|center|bottom"`** (*DB-2, 2026-12-10; additive within schema

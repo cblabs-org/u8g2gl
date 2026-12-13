@@ -99,6 +99,29 @@ int u8g2gl_text_drawn_width(U8G2& display, const char* text) {
     return width - last_advance + last_ink;
 }
 
+// u8g2gl_text_left_bearing
+// Decodes the first glyph as drawUTF8() would and reads the x offset
+// u8g2_GetGlyphWidth() leaves in U8G2's state, when the glyph has a bitmap.
+//   display — U8G2 display driver instance, its font set
+//   text    — a terminated UTF-8 text, not nullptr
+int u8g2gl_text_left_bearing(U8G2& display, const char* text) {
+    u8g2_t* u8g2 = display.getU8g2();
+    u8x8_utf8_init(u8g2_GetU8x8(u8g2));
+    for (const char* at = text;; ++at) {
+        const uint16_t encoding = u8x8_utf8_next(u8g2_GetU8x8(u8g2), static_cast<uint8_t>(*at));
+        if (encoding == U8G2GL_UTF8_END) {
+            return 0;
+        }
+        if (encoding != U8G2GL_UTF8_PENDING) {
+            // As in u8g2gl_text_drawn_width(): a glyph the font lacks leaves
+            // U8G2's state alone, so the width is cleared first.
+            u8g2->font_decode.glyph_width = 0;
+            u8g2_GetGlyphWidth(u8g2, encoding);
+            return u8g2->font_decode.glyph_width != 0 ? u8g2->glyph_x_offset : 0;
+        }
+    }
+}
+
 // u8g2gl_label::set_text
 // Stores pointer to the text string and invalidates measured layout if it
 // actually changed. Zero-copy: does not duplicate string data or allocate
@@ -595,32 +618,43 @@ void u8g2gl_label::render_scroll(U8G2& display, const char* text, int16_t draw_y
     // widget historically centered short messages unless LEFT was explicitly
     // requested — a deliberate difference for the message-board look
     // u8g2gl_scrolling_label shipped with, moved unchanged.
+    // Centred, it is the lit span that is centred (centred_x()).
     int16_t draw_x = x_;
-    if (style_.align == U8G2GL_ALIGN_CENTER) {
-        draw_x = static_cast<int16_t>(x_ + (w_ - message_width_) / 2);
-    } else if (style_.align == U8G2GL_ALIGN_RIGHT) {
+    if (style_.align == U8G2GL_ALIGN_RIGHT) {
         draw_x = static_cast<int16_t>(x_ + (w_ - message_width_));
-    } else {
-        draw_x = (style_.has(U8G2GL_STYLE_ALIGN) && style_.align == U8G2GL_ALIGN_LEFT)
-            ? x_
-            : static_cast<int16_t>(x_ + (w_ - message_width_) / 2);
+    } else if (style_.align == U8G2GL_ALIGN_CENTER ||
+               !(style_.has(U8G2GL_STYLE_ALIGN) && style_.align == U8G2GL_ALIGN_LEFT)) {
+        draw_x = centred_x(message_width_, u8g2gl_text_left_bearing(display, text));
     }
     display.drawUTF8(u8g2gl_coord_pos(draw_x), u8g2gl_coord_pos(draw_y), text);
 }
 
 // u8g2gl_label::aligned_x
 // Where a text of the given width starts, per style_.align: the widget's left,
-// centred in it, or ending at its right. A text wider than the widget starts
-// left of it under centre and right; the clip cuts what overhangs.
-//   width — the drawn text's width, in pixels
-int16_t u8g2gl_label::aligned_x(int width) const {
+// its lit span centred in it, or its last lit column on the widget's last. A
+// text wider than the widget starts left of it under centre and right; the
+// clip cuts what overhangs.
+//   width   — the text's drawn width (u8g2gl_text_drawn_width()), in pixels
+//   bearing — where its ink starts (u8g2gl_text_left_bearing()); centre only
+int16_t u8g2gl_label::aligned_x(int width, int bearing) const {
     if (style_.align == U8G2GL_ALIGN_CENTER) {
-        return static_cast<int16_t>(x_ + (w_ - width) / 2);
+        return centred_x(width, bearing);
     }
     if (style_.align == U8G2GL_ALIGN_RIGHT) {
         return static_cast<int16_t>(x_ + (w_ - width));
     }
     return x_;
+}
+
+// u8g2gl_label::centred_x
+// Centres the lit span, bearing to width, rather than origin to width: the
+// drawn width counts the first glyph's left bearing on the left only, so
+// centring by it alone would sit the ink right of centre. A text with no
+// bearing is placed as it always was.
+//   width   — the text's drawn width, in pixels
+//   bearing — where its ink starts, from its origin
+int16_t u8g2gl_label::centred_x(int width, int bearing) const {
+    return static_cast<int16_t>(x_ + u8g2gl_text_centred_offset(w_, width, bearing));
 }
 
 // u8g2gl_label::render_static
@@ -646,7 +680,8 @@ void u8g2gl_label::render_static(U8G2& display, const char* text, int16_t draw_y
     // drawUTF8 is used rather than drawStr for full UTF-8 Unicode character
     // support. Under clip, centred or right-aligned text wider than the label
     // starts left of it, so this origin can be negative: see u8g2gl_coord_pos().
-    display.drawUTF8(u8g2gl_coord_pos(aligned_x(text_width)), u8g2gl_coord_pos(draw_y), text);
+    const int bearing = style_.align == U8G2GL_ALIGN_CENTER ? u8g2gl_text_left_bearing(display, text) : 0;
+    display.drawUTF8(u8g2gl_coord_pos(aligned_x(text_width, bearing)), u8g2gl_coord_pos(draw_y), text);
 }
 
 // u8g2gl_label::fit_dots
@@ -720,7 +755,8 @@ void u8g2gl_label::render_dots(U8G2& display, const char* text, int16_t draw_y) 
     std::memcpy(shortened + n, U8G2GL_LABEL_ELLIPSIS, sizeof(U8G2GL_LABEL_ELLIPSIS));
 
     // --- Step 2: Align it, and draw it ---
-    const int16_t draw_x = (dots_width_ > w_) ? x_ : aligned_x(dots_width_);
+    const int bearing = style_.align == U8G2GL_ALIGN_CENTER ? u8g2gl_text_left_bearing(display, shortened) : 0;
+    const int16_t draw_x = (dots_width_ > w_) ? x_ : aligned_x(dots_width_, bearing);
     display.drawUTF8(u8g2gl_coord_pos(draw_x), u8g2gl_coord_pos(draw_y), shortened);
 }
 

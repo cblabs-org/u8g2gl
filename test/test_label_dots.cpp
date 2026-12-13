@@ -134,6 +134,30 @@ int measure(U8G2& display, const uint8_t* font, const std::string& text) {
     return last + 1;
 }
 
+// bearing
+// Where a text's ink starts in a font, from its origin: its first lit column,
+// the text drawn unclipped from x = 8 into a cleared buffer, less 8, so a
+// glyph overhanging left still counts. Found from pixels, as measure() is.
+int bearing(U8G2& display, const uint8_t* font, const std::string& text) {
+    constexpr int kOrigin = 8;
+    display.clearBuffer();
+    display.setFont(font);
+    display.setFontPosTop();
+    display.setMaxClipWindow();
+    display.drawUTF8(kOrigin, 0, text.c_str());
+    const uint8_t* buf = display.getBufferPtr();
+    int first = kOrigin;
+    for (int x = kDisplayWidth - 1; x >= 0; --x) {
+        for (int page = 0; page < kDisplayHeight / 8; ++page) {
+            if (buf[page * kDisplayWidth + x] != 0) {
+                first = x;
+            }
+        }
+    }
+    display.clearBuffer();
+    return first - kOrigin;
+}
+
 // glyph_box_height
 // The height the label measures, ascent minus descent, under the reference
 // height the framework establishes for every render: every glyph of the font.
@@ -165,13 +189,14 @@ std::string expected_shortened(U8G2& display, const uint8_t* font, const std::st
 
 // expected_x
 // Where the shortened text starts: aligned in the box as a text that fits is,
-// or at the box's left when it is wider than the box ("..." alone, too wide).
-int expected_x(u8g2gl_align_t align, int16_t x, int16_t w, int text_width) {
+// its lit span (from `ink_start` to its drawn width) centred, or at the box's
+// left when it is wider than the box ("..." alone, too wide).
+int expected_x(u8g2gl_align_t align, int16_t x, int16_t w, int text_width, int ink_start) {
     if (text_width > w || align == U8G2GL_ALIGN_LEFT) {
         return x;
     }
     if (align == U8G2GL_ALIGN_CENTER) {
-        return x + (w - text_width) / 2;
+        return x + (w - (text_width - ink_start)) / 2 - ink_start;
     }
     return x + (w - text_width);
 }
@@ -254,7 +279,8 @@ TEST(LabelDotsPixels, OverflowDrawsTheShortenedTextAlignedForEveryAlignAndFont) 
 
             const frame_t drawn = render_label(real, label);
             const frame_t reference = render_reference(real, font, shortened,
-                                                       expected_x(align, kX, kW, shortened_width),
+                                                       expected_x(align, kX, kW, shortened_width,
+                                                                  bearing(real.display(), font, shortened)),
                                                        centred_top(kY, kH, font_height), {kX, kY, kW, kH});
             EXPECT_GT(lit_count(drawn), 0);
             EXPECT_EQ(drawn, reference) << "align " << static_cast<int>(align) << ", expected \"" << shortened << "\"";
@@ -340,7 +366,8 @@ TEST(LabelDotsPixels, ABoundTextReMeasuresFromFittingToOverflowingAndBack) {
     ASSERT_TRUE(label.bind_text(&message));
 
     const auto whole = [&](const char* text) {
-        return render_reference(real, font, text, expected_x(U8G2GL_ALIGN_CENTER, kX, kW, measure(real.display(), font, text)),
+        return render_reference(real, font, text, expected_x(U8G2GL_ALIGN_CENTER, kX, kW, measure(real.display(), font, text),
+                                                              bearing(real.display(), font, text)),
                                 top, box);
     };
 
@@ -374,7 +401,8 @@ TEST(LabelDotsPixels, RefreshTextReMeasuresABufferRewrittenInPlace) {
     label.set_text(buffer);
 
     const auto whole = [&](const char* text) {
-        return render_reference(real, font, text, expected_x(U8G2GL_ALIGN_CENTER, kX, kW, measure(real.display(), font, text)),
+        return render_reference(real, font, text, expected_x(U8G2GL_ALIGN_CENTER, kX, kW, measure(real.display(), font, text),
+                                                              bearing(real.display(), font, text)),
                                 top, box);
     };
     const std::string shortened = expected_shortened(real.display(), font, kLongText, kW);
@@ -415,7 +443,7 @@ TEST(LabelDotsPixels, ValignTopPlacesTheShortenedTextAtTheTop) {
 
         const frame_t drawn = render_label(real, label);
         EXPECT_GT(lit_count(drawn), 0);
-        EXPECT_EQ(drawn, render_reference(real, font, shortened, expected_x(U8G2GL_ALIGN_RIGHT, kX, kW, shortened_width),
+        EXPECT_EQ(drawn, render_reference(real, font, shortened, expected_x(U8G2GL_ALIGN_RIGHT, kX, kW, shortened_width, 0),
                                           kY, {kX, kY, kW, kH}));
     }
 }

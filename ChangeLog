@@ -47,10 +47,13 @@ history is in git. See docs/RELEASING.md.
     its last lit column (u8g2gl_text_drawn_width(): every glyph's advance
     but the last's, plus the last glyph's x offset and bitmap width), not by
     getUTF8Width(), which counts a first glyph's left bearing twice: "1 min"
-    in a 16 px column now shortens to "1..." where it fits, right-aligned
-    text ends on its box's last column, and centred text is centred by its
-    drawn width. u8g2gl_glyph, placed as a one-character label, measures
-    the same way.
+    in a 16 px column now shortens to "1..." where it fits, and
+    right-aligned text ends on its box's last column. Centred text centres
+    its lit span, from the first glyph's left bearing to its drawn width
+    (u8g2gl_text_left_bearing(), u8g2gl_text_centred_offset()), so its ink
+    is centred whatever the bearing; a text with no bearing is placed as
+    before. u8g2gl_glyph, placed as a one-character label, measures and
+    centres the same way.
     Built and tested against U8G2 2.36.18.
 
 2026-12-12	cli v0.39.xx	U8G2GL

@@ -237,7 +237,8 @@ void u8g2gl_glyph::render(U8G2& display) {
     int x_offset = 0;
     if (w_ > 0) {
         if (style_.align == U8G2GL_ALIGN_CENTER) {
-            x_offset = (w_ - width) / 2;
+            // Its lit span centred, from its left bearing, as the label centres.
+            x_offset = u8g2gl_text_centred_offset(w_, width, u8g2gl_text_left_bearing(display, encoded));
         } else if (style_.align == U8G2GL_ALIGN_RIGHT) {
             x_offset = w_ - width;
         }
