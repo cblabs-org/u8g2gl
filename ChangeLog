@@ -9,6 +9,10 @@ history is in git. See docs/RELEASING.md.
 
 
 2026-12-12	cli v0.40.xx	U8G2GL
+  * 0.40.1: The collection facades' scopes and each screen's tick() scope,
+    described under 0.40.0, landed on main after 0.40.0 had merged (#88
+    merged at an earlier commit); this patch carries them, with the runtime
+    0.25.1 floor. Generated code changes only in those scopes and the floor.
   * 0.40.0: A draw call inside a container is placed from the container's
     current corner, so it follows the container when it moves: its position
     arguments are emitted as u8g2gl_coord_bound(<container>.get_x(), <value
@@ -17,19 +21,30 @@ history is in git. See docs/RELEASING.md.
     <view> keeps its literal position. A screen's init now runs inside a
     u8g2gl_event_scope over its own tree, so a container moved during init
     (by a setter, a binding or a widget's on_view_ready()) carries its
-    contents. The editor scene moves to format 7: each draw call records its
+    contents. Each collection facade's begin(), add_row() and commit(), and
+    each screen's tick(), open their own screen's tree too, so a class that
+    moves a container while taking rows carries its contents whether or not
+    that screen is shown; the facades now follow the object tables. The
+    editor scene moves to format 7: each draw call records its
     container and each position argument its axis, and the canvas places
     them the same way. Every golden moves: each screen unit gains the init
-    scope and a render comment, each editor scene its format, the
+    and tick scopes and a render comment, each with a collection its
+    facades' scopes, each editor scene its format, the
     runtime floor lines move to 0.25.0, and the draw calls inside a
     container in hybrid-project (left_rule, right_rule, pair_inner_rule) and
     the compile fixture (track_knob, panel_edge) change spelling. A new
     generator fixture, container-move-project, is a layout + C++ widget
-    whose class moves a container of its <view>; the C++ suite compiles and
+    whose class moves a container of its <view>, from on_view_ready(),
+    tick() and commit(), with a second screen; the C++ suite compiles and
     runs it and builds it in the editor host, and the designer canvas runs
     it. Generated code requires runtime 0.25.0. Schema stays 0.7.
 
 2026-12-12	runtime v0.25.xx	U8G2GL
+  * 0.25.1: The label's measure as described under 0.25.0 — the drawn width
+    and the centred lit span — landed on main after 0.25.0 had merged with
+    an earlier measure (glyph advances, which left right-aligned text 1 px
+    short of its box); this patch carries it.
+    Built and tested against U8G2 2.36.18.
   * 0.25.0: Moving an object moves its contents. set_x(), set_y(), and
     set_coords() with a changed corner, move every descendant by the same
     delta, found in the screen's tree: the u8g2gl_event_scope in force, else
@@ -37,12 +52,17 @@ history is in git. See docs/RELEASING.md.
     bound position keeps its place in the container, its binding origin
     shifted with the move. A resize moves nothing else. Positions stay
     stored absolute and no element grows: the sizeof tests are unchanged.
-    And u8g2gl_label measures every text as it draws it, by its glyphs'
-    advances (u8g2gl_text_advance(), the value drawUTF8() returns), not by
-    getUTF8Width(), which adds a first glyph's left bearing and the last
-    glyph's ink: "1 min" in a 16 px column now shortens to "1..." where it
-    fits, and centred and right-aligned text sits by its drawn width.
-    u8g2gl_glyph, placed as a one-character label, measures the same way.
+    And u8g2gl_label measures every text as it draws it, from its origin to
+    its last lit column (u8g2gl_text_drawn_width(): every glyph's advance
+    but the last's, plus the last glyph's x offset and bitmap width), not by
+    getUTF8Width(), which counts a first glyph's left bearing twice: "1 min"
+    in a 16 px column now shortens to "1..." where it fits, and
+    right-aligned text ends on its box's last column. Centred text centres
+    its lit span, from the first glyph's left bearing to its drawn width
+    (u8g2gl_text_left_bearing(), u8g2gl_text_centred_offset()), so its ink
+    is centred whatever the bearing; a text with no bearing is placed as
+    before. u8g2gl_glyph, placed as a one-character label, measures and
+    centres the same way.
     Built and tested against U8G2 2.36.18.
 
 2026-12-12	cli v0.39.xx	U8G2GL

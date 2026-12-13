@@ -19,6 +19,7 @@ void ui_init() {
     ui_styles_init();
 
     // --- Step 3: Every screen, in document order (§13.7) ---
+    ui_screen_away_init();
     ui_screen_home_init();
 
     // --- Step 4: One frame-dirty observer per subject a draw call reads (§13.5) ---

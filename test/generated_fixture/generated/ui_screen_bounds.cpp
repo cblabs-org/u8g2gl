@@ -127,6 +127,10 @@ void ui_screen_bounds_deactivate() {}
 
 // --- tick: the soonest deadline across every object ([D-15]) ---
 uint32_t ui_screen_bounds_tick(uint32_t now_ms) {
+    // This screen's tree, so a container an object moves from its tick()
+    // carries its contents even when the application ticks a screen that
+    // is not shown; inside ui_handler() it is the tree already open (§7.1).
+    const u8g2gl_event_scope tree_scope(ui_screen_bounds_objs, ui_screen_bounds_parents, 9);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_track.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_track_readout.tick(now_ms));

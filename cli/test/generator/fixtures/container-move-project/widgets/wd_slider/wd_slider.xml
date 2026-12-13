@@ -2,9 +2,19 @@
 <!-- A layout + C++ widget whose class moves a container of its <view>.
      `tray` holds `tag`, an object; `mark`, a line drawn without an object;
      and `pip` and `dot`, an object and a drawn box whose x is bound to
-     `dot_x`, relative to the tray. Moving the tray moves all four with it. -->
+     `dot_x`, relative to the tray. Moving the tray moves all four with it.
+     The application fills `shifts`, and commit() moves the tray right by
+     their sum: the facade opens home's tree, so that carries the tray's
+     contents even while another screen is shown. -->
 <widget name="wd_slider" extends="u8g2gl_obj">
-    <api label="Slider" category="Indicators" description="A tray its class moves, with its contents." />
+    <api label="Slider" category="Indicators" description="A tray its class moves, with its contents.">
+        <prop name="max_shifts" type="int" default="2"
+              help="Shift capacity. Determines allocated RAM." />
+        <data name="shifts" access="add_shift" capacity="max_shifts"
+              help="Shifts the tray takes right, all at once, on commit().">
+            <field name="dx" type="int" help="Pixels right." />
+        </data>
+    </api>
     <view>
         <u8g2gl_obj name="tray" x="0" y="0" width="40" height="20" border="true">
             <u8g2gl_label name="tag" x="2" y="2" width="12" height="10"

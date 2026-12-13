@@ -9,19 +9,20 @@
  * File: test/test_label_advance.cpp
  *
  * Purpose: Proves in real U8G2 pixels that a label measures text as it draws
- *          it, by its glyphs' advances, not by getUTF8Width(), which adds a
- *          first glyph's left bearing and takes the last glyph's ink extent in
- *          place of its advance. In a font whose "1" has a left bearing, a
- *          16 px column holds "1..." drawn, so "1 min" shortens to it (and
- *          not to "..." alone, as it did), and a text that fits is centred
- *          and right-aligned by the width it is drawn.
+ *          it: from the text's origin to its last lit column. Not by
+ *          getUTF8Width(), which counts a first glyph's left bearing twice,
+ *          and not by the advance sum drawUTF8() returns, which counts the
+ *          last glyph's trailing space. In a font whose "1" has a left
+ *          bearing, "1 min" in a 16 px column shortens to "1..." (not to
+ *          "..." alone), which fits; right-aligned text ends on its box's last
+ *          column; centred text is centred by its drawn width.
  *
  * Description: u8g2_font_luRS08_tr from extern/u8g2: its "1" has a 2 px left
- *              bearing, and "1..." is drawn 16 px wide but getUTF8Width()
- *              says 17. Each case renders the label through
+ *              bearing, getUTF8Width("1...") says 17, and its glyphs have
+ *              trailing space. Each case renders the label through
  *              u8g2gl_render_object() and compares the frame with a reference
- *              U8G2 draws by hand at the expected x, the widths found by
- *              drawing, so the reference is independent of the label.
+ *              U8G2 draws by hand at the expected x, the widths found from
+ *              pixels, so the reference is independent of the label.
  */
 #include <gtest/gtest.h>
 
@@ -97,10 +98,68 @@ int lit_count(const frame_t& f) {
     return lit_outside(f, 0, 0);
 }
 
+// last_lit_column
+// The rightmost column of a snapshot with a lit pixel, or -1.
+int last_lit_column(const frame_t& f) {
+    int last = -1;
+    for (int x = 0; x < kDisplayWidth; ++x) {
+        for (int page = 0; page < kDisplayHeight / 8; ++page) {
+            if (f[page * kDisplayWidth + x] != 0) {
+                last = x;
+            }
+        }
+    }
+    return last;
+}
+
 // drawn_width
-// A text's width in kFont as U8G2 draws it: the advance drawUTF8() returns,
-// drawn into an empty clip window so nothing reaches the buffer.
-int drawn_width(U8G2& display, const char* text) {
+// A text's drawn width in kFont: its last lit column plus one, drawn
+// unclipped from x = 0 into a cleared buffer, which is cleared again after.
+int drawn_width(real_display& real, const char* text) {
+    U8G2& display = real.display();
+    display.clearBuffer();
+    display.setFont(kFont);
+    display.setFontPosTop();
+    display.setMaxClipWindow();
+    display.drawUTF8(0, 0, text);
+    const int width = last_lit_column(real.snapshot()) + 1;
+    display.clearBuffer();
+    return width;
+}
+
+// first_lit_column
+// The leftmost column of a snapshot with a lit pixel, or -1.
+int first_lit_column(const frame_t& f) {
+    for (int x = 0; x < kDisplayWidth; ++x) {
+        for (int page = 0; page < kDisplayHeight / 8; ++page) {
+            if (f[page * kDisplayWidth + x] != 0) {
+                return x;
+            }
+        }
+    }
+    return -1;
+}
+
+// ink_start
+// Where a text's ink starts in kFont, from its origin: its first lit column,
+// the text drawn unclipped from x = 8 into a cleared buffer, less 8.
+int ink_start(real_display& real, const char* text) {
+    constexpr int kOrigin = 8;
+    U8G2& display = real.display();
+    display.clearBuffer();
+    display.setFont(kFont);
+    display.setFontPosTop();
+    display.setMaxClipWindow();
+    display.drawUTF8(kOrigin, 0, text);
+    const int first = first_lit_column(real.snapshot());
+    display.clearBuffer();
+    return first - kOrigin;
+}
+
+// advance_sum
+// What drawUTF8() returns: every glyph's advance, the last's trailing space
+// included. Drawn into an empty clip window, so nothing reaches the buffer.
+int advance_sum(U8G2& display, const char* text) {
     display.setFont(kFont);
     display.setClipWindow(0, 0, 0, 0);
     const int width = static_cast<int>(display.drawUTF8(0, 0, text));
@@ -159,17 +218,24 @@ void a_label(u8g2gl_label& label, const char* text, int16_t w, u8g2gl_align_t al
 
 }  // namespace
 
-// The font is the case this is about: "1" has a left bearing, so "1..." is
-// drawn exactly the column's width while getUTF8Width() says one pixel more.
-TEST(LabelAdvancePixels, TheFontHasTheLeftBearingTheCaseNeeds) {
+// The font is the case this is about: "1" has a left bearing, so
+// getUTF8Width() says "1..." is wider than the column it is drawn in, and its
+// glyphs have trailing space, so the advance sum is wider than what is drawn.
+// The label's measure is the drawn width, found here from pixels.
+TEST(LabelAdvancePixels, TheFontHasTheBearingsTheCaseNeeds) {
     real_display real;
     U8G2& display = real.display();
     display.setFont(kFont);
     EXPECT_GT(u8g2_GetXOffsetGlyph(display.getU8g2(), '1'), 0) << "'1' must have a left bearing";
-    EXPECT_EQ(drawn_width(display, "1..."), kColumnW);
+    EXPECT_LE(drawn_width(real, "1..."), kColumnW);
+    display.setFont(kFont);
     EXPECT_GT(static_cast<int>(display.getUTF8Width("1...")), kColumnW);
-    EXPECT_GT(drawn_width(display, "1 min"), kColumnW) << "the text must overflow";
-    EXPECT_EQ(u8g2gl_text_advance(display, "1 min"), drawn_width(display, "1 min"));
+    EXPECT_GT(advance_sum(display, "1 min"), drawn_width(real, "1 min")) << "the last glyph must have trailing space";
+    EXPECT_GT(drawn_width(real, "1 min"), kColumnW) << "the text must overflow";
+    for (const char* text : {"1...", "1 min", "min", "1"}) {
+        display.setFont(kFont);
+        EXPECT_EQ(u8g2gl_text_drawn_width(display, text), drawn_width(real, text)) << text;
+    }
 }
 
 // "1 min" in a 16 px column shortens to "1...", which is drawn whole inside
@@ -177,47 +243,88 @@ TEST(LabelAdvancePixels, TheFontHasTheLeftBearingTheCaseNeeds) {
 TEST(LabelAdvancePixels, OneMinInASixteenPixelColumnShortensToOneDotsAndFits) {
     real_display real;
     const int top = box_top(real.display(), kY, kH);
+    const int width = drawn_width(real, "1...");
     const u8g2gl_rect column = {kX, kY, kColumnW, kH};
 
     const frame_t unclipped = render_reference(real, "1...", kX, top, nullptr);
     EXPECT_GT(lit_count(unclipped), 0);
     EXPECT_EQ(lit_outside(unclipped, kX, kX + kColumnW), 0) << "\"1...\" must fit the column without its clip";
 
-    for (u8g2gl_align_t align : {U8G2GL_ALIGN_LEFT, U8G2GL_ALIGN_CENTER, U8G2GL_ALIGN_RIGHT}) {
-        u8g2gl_label label;
-        a_label(label, "1 min", kColumnW, align, U8G2GL_LONG_DOTS);
-        const frame_t drawn = render_label(real, label);
-        EXPECT_EQ(drawn, render_reference(real, "1...", kX, top, &column)) << "align " << static_cast<int>(align);
-    }
-}
-
-// A text that fits is centred and right-aligned by the width it is drawn: in
-// a 40 px box, "1 min" starts (40 - drawn) / 2 and 40 - drawn px in.
-TEST(LabelAdvancePixels, CentreAndRightAlignByTheDrawnWidth) {
-    real_display real;
-    constexpr int16_t kBoxW = 40;
-    const int top = box_top(real.display(), kY, kH);
-    const int width = drawn_width(real.display(), "1 min");
-    ASSERT_LT(width, kBoxW);
-    ASSERT_NE(static_cast<int>(real.display().getUTF8Width("1 min")), width)
-        << "getUTF8Width() must differ, or this proves nothing";
-    const u8g2gl_rect box = {kX, kY, kBoxW, kH};
-
     struct align_case {
         u8g2gl_align_t align;
         int x;
     };
     const align_case cases[] = {
-        {U8G2GL_ALIGN_CENTER, kX + (kBoxW - width) / 2},
-        {U8G2GL_ALIGN_RIGHT, kX + (kBoxW - width)},
+        {U8G2GL_ALIGN_LEFT, kX},
+        {U8G2GL_ALIGN_CENTER, kX + (kColumnW - (width - ink_start(real, "1..."))) / 2 - ink_start(real, "1...")},
+        {U8G2GL_ALIGN_RIGHT, kX + (kColumnW - width)},
     };
     for (const align_case& c : cases) {
+        u8g2gl_label label;
+        a_label(label, "1 min", kColumnW, c.align, U8G2GL_LONG_DOTS);
+        const frame_t drawn = render_label(real, label);
+        EXPECT_EQ(drawn, render_reference(real, "1...", c.x, top, &column)) << "align " << static_cast<int>(c.align);
+    }
+
+    u8g2gl_label right;
+    a_label(right, "1 min", kColumnW, U8G2GL_ALIGN_RIGHT, U8G2GL_LONG_DOTS);
+    EXPECT_EQ(last_lit_column(render_label(real, right)), kX + kColumnW - 1) << "the last dot on the column's last column";
+}
+
+// A text that fits is aligned by the width it is drawn: right-aligned, its
+// last lit column is the box's last column; centred, its lit span (from its
+// first glyph's bearing) is centred, the spare columns split, an odd one to
+// the right.
+TEST(LabelAdvancePixels, RightAlignedTextEndsOnTheBoxsLastColumnAndCentringCentresTheLitSpan) {
+    real_display real;
+    constexpr int16_t kBoxW = 40;
+    const int top = box_top(real.display(), kY, kH);
+    const u8g2gl_rect box = {kX, kY, kBoxW, kH};
+
+    for (const char* text : {"1 min", "min", "1"}) {
+        const int width = drawn_width(real, text);
+        ASSERT_LT(width, kBoxW) << text;
         for (u8g2gl_long_mode_t mode : {U8G2GL_LONG_CLIP, U8G2GL_LONG_DOTS}) {
-            u8g2gl_label label;
-            a_label(label, "1 min", kBoxW, c.align, mode);
-            const frame_t drawn = render_label(real, label);
-            EXPECT_EQ(drawn, render_reference(real, "1 min", c.x, top, &box))
-                << "align " << static_cast<int>(c.align) << ", mode " << static_cast<int>(mode);
+            u8g2gl_label right;
+            a_label(right, text, kBoxW, U8G2GL_ALIGN_RIGHT, mode);
+            const frame_t right_drawn = render_label(real, right);
+            EXPECT_EQ(last_lit_column(right_drawn), kX + kBoxW - 1) << text << ", mode " << static_cast<int>(mode);
+            EXPECT_EQ(right_drawn, render_reference(real, text, kX + (kBoxW - width), top, &box)) << text;
+
+            u8g2gl_label centre;
+            a_label(centre, text, kBoxW, U8G2GL_ALIGN_CENTER, mode);
+            // The lit span, ink_start to width, centred: an odd spare column right.
+            const int centred = kX + (kBoxW - (width - ink_start(real, text))) / 2 - ink_start(real, text);
+            EXPECT_EQ(render_label(real, centre), render_reference(real, text, centred, top, &box))
+                << text << ", mode " << static_cast<int>(mode);
+        }
+    }
+}
+
+// Centred, a text's lit pixels sit centred in its box whether or not its first
+// glyph has a left bearing: the right margin is the left margin or one more,
+// in boxes of both parities, exactly as for a text with no bearing. "1" in
+// kFont has a 2 px bearing; centring by the drawn width alone would put its
+// ink a pixel right. The glyph, placed as a one-character label, agrees.
+TEST(LabelAdvancePixels, ACentredTextsLitPixelsAreCentredWhateverItsFirstGlyphsBearing) {
+    real_display real;
+    ASSERT_GT(ink_start(real, "1"), 0) << "'1' must have a left bearing";
+    for (int16_t box_w : {int16_t{16}, int16_t{17}, int16_t{30}, int16_t{31}}) {
+        for (const char* text : {"1", "11", "1 min", "min", "1..."}) {
+            for (u8g2gl_long_mode_t mode : {U8G2GL_LONG_CLIP, U8G2GL_LONG_DOTS, U8G2GL_LONG_SCROLL}) {
+                if (drawn_width(real, text) > box_w) {
+                    continue;
+                }
+                u8g2gl_label label;
+                a_label(label, text, box_w, U8G2GL_ALIGN_CENTER, mode);
+                const frame_t drawn = render_label(real, label);
+                const int left = first_lit_column(drawn) - kX;
+                const int right = (kX + box_w - 1) - last_lit_column(drawn);
+                EXPECT_GE(left, 0) << text << " in " << box_w;
+                EXPECT_TRUE(right == left || right == left + 1)
+                    << text << " in " << box_w << ", mode " << static_cast<int>(mode) << ": left margin " << left
+                    << ", right " << right;
+            }
         }
     }
 }

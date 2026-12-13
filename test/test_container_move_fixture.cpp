@@ -14,7 +14,10 @@
  *          from on_view_ready() and from tick(), and the container's object,
  *          its element drawn without an object, and a bound one of each all
  *          follow. So does everything inside a widget the application moves
- *          between frames.
+ *          between frames, and inside a container the class moves when the
+ *          application commits rows to it through the generated facade, even
+ *          while another screen is shown: the facade opens its own screen's
+ *          tree.
  *
  * Description: Builds the CLI's container-move-project fixture's committed
  *              generated units with the widget's class
@@ -158,4 +161,48 @@ TEST(ContainerMoveFixture, TheApplicationMovingTheWidgetCarriesTheNestedTrayAndI
 
     ui_subject_dot_x.set(6);  // and a bound value still lands inside the tray
     EXPECT_EQ(slider.pip_element()->get_x(), kTrayX - 10 + 6);
+}
+
+TEST(ContainerMoveFixture, CommittingRowsToAScreenNotShownCarriesTheTraysContents) {
+    real_display real;
+    ui_init();
+    u8g2gl_set_active_screen(&ui_screen_away);  // home is not the active screen
+    const wd_slider& slider = ui_home_slider;
+    const int16_t tray_x = slider.tray_element()->get_x();
+
+    // --- Step 1: The application fills home's slider through its facade ---
+    ui_home_slider_shifts.begin();
+    ASSERT_TRUE(ui_home_slider_shifts.add_row(3));
+    ASSERT_TRUE(ui_home_slider_shifts.add_row(4));
+    ui_home_slider_shifts.commit();
+
+    // --- Step 2: The tray moved 7 right, and its contents with it ---
+    EXPECT_EQ(slider.tray_element()->get_x(), tray_x + 7);
+    EXPECT_EQ(slider.tag_element()->get_x(), tray_x + 7 + 2);
+    EXPECT_EQ(slider.pip_element()->get_x(), tray_x + 7 + 30);
+    EXPECT_EQ(u8g2gl_event_scope::current(), nullptr) << "the facade's scope is closed after the call";
+
+    // --- Step 3: Shown later, the drawn mark is in the moved tray too ---
+    u8g2gl_set_active_screen(&ui_screen_home);
+    draw(real);
+    EXPECT_EQ(real.lit(tray_x + 7 + 2, 20 + 15, 20, 1), 20);
+}
+
+TEST(ContainerMoveFixture, ACommitInsideAnotherScreensScopeStillCarriesTheTraysContents) {
+    ui_init();
+    u8g2gl_set_active_screen(&ui_screen_away);
+    const wd_slider& slider = ui_home_slider;
+    const int16_t tray_x = slider.tray_element()->get_x();
+
+    // The application is inside away's tree (as a handler on away would be):
+    // the facade's own scope replaces it for the call, and gives it back.
+    const u8g2gl_event_scope away(&ui_screen_away);
+    ui_home_slider_shifts.begin();
+    ASSERT_TRUE(ui_home_slider_shifts.add_row(5));
+    ui_home_slider_shifts.commit();
+
+    EXPECT_EQ(slider.tray_element()->get_x(), tray_x + 5);
+    EXPECT_EQ(slider.tag_element()->get_x(), tray_x + 5 + 2);
+    EXPECT_EQ(slider.pip_element()->get_x(), tray_x + 5 + 30);
+    EXPECT_EQ(u8g2gl_event_scope::current(), &away) << "away's scope is back after the call";
 }

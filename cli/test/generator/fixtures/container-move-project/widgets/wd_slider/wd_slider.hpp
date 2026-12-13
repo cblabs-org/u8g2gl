@@ -9,14 +9,19 @@
  *          the class moves only `tray`, and everything inside it, objects and
  *          drawn elements, bound or not, keeps its place inside the tray.
  * Description: Moves the tray right when its view is ready, then down one
- *              pixel on each of its first few ticks.
+ *              pixel on each of its first few ticks, and right by the sum of
+ *              the shifts an application commits (§9.2).
  *
  * Exported Classes:
- * - wd_slider: A tray its class moves, with its contents
+ * - wd_slider: A tray its class moves, with its contents; begin(),
+ *   add_shift(), commit() and attach_rows() take the shifts
  */
 #ifndef WD_SLIDER_HPP
 #define WD_SLIDER_HPP
 
+#include <cstdint>
+
+#include "u8g2gl/u8g2gl_rows.h"
 #include "wd_slider_view.hpp"
 
 /**
@@ -45,7 +50,31 @@ public:
      */
     uint32_t tick(uint32_t now_ms) override;
 
+    // --- Data ingestion API (§9.2) ---
+
+    /** @brief Start a batch: the next add_shift() writes the first row. */
+    void begin();
+
+    /**
+     * @brief Stage one shift in the next row.
+     * @param dx Pixels right.
+     * @return false when the storage is full, or none is attached.
+     */
+    bool add_shift(int32_t dx);
+
+    /** @brief Move the tray right by the staged shifts' sum. */
+    void commit();
+
+    /**
+     * @brief Keep the view over this instance's storage (§9.2).
+     * @param data_index The <data>'s declaration index; this widget has one.
+     * @param rows       The generated storage.
+     */
+    void attach_rows(uint8_t data_index, const u8g2gl_rows& rows) override;
+
 private:
+    u8g2gl_rows rows_{};
+    size_t staged_ = 0;
     uint8_t steps_ = 0;
 };
 

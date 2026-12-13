@@ -26,15 +26,6 @@ static constexpr u8g2gl_rows_field ui_rows_tally_marks_fields[] = {
 static constexpr u8g2gl_rows_layout ui_rows_tally_marks_layout = {ui_rows_tally_marks_fields, 12, 1};
 alignas(4) static uint8_t ui_rows_tally_marks[48];
 
-// --- Collection facades: the typed fill API ui.hpp declares (§9.2) ---
-// Each forwards to the widget's own begin(), access method and commit().
-const ui_home_tally_marks_t ui_home_tally_marks{};
-void ui_home_tally_marks_t::begin() const { ui_obj_tally.begin(); }
-bool ui_home_tally_marks_t::add_row(const char* at) const {
-    return u8g2gl_row_added([&] { return ui_obj_tally.add_mark(at); });
-}
-void ui_home_tally_marks_t::commit() const { ui_obj_tally.commit(); }
-
 // --- Object and parent tables (§13.3) ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],
 // or U8G2GL_NO_PARENT directly under <view>. Visibility and clipping walk
@@ -45,6 +36,24 @@ static u8g2gl_obj* const ui_screen_home_objs[] = {
 static const uint8_t ui_screen_home_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_tally
 };
+
+// --- Collection facades: the typed fill API ui.hpp declares (§9.2) ---
+// Each forwards to the widget's own begin(), access method and commit(),
+// inside this screen's tree, so a container the widget moves while taking
+// rows carries its contents whether or not this screen is shown (§7.1).
+const ui_home_tally_marks_t ui_home_tally_marks{};
+void ui_home_tally_marks_t::begin() const {
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 1);
+    ui_obj_tally.begin();
+}
+bool ui_home_tally_marks_t::add_row(const char* at) const {
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 1);
+    return u8g2gl_row_added([&] { return ui_obj_tally.add_mark(at); });
+}
+void ui_home_tally_marks_t::commit() const {
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 1);
+    ui_obj_tally.commit();
+}
 
 // --- init: construct, apply styles, set properties, register bindings (§13.7) ---
 void ui_screen_home_init() {
@@ -77,6 +86,10 @@ void ui_screen_home_deactivate() {}
 
 // --- tick: the soonest deadline across every object ([D-15]) ---
 uint32_t ui_screen_home_tick(uint32_t now_ms) {
+    // This screen's tree, so a container an object moves from its tick()
+    // carries its contents even when the application ticks a screen that
+    // is not shown; inside ui_handler() it is the tree already open (§7.1).
+    const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 1);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_tally.tick(now_ms));
     return next;

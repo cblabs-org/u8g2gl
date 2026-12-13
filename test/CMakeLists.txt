@@ -2044,7 +2044,8 @@ set_tests_properties(
 
 # --- A class moving a container of its <view> (§7.2) ---
 # The CLI's container-move-project fixture: a layout + C++ widget whose class
-# moves `tray` from on_view_ready() and from tick(). Built with its class
+# moves `tray` from on_view_ready(), from tick() and from the commit() of
+# rows the application fills through the facade, home shown or not. Built with its class
 # against real U8G2, the tray's object, drawn and bound contents are checked
 # in pixels where the class leaves the tray; built by the editor host from
 # the editor target, the same moves are checked in the stub's call log.
@@ -2058,6 +2059,7 @@ add_executable(test_container_move_fixture
     ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui.cpp
     ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_fonts.cpp
     ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_images.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_screen_away.cpp
     ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_screen_home.cpp
     ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_styles.cpp
     ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_subjects.cpp

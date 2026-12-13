@@ -29,7 +29,7 @@
  *              tick (which raises SCROLL_CYCLE), render and its per-mode
  *              helpers (the shared measurement, which raises OVERFLOW_CHANGED,
  *              and the dots fit among them), and render_animation_update for
- *              u8g2gl_label; and u8g2gl_text_advance(), the width it
+ *              u8g2gl_label; and u8g2gl_text_drawn_width(), the width it
  *              measures every text by.
  */
 #include "u8g2gl/u8g2gl_label.h"
@@ -62,22 +62,62 @@ static constexpr size_t U8G2GL_LABEL_DOTS_BUFFER_SIZE =
 static constexpr uint16_t U8G2GL_UTF8_END = 0xFFFF;
 static constexpr uint16_t U8G2GL_UTF8_PENDING = 0xFFFE;
 
-// u8g2gl_text_advance
-// Decodes as drawUTF8() does, glyph by glyph, and adds each glyph's advance;
-// see the declaration for why this, not getUTF8Width(), is the label's width.
+// u8g2gl_text_drawn_width
+// Decodes as drawUTF8() does, glyph by glyph, adding each glyph's advance;
+// then puts the last glyph's ink in place of its advance. See the declaration
+// for why this is the label's width.
 //   display — U8G2 display driver instance, its font set
 //   text    — a terminated UTF-8 text, not nullptr
-int u8g2gl_text_advance(U8G2& display, const char* text) {
+int u8g2gl_text_drawn_width(U8G2& display, const char* text) {
     u8g2_t* u8g2 = display.getU8g2();
     u8x8_utf8_init(u8g2_GetU8x8(u8g2));
+
+    // --- Step 1: Every glyph's advance, remembering the last glyph's ink ---
+    // u8g2_GetGlyphWidth() leaves the glyph's bitmap width and x offset in
+    // U8G2's decode state. A glyph the font lacks leaves them alone, so the
+    // width is cleared first: a missing glyph has no ink, as it draws none.
     int width = 0;
+    int last_advance = 0;
+    int last_ink = 0;
     for (const char* at = text;; ++at) {
         const uint16_t encoding = u8x8_utf8_next(u8g2_GetU8x8(u8g2), static_cast<uint8_t>(*at));
         if (encoding == U8G2GL_UTF8_END) {
-            return width;
+            break;
+        }
+        if (encoding == U8G2GL_UTF8_PENDING) {
+            continue;
+        }
+        u8g2->font_decode.glyph_width = 0;
+        last_advance = u8g2_GetGlyphWidth(u8g2, encoding);
+        last_ink = u8g2->font_decode.glyph_width != 0
+            ? u8g2->glyph_x_offset + u8g2->font_decode.glyph_width
+            : last_advance;
+        width += last_advance;
+    }
+
+    // --- Step 2: The last glyph ends at its last lit column, not its advance ---
+    return width - last_advance + last_ink;
+}
+
+// u8g2gl_text_left_bearing
+// Decodes the first glyph as drawUTF8() would and reads the x offset
+// u8g2_GetGlyphWidth() leaves in U8G2's state, when the glyph has a bitmap.
+//   display — U8G2 display driver instance, its font set
+//   text    — a terminated UTF-8 text, not nullptr
+int u8g2gl_text_left_bearing(U8G2& display, const char* text) {
+    u8g2_t* u8g2 = display.getU8g2();
+    u8x8_utf8_init(u8g2_GetU8x8(u8g2));
+    for (const char* at = text;; ++at) {
+        const uint16_t encoding = u8x8_utf8_next(u8g2_GetU8x8(u8g2), static_cast<uint8_t>(*at));
+        if (encoding == U8G2GL_UTF8_END) {
+            return 0;
         }
         if (encoding != U8G2GL_UTF8_PENDING) {
-            width += u8g2_GetGlyphWidth(u8g2, encoding);
+            // As in u8g2gl_text_drawn_width(): a glyph the font lacks leaves
+            // U8G2's state alone, so the width is cleared first.
+            u8g2->font_decode.glyph_width = 0;
+            u8g2_GetGlyphWidth(u8g2, encoding);
+            return u8g2->font_decode.glyph_width != 0 ? u8g2->glyph_x_offset : 0;
         }
     }
 }
@@ -529,7 +569,7 @@ void u8g2gl_label::render(U8G2& display) {
 bool u8g2gl_label::measure(U8G2& display, const char* text) {
     const bool had_overflow = overflow_;
     const bool empty = text == nullptr || text[0] == '\0';
-    message_width_ = empty ? 0 : static_cast<int16_t>(u8g2gl_text_advance(display, text));
+    message_width_ = empty ? 0 : static_cast<int16_t>(u8g2gl_text_drawn_width(display, text));
     overflow_ = (w_ > 0) && (message_width_ > w_);
     needs_scroll_ = overflow_ &&
         (long_mode_ == U8G2GL_LONG_SCROLL || long_mode_ == U8G2GL_LONG_SCROLL_CIRCULAR);
@@ -578,32 +618,43 @@ void u8g2gl_label::render_scroll(U8G2& display, const char* text, int16_t draw_y
     // widget historically centered short messages unless LEFT was explicitly
     // requested — a deliberate difference for the message-board look
     // u8g2gl_scrolling_label shipped with, moved unchanged.
+    // Centred, it is the lit span that is centred (centred_x()).
     int16_t draw_x = x_;
-    if (style_.align == U8G2GL_ALIGN_CENTER) {
-        draw_x = static_cast<int16_t>(x_ + (w_ - message_width_) / 2);
-    } else if (style_.align == U8G2GL_ALIGN_RIGHT) {
+    if (style_.align == U8G2GL_ALIGN_RIGHT) {
         draw_x = static_cast<int16_t>(x_ + (w_ - message_width_));
-    } else {
-        draw_x = (style_.has(U8G2GL_STYLE_ALIGN) && style_.align == U8G2GL_ALIGN_LEFT)
-            ? x_
-            : static_cast<int16_t>(x_ + (w_ - message_width_) / 2);
+    } else if (style_.align == U8G2GL_ALIGN_CENTER ||
+               !(style_.has(U8G2GL_STYLE_ALIGN) && style_.align == U8G2GL_ALIGN_LEFT)) {
+        draw_x = centred_x(message_width_, u8g2gl_text_left_bearing(display, text));
     }
     display.drawUTF8(u8g2gl_coord_pos(draw_x), u8g2gl_coord_pos(draw_y), text);
 }
 
 // u8g2gl_label::aligned_x
 // Where a text of the given width starts, per style_.align: the widget's left,
-// centred in it, or ending at its right. A text wider than the widget starts
-// left of it under centre and right; the clip cuts what overhangs.
-//   width — the drawn text's width, in pixels
-int16_t u8g2gl_label::aligned_x(int width) const {
+// its lit span centred in it, or its last lit column on the widget's last. A
+// text wider than the widget starts left of it under centre and right; the
+// clip cuts what overhangs.
+//   width   — the text's drawn width (u8g2gl_text_drawn_width()), in pixels
+//   bearing — where its ink starts (u8g2gl_text_left_bearing()); centre only
+int16_t u8g2gl_label::aligned_x(int width, int bearing) const {
     if (style_.align == U8G2GL_ALIGN_CENTER) {
-        return static_cast<int16_t>(x_ + (w_ - width) / 2);
+        return centred_x(width, bearing);
     }
     if (style_.align == U8G2GL_ALIGN_RIGHT) {
         return static_cast<int16_t>(x_ + (w_ - width));
     }
     return x_;
+}
+
+// u8g2gl_label::centred_x
+// Centres the lit span, bearing to width, rather than origin to width: the
+// drawn width counts the first glyph's left bearing on the left only, so
+// centring by it alone would sit the ink right of centre. A text with no
+// bearing is placed as it always was.
+//   width   — the text's drawn width, in pixels
+//   bearing — where its ink starts, from its origin
+int16_t u8g2gl_label::centred_x(int width, int bearing) const {
+    return static_cast<int16_t>(x_ + u8g2gl_text_centred_offset(w_, width, bearing));
 }
 
 // u8g2gl_label::render_static
@@ -624,18 +675,20 @@ void u8g2gl_label::render_static(U8G2& display, const char* text, int16_t draw_y
 
     // clip has no measurement (Step 2 skips it), so it uses the live width;
     // dots always measures in Step 2, so message_width_ is current.
-    const int text_width = dots ? message_width_ : u8g2gl_text_advance(display, text);
+    const int text_width = dots ? message_width_ : u8g2gl_text_drawn_width(display, text);
 
     // drawUTF8 is used rather than drawStr for full UTF-8 Unicode character
     // support. Under clip, centred or right-aligned text wider than the label
     // starts left of it, so this origin can be negative: see u8g2gl_coord_pos().
-    display.drawUTF8(u8g2gl_coord_pos(aligned_x(text_width)), u8g2gl_coord_pos(draw_y), text);
+    const int bearing = style_.align == U8G2GL_ALIGN_CENTER ? u8g2gl_text_left_bearing(display, text) : 0;
+    display.drawUTF8(u8g2gl_coord_pos(aligned_x(text_width, bearing)), u8g2gl_coord_pos(draw_y), text);
 }
 
 // u8g2gl_label::fit_dots
-// The shortened text is measured as it is drawn: its glyphs' advances, the
-// prefix's and the ellipsis's, which add, so it is aligned by the width a text
-// that fits is aligned by, to the pixel, and its last dot ends inside the box.
+// The shortened text is measured as it is drawn: the prefix's advances, then
+// the drawn width of "...", which ends the text, so it is aligned by the width
+// a text that fits is aligned by, to the pixel, and its last dot ends inside
+// the box.
 // The prefix grows a glyph at a time, in U8G2's own decoding, and is cut only
 // where a glyph is complete, so the cut can never fall inside one. Nothing is
 // composed: the text itself may be in flash or a subject's storage, which this
@@ -644,7 +697,7 @@ void u8g2gl_label::render_static(U8G2& display, const char* text, int16_t draw_y
 //   text    — the overflowing text
 void u8g2gl_label::fit_dots(U8G2& display, const char* text) {
     // --- Step 1: "..." alone, drawn whether or not any glyph fits ---
-    const int ellipsis_width = u8g2gl_text_advance(display, U8G2GL_LABEL_ELLIPSIS);
+    const int ellipsis_width = u8g2gl_text_drawn_width(display, U8G2GL_LABEL_ELLIPSIS);
     dots_bytes_ = 0;
     dots_width_ = static_cast<int16_t>(ellipsis_width);
     if (ellipsis_width > w_) {
@@ -702,7 +755,8 @@ void u8g2gl_label::render_dots(U8G2& display, const char* text, int16_t draw_y) 
     std::memcpy(shortened + n, U8G2GL_LABEL_ELLIPSIS, sizeof(U8G2GL_LABEL_ELLIPSIS));
 
     // --- Step 2: Align it, and draw it ---
-    const int16_t draw_x = (dots_width_ > w_) ? x_ : aligned_x(dots_width_);
+    const int bearing = style_.align == U8G2GL_ALIGN_CENTER ? u8g2gl_text_left_bearing(display, shortened) : 0;
+    const int16_t draw_x = (dots_width_ > w_) ? x_ : aligned_x(dots_width_, bearing);
     display.drawUTF8(u8g2gl_coord_pos(draw_x), u8g2gl_coord_pos(draw_y), shortened);
 }
 

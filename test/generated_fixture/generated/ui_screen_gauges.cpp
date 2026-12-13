@@ -80,6 +80,10 @@ void ui_screen_gauges_deactivate() {}
 
 // --- tick: the soonest deadline across every object ([D-15]) ---
 uint32_t ui_screen_gauges_tick(uint32_t now_ms) {
+    // This screen's tree, so a container an object moves from its tick()
+    // carries its contents even when the application ticks a screen that
+    // is not shown; inside ui_handler() it is the tree already open (§7.1).
+    const u8g2gl_event_scope tree_scope(ui_screen_gauges_objs, ui_screen_gauges_parents, 3);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_panel.tick(now_ms));
     next = u8g2gl_min(next, ui_obj_panel_note.tick(now_ms));

@@ -33,7 +33,9 @@
  *              style-driven rendering and tick lifecycles.
  *
  * Exported Functions:
- * - u8g2gl_text_advance(): A text's width as drawUTF8() draws it, which the label measures by
+ * - u8g2gl_text_drawn_width(): A text's drawn width, origin to last lit column, which the label measures by
+ * - u8g2gl_text_left_bearing(): Where a text's ink starts, which centring adds to the drawn width
+ * - u8g2gl_text_centred_offset(): Where a centred text's origin goes, its lit span centred
  *
  * Exported Classes:
  * - u8g2gl_label: The framework's text display widget, inheriting from u8g2gl_obj.
@@ -93,24 +95,65 @@ class U8G2;
 static constexpr uint8_t U8G2GL_LABEL_DOTS_PREFIX_MAX = 64;
 
 /**
- * @brief A text's width as drawUTF8() draws it: the sum of its glyphs'
- *        advances, in the display's current font.
+ * @brief A text's drawn width: from the text's origin to its last lit column,
+ *        plus one, in the display's current font.
  *
  * Every width a label measures is this one: overflow, the marquee's extent,
- * alignment and dots' shortened text. It is the value drawUTF8() returns,
- * decoded by the decoder drawUTF8() uses, so it ends where drawing ends, at a
- * terminator or a newline. It is not getUTF8Width(), which takes the last
- * glyph's ink extent in place of its advance and adds the first glyph's left
- * bearing: in a font whose glyphs have one, that is wider than the room the
- * glyphs take, so a label sized to its drawn text would shorten it, and align
- * it off centre. A u8g2gl_glyph measures by it too, being placed as a
- * one-character label is.
+ * alignment and dots' shortened text. It is the advances of every glyph but
+ * the last, plus the last glyph's x offset and bitmap width; a last glyph
+ * with no bitmap (a space) counts by its advance. It is decoded by the decoder
+ * drawUTF8() uses, so it ends where drawing ends, at a terminator or a newline.
+ *
+ * It is neither the advance sum drawUTF8() returns, which counts the last
+ * glyph's trailing space, so right-aligned text would end short of its box's
+ * last column and centred text sit left; nor getUTF8Width(), which adds the
+ * first glyph's left bearing a second time, so in a font whose glyphs have one
+ * a text measures wider than it draws and a label sized to it shortens it. A
+ * text's left bearing is counted once, as drawn: from the origin. A
+ * u8g2gl_glyph measures by it too, being placed as a one-character label is.
  *
  * @param display The display, its font set.
  * @param text    A terminated UTF-8 text; not nullptr.
  * @return The width in pixels; 0 for an empty text.
  */
-int u8g2gl_text_advance(U8G2& display, const char* text);
+int u8g2gl_text_drawn_width(U8G2& display, const char* text);
+
+/**
+ * @brief Where a text's ink starts, from its origin: its first glyph's x
+ *        offset (left bearing), in the display's current font.
+ *
+ * A label centres a text's **lit span**, from this column to its drawn width
+ * (u8g2gl_text_drawn_width()), so the lit pixels sit centred in the box
+ * whatever the first glyph's bearing; centring by the drawn width alone would
+ * count the bearing on one side only. Fit, dots and right alignment use the
+ * drawn width; left alignment uses neither. A first glyph with no bitmap (a
+ * space) or none at all gives 0.
+ *
+ * @param display The display, its font set.
+ * @param text    A terminated UTF-8 text; not nullptr.
+ * @return The bearing in pixels; may be negative for a glyph that overhangs left.
+ */
+int u8g2gl_text_left_bearing(U8G2& display, const char* text);
+
+/**
+ * @brief How far into a box a centred text's origin goes: its lit span,
+ *        `bearing` to `width`, centred, an odd spare column to the right.
+ *
+ * When the lit span fits, its left margin is half the spare columns, rounded
+ * down, and the origin sits `bearing` left of the ink; for a text with no
+ * bearing that is `(box_width - width) / 2`, as before. A lit span wider than
+ * the box starts at `(box_width - bearing - width) / 2`, left of the box, and
+ * the clip cuts what overhangs. The label and u8g2gl_glyph both centre by it.
+ *
+ * @param box_width The box's width.
+ * @param width     The text's drawn width (u8g2gl_text_drawn_width()).
+ * @param bearing   Where its ink starts (u8g2gl_text_left_bearing()).
+ * @return The origin's offset from the box's left; negative when it overhangs.
+ */
+inline int u8g2gl_text_centred_offset(int box_width, int width, int bearing) {
+    const int lit = width - bearing;
+    return lit <= box_width ? (box_width - lit) / 2 - bearing : (box_width - bearing - width) / 2;
+}
 
 /**
  * @brief The framework's text display widget.
@@ -218,7 +261,7 @@ public:
      *
      * `U8G2GL_LONG_DOTS`, when the text is wider than the widget, draws the
      * longest prefix of **whole UTF-8 glyphs** whose drawn width with "..."
-     * after it (u8g2gl_text_advance()) fits the widget's width, then "...", and
+     * after it (u8g2gl_text_drawn_width()) fits the widget's width, then "...", and
      * aligns that shortened text by
      * `align` as a text that fits is aligned: so no glyph is cut, and nothing
      * of a centred or right-aligned text is lost off the left. When not even
@@ -479,8 +522,14 @@ private:
     bool measure(U8G2& display, const char* text);
 
     // u8g2gl_label::aligned_x
-    // Where a text `width` px wide starts in the widget, per style_.align.
-    int16_t aligned_x(int width) const;
+    // Where a text `width` px wide (drawn width) starts in the widget, per
+    // style_.align; centred, its lit span from `bearing` to `width`.
+    int16_t aligned_x(int width, int bearing) const;
+
+    // u8g2gl_label::centred_x
+    // Where a text starts so that its lit span, `bearing` to `width`, is
+    // centred in the widget (u8g2gl_text_centred_offset()).
+    int16_t centred_x(int width, int bearing) const;
 
     // u8g2gl_label::schedule
     // Stores the next due time and returns the delay to report: always >= 1,
@@ -501,7 +550,7 @@ private:
     const char* text_ = nullptr;          ///< Zero-copy literal string pointer; a binding overrides it
     uint32_t next_due_ms_ = 0;            ///< When the next step, or the end of the dwell, is due
     int16_t scroll_x_ = 0;                ///< Current marquee horizontal pixel offset
-    int16_t message_width_ = 0;           ///< The text's drawn width under the active font (u8g2gl_text_advance())
+    int16_t message_width_ = 0;           ///< The text's drawn width under the active font (u8g2gl_text_drawn_width())
     int16_t dots_width_ = 0;              ///< dots, overflowing: width of the shortened text, prefix and "..."
     uint16_t initial_delay_ms_ = 3000;    ///< Milliseconds before scroll begins
     uint16_t static_dwell_ms_ = 5000;     ///< Milliseconds before static text finishes

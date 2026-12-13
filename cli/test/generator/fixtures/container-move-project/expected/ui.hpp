@@ -14,7 +14,9 @@
 #include "u8g2gl_generated_config.h"
 
 // --- Runtime (§13.7) ---
+#include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 
 #include "u8g2gl/u8g2gl_core.h"
 #include "u8g2gl/u8g2gl_style.h"
@@ -78,9 +80,20 @@ extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
 // --- Element classes, for the handles below (§9.2) ---
 // Declared, not included: a handle is a reference, which needs no complete
 // type. To call through one, include the class's own header.
+class u8g2gl_label;
 class wd_slider;
 
 // --- Screens (§13.7) ---
+
+// screen 'away'
+void ui_screen_away_init();
+void ui_screen_away_activate();
+void ui_screen_away_deactivate();
+uint32_t ui_screen_away_tick(uint32_t now_ms);
+void ui_screen_away_render(U8G2& display);
+extern u8g2gl_screen ui_screen_away;
+// Its named objects (§9.2), each bound to its static in ui_screen_away.cpp:
+extern u8g2gl_label& ui_away_note;
 
 // screen 'home'
 void ui_screen_home_init();
@@ -91,6 +104,18 @@ void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
 // Its named objects (§9.2), each bound to its static in ui_screen_home.cpp:
 extern wd_slider& ui_home_slider;
+// slider <data name="shifts">: begin(), add_row() per row (the widget's add_shift()), commit() (§9.2)
+struct ui_home_slider_shifts_t {
+    /** @brief Start a batch: the widget's begin(). */
+    void begin() const;
+    /** @brief Stage one row through add_shift(); false past capacity(), the widget's own refusal. */
+    bool add_row(int32_t dx) const;
+    /** @brief Publish the batch: the widget's commit(). */
+    void commit() const;
+    /** @brief Rows this instance holds, as its XML declares them. */
+    size_t capacity() const { return 2; }
+};
+extern const ui_home_slider_shifts_t ui_home_slider_shifts;
 
 // --- Project (§13.7) ---
 // init is ordered: construct, set properties, apply styles, then register
