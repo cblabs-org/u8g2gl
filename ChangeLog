@@ -9,6 +9,10 @@ history is in git. See docs/RELEASING.md.
 
 
 2026-12-12	cli v0.40.xx	U8G2GL
+  * 0.40.1: The collection facades' scopes and each screen's tick() scope,
+    described under 0.40.0, landed on main after 0.40.0 had merged (#88
+    merged at an earlier commit); this patch carries them, with the runtime
+    0.25.1 floor. Generated code changes only in those scopes and the floor.
   * 0.40.0: A draw call inside a container is placed from the container's
     current corner, so it follows the container when it moves: its position
     arguments are emitted as u8g2gl_coord_bound(<container>.get_x(), <value
@@ -36,6 +40,11 @@ history is in git. See docs/RELEASING.md.
     it. Generated code requires runtime 0.25.0. Schema stays 0.7.
 
 2026-12-12	runtime v0.25.xx	U8G2GL
+  * 0.25.1: The label's measure as described under 0.25.0 — the drawn width
+    and the centred lit span — landed on main after 0.25.0 had merged with
+    an earlier measure (glyph advances, which left right-aligned text 1 px
+    short of its box); this patch carries it.
+    Built and tested against U8G2 2.36.18.
   * 0.25.0: Moving an object moves its contents. set_x(), set_y(), and
     set_coords() with a changed corner, move every descendant by the same
     delta, found in the screen's tree: the u8g2gl_event_scope in force, else
