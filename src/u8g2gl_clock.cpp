@@ -17,6 +17,12 @@
  *          u8g2gl_wall_clock keeps current, which is why tick() schedules only
  *          the blink, phase-locked to each change of the time (§11.1).
  *
+ *          The digit columns are fixed ("00"-wide, from getUTF8Width()), so
+ *          they do not move as the time changes. The group they make is
+ *          aligned as a label aligns its text (design_spec §6.3, runtime
+ *          0.26.0): by what "00" draws in its first and last columns, its lit
+ *          span centred or its drawn width ending on the box's last column.
+ *
  * Description: Implementation of u8g2gl_clock methods: the constructor,
  *              set_format, set_secondary_font, set_blink, set_time, get_format,
  *              get_secondary_font, is_blink_enabled, get_time, is_colon_visible,
@@ -27,6 +33,7 @@
 #include "u8g2gl/u8g2gl_coord.h"
 #include "u8g2gl/u8g2gl_core.h"
 #include "u8g2gl/u8g2gl_helpers.h"
+#include "u8g2gl/u8g2gl_label.h"
 #include <cstdio>
 
 // Half the colon's blink cycle: shown for this long, then hidden for as long.
@@ -275,6 +282,13 @@ void u8g2gl_clock::render(U8G2& display) {
     int max_hour_w = static_cast<int>(display.getUTF8Width("00"));
     int max_min_w = static_cast<int>(display.getUTF8Width("00"));
 
+    // What "00" draws, for aligning the group below: where its ink starts in
+    // the hours column, and where it ends in the last column, which is the
+    // minutes' unless the seconds' (measured in their font, below).
+    const int first_bearing = u8g2gl_text_left_bearing(display, "00");
+    int last_column_w = max_min_w;
+    int last_drawn_w = u8g2gl_text_drawn_width(display, "00");
+
     int sec_w = 0;
     int max_sec_w = 0;
     int max_sec_colon_w = 0;
@@ -286,6 +300,8 @@ void u8g2gl_clock::render(U8G2& display) {
         sec_w = static_cast<int>(display.getUTF8Width(sec_str));
         max_sec_w = static_cast<int>(display.getUTF8Width("00"));
         max_sec_colon_w = static_cast<int>(display.getUTF8Width(":"));
+        last_column_w = max_sec_w;
+        last_drawn_w = u8g2gl_text_drawn_width(display, "00");
         if (secondary_font_ != nullptr && style_.font != nullptr) {
             display.setFont(style_.font); // Restore primary font for hours/minutes
         }
@@ -298,11 +314,18 @@ void u8g2gl_clock::render(U8G2& display) {
         actual_w += max_sec_colon_w + max_sec_w + 2;
     }
 
+    // The group is aligned as a label aligns its text (design_spec §6.3), by
+    // what "00" draws: its drawn width ends where the last column's "00" ink
+    // ends, and its lit span starts at the hours column's "00" bearing. It is
+    // measured on "00", not on the time shown, so the columns do not move as
+    // the time changes. getUTF8Width()'s footprint counted the bearing twice:
+    // right-aligned, the ink ended short of the box's last column.
+    const int group_drawn_w = actual_w - last_column_w + last_drawn_w;
     int16_t start_x = x_;
     if (style_.align == U8G2GL_ALIGN_CENTER) {
-        start_x = static_cast<int16_t>(x_ + (w_ - actual_w) / 2);
+        start_x = static_cast<int16_t>(x_ + u8g2gl_text_centred_offset(w_, group_drawn_w, first_bearing));
     } else if (style_.align == U8G2GL_ALIGN_RIGHT) {
-        start_x = static_cast<int16_t>(x_ + (w_ - actual_w));
+        start_x = static_cast<int16_t>(x_ + (w_ - group_drawn_w));
     }
 
     // --- Step 5: Compute vertical centering and baseline alignment ---

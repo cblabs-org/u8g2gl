@@ -1,0 +1,30 @@
+# F-1: DB-2 follow-ups
+
+**Status: APPROVED by the owner 2026-12-14 ("Approve as recommended"): Q1 and Q2 as recommended.**
+
+**Plan:** [PLAN-F-1.md](PLAN-F-1.md).
+**Base:** U8G2GL `origin/main` @ `3c049c2` (#89 merged: DB-2 complete). Schema 0.7 (unreleased),
+runtime 0.25.1, CLI 0.40.1. departures-board `u8g2gl-db2/wo6b-exemplar` @ `496c005`.
+
+## Approved scope
+
+- **WO1 (U8G2GL):** the button, the progress bar's percentage, the clock's time alignment (Q1)
+  and the designer's `measureText` measure text as the label does (drawn width; centring by the
+  lit span). The clock's fixed digit columns stay advance-based. Runtime 0.26.0, CLI 0.40.2.
+- **WO2 (U8G2GL):** lift Q-16: children are allowed in a container whose position is bound,
+  within schema 0.7 with no schema bump (Q2). CLI 0.41.0.
+- **WO3 (U8G2GL):** fix the cause of the two intermittent sample-set tests
+  (`designer/e2e/samples.spec.ts:448`, `cli/test/node/design/sample-sets.test.ts`). No retries,
+  no longer timeouts.
+- **WO4 (departures-board):** the parity probe cache key includes the `--u8g2gl` tree; `--u8g2gl`
+  becomes required.
+- **Housekeeping:** the PA lists the old worktrees; each removal waits for the owner's approval.
+- **Order:** WO1 → WO2 → WO3 stacked, one PR each; WO4 alongside.
+
+## Status log
+
+| Date | Event |
+|---|---|
+| 2026-12-14 | PA proposed F-1 (PLAN-F-1.md) with two decisions: Q1, WO1 also moves the clock's alignment; Q2, lift Q-16 within schema 0.7 with no bump. Owner, verbatim: "Approve as recommended". WO1 issued ([WORKORDERS-F-1-WO1.md](WORKORDERS-F-1-WO1.md)) on `u8g2gl-f1/wo1-measure` from `3c049c2`; WO4 issued ([WORKORDERS-F-1-WO4.md](WORKORDERS-F-1-WO4.md)) on departures-board `u8g2gl-f1/wo4-parity-cache` from `496c005`. |
+| 2026-12-14 | WO4 worker reported (departures-board `4189120`). PA verified: its 7 tests pass; `parity.mjs` without `--u8g2gl` exits 1 with the message; parity 39 comparisons, 3294 frames, 0 unexplained, 21 probes. Accepted: the `U8G2GL_ROOT` fallback removed (nothing used it). Pushed `u8g2gl-f1/wo4-parity-cache` (no PR, like the DB branches). |
+| 2026-12-14 | WO1 worker reported (`721f72f8`). Its reading of the clock accepted: the group is aligned by the drawn width / lit span of `"00"` (the columns' template), so digits never move between times. PA verified, suites one at a time: ctest 767, Wasm 9/9, CLI 3643/3644 (the one failure `sample-sets.test.ts`, WO3's known intermittent test; 3/3 alone), unit 452, e2e 236, production 3/3, check-package PASS 0.40.2; goldens moved only in floor lines. departures-board parity against this tree: 39 comparisons, 0 unexplained, 21 probes — the board's clocks did not move. Also seen by the worker: `cli/test/integration/generate.test.ts:165` needs `cli/tmp/` to exist (added to WO3). |

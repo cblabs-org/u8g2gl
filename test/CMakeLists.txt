@@ -1033,6 +1033,31 @@ target_compile_options(test_label_advance PRIVATE
 )
 u8g2gl_discover_tests(test_label_advance)
 
+# --- Real U8G2: the button, the progress bar and the clock measure as the label ---
+# Centred text centres its lit span and right-aligned text ends on the last
+# column it may use, in fonts whose first glyph has a left bearing. Built as
+# test_label_advance is.
+add_executable(test_builtin_measure
+    test_builtin_measure.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_builtin_measure PRIVATE
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_builtin_measure SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_builtin_measure PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_builtin_measure PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_builtin_measure)
+
 # --- Real U8G2: a progress bar with and without its track frame ---
 # Every display pixel is checked against the picture `frame` promises, worked
 # out independently of the widget. Built as test_label_valign is.

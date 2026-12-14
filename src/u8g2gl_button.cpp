@@ -11,8 +11,10 @@
  * Purpose: Implements the interactive push button widget. Supports zero-copy
  *          string pointer management ([D-1]), configurable border frame width,
  *          focus state visual inversion (§12.2) when not disabled, and centered
- *          UTF-8 label text rendering. Operates statically with U8G2GL_IDLE
- *          lifecycle to maximize microcontroller sleep opportunities ([D-15]).
+ *          UTF-8 label text rendering, measured as u8g2gl_label measures
+ *          (u8g2gl_text_drawn_width(), runtime 0.26.0). Operates statically
+ *          with U8G2GL_IDLE lifecycle to maximize microcontroller sleep
+ *          opportunities ([D-15]).
  *
  *          Its label is the bound subject's text when bind_text() (inherited)
  *          is active, otherwise the literal — the same rule u8g2gl_label
@@ -26,6 +28,7 @@
 #include "u8g2gl/u8g2gl_button.h"
 #include "u8g2gl/u8g2gl_coord.h"
 #include "u8g2gl/u8g2gl_draw.h"
+#include "u8g2gl/u8g2gl_label.h"
 
 // U8G2's header is `U8g2lib.h` in every distribution — the Arduino library, the
 // pinned submodule (extern/u8g2/cppsrc/, checked by the root CMakeLists.txt) and
@@ -171,9 +174,14 @@ void u8g2gl_button::render(U8G2& display) {
     int y_offset = (h_ > 0) ? (h_ - font_height) / 2 : 0;
     int16_t draw_y = static_cast<int16_t>(y_ + y_offset);
 
-    // Horizontal centering (or alignment override if explicitly styled)
-    int text_width = static_cast<int>(display.getUTF8Width(text));
-    int16_t draw_x = static_cast<int16_t>(x_ + (w_ - text_width) / 2);
+    // Horizontal placement, measured as the label measures (design_spec §6.3):
+    // centred by default, the lit span centred in the whole box; right-aligned,
+    // the drawn width ends on the last column inside border and padding; left,
+    // from the first column inside them. Not getUTF8Width(), which counts the
+    // first glyph's left bearing twice, so right-aligned text ended short.
+    const int text_width = u8g2gl_text_drawn_width(display, text);
+    int16_t draw_x = static_cast<int16_t>(
+        x_ + u8g2gl_text_centred_offset(w_, text_width, u8g2gl_text_left_bearing(display, text)));
 
     if (style_.has(U8G2GL_STYLE_ALIGN)) {
         if (style_.align == U8G2GL_ALIGN_LEFT) {

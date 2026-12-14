@@ -778,7 +778,7 @@ The view generates sets from the declarations, on request, as ordinary set files
 
 - **Empty:** every collection with no rows, every string subject empty, numbers 0, bools false.
 - **One row:** a single row per collection, each string its field's name so the row can be seen; subjects inherited.
-- **Full, longest:** every collection at its capacity, every repeated field at its `repeat`, every string at its `max_len`, made of the printable ASCII glyph (`!` to `~`) with the largest advance in the font that draws it. The advance is measured by the real renderer (the bridge's `measureText(font, text)`, editor target only): `width("cc") − width("c")`, because U8G2 counts a string's last glyph by its ink. A tie goes to `W` when it is among the widest, as in every monospaced font. A string with no measurable font (one set only through a style, say) uses `W`, and Output says so.
+- **Full, longest:** every collection at its capacity, every repeated field at its `repeat`, every string at its `max_len`, made of the printable ASCII glyph (`!` to `~`) with the largest advance in the font that draws it. The advance is measured by the real renderer (the bridge's `measureText(font, text)`, editor target only): `width("cc") − width("c")`, because the drawn width counts a string's last glyph by its ink (it is the runtime's measure, `u8g2gl_text_drawn_width()`, since runtime 0.26.0). A tie goes to `W` when it is among the widest, as in every monospaced font. A string with no measurable font (one set only through a style, say) uses `W`, and Output says so.
 
 In every generated row a number takes its `min` (else 0 within its bounds), an enum its first value, a bool false.
 
