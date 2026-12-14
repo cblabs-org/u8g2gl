@@ -8,7 +8,31 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
+2026-12-14	runtime v0.26.xx	U8G2GL
+  * 0.26.0: Every built-in measures text as u8g2gl_label does (the drawn
+    width, u8g2gl_text_drawn_width(); centring by the lit span,
+    u8g2gl_text_centred_offset()), not by getUTF8Width(), which counts a
+    first glyph's left bearing twice. u8g2gl_button: right-aligned text ends
+    on the last column inside its border and padding; centred text centres
+    its lit span. u8g2gl_progress_bar: the percentage centres its lit span.
+    Centring by getUTF8Width() agreed with the lit span except in a box
+    narrower than it, where the ink sat a pixel right. u8g2gl_clock: the
+    digit columns stay fixed ("00"-wide, from getUTF8Width()), so they do
+    not move as the time changes; the group they make is aligned by what
+    "00" draws in its first and last columns, so a right-aligned clock's
+    "00" ends on the box's last column and a centred 00:00 is centred; a
+    right- or centre-aligned clock may move by a pixel where "0" has a
+    bearing or trailing space. Left alignment is unchanged everywhere. The
+    editor's measureText returns the drawn width too, so the designer's
+    widths agree with the device. No object grows.
+    Built and tested against U8G2 2.36.18.
+
 2026-12-12	cli v0.40.xx	U8G2GL
+  * 0.40.2: The runtime 0.26.0 floor (the built-ins measure text as the
+    label does). Generated code changes only in the floor lines. The
+    designer's measureText now gives the drawn width; its widest-glyph
+    search reads advances as differences of two widths, so it is unchanged,
+    and only a tie between equal advances can now go to a different glyph.
   * 0.40.1: The collection facades' scopes and each screen's tick() scope,
     described under 0.40.0, landed on main after 0.40.0 had merged (#88
     merged at an earlier commit); this patch carries them, with the runtime

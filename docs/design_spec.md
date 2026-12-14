@@ -804,8 +804,27 @@ balanced width centres it. The spare columns are split with an odd one to the
 right, as for a text with no bearing, which is placed exactly as before; a first
 glyph with no bitmap has bearing 0. Fit, `dots` and right alignment use the
 drawn width; left alignment uses neither. A glyph, placed as a one-character
-label is, measures and centres the same way. Other built-ins (button, clock, progress bar) still
-measure with `getUTF8Width()`.
+label is, measures and centres the same way.
+
+**Every built-in measures text so** (*F-1, runtime 0.26.0*). The measure above
+is the one used by `u8g2gl_label`, `u8g2gl_glyph`, `u8g2gl_button` (its text
+centred by the lit span over the whole button by default; right-aligned, ending
+on the last column inside its border and padding; left-aligned, from the first
+column inside them), `u8g2gl_progress_bar` (its percentage centred by the lit
+span), `u8g2gl_clock`, and the editor's `measureText` (§9.6). Before 0.26.0 the
+button, the bar and the clock used `getUTF8Width()`; since it is the drawn width
+plus the first glyph's bearing, centring by it put the ink where the lit span
+does except in a box narrower than it, where the truncating halving left the
+ink a pixel right, and right-aligned text ended short of its last column by
+that bearing. **The clock** keeps its fixed digit columns — each field
+right-aligned in a column as wide as `getUTF8Width("00")`, a colon between
+with a pixel either side — because they are columns, not ink: they do not
+move as the time changes. The group they make is aligned as a label aligns
+its text, measured on `"00"` rather than on the time shown: its drawn width
+ends where `"00"` would end in the last column (in the seconds' font, for
+`HH:MM:SS`), and its lit span starts at `"00"`'s left bearing in the hours
+column. Right-aligned, `"00"` in the last column ends on the box's last
+column; centred, a `00:00` sits centred. Left alignment is unchanged.
 
 **`valign="top|center|bottom"`** (*DB-2, 2026-12-10; additive within schema
 0.7*) places a label's text vertically, default `center`. The text's box is
@@ -1891,8 +1910,10 @@ fills each collection exactly as an application does: through §9.2's generated
 facade, which `generate` does emit.
 
 **`measureText(font, text)`**, a bridge export (editor target only), gives a
-string's width in pixels from U8G2's own `getUTF8Width()` in a loaded font, so the
-designer can make the *full, longest* set's widest text (ui_spec §11.3).
+string's width in pixels in a loaded font as the runtime measures it, its drawn
+width (`u8g2gl_text_drawn_width()`, §6.3's label measurement; before runtime
+0.26.0 U8G2's `getUTF8Width()`), so the designer can make the *full, longest*
+set's widest text (ui_spec §11.3) and its fit checks agree with the device.
 
 ---
 

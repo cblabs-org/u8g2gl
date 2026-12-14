@@ -159,6 +159,7 @@
 #include "u8g2gl/u8g2gl_core.h"
 #include "u8g2gl/u8g2gl_editor.h"
 #include "u8g2gl/u8g2gl_input.h"
+#include "u8g2gl/u8g2gl_label.h"
 #include "u8g2gl/u8g2gl_obj.h"
 #include "u8g2gl/u8g2gl_rows.h"
 #include "u8g2gl/u8g2gl_subject.h"
@@ -2316,14 +2317,17 @@ const char* getRuntimeHidden() {
 }
 
 /**
- * @brief A string's width in pixels, as the real renderer measures it.
+ * @brief A string's width in pixels, as the runtime measures it.
  *
  * The designer uses it to make the widest text a field can hold (the
  * *full, longest* sample set): the printable ASCII glyph with the largest
- * advance in the font that draws it, repeated to its `max_len`. Measured by
- * U8G2's own `getUTF8Width()` in the font as loaded — injected first, else
- * compiled in, as a scene's fonts are found — so the answer is the device's.
- * Editor target only: firmware has no use for it.
+ * advance in the font that draws it, repeated to its `max_len`. Measured as
+ * every built-in measures text (u8g2gl_text_drawn_width(), design_spec §6.3:
+ * from the origin to the last lit column) in the font as loaded — injected
+ * first, else compiled in, as a scene's fonts are found — so the answer is the
+ * device's. Not U8G2's `getUTF8Width()`, which counts a first glyph's left
+ * bearing twice (runtime 0.26.0 changed it). Editor target only: firmware has
+ * no use for it.
  *
  * @param font_name The font's name, as a scene names it.
  * @param text      UTF-8 text.
@@ -2352,7 +2356,7 @@ int32_t measureText(const char* font_name, const char* text) {
     }
     U8G2& display = s_measure_display.u8g2();
     display.setFont(static_cast<const uint8_t*>(font));
-    return static_cast<int32_t>(display.getUTF8Width(text));
+    return static_cast<int32_t>(u8g2gl_text_drawn_width(display, text));
 }
 
 /**

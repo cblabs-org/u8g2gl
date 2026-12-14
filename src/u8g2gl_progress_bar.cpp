@@ -28,6 +28,7 @@
 #include "u8g2gl/u8g2gl_core.h"
 #include "u8g2gl/u8g2gl_draw.h"
 #include "u8g2gl/u8g2gl_helpers.h"
+#include "u8g2gl/u8g2gl_label.h"
 #include <cstdio>
 
 // U8G2's header is `U8g2lib.h` in every distribution — the Arduino library, the
@@ -303,9 +304,14 @@ void u8g2gl_progress_bar::render(U8G2& display) {
         char buf[8];
         snprintf(buf, sizeof(buf), "%u%%", current_percent_);
 
-        int text_w = static_cast<int>(display.getUTF8Width(buf));
+        // Centred as a label centres (design_spec §6.3): its lit span, from the
+        // first glyph's left bearing to its drawn width. Not getUTF8Width(),
+        // which counts that bearing twice; in a box narrower than it, the
+        // truncating halving put the ink a pixel right.
+        const int text_w = u8g2gl_text_drawn_width(display, buf);
         int font_height = static_cast<int>(display.getAscent()) - static_cast<int>(display.getDescent());
-        int16_t text_x = static_cast<int16_t>(x_ + (w_ - text_w) / 2);
+        int16_t text_x = static_cast<int16_t>(
+            x_ + u8g2gl_text_centred_offset(w_, text_w, u8g2gl_text_left_bearing(display, buf)));
         int16_t text_y = static_cast<int16_t>(y_ + (h_ - font_height) / 2);
 
         // Origins wrap explicitly and U8G2 clips them — see u8g2gl_coord_pos().
