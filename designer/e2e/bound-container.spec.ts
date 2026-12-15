@@ -18,6 +18,14 @@
  *              and then chooses the other through the workspace, as the
  *              samples spec does. The fixture has no class of its own, so the
  *              designer's own editor Wasm draws it and no toolchain is needed.
+ *              The `nested` screen binds positions inside containers bound on
+ *              the same axis, all to panel_x (s), to depth 2; its small
+ *              objects draw only their 6x6 borders, 20 lit pixels each. The
+ *              canvas builds a screen with every subject at 0 and applies the
+ *              set's values after, so a nested binding's origin is only
+ *              tested where a screen is built with values already set: the
+ *              input preview loading `nested` from `launch`, which the bridge
+ *              builds with the subjects as they are, as the device does.
  *              It starts its own server.
  */
 
@@ -27,6 +35,8 @@ import { BOUND_CONTAINER_FIXTURE, startDesign, type DesignSession } from './supp
 import { litIn, openFile, openShell } from './support/shell';
 
 const SCREEN = 'screens/screen_home.xml';
+const NESTED = 'screens/screen_nested.xml';
+const LAUNCH = 'screens/screen_launch.xml';
 /** The fixture's project name, which keys the browser's view settings. */
 const PROJECT = 'bound_container_project';
 
@@ -61,11 +71,11 @@ test.afterEach(async () => {
   session = undefined;
 });
 
-/** @brief Seeds this browser's remembered set for the screen, before the designer loads. */
-async function rememberSet(page: Page, name: string): Promise<void> {
+/** @brief Seeds this browser's remembered set for a screen, before the designer loads. */
+async function rememberSet(page: Page, name: string, screen: string = SCREEN): Promise<void> {
   await page.addInitScript(({ key, value }) => window.localStorage.setItem(key, value), {
     key: `u8g2gl.samples:${PROJECT}`,
-    value: JSON.stringify({ [SCREEN]: name }),
+    value: JSON.stringify({ [screen]: name }),
   });
 }
 
@@ -110,4 +120,59 @@ test('a bound container’s children follow it on the canvas when the sample set
   await expectDrawnAt(page, 'right');
   await chooseSet(page, 'left');
   await expectDrawnAt(page, 'left');
+});
+
+/** The nested screen's 6x6 bordered objects where panel_x = s puts them: tag at 2s, leaf at 3s, deep at 3s + 20. */
+function nestedBoxes(s: number): Record<string, { x: number; y: number; width: number; height: number }> {
+  return {
+    tag: { x: 2 * s, y: 4, width: 6, height: 6 },
+    leaf: { x: 3 * s, y: 18, width: 6, height: 6 },
+    deep: { x: 3 * s + 20, y: 38, width: 6, height: 6 },
+  };
+}
+
+// expectNestedAt
+// Each nested object's whole border, and nothing else, in its box.
+//   page — the designer
+//   s    — panel_x
+async function expectNestedAt(page: Page, s: number): Promise<void> {
+  for (const [name, box] of Object.entries(nestedBoxes(s))) {
+    await expect.poll(() => litIn(page, box), { message: `${name} at panel_x ${s}` }).toBe(20);
+  }
+}
+
+test('a bound child of a bound container is placed from the moved container, to depth 2, as the sample set changes', async ({ page }) => {
+  session = await startDesign({
+    fixture: BOUND_CONTAINER_FIXTURE,
+    files: { 'samples/four.json': sampleSet(4, LEFT.badgeY), 'samples/nine.json': sampleSet(9, LEFT.badgeY) },
+  });
+  await rememberSet(page, 'four', NESTED);
+  await openShell(page, session.url);
+  await openFile(page, NESTED);
+  await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
+  await expect(page.locator('.problems .problem')).toHaveCount(0);
+
+  // --- panel_x 4: the child at 8, depth 2 at 12; then 9: 18 and 27; then back ---
+  await expectNestedAt(page, 4);
+  await chooseSet(page, 'nine');
+  await expectNestedAt(page, 9);
+  await chooseSet(page, 'four');
+  await expectNestedAt(page, 4);
+});
+
+test('loaded in the input preview with panel_x already 9, the nested screen places its bound children from their moved containers', async ({ page }) => {
+  session = await startDesign({ fixture: BOUND_CONTAINER_FIXTURE, files: { 'samples/nine.json': sampleSet(9, LEFT.badgeY) } });
+  await rememberSet(page, 'nine', LAUNCH);
+  await openShell(page, session.url);
+  await openFile(page, LAUNCH);
+  await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
+
+  // --- Preview input and press the button: the bridge builds `nested` at 9 ---
+  await page.getByRole('button', { name: '◎ Preview input' }).click();
+  await expect(page.locator('.input-preview-state')).toHaveAttribute('data-focused', 'go');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.input-preview-state')).toHaveAttribute('data-screen', 'nested');
+
+  // --- The child at 18 (2 x 9), depth 2 at 27, under a literal container at 47 ---
+  await expectNestedAt(page, 9);
 });

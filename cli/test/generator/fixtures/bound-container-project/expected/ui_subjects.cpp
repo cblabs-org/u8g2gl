@@ -8,8 +8,8 @@
 
 // --- Subjects (§8) — storage sized from this document ([D-21]) ---
 
-// panel_x: 1 observer; 1 object binding; no frame-dirty observer.
-u8g2gl_subject_int_n<1> ui_subject_panel_x(4);
+// panel_x: 6 observers; 6 object bindings; no frame-dirty observer.
+u8g2gl_subject_int_n<6> ui_subject_panel_x(4);
 
 // badge_y: 1 observer; 1 object binding; no frame-dirty observer.
 u8g2gl_subject_int_n<1> ui_subject_badge_y(30);

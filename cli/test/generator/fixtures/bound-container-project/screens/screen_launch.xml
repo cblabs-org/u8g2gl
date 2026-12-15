@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A button that loads `nested`. Loading a screen builds it with the
+     subjects as they are, so its bindings register at a non-zero panel_x:
+     the case a nested binding's origin must survive, on the device and in
+     the designer's input preview alike. -->
+<screen name="launch">
+    <view>
+        <u8g2gl_button name="go" x="0" y="0" width="60" height="14"
+                       font="u8g2_font_6x10_mr" text="Nested">
+            <screen_load_event trigger="press" screen="nested" />
+        </u8g2gl_button>
+        <focus_ring wrap="false">
+            <focus name="go" />
+        </focus_ring>
+    </view>
+</screen>

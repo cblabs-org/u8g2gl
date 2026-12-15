@@ -40,6 +40,7 @@
  * - emissionError():      A located diagnostic for a defect only emission sees
  * - classOf():            An object's C++ class and the header declaring it
  * - placeScreen():        Place every element of a screen in device coordinates
+ * - originContainer():    The container a position binding reads its origin from at run time
  * - rectangleSetterOf():  The setter a manifest's four rectangle axes share
  * - rectangleOf():        The one rectangle-setter call an object makes
  * - writtenProperties():  The setter props the author wrote, in manifest order
@@ -72,11 +73,12 @@ import {
   type RealisedBinding,
   type RealisedElement,
   type RealisedScreen,
+  U8G2GL_NO_PARENT,
   walkRealised,
 } from '../../realise/index.js';
 import { objectIdentifier } from '../../resolver/mangle.js';
 import { resolvedLiteralFor } from './draw-args.js';
-import { absoluteElement, childOrigin, DISPLAY_ORIGIN, type Origin } from './placement.js';
+import { absoluteElement, childOrigin, DISPLAY_ORIGIN, POSITION_BINDINGS, type Origin } from './placement.js';
 
 /** One element, placed: its manifest and its resolved model in device coordinates. */
 export interface Placement {
@@ -283,6 +285,52 @@ export function placeScreen(
   const placements = new Map<RealisedElement, Placement>();
   placeAll(realised.elements, DISPLAY_ORIGIN, resolvedByNode(resolved.elements), manifests, placements);
   return { placements };
+}
+
+/**
+ * @brief The container whose current corner a position binding's origin is
+ *        read from at run time, or undefined when the origin is a build-time
+ *        literal.
+ *
+ * A bound position is relative to its container (§7.2), and the generator
+ * normally passes the container's designed corner as a literal. That is wrong
+ * when an ancestor's position is bound on the same axis: init registers
+ * bindings in document order (§13.7), so the ancestor's binding has already
+ * moved it — and carried this object's container — before this binding
+ * exists, and the move shifts only the origins of bindings already
+ * registered (§7.1). Then the origin is the nearest container's corner as it
+ * is at registration, `ui_obj_panel.get_x()`, which already holds every move
+ * made above it, at any depth. Every other position binding keeps its
+ * literal, so nothing already generated changes.
+ *
+ * @param object    The object that binds.
+ * @param attribute The binding attribute, e.g. `bind_x`.
+ * @param objects   The screen's objects, indexed by object index.
+ * @return The nearest container, when an ancestor binds the same axis's
+ *         position; undefined otherwise, or when the binding sets no position.
+ */
+export function originContainer(
+  object: RealisedElement,
+  attribute: string,
+  objects: readonly RealisedElement[],
+): RealisedElement | undefined {
+  const axis = POSITION_BINDINGS[attribute];
+  if (axis === undefined || object.parentIndex === U8G2GL_NO_PARENT) {
+    return undefined;
+  }
+  const nearest = objects[object.parentIndex];
+  // Walk up the object ancestors; the parent table is bounded by the screen's
+  // object count, so the walk ends.
+  for (let ancestor = nearest; ancestor !== undefined; ) {
+    const bindsAxis = ancestor.bindings.some(
+      (binding) => binding.kind === 'attribute' && POSITION_BINDINGS[binding.attribute] === axis,
+    );
+    if (bindsAxis) {
+      return nearest;
+    }
+    ancestor = ancestor.parentIndex === U8G2GL_NO_PARENT ? undefined : objects[ancestor.parentIndex];
+  }
+  return undefined;
 }
 
 /**

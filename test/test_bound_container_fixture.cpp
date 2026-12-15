@@ -23,8 +23,9 @@
  *              test_container_move_fixture.cpp does. `panel` is built at x 0
  *              and its binding moves it to `panel_x` (4 at boot); `badge` is
  *              built at y 0 and its binding moves it to `badge_y` (30 at
- *              boot). The CLI suite fails if regenerating the fixture changes
- *              a byte.
+ *              boot). The `nested` screen binds positions inside containers
+ *              bound on the same axis, to depth 2, all to panel_x. The CLI
+ *              suite fails if regenerating the fixture changes a byte.
  */
 #include <gtest/gtest.h>
 
@@ -183,4 +184,43 @@ TEST(BoundContainerFixture, ABoundCompositeInstanceCarriesItsViewsElements) {
     draw(real);
     EXPECT_EQ(real.lit(kBadgeX + 20, 44 + 4, 4, 4), 16);
     EXPECT_EQ(real.lit(kBadgeX + 20, kBadgeY + 4, 4, 4), 0) << "nothing left where the dot was";
+}
+
+// --- Position bindings nested on the same axis (the `nested` screen) ---
+// Every binding there is to panel_x (s): `outer` at s, `tag` inside it at
+// 2s, `middle` at 2s, `leaf` inside middle at 3s (depth 2), and `deep`,
+// inside the literal `holder` (20 into middle), at 3s + 20. Each inner
+// binding registers after an outer one has moved its container, so it must
+// take its origin from that container's corner as it is then (§7.2).
+
+namespace {
+
+// expect_nested_at
+// Every object of the nested screen where panel_x = `s` puts it.
+void expect_nested_at(int16_t s) {
+    EXPECT_EQ(ui_nested_outer.get_x(), s);
+    EXPECT_EQ(ui_nested_tag.get_x(), 2 * s) << "depth 1: bound inside a bound container";
+    EXPECT_EQ(ui_nested_middle.get_x(), 2 * s);
+    EXPECT_EQ(ui_nested_leaf.get_x(), 3 * s) << "depth 2: bound inside a bound container inside a bound container";
+    EXPECT_EQ(ui_nested_holder.get_x(), 2 * s + 20);
+    EXPECT_EQ(ui_nested_deep.get_x(), 3 * s + 20) << "bound inside a literal container under bound ones";
+}
+
+}  // namespace
+
+TEST(BoundContainerFixture, ABoundChildOfABoundContainerTakesItsOriginFromTheMovedContainer) {
+    ui_set_panel_x(kPanelX);
+    ui_init();
+    u8g2gl_set_active_screen(&ui_screen_nested);
+
+    // --- Step 1: At boot, panel_x 4: the child is at 8, not 4 ---
+    expect_nested_at(kPanelX);
+
+    // --- Step 2: Set 9: the child is at 18, and depth 2 at 27 ---
+    ui_set_panel_x(9);
+    expect_nested_at(9);
+
+    // --- Step 3: And back down ---
+    ui_set_panel_x(1);
+    expect_nested_at(1);
 }

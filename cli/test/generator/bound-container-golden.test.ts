@@ -12,11 +12,14 @@
  *          binding moves the container; what the generator must do is build a
  *          bound axis at 0, place the children against that 0, spell drawn
  *          elements from the container's current corner, and register the
- *          binding after the children are placed.
+ *          binding after the children are placed. On the `nested` screen a
+ *          position binding under an ancestor bound on the same axis takes
+ *          its origin from its container's current corner, in firmware
+ *          (`get_x()`) and in the scene (`container`, `axis`), to depth 2.
  * Description: The fixture is generated as the goldens were (refresh-goldens.mjs,
  *              the fixed golden version) and compared byte for byte with
  *              `expected/` and `expected_editor/`; then each of those four
- *              things is checked by name.
+ *              things, and the nested origins, are checked by name.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -60,12 +63,32 @@ function file(path: string): string {
   return found!.content;
 }
 
+/** A binding in the scene, as the host reads it. */
+interface SceneBinding {
+  readonly name: string;
+  readonly origin?: number;
+  readonly container?: number;
+  readonly axis?: string;
+}
+
 /** An object in the scene, as the host reads it. */
 interface SceneObject {
   readonly name: string;
   readonly realisation: string;
   readonly rect?: readonly number[] | null;
   readonly container?: number;
+  readonly bindings?: readonly SceneBinding[];
+}
+
+// sceneElements
+// One screen's elements in the editor target's scene.
+function sceneElements(screen: string): SceneObject[] {
+  const scene = JSON.parse(editor.files.find((f) => f.path === 'ui_scene.json')!.content) as {
+    version: number;
+    screens: { name: string; elements: SceneObject[] }[];
+  };
+  expect(scene.version).toBe(8);
+  return scene.screens.find((s) => s.name === screen)!.elements;
 }
 
 describe('a container whose position is bound, holding children: the bound-container-project fixture (§7.2, Q-16)', () => {
@@ -125,14 +148,40 @@ describe('a container whose position is bound, holding children: the bound-conta
   });
 
   it('gives the editor the same rectangles, a bound axis as 0', () => {
-    const scene = JSON.parse(editor.files.find((f) => f.path === 'ui_scene.json')!.content) as {
-      screens: { name: string; elements: SceneObject[] }[];
-    };
-    const elements = scene.screens.find((screen) => screen.name === 'home')!.elements;
+    const elements = sceneElements('home');
     const rect = (name: string): readonly number[] | null | undefined => elements.find((e) => e.name === name)?.rect;
     expect(rect('panel')).toEqual([0, 8, 60, 40]);
     expect(rect('title')).toEqual([2, 10, 30, 10]);
     expect(rect('badge')).toEqual([80, 0, 30, 14]);
     expect(rect('badge_caption')).toEqual([82, 2, 12, 10]);
+  });
+
+  it('reads a nested position binding’s origin from its container’s current corner, to depth 2', () => {
+    const unit = file('ui_screen_nested.cpp');
+    for (const line of [
+      '    ui_obj_outer.bind_x(&ui_subject_panel_x, 0);',
+      '    ui_obj_tag.bind_x(&ui_subject_panel_x, ui_obj_outer.get_x());',
+      '    ui_obj_middle.bind_x(&ui_subject_panel_x, ui_obj_outer.get_x());',
+      '    ui_obj_leaf.bind_x(&ui_subject_panel_x, ui_obj_middle.get_x());',
+      '    ui_obj_deep.bind_x(&ui_subject_panel_x, ui_obj_holder.get_x());',
+    ]) {
+      expect(unit).toContain(line);
+    }
+  });
+
+  it('gives the editor the same: the container and axis, and no literal origin', () => {
+    const bindingOf = (name: string): SceneBinding | undefined =>
+      sceneElements('nested').find((e) => e.name === name)?.bindings?.[0];
+    expect(bindingOf('outer')).toMatchObject({ name: 'bind_x', origin: 0 });
+    for (const [name, container] of [['tag', 0], ['middle', 0], ['leaf', 2], ['deep', 4]] as const) {
+      const binding = bindingOf(name);
+      expect(binding, name).toMatchObject({ name: 'bind_x', container, axis: 'x' });
+      expect(binding?.origin, name).toBeUndefined();
+    }
+  });
+
+  it('keeps a literal origin where no ancestor is bound on the same axis', () => {
+    // The badge binds y; nothing above it binds y, so nothing moved first.
+    expect(file('ui_screen_home.cpp')).toContain('    ui_obj_badge.bind_y(&ui_subject_badge_y, 0);');
   });
 });

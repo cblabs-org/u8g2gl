@@ -57,14 +57,14 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 26, 0);
 // u8g2gl_config.h's #ifndef defaults then apply only to what is not set here,
 // which is why this header must be included first (§13.7).
 
-// The busiest screen is 'home'.
-#define U8G2GL_MAX_OBJECTS_PER_SCREEN 5
+// The busiest screen is 'nested'.
+#define U8G2GL_MAX_OBJECTS_PER_SCREEN 6
 
 // The busiest object is 'panel'.
 #define U8G2GL_MAX_BINDINGS_PER_OBJ 1
 
 // The true sum across every object, never objects x bindings ([D-21]).
-#define U8G2GL_MAX_TOTAL_BINDINGS 2
+#define U8G2GL_MAX_TOTAL_BINDINGS 7
 
 // The project declares no styles.
 #define U8G2GL_MAX_STYLES 0

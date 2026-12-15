@@ -57,8 +57,8 @@ bool editor_host::load(const std::string& scene_path) {
     if (!parse_error.empty()) {
         return fail(parse_error);
     }
-    if (scene_.get("format").as_string() != "u8g2gl-scene" || scene_.get("version").as_int() != 7) {
-        return fail("not a version 6 u8g2gl scene description");
+    if (scene_.get("format").as_string() != "u8g2gl-scene" || scene_.get("version").as_int() != 8) {
+        return fail("not a version 8 u8g2gl scene description");
     }
     for (const scene_json& described : scene_.get("subjects").items()) {
         if (described.has("value")) {
@@ -426,8 +426,18 @@ bool editor_host::bind_object(size_t index, const scene_json& element) {
         }
         const char* fmt = binding.has("fmt") ? binding.get("fmt").as_string().c_str() : nullptr;
         // A position binding's container origin (§7.2); firmware passes the same
-        // number as a literal to bind_x/bind_y.
-        const int16_t origin = binding.has("origin") ? static_cast<int16_t>(binding.get("origin").as_int()) : 0;
+        // number as a literal to bind_x/bind_y, or, under an ancestor bound on
+        // the same axis, the container's corner as it is now
+        // (`ui_obj_panel.get_x()`), which that ancestor's binding has moved.
+        int16_t origin = binding.has("origin") ? static_cast<int16_t>(binding.get("origin").as_int()) : 0;
+        if (binding.has("container")) {
+            const int32_t at = binding.get("container").as_int();
+            if (at < 0 || static_cast<size_t>(at) >= objects_.size()) {
+                return fail(name + ": binding's origin container is not an object");
+            }
+            const u8g2gl_obj* container = objects_[static_cast<size_t>(at)];
+            origin = binding.get("axis").as_string() == "y" ? container->get_y() : container->get_x();
+        }
         if (!u8g2gl_editor_bind(*classes_[index], objects_[index], binding.get("name").as_string().c_str(), slot->base,
                                 type, fmt, origin)) {
             return fail(name + ": " + binding.get("name").as_string() + " refused");

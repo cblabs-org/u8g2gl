@@ -28,7 +28,9 @@
  *              everything else the text the author wrote, which the host maps
  *              through the registry entry's declared type.
  *
- *              Format, version 7 (version 7 made a draw call's positions
+ *              Format, version 8 (version 8 let a position binding take its
+ *              origin from a container's current corner, with `container` and
+ *              `axis`; version 7 made a draw call's positions
  *              inside a container relative to it, with `container` and each
  *              position's `axis`; version 6 added a screen's `ring` and an
  *              object's `events`; version 5 an object's `storage`;
@@ -96,6 +98,12 @@
  *                that axis, which the host adds to the subject's value as
  *                firmware does, and which moves with the container (§7.2). A
  *                draw call's bound position on the screen carries origin 0.
+ *                Under an ancestor whose position is bound on the same axis,
+ *                it carries `container` (an object index) and `axis` (`x` or
+ *                `y`) instead of `origin`: the host reads that object's
+ *                current corner on that axis when it binds, as firmware passes
+ *                `ui_obj_panel.get_x()`, because the ancestor's binding has
+ *                already moved it (§7.2, `originContainer()`).
  *              - `view`, on a layout + C++ widget's object (design_spec §6.5):
  *                `{ base, members, props }`, the class it extends, its
  *                members' object indices in its generated base's parameter
@@ -144,7 +152,7 @@ import {
   type RealisedScreen,
 } from '../../realise/index.js';
 import { drawArgumentSources, drawClipObject } from './draw-args.js';
-import { boundPositionOrigin } from './placement.js';
+import { boundPositionOrigin, POSITION_BINDINGS } from './placement.js';
 import { fontDeclarations } from './fonts.js';
 import { imageDeclarations } from './images.js';
 import {
@@ -152,6 +160,7 @@ import {
   flagComparison,
   hybridViews,
   INIT_STEPS,
+  originContainer,
   placeScreen,
   rectangleOf,
   screenInputOf,
@@ -173,7 +182,7 @@ export const SCENE_FILE = 'ui_scene.json';
  * The format version. A host checks it before reading anything else; bump it
  * for any change a host would read differently.
  */
-export const SCENE_FORMAT_VERSION = 7;
+export const SCENE_FORMAT_VERSION = 8;
 
 /** Everything describing the scenes needs. */
 export interface SceneInput {
@@ -308,11 +317,14 @@ function storageJson(blocks: readonly CollectionStorage[]): { [key: string]: Jso
 //   element   — the realised object
 //   placement — its manifest and device-space model
 //   blocks    — its collections, sized
+//   view      — its layout + C++ widget description, or {}
+//   objects   — the screen's objects, for a binding's origin container
 function objectJson(
   element: RealisedElement,
   placement: Placement,
   blocks: readonly CollectionStorage[],
   view: { readonly [key: string]: Json },
+  objects: readonly RealisedElement[],
 ): { [key: string]: Json } {
   const rectangle = rectangleOf(element, placement);
   const bindings: Json[] = [];
@@ -330,14 +342,24 @@ function objectJson(
     // one and the author wrote it.
     const fmt = declaration.fmt === undefined ? undefined : placement.absolute.node.attributes[declaration.fmt];
     // A position binding carries its container's origin, exactly as firmware
-    // passes it to bind_x/bind_y (§7.2).
+    // passes it to bind_x/bind_y (§7.2): the designed corner as `origin`, or,
+    // under an ancestor bound on the same axis, the container's object index
+    // and the axis, whose current corner the host reads when it binds.
     const origin = boundPositionOrigin(binding.attribute, placement.origin);
+    const live = originContainer(element, binding.attribute, objects);
+    const axis = POSITION_BINDINGS[binding.attribute];
+    const where: { [key: string]: Json } =
+      origin === undefined
+        ? {}
+        : live?.objectIndex !== undefined && axis !== undefined
+          ? { container: live.objectIndex, axis }
+          : { origin };
     bindings.push({
       name: declaration.name,
       subject: binding.subject,
       subject_type: binding.subjectType ?? null,
       ...(typeof fmt === 'string' ? { fmt } : {}),
-      ...(origin === undefined ? {} : { origin }),
+      ...where,
     });
   }
   return {
@@ -538,6 +560,7 @@ function screenJson(
             placed(step.element),
             collections.filter((block) => block.element === step.element),
             viewJson(viewOf(step.element), manifests),
+            realised.objects,
           )
         : drawCallJson(step.element, placed(step.element), realised.objects),
     ),

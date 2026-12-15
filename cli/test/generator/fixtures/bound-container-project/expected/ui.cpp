@@ -20,6 +20,8 @@ void ui_init() {
 
     // --- Step 3: Every screen, in document order (§13.7) ---
     ui_screen_home_init();
+    ui_screen_launch_init();
+    ui_screen_nested_init();
 
     // --- Step 4: One frame-dirty observer per subject a draw call reads (§13.5) ---
     // A draw call reads its subject at draw time and has no object observing
@@ -37,4 +39,11 @@ void ui_init() {
 bool ui_display_matches(U8G2& display) {
     return display.getDisplayWidth() == U8G2GL_TARGET_WIDTH &&
            display.getDisplayHeight() == U8G2GL_TARGET_HEIGHT;
+}
+
+// --- ui_dispatch: input events reach the active screen (§12.1) ---
+// The runtime owns focus, the element events and the screen stack; this is
+// the project's name for its entry point, beside ui_handler().
+bool ui_dispatch(u8g2gl_event_t event) {
+    return u8g2gl_dispatch(event);
 }

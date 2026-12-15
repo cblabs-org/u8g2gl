@@ -21,9 +21,16 @@ history is in git. See docs/RELEASING.md.
     to refuse that with U8G2GL_UNRESOLVED_GEOMETRY. The validator no longer
     emits U8G2GL_BOUND_POSITION_HAS_CHILDREN, which stays reserved; a bound
     size with an anchored child is still U8G2GL_BOUND_GEOMETRY_ANCHORED_CHILD.
-    No existing golden moves. A new generator fixture,
+    A position binding inside a container bound on the same axis takes its
+    origin from its container's corner when it registers
+    (bind_x(&s, ui_obj_panel.get_x())), because the outer binding has
+    already moved the container; every other keeps its literal origin. The
+    editor scene moves to format 8: such a binding carries `container` and
+    `axis` in place of `origin`, and the canvas reads the same corner. Every
+    editor golden moves by its format line only. A new generator fixture,
     bound-container-project, is built against real U8G2 by the C++ suite
-    (test_bound_container_fixture) and run by the designer canvas.
+    (test_bound_container_fixture, test_bound_container_editor) and run by
+    the designer canvas.
 
 2026-12-14	runtime v0.26.xx	U8G2GL
   * 0.26.0: Every built-in measures text as u8g2gl_label does (the drawn

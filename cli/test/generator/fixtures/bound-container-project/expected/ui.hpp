@@ -63,7 +63,7 @@ bool ui_display_matches(U8G2& display);
 // --- Subjects (§8) ---
 
 // panel_x (int)
-extern u8g2gl_subject_int_n<1> ui_subject_panel_x;
+extern u8g2gl_subject_int_n<6> ui_subject_panel_x;
 void ui_set_panel_x(int32_t value);
 
 // badge_y (int)
@@ -82,6 +82,7 @@ extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
 // --- Element classes, for the handles below (§9.2) ---
 // Declared, not included: a handle is a reference, which needs no complete
 // type. To call through one, include the class's own header.
+class u8g2gl_button;
 class u8g2gl_label;
 class u8g2gl_obj;
 
@@ -99,6 +100,44 @@ extern u8g2gl_obj& ui_home_panel;
 extern u8g2gl_label& ui_home_title;
 extern u8g2gl_obj& ui_home_inner;
 extern u8g2gl_obj& ui_home_badge;
+
+// screen 'launch'
+void ui_screen_launch_init();
+void ui_screen_launch_activate();
+void ui_screen_launch_deactivate();
+uint32_t ui_screen_launch_tick(uint32_t now_ms);
+void ui_screen_launch_render(U8G2& display);
+extern u8g2gl_screen ui_screen_launch;
+// Its named objects (§9.2), each bound to its static in ui_screen_launch.cpp:
+extern u8g2gl_button& ui_launch_go;
+
+// screen 'nested'
+void ui_screen_nested_init();
+void ui_screen_nested_activate();
+void ui_screen_nested_deactivate();
+uint32_t ui_screen_nested_tick(uint32_t now_ms);
+void ui_screen_nested_render(U8G2& display);
+extern u8g2gl_screen ui_screen_nested;
+// Its named objects (§9.2), each bound to its static in ui_screen_nested.cpp:
+extern u8g2gl_obj& ui_nested_outer;
+extern u8g2gl_obj& ui_nested_tag;
+extern u8g2gl_obj& ui_nested_middle;
+extern u8g2gl_obj& ui_nested_leaf;
+extern u8g2gl_obj& ui_nested_holder;
+extern u8g2gl_obj& ui_nested_deep;
+
+// --- Input (§12) ---
+/**
+ * @brief Deliver one input event to the active screen (§12.1).
+ *
+ * The application reads its own buttons or encoder, debounces them and
+ * times long presses; this moves focus or fires the focused element's
+ * events. Synchronous, and allocates nothing.
+ *
+ * @param event The event.
+ * @return true if it moved focus or reached a focused element.
+ */
+bool ui_dispatch(u8g2gl_event_t event);
 
 // --- Project (§13.7) ---
 // init is ordered: construct, set properties, apply styles, then register
