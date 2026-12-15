@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A composite: its view's elements are the instance's children, so a bound
+     position on the instance carries them. `dot` is drawn without an object. -->
+<widget name="wd_badge">
+    <api>
+        <prop name="caption" type="string" default="B" />
+    </api>
+    <view>
+        <u8g2gl_label name="caption" x="2" y="2" width="12" height="10"
+                      font="u8g2_font_6x10_mr" text="$caption" align="left" />
+        <u8g2gl_box name="dot" x="20" y="4" width="4" height="4" />
+    </view>
+</widget>

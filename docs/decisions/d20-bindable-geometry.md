@@ -114,6 +114,9 @@ the others.
   phase.
 - A container whose geometry is bound cannot have anchor-positioned children —
   that would be reflow. Absolute coordinates only, enforced as a diagnostic.
+  *Narrowed at F-1 (2026-12-14) to a bound **size**: a bound position moves the
+  container without resizing it, so its anchored children resolve once and
+  follow it (see the amendment below).*
 - Schema 0.4, shared with [D-18] and [D-19].
 
 ## Amendment — 2026-09-19, from PR-04's first emitted code
@@ -142,3 +145,16 @@ It can be lifted without a breaking change: the runtime already walks each
 object's ancestors every frame ([A-3]), and adding up their origins in that walk
 would move children with their parent. That's translation, not layout. Tracked as
 design_spec Q-16.
+
+## Amendment — 2026-12-14, F-1: Q-16 lifted
+
+The rule above, no children in a container whose position is bound, is gone.
+Runtime 0.25.0 (DB-2, A13) made a move carry every descendant by the same delta,
+and CLI 0.41.0 stopped refusing the children: they are placed relative to the
+container and follow it when the binding moves it. A bound axis with no literal
+is built at 0 and its children are placed there; the binding then moves the
+container, carrying them. The bound-**size** rule stays. Lifting it changed the
+meaning of nothing already accepted, which is what choosing container-relative
+coordinates above was for, so schema 0.7 did not move.
+`U8G2GL_BOUND_POSITION_HAS_CHILDREN` is retired: reserved, never emitted.
+See design_spec §7.2 and Q-16.

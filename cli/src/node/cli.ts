@@ -982,7 +982,9 @@ function reportFor(
  * reworded freely. Codes are added, never repurposed: PR-04 WO11b added
  * `U8G2GL_BOUND_POSITION_HAS_CHILDREN` and `U8G2GL_STRING_TOO_LONG` and
  * deliberately left `U8G2GL_UNRESOLVED_GEOMETRY`'s string alone when its
- * TypeScript key was renamed.
+ * TypeScript key was renamed. A code whose rule is lifted is retired, not
+ * removed: `U8G2GL_BOUND_POSITION_HAS_CHILDREN` (§21 Q-16) stays reserved and
+ * is no longer emitted.
  *
  * A **usage error** under `--json` is JSON too, never prose on stderr:
  * `{ "files": [], "diagnostics": [{ "code": "U8G2GL_USAGE", … }], … }` with exit 2.

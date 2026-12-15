@@ -34,7 +34,8 @@
  *
  * Exports:
  * - REPO, PROJECT_FIXTURE, HYBRID_FIXTURE, EVENTS_FIXTURE, HYBRID_DATA_FIXTURE,
- *   HYBRID_STATIC_FIXTURE, CONTAINER_MOVE_FIXTURE, STATUS_BAR_FIXTURE: Where things are
+ *   HYBRID_STATIC_FIXTURE, CONTAINER_MOVE_FIXTURE, BOUND_CONTAINER_FIXTURE,
+ *   STATUS_BAR_FIXTURE: Where things are
  * - DesignSession:           A running server and its project copy
  * - startDesign():           Start one
  * - toolchainAvailable():    Whether the built CLI selects an Emscripten for the runner
@@ -60,6 +61,8 @@ export const HYBRID_DATA_FIXTURE = join(REPO, 'cli', 'test', 'generator', 'fixtu
 export const HYBRID_STATIC_FIXTURE = join(REPO, 'cli', 'test', 'generator', 'fixtures', 'hybrid-static-project');
 /** The generator's moved-container fixture: a class that moves a container of its `<view>`, whose contents follow. */
 export const CONTAINER_MOVE_FIXTURE = join(REPO, 'cli', 'test', 'generator', 'fixtures', 'container-move-project');
+/** The generator's bound-container fixture: containers whose position is bound, holding children that follow. */
+export const BOUND_CONTAINER_FIXTURE = join(REPO, 'cli', 'test', 'generator', 'fixtures', 'bound-container-project');
 /** The worked layout + C++ widget: a status bar whose `connected` prop calls its class's setter. */
 export const STATUS_BAR_FIXTURE = join(REPO, 'cli', 'test', 'fixtures', 'status-bar-project');
 /** The built CLI. */

@@ -30,7 +30,7 @@
  *
  * Exports:
  * - Placement:            One element with its manifest and device-space model
- * - ScreenPlacements:     Every element of a screen, placed, and what placing found
+ * - ScreenPlacements:     Every element of a screen, placed
  * - RECTANGLE:            The four axes §7.2's rectangle names, in set_coords order
  * - FLAG_ENUMERATOR_PATTERN: How a flag name becomes its `U8G2GL_FLAG_*` enumerator
  * - InitStep, INIT_STEPS: The order init configures objects in (§13.7)
@@ -90,14 +90,13 @@ export interface Placement {
   readonly origin: Origin;
 }
 
-/** Every element of one screen, placed, and what placing it found. */
+/**
+ * Every element of one screen, placed. Every element has a place: one inside a
+ * container whose position is bound is measured from where that container is
+ * built, and the binding's move carries it (`childOrigin()`, §7.1).
+ */
 export interface ScreenPlacements {
   readonly placements: ReadonlyMap<RealisedElement, Placement>;
-  /**
-   * Non-empty when an element has no absolute position at build time — it sits
-   * inside a container a binding positions ([D-20]). The build is refused.
-   */
-  readonly diagnostics: readonly Diagnostic[];
 }
 
 /**
@@ -237,19 +236,18 @@ function resolvedByNode(elements: readonly ResolvedElement[]): Map<WidgetNode, R
 // placeAll
 // Pairs every realised element with its manifest and its resolved model moved
 // into device coordinates, walking down so each child is placed against its
-// container's absolute corner.
+// container's absolute corner (a bound axis of it counts as 0, `childOrigin()`).
 //   elements    — realised elements at one level
-//   origin      — their container's absolute corner, or undefined when it is bound
+//   origin      — their container's absolute corner
 //   byNode      — resolved elements by node
 //   manifests   — the effective manifests
-//   placements, diagnostics — accumulation
+//   placements  — accumulation
 function placeAll(
   elements: readonly RealisedElement[],
-  origin: Origin | undefined,
+  origin: Origin,
   byNode: ReadonlyMap<WidgetNode, ResolvedElement>,
   manifests: ManifestRegistry,
   placements: Map<RealisedElement, Placement>,
-  diagnostics: Diagnostic[],
 ): void {
   for (const element of elements) {
     const manifest = manifests.get(element.element.node.tag);
@@ -261,23 +259,9 @@ function placeAll(
           `resolved document, so the pipeline has lost an element.`,
       );
     }
-    if (origin === undefined) {
-      // Reported once, at the first child; the parent's own binding is the cause.
-      diagnostics.push(
-        emissionError(
-          DIAGNOSTIC_CODES.UNRESOLVED_VALUE,
-          `'${element.identifier}' sits inside a container whose position is bound to a subject ([D-20]), ` +
-            `so it has no absolute position at build time. Give the container a literal x and y, or move ` +
-            `this element out of it.`,
-          element.element.node.loc,
-          element.identifier,
-        ),
-      );
-      return;
-    }
     const absolute = absoluteElement(resolved, origin);
     placements.set(element, { manifest, absolute, origin });
-    placeAll(element.children, childOrigin(absolute), byNode, manifests, placements, diagnostics);
+    placeAll(element.children, childOrigin(absolute), byNode, manifests, placements);
   }
 }
 
@@ -287,8 +271,7 @@ function placeAll(
  * @param realised  Realisation's answer for the screen (WO8b).
  * @param resolved  The same screen resolved against the target's display.
  * @param manifests The effective manifests.
- * @return Every element's placement, and a diagnostic per element with no
- *         absolute position at build time.
+ * @return Every element's placement.
  * @throws Error if an element has no manifest or no resolved model — a broken
  *         pipeline, never a user error.
  */
@@ -298,9 +281,8 @@ export function placeScreen(
   manifests: ManifestRegistry,
 ): ScreenPlacements {
   const placements = new Map<RealisedElement, Placement>();
-  const diagnostics: Diagnostic[] = [];
-  placeAll(realised.elements, DISPLAY_ORIGIN, resolvedByNode(resolved.elements), manifests, placements, diagnostics);
-  return { placements, diagnostics };
+  placeAll(realised.elements, DISPLAY_ORIGIN, resolvedByNode(resolved.elements), manifests, placements);
+  return { placements };
 }
 
 /**

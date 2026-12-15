@@ -648,9 +648,6 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
 
   // --- Step 1: Place every element in device coordinates ---
   const screenPlacements = placeScreen(realised, resolved, manifests);
-  if (screenPlacements.diagnostics.length > 0) {
-    return { content: '', diagnostics: [...screenPlacements.diagnostics] };
-  }
   const screenInput = screenInputOf(realised);
   const context: ScreenContext = {
     placements: screenPlacements.placements,

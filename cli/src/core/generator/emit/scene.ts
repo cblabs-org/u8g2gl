@@ -516,10 +516,7 @@ function screenJson(
   manifests: ManifestRegistry,
   collections: readonly CollectionStorage[],
 ): Json {
-  const { placements, diagnostics } = placeScreen(realised, resolved, manifests);
-  if (diagnostics.length > 0) {
-    throw new Error(`Screen '${realised.screen.name}' cannot be placed; firmware emission refuses it.`);
-  }
+  const { placements } = placeScreen(realised, resolved, manifests);
   const placed = (element: RealisedElement): Placement => {
     const placement = placements.get(element);
     if (placement === undefined) {
