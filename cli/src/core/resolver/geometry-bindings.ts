@@ -8,7 +8,7 @@
  *          `height` bind like any other property (§8.4), and three places need to
  *          know which binding supplies which coordinate: the validator (a bound
  *          coordinate satisfies §7.2's "fully positioned" rule, and a container
- *          whose position is bound may have no children), the screen model (an
+ *          whose size is bound may have no anchored children), the screen model (an
  *          object's rectangle passes a bound axis as 0), and placement (a bound
  *          *position* is container-relative, so it carries its container's
  *          origin). Until PR-04 WO11b each spelled the set itself (WO10b

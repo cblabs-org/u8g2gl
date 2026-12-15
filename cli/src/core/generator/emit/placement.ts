@@ -34,10 +34,10 @@
  *              position coordinates moved by an origin; `childOrigin()` gives the
  *              origin an element's own children are measured from;
  *              `boundPositionOrigin()` gives the origin a position binding adds
- *              at run time. A container whose position is not a build-time
- *              literal — bound through `bind_x`/`bind_y` ([D-20]) — has no
- *              absolute origin to add, and that is reported rather than guessed
- *              as zero.
+ *              at run time. A container whose position is bound through
+ *              `bind_x`/`bind_y` with no literal ([D-20]) is built at 0 on that
+ *              axis and moved there by its binding, which carries its children
+ *              (§7.1), so its children are measured from 0 on that axis.
  *
  * Exports:
  * - Origin:            An absolute device-pixel offset
@@ -152,14 +152,17 @@ export function absoluteElement(resolved: ResolvedElement, origin: Origin): Reso
  * Its own absolute top-left corner. Only an object can contain anything —
  * `has_children` forces one (§13.5) — so this is always an object's corner.
  *
+ * An axis a binding supplies with no literal ([D-20]) counts as 0, because that
+ * is where the object is built: its rectangle passes a bound axis as 0
+ * (`rectangleOf()`), and its binding then moves it to the subject's value when
+ * registered. The move carries every descendant by the same delta (§7.1), so
+ * children placed against 0 land where the binding puts their container. That
+ * is what lets a container whose position is bound hold children (§21 Q-16).
+ *
  * @param absolute The element already moved into device space by
  *                 {@link absoluteElement}.
- * @return Its corner, or `undefined` when `x` or `y` is not a build-time literal
- *         — a container positioned by a binding ([D-20]), whose children have
- *         no absolute position until the program runs.
+ * @return Its corner, with a bound axis that has no literal as 0.
  */
-export function childOrigin(absolute: ResolvedElement): Origin | undefined {
-  const x = absolute.geometry.x?.value;
-  const y = absolute.geometry.y?.value;
-  return x === undefined || y === undefined ? undefined : { x, y };
+export function childOrigin(absolute: ResolvedElement): Origin {
+  return { x: absolute.geometry.x?.value ?? 0, y: absolute.geometry.y?.value ?? 0 };
 }

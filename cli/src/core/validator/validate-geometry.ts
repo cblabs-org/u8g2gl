@@ -77,12 +77,12 @@
  *
  *              The [D-20] bound-geometry rules run on the expanded tree, so they
  *              see through nested composites (PR-04 WO7 F7): a container whose
- *              own **position** is bound may have no children at all (ruling 1c,
- *              `U8G2GL_BOUND_POSITION_HAS_CHILDREN`, pointing to §21 Q-16); one
- *              whose **size** is bound may not have anchor-positioned children,
- *              which would require reflow. A container or pair fixed by a
- *              template is reported once; one that depends on an instance names
- *              it.
+ *              own **size** is bound may not have anchor-positioned children,
+ *              which would require reflow. A pair fixed by a template is reported
+ *              once; one that depends on an instance names it. A container whose
+ *              own **position** is bound may have any children (§21 Q-16, lifted
+ *              at F-1): a move carries them (§7.1), so nothing here refuses it,
+ *              and `U8G2GL_BOUND_POSITION_HAS_CHILDREN` is no longer emitted.
  *
  * Exports:
  * - validateGeometry(input): Runs Pass 6 geometry and bounding validation
@@ -961,10 +961,14 @@ function hasPlaceholder(node: WidgetNode, attribute: string): boolean {
 }
 
 // checkBoundContainers
-// [D-20]: a container whose own geometry is bound may not have anchor-positioned
-// children, because anchors resolve once at build time and re-resolving them on
-// every binding change would be reflow. Walks the expanded tree, so a container's
-// children include its composite template at any depth (PR-04 WO7 F7).
+// [D-20]: a container whose own **size** is bound may not have anchor-positioned
+// children, because anchors resolve once at build time against that size, and
+// re-resolving them on every binding change would be reflow. A container whose
+// **position** is bound may have any children, anchored ones included (Q-16,
+// lifted at F-1): its size is fixed, so its children resolve once, and a move
+// carries them by the same delta (§7.1). Walks the expanded tree, so a
+// container's children include its composite template at any depth (PR-04 WO7
+// F7).
 //   elements    — expanded elements, recursively
 //   diagnostics — output
 //   fixedPairs  — (container source, child source) pairs already reported
@@ -972,16 +976,11 @@ function checkBoundContainers(
   elements: readonly ExpandedElement[],
   diagnostics: Diagnostic[],
   fixedPairs: Map<WidgetNode, Set<WidgetNode>>,
-  fixedContainers: Set<WidgetNode>,
 ): void {
   for (const container of elements) {
-    const boundPosition = boundGeometryOf(container.node, ['position'])?.binding;
-    const boundAttr = boundGeometryOf(container.node)?.binding;
+    const boundSize = boundGeometryOf(container.node, ['size'])?.binding;
 
-    if (boundPosition !== undefined && container.children.length > 0) {
-      // Ruling 1c: no children at all, which subsumes the anchored-child rule.
-      checkBoundPosition(container, boundPosition, diagnostics, fixedContainers);
-    } else if (boundAttr !== undefined) {
+    if (boundSize !== undefined) {
       for (const child of container.children) {
         const anchor = anchorOf(child.node);
         if (anchor === undefined) {
@@ -991,7 +990,7 @@ function checkBoundContainers(
         // literals, is the same in every instance: the template's defect, once.
         const fixed =
           container.instantiation.length > 0 &&
-          !hasPlaceholder(container.source, boundAttr) &&
+          !hasPlaceholder(container.source, boundSize) &&
           !hasPlaceholder(child.source, anchor);
         if (fixed) {
           const seen = fixedPairs.get(container.source) ?? new Set<WidgetNode>();
@@ -1005,7 +1004,7 @@ function checkBoundContainers(
         const childName = child.node.attributes.name || child.node.tag;
         const diagnostic = createGeomDiagnostic(
           DIAGNOSTIC_CODES.BOUND_GEOMETRY_ANCHORED_CHILD,
-          `Container '${containerName}' <${container.node.tag}> binds its geometry with '${boundAttr}', ` +
+          `Container '${containerName}' <${container.node.tag}> binds its geometry with '${boundSize}', ` +
             `so child '${childName}' <${child.node.tag}> may not be anchor-positioned with '${anchor}'. ` +
             `Anchors resolve at build time and are not re-resolved when a binding changes ([D-20]); ` +
             `use absolute coordinates.`,
@@ -1016,56 +1015,8 @@ function checkBoundContainers(
       }
     }
 
-    checkBoundContainers(container.children, diagnostics, fixedPairs, fixedContainers);
+    checkBoundContainers(container.children, diagnostics, fixedPairs);
   }
-}
-
-// checkBoundPosition
-// Ruling 1c (Chief Architect, 2026-09-19; §7.2, §21 Q-16): a container whose own
-// position is bound may have no children (schema 0.4 and 0.5). Reported once per
-// container, at its binding. A container fixed by a template — written inside a
-// composite's `<view>` and bound from a literal — is the template's defect,
-// reported once however often the composite is used; one whose binding comes
-// through a `$prop` names its instance.
-//
-// Before this, the validator demanded a literal `x` beside `bind_x`, so a bound
-// container's children were placed against that literal and left behind when
-// the binding moved it (WO10 finding 3); generate refused only when no literal
-// was written. Both journeys now refuse it, with this one diagnostic.
-//   container       — the expanded container, with at least one child
-//   binding         — the position binding it writes
-//   diagnostics     — output
-//   fixedContainers — template containers already reported
-function checkBoundPosition(
-  container: ExpandedElement,
-  binding: string,
-  diagnostics: Diagnostic[],
-  fixedContainers: Set<WidgetNode>,
-): void {
-  const fixed = container.instantiation.length > 0 && !hasPlaceholder(container.source, binding);
-  if (fixed) {
-    if (fixedContainers.has(container.source)) {
-      return;
-    }
-    fixedContainers.add(container.source);
-  }
-  const { node } = container;
-  const name = typeof node.attributes.name === 'string' && node.attributes.name !== '' ? node.attributes.name : node.tag;
-  const first = container.children[0]?.node;
-  const childName =
-    first === undefined ? '' : typeof first.attributes.name === 'string' && first.attributes.name !== '' ? first.attributes.name : first.tag;
-  const count = container.children.length;
-  const diagnostic = createGeomDiagnostic(
-    DIAGNOSTIC_CODES.BOUND_POSITION_HAS_CHILDREN,
-    `Container '${name}' <${node.tag}> binds its position with '${binding}', so in this schema it may have no ` +
-      `children, and it has ${count} (the first is '${childName}'${first === undefined ? '' : ` <${first.tag}>`}). ` +
-      `Children are positioned at build time and there is no reflow yet, so they could not follow the container ` +
-      `when the binding moves it (§7.2). Bind the children's own positions instead, or see §21 Q-16 for how ` +
-      `children that follow their container may be allowed later.`,
-    node.attributeLocs?.[binding] ?? node.loc,
-    binding,
-  );
-  diagnostics.push(fixed ? diagnostic : withInstantiation(diagnostic, container.instantiation));
 }
 
 /**
@@ -1170,9 +1121,8 @@ export function validateGeometry(input: ValidateInput): readonly Diagnostic[] {
 
   // --- Step 4: [D-20] bound-geometry containers, on the expanded tree ---
   const fixedPairs = new Map<WidgetNode, Set<WidgetNode>>();
-  const fixedContainers = new Set<WidgetNode>();
   for (const screen of pipeline.expansion.screens) {
-    checkBoundContainers(screen.elements, diagnostics, fixedPairs, fixedContainers);
+    checkBoundContainers(screen.elements, diagnostics, fixedPairs);
   }
 
   return diagnostics;

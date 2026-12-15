@@ -30,7 +30,7 @@
  *
  * Exports:
  * - Placement:            One element with its manifest and device-space model
- * - ScreenPlacements:     Every element of a screen, placed, and what placing found
+ * - ScreenPlacements:     Every element of a screen, placed
  * - RECTANGLE:            The four axes §7.2's rectangle names, in set_coords order
  * - FLAG_ENUMERATOR_PATTERN: How a flag name becomes its `U8G2GL_FLAG_*` enumerator
  * - InitStep, INIT_STEPS: The order init configures objects in (§13.7)
@@ -40,6 +40,7 @@
  * - emissionError():      A located diagnostic for a defect only emission sees
  * - classOf():            An object's C++ class and the header declaring it
  * - placeScreen():        Place every element of a screen in device coordinates
+ * - originContainer():    The container a position binding reads its origin from at run time
  * - rectangleSetterOf():  The setter a manifest's four rectangle axes share
  * - rectangleOf():        The one rectangle-setter call an object makes
  * - writtenProperties():  The setter props the author wrote, in manifest order
@@ -72,11 +73,12 @@ import {
   type RealisedBinding,
   type RealisedElement,
   type RealisedScreen,
+  U8G2GL_NO_PARENT,
   walkRealised,
 } from '../../realise/index.js';
 import { objectIdentifier } from '../../resolver/mangle.js';
 import { resolvedLiteralFor } from './draw-args.js';
-import { absoluteElement, childOrigin, DISPLAY_ORIGIN, type Origin } from './placement.js';
+import { absoluteElement, childOrigin, DISPLAY_ORIGIN, POSITION_BINDINGS, type Origin } from './placement.js';
 
 /** One element, placed: its manifest and its resolved model in device coordinates. */
 export interface Placement {
@@ -90,14 +92,13 @@ export interface Placement {
   readonly origin: Origin;
 }
 
-/** Every element of one screen, placed, and what placing it found. */
+/**
+ * Every element of one screen, placed. Every element has a place: one inside a
+ * container whose position is bound is measured from where that container is
+ * built, and the binding's move carries it (`childOrigin()`, §7.1).
+ */
 export interface ScreenPlacements {
   readonly placements: ReadonlyMap<RealisedElement, Placement>;
-  /**
-   * Non-empty when an element has no absolute position at build time — it sits
-   * inside a container a binding positions ([D-20]). The build is refused.
-   */
-  readonly diagnostics: readonly Diagnostic[];
 }
 
 /**
@@ -237,19 +238,18 @@ function resolvedByNode(elements: readonly ResolvedElement[]): Map<WidgetNode, R
 // placeAll
 // Pairs every realised element with its manifest and its resolved model moved
 // into device coordinates, walking down so each child is placed against its
-// container's absolute corner.
+// container's absolute corner (a bound axis of it counts as 0, `childOrigin()`).
 //   elements    — realised elements at one level
-//   origin      — their container's absolute corner, or undefined when it is bound
+//   origin      — their container's absolute corner
 //   byNode      — resolved elements by node
 //   manifests   — the effective manifests
-//   placements, diagnostics — accumulation
+//   placements  — accumulation
 function placeAll(
   elements: readonly RealisedElement[],
-  origin: Origin | undefined,
+  origin: Origin,
   byNode: ReadonlyMap<WidgetNode, ResolvedElement>,
   manifests: ManifestRegistry,
   placements: Map<RealisedElement, Placement>,
-  diagnostics: Diagnostic[],
 ): void {
   for (const element of elements) {
     const manifest = manifests.get(element.element.node.tag);
@@ -261,23 +261,9 @@ function placeAll(
           `resolved document, so the pipeline has lost an element.`,
       );
     }
-    if (origin === undefined) {
-      // Reported once, at the first child; the parent's own binding is the cause.
-      diagnostics.push(
-        emissionError(
-          DIAGNOSTIC_CODES.UNRESOLVED_VALUE,
-          `'${element.identifier}' sits inside a container whose position is bound to a subject ([D-20]), ` +
-            `so it has no absolute position at build time. Give the container a literal x and y, or move ` +
-            `this element out of it.`,
-          element.element.node.loc,
-          element.identifier,
-        ),
-      );
-      return;
-    }
     const absolute = absoluteElement(resolved, origin);
     placements.set(element, { manifest, absolute, origin });
-    placeAll(element.children, childOrigin(absolute), byNode, manifests, placements, diagnostics);
+    placeAll(element.children, childOrigin(absolute), byNode, manifests, placements);
   }
 }
 
@@ -287,8 +273,7 @@ function placeAll(
  * @param realised  Realisation's answer for the screen (WO8b).
  * @param resolved  The same screen resolved against the target's display.
  * @param manifests The effective manifests.
- * @return Every element's placement, and a diagnostic per element with no
- *         absolute position at build time.
+ * @return Every element's placement.
  * @throws Error if an element has no manifest or no resolved model — a broken
  *         pipeline, never a user error.
  */
@@ -298,9 +283,54 @@ export function placeScreen(
   manifests: ManifestRegistry,
 ): ScreenPlacements {
   const placements = new Map<RealisedElement, Placement>();
-  const diagnostics: Diagnostic[] = [];
-  placeAll(realised.elements, DISPLAY_ORIGIN, resolvedByNode(resolved.elements), manifests, placements, diagnostics);
-  return { placements, diagnostics };
+  placeAll(realised.elements, DISPLAY_ORIGIN, resolvedByNode(resolved.elements), manifests, placements);
+  return { placements };
+}
+
+/**
+ * @brief The container whose current corner a position binding's origin is
+ *        read from at run time, or undefined when the origin is a build-time
+ *        literal.
+ *
+ * A bound position is relative to its container (§7.2), and the generator
+ * normally passes the container's designed corner as a literal. That is wrong
+ * when an ancestor's position is bound on the same axis: init registers
+ * bindings in document order (§13.7), so the ancestor's binding has already
+ * moved it — and carried this object's container — before this binding
+ * exists, and the move shifts only the origins of bindings already
+ * registered (§7.1). Then the origin is the nearest container's corner as it
+ * is at registration, `ui_obj_panel.get_x()`, which already holds every move
+ * made above it, at any depth. Every other position binding keeps its
+ * literal, so nothing already generated changes.
+ *
+ * @param object    The object that binds.
+ * @param attribute The binding attribute, e.g. `bind_x`.
+ * @param objects   The screen's objects, indexed by object index.
+ * @return The nearest container, when an ancestor binds the same axis's
+ *         position; undefined otherwise, or when the binding sets no position.
+ */
+export function originContainer(
+  object: RealisedElement,
+  attribute: string,
+  objects: readonly RealisedElement[],
+): RealisedElement | undefined {
+  const axis = POSITION_BINDINGS[attribute];
+  if (axis === undefined || object.parentIndex === U8G2GL_NO_PARENT) {
+    return undefined;
+  }
+  const nearest = objects[object.parentIndex];
+  // Walk up the object ancestors; the parent table is bounded by the screen's
+  // object count, so the walk ends.
+  for (let ancestor = nearest; ancestor !== undefined; ) {
+    const bindsAxis = ancestor.bindings.some(
+      (binding) => binding.kind === 'attribute' && POSITION_BINDINGS[binding.attribute] === axis,
+    );
+    if (bindsAxis) {
+      return nearest;
+    }
+    ancestor = ancestor.parentIndex === U8G2GL_NO_PARENT ? undefined : objects[ancestor.parentIndex];
+  }
+  return undefined;
 }
 
 /**

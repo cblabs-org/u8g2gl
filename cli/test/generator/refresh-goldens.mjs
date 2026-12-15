@@ -8,7 +8,8 @@
  *          from the `emit-project` fixture, the `overflow-project`, `valign-project`,
  *          `progress-frame-project` and
  *          `hybrid-project`, `events-project`, `new-widget-project`, `enum-project`, `hybrid-data-project` and
- *          `hybrid-static-project` and `container-move-project` fixtures', the compile-layer fixture's
+ *          `hybrid-static-project`, `container-move-project` and `bound-container-project`
+ *          fixtures', the compile-layer fixture's
  *          `generated/` directory, which the C++ test suite builds, the
  *          large-font guard fixture's, whose fonts unit it compiles, and the
  *          static-children, collection-data and fill-guard fixtures', firmware
@@ -124,6 +125,17 @@ const FIXTURES = [
     project: resolve(here, 'fixtures/container-move-project'),
     expected: resolve(here, 'fixtures/container-move-project/expected'),
     editor: resolve(here, 'fixtures/container-move-project/expected_editor'),
+  },
+  // A container whose position is bound, holding children (§7.2, §21 Q-16):
+  // its object, drawn, nested, anchored and centred contents follow the
+  // binding, and so do a bound composite instance's, compiled and run by the
+  // C++ suite (test_bound_container_fixture.cpp) and run by the designer
+  // canvas from the editor target (bound-container-golden.test.ts checks the
+  // goldens).
+  {
+    project: resolve(here, 'fixtures/bound-container-project'),
+    expected: resolve(here, 'fixtures/bound-container-project/expected'),
+    editor: resolve(here, 'fixtures/bound-container-project/expected_editor'),
   },
   {
     project: resolve(here, '../../../test/generated_fixture'),

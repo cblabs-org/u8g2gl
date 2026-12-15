@@ -310,7 +310,7 @@ private:
 
 // The scene description version this bridge reads: `version` in ui_scene.json,
 // written by the CLI's scene emitter (emit/scene.ts). Bump both together.
-constexpr int32_t kSceneVersion = 7;
+constexpr int32_t kSceneVersion = 8;
 
 // Virtual display, sized for each scene (memory_display.h, shared with the
 // test-run harness so both hosts hold their frames the same way)
@@ -1019,7 +1019,19 @@ bool bind_object(size_t index, const scene_json& element) {
             return fail(name + ": binding names unknown subject '" + binding.get("subject").as_string() + "'");
         }
         const char* fmt = binding.has("fmt") ? binding.get("fmt").as_string().c_str() : nullptr;
-        const int16_t origin = binding.has("origin") ? static_cast<int16_t>(binding.get("origin").as_int()) : 0;
+        // A position binding's origin: the designed corner, or, under an
+        // ancestor bound on the same axis, a container's corner as it is now,
+        // which that ancestor's binding has already moved (§7.2), as firmware
+        // passes `ui_obj_panel.get_x()`.
+        int16_t origin = binding.has("origin") ? static_cast<int16_t>(binding.get("origin").as_int()) : 0;
+        if (binding.has("container")) {
+            const int32_t at = binding.get("container").as_int();
+            if (at < 0 || static_cast<size_t>(at) >= s_objects.size()) {
+                return fail(name + ": binding's origin container is not an object");
+            }
+            const u8g2gl_obj* container = s_objects[static_cast<size_t>(at)];
+            origin = binding.get("axis").as_string() == "y" ? container->get_y() : container->get_x();
+        }
         if (!u8g2gl_editor_bind(*s_classes[index], s_objects[index], binding.get("name").as_string().c_str(), slot->base,
                                 type, fmt, origin)) {
             return fail(name + ": binding '" + binding.get("name").as_string() + "' refused");

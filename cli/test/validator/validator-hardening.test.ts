@@ -419,22 +419,34 @@ describe('ruling 6: what is drawn is bounds-checked (§7.2)', () => {
 });
 
 // ---------------------------------------------------------------------------
-// Ruling 1c — a container whose position is bound has no children
+// Q-16 lifted — a container whose position is bound may have children
 // ---------------------------------------------------------------------------
 
-describe('ruling 1c: a container whose position is bound may have no children (§7.2, Q-16)', () => {
+describe('Q-16 lifted: a container whose position is bound may have children (§7.2)', () => {
   const panel = composite('panel', '', '        <u8g2gl_box name="fill" x="0" y="0" width="4" height="4" />');
 
-  it('a composite instance with bind_x is a container with children: both journeys refuse it', () => {
+  /** No diagnostic in either journey, and generate writes its files. */
+  function expectAccepted(result: Journeys): void {
+    expectAgreement(result);
+    expect(result.validated.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect(result.generated.errors).toBe(0);
+    expect(result.generated.files.length).toBeGreaterThan(0);
+    const retired = DIAGNOSTIC_CODES.BOUND_POSITION_HAS_CHILDREN;
+    expect([...result.validated.diagnostics, ...result.generated.diagnostics].map((d) => d.code)).not.toContain(retired);
+  }
+
+  /** The generated home screen unit. */
+  function homeUnit(result: Journeys): string {
+    const unit = result.generated.files.find((f) => f.path === 'ui_screen_home.cpp');
+    expect(unit).toBeDefined();
+    return unit!.content;
+  }
+
+  it('a composite instance with bind_x is a container with children: both journeys accept it', () => {
     const result = journeys('        <panel name="p" x="0" bind_x="offset" y="0" width="20" height="20" />', {
       composites: [panel],
     });
-    expectAgreement(result);
-    const found = result.validated.diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.BOUND_POSITION_HAS_CHILDREN);
-    expect(found.map((d) => `${d.offendingText ?? ''}@${d.line}`)).toEqual(['bind_x@3']);
-    expect(found[0]?.message).toContain('no reflow yet');
-    expect(found[0]?.message).toContain('Q-16');
-    expect(errorCodes(result.validated.diagnostics)).toEqual([DIAGNOSTIC_CODES.BOUND_POSITION_HAS_CHILDREN]);
+    expectAccepted(result);
   });
 
   it('so does an object with bind_y and an element written inside it', () => {
@@ -443,11 +455,10 @@ describe('ruling 1c: a container whose position is bound may have no children (�
         '            <u8g2gl_box name="b" x="0" y="0" width="2" height="2" />\n' +
         '        </u8g2gl_label>',
     );
-    expectAgreement(result);
-    expect(errorCodes(result.validated.diagnostics)).toEqual([DIAGNOSTIC_CODES.BOUND_POSITION_HAS_CHILDREN]);
+    expectAccepted(result);
   });
 
-  it('inside a template, it is the template’s defect: reported once for two instances', () => {
+  it('inside a template, for two instances: accepted', () => {
     const frame = composite(
       'frame',
       '',
@@ -460,12 +471,54 @@ describe('ruling 1c: a container whose position is bound may have no children (�
       ].join('\n'),
       { composites: [panel, frame] },
     );
-    expectAgreement(result);
-    const found = result.validated.diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.BOUND_POSITION_HAS_CHILDREN);
-    expect(found.map((d) => d.file)).toEqual(['widgets/frame/frame.xml']);
+    expectAccepted(result);
   });
 
-  it('a bound size keeps the anchored-child rule, and a childless bound position is fine (controls)', () => {
+  it('with no literal beside the binding, the container is built at 0 on that axis and its children placed there', () => {
+    const result = journeys(
+      '        <u8g2gl_obj name="tray" bind_x="offset" y="10" width="40" height="20">\n' +
+        '            <u8g2gl_label name="tag" x="3" y="2" width="12" height="10" font="u8g2_font_6x10_mr" text="T" />\n' +
+        '            <u8g2gl_box name="mark" x="5" y="14" width="2" height="2" />\n' +
+        '        </u8g2gl_obj>',
+    );
+    expectAccepted(result);
+    const unit = homeUnit(result);
+    expect(unit).toContain('    ui_obj_tray.set_coords(0, 10, 40, 20);  // x: set by its binding below');
+    expect(unit).toContain('    ui_obj_tag.set_coords(3, 12, 12, 10);');
+    expect(unit).toContain('u8g2gl_draw_box(display, u8g2gl_coord_bound(ui_obj_tray.get_x(), 5), u8g2gl_coord_bound(ui_obj_tray.get_y(), 14), 2, 2');
+    // The binding registers after every child is placed, so its move carries them (§7.1, §13.7).
+    expect(unit.indexOf('ui_obj_tray.bind_x(&ui_subject_offset, 0);')).toBeGreaterThan(unit.indexOf('ui_obj_tag.set_coords('));
+  });
+
+  it('anchored and centred children of a bound position resolve against its fixed size', () => {
+    const result = journeys(
+      '        <u8g2gl_obj name="tray" bind_x="offset" y="10" width="40" height="20">\n' +
+        '            <u8g2gl_box name="corner" right="2" bottom="2" width="3" height="3" />\n' +
+        '            <u8g2gl_box name="mid" hcenter="true" vcenter="true" width="6" height="2" />\n' +
+        '        </u8g2gl_obj>',
+    );
+    expectAccepted(result);
+    const unit = homeUnit(result);
+    expect(unit).toContain('u8g2gl_coord_bound(ui_obj_tray.get_x(), 35), u8g2gl_coord_bound(ui_obj_tray.get_y(), 15), 3, 3');
+    expect(unit).toContain('u8g2gl_coord_bound(ui_obj_tray.get_x(), 17), u8g2gl_coord_bound(ui_obj_tray.get_y(), 9), 6, 2');
+  });
+
+  it('a bound size keeps the anchored-child rule, beside a bound position too', () => {
+    const result = journeys(
+      [
+        '        <u8g2gl_obj name="sized" bind_x="offset" y="0" bind_width="level" height="20">',
+        '            <u8g2gl_box name="edge" right="0" y="0" width="2" height="2" />',
+        '        </u8g2gl_obj>',
+      ].join('\n'),
+    );
+    expectAgreement(result);
+    const found = result.validated.diagnostics.filter((d) => d.severity === 'error');
+    const anchored = found.filter((d) => d.code === DIAGNOSTIC_CODES.BOUND_GEOMETRY_ANCHORED_CHILD);
+    expect(anchored.map((d) => d.offendingText)).toEqual(['right']);
+    expect(anchored[0]?.message).toContain("'bind_width'");
+  });
+
+  it('a bound size with unanchored children and a childless bound position are fine (controls)', () => {
     const result = journeys(
       [
         '        <panel name="sized" x="0" y="0" bind_width="level" height="20" />',
@@ -473,8 +526,7 @@ describe('ruling 1c: a container whose position is bound may have no children (�
       ].join('\n'),
       { composites: [panel] },
     );
-    expectAgreement(result);
-    expect(result.validated.errors).toBe(0);
+    expectAccepted(result);
   });
 });
 

@@ -371,18 +371,22 @@ public:
      *
      * A bound coordinate means what a literal one means: a position inside the
      * element's container. The runtime stores absolute coordinates, so the
-     * container's absolute origin — the generator emits its designed corner as
-     * a literal — is passed here and added to every value: a child of a
-     * container at x=40 bound to 5 is at x=45. A screen-level element passes
-     * 0. When the container moves, the origin moves with it (set_coords()), so
-     * the next value is still placed inside the container.
+     * container's absolute origin is passed here and added to every value: a
+     * child of a container at x=40 bound to 5 is at x=45. A screen-level
+     * element passes 0. The generator emits the container's designed corner as
+     * a literal, or, when an ancestor's position is bound on the same axis and
+     * so has already moved the container, the container's corner as it is now,
+     * `container.get_x()` (§7.2). After this binding is registered, a move of
+     * the container moves the origin with it (set_coords()), so the next value
+     * is still placed inside the container; a move made before it is
+     * registered is not seen, which is why the origin is read at registration.
      *
      * Each change calls set_x(origin + value), so the frame is marked dirty only
      * when the position actually changes — a moved element on an otherwise
      * static screen is redrawn (§11.2). The current value is applied
      * immediately. Nothing re-resolves anchors. A container whose own position
-     * is bound may have no children in generated code (§7.2, Q-16); one built
-     * by hand carries them as any moved container does. **The sum is clamped to int16_t, not each term**, so
+     * is bound may hold children (§7.2, Q-16 closed): its move carries them as
+     * any moved container's does. **The sum is clamped to int16_t, not each term**, so
      * a large origin plus a large value pins the element at the edge of the
      * coordinate space instead of wrapping.
      *

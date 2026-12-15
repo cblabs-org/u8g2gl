@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Position bindings nested on the same axis, every one bound to panel_x
+     (s). `outer` is at s; `tag`, bound inside it, at s + s; `middle`, bound
+     inside it, at 2s, and `leaf`, bound inside middle, at 3s (depth 2);
+     `deep`, bound inside `holder`, a literal container inside middle, at
+     3s + 20. Each inner binding registers after an outer one has moved its
+     container, so its origin is read from its container's current corner
+     (design_spec §7.2). The small objects draw only their 6x6 borders. -->
+<screen name="nested">
+    <view>
+        <u8g2gl_obj name="outer" bind_x="panel_x" y="0" width="100" height="62" border="true">
+            <u8g2gl_obj name="tag" bind_x="panel_x" y="4" width="6" height="6" border="true" />
+            <u8g2gl_obj name="middle" bind_x="panel_x" y="14" width="60" height="44" border="true">
+                <u8g2gl_obj name="leaf" bind_x="panel_x" y="4" width="6" height="6" border="true" />
+                <u8g2gl_obj name="holder" x="20" y="20" width="24" height="16" border="true">
+                    <u8g2gl_obj name="deep" bind_x="panel_x" y="4" width="6" height="6" border="true" />
+                </u8g2gl_obj>
+            </u8g2gl_obj>
+        </u8g2gl_obj>
+    </view>
+</screen>

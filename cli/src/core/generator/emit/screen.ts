@@ -111,7 +111,7 @@ import {
   type VisibilityTerm,
 } from '../../realise/index.js';
 import { drawArgumentSources, drawCallFor, drawClipObject, SUBJECT_READ_SUFFIX } from './draw-args.js';
-import { boundPositionOrigin } from './placement.js';
+import { boundPositionOrigin, POSITION_BINDINGS } from './placement.js';
 import {
   classOf,
   emissionError,
@@ -123,6 +123,7 @@ import {
   elementHandles,
   hybridViews,
   needsComposedBaseStyle,
+  originContainer,
   rectangleOf,
   screenInputOf,
   staticChildCalls,
@@ -374,7 +375,9 @@ function spelledFlag(comparison: FlagComparison): string {
 // method of the overload realisation chose for the subject's type (WO8b) —
 // never re-selected by name, because `bind_text` is declared once per type. A
 // position binding also passes its container's absolute origin as a literal,
-// because a bound position is container-relative (§7.2): `bind_x(&s, 40)`.
+// because a bound position is container-relative (§7.2): `bind_x(&s, 40)`;
+// under an ancestor bound on the same axis, the container's current corner,
+// `bind_x(&s, ui_obj_panel.get_x())` (originContainer()).
 function bindingLines(object: RealisedElement, placement: Placement, context: ScreenContext): string[] {
   const node = placement.absolute.node;
   const lines: string[] = [];
@@ -390,8 +393,18 @@ function bindingLines(object: RealisedElement, placement: Placement, context: Sc
       }
       const fmt = declaration.fmt === undefined ? undefined : node.attributes[declaration.fmt];
       const fmtArg = typeof fmt === 'string' ? `, ${cppValue(typed(declaration.fmt ?? 'fmt', 'string'), fmt)}` : '';
+      // A position binding passes its container's origin: its designed corner
+      // as a literal, or, under an ancestor bound on the same axis, the
+      // container's corner read when the binding registers (originContainer()).
       const origin = boundPositionOrigin(binding.attribute, placement.origin);
-      const originArg = origin === undefined ? '' : `, ${cppValue(typed('origin', 'int'), String(origin))}`;
+      const live = originContainer(object, binding.attribute, context.objects);
+      const axis = POSITION_BINDINGS[binding.attribute];
+      const originArg =
+        origin === undefined
+          ? ''
+          : live !== undefined && axis !== undefined
+            ? `, ${cpp(live)}.get_${axis}()`
+            : `, ${cppValue(typed('origin', 'int'), String(origin))}`;
       lines.push(`    ${cpp(object)}.${declaration.setter}(${subject}${fmtArg}${originArg});`);
       continue;
     }
@@ -648,9 +661,6 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
 
   // --- Step 1: Place every element in device coordinates ---
   const screenPlacements = placeScreen(realised, resolved, manifests);
-  if (screenPlacements.diagnostics.length > 0) {
-    return { content: '', diagnostics: [...screenPlacements.diagnostics] };
-  }
   const screenInput = screenInputOf(realised);
   const context: ScreenContext = {
     placements: screenPlacements.placements,

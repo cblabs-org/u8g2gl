@@ -2134,3 +2134,68 @@ target_compile_options(test_container_move_editor PRIVATE
     -Wall -Wextra -Wpedantic
 )
 u8g2gl_discover_tests(test_container_move_editor)
+
+# --- A container whose position is bound, holding children (§7.2, §21 Q-16) ---
+# The CLI's bound-container-project fixture: `panel` binds its x with no
+# literal and holds an object, a drawn element, a nested container, an
+# anchored element and a centred one; `badge`, a composite instance, binds its
+# y. Built against real U8G2, setting each subject moves the container, and
+# every descendant follows by the same delta, objects and drawn pixels alike.
+# Its `nested` screen binds positions inside containers bound on the same
+# axis, to depth 2; the editor host builds the same from the editor target.
+# bound-container-golden.test.ts fails if regenerating the fixture changes a
+# committed byte.
+set(U8G2GL_BOUND_CONTAINER_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/bound-container-project)
+
+add_executable(test_bound_container_fixture
+    test_bound_container_fixture.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+    ${U8G2GL_BOUND_CONTAINER_DIR}/expected/ui.cpp
+    ${U8G2GL_BOUND_CONTAINER_DIR}/expected/ui_fonts.cpp
+    ${U8G2GL_BOUND_CONTAINER_DIR}/expected/ui_images.cpp
+    ${U8G2GL_BOUND_CONTAINER_DIR}/expected/ui_screen_home.cpp
+    ${U8G2GL_BOUND_CONTAINER_DIR}/expected/ui_screen_launch.cpp
+    ${U8G2GL_BOUND_CONTAINER_DIR}/expected/ui_screen_nested.cpp
+    ${U8G2GL_BOUND_CONTAINER_DIR}/expected/ui_styles.cpp
+    ${U8G2GL_BOUND_CONTAINER_DIR}/expected/ui_subjects.cpp
+)
+target_include_directories(test_bound_container_fixture PRIVATE
+    ${U8G2GL_BOUND_CONTAINER_DIR}/expected
+    ${PROJECT_SOURCE_DIR}/include
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_bound_container_fixture SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_bound_container_fixture PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_bound_container_fixture PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_bound_container_fixture)
+
+add_executable(test_bound_container_editor
+    test_bound_container_editor.cpp
+    editor_host/editor_host.cpp
+    editor_host/scene_json.cpp
+    ${U8G2GL_FIXTURE_DIR}/support/fixture_u8g2_fonts.cpp
+    ${U8G2GL_BOUND_CONTAINER_DIR}/expected_editor/ui_editor_registry.cpp
+)
+target_include_directories(test_bound_container_editor PRIVATE
+    ${U8G2GL_FIXTURE_DIR}/support
+    ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
+)
+target_compile_definitions(test_bound_container_editor PRIVATE
+    U8G2GL_BOUND_CONTAINER_SCENE_PATH="${U8G2GL_BOUND_CONTAINER_DIR}/expected_editor/ui_scene.json"
+)
+target_link_libraries(test_bound_container_editor PRIVATE
+    u8g2gl_editor_runtime
+    GTest::gtest_main
+)
+target_compile_options(test_bound_container_editor PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_bound_container_editor)
