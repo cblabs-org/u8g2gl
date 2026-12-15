@@ -148,11 +148,16 @@ test('hiding is never an edit: no ●, Save writes nothing, the disk is untouche
   const shown = await canvasPixels(page);
 
   // --- Hide two; the file stays clean ---
+  // Each hide is waited for on the canvas, not on the badge: the badge follows
+  // the hidden set at once, the frame at its next draw, so a hash read when
+  // the badge says 2 can still be the frame with only formation hidden.
   await eye(page, 'formation').click();
+  await expect.poll(() => canvasPixels(page)).not.toBe(shown);
+  const oneHidden = await canvasPixels(page);
   await eye(page, 'plat_num').click();
   await expect(badge(page)).toHaveText('2 hidden · Show all');
+  await expect.poll(() => canvasPixels(page)).not.toBe(oneHidden);
   const hidden = await canvasPixels(page);
-  expect(hidden).not.toBe(shown);
   expect(await dirty(page, SCREEN)).toBe(false);
   await expect(page.locator(`.file[data-path="${SCREEN}"]`)).not.toHaveClass(/dirty/);
   expect(await bufferText(page, SCREEN)).toBe(text);

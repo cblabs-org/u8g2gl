@@ -107,13 +107,23 @@ function runCli(args: readonly string[]): Promise<ExecResult> {
 const tempDirs: string[] = [];
 
 /**
+ * A fresh directory under the git-ignored cli/tmp/, removed in afterAll. It
+ * creates cli/tmp/ itself: a fresh checkout has none, and a test must not
+ * depend on another having run first to make it.
+ */
+function makeTempDir(prefix: string): string {
+  mkdirSync(resolve(__dirname, '../../tmp'), { recursive: true });
+  const dir = mkdtempSync(resolve(__dirname, `../../tmp/${prefix}-`));
+  tempDirs.push(dir);
+  return dir;
+}
+
+/**
  * A generatable project: builtin font, no deferred constructs. `wideTarget` adds
  * a second, 256-wide target named `wide`; `width` sets the label's width.
  */
 function createProject(options: { outputDir?: string; unnamed?: boolean; wideTarget?: boolean; width?: number } = {}): string {
-  mkdirSync(resolve(__dirname, '../../tmp'), { recursive: true });
-  const dir = mkdtempSync(resolve(__dirname, '../../tmp/generate-'));
-  tempDirs.push(dir);
+  const dir = makeTempDir('generate');
   mkdirSync(join(dir, 'screens'));
   const output = options.outputDir === undefined ? '' : `\n    <output dir="${options.outputDir}" />`;
   const wide = options.wideTarget ? '\n        <target name="wide" setup="U8G2_SH1122_256X64_F_3W_HW_SPI" />' : '';
@@ -162,8 +172,7 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
     // valid-project's <focus_ring> builds (§12). Its one member is a label
     // with no events, a highlight-only stop, so both journeys warn about it the
     // same way. Run on a copy: generating writes into the project.
-    const dir = mkdtempSync(resolve(__dirname, '../../tmp/generate-valid-'));
-    tempDirs.push(dir);
+    const dir = makeTempDir('generate-valid');
     cpSync(validProjectDir, dir, { recursive: true });
     const validated = JSON.parse((await runCli(['validate', dir, '--json'])).stdout) as GenerateJson;
     const res = await runCli(['generate', dir, '--json']);

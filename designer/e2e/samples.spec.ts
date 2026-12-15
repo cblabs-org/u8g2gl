@@ -79,6 +79,18 @@ function fixtureXml(): Map<string, string> {
   return files;
 }
 
+/**
+ * @brief A project file's text on disk, or '' while it does not exist yet.
+ *
+ * For `expect.poll` on a file the page is about to create: a callback that
+ * throws ends the poll at once rather than polling again, so reading with
+ * `session.read` fails on the first poll that comes before the write.
+ */
+function readOnceWritten(path: string): string {
+  if (session === undefined) throw new Error('no session');
+  return existsSync(session.file(path)) ? session.read(path) : '';
+}
+
 /** @brief Asserts every project XML file on disk is byte for byte the fixture's. */
 function expectXmlUntouched(): void {
   for (const [path, text] of fixtureXml()) expect(session?.read(path), path).toBe(text);
@@ -385,7 +397,7 @@ test('sets are created, duplicated, renamed and deleted in the view; delete asks
   await view(page).getByRole('button', { name: 'Duplicate…' }).click();
   await view(page).getByRole('form', { name: 'Duplicate set' }).getByRole('textbox').fill('worst case');
   await view(page).getByRole('button', { name: 'Create', exact: true }).click();
-  await expect.poll(() => session?.read('samples/worst case.json')).toBe(TYPICAL);
+  await expect.poll(() => readOnceWritten('samples/worst case.json')).toBe(TYPICAL);
   await view(page).getByRole('button', { name: 'Rename…' }).click();
   await view(page).getByRole('form', { name: 'Rename set' }).getByRole('textbox').fill('busy');
   await view(page).getByRole('button', { name: 'Rename', exact: true }).click();
@@ -454,7 +466,7 @@ test('the conventional sets are offered while samples/ is empty, and Alt+] / Alt
   await view(page).getByRole('button', { name: 'Create the conventional sets' }).click();
   await expect(switcher(page)).toHaveValue('typical');
   for (const name of ['typical', 'empty', 'longest-plausible', 'worst-case']) {
-    await expect.poll(() => session?.read(`samples/${name}.json`) ?? '').toContain('"u8g2gl_samples": 1');
+    await expect.poll(() => readOnceWritten(`samples/${name}.json`)).toContain('"u8g2gl_samples": 1');
   }
   // worst-case is full: twelve carriages, strings at max_len in the 6x10's widest glyph.
   const worst = JSON.parse(session.read('samples/worst-case.json'));
