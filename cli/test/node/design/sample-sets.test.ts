@@ -15,7 +15,9 @@
  *          frames ever reach the firmware, so even one that is not JSON
  *          changes nothing.
  * Description: The server tests start a server on port 0 against a temporary
- *              project and close it in afterEach. The CLI tests copy the
+ *              project and close it in afterEach; a test that waits for a
+ *              watch event first waits for the watcher to be live
+ *              (watcher-live.ts), since a write made before it is lost. The CLI tests copy the
  *              departures fixture to a temporary directory and run the built
  *              CLI (`dist/node/cli.js`) on it, with and without a set.
  */
@@ -28,6 +30,7 @@ import { ServedProjectFileSystem, type ProjectFsEvent } from '../../../src/core/
 import { contentVersion } from '../../../src/core/project-fs/content-version.js';
 import { startDesignServer, type DesignServer } from '../../../src/node/design/design-server.js';
 import { createTestEventSource } from '../../project-fs/test-event-source.js';
+import { untilWatcherLive } from '../../project-fs/watcher-live.js';
 import { MINIMAL_PROJECT, makeTempDir, removeTempDirs, writeFiles } from './temp-project.js';
 
 const SET = 'samples/typical.json';
@@ -95,6 +98,7 @@ describe('sample sets on the design server', () => {
     const s = await start({ [SET]: SET_TEXT });
     const fs = new ServedProjectFileSystem({ origin: `http://127.0.0.1:${s.port}`, token: s.token, createEventSource: createTestEventSource });
     await fs.connect();
+    await untilWatcherLive(fs, root);
     const events: ProjectFsEvent[] = [];
     const seen = (kind: ProjectFsEvent['kind'], path: string): Promise<void> =>
       new Promise((resolveSeen, reject) => {
@@ -130,6 +134,7 @@ describe('sample sets on the design server', () => {
     const text = '{\n  "u8g2gl_widget_previews": 1,\n  "widgets": {}\n}\n';
     const fs = new ServedProjectFileSystem({ origin: `http://127.0.0.1:${s.port}`, token: s.token, createEventSource: createTestEventSource });
     await fs.connect();
+    await untilWatcherLive(fs, root);
     const events: ProjectFsEvent[] = [];
     const off = fs.watch((e) => events.push(e));
     const seen = (kind: ProjectFsEvent['kind']): Promise<void> =>
