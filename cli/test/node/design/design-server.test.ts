@@ -30,6 +30,7 @@ import { FileOpener, type Launch } from '../../../src/node/design/file-opener.js
 import { LOCK_FILE_NAME } from '../../../src/node/design/ignored-paths.js';
 import { INVALID_PATHS } from '../../project-fs/contract.js';
 import { createTestEventSource } from '../../project-fs/test-event-source.js';
+import { untilWatcherLive } from '../../project-fs/watcher-live.js';
 import { MINIMAL_PROJECT, makeTempDir, removeTempDirs, writeFiles } from './temp-project.js';
 import { FRAMEWORK_ROOT } from './build/departures-project.js';
 import LARGE_FONTS from '../../../src/data/u8g2-large-fonts.json' with { type: 'json' };
@@ -324,6 +325,9 @@ describe('files and events', () => {
     const s = await start();
     const fs = new ServedProjectFileSystem({ origin: `http://127.0.0.1:${s.port}`, token: s.token, createEventSource: createTestEventSource });
     await fs.connect();
+    // fs.watch(recursive) returns before macOS's event stream is running; a write in
+    // that gap is never reported, so wait until a probe write is seen (watcher-live.ts).
+    await untilWatcherLive(fs, root);
     const events: ProjectFsEvent[] = [];
     fs.watch((e) => events.push(e));
     try {
@@ -345,6 +349,9 @@ describe('files and events', () => {
     const s = await start();
     const fs = new ServedProjectFileSystem({ origin: `http://127.0.0.1:${s.port}`, token: s.token, createEventSource: createTestEventSource });
     await fs.connect();
+    // fs.watch(recursive) returns before macOS's event stream is running; a write in
+    // that gap is never reported, so wait until a probe write is seen (watcher-live.ts).
+    await untilWatcherLive(fs, root);
     const timings: number[] = [];
     try {
       for (let run = 0; run < 20; run++) {
