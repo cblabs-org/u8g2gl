@@ -42,7 +42,7 @@ no-display `init` could never validate: Q2a as planned was impossible. The owner
 |---|---|---|
 | WO1 | `u8g2gl-u1/wo1-init` | done and PA-verified 2026-12-16 (`a9c3be6d`) |
 | WO2 | `u8g2gl-u1/wo2-screens` (stacked on WO1) | done and PA-verified 2026-12-16 (`efe45b02`) |
-| WO3 | — | — |
+| WO3 | `u8g2gl-u1/wo3-declare-subject` (stacked on WO2) | issued 2026-12-16 |
 | WO4 | — | — |
 | WO5 | — | — |
 
@@ -56,3 +56,4 @@ no-display `init` could never validate: Q2a as planned was impossible. The owner
 | 2026-12-16 | WO1 delivered (`fea93100`). PA verification: every suite passed one at a time (ctest 774, Wasm 9/9, CLI 3728, unit 452, e2e 240, production 3/3, check-package PASS), no golden moved. By hand on the built CLI, `init` / `validate` / `generate` / the refusals behaved as ordered, but in the designer a no-display project's editor build failed ("build failed", a red `U8G2GL_EDITOR_BUILD` error), which the worker's e2e had not waited for. PA ruling: no display is a waiting state, not a failure. Fixed in `a9c3be6d` (job code `no-display`, indicator "waiting for a display"; e2e now waits for the build, proven to fail on the old job). PA re-verified: every suite passed (CLI 3731, unit 454, e2e 240, the rest unchanged); in the browser a fresh `init` opens with "waiting for a display" and only the warning; choosing the SSD1322 256×64 and saving gives no problems and a current build; a palette label inserts with the default font. |
 | 2026-12-16 | WO1 pushed; PR #93 opened. WO2 issued, stacked on WO1. |
 | 2026-12-16 | WO2 delivered (`b4a291ab`). PA verification: every suite passed one at a time (ctest 774, Wasm 9/9, CLI 3731, unit 468, e2e 245, production 3/3, check-package PASS), no golden moved. In the browser New screen… (duplicate refused, `home` written and opened), the `globals.xml` form creating the file on a first subject, and the canvas Add `<view>` all worked; but from a fresh load the Problems-row Add `<view>` silently did nothing and the canvas showed a blank frame, because the e2e opened the screen first. Sent back; fixed in `efe45b02` (the fix loads and opens the screen; the canvas names the first screen missing its `<view>` on load; the e2e now starts from a fresh load and was shown to fail on `b4a291ab`). PA re-verified: every suite passed (e2e 246, the rest unchanged); in the browser, from a fresh load, the canvas explains the problem and the Problems-row fix opens, edits and saves the screen. A stale editor-build error after the save remains: WO4's rebuild trigger. |
+| 2026-12-16 | WO2 pushed; PR #94 opened, stacked on #93. WO3 issued, stacked on WO2. |
