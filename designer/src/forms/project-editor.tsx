@@ -17,7 +17,9 @@
  * Description: `useProjectEditor` returns the hooks `FormView` takes for
  *              `u8g2gl.xml`. The picker (`DisplayPicker`) steps controller →
  *              size and variant → bus wiring, or searches the setup name; each
- *              option shows what the catalogue knows. Choosing a candidate
+ *              option shows what the catalogue knows. The canvas's "Choose a
+ *              display…", for a target with no display yet, opens that
+ *              target's picker (`Workspace.displayPickerRequest`). Choosing a candidate
  *              shows the impact preview (`ImpactPreviewView`); only "Use this
  *              display" writes, as one edit and one undo stop. Every display
  *              is listed at its own size, with the size the target's rotation
@@ -40,6 +42,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CATALOGUE } from '@u8g2gl/data/catalogue.js';
 import type { DisplayRecord } from '@u8g2gl/core/schema/display-record.js';
 import { blitFrame } from '../canvas/framebuffer';
+import { useObservable } from '../ui/use-observable';
 import type { Workspace } from '../workspace';
 import {
   controllerOptions,
@@ -236,6 +239,14 @@ export function DisplayPicker({
   const [controller, setController] = useState<string | undefined>(record?.controller);
   const [variant, setVariant] = useState<string | undefined>(record === undefined ? undefined : variantKey(record));
   const [candidate, setCandidate] = useState<string | undefined>(undefined);
+  // The canvas's "Choose a display…" names a target: this picker opens if it is
+  // that target's, and takes the request so it opens once.
+  const request = useObservable(workspace.displayPickerRequest);
+  useEffect(() => {
+    if (request === undefined || (node.key !== request.key && !node.key.startsWith(`${request.key}>`))) return;
+    setOpen(true);
+    workspace.displayPickerRequest.set(undefined);
+  }, [request, node.key, workspace]);
   const controllers = useMemo(() => controllerOptions(CATALOGUE), []);
   const variants = useMemo(() => (controller === undefined ? [] : variantOptions(CATALOGUE, controller)), [controller]);
   const wirings = useMemo(() => (controller === undefined || variant === undefined ? [] : wiringOptions(CATALOGUE, controller, variant)), [controller, variant]);

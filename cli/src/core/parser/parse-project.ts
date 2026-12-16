@@ -16,7 +16,9 @@
  *              and the forms cannot disagree about what `u8g2gl.xml` may
  *              say: an attribute the vocabulary does not spell on that
  *              element is U8G2GL_UNKNOWN_ATTRIBUTE, an unknown child is
- *              U8G2GL_MALFORMED_XML, both errors.
+ *              U8G2GL_MALFORMED_XML, both errors. A `<target>` with no
+ *              `setup` is read with `setup` empty: it has no display yet,
+ *              which the validator reports, not the parser.
  *
  * Exports:
  * - parseProject: Transform a parsed RawXmlElement into a U8g2glProject model
@@ -272,17 +274,10 @@ function parseTarget(
     (displayEl ? getAttribute(displayEl, 'setup') : undefined) ??
     getAttribute(targetEl, 'setup');
 
-  if (!setupAttr) {
-    diagnostics.push({
-      code: DIAGNOSTIC_CODES.MISSING_REQUIRED,
-      severity: 'error',
-      file: filename,
-      line: targetEl.loc.line,
-      column: targetEl.loc.column,
-      message: `Missing required attribute 'setup' on target '${name}'`,
-      offendingText: name,
-    });
-  }
+  // A target may name no display yet (§5.1): a new project's has none until
+  // the designer's display picker sets one. That is not a parse error, which
+  // would withhold the project; the validator warns instead
+  // (U8G2GL_TARGET_NO_DISPLAY) and `generate` refuses. No display is `''`.
   const setup = setupAttr?.value ?? '';
 
   // rotation: on <display rotation="..."> or <target rotation="...">

@@ -23,7 +23,10 @@
  *              with a banner counting the errors. Not well-formed, the last
  *              good frame, dimmed, with *XML not well-formed at L:C*, and
  *              `canvasEditing` false until the text parses again. Losing the
- *              picture mid-edit is disorienting (ui_spec §4.1).
+ *              picture mid-edit is disorienting (ui_spec §4.1). An active
+ *              target with no display yet draws nothing and names the target
+ *              in `frameState.noDisplay`, so the canvas can offer its display
+ *              picker (ui_spec §8); it is not stale.
  *
  *              Between edits an animation ticker re-renders the applied scene
  *              each frame so widgets animate (ui_spec §4.2); frozen, every
@@ -166,6 +169,11 @@ export interface FrameState {
   /** The screen drawn. */
   readonly screen?: string;
   readonly display?: { readonly width: number; readonly height: number };
+  /**
+   * The active target's name when it has no display yet: nothing is drawn,
+   * and the canvas offers the display picker in place of the frame.
+   */
+  readonly noDisplay?: string;
   /** Elements the loaded Wasm drew as placeholders. */
   readonly placeholders: readonly Placeholder[];
   /** Elements hatched because an error is in them, by name; empty on a stale frame. */
@@ -710,7 +718,9 @@ export class EditLoop {
     const timings = { ...result.timings, apply: 0, render: 0, blit: 0, frameStart, runStart, drawn: false };
     const injection: InjectionState = module === undefined || result.scene === undefined ? 'ready' : this.injector.prepare(module, result.model.globals, this.assets.current);
     this.waitingForAssets = injection === 'waiting';
-    if (result.scene === undefined || module === undefined || result.screen === undefined) {
+    if (result.noDisplay && result.target !== undefined) {
+      this.showNoDisplay(result, result.target.name);
+    } else if (result.scene === undefined || module === undefined || result.screen === undefined) {
       this.markStale(result.widget?.frameRefusal !== undefined ? capitalised(result.widget.frameRefusal) : this.staleReason(result.diagnostics, module, result.screen));
     } else if (injection === 'waiting') {
       // The last frame stays as it is; the font's arrival books the next run.
@@ -853,6 +863,27 @@ export class EditLoop {
   // The time a frame is rendered at: the page clock, or 0 while frozen.
   private now(): number {
     return this.frozen.get() ? 0 : performance.now();
+  }
+
+  // showNoDisplay
+  // The canvas for a target with no display yet: nothing drawn, nothing to
+  // hit or select, and the target named so the canvas can offer its display
+  // picker. Not stale — there is no older frame being stood in for.
+  //   result — the run's
+  //   target — the active target's name
+  private showNoDisplay(result: TextPipelineResult, target: string): void {
+    this.applied = undefined;
+    this.problemRects = [];
+    this.hiddenNow = NO_NAMES;
+    this.hitTargets.set({ file: result.screenFile, targets: [] });
+    this.drawnPlacements = new Map();
+    this.shownBounds.set(new Map());
+    this.bounds.set(new Map());
+    this.runtimeHidden.set({ file: result.screenFile, names: NO_NAMES });
+    const { screen } = result;
+    this.frameState.set({ frame: this.drawn, stale: false, ...(screen !== undefined ? { screen } : {}), noDisplay: target, placeholders: [], lit: 0 });
+    this.showOverlay();
+    this.view?.setStale(false);
   }
 
   // markStale

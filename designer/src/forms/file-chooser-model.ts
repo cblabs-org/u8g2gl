@@ -14,8 +14,9 @@
  *                goes (`fonts/` or `images/`);
  *              - the name a new element gets from its file, made a valid
  *                identifier (the validator's rule: `[a-z][a-z0-9_]*`, no
- *                `__`, no reserved prefix, no C++ keyword) and unique among the
- *                names already taken;
+ *                `__`, no reserved prefix, no C++ keyword, by core's
+ *                `identifierFromText()`) and unique among the names already
+ *                taken;
  *              - why an import path is refused, if it is;
  *              - a PNG's width and height, from its IHDR chunk.
  *
@@ -31,8 +32,7 @@
  * - pngSize():           A PNG's width and height, or undefined
  */
 
-import { CPP_KEYWORDS } from '@u8g2gl/core/schema/cpp-keywords.js';
-import { RESERVED_IDENTIFIER_PREFIXES } from '@u8g2gl/core/resolver/index.js';
+import { identifierFromText } from '@u8g2gl/core/resolver/index.js';
 import { checkProjectPath, refusedPathMessage } from '@u8g2gl/core/project-fs/index.js';
 
 /** What one kind's chooser lists and imports. */
@@ -103,19 +103,14 @@ export function filesOfKind(paths: readonly string[], kind: FileKind): readonly 
  *               namespace, built-in and BDF alike; so do images).
  */
 export function derivedName(path: string, kind: FileKind, taken: ReadonlySet<string>): string {
-  // --- Step 1: The base name, as an identifier ---
+  // --- Step 1: The file's name without its extension, as a valid identifier ---
+  // The fix-up is core's, shared with `u8g2gl init`'s project name, so the two
+  // cannot disagree about what a valid name is made from (§13.4).
   const file = path.slice(path.lastIndexOf('/') + 1);
   const dot = file.lastIndexOf('.');
-  const base = (dot <= 0 ? file : file.slice(0, dot))
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '');
+  const name = identifierFromText(dot <= 0 ? file : file.slice(0, dot), kind.stem);
 
-  // --- Step 2: Prefixed where the validator would refuse it as it is ---
-  const needsStem = base === '' || /^[0-9]/.test(base) || CPP_KEYWORDS.has(base) || RESERVED_IDENTIFIER_PREFIXES.some((prefix) => base.startsWith(prefix));
-  const name = needsStem ? (base === '' ? kind.stem : `${kind.stem}_${base}`) : base;
-
-  // --- Step 3: Unique among the names already taken ---
+  // --- Step 2: Unique among the names already taken ---
   if (!taken.has(name)) return name;
   for (let n = 2; ; n++) {
     if (!taken.has(`${name}_${n}`)) return `${name}_${n}`;

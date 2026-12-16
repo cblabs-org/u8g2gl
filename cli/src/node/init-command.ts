@@ -1,0 +1,295 @@
+/**
+ * U8G2GL — declarative UI for U8G2 monochrome displays
+ * Copyright (c) 2026 Matt McNeill (CB Labs)
+ * SPDX-License-Identifier: MIT
+ *
+ * File: src/node/init-command.ts
+ * Purpose: `u8g2gl init` — the first step of a new project. It writes the
+ *          smallest project the designer can open and the validator accepts,
+ *          so an author starts from an empty folder without hand-writing XML
+ *          they have not read about yet. The display may be left for the
+ *          designer's display picker, because choosing one is easier there
+ *          than recalling a U8G2 constructor name (design_spec §5.1).
+ * Description: `parseInitArgs` turns `init [dir] [--name <name>] [--display
+ *              <setup>]` into options. `runInitCommand` checks everything
+ *              before writing anything — the name against §13.4, the display
+ *              against the catalogue exactly as `u8g2gl display` resolves it,
+ *              and that none of the three files exists — then creates the
+ *              folder if needed and writes `u8g2gl.xml`, `globals.xml` and
+ *              `screens/screen_main.xml`. It never overwrites. It prints what
+ *              it wrote and the next step, or one JSON object under `--json`,
+ *              and returns the exit code rather than exiting, so it can be
+ *              tested. `initFiles` is the text of the three files, pure.
+ *
+ * Exports:
+ * - InitArgs:            The parsed command line
+ * - parseInitArgs():     Parse it, or say why it is wrong
+ * - InitFile:            One file init writes: project-relative path and text
+ * - initFiles():         The three files for a name and an optional display
+ * - InitCommandIo:       Where output goes
+ * - runInitCommand():    Run it; returns the exit code
+ */
+
+import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join, resolve } from 'node:path';
+import { DEFAULT_LABEL_FONT } from '../core/fonts/index.js';
+import { identifierFromText } from '../core/resolver/index.js';
+import { CURRENT_SCHEMA_VERSION } from '../core/schema/schema-version.js';
+import type { Diagnostic } from '../core/schema/diagnostic.js';
+import { checkNameRule } from '../core/validator/validate-identifiers.js';
+import { lookupSetup } from './display-setup.js';
+
+/**
+ * The stable code `init` refuses an existing file with ([D-16], §15.3). A CLI
+ * code, like `U8G2GL_USAGE`: nothing in a project is wrong, the command simply
+ * will not overwrite one. Public and stable; renaming it is a breaking change.
+ */
+const PROJECT_EXISTS_CODE = 'U8G2GL_PROJECT_EXISTS';
+
+/** What a name made from the folder starts with when the folder's name alone is refused (`2024` → `project_2024`). */
+const PROJECT_NAME_STEM = 'project';
+
+/** The one target a new project declares, and its one screen. */
+const TARGET_NAME = 'main';
+const SCREEN_NAME = 'main';
+
+/** The parsed `init` command line. */
+export interface InitArgs {
+  /** The project folder as typed, `.` when none was. */
+  readonly dir: string;
+  /** `--name`, when given; otherwise the folder's name is made valid. */
+  readonly name: string | undefined;
+  /** `--display`, when given; otherwise the target has no display yet. */
+  readonly display: string | undefined;
+}
+
+/** Where the command's output goes. */
+export interface InitCommandIo {
+  readonly out: (line: string) => void;
+  readonly err: (line: string) => void;
+}
+
+/** One file `init` writes. */
+export interface InitFile {
+  /** Project-relative, `/`-separated. */
+  readonly path: string;
+  readonly text: string;
+}
+
+/**
+ * @brief Parses `init [dir] [--name <name>] [--display <setup>]`.
+ *
+ * Strict, as `generate` is: a command that writes files must not silently
+ * ignore a mistyped flag.
+ *
+ * @param args Subcommand arguments, global flags (`--json`) already removed.
+ * @return The options, or `{ error }` with the message for a usage error.
+ */
+export function parseInitArgs(args: readonly string[]): InitArgs | { readonly error: string } {
+  let dir: string | undefined;
+  let name: string | undefined;
+  let display: string | undefined;
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] ?? '';
+    if (arg === '--name' || arg === '--display') {
+      const value = args[i + 1];
+      if (value === undefined || value.startsWith('-')) {
+        return { error: `${arg} needs a value.` };
+      }
+      i++;
+      if (arg === '--name') name = value;
+      else display = value;
+    } else if (arg.startsWith('-')) {
+      return { error: `Unknown option '${arg}' for init.` };
+    } else if (dir === undefined) {
+      dir = arg;
+    } else {
+      return { error: `init takes one folder; got '${dir}' and '${arg}'.` };
+    }
+  }
+  return { dir: dir ?? '.', name, display };
+}
+
+/**
+ * @brief The text of the three files a new project starts with.
+ *
+ * In the house XML style the fixtures use: an XML declaration, 4-space indent,
+ * a trailing newline. Pure, so the exact text can be tested.
+ *
+ * @param name  The project's name; must already satisfy §13.4.
+ * @param setup The target's display setup, or undefined for a target with no
+ *              display yet (§5.1), which the designer's display picker sets.
+ * @return `u8g2gl.xml`, `globals.xml` and `screens/screen_main.xml`, in that order.
+ */
+export function initFiles(name: string, setup: string | undefined): readonly InitFile[] {
+  const target = setup === undefined ? `<target name="${TARGET_NAME}" />` : `<target name="${TARGET_NAME}" setup="${setup}" />`;
+  return [
+    {
+      path: 'u8g2gl.xml',
+      text:
+        '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        `<u8g2gl schema="${CURRENT_SCHEMA_VERSION}" name="${name}" version="0.1.0">\n` +
+        '    <targets>\n' +
+        `        ${target}\n` +
+        '    </targets>\n' +
+        '</u8g2gl>\n',
+    },
+    {
+      path: 'globals.xml',
+      text:
+        '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        '<globals>\n' +
+        '    <fonts>\n' +
+        `        <builtin name="${DEFAULT_LABEL_FONT}" />\n` +
+        '    </fonts>\n' +
+        '</globals>\n',
+    },
+    {
+      path: `screens/screen_${SCREEN_NAME}.xml`,
+      text:
+        '<?xml version="1.0" encoding="UTF-8"?>\n' +
+        `<screen name="${SCREEN_NAME}">\n` +
+        '    <view>\n' +
+        '    </view>\n' +
+        '</screen>\n',
+    },
+  ];
+}
+
+// shellWord
+// A folder as the next-step command should spell it: as typed, quoted only
+// when the shell would split it.
+//   dir — the folder as typed
+function shellWord(dir: string): string {
+  return /^[A-Za-z0-9_./~-]+$/.test(dir) ? dir : `'${dir.replace(/'/g, `'\\''`)}'`;
+}
+
+// refusal
+// A refusal diagnostic naming no file: the fault is in the command line or the
+// folder, not in a project's text.
+//   code    — its stable code
+//   message — what was refused, and why
+//   extra   — further fields, such as the offending text
+function refusal(code: string, message: string, extra: Partial<Diagnostic> = {}): Diagnostic {
+  return { code, severity: 'error', file: '', line: 1, column: 1, message, ...extra };
+}
+
+/**
+ * @brief The `init` command.
+ *
+ * Exit status: 0 when the three files were written; 1 when refused (an
+ * invalid `--name`, an unknown `--display`, a file already there, or a
+ * `dir` that is not a folder), in which case nothing is written. A usage error
+ * (exit 2) is the caller's, from {@link parseInitArgs}.
+ *
+ * `--json` prints one object, as `generate` does:
+ * `{ "files": [{ "path", "action": "created" }], "diagnostics": [], "errors": 0,
+ * "warnings": 0, "project": { "dir", "name", "display" }, "next" }` —
+ * `display` is null without `--display`. Refused:
+ * `{ "files": [], "diagnostics": [...], "errors": 1, "warnings": 0 }`.
+ *
+ * @param args Parsed arguments.
+ * @param json Whether `--json` was given.
+ * @param io   Where output goes.
+ * @param cwd  The folder `dir` is relative to.
+ * @return The exit code.
+ */
+export function runInitCommand(args: InitArgs, json: boolean, io: InitCommandIo, cwd: string): number {
+  const root = resolve(cwd, args.dir);
+  const refuse = (diagnostic: Diagnostic): number => {
+    if (json) {
+      io.out(JSON.stringify({ files: [], diagnostics: [diagnostic], errors: 1, warnings: 0 }, null, 2));
+    } else {
+      io.err(`u8g2gl init: ${diagnostic.message}`);
+    }
+    return 1;
+  };
+
+  // --- Step 1: The name — given and checked, or made from the folder's ---
+  // A given name is refused rather than fixed: silently writing a name other
+  // than the one typed would surprise the author. The folder's name was never
+  // chosen as an identifier, so it is fixed up instead, as the designer names
+  // a font after its file.
+  let name: string;
+  if (args.name !== undefined) {
+    const invalid = checkNameRule(args.name, undefined, 'the project');
+    if (invalid !== undefined) {
+      return refuse({ ...invalid, file: '' });
+    }
+    name = args.name;
+  } else {
+    name = identifierFromText(basename(root), PROJECT_NAME_STEM);
+  }
+
+  // --- Step 2: The display, resolved as `u8g2gl display` resolves it ---
+  let setup: string | undefined;
+  if (args.display !== undefined) {
+    const found = lookupSetup(args.display);
+    if ('diagnostic' in found) {
+      return refuse(found.diagnostic);
+    }
+    setup = found.record.setup;
+  }
+
+  // --- Step 3: Refuse before writing anything: a folder that is a file, or any file already there ---
+  if (existsSync(root) && !statSync(root).isDirectory()) {
+    return refuse(refusal(PROJECT_EXISTS_CODE, `'${args.dir}' exists and is not a folder.`, { offendingText: args.dir }));
+  }
+  const files = initFiles(name, setup);
+  if (existsSync(join(root, 'u8g2gl.xml'))) {
+    return refuse(
+      refusal(PROJECT_EXISTS_CODE, `'${args.dir}' is already a U8G2GL project: it has a u8g2gl.xml. init never overwrites.`, {
+        offendingText: 'u8g2gl.xml',
+      }),
+    );
+  }
+  const present = files.filter((file) => existsSync(join(root, ...file.path.split('/'))));
+  if (present.length > 0) {
+    const named = present.map((file) => file.path).join(', ');
+    return refuse(
+      refusal(PROJECT_EXISTS_CODE, `'${args.dir}' already has ${named}. init never overwrites; move ${present.length === 1 ? 'it' : 'them'} aside first.`, {
+        offendingText: present[0]?.path ?? '',
+      }),
+    );
+  }
+
+  // --- Step 4: Write the three files ---
+  for (const file of files) {
+    const path = join(root, ...file.path.split('/'));
+    mkdirSync(dirname(path), { recursive: true });
+    // 'wx': fail rather than overwrite, should a file appear since Step 3.
+    writeFileSync(path, file.text, { flag: 'wx' });
+  }
+
+  // --- Step 5: Report what was written, and what to do next ---
+  const next = `u8g2gl design ${shellWord(args.dir)}`;
+  if (json) {
+    io.out(
+      JSON.stringify(
+        {
+          files: files.map((file) => ({ path: file.path, action: 'created' })),
+          diagnostics: [],
+          errors: 0,
+          warnings: 0,
+          project: { dir: args.dir, name, display: setup ?? null },
+          next,
+        },
+        null,
+        2,
+      ),
+    );
+    return 0;
+  }
+  io.out(`Created U8G2GL project '${name}' in ${args.dir}:`);
+  for (const file of files) {
+    io.out(`  created: ${file.path}`);
+  }
+  io.out('');
+  if (setup === undefined) {
+    io.out(`Target '${TARGET_NAME}' has no display yet: choose one in the designer's display picker.`);
+  } else {
+    io.out(`Target '${TARGET_NAME}' uses ${setup}.`);
+  }
+  io.out(`Next: ${next}`);
+  return 0;
+}

@@ -19,16 +19,20 @@
  *              queue records as the job's error. The two failures that mean
  *              "this machine cannot build", not "this project is wrong", also
  *              carry a code (EDITOR_WASM_FAILURE), so the designer can show
- *              the no-toolchain state without parsing the message.
+ *              the no-toolchain state without parsing the message, and so
+ *              does a target with no display yet (`no-display`), which is an
+ *              unfinished project rather than a failed build.
  *
  * Exports:
  * - EDITOR_WASM_FAILURE:      The failure codes the job's record can carry
  * - EditorWasmFailureCode:    One of them
+ * - refusedOnlyForNoDisplay(): Whether a failed build's only error is a target with no display
  * - EditorWasmJobOptions:     Where the job builds, and with what
  * - parseEditorWasmParams():  The optimisation level a request asks for
  * - registerEditorWasmJob():  Register the job on a build queue
  */
 
+import { DIAGNOSTIC_CODES, type Diagnostic } from '../../../core/schema/diagnostic.js';
 import { BuildJobFailure, type BuildQueue } from '../build-queue.js';
 import { formatDiagnostics } from '../../format-diagnostic.js';
 import { detectToolchain, noToolchainMessage, type ToolchainRequest } from '../../toolchain/detect-toolchain.js';
@@ -43,11 +47,30 @@ import { locateFrameworkRoot } from './framework-sources.js';
  * - `no-emscripten`:  no usable Emscripten of the pinned version
  * - `no-source-tree`: no framework sources, neither staged in the package nor
  *   in a source tree beside the CLI
+ * - `no-display`:     the target the build generates for has no display yet
+ *   (design_spec §5.1), and nothing else refuses the build: an unfinished
+ *   project, which builds once a display is chosen, not a broken one
  */
 export const EDITOR_WASM_FAILURE = {
   noEmscripten: 'no-emscripten',
   noSourceTree: 'no-source-tree',
+  noDisplay: 'no-display',
 } as const;
+
+/**
+ * @brief Whether a failed build was refused only because its target has no
+ *        display yet: every error is U8G2GL_TARGET_NO_DISPLAY, and there is one.
+ *
+ * Decided by the stable code alone, never the message. Any other error beside
+ * it makes the build an ordinary failure, so a real defect is never hidden
+ * behind the unfinished state.
+ *
+ * @param diagnostics The failed build's diagnostics.
+ */
+export function refusedOnlyForNoDisplay(diagnostics: readonly Diagnostic[]): boolean {
+  const errors = diagnostics.filter((d) => d.severity === 'error');
+  return errors.length > 0 && errors.every((d) => d.code === DIAGNOSTIC_CODES.TARGET_NO_DISPLAY);
+}
 
 /** One of EDITOR_WASM_FAILURE's codes. */
 export type EditorWasmFailureCode = (typeof EDITOR_WASM_FAILURE)[keyof typeof EDITOR_WASM_FAILURE];
@@ -107,6 +130,15 @@ export function registerEditorWasmJob(queue: BuildQueue, options: EditorWasmJobO
       optimisation: parseEditorWasmParams(params),
     });
     if (build.status === 'failed') {
+      // No display yet is a state the designer shows calmly, as it does a
+      // missing toolchain: a code, and no diagnostics for Problems, whose
+      // live validation already carries the target's warning.
+      if (refusedOnlyForNoDisplay(build.diagnostics)) {
+        throw new BuildJobFailure(
+          EDITOR_WASM_FAILURE.noDisplay,
+          'the target has no display yet: the project editor Wasm is built once one is chosen',
+        );
+      }
       throw new Error(formatDiagnostics(build.diagnostics, undefined, { color: false }).trimEnd());
     }
     return build;

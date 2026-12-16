@@ -39,6 +39,8 @@
  *   IdentifierKind, IdentifierSource, MangledIdentifier, ScreenIdentifiers,
  *   IdentifierTable, MangleInput, the per-kind spelling helpers and
  *   mangleIdentifiers (mangle.ts)
+ * - identifierFromText (identifier-from-text.ts) — §13.4's fix-up for a name
+ *   made from a file's or a folder's name
  */
 
 export {
@@ -159,3 +161,4 @@ export {
   type IdentifierTable,
   type MangleInput,
 } from './mangle.js';
+export { identifierFromText } from './identifier-from-text.js';

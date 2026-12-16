@@ -22,7 +22,7 @@ import { pathToFileURL } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { BuildQueue } from '../../../../src/node/design/build-queue.js';
 import { buildEditorWasm, EDITOR_WASM_JOB, type EditorWasmBuild } from '../../../../src/node/design/build/editor-wasm-build.js';
-import { registerEditorWasmJob } from '../../../../src/node/design/build/editor-wasm-job.js';
+import { refusedOnlyForNoDisplay, registerEditorWasmJob } from '../../../../src/node/design/build/editor-wasm-job.js';
 import { detectToolchain, type SelectedToolchain } from '../../../../src/node/toolchain/detect-toolchain.js';
 import { nodeToolchainHost } from '../../../../src/node/toolchain/toolchain-host.js';
 import { toolchainCacheRoot } from '../../../../src/node/toolchain/toolchain-paths.js';
@@ -177,6 +177,18 @@ describe.skipIf(toolchain === undefined)('the project editor Wasm build (needs E
     expect(done?.status, done?.error).toBe('succeeded');
     expect((done?.result as { buildHash: string }).buildHash).toMatch(/^[0-9a-f]{64}$/);
   }, 120_000);
+
+  it('refuses a target with no display yet with the no-display code, not a failure to report', async () => {
+    const unfinished = join(makeTempDir('wasm-no-display'), 'project');
+    cpSync(DEPARTURES_PROJECT, unfinished, { recursive: true });
+    const manifest = join(unfinished, 'u8g2gl.xml');
+    writeFileSync(manifest, readFileSync(manifest, 'utf8').replace(/ setup="[^"]*"/, ''));
+    const queue = new BuildQueue(unfinished);
+    registerEditorWasmJob(queue, { buildCacheRoot: cache, frameworkRoot: FRAMEWORK_ROOT });
+    const record = queue.submit(EDITOR_WASM_JOB, {});
+    await queue.idle();
+    expect(queue.get(record!.id)).toMatchObject({ status: 'failed', code: 'no-display', error: expect.stringMatching(/no display yet/) });
+  }, 120_000);
 });
 
 describe('the editor-wasm job without a toolchain', () => {
@@ -208,5 +220,20 @@ describe('the editor-wasm job without a toolchain', () => {
       error: expect.stringMatching(/no U8G2GL framework sources/),
     });
     expect(runs).toEqual([]);
+  });
+});
+
+describe('refusedOnlyForNoDisplay()', () => {
+  const diagnostic = (code: string, severity: 'error' | 'warning') => ({ code, severity, file: 'u8g2gl.xml', line: 4, column: 9, message: 'm' }) as const;
+
+  it('is true only when every error is U8G2GL_TARGET_NO_DISPLAY', () => {
+    expect(refusedOnlyForNoDisplay([diagnostic('U8G2GL_TARGET_NO_DISPLAY', 'error')])).toBe(true);
+    expect(refusedOnlyForNoDisplay([diagnostic('U8G2GL_TARGET_NO_DISPLAY', 'error'), diagnostic('U8G2GL_OFF_PANEL', 'warning')])).toBe(true);
+  });
+
+  it('is false beside any other error, and with no error at all, so a real defect is never hidden', () => {
+    expect(refusedOnlyForNoDisplay([diagnostic('U8G2GL_TARGET_NO_DISPLAY', 'error'), diagnostic('U8G2GL_EDITOR_COMPILE', 'error')])).toBe(false);
+    expect(refusedOnlyForNoDisplay([diagnostic('U8G2GL_TARGET_NO_DISPLAY', 'warning')])).toBe(false);
+    expect(refusedOnlyForNoDisplay([])).toBe(false);
   });
 });

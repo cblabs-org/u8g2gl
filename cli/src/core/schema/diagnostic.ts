@@ -232,6 +232,19 @@ export const DIAGNOSTIC_CODES = {
    */
   UNKNOWN_TARGET: 'U8G2GL_UNKNOWN_TARGET',
   /**
+   * A `<target>` names no display yet: neither `setup` nor `<display setup>`
+   * is written (§5.1). A new project starts this way, so the display can be
+   * chosen in the designer's display picker rather than typed from memory.
+   *
+   * **Emitted at two severities**, as `NOT_YET_SUPPORTED` is: `validate` (and
+   * the designer) report a `warning` for every such target, because the
+   * project is not broken, only unfinished; `generate` reports an `error` for
+   * the one target it builds, and writes nothing, because there is no display
+   * to build for. Code and location — the `<target>` tag — are identical under
+   * both. Geometry is not checked against a target with no display.
+   */
+  TARGET_NO_DISPLAY: 'U8G2GL_TARGET_NO_DISPLAY',
+  /**
    * A coordinate expression names `#<constant>` that neither `globals.xml`
    * `<consts>` nor the built-ins (`#screen_width`, `#screen_height`,
    * `#parent_width`, `#parent_height`) declare (§7.2). Suggestions carry the

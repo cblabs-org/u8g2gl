@@ -1,0 +1,100 @@
+/**
+ * U8G2GL — declarative UI for U8G2 monochrome displays
+ * Copyright (c) 2026 Matt McNeill (CB Labs)
+ * SPDX-License-Identifier: MIT
+ *
+ * File: test/integration/init.test.ts
+ * Purpose: The first-run journey through the built CLI, as an author types it:
+ *          `init`, then `validate` and `generate` on what it wrote, with and
+ *          without `--display`. What each command prints is the contract
+ *          here, because it is what tells the author what to do next.
+ * Description: Runs dist/node/cli.js in a child process against folders under
+ *              cli/tmp/. In-process coverage of init's files and refusals is
+ *              test/node/init-command.test.ts.
+ */
+
+import { spawnSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { afterAll, describe, expect, it } from 'vitest';
+import { makeTempDir, removeTempDirs } from '../node/design/temp-project.js';
+
+const CLI = resolve(__dirname, '../../dist/node/cli.js');
+const SETUP = 'U8G2_SSD1306_128X64_NONAME_F_HW_I2C';
+
+afterAll(removeTempDirs);
+
+// cli
+// Runs the built CLI in `cwd`.
+function cli(args: readonly string[], cwd: string): { code: number; stdout: string; stderr: string } {
+  const run = spawnSync(process.execPath, [CLI, ...args], { cwd, encoding: 'utf8', env: { ...process.env, NO_COLOR: '1' } });
+  return { code: run.status ?? -1, stdout: run.stdout, stderr: run.stderr };
+}
+
+describe('u8g2gl init, then validate and generate', () => {
+  it('is listed by --help', () => {
+    const help = cli(['--help'], makeTempDir('init-cli'));
+    expect(help.stdout).toContain('  init       Start a new project');
+    expect(help.stdout).toContain('u8g2gl init [dir]');
+  });
+
+  it('with --display: validate is clean and generate builds', () => {
+    const cwd = makeTempDir('init-cli');
+    const init = cli(['init', 'board', '--display', SETUP], cwd);
+    expect(init.code).toBe(0);
+    expect(init.stdout).toContain('Next: u8g2gl design board');
+
+    const validate = cli(['validate', 'board'], cwd);
+    expect(validate.code).toBe(0);
+    expect(validate.stdout).toBe(
+      `Geometry checked against target 'main' (${SETUP}, 128x64); 'generate --target' checks the target it builds.\n` +
+        'Validation passed: 0 errors, 0 warnings.\n',
+    );
+
+    const generate = cli(['generate', 'board', '--json'], cwd);
+    expect(generate.code).toBe(0);
+    const parsed = JSON.parse(generate.stdout) as { files: { path: string }[]; errors: number; warnings: number };
+    expect(parsed.errors).toBe(0);
+    expect(parsed.warnings).toBe(0);
+    expect(parsed.files.map((f) => f.path)).toContain('ui.hpp');
+  });
+
+  it('without: validate warns once and passes, generate refuses and writes nothing', () => {
+    const cwd = makeTempDir('init-cli');
+    const init = cli(['init', 'board'], cwd);
+    expect(init.code).toBe(0);
+    expect(init.stdout).toContain("Target 'main' has no display yet: choose one in the designer's display picker.");
+
+    const validate = cli(['validate', 'board'], cwd);
+    expect(validate.code).toBe(0);
+    expect(validate.stdout).toBe(
+      'warning: u8g2gl.xml:4:9\n' +
+        "   Target 'main' has no display yet: choose one in the designer's display picker, or set setup.\n" +
+        '   |\n' +
+        ' 4 |         <target name="main" />\n' +
+        '   |         ^^^^^^^\n' +
+        '\n' +
+        "Target 'main' has no display yet: geometry bounds were not checked.\n" +
+        'Validation passed: 0 errors, 1 warning(s).\n',
+    );
+
+    const json = JSON.parse(cli(['validate', 'board', '--json'], cwd).stdout) as { diagnostics: { code: string; severity: string }[]; errors: number; warnings: number };
+    expect(json.errors).toBe(0);
+    expect(json.diagnostics.map((d) => [d.code, d.severity])).toEqual([['U8G2GL_TARGET_NO_DISPLAY', 'warning']]);
+
+    const generate = cli(['generate', 'board'], cwd);
+    expect(generate.code).toBe(1);
+    expect(generate.stderr).toContain(
+      "error: u8g2gl.xml:4:9\n   'generate' needs a display. Target 'main' has no display yet: choose one in the designer's display picker, or set setup.\n",
+    );
+    expect(generate.stderr).toContain('Generation refused: 1 error(s), 0 warning(s). Nothing was written.');
+    expect(existsSync(join(cwd, 'board', 'generated'))).toBe(false);
+  });
+
+  it('a usage error is exit 2, JSON under --json', () => {
+    const cwd = makeTempDir('init-cli');
+    const bad = cli(['init', '--json', '--colour'], cwd);
+    expect(bad.code).toBe(2);
+    expect(JSON.parse(bad.stdout)).toMatchObject({ files: [], errors: 1, diagnostics: [{ code: 'U8G2GL_USAGE', message: "Unknown option '--colour' for init." }] });
+  });
+});

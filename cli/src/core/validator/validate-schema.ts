@@ -859,15 +859,20 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
           );
         }
 
+        // A target with no display yet is unfinished, not broken (§5.1): a
+        // warning here, at the target's tag; `generate` raises the same code
+        // to an error for the target it builds.
         if (!target.setup) {
-          diagnostics.push(
-            createDiagnostic(
-              DIAGNOSTIC_CODES.MISSING_REQUIRED,
-              `Missing required attribute 'setup' on target '${target.name}'.`,
+          diagnostics.push({
+            ...createDiagnostic(
+              DIAGNOSTIC_CODES.TARGET_NO_DISPLAY,
+              `Target '${target.name}' has no display yet: choose one in the designer's display picker, or set setup.`,
               target.loc,
-              'setup',
+              // The tag is what the location points at, so the caret spans it.
+              '<target',
             ),
-          );
+            severity: 'warning',
+          });
         }
 
         if (target.rotation && !VALID_ROTATIONS.has(target.rotation)) {

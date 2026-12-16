@@ -9,18 +9,40 @@ package is its command-line tool: it validates a project, generates the C++,
 and serves a designer in your browser where you edit the XML beside a live
 pixel-exact canvas.
 
+## Getting started
+
+Start from an empty folder:
+
+```sh
+npx u8g2gl init my-display     # write a minimal project into my-display/
+npx u8g2gl design my-display   # open it in the designer
+```
+
+`init` writes `u8g2gl.xml` (one target, `main`), `globals.xml` (one font) and
+`screens/screen_main.xml` (an empty screen), and the project validates as it
+stands. The designer's canvas then asks you to choose a display, with a
+picker that walks controller, size and wiring, so you never need to know a
+U8G2 constructor name. If you do know it, give it at once:
+`npx u8g2gl init my-display --display U8G2_SSD1306_128X64_NONAME_F_HW_I2C`.
+
 ## Commands
 
 Run it with `npx`, from a project directory (one containing `u8g2gl.xml`), or
 install it as a development dependency.
 
 ```sh
+npx u8g2gl init [dir]          # start a new project
 npx u8g2gl validate            # check the project against the schema
 npx u8g2gl generate            # validate, then write the generated C++
 npx u8g2gl design              # open the project in the designer
 npx u8g2gl display <setup> --snippet   # the board code that constructs a display
 ```
 
+- **`init [dir]`** writes a new project's three files into `dir` (the current
+  folder by default, created if missing) and never overwrites one. The
+  project is named after the folder unless `--name` gives a name; its target
+  has no display until you choose one in the designer, or give `--display
+  <setup>`. Until it has one, `validate` warns and `generate` refuses.
 - **`validate [path]`** checks every file and reports each problem with its
   file, line and column, and a stable code. `--fix-names` names unnamed
   elements in place.

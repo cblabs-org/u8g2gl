@@ -8,6 +8,27 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
+Unreleased	cli	U8G2GL
+  * u8g2gl init [dir] writes a new project that validates: u8g2gl.xml (one
+    target, main), globals.xml declaring the default font
+    (DEFAULT_LABEL_FONT, u8g2_font_6x10_tr) and an empty
+    screens/screen_main.xml. The name is the folder's, made valid under
+    design spec §13.4, unless --name gives one; --display <setup> is
+    resolved as u8g2gl display resolves it. It never overwrites, refusing
+    with U8G2GL_PROJECT_EXISTS. design on a folder with no u8g2gl.xml now
+    names u8g2gl init as the next step. A <target> may have no display yet
+    (§5.1), within schema 0.7, which did not move: validate warns with
+    U8G2GL_TARGET_NO_DISPLAY and checks no geometry against it, where a
+    missing setup used to be U8G2GL_MISSING_REQUIRED, and generate refuses
+    the target it builds with the same code as an error. The designer's
+    canvas shows "Choose a display to start" for such a target, with a
+    button opening its display picker, and its editor Wasm build is
+    refused with the job code no-display, which the status bar shows as
+    "waiting for a display" rather than a failure, adding nothing to
+    Problems; saving a display builds it. The name fix-up the file chooser
+    used is now core's identifierFromText(), shared with init. No golden
+    moves.
+
 2026-12-14	cli v0.41.xx	U8G2GL
   * 0.41.0: A container whose position is bound may hold children (design
     spec §7.2, closing Q-16), within schema 0.7, which did not move. The

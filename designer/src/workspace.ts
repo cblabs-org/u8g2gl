@@ -41,6 +41,7 @@
  *     - formHighlight:  The range of the project-file form's focused section, for the XML
  *     - formCaret:      Where the XML caret is in a project file, for its form
  *     - formReveal:     The form section the Explorer last asked to show
+ *     - displayPickerRequest: The target whose display picker the canvas asked to open
  *     - fontBrowse:     A font field's "Browse fonts…", while the Fonts view serves it
  *
  *     Lifecycle:
@@ -53,6 +54,7 @@
  *     - saveAll():      ⌘⌥S: every unsaved document, one at a time
  *     - openFile():     Ask the layout to show a file
  *     - revealFormSection(): Open a project file at a section of its form
+ *     - openDisplayPicker(): Open a target's display picker in u8g2gl.xml's form
  *     - onOpenFile():   The layout's subscription to those requests
  *     - showOutput():   Ask the layout to bring Output to the front
  *     - onShowOutput(): The layout's subscription to those requests
@@ -179,6 +181,11 @@ export class Workspace {
    * same section asked for twice is shown twice.
    */
   readonly formReveal = new Observable<{ readonly path: string; readonly key: string; readonly seq: number } | undefined>(undefined);
+  /**
+   * The target whose display picker the canvas's "Choose a display…" asked to
+   * open, by its form key; the picker opens itself and clears it.
+   */
+  readonly displayPickerRequest = new Observable<{ readonly key: string; readonly seq: number } | undefined>(undefined);
 
   private readonly openListeners = new Set<(request: OpenRequest) => void>();
   private readonly outputListeners = new Set<() => void>();
@@ -395,6 +402,22 @@ export class Workspace {
   revealFormSection(path: string, key: string): void {
     this.openFile({ path });
     this.formReveal.set({ path, key, seq: (this.formReveal.get()?.seq ?? 0) + 1 });
+  }
+
+  /**
+   * @brief Opens `u8g2gl.xml`'s form at a target and opens its display picker:
+   *        the canvas's "Choose a display…" for a target with no display yet.
+   *
+   * @param target The target's name; nothing happens if the last run has no
+   *               target of that name.
+   */
+  openDisplayPicker(target: string): void {
+    const index = this.loop.lastRun.get()?.result.model.project.targets.findIndex((t) => t.name === target) ?? -1;
+    if (index < 0) return;
+    // The form keys a target by its index in <targets> (form-model.ts).
+    const key = `u8g2gl.xml>targets#${index}`;
+    this.revealFormSection('u8g2gl.xml', key);
+    this.displayPickerRequest.set({ key, seq: (this.displayPickerRequest.get()?.seq ?? 0) + 1 });
   }
 
   /** @brief The layout's subscription to open requests; returns the unsubscribe. */

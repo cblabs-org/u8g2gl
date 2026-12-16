@@ -407,7 +407,7 @@ describe('U8G2GL CLI End-to-End Integration', () => {
 
     expect(res.code).toBe(1);
     expect(res.stderr).toContain('Unknown command: nonexistent');
-    expect(res.stderr).toContain('Available commands: validate, find, catalogue');
+    expect(res.stderr).toContain('Available commands: init, validate, find, catalogue');
   });
 });
 
