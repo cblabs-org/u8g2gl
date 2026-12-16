@@ -42,7 +42,7 @@ no-display `init` could never validate: Q2a as planned was impossible. The owner
 |---|---|---|
 | WO1 | `u8g2gl-u1/wo1-init` | done and PA-verified 2026-12-16 (`a9c3be6d`) |
 | WO2 | `u8g2gl-u1/wo2-screens` (stacked on WO1) | done and PA-verified 2026-12-16 (`efe45b02`) |
-| WO3 | `u8g2gl-u1/wo3-declare-subject` (stacked on WO2) | issued 2026-12-16 |
+| WO3 | `u8g2gl-u1/wo3-declare-subject` (stacked on WO2) | done and PA-verified 2026-12-16 (`e40c6d37`) |
 | WO4 | — | — |
 | WO5 | — | — |
 
@@ -57,3 +57,4 @@ no-display `init` could never validate: Q2a as planned was impossible. The owner
 | 2026-12-16 | WO1 pushed; PR #93 opened. WO2 issued, stacked on WO1. |
 | 2026-12-16 | WO2 delivered (`b4a291ab`). PA verification: every suite passed one at a time (ctest 774, Wasm 9/9, CLI 3731, unit 468, e2e 245, production 3/3, check-package PASS), no golden moved. In the browser New screen… (duplicate refused, `home` written and opened), the `globals.xml` form creating the file on a first subject, and the canvas Add `<view>` all worked; but from a fresh load the Problems-row Add `<view>` silently did nothing and the canvas showed a blank frame, because the e2e opened the screen first. Sent back; fixed in `efe45b02` (the fix loads and opens the screen; the canvas names the first screen missing its `<view>` on load; the e2e now starts from a fresh load and was shown to fail on `b4a291ab`). PA re-verified: every suite passed (e2e 246, the rest unchanged); in the browser, from a fresh load, the canvas explains the problem and the Problems-row fix opens, edits and saves the screen. A stale editor-build error after the save remains: WO4's rebuild trigger. |
 | 2026-12-16 | WO2 pushed; PR #94 opened, stacked on #93. WO3 issued, stacked on WO2. |
+| 2026-12-16 | WO3 delivered (`e40c6d37`). PA verification: every suite passed one at a time (ctest 774, Wasm 9/9, CLI 3731, unit 478, e2e 250, production 3/3, check-package PASS), no golden moved. In the browser, on a fresh `init` project with one label, from a fresh load: the label's `bind_text` offers Declare a subject…, suggesting `label_1_text`, string, `max_len` 32 shown as 33 bytes of RAM; Declare then Save all wrote the subject to `globals.xml` and the binding to the screen, and `validate` passes with 0/0. The canvas then showed "binding 'bind_text' refused": the editor is not rebuilt after a `globals.xml` change, which is user-test blocker 6 and WO4's fix. Accepted deviation: the no-globals e2e asserts no *new* error, as the fixture's label starts with an undeclared font. Enum subjects are not offered by the affordance (declaring one needs its values); they stay in the `globals.xml` form. |
