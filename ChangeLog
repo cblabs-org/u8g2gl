@@ -56,6 +56,19 @@ Unreleased	cli	U8G2GL
     missing, then binds the field to it: two edits in two documents, each
     undone in its own (owner decision Q3a). The initial value is set in
     the globals.xml form. No version moves; no golden moves.
+  * The designer's editor build follows saves (U-1 WO4). Saving globals.xml
+    or any screen now requests a project editor Wasm build, as widgets/ and
+    u8g2gl.xml did, because subjects, bindings and flag conditions size the
+    binding pool it compiles in; a label bound with Declare a subject… is
+    drawn once saved, with no other change. A save that changes no
+    capacity finishes at the loaded build hash and swaps nothing; a
+    successful build clears a failed one's U8G2GL_EDITOR_BUILD error. Before
+    saving, a scene the project's build refuses for an out-of-date binding
+    pool (the bridge's "binding '…' refused" or "flag directive '…'
+    refused", the model valid and the project's own build loaded) shows
+    "The canvas's editor build is out of date for this scene: save to
+    rebuild." with a Save button, not an error. No version moves; no golden
+    moves.
 
 2026-12-14	cli v0.41.xx	U8G2GL
   * 0.41.0: A container whose position is bound may hold children (design
