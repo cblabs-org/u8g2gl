@@ -37,7 +37,9 @@
  *              toolbar says so (`design-hidden-badge.tsx`). While the
  *              active target has no display yet, the frame gives way to
  *              "Choose a display to start" (`NoDisplayPrompt`), whose button
- *              opens that target's display picker. While a project
+ *              opens that target's display picker. A screen with no
+ *              `<view>` gets a note under the banner with **Add `<view>`**
+ *              (`MissingViewPrompt`). While a project
  *              file is the active file, its form covers the panel
  *              (`forms/project-form.tsx`), with the canvas still beneath.
  *
@@ -63,6 +65,8 @@ import { useEffect, useRef, useState } from 'react';
 import { CanvasView } from '../canvas/canvas-view';
 import { CanvasEditor } from '../editing/canvas-editor';
 import { planInsert } from '../editing/insert-element';
+import { addViewEdits, ADD_VIEW_LABEL, isMissingView } from '../editing/add-view';
+import { classifyProjectFile } from '../project/project-model';
 import { deletedNames } from '../editing/structure-edits';
 import { parseCst } from '@u8g2gl/core/cst/index.js';
 import { projectNames } from '../documents/element-names';
@@ -78,6 +82,7 @@ import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
 import { ProjectFormHost } from '../forms/project-form';
+import { declareBuiltinFont } from '../forms/form-controller';
 import { groupFiles } from './explorer-groups';
 import { isCppSource } from './file-actions';
 
@@ -134,6 +139,7 @@ export function CanvasPanel(): React.JSX.Element {
         if (run === undefined) return undefined;
         return planInsert({ tag, file, x, y, texts: workspace.documents.texts(), base: run.result, assets: run.assets });
       },
+      declareFont: (name) => declareBuiltinFont(workspace, name),
       log: (line) => workspace.log(line),
       takenNames: () => {
         const run = loop.lastRun.get();
@@ -230,6 +236,7 @@ export function CanvasPanel(): React.JSX.Element {
       <div className="canvas-stage" ref={stage}>
         {state.stale && state.banner !== undefined && <div className="canvas-banner">{state.banner}</div>}
         {state.noDisplay !== undefined && <NoDisplayPrompt target={state.noDisplay} />}
+        <MissingViewPrompt />
         <TestRunDiffInfo />
         {/* The free frame's handle sits beside the frame, not in it, so the
             canvas's own gestures never see its drag. */}
@@ -266,6 +273,33 @@ function NoDisplayPrompt({ target }: { readonly target: string }): React.JSX.Ele
       <p className="dim">{`Target '${target}' has no display yet. The canvas draws the screen at the display's size.`}</p>
       <button type="button" className="action" onClick={() => workspace.openDisplayPicker(target)}>
         Choose a display…
+      </button>
+    </div>
+  );
+}
+
+/**
+ * @brief For a screen with no `<view>`, the one the canvas is showing: what is
+ *        wrong, and **Add `<view>`**, which writes the empty `<view>` into that
+ *        screen as one undo stop (`editing/add-view.ts`), as its Problems row's
+ *        fix does. Recognised from the validator's own diagnostic. Nothing
+ *        otherwise. Its own subscriptions, so the panel does not re-render.
+ */
+function MissingViewPrompt(): React.JSX.Element | null {
+  const workspace = useWorkspace();
+  const active = useObservable(workspace.activeFile);
+  const drawn = useObservable(workspace.canvasFile);
+  const problems = useObservable(workspace.problems);
+  const [editor] = useState(() => new CanvasEditor((path) => workspace.documents.open(path)));
+  // The screen the canvas is showing: the active file when it is a screen,
+  // else the one last drawn.
+  const file = active !== undefined && classifyProjectFile(active) === 'screen' ? active : drawn;
+  if (file === undefined || !problems.some((row) => row.file === file && isMissingView(row, workspace.documents.textOf(file)))) return null;
+  return (
+    <div className="canvas-missing-view" role="note" data-file={file}>
+      <p>{`${file.slice(file.lastIndexOf('/') + 1)} has no <view>, so there is nothing to draw or drop on.`}</p>
+      <button type="button" className="action" onClick={() => editor.apply(file, (text) => addViewEdits(text, file))}>
+        {ADD_VIEW_LABEL}
       </button>
     </div>
   );

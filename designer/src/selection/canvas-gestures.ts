@@ -49,7 +49,9 @@
  *              plans it (`insert-element.ts`), the editor writes it as one undo
  *              stop, and the new element is selected, its XML revealed without
  *              taking focus. A refused drop writes nothing; the reason is shown
- *              at the drop point and in Output.
+ *              at the drop point and in Output. A drop whose plan declares a
+ *              font (a label in a project with none) has the host declare it in
+ *              globals.xml first, its own undo stop there, then is written.
  *
  *              Pointer positions become device pixels through the frame
  *              canvas's on-screen box, so the answer is right at every zoom.
@@ -130,6 +132,12 @@ export interface GestureHost {
   readonly showVertices: (points: readonly Point[]) => void;
   /** Plans the insert of `tag` at device pixel (x, y) of the drawn screen; undefined before the first run. */
   readonly planInsert: (tag: string, file: string, x: number, y: number) => InsertPlan | undefined;
+  /**
+   * Declares a U8G2 built-in font in globals.xml, creating the file if need
+   * be, as its own undo stop there: what an insert's `declareFont` asks for
+   * before the insert itself is written. Resolves to whether it was declared.
+   */
+  readonly declareFont: (name: string) => Promise<boolean>;
   /** Appends a line to Output. */
   readonly log: (line: string) => void;
   /** Every name the project uses now, which a duplicate's copies must avoid. */
@@ -496,11 +504,29 @@ export class CanvasGestures {
     const plan = this.host.planInsert(tag, file, x, y);
     if (plan === undefined) return refuse('the canvas has not drawn a frame yet');
     if (plan.kind === 'refused') return refuse(plan.reason);
-    // The plan was made against the text now; anything else means it is stale.
+    this.showTip(undefined, event);
+    if (plan.declareFont === undefined) {
+      this.insert(file, plan);
+      return;
+    }
+    // A font the project does not declare yet: its <builtin> first, in
+    // globals.xml, then the insert, each its own undo stop in its own document.
+    void this.host.declareFont(plan.declareFont).then((declared) => {
+      if (declared) this.insert(file, plan);
+      else this.host.log(`Not inserted <${tag}>: ${plan.declareFont ?? ''} could not be declared in globals.xml`);
+    });
+  }
+
+  // insert
+  // Writes a planned insert as one undo stop and selects the new element. The
+  // plan was made against the text then; anything else now means it is stale,
+  // and nothing is written.
+  //   file — the drawn screen or manifest
+  //   plan — the insert
+  private insert(file: string, plan: InsertPlan & { readonly kind: 'insert' }): void {
     this.host.editor.apply(file, (text) => (text === plan.text ? plan.edits : []));
 
     // --- Step 3: The new element is the selection ---
-    this.showTip(undefined, event);
     this.cycler.reset();
     this.host.selection.select(file, [plan.name], 'canvas');
     this.host.element.focus({ preventScroll: true });

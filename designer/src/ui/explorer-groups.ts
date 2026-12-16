@@ -27,6 +27,7 @@
  * - ExplorerGroup:   A heading and its entries
  * - sourceOrder():   The order a widget's Source rows are listed in
  * - groupFiles():    The listing, grouped
+ * - withGlobals():   The listing with globals.xml in it, existing or not
  */
 
 import { classifyProjectFile } from '../project/project-model';
@@ -215,4 +216,17 @@ export function groupFiles(files: readonly string[]): ExplorerGroup[] {
     { title: 'Other files', entries: other },
   ];
   return groups.filter((group) => group.entries.length > 0);
+}
+
+/**
+ * @brief The listing with `globals.xml` in it even when the file does not
+ *        exist yet, so the Explorer always lists it and its form, from which
+ *        the first add creates it (ui_spec §6.4).
+ *
+ * @param files The listing, sorted.
+ * @return The listing, sorted, holding `globals.xml` once.
+ */
+export function withGlobals(files: readonly string[]): readonly string[] {
+  if (files.includes('globals.xml')) return files;
+  return [...files, 'globals.xml'].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 }

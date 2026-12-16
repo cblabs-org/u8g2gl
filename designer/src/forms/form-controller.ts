@@ -17,14 +17,22 @@
  *              text cannot be read, the last good form is kept and every
  *              change is refused.
  *
+ *              A project with no `globals.xml` shows its form empty
+ *              (`EMPTY_GLOBALS`), and `land()` creates the file before the
+ *              first change it makes (`globals-file.ts`), so every add the
+ *              form or the Fonts view makes works without one. Opening the
+ *              form writes nothing.
+ *
  * Exports:
  * - formOptions():          What reference fields offer, from the last run
  * - ProjectFormController:  One file's form, live
  *
  *     - state:     What the form draws
  *     - start():   Follow the buffer, the Problems rows and the run; returns the stop
- *     - apply():   Land a change
+ *     - apply():   Land a change on the document as it is
+ *     - land():    Land a change, creating a missing globals.xml first
  *     - refresh(): Read the form again now
+ * - declareBuiltinFont(): Add a `<builtin>` to globals.xml, creating it if need be
  */
 
 import { CanvasEditor } from '../editing/canvas-editor';
@@ -34,6 +42,7 @@ import type { Workspace } from '../workspace';
 import { NO_OPTIONS, type FormOptions } from './form-options';
 import { formEdit, type FormChange } from './form-edits';
 import { buildFormModel, type FormFile, type FormModel, type FormNode } from './form-model';
+import { ensureGlobals, globalsMissing, globalsText, GLOBALS_PATH, listOfKind } from './globals-file';
 import { placeProblems } from './form-problems';
 import type { FormViewState } from './form-view';
 
@@ -129,7 +138,9 @@ export class ProjectFormController {
    */
   refresh(): void {
     const previous = this.state.get();
-    const text = this.workspace.documents.textOf(this.file) ?? '';
+    // A missing globals.xml reads as an empty one, so every section can be added to.
+    const held = this.workspace.documents.textOf(this.file);
+    const text = this.file === GLOBALS_PATH ? globalsText(held) : (held ?? '');
     const reading = buildFormModel(this.file, text);
     const model = reading.kind === 'form' ? reading.model : previous.model;
     const options = formOptions(this.workspace.loop.lastRun.get(), this.workspace.documents.files.get());
@@ -166,6 +177,22 @@ export class ProjectFormController {
   }
 
   /**
+   * @brief Lands a change as `apply()` does, first creating `globals.xml` when
+   *        this is its form and the project has none.
+   *
+   * The file is written at once, holding only its root, and the change then
+   * lands on it as one undo stop: undoing that change leaves the file there,
+   * empty of the entry.
+   *
+   * @return True if the text changed; false, with nothing written, when the
+   *         file could not be created (logged in Output).
+   */
+  async land(change: FormChange): Promise<boolean> {
+    if (this.file === GLOBALS_PATH && globalsMissing(this.workspace.documents) && !(await ensureGlobals(this.workspace.documents))) return false;
+    return this.apply(change);
+  }
+
+  /**
    * @brief Refuses a change before it is made, showing why in the form's
    *        refusal banner until the next change, as a refused edit does.
    */
@@ -173,6 +200,23 @@ export class ProjectFormController {
     this.refusal = reason;
     this.refresh();
   }
+}
+
+/**
+ * @brief Adds `<builtin name="…">` to globals.xml as one undo stop, through
+ *        the form's edit path, creating the file first if the project has none.
+ *
+ * @param workspace The session.
+ * @param name      The U8G2 font.
+ * @return False, logged, when globals.xml cannot take it (unreadable, say, or
+ *         not created).
+ */
+export async function declareBuiltinFont(workspace: Workspace, name: string): Promise<boolean> {
+  const created = await ensureGlobals(workspace.documents);
+  const list = created ? listOfKind(globalsText(workspace.documents.textOf(GLOBALS_PATH)), 'font-builtin') : undefined;
+  const added = list !== undefined && new ProjectFormController(workspace, GLOBALS_PATH).apply({ kind: 'add', list: list.key, itemKind: 'font-builtin', values: { name } });
+  if (!added) workspace.log(`fonts: '${name}' could not be added to globals.xml`);
+  return added;
 }
 
 // currentKey

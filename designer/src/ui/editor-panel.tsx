@@ -30,6 +30,11 @@
  *              the same holds with their form: the caret's place scrolls the
  *              form to it, and the form's focused part is highlighted here.
  *
+ *              A `globals.xml` opened before it exists has no document: the
+ *              tab says so and is still the active file, so its form shows
+ *              (ui_spec §6.4). The first add creates the file, and the editor
+ *              comes up on it then.
+ *
  * Exports:
  * - EditorPanelParams:  Which document the tab shows
  * - EditorPanel:        The component
@@ -39,6 +44,7 @@ import type { IDockviewPanelProps } from 'dockview-react';
 import { useEffect, useRef, useState } from 'react';
 import { elementAt } from '../documents/element-at';
 import { isFormFile } from '../forms/form-model';
+import { GLOBALS_PATH } from '../forms/globals-file';
 import type * as monaco from 'monaco-editor/editor/editor.api';
 import { loadMonaco, monacoReady, THEME, type Monaco } from '../monaco/monaco';
 import type { OpenRequest } from '../workspace';
@@ -93,6 +99,9 @@ export function EditorPanel(props: IDockviewPanelProps<EditorPanelParams>): Reac
   // Monaco loads after the shell; a tab opened before it has asks for it here.
   const api = useObservable(monacoReady);
   const title = path.slice(path.lastIndexOf('/') + 1);
+  // globals.xml opened before it exists: its form shows, with no XML until
+  // the first add creates the file, which brings the editor up here.
+  const missing = !useObservable(documents.files).includes(path) && path === GLOBALS_PATH;
 
   // --- The tab's title carries the dirty marker ---
   useEffect(() => {
@@ -111,6 +120,15 @@ export function EditorPanel(props: IDockviewPanelProps<EditorPanelParams>): Reac
     }
     const element = host.current;
     const model = documents.open(path);
+    if (missing) {
+      // No document yet, but the tab is still the active file, so its form shows.
+      const activateMissing = (): void => workspace.activeFile.set(path);
+      if (props.api.isActive) activateMissing();
+      const listener = props.api.onDidActiveChange((event) => {
+        if (event.isActive) activateMissing();
+      });
+      return () => listener.dispose();
+    }
     if (element === null || model === undefined) {
       return undefined;
     }
@@ -235,8 +253,8 @@ export function EditorPanel(props: IDockviewPanelProps<EditorPanelParams>): Reac
       }
     };
     // The panel shows one path for its whole life; comparing swaps the editor;
-    // Monaco's arrival creates it.
-  }, [path, comparing, api]);
+    // Monaco's arrival creates it, as does a missing globals.xml's creation.
+  }, [path, comparing, api, missing]);
 
   return (
     <div className="editor-panel">
@@ -256,6 +274,7 @@ export function EditorPanel(props: IDockviewPanelProps<EditorPanelParams>): Reac
       )}
       <div className="editor-host" ref={host} data-editor-path={path} data-dirty={dirty}>
         {api === undefined && <p className="editor-loading">Loading the editor…</p>}
+        {api !== undefined && missing && <p className="editor-loading">{`${path} does not exist yet. Anything added in its form creates it.`}</p>}
       </div>
     </div>
   );

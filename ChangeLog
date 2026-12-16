@@ -28,6 +28,21 @@ Unreleased	cli	U8G2GL
     Problems; saving a display builds it. The name fix-up the file chooser
     used is now core's identifierFromText(), shared with init. No golden
     moves.
+  * The designer's first run has no dead ends (U-1 WO2). New screen… in
+    the Explorer, beside New widget…, asks for the screen's name (home),
+    refuses a name §13.4 forbids, one a screen has or a file that exists,
+    writes screens/screen_<name>.xml with an empty <view> and opens it on
+    the canvas. A screen with no <view> has "Add <view>" on its Problems
+    row and on the canvas, recognised by the validator's own
+    U8G2GL_MISSING_REQUIRED, writing an empty <view> as one undo stop. A
+    project with no globals.xml lists it in the Explorer with its form;
+    the first add there or in the Fonts view creates it, holding only
+    <globals>, and lands the add on it as one undo stop, so undoing it
+    leaves the file, empty of the entry. A label dropped into a project
+    that declares no font declares DEFAULT_LABEL_FONT in globals.xml
+    (creating it) and uses it, rather than being refused: two edits in
+    two documents, each undone in its own. No version moves; no golden
+    moves.
 
 2026-12-14	cli v0.41.xx	U8G2GL
   * 0.41.0: A container whose position is bound may hold children (design

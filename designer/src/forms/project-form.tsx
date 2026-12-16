@@ -24,6 +24,10 @@
  *              is referenced asks before it commits (`rename-dialog.tsx`); the
  *              dialog shows above the form while it is open.
  *
+ *              Every change lands through `ProjectFormController.land()`, so
+ *              an add to a project with no `globals.xml` creates the file
+ *              rather than failing (`globals-file.ts`).
+ *
  *              It scrolls, never focuses: to the section the Explorer asks
  *              for (`Workspace.formReveal`), and to the node the XML caret is
  *              in (`Workspace.formCaret`). A focused section, item or part
@@ -118,20 +122,20 @@ export function ProjectForm({ file, renderSection, children }: { readonly file: 
         const node = file === 'globals.xml' && value !== undefined && field.endsWith('/name') ? findItem(controller.state.get().model, field.split('|')[0] ?? '') : undefined;
         const target = node === undefined ? undefined : renameTargetOf(node);
         if (target !== undefined && value !== undefined && value !== target.name && hasReferences(workspace, target)) {
-          setRenaming({ target, ask: { newName: value, onlyHere: (name) => void controller.apply({ kind: 'set', field, value: name }) } });
+          setRenaming({ target, ask: { newName: value, onlyHere: (name) => void controller.land({ kind: 'set', field, value: name }) } });
           return;
         }
-        controller.apply({ kind: 'set', field, value });
+        void controller.land({ kind: 'set', field, value });
       },
-      add: (list, kind, values) => void controller.apply({ kind: 'add', list, itemKind: kind, values: { ...seedFor(workspace, kind), ...values } }),
+      add: (list, kind, values) => void controller.land({ kind: 'add', list, itemKind: kind, values: { ...seedFor(workspace, kind), ...values } }),
       remove: (item) => {
         // An item still in use is refused, naming its users (globals.xml's subjects, fonts and images).
         const node = file === 'globals.xml' ? findItem(controller.state.get().model, item) : undefined;
         const refusal = node === undefined ? undefined : globalsRefusal.current?.(node);
         if (refusal !== undefined) controller.refuse(refusal);
-        else controller.apply({ kind: 'remove', item });
+        else void controller.land({ kind: 'remove', item });
       },
-      move: (item, delta) => void controller.apply({ kind: 'move', item, delta }),
+      move: (item, delta) => void controller.land({ kind: 'move', item, delta }),
       focusRange: (range) => workspace.formHighlight.set(range === undefined ? undefined : { path: file, ...range }),
     }),
     [controller, workspace, file],

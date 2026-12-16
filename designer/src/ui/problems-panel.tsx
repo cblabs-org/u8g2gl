@@ -12,10 +12,18 @@
  *              when the set of diagnostics changes, so typing that changes no
  *              diagnostic does not re-render this list.
  *
+ *              A row with a one-click fix carries it as a button beside the
+ *              row: a screen with no `<view>` has "Add `<view>`"
+ *              (`editing/add-view.ts`), which writes the empty `<view>` into
+ *              that screen's document as one undo stop.
+ *
  * Exports:
  * - ProblemsPanel:  The component
  */
 
+import { useMemo } from 'react';
+import { addViewEdits, ADD_VIEW_LABEL, isMissingView } from '../editing/add-view';
+import { CanvasEditor } from '../editing/canvas-editor';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
@@ -28,6 +36,7 @@ export function ProblemsPanel(): React.JSX.Element {
   countRender('ProblemsPanel');
   const workspace = useWorkspace();
   const rows = useObservable(workspace.problems);
+  const editor = useMemo(() => new CanvasEditor((path) => workspace.documents.open(path)), [workspace]);
   if (rows.length === 0) {
     return <div className="panel-empty">No problems.</div>;
   }
@@ -49,6 +58,11 @@ export function ProblemsPanel(): React.JSX.Element {
             {row.suggestions.length > 0 && <span className="suggest">did you mean {row.suggestions.join(', ')}?</span>}
             <span className="code">{row.code}</span>
           </button>
+          {isMissingView(row, workspace.documents.textOf(row.file)) && (
+            <button type="button" className="action problem-fix" onClick={() => editor.apply(row.file, (text) => addViewEdits(text, row.file))}>
+              {ADD_VIEW_LABEL}
+            </button>
+          )}
         </li>
       ))}
     </ul>

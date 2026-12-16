@@ -10,7 +10,9 @@
  *          required props at their defaults or simplest values; endpoints and
  *          radii seeded from the drop point; the container the innermost one
  *          with element children, never a leaf; and a refusal, with the
- *          validator's reason, when the insert would not validate. Applied
+ *          validator's reason, when the insert would not validate. A label
+ *          in a project that declares no font takes the default font and
+ *          declares it, rather than being refused. Applied
  *          through the canvas's edit path, it is one undo stop.
  * Description: In-memory projects run through the live pipeline, so the
  *              placements, rectangles and diagnostics the planner reads are
@@ -23,6 +25,8 @@ import { CanvasEditor } from '../../src/editing/canvas-editor';
 import { INSERT_SIZE, planInsert, type InsertPlan } from '../../src/editing/insert-element';
 import { runTextPipeline, type TextPipelineResult } from '../../src/pipeline/live-pipeline';
 import { ProjectModelCache } from '../../src/project/project-model';
+import { DEFAULT_LABEL_FONT } from '@u8g2gl/core/fonts/index.js';
+import { withBuiltinFont } from '../../src/forms/globals-file';
 import { FakeModel } from './support/fake-model';
 
 const SCREEN = 'screens/screen_home.xml';
@@ -70,6 +74,30 @@ test('a label dropped on the screen is one new line: name, drop point, the defau
   expect(addedLines(texts.get(SCREEN) ?? '', after(texts, plan))).toEqual([
     `    <u8g2gl_label name="label_1" x="30" y="20" width="${INSERT_SIZE.width}" height="${INSERT_SIZE.height}" font="u8g2_font_6x10_mr" />`,
   ]);
+});
+
+test('a label dropped into a project that declares no font uses the default font and declares it in globals.xml', () => {
+  // globals.xml with no fonts, and no globals.xml at all: the same plan.
+  for (const texts of [project(BOX, '<globals>\n</globals>\n'), new Map([...project(BOX)].filter(([path]) => path !== 'globals.xml'))]) {
+    const { plan } = drop(texts, 'u8g2gl_label', 30, 20);
+    expect(plan, plan.kind === 'refused' ? plan.reason : '').toMatchObject({ kind: 'insert', declareFont: DEFAULT_LABEL_FONT });
+    expect(addedLines(texts.get(SCREEN) ?? '', after(texts, plan))).toEqual([
+      `    <u8g2gl_label name="label_1" x="30" y="20" width="${INSERT_SIZE.width}" height="${INSERT_SIZE.height}" font="${DEFAULT_LABEL_FONT}" />`,
+    ]);
+    // Both edits made, the project has no error: the font is declared and used.
+    const globals = withBuiltinFont(texts.get('globals.xml'), DEFAULT_LABEL_FONT) ?? '';
+    const both = new Map([...texts, ['globals.xml', globals], [SCREEN, after(texts, plan)]]);
+    const run = runTextPipeline({ texts: both, cache: new ProjectModelCache(), assets: NO_ASSETS, activeFile: SCREEN });
+    expect(run.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+  }
+  // A project that declares a font uses it and declares nothing.
+  const { plan } = drop(project(BOX), 'u8g2gl_label', 30, 20);
+  expect(plan).toMatchObject({ kind: 'insert' });
+  expect(plan.kind === 'insert' ? plan.declareFont : 'refused').toBeUndefined();
+  // An element with no font prop declares nothing, fonts or none.
+  const box = drop(project(BOX, '<globals>\n</globals>\n'), 'u8g2gl_box', 30, 20).plan;
+  expect(box).toMatchObject({ kind: 'insert' });
+  expect(box.kind === 'insert' ? box.declareFont : 'refused').toBeUndefined();
 });
 
 test('a drawing element gets its manifest defaults only where required; a second insert of a tag takes the next free name', () => {

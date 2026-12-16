@@ -25,9 +25,16 @@
  *                usage's size, else its content's reach (ui_spec §7.2); else
  *                {@link INSERT_SIZE}; then every
  *                prop the manifest marks required, at its default or the
- *                simplest value of its type (`font`: the first global font,
- *                else the first built-in; `image`, `style`, `subject`: the
- *                first declared, else left out so the validator says why).
+ *                simplest value of its type (`font`: the first global font;
+ *                `image`, `style`, `subject`: the first declared, else left
+ *                out so the validator says why).
+ *              - **A font, when the project declares none:**
+ *                `DEFAULT_LABEL_FONT`, which the plan also declares in
+ *                `globals.xml` (`declareFont`), so the label is accepted rather
+ *                than refused for an undeclared font. That is two edits in two
+ *                documents, the `<builtin>` first, each undone in its own
+ *                document (ui_spec §14), as *Browse fonts…* does; globals.xml
+ *                is created if the project has none.
  *              - **Endpoints and radii:** a required `int` the resolver reads
  *                as a point or a length (its extras, not a list of names) is
  *                seeded so the element spans {@link INSERT_SIZE} from the drop
@@ -52,8 +59,9 @@ import { createScreenPipeline, findOrientedDisplay, type ResolvedElement } from 
 import { contentExtent, previewFrameCap, previewWidget, widgetUsages } from '@u8g2gl/core/preview/index.js';
 import type { Globals } from '@u8g2gl/core/schema/globals.js';
 import type { PropDef } from '@u8g2gl/core/schema/widget-manifest.js';
-import BUILTIN_FONTS from '@u8g2gl/data/u8g2-fonts.json' with { type: 'json' };
+import { DEFAULT_LABEL_FONT } from '@u8g2gl/core/fonts/index.js';
 import { nextElementName, projectNames } from '../documents/element-names';
+import { GLOBALS_PATH, withBuiltinFont } from '../forms/globals-file';
 import { frameChoiceOf, runTextPipeline, type CompiledAssets, type Rect, type TextPipelineResult } from '../pipeline/live-pipeline';
 import { pickTarget } from '../project/active-target';
 import { ProjectModelCache } from '../project/project-model';
@@ -112,9 +120,13 @@ export interface InsertRequest {
   readonly assets: CompiledAssets | undefined;
 }
 
-/** The outcome of a drop: one edit and the element's name, or why not. */
+/**
+ * The outcome of a drop: one edit and the element's name, or why not. An
+ * insert that uses a font the project does not declare names it in
+ * `declareFont`: the caller adds it to `globals.xml` before the edit.
+ */
 export type InsertPlan =
-  | { readonly kind: 'insert'; readonly name: string; readonly text: string; readonly edits: readonly TextEdit[] }
+  | { readonly kind: 'insert'; readonly name: string; readonly text: string; readonly edits: readonly TextEdit[]; readonly declareFont?: string }
   | { readonly kind: 'refused'; readonly reason: string };
 
 // widgetChildren
@@ -172,7 +184,8 @@ function simplestValue(prop: PropDef, globals: Globals): string | undefined {
       // Drawn lit: on a monochrome display 1 is the colour that shows.
       return '1';
     case 'font':
-      return globals.fonts[0]?.name ?? BUILTIN_FONTS[0];
+      // With none declared, the default, which the insert declares too.
+      return globals.fonts[0]?.name ?? DEFAULT_LABEL_FONT;
     case 'image':
       return globals.images[0]?.name;
     case 'style':
@@ -312,7 +325,15 @@ export function planInsert(request: InsertRequest): InsertPlan {
   const index = container.children.filter((child) => child.kind === 'element').length;
   const editsFor = (): TextEdit[] =>
     insertElement(cst, container, index, `<${tag} ${attributes.map(([attribute, value]) => `${attribute}="${encodeAttributeValue(value, '"')}"`).join(' ')} />`);
-  const textsWith = (edits: readonly TextEdit[]): Map<string, string> => new Map([...request.texts, [file, applyEdits(text, edits)]]);
+  // A font prop given the default, in a project that declares no font,
+  // declares it too: globals.xml with it is part of what is checked.
+  const isFontProp = (attribute: string): boolean => manifest.api.props.some((prop) => prop.name === attribute && prop.type === 'font');
+  const usesDefault = attributes.some(([attribute, value]) => value === DEFAULT_LABEL_FONT && isFontProp(attribute));
+  const declareFont = base.model.globals.fonts.length === 0 && usesDefault ? DEFAULT_LABEL_FONT : undefined;
+  const globals = declareFont === undefined ? undefined : withBuiltinFont(request.texts.get(GLOBALS_PATH), declareFont);
+  if (declareFont !== undefined && globals === undefined) return { kind: 'refused', reason: `globals.xml cannot be read, so ${declareFont} cannot be declared in it` };
+  const textsWith = (edits: readonly TextEdit[]): Map<string, string> =>
+    new Map([...request.texts, ...(globals === undefined ? [] : ([[GLOBALS_PATH, globals]] as const)), [file, applyEdits(text, edits)]]);
   const required = attributes.filter(([attribute]) => manifest.api.props.some((prop) => prop.name === attribute && prop.required === true && prop.type === 'int' && prop.default === undefined));
   // The active target: the one the base run, and so the canvas, was resolved against.
   const targetName = base.target?.name;
@@ -328,5 +349,5 @@ export function planInsert(request: InsertRequest): InsertPlan {
   for (const [key, count] of errorKeys(after)) {
     if (count > (before.get(key) ?? 0)) return { kind: 'refused', reason: key.slice(key.indexOf('\n') + 1) };
   }
-  return { kind: 'insert', name, text, edits };
+  return { kind: 'insert', name, text, edits, ...(declareFont !== undefined ? { declareFont } : {}) };
 }
