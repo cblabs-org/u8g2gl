@@ -65,7 +65,8 @@ import { useEffect, useRef, useState } from 'react';
 import { CanvasView } from '../canvas/canvas-view';
 import { CanvasEditor } from '../editing/canvas-editor';
 import { planInsert } from '../editing/insert-element';
-import { addViewEdits, ADD_VIEW_LABEL, isMissingView } from '../editing/add-view';
+import { ADD_VIEW_LABEL, isMissingView } from '../editing/add-view';
+import { runAddView } from '../editing/add-view-command';
 import { classifyProjectFile } from '../project/project-model';
 import { deletedNames } from '../editing/structure-edits';
 import { parseCst } from '@u8g2gl/core/cst/index.js';
@@ -279,9 +280,10 @@ function NoDisplayPrompt({ target }: { readonly target: string }): React.JSX.Ele
 }
 
 /**
- * @brief For a screen with no `<view>`, the one the canvas is showing: what is
- *        wrong, and **Add `<view>`**, which writes the empty `<view>` into that
- *        screen as one undo stop (`editing/add-view.ts`), as its Problems row's
+ * @brief For a screen with no `<view>`, the one the canvas is showing (or, with
+ *        none shown, the first Problems reports): what is wrong, and **Add
+ *        `<view>`**, which opens that screen and writes the empty `<view>` as
+ *        one undo stop (`editing/add-view-command.ts`), as its Problems row's
  *        fix does. Recognised from the validator's own diagnostic. Nothing
  *        otherwise. Its own subscriptions, so the panel does not re-render.
  */
@@ -290,15 +292,18 @@ function MissingViewPrompt(): React.JSX.Element | null {
   const active = useObservable(workspace.activeFile);
   const drawn = useObservable(workspace.canvasFile);
   const problems = useObservable(workspace.problems);
-  const [editor] = useState(() => new CanvasEditor((path) => workspace.documents.open(path)));
+  const lacks = (path: string): boolean => problems.some((row) => row.file === path && isMissingView(row, workspace.documents.textOf(path)));
   // The screen the canvas is showing: the active file when it is a screen,
-  // else the one last drawn.
-  const file = active !== undefined && classifyProjectFile(active) === 'screen' ? active : drawn;
-  if (file === undefined || !problems.some((row) => row.file === file && isMissingView(row, workspace.documents.textOf(file)))) return null;
+  // else the one last drawn. With neither, as on a first load where no screen
+  // could be drawn, the first screen Problems reports with no <view>, so the
+  // canvas says why it is blank. This picks the message, never the screen drawn.
+  const shown = active !== undefined && classifyProjectFile(active) === 'screen' ? active : drawn;
+  const file = shown ?? problems.find((row) => lacks(row.file))?.file;
+  if (file === undefined || !lacks(file)) return null;
   return (
     <div className="canvas-missing-view" role="note" data-file={file}>
       <p>{`${file.slice(file.lastIndexOf('/') + 1)} has no <view>, so there is nothing to draw or drop on.`}</p>
-      <button type="button" className="action" onClick={() => editor.apply(file, (text) => addViewEdits(text, file))}>
+      <button type="button" className="action" onClick={() => void runAddView(workspace, file)}>
         {ADD_VIEW_LABEL}
       </button>
     </div>

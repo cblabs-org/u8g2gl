@@ -14,16 +14,16 @@
  *
  *              A row with a one-click fix carries it as a button beside the
  *              row: a screen with no `<view>` has "Add `<view>`"
- *              (`editing/add-view.ts`), which writes the empty `<view>` into
- *              that screen's document as one undo stop.
+ *              (`editing/add-view-command.ts`), which opens the screen and
+ *              writes the empty `<view>` into it as one undo stop, whether or
+ *              not it was open.
  *
  * Exports:
  * - ProblemsPanel:  The component
  */
 
-import { useMemo } from 'react';
-import { addViewEdits, ADD_VIEW_LABEL, isMissingView } from '../editing/add-view';
-import { CanvasEditor } from '../editing/canvas-editor';
+import { ADD_VIEW_LABEL, isMissingView } from '../editing/add-view';
+import { runAddView } from '../editing/add-view-command';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
@@ -36,7 +36,6 @@ export function ProblemsPanel(): React.JSX.Element {
   countRender('ProblemsPanel');
   const workspace = useWorkspace();
   const rows = useObservable(workspace.problems);
-  const editor = useMemo(() => new CanvasEditor((path) => workspace.documents.open(path)), [workspace]);
   if (rows.length === 0) {
     return <div className="panel-empty">No problems.</div>;
   }
@@ -59,7 +58,7 @@ export function ProblemsPanel(): React.JSX.Element {
             <span className="code">{row.code}</span>
           </button>
           {isMissingView(row, workspace.documents.textOf(row.file)) && (
-            <button type="button" className="action problem-fix" onClick={() => editor.apply(row.file, (text) => addViewEdits(text, row.file))}>
+            <button type="button" className="action problem-fix" onClick={() => void runAddView(workspace, row.file)}>
               {ADD_VIEW_LABEL}
             </button>
           )}

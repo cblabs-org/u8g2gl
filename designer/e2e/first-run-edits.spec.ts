@@ -94,42 +94,61 @@ function read(path: string): string | undefined {
 }
 
 // fixMain
-// Opens the screen with no <view> and adds it with the canvas's fix: the
-// setup of the tests that are about something else, so they end with no error.
+// Adds the missing <view> with the canvas's fix, straight from a fresh load,
+// and saves it: the setup of the tests that are about something else, so they
+// end with no error.
 async function fixMain(page: Page): Promise<void> {
-  await page.click(`.sidebar .file[data-path="${MAIN}"]`);
   await page.locator('.canvas-missing-view').getByRole('button', { name: 'Add <view>' }).click();
   await expect.poll(() => bufferText(page, MAIN)).toContain('<view>');
   await save(page, MAIN);
   await expect.poll(() => errors(page)).toEqual([]);
 }
 
-test('a screen with no <view>: Add <view> from its Problems row, one undo stop; then from the canvas, and saved', async ({ page }) => {
-  await start(page);
-  await page.click(`.sidebar .file[data-path="${MAIN}"]`);
-  await expect(page.locator(`.editor-host[data-editor-path="${MAIN}"] .monaco-editor`)).toBeVisible();
-  const before = await bufferText(page, MAIN);
-  await expect.poll(() => errors(page)).toContain(`U8G2GL_MISSING_REQUIRED ${MAIN}`);
+/** The screen with its empty <view> added, as the fix writes it. */
+const FIXED = '<?xml version="1.0" encoding="UTF-8"?>\n<screen name="main">\n  <view>\n  </view>\n</screen>\n';
 
-  // --- Problems: the row carries the fix, which writes an empty <view>, one undo stop ---
+test('a screen with no <view>, from a fresh load: its Problems row’s Add <view> opens it and adds the <view>, one undo stop, and saved', async ({ page }) => {
+  await start(page);
+  await expect.poll(() => errors(page)).toContain(`U8G2GL_MISSING_REQUIRED ${MAIN}`);
+  // Nothing opened: no editor tab, no model.
+  await expect(page.locator(`.editor-host[data-editor-path="${MAIN}"]`)).toHaveCount(0);
+
+  // --- Problems: the row carries the fix, which works on a screen not open ---
   const fix = page.locator('.problems li', { has: page.locator(`.problem[data-code="U8G2GL_MISSING_REQUIRED"]`) }).getByRole('button', { name: 'Add <view>' }).first();
   await expect(fix).toBeVisible();
-  // The canvas says the same, with the same fix.
-  await expect(page.locator('.canvas-missing-view')).toBeVisible();
   await fix.click();
-  await expect.poll(() => bufferText(page, MAIN)).toBe('<?xml version="1.0" encoding="UTF-8"?>\n<screen name="main">\n  <view>\n  </view>\n</screen>\n');
+  await expect.poll(() => bufferText(page, MAIN)).toBe(FIXED);
+  // The screen is left open, so the author sees the change.
+  await expect(page.locator(`.editor-host[data-editor-path="${MAIN}"] .monaco-editor`)).toBeVisible();
   await expect.poll(() => errors(page)).toEqual([]);
   await expect(page.locator('.canvas-missing-view')).toBeHidden();
   await expect(page.getByRole('button', { name: 'Add <view>' })).toHaveCount(0);
+  // One undo stop: one undo restores the screen as it was on disk.
   await undo(page, MAIN);
-  await expect.poll(() => bufferText(page, MAIN)).toBe(before);
+  await expect.poll(() => bufferText(page, MAIN)).toBe(FIXTURE[MAIN]);
   await expect.poll(() => errors(page)).toContain(`U8G2GL_MISSING_REQUIRED ${MAIN}`);
-
-  // --- The canvas's fix, the same edit; saved, it is on disk and Problems is clear ---
-  await page.locator('.canvas-missing-view').getByRole('button', { name: 'Add <view>' }).click();
-  await expect.poll(() => bufferText(page, MAIN)).toContain('  <view>\n  </view>\n');
+  await redo(page, MAIN);
   await save(page, MAIN);
-  expect(read(MAIN)).toBe('<?xml version="1.0" encoding="UTF-8"?>\n<screen name="main">\n  <view>\n  </view>\n</screen>\n');
+  expect(read(MAIN)).toBe(FIXED);
+  await expect.poll(() => errors(page)).toEqual([]);
+  await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText('main');
+});
+
+test('a screen with no <view>, from a fresh load: the canvas says so in place of a blank frame, and its Add <view> fixes it', async ({ page }) => {
+  await start(page);
+  // On load, with no screen to draw, the canvas names the screen and offers the fix.
+  const note = page.locator('.canvas-missing-view');
+  await expect(note).toBeVisible();
+  await expect(note).toHaveAttribute('data-file', MAIN);
+  await expect(note.locator('p')).toHaveText('screen_main.xml has no <view>, so there is nothing to draw or drop on.');
+  await expect(page.locator(`.editor-host[data-editor-path="${MAIN}"]`)).toHaveCount(0);
+
+  await note.getByRole('button', { name: 'Add <view>' }).click();
+  await expect.poll(() => bufferText(page, MAIN)).toBe(FIXED);
+  await expect(page.locator(`.editor-host[data-editor-path="${MAIN}"] .monaco-editor`)).toBeVisible();
+  await expect(note).toBeHidden();
+  await save(page, MAIN);
+  expect(read(MAIN)).toBe(FIXED);
   await expect.poll(() => errors(page)).toEqual([]);
   await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
   await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText('main');
