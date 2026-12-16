@@ -43,6 +43,19 @@ Unreleased	cli	U8G2GL
     (creating it) and uses it, rather than being refused: two edits in
     two documents, each undone in its own. No version moves; no golden
     moves.
+  * Declare a subject… ends every binding control in the property panel
+    (U-1 WO3, [FD-5]): a dropdown of subjects, or, with no compatible
+    subject, that entry alone in place of an empty dropdown. It asks
+    inline for a name, suggested from the element and the field
+    (label_1_text for label_1's bind_text), refused before writing when
+    §13.4 forbids it (the validator's own checkNameRule) or globals.xml
+    already declares it; a type, offered only from those the binding
+    accepts (never an enum, which needs its values) and fixed when there
+    is one; and a string's max_len, default 32, with its RAM cost beside
+    it. It declares the subject in globals.xml, creating the file if
+    missing, then binds the field to it: two edits in two documents, each
+    undone in its own (owner decision Q3a). The initial value is set in
+    the globals.xml form. No version moves; no golden moves.
 
 2026-12-14	cli v0.41.xx	U8G2GL
   * 0.41.0: A container whose position is bound may hold children (design

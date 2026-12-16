@@ -21,7 +21,10 @@
  *                the designer knows it;
  *              - `image`: a picker of thumbnails at 1:1;
  *              - `subject`: a dropdown filtered to the subject types the
- *                binding accepts;
+ *                binding accepts, ending with *Declare a subject…*, which
+ *                declares one in globals.xml inline and binds the field to
+ *                it ([FD-5]); with no compatible subject, that entry alone,
+ *                never an empty dropdown;
  *              - `style`: a dropdown of the styles in scope.
  *              A draft being typed lives in the control's own state — it is
  *              not document state, and nothing reads it but the control.
@@ -37,6 +40,10 @@ import { BOOLEAN_VALUES } from '@u8g2gl/core/validator/value-rules.js';
 import type { Observable } from '../state/observable';
 import { useObservable } from '../ui/use-observable';
 import { useWorkspace } from '../ui/workspace-context';
+import { declareSubject } from '../forms/form-controller';
+import { GLOBALS_PATH } from '../forms/globals-file';
+import { MAX_STRING_LEN_DEFAULT } from '@u8g2gl/core/schema/project-vocabulary.js';
+import { checkDeclaration, declarableTypes, declaredNames, stringCostText, suggestSubjectName } from './declare-subject';
 import { intDraftError, isIntegerLiteral, type FieldState } from './field-state';
 import type { FieldSpec } from './panel-layout';
 import type { ImageOption, PanelOptions } from './panel-controller';
@@ -196,9 +203,18 @@ interface Choice {
 /**
  * @brief A dropdown; choosing commits. The first entry, *not set*, resets the
  *        field; a written value that is not among the choices is kept as an
- *        entry of its own, so it is shown rather than silently replaced.
+ *        entry of its own, so it is shown rather than silently replaced. An
+ *        action, when given, is the last entry: choosing it runs it and
+ *        changes nothing (*Declare a subject…*).
  */
-function ChoiceEditor({ spec, field, commit, disabled, choices }: EditorProps & { readonly choices: readonly Choice[] }): React.JSX.Element {
+function ChoiceEditor({
+  spec,
+  field,
+  commit,
+  disabled,
+  choices,
+  action,
+}: EditorProps & { readonly choices: readonly Choice[]; readonly action?: ChoiceAction }): React.JSX.Element {
   const value = field.mixed ? MIXED : (field.value ?? '');
   let unset = spec.kind === 'binding' ? 'not bound' : 'not set';
   if (spec.default !== undefined) unset = `not set (${spec.default})`;
@@ -216,7 +232,9 @@ function ChoiceEditor({ spec, field, commit, disabled, choices }: EditorProps & 
         disabled={disabled}
         onChange={(event) => {
           const chosen = event.target.value;
-          if (chosen !== MIXED) commit(chosen === '' ? undefined : chosen);
+          // The action is not a value: choosing it runs it, and the field keeps its own.
+          if (chosen === ACTION) action?.run();
+          else if (chosen !== MIXED) commit(chosen === '' ? undefined : chosen);
         }}
       >
         {field.mixed && <option value={MIXED}>mixed</option>}
@@ -226,6 +244,7 @@ function ChoiceEditor({ spec, field, commit, disabled, choices }: EditorProps & 
             {choice.label}
           </option>
         ))}
+        {action !== undefined && <option value={ACTION}>{action.label}</option>}
       </select>
     </div>
   );
@@ -233,6 +252,15 @@ function ChoiceEditor({ spec, field, commit, disabled, choices }: EditorProps & 
 
 /** The dropdown value standing for a mixed selection; no name can contain a newline. */
 const MIXED = '\n(mixed)';
+
+/** The dropdown value standing for its trailing action; no name can contain a newline. */
+const ACTION = '\n(action)';
+
+/** A dropdown's last entry that does something rather than choose a value. */
+interface ChoiceAction {
+  readonly label: string;
+  readonly run: () => void;
+}
 
 /**
  * @brief A font: the project's fonts, each with its pixel height where known,
@@ -260,12 +288,145 @@ function FontEditor(props: EditorProps & { readonly options: Observable<PanelOpt
   );
 }
 
-/** @brief A binding: the subjects of a type it accepts (§8.4). */
+/** The entry that opens the declaration (ui_flows §3.3). */
+const DECLARE_LABEL = 'Declare a subject…';
+
+/**
+ * @brief A binding: the subjects of a type it accepts (§8.4), then *Declare a
+ *        subject…*. With no compatible subject the control is that entry
+ *        alone, saying why, never an empty dropdown (ui_flows §3.7).
+ */
 function SubjectEditor(props: EditorProps & { readonly options: Observable<PanelOptions> }): React.JSX.Element {
   const { subjects } = useObservable(props.options);
+  const [declaring, setDeclaring] = useState(false);
   const accepted = props.spec.subjectTypes;
   const compatible = subjects.filter((subject) => accepted.length === 0 || accepted.includes(subject.type));
-  return <ChoiceEditor {...props} choices={compatible.map((subject) => ({ value: subject.name, label: `${subject.name} · ${subject.type}` }))} />;
+  const types = declarableTypes(accepted);
+  const canDeclare = !props.disabled && types.length > 0;
+  const open = (): void => setDeclaring(true);
+  // Nothing to choose and nothing chosen: the declaration is the control.
+  const alone = compatible.length === 0 && props.field.value === undefined && !props.field.mixed;
+  return (
+    <div className="subject-editor">
+      {alone ? (
+        <div className="field-controls">
+          <button type="button" className="action declare-subject" aria-label={`${props.spec.key}: ${DECLARE_LABEL}`} disabled={!canDeclare || declaring} onClick={open}>
+            {DECLARE_LABEL}
+          </button>
+        </div>
+      ) : (
+        <ChoiceEditor
+          {...props}
+          choices={compatible.map((subject) => ({ value: subject.name, label: `${subject.name} · ${subject.type}` }))}
+          {...(canDeclare ? { action: { label: DECLARE_LABEL, run: open } } : {})}
+        />
+      )}
+      {compatible.length === 0 && subjects.length > 0 && (
+        <p className="field-reason subject-none-compatible">
+          {subjects.length} {subjects.length === 1 ? 'subject' : 'subjects'} declared, none of type {accepted.join(' or ')}.
+        </p>
+      )}
+      {declaring && <DeclareSubjectForm spec={props.spec} types={types} commit={props.commit} close={() => setDeclaring(false)} />}
+    </div>
+  );
+}
+
+/**
+ * @brief *Declare a subject…*, inline beneath the binding ([FD-5]): a name
+ *        suggested from the element and the field, the type when the binding
+ *        takes more than one, and a string's `max_len` with its RAM cost.
+ *        Refused as typed, before anything is written. Declaring is two
+ *        edits in two documents — the subject in globals.xml, created if
+ *        missing, then the binding — each undone in its own (ui_spec §14).
+ */
+function DeclareSubjectForm({
+  spec,
+  types,
+  commit,
+  close,
+}: {
+  readonly spec: FieldSpec;
+  readonly types: readonly string[];
+  readonly commit: CommitField;
+  readonly close: () => void;
+}): React.JSX.Element {
+  const workspace = useWorkspace();
+  // Read as the form renders, never subscribed: it re-renders as it is typed in.
+  const taken = declaredNames(workspace.documents.textOf(GLOBALS_PATH));
+  const [name, setName] = useState(() => {
+    const names = workspace.selection.current.get().names;
+    return suggestSubjectName(names.length === 1 ? names[0] : undefined, spec.key, taken);
+  });
+  const [type, setType] = useState(types[0] ?? '');
+  const [maxLen, setMaxLen] = useState(MAX_STRING_LEN_DEFAULT);
+  const [failed, setFailed] = useState(false);
+  const check = checkDeclaration({ name, type, maxLen }, types, taken);
+  const cost = type === 'string' ? stringCostText(maxLen) : undefined;
+
+  const declare = async (): Promise<void> => {
+    if (!check.ok) return;
+    if (!(await declareSubject(workspace, check))) {
+      setFailed(true);
+      return;
+    }
+    commit(check.name);
+    close();
+  };
+  return (
+    <form
+      className="declare-subject-form"
+      aria-label="Declare a subject"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void declare();
+      }}
+    >
+      <label>
+        Name <input type="text" aria-label="Subject name" value={name} spellCheck={false} autoFocus onChange={(event) => setName(event.target.value)} />
+      </label>
+      {types.length === 1 ? (
+        <p className="field-value declare-subject-type">
+          Type <code>{type}</code>
+        </p>
+      ) : (
+        <label>
+          Type{' '}
+          <select aria-label="Subject type" value={type} onChange={(event) => setType(event.target.value)}>
+            {types.map((option) => (
+              <option key={option} value={option}>
+                {option}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+      {type === 'string' && (
+        <label>
+          max_len <input type="text" aria-label="max_len" inputMode="numeric" value={maxLen} spellCheck={false} onChange={(event) => setMaxLen(event.target.value)} />
+          {cost !== undefined && <span className="subject-cost declare-subject-cost">{cost}</span>}
+        </label>
+      )}
+      <p className="field-reason">Written to globals.xml; set its initial value there. Each file is undone on its own.</p>
+      {!check.ok && (
+        <p className="field-problem error" role="alert">
+          {check.reason}
+        </p>
+      )}
+      {failed && (
+        <p className="field-problem error" role="alert">
+          globals.xml could not take it: see Output.
+        </p>
+      )}
+      <div className="rename-actions">
+        <button type="submit" className="action primary" disabled={!check.ok}>
+          Declare
+        </button>
+        <button type="button" className="action" onClick={close}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
 }
 
 /** @brief A style: the styles in scope, the globals' and the screen's. */
