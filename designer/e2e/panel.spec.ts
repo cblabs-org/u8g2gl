@@ -357,7 +357,8 @@ test('a binding’s dropdown offers only subjects of a type it accepts, and choo
   await clickCanvas(page, 220, 57); // sys_clock: bind_time takes a time subject
   const bindTime = field(page, 'bind_time').getByRole('combobox', { name: 'bind_time' });
   const options = await bindTime.locator('option').allTextContents();
-  expect(options).toEqual(['not bound', 'system_time · time']);
+  // The subjects, then Declare a subject… ([FD-5], U-1 WO3).
+  expect(options).toEqual(['not bound', 'system_time · time', 'Declare a subject…']);
   // message_bar's bind_text accepts string or int subjects. formation is drawn
   // over it, so the second click at that point cycles down to it.
   await clickCanvas(page, 100, 22);
@@ -372,6 +373,7 @@ test('a binding’s dropdown offers only subjects of a type it accepts, and choo
     'row0_status · string',
     'box_fill · int',
     'message_text · string',
+    'Declare a subject…',
   ]);
   await bindText.selectOption('row0_dest');
   await expect.poll(async () => (await changedLines(page))[0]).toContain('bind_text="row0_dest"');
