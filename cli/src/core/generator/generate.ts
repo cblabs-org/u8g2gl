@@ -9,7 +9,9 @@
  *          not-yet-supported constructs as errors, and produces nothing at all if
  *          any error remains. Isomorphic and free of I/O — the Node writer puts
  *          the files on disk, and the designer will hold them in memory.
- * Description: Chooses the target (the named one, or the first declared), then
+ * Description: Chooses the target (the named one, or the first declared), refuses
+ *              it if it has no display yet (U8G2GL_TARGET_NO_DISPLAY, raised
+ *              from validation's warning to an error), then
  *              hands the validated, realised model to `emit/`, which renders the
  *              §13.7 file set — `u8g2gl_generated_config.h`, `ui.hpp`, the
  *              subjects, styles, fonts and images units, and one `.cpp` per
@@ -188,6 +190,44 @@ function resolveTarget(input: GenerateInput): Target | Diagnostic {
   };
 }
 
+// refuseNoDisplay
+// The diagnostics with the built target's U8G2GL_TARGET_NO_DISPLAY raised from
+// the validator's warning to an error: there is no display to build for, so
+// nothing may be written. Only the target being built is refused; another
+// target with no display stays a warning, as any other target's would. The
+// code and location are kept, so a consumer can match the two journeys' reports
+// (§15.3); the message gains what `generate` needed.
+//   diagnostics — the validation's, for this target
+//   target      — the target being built
+function refuseNoDisplay(diagnostics: readonly Diagnostic[], target: Target): readonly Diagnostic[] {
+  if (target.setup !== '') {
+    return diagnostics;
+  }
+  // --- Step 1: Raise the validator's warning for this target, where it is ---
+  const at = { file: target.loc?.file ?? '', line: target.loc?.line ?? 1, column: target.loc?.column ?? 1 };
+  const isThisTarget = (d: Diagnostic): boolean =>
+    d.code === DIAGNOSTIC_CODES.TARGET_NO_DISPLAY && d.file === at.file && d.line === at.line && d.column === at.column;
+  const raised = diagnostics.map((d) =>
+    isThisTarget(d) ? { ...d, severity: 'error' as const, message: `'generate' needs a display. ${d.message}` } : d,
+  );
+  if (raised.some(isThisTarget)) {
+    return raised;
+  }
+  // --- Step 2: Report it here if validation did not, so the refusal never depends on it ---
+  return [
+    ...raised,
+    {
+      code: DIAGNOSTIC_CODES.TARGET_NO_DISPLAY,
+      severity: 'error',
+      ...at,
+      message:
+        `'generate' needs a display. Target '${target.name}' has no display yet: ` +
+        `choose one in the designer's display picker, or set setup.`,
+      offendingText: '<target',
+    },
+  ];
+}
+
 // missingCompiledFontDiagnostic
 // The internal-error diagnostic for a <bdf> generate() has no compiled entry
 // for; see GenerateInput.compiledAssets's doc comment.
@@ -335,7 +375,7 @@ export function generate(input: GenerateInput): GenerateResult {
   const compiledFonts = input.compiledAssets?.fonts ?? new Map<string, CompiledFont>();
   const compiledImages = input.compiledAssets?.images ?? new Map<string, XbmImage>();
   const checked = finaliseDiagnostics([
-    ...validated.diagnostics,
+    ...('code' in target ? validated.diagnostics : refuseNoDisplay(validated.diagnostics, target)),
     ...compiledAssetDiagnostics(input, compiledFonts, compiledImages),
   ]);
   if (checked.errors > 0) {
@@ -370,8 +410,9 @@ export function generate(input: GenerateInput): GenerateResult {
   // written is what was validated (§13.11 step 3). The display contract `ui.hpp`
   // states is that pipeline's own oriented display, so the contract and the
   // layout cannot disagree (design_spec §16). Validation refuses a target with
-  // no catalogue record (U8G2GL_UNKNOWN_DISPLAY, or a missing `setup`), so a
-  // build that reaches here without one is a broken pipeline, not an author error.
+  // no catalogue record (U8G2GL_UNKNOWN_DISPLAY), and refuseNoDisplay() one
+  // with no `setup` (U8G2GL_TARGET_NO_DISPLAY), so a build that reaches here
+  // without one is a broken pipeline, not an author error.
   if (pipeline !== undefined && display === undefined) {
     throw new Error(`Target '${target.name}' passed validation with no catalogue record for '${target.setup}'.`);
   }

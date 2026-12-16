@@ -6,13 +6,15 @@
  *
  * File: src/node/cli.ts
  * Purpose: Command-line interface entry point for U8G2GL. Dispatches subcommands
- *          for XML validation, code generation, display queries, display
+ *          for starting a project, XML validation, code generation, display queries, display
  *          catalogue enumeration, one display's record and board-side
  *          constructor snippet, the design server, and the Emscripten
  *          toolchain the design server builds with.
  * Description: Command parser and subcommand router supporting global flags
- *              (--json, --no-color, --version, --help) and subcommands (validate,
- *              generate, find, catalogue, display, design, toolchain).
+ *              (--json, --no-color, --version, --help) and subcommands (init,
+ *              validate, generate, find, catalogue, display, design, toolchain).
+ *              `init` lives in `init-command.ts`, and resolves `--display`
+ *              through `display-setup.ts`, as `display` does.
  *              `display <setup> --snippet` prints `constructorSnippet()`'s
  *              text byte for byte, the same the designer shows ([D-22]). `design` lives in
  *              `design/design-command.ts` and `toolchain` in
@@ -38,7 +40,6 @@
 import { existsSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 import { CATALOGUE } from '../data/catalogue.js';
-import pageModeMapData from '../data/page-mode-map.json' with { type: 'json' };
 import { checkProject, generate, hasProjectModel, type GenerateResult } from '../core/generator/index.js';
 import { compileProjectAssets, type CompileProjectAssetsResult } from '../core/assets/index.js';
 import { emitEditorFiles, TARGET_KINDS, type TargetKind } from '../core/generator/emit/index.js';
@@ -56,10 +57,8 @@ import {
   type FitsTarget,
 } from '../core/catalogue/query.js';
 import { constructorSnippet } from '../core/catalogue/snippet.js';
-import { findClosest } from '../core/catalogue/edit-distance.js';
-import { DIAGNOSTIC_CODES } from '../core/schema/diagnostic.js';
 import { ROTATION_VALUES } from '../core/schema/project-vocabulary.js';
-import type { BusFamily, DisplayRecord } from '../core/schema/display-record.js';
+import type { BusFamily } from '../core/schema/display-record.js';
 import { formatDiagnostics } from './format-diagnostic.js';
 import {
   formatIdentifyResult,
@@ -76,10 +75,12 @@ import { fixMissingNames, type NameFixRecord } from './fix-names.js';
 import { getGeneratorVersion } from './generator-version.js';
 import { loadProject, type LoadedProject } from './load-project.js';
 import { readWidgetSources } from './design/build/prepare-build.js';
+import { lookupSetup } from './display-setup.js';
+import { parseInitArgs, runInitCommand } from './init-command.js';
 import { planGeneratedWrite, writeGenerated, type FileChange } from './write-generated.js';
 
 /** List of recognized subcommands for U8G2GL CLI. */
-const KNOWN_COMMANDS = ['validate', 'find', 'catalogue', 'display', 'generate', 'design', 'toolchain'] as const;
+const KNOWN_COMMANDS = ['init', 'validate', 'find', 'catalogue', 'display', 'generate', 'design', 'toolchain'] as const;
 
 /** Output directory `generate` uses when neither `--out` nor `<output dir>` names one. */
 const DEFAULT_OUTPUT_DIR = 'generated';
@@ -157,6 +158,7 @@ function printUsage(): void {
   console.log(`Usage: u8g2gl [options] <command> [command-options]
 
 Commands:
+  init       Start a new project: write a minimal one that validates
   validate   Validate a U8G2GL XML project or file against the schema
   generate   Validate a project and write its generated C++ files
   find       Query the display catalogue for matching displays
@@ -170,6 +172,21 @@ Global Options:
   --no-color  Disable ANSI colour output
   --version   Show version number
   --help      Show help
+
+Init Options:
+  u8g2gl init [dir]                            Write u8g2gl.xml, globals.xml and
+                                               screens/screen_main.xml (default: .; the
+                                               folder is created if it does not exist)
+    --name <name>        The project's name (default: the folder's name, made a
+                         valid name: lower case, other characters '_')
+    --display <setup>    The target's display, a U8G2 setup as 'display' takes it
+                         (default: none yet; choose it in the designer's display
+                         picker)
+  Never overwrites: a folder with u8g2gl.xml, or with any of the three files,
+  is refused and nothing is written. Next step: u8g2gl design <dir>.
+  --json: { "files": [{ "path", "action" }], "diagnostics": [...], "errors": N,
+            "warnings": N, "project": { "dir", "name", "display" }, "next" }
+          display is null without --display; refused: "files" is [] and exit 1
 
 Validate Options:
   u8g2gl validate [path]                       Validate a project directory or single XML file
@@ -459,9 +476,6 @@ function handleFindCommand(args: readonly string[], json: boolean, useColor: boo
   console.log(formatIdentifyResult(result, { color: useColor }));
 }
 
-/** The full-buffer equivalent of each page-mode setup, for a near miss. */
-const PAGE_MODE_MAP: Readonly<Record<string, string>> = pageModeMapData as Record<string, string>;
-
 /** What `display` was asked for. */
 interface DisplayArgs {
   readonly setup: string;
@@ -512,32 +526,6 @@ function parseDisplayArgs(args: readonly string[], json: boolean): DisplayArgs {
   return { setup: setup as string, snippet, rotation, target };
 }
 
-// unknownSetupDiagnostic
-// The refusal of a setup the catalogue does not have, with the nearest names
-// the catalogue does: a page-mode setup's full-buffer twin, else the setups
-// within the validator's edit distance, as U8G2GL_UNKNOWN_DISPLAY gives them.
-//   setup — the setup as typed
-function unknownSetupDiagnostic(setup: string): Diagnostic {
-  const fullBuffer = PAGE_MODE_MAP[setup];
-  const suggestions = fullBuffer !== undefined ? [fullBuffer] : findClosest(setup, CATALOGUE.map((record) => record.setup));
-  const why =
-    fullBuffer !== undefined
-      ? ` It is a page-mode setup; U8G2GL needs the full-buffer one, ${fullBuffer}.`
-      : suggestions.length > 0
-        ? ` Did you mean: ${suggestions.join(', ')}?`
-        : " Search with 'u8g2gl find'.";
-  return {
-    code: DIAGNOSTIC_CODES.UNKNOWN_DISPLAY,
-    severity: 'error',
-    file: '',
-    line: 1,
-    column: 1,
-    message: `Unknown display setup '${setup}': not in the U8G2 display catalogue.${why}`,
-    offendingText: setup,
-    suggestions,
-  };
-}
-
 /**
  * @brief Handles the `display` subcommand: one record, or its constructor snippet.
  *
@@ -551,11 +539,11 @@ function unknownSetupDiagnostic(setup: string): Diagnostic {
 function handleDisplayCommand(args: readonly string[], json: boolean, useColor: boolean): void {
   // --- Step 1: Parse, and find the record ---
   const parsed = parseDisplayArgs(args, json);
-  const record: DisplayRecord | undefined = CATALOGUE.find((candidate) => candidate.setup === parsed.setup);
+  const found = lookupSetup(parsed.setup);
 
   // --- Step 2: An unknown setup is refused with the near misses ---
-  if (record === undefined) {
-    const diagnostic = unknownSetupDiagnostic(parsed.setup);
+  if ('diagnostic' in found) {
+    const { diagnostic } = found;
     if (json) {
       console.log(JSON.stringify({ display: null, snippet: null, diagnostics: [diagnostic], errors: 1, warnings: 0 }, null, 2));
     } else {
@@ -565,6 +553,7 @@ function handleDisplayCommand(args: readonly string[], json: boolean, useColor: 
   }
 
   // --- Step 3: The record, the snippet, or both as JSON ---
+  const { record } = found;
   const snippet = constructorSnippet(record, parsed.rotation, parsed.target);
   if (json) {
     console.log(JSON.stringify({ display: record, snippet }, null, 2));
@@ -752,6 +741,9 @@ function withWidgetErrors(diagnostics: readonly Diagnostic[], widgetErrors: read
 function describeCheckedTarget(target: CheckedTarget | undefined, projectModel: boolean): string | undefined {
   if (target === undefined) {
     return projectModel ? 'No <target> declared: geometry bounds were not checked.' : undefined;
+  }
+  if (target.setup === '') {
+    return `Target '${target.name}' has no display yet: geometry bounds were not checked.`;
   }
   if (target.display === undefined) {
     return `Target '${target.name}' (${target.setup}) has no display in the catalogue: geometry bounds were not checked.`;
@@ -1190,6 +1182,16 @@ export async function runCli(rawArgs: readonly string[]): Promise<void> {
   if (subcommand === 'display') {
     handleDisplayCommand(subcommandArgs, json, useColor);
     return;
+  }
+
+  if (subcommand === 'init') {
+    const parsed = parseInitArgs(subcommandArgs);
+    if ('error' in parsed) {
+      exitWithUsageError(json, parsed.error, 'init');
+    }
+    process.exit(
+      runInitCommand(parsed, json, { out: (line) => console.log(line), err: (line) => console.error(line) }, process.cwd()),
+    );
   }
 
   if (subcommand === 'validate') {

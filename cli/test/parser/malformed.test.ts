@@ -67,20 +67,15 @@ describe('Parser Error Handling & Diagnostics', () => {
     expect(missingDiags[0]?.message).toContain('schema');
   });
 
-  it('detects missing setup attribute on hardware targets', () => {
+  it('keeps a target with no setup: it has no display yet, which the validator reports, not the parser (§5.1)', () => {
     const xml = `<u8g2gl schema="0.7" name="test" version="1.0">
     <targets>
-        <target name="broken_target" />
+        <target name="unfinished_target" />
     </targets>
 </u8g2gl>`;
     const result = parseProjectFile(xml, 'u8g2gl.xml');
-    expect(result.value).toBeUndefined();
-    const missingSetup = result.diagnostics.find(
-      (d) =>
-        d.code === DIAGNOSTIC_CODES.MISSING_REQUIRED &&
-        d.message.includes('setup'),
-    );
-    expect(missingSetup).toBeDefined();
+    expect(result.diagnostics).toEqual([]);
+    expect(result.value?.targets.map((t) => t.setup)).toEqual(['']);
   });
 
   it('detects unknown elements in XML hierarchy', () => {

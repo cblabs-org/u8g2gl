@@ -34,7 +34,10 @@
  *              focus ring and events on the canvas. The banner says why the
  *              frame is the last good one, or what the renderer cannot draw. While
  *              anything on the drawn screen is hidden in the designer, the
- *              toolbar says so (`design-hidden-badge.tsx`). While a project
+ *              toolbar says so (`design-hidden-badge.tsx`). While the
+ *              active target has no display yet, the frame gives way to
+ *              "Choose a display to start" (`NoDisplayPrompt`), whose button
+ *              opens that target's display picker. While a project
  *              file is the active file, its form covers the panel
  *              (`forms/project-form.tsx`), with the canvas still beneath.
  *
@@ -226,11 +229,12 @@ export function CanvasPanel(): React.JSX.Element {
       </div>
       <div className="canvas-stage" ref={stage}>
         {state.stale && state.banner !== undefined && <div className="canvas-banner">{state.banner}</div>}
+        {state.noDisplay !== undefined && <NoDisplayPrompt target={state.noDisplay} />}
         <TestRunDiffInfo />
         {/* The free frame's handle sits beside the frame, not in it, so the
             canvas's own gestures never see its drag. */}
         <WidgetGallery />
-        <div className="canvas-frame-wrap" hidden={gallery}>
+        <div className="canvas-frame-wrap" hidden={gallery || state.noDisplay !== undefined}>
           <CppWidgetBanner />
           <div className="canvas-frame" ref={container} data-frame={state.frame} data-lit={state.lit} data-stale={state.stale}>
             <canvas className="frame" ref={frame} aria-label="Canvas" />
@@ -242,6 +246,27 @@ export function CanvasPanel(): React.JSX.Element {
       {/* While u8g2gl.xml or globals.xml is active, its form covers the canvas
           half; the canvas stays mounted beneath, so the loop keeps its view. */}
       <ProjectFormHost />
+    </div>
+  );
+}
+
+/**
+ * @brief In place of the frame, for an active target with no display yet
+ *        (design_spec §5.1): what to do, and a button opening that target's
+ *        display picker in `u8g2gl.xml`'s form, whose "Use this display"
+ *        writes `setup` as it always does. The canvas draws once it has one.
+ *
+ * @param target The active target's name.
+ */
+function NoDisplayPrompt({ target }: { readonly target: string }): React.JSX.Element {
+  const workspace = useWorkspace();
+  return (
+    <div className="canvas-no-display" role="note" data-target={target}>
+      <p>Choose a display to start</p>
+      <p className="dim">{`Target '${target}' has no display yet. The canvas draws the screen at the display's size.`}</p>
+      <button type="button" className="action" onClick={() => workspace.openDisplayPicker(target)}>
+        Choose a display…
+      </button>
     </div>
   );
 }

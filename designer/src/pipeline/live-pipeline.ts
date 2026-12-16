@@ -39,7 +39,8 @@
  *              the screen, never of their own names.
  *
  *              It resolves against the active target (`pickTarget`): the one
- *              the status bar chose, else the first.
+ *              the status bar chose, else the first. A target with no display
+ *              yet builds no scene (`noDisplay`): there is no panel to draw on.
  *
  *              And each element's collection storage on the active screen
  *              (§9.2), by name: the bytes §18 reports for its `<data>`, from
@@ -315,6 +316,13 @@ export interface TextPipelineResult {
   /** The target display's size after its rotation, if the catalogue knows it. */
   readonly display: { readonly width: number; readonly height: number } | undefined;
   /**
+   * True when a screen is shown and the active target has no display yet
+   * (`setup` not written, design_spec §5.1): no scene is built, because there
+   * is no panel to draw on, and the canvas offers the display picker instead.
+   * False in widget context, which draws in a frame of its own.
+   */
+  readonly noDisplay: boolean;
+  /**
    * Each selectable element's rectangle on `screen`, by the name written in
    * the screen: an element's own, or for a composite instance with none, the
    * box around what it draws.
@@ -475,6 +483,8 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
   const screen = context !== undefined ? PREVIEW_SCREEN_NAME : activeScreenName(model, input.activeFile);
   const screenIndex = context !== undefined ? -1 : model.screens.findIndex((s) => s.name === screen);
   const wellFormed = !diagnostics.diagnostics.some((d) => d.code === DIAGNOSTIC_CODES.MALFORMED_XML);
+  // A target with no display yet has no panel to draw a screen on.
+  const noDisplay = context === undefined && target !== undefined && target.setup === '';
   let scene: string | undefined;
   let views = false;
   let bounds: ReadonlyMap<string, Rect> = new Map();
@@ -490,7 +500,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
     scene = preview.scene === undefined || context?.frameRefusal !== undefined ? undefined : JSON.stringify(preview.scene);
     views = scene !== undefined && screenHasViews(preview.scene, PREVIEW_SCREEN_NAME);
     if (scene !== undefined) ({ bounds, placed, targets, placements, drawnBy } = selectable(previewSteps(preview.elements)));
-  } else if (wellFormed && context === undefined && target !== undefined && input.assets !== undefined) {
+  } else if (wellFormed && context === undefined && target !== undefined && !noDisplay && input.assets !== undefined) {
     try {
       const capacities = computeCapacities({
         globals: model.globals,
@@ -566,6 +576,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
     screen,
     screenFile,
     display: preview !== undefined ? { ...preview.frame } : display === undefined ? undefined : { width: display.width, height: display.height },
+    noDisplay,
     bounds,
     placed,
     targets,

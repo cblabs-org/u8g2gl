@@ -300,6 +300,17 @@ describe('u8g2gl design — the built CLI', () => {
     expect(await exitCode(spawnCli(['design', empty, '--no-open']))).toBe(1);
     expect(await exitCode(spawnCli(['design', '--port', 'x', '--no-open']))).toBe(2);
   });
+
+  it('names u8g2gl init as the next step when it refuses a folder with no u8g2gl.xml', () => {
+    const empty = makeTempDir('design-command-empty');
+    const run = spawnSync(process.execPath, [CLI, 'design', empty, '--no-open'], { encoding: 'utf8' });
+    expect(run.status).toBe(1);
+    expect(run.stderr).toBe(`u8g2gl design: '${empty}' is not a U8G2GL project: it has no u8g2gl.xml. Start one with: u8g2gl init ${empty}\n`);
+    const json = spawnSync(process.execPath, [CLI, 'design', empty, '--no-open', '--json'], { encoding: 'utf8' });
+    expect(JSON.parse(json.stdout)).toEqual({
+      error: `'${empty}' is not a U8G2GL project: it has no u8g2gl.xml. Start one with: u8g2gl init ${empty}`,
+    });
+  });
 });
 
 // spawnCli

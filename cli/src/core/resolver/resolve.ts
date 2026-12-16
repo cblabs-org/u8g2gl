@@ -417,13 +417,14 @@ export function isCentringOn(value: string | boolean | undefined): boolean {
  * @brief Finds a target's display in the catalogue.
  *
  * @return The record whose `setup` the target names, or undefined when there is
- *         no target or no such record (Pass 3 reports an unknown setup).
+ *         no target, the target has no display yet (`setup` empty, §5.1), or
+ *         there is no such record (Pass 3 reports an unknown setup).
  */
 export function findTargetDisplay(
   target: Target | undefined,
   catalogue: readonly DisplayRecord[],
 ): DisplayRecord | undefined {
-  if (target?.setup === undefined) {
+  if (target?.setup === undefined || target.setup === '') {
     return undefined;
   }
   return catalogue.find((record) => record.setup === target.setup);

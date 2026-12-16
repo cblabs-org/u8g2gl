@@ -204,7 +204,8 @@ export async function startOrAttach(
  * Prints the URL (or, under `--json`, one JSON line `{ url, port, pid,
  * attached }`), opens the browser unless `--no-open`, and for a started server
  * stays running until SIGINT or SIGTERM, then closes, removes the lock and
- * exits 0. Attaching exits 0 at once. A directory without u8g2gl.xml exits 1.
+ * exits 0. Attaching exits 0 at once. A directory without u8g2gl.xml exits 1,
+ * naming `u8g2gl init` as the next step.
  * A project in a git work tree that does not ignore the lock gets one warning
  * on stderr first.
  *
@@ -215,7 +216,11 @@ export async function runDesignCommand(args: DesignArgs, json: boolean): Promise
   // --- Step 1: Refuse a directory that is not a project ---
   const projectRoot = resolve(args.projectDir);
   if (!existsSync(join(projectRoot, 'u8g2gl.xml'))) {
-    const message = `'${args.projectDir}' is not a U8G2GL project: it has no u8g2gl.xml.`;
+    // The refusal names the next step, so an author who ran `design` on an
+    // empty folder learns how to start one rather than only that they cannot.
+    const message =
+      `'${args.projectDir}' is not a U8G2GL project: it has no u8g2gl.xml. ` +
+      `Start one with: u8g2gl init ${args.projectDir}`;
     if (json) {
       console.log(JSON.stringify({ error: message }));
     } else {

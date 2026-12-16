@@ -108,6 +108,11 @@ button { font: inherit; color: inherit; }
 .group-row .group-name { color: var(--text-dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
 .cpp-banner { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 4px 10px; border-radius: 3px; background: #263040; color: #d6e4ff; font-size: 12px; }
 .cpp-banner button { cursor: pointer; }
+/* A target with no display yet: the prompt stands where the frame would be. */
+.canvas-no-display { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px; color: #d6e4ff; text-align: center; }
+.canvas-no-display p { margin: 0; }
+.canvas-no-display p:first-child { font-size: 15px; }
+.canvas-no-display button { cursor: pointer; }
 
 /* --- A screen's disclosure, in the file row's left gutter, and its element rows --- */
 .screen-entry { position: relative; }
