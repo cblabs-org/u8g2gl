@@ -72,6 +72,8 @@ export function describeWasm(status: WasmStatus, placeholders: number, offered =
       return offered
         ? '○ editor Wasm: no toolchain, project widgets are placeholders'
         : `○ editor Wasm: no toolchain, project widgets are placeholders. Run 'u8g2gl toolchain install'`;
+    case 'waiting':
+      return `○ editor Wasm: waiting for a display${shown}`;
     case 'failed':
       return `✕ editor Wasm: build failed${status.hash !== undefined ? `, showing ${status.hash.slice(0, 8)}` : ''}${shown}`;
   }
@@ -88,7 +90,7 @@ export function StatusBar({ onShowOutput }: { readonly onShowOutput: () => void 
   const warnings = problems.filter((row) => row.severity === 'warning').length;
   const phase = useObservable(workspace.toolchain.phase);
   const offered = wantsToolchain(status) && (phase === 'offer' || phase === 'confirming' || phase === 'installing');
-  const reason = status.kind === 'none' || status.kind === 'failed' ? status.reason : undefined;
+  const reason = status.kind === 'none' || status.kind === 'failed' || status.kind === 'waiting' ? status.reason : undefined;
   return (
     <footer className="status-bar">
       <button type="button" className="status-item wasm" data-wasm={status.kind} title={reason ?? 'Open Output'} onClick={onShowOutput}>

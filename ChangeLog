@@ -22,7 +22,10 @@ Unreleased	cli	U8G2GL
     missing setup used to be U8G2GL_MISSING_REQUIRED, and generate refuses
     the target it builds with the same code as an error. The designer's
     canvas shows "Choose a display to start" for such a target, with a
-    button opening its display picker. The name fix-up the file chooser
+    button opening its display picker, and its editor Wasm build is
+    refused with the job code no-display, which the status bar shows as
+    "waiting for a display" rather than a failure, adding nothing to
+    Problems; saving a display builds it. The name fix-up the file chooser
     used is now core's identifierFromText(), shared with init. No golden
     moves.
 

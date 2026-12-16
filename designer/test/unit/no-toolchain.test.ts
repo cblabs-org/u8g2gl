@@ -8,11 +8,14 @@
  *          record's failure code alone. The message is prose the server may
  *          reword; a designer that matched it would break silently when it did.
  * Description: Literal records, as `GET /api/build/<id>` serves them. The end
- *              to end no-toolchain test drives the real server's codes.
+ *              to end no-toolchain test drives the real server's codes. A
+ *              target with no display yet is decided the same way, by its own
+ *              code, and is neither no-toolchain nor a failure.
  */
 
 import { expect, test } from '@playwright/test';
-import { isNoToolchain, type BuildRecord } from '../../src/wasm/editor-wasm-controller';
+import { isNoDisplay, isNoToolchain, type BuildRecord } from '../../src/wasm/editor-wasm-controller';
+import { runAvailability } from '../../src/test-run/verdict';
 
 const failed = (fields: Partial<BuildRecord>): BuildRecord => ({ id: '1', status: 'failed', ...fields });
 
@@ -30,4 +33,17 @@ test('a failure without one of those codes is not, even when its message names a
 test('a record that has not failed is never the no-toolchain state', () => {
   expect(isNoToolchain({ id: '1', status: 'succeeded', code: 'no-emscripten' })).toBe(false);
   expect(isNoToolchain({ id: '1', status: 'running' })).toBe(false);
+});
+
+test('a failure coded no-display is the waiting state, and is not the no-toolchain state', () => {
+  expect(isNoDisplay(failed({ code: 'no-display', error: 'reworded entirely' }))).toBe(true);
+  expect(isNoToolchain(failed({ code: 'no-display' }))).toBe(false);
+  expect(isNoDisplay(failed({ error: 'the target has no display yet' }))).toBe(false);
+  expect(isNoDisplay({ id: '1', status: 'succeeded', code: 'no-display' })).toBe(false);
+});
+
+// The status bar's text for the state is proved end to end (first-run.spec.ts).
+test('in the waiting state Run says why it is unavailable, and it is not a failed build', () => {
+  const availability = runAvailability({ cannotBuild: undefined, wasm: 'waiting', placeholders: 0, wellFormed: true, live: true });
+  expect(availability).toEqual({ state: 'unavailable', reason: 'the target has no display yet: choose one, and the editor Wasm is built' });
 });

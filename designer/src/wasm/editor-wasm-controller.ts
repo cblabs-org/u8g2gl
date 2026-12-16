@@ -26,6 +26,8 @@
  *              - `current`   the project's own module is loaded, at its hash
  *              - `stale`     a source changed since the loaded build; rebuilding
  *              - `none`      no toolchain: framework module and placeholders
+ *              - `waiting`   the target has no display yet: nothing to build
+ *                            until one is chosen; not a failure
  *              - `failed`    the build failed; the last good module stays
  *
  * Exports:
@@ -34,6 +36,8 @@
  * - BuildRecord:             A build record, as the server serves it
  * - NO_TOOLCHAIN_CODES:      The failure codes that mean "cannot build here"
  * - isNoToolchain():         Whether a record is that failure
+ * - NO_DISPLAY_CODE:         The failure code that means "no display yet"
+ * - isNoDisplay():           Whether a record is that refusal
  * - affectsEditorBuild():    Whether a changed file can change the build
  * - EditorWasmController:    The controller
  *
@@ -60,6 +64,7 @@ export type WasmStatus =
   | { readonly kind: 'current'; readonly hash: string }
   | { readonly kind: 'stale'; readonly hash: string }
   | { readonly kind: 'none'; readonly reason: string; readonly code: string }
+  | { readonly kind: 'waiting'; readonly reason: string; readonly hash?: string }
   | { readonly kind: 'failed'; readonly reason: string; readonly hash?: string };
 
 /** The design server's job that builds a project's editor Wasm. */
@@ -106,6 +111,18 @@ export interface BuildRecord {
  * normal state, not a defect: the project still opens on the framework module.
  */
 export const NO_TOOLCHAIN_CODES: ReadonlySet<string> = new Set(['no-emscripten', 'no-source-tree']);
+
+/**
+ * The failure code that means the project's target has no display yet
+ * (design_spec §5.1), as the `editor-wasm` job sets it. A normal, unfinished
+ * state: no diagnostics, and the next `u8g2gl.xml` change builds again.
+ */
+export const NO_DISPLAY_CODE = 'no-display';
+
+/** @brief Whether a finished record is the "no display yet" refusal, decided by its code alone. */
+export function isNoDisplay(record: BuildRecord): boolean {
+  return record.status === 'failed' && record.code === NO_DISPLAY_CODE;
+}
 
 /** @brief Whether a finished record is the "cannot build here" failure, decided by its code alone. */
 export function isNoToolchain(record: BuildRecord): boolean {
@@ -189,6 +206,9 @@ export class EditorWasmController {
     }
     if (this.loadedHash !== undefined) {
       this.status.set({ kind: 'stale', hash: this.loadedHash });
+    } else if (this.status.get().kind === 'waiting') {
+      // A display may just have been chosen: say a build is under way.
+      this.status.set({ kind: 'building' });
     }
     this.requestBuild();
   }
@@ -251,6 +271,14 @@ export class EditorWasmController {
     if (record.status === 'failed') {
       const reason = record.error ?? 'the build failed';
       this.log(`editor Wasm: ${reason}`);
+      // No display yet is not a failure: Problems already holds the target's
+      // warning from live validation, so the build adds nothing, and the
+      // module already loaded (the framework's, or an earlier build) stays.
+      if (isNoDisplay(record)) {
+        this.setBuildDiagnostics([]);
+        this.status.set({ kind: 'waiting', reason, ...(this.loadedHash !== undefined ? { hash: this.loadedHash } : {}) });
+        return;
+      }
       this.setBuildDiagnostics(parseBuildFailure(reason));
       // A missing toolchain is the one failure that is a normal state, not a
       // defect, so the indicator shows it differently: the project still opens

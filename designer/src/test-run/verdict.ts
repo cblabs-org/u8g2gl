@@ -234,7 +234,7 @@ export interface RunInputs {
    */
   readonly cannotBuild: string | undefined;
   /** The editor-Wasm indicator's state (EditorWasmController). */
-  readonly wasm: 'loading' | 'building' | 'current' | 'stale' | 'none' | 'failed';
+  readonly wasm: 'loading' | 'building' | 'current' | 'stale' | 'none' | 'waiting' | 'failed';
   /** Elements the canvas draws as placeholders. */
   readonly placeholders: number;
   /** False while a project document is not well-formed. */
@@ -282,6 +282,9 @@ export function runAvailability(inputs: RunInputs): RunAvailability {
   }
   if (inputs.wasm === 'loading' || inputs.wasm === 'building' || inputs.wasm === 'stale') {
     return { state: 'wait', reason: 'the editor Wasm is being rebuilt' };
+  }
+  if (inputs.wasm === 'waiting') {
+    return { state: 'unavailable', reason: 'the target has no display yet: choose one, and the editor Wasm is built' };
   }
   if (inputs.wasm === 'failed') {
     return { state: 'unavailable', reason: 'the editor Wasm is not current: its build failed (see Problems)' };
