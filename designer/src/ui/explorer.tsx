@@ -49,14 +49,19 @@
  *              under `widgets/` with no manifest is *shared code*: a row with
  *              a Source group and nothing to open.
  *
- *              **New widget…** (`new-widget-form.tsx`) writes a new
- *              widget manifest and opens it in widget context.
+ *              **New screen…** (`new-screen-form.tsx`) writes a new screen
+ *              and opens it on the canvas; **New widget…**
+ *              (`new-widget-form.tsx`) writes a new widget manifest and opens
+ *              it in widget context.
  *
  *              `u8g2gl.xml` and `globals.xml` have a disclosure too, which
  *              shows their form's sections (`section-tree-view.tsx`, from
  *              `Workspace.projectSections`): a click opens the file with the
  *              form scrolled to that section. Their expansion is remembered
- *              with the screens'.
+ *              with the screens'. `globals.xml` is listed even before it
+ *              exists (`withGlobals()`), dimmed, so its form and every add in
+ *              it are reachable; opening it writes nothing, and the first add
+ *              creates it (`forms/globals-file.ts`).
  *
  * Exports:
  * - Explorer:       The component
@@ -69,7 +74,8 @@ import { ElementTreeView } from './element-tree-view';
 import { SectionTreeView } from './section-tree-view';
 import { isFormFile } from '../forms/form-model';
 import { ExplorerExpansion, groupKey } from './explorer-expansion';
-import { groupFiles, type ExplorerEntry, type ExplorerGroup } from './explorer-groups';
+import { groupFiles, withGlobals, type ExplorerEntry, type ExplorerGroup } from './explorer-groups';
+import { GLOBALS_PATH } from '../forms/globals-file';
 import { entryMenu, sourceMenu, type EntryCommands } from './explorer-menu';
 import type { MenuItem } from './menu-item';
 import { KIND_LABEL, KIND_TITLE, memberDeclarations, widgetKind, type WidgetKind } from './widget-kind';
@@ -77,6 +83,7 @@ import { FileActions, hostPlatform } from './file-actions';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
+import { NewScreenButton } from './new-screen-form';
 import { NewWidgetButton } from './new-widget-form';
 
 /** An open menu: what it is for, its items, and where. */
@@ -202,7 +209,7 @@ export function Explorer(): React.JSX.Element {
   return (
     <aside className="sidebar" aria-label="Explorer">
       <header className="sidebar-title">Explorer{name !== '' ? ` · ${name}` : ''}</header>
-      {groupFiles(files).map((group) => (
+      {groupFiles(withGlobals(files)).map((group) => (
         <section key={group.title} className="file-group">
           <h2>{group.title}</h2>
           <ul>
@@ -210,6 +217,9 @@ export function Explorer(): React.JSX.Element {
               const { label, path } = entry;
               const openable = workspace.documents.isDocument(path);
               const unsaved = dirty.has(path);
+              // globals.xml is listed before it exists, so its form is reachable;
+              // the first add creates it (ui_spec §6.4).
+              const missing = path === GLOBALS_PATH && !files.includes(path);
               const isScreen = group.title === 'Screens';
               // A widget, and a shared code folder, disclose how they are
               // built: their Layout and Source groups (ui_spec §6).
@@ -240,9 +250,11 @@ export function Explorer(): React.JSX.Element {
                   )}
                   <button
                     type="button"
-                    className={`file${path === active ? ' active' : ''}${openable || entry.shared ? '' : ' inert'}${unsaved ? ' dirty' : ''}`}
+                    className={`file${path === active ? ' active' : ''}${openable || entry.shared ? '' : ' inert'}${unsaved ? ' dirty' : ''}${missing ? ' missing' : ''}`}
                     title={
-                      entry.shared
+                      missing
+                        ? `${path} does not exist yet: anything added in its form creates it`
+                        : entry.shared
                         ? `${path}/: shared code, C++ the widgets use, with no manifest of its own`
                         : openable
                           ? `${path}${unsaved ? ' (unsaved)' : ''}`
@@ -250,15 +262,17 @@ export function Explorer(): React.JSX.Element {
                     }
                     data-path={path}
                     data-shared={entry.shared ? 'true' : undefined}
+                    data-missing={missing ? 'true' : undefined}
                     aria-disabled={openable || entry.shared ? undefined : true}
                     onClick={() => {
                       // Shared code has nothing to open, so its row shows its files.
                       if (entry.shared) expansion.setExpanded(path, !open);
                       else if (openable) workspace.openFile({ path });
                     }}
-                    onContextMenu={(event) => openEntryMenu(event, entry, group.title)}
+                    // A file not yet created has nothing to open elsewhere, reveal or copy.
+                    onContextMenu={(event) => (missing ? event.preventDefault() : openEntryMenu(event, entry, group.title))}
                     onKeyDown={(event) => {
-                      if ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu') openEntryMenu(event, entry, group.title);
+                      if (!missing && ((event.key === 'F10' && event.shiftKey) || event.key === 'ContextMenu')) openEntryMenu(event, entry, group.title);
                     }}
                   >
                     <span className="file-label">{label}</span>
@@ -316,8 +330,9 @@ export function Explorer(): React.JSX.Element {
           </ul>
         </section>
       ))}
-      {/* A widget can be started from the designer (ui_spec §7.2). */}
+      {/* A screen and a widget can be started from the designer (ui_spec §7.1, §7.2). */}
       <div className="explorer-actions">
+        <NewScreenButton />
         <NewWidgetButton />
       </div>
       {menu !== undefined && (

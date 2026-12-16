@@ -71,6 +71,7 @@ import { SavedFrames } from './samples/saved-frames';
 import { nextTrees, type ElementNode } from './documents/element-tree';
 import { isFormFile } from './forms/form-model';
 import { nextSectionRows, type SectionRow } from './forms/form-sections';
+import { EMPTY_GLOBALS, GLOBALS_PATH, globalsMissing } from './forms/globals-file';
 import { ProjectDocuments, type SaveOutcome } from './documents/project-documents';
 import type { ProblemRow } from './pipeline/diagnostics';
 import { EditLoop } from './pipeline/edit-loop';
@@ -339,6 +340,8 @@ export class Workspace {
       const text = this.documents.textOf(path);
       if (text !== undefined) projectTexts.set(path, text);
     }
+    // globals.xml is listed before it exists, with an empty form's sections.
+    if (globalsMissing(this.documents)) projectTexts.set(GLOBALS_PATH, EMPTY_GLOBALS);
     this.projectSections.set(nextSectionRows(this.projectSections.get(), projectTexts));
   }
 

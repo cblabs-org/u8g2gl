@@ -13,7 +13,7 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { groupFiles, sourceOrder, type ExplorerGroup } from '../../src/ui/explorer-groups';
+import { groupFiles, sourceOrder, withGlobals, type ExplorerGroup } from '../../src/ui/explorer-groups';
 
 // paths
 // Every path the groups stand for, entry files included, in group order.
@@ -177,4 +177,19 @@ test('with two manifests in one directory, the one named after it owns the C++',
 
 test('an empty listing has no groups', () => {
   expect(groupFiles([])).toEqual([]);
+});
+
+test('globals.xml is listed under Project even before it exists, once, and the listing stays sorted', () => {
+  const files = ['screens/screen_main.xml', 'u8g2gl.xml'];
+  expect(withGlobals(files)).toEqual(['globals.xml', 'screens/screen_main.xml', 'u8g2gl.xml']);
+  expect(groupFiles(withGlobals(files))[0]).toEqual({
+    title: 'Project',
+    entries: [
+      { label: 'globals.xml', path: 'globals.xml', files: ['globals.xml'] },
+      { label: 'u8g2gl.xml', path: 'u8g2gl.xml', files: ['u8g2gl.xml'] },
+    ],
+  });
+  // Present, the listing is unchanged.
+  const present = ['globals.xml', 'u8g2gl.xml'];
+  expect(withGlobals(present)).toBe(present);
 });

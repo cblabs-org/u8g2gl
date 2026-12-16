@@ -21,7 +21,9 @@
  *              what the device draws, and the ruler's width is the canvas's.
  *
  *              "Add to project" writes `<builtin name="…">` into globals.xml
- *              through the form's own edit path, as one undo stop. A
+ *              through the form's own edit path, as one undo stop
+ *              (`declareBuiltinFont()`), creating globals.xml first when the
+ *              project has none. A
  *              "Browse fonts…" request (`workspace.fontBrowse`) adds a "Use"
  *              button for its field. Choosing a font the project has not
  *              declared is two edits in two documents — the `<builtin>` in
@@ -42,8 +44,7 @@ import FONT_NAMES from '@u8g2gl/data/u8g2-fonts.json' with { type: 'json' };
 import type { FontDecl } from '@u8g2gl/core/schema/globals.js';
 import { blitFrame } from '../canvas/framebuffer';
 import { FontPicker } from '../forms/font-picker';
-import { ProjectFormController } from '../forms/form-controller';
-import { buildFormModel, type FormList, type FormNode } from '../forms/form-model';
+import { declareBuiltinFont } from '../forms/form-controller';
 import { countRender } from '../perf/render-count';
 import { runTextPipeline, type CompiledAssets } from '../pipeline/live-pipeline';
 import { ProjectModelCache } from '../project/project-model';
@@ -88,40 +89,6 @@ const DEFAULT_RULER = 'Platform 9 12:34';
 //   name — the font
 function builtinGlobals(name: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<globals>\n    <fonts>\n        <builtin name="${name}" />\n    </fonts>\n</globals>\n`;
-}
-
-// fontsList
-// The form's fonts list in globals.xml: the list whose kinds include
-// `<builtin>`, which "Add to project" adds to.
-//   text — globals.xml's text
-function fontsList(text: string): FormList | undefined {
-  const reading = buildFormModel('globals.xml', text);
-  if (reading.kind !== 'form') return undefined;
-  const lists: FormList[] = [];
-  const visit = (node: FormNode): void => {
-    lists.push(...node.lists);
-    node.parts.forEach(visit);
-    node.lists.forEach((list) => list.items.forEach(visit));
-  };
-  for (const section of reading.model.sections) {
-    if (section.list !== undefined) lists.push(section.list);
-    if (section.node !== undefined) visit(section.node);
-  }
-  return lists.find((list) => list.kinds.some((kind) => kind.id === 'font-builtin'));
-}
-
-/**
- * @brief Adds `<builtin name="…">` to globals.xml as one undo stop, through
- *        the form's edit path.
- *
- * @return False, logged, when globals.xml cannot take it (unreadable, say).
- */
-function addBuiltin(workspace: Workspace, name: string): boolean {
-  const list = fontsList(workspace.documents.textOf('globals.xml') ?? '');
-  const added =
-    list !== undefined && new ProjectFormController(workspace, 'globals.xml').apply({ kind: 'add', list: list.key, itemKind: 'font-builtin', values: { name } });
-  if (!added) workspace.log(`fonts: '${name}' could not be added to globals.xml`);
-  return added;
 }
 
 /**
@@ -180,9 +147,9 @@ export function FontsView(): React.JSX.Element {
   // use
   // Returns the chosen font to the requesting field: declaring it first, as its
   // own edit in globals.xml, when the project has not.
-  const use = (name: string): void => {
+  const use = async (name: string): Promise<void> => {
     if (request === undefined) return;
-    if (!isDeclared(name) && !addBuiltin(workspace, name)) return;
+    if (!isDeclared(name) && !(await declareBuiltinFont(workspace, name))) return;
     request.choose(name);
     workspace.fontBrowse.set(undefined);
   };
@@ -224,8 +191,8 @@ export function FontsView(): React.JSX.Element {
           declared={isDeclared(selected.name)}
           assets={run?.assets}
           request={request}
-          onAdd={() => addBuiltin(workspace, selected.name)}
-          onUse={() => use(selected.name)}
+          onAdd={() => void declareBuiltinFont(workspace, selected.name)}
+          onUse={() => void use(selected.name)}
         />
       )}
       <section className="fonts-section" aria-label="Built-in fonts">

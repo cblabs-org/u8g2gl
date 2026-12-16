@@ -99,6 +99,8 @@ button { font: inherit; color: inherit; }
 .file:hover { background: #2c3036; }
 .file.active { background: #2f3a4d; }
 .file.inert { color: var(--text-dim); cursor: default; }
+/* globals.xml before it exists (ui/explorer.tsx): listed, openable, and plainly not on disk yet. */
+.file.missing .file-label { color: var(--text-dim); font-style: italic; }
 .file-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .file .dirty-mark { flex: none; color: var(--accent); }
 /* A widget's kind (ui_spec §6): quiet, after the name, never cut by its ellipsis. */
@@ -113,6 +115,10 @@ button { font: inherit; color: inherit; }
 .canvas-no-display p { margin: 0; }
 .canvas-no-display p:first-child { font-size: 15px; }
 .canvas-no-display button { cursor: pointer; }
+/* A screen with no <view> (ui/canvas-panel.tsx): what is wrong, and the one-click fix, under the banner. */
+.canvas-missing-view { position: absolute; top: 40px; left: 50%; transform: translateX(-50%); z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 16px; border-radius: 3px; background: #2a2f38; color: #d6e4ff; font-size: 12px; text-align: center; }
+.canvas-missing-view p { margin: 0; }
+.canvas-missing-view button { cursor: pointer; }
 
 /* --- A screen's disclosure, in the file row's left gutter, and its element rows --- */
 .screen-entry { position: relative; }
@@ -264,6 +270,9 @@ button { font: inherit; color: inherit; }
   white-space: nowrap;
 }
 .problem:hover { background: #2c3036; }
+/* A row's one-click fix (ui/problems-panel.tsx), beside the row rather than in it. */
+.problems > li { display: flex; align-items: center; }
+.problem-fix { flex: none; margin: 0 10px 0 4px; padding: 0 6px; font-size: 11px; cursor: pointer; white-space: nowrap; }
 .problem .where { color: var(--text-dim); }
 .problem .suggest { color: var(--info); }
 .problem .code { margin-left: auto; color: var(--text-dim); font-size: 11px; }
@@ -421,7 +430,9 @@ button { font: inherit; color: inherit; }
 .input-preview-callbacks { font-size: 11px; font-family: var(--mono, monospace); }
 
 /* The Explorer's New widget… and its form (ui_spec §7.2). */
-.explorer-actions { padding: 6px 10px; }
+/* New screen… and New widget… (ui/new-screen-form.tsx, ui/new-widget-form.tsx): side by side, a form taking the row. */
+.explorer-actions { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 10px; }
+.explorer-actions > form { flex-basis: 100%; }
 .new-widget-form { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
 .new-widget-form input[type="number"] { width: 56px; }
 /* The member guard's question (ui/member-guard-dialog.tsx): above everything, centred. */
