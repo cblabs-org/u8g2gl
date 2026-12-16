@@ -41,7 +41,7 @@ no-display `init` could never validate: Q2a as planned was impossible. The owner
 | WO | Branch | Status |
 |---|---|---|
 | WO1 | `u8g2gl-u1/wo1-init` | done and PA-verified 2026-12-16 (`a9c3be6d`) |
-| WO2 | — | — |
+| WO2 | `u8g2gl-u1/wo2-screens` (stacked on WO1) | issued 2026-12-16 |
 | WO3 | — | — |
 | WO4 | — | — |
 | WO5 | — | — |
@@ -54,3 +54,4 @@ no-display `init` could never validate: Q2a as planned was impossible. The owner
 | 2026-12-16 | PA proposed U-1 (PLAN-U-1.md), correcting blocker 5 (subjects *can* be added in `globals.xml`'s form; the gap is the binding-control shortcut). Owner, verbatim: "Approve as recommended". WO1 issued. |
 | 2026-12-16 | WO1 worker stopped before coding: the parser and validator require a display on every target, so Q2a can't validate. PA confirmed in source and offered (a) `--display` required, (b) no target, (c) a target may have no display. Owner, verbatim: "The problem with requiring a display on the CLI is that the user must know all the display types and the whole purpose of the picker is to help navigate that.  I think we should aim for option (c), don;t you?" PA set out (c): warning not error, `generate` refuses, canvas offers the picker. Owner, verbatim: "approved". WO1 revised. |
 | 2026-12-16 | WO1 delivered (`fea93100`). PA verification: every suite passed one at a time (ctest 774, Wasm 9/9, CLI 3728, unit 452, e2e 240, production 3/3, check-package PASS), no golden moved. By hand on the built CLI, `init` / `validate` / `generate` / the refusals behaved as ordered, but in the designer a no-display project's editor build failed ("build failed", a red `U8G2GL_EDITOR_BUILD` error), which the worker's e2e had not waited for. PA ruling: no display is a waiting state, not a failure. Fixed in `a9c3be6d` (job code `no-display`, indicator "waiting for a display"; e2e now waits for the build, proven to fail on the old job). PA re-verified: every suite passed (CLI 3731, unit 454, e2e 240, the rest unchanged); in the browser a fresh `init` opens with "waiting for a display" and only the warning; choosing the SSD1322 256×64 and saving gives no problems and a current build; a palette label inserts with the default font. |
+| 2026-12-16 | WO1 pushed; PR #93 opened. WO2 issued, stacked on WO1. |
