@@ -37,6 +37,8 @@
 .field-label .reset { padding: 0 4px; border: 0; background: none; color: var(--text-dim); cursor: pointer; }
 .field-label .reset:hover { color: var(--text); }
 .field-label .required { color: var(--warning); }
+/* A required prop a named style supplies is satisfied, so its mark is muted (§10). */
+.field-label .required[data-supplied="true"] { color: var(--text-dim); }
 .field-name { display: inline-flex; align-items: center; gap: 3px; min-width: 0; }
 .field-info { display: inline-flex; padding: 0; border: 0; background: none; color: var(--text-dim); cursor: help; }
 .field-info:hover,

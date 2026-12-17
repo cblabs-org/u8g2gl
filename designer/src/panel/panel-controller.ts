@@ -27,6 +27,11 @@
  *              (EDITOR-DESIGN §3.6), on every selected element at once.
  *              Nothing is written until a field commits.
  *
+ *              Each selected element's named styles are read for what they set
+ *              (`style-supply.ts`), in the validator's own style scope, so a
+ *              required prop a style supplies shows as the style's, not as
+ *              missing (§10).
+ *
  *              The header's RAM line follows [Q-19]'s rule, now that §18
  *              computes a project widget's collection storage: for an element
  *              whose manifest declares `<data>`, the bytes the build allocates
@@ -132,6 +137,8 @@ import { propTypesOf } from '../samples/saved-frames';
 import { withRows } from '../samples/sample-sets';
 import type { FrameCollection } from '../samples/widget-previews';
 import { usageKey } from '../project/widget-frames';
+import { styleScope } from '@u8g2gl/core/validator/validate-widget-props.js';
+import { styleSupplies, type StyleSupply } from './style-supply';
 import { apiEdits, apiRows, bindEdits, bindRows, planPropRename, propReferences, type ApiAction, type ApiRow, type BindAction, type BindRow, type PropRenamePlan } from './widget-api';
 
 /** Each bundled U8G2 font's pixel height, by symbol, as the catalogue build read it. */
@@ -785,7 +792,8 @@ export class PanelController {
     // selection is in the widget's own manifest.
     this.api.set(undefined);
     const props = run.result.widget?.file === file ? widgetProps(run) : undefined;
-    const context = { wellFormed: run.result.wellFormed, box: boxOf(facts.map((fact) => run.result.bounds.get(fact.name))), props };
+    const supplies = cst === undefined ? undefined : suppliesOf(run, cst, facts);
+    const context = { wellFormed: run.result.wellFormed, box: boxOf(facts.map((fact) => run.result.bounds.get(fact.name))), props, supplies };
     this.updateFields(view.layout, view.fields, facts, context);
 
     // --- Step 4: The static child tables, for one element (§6.5) ---
@@ -1035,6 +1043,27 @@ function boxOf(rects: readonly (Rect | undefined)[]): Rect | undefined {
   const right = Math.max(...drawn.map((r) => r.x + r.width));
   const bottom = Math.max(...drawn.map((r) => r.y + r.height));
   return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+// suppliesOf
+// What each selected element's named styles set, by element name. The scope is
+// the validator's own (`styleScope`): the globals' styles, and on a screen that
+// screen's over them; a widget's <view> sees only the globals, since its
+// template is shared by every screen.
+//   run   — the last pipeline run
+//   cst   — the selected file's current CST
+//   facts — the selected elements
+function suppliesOf(run: CompletedRun, cst: CstDocument, facts: readonly ElementFacts[]): Map<string, Map<string, StyleSupply>> {
+  const { globals, screens } = run.result.model;
+  const screen = run.result.widget === undefined ? screens.find((s) => s.name === run.result.screen) : undefined;
+  const scope = styleScope(globals, screen);
+  const elements = namedCstElements(cst);
+  const supplies = new Map<string, Map<string, StyleSupply>>();
+  for (const fact of facts) {
+    const element = elements.get(fact.name);
+    if (element !== undefined) supplies.set(fact.name, styleSupplies(element, scope));
+  }
+  return supplies;
 }
 
 // optionsOf

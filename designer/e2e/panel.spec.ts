@@ -79,7 +79,9 @@ test('selecting an element shows its manifest’s fields: geometry first, its ow
   await expect(sections.nth(3)).toHaveAttribute('data-section', 'flags');
   await expect(sections.nth(4)).toHaveAttribute('data-section', 'input');
   await expect(sections.nth(0).locator('.field').evaluateAll((fields) => fields.map((f) => f.getAttribute('data-field')))).resolves.toEqual(['x', 'y', 'width', 'height', 'overflow']);
+  // The Style field first: no manifest declares it (§10).
   await expect(sections.nth(1).locator('.field').evaluateAll((fields) => fields.map((f) => f.getAttribute('data-field')))).resolves.toEqual([
+    'style',
     'time',
     'format',
     'font',

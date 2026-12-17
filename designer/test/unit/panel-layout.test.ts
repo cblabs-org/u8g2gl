@@ -70,8 +70,8 @@ test('a framework widget: geometry pinned first in pairs, its own props in decla
     geometry: [['x', 'y'], ['width', 'height'], ['overflow']],
     // Declared order: text, font, align, valign, long_mode...; font and align
     // override u8g2gl_obj's, so they are the label's own. bind_text is
-    // redeclared too.
-    element: [['text'], ['font'], ['align'], ['valign'], ['long_mode'], ['scroll_px_per_sec'], ['initial_delay_ms'], ['static_dwell_ms'], ['bind_text']],
+    // redeclared too. The Style field comes first: no manifest declares it.
+    element: [['style'], ['text'], ['font'], ['align'], ['valign'], ['long_mode'], ['scroll_px_per_sec'], ['initial_delay_ms'], ['static_dwell_ms'], ['bind_text']],
     inherited: [
       ['hidden'],
       ['disabled'],
@@ -96,7 +96,7 @@ test('a project widget: its own props first, everything from u8g2gl_obj in the i
   expect(layout.origin).toBe('project');
   const sections = keys(layout);
   expect(sections.geometry).toEqual([['x', 'y'], ['width', 'height'], ['overflow']]);
-  expect(sections.element).toEqual([['font'], ['max_rows'], ['max_cols'], ['max_cell_chars'], ['scroll_dwell_ms'], ['scroll_duration_ms']]);
+  expect(sections.element).toEqual([['style'], ['font'], ['max_rows'], ['max_cols'], ['max_cell_chars'], ['scroll_dwell_ms'], ['scroll_duration_ms']]);
   // Q-10: a project widget inherits text props it may not draw, shown apart.
   expect(sections.inherited?.flat()).toEqual(expect.arrayContaining(['align', 'font_mode', 'bind_text', 'draw_color']));
   expect(sections.inherited?.flat()).not.toContain('font');
