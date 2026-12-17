@@ -70,6 +70,27 @@ regenerates its `generated/` and `generated_editor/`
 (`cli/test/generator/refresh-goldens.mjs --scenario <name>`). Review every line of
 the diff, rebuild, and run ctest.
 
+## The scenarios
+
+- `smoke`: the smallest, proving the harness: a label bound to a declared
+  subject, a sample set.
+- `departures`: a 256×64 departures board for an invented station: a header
+  (station label, clock, rule), a layout widget `wd_service_row` made with
+  New widget… and placed three times, each prop bound to a subject declared
+  from its own control, a style chosen in the Style field, dots, a
+  right-aligned label, a scrolling message and a sample set.
+
+## Known limits of the C++ side
+
+- `test/editor_host` holds a string subject of at most 64 characters, so a
+  scenario declares `max_len` 64 or less (the departures message does).
+- The U8G2 stub (`test/stubs/U8g2lib.h`) is 128×64 unless told otherwise,
+  and logs at most 512 calls. A scenario's `parity.cpp` sets the stub to its
+  display's size (`display_width_val`, `display_height_val`), or the
+  elements past 128 are clipped away on both targets and never compared; and
+  it can give the font's advance (`custom_utf8_width`), so dots and alignment
+  run as on the device.
+
 ## Adding a scenario
 
 1. `<name>.scenario.ts` here, written in the steps, ending in `endState`.

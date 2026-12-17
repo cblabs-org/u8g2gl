@@ -268,9 +268,10 @@ public:
     // --- Ordered call log (PR-04 WO11) ---
     // Fixed capacity rather than a growing container: the stub is included by
     // runtime-adjacent test code that is held to the runtime's no-heap habits,
-    // and a frame of the fixtures here is a few dozen calls. A render that
+    // and a frame of the fixtures here is a few dozen calls; a scenario board
+    // (test/scenarios/) is a few hundred, so 512 (S-1 WO2). A render that
     // overflows it is reported by call_log_overflowed(), never silently cut.
-    static constexpr int kCallLogCapacity = 128;
+    static constexpr int kCallLogCapacity = 512;
     u8g2_stub_call call_log[kCallLogCapacity] = {};
     int call_log_count = 0;
 

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_label name="label_1" x="0" y="0" width="200" height="10" font="u8g2_font_6x10_tr" bind_text="station_name" />
+        <u8g2gl_clock name="clock_1" x="226" y="0" width="30" height="10" font="u8g2_font_6x10_tr" bind_time="clock_time" />
+        <u8g2gl_hline name="hline_1" x="0" y="11" width="256" />
+        <wd_service_row name="service_row_1" x="0" y="14" width="256" height="10" time="service_1_time" destination="service_1_destination" platform="service_1_platform" expected="service_1_expected" />
+        <wd_service_row name="service_row_2" x="0" y="26" width="256" height="10" time="service_2_time" destination="service_2_destination" platform="service_2_platform" expected="service_2_expected" />
+        <wd_service_row name="service_row_3" x="0" y="38" width="256" height="10" time="service_3_time" destination="service_3_destination" platform="service_3_platform" expected="service_3_expected" />
+        <u8g2gl_label name="label_6" x="0" y="54" width="256" height="10" font="u8g2_font_6x10_tr" long_mode="scroll_circular" bind_text="message" />
+    </view>
+</screen>

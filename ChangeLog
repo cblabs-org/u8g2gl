@@ -26,6 +26,20 @@ Unreleased	tests only, no component version	U8G2GL
     smoke, proves the harness. U8G2GL_SCENARIO_UPDATE=1 rewrites a
     scenario's goldens, through refresh-goldens.mjs --scenario <name>.
     No golden moves.
+  * Scenario A, departures (S-1 WO2): a 256x64 SSD1322 departures board
+    for an invented station, built from nothing: a header bound to
+    subjects declared where they are bound (a label, a clock), a rule, a
+    layout widget made with New widget... (four subject props, its labels
+    taken from them, dots on the destination, the expected time
+    right-aligned, their font from a style chosen in the Style field)
+    placed three times with each prop bound to a subject declared from
+    its own control, a scrolling message and a sample set, with a
+    milestone after each block. Its parity compares the full board at
+    256x64 with 6 px glyphs, so the right half and the dots are compared
+    too. New steps: addProp, fromProp, addStyle, resetField; drop works
+    in widget context, declareSubject takes a fixed type and max_len, and
+    addSampleSet a number field. The host stub's call log holds 512 calls
+    (was 128), so a whole board fits.
 
 2026-12-17	cli v0.43.xx	U8G2GL
   * 0.43.0: the designer's Properties panel gives every element with an

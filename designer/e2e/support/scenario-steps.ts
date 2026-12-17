@@ -34,6 +34,10 @@
  * - newWidget():       "New widget…" from the Explorer
  * - placeWidget():     Drop a project widget onto a screen
  * - setProp():         Set a placed widget's prop in the Properties panel
+ * - resetField():      A property's Reset, so its default or a style applies
+ * - addProp():         Add prop, typed and named, in widget context
+ * - fromProp():        A field taken "from prop" in widget context
+ * - addStyle():        + Style in globals.xml's form, named and set
  * - addSampleSet():    A new sample set in the Sample data view, with values
  * - saveAll():         ⌘⌥S / Ctrl-Alt-S, then wait until nothing is unsaved
  * - freezeCanvas():    The canvas's live/frozen toggle, to frozen
@@ -161,8 +165,17 @@ function insidePixel(start: number, scale: number, device: number): number {
   return below >= from && below < from + scale ? below : Math.ceil(from);
 }
 
+// shownFile
+// The file the canvas shows, from its toolbar's name: `widget <name>` in
+// widget context, a screen's name otherwise.
+function shownFile(shown: string): string {
+  const widget = /^widget (.+)$/.exec(shown);
+  return widget === null ? `screens/screen_${shown}.xml` : `widgets/${widget[1]}/${widget[1]}.xml`;
+}
+
 /**
- * @brief Drags a Palette tile onto device pixel (x, y) of the canvas with the
+ * @brief Drags a Palette tile onto device pixel (x, y) of the canvas (a
+ *        screen, or a widget in widget context) with the
  *        mouse, which Chromium turns into the browser's own HTML5 drag and
  *        drop: the Palette's `dragstart` and the canvas's `drop` are the only
  *        path by which a tile inserts anything.
@@ -180,8 +193,8 @@ export async function drop(page: Page, tag: string, x: number, y: number): Promi
   if (source === null) throw new Error(`<${tag}> is not in the Palette`);
 
   // --- Step 2: Down on the tile, across to the device pixel, up ---
-  const file = await page.locator('.canvas-toolbar .screen-name').textContent();
-  const before = await documentText(page, `screens/screen_${file ?? ''}.xml`);
+  const path = shownFile((await page.locator('.canvas-toolbar .screen-name').textContent()) ?? '');
+  const before = await documentText(page, path);
   const canvas = await canvasGeometry(page);
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
   await page.mouse.down();
@@ -193,7 +206,7 @@ export async function drop(page: Page, tag: string, x: number, y: number): Promi
   await page.mouse.up();
 
   // --- Step 3: It landed: the screen changed and the new element is selected ---
-  await expect.poll(() => documentText(page, `screens/screen_${file ?? ''}.xml`)).not.toBe(before);
+  await expect.poll(() => documentText(page, path)).not.toBe(before);
   const properties = page.getByRole('complementary', { name: 'Properties' });
   await expect(properties.locator('.panel-title')).toContainText(tag);
   const name = (await properties.locator('.panel-subtitle').textContent()) ?? '';
@@ -254,10 +267,12 @@ export async function setField(page: Page, key: string, value: string): Promise<
  *
  * @param binding The binding field, e.g. `bind_text`.
  * @param name    The subject's name; the form's suggestion if omitted.
- * @param type    The subject's type; the form's first if omitted.
+ * @param type    The subject's type: chosen, or checked where the binding
+ *                takes only one; the form's first if omitted.
+ * @param maxLen  A string subject's max_len, typed into the form; its default if omitted.
  * @return The declared subject's name.
  */
-export async function declareSubject(page: Page, binding: string, name?: string, type?: string): Promise<string> {
+export async function declareSubject(page: Page, binding: string, name?: string, type?: string, maxLen?: string): Promise<string> {
   // --- Step 1: Open the form from wherever the binding offers it ---
   const row = field(page, binding);
   await expect(row).toBeVisible();
@@ -269,7 +284,13 @@ export async function declareSubject(page: Page, binding: string, name?: string,
 
   // --- Step 2: Name and type, then Declare ---
   if (name !== undefined) await form.getByLabel('Subject name').fill(name);
-  if (type !== undefined) await form.getByLabel('Subject type').selectOption(type);
+  if (type !== undefined) {
+    // A binding that takes one type shows it, fixed, in place of the dropdown.
+    const types = form.getByLabel('Subject type');
+    if ((await types.count()) > 0) await types.selectOption(type);
+    else await expect(form.locator('code').first(), 'the one type the binding takes').toHaveText(type);
+  }
+  if (maxLen !== undefined) await form.getByLabel('max_len').fill(maxLen);
   const declared = await form.getByLabel('Subject name').inputValue();
   await form.getByRole('button', { name: 'Declare' }).click();
   await expect(form).toBeHidden();
@@ -327,6 +348,98 @@ export async function setProp(page: Page, prop: string, value: string): Promise<
 }
 
 /**
+ * @brief Resets a property of the selection with its field's Reset, which
+ *        removes the attribute so the default, or a style, applies.
+ */
+export async function resetField(page: Page, key: string): Promise<void> {
+  const row = field(page, key);
+  await row.getByRole('button', { name: `Reset ${key}`, exact: true }).click();
+  await expect(row.getByRole('button', { name: `Reset ${key}`, exact: true })).toHaveCount(0);
+}
+
+/**
+ * @brief Adds a prop to the widget open in widget context, from its props
+ *        table (nothing selected): Add prop, its type chosen, then renamed
+ *        from the name the table gives it, confirming the rename if asked.
+ *
+ * @param name The prop's name.
+ * @param type Its type, as the table's dropdown names it, e.g. `subject`.
+ */
+export async function addProp(page: Page, name: string, type: string): Promise<void> {
+  // --- Step 1: Nothing selected, so the panel shows the props table ---
+  await page.keyboard.press('Escape');
+  const table = page.getByRole('complementary', { name: 'Properties' }).locator('.widget-api');
+  await expect(table).toBeVisible();
+  const before = await table.locator('.api-row').count();
+
+  // --- Step 2: Add prop; the new row is the last ---
+  await table.getByRole('button', { name: 'Add prop' }).click();
+  await expect(table.locator('.api-row')).toHaveCount(before + 1);
+  const added = table.locator('.api-row').last();
+  const given = (await added.getAttribute('data-prop')) ?? '';
+
+  // --- Step 3: Its type, then its name ---
+  await added.getByRole('combobox', { name: `${given} type`, exact: true }).selectOption(type);
+  await expect(table.locator(`.api-row[data-prop="${given}"]`).getByRole('combobox', { name: `${given} type`, exact: true })).toHaveValue(type);
+  const naming = table.locator(`.api-row[data-prop="${given}"]`).getByRole('textbox', { name: `${given} name`, exact: true });
+  await naming.fill(name);
+  await naming.press('Enter');
+  const confirm = page.getByRole('dialog', { name: `Rename prop ${given} to ${name}` });
+  await expect(confirm.or(table.locator(`.api-row[data-prop="${name}"]`))).toBeVisible();
+  if ((await confirm.count()) > 0) await confirm.getByRole('button', { name: 'Rename', exact: true }).click();
+  await expect(table.locator(`.api-row[data-prop="${name}"]`)).toBeVisible();
+}
+
+/**
+ * @brief In widget context, takes a field of the selection from one of the
+ *        widget's props: the field's "from prop" dropdown, the prop chosen.
+ */
+export async function fromProp(page: Page, key: string, prop: string): Promise<void> {
+  const row = field(page, key);
+  await row.getByRole('combobox', { name: `${key} from prop`, exact: true }).selectOption(prop);
+  await expect(row.locator('.from-prop-value')).toContainText(`from prop ${prop}`);
+}
+
+/**
+ * @brief Adds a style in globals.xml's form: the file opened from the
+ *        Explorer, + Style, named, and each property set in the style's card.
+ *
+ * @param name   The style's name.
+ * @param values Each property, as its field in the card is named, and its value.
+ */
+export async function addStyle(page: Page, name: string, values: Readonly<Record<string, string>>): Promise<void> {
+  // --- Step 1: globals.xml's form, + Style; the new card is the last ---
+  await showView(page, 'Explorer');
+  await page.locator('.sidebar .file[data-path="globals.xml"]').click();
+  const form = page.locator('.project-form[data-form-file="globals.xml"]');
+  await expect(form).toBeVisible();
+  const cards = form.locator('.form-item[data-element="style"]');
+  const before = await cards.count();
+  await form.getByRole('button', { name: '+ Style', exact: true }).click();
+  await expect(cards).toHaveCount(before + 1);
+  const card = cards.last();
+
+  // --- Step 2: Its name, then each property, through the card's own controls ---
+  const naming = card.locator('.form-field[data-field="style/name"]').getByRole('textbox', { name: 'name', exact: true });
+  await naming.fill(name);
+  await naming.press('Enter');
+  await expect(naming).toHaveValue(name);
+  for (const [key, value] of Object.entries(values)) {
+    const row = card.locator(`.form-field[data-field="style/${key}"]`);
+    const text = row.getByRole('textbox', { name: key, exact: true });
+    const choice = row.getByRole('combobox', { name: key, exact: true });
+    if ((await choice.count()) > 0) {
+      await choice.selectOption(value);
+      await expect(choice).toHaveValue(value);
+    } else {
+      await text.fill(value);
+      await text.press('Enter');
+      await expect(text).toHaveValue(value);
+    }
+  }
+}
+
+/**
  * @brief Creates a sample set in the Sample data view, which makes it active,
  *        and types each subject's value into the set's column.
  *
@@ -344,7 +457,8 @@ export async function addSampleSet(page: Page, name: string, values: Readonly<Re
   // --- Step 2: Each value typed into the set's column, and written ---
   for (const [subject, value] of Object.entries(values)) {
     const row = view.locator(`tr[data-subject="${subject}"]`);
-    const input = row.getByRole('textbox', { name: `${subject} in ${name}` });
+    // A string is typed in a text field, a number or a time in a number field.
+    const input = row.getByRole('textbox', { name: `${subject} in ${name}` }).or(row.getByRole('spinbutton', { name: `${subject} in ${name}` }));
     await input.fill(value);
     await input.press('Enter');
     await expect(row.locator(`td[data-set="${name}"] .sample-value`)).toHaveAttribute('data-inherited', 'false');
