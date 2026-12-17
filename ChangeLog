@@ -58,6 +58,20 @@ Unreleased	tests only, no component version	U8G2GL
     addStyle sets toggles and segments, addSampleSet enum choices and
     bool checkboxes.
 
+2026-12-17	cli v0.45.xx	U8G2GL
+  * 0.45.0: the designer's Layout only draws a layout + C++ widget's
+    plain view even when its instance writes static children or the
+    active sample set has <data> rows for it. Built as the class it
+    extends, the instance is now given none of its class's inputs: its
+    static children are dropped with the class's own props and
+    bindings, and its rows are left out of what the canvas applies (a
+    C++-only widget's rows, which Layout only does not rebuild, are
+    kept). Before, the editor Wasm refused such an instance ("<column>
+    is not a static child its class takes") and the canvas drew
+    nothing, and the base refused the rows in Output. Turning Layout
+    only off restores both. Found by S-1's layout + C++ widget
+    scenario. Runtime and schema unchanged; no golden moves.
+
 2026-12-17	cli v0.44.xx	U8G2GL
   * 0.44.0: the designer's <api> editor declares a widget's <data> blocks
     and static-child <element> types, on every widget with a C++ class of
