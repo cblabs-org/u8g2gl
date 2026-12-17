@@ -26,7 +26,11 @@
  *              picture mid-edit is disorienting (ui_spec §4.1). An active
  *              target with no display yet draws nothing and names the target
  *              in `frameState.noDisplay`, so the canvas can offer its display
- *              picker (ui_spec §8); it is not stale.
+ *              picker (ui_spec §8); it is not stale. A valid scene the
+ *              project's own editor build refuses because it is out of date
+ *              for it (`isOutOfDateRefusal()`) keeps the last good frame with
+ *              `frameState.outOfDate`, so the canvas offers to save, which
+ *              rebuilds it.
  *
  *              Between edits an animation ticker re-renders the applied scene
  *              each frame so widgets animate (ui_spec §4.2); frozen, every
@@ -139,7 +143,7 @@ import { ProjectModelCache } from '../project/project-model';
 import { Observable } from '../state/observable';
 import { AssetInjector, type InjectionState } from '../wasm/asset-injector';
 import type { EditorModule, InputState, Placeholder } from '../wasm/editor-module';
-import type { EditorWasmController } from '../wasm/editor-wasm-controller';
+import { isOutOfDateRefusal, OUT_OF_DATE_BANNER, type EditorWasmController } from '../wasm/editor-wasm-controller';
 import type { HitTarget } from '../selection/hit-test';
 import type { Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
 import type { Workspace } from '../workspace';
@@ -174,6 +178,12 @@ export interface FrameState {
    * and the canvas offers the display picker in place of the frame.
    */
   readonly noDisplay?: string;
+  /**
+   * True when the stale frame's cause is a loaded editor build out of date
+   * for the scene (isOutOfDateRefusal()), not the text: the canvas offers to
+   * save, which rebuilds it.
+   */
+  readonly outOfDate?: boolean;
   /** Elements the loaded Wasm drew as placeholders. */
   readonly placeholders: readonly Placeholder[];
   /** Elements hatched because an error is in them, by name; empty on a stale frame. */
@@ -771,10 +781,16 @@ export class EditLoop {
       if (buffer === undefined) {
         this.applied = undefined;
         // With errors standing, a refusal is the unbuildable state, said as such;
-        // without, it is the Wasm's own complaint.
-        this.markStale(
-          result.errors > 0 ? this.staleReason(result.diagnostics, module, result.screen) : `The editor Wasm refused the scene: ${module.lastError()}`,
-        );
+        // without, it is the Wasm's own complaint, unless that complaint is the
+        // loaded build being out of date for the scene, which saving fixes.
+        const refusal = module.lastError();
+        if (result.errors > 0) {
+          this.markStale(this.staleReason(result.diagnostics, module, result.screen));
+        } else if (isOutOfDateRefusal(refusal, result.errors, this.wasm.isFramework.get())) {
+          this.markStale(OUT_OF_DATE_BANNER, true);
+        } else {
+          this.markStale(`The editor Wasm refused the scene: ${refusal}`);
+        }
       } else {
         lap = performance.now();
         const { width, height } = module.displaySize();
@@ -889,11 +905,12 @@ export class EditLoop {
   // markStale
   // Keeps the last good frame, dimmed, and says why. Nothing is hatched on it:
   // the errors are about the text, and the frame is from older text.
-  //   banner — the reason
-  private markStale(banner: string): void {
+  //   banner    — the reason
+  //   outOfDate — the reason is an out-of-date editor build, which saving fixes
+  private markStale(banner: string, outOfDate = false): void {
     this.problemRects = [];
     this.showOverlay();
-    this.frameState.set({ ...this.frameState.get(), stale: true, banner, hatched: [] });
+    this.frameState.set({ ...this.frameState.get(), stale: true, banner, outOfDate, hatched: [] });
     this.view?.setStale(true);
   }
 

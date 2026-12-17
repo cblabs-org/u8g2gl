@@ -38,7 +38,9 @@
  * - isNoToolchain():         Whether a record is that failure
  * - NO_DISPLAY_CODE:         The failure code that means "no display yet"
  * - isNoDisplay():           Whether a record is that refusal
- * - affectsEditorBuild():    Whether a changed file can change the build
+ * - affectsEditorBuild():    Whether a saved file can change the build
+ * - isOutOfDateRefusal():    Whether a refused scene needs a newer build, not an XML fix
+ * - OUT_OF_DATE_BANNER:      What the canvas says for one
  * - EditorWasmController:    The controller
  *
  *     - status, module:       What the indicator and the edit loop read
@@ -53,6 +55,7 @@
 
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import { parseBuildFailure } from '../pipeline/diagnostics';
+import { classifyProjectFile } from '../project/project-model';
 import type { DesignSession } from '../session';
 import { Observable } from '../state/observable';
 import { loadEditorModule, type EditorModule } from './editor-module';
@@ -77,21 +80,72 @@ const POLL_MS = 250;
 const FRAMEWORK_DIR = './framework-wasm';
 
 /**
- * @brief Whether a change to this project file can change the editor Wasm build.
+ * @brief Whether a saved change to this project file can change the editor
+ *        Wasm build, and so requests one.
  *
- * Widget sources and manifests (`widgets/`), and `u8g2gl.xml`, which chooses
- * the target the build generates for. Nothing else: a screen is drawn by the
- * live edit loop, and fonts and images (`globals.xml`'s declarations and the
- * files they name, under `fonts/`, `images/` or anywhere) are injected into
- * the editor Wasm rather than compiled into it (design_spec §9), so the build
- * hash covers none of them. `globals.xml`'s style count does reach the
- * generated configuration, as a screen's object count does, but no runtime
- * source the editor compiles reads that ceiling, so neither is worth a
- * request: the next widget change rebuilds with it.
+ * Widget sources and manifests (`widgets/`); `u8g2gl.xml`, which chooses the
+ * target the build generates for; and `globals.xml` and every screen, whose
+ * subjects, bindings and flag directives size the generated binding pool the
+ * runtime compiles in (U-1 WO4). Without the last two, a binding added in the
+ * designer outgrew the loaded build and the canvas refused it until something
+ * unrelated rebuilt it.
+ *
+ * A request is not a rebuild. The server hashes exactly what it compiles
+ * (prepare-build.ts), so a save that changes no capacity — a label's text, a
+ * subject's value, a position — finishes with the loaded hash and swaps
+ * nothing (runBuild(), Step 3); its cost is the server's generate-and-hash.
+ * Fonts and images are injected rather than compiled (design_spec §9), so they
+ * never move the hash. The style count and the busiest screen's object count
+ * do move it, though no runtime source the editor compiles reads either
+ * ceiling: such a save rebuilds to no visible effect, which is accepted as the
+ * price of a rule that never misses a binding.
  */
 export function affectsEditorBuild(path: string): boolean {
-  return path.startsWith('widgets/') || path === 'u8g2gl.xml';
+  if (path.startsWith('widgets/') || path === 'u8g2gl.xml') return true;
+  const kind = classifyProjectFile(path);
+  return kind === 'globals' || kind === 'screen';
 }
+
+/**
+ * The bridge's refusals that a full binding pool produces (wasm/bridge.cpp's
+ * bind_object()): `<element>: binding '<name>' refused` and `<element>: flag
+ * directive '<name>' refused`. Matched at the end of the message, which is the
+ * whole of it, since the bridge keeps only the first refusal.
+ */
+const POOL_REFUSALS: readonly RegExp[] = [/: binding '[^']*' refused$/, /: flag directive '[^']*' refused$/];
+
+/**
+ * @brief Whether the editor Wasm's refusal of a scene means the loaded build
+ *        is out of date for it, so that saving, which rebuilds (affectsEditorBuild()),
+ *        lets the canvas draw it.
+ *
+ * The refusal carries no code, and its text alone is not enough: each of the
+ * two messages is also what the bridge says for a binding or directive its
+ * registry has no entry for, or whose arguments it cannot take. So the
+ * context decides as well (U-1 WO4, PA ruling), and all three must hold:
+ * - the text is one of POOL_REFUSALS;
+ * - the model has no errors: the validator has already refused every other
+ *   cause of those texts — a subject type a binding does not take, a format on
+ *   a string subject, an unknown flag or comparison;
+ * - the loaded module is the project's own build. The framework's capacities
+ *   admit any valid project (wasm/editor_config.h), so its refusal is never
+ *   this one.
+ *
+ * Known false positive: a project build whose registry is older than a widget
+ * manifest that was just changed refuses the new binding with the same text.
+ * The banner's wording is true there too — the build is out of date, and the
+ * manifest's save is already rebuilding it.
+ *
+ * @param refusal   The module's `lastError()`.
+ * @param errors    The run's error count.
+ * @param framework Whether the loaded module is the framework's.
+ */
+export function isOutOfDateRefusal(refusal: string, errors: number, framework: boolean): boolean {
+  return errors === 0 && !framework && POOL_REFUSALS.some((pattern) => pattern.test(refusal));
+}
+
+/** What the canvas says for such a refusal; its Save button saves every unsaved file. */
+export const OUT_OF_DATE_BANNER = "The canvas's editor build is out of date for this scene: save to rebuild.";
 
 /** A build record as `GET /api/build/<id>` serves it. */
 export interface BuildRecord {
