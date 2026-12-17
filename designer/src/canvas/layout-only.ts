@@ -16,8 +16,11 @@
  *              screen with `view_ready`; drawing the layout only is the same
  *              scene with each such object built as the class it extends,
  *              neither handed its members nor told its view is ready, and
- *              given none of the class's own setter props or bindings, which
- *              is exactly how a layout widget's container is built. So the toggle
+ *              given none of the class's own setter props, bindings or static
+ *              children, which is exactly how a layout widget's container is
+ *              built. The active sample set's `<data>` rows for those widgets
+ *              go too, since the base declares no `<data>`; rows for a
+ *              C++-only widget, which is not rebuilt, are kept. So the toggle
  *              needs nothing from the editor Wasm. The setting is remembered
  *              per browser, as Outlines is; storage that is missing or throws
  *              leaves it off and simply not remembered.
@@ -28,6 +31,7 @@
  * - writeLayoutOnly():  Remember the setting, if storage allows
  * - screenHasViews():   Whether a scene's screen holds a layout + C++ widget
  * - layoutOnlyScene():  A scene's text with every such widget built as its base
+ * - layoutOnlyCollectionData(): A sample set's rows without those for such widgets
  */
 
 /** Where this browser remembers the Layout only setting. */
@@ -42,9 +46,11 @@ interface SceneShape {
     name?: unknown;
     view_ready?: unknown;
     elements?: {
+      name?: unknown;
       class?: unknown;
       properties?: { name?: unknown }[];
       bindings?: { name?: unknown }[];
+      static_children?: unknown;
       view?: { base?: unknown; props?: unknown; bindings?: unknown };
     }[];
   }[];
@@ -93,7 +99,8 @@ export function screenHasViews(scene: unknown, screen: string | undefined): bool
 /**
  * @brief A scene with every layout + C++ widget drawn as its layout alone:
  *        built as the class it extends, without its members, its ready hook,
- *        or its own setter props and bindings, which that class lacks.
+ *        or its own setter props, bindings and static children, which that
+ *        class lacks.
  *
  * @param text The scene as JSON text.
  * @return The changed text, or `text` itself when no screen holds such a widget.
@@ -111,11 +118,37 @@ export function layoutOnlyScene(text: string): string {
       element.class = element.view.base;
       if (element.properties !== undefined) element.properties = element.properties.filter((property) => !own.includes(property.name));
       if (element.bindings !== undefined) element.bindings = element.bindings.filter((binding) => !ownBindings.includes(binding.name));
+      // Every static child is the class's own: the base declares no <element>.
+      delete element.static_children;
       delete element.view;
     }
     changed = true;
   }
   return changed ? JSON.stringify(scene) : text;
+}
+
+/**
+ * @brief A sample set's rows for the drawn screen without those of its layout
+ *        + C++ widgets, which Layout only builds as a base that declares no
+ *        `<data>`; a C++-only widget's rows are kept, as it is not rebuilt.
+ *
+ * @param scene  The scene as JSON text, before layoutOnlyScene().
+ * @param screen The screen drawn, whose elements the rows are keyed by.
+ * @param rows   The rows as JSON text (`{ element: { data: [rows] } }`), or
+ *               undefined when the set has none for the screen.
+ * @return The rows left, or undefined when none are; `rows` itself when no
+ *         row belongs to such a widget.
+ */
+export function layoutOnlyCollectionData(scene: string, screen: string | undefined, rows: string | undefined): string | undefined {
+  if (rows === undefined) return undefined;
+  // --- Step 1: The names of the screen's widgets that Layout only rebuilds ---
+  const drawn = (JSON.parse(scene) as SceneShape).screens?.find((s) => s.name === screen);
+  const rebuilt = new Set((drawn?.elements ?? []).filter((element) => element.view !== undefined).map((element) => element.name));
+  // --- Step 2: Every other element's rows, unchanged ---
+  const all = JSON.parse(rows) as Record<string, unknown>;
+  const kept = Object.entries(all).filter(([name]) => !rebuilt.has(name));
+  if (kept.length === Object.keys(all).length) return rows;
+  return kept.length === 0 ? undefined : JSON.stringify(Object.fromEntries(kept));
 }
 
 // browserStorage

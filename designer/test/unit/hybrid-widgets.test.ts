@@ -5,11 +5,12 @@
  *
  * File: designer/test/unit/hybrid-widgets.test.ts
  * Purpose: What the designer adds for layout + C++ widgets, short of a browser:
- *          the Explorer's member marks; the Layout only toggle's scene and its
- *          remembered setting; the names a delete takes; and the member guard,
- *          which searches a widget's own C++ for a member as a whole word,
- *          lists each use, and lets a rename or delete through only when none
- *          is found or the author confirms, never touching the C++.
+ *          the Explorer's member marks; the Layout only toggle's scene, the
+ *          sample rows it leaves out, and its remembered setting; the names
+ *          a delete takes; and the member guard, which searches a widget's
+ *          own C++ for a member as a whole word, lists each use, and lets a
+ *          rename or delete through only when none is found or the author
+ *          confirms, never touching the C++.
  * Description: The generator's hybrid fixture is parsed as the designer parses
  *              a project, for its registry; the guard reads its sources through
  *              a stand-in for the served file system.
@@ -20,7 +21,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
 import { parseCst } from '@u8g2gl/core/cst/index.js';
-import { LAYOUT_ONLY_KEY, layoutOnlyScene, readLayoutOnly, screenHasViews, writeLayoutOnly } from '../../src/canvas/layout-only';
+import { LAYOUT_ONLY_KEY, layoutOnlyCollectionData, layoutOnlyScene, readLayoutOnly, screenHasViews, writeLayoutOnly } from '../../src/canvas/layout-only';
 import { isWidgetSource, MemberGuard, memberUses } from '../../src/editing/member-guard';
 import { deletedNames } from '../../src/editing/structure-edits';
 import { ProjectModelCache } from '../../src/project/project-model';
@@ -126,6 +127,54 @@ test('Layout only builds each layout + C++ widget as the class it extends, witho
   expect(JSON.parse(layoutOnlyScene(JSON.stringify(bound)))).toEqual({
     screens: [{ name: 'home', elements: [{ class: 'u8g2gl_obj', bindings: [width] }] }],
   });
+});
+
+test('Layout only drops a rebuilt widget’s static children and leaves every other element’s', () => {
+  const column = { element: 'column', args: [{ name: 'width', value: 40 }] };
+  const scene = {
+    screens: [
+      {
+        name: 'home',
+        view_ready: [0],
+        elements: [
+          { name: 'pair', class: 'wd_columns', static_children: [column], view: { base: 'u8g2gl_obj', members: [], props: [] } },
+          { name: 'grid', class: 'u8g2gl_table', static_children: [column] },
+        ],
+      },
+    ],
+  };
+  // The layout + C++ widget's base takes no <column>; the C++-only table keeps its own.
+  expect(JSON.parse(layoutOnlyScene(JSON.stringify(scene)))).toEqual({
+    screens: [{ name: 'home', elements: [{ name: 'pair', class: 'u8g2gl_obj' }, { name: 'grid', class: 'u8g2gl_table', static_children: [column] }] }],
+  });
+});
+
+test('Layout only leaves out only the drawn screen’s rebuilt widgets’ rows', () => {
+  const scene = JSON.stringify({
+    screens: [
+      {
+        name: 'home',
+        view_ready: [0],
+        elements: [
+          { name: 'news', class: 'wd_headlines', view: { base: 'u8g2gl_obj', members: [], props: [] } },
+          { name: 'services', class: 'u8g2gl_table' },
+        ],
+      },
+      { name: 'other', view_ready: [0], elements: [{ name: 'services', class: 'wd_board', view: { base: 'u8g2gl_obj', members: [], props: [] } }] },
+    ],
+  });
+  const news = { headlines: [{ text: 'Short' }] };
+  const services = { rows: [{ cells: ['10:02'] }] };
+  const rows = JSON.stringify({ news, services });
+  // The C++-only table's rows are kept; `services` is rebuilt only on another screen.
+  expect(JSON.parse(layoutOnlyCollectionData(scene, 'home', rows)!)).toEqual({ services });
+  // Rows only for rebuilt widgets leave nothing to apply; none for them come back as they were.
+  expect(layoutOnlyCollectionData(scene, 'home', JSON.stringify({ news }))).toBeUndefined();
+  const kept = JSON.stringify({ services });
+  expect(layoutOnlyCollectionData(scene, 'home', kept)).toBe(kept);
+  expect(layoutOnlyCollectionData(scene, 'home', undefined)).toBeUndefined();
+  // On the other screen `services` is the rebuilt one.
+  expect(JSON.parse(layoutOnlyCollectionData(scene, 'other', rows)!)).toEqual({ news });
 });
 
 test('Layout only is remembered per browser, and off when storage fails', () => {
