@@ -39,6 +39,13 @@
  *              widget's props table and the frame's values and rows follow
  *              (`widget-api-view.tsx`).
  *
+ *              Every element with an object has a **Style** field first in its
+ *              own section (`panel-layout.ts`): the styles in scope and *not
+ *              set*, a name not declared kept and flagged as the `focus_style`
+ *              picker keeps it. A required prop that style supplies is marked
+ *              supplied, and says beneath it that its value is the style's
+ *              while the element does not write its own (§10).
+ *
  *              An element whose manifest declares `<element>`s ends with a
  *              table of its static children (`<column>`, design_spec §6.5):
  *              a row per child with each argument's own typed control, and
@@ -242,7 +249,12 @@ function FieldRow({
         <span className="field-name" onPointerEnter={hasHelp ? onPointerEnter : undefined} onPointerLeave={hasHelp ? onPointerLeave : undefined}>
           <label>
             {spec.key}
-            {spec.required ? <span className="required" title="Required"> *</span> : null}
+            {spec.required ? (
+              <span className="required" data-supplied={field.fromStyle !== undefined} title={field.fromStyle === undefined ? 'Required' : `Required: style ${field.fromStyle.style} supplies it`}>
+                {' '}
+                *
+              </span>
+            ) : null}
           </label>
           {hasHelp && (
             <button
@@ -269,6 +281,11 @@ function FieldRow({
       <FieldEditor spec={spec} field={field} commit={commit} disabled={disabled} options={controller.options} />
       {field.propChoices !== undefined && <FromProp spec={spec} field={field} disabled={disabled} commit={commit} />}
       {field.disabled !== undefined && <p className="field-reason">{field.disabled}</p>}
+      {field.fromStyle !== undefined && !field.written && (
+        <p className="field-reason from-style">
+          From style <code>{field.fromStyle.style}</code>: <code>{field.fromStyle.value}</code>. Writing {spec.key} here overrides it.
+        </p>
+      )}
       {field.detach !== undefined && field.prop === undefined && (
         <p className="field-reason">
           {spec.key} is computed from <code>{field.value}</code>, which the canvas will not rewrite. Detach replaces it with the {field.detach} it

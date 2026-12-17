@@ -218,6 +218,8 @@ function ChoiceEditor({
   const value = field.mixed ? MIXED : (field.value ?? '');
   let unset = spec.kind === 'binding' ? 'not bound' : 'not set';
   if (spec.default !== undefined) unset = `not set (${spec.default})`;
+  // A required prop a named style supplies is not missing: its value is the style's (§10).
+  if (field.fromStyle !== undefined) unset = `from style ${field.fromStyle.style} (${field.fromStyle.value})`;
   // A written value that is not a choice is kept as an entry of its own: in
   // widget context, a `$name` the field takes from one of the widget's props
   // (ui_spec §7.2), which is bound, not undeclared.

@@ -23,8 +23,13 @@
  *              §3.5). In widget context a field also says which of the
  *              widget's props it may take its value from, and which one a
  *              written `$name` names, with that prop's value in the frame
- *              (`from-prop.ts`). These are generic rules over attribute names that every
- *              element shares, never a rule about one widget ([UD-5]).
+ *              (`from-prop.ts`). A required prop the element's named style sets
+ *              is not missing: the field carries the style and the value it
+ *              supplies (`style-supply.ts`), so the panel shows the value as
+ *              the style's, and a Reset of the element's own attribute leaves
+ *              it supplied, as `validate` accepts (§10). These are generic
+ *              rules over attribute names that every element shares, never a
+ *              rule about one widget ([UD-5]).
  *              `sameFieldState()` is the equality the field's observable uses,
  *              so an unchanged field is never re-rendered.
  *
@@ -43,6 +48,7 @@ import type { ElementFacts, FieldProblem } from './element-facts';
 import type { FieldSpec } from './panel-layout';
 import type { Rect } from '../pipeline/live-pipeline';
 import { compatibleProps, propReference, type WidgetProp } from './from-prop';
+import type { StyleSupply } from './style-supply';
 
 /** What a field shows. */
 export interface FieldState {
@@ -76,6 +82,12 @@ export interface FieldState {
   readonly prop?: string | undefined;
   /** That prop's value in the frame on the canvas, previewed beside it. */
   readonly propValue?: string | undefined;
+  /**
+   * For a required prop, the named style that supplies it on every selected
+   * element, and its value, so the field is not shown as missing (§10);
+   * undefined when a style does not, or the elements' styles disagree.
+   */
+  readonly fromStyle?: StyleSupply | undefined;
 }
 
 /** What the rules need beyond the elements themselves. */
@@ -86,6 +98,8 @@ export interface FieldContext {
   readonly box: Rect | undefined;
   /** In widget context, the widget's props with their values in the frame; undefined on a screen. */
   readonly props?: readonly WidgetProp[] | undefined;
+  /** What each selected element's named styles set, by element name then attribute (`style-supply.ts`). */
+  readonly supplies?: ReadonlyMap<string, ReadonlyMap<string, StyleSupply>> | undefined;
 }
 
 /** The geometry props whose computed literal Detach can write (EDITOR-DESIGN §3.5). */
@@ -178,7 +192,10 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
           propValue: prop === undefined ? undefined : props.find((candidate) => candidate.name === prop)?.value,
         };
 
-  return { value: mixed ? undefined : first, mixed, written, problems, disabled, detach, shown, reveal, ...fromProp };
+  // --- Step 5: A required prop a named style supplies, alike on every element ---
+  const fromStyle = spec.required && spec.kind === 'prop' ? suppliedAlike(spec.key, elements, context.supplies) : undefined;
+
+  return { value: mixed ? undefined : first, mixed, written, problems, disabled, detach, shown, reveal, ...fromProp, ...(fromStyle === undefined ? {} : { fromStyle }) };
 }
 
 /**
@@ -196,11 +213,31 @@ export function sameFieldState(a: FieldState, b: FieldState): boolean {
     a.shown === b.shown &&
     a.prop === b.prop &&
     a.propValue === b.propValue &&
+    a.fromStyle?.style === b.fromStyle?.style &&
+    a.fromStyle?.value === b.fromStyle?.value &&
     (a.propChoices ?? []).join(',') === (b.propChoices ?? []).join(',') &&
     (a.propChoices === undefined) === (b.propChoices === undefined) &&
     a.problems.length === b.problems.length &&
     a.problems.every((p, i) => p.message === b.problems[i]?.message && p.severity === b.problems[i]?.severity)
   );
+}
+
+// suppliedAlike
+// The style supply of `prop` shared by every selected element: the same style
+// and value on each, or undefined when any element's styles do not set it.
+//   prop     — the attribute
+//   elements — the selected elements
+//   supplies — each element's style supplies, by name
+function suppliedAlike(
+  prop: string,
+  elements: readonly ElementFacts[],
+  supplies: ReadonlyMap<string, ReadonlyMap<string, StyleSupply>> | undefined,
+): StyleSupply | undefined {
+  if (supplies === undefined) return undefined;
+  const each = elements.map((element) => supplies.get(element.name)?.get(prop));
+  const [first] = each;
+  if (first === undefined) return undefined;
+  return each.every((supply) => supply?.style === first.style && supply.value === first.value) ? first : undefined;
 }
 
 // boundBy
