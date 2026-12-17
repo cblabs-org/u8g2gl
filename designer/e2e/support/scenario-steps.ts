@@ -48,13 +48,23 @@
  * - previewStep():     One input preview button, and the screen and focus it leads to
  * - stopInputPreview(): The input preview, stopped
  * - addSampleSet():    A new sample set in the Sample data view, with values (text, number, enum or bool)
+ * - DataField, DataBlock: A `<data>` block as Add data… declares it
+ * - addData():         Add data… in widget context: a `<data>` block, its capacity prop and fields
+ * - StaticChildArg:    A static child's argument
+ * - addStaticChild():  Add static child… in widget context: an `<element>` type and its args
+ * - addStaticChildRow(): Add <tag> on the selected instance, its arguments set
+ * - WidgetClassSource: A widget's class, header and source
+ * - editInAuthorsEditor(): The author's editor writes a widget's .hpp and .cpp (Open in editor's stand-in)
+ * - addSampleRows():   A collection's rows typed into a sample set
+ * - setLayoutOnly():   The canvas's Layout only toggle, on or off
+ * - playCanvas():      The canvas's live/frozen toggle, to live
  * - saveAll():         ⌘⌥S / Ctrl-Alt-S, then wait until nothing is unsaved
  * - freezeCanvas():    The canvas's live/frozen toggle, to frozen
  * - milestone():       Problems empty, the editor build current, the frame not stale
  */
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { REPO, startDesign, type DesignSession } from './design-session';
@@ -256,10 +266,21 @@ function field(page: Page, key: string): Locator {
 export async function setField(page: Page, key: string, value: string): Promise<void> {
   const row = field(page, key);
   await expect(row).toBeVisible();
-  const text = row.getByRole('textbox', { name: key, exact: true });
-  const choice = row.getByRole('combobox', { name: key, exact: true });
-  const toggle = row.getByRole('switch', { name: key, exact: true });
-  const segments = row.getByRole('group', { name: key, exact: true });
+  await setControl(row, key, value);
+}
+
+// setControl
+// Sets the control named `key` inside `scope` to `value`, with whichever
+// control it is: typed and committed with Enter, a dropdown chosen, a toggle
+// clicked to the value, or a segment pressed.
+//   scope — the row or cell holding the control
+//   key   — the control's accessible name
+//   value — the value, as the author types or chooses it
+async function setControl(scope: Locator, key: string, value: string): Promise<void> {
+  const text = scope.getByRole('textbox', { name: key, exact: true });
+  const choice = scope.getByRole('combobox', { name: key, exact: true });
+  const toggle = scope.getByRole('switch', { name: key, exact: true });
+  const segments = scope.getByRole('group', { name: key, exact: true });
   if ((await text.count()) > 0) {
     await text.fill(value);
     await text.press('Enter');
@@ -726,6 +747,219 @@ export async function addSampleSet(page: Page, name: string, values: Readonly<Re
   }
 }
 
+/** A widget's `<data>` field, as its row in the Data section sets it. */
+export interface DataField {
+  readonly name: string;
+  readonly type: string;
+  /** A string field's max_len, typed into its cell; its default if omitted. */
+  readonly maxLen?: string;
+}
+
+/** A `<data>` block, as Add data… declares it. */
+export interface DataBlock {
+  readonly name: string;
+  /** The default of the new int prop Add data… makes its capacity; the form's if omitted. */
+  readonly capacity?: string;
+  readonly fields: readonly DataField[];
+}
+
+// widgetApi
+// The Properties panel in widget context with nothing selected: the
+// widget's `<api>` editor, its props, data and static-child sections.
+async function widgetApi(page: Page): Promise<Locator> {
+  await selectNothing(page);
+  const panel = properties(page);
+  await expect(panel.locator('.widget-api')).toBeVisible();
+  return panel;
+}
+
+// commitCell
+// Types a value into one of the `<api>` editor's text cells and commits it
+// with Enter.
+//   panel — the Properties panel
+//   label — the cell's accessible name
+//   value — the value
+async function commitCell(panel: Locator, label: string, value: string): Promise<void> {
+  const cell = panel.getByRole('textbox', { name: label, exact: true });
+  await cell.fill(value);
+  await cell.press('Enter');
+}
+
+/**
+ * @brief Declares a `<data>` block on the widget open in widget context, from
+ *        its `<api>` editor's Data section: Add data…, named, its access as
+ *        suggested and its capacity a new int prop (the form's offer on a
+ *        layout + C++ widget), then each field added, named, typed and, for a
+ *        string, given its max_len.
+ */
+export async function addData(page: Page, block: DataBlock): Promise<void> {
+  // --- Step 1: Add data…, named, its capacity a new prop ---
+  const panel = await widgetApi(page);
+  await panel.getByRole('button', { name: 'Add data…' }).click();
+  const form = panel.getByRole('form', { name: 'Add data' });
+  await form.getByLabel('Data name').fill(block.name);
+  await expect(form.getByLabel('Data capacity', { exact: true })).toHaveValue('+new');
+  if (block.capacity !== undefined) await form.getByLabel('Data capacity new prop default').fill(block.capacity);
+  await form.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(form).toBeHidden();
+  await expect(panel.getByRole('button', { name: `Add field to ${block.name}`, exact: true })).toBeVisible();
+
+  // --- Step 2: Each field: Add field, then its name, type and max_len ---
+  for (const [index, wanted] of block.fields.entries()) {
+    const given = `field_${index + 1}`;
+    await panel.getByRole('button', { name: `Add field to ${block.name}`, exact: true }).click();
+    await expect(panel.getByRole('textbox', { name: `${block.name} ${given} name`, exact: true })).toBeVisible();
+    await commitCell(panel, `${block.name} ${given} name`, wanted.name);
+    const type = panel.getByRole('combobox', { name: `${block.name} ${wanted.name} type`, exact: true });
+    await expect(type).toBeVisible();
+    if ((await type.inputValue()) !== wanted.type) await type.selectOption(wanted.type);
+    await expect(type).toHaveValue(wanted.type);
+    if (wanted.maxLen !== undefined) {
+      await commitCell(panel, `${block.name} ${wanted.name} max_len`, wanted.maxLen);
+      await expect(panel.getByRole('textbox', { name: `${block.name} ${wanted.name} max_len`, exact: true })).toHaveValue(wanted.maxLen);
+    }
+  }
+}
+
+/** A static child's argument, as its row in the Static children section sets it. */
+export interface StaticChildArg {
+  readonly name: string;
+  readonly type: string;
+  /** An enum's values, comma-separated. */
+  readonly values?: string;
+  /** An enum's C++ spelling, e.g. `U8G2GL_ALIGN_{VALUE^^}`. */
+  readonly emit?: string;
+}
+
+/**
+ * @brief Declares a static-child type on the widget open in widget context,
+ *        from its `<api>` editor: Add static child…, named, its access as
+ *        suggested, then each argument added, named, typed and, for an enum,
+ *        given its values and C++ spelling.
+ */
+export async function addStaticChild(page: Page, name: string, args: readonly StaticChildArg[]): Promise<void> {
+  // --- Step 1: Add static child…, named ---
+  const panel = await widgetApi(page);
+  await panel.getByRole('button', { name: 'Add static child…' }).click();
+  const form = panel.getByRole('form', { name: 'Add static child' });
+  await form.getByLabel('Static child name').fill(name);
+  await form.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(form).toBeHidden();
+  await expect(panel.getByRole('button', { name: `Add arg to ${name}`, exact: true })).toBeVisible();
+
+  // --- Step 2: Each argument: Add arg, then its name, type, values and emit ---
+  for (const [index, wanted] of args.entries()) {
+    const given = `arg_${index + 1}`;
+    await panel.getByRole('button', { name: `Add arg to ${name}`, exact: true }).click();
+    await expect(panel.getByRole('textbox', { name: `${name} ${given} name`, exact: true })).toBeVisible();
+    await commitCell(panel, `${name} ${given} name`, wanted.name);
+    const type = panel.getByRole('combobox', { name: `${name} ${wanted.name} type`, exact: true });
+    await expect(type).toBeVisible();
+    if ((await type.inputValue()) !== wanted.type) await type.selectOption(wanted.type);
+    await expect(type).toHaveValue(wanted.type);
+    if (wanted.values !== undefined) {
+      await commitCell(panel, `${name} ${wanted.name} values`, wanted.values);
+      await expect(panel.getByRole('textbox', { name: `${name} ${wanted.name} values`, exact: true })).toHaveValue(wanted.values);
+    }
+    if (wanted.emit !== undefined) {
+      await commitCell(panel, `${name} ${wanted.name} emit`, wanted.emit);
+      await expect(panel.getByRole('textbox', { name: `${name} ${wanted.name} emit`, exact: true })).toHaveValue(wanted.emit);
+    }
+  }
+}
+
+/**
+ * @brief Adds a static child to the selected instance from its table in the
+ *        Properties panel: Add <tag>, then each argument set in the new row.
+ *
+ * @param tag    The static child's element, e.g. `column`.
+ * @param values Each argument's value, as its cell takes it.
+ */
+export async function addStaticChildRow(page: Page, tag: string, values: Readonly<Record<string, string>>): Promise<void> {
+  const table = properties(page).locator(`[data-static-tag="${tag}"]`);
+  const rows = table.locator('tbody tr');
+  const before = await rows.count();
+  await table.getByRole('button', { name: `Add <${tag}>`, exact: true }).click();
+  await expect(rows).toHaveCount(before + 1);
+  const row = rows.nth(before);
+  for (const [arg, value] of Object.entries(values)) await setControl(row.locator(`[data-arg="${arg}"]`), arg, value);
+}
+
+/** The two files of a widget's class, as its author writes them. */
+export interface WidgetClassSource {
+  readonly hpp: string;
+  readonly cpp: string;
+}
+
+/** What a widget's name may be (design_spec §13.4), so its files' paths are its folder's. */
+const WIDGET_NAME = /^[a-z_][a-z0-9_]*$/;
+
+/**
+ * @brief The author's own editor, after Open in editor: the widget's class
+ *        written into `widgets/<widget>/<widget>.hpp` and `.cpp`, and nothing
+ *        else.
+ *
+ * The designer does not edit C++ (ui_spec §14): Open in editor hands the file
+ * to the author's editor, which a test must never launch. This step stands in
+ * for it, the one step besides `initProject` that is not the designer's (S-1
+ * WO4 amendment). `scripts/check-scenario-ui-only.mjs` allows file writes in
+ * this function only, and only to these two paths. The designer sees the
+ * change on disk as it sees an editor's; the caller waits for the rebuild
+ * with a {@link milestone}.
+ *
+ * @param widget The widget, as its folder and files are named.
+ * @param source Its header and its source.
+ */
+export async function editInAuthorsEditor(scenario: Scenario, widget: string, source: WidgetClassSource): Promise<void> {
+  if (!WIDGET_NAME.test(widget)) throw new Error(`'${widget}' is not a widget name`);
+  const dir = join(scenario.session.project, 'widgets', widget);
+  writeFileSync(join(dir, `${widget}.hpp`), source.hpp);
+  writeFileSync(join(dir, `${widget}.cpp`), source.cpp);
+}
+
+/**
+ * @brief Types a collection's rows into a sample set, in the Sample data
+ *        view: the set chosen, the instance's grid opened, and each row added
+ *        with + Row and its fields typed in.
+ *
+ * @param set      The set, which must exist.
+ * @param instance The instance whose rows they are.
+ * @param rows     Each row's fields, as typed.
+ */
+export async function addSampleRows(page: Page, set: string, instance: string, rows: readonly Readonly<Record<string, string>>[]): Promise<void> {
+  // --- Step 1: The set active, the instance's grid open ---
+  const view = await showView(page, 'Sample data');
+  const radio = view.getByRole('radio', { name: set });
+  if ((await radio.getAttribute('aria-checked')) !== 'true') await radio.click();
+  await expect(radio).toHaveAttribute('aria-checked', 'true');
+  const collection = view.locator(`.sample-collection[data-collection="${instance}"]`);
+  const head = collection.locator('.sample-collection-head');
+  if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+  await expect(head).toHaveAttribute('aria-expanded', 'true');
+
+  // --- Step 2: Each row: + Row, then each field typed and committed ---
+  const grid = collection.locator('table.sample-grid');
+  for (const [index, row] of rows.entries()) {
+    await collection.getByRole('button', { name: '+ Row' }).click();
+    for (const [key, value] of Object.entries(row)) {
+      const cell = grid.getByRole('textbox', { name: `${key} of row ${index + 1}`, exact: true });
+      await cell.fill(value);
+      await cell.press('Enter');
+      await expect(cell).toHaveValue(value);
+    }
+  }
+}
+
+/**
+ * @brief The canvas's Layout only toggle, set: on, each layout + C++ widget
+ *        is drawn as its `<view>` alone; off, with its class running.
+ */
+export async function setLayoutOnly(page: Page, on: boolean): Promise<void> {
+  const toggle = page.locator('.layout-only-toggle');
+  if ((await toggle.getAttribute('aria-pressed')) !== String(on)) await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', String(on));
+}
+
 /**
  * @brief Saves every unsaved file as an author does, with ⌘⌥S (Ctrl-Alt-S on
  *        other platforms; the designer takes either), and waits until the
@@ -746,6 +980,16 @@ export async function freezeCanvas(page: Page): Promise<void> {
   const live = page.getByRole('button', { name: /live/ });
   if ((await live.count()) > 0) await live.click();
   await expect(page.getByRole('button', { name: /frozen/ })).toBeVisible();
+}
+
+/**
+ * @brief Sets the canvas running with its live/frozen toggle, so time passes
+ *        and each frame is rendered at the page's clock.
+ */
+export async function playCanvas(page: Page): Promise<void> {
+  const frozen = page.getByRole('button', { name: /frozen/ });
+  if ((await frozen.count()) > 0) await frozen.click();
+  await expect(page.getByRole('button', { name: /live/ })).toBeVisible();
 }
 
 /**
