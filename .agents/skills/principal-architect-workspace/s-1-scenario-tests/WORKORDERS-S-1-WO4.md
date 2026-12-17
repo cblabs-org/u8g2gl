@@ -77,3 +77,16 @@ block:
 Tip commit; suite counts against WO3's (ctest 782, Wasm 9/9, CLI 3780, unit 489, e2e 256,
 production 3/3, check-package PASS 0.43.0, scenarios 3); the scenario as built; every finding
 with evidence; the caught changes; 5 runs; helpers added.
+
+# Amendment, 2026-12-17 (owner: "Approve both")
+
+- **The C++ is written by an "author's editor" step,** not typed in the designer (the designer
+  does not edit C++, ui_spec §14; the earlier wording here was the PA's error). Add one helper,
+  `editInAuthorsEditor(scenario, widget, { hpp, cpp })`, in `support/scenario-steps.ts`: it
+  writes only `widgets/<widget>/<widget>.hpp` and `.cpp` on disk, as the author's own editor
+  would after **Open in editor**. Never click Open in editor (it launches an external editor). The lint allows exactly that helper to write files, and only those two paths; extend the
+  lint and its self-test accordingly (in Boundary). After it, the scenario waits for the designer
+  to see the change (the canvas rebuilds) with a single-poll milestone.
+- **`<data>` and the static child are declared through WO4a's panel controls,** merged into your
+  branch from `u8g2gl-s1/wo4a-api-data` before you resume.
+- Everything else in this order stands.

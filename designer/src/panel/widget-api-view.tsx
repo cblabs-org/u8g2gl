@@ -26,6 +26,10 @@
  *              C++ edits these too: a `prop=` bind is generated, and a
  *              `setter=` bind names a method its author writes.
  *
+ *              On a widget with a class of its own, its `<data>` blocks and
+ *              static-child `<element>` types follow
+ *              (`widget-collections-view.tsx`), so neither is XML-only.
+ *
  *              Below the table, the frame's values: on the free frame, view
  *              state of this browser; on a saved frame, edits shown at once on
  *              the canvas and written only by **Update** (or dropped by
@@ -36,7 +40,7 @@
  *              usage's from the active sample set.
  *
  * Exports:
- * - WidgetApiSection:  The props and binds tables, and the frame's values and rows
+ * - WidgetApiSection:  The props, binds, data and static-child tables, and the frame's values and rows
  */
 
 import { memo, useEffect, useState } from 'react';
@@ -48,6 +52,8 @@ import type { FieldSpec } from './panel-layout';
 import type { ApiView, PanelController } from './panel-controller';
 import { API_BIND_TYPES, API_PROP_TYPES, bindTypeOfProp, type ApiRow, type PropRenamePlan } from './widget-api';
 import { RowsGrid } from '../samples/samples-view';
+import { TextCell } from './text-cell';
+import { DataSection, StaticChildTypesSection } from './widget-collections-view';
 
 /**
  * A refusal, and the attempt that raised it: the widget's manifest and its
@@ -130,6 +136,8 @@ export const WidgetApiSection = memo(function WidgetApiSection({ controller }: {
         )}
       </section>
       <BindsSection api={api} controller={controller} />
+      {api.ownsClass && <DataSection api={api} controller={controller} />}
+      {api.ownsClass && <StaticChildTypesSection api={api} controller={controller} />}
       <SavedFrameEdits api={api} controller={controller} />
       <FreeValues api={api} controller={controller} />
       <FrameRows api={api} controller={controller} />
@@ -316,30 +324,6 @@ function BindsSection({ api, controller }: { readonly api: ApiView; readonly con
         </p>
       )}
     </section>
-  );
-}
-
-/** @brief A text cell that commits on Enter or blur and cancels on Escape. */
-function TextCell({ label, value, disabled, commit }: { readonly label: string; readonly value: string; readonly disabled: boolean; readonly commit: (value: string) => void }): React.JSX.Element {
-  const [draft, setDraft] = useState<string | undefined>(undefined);
-  const finish = (): void => {
-    if (draft !== undefined && draft !== value) commit(draft);
-    setDraft(undefined);
-  };
-  return (
-    <input
-      type="text"
-      aria-label={label}
-      value={draft ?? value}
-      disabled={disabled}
-      spellCheck={false}
-      onChange={(event) => setDraft(event.target.value)}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') finish();
-        if (event.key === 'Escape') setDraft(undefined);
-      }}
-      onBlur={finish}
-    />
   );
 }
 
