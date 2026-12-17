@@ -33,6 +33,7 @@
  *     - land():    Land a change, creating a missing globals.xml first
  *     - refresh(): Read the form again now
  * - declareBuiltinFont(): Add a `<builtin>` to globals.xml, creating it if need be
+ * - declareSubject():     Add a subject to globals.xml, creating it if need be
  */
 
 import { CanvasEditor } from '../editing/canvas-editor';
@@ -44,6 +45,7 @@ import { formEdit, type FormChange } from './form-edits';
 import { buildFormModel, type FormFile, type FormModel, type FormNode } from './form-model';
 import { ensureGlobals, globalsMissing, globalsText, GLOBALS_PATH, listOfKind } from './globals-file';
 import { placeProblems } from './form-problems';
+import { subjectListOf, type DeclarationCheck } from '../panel/declare-subject';
 import type { FormViewState } from './form-view';
 
 /** No rows placed. */
@@ -216,6 +218,25 @@ export async function declareBuiltinFont(workspace: Workspace, name: string): Pr
   const list = created ? listOfKind(globalsText(workspace.documents.textOf(GLOBALS_PATH)), 'font-builtin') : undefined;
   const added = list !== undefined && new ProjectFormController(workspace, GLOBALS_PATH).apply({ kind: 'add', list: list.key, itemKind: 'font-builtin', values: { name } });
   if (!added) workspace.log(`fonts: '${name}' could not be added to globals.xml`);
+  return added;
+}
+
+/**
+ * @brief Adds a subject to globals.xml as one undo stop, through the form's
+ *        edit path, creating the file first if the project has none: the
+ *        first of *Declare a subject…*'s two edits ([FD-5]); the binding is
+ *        the second, in its own document (ui_spec §14).
+ *
+ * @param workspace The session.
+ * @param check     A declaration `checkDeclaration()` accepted.
+ * @return False, logged, when globals.xml cannot take it (unreadable, say, or
+ *         not created).
+ */
+export async function declareSubject(workspace: Workspace, check: Extract<DeclarationCheck, { ok: true }>): Promise<boolean> {
+  const created = await ensureGlobals(workspace.documents);
+  const target = created ? subjectListOf(workspace.documents.textOf(GLOBALS_PATH), check.type) : undefined;
+  const added = target !== undefined && new ProjectFormController(workspace, GLOBALS_PATH).apply({ kind: 'add', ...target, values: check.values });
+  if (!added) workspace.log(`subjects: '${check.name}' could not be added to globals.xml`);
   return added;
 }
 

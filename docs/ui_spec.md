@@ -584,8 +584,10 @@ In element context (§7.2) each field also offers **from prop ▾**, and with no
 | `enum` | Segmented control for ≤3 options, dropdown above that |
 | `font` | Dropdown, each option rendered in its own face |
 | `image` | Picker with thumbnails at 1:1 |
-| `subject` | Dropdown filtered to type-compatible subjects |
+| `subject` | Dropdown filtered to type-compatible subjects, ending with *Declare a subject…* ([FD-5]); with none compatible, that entry alone |
 | `style` | Dropdown of styles in scope |
+
+**Declare a subject…** *2026-12-16 (U-1 WO3).* Every binding control (a `<bind>` or a prop typed `subject`, in a screen or a widget) ends its dropdown with *Declare a subject…*; when no subject of a type it accepts is declared, the control is that entry alone, never an empty dropdown, and when subjects exist but none fit it says so (*3 subjects declared, none of type string*). It opens inline beneath the field, with no modal: **Name**, suggested from the element and the field (`label_1_text` for `label_1`'s `bind_text`, numbered past a name taken); **Type**, only the types the binding accepts, shown fixed when there is one (an enum subject is not offered: it needs its values, and an int binding takes an int subject); and a string's **`max_len`**, default 32, with its RAM cost beside it in the `globals.xml` form's words, following what is typed. The initial value is not asked: it is set in the `globals.xml` form. Refused, naming why, before anything is written: a name §13.4 forbids (the validator's own rule), a name `globals.xml` already declares (a subject, font, image, style or constant), or a `max_len` that is not a whole number of at least 1. *Declare* writes the subject to `globals.xml`, creating it if missing (§6.4), with `max_len` written only when not the default, then binds the field to it and shows it chosen: two edits, each undone in its own document (§14).
 
 ### 9.2 Guidance — what makes it teach
 
@@ -916,7 +918,7 @@ Per [design_spec.md §1.5](design_spec.md), omission is the default.
 | Theme / skin editor | Monochrome. The whole style set is ten properties (§10) |
 | Carousel configuration | Belongs to the consuming application (§7.3) |
 | Modals / overlays | Not a framework capability yet (§7.3) |
-| Cross-file undo | Per-document undo only. Large problem, narrow benefit. An edit that spans files is one undo step in each document it changes: a rename (§6.4), which says so; *Browse fonts…* choosing a font the project has not declared, the `<builtin>` in `globals.xml` then the field (§6.4); and a Palette drop that declares the default font in a project with none, the `<builtin>` then the element (§6). Creating a missing `globals.xml` for its first add is a file write, not an edit: undoing the add leaves the file, empty of the entry (§6.4) |
+| Cross-file undo | Per-document undo only. Large problem, narrow benefit. An edit that spans files is one undo step in each document it changes: a rename (§6.4), which says so; *Browse fonts…* choosing a font the project has not declared, the `<builtin>` in `globals.xml` then the field (§6.4); a Palette drop that declares the default font in a project with none, the `<builtin>` then the element (§6); and *Declare a subject…* on a binding, the subject in `globals.xml` then the binding (§9.1, ui_flows §3.3, owner decision Q3a, which chose this over ui_flows' `[FD-6]` atomic group). Creating a missing `globals.xml` for its first add is a file write, not an edit: undoing the add leaves the file, empty of the entry (§6.4) |
 | Firmware build / flashing | The user's toolchain does this |
 | Editing C++ | A widget's C++ is shown read-only (View source, §10) and handed to the author's own editor (Open in editor, §6). The designer edits the XML it understands, not code it cannot check |
 

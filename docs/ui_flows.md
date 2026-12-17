@@ -163,6 +163,8 @@ The alternative is an empty dropdown, which is a dead end presented as a control
 
 The exclusion is not wrong, but it was written against a different case. A *general* cross-file undo stack is a large problem. What this needs is narrower: **an edit group that spans documents, atomic on undo.** Recorded as `[FD-6]` and flagged for `ui_spec.md` §14, which currently forbids the thing this flow requires.
 
+*2026-12-16 (U-1 WO3), owner decision Q3a.* **Built without `[FD-6]`.** *Declare a subject…* ends every binding control's dropdown, and is the control alone when no compatible subject exists. It asks inline for the name (suggested from the element and the field, `label_1_text` for `label_1`'s `bind_text`, refused before writing when §13.4 forbids it or `globals.xml` already declares it), the type (only those the binding accepts, fixed when there is one; never an enum, which needs its values), and a string's `max_len` with its cost; the initial value is set later in the `globals.xml` form. It is two edits in two documents, each one undo stop in its own: the subject in `globals.xml` (created if missing), then the binding, as *Browse fonts…* declares a font (`ui_spec.md` §14). Undoing only the declaration leaves the binding dangling, which the validator reports. `[FD-6]`'s atomic group is not built: the owner chose per-document undo over a change to the undo model.
+
 `max_len` for a new string subject is the one parameter the affordance must ask for, and it should ask with the consequence attached — [design_spec.md §8.2](design_spec.md) makes it `max_len + 1` bytes of real RAM, and §9.2 requires cost shown where it is incurred.
 
 ### 3.4 `[FD-7]` Two manifest binds render as one control
@@ -422,7 +424,7 @@ What these flows proved is needed, beyond `ui_spec.md` §15's nine. **Nothing he
 | 4 | Palette default-fill for required props | `[FD-11]` | Schema | Reframes §15's palette metadata from cosmetic to functional |
 | 5 | `samples.xml` as a project document | `[FD-9]` | Schema | **Closes `[U-6]`.** §15's sample-data row becomes settled |
 | 6 | Multi-document CST session | `[FD-5]` | Architecture | `ui_spec.md` §4 diagrams one CST |
-| 7 | Cross-document atomic edit groups | `[FD-6]` | Architecture | **`ui_spec.md` §14 currently excludes this.** Narrower than general cross-file undo |
+| 7 | Cross-document atomic edit groups | `[FD-6]` | Architecture | **`ui_spec.md` §14 currently excludes this.** Narrower than general cross-file undo. *2026-12-16, Q3a:* not built; *Declare a subject…* is undone per document (§3.3) |
 | 8 | Resolver exposes the dependency graph | `[FD-2]` | PR-04 API | Needed for the nudge fast path's correctness condition. A PR-04 requirement, found by drawing a flow |
 | 9 | Editor contract for expression-valued attributes | `[FD-4]` | Spec | Neither document covers what editing does to `#const` and anchors |
 | 10 | Presentation for location-free diagnostics | §5.2 | Spec | §13's Problems row assumes file, line, column |
