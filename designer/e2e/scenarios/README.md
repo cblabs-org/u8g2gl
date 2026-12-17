@@ -142,4 +142,6 @@ the diff, rebuild, and run ctest.
 2. Run it once with the update flag to write `test/scenarios/<name>/`
    (`final.pbm`, or `final-<screen>.pbm` for each screen it names).
 3. Write `test/scenarios/<name>/parity.cpp` (the smoke scenario's is the
-   pattern) and add the scenario to `test/scenarios/CMakeLists.txt`.
+   pattern) and add the scenario to `test/scenarios/CMakeLists.txt`, naming
+   under `WIDGETS` each widget whose own class the project holds (`hybrid`'s
+   is the pattern).
