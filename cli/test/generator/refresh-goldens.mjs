@@ -30,11 +30,19 @@
  *              for the compile fixture, rebuild and run the C++ suite, because
  *              its output is compiled and executed there.
  *
+ *              The scenario tests' fixtures (`test/scenarios/<name>/`, S-1)
+ *              are found by listing that directory, so a new scenario needs
+ *              no line here: each `project/` is generated into the
+ *              scenario's `generated/` and `generated_editor/`. The designer's
+ *              scenario update (`U8G2GL_SCENARIO_UPDATE=1`) runs this with
+ *              `--scenario <name>`, which refreshes that scenario alone.
+ *
  *              Usage, from `cli/`:
- *                node test/generator/refresh-goldens.mjs
+ *                node test/generator/refresh-goldens.mjs [--scenario <name>]
  */
 
-import { resolve } from 'node:path';
+import { existsSync, readdirSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadProject } from '../../dist/node/load-project.js';
 import { generate } from '../../dist/core/generator/index.js';
@@ -183,7 +191,30 @@ const FIXTURES = [
   },
 ];
 
-for (const { project, expected, editor } of FIXTURES) {
+/** The scenario tests' fixtures: every `test/scenarios/<name>/` holding a `project/`. */
+const SCENARIOS = resolve(here, '../../../test/scenarios');
+const scenarioFixtures = (existsSync(SCENARIOS) ? readdirSync(SCENARIOS).sort() : [])
+  .filter((name) => existsSync(join(SCENARIOS, name, 'project', 'u8g2gl.xml')))
+  .map((name) => ({
+    name,
+    project: join(SCENARIOS, name, 'project'),
+    expected: join(SCENARIOS, name, 'generated'),
+    editor: join(SCENARIOS, name, 'generated_editor'),
+  }));
+
+// --- Which fixtures: all of them, or one scenario's under --scenario <name> ---
+const scenarioArg = process.argv.indexOf('--scenario');
+let chosen = [...FIXTURES, ...scenarioFixtures];
+if (scenarioArg >= 0) {
+  const name = process.argv[scenarioArg + 1];
+  chosen = scenarioFixtures.filter((fixture) => fixture.name === name);
+  if (chosen.length === 0) {
+    console.error(`No scenario fixture test/scenarios/${name ?? ''}/project/u8g2gl.xml to refresh.`);
+    process.exit(1);
+  }
+}
+
+for (const { project, expected, editor } of chosen) {
   const loaded = loadProject(project);
   // Asynchronous, and run before generate() — the same
   // step the CLI's own `generate` command runs (src/node/cli.ts).

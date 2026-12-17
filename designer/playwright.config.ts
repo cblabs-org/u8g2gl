@@ -8,6 +8,10 @@
  *          the end-to-end test build of the designer (`npm run build:e2e`) and
  *          a real browser. Served mode must need nothing Chromium-only, so the
  *          editing test also runs in Firefox and WebKit, Safari's engine.
+ *          The scenario tests (`e2e/scenarios/`, S-1) are a project of their
+ *          own, `scenarios`: real projects built from nothing through the UI
+ *          alone, run by `npm run test:scenarios` and their own CI job, never
+ *          by `npm run test:e2e`, which names its three projects.
  * Description: Headless always: no window opens on the desktop. One worker,
  *              because the keystroke latency test measures milliseconds and must
  *              not share the machine with another test's browser. Chromium runs
@@ -29,8 +33,17 @@ export default defineConfig({
   reporter: [['list'], ['json', { outputFile: 'test-results/e2e.json' }]],
   use: { headless: true, viewport: { width: 1400, height: 820 }, trace: 'retain-on-failure' },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 820 } } },
-    { name: 'firefox', grep: /@cross-browser/, use: { ...devices['Desktop Firefox'], viewport: { width: 1400, height: 820 } } },
-    { name: 'webkit', grep: /@cross-browser/, use: { ...devices['Desktop Safari'], viewport: { width: 1400, height: 820 } } },
+    // The scenarios are `*.scenario.ts`, which the `*.spec.ts` match leaves
+    // out; the ignore says so outright, so a spec put there by mistake is not
+    // run twice.
+    { name: 'chromium', testIgnore: 'scenarios/**', use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 820 } } },
+    { name: 'firefox', testIgnore: 'scenarios/**', grep: /@cross-browser/, use: { ...devices['Desktop Firefox'], viewport: { width: 1400, height: 820 } } },
+    { name: 'webkit', testIgnore: 'scenarios/**', grep: /@cross-browser/, use: { ...devices['Desktop Safari'], viewport: { width: 1400, height: 820 } } },
+    {
+      name: 'scenarios',
+      testDir: './e2e/scenarios',
+      testMatch: '**/*.scenario.ts',
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 820 } },
+    },
   ],
 });

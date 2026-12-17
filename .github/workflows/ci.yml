@@ -239,6 +239,93 @@ jobs:
           path: designer/test-results/
           if-no-files-found: ignore
 
+  designer-scenarios:
+    # The scenario tests (S-1, designer/e2e/scenarios/): real projects built
+    # from nothing through the designer's UI alone, each pinned by its
+    # committed fixture and final frame (test/scenarios/<name>/). Their own
+    # job beside designer-e2e, so that one does not grow, on every PR (Q1a).
+    # Same setup as designer-e2e: the built CLI, the managed Emscripten from
+    # the cache, the framework editor Wasm and the end-to-end test build. The
+    # UI-only check runs first, with its self-test, then the suite, Chromium
+    # only, headless. Each scenario builds its project's editor Wasm.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Init U8G2 submodule
+        # .gitmodules sets update = none; override with --checkout
+        run: git submodule update --init --checkout extern/u8g2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: The scenarios act through the UI only (check-scenario-ui-only)
+        # The check's self-test first: a check that has stopped catching planted
+        # violations would otherwise pass every tree.
+        run: |
+          node scripts/check-scenario-ui-only.mjs --self-test
+          node scripts/check-scenario-ui-only.mjs
+      - name: Install and build the CLI
+        # First: the toolchain is installed by the built CLI, and the pin is read from it.
+        run: cd cli && npm ci && npm run build
+      - name: Read the Emscripten pin
+        # From cli/src/node/toolchain/toolchain-paths.ts, through the built CLI,
+        # so the pin and the cache directory live in one place: never repeated here.
+        id: pin
+        run: |
+          node --input-type=module -e "
+            import { homedir } from 'node:os';
+            const p = await import('./cli/dist/node/toolchain/toolchain-paths.js');
+            const root = p.managedLayout(p.toolchainCacheRoot(process.platform, process.env, homedir()), process.platform).root;
+            console.log('version=' + p.EMSCRIPTEN_VERSION);
+            console.log('commit=' + p.EMSDK_COMMIT);
+            console.log('root=' + root);
+          " >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+      - name: Cache Emscripten
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pin.outputs.root }}
+          key: emsdk-${{ runner.os }}-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.commit }}
+      - name: Install Emscripten (u8g2gl toolchain install)
+        # On a cache hit it finds the complete install and downloads nothing.
+        run: |
+          node cli/dist/node/cli.js toolchain install --yes
+          node cli/dist/node/cli.js toolchain status
+      - name: Verify the managed install is the pinned commit
+        # On a cache hit too: a cache is only as trustworthy as its key.
+        run: |
+          HEAD_COMMIT=$(git -C "${{ steps.pin.outputs.root }}" rev-parse HEAD)
+          if [ "$HEAD_COMMIT" != "${{ steps.pin.outputs.commit }}" ]; then
+            echo "::error::emsdk is at $HEAD_COMMIT, not the pinned ${{ steps.pin.outputs.commit }}"
+            exit 1
+          fi
+      - name: Build the framework editor Wasm
+        run: |
+          node scripts/with-toolchain.mjs emcmake cmake -B build-wasm -DCMAKE_BUILD_TYPE=Release
+          node scripts/with-toolchain.mjs cmake --build build-wasm -j$(nproc) --target u8g2gl_editor
+      - name: Build the designer (end-to-end test build)
+        run: cd designer && npm ci && npm run build:e2e
+      - name: Install Playwright's Chromium
+        run: cd designer && npx playwright install --with-deps chromium
+      - name: Scenario tests
+        # Through with-toolchain, as designer-e2e runs. A skip would mean no
+        # toolchain was found, which here is a broken job, so the report's
+        # skipped count fails the step.
+        run: |
+          cd designer
+          node ../scripts/with-toolchain.mjs npm run test:scenarios
+          node -e "
+            const s = require('./test-results/e2e.json').stats;
+            console.log('scenarios: ' + s.expected + ' passed, ' + s.skipped + ' skipped');
+            if (s.skipped > 0 || s.expected === 0) { console.log('::error::a scenario was skipped or none ran: no toolchain detected?'); process.exit(1); }
+          "
+      - name: Upload the scenario results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: designer-scenarios-results
+          path: designer/test-results/
+          if-no-files-found: ignore
+
   package:
     # The npm package, packed and installed as a user gets it, then used:
     # scripts/check-package.mjs packs the CLI (prepack builds the framework

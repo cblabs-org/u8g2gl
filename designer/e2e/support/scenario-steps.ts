@@ -1,0 +1,385 @@
+/**
+ * U8G2GL — declarative UI for U8G2 monochrome displays
+ * Copyright (c) 2026 Matt McNeill (CB Labs)
+ * SPDX-License-Identifier: MIT
+ *
+ * File: designer/e2e/support/scenario-steps.ts
+ * Purpose: The steps a scenario test is written in, each one a thing an
+ *          author does in the designer, done the way they do it: clicks, keys,
+ *          typing and the browser's own drag and drop. The UI knowledge lives
+ *          here, so a change to the designer's chrome means fixing one step,
+ *          not every scenario (S-1 PLAN, "Costs").
+ * Description: The one step outside the designer is `initProject`, the built
+ *              CLI's `u8g2gl init`, as an author starts. Every other step
+ *              acts through Playwright's input only and never through the
+ *              test hook (`scripts/check-scenario-ui-only.mjs` holds this
+ *              module to that), and waits on the condition that shows the
+ *              step took effect, never on a sleep: a step returns once the
+ *              designer shows its result.
+ *              Reads (Problems, buffers, the build, the frame) come from
+ *              `scenario-read.ts`.
+ *
+ * Exports:
+ * - Scenario:          A project being built, its server and its page
+ * - InitOptions:       Options for {@link initProject}
+ * - BUILD_TIMEOUT:     How long an editor build may take
+ * - initProject():     `u8g2gl init` in a fresh folder, then the designer on it
+ * - chooseDisplay():   The canvas's "Choose a display…", searched and chosen
+ * - openScreen():      Show a screen on the canvas, from the Explorer
+ * - drop():            Drag a Palette tile onto a device pixel of the canvas
+ * - select():          Select an element by name, from the Explorer's element tree
+ * - setField():        Set a property in the Properties panel
+ * - declareSubject():  "Declare a subject…" from a binding's control
+ * - newScreen():       "New screen…" from the Explorer
+ * - newWidget():       "New widget…" from the Explorer
+ * - placeWidget():     Drop a project widget onto a screen
+ * - setProp():         Set a placed widget's prop in the Properties panel
+ * - addSampleSet():    A new sample set in the Sample data view, with values
+ * - saveAll():         ⌘⌥S / Ctrl-Alt-S, then wait until nothing is unsaved
+ * - freezeCanvas():    The canvas's live/frozen toggle, to frozen
+ * - milestone():       Problems empty, the editor build current, the frame not stale
+ */
+
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, type Locator, type Page } from '@playwright/test';
+import { REPO, startDesign, type DesignSession } from './design-session';
+import { canvasGeometry, documentText, editorBuild, frameIsStale, problems, unsavedFiles } from './scenario-read';
+
+/** The built CLI. */
+const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
+
+/**
+ * How long one editor build of the project may take: a cold Emscripten build
+ * of a project's editor Wasm is minutes on a CI runner. The wait ends the
+ * moment the build is current; this is only the bound.
+ */
+export const BUILD_TIMEOUT = 400_000;
+
+/** A project being built from nothing: the page, the server, and where it lives. */
+export interface Scenario {
+  /** The page the designer is open in. */
+  readonly page: Page;
+  /** The running `u8g2gl design` and its copy of the project, where the UI writes. */
+  readonly session: DesignSession;
+  /** Errors the page threw, in order; a scenario ends with none. */
+  readonly pageErrors: readonly string[];
+  /** Stops the server and removes the project and its scratch folder. */
+  stop(): Promise<void>;
+}
+
+/** Options for {@link initProject}. */
+export interface InitOptions {
+  /** Pass `--display <setup>` to init; by default the project has no display, as a first run does. */
+  readonly display?: string;
+}
+
+/**
+ * @brief `u8g2gl init <name>` in a fresh folder under the worktree's tmp/,
+ *        then `u8g2gl design` on it with the runner's Emscripten, and the
+ *        designer open once its Explorer lists the project.
+ *
+ * The only step outside the designer (S-1 PLAN, rule 1).
+ *
+ * @param page The test's page.
+ * @param name The project's folder, and so its name.
+ */
+export async function initProject(page: Page, name: string, options: InitOptions = {}): Promise<Scenario> {
+  // --- Step 1: The project, as the built CLI's init writes it ---
+  mkdirSync(join(REPO, 'tmp', 'e2e'), { recursive: true });
+  const scratch = mkdtempSync(join(REPO, 'tmp', 'e2e', `scenario-${name}-`));
+  const args = [CLI, 'init', name, ...(options.display === undefined ? [] : ['--display', options.display])];
+  execFileSync(process.execPath, args, { cwd: scratch, stdio: 'pipe' });
+
+  // --- Step 2: The designer on it, building with the runner's toolchain ---
+  const session = await startDesign({ fixture: join(scratch, name), toolchain: true });
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.goto(session.url);
+  await expect(page.locator('.sidebar .file[data-path="u8g2gl.xml"]')).toBeVisible();
+  return {
+    page,
+    session,
+    pageErrors,
+    stop: async () => {
+      await session.stop();
+      rmSync(scratch, { recursive: true, force: true });
+    },
+  };
+}
+
+/**
+ * @brief Chooses the target's display from the canvas's "Choose a display…",
+ *        as a first run does: searched for, picked, and used.
+ *
+ * @param search What the author types into the picker's search.
+ * @param setup  The U8G2 setup to pick from the results.
+ */
+export async function chooseDisplay(page: Page, search: string, setup: string): Promise<void> {
+  const prompt = page.locator('.canvas-no-display');
+  await expect(prompt).toBeVisible();
+  await prompt.getByRole('button', { name: 'Choose a display…' }).click();
+  const picker = page.locator('.project-form[data-form-file="u8g2gl.xml"] .display-picker').first();
+  await picker.getByRole('textbox', { name: 'Search displays' }).fill(search);
+  await picker.locator(`.display-option[data-setup="${setup}"]`).click();
+  await page.getByRole('button', { name: 'Use this display' }).click();
+  await expect.poll(() => documentText(page, 'u8g2gl.xml')).toContain(`setup="${setup}"`);
+}
+
+// showView
+// Brings an activity-bar view to the sidebar, if it is not there already.
+//   view — the activity bar button's name: Explorer, Palette, Sample data, …
+async function showView(page: Page, view: string): Promise<Locator> {
+  const region = page.getByRole('complementary', { name: view });
+  if (!(await region.isVisible())) {
+    await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: view }).click();
+  }
+  await expect(region).toBeVisible();
+  return region;
+}
+
+/** @brief Shows a screen on the canvas: its file clicked in the Explorer. */
+export async function openScreen(page: Page, screen: string): Promise<void> {
+  await showView(page, 'Explorer');
+  await page.locator(`.sidebar .file[data-path="screens/screen_${screen}.xml"]`).click();
+  await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText(screen);
+}
+
+// insidePixel
+// A whole screen pixel inside device pixel `device`'s span on the canvas.
+// A drag event's position is whole screen pixels, and the canvas maps a point
+// to the device pixel floor((p − edge) / scale), so the centre rounded can
+// land on the neighbour at 1×; take the whole pixel nearest the centre that
+// lies inside the span (shell.ts's dropTag, which reasons the same way).
+//   start  — the canvas's edge on this axis, in screen pixels
+//   scale  — screen pixels per device pixel
+//   device — the device pixel
+function insidePixel(start: number, scale: number, device: number): number {
+  const from = start + device * scale;
+  const below = Math.floor(from + scale / 2);
+  return below >= from && below < from + scale ? below : Math.ceil(from);
+}
+
+/**
+ * @brief Drags a Palette tile onto device pixel (x, y) of the canvas with the
+ *        mouse, which Chromium turns into the browser's own HTML5 drag and
+ *        drop: the Palette's `dragstart` and the canvas's `drop` are the only
+ *        path by which a tile inserts anything.
+ *
+ * @param tag The tile's element, e.g. `u8g2gl_label`.
+ * @return The inserted element's name, as the Properties panel shows it once
+ *         the drop has selected it.
+ */
+export async function drop(page: Page, tag: string, x: number, y: number): Promise<string> {
+  // --- Step 1: The tile, in view: a drag cannot start off screen ---
+  const palette = await showView(page, 'Palette');
+  const tile = palette.locator(`.palette-tag[data-tag="${tag}"]`);
+  await tile.scrollIntoViewIfNeeded();
+  const source = await tile.boundingBox();
+  if (source === null) throw new Error(`<${tag}> is not in the Palette`);
+
+  // --- Step 2: Down on the tile, across to the device pixel, up ---
+  const file = await page.locator('.canvas-toolbar .screen-name').textContent();
+  const before = await documentText(page, `screens/screen_${file ?? ''}.xml`);
+  const canvas = await canvasGeometry(page);
+  await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(
+    insidePixel(canvas.x, canvas.width / canvas.deviceWidth, x),
+    insidePixel(canvas.y, canvas.height / canvas.deviceHeight, y),
+    { steps: 5 },
+  );
+  await page.mouse.up();
+
+  // --- Step 3: It landed: the screen changed and the new element is selected ---
+  await expect.poll(() => documentText(page, `screens/screen_${file ?? ''}.xml`)).not.toBe(before);
+  const properties = page.getByRole('complementary', { name: 'Properties' });
+  await expect(properties.locator('.panel-title')).toContainText(tag);
+  const name = (await properties.locator('.panel-subtitle').textContent()) ?? '';
+  expect(name, 'the dropped element is selected').not.toBe('');
+  return name;
+}
+
+/** @brief Selects an element by name: its row clicked in the Explorer's element tree. */
+export async function select(page: Page, name: string): Promise<void> {
+  const explorer = await showView(page, 'Explorer');
+  await explorer.getByRole('treeitem', { name, exact: true }).locator('.element-row').first().click();
+  await expect(page.getByRole('complementary', { name: 'Properties' }).locator('.panel-subtitle')).toHaveText(name);
+}
+
+// field
+// A property's field in the Properties panel, by its attribute name.
+function field(page: Page, key: string): Locator {
+  return page.getByRole('complementary', { name: 'Properties' }).locator(`.field[data-field="${key}"]`);
+}
+
+/**
+ * @brief Sets a property of the selection in the Properties panel, with
+ *        whichever control the field has: typed and committed with Enter, a
+ *        dropdown chosen, a toggle clicked to the value, or a segment pressed.
+ *
+ * @param key   The property, as the panel names it (its attribute).
+ * @param value The value, as the author types or chooses it.
+ */
+export async function setField(page: Page, key: string, value: string): Promise<void> {
+  const row = field(page, key);
+  await expect(row).toBeVisible();
+  const text = row.getByRole('textbox', { name: key, exact: true });
+  const choice = row.getByRole('combobox', { name: key, exact: true });
+  const toggle = row.getByRole('switch', { name: key, exact: true });
+  const segments = row.getByRole('group', { name: key, exact: true });
+  if ((await text.count()) > 0) {
+    await text.fill(value);
+    await text.press('Enter');
+    await expect(text).toHaveValue(value);
+  } else if ((await choice.count()) > 0) {
+    await choice.selectOption(value);
+    await expect(choice).toHaveValue(value);
+  } else if ((await toggle.count()) > 0) {
+    if ((await toggle.getAttribute('aria-checked')) !== value) await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-checked', value);
+  } else if ((await segments.count()) > 0) {
+    await segments.getByRole('button', { name: value, exact: true }).click();
+    await expect(segments.getByRole('button', { name: value, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  } else {
+    throw new Error(`the ${key} field has no control this step knows`);
+  }
+}
+
+/**
+ * @brief Declares a subject from a binding's control and binds to it
+ *        ("Declare a subject…", [FD-5]): the button when no subject fits yet,
+ *        else the dropdown's last entry.
+ *
+ * @param binding The binding field, e.g. `bind_text`.
+ * @param name    The subject's name; the form's suggestion if omitted.
+ * @param type    The subject's type; the form's first if omitted.
+ * @return The declared subject's name.
+ */
+export async function declareSubject(page: Page, binding: string, name?: string, type?: string): Promise<string> {
+  // --- Step 1: Open the form from wherever the binding offers it ---
+  const row = field(page, binding);
+  await expect(row).toBeVisible();
+  const choice = row.getByRole('combobox', { name: binding, exact: true });
+  if ((await choice.count()) > 0) await choice.selectOption({ label: 'Declare a subject…' });
+  else await row.getByRole('button', { name: `${binding}: Declare a subject…` }).click();
+  const form = row.getByRole('form', { name: 'Declare a subject' });
+  await expect(form).toBeVisible();
+
+  // --- Step 2: Name and type, then Declare ---
+  if (name !== undefined) await form.getByLabel('Subject name').fill(name);
+  if (type !== undefined) await form.getByLabel('Subject type').selectOption(type);
+  const declared = await form.getByLabel('Subject name').inputValue();
+  await form.getByRole('button', { name: 'Declare' }).click();
+  await expect(form).toBeHidden();
+  await expect(row.getByRole('combobox', { name: binding, exact: true })).toHaveValue(declared);
+  return declared;
+}
+
+/** @brief "New screen…" from the Explorer: named, created, and shown on the canvas. */
+export async function newScreen(page: Page, name: string): Promise<void> {
+  await showView(page, 'Explorer');
+  await page.getByRole('button', { name: 'New screen…' }).click();
+  const form = page.getByRole('form', { name: 'New screen' });
+  await form.getByLabel('Screen name').fill(name);
+  await form.getByRole('button', { name: 'Create' }).click();
+  await expect(form).toBeHidden();
+  await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText(name);
+}
+
+/**
+ * @brief "New widget…" from the Explorer: its kind chosen, named, created, and
+ *        shown on the canvas in widget context.
+ *
+ * @param kind As the form's radio names it: `Layout`, `Layout + C++` (its
+ *             default) or `C++`.
+ */
+export async function newWidget(page: Page, name: string, kind: 'Layout' | 'Layout + C++' | 'C++' = 'Layout + C++'): Promise<void> {
+  await showView(page, 'Explorer');
+  await page.getByRole('button', { name: 'New widget…' }).click();
+  const form = page.getByRole('form', { name: 'New widget' });
+  await form.getByRole('radio', { name: kind, exact: true }).check();
+  await form.getByLabel('Widget name').fill(name);
+  await form.getByRole('button', { name: 'Create' }).click();
+  await expect(form).toBeHidden();
+  await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText(`widget ${name}`);
+}
+
+/**
+ * @brief Places a project widget on a screen: the screen opened from the
+ *        Explorer, then the widget's Palette tile dropped at (x, y).
+ *
+ * @return The placed instance's name.
+ */
+export async function placeWidget(page: Page, widget: string, screen: string, x: number, y: number): Promise<string> {
+  await openScreen(page, screen);
+  return drop(page, widget, x, y);
+}
+
+/**
+ * @brief Sets a placed widget's prop in the Properties panel. A prop is a
+ *        field of the instance like any attribute, so this is
+ *        {@link setField}, named as the author would say it.
+ */
+export async function setProp(page: Page, prop: string, value: string): Promise<void> {
+  await setField(page, prop, value);
+}
+
+/**
+ * @brief Creates a sample set in the Sample data view, which makes it active,
+ *        and types each subject's value into the set's column.
+ *
+ * @param name   The set's name: `samples/<name>.json`.
+ * @param values Each subject's value, as typed.
+ */
+export async function addSampleSet(page: Page, name: string, values: Readonly<Record<string, string>>): Promise<void> {
+  // --- Step 1: New…, named, created: it is the active set ---
+  const view = await showView(page, 'Sample data');
+  await view.getByRole('button', { name: 'New…' }).click();
+  await view.getByRole('form', { name: 'New set' }).getByRole('textbox').fill(name);
+  await view.getByRole('button', { name: 'Create', exact: true }).click();
+  await expect(view.getByRole('radio', { name })).toHaveAttribute('aria-checked', 'true');
+
+  // --- Step 2: Each value typed into the set's column, and written ---
+  for (const [subject, value] of Object.entries(values)) {
+    const row = view.locator(`tr[data-subject="${subject}"]`);
+    const input = row.getByRole('textbox', { name: `${subject} in ${name}` });
+    await input.fill(value);
+    await input.press('Enter');
+    await expect(row.locator(`td[data-set="${name}"] .sample-value`)).toHaveAttribute('data-inherited', 'false');
+  }
+}
+
+/**
+ * @brief Saves every unsaved file as an author does, with ⌘⌥S (Ctrl-Alt-S on
+ *        other platforms; the designer takes either), and waits until the
+ *        status bar shows nothing unsaved.
+ */
+export async function saveAll(page: Page): Promise<void> {
+  expect(await unsavedFiles(page), 'something to save').not.toEqual([]);
+  await page.keyboard.press('ControlOrMeta+Alt+KeyS');
+  await expect(page.locator('.status-item.unsaved-save')).toHaveCount(0);
+  expect(await unsavedFiles(page)).toEqual([]);
+}
+
+/**
+ * @brief Freezes the canvas with its live/frozen toggle, so every render is
+ *        at t = 0 and the frame is stable to compare.
+ */
+export async function freezeCanvas(page: Page): Promise<void> {
+  const live = page.getByRole('button', { name: /live/ });
+  if ((await live.count()) > 0) await live.click();
+  await expect(page.getByRole('button', { name: /frozen/ })).toBeVisible();
+}
+
+/**
+ * @brief A milestone (S-1 PLAN, rule 3): Problems is empty, the project's
+ *        editor build is current, and the canvas is not stale. Each is waited
+ *        for, the build up to {@link BUILD_TIMEOUT}.
+ */
+export async function milestone(page: Page): Promise<void> {
+  await expect.poll(() => editorBuild(page), { timeout: BUILD_TIMEOUT, message: 'the editor build is current' }).toBe('current');
+  await expect.poll(() => problems(page), { message: 'Problems is empty' }).toEqual([]);
+  await expect.poll(() => frameIsStale(page), { message: 'the canvas is not stale' }).toBe(false);
+}

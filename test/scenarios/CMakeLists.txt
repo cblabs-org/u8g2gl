@@ -1,0 +1,85 @@
+# U8G2GL — declarative UI for U8G2 monochrome displays
+# Copyright (c) 2026 Matt McNeill (CB Labs)
+# SPDX-License-Identifier: MIT
+#
+# File: test/scenarios/CMakeLists.txt
+# Purpose: The C++ side of the scenario tests' pin (S-1 PLAN, "The end-state is
+#          pinned twice"). Each scenario's finished project is committed in
+#          test/scenarios/<name>/project/, with its generated output beside it
+#          (generated/, generated_editor/, stamped 0.0.0-golden; the CLI suite's
+#          scenario-fixtures.test.ts fails if regenerating either changes a
+#          byte). Here that output is compiled for the host and run: the
+#          firmware screen functions and the editor host building the same
+#          screens from the scene description must make the same U8G2 calls,
+#          the test_editor_parity pattern, so a scenario reaches compiled
+#          firmware code, not only valid XML.
+# Description: u8g2gl_add_scenario() makes one program per scenario, as
+#              test_static_children is made: the scenario's firmware units and
+#              registry, the editor host, and its parity.cpp, linked against
+#              the editor runtime (default capacities; the firmware units read
+#              their own generated ones), with the U8G2 stub. The generated
+#              fonts unit is compiled on its own with the scenarios' font
+#              stand-ins forced in. Units are listed, never globbed: a unit the
+#              generator stops emitting must fail the build.
+#
+#   u8g2gl_add_scenario(<name> UNITS <generated unit> ...)
+
+set(U8G2GL_SCENARIOS_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+
+function(u8g2gl_add_scenario name)
+  cmake_parse_arguments(SCENARIO "" "" "UNITS" ${ARGN})
+  set(dir ${U8G2GL_SCENARIOS_DIR}/${name})
+  set(generated ${dir}/generated)
+
+  # --- The fonts unit, with the stand-in U8G2 font tables declared ---
+  add_library(u8g2gl_scenario_${name}_fonts OBJECT ${generated}/ui_fonts.cpp)
+  target_include_directories(u8g2gl_scenario_${name}_fonts PRIVATE
+      ${U8G2GL_TEST_DIR}/stubs
+      ${generated}
+      ${PROJECT_SOURCE_DIR}/include
+  )
+  target_compile_options(u8g2gl_scenario_${name}_fonts PRIVATE
+      "SHELL:-include ${U8G2GL_SCENARIOS_DIR}/support/scenario_u8g2_fonts.h"
+      -Wall -Wextra -Wpedantic
+  )
+
+  # --- Both targets in one program, and the parity check over them ---
+  set(units)
+  foreach(unit IN LISTS SCENARIO_UNITS)
+    list(APPEND units ${generated}/${unit})
+  endforeach()
+  add_executable(test_scenario_${name}
+      ${dir}/parity.cpp
+      ${U8G2GL_TEST_DIR}/editor_host/editor_host.cpp
+      ${U8G2GL_TEST_DIR}/editor_host/scene_json.cpp
+      ${U8G2GL_SCENARIOS_DIR}/support/scenario_u8g2_fonts.cpp
+      ${dir}/generated_editor/ui_editor_registry.cpp
+      ${units}
+  )
+  target_include_directories(test_scenario_${name} PRIVATE
+      ${generated}
+      ${U8G2GL_SCENARIOS_DIR}/support
+      ${U8G2GL_TEST_DIR}/editor_host
+  )
+  target_compile_definitions(test_scenario_${name} PRIVATE
+      U8G2GL_SCENARIO_SCENE_PATH="${dir}/generated_editor/ui_scene.json"
+  )
+  target_link_libraries(test_scenario_${name} PRIVATE
+      u8g2gl_scenario_${name}_fonts
+      u8g2gl_editor_runtime
+      GTest::gtest_main
+  )
+  target_compile_options(test_scenario_${name} PRIVATE
+      -Wall -Wextra -Wpedantic
+  )
+  u8g2gl_discover_tests(test_scenario_${name})
+endfunction()
+
+# --- The scenarios (designer/e2e/scenarios/) ---
+u8g2gl_add_scenario(smoke UNITS
+    ui.cpp
+    ui_images.cpp
+    ui_screen_main.cpp
+    ui_styles.cpp
+    ui_subjects.cpp
+)

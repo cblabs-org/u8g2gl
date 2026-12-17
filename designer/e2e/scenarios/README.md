@@ -1,0 +1,78 @@
+# Scenario tests
+
+Real projects built from nothing, through the designer alone, the way an author
+builds them (project S-1). Each scenario starts from `u8g2gl init`, works only
+through the designer's UI, is checked at milestones, and ends pinned twice: by
+its committed fixture and final frame here, and by ctest compiling the same
+fixture's generated output and running its editor-parity check.
+
+## Running them
+
+They need the CLI built, the designer's end-to-end test build, and Emscripten
+5.0.3 (`u8g2gl toolchain status`); without it they skip.
+
+```sh
+cd cli && npm run build && cd ../designer
+npm run build:e2e
+node ../scripts/with-toolchain.mjs npm run test:scenarios
+```
+
+`test:scenarios` runs the UI-only check first, then the `scenarios` Playwright
+project (Chromium, headless). `npm run test:e2e` never runs them; CI runs them in
+their own job, `designer-scenarios`.
+
+## The rules every scenario keeps
+
+1. **From nothing.** The only step outside the designer is the built CLI's
+   `u8g2gl init` (`initProject`). No fixture is copied in and no file is written
+   by the test.
+2. **Through the UI only.** Clicks, keys, typing and the browser's own drag and
+   drop, through the steps in `../support/scenario-steps.ts`. The test hook may
+   be read but never used to act, and saves are ⌘⌥S, as a person does it.
+   `scripts/check-scenario-ui-only.mjs` enforces this: a file here may import only
+   Playwright, Node and the three `scenario-*` support modules, and may not name
+   the hook or run script in the page; the step and end-state modules obey the
+   same rule; and `scenario-read.ts`, the one module that reaches the hook, may
+   only make the reads on its allow-list.
+3. **Checked at milestones, not every click.** `milestone()`: Problems is empty,
+   the editor build is current, the canvas is not stale.
+4. **Invented content only.** Made-up stations, names and data.
+5. **Waits on the condition that matters.** No sleeps, no retries, no blanket
+   timeouts: each step waits for the designer to show its result.
+
+## The end state
+
+`endState(scenario, '<name>')` checks, against `test/scenarios/<name>/`:
+
+- nothing is unsaved, and the page threw nothing;
+- the built project equals `project/`, file by file, normalised: XML by its
+  elements, attributes (any order), text and comments; JSON parsed. A difference
+  names the file and its first differing line;
+- the canvas's final frame, frozen at t = 0 and read at the display's native
+  resolution from the frame canvas's backing store, equals `final.pbm` exactly;
+- the built CLI's `validate` reports 0 errors and 0 warnings, and `generate`
+  exits 0.
+
+The CLI suite (`cli/test/generator/scenario-fixtures.test.ts`) holds the
+committed `generated/` and `generated_editor/` to what `generate` writes today,
+and ctest (`test/scenarios/`) compiles them and runs `parity.cpp`.
+
+## Updating a scenario's goldens
+
+Only deliberately, never on failure:
+
+```sh
+U8G2GL_SCENARIO_UPDATE=1 node ../scripts/with-toolchain.mjs npx playwright test --project=scenarios smoke
+```
+
+This rewrites `test/scenarios/<name>/project/` and `final.pbm` from the run, then
+regenerates its `generated/` and `generated_editor/`
+(`cli/test/generator/refresh-goldens.mjs --scenario <name>`). Review every line of
+the diff, rebuild, and run ctest.
+
+## Adding a scenario
+
+1. `<name>.scenario.ts` here, written in the steps, ending in `endState`.
+2. Run it once with the update flag to write `test/scenarios/<name>/`.
+3. Write `test/scenarios/<name>/parity.cpp` (the smoke scenario's is the
+   pattern) and add the scenario to `test/scenarios/CMakeLists.txt`.
