@@ -81,6 +81,12 @@ Unreleased	tests only, no component version	U8G2GL
     before, so the milestone after a toggle is about the new view. New
     steps: addData, addStaticChild, addStaticChildRow,
     editInAuthorsEditor, addSampleRows, setLayoutOnly, playCanvas.
+  * The testing protocol (S-1 WO5): docs/testing.md, new. The test
+    layers and what each proves; the scenarios' rules and why they
+    exist; one-poll waits; updating goldens on purpose; the checklist
+    for verifying a delivered change; and the manual walk-through,
+    required for any project that changes the designer, whose paths
+    feed the scenarios.
 
 2026-12-17	cli v0.45.xx	U8G2GL
   * 0.45.0: the designer's Layout only draws a layout + C++ widget's
