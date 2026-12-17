@@ -58,6 +58,25 @@ Unreleased	tests only, no component version	U8G2GL
     addStyle sets toggles and segments, addSampleSet enum choices and
     bool checkboxes.
 
+2026-12-17	cli v0.44.xx	U8G2GL
+  * 0.44.0: the designer's <api> editor declares a widget's <data> blocks
+    and static-child <element> types, on every widget with a C++ class of
+    its own (C++, or layout + C++), the validator's own test. Add data...
+    takes a name, the access method (suggested: add_ and the name made
+    singular), help and a capacity: none, one of the widget's int props,
+    or on a layout + C++ widget a new int prop with no setter (max_ and
+    the name), written with the block as one undo stop; a capacity prop
+    is the one prop a widget with C++ gains in the panel, and Add prop
+    stays disabled. Fields are added, renamed, typed from the
+    validator's field types (int, bool, string, enum) with max_len on a
+    string and values on an enum, and removed. Add static child... takes
+    a name, access (add_ and the name) and help; its args are named,
+    typed from the validator's arg types, given an enum's values and
+    emit, and removed. Each action is one undo stop and writes only the
+    manifest: the C++ stays the author's. Found by S-1's layout + C++
+    widget scenario: both were XML-only. Runtime and schema unchanged;
+    no golden moves.
+
 2026-12-17	cli v0.43.xx	U8G2GL
   * 0.43.0: the designer's Properties panel gives every element with an
     object a Style field, first in its own section: the styles in scope
