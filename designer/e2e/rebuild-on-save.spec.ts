@@ -140,8 +140,14 @@ test('a label bound with Declare a subject… outgrows the loaded build: the can
   await banner.getByRole('button', { name: 'Save' }).click();
   await expect.poll(() => read(GLOBALS)).toContain('<string name="label_1_text" />');
   await expect.poll(() => read(MAIN)).toContain('bind_text="label_1_text"');
-  await expect.poll(() => loadedHash(page), { timeout: BUILD_TIMEOUT }).not.toBe(built);
-  await expect.poll(() => loadedHash(page)).toBeDefined();
+  // One poll for both conditions: while the rebuild runs the status is not
+  // 'current', so loadedHash() is undefined, which alone already differs from
+  // `built`. Waiting for "differs" and then "defined" separately let the first
+  // pass mid-build and left the second only the default 5 s for the build.
+  await expect.poll(async () => {
+    const hash = await loadedHash(page);
+    return hash !== undefined && hash !== built;
+  }, { timeout: BUILD_TIMEOUT }).toBe(true);
   await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
   await expect(banner).toBeHidden();
   await expect(page.locator('.canvas-banner')).toHaveCount(0);
