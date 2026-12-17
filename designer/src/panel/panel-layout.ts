@@ -22,7 +22,15 @@
  *              props of the section their declaring manifest puts them in, one
  *              field per attribute however many subject types it accepts.
  *              A drawing element extends nothing ([D-18]), so it has no
- *              inherited group. Pure: no React, no Monaco.
+ *              inherited group.
+ *
+ *              Every element with an object also has a **Style** field, first
+ *              in its own section: `style=`, which no manifest declares
+ *              because the validator accepts it on every element
+ *              (`COMMON_ATTRIBUTES`) and the generator applies it (§10). It is
+ *              refused on a drawing element, which has no object to apply a
+ *              style to (§13.5), so a drawing element has no Style field.
+ *              Pure: no React, no Monaco.
  *
  * Exports:
  * - FieldKind:          A prop or a binding
@@ -33,6 +41,7 @@
  * - GEOMETRY_PAIRS:     The geometry props, paired as the panel shows them
  * - GEOMETRY_SINGLES:   The box's other props, after the pairs (`overflow`)
  * - INHERITED_TITLE:    The inherited group's heading
+ * - STYLE_FIELD:        The Style field, `style=`, which every element with an object has
  * - panelLayout():      The layout for an effective manifest
  * - sharedLayout():     The fields several layouts have in common
  */
@@ -109,6 +118,23 @@ export const GEOMETRY_SINGLES: readonly string[] = ['overflow'];
 /** The inherited group's heading ([Q-10]). */
 export const INHERITED_TITLE = `From ${ROOT_CLASS_MANIFEST}`;
 
+/**
+ * The Style field: the named style an element applies (§10). No manifest
+ * declares it, so it is the panel's own spec, typed `style` so the styles in
+ * scope are its choices, as a widget prop typed `style` has (ui_spec §9.1).
+ */
+export const STYLE_FIELD: FieldSpec = {
+  key: 'style',
+  kind: 'prop',
+  type: 'style',
+  subjectTypes: [],
+  options: [],
+  default: undefined,
+  required: false,
+  help: "The named style this element applies (§10): one declared in globals.xml's <styles>, or in this screen's. It sets the properties it declares; an attribute written on the element overrides it.",
+  source: ROOT_CLASS_MANIFEST,
+};
+
 /** Every geometry prop name, for membership tests. */
 const GEOMETRY_NAMES: ReadonlySet<string> = new Set([...GEOMETRY_PAIRS.flat(), ...GEOMETRY_SINGLES]);
 
@@ -154,16 +180,22 @@ export function panelLayout(manifest: EffectiveManifest): PanelLayout {
   const between = rest.filter((spec) => spec.source !== manifest.name && !isRootField(spec));
   const fromRoot = rest.filter(isRootField);
 
-  // --- Step 4: The sections, each binding after its section's props ---
+  // --- Step 4: The Style field, for an element with an object to style ---
+  // A drawing element's style is refused (§13.5); a manifest that declares a
+  // prop of that name already has its field.
+  const drawing = isDrawingElement(manifest.declared);
+  const style = drawing || byKey.has(STYLE_FIELD.key) ? [] : [STYLE_FIELD];
+
+  // --- Step 5: The sections, each binding after its section's props ---
   const sections: PanelSection[] = [
     { id: 'geometry', title: 'Geometry', rows: geometry },
-    { id: 'element', title: 'Properties', rows: [...own, ...between, ...bindings.filter((spec) => !isRootField(spec))].map((spec) => [spec]) },
+    { id: 'element', title: 'Properties', rows: [...style, ...own, ...between, ...bindings.filter((spec) => !isRootField(spec))].map((spec) => [spec]) },
     { id: 'inherited', title: INHERITED_TITLE, rows: [...fromRoot, ...bindings.filter(isRootField)].map((spec) => [spec]) },
   ];
   return {
     tag: manifest.name,
     origin: manifest.origin,
-    drawing: isDrawingElement(manifest.declared),
+    drawing,
     sections: sections.filter((section) => section.rows.length > 0),
   };
 }

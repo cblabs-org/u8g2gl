@@ -27,6 +27,20 @@ Unreleased	tests only, no component version	U8G2GL
     scenario's goldens, through refresh-goldens.mjs --scenario <name>.
     No golden moves.
 
+2026-12-17	cli v0.43.xx	U8G2GL
+  * 0.43.0: the designer's Properties panel gives every element with an
+    object a Style field, first in its own section: the styles in scope
+    and "not set"; choosing writes or removes style= as one undo stop, on
+    each selected element. A drawing element has none, since validate
+    refuses a style there (§13.5). A name no style declares shows as
+    written, flagged "(not declared)", with validate's problem beneath.
+    A required prop that the element's named style sets (a label's font)
+    is no longer shown as missing: its mark is muted and the field shows
+    the style's value, read from the validator's own style scope and
+    style table, so its Reset leaves the element valid. Found by S-1's
+    departures-board scenario: a style could be declared but applied only
+    in XML. Runtime and schema unchanged; no golden moves.
+
 2026-12-16	cli v0.42.xx	U8G2GL
   * 0.42.0: u8g2gl init [dir] writes a new project that validates:
     u8g2gl.xml (one target, main), globals.xml declaring the default font
