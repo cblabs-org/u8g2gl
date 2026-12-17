@@ -57,7 +57,11 @@
  *              action as one undo stop, refusing to remove a prop still in use
  *              and, for a widget with C++, anything but a default or help
  *              (ui_spec §7.2); `renameProp()` renames one in every file, one undo stop
- *              per file, after `planPropRename()` has said which; and
+ *              per file, after `planPropRename()` has said which;
+ *              `editData()` and `editElements()` declare a widget's `<data>`
+ *              blocks and static-child `<element>` types
+ *              (`widget-collections.ts`), each action one undo stop, on a
+ *              widget with a class of its own, the validator's test; and
  *              `setFrameValue()` sets a prop value in the frame shown: the
  *              free frame's, which is view state and writes nothing, or a
  *              saved frame's, kept unwritten until `updateSavedFrame()`
@@ -94,6 +98,8 @@
  *     - api:           The widget's props table, in widget context, observable
  *     - editApi():     Add, remove, reorder or set a prop, as one undo stop
  *     - editBinds():   Add, remove or change a `<bind>` declaration, as one undo stop
+ *     - editData():    Declare, change or remove a `<data>` and its fields, as one undo stop
+ *     - editElements(): Declare, change or remove a static-child `<element>` and its args, as one undo stop
  *     - planPropRename(), renameProp(): What renaming a prop changes, and doing it
  *     - setFrameValue(): A prop value in the free or saved frame shown
  *     - setFrameRows(): A collection's rows in the frame shown (a saved frame's, the free frame's, or a usage's sample set)
@@ -109,7 +115,7 @@
  */
 
 import { parseCst, type CstDocument } from '@u8g2gl/core/cst/index.js';
-import type { EffectiveManifest } from '@u8g2gl/core/manifest/index.js';
+import { hasOwnClass, type EffectiveManifest } from '@u8g2gl/core/manifest/index.js';
 import type { Rect, WidgetContext } from '../pipeline/live-pipeline';
 import type { CompletedRun } from '../pipeline/edit-loop';
 import { Observable } from '../state/observable';
@@ -140,6 +146,20 @@ import { usageKey } from '../project/widget-frames';
 import { styleScope } from '@u8g2gl/core/validator/validate-widget-props.js';
 import { styleSupplies, type StyleSupply } from './style-supply';
 import { apiEdits, apiRows, bindEdits, bindRows, planPropRename, propReferences, type ApiAction, type ApiRow, type BindAction, type BindRow, type PropRenamePlan } from './widget-api';
+import {
+  dataRefusal,
+  dataEdits,
+  dataRows,
+  elementAddRefusal,
+  elementEdits,
+  elementRows,
+  type DataAction,
+  type DataFieldRow,
+  type DataRow,
+  type ElementAction,
+  type ElementArgRow,
+  type ElementRow,
+} from './widget-collections';
 
 /** Each bundled U8G2 font's pixel height, by symbol, as the catalogue build read it. */
 const BUILTIN_FONT_HEIGHTS: Readonly<Record<string, number | undefined>> = FONT_HEIGHTS;
@@ -251,6 +271,16 @@ export interface ApiView {
   readonly hybrid: boolean;
   /** Its `<bind>` declarations, in order, each with the problems located in it. */
   readonly binds: readonly (BindRow & { readonly problems: readonly FieldProblem[] })[];
+  /**
+   * Whether it has a C++ class of its own (a C++-only or a layout + C++
+   * widget), the validator's test for taking `<data>` and `<element>`
+   * (design_spec §6.5), so the panel declares them.
+   */
+  readonly ownsClass: boolean;
+  /** Its `<data>` blocks, each with its own problems and each field's. */
+  readonly data: readonly (Omit<DataRow, 'fields'> & { readonly problems: readonly FieldProblem[]; readonly fields: readonly (DataFieldRow & { readonly problems: readonly FieldProblem[] })[] })[];
+  /** Its static-child `<element>` types, each with its own problems and each arg's. */
+  readonly elements: readonly (Omit<ElementRow, 'args'> & { readonly problems: readonly FieldProblem[]; readonly args: readonly (ElementArgRow & { readonly problems: readonly FieldProblem[] })[] })[];
   /**
    * The frame drawn and the prop values the panel edits: a saved frame's,
    * with its unwritten edits over them, else the free frame's (a usage's are
@@ -503,6 +533,56 @@ export class PanelController {
     const model = this.workspace.documents.open(api.file);
     if (model === undefined) return undefined;
     this.apply(api.file, bindEdits(model.getValue(), api.file, action));
+    return undefined;
+  }
+
+  /**
+   * @brief Declares, changes or removes one of the shown widget's `<data>`
+   *        blocks or one of its fields (design_spec §6.5, §9.2), as one undo
+   *        stop in its manifest; the C++ is never touched. Only a widget with a
+   *        class of its own takes one. A capacity prop created here has no
+   *        setter, so it is offered only on a layout + C++ widget, whose
+   *        setter-less prop is a template parameter its class need not
+   *        declare; on a C++-only widget every prop is a setter call
+   *        (`set_<name>`), which the class would have to declare.
+   *
+   * @param action The data-table action.
+   * @return Why it was refused, or undefined when it was made (or changed nothing).
+   */
+  editData(action: DataAction): string | undefined {
+    const api = this.api.get();
+    if (api === undefined || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return 'The XML is not well-formed, so no edit can be placed in it.';
+    if (!api.ownsClass) return NO_CLASS_REASON;
+    const creates = (action.kind === 'add' || action.kind === 'capacity') && action.capacity.kind === 'new';
+    if (creates && !api.hybrid) return NEW_CAPACITY_PROP_REASON;
+    const model = this.workspace.documents.open(api.file);
+    if (model === undefined) return undefined;
+    const refusal = dataRefusal(model.getValue(), api.file, action);
+    if (refusal !== undefined) return refusal;
+    this.apply(api.file, dataEdits(model.getValue(), api.file, action));
+    return undefined;
+  }
+
+  /**
+   * @brief Declares, changes or removes one of the shown widget's static-child
+   *        `<element>` types or one of its args (design_spec §6.5), as one
+   *        undo stop in its manifest; the C++ is never touched. Only a widget
+   *        with a class of its own takes one.
+   *
+   * @param action The static-child-table action.
+   * @return Why it was refused, or undefined when it was made (or changed nothing).
+   */
+  editElements(action: ElementAction): string | undefined {
+    const api = this.api.get();
+    if (api === undefined || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return 'The XML is not well-formed, so no edit can be placed in it.';
+    if (!api.ownsClass) return NO_CLASS_REASON;
+    const model = this.workspace.documents.open(api.file);
+    if (model === undefined) return undefined;
+    if (action.kind === 'add') {
+      const refusal = elementAddRefusal(model.getValue(), api.file, action);
+      if (refusal !== undefined) return refusal;
+    }
+    this.apply(api.file, elementEdits(model.getValue(), api.file, action));
     return undefined;
   }
 
@@ -891,7 +971,8 @@ export class PanelController {
     const layout: PanelLayout = { tag: cst.root.name, origin: undefined, drawing: false, sections: [] };
     const view = this.ensureView('screen', widget.file, [ROOT_TARGET], layout);
     const elements = namedCstElements(cst).size;
-    const kind = widgetKind(run.result.model.manifests.get(widget.tag)?.declared);
+    const declared = run.result.model.manifests.get(widget.tag)?.declared;
+    const kind = widgetKind(declared);
     view.summary.set({
       title: '<widget>',
       subtitle: widget.tag,
@@ -917,6 +998,17 @@ export class PanelController {
       rows: apiRows(cst).map((row) => ({ ...row, problems: problemsWithin(cst, run.result.diagnostics, row.range) })),
       hybrid: widget.hasView && (this.widgetNote.get()?.cpp.length ?? 0) > 0,
       binds: bindRows(cst).map((row) => ({ ...row, problems: problemsWithin(cst, run.result.diagnostics, row.range) })),
+      ownsClass: declared !== undefined && hasOwnClass(declared),
+      data: dataRows(cst).map((row) => ({
+        ...row,
+        problems: problemsWithin(cst, run.result.diagnostics, row.head),
+        fields: row.fields.map((field) => ({ ...field, problems: problemsWithin(cst, run.result.diagnostics, field.range) })),
+      })),
+      elements: elementRows(cst).map((row) => ({
+        ...row,
+        problems: problemsWithin(cst, run.result.diagnostics, row.head),
+        args: row.args.map((arg) => ({ ...arg, problems: problemsWithin(cst, run.result.diagnostics, arg.range) })),
+      })),
       frame: frameValuesOf(widget),
       frameRows: { collections: widget.collections, values: widget.rows, target: rowsTarget(widget, this.workspace), edited: Object.keys(widget.rowEdits).length > 0 },
     });
@@ -1008,6 +1100,14 @@ const EMPTY_SUMMARY: PanelSummary = { title: '', subtitle: '', notes: [], resize
 /** Why a widget with C++ edits only its props' defaults and help (ui_spec §7.2). */
 const CPP_API_REASON =
   "This widget has C++, so its props are its class's interface, which the designer cannot check: only each prop's default and help are edited here. Rename, retype or remove one in its manifest and its C++ together.";
+
+/** Why a widget with no class of its own declares no `<data>` or `<element>` (design_spec §6.5). */
+const NO_CLASS_REASON =
+  'Only a widget with a C++ class of its own (C++, or layout + C++) takes <data> or static children: each names a method on that class.';
+
+/** Why a C++-only widget's new capacity prop is not created here. */
+const NEW_CAPACITY_PROP_REASON =
+  "A C++ widget's prop is set through its class (set_<name>), so a capacity prop is declared with the class: choose one of its int props.";
 
 // widgetProps
 // The shown widget's props, in declaration order, each with its value in the
