@@ -43,7 +43,7 @@ import { dirname, join } from 'node:path';
 import { expect } from '@playwright/test';
 import { REPO } from './design-session';
 import { frameIsStale, fromPbm, projectFiles, readFrame, toPbm, unsavedFiles, type Frame } from './scenario-read';
-import { freezeCanvas, openScreen, type Scenario } from './scenario-steps';
+import { BUILD_TIMEOUT, freezeCanvas, openScreen, type Scenario } from './scenario-steps';
 
 /** The environment variable that rewrites a scenario's fixture and frame instead of comparing. */
 export const UPDATE_FLAG = 'U8G2GL_SCENARIO_UPDATE';
@@ -240,8 +240,23 @@ export async function endState(scenario: Scenario, name: string, options: EndOpt
     frames.set('final.pbm', await readFrame(page));
   } else {
     for (const screen of options.screens) {
+      // The canvas draws a screen just after the toolbar names it, so a read
+      // straight after opening one could take the previous screen's frame:
+      // wait, in one poll, for a frame that is not stale and is not the one
+      // shown before (every screen draws its own title, so none repeats).
+      const shown = await page.locator('.canvas-toolbar .screen-name').textContent();
+      const before = shown === screen ? undefined : toPbm(await readFrame(page));
       await openScreen(page, screen);
-      await expect.poll(() => frameIsStale(page), { message: `the canvas shows ${screen}, not stale` }).toBe(false);
+      await expect
+        .poll(
+          async () => {
+            const stale = await frameIsStale(page);
+            const frame = toPbm(await readFrame(page));
+            return { stale, changed: before === undefined || frame !== before };
+          },
+          { timeout: BUILD_TIMEOUT, message: `the canvas shows ${screen}'s frame, not stale` },
+        )
+        .toEqual({ stale: false, changed: true });
       frames.set(`final-${screen}.pbm`, await readFrame(page));
     }
   }
