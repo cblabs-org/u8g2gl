@@ -1,0 +1,144 @@
+---
+name: w-3-wo1-wo4
+description: Work Orders 1–4 of W-3 — <u8g2gl_log>, a scrolling text console on U8G2's log engine
+---
+
+# Role
+
+You are a senior engineer and execution-focused worker, not the Principal Architect.
+
+- Do not change the design, create any branch beyond the four named here, push, or start
+  other work. Execute WO1 to WO4 in order.
+- **Stop and report** on anything outside a WO's Boundary, or any choice this order and
+  PROJECT.md don't settle.
+
+**Parent project:** `w-3-log-widget` ([PROJECT.md](PROJECT.md)). Its rulings are binding. The
+owner's approval, with `bind_line` and no schema bump, is in its status log (rule 00).
+
+**Read first:**
+- `extern/u8g2/csrc/u8log.c` and `u8log_u8g2.c`, and `U8G2LOG` in `extern/u8g2/cppsrc/U8g2lib.h`
+- `u8g2gl_label` (a widget with a font and a string binding) and `u8g2gl_progress_bar` (the
+  dirty lifecycle)
+- how a string subject's `max_len` storage is emitted and reported (design_spec §8.2, §9, §18)
+- a hybrid widget's `<data capacity=…>` emission, the other framework-owned-storage precedent
+
+# Where you work
+
+- **Worktree:** `../U8G2GL-w3`, starting on `u8g2gl-w3/wo1-log` from `origin/main` @ `10d604bd`, no upstream. `extern/u8g2` (2.36.18) is already
+  checked out.
+  - Its first commit is these PA records.
+  - For each later WO, `git checkout -b u8g2gl-w3/woN-<name>` from the previous tip.
+- **Install:** `npm ci` in `cli/`, then `designer/`. Fetch nothing else. Use U8G2GL's managed
+  Emscripten only.
+- **googletest:** use FetchContent pointed at the main checkout's googletest
+  (`../U8G2GL/build/_deps/googletest-src`) with downloads off.
+- **Commits:** run `git branch --show-current` as its own command before each commit
+  (rule 04). Do not push.
+- **Scratch:** the worktree's `tmp/`.
+- **Baselines first, one suite at a time.** Never run two suites at once. Report every failure
+  you see.
+- **Standards:** load `u8g2gl-standards` before writing code. `node
+  scripts/check-home-paths.mjs` must pass.
+- **Browsers:** Playwright headless. Never open a window, editor, Finder or OS dialog.
+- **Ports:** **5440–5449** for anything started by hand. W-1 uses 5430–5439 beside you.
+- **Versions:** never tag, never publish. Bump only what WO4 names.
+- **Running beside W-1.** W-1's worker may be running in `../U8G2GL-w1`. Never touch another
+  worktree.
+  - Your version numbers are provisional. The second of W-1 and W-3 to merge rebases and
+    re-bumps.
+  - Don't resolve that yourself. Report the numbers you used.
+
+# WO1 — runtime (`u8g2gl-w3/wo1-log`)
+
+**Boundary:** `include/u8g2gl/u8g2gl_log.h`, `src/u8g2gl_log.cpp`, `CMakeLists.txt`'s runtime
+sources, `include/u8g2gl/manifests/u8g2gl_log.xml`, `wasm/CMakeLists.txt`,
+`test/CMakeLists.txt`, `test/stubs/U8g2lib.h`, and new tests.
+
+- [ ] `u8g2gl_log`, extending `u8g2gl_obj`, wraps a `u8log_t` (ruling 1).
+  - `print`, `println`, `printf` (bounded, no heap), `clear()`.
+  - On `ARDUINO` it derives from `Print`; elsewhere it has the same methods. Show both
+    compile.
+- [ ] Ruling 2, never U8G2's redraw callback:
+  - a write marks the widget dirty;
+  - `render()` calls `u8g2_DrawLog()` at the box origin, in the widget's font, inside its clip.
+  - A test proves no `firstPage`/`nextPage` call happens.
+- [ ] Storage per ruling 3: the generated code supplies a `columns × rows` buffer. There is no
+      heap, and `sizeof` is recorded in `test_sizeof_report`.
+- [ ] `bind_line` (ruling 4): each change of the string subject appends its text and `\n`.
+- [ ] The manifest: `font`, `columns`, `rows`, `bind_line`; `label="Log"`, a category the
+      palette already uses (say which), a description, and an `icon` from `icons.json`.
+      The `help` text states the ASCII/Latin-1 limit (ruling 5).
+- [ ] `u8log.c` and `u8log_u8g2.c` in the three U8G2 source lists. The stub gets the minimum
+      it needs to log `drawLog`.
+- [ ] Real-U8G2 frames for:
+  - scrolling past `rows`;
+  - `\r` rewriting a line;
+  - `\f` clearing;
+  - wrapping at `columns`;
+  - `bind_line` appending.
+
+# WO2 — CLI (`u8g2gl-w3/wo2-cli`)
+
+**Boundary:** CLI schema, validator, generator storage emission, the memory report,
+`manifests.json` (through `npm run build:manifests`), tests, fixtures and goldens.
+
+- [ ] The buffer is emitted per ruling 3 and counted in §18's memory report as `columns × rows`
+      bytes.
+- [ ] Diagnostics, each tested:
+  - `columns` and `rows` must be 1–255 (an error);
+  - the fixed-width font warning (ruling 5) fires for a proportional built-in font, not for an
+    `_m?`/`_8?` one, and never for a BDF-converted font;
+  - `font` is required.
+- [ ] A fixture project using a log with `bind_line`. Regenerate the goldens and diff them:
+      only the new element's entries may appear.
+
+# WO3 — designer (`u8g2gl-w3/wo3-designer`)
+
+**Boundary:** designer tests and scenarios. Designer `src/` **only if** something fails to show
+the log, in which case stop and report first. No tag-specific code ([D-17]).
+
+- [ ] Confirm, with tests, that the palette, the property panel and the canvas preview
+      through the sample set work from the manifest alone.
+- [ ] A scenario step (UI only):
+  1. add a log;
+  2. declare a string subject from its `bind_line` field;
+  3. give the sample set three values;
+  4. check the frame shows three lines and `validate` is 0/0.
+
+# WO4 — versions, docs, review (`u8g2gl-w3/wo4-docs-review`)
+
+- [ ] Runtime minor bump and CLI minor bump, from whatever `main` holds at your base, in every
+      place the last bump touched. **Schema unchanged** (owner decision).
+- [ ] Regenerate the goldens and diff them. Only version-stamp lines may move, plus WO2's new
+      fixture.
+- [ ] `ChangeLog` entries in the U8G2 format, naming U8G2 2.36.18.
+- [ ] Sync the xtensa corpus stamps as earlier PRs did. Do not install PlatformIO platforms.
+- [ ] A final run of every suite, one at a time:
+  1. home-path guard
+  2. CLI, lint and tsc
+  3. goldens
+  4. C++
+  5. Wasm, then `build:e2e`
+  6. designer unit
+  7. e2e
+  8. scenarios
+  9. production and its no-hook grep
+  10. `check-package.mjs`
+  11. the xtensa cross-compile, if the toolchain is present; if not, say so
+- [ ] Docs:
+  - design_spec §6.3: the element, the byte-per-cell limit and the fixed-width advice;
+  - §18: the log's storage;
+  - ui_spec's status column.
+- [ ] `readability-reviewer` on the diff. Resolve P1–P3, and decide P4 with reasons.
+
+# Report
+
+Write a completion report at the end of this file, in S-2's shape
+(`s-2-icon-attribute/WORKORDERS.md`):
+- provenance, read from PROJECT.md;
+- commits per branch;
+- versions before and after;
+- suites before and after, with counts;
+- the golden diff summary;
+- where the buffer is emitted, and why;
+- anything you stopped on.
