@@ -489,11 +489,25 @@ export async function freezeCanvas(page: Page): Promise<void> {
 
 /**
  * @brief A milestone (S-1 PLAN, rule 3): Problems is empty, the project's
- *        editor build is current, and the canvas is not stale. Each is waited
- *        for, the build up to {@link BUILD_TIMEOUT}.
+ *        editor build is current, and the canvas is not stale, all at once,
+ *        waited for up to {@link BUILD_TIMEOUT}.
+ *
+ * One poll for all three, not three in turn: straight after a save the status
+ * can still read `current` for the *old* build while the rebuild the save asked
+ * for has not started, and the canvas stays stale until the new build loads.
+ * Waiting for each condition separately let the first pass on the old build and
+ * left the last only the default 5 s for the rebuild, which a CI runner exceeds.
  */
 export async function milestone(page: Page): Promise<void> {
-  await expect.poll(() => editorBuild(page), { timeout: BUILD_TIMEOUT, message: 'the editor build is current' }).toBe('current');
-  await expect.poll(() => problems(page), { message: 'Problems is empty' }).toEqual([]);
-  await expect.poll(() => frameIsStale(page), { message: 'the canvas is not stale' }).toBe(false);
+  await expect
+    .poll(
+      async () => {
+        const build = await editorBuild(page);
+        const issues = await problems(page);
+        const stale = await frameIsStale(page);
+        return { build, problems: issues, stale };
+      },
+      { timeout: BUILD_TIMEOUT, message: 'the editor build is current, Problems is empty and the canvas is not stale' },
+    )
+    .toEqual({ build: 'current', problems: [], stale: false });
 }
