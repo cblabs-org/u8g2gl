@@ -20,14 +20,19 @@
 #              their own generated ones), with the U8G2 stub. The generated
 #              fonts unit is compiled on its own with the scenarios' font
 #              stand-ins forced in. Units are listed, never globbed: a unit the
-#              generator stops emitting must fail the build.
+#              generator stops emitting must fail the build. A scenario whose
+#              project has widgets with a class of their own names them under
+#              WIDGETS: each widget's <name>.cpp, from the committed project,
+#              is compiled into the program (both targets build the same
+#              class, as the designer's editor build and the firmware do), and
+#              its folder is on the include path for its header.
 #
-#   u8g2gl_add_scenario(<name> UNITS <generated unit> ...)
+#   u8g2gl_add_scenario(<name> UNITS <generated unit> ... [WIDGETS <widget> ...])
 
 set(U8G2GL_SCENARIOS_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 
 function(u8g2gl_add_scenario name)
-  cmake_parse_arguments(SCENARIO "" "" "UNITS" ${ARGN})
+  cmake_parse_arguments(SCENARIO "" "" "UNITS;WIDGETS" ${ARGN})
   set(dir ${U8G2GL_SCENARIOS_DIR}/${name})
   set(generated ${dir}/generated)
 
@@ -48,6 +53,11 @@ function(u8g2gl_add_scenario name)
   foreach(unit IN LISTS SCENARIO_UNITS)
     list(APPEND units ${generated}/${unit})
   endforeach()
+  set(widget_dirs)
+  foreach(widget IN LISTS SCENARIO_WIDGETS)
+    list(APPEND units ${dir}/project/widgets/${widget}/${widget}.cpp)
+    list(APPEND widget_dirs ${dir}/project/widgets/${widget})
+  endforeach()
   add_executable(test_scenario_${name}
       ${dir}/parity.cpp
       ${U8G2GL_TEST_DIR}/editor_host/editor_host.cpp
@@ -58,6 +68,7 @@ function(u8g2gl_add_scenario name)
   )
   target_include_directories(test_scenario_${name} PRIVATE
       ${generated}
+      ${widget_dirs}
       ${U8G2GL_SCENARIOS_DIR}/support
       ${U8G2GL_TEST_DIR}/editor_host
   )
@@ -98,4 +109,13 @@ u8g2gl_add_scenario(settings UNITS
     ui_screen_main.cpp
     ui_styles.cpp
     ui_subjects.cpp
+)
+u8g2gl_add_scenario(hybrid UNITS
+    ui.cpp
+    ui_images.cpp
+    ui_screen_main.cpp
+    ui_styles.cpp
+    ui_subjects.cpp
+    WIDGETS
+    wd_zone_list
 )

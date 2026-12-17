@@ -25,7 +25,10 @@ their own job, `designer-scenarios`.
 
 1. **From nothing.** The only step outside the designer is the built CLI's
    `u8g2gl init` (`initProject`). No fixture is copied in and no file is written
-   by the test.
+   by the test, but one: a widget's C++, which the designer does not edit
+   (ui_spec §14). An author writes it in their own editor after Open in
+   editor; `editInAuthorsEditor` stands in for that editor, writing only the
+   widget's `.hpp` and `.cpp`, and a scenario never asks for Open in editor.
 2. **Through the UI only.** Clicks, keys, typing and the browser's own drag and
    drop, through the steps in `../support/scenario-steps.ts`. The test hook may
    be read but never used to act, and saves are ⌘⌥S, as a person does it.
@@ -33,9 +36,14 @@ their own job, `designer-scenarios`.
    Playwright, Node and the three `scenario-*` support modules, and may not name
    the hook or run script in the page; the step and end-state modules obey the
    same rule; and `scenario-read.ts`, the one module that reaches the hook, may
-   only make the reads on its allow-list.
+   only make the reads on its allow-list. It also refuses a file written
+   anywhere but `editInAuthorsEditor`, and there anything but the widget's
+   two class files.
 3. **Checked at milestones, not every click.** `milestone()`: Problems is empty,
-   the editor build is current, the canvas is not stale.
+   the editor build is current, the canvas is not stale. A step that changes
+   the view without an edit (Layout only) first waits for the new frame, not
+   stale and unlike the one before, so the milestone after it is about the new
+   view, not the frame from before the toggle.
 4. **Invented content only.** Made-up stations, names and data.
 5. **Waits on the condition that matters.** No sleeps, no retries, no blanket
    timeouts: each step waits for the designer to show its result.
@@ -98,6 +106,24 @@ the diff, rebuild, and run ctest.
   sets. It then walks the menu with the canvas's input preview (Press, Next,
   into a screen and back) before its end state, which pins a frame per screen.
   Its parity compares every screen under both sample sets.
+- `hybrid`: a 128×64 SSD1306 greenhouse controller for an invented
+  "Larkspur", around a layout + C++ widget `wd_zone_list` made with
+  New widget…: a header and three row slots laid out from the Palette, a
+  `<data>` block and a `<column>` static child declared in the `<api>`
+  editor, and its class, written with `editInAuthorsEditor`, which fills the
+  slots from the rows in `on_view_ready()`, lays them out in the instance's
+  columns, and turns the page in `on_child_event()` when its header's dwell
+  ends. The event is the header's own: an element in a widget's view cannot
+  join a screen's focus ring, so no press reaches one. Between declaring the
+  data and writing the class the editor build fails, naming the missing
+  methods, so that block's milestone comes after the class. The widget is
+  placed once with two columns and a sample set of five zones; Layout only
+  is checked each way (on, the view as designed; off, the class's first
+  page again), and the live canvas is run until the page turns. The header
+  is drawn centred: a scrolling label whose text fits is centred by design
+  (`render_scroll` keeps the original widget's behaviour).
+  ctest compiles the class into both targets (`WIDGETS` in
+  `u8g2gl_add_scenario`) and compares the first page and the turned one.
 
 ## Known limits of the C++ side
 
@@ -116,4 +142,6 @@ the diff, rebuild, and run ctest.
 2. Run it once with the update flag to write `test/scenarios/<name>/`
    (`final.pbm`, or `final-<screen>.pbm` for each screen it names).
 3. Write `test/scenarios/<name>/parity.cpp` (the smoke scenario's is the
-   pattern) and add the scenario to `test/scenarios/CMakeLists.txt`.
+   pattern) and add the scenario to `test/scenarios/CMakeLists.txt`, naming
+   under `WIDGETS` each widget whose own class the project holds (`hybrid`'s
+   is the pattern).

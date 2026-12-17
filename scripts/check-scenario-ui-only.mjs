@@ -27,6 +27,16 @@
  *              3. `scenario-read.ts` is the one file that may reach the hook,
  *                 and every place it does must be a read on the allow-list
  *                 below: Problems, a document's text, an open model's value.
+ *              4. Files are written only by the author's editor (S-1 WO4
+ *                 amendment). A scenario writes no file and never asks for
+ *                 Open in editor, which launches an external editor; in
+ *                 `scenario-steps.ts` a file is written only inside
+ *                 `editInAuthorsEditor()`, and only to the widget's
+ *                 `<widget>.hpp` and `<widget>.cpp` in its folder of the
+ *                 session's project. `scenario-end.ts` is deliberately
+ *                 outside this rule: it writes no project file, only the
+ *                 scenario's goldens under the update flag, and a throwaway
+ *                 copy of the finished project for `generate`.
  *              `--self-test` runs the rules over planted text, and fails if a
  *              planted violation is not caught or a clean file is.
  *              Usage: node scripts/check-scenario-ui-only.mjs [--self-test]
@@ -35,6 +45,7 @@
  * - checkScenarioFile():  Findings for one scenario file's text
  * - checkActingModule():  Findings for a step or end-state module's text
  * - checkReadModule():    Findings for scenario-read.ts's text
+ * - checkWrites():        Findings for file writes in a scenario or the step module
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -58,6 +69,17 @@ const DENIED = [
   { pattern: /\bexpose(Function|Binding)\b/, reason: 'exposes a function to the page' },
   { pattern: /\bwaitForFunction\b/, reason: 'runs script in the page (waitForFunction)' },
 ];
+
+/** A call that writes, copies, moves or removes a file's contents. */
+const WRITE_CALL = /\b(writeFile|writeFileSync|appendFile|appendFileSync|copyFile|copyFileSync|cpSync|renameSync|unlinkSync|truncateSync|createWriteStream|symlinkSync|linkSync)\s*\(/g;
+/** Asking the designer to launch an external editor: never a scenario's step. */
+const OPEN_IN_EDITOR = /['"`]Open in editor['"`]/g;
+/** The one function in scenario-steps.ts that may write files. */
+const AUTHORS_EDITOR = 'editInAuthorsEditor';
+/** Where its folder must be: the widget's own, in the session's project. */
+const AUTHORS_DIR = "const dir = join(scenario.session.project, 'widgets', widget);";
+/** The only paths it may write: the widget's header and source, in that folder. */
+const AUTHORS_PATHS = [/^join\(dir, `\$\{widget\}\.hpp`\)$/, /^join\(dir, `\$\{widget\}\.cpp`\)$/];
 
 /** What a scenario file may import: Playwright, Node, and the scenario support modules. */
 const SCENARIO_IMPORTS = [/^@playwright\/test$/, /^node:/, /^\.\.\/support\/scenario-(read|steps|end)(\.js|\.ts)?$/];
@@ -163,6 +185,76 @@ export function checkReadModule(text) {
   return findings;
 }
 
+// firstArgument
+// The text of a call's first argument, from just after its opening
+// parenthesis to the first top-level comma or the closing parenthesis.
+function firstArgument(text, open) {
+  let depth = 0;
+  for (let i = open; i < text.length; i++) {
+    const c = text[i];
+    if (c === '(' || c === '[' || c === '{') depth++;
+    else if (c === ')' || c === ']' || c === '}') {
+      if (depth === 0) return text.slice(open, i).trim();
+      depth--;
+    } else if (c === ',' && depth === 0) return text.slice(open, i).trim();
+  }
+  return text.slice(open).trim();
+}
+
+// functionBody
+// The body of `function <name>(…): … {`, as offsets of its braces' insides;
+// undefined if there is no such function.
+function functionBody(text, name) {
+  const start = text.search(new RegExp(`\\bfunction ${name}\\s*\\(`));
+  if (start < 0) return undefined;
+  const signature = /\)\s*:\s*Promise<void>\s*\{/g;
+  signature.lastIndex = start;
+  const opened = signature.exec(text);
+  if (opened === null) return undefined;
+  const from = opened.index + opened[0].length;
+  let depth = 1;
+  for (let i = from; i < text.length; i++) {
+    if (text[i] === '{') depth++;
+    else if (text[i] === '}' && --depth === 0) return { from, to: i };
+  }
+  return undefined;
+}
+
+/**
+ * @brief Findings for file writes: none at all in a scenario; in the step
+ *        module only inside editInAuthorsEditor(), to the widget's two class
+ *        files; and Open in editor asked for in neither.
+ *
+ * @param text      The file's text.
+ * @param stepsFile Whether it is scenario-steps.ts, where the author's editor lives.
+ * @return Each violation's line and reason.
+ */
+export function checkWrites(text, stepsFile) {
+  const findings = [];
+  for (const match of text.matchAll(OPEN_IN_EDITOR)) {
+    findings.push({ line: lineOf(text, match.index ?? 0), reason: 'asks for Open in editor, which launches an external editor: use editInAuthorsEditor()' });
+  }
+  const body = stepsFile ? functionBody(text, AUTHORS_EDITOR) : undefined;
+  const ownsFolder = body !== undefined && text.slice(body.from, body.to).includes(AUTHORS_DIR);
+  for (const match of text.matchAll(WRITE_CALL)) {
+    const at = match.index ?? 0;
+    const line = lineOf(text, at);
+    if (!stepsFile) {
+      findings.push({ line, reason: `writes a file (${match[1]}): a scenario changes the project through the UI, or editInAuthorsEditor() for a widget's C++` });
+      continue;
+    }
+    if (body === undefined || at < body.from || at > body.to) {
+      findings.push({ line, reason: `writes a file (${match[1]}) outside ${AUTHORS_EDITOR}(), the one step that may` });
+      continue;
+    }
+    const target = firstArgument(text, at + match[0].length);
+    if (!ownsFolder || match[1] !== 'writeFileSync' || !AUTHORS_PATHS.some((pattern) => pattern.test(target))) {
+      findings.push({ line, reason: `${AUTHORS_EDITOR}() may write only the widget's <widget>.hpp and <widget>.cpp in its folder (${AUTHORS_DIR}), not ${target}` });
+    }
+  }
+  return findings.sort((a, b) => a.line - b.line);
+}
+
 // filesUnder
 // Every file under a directory, recursively, sorted; none if it does not exist.
 function filesUnder(dir) {
@@ -186,12 +278,15 @@ function checkTree() {
   for (const path of filesUnder(SCENARIOS)) {
     // Markdown is prose about the rule, which names what it forbids.
     if (path.endsWith('.md')) continue;
-    report(path, checkScenarioFile(readFileSync(path, 'utf8')));
+    const text = readFileSync(path, 'utf8');
+    report(path, [...checkScenarioFile(text), ...checkWrites(text, false)]);
   }
   for (const name of ['scenario-steps.ts', 'scenario-end.ts']) {
     const path = join(SUPPORT, name);
     if (existsSync(path)) report(path, checkActingModule(readFileSync(path, 'utf8')));
   }
+  const steps = join(SUPPORT, 'scenario-steps.ts');
+  if (existsSync(steps)) report(steps, checkWrites(readFileSync(steps, 'utf8'), true));
   const read = join(SUPPORT, 'scenario-read.ts');
   if (existsSync(read)) report(read, checkReadModule(readFileSync(read, 'utf8')));
   return out;
@@ -222,6 +317,20 @@ function selfTest() {
   expectFindings('an indirect reach in the read module', checkReadModule('const h = w.__u8g2gl;\nh.saveAll();\n'), true);
   expectFindings('the narrowed declaration', checkReadModule('interface HookedWindow {\n  readonly __u8g2gl: ReadOnlyWorkspace;\n}\n'), false);
   expectFindings('a wider declaration', checkReadModule("interface HookedWindow {\n  readonly __u8g2gl: import('../../src/workspace').Workspace;\n}\n"), true);
+  const editor = (body) =>
+    `export async function editInAuthorsEditor(scenario: Scenario, widget: string, source: WidgetClassSource): Promise<void> {\n${body}}\n`;
+  const folder = "  const dir = join(scenario.session.project, 'widgets', widget);\n";
+  const writesBoth = `${folder}  writeFileSync(join(dir, \`\${widget}.hpp\`), source.hpp);\n  writeFileSync(join(dir, \`\${widget}.cpp\`), source.cpp);\n`;
+  expectFindings("the author's editor writing the class's two files", checkWrites(editor(writesBoth), true), false);
+  expectFindings("the author's editor writing the manifest", checkWrites(editor(`${folder}  writeFileSync(join(dir, \`\${widget}.xml\`), source.hpp);\n`), true), true);
+  expectFindings("the author's editor writing outside the widget's folder", checkWrites(editor("  const dir = join(scenario.session.project, 'screens');\n  writeFileSync(join(dir, `${widget}.hpp`), source.hpp);\n"), true), true);
+  expectFindings("the author's editor copying a file in", checkWrites(editor(`${folder}  cpSync(other, join(dir, \`\${widget}.cpp\`));\n`), true), true);
+  expectFindings('a step writing outside the author\'s editor', checkWrites(`${editor(writesBoth)}export async function saveAll(page: Page): Promise<void> {\n  writeFileSync(path, text);\n}\n`, true), true);
+  expectFindings('a step module with no author\'s editor writing', checkWrites("appendFileSync(path, 'x');\n", true), true);
+  expectFindings('a scenario writing a file', checkScenarioFile(clean).length === 0 ? checkWrites(`${clean}writeFileSync(join(dir, 'a.xml'), '');\n`, false) : [{ line: 0, reason: 'clean failed' }], true);
+  expectFindings('a clean scenario writes nothing', checkWrites(clean, false), false);
+  expectFindings('a scenario asking for Open in editor', checkWrites(`${clean}await menu.getByRole('menuitem', { name: 'Open in editor' }).click();\n`, false), true);
+  expectFindings('a step asking for Open in editor', checkWrites(`${editor(writesBoth)}await page.getByText("Open in editor").click();\n`, true), true);
   return failures;
 }
 

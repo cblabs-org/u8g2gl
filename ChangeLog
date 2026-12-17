@@ -57,6 +57,30 @@ Unreleased	tests only, no component version	U8G2GL
     addCondition, startInputPreview, previewStep, stopInputPreview;
     addStyle sets toggles and segments, addSampleSet enum choices and
     bool checkboxes.
+  * Scenario C, hybrid (S-1 WO4): a 128x64 SSD1306 greenhouse controller
+    for an invented "Larkspur", built from nothing around a layout + C++
+    widget made with New widget...: its view of a header and three row
+    slots laid out from the Palette, a <data> block (two string fields,
+    a new capacity prop) and a <column> static child (an int width and
+    an enum align with its C++ spelling) declared in the <api> editor,
+    and its class, which fills the slots from the rows in
+    on_view_ready(), lays them out in the instance's columns and turns
+    the page from its header's SCROLL_CYCLE in on_child_event(). The
+    class is written by editInAuthorsEditor, Open in editor's stand-in
+    (the designer does not edit C++), the one step the UI-only check lets
+    write files, and only the widget's .hpp and .cpp; the check now also
+    refuses any other file write and asking for Open in editor. Placed
+    once with two columns and a sample set of five zones, checked with
+    Layout only each way (on, the view as designed; off, the class's
+    first page again), run on the live canvas until it pages, and pinned
+    with its class in the fixture; ctest compiles the class into both
+    targets (u8g2gl_add_scenario takes WIDGETS), gives it the zones, and
+    compares the first page, then ticks both targets past the header's
+    first dwell and compares the page it turns to. setLayoutOnly waits,
+    in one poll, for a frame that is not stale and differs from the one
+    before, so the milestone after a toggle is about the new view. New
+    steps: addData, addStaticChild, addStaticChildRow,
+    editInAuthorsEditor, addSampleRows, setLayoutOnly, playCanvas.
 
 2026-12-17	cli v0.45.xx	U8G2GL
   * 0.45.0: the designer's Layout only draws a layout + C++ widget's

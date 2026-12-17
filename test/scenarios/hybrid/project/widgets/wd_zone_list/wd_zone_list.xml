@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="wd_zone_list" extends="u8g2gl_obj">
+    <api>
+        <prop name="max_zones" type="int" default="6" />
+        <element name="column" access="add_column">
+            <arg name="width" type="int" />
+            <arg name="align" type="enum" values="left,center,right" emit="U8G2GL_ALIGN_{VALUE^^}" />
+        </element>
+        <data name="zones" access="add_zone" capacity="max_zones">
+            <field name="name" type="string" max_len="16" />
+            <field name="temp" type="string" max_len="8" />
+        </data>
+    </api>
+    <view>
+        <u8g2gl_label name="label_1" x="0" y="0" width="128" height="10" font="u8g2_font_6x10_tr" text="Zones" long_mode="scroll_circular" initial_delay_ms="500" static_dwell_ms="1500" />
+        <u8g2gl_label name="label_2" x="0" y="12" width="80" height="10" font="u8g2_font_6x10_tr" text="zone" />
+        <u8g2gl_label name="label_3" x="88" y="12" width="40" height="10" font="u8g2_font_6x10_tr" text="--" />
+        <u8g2gl_label name="label_4" x="0" y="23" width="80" height="10" font="u8g2_font_6x10_tr" text="zone" />
+        <u8g2gl_label name="label_5" x="88" y="23" width="40" height="10" font="u8g2_font_6x10_tr" text="--" />
+        <u8g2gl_label name="label_6" x="0" y="34" width="80" height="10" font="u8g2_font_6x10_tr" text="zone" />
+        <u8g2gl_label name="label_7" x="88" y="34" width="40" height="10" font="u8g2_font_6x10_tr" text="--" />
+    </view>
+</widget>
