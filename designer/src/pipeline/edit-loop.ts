@@ -136,7 +136,7 @@ import { loadedMonaco } from '../monaco/monaco';
 import type { CanvasView, OverlayRect } from '../canvas/canvas-view';
 import { countLit } from '../canvas/framebuffer';
 import { outlineRects, readOutlines, writeOutlines } from '../canvas/outlines';
-import { layoutOnlyScene, readLayoutOnly, writeLayoutOnly } from '../canvas/layout-only';
+import { layoutOnlyCollectionData, layoutOnlyScene, readLayoutOnly, writeLayoutOnly } from '../canvas/layout-only';
 import { isLineShaped } from '../editing/line-ends';
 import { ProjectAssets } from '../project/project-assets';
 import { ProjectModelCache } from '../project/project-model';
@@ -762,10 +762,12 @@ export class EditLoop {
       // checked as the bridge checks them, so a refusal here means the loaded
       // Wasm is older than its widgets' <data> (or lacks their class): the
       // frame is drawn without rows rather than lost.
-      // Said in Output once per new refusal, not once per frame.
+      // Said in Output once per new refusal, not once per frame. Under Layout
+      // only a layout + C++ widget is its base, which takes no rows, so its
+      // rows are left out with the rest of its class's inputs.
       if (applied && !previewing) {
-        const refusal =
-          result.collectionData === undefined || module.applyCollectionData(result.collectionData) ? undefined : module.lastError();
+        const rows = layoutOnly ? layoutOnlyCollectionData(result.scene, result.screen, result.collectionData) : result.collectionData;
+        const refusal = rows === undefined || module.applyCollectionData(rows) ? undefined : module.lastError();
         if (refusal !== undefined && refusal !== this.sampleRefusal) this.workspace.log(`the sample set's rows were not applied: ${refusal}`);
         this.sampleRefusal = refusal;
       }
