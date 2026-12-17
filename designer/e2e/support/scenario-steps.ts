@@ -195,6 +195,15 @@ export async function drop(page: Page, tag: string, x: number, y: number): Promi
   // --- Step 2: Down on the tile, across to the device pixel, up ---
   const path = shownFile((await page.locator('.canvas-toolbar .screen-name').textContent()) ?? '');
   const before = await documentText(page, path);
+  // The canvas sizes itself once the screen's first frame is drawn, which can
+  // land just after the step that opened the screen: wait for it rather than
+  // measure a canvas that is not laid out yet.
+  await expect
+    .poll(async () => canvasGeometry(page).then(() => true, () => false), {
+      timeout: BUILD_TIMEOUT,
+      message: 'the frame canvas is laid out',
+    })
+    .toBe(true);
   const canvas = await canvasGeometry(page);
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
   await page.mouse.down();
