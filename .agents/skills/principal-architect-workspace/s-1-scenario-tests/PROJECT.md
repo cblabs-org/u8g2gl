@@ -1,0 +1,29 @@
+# S-1: Scenario tests
+
+**Status: APPROVED by the owner 2026-12-17 ("Approve as recommended"): Q1, Q2, Q3 and Q4 as recommended.**
+
+**Plan:** [PLAN-S-1.md](PLAN-S-1.md).
+**Base:** U8G2GL `origin/main` @ `3161c940`. Work starts once U-1 (#96, #97) has merged, since the
+scenarios use its features.
+**Source:** the owner, after the U-1 user test: "should we update the e2e test protocol with a set
+of real-world scenario tests like we ran earlier starting from sero and then building a complex
+board?", then "ok, plan it as a project after U-1".
+
+## Approved scope
+
+- **Q1a:** the scenarios run on every PR, as their own CI job beside `designer-e2e`.
+- **Q2a:** each scenario's end state is pinned by a committed fixture, a host compile, the editor
+  parity check and one final canvas frame.
+- **Q3a:** scenario C (a layout + C++ widget) is part of S-1.
+- **Q4a:** a manual walk-through is required for any project that changes the designer.
+- **WO1** harness; **WO2** departures board; **WO3** settings menu; **WO4** layout + C++ widget;
+  **WO5** the protocol (`docs/testing.md`, the PA checklist) and records.
+- Tests and docs only: no runtime, CLI or schema change, so no version bump. A product bug a
+  scenario finds is reported to the owner before it is fixed.
+
+## Status log
+
+| Date | Event |
+|---|---|
+| 2026-12-17 | Plan drafted by the PA. |
+| 2026-12-17 | Owner, verbatim: "Approve as recommended". Q1a–Q4a approved. |
