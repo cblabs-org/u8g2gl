@@ -27,3 +27,4 @@ board?", then "ok, plan it as a project after U-1".
 |---|---|
 | 2026-12-17 | Plan drafted by the PA. |
 | 2026-12-17 | Owner, verbatim: "Approve as recommended". Q1a–Q4a approved. |
+| 2026-12-17 | WO1 (harness + smoke scenario) delivered at `88561623`. PA-verified, suites one at a time: ctest 776/776, Wasm 9/9, CLI 3745 (185 files), designer unit 483, e2e 253, production 3/3, check-package PASS (0.42.0), no golden moved, no home paths; `test:scenarios` (lint + smoke) passed 3 runs of 3. The UI-only lint, the frame read and the smoke scenario reviewed by the PA. Shared git config's `extern/u8g2` URL repointed by the PA at the main checkout's copy (it named the removed `U8G2GL-e4` worktree); local config only. |
