@@ -40,6 +40,23 @@ Unreleased	tests only, no component version	U8G2GL
     in widget context, declareSubject takes a fixed type and max_len, and
     addSampleSet a number field. The host stub's call log holds 512 calls
     (was 128), so a whole board fits.
+  * Scenario B, settings (S-1 WO3): a 128x64 SSD1306 settings menu for
+    an invented weather station, built from nothing over three screens
+    (two made with New screen...): a title style and an inverted
+    selected style used as focus_style, a constant used in x, a menu of
+    buttons in a focus ring whose presses load a screen or call back,
+    back buttons, an enum subject made in globals.xml's subjects table
+    and shown through flag conditions (one label per value), a progress
+    bar and a switch bound to subjects declared from their own controls,
+    a label hidden by a condition on the switch's bool, a scrolling
+    credit line and two sample sets; then the menu walked with the
+    canvas's input preview. The end state pins a final frame per screen
+    (final-<screen>.pbm; endState takes the screens), and its parity
+    compares every screen under both sample sets. New steps: addConstant,
+    addEnumSubject, selectNothing, addToFocusRing, addEvent,
+    addCondition, startInputPreview, previewStep, stopInputPreview;
+    addStyle sets toggles and segments, addSampleSet enum choices and
+    bool checkboxes.
 
 2026-12-17	cli v0.43.xx	U8G2GL
   * 0.43.0: the designer's Properties panel gives every element with an
