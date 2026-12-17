@@ -56,7 +56,7 @@
  * - WidgetClassSource: A widget's class, header and source
  * - editInAuthorsEditor(): The author's editor writes a widget's .hpp and .cpp (Open in editor's stand-in)
  * - addSampleRows():   A collection's rows typed into a sample set
- * - setLayoutOnly():   The canvas's Layout only toggle, on or off
+ * - setLayoutOnly():   The canvas's Layout only toggle, on or off, and the new frame it draws
  * - playCanvas():      The canvas's live/frozen toggle, to live
  * - saveAll():         ⌘⌥S / Ctrl-Alt-S, then wait until nothing is unsaved
  * - freezeCanvas():    The canvas's live/frozen toggle, to frozen
@@ -68,7 +68,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { REPO, startDesign, type DesignSession } from './design-session';
-import { canvasGeometry, documentText, editorBuild, frameIsStale, problems, unsavedFiles } from './scenario-read';
+import { canvasGeometry, documentText, editorBuild, frameIsStale, problems, readFrame, toPbm, unsavedFiles } from './scenario-read';
 
 /** The built CLI. */
 const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
@@ -952,12 +952,30 @@ export async function addSampleRows(page: Page, set: string, instance: string, r
 
 /**
  * @brief The canvas's Layout only toggle, set: on, each layout + C++ widget
- *        is drawn as its `<view>` alone; off, with its class running.
+ *        is drawn as its `<view>` alone; off, with its class running. Returns
+ *        once the canvas shows the frame the toggle asked for: not stale, and
+ *        not the frame shown before, waited for in one poll. A toggle redraws
+ *        a moment after it is pressed, so a milestone straight after it can
+ *        pass on the frame from before (S-1 WO4): this wait is what makes the
+ *        milestone that follows about the new view. Use it where the class
+ *        changes what is drawn, as the toggle shows nothing new otherwise.
  */
 export async function setLayoutOnly(page: Page, on: boolean): Promise<void> {
   const toggle = page.locator('.layout-only-toggle');
-  if ((await toggle.getAttribute('aria-pressed')) !== String(on)) await toggle.click();
+  if ((await toggle.getAttribute('aria-pressed')) === String(on)) return;
+  const before = toPbm(await readFrame(page));
+  await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', String(on));
+  await expect
+    .poll(
+      async () => {
+        const stale = await frameIsStale(page);
+        const frame = toPbm(await readFrame(page));
+        return { stale, changed: frame !== before };
+      },
+      { timeout: BUILD_TIMEOUT, message: `Layout only ${on ? 'on' : 'off'}: the canvas shows a new frame, not stale` },
+    )
+    .toEqual({ stale: false, changed: true });
 }
 
 /**

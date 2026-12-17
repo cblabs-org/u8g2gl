@@ -389,11 +389,13 @@ test('hybrid: a layout + C++ widget with data rows, a static child and a child-e
   const withClass = await shownFrame(page, '', true);
   await setLayoutOnly(page, true);
   await milestone(page);
-  const layoutOnly = await shownFrame(page, withClass, true);
+  const layoutOnly = toPbm(await readFrame(page));
+  // The view as designed: the slots' own "zone" and "--", where they were
+  // drawn, none of the zones the class shows.
+  expect(layoutOnly, 'Layout only draws the view, not the class’s zones').not.toBe(withClass);
   await setLayoutOnly(page, false);
   await milestone(page);
-  await shownFrame(page, withClass, false);
-  expect(layoutOnly, 'Layout only draws the view, not the class’s zones').not.toBe(withClass);
+  expect(toPbm(await readFrame(page)), 'off again, the class’s first page').toBe(withClass);
 
   // --- 5. Run: on the live canvas the header's dwell ends and the class turns the page ---
   await playCanvas(page);

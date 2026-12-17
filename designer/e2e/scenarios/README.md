@@ -40,7 +40,10 @@ their own job, `designer-scenarios`.
    anywhere but `editInAuthorsEditor`, and there anything but the widget's
    two class files.
 3. **Checked at milestones, not every click.** `milestone()`: Problems is empty,
-   the editor build is current, the canvas is not stale.
+   the editor build is current, the canvas is not stale. A step that changes
+   the view without an edit (Layout only) first waits for the new frame, not
+   stale and unlike the one before, so the milestone after it is about the new
+   view, not the frame from before the toggle.
 4. **Invented content only.** Made-up stations, names and data.
 5. **Waits on the condition that matters.** No sleeps, no retries, no blanket
    timeouts: each step waits for the designer to show its result.
@@ -115,7 +118,10 @@ the diff, rebuild, and run ctest.
   data and writing the class the editor build fails, naming the missing
   methods, so that block's milestone comes after the class. The widget is
   placed once with two columns and a sample set of five zones; Layout only
-  is checked each way, and the live canvas is run until the page turns.
+  is checked each way (on, the view as designed; off, the class's first
+  page again), and the live canvas is run until the page turns. The header
+  is drawn centred: a scrolling label whose text fits is centred by design
+  (`render_scroll` keeps the original widget's behaviour).
   ctest compiles the class into both targets (`WIDGETS` in
   `u8g2gl_add_scenario`) and compares the first page and the turned one.
 

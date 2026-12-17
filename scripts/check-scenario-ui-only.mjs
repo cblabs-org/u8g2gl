@@ -33,9 +33,10 @@
  *                 `scenario-steps.ts` a file is written only inside
  *                 `editInAuthorsEditor()`, and only to the widget's
  *                 `<widget>.hpp` and `<widget>.cpp` in its folder of the
- *                 session's project. (`scenario-end.ts` writes no project
- *                 file: only, under the update flag, the scenario's goldens,
- *                 and a throwaway copy for `generate`.)
+ *                 session's project. `scenario-end.ts` is deliberately
+ *                 outside this rule: it writes no project file, only the
+ *                 scenario's goldens under the update flag, and a throwaway
+ *                 copy of the finished project for `generate`.
  *              `--self-test` runs the rules over planted text, and fails if a
  *              planted violation is not caught or a clean file is.
  *              Usage: node scripts/check-scenario-ui-only.mjs [--self-test]
