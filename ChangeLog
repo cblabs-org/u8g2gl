@@ -8,9 +8,9 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
-Unreleased	cli	U8G2GL
-  * u8g2gl init [dir] writes a new project that validates: u8g2gl.xml (one
-    target, main), globals.xml declaring the default font
+2026-12-16	cli v0.42.xx	U8G2GL
+  * 0.42.0: u8g2gl init [dir] writes a new project that validates:
+    u8g2gl.xml (one target, main), globals.xml declaring the default font
     (DEFAULT_LABEL_FONT, u8g2_font_6x10_tr) and an empty
     screens/screen_main.xml. The name is the folder's, made valid under
     design spec §13.4, unless --name gives one; --display <setup> is
@@ -22,12 +22,11 @@ Unreleased	cli	U8G2GL
     missing setup used to be U8G2GL_MISSING_REQUIRED, and generate refuses
     the target it builds with the same code as an error. The designer's
     canvas shows "Choose a display to start" for such a target, with a
-    button opening its display picker, and its editor Wasm build is
-    refused with the job code no-display, which the status bar shows as
-    "waiting for a display" rather than a failure, adding nothing to
-    Problems; saving a display builds it. The name fix-up the file chooser
-    used is now core's identifierFromText(), shared with init. No golden
-    moves.
+    button opening its display picker, and its editor Wasm build is refused
+    with the job code no-display, which the status bar shows as "waiting for
+    a display" rather than a failure, adding nothing to Problems; saving a
+    display builds it. The name fix-up the file chooser used is now core's
+    identifierFromText(), shared with init. No golden moves.
   * The designer's first run has no dead ends (U-1 WO2). New screen… in
     the Explorer, beside New widget…, asks for the screen's name (home),
     refuses a name §13.4 forbids, one a screen has or a file that exists,
