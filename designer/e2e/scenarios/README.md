@@ -1,5 +1,8 @@
 # Scenario tests
 
+Where these fit among the project's tests, how a change is verified, and the
+manual walk-through: [`docs/testing.md`](../../../docs/testing.md).
+
 Real projects built from nothing, through the designer alone, the way an author
 builds them (project S-1). Each scenario starts from `u8g2gl init`, works only
 through the designer's UI, is checked at milestones, and ends pinned twice: by

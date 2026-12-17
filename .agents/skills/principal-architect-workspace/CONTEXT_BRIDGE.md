@@ -209,6 +209,14 @@ independently versioned artefacts), `04-branch-hygiene`.
    Implementation of u8g2gl_tree.cpp"* in all 15 files — a tautology that occupies
    the space where meaning belongs and looks superficially complete. Check output
    for substance, not presence.
+8. **Verify by `docs/testing.md`.** Its verification checklist (provenance,
+   diff, every suite one at a time, the built tools, findings reproduced in
+   source, the merge landing on `main`) is how a delivered work order is
+   accepted, and its manual walk-through is required for any project that
+   changes the designer (S-1 Q4a).
+9. **Open every PR against `main`**, naming any PR that must merge first. PRs
+   stacked on a parent's branch merged into that branch four times (#80, #88,
+   #100, #103), and a non-`main` base gets no CI.
 
 ---
 
