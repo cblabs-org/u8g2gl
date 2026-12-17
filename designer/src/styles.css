@@ -317,6 +317,8 @@ button { font: inherit; color: inherit; }
 /* The canvas's tip at the pointer: why a gesture does not write (canvas-gestures.ts). */
 .canvas-tip { position: absolute; z-index: 2; pointer-events: none; padding: 2px 6px; border-radius: 3px; background: #2b2f38; color: #e6e6e6; border: 1px solid #4f8cff; font-size: 11px; white-space: nowrap; }
 .canvas-banner { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 3px 10px; border-radius: 3px; background: #4a2a2c; color: #ffd6d6; font-size: 12px; white-space: nowrap; }
+.canvas-out-of-date { display: flex; align-items: center; gap: 8px; z-index: 2; background: #2a2f38; color: #d6e4ff; }
+.canvas-out-of-date button { cursor: pointer; }
 /* Run and the test run's verdict in the canvas toolbar, and the mismatch's legend over the stage. */
 .test-run { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .canvas-toolbar .run-button, .canvas-toolbar .save-report { cursor: pointer; white-space: nowrap; }

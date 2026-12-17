@@ -39,8 +39,10 @@
  *              "Choose a display to start" (`NoDisplayPrompt`), whose button
  *              opens that target's display picker. A screen with no
  *              `<view>` gets a note under the banner with **Add `<view>`**
- *              (`MissingViewPrompt`). While a project
- *              file is the active file, its form covers the panel
+ *              (`MissingViewPrompt`). A scene the project's editor build is
+ *              out of date for is said as such, with **Save**, which
+ *              rebuilds it (`OutOfDateBanner`), never as an error in the
+ *              XML. While a project file is the active file, its form covers the panel
  *              (`forms/project-form.tsx`), with the canvas still beneath.
  *
  *              In widget context (ui_spec §7.2) the canvas shows the widget
@@ -235,7 +237,8 @@ export function CanvasPanel(): React.JSX.Element {
         </button>
       </div>
       <div className="canvas-stage" ref={stage}>
-        {state.stale && state.banner !== undefined && <div className="canvas-banner">{state.banner}</div>}
+        {state.stale && state.banner !== undefined && state.outOfDate !== true && <div className="canvas-banner">{state.banner}</div>}
+        {state.stale && state.banner !== undefined && state.outOfDate === true && <OutOfDateBanner banner={state.banner} />}
         {state.noDisplay !== undefined && <NoDisplayPrompt target={state.noDisplay} />}
         <MissingViewPrompt />
         <TestRunDiffInfo />
@@ -274,6 +277,37 @@ function NoDisplayPrompt({ target }: { readonly target: string }): React.JSX.Ele
       <p className="dim">{`Target '${target}' has no display yet. The canvas draws the screen at the display's size.`}</p>
       <button type="button" className="action" onClick={() => workspace.openDisplayPicker(target)}>
         Choose a display…
+      </button>
+    </div>
+  );
+}
+
+/**
+ * @brief The banner for a scene the project's editor build is out of date
+ *        for (`isOutOfDateRefusal()`): not an error in the XML, so it says
+ *        saving rebuilds, and its **Save** saves every unsaved file, as Save
+ *        all does, since the change that outgrew the build may span two
+ *        (a subject in globals.xml, its binding in the screen). With nothing
+ *        unsaved the save is done and the rebuild under way, so it is
+ *        disabled. Its own subscription, so the panel does not re-render.
+ *
+ * @param banner The edit loop's text for it.
+ */
+function OutOfDateBanner({ banner }: { readonly banner: string }): React.JSX.Element {
+  const workspace = useWorkspace();
+  const dirty = useObservable(workspace.documents.dirty);
+  const unsaved = dirty.size > 0;
+  return (
+    <div className="canvas-banner canvas-out-of-date" role="note">
+      <span>{banner}</span>
+      <button
+        type="button"
+        className="action"
+        disabled={!unsaved}
+        title={unsaved ? 'Save every unsaved file; the editor build follows' : 'Saved: the editor build is catching up'}
+        onClick={() => void workspace.saveAll()}
+      >
+        Save
       </button>
     </div>
   );

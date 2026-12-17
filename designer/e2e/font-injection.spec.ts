@@ -6,9 +6,12 @@
  * File: designer/e2e/font-injection.spec.ts
  * Purpose: Fonts reach the canvas by injection, not by a build (design_spec
  *          §9). Adding a `<builtin>` font and using it on a label draws it in
- *          the next frames with no editor Wasm build requested; and a project
- *          with no widgets draws a font the framework Wasm was never built
- *          with, on a machine with no toolchain at all.
+ *          the next frames with the framework module still loaded, since no
+ *          toolchain can build another; and a project with no widgets draws a
+ *          font the framework Wasm was never built with, on a machine with no
+ *          toolchain at all. The saves do request an editor build, as every
+ *          globals.xml or screen save does (U-1 WO4); a font never moves its
+ *          hash, so with a toolchain that build would swap nothing.
  * Description: Against the real `u8g2gl design` on a copy of the departures
  *              project, with Emscripten kept off the server's PATH. Files are
  *              written to disk, as an IDE beside the designer writes them, so
@@ -37,19 +40,16 @@ async function newFrame(page: Page, before: string): Promise<void> {
   await expect.poll(async () => (await frameInfo(page)).stale === false && (await canvasPixels(page)) !== before, { timeout: 10_000 }).toBe(true);
 }
 
-test('adding a <builtin> font and using it on a label renders it, with no editor Wasm build requested', async ({ page }) => {
+test('adding a <builtin> font and using it on a label renders it by injection, the framework module still loaded', async ({ page }) => {
   session = await startDesign();
-  const builds: string[] = [];
   const fonts: string[] = [];
   page.on('request', (request) => {
-    if (request.method() === 'POST' && request.url().includes('/api/build/')) builds.push(request.url());
     if (request.url().includes('/api/font/builtin')) fonts.push(new URL(request.url()).searchParams.get('name') ?? '');
   });
   await openShell(page, session.url);
   // The session's own first build request has been made (and refused: no toolchain).
   await expect(page.locator('.status-item.wasm')).toHaveAttribute('data-wasm', 'none', { timeout: 20_000 });
   const before = await canvasPixels(page);
-  builds.length = 0;
 
   // --- The IDE writes both files: declare the font, then use it ---
   session.write('globals.xml', session.read('globals.xml').replace('<fonts>', `<fonts>\n        <builtin name="${FONT}" />`));
@@ -60,9 +60,9 @@ test('adding a <builtin> font and using it on a label renders it, with no editor
   await newFrame(page, before);
   await expect(page.locator('.status-item.asset-note')).toHaveCount(0);
   expect(fonts).toContain(FONT);
-  // Give a build request every chance to be made: none is.
-  await page.waitForTimeout(1000);
-  expect(builds).toEqual([]);
+  // Drawn from injected bytes: the module drawing it is still the framework's,
+  // which was never built with this font.
+  expect(await page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.wasm.isFramework.get())).toBe(true);
 });
 
 test('a project with no widgets draws a font the framework Wasm was not built with, with no toolchain', async ({ page }) => {
