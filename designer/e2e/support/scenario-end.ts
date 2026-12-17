@@ -9,7 +9,8 @@
  *          the scenario's committed fixture, `test/scenarios/<name>/project/`;
  *          the built CLI validates it with no error and no warning and
  *          generates it; and the canvas's final frame is compared, pixel for
- *          pixel, with `test/scenarios/<name>/final.pbm`. The C++ side of the
+ *          pixel, with `test/scenarios/<name>/final.pbm` (or, for a scenario of
+ *          several screens, each screen's with `final-<screen>.pbm`). The C++ side of the
  *          pin (the fixture's committed generated output, compiled, with the
  *          editor-parity check) is ctest's, over the same fixture.
  * Description: The fixture comparison is normalised, so it fails on what a
@@ -20,7 +21,7 @@
  *              and its first differing line, in the normalised form.
  *
  *              `U8G2GL_SCENARIO_UPDATE=1` is the only way a fixture or frame
- *              changes: it rewrites the scenario's `project/` and `final.pbm`
+ *              changes: it rewrites the scenario's `project/` and final frames
  *              from this run, then regenerates its committed generated output
  *              (`cli/test/generator/refresh-goldens.mjs --scenario <name>`),
  *              instead of comparing. It is never set by the suite; review the
@@ -32,6 +33,7 @@
  * - normalise():            A project file's text in its normalised form
  * - firstDifference():      The first difference between two projects' files
  * - frameDifference():      How two frames differ, if they do
+ * - EndOptions:             Which screens' final frames endState pins
  * - endState():             All of the end-state checks, or the update
  */
 
@@ -40,8 +42,8 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, write
 import { dirname, join } from 'node:path';
 import { expect } from '@playwright/test';
 import { REPO } from './design-session';
-import { fromPbm, projectFiles, readFrame, toPbm, unsavedFiles, type Frame } from './scenario-read';
-import { freezeCanvas, type Scenario } from './scenario-steps';
+import { frameIsStale, fromPbm, projectFiles, readFrame, toPbm, unsavedFiles, type Frame } from './scenario-read';
+import { BUILD_TIMEOUT, freezeCanvas, openScreen, type Scenario } from './scenario-steps';
 
 /** The environment variable that rewrites a scenario's fixture and frame instead of comparing. */
 export const UPDATE_FLAG = 'U8G2GL_SCENARIO_UPDATE';
@@ -168,7 +170,7 @@ export function frameDifference(expected: Frame, actual: Frame): string | undefi
   if (count === 0) return undefined;
   const x = first % expected.width;
   const y = Math.floor(first / expected.width);
-  return `${count} pixel(s) differ from final.pbm; the first at (${x}, ${y}), ${actual.bits[first] === 1 ? 'lit' : 'unlit'} where the committed frame has it ${expected.bits[first] === 1 ? 'lit' : 'unlit'}`;
+  return `${count} pixel(s) differ from the committed frame; the first at (${x}, ${y}), ${actual.bits[first] === 1 ? 'lit' : 'unlit'} where the committed frame has it ${expected.bits[first] === 1 ? 'lit' : 'unlit'}`;
 }
 
 // cliJson
@@ -184,12 +186,25 @@ function cliJson(args: readonly string[]): { readonly status: number; readonly j
   return { status: run.status ?? -1, json };
 }
 
+/** A scenario's final frames, by the file each is committed as: `final.pbm`, or `final-<screen>.pbm` per screen. */
+type FinalFrames = ReadonlyMap<string, Frame>;
+
+/** Options for {@link endState}. */
+export interface EndOptions {
+  /**
+   * The screens whose final frame is pinned, each opened from the Explorer
+   * and committed as `final-<screen>.pbm`. By default the one frame the
+   * canvas shows, as `final.pbm`.
+   */
+  readonly screens?: readonly string[];
+}
+
 // update
-// Rewrites the scenario's fixture, frame and generated output from this run.
+// Rewrites the scenario's fixture, frames and generated output from this run.
 //   name    — the scenario
 //   project — the built project
-//   frame   — the final frame
-function update(name: string, project: ReadonlyMap<string, string>, frame: Frame): void {
+//   frames  — the final frames, by file name
+function update(name: string, project: ReadonlyMap<string, string>, frames: FinalFrames): void {
   const dir = scenarioDir(name);
   rmSync(join(dir, 'project'), { recursive: true, force: true });
   for (const [path, text] of project) {
@@ -197,9 +212,9 @@ function update(name: string, project: ReadonlyMap<string, string>, frame: Frame
     mkdirSync(dirname(target), { recursive: true });
     writeFileSync(target, text);
   }
-  writeFileSync(join(dir, 'final.pbm'), toPbm(frame));
+  for (const [file, frame] of frames) writeFileSync(join(dir, file), toPbm(frame));
   execFileSync(process.execPath, [join('test', 'generator', 'refresh-goldens.mjs'), '--scenario', name], { cwd: join(REPO, 'cli'), stdio: 'inherit' });
-  console.log(`${UPDATE_FLAG}=1: rewrote test/scenarios/${name}/ (project/, final.pbm, generated/, generated_editor/). Review the diff.`);
+  console.log(`${UPDATE_FLAG}=1: rewrote test/scenarios/${name}/ (project/, ${[...frames.keys()].join(', ')}, generated/, generated_editor/). Review the diff.`);
 }
 
 /**
@@ -212,26 +227,52 @@ function update(name: string, project: ReadonlyMap<string, string>, frame: Frame
  * @param scenario The finished scenario.
  * @param name     Its directory under `test/scenarios/`.
  */
-export async function endState(scenario: Scenario, name: string): Promise<void> {
+export async function endState(scenario: Scenario, name: string, options: EndOptions = {}): Promise<void> {
   const { page, session } = scenario;
   const dir = scenarioDir(name);
 
-  // --- Step 1: What the author made, all of it saved ---
+  // --- Step 1: What the author made, all of it saved, and each final frame ---
   expect(await unsavedFiles(page), 'every file saved').toEqual([]);
   const built = projectFiles(session.project, NOT_AUTHORED);
   await freezeCanvas(page);
-  const frame = await readFrame(page);
+  const frames = new Map<string, Frame>();
+  if (options.screens === undefined) {
+    frames.set('final.pbm', await readFrame(page));
+  } else {
+    for (const screen of options.screens) {
+      // The canvas draws a screen just after the toolbar names it, so a read
+      // straight after opening one could take the previous screen's frame:
+      // wait, in one poll, for a frame that is not stale and is not the one
+      // shown before (every screen draws its own title, so none repeats).
+      const shown = await page.locator('.canvas-toolbar .screen-name').textContent();
+      const before = shown === screen ? undefined : toPbm(await readFrame(page));
+      await openScreen(page, screen);
+      await expect
+        .poll(
+          async () => {
+            const stale = await frameIsStale(page);
+            const frame = toPbm(await readFrame(page));
+            return { stale, changed: before === undefined || frame !== before };
+          },
+          { timeout: BUILD_TIMEOUT, message: `the canvas shows ${screen}'s frame, not stale` },
+        )
+        .toEqual({ stale: false, changed: true });
+      frames.set(`final-${screen}.pbm`, await readFrame(page));
+    }
+  }
   expect(scenario.pageErrors, 'the page threw nothing').toEqual([]);
 
-  // --- Step 2: The fixture and the final frame, compared or rewritten ---
+  // --- Step 2: The fixture and the final frames, compared or rewritten ---
   if (process.env[UPDATE_FLAG] === '1') {
-    update(name, built, frame);
+    update(name, built, frames);
   } else {
     expect(existsSync(join(dir, 'project')), `test/scenarios/${name}/project/ is committed (make it with ${UPDATE_FLAG}=1)`).toBe(true);
     const difference = firstDifference(projectFiles(join(dir, 'project')), built);
     expect(difference, `the built project matches test/scenarios/${name}/project/`).toBeUndefined();
-    const committed = fromPbm(readFileSync(join(dir, 'final.pbm'), 'utf8'));
-    expect(frameDifference(committed, frame), `the final frame matches test/scenarios/${name}/final.pbm`).toBeUndefined();
+    for (const [file, frame] of frames) {
+      const committed = fromPbm(readFileSync(join(dir, file), 'utf8'));
+      expect(frameDifference(committed, frame), `the final frame matches test/scenarios/${name}/${file}`).toBeUndefined();
+    }
   }
 
   // --- Step 3: The CLI's verdict on a copy, so generate writes nothing into the session ---

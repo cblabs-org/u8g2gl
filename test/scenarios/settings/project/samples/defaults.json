@@ -1,0 +1,9 @@
+{
+  "u8g2gl_samples": 1,
+  "values": {
+    "units": "metric",
+    "brightness": 70,
+    "auto_brightness": false
+  },
+  "rows": {}
+}

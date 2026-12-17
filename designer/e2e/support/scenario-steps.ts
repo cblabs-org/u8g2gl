@@ -38,7 +38,16 @@
  * - addProp():         Add prop, typed and named, in widget context
  * - fromProp():        A field taken "from prop" in widget context
  * - addStyle():        + Style in globals.xml's form, named and set
- * - addSampleSet():    A new sample set in the Sample data view, with values
+ * - addConstant():     + Int constant in globals.xml's form, named and valued
+ * - addEnumSubject():  + Enum subject in globals.xml's subjects table, named, its values and initial value set
+ * - selectNothing():   A click on the canvas, then Esc: nothing selected
+ * - addToFocusRing():  An element added to the shown screen's focus ring
+ * - addEvent():        An event added to the selection from its Input section
+ * - addCondition():    A flag condition added from the selection's Conditions
+ * - startInputPreview(): The canvas's input preview, started
+ * - previewStep():     One input preview button, and the screen and focus it leads to
+ * - stopInputPreview(): The input preview, stopped
+ * - addSampleSet():    A new sample set in the Sample data view, with values (text, number, enum or bool)
  * - saveAll():         ⌘⌥S / Ctrl-Alt-S, then wait until nothing is unsaved
  * - freezeCanvas():    The canvas's live/frozen toggle, to frozen
  * - milestone():       Problems empty, the editor build current, the frame not stale
@@ -437,15 +446,240 @@ export async function addStyle(page: Page, name: string, values: Readonly<Record
     const row = card.locator(`.form-field[data-field="style/${key}"]`);
     const text = row.getByRole('textbox', { name: key, exact: true });
     const choice = row.getByRole('combobox', { name: key, exact: true });
+    const toggle = row.getByRole('switch', { name: key, exact: true });
+    const segments = row.getByRole('group', { name: key, exact: true });
     if ((await choice.count()) > 0) {
       await choice.selectOption(value);
       await expect(choice).toHaveValue(value);
+    } else if ((await toggle.count()) > 0) {
+      if ((await toggle.getAttribute('aria-checked')) !== value) await toggle.click();
+      await expect(toggle).toHaveAttribute('aria-checked', value);
+    } else if ((await segments.count()) > 0) {
+      await segments.getByRole('button', { name: value, exact: true }).click();
+      await expect(segments.getByRole('button', { name: value, exact: true })).toHaveAttribute('aria-pressed', 'true');
     } else {
       await text.fill(value);
       await text.press('Enter');
       await expect(text).toHaveValue(value);
     }
   }
+}
+
+// globalsForm
+// globals.xml's form, opened from the Explorer.
+async function globalsForm(page: Page): Promise<Locator> {
+  await showView(page, 'Explorer');
+  await page.locator('.sidebar .file[data-path="globals.xml"]').click();
+  const form = page.locator('.project-form[data-form-file="globals.xml"]');
+  await expect(form).toBeVisible();
+  return form;
+}
+
+// typeInto
+// Types a value into a form's text field and commits it with Enter.
+async function typeInto(text: Locator, value: string): Promise<void> {
+  await text.fill(value);
+  await text.press('Enter');
+  await expect(text).toHaveValue(value);
+}
+
+/**
+ * @brief Adds an int constant in globals.xml's form: + Int constant, then
+ *        its name and value typed into its card. Any field refers to it as
+ *        `#name`.
+ */
+export async function addConstant(page: Page, name: string, value: string): Promise<void> {
+  const form = await globalsForm(page);
+  const cards = form.locator('.form-item[data-element="const-int"]');
+  const before = await cards.count();
+  await form.getByRole('button', { name: '+ Int constant', exact: true }).click();
+  await expect(cards).toHaveCount(before + 1);
+  const card = cards.last();
+  await typeInto(card.locator('.form-field[data-field="const-int/name"]').getByRole('textbox', { name: 'name', exact: true }), name);
+  await typeInto(card.locator('.form-field[data-field="const-int/value"]').getByRole('textbox', { name: 'value', exact: true }), value);
+}
+
+/**
+ * @brief Adds an enum subject in globals.xml's subjects table: + Enum
+ *        subject, then its name, its values and its initial value set in its
+ *        row. The panel's Declare a subject… never offers an enum (it would
+ *        need the values), so this table is the author's path to one.
+ *
+ * @param values  The values, in order, as the row's field takes them.
+ * @param initial The value it boots with, chosen from them.
+ */
+export async function addEnumSubject(page: Page, name: string, values: readonly string[], initial: string): Promise<void> {
+  // --- Step 1: + Enum subject; the new row is the last enum ---
+  const form = await globalsForm(page);
+  const rows = form.locator('table.subjects-table tr[data-element="subject-enum"]');
+  const before = await rows.count();
+  await form.getByRole('button', { name: '+ Enum subject', exact: true }).click();
+  await expect(rows).toHaveCount(before + 1);
+  const given = (await rows.last().getAttribute('data-subject')) ?? '';
+
+  // --- Step 2: Its name, then its values, then its initial value ---
+  // The row is keyed by the name, so once renamed it is found by the new one.
+  const naming = form.locator(`tr[data-subject="${given}"] [data-column="name"]`).getByRole('textbox', { name: 'name', exact: true });
+  await naming.fill(name);
+  await naming.press('Enter');
+  const row = form.locator(`tr[data-subject="${name}"]`);
+  await expect(row.locator('[data-column="name"]').getByRole('textbox', { name: 'name', exact: true })).toHaveValue(name);
+  await typeInto(row.locator('.subject-values').getByRole('textbox', { name: 'values', exact: true }), values.join(','));
+  const cell = row.locator('[data-column="value"]');
+  const segments = cell.getByRole('group', { name: 'value', exact: true });
+  if ((await segments.count()) > 0) {
+    await segments.getByRole('button', { name: initial, exact: true }).click();
+    await expect(segments.getByRole('button', { name: initial, exact: true })).toHaveAttribute('aria-pressed', 'true');
+  } else {
+    const choice = cell.getByRole('combobox', { name: 'value', exact: true });
+    await choice.selectOption(initial);
+    await expect(choice).toHaveValue(initial);
+  }
+}
+
+// properties
+// The Properties panel.
+function properties(page: Page): Locator {
+  return page.getByRole('complementary', { name: 'Properties' });
+}
+
+/**
+ * @brief Selects nothing, as an author does from anywhere: a click on the
+ *        canvas, which gives it the keyboard, then Esc, which the canvas
+ *        takes as "clear the selection". (Esc in a panel control is the
+ *        control's own, so it alone would not.)
+ */
+export async function selectNothing(page: Page): Promise<void> {
+  const canvas = await canvasGeometry(page);
+  await page.mouse.click(
+    insidePixel(canvas.x, canvas.width / canvas.deviceWidth, canvas.deviceWidth - 1),
+    insidePixel(canvas.y, canvas.height / canvas.deviceHeight, canvas.deviceHeight - 1),
+  );
+  await page.keyboard.press('Escape');
+  await expect(properties(page).locator('[data-section="input"]')).toHaveCount(0);
+}
+
+/**
+ * @brief Adds an element to the shown screen's focus ring: nothing
+ *        selected, so the panel shows the screen's Focus ring, the element picked and
+ *        Add to ring pressed. Stops join in the order added.
+ */
+export async function addToFocusRing(page: Page, name: string): Promise<void> {
+  await selectNothing(page);
+  const ring = properties(page).locator('[data-section="focus-ring"]');
+  await expect(ring).toBeVisible();
+  await ring.getByRole('combobox', { name: 'Element to add to the ring' }).selectOption(name);
+  await ring.getByRole('button', { name: 'Add to ring' }).click();
+  await expect(ring.locator(`[data-member="${name}"]`)).toBeVisible();
+}
+
+/** What an event does, as the Input section's New event action names it. */
+export type EventAction = 'Load screen' | 'Back' | 'Callback';
+
+/**
+ * @brief Adds an event to the selection from its Input section: the action
+ *        chosen, Add event, and its target set: the screen a load goes to,
+ *        or the callback's name. The trigger is the form's, a press.
+ *
+ * @param target The screen for Load screen, the function for Callback; none for Back.
+ */
+export async function addEvent(page: Page, action: EventAction, target?: string): Promise<void> {
+  const input = properties(page).locator('[data-section="input"]');
+  const events = input.locator('.event-row');
+  const before = await events.count();
+  await input.getByRole('combobox', { name: 'New event action' }).selectOption({ label: action });
+  await input.getByRole('button', { name: 'Add event' }).click();
+  await expect(events).toHaveCount(before + 1);
+  const label = `Event ${before + 1}`;
+  if (action === 'Load screen' && target !== undefined) {
+    const screen = input.getByRole('combobox', { name: `${label} screen`, exact: true });
+    await screen.selectOption(target);
+    await expect(screen).toHaveValue(target);
+  } else if (action === 'Callback' && target !== undefined) {
+    await typeInto(input.getByRole('textbox', { name: `${label} callback`, exact: true }), target);
+  }
+}
+
+/** A flag condition, as the Conditions table's row sets it. */
+export interface Condition {
+  readonly subject: string;
+  readonly variant: 'eq' | 'not_eq' | 'gt' | 'lt';
+  readonly ref: string;
+  readonly flag: 'hidden' | 'disabled';
+}
+
+/**
+ * @brief Adds a flag condition to the selection from its Conditions table:
+ *        Add condition, then the row's subject, variant, reference and flag.
+ */
+export async function addCondition(page: Page, condition: Condition): Promise<void> {
+  // --- Step 1: Add condition; the new row is the last ---
+  const table = properties(page).locator('[data-section="flags"]');
+  const rows = table.locator('.flag-row');
+  const before = await rows.count();
+  await table.getByRole('button', { name: 'Add condition' }).click();
+  await expect(rows).toHaveCount(before + 1);
+  const label = `Condition ${before + 1}`;
+
+  // --- Step 2: Subject first, since it resets what fits it; then the rest ---
+  const choose = async (part: string, value: string): Promise<void> => {
+    const control = table.getByRole('combobox', { name: `${label} ${part}`, exact: true });
+    await control.selectOption(value);
+    await expect(control).toHaveValue(value);
+  };
+  await choose('subject', condition.subject);
+  await choose('variant', condition.variant);
+  const named = table.getByRole('combobox', { name: `${label} ref_value`, exact: true });
+  if ((await named.count()) > 0) await choose('ref_value', condition.ref);
+  else await typeInto(table.getByRole('textbox', { name: `${label} ref_value`, exact: true }), condition.ref);
+  await choose('flag', condition.flag);
+}
+
+/** What the input preview shows: the screen, and the element with focus. */
+export interface PreviewState {
+  readonly screen: string;
+  readonly focused: string;
+}
+
+// previewState
+// The input preview's screen and focus, from its toolbar state.
+async function previewState(page: Page): Promise<PreviewState> {
+  const state = page.locator('.input-preview-state');
+  return { screen: (await state.getAttribute('data-screen')) ?? '', focused: (await state.getAttribute('data-focused')) ?? '' };
+}
+
+/**
+ * @brief Starts the canvas's input preview with its toolbar toggle, which
+ *        activates the shown screen as the device does.
+ *
+ * @return The screen and its first focus.
+ */
+export async function startInputPreview(page: Page): Promise<PreviewState> {
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: '◎ Preview input' }).click();
+  await expect(page.locator('.input-preview-state')).toBeVisible();
+  return previewState(page);
+}
+
+/**
+ * @brief One of the input preview's step buttons, pressed, and the preview's
+ *        state once it shows the result expected of it.
+ *
+ * @param button As the toolbar names it: Next, Previous, Press, Long press or Back.
+ * @param expect The screen and focus the step should lead to.
+ */
+export async function previewStep(page: Page, button: 'Next' | 'Previous' | 'Press' | 'Long press' | 'Back', expected: PreviewState): Promise<void> {
+  await page.getByRole('group', { name: 'Input preview' }).getByRole('button', { name: button, exact: true }).click();
+  const state = page.locator('.input-preview-state');
+  await expect(state).toHaveAttribute('data-screen', expected.screen);
+  await expect(state).toHaveAttribute('data-focused', expected.focused);
+  await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText(expected.screen);
+}
+
+/** @brief Stops the input preview with its toolbar toggle: the editing canvas is back. */
+export async function stopInputPreview(page: Page): Promise<void> {
+  await page.getByRole('button', { name: '◎ Stop preview' }).click();
+  await expect(page.getByRole('button', { name: '◎ Preview input' })).toBeVisible();
 }
 
 /**
@@ -466,10 +700,28 @@ export async function addSampleSet(page: Page, name: string, values: Readonly<Re
   // --- Step 2: Each value typed into the set's column, and written ---
   for (const [subject, value] of Object.entries(values)) {
     const row = view.locator(`tr[data-subject="${subject}"]`);
-    // A string is typed in a text field, a number or a time in a number field.
-    const input = row.getByRole('textbox', { name: `${subject} in ${name}` }).or(row.getByRole('spinbutton', { name: `${subject} in ${name}` }));
-    await input.fill(value);
-    await input.press('Enter');
+    // A string is typed in a text field, a number or a time in a number
+    // field; an enum's value is chosen by name, and a bool is a checkbox.
+    const label = `${subject} in ${name}`;
+    const choice = row.getByRole('combobox', { name: label });
+    const check = row.getByRole('checkbox', { name: label });
+    if ((await choice.count()) > 0) {
+      await choice.selectOption(value);
+    } else if ((await check.count()) > 0) {
+      // An inherited bool already showing the value is written by ticking
+      // it twice, as an author makes the set say it outright.
+      const on = value === 'true';
+      if ((await check.isChecked()) === on) {
+        await check.click();
+        await expect(check).toBeChecked({ checked: !on });
+      }
+      await check.click();
+      await expect(check).toBeChecked({ checked: on });
+    } else {
+      const input = row.getByRole('textbox', { name: label }).or(row.getByRole('spinbutton', { name: label }));
+      await input.fill(value);
+      await input.press('Enter');
+    }
     await expect(row.locator(`td[data-set="${name}"] .sample-value`)).toHaveAttribute('data-inherited', 'false');
   }
 }

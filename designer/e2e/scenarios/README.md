@@ -50,6 +50,11 @@ their own job, `designer-scenarios`.
   names the file and its first differing line;
 - the canvas's final frame, frozen at t = 0 and read at the display's native
   resolution from the frame canvas's backing store, equals `final.pbm` exactly;
+  a scenario of several screens passes `{ screens: [...] }`, and each screen,
+  opened from the Explorer, is compared with its own `final-<screen>.pbm`. The
+  canvas shows each screen with the sample set the designer chooses for it (a
+  view choice per screen, ui_spec §11.4: the one picked there, else the
+  screen's first own set);
 - the built CLI's `validate` reports 0 errors and 0 warnings, and `generate`
   exits 0.
 
@@ -80,6 +85,20 @@ the diff, rebuild, and run ctest.
   from its own control, a style chosen in the Style field, dots, a
   right-aligned label, a scrolling message and a sample set.
 
+- `settings`: a 128×64 SSD1306 settings menu for an invented weather
+  station: three screens (`main`, and `brightness` and `about` made with
+  New screen…), a `title` style (centred, its font) and a `selected` style
+  (inverted) as each ring member's focus style, a constant `margin` used in x,
+  a menu of three buttons in a focus ring whose presses load a screen or call
+  back, back buttons, an enum `units` made in globals.xml's subjects table
+  (Declare a subject… never offers an enum, since it would need the values)
+  shown through a label per value with a flag condition, a progress bar and a
+  switch bound to an int and a bool declared from their own controls, a label
+  hidden by a condition on the bool, a scrolling credit line and two sample
+  sets. It then walks the menu with the canvas's input preview (Press, Next,
+  into a screen and back) before its end state, which pins a frame per screen.
+  Its parity compares every screen under both sample sets.
+
 ## Known limits of the C++ side
 
 - `test/editor_host` holds a string subject of at most 64 characters, so a
@@ -94,6 +113,7 @@ the diff, rebuild, and run ctest.
 ## Adding a scenario
 
 1. `<name>.scenario.ts` here, written in the steps, ending in `endState`.
-2. Run it once with the update flag to write `test/scenarios/<name>/`.
+2. Run it once with the update flag to write `test/scenarios/<name>/`
+   (`final.pbm`, or `final-<screen>.pbm` for each screen it names).
 3. Write `test/scenarios/<name>/parity.cpp` (the smoke scenario's is the
    pattern) and add the scenario to `test/scenarios/CMakeLists.txt`.

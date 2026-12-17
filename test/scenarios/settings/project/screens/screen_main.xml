@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_label name="label_1" x="0" y="0" width="128" height="10" text="Brightwater" style="title" />
+        <u8g2gl_button name="button_1" x="#margin" y="13" width="80" height="12" font="u8g2_font_6x10_tr" text="Brightness" focus_style="selected">
+            <screen_load_event trigger="press" screen="brightness" />
+        </u8g2gl_button>
+        <u8g2gl_button name="button_2" x="#margin" y="26" width="80" height="12" font="u8g2_font_6x10_tr" text="Units" focus_style="selected">
+            <event_cb trigger="press" callback="on_units_pressed" />
+        </u8g2gl_button>
+        <u8g2gl_button name="button_3" x="#margin" y="39" width="80" height="12" font="u8g2_font_6x10_tr" text="About" focus_style="selected">
+            <screen_load_event trigger="press" screen="about" />
+        </u8g2gl_button>
+
+        <focus_ring wrap="true">
+            <focus name="button_1" />
+            <focus name="button_2" />
+            <focus name="button_3" />
+        </focus_ring>
+        <u8g2gl_label name="label_2" x="90" y="28" width="36" height="10" font="u8g2_font_6x10_tr" text="deg C">
+            <bind_flag_if_not_eq subject="units" ref_value="metric" flag="hidden" />
+        </u8g2gl_label>
+        <u8g2gl_label name="label_3" x="90" y="28" width="36" height="10" font="u8g2_font_6x10_tr" text="deg F">
+            <bind_flag_if_not_eq subject="units" ref_value="imperial" flag="hidden" />
+        </u8g2gl_label>
+    </view>
+</screen>
