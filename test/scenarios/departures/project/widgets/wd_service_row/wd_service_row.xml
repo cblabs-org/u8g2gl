@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="wd_service_row">
+    <api>
+        <prop name="time" type="subject" />
+        <prop name="destination" type="subject" />
+        <prop name="platform" type="subject" />
+        <prop name="expected" type="subject" />
+    </api>
+    <view>
+        <u8g2gl_label name="label_2" x="0" y="0" width="30" height="10" style="row_text" bind_text="$time" />
+        <u8g2gl_label name="label_3" x="36" y="0" width="138" height="10" style="row_text" bind_text="$destination" long_mode="dots" />
+        <u8g2gl_label name="label_4" x="180" y="0" width="18" height="10" style="row_text" bind_text="$platform" />
+        <u8g2gl_label name="label_5" x="202" y="0" width="54" height="10" style="row_text" bind_text="$expected" align="right" />
+    </view>
+</widget>

@@ -83,3 +83,10 @@ u8g2gl_add_scenario(smoke UNITS
     ui_styles.cpp
     ui_subjects.cpp
 )
+u8g2gl_add_scenario(departures UNITS
+    ui.cpp
+    ui_images.cpp
+    ui_screen_main.cpp
+    ui_styles.cpp
+    ui_subjects.cpp
+)
