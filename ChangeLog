@@ -8,6 +8,25 @@ The log starts at runtime 0.11 and CLI 0.15 and is not backfilled; earlier
 history is in git. See docs/RELEASING.md.
 
 
+Unreleased	tests only, no component version	U8G2GL
+  * Scenario tests (S-1 WO1): designer/e2e/scenarios/, real projects
+    built from nothing through the designer's UI alone, a Playwright
+    project of their own (npm run test:scenarios) and a CI job of their
+    own, designer-scenarios; npm run test:e2e names its three projects
+    and runs exactly what it did. Steps act by clicks, keys, typing and
+    the browser's own drag and drop; scripts/check-scenario-ui-only.mjs
+    fails a scenario that names the test hook, runs script in the page or
+    imports outside its support modules, and holds the one read module
+    to an allow-list of reads. Each scenario ends pinned by its committed
+    fixture (test/scenarios/<name>/project/, compared normalised), its
+    final 1-bit frame (final.pbm), validate 0/0 and generate; its
+    generated output is committed beside it, held to the generator by
+    cli/test/generator/scenario-fixtures.test.ts, and compiled by ctest
+    with an editor-parity check (test/scenarios/). The first scenario,
+    smoke, proves the harness. U8G2GL_SCENARIO_UPDATE=1 rewrites a
+    scenario's goldens, through refresh-goldens.mjs --scenario <name>.
+    No golden moves.
+
 2026-12-16	cli v0.42.xx	U8G2GL
   * 0.42.0: u8g2gl init [dir] writes a new project that validates:
     u8g2gl.xml (one target, main), globals.xml declaring the default font

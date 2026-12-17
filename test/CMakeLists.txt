@@ -2199,3 +2199,8 @@ target_compile_options(test_bound_container_editor PRIVATE
     -Wall -Wextra -Wpedantic
 )
 u8g2gl_discover_tests(test_bound_container_editor)
+
+# --- The scenario tests' fixtures (S-1): each scenario's generated output,
+# compiled, with its editor-parity check. test/scenarios/CMakeLists.txt says how.
+set(U8G2GL_TEST_DIR ${CMAKE_CURRENT_SOURCE_DIR})
+add_subdirectory(scenarios)
