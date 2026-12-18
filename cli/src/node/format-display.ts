@@ -52,6 +52,20 @@ const ANSI = {
 } as const;
 
 /**
+ * @brief The width a table column needs: its longest entry, header included.
+ *
+ * Every table here sizes its columns from what it prints, so no name is cut
+ * and none runs into the next column (CLI 0.45.3; the longest setup name is
+ * 48 characters, and the fixed widths before were 44 and 34).
+ *
+ * @param entries Every text the column shows, header included.
+ * @return The longest entry's length.
+ */
+function columnWidth(entries: readonly string[]): number {
+  return entries.reduce((widest, entry) => Math.max(widest, entry.length), 0);
+}
+
+/**
  * @brief Formats a RAM headroom classification tag with optional colours.
  *
  * @param classification RAM classification ('comfortable' | 'significant' | 'check').
@@ -117,11 +131,15 @@ export function formatIdentifyResult(
   const matchCount = result.matches.length;
   lines.push(`Found ${matchCount} matching display${matchCount === 1 ? '' : 's'}:\n`);
 
-  for (const d of result.matches.slice(0, 15)) {
+  const shown = result.matches.slice(0, 15);
+  const setupWidth = columnWidth(shown.map((d) => d.setup));
+  const geomWidth = columnWidth(shown.map((d) => `${d.width}x${d.height}`));
+  for (const d of shown) {
     const geom = `${d.width}x${d.height}`;
     const busDesc = `${d.bus.family.toUpperCase()} (${d.bus.wiring})`;
-    const setupName = useColor ? `${ANSI.cyan}${d.setup.padEnd(46)}${ANSI.reset}` : d.setup.padEnd(46);
-    lines.push(`  ${setupName} ${geom.padEnd(10)} ${busDesc}`);
+    const padded = d.setup.padEnd(setupWidth);
+    const setupName = useColor ? `${ANSI.cyan}${padded}${ANSI.reset}` : padded;
+    lines.push(`  ${setupName}  ${geom.padEnd(geomWidth)}  ${busDesc}`);
   }
 
   // --- Step 3: Format framebuffer size and tile dimensions ---
@@ -166,24 +184,32 @@ export function formatSourceResult(
   lines.push(`Found ${matchCount} matching display${matchCount === 1 ? '' : 's'}:\n`);
 
   const hasFits = result.constraints.fitsTarget !== undefined;
-  const header = hasFits
-    ? `${'SETUP'.padEnd(44)} ${'GEOMETRY'.padEnd(10)} ${'RAM'.padEnd(10)} HEADROOM`
-    : `${'SETUP'.padEnd(44)} ${'GEOMETRY'.padEnd(10)} ${'BUS'.padEnd(12)} RAM`;
+  const shown = result.matches.slice(0, 30);
+  const ramOf = (d: DisplayRecord): string => `${(d.framebufferBytes / 1024).toFixed(1)} KB`;
+  const setupWidth = columnWidth(['SETUP', ...shown.map((m) => m.record.setup)]);
+  const geomWidth = columnWidth(['GEOMETRY', ...shown.map((m) => `${m.record.width}x${m.record.height}`)]);
+  const thirdWidth = hasFits
+    ? columnWidth(['RAM', ...shown.map((m) => ramOf(m.record))])
+    : columnWidth(['BUS', ...shown.map((m) => m.record.bus.family)]);
+  const lastHeading = hasFits ? 'HEADROOM' : 'RAM';
+  const lastWidth = hasFits
+    ? columnWidth([lastHeading, ...shown.map((m) => m.classification ?? '')])
+    : columnWidth([lastHeading, ...shown.map((m) => ramOf(m.record))]);
+  const header = `${'SETUP'.padEnd(setupWidth)}  ${'GEOMETRY'.padEnd(geomWidth)}  ${(hasFits ? 'RAM' : 'BUS').padEnd(thirdWidth)}  ${lastHeading}`;
 
   lines.push(useColor ? `${ANSI.bold}${header}${ANSI.reset}` : header);
-  lines.push('-'.repeat(header.length + 8));
+  lines.push('-'.repeat(setupWidth + geomWidth + thirdWidth + lastWidth + 6));
 
-  for (const item of result.matches.slice(0, 30)) {
+  for (const item of shown) {
     const d = item.record;
-    const geom = `${d.width}x${d.height}`;
-    const ramKb = `${(d.framebufferBytes / 1024).toFixed(1)} KB`;
-    const setupName = d.setup.padEnd(44);
+    const geom = `${d.width}x${d.height}`.padEnd(geomWidth);
+    const setupName = d.setup.padEnd(setupWidth);
 
     if (hasFits) {
       const tag = formatClassificationTag(item.classification, useColor);
-      lines.push(`${setupName} ${geom.padEnd(10)} ${ramKb.padEnd(10)} ${tag}`);
+      lines.push(`${setupName}  ${geom}  ${ramOf(d).padEnd(thirdWidth)}  ${tag}`);
     } else {
-      lines.push(`${setupName} ${geom.padEnd(10)} ${d.bus.family.padEnd(12)} ${ramKb}`);
+      lines.push(`${setupName}  ${geom}  ${d.bus.family.padEnd(thirdWidth)}  ${ramOf(d)}`);
     }
   }
 
@@ -229,23 +255,25 @@ export function formatCompareResult(
   const count = result.records.length;
   lines.push(`Comparison of ${count} displays (showing differing fields):\n`);
 
-  const colWidth = 34;
-  const fieldColWidth = 20;
+  // Each display's column is as wide as its setup name or its longest value,
+  // so every name is printed in full and every value sits under its own name.
+  const keys = diffKeys.sort();
+  const fieldColWidth = columnWidth(['FIELD', ...keys]);
+  const colWidths = result.records.map((record, column) =>
+    columnWidth([record.setup, ...keys.map((key) => String((result.differences[key] ?? [])[column]))]),
+  );
+  const row = (first: string, cells: readonly string[]): string =>
+    [first.padEnd(fieldColWidth), ...cells.map((cell, column) => cell.padEnd(colWidths[column] ?? 0))]
+      .join('  ')
+      .trimEnd();
 
-  const headerTitles = result.records
-    .map((r) => r.setup.slice(0, colWidth - 2).padEnd(colWidth))
-    .join(' ');
-  const headerLine = `${'FIELD'.padEnd(fieldColWidth)} ${headerTitles}`;
-
+  const headerLine = row('FIELD', result.records.map((r) => r.setup));
   lines.push(useColor ? `${ANSI.bold}${headerLine}${ANSI.reset}` : headerLine);
-  lines.push('-'.repeat(fieldColWidth + count * (colWidth + 1)));
+  lines.push('-'.repeat(fieldColWidth + colWidths.reduce((sum, width) => sum + width + 2, 0)));
 
-  for (const key of diffKeys.sort()) {
+  for (const key of keys) {
     const values = result.differences[key] ?? [];
-    const valStrings = values
-      .map((v) => String(v).slice(0, colWidth - 2).padEnd(colWidth))
-      .join(' ');
-    lines.push(`${key.padEnd(fieldColWidth)} ${valStrings}`);
+    lines.push(row(key, values.map((v) => String(v))));
   }
 
   return lines.join('\n');
@@ -290,21 +318,31 @@ export function formatCatalogueSummary(
     `U8G2 Display Catalogue (${displays.length} displays across ${controllers.size} controllers)\n`,
   );
 
-  const header = `${'CONTROLLER'.padEnd(16)} ${'GEOMETRIES'.padEnd(30)} ${'BUSES'.padEnd(20)} TOTAL`;
-  lines.push(useColor ? `${ANSI.bold}${header}${ANSI.reset}` : header);
-  lines.push('-'.repeat(76));
+  // GEOMETRIES is the last column, printed in full: some controllers have a
+  // dozen sizes (SSD1306's list is 80 characters), which a fixed-width middle
+  // column could only cut.
+  const rows = Array.from(controllers.keys())
+    .sort()
+    .map((ctrl) => {
+      const entry = controllers.get(ctrl);
+      return {
+        ctrl,
+        buses: Array.from(entry?.buses ?? []).sort().join(', '),
+        total: String(entry?.count ?? 0),
+        geoms: Array.from(entry?.geometries ?? []).sort().join(', '),
+      };
+    });
+  const ctrlWidth = columnWidth(['CONTROLLER', ...rows.map((r) => r.ctrl)]);
+  const busWidth = columnWidth(['BUSES', ...rows.map((r) => r.buses)]);
+  const totalWidth = columnWidth(['TOTAL', ...rows.map((r) => r.total)]);
+  const geomsWidth = columnWidth(['GEOMETRIES', ...rows.map((r) => r.geoms)]);
 
-  const sortedControllers = Array.from(controllers.keys()).sort();
-  for (const ctrl of sortedControllers) {
-    const entry = controllers.get(ctrl);
-    if (!entry) {
-      continue;
-    }
-    const geoms = Array.from(entry.geometries).sort().join(', ');
-    const buses = Array.from(entry.buses).sort().join(', ');
-    lines.push(
-      `${ctrl.padEnd(16)} ${geoms.slice(0, 28).padEnd(30)} ${buses.padEnd(20)} ${entry.count}`,
-    );
+  const header = `${'CONTROLLER'.padEnd(ctrlWidth)}  ${'BUSES'.padEnd(busWidth)}  ${'TOTAL'.padStart(totalWidth)}  GEOMETRIES`;
+  lines.push(useColor ? `${ANSI.bold}${header}${ANSI.reset}` : header);
+  lines.push('-'.repeat(ctrlWidth + busWidth + totalWidth + geomsWidth + 6));
+
+  for (const r of rows) {
+    lines.push(`${r.ctrl.padEnd(ctrlWidth)}  ${r.buses.padEnd(busWidth)}  ${r.total.padStart(totalWidth)}  ${r.geoms}`);
   }
 
   return lines.join('\n');
