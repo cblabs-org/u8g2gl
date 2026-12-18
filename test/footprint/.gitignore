@@ -1,0 +1,4 @@
+# Build output and the footprint script's generated code: never committed.
+.pio/
+.pio-mcp-workspace/
+generated/
