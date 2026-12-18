@@ -8,11 +8,13 @@
  *
  * File: test/generated_fixture/support/capacity_probe.cpp
  *
- * Purpose: The proof, from inside the library build, that the generated
- *          capacities reached the runtime's own compilation ([D-21], PR-04 WO4
- *          F5). Compiled into u8g2gl_fixture_runtime beside src/u8g2gl_obj.cpp,
- *          with the same U8G2GL_GENERATED_CONFIG definition (§16), so a macro here
- *          expands exactly as it does where s_binding_pool is sized.
+ * Purpose: The proof, from inside the library build, that an optional
+ *          U8G2GL_GENERATED_CONFIG definition still reaches the runtime's own
+ *          compilation ([D-21], §16). Compiled into u8g2gl_fixture_runtime beside
+ *          src/u8g2gl_obj.cpp, with the same definition, so a macro here expands
+ *          exactly as it does in the library. The library no longer sizes the
+ *          binding pool from it (the generated ui.cpp does); the probe keeps an
+ *          integration that still names the header honest.
  *
  * Description: A static_assert that the pool equals the total the fixture's
  *              bindings add up to, counted by hand below — a second, human count
@@ -21,8 +23,7 @@
  *
  *              If the definition were dropped from the library target, this
  *              file would see u8g2gl_config.h's default (32 x 8 = 256) and stop
- *              compiling here, rather than the fixture quietly running on a pool
- *              the document never asked for.
+ *              compiling here.
  */
 #include "capacity_probe.h"
 

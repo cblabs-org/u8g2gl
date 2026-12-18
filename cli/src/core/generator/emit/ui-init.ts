@@ -12,10 +12,22 @@
  *          whichever screen is active. Putting them in a screen unit would
  *          register a subject's observer once per screen that reads it, which
  *          overruns the `_n<N>` capacity WO8b counted with exactly one.
- * Description: `ui_init()` sets the subjects' initial values, builds the styles,
- *              initialises every screen in document order, then registers the
- *              frame-dirty observers — last, like every other registration, so
- *              no observer fires against a half-built UI (§13.7).
+ * Description: `ui_init()` hands the runtime the project's binding pool, sets
+ *              the subjects' initial values, builds the styles, initialises
+ *              every screen in document order, then registers the frame-dirty
+ *              observers — last, like every other registration, so no observer
+ *              fires against a half-built UI (§13.7).
+ *
+ *              **The binding pool is declared here (§16).** The runtime library
+ *              is compiled on its own, where this project's capacities cannot
+ *              reach it without a build flag the Arduino IDE has no way to pass.
+ *              So the pool is a `static u8g2gl_binding_slot` array in this unit,
+ *              sized by the generated `U8G2GL_MAX_TOTAL_BINDINGS` (one spelling
+ *              of the number, in `u8g2gl_generated_config.h`), and handed over
+ *              with `u8g2gl_set_binding_pool()` before anything binds. A document
+ *              with no bindings declares no pool and makes no call: the
+ *              runtime's built-in pool is linked anyway, and a pool of one slot
+ *              nothing uses would only cost RAM.
  *
  *              `ui_display_matches()` is defined here too, beside the other
  *              project-level function `ui.hpp` declares, and, for a project
@@ -28,8 +40,9 @@
  *              observers registered are by construction the observers counted.
  *
  * Exports:
- * - UI_INIT_UNIT:     The unit's file name
- * - emitUiInitUnit(): Emit `ui.cpp`
+ * - UI_INIT_UNIT:       The unit's file name
+ * - UI_BINDING_POOL:    The pool's identifier in `ui.cpp`
+ * - emitUiInitUnit():   Emit `ui.cpp`
  */
 
 import { screenFunctionIdentifier, subjectIdentifier } from '../../resolver/index.js';
@@ -51,6 +64,59 @@ import { UI_DISPATCH_FUNCTION } from '../../schema/input-model.js';
 /** The unit defining `ui_init()`, beside the `ui.hpp` that declares it. */
 export const UI_INIT_UNIT = 'ui.cpp';
 
+/** The project's binding pool, a file-scope array in `ui.cpp` (§16). */
+export const UI_BINDING_POOL = 'ui_binding_pool';
+
+/**
+ * The largest per-object cap `u8g2gl_set_binding_pool()` takes: its parameter is
+ * a `uint8_t`. The emitted `static_assert` names it, so a document past it fails
+ * to compile with a reason rather than wrapping the cap.
+ */
+const MAX_PER_OBJECT_CAP = 255;
+
+// bindingPoolLines
+// The pool's declaration, at file scope before ui_init(), and the call that
+// hands it over, as ui_init()'s first step. Empty of code for a document with
+// no bindings, which keeps the runtime's built-in pool (see the header).
+//   totalBindings — Capacities.totalBindings, the counted sum
+function bindingPoolLines(totalBindings: number): { readonly declaration: string[]; readonly call: string[] } {
+  if (totalBindings === 0) {
+    return {
+      declaration: [
+        section('The binding pool (§16)'),
+        '// The document makes no binding, so it declares no pool: the runtime\'s',
+        '// built-in pool, linked into every firmware, serves any binding the',
+        '// application makes by hand.',
+        '',
+      ],
+      call: [
+        '    // --- Step 1: The binding pool (§16) ---',
+        '    // None: the document makes no binding.',
+      ],
+    };
+  }
+  return {
+    declaration: [
+      section('The binding pool: exactly the bindings this document makes (§16, [D-21])'),
+      '// Declared here, not in the runtime library, which is compiled without this',
+      "// project's capacities: so the pool is the counted size on every toolchain,",
+      '// with no build flag. Static, because every binding holds its slot for the',
+      '// life of the program.',
+      `static_assert(U8G2GL_MAX_BINDINGS_PER_OBJ <= ${MAX_PER_OBJECT_CAP},`,
+      `              "an object makes more than ${MAX_PER_OBJECT_CAP} bindings; u8g2gl_set_binding_pool() takes a uint8_t cap");`,
+      `static u8g2gl_binding_slot ${UI_BINDING_POOL}[U8G2GL_MAX_TOTAL_BINDINGS];`,
+      '',
+    ],
+    call: [
+      '    // --- Step 1: The binding pool, before anything binds (§16) ---',
+      '    // The result is not checked. It is refused only when the application set',
+      '    // a pool of its own first, which then serves these bindings too, or bound',
+      '    // something before ui_init(), which §13.7 rules out.',
+      `    u8g2gl_set_binding_pool(${UI_BINDING_POOL}, U8G2GL_MAX_TOTAL_BINDINGS, U8G2GL_MAX_BINDINGS_PER_OBJ);`,
+    ],
+  };
+}
+
 /**
  * @brief Emits `ui.cpp`: `ui_init()` and the frame-dirty observers (§13.5, §13.7).
  *
@@ -63,6 +129,7 @@ export function emitUiInitUnit(input: ProjectEmitInput): EmittedUnit {
   // The contract's values are ui.hpp's macros; this unit only requires one exists.
   contractOf(input);
   const frameDirty = input.capacities.subjects.filter((subject) => subject.frameDirty);
+  const pool = bindingPoolLines(input.capacities.totalBindings);
 
   const lines: string[] = [
     input.stamp.trimEnd(),
@@ -74,22 +141,25 @@ export function emitUiInitUnit(input: ProjectEmitInput): EmittedUnit {
     // includes it is not made to pull in U8G2 (§13.10).
     U8G2_HEADER,
     '',
+    ...pool.declaration,
     section('ui_init: the one call an application makes at boot (§13.7)'),
     `void ${UI_INIT_FUNCTION}() {`,
-    '    // --- Step 1: Subjects take their initial values, before anything binds ---',
+    ...pool.call,
+    '',
+    '    // --- Step 2: Subjects take their initial values, before anything binds ---',
     '    // A binding applies the subject\'s current value when it is registered, so',
     '    // setting the values first is what makes the first frame correct.',
     `    ${SUBJECTS_INIT_FUNCTION}();`,
     '',
-    '    // --- Step 2: Styles, before any object applies one (§10) ---',
+    '    // --- Step 3: Styles, before any object applies one (§10) ---',
     `    ${STYLES_INIT_FUNCTION}();`,
     '',
-    '    // --- Step 3: Every screen, in document order (§13.7) ---',
+    '    // --- Step 4: Every screen, in document order (§13.7) ---',
     ...(input.screens.length === 0
       ? ['    // The project declares no screens.']
       : input.screens.map((screen) => `    ${screenFunctionIdentifier(screen.name, 'init')}();`)),
     '',
-    '    // --- Step 4: One frame-dirty observer per subject a draw call reads (§13.5) ---',
+    '    // --- Step 5: One frame-dirty observer per subject a draw call reads (§13.5) ---',
     '    // A draw call reads its subject at draw time and has no object observing',
     '    // it, so without this nothing would schedule a frame when the value',
     '    // changes. One per subject, not per binding or per screen: the observer',

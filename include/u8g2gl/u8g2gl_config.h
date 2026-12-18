@@ -26,23 +26,24 @@
  *          other way round and the defaults are defined first, so the generated
  *          values are ignored or redefined.
  *
- *          The order must hold in every translation unit that reads a
- *          capacity, including the runtime library's own sources — not only
- *          the generated files. `U8G2GL_MAX_TOTAL_BINDINGS` and
- *          `U8G2GL_MAX_BINDINGS_PER_OBJ` are read only inside
- *          src/u8g2gl_obj.cpp, where they size the static binding pool, so a
- *          library compiled without the generated header keeps the defaults
- *          however the generated code includes it.
+ *          No generated capacity has to reach the runtime library's own
+ *          compilation. The binding pool, the one store whose size used to be
+ *          compiled into the library, is now declared by the generated `ui.cpp`, sized
+ *          from the document, and handed to the runtime by `ui_init()`
+ *          (`u8g2gl_set_binding_pool()`, §16). So a library compiled on its
+ *          own, as the Arduino IDE compiles it, links no oversized pool, and
+ *          the generated values reach every unit that reads them through
+ *          `ui.hpp`, which includes the generated header first.
  *
- *          Delivery (§16): the runtime cannot know where a project's
- *          `generated/` directory lives, so the project names the header in
+ *          Delivery (§16), optional: a project may still name the header in
  *          `U8G2GL_GENERATED_CONFIG`, a string macro defined project-wide, and
- *          this file includes it before any default. Only runtime sources and
- *          generated code include this file, so the definition is inert in every
- *          unrelated library and in C units. A forced `-include` of the header
- *          itself is not a substitute: it reaches those units too, and fails in
- *          the first one that cannot find `u8g2gl/u8g2gl_version.h` (measured on
- *          an esp32dev Arduino build, §16).
+ *          this file includes it before any default. It is harmless and no
+ *          longer needed. Only runtime sources and generated code include this
+ *          file, so the definition is inert in every unrelated library and in
+ *          C units. A forced `-include` of the header itself is not a
+ *          substitute: it reaches those units too, and fails in the first one
+ *          that cannot find `u8g2gl/u8g2gl_version.h` (measured on an esp32dev
+ *          Arduino build, §16).
  *
  *          The generated header includes only `u8g2gl/u8g2gl_version.h`, which
  *          includes nothing, so including it here forms no cycle.
@@ -57,7 +58,9 @@
  * - U8G2GL_MAX_STYLES: Maximum styles in the static pool
  * - U8G2GL_MAX_STRING_LEN: Maximum length of a bound string
  * - U8G2GL_MAX_BINDINGS_PER_OBJ: Maximum bindings on one object
- * - U8G2GL_MAX_TOTAL_BINDINGS: Maximum number of active bindings in the static pool
+ * - U8G2GL_MAX_TOTAL_BINDINGS: Slots in a binding pool sized for a whole project
+ * - U8G2GL_BUILTIN_BINDING_SLOTS: Slots in the runtime's built-in binding pool,
+ *   used until a pool is set
  * - U8G2GL_SCREEN_STACK_DEPTH: Screens `<screen_back_event>` can return through (§12.3)
  *
  * Consumed Macros:
@@ -111,9 +114,23 @@
 #define U8G2GL_MAX_BINDINGS_PER_OBJ 8
 #endif
 
+// The slots in a binding pool sized for a whole project. The runtime library
+// does not read it: generated code sizes its own pool with the generated value
+// and hands it over in ui_init() (u8g2gl_set_binding_pool(), §16). This default
+// serves hand-written code that declares a pool of its own.
 // Override at compile time via -D flag
 #ifndef U8G2GL_MAX_TOTAL_BINDINGS
 #define U8G2GL_MAX_TOTAL_BINDINGS (U8G2GL_MAX_OBJECTS_PER_SCREEN * U8G2GL_MAX_BINDINGS_PER_OBJ)
+#endif
+
+// The runtime's built-in binding pool: used until u8g2gl_set_binding_pool()
+// is called, so hand-written code binds out of the box (§16). Small, because
+// it is linked into every firmware, generated or not, and generated code
+// replaces it at init with a pool of exactly its own size. Its per-object cap
+// is U8G2GL_MAX_BINDINGS_PER_OBJ. Must be at least 1.
+// Override at compile time via -D flag
+#ifndef U8G2GL_BUILTIN_BINDING_SLOTS
+#define U8G2GL_BUILTIN_BINDING_SLOTS 16
 #endif
 
 // How many screens `<screen_back_event>` can return through (§12.3). Each

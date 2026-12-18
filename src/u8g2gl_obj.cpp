@@ -21,13 +21,16 @@
  * Description: Accessors for geometry, flags, parent index, dirty state and
  *              style; default no-op implementations of the virtual lifecycle;
  *              child-event delivery up the tree in scope; and the shared
- *              binding pool with its observer callbacks
+ *              binding pool with its observer callbacks: the built-in pool,
+ *              and u8g2gl_set_binding_pool(), which replaces it with one the
+ *              generated code sizes (§16)
  */
 #include "u8g2gl/u8g2gl_obj.h"
 #include "u8g2gl/u8g2gl_coord.h"
 #include "u8g2gl/u8g2gl_core.h"
 
 #include <cstdio>
+#include <new>
 
 // Geometry setters — set_coords() and the four per-axis setters below all
 // guard mark_dirty() on the value actually changing. Without the guard, a
@@ -524,6 +527,14 @@ void u8g2gl_obj::set_bitmap_mode(u8g2gl_bitmap_mode_t m) {
 //
 // No allocation happens here or anywhere else in the runtime ([D-1]): the pool
 // is static, and exhaustion is reported by returning false rather than growing.
+//
+// WHOSE POOL (§16). The pool is not sized here. A library compiled on its own,
+// as the Arduino IDE compiles it, cannot see the project's generated header, so
+// a pool sized here would be sized by a default, never by the document. The
+// generated ui.cpp declares the pool, sized from the document, and hands it
+// over first thing in ui_init() (u8g2gl_set_binding_pool()). Until then a small
+// built-in pool serves hand-written code. Every scan below runs over the active
+// pool through s_pool and s_pool_count, never over a compile-time extent.
 // ---------------------------------------------------------------------------
 
 struct u8g2gl_binding_desc {
@@ -550,7 +561,89 @@ struct u8g2gl_binding_desc {
     bool active = false;
 };
 
-static u8g2gl_binding_desc s_binding_pool[U8G2GL_MAX_TOTAL_BINDINGS] = {};
+// The public slot is the descriptor's storage, so the two must agree in size and
+// alignment on every target. u8g2gl_binding_slot::layout mirrors the members
+// above; change one and not the other and this stops the build.
+static_assert(sizeof(u8g2gl_binding_slot) == sizeof(u8g2gl_binding_desc),
+              "u8g2gl_binding_slot::layout no longer mirrors u8g2gl_binding_desc's size");
+static_assert(alignof(u8g2gl_binding_slot) == alignof(u8g2gl_binding_desc),
+              "u8g2gl_binding_slot::layout no longer mirrors u8g2gl_binding_desc's alignment");
+static_assert(U8G2GL_BUILTIN_BINDING_SLOTS > 0, "U8G2GL_BUILTIN_BINDING_SLOTS must be at least 1");
+
+// The built-in pool, active until a pool is set (§16). Linked into every
+// firmware, so it is small: generated code never binds in it.
+static u8g2gl_binding_desc s_builtin_pool[U8G2GL_BUILTIN_BINDING_SLOTS] = {};
+
+// The active pool. Constant-initialised, so it is valid before any dynamic
+// initialiser runs: a static object that binds during static initialisation
+// finds the built-in pool rather than a null one.
+static u8g2gl_binding_desc* s_pool = s_builtin_pool;
+static size_t s_pool_count = U8G2GL_BUILTIN_BINDING_SLOTS;
+// size_t, not uint8_t: the built-in pool's cap is U8G2GL_MAX_BINDINGS_PER_OBJ,
+// which may be 256 or more, and a narrower count would wrap and switch it off.
+static size_t s_per_obj_max = U8G2GL_MAX_BINDINGS_PER_OBJ;
+
+// u8g2gl_pool_in_use
+// Whether any slot of the active pool holds a binding: the one state in which
+// the pool cannot be replaced, since its subjects hold its slots' addresses.
+static bool u8g2gl_pool_in_use() {
+    for (size_t i = 0; i < s_pool_count; ++i) {
+        if (s_pool[i].active) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// u8g2gl_set_binding_pool
+// Replaces the built-in pool with the caller's, once, before any binding.
+// The header states the refusals; the steps below are those checks, in order.
+//   slots       — the caller's pool, or nullptr for the built-in one
+//   count       — slots at `slots`
+//   per_obj_max — the per-object cap that comes with the pool
+bool u8g2gl_set_binding_pool(u8g2gl_binding_slot* slots, size_t count, uint8_t per_obj_max) {
+    // --- Step 1: Return to the built-in pool, when nothing is bound ---
+    if (slots == nullptr) {
+        if (s_pool == s_builtin_pool) {
+            return true;
+        }
+        if (u8g2gl_pool_in_use()) {
+            return false;
+        }
+        s_pool = s_builtin_pool;
+        s_pool_count = U8G2GL_BUILTIN_BINDING_SLOTS;
+        s_per_obj_max = U8G2GL_MAX_BINDINGS_PER_OBJ;
+        return true;
+    }
+
+    // --- Step 2: The same pool again changes nothing ---
+    // ui_init() run twice, or the editor re-applying a scene, names the pool
+    // already set; that is not a conflict.
+    auto* pool = reinterpret_cast<u8g2gl_binding_desc*>(slots);
+    if (pool == s_pool && count == s_pool_count && per_obj_max == s_per_obj_max) {
+        return true;
+    }
+
+    // --- Step 3: Refuse a pool that cannot be taken ---
+    // A set pool is kept: whoever set it first sized it for everything that
+    // binds after, which may be more than the next caller knows about. And a
+    // pool holding a binding cannot be left, because subjects hold its slots.
+    if (count == 0 || s_pool != s_builtin_pool || u8g2gl_pool_in_use()) {
+        return false;
+    }
+
+    // --- Step 4: Take it, every slot a fresh descriptor ---
+    // Placement-new begins each descriptor's lifetime in the caller's storage
+    // (u8g2gl_binding_slot is raw bytes) and leaves every slot inactive. It
+    // constructs in place and allocates nothing ([D-1]).
+    for (size_t i = 0; i < count; ++i) {
+        new (&slots[i]) u8g2gl_binding_desc{};
+    }
+    s_pool = pool;
+    s_pool_count = count;
+    s_per_obj_max = per_obj_max;
+    return true;
+}
 
 // u8g2gl_evaluate_binding
 // Applies one flag binding: reads the subject's current value, compares it, and
@@ -628,9 +721,9 @@ void u8g2gl_obj::on_text_bound(void* binding) {
 // bind_text() overloads reuse an existing text slot rather than claim a second.
 //   obj — the object whose text binding is wanted
 static u8g2gl_binding_desc* u8g2gl_find_text_binding(const u8g2gl_obj* obj) {
-    for (size_t i = 0; i < U8G2GL_MAX_TOTAL_BINDINGS; ++i) {
-        if (s_binding_pool[i].active && s_binding_pool[i].obj == obj && s_binding_pool[i].is_text) {
-            return &s_binding_pool[i];
+    for (size_t i = 0; i < s_pool_count; ++i) {
+        if (s_pool[i].active && s_pool[i].obj == obj && s_pool[i].is_text) {
+            return &s_pool[i];
         }
     }
     return nullptr;
@@ -641,8 +734,8 @@ static u8g2gl_binding_desc* u8g2gl_find_text_binding(const u8g2gl_obj* obj) {
 // its subject. A scan of the pool, as bound_text() is, and only on input.
 //   cb — the observer callback the widget registered the binding with
 void* u8g2gl_obj::bound_value_subject(u8g2gl_observer_cb cb) const {
-    for (size_t i = 0; i < U8G2GL_MAX_TOTAL_BINDINGS; ++i) {
-        const u8g2gl_binding_desc& b = s_binding_pool[i];
+    for (size_t i = 0; i < s_pool_count; ++i) {
+        const u8g2gl_binding_desc& b = s_pool[i];
         if (b.active && b.obj == this && b.cb == cb) {
             return b.subject;
         }
@@ -661,25 +754,20 @@ static u8g2gl_binding_desc* u8g2gl_allocate_binding(u8g2gl_obj* obj) {
         return nullptr;
     }
 
-#if U8G2GL_MAX_BINDINGS_PER_OBJ == 0
-    // The generator emits a cap of 0 for a project with no bindings, so there
-    // is no slot to give. Returning here, rather than comparing a count against
-    // 0, also keeps GCC's -Wtype-limits quiet in those builds.
-    return nullptr;
-#else
     // --- Step 1: Enforce the per-object cap ---
     // The pool is shared, so without this one object could consume every slot
     // and starve the rest of the screen. Capping per object turns exhaustion
     // into a local, diagnosable failure instead of an unrelated widget silently
     // losing its binding. The count is a size_t so a cap of 256 or more cannot
-    // wrap it and switch the cap off.
+    // wrap it and switch the cap off. A cap of 0 (a project with no bindings)
+    // refuses every binding here.
     size_t count = 0;
-    for (size_t i = 0; i < U8G2GL_MAX_TOTAL_BINDINGS; ++i) {
-        if (s_binding_pool[i].active && s_binding_pool[i].obj == obj) {
+    for (size_t i = 0; i < s_pool_count; ++i) {
+        if (s_pool[i].active && s_pool[i].obj == obj) {
             count++;
         }
     }
-    if (count >= U8G2GL_MAX_BINDINGS_PER_OBJ) {
+    if (count >= s_per_obj_max) {
         return nullptr;
     }
 
@@ -687,16 +775,15 @@ static u8g2gl_binding_desc* u8g2gl_allocate_binding(u8g2gl_obj* obj) {
     // Both passes scan the whole pool, so binding is O(pool) per call. That is
     // acceptable because binding happens once per object during init, never in
     // the render path.
-    for (size_t i = 0; i < U8G2GL_MAX_TOTAL_BINDINGS; ++i) {
-        if (!s_binding_pool[i].active) {
-            s_binding_pool[i] = u8g2gl_binding_desc{};
-            s_binding_pool[i].obj = obj;
-            s_binding_pool[i].active = true;
-            return &s_binding_pool[i];
+    for (size_t i = 0; i < s_pool_count; ++i) {
+        if (!s_pool[i].active) {
+            s_pool[i] = u8g2gl_binding_desc{};
+            s_pool[i].obj = obj;
+            s_pool[i].active = true;
+            return &s_pool[i];
         }
     }
     return nullptr;
-#endif
 }
 
 // u8g2gl_remove_binding_observer
@@ -734,13 +821,13 @@ static void u8g2gl_remove_binding_observer(u8g2gl_binding_desc* slot) {
 // For each active slot belonging to this object, remove the observer from the
 // subject first, then deactivate the pool slot.
 u8g2gl_obj::~u8g2gl_obj() {
-    for (size_t i = 0; i < U8G2GL_MAX_TOTAL_BINDINGS; ++i) {
-        if (s_binding_pool[i].active && s_binding_pool[i].obj == this) {
-            u8g2gl_remove_binding_observer(&s_binding_pool[i]);
-            s_binding_pool[i].active = false;
-            s_binding_pool[i].obj = nullptr;
-            s_binding_pool[i].subject = nullptr;
-            s_binding_pool[i].cb = nullptr;
+    for (size_t i = 0; i < s_pool_count; ++i) {
+        if (s_pool[i].active && s_pool[i].obj == this) {
+            u8g2gl_remove_binding_observer(&s_pool[i]);
+            s_pool[i].active = false;
+            s_pool[i].obj = nullptr;
+            s_pool[i].subject = nullptr;
+            s_pool[i].cb = nullptr;
         }
     }
 }
@@ -1171,7 +1258,8 @@ static bool u8g2gl_descends_from(u8g2gl_obj* const* objs, const uint8_t* parents
 //   obj    — a carried descendant
 //   dx, dy — the container's move
 void u8g2gl_obj::shift_position_origins(const u8g2gl_obj* obj, int32_t dx, int32_t dy) {
-    for (u8g2gl_binding_desc& b : s_binding_pool) {
+    for (size_t i = 0; i < s_pool_count; ++i) {
+        u8g2gl_binding_desc& b = s_pool[i];
         if (!b.active || b.obj != obj) {
             continue;
         }

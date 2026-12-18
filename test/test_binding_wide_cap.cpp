@@ -13,7 +13,9 @@
  *          wide cap was silently never reached.
  *
  * Description: Built against a runtime compiled with
- *              U8G2GL_MAX_BINDINGS_PER_OBJ=300. A subject holds at most 255
+ *              U8G2GL_MAX_BINDINGS_PER_OBJ=300 and a built-in pool of 320
+ *              slots, the pool these bindings are made in, since nothing sets
+ *              one (§16). A subject holds at most 255
  *              observers, so the bindings are spread over two subjects. One
  *              object binds until the runtime refuses; exactly the cap must
  *              succeed.
@@ -23,6 +25,7 @@
 #include "u8g2gl/u8g2gl_obj.h"
 
 static_assert(U8G2GL_MAX_BINDINGS_PER_OBJ == 300, "built for a cap of 300");
+static_assert(U8G2GL_BUILTIN_BINDING_SLOTS > U8G2GL_MAX_BINDINGS_PER_OBJ, "the pool must outlast the cap");
 
 namespace {
 

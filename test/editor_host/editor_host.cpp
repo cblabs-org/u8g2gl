@@ -23,6 +23,11 @@
  *              u8g2gl_clip_scope. Each collection's storage (§9.2) is allocated
  *              in the arena with the layout the scene carries and handed to its
  *              widget after the static children, as firmware's init does.
+ *
+ *              The programs that link the host also run generated firmware
+ *              beside it, in one process and so one runtime binding pool. This
+ *              file supplies that pool, sized for both, before anything binds
+ *              (s_shared_pool below); ui_init() keeps it (§16).
  */
 #include "editor_host.h"
 
@@ -33,6 +38,26 @@
 #include "u8g2gl/u8g2gl_types.h"
 
 #include <cstring>
+
+namespace {
+
+// --- One binding pool for the firmware and the host (§16) ---
+// The parity programs run the generated firmware and this host side by side, in
+// one process and so in one runtime binding pool. The pool ui_init() hands over
+// is sized for the firmware's own bindings alone, and the host's would not fit
+// beside them. So the program supplies a pool for both before anything binds,
+// during static initialisation; ui_init() then keeps it, because the runtime
+// keeps the first pool set. 256 slots of at most 8 per object: the runtime's
+// default pool before generated code owned the pool, which every parity
+// program was written against. The designer's editor Wasm has a pool to
+// itself (wasm/bridge.cpp) and runs no firmware beside it.
+constexpr size_t kSharedPoolSlots = 256;
+constexpr uint8_t kSharedPoolPerObject = 8;
+u8g2gl_binding_slot s_shared_pool[kSharedPoolSlots];
+[[maybe_unused]] const bool s_shared_pool_set =
+    u8g2gl_set_binding_pool(s_shared_pool, kSharedPoolSlots, kSharedPoolPerObject);
+
+}  // namespace
 
 editor_host::editor_host(const u8g2gl_editor_registry& registry) : registry_(registry) {}
 

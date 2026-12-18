@@ -2687,7 +2687,7 @@ concrete elements.
 **`u8g2gl_generated_config.h` is emitted alongside the screens** ([D-21]). It carries the static capacities computed from this document — objects per screen, bindings per object, total bindings, styles — and is included ahead of `u8g2gl_config.h`, whose `#ifndef` defaults then apply only to anything the generator did not set. `U8G2GL_MAX_TOTAL_BINDINGS` is the true sum across objects, not `objects × bindings`, which over-allocates whenever the worst-case object is not the typical one.
 
 
-Per screen, one `.cpp`. Plus one `ui.hpp` umbrella; one unit each for subjects, fonts, images and styles (`ui_styles.cpp`); and `ui.cpp`, which holds `ui_init()` and the frame-dirty observers. There is one observer per subject rather than per screen (§13.5), so they can't live in a screen's unit.
+Per screen, one `.cpp`. Plus one `ui.hpp` umbrella; one unit each for subjects, fonts, images and styles (`ui_styles.cpp`); and `ui.cpp`, which holds `ui_init()`, the frame-dirty observers and the binding pool. There is one observer per subject rather than per screen (§13.5), so they can't live in a screen's unit. The pool is `static u8g2gl_binding_slot ui_binding_pool[U8G2GL_MAX_TOTAL_BINDINGS]`, and `ui_init()`'s first step hands it to the runtime with `u8g2gl_set_binding_pool()`, before anything binds (§16). A document with no bindings declares no pool and makes no call.
 
 **The editor target emits different units from the same build** ([UD-4], §13.1). `generate --target-kind editor` writes the designer's class registry (`ui_editor_registry.cpp`) and a scene description (`ui_scene.json`) into `<output dir>_editor` by default, in place of the firmware units. `--target-kind firmware` is the default. The scene description carries a format version — 2 as of PR-04, which added the bound origin; 3 added a draw call's clip; 4 (schema 0.7) an object's `static_children`; 5 (PR-08) an object's `storage`, each `<data>`'s capacity and row layout as the generator laid it out; 7 (DB-2) a draw call's `container` and its positions' `axis`; 8 (F-1) a position binding's origin `container` and `axis`, read when it binds (§7.2) — so the designer can refuse a description it doesn't understand instead of misreading one. The editor host allocates each `storage` block with the scene's objects, hands the widget its view after the static children, and frees it with the scene.
 
@@ -3072,16 +3072,22 @@ No `u8g2gl.xml` in the wild declares 0.3 outside this repository's own fixtures,
 
 The runtime library ships as a **PlatformIO library** (`library.json`, pinned by git reference — PR-05). **The Arduino library is deferred, and that is a decision rather than an omission:** Arduino's 1.5 format compiles only `src/`, while the runtime's public headers live in `include/u8g2gl/`, so serving it would mean either relocating the headers — breaking the CMake and PlatformIO layout — or carrying a second include path to keep in step. Neither is worth doing for an audience that does not exist yet (§1.5), and it will be built after the PR-07 gate as a **release artefact with a flattened layout** rather than as the repository's working shape. This matters because [D-11] commits `generated/` specifically for Arduino IDE users, so the gap must not become permanent by default — see [Q-18].
 
-**The generated capacities must reach the runtime's own compilation.** `u8g2gl_generated_config.h` sets the [D-21] capacities, but the binding pool is sized inside `src/u8g2gl_obj.cpp`, which is compiled as part of the library and never includes the generated header itself. A project that included the header only from generated code would link a library built on `u8g2gl_config.h`'s defaults, and §18's report would be false. The project therefore names the header in **`U8G2GL_GENERATED_CONFIG`**, defined project-wide, and `u8g2gl_config.h` includes it ahead of its defaults:
+**The generated capacities need not reach the runtime's own compilation.** Every capacity is read either in headers, which generated code includes after `u8g2gl_generated_config.h` (through `ui.hpp`), or in storage the generated code declares itself. The one store the library used to size from a capacity, the binding pool, is now **owned by the generated code**: `ui.cpp` declares `static u8g2gl_binding_slot ui_binding_pool[U8G2GL_MAX_TOTAL_BINDINGS]` and `ui_init()` hands it to the runtime first, with `u8g2gl_set_binding_pool(pool, count, per_obj_max)`. So a library compiled on its own, with no build flag, binds into a pool of exactly the document's size, on every toolchain: the Arduino IDE, which compiles each library alone and cannot pass a project-wide define, as much as PlatformIO and CMake. The C++ suite builds a generated project that way (`test_generated_no_flag`).
 
-| Environment | Definition |
+- `u8g2gl_binding_slot` is public, opaque storage, its size and alignment `static_assert`ed against the runtime's private descriptor (28 bytes on 32-bit targets: measured with the xtensa-esp32, arm-none-eabi and wasm32 compilers).
+- **Call it before any binding.** A binding is registered with its subject by the slot's address, so a pool is never swapped under a live one: the call is refused, changing nothing, when the built-in pool already holds a binding, when a pool has already been set (the first pool set is kept, so an application that sets a larger pool before `ui_init()` keeps it, and calling again with the same pool succeeds, so re-running `ui_init()` is harmless), or for a count of 0. `nullptr` returns to the built-in pool while nothing is bound.
+- **Until a pool is set, a built-in pool of 16 slots is used** (`U8G2GL_BUILTIN_BINDING_SLOTS`), with the per-object cap `U8G2GL_MAX_BINDINGS_PER_OBJ`, so hand-written code binds out of the box. It is linked into every firmware: 448 bytes on 32-bit.
+- Exhaustion still returns `false` from the `bind_*()` call, and nothing is allocated ([D-1]).
+
+**Naming the generated header in `U8G2GL_GENERATED_CONFIG` is optional.** A project may still define it project-wide, and `u8g2gl_config.h` includes the named header ahead of its defaults. It is harmless: it no longer sizes anything the runtime allocates, and a project integrated before the change keeps building unchanged.
+
+| Environment | Definition (optional) |
 |---|---|
 | **CMake / ESP-IDF** | `target_compile_definitions(u8g2gl PUBLIC U8G2GL_GENERATED_CONFIG="${CMAKE_CURRENT_LIST_DIR}/generated/u8g2gl_generated_config.h")` |
 | **PlatformIO** | `build_flags =` `-I generated` and `-D U8G2GL_GENERATED_CONFIG=\"u8g2gl_generated_config.h\"` |
+| **Arduino IDE** | None: a sketch cannot pass one, and needs none |
 
-The generated header carries the same text, and the forms are the ones built: the CMake form by the C++ suite's compile fixture (an ESP-IDF build, which is CMake underneath, has not been built separately), the PlatformIO form on an `esp32dev` Arduino build with unrelated C and C++ libraries. In PlatformIO the quotes must be escaped — unescaped, PlatformIO strips them and `#include` reports `expects "FILENAME" or <FILENAME>` — and the macro names the file, not a project-relative path: `#include` searches the including file's directory and the `-I` list, never the working directory, so `\"generated/u8g2gl_generated_config.h\"` is not found. `-I generated` is resolved against the project directory, where PlatformIO runs the compiler. `${PROJECT_DIR}/generated/u8g2gl_generated_config.h` also builds.
-
-Only runtime sources and generated code include `u8g2gl_config.h`, so the definition is inert in every other unit; on the measured build each unrelated compile line gained the `-D` and nothing else. **A project-wide forced `-include` of the header is not a substitute**: it reaches every unit in the build, and on that `esp32dev` build stopped in the first unrelated library — Arduino `SPI` and `Wire` — with `u8g2gl/u8g2gl_version.h: No such file or directory`. It would also reach C units, where `static_assert` is not a keyword before C23. Build middleware that adds the `-include` to the runtime's sources alone works, but it matches the library by its installed directory name, which a `symlink://` or renamed dependency changes, and it misses silently: a pattern that matches nothing leaves the defaults in place and the build green.
+Where a project does define it, the forms above are the ones built. In PlatformIO the quotes must be escaped, and the macro names the file, not a project-relative path. Only runtime sources and generated code include `u8g2gl_config.h`, so the definition is inert in every other unit. **A project-wide forced `-include` of the header is not a substitute**: it reaches every unit in the build, and on an `esp32dev` build stopped in the first unrelated library — Arduino `SPI` and `Wire` — with `u8g2gl/u8g2gl_version.h: No such file or directory`.
 
 **A native PlatformIO environment builds the runtime** (`library.json` declares `"frameworks": "*"`): a `platform = native` environment with no framework finds and compiles it. The consumer still supplies what U8G2 needs off Arduino. U8G2 is an Arduino-format library, which the finder treats as framework-incompatible there and ignores as the runtime's dependency, so the consumer adds its `src/` and `src/clib/` to the include path and compiles `src/clib/` itself (for example `build_src_filter = +<../.pio/libdeps/native/U8g2/src/clib/>`). `U8g2lib.h` includes `Arduino.h` and `Print.h`, so the consumer supplies those too: a minimal `Arduino.h` with `<stdint.h>` and `<stddef.h>`, and a `Print` class with the two `write()` virtuals, as the C++ suite's `test/real_u8g2/` does. Nothing else was needed on a macOS host build that linked and ran the generated UI. An Arduino build is unaffected.
 
@@ -3286,18 +3292,17 @@ exceeds it, naming the screen and its count. The other figures have no fixed
 ceiling: they are what the generator emitted, and they exist in the report so a
 project can see itself approaching a limit rather than meeting one.
 
-**A counted capacity holds only where the header reaches the runtime.** The
-budget's `binding pool slots` line states the slot count
-`u8g2gl_generated_config.h` sets, the default it replaces
-(`U8G2GL_MAX_OBJECTS_PER_SCREEN` x `U8G2GL_MAX_BINDINGS_PER_OBJ`, 32 x 8 = 256
-slots), and that the count holds only when the header reaches the runtime's own
-sources through `U8G2GL_GENERATED_CONFIG` (§16); a firmware built without it
-keeps the default. The difference is not small. On a real multi-library
-`esp32dev` firmware the generated header cut `s_binding_pool` from **6144 B to
-96 B**, and static RAM from 63388 B to 57340 B; on a smaller `esp32dev`
-measurement build, from 6144 B to 144 B, six 24-byte slots. The generator
-cannot see the firmware's build, so the line says what its figure depends on
-rather than implying it, and the size of a slot stays unmeasured (§13.7).
+**The binding pool is the one the generated code declares.** The budget's
+`binding pool slots` line states the slots `ui.cpp` declares
+(`U8G2GL_MAX_TOTAL_BINDINGS`) and hands to the runtime in `ui_init()` (§16), on
+every toolchain and with no build flag, and names the runtime's built-in pool of
+16 slots (`U8G2GL_BUILTIN_BINDING_SLOTS`), used only before `ui_init()` and
+linked into every firmware beside it. For the departures scenario's 15 bindings
+on a 32-bit target that is 15 x 28 = 420 B plus the built-in 448 B: 868 B of slots,
+where a library built without the generated header used to keep a default
+pool of 256 slots, 7168 B. The size of a slot stays unmeasured by the
+generator (§13.7), and is held at 28 bytes on 32-bit by the C++ suite's size
+report.
 
 ## 19. Naming Conventions
 

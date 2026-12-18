@@ -29,6 +29,8 @@
  *              loop escape hatch
  *
  * Exported Classes:
+ * - u8g2gl_binding_slot: opaque storage for one binding, the element of a
+ *                        binding pool an application or generated code declares
  * - u8g2gl_obj: base class for all widgets
  *
  *     Geometry:
@@ -84,6 +86,10 @@
  *
  *     Layout + C++ widgets (virtual, §6.5):
  *     - on_view_ready():     Its <view>'s elements are built and configured
+ *
+ * Exported Functions:
+ * - u8g2gl_set_binding_pool(): Hand the runtime the pool every binding is made
+ *                              in (§16); generated ui_init() calls it first
  */
 #ifndef U8G2GL_OBJ_H
 #define U8G2GL_OBJ_H
@@ -113,6 +119,67 @@ class u8g2gl_rows;
 #ifndef U8G2GL_BOUND_TEXT_BUFFER_SIZE
 #define U8G2GL_BOUND_TEXT_BUFFER_SIZE 32
 #endif
+
+/**
+ * @brief One slot of a binding pool: opaque storage for one binding.
+ *
+ * Every bind_*() call takes one slot from the active pool (§8). The slot's
+ * contents are the runtime's private business; what is public is its size and
+ * alignment, so a pool can be declared where its size is known — by generated
+ * code, from the document's binding count ([D-21]) — and handed to the runtime
+ * with u8g2gl_set_binding_pool(). That is what lets a library compiled on its
+ * own, with no build flag, use a pool of exactly the project's size (§16).
+ *
+ * Declare an array of these with static storage and never touch its bytes.
+ * The layout below mirrors the runtime's private descriptor member for member,
+ * so its size and alignment match it on every target; src/u8g2gl_obj.cpp
+ * static_asserts both, so a change to one that is not made to the other fails
+ * to compile rather than corrupting memory.
+ */
+struct u8g2gl_binding_slot {
+    /// The private descriptor's members, type for type and in order.
+    struct layout {
+        void* pointers[3];
+        int32_t value;
+        u8g2gl_observer_cb cb;
+        uint8_t bytes[5];
+    };
+    /// Not for use outside the runtime.
+    alignas(layout) unsigned char storage_[sizeof(layout)];
+};
+
+/**
+ * @brief Hand the runtime the pool every later binding is made in (§16).
+ *
+ * Generated code calls this first in ui_init(), with a pool declared in
+ * `ui.cpp` and sized from the document, so the firmware reserves exactly the
+ * bindings it makes, on every toolchain, without a build flag. Until it is
+ * called a built-in pool of U8G2GL_BUILTIN_BINDING_SLOTS slots is used, with a
+ * per-object cap of U8G2GL_MAX_BINDINGS_PER_OBJ, so hand-written code binds out
+ * of the box.
+ *
+ * **Call it before any binding.** A binding's slot is registered with its
+ * subject by address, so a pool cannot be swapped under a live binding. A call
+ * is refused, changing nothing, when:
+ * - the built-in pool already holds a binding (something bound first);
+ * - a pool has already been set: the first pool set is kept, so an application
+ *   that sets a larger pool before ui_init() keeps it for its own bindings too.
+ *   Calling again with the same pool, count and cap changes nothing and
+ *   succeeds, so re-running ui_init() is harmless;
+ * - @p count is 0.
+ *
+ * Every slot is reset when the pool is taken. The runtime keeps only a pointer
+ * and two counts: it allocates nothing ([D-1]).
+ *
+ * @param slots       The pool, with static storage: it must outlive every
+ *                    object bound in it. nullptr returns to the built-in pool,
+ *                    refused while the active pool holds a binding.
+ * @param count       Slots at @p slots. Binding past it returns false.
+ * @param per_obj_max Most bindings one object may hold; one more returns false.
+ * @return true when @p slots (or the built-in pool, for nullptr) is the active
+ *         pool on return; false when the call was refused.
+ */
+bool u8g2gl_set_binding_pool(u8g2gl_binding_slot* slots, size_t count, uint8_t per_obj_max);
 
 class u8g2gl_obj {
 public:
@@ -787,8 +854,8 @@ protected:
      * to its literal text, which is what makes a binding win over a literal
      * whichever was set first.
      *
-     * Costs one scan of the binding pool (U8G2GL_MAX_TOTAL_BINDINGS slots, which
-     * the generator sizes to the document) and, for an int subject, one
+     * Costs one scan of the active binding pool (in generated code, the pool
+     * ui_init() sets, sized to the document) and, for an int subject, one
      * snprintf().
      *
      * @param buffer   Scratch for an int subject's formatted value; normally a

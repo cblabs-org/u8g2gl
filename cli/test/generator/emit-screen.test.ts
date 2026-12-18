@@ -650,8 +650,10 @@ describe('ui.cpp — ui_init() and one frame-dirty observer per subject a draw c
   });
   const init = body(file(result, 'ui.cpp'), 'void ui_init()');
 
-  it('initialises subjects, then styles, then every screen in document order', () => {
-    expect(init.slice(0, 4)).toEqual([
+  it('hands over the binding pool, then initialises subjects, styles and every screen in document order', () => {
+    // The pool first (§16): every later step can bind.
+    expect(init.slice(0, 5)).toEqual([
+      '    u8g2gl_set_binding_pool(ui_binding_pool, U8G2GL_MAX_TOTAL_BINDINGS, U8G2GL_MAX_BINDINGS_PER_OBJ);',
       '    ui_subjects_init();',
       '    ui_styles_init();',
       '    ui_screen_one_init();',

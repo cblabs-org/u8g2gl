@@ -8,21 +8,36 @@
 
 #include <U8g2lib.h>
 
+// --- The binding pool: exactly the bindings this document makes (§16, [D-21]) ---
+// Declared here, not in the runtime library, which is compiled without this
+// project's capacities: so the pool is the counted size on every toolchain,
+// with no build flag. Static, because every binding holds its slot for the
+// life of the program.
+static_assert(U8G2GL_MAX_BINDINGS_PER_OBJ <= 255,
+              "an object makes more than 255 bindings; u8g2gl_set_binding_pool() takes a uint8_t cap");
+static u8g2gl_binding_slot ui_binding_pool[U8G2GL_MAX_TOTAL_BINDINGS];
+
 // --- ui_init: the one call an application makes at boot (§13.7) ---
 void ui_init() {
-    // --- Step 1: Subjects take their initial values, before anything binds ---
+    // --- Step 1: The binding pool, before anything binds (§16) ---
+    // The result is not checked. It is refused only when the application set
+    // a pool of its own first, which then serves these bindings too, or bound
+    // something before ui_init(), which §13.7 rules out.
+    u8g2gl_set_binding_pool(ui_binding_pool, U8G2GL_MAX_TOTAL_BINDINGS, U8G2GL_MAX_BINDINGS_PER_OBJ);
+
+    // --- Step 2: Subjects take their initial values, before anything binds ---
     // A binding applies the subject's current value when it is registered, so
     // setting the values first is what makes the first frame correct.
     ui_subjects_init();
 
-    // --- Step 2: Styles, before any object applies one (§10) ---
+    // --- Step 3: Styles, before any object applies one (§10) ---
     ui_styles_init();
 
-    // --- Step 3: Every screen, in document order (§13.7) ---
+    // --- Step 4: Every screen, in document order (§13.7) ---
     ui_screen_display_init();
     ui_screen_settings_init();
 
-    // --- Step 4: One frame-dirty observer per subject a draw call reads (§13.5) ---
+    // --- Step 5: One frame-dirty observer per subject a draw call reads (§13.5) ---
     // A draw call reads its subject at draw time and has no object observing
     // it, so without this nothing would schedule a frame when the value
     // changes. One per subject, not per binding or per screen: the observer

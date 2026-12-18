@@ -9,12 +9,11 @@
  * File: test/generated_fixture/support/capacity_probe.h
  *
  * Purpose: Lets a test ask what capacities the **runtime library's own
- *          compilation** saw ([D-21], PR-04 WO4 F5). The binding pool is sized
- *          inside src/u8g2gl_obj.cpp, so a generated header that reached only
- *          the generated units would leave the pool at u8g2gl_config.h's
- *          default and nothing in those units could tell. The probe is compiled
- *          into the same library target as u8g2gl_obj.cpp, with the same flags,
- *          so what it reports is what the pool was sized with.
+ *          compilation** saw ([D-21]) when a project names its generated header
+ *          in U8G2GL_GENERATED_CONFIG, which §16 makes optional now that the
+ *          generated ui.cpp owns the binding pool. The probe is compiled into
+ *          the same library target as u8g2gl_obj.cpp, with the same flags, so
+ *          what it reports is what that compilation saw.
  *
  * Description: Three accessors, each returning a capacity macro exactly as the
  *              library's translation units expand it.

@@ -88,7 +88,38 @@ Unreleased	tests only, no component version	U8G2GL
     required for any project that changes the designer, whose paths
     feed the scenarios.
 
+2026-12-18	runtime v0.27.xx	U8G2GL
+  * 0.27.0: The generated code owns the binding pool, so no build flag is
+    needed on any toolchain, the Arduino IDE included (design_spec §16).
+    New: u8g2gl_binding_slot, public opaque storage for one binding (28
+    bytes on 32-bit, its size and alignment static_asserted against the
+    runtime's descriptor), and u8g2gl_set_binding_pool(slots, count,
+    per_obj_max), which hands the runtime the pool every later binding is
+    made in. Until it is called a built-in pool of 16 slots
+    (U8G2GL_BUILTIN_BINDING_SLOTS, 448 bytes on 32-bit) is used, with the
+    per-object cap U8G2GL_MAX_BINDINGS_PER_OBJ, so hand-written code binds
+    out of the box. Call it before any binding: it is refused, changing
+    nothing, once the built-in pool holds a binding, once a pool has been
+    set (the first is kept; the same pool again succeeds), or for a count
+    of 0; nullptr returns to the built-in pool while nothing is bound. The
+    library no longer sizes a pool from U8G2GL_MAX_TOTAL_BINDINGS, so a
+    library built without the generated header no longer links 256 slots
+    (7168 bytes on 32-bit). U8G2GL_GENERATED_CONFIG still works and is
+    harmless. Exhaustion still returns false; nothing is allocated.
+    Built and tested against U8G2 2.36.18.
+
 2026-12-17	cli v0.45.xx	U8G2GL
+  * 0.45.4: The generated ui.cpp declares the binding pool, sized by the
+    generated U8G2GL_MAX_TOTAL_BINDINGS, and ui_init() hands it to the
+    runtime first with u8g2gl_set_binding_pool() (runtime 0.27.0, the new
+    floor). A document with no bindings declares no pool and makes no
+    call. u8g2gl_generated_config.h says the U8G2GL_GENERATED_CONFIG
+    definition is optional and no longer carries the build recipes for it.
+    The budget's binding pool line states the generated pool and the
+    runtime's built-in one beside it, unconditionally. The editor Wasm
+    sets its own pool, sized by the configuration it is built with, so
+    the canvas binds as before. Goldens move in ui.cpp and
+    u8g2gl_generated_config.h only.
   * 0.45.3: find, validate and catalogue refuse a command line they
     cannot read, as generate and display do. find: an unknown option, a
     constraint with no value, a --bus other than i2c, spi or parallel, an
@@ -122,7 +153,7 @@ Unreleased	tests only, no component version	U8G2GL
     both. The npm README's command list now points at the reference (D-1
     WO1). No behaviour change. Runtime and schema unchanged; no golden
     moves.
-  * 0.45.0:the designer's Layout only draws a layout + C++ widget's
+  * 0.45.0: the designer's Layout only draws a layout + C++ widget's
     plain view even when its instance writes static children or the
     active sample set has <data> rows for it. Built as the class it
     extends, the instance is now given none of its class's inputs: its
