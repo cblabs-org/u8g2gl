@@ -1,0 +1,21 @@
+# M-1: Memory evidence — measured RAM and flash, before the beta
+
+**Status: APPROVED by the owner 2026-12-18 ("Approve all three": D-1, A-1 and M-1 as planned, every decision as recommended).**
+
+**Plan:** [PLAN-M-1.md](PLAN-M-1.md).
+**Base:** U8G2GL `origin/main` @ `10d604bd`.
+**Source:** a review of an external analysis of the U8G2 community (memory and Arduino are its first concerns); the owner: "Approved Add a memory-measurement project (M-1) alongside A-1".
+
+## Approved scope
+
+- **Q1a:** measure on ESP32 (classic), ESP32-C3 and RP2040. The owner approved downloading the PlatformIO RP2040 platform and Arduino-Pico core, locally and in CI.
+- **Q2a:** `generate` reports figures from a committed, measured, per-target table; WO3 proposes the design_spec §13.7 amendment for the owner's approval before changing it.
+- **Q3a:** if U8G2 2.37.1 builds and the suites pass, the pin moves to 2.37.1 (a runtime patch bump).
+- **WO1** reference builds; **WO2** linker-map attribution; **WO3** measured figures in `generate`; **WO4** CI size check; **WO5** U8G2 2.37.1 and one AVR build; **WO6** the Memory page and README table.
+
+## Status log
+
+| Date | Event |
+|---|---|
+| 2026-12-18 | Plan drafted; size probes (32-bit ARM: element 40 B, label 68 B, observer 8 B). |
+| 2026-12-18 | **Approved.** Owner, verbatim: "Approve all three". WO1 issued. |
