@@ -21,3 +21,4 @@
 | 2026-12-18 | **Approved.** Owner, verbatim: "Approve all three". WO1 issued. |
 | 2026-12-18 | WO1 delivered (`28b8e3f1`): ESP32 and RP2040 built and measured; PA rebuilt two ESP32 envs, figures identical. ESP32-C3 blocked: needs `toolchain-riscv32-esp` 14.4.0 (8.4.0 installed). |
 | 2026-12-18 | **Approved:** the ESP32-C3 toolchain download. Owner, verbatim: "Yes, download it". |
+| 2026-12-18 | WO1 ESP32-C3 builds (`ded9f8f4`); PA rebuilt `esp32c3_smoke`, figures identical. **Disclosed:** the platform also installed `tool-riscv32-esp-elf-gdb` 17.1.0 (the RISC-V debugger, installed by pioarduino for any RISC-V board), beyond the toolchain the owner approved; unused by the builds. Reported to the owner. |
