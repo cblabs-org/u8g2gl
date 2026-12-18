@@ -109,7 +109,7 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-17	cli v0.45.xx	U8G2GL
-  * 0.45.2: The generated ui.cpp declares the binding pool, sized by the
+  * 0.45.4: The generated ui.cpp declares the binding pool, sized by the
     generated U8G2GL_MAX_TOTAL_BINDINGS, and ui_init() hands it to the
     runtime first with u8g2gl_set_binding_pool() (runtime 0.27.0, the new
     floor). A document with no bindings declares no pool and makes no
@@ -120,6 +120,39 @@ Unreleased	tests only, no component version	U8G2GL
     sets its own pool, sized by the configuration it is built with, so
     the canvas binds as before. Goldens move in ui.cpp and
     u8g2gl_generated_config.h only.
+  * 0.45.3: find, validate and catalogue refuse a command line they
+    cannot read, as generate and display do. find: an unknown option, a
+    constraint with no value, a --bus other than i2c, spi or parallel, an
+    unreadable --fits (a whole value is needed: '12abc' was 12 bytes), a
+    width, height or framebuffer that is not a whole number above zero, a
+    query beside a constraint and --compare beside one are usage errors,
+    exit 2; a dropped --bus foo used to list all 1,637 displays. find's
+    usage errors take the U8G2GL_USAGE JSON shape under --json, and no
+    query no longer prints the whole help on stdout. find --compare with
+    an unknown setup exits 1 with U8G2GL_UNKNOWN_DISPLAY and the nearest
+    names, as display does, and compares nothing ("records": []); it used
+    to warn and report the rest identical, exit 0. validate: an unknown
+    option (--fixnames passed without fixing a name) or a second path is a
+    usage error. catalogue: any argument is. Free-text find now filters on
+    the controller, WxH size and bus family it names, the other words only
+    ranking: "SSD1306 128x64 i2c" gives 9 displays, not 707 with SPI and
+    parallel among them, and a controller without the bus asked for says
+    which buses it has. The designer's display picker falls back to the
+    same search. The find, compare and catalogue tables size their columns
+    from what they print: no setup name is cut or runs into the next
+    column, and catalogue's GEOMETRIES, now last, is no longer cut at 28
+    characters. Runtime and schema unchanged; no golden moves.
+  * 0.45.1: the CLI reference, docs/reference/cli.md, new: every command
+    and option, its defaults, exit status, --json shape and examples taken
+    from real runs, the global options and the environment variables the
+    CLI reads. u8g2gl --help gains a Catalogue section and names -h, -v and
+    toolchain install's -y, validate's "target" key and design's refusal
+    under --json. cli/test/integration/cli-reference.test.ts keeps the
+    code, --help and the reference in step: every dispatched command and
+    every option its parser compares must appear in its own section of
+    both. The npm README's command list now points at the reference (D-1
+    WO1). No behaviour change. Runtime and schema unchanged; no golden
+    moves.
   * 0.45.0: the designer's Layout only draws a layout + C++ widget's
     plain view even when its instance writes static children or the
     active sample set has <data> rows for it. Built as the class it
