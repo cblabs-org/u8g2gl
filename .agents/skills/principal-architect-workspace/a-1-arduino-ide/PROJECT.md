@@ -22,3 +22,4 @@
 | 2026-12-18 | **Approved.** Owner, verbatim: "Approve all three". WO1 (options) started by the PA. |
 | 2026-12-18 | WO1 options written ([A-1-WO1-OPTIONS.md](A-1-WO1-OPTIONS.md)): only the binding pool in `src/u8g2gl_obj.cpp` needs the generated capacity inside the library; without the build flag it defaults to 256 × 28 B ≈ 7 KB on 32-bit ARM. |
 | 2026-12-18 | **Decided.** Owner, verbatim: "Approve as recommended" — **option A** (the generated code owns the binding pool and hands it to the runtime at init), **Q2a** (a 16-slot built-in fallback pool for code that doesn't use the generator), **Q3: runtime 0.27.0**. WO1b issued. |
+| 2026-12-18 | **WO1b verified by the PA** after merging main (#109, #110) and renumbering the CLI to **0.45.4**: ctest 796, Wasm pass, CLI 3,853 + lint, designer unit 500, e2e 259, production 3, scenarios 4/4, check-package PASS (u8g2gl-0.45.4). Runtime 0.27.0. |
