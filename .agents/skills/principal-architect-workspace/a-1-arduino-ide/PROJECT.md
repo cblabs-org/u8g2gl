@@ -20,3 +20,5 @@
 |---|---|
 | 2026-12-18 | Plan drafted as D-1's Arduino addendum. |
 | 2026-12-18 | **Approved.** Owner, verbatim: "Approve all three". WO1 (options) started by the PA. |
+| 2026-12-18 | WO1 options written ([A-1-WO1-OPTIONS.md](A-1-WO1-OPTIONS.md)): only the binding pool in `src/u8g2gl_obj.cpp` needs the generated capacity inside the library; without the build flag it defaults to 256 × 28 B ≈ 7 KB on 32-bit ARM. |
+| 2026-12-18 | **Decided.** Owner, verbatim: "Approve as recommended" — **option A** (the generated code owns the binding pool and hands it to the runtime at init), **Q2a** (a 16-slot built-in fallback pool for code that doesn't use the generator), **Q3: runtime 0.27.0**. WO1b issued. |
