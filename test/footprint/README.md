@@ -60,5 +60,5 @@ node scripts/footprint-generate.mjs
 cd test/footprint && pio run -e esp32dev_smoke     # or omit -e for all 18
 ```
 
-The ESP32-C3 envs need the RISC-V toolchain the pinned platform names
-(`riscv32-esp-elf` 14.4.0). See RESULTS.md.
+The first build for each board installs what the pinned platform names for it,
+such as the RISC-V toolchain for ESP32-C3. RESULTS.md lists the versions.
