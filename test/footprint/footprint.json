@@ -1,0 +1,554 @@
+{
+  "boards": {
+    "esp32c3": {
+      "baselines": {
+        "baseline_ssd1306": {
+          "flash": 330668,
+          "ram": 16312
+        },
+        "baseline_ssd1322": {
+          "flash": 333926,
+          "ram": 17368
+        }
+      },
+      "scenarios": {
+        "departures": {
+          "baseline": "baseline_ssd1322",
+          "delta": {
+            "flash": 17172,
+            "ram": 2496
+          },
+          "flash": {
+            "RAM initial values (.data)": 1140,
+            "element class: u8g2gl_clock": 1501,
+            "element class: u8g2gl_label": 2293,
+            "element draw functions (u8g2gl_draw.cpp)": 210,
+            "generated code": 2428,
+            "runtime core": 6727,
+            "unattributed: U8G2 library code": 2498,
+            "unattributed: alignment and padding": 9,
+            "unattributed: application (main.cpp)": -24,
+            "unattributed: merged strings and constants": 268,
+            "unattributed: toolchain and framework": 122
+          },
+          "measured": {
+            "flash": 351098,
+            "ram": 19864
+          },
+          "merged_inputs_listed_before_merging": {
+            "element class: u8g2gl_clock": 15,
+            "element class: u8g2gl_label": 4,
+            "runtime core": 258,
+            "unattributed: application (main.cpp)": -10,
+            "unattributed: toolchain and framework": 268
+          },
+          "ram": {
+            "binding pool": 420,
+            "element objects": 1128,
+            "other: runtime state": 30,
+            "other: screen descriptors": 48,
+            "other: subject state": 222,
+            "string storage": 494,
+            "styles": 20,
+            "subject observer slots": 120,
+            "unattributed: alignment and padding": 14
+          }
+        },
+        "hybrid": {
+          "baseline": "baseline_ssd1306",
+          "delta": {
+            "flash": 13668,
+            "ram": 936
+          },
+          "flash": {
+            "RAM initial values (.data)": 700,
+            "custom element class: wd_zone_list": 728,
+            "element class: u8g2gl_label": 2311,
+            "element draw functions (u8g2gl_draw.cpp)": 178,
+            "generated code": 1332,
+            "runtime core": 6013,
+            "unattributed: U8G2 library code": 2328,
+            "unattributed: alignment and padding": 10,
+            "unattributed: application (main.cpp)": -24,
+            "unattributed: merged strings and constants": 28,
+            "unattributed: toolchain and framework": 64
+          },
+          "measured": {
+            "flash": 344336,
+            "ram": 17248
+          },
+          "merged_inputs_listed_before_merging": {
+            "element class: u8g2gl_label": 4,
+            "generated code": 31,
+            "runtime core": 6,
+            "unattributed: application (main.cpp)": -10,
+            "unattributed: toolchain and framework": 28
+          },
+          "ram": {
+            "binding pool": 28,
+            "collection storage": 168,
+            "element objects": 652,
+            "other: runtime state": 30,
+            "other: screen descriptors": 48,
+            "unattributed: alignment and padding": 10
+          }
+        },
+        "settings": {
+          "baseline": "baseline_ssd1306",
+          "delta": {
+            "flash": 19258,
+            "ram": 1424
+          },
+          "flash": {
+            "RAM initial values (.data)": 1136,
+            "element class: u8g2gl_button": 708,
+            "element class: u8g2gl_label": 2301,
+            "element class: u8g2gl_progress_bar": 1004,
+            "element class: u8g2gl_switch": 580,
+            "element draw functions (u8g2gl_draw.cpp)": 192,
+            "generated code": 2673,
+            "runtime core": 7772,
+            "unattributed: U8G2 library code": 2328,
+            "unattributed: alignment and padding": 6,
+            "unattributed: application (main.cpp)": 18,
+            "unattributed: merged strings and constants": 416,
+            "unattributed: toolchain and framework": 124
+          },
+          "measured": {
+            "flash": 349926,
+            "ram": 17736
+          },
+          "merged_inputs_listed_before_merging": {
+            "element class: u8g2gl_label": 4,
+            "element class: u8g2gl_progress_bar": 5,
+            "generated code": 180,
+            "runtime core": 258,
+            "unattributed: application (main.cpp)": -10,
+            "unattributed: toolchain and framework": 416
+          },
+          "ram": {
+            "binding pool": 140,
+            "element objects": 952,
+            "other: runtime state": 63,
+            "other: screen descriptors": 144,
+            "other: subject state": 32,
+            "styles": 40,
+            "subject observer slots": 40,
+            "unattributed: alignment and padding": 12,
+            "unattributed: application (main.cpp)": 1
+          }
+        },
+        "smoke": {
+          "baseline": "baseline_ssd1306",
+          "delta": {
+            "flash": 11648,
+            "ram": 240
+          },
+          "flash": {
+            "RAM initial values (.data)": 116,
+            "element class: u8g2gl_label": 2261,
+            "element draw functions (u8g2gl_draw.cpp)": 178,
+            "generated code": 376,
+            "runtime core": 6097,
+            "unattributed: U8G2 library code": 2328,
+            "unattributed: alignment and padding": 12,
+            "unattributed: application (main.cpp)": -24,
+            "unattributed: merged strings and constants": 252,
+            "unattributed: toolchain and framework": 52
+          },
+          "measured": {
+            "flash": 342316,
+            "ram": 16552
+          },
+          "merged_inputs_listed_before_merging": {
+            "element class: u8g2gl_label": 4,
+            "runtime core": 258,
+            "unattributed: application (main.cpp)": -10,
+            "unattributed: toolchain and framework": 252
+          },
+          "ram": {
+            "binding pool": 28,
+            "element objects": 68,
+            "other: runtime state": 30,
+            "other: screen descriptors": 48,
+            "other: subject state": 15,
+            "string storage": 33,
+            "subject observer slots": 8,
+            "unattributed: alignment and padding": 10
+          }
+        }
+      },
+      "toolchain": {
+        "compiler": "riscv32-esp-elf-gcc (crosstool-NG esp-14.4.0_20261030) 14.4.0",
+        "framework": "3.3.13",
+        "platform": "55.3.313"
+      }
+    },
+    "esp32dev": {
+      "baselines": {
+        "baseline_ssd1306": {
+          "flash": 305793,
+          "ram": 24764
+        },
+        "baseline_ssd1322": {
+          "flash": 308677,
+          "ram": 25820
+        }
+      },
+      "scenarios": {
+        "departures": {
+          "baseline": "baseline_ssd1322",
+          "delta": {
+            "flash": 16608,
+            "ram": 2480
+          },
+          "flash": {
+            "RAM initial values (.data)": 1140,
+            "element class: u8g2gl_clock": 1456,
+            "element class: u8g2gl_label": 2081,
+            "element draw functions (u8g2gl_draw.cpp)": 192,
+            "generated code": 1792,
+            "runtime core": 6075,
+            "unattributed: U8G2 library code": 2085,
+            "unattributed: alignment and padding": 239,
+            "unattributed: application (main.cpp)": 1,
+            "unattributed: merged strings and constants": 252,
+            "unattributed: toolchain and framework": 1295
+          },
+          "measured": {
+            "flash": 325285,
+            "ram": 28300
+          },
+          "merged_inputs_listed_before_merging": {
+            "element class: u8g2gl_clock": 13,
+            "runtime core": 252,
+            "unattributed: application (main.cpp)": -10,
+            "unattributed: toolchain and framework": 252
+          },
+          "ram": {
+            "binding pool": 420,
+            "element objects": 1128,
+            "other: runtime state": 30,
+            "other: screen descriptors": 48,
+            "other: subject state": 222,
+            "string storage": 494,
+            "styles": 20,
+            "subject observer slots": 120,
+            "unattributed: alignment and padding": -2
+          }
+        },
+        "hybrid": {
+          "baseline": "baseline_ssd1306",
+          "delta": {
+            "flash": 13084,
+            "ram": 920
+          },
+          "flash": {
+            "RAM initial values (.data)": 700,
+            "custom element class: wd_zone_list": 630,
+            "element class: u8g2gl_label": 2124,
+            "element draw functions (u8g2gl_draw.cpp)": 156,
+            "generated code": 1020,
+            "runtime core": 5508,
+            "unattributed: U8G2 library code": 1926,
+            "unattributed: alignment and padding": 228,
+            "unattributed: application (main.cpp)": 1,
+            "unattributed: merged strings and constants": 16,
+            "unattributed: toolchain and framework": 775
+          },
+          "measured": {
+            "flash": 318877,
+            "ram": 25684
+          },
+          "merged_inputs_listed_before_merging": {
+            "generated code": 23,
+            "runtime core": 5,
+            "unattributed: application (main.cpp)": -10,
+            "unattributed: toolchain and framework": 16
+          },
+          "ram": {
+            "binding pool": 28,
+            "collection storage": 168,
+            "element objects": 652,
+            "other: runtime state": 30,
+            "other: screen descriptors": 48,
+            "unattributed: alignment and padding": -6
+          }
+        },
+        "settings": {
+          "baseline": "baseline_ssd1306",
+          "delta": {
+            "flash": 18304,
+            "ram": 1424
+          },
+          "flash": {
+            "RAM initial values (.data)": 1136,
+            "element class: u8g2gl_button": 681,
+            "element class: u8g2gl_label": 2102,
+            "element class: u8g2gl_progress_bar": 933,
+            "element class: u8g2gl_switch": 459,
+            "element draw functions (u8g2gl_draw.cpp)": 172,
+            "generated code": 2092,
+            "runtime core": 6957,
+            "unattributed: U8G2 library code": 1926,
+            "unattributed: alignment and padding": 298,
+            "unattributed: application (main.cpp)": 38,
+            "unattributed: merged strings and constants": 387,
+            "unattributed: toolchain and framework": 1123
+          },
+          "measured": {
+            "flash": 324097,
+            "ram": 26188
+          },
+          "merged_inputs_listed_before_merging": {
+            "element class: u8g2gl_progress_bar": 5,
+            "generated code": 163,
+            "runtime core": 252,
+            "unattributed: application (main.cpp)": -10,
+            "unattributed: toolchain and framework": 387
+          },
+          "ram": {
+            "binding pool": 140,
+            "element objects": 952,
+            "other: runtime state": 63,
+            "other: screen descriptors": 144,
+            "other: subject state": 32,
+            "styles": 40,
+            "subject observer slots": 40,
+            "unattributed: alignment and padding": 12,
+            "unattributed: application (main.cpp)": 1
+          }
+        },
+        "smoke": {
+          "baseline": "baseline_ssd1306",
+          "delta": {
+            "flash": 11304,
+            "ram": 232
+          },
+          "flash": {
+            "RAM initial values (.data)": 116,
+            "element class: u8g2gl_label": 2051,
+            "element draw functions (u8g2gl_draw.cpp)": 156,
+            "generated code": 327,
+            "runtime core": 5558,
+            "unattributed: U8G2 library code": 1926,
+            "unattributed: alignment and padding": 209,
+            "unattributed: application (main.cpp)": 1,
+            "unattributed: merged strings and constants": 241,
+            "unattributed: toolchain and framework": 719
+          },
+          "measured": {
+            "flash": 317097,
+            "ram": 24996
+          },
+          "merged_inputs_listed_before_merging": {
+            "runtime core": 252,
+            "unattributed: application (main.cpp)": -10,
+            "unattributed: toolchain and framework": 241
+          },
+          "ram": {
+            "binding pool": 28,
+            "element objects": 68,
+            "other: runtime state": 30,
+            "other: screen descriptors": 48,
+            "other: subject state": 15,
+            "string storage": 33,
+            "subject observer slots": 8,
+            "unattributed: alignment and padding": 2
+          }
+        }
+      },
+      "toolchain": {
+        "compiler": "xtensa-esp-elf-gcc (crosstool-NG esp-14.4.0_20261030) 14.4.0",
+        "framework": "3.3.13",
+        "platform": "55.3.313"
+      }
+    },
+    "pico": {
+      "baselines": {
+        "baseline_ssd1306": {
+          "flash": 47424,
+          "ram": 10224
+        },
+        "baseline_ssd1322": {
+          "flash": 47524,
+          "ram": 11276
+        }
+      },
+      "scenarios": {
+        "departures": {
+          "baseline": "baseline_ssd1322",
+          "delta": {
+            "flash": 15512,
+            "ram": 2480
+          },
+          "flash": {
+            "RAM initial values (.data)": 1140,
+            "element class: u8g2gl_clock": 1272,
+            "element class: u8g2gl_label": 1972,
+            "element draw functions (u8g2gl_draw.cpp)": 220,
+            "generated code": 1792,
+            "runtime core": 5364,
+            "unattributed: U8G2 library code": 1920,
+            "unattributed: alignment and padding": 18,
+            "unattributed: merged strings and constants": 318,
+            "unattributed: toolchain and framework": 1496
+          },
+          "measured": {
+            "flash": 63036,
+            "ram": 13756
+          },
+          "merged_inputs_listed_before_merging": {
+            "element class: u8g2gl_clock": 711,
+            "element class: u8g2gl_label": 4,
+            "runtime core": 251,
+            "unattributed: application (main.cpp)": -457,
+            "unattributed: toolchain and framework": 85
+          },
+          "ram": {
+            "binding pool": 420,
+            "element objects": 1128,
+            "other: runtime state": 30,
+            "other: screen descriptors": 48,
+            "other: subject state": 222,
+            "string storage": 494,
+            "styles": 20,
+            "subject observer slots": 120,
+            "unattributed: alignment and padding": -2
+          }
+        },
+        "hybrid": {
+          "baseline": "baseline_ssd1306",
+          "delta": {
+            "flash": 12380,
+            "ram": 912
+          },
+          "flash": {
+            "RAM initial values (.data)": 700,
+            "custom element class: wd_zone_list": 584,
+            "element class: u8g2gl_label": 1996,
+            "element draw functions (u8g2gl_draw.cpp)": 192,
+            "generated code": 933,
+            "runtime core": 4822,
+            "unattributed: U8G2 library code": 1780,
+            "unattributed: alignment and padding": -4,
+            "unattributed: merged strings and constants": 17,
+            "unattributed: toolchain and framework": 1360
+          },
+          "measured": {
+            "flash": 59804,
+            "ram": 11136
+          },
+          "merged_inputs_listed_before_merging": {
+            "element class: u8g2gl_label": 474,
+            "generated code": 23,
+            "runtime core": 5,
+            "unattributed: application (main.cpp)": -457,
+            "unattributed: toolchain and framework": 19
+          },
+          "ram": {
+            "binding pool": 28,
+            "collection storage": 168,
+            "element objects": 652,
+            "other: runtime state": 30,
+            "other: screen descriptors": 48,
+            "unattributed: alignment and padding": -14
+          }
+        },
+        "settings": {
+          "baseline": "baseline_ssd1306",
+          "delta": {
+            "flash": 17056,
+            "ram": 1412
+          },
+          "flash": {
+            "RAM initial values (.data)": 1136,
+            "element class: u8g2gl_button": 638,
+            "element class: u8g2gl_label": 1988,
+            "element class: u8g2gl_progress_bar": 828,
+            "element class: u8g2gl_switch": 484,
+            "element draw functions (u8g2gl_draw.cpp)": 206,
+            "generated code": 1814,
+            "runtime core": 6190,
+            "unattributed: U8G2 library code": 1780,
+            "unattributed: alignment and padding": 23,
+            "unattributed: application (main.cpp)": 22,
+            "unattributed: merged strings and constants": 451,
+            "unattributed: toolchain and framework": 1496
+          },
+          "measured": {
+            "flash": 64480,
+            "ram": 11636
+          },
+          "merged_inputs_listed_before_merging": {
+            "element class: u8g2gl_label": 844,
+            "element class: u8g2gl_progress_bar": 5,
+            "generated code": 163,
+            "runtime core": 251,
+            "unattributed: application (main.cpp)": -457,
+            "unattributed: toolchain and framework": 85
+          },
+          "ram": {
+            "binding pool": 140,
+            "element objects": 952,
+            "other: runtime state": 63,
+            "other: screen descriptors": 144,
+            "other: subject state": 32,
+            "styles": 40,
+            "subject observer slots": 40,
+            "unattributed: application (main.cpp)": 1
+          }
+        },
+        "smoke": {
+          "baseline": "baseline_ssd1306",
+          "delta": {
+            "flash": 10956,
+            "ram": 224
+          },
+          "flash": {
+            "RAM initial values (.data)": 116,
+            "element class: u8g2gl_label": 1948,
+            "element draw functions (u8g2gl_draw.cpp)": 192,
+            "generated code": 245,
+            "runtime core": 4860,
+            "unattributed: U8G2 library code": 1780,
+            "unattributed: alignment and padding": 14,
+            "unattributed: merged strings and constants": 305,
+            "unattributed: toolchain and framework": 1496
+          },
+          "measured": {
+            "flash": 58380,
+            "ram": 10448
+          },
+          "merged_inputs_listed_before_merging": {
+            "element class: u8g2gl_label": 698,
+            "runtime core": 251,
+            "unattributed: application (main.cpp)": -457,
+            "unattributed: toolchain and framework": 85
+          },
+          "ram": {
+            "binding pool": 28,
+            "element objects": 68,
+            "other: runtime state": 30,
+            "other: screen descriptors": 48,
+            "other: subject state": 15,
+            "string storage": 33,
+            "subject observer slots": 8,
+            "unattributed: alignment and padding": -6
+          }
+        }
+      },
+      "toolchain": {
+        "compiler": "arm-none-eabi-gcc (GCC) 16.1.0",
+        "framework": "1.60400.0",
+        "platform": "1.20.0"
+      }
+    }
+  },
+  "generator": "scripts/footprint-attribute.mjs",
+  "versions": {
+    "cli": "0.45.0",
+    "runtime": "0.26.0",
+    "u8g2": "2.36.18"
+  }
+}

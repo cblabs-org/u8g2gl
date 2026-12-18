@@ -9,6 +9,11 @@ never claimed as ours.
 The figures are in [RESULTS.md](RESULTS.md). These builds are compiled and
 measured, never flashed.
 
+[footprint.json](footprint.json) puts every byte U8G2GL adds on one of
+design_spec §18's lines, per board and scenario. `scripts/footprint-attribute.mjs`
+writes it from the linker maps (M-1 WO2). It is committed like a golden:
+regenerating it after a rebuild with no change gives no diff.
+
 ## Envs
 
 Three boards × six builds = 18 envs, named `<board>_<build>`:
@@ -58,7 +63,12 @@ git submodule update --init --checkout extern/u8g2
 (cd cli && npm ci && npm run build)
 node scripts/footprint-generate.mjs
 cd test/footprint && pio run -e esp32dev_smoke     # or omit -e for all 18
+cd ../.. && node scripts/footprint-attribute.mjs   # needs all 18 built
 ```
+
+`node scripts/footprint-attribute.mjs --check` writes nothing and exits 1 if
+`footprint.json` is out of date. `--markdown` prints RESULTS.md's attribution
+tables. Its tests need no build: `node --test scripts/footprint-attribute.test.mjs`.
 
 The first build for each board installs what the pinned platform names for it,
 such as the RISC-V toolchain for ESP32-C3. RESULTS.md lists the versions.
