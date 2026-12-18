@@ -107,9 +107,9 @@ export interface BudgetLine {
    * depends on, as distinct from {@link Measured.derivation}, which is where it
    * came from. Two lines use it: the framebuffer, and the binding pool slots.
    *
-   * The binding pool line's count holds only when the generated header reaches the
-   * runtime's own sources (§16, §18.1); a firmware built without it keeps the
-   * runtime default, and the generator cannot tell which happened.
+   * The binding pool line's count is the pool `ui.cpp` declares and hands to the
+   * runtime in ui_init() (§16, §18.1); its note adds the runtime's built-in
+   * pool, which every firmware links beside it.
    *
    * The framebuffer's figure is exact for the constructor the
    * `<target>` names, and §18 asks for it; but the application builds the `U8G2`

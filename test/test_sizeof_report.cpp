@@ -30,7 +30,8 @@
  *              being quietly reported as a pass.
  *              A third test reports the RAM cost of raising
  *              U8G2GL_MAX_BINDINGS_PER_OBJ 4 -> 8 (PR-3R WO7, [D-21]) against
- *              the shared binding pool.
+ *              a binding pool sized by the defaults, in u8g2gl_binding_slot,
+ *              the public slot type whose size is the descriptor's (§16).
  */
 #include <gtest/gtest.h>
 #include <cstddef>
@@ -87,25 +88,8 @@ void report_all_sizes() {
     U8G2GL_REPORT_SIZE(u8g2gl_timer);
     U8G2GL_REPORT_SIZE(u8g2gl_wall_clock);
     U8G2GL_REPORT_SIZE(u8g2gl_rows);
+    U8G2GL_REPORT_SIZE(u8g2gl_binding_slot);
 }
-
-/// Field-for-field mirror of the private `u8g2gl_binding_desc` declared
-/// `static` inside src/u8g2gl_obj.cpp ([WO7] boundary forbids touching that
-/// implementation to expose it, and it has internal linkage besides). Layout
-/// only — no logic — so this stays a pure §1.3 reporting aid; if the real
-/// struct's field list ever changes, this must be updated to match or the
-/// figure below silently goes stale.
-struct u8g2gl_binding_desc_mirror {
-    void* obj = nullptr;
-    void* subject = nullptr;
-    const char* fmt = nullptr;
-    int32_t ref_value = 0;
-    uint8_t subject_type = 0;
-    uint8_t op = 0;
-    uint8_t flag = 0;
-    bool is_text = false;
-    bool active = false;
-};
 
 }  // namespace
 
@@ -130,6 +114,8 @@ TEST(SizeOfReport, AllWidgets) {
     EXPECT_LE(sizeof(u8g2gl_button), 80u);
     EXPECT_LE(sizeof(u8g2gl_timer), 40u);
     EXPECT_LE(sizeof(u8g2gl_wall_clock), 56u);
+    // Four pointers, an int32_t and five bytes: 48 with 8-byte pointers.
+    EXPECT_LE(sizeof(u8g2gl_binding_slot), 48u);
     // Three words: buffer, layout and capacity. The rows themselves are the
     // generated buffer's, reported by §18, not part of any widget.
     EXPECT_LE(sizeof(u8g2gl_rows), 3u * sizeof(void*));
@@ -196,12 +182,20 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_EQ(sizeof(u8g2gl_clock), 56u);
     EXPECT_EQ(sizeof(u8g2gl_switch), 44u);
     EXPECT_EQ(sizeof(u8g2gl_button), 48u);
+    // One binding pool slot (§16): 28 bytes, also measured with the
+    // xtensa-esp32 and arm-none-eabi compilers. A generated pool costs this
+    // per counted binding, and the built-in pool 16 of them.
+    EXPECT_EQ(sizeof(u8g2gl_binding_slot), 28u);
 }
 
 // Reports the RAM cost of PR-3R WO7's default change: raising
 // U8G2GL_MAX_BINDINGS_PER_OBJ from 4 to 8 ([D-20], [D-21]) doubles the shared
 // binding pool, sized `U8G2GL_MAX_OBJECTS_PER_SCREEN * U8G2GL_MAX_BINDINGS_PER_OBJ`
-// entries of `u8g2gl_binding_desc` (src/u8g2gl_obj.cpp). §1.3 forbids a cost
+// slots, for a pool sized by those defaults (hand-written code's; generated
+// code sizes its own, §16). A slot is `u8g2gl_binding_slot`, whose size
+// src/u8g2gl_obj.cpp static_asserts equal to the private descriptor's, so the
+// figure cannot drift from the real one (a hand-kept mirror here once did,
+// missing the observer callback pointer). §1.3 forbids a cost
 // claim the budget cannot substantiate, so this is a measurement of the actual
 // built entry size on this host, not an estimate — stated at this build's own
 // pointer width, exactly as SizeOfReport.AllWidgets does above.
@@ -209,7 +203,7 @@ TEST(SizeOfReport, BindingPoolCapacityDelta) {
     constexpr std::size_t kOldBindingsPerObj = 4;  // the default before WO7
     constexpr std::size_t kNewBindingsPerObj = U8G2GL_MAX_BINDINGS_PER_OBJ;
     constexpr std::size_t kObjectsPerScreen = U8G2GL_MAX_OBJECTS_PER_SCREEN;
-    constexpr std::size_t kEntrySize = sizeof(u8g2gl_binding_desc_mirror);
+    constexpr std::size_t kEntrySize = sizeof(u8g2gl_binding_slot);
 
     const std::size_t old_bytes = kObjectsPerScreen * kOldBindingsPerObj * kEntrySize;
     const std::size_t new_bytes = kObjectsPerScreen * kNewBindingsPerObj * kEntrySize;
@@ -232,9 +226,8 @@ TEST(SizeOfReport, BindingPoolCapacityDelta) {
                                      std::to_string(new_bytes - old_bytes));
     ::testing::Test::RecordProperty("pointer_bits", std::to_string(kPointerBits));
 
-    // This only confirms the default actually took effect and the mirror
-    // struct hasn't silently drifted from the real one's field count; it is
-    // not a §18 budget ceiling.
+    // This only confirms the default actually took effect; it is not a §18
+    // budget ceiling.
     EXPECT_EQ(kNewBindingsPerObj, 8u);
     EXPECT_GT(new_bytes, old_bytes);
 }

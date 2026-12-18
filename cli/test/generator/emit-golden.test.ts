@@ -197,26 +197,17 @@ describe('what the golden fixture is there to pin', () => {
     expect(header.indexOf('u8g2gl/u8g2gl_style.h')).toBeLessThan(header.indexOf('u8g2gl/u8g2gl_subject.h'));
   });
 
-  it('documents how the capacities reach the library build itself (§16)', () => {
-    // The binding pool is sized inside the library, so without the header
-    // reaching it [D-21] silently does not happen. The advice is the
-    // U8G2GL_GENERATED_CONFIG definition, in the forms the C++ suite and an
-    // esp32dev build compiled; never a project-wide forced -include, which
-    // breaks unrelated libraries. One header, one spelling of the numbers.
+  it('says no build flag is needed, and advises none (§16)', () => {
+    // The binding pool is declared in ui.cpp and handed over in ui_init(), so
+    // nothing here has to reach the library's own compilation. The header says
+    // so, calls the U8G2GL_GENERATED_CONFIG definition optional, and no longer
+    // carries the build-system recipes for a definition nothing needs.
     const config = content('u8g2gl_generated_config.h');
-    expect(config).toContain('//     target_compile_definitions(u8g2gl PUBLIC');
-    expect(config).toContain(
-      '//         U8G2GL_GENERATED_CONFIG="${CMAKE_CURRENT_LIST_DIR}/generated/u8g2gl_generated_config.h")',
-    );
-    expect(config).toContain(
-      [
-        '//     build_flags =',
-        '//         -I generated',
-        '//         -D U8G2GL_GENERATED_CONFIG=\\"u8g2gl_generated_config.h\\"',
-      ].join('\n'),
-    );
+    expect(config).toContain('// no build flag is required, on any toolchain.');
+    expect(config).toContain('// Naming this header in U8G2GL_GENERATED_CONFIG, project-wide, is optional and');
+    expect(config).not.toContain('target_compile_definitions');
+    expect(config).not.toContain('build_flags');
     expect(config).not.toMatch(/^\/\/\s+(build_flags = )?-include /m);
-    expect(config).toContain('src/u8g2gl_obj.cpp');
   });
 
   it('marks every emitted file as generated, so the writer can clean up stale ones', () => {

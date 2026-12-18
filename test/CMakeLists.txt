@@ -399,12 +399,37 @@ target_compile_options(test_binding PRIVATE
 
 u8g2gl_discover_tests(test_binding)
 
+# --- Who owns the binding pool (§16) ---
+# The built-in pool, a pool set with u8g2gl_set_binding_pool(), and every
+# refusal, against the default runtime.
+add_executable(test_binding_pool
+    test_binding_pool.cpp
+)
+
+target_include_directories(test_binding_pool PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+)
+
+target_link_libraries(test_binding_pool PRIVATE
+    u8g2gl
+    GTest::gtest_main
+)
+
+target_compile_options(test_binding_pool PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+
+u8g2gl_discover_tests(test_binding_pool)
+
 # --- The per-object binding cap, above 255 ---
 # The per-object count once lived in a uint8_t, so a cap of 256 or more wrapped
 # it and the cap was never enforced (GCC reported it as -Wtype-limits). This
 # checks the cap against a runtime built with a cap of 300, so any narrowing of
 # the count fails here. A second runtime build is needed because the cap is a
-# compile-time setting of the runtime itself.
+# compile-time setting of the runtime itself: the built-in pool's, which this
+# build also widens to 320 slots so the cap, not the pool, is what is reached
+# (u8g2gl_set_binding_pool() takes a uint8_t cap, so only the built-in pool can
+# carry one this wide).
 add_library(u8g2gl_wide_cap STATIC ${U8G2GL_RUNTIME_SOURCES})
 target_include_directories(u8g2gl_wide_cap PUBLIC
     ${PROJECT_SOURCE_DIR}/include
@@ -412,6 +437,7 @@ target_include_directories(u8g2gl_wide_cap PUBLIC
 )
 target_compile_definitions(u8g2gl_wide_cap PUBLIC
     U8G2GL_MAX_BINDINGS_PER_OBJ=300
+    U8G2GL_BUILTIN_BINDING_SLOTS=320
 )
 target_compile_options(u8g2gl_wide_cap PRIVATE
     -Wall -Wextra -Wpedantic
@@ -1255,17 +1281,16 @@ add_test(NAME RealU8g2.ConstructorSnippetsCompileAndLink
 # firmware build.
 #
 # The runtime is compiled a second time for it, as u8g2gl_fixture_runtime, with
-# U8G2GL_GENERATED_CONFIG naming the generated header — the integration the
-# header itself advises for CMake ([D-21], §16), spelled as it advises. The pools
-# are sized inside src/u8g2gl_obj.cpp, so including the header only from
-# generated code would leave the library on u8g2gl_config.h's defaults; the
-# definition makes u8g2gl_config.h include it there. PUBLIC, so the generated
-# units and the test itself see the same values the library does.
-# support/capacity_probe.cpp is compiled into the library target beside
-# u8g2gl_obj.cpp, and static_asserts the counted total from inside that build.
+# U8G2GL_GENERATED_CONFIG naming the generated header. Since the generated code
+# owns the binding pool (§16) the definition is optional; this build keeps it
+# to prove it is still honoured and harmless, as a project integrated before
+# the change has it. PUBLIC, so the generated units and the test itself see the
+# same values the library does. support/capacity_probe.cpp is compiled into
+# the library target beside u8g2gl_obj.cpp, and static_asserts the counted
+# total from inside that build. test_generated_no_flag, below, builds the same
+# units with no definition at all.
 #
-# The test links this library and not `u8g2gl`: the two define the same symbols,
-# and the point is to run the fixture on the pool it generated.
+# The test links this library and not `u8g2gl`: the two define the same symbols.
 set(U8G2GL_FIXTURE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/generated_fixture)
 set(U8G2GL_FIXTURE_GENERATED ${U8G2GL_FIXTURE_DIR}/generated)
 
@@ -1312,8 +1337,8 @@ target_include_directories(test_generated_fixture PRIVATE
 #
 # A <builtin> font also names U8G2's own table, which real U8G2 declares and
 # the stub does not, so the fixture's two are declared by a forced include. The
-# generated capacities reach this unit as they reach the runtime: through
-# U8G2GL_GENERATED_CONFIG, which is project-wide in the advised integration.
+# definition is given here as it is to the runtime above, project-wide, as an
+# integration from before §16 made it optional has it.
 add_library(u8g2gl_fixture_fonts OBJECT
     ${U8G2GL_FIXTURE_GENERATED}/ui_fonts.cpp
 )
@@ -1341,6 +1366,53 @@ target_compile_options(test_generated_fixture PRIVATE
 )
 
 u8g2gl_discover_tests(test_generated_fixture)
+
+# --- Generated fixture, built with no flag at all (§16) ---
+# The same generated units against the plain runtime library, `u8g2gl`, with
+# U8G2GL_GENERATED_CONFIG defined nowhere: how the Arduino IDE builds a sketch,
+# which compiles each library on its own and can pass no project-wide define.
+# The binding pool is the one the generated ui.cpp declares, so the program
+# still binds into exactly the document's pool (test_generated_no_flag.cpp).
+# The fonts unit is compiled again for it, without the define.
+add_library(u8g2gl_fixture_fonts_no_flag OBJECT
+    ${U8G2GL_FIXTURE_GENERATED}/ui_fonts.cpp
+)
+target_include_directories(u8g2gl_fixture_fonts_no_flag PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+    ${U8G2GL_FIXTURE_GENERATED}
+    ${PROJECT_SOURCE_DIR}/include
+)
+target_compile_options(u8g2gl_fixture_fonts_no_flag PRIVATE
+    "SHELL:-include ${U8G2GL_FIXTURE_DIR}/support/fixture_u8g2_fonts.h"
+    -Wall -Wextra -Wpedantic
+)
+
+add_executable(test_generated_no_flag
+    test_generated_no_flag.cpp
+    ${U8G2GL_FIXTURE_DIR}/support/fixture_u8g2_fonts.cpp
+    ${U8G2GL_FIXTURE_GENERATED}/ui.cpp
+    ${U8G2GL_FIXTURE_GENERATED}/ui_images.cpp
+    ${U8G2GL_FIXTURE_GENERATED}/ui_screen_bounds.cpp
+    ${U8G2GL_FIXTURE_GENERATED}/ui_screen_gauges.cpp
+    ${U8G2GL_FIXTURE_GENERATED}/ui_screen_home.cpp
+    ${U8G2GL_FIXTURE_GENERATED}/ui_styles.cpp
+    ${U8G2GL_FIXTURE_GENERATED}/ui_subjects.cpp
+)
+target_include_directories(test_generated_no_flag PRIVATE
+    ${U8G2GL_FIXTURE_GENERATED}
+    ${U8G2GL_FIXTURE_DIR}/support
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+)
+target_link_libraries(test_generated_no_flag PRIVATE
+    u8g2gl_fixture_fonts_no_flag
+    u8g2gl
+    GTest::gtest_main
+)
+target_compile_options(test_generated_no_flag PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+
+u8g2gl_discover_tests(test_generated_no_flag)
 
 # --- <bdf> against real U8G2 ---
 # Every other build of ui_fonts.cpp compiles against test/stubs/U8g2lib.h. This
@@ -1430,9 +1502,9 @@ target_compile_options(u8g2gl_editor_runtime PRIVATE
 # functions and the editor host building the same screens from the scene
 # description through the registry (test_editor_parity.cpp), plus the registry's
 # entry-by-entry tests (test_editor.cpp). The firmware units compile against
-# their own generated capacities; the library does not. Those macros are read in
-# one runtime file only — the binding pool in src/u8g2gl_obj.cpp — which no
-# generated unit compiles, so the two views never meet in one definition.
+# their own generated capacities; the library does not, and needs none (§16).
+# The firmware and the host share one binding pool in one program, which
+# editor_host/editor_host.cpp supplies before ui_init() runs.
 add_executable(test_editor
     test_editor.cpp
     test_editor_parity.cpp

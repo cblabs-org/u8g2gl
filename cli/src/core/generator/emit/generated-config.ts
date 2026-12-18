@@ -26,31 +26,17 @@
  *              second count is the defect WO8c spent a whole work order
  *              removing.
  *
- *              **Reaching the library's own compilation (§16).** The pools are
- *              sized inside `src/u8g2gl_obj.cpp`, which is compiled as part of
- *              the library and never includes this header directly — so a
- *              project that only included it from generated units would link
- *              against the *defaults*, [D-21] would silently not happen, and
- *              §18's report would be false. The project names this header in
- *              `U8G2GL_GENERATED_CONFIG`, defined project-wide, and the runtime's
- *              `u8g2gl_config.h` includes it ahead of its defaults. Only runtime
- *              sources and generated code include `u8g2gl_config.h`, so the
- *              definition is inert everywhere else. The emitted file documents
- *              the definition for CMake, ESP-IDF and PlatformIO, in the forms
- *              built by the C++ suite's compile fixture and on an esp32dev
- *              Arduino build.
- *
- *              Not a forced `-include` of the header: on a real multi-library
- *              esp32dev build it reached every unrelated library, and stopped
- *              the build in the first one with
- *              `u8g2gl/u8g2gl_version.h: No such file or directory`; it would
- *              also reach C units, where `static_assert` is not a keyword before
- *              C23. And not a second file of `-D` capacities: a define list
- *              would spell the four numbers a second time, and two spellings of
- *              one number is how they come to disagree. One header also keeps
- *              every generated file recognisable by the GENERATED marker the
- *              writer uses to clean up stale output, which a CMake fragment
- *              (whose comments are `#`) could not carry.
+ *              **Where the capacities are read (§16).** Every unit that reads
+ *              them includes this header through `ui.hpp`, which includes it
+ *              first. The one capacity that used to size storage inside the
+ *              runtime library, the binding pool, is now declared in the
+ *              generated `ui.cpp` and handed to the runtime by `ui_init()`
+ *              (emit/ui-init.ts), so no value here has to reach the library's
+ *              own compilation and no build flag is needed on any toolchain,
+ *              the Arduino IDE included. A project may still name this header
+ *              in `U8G2GL_GENERATED_CONFIG`; `u8g2gl_config.h` then includes it
+ *              ahead of its defaults, which is harmless. The emitted file says
+ *              so, and no longer advises the definition.
  *
  * Exports:
  * - GENERATED_CONFIG_HEADER: The header's file name
@@ -91,7 +77,8 @@ export function emittedBindingPoolSlots(totalBindings: number): number {
  * takes from {@link Capacities} and whether a zero would be ill-formed in C++.
  *
  * `sizesAnArray` is the reason a floor exists: `U8G2GL_MAX_TOTAL_BINDINGS` sizes
- * `s_binding_pool[]` in `src/u8g2gl_obj.cpp`, and a zero-length array is
+ * the pool `ui.cpp` declares (and the editor Wasm's, built against a project's
+ * header), and a zero-length array is
  * ill-formed in standard C++ — it would warn under `-Wpedantic`, which the
  * runtime builds with and holds at zero warnings. The other three are compared
  * against rather than used as an extent, so an honest zero is emitted for them.
@@ -132,6 +119,9 @@ export function emitGeneratedConfigHeader(input: ProjectEmitInput): EmittedUnit 
   const floor = `${RUNTIME_VERSION.major}.${RUNTIME_VERSION.minor}.${RUNTIME_VERSION.patch}`;
 
   // --- Step 2: The four [D-21] capacities, as counted by WO8b ---
+  // `U8G2GL_MAX_TOTAL_BINDINGS` sizes the pool `ui.cpp` declares, and
+  // `U8G2GL_MAX_BINDINGS_PER_OBJ` is the per-object cap ui_init() hands over
+  // with it (§16), so these two are read by generated code, not the library.
   // `busiestScreen` and `busiestObject` are mangled names (§13.4) — what the
   // author wrote in the XML, not the C++ variables emission declares, which
   // carry the `ui_obj_` prefix (emit/screen.ts's objectIdentifier()). The note
@@ -181,29 +171,16 @@ export function emitGeneratedConfigHeader(input: ProjectEmitInput): EmittedUnit 
     `#ifndef ${guard}`,
     `#define ${guard}`,
     '',
-    '// Reaching the runtime library as well as the generated units (§16).',
+    '// Where these capacities are read (§16).',
     '//',
-    '// The binding pool is sized inside src/u8g2gl_obj.cpp, which is compiled as',
-    '// part of the library and never includes this header. A project that included',
-    '// it only from generated code would leave the library built with the defaults',
-    '// in u8g2gl_config.h, so the capacities below would silently not take effect',
-    '// and the budget in section 18 would be false. Name this header in',
-    '// U8G2GL_GENERATED_CONFIG, project-wide, and u8g2gl_config.h includes it',
-    '// wherever a capacity is read. Units that never include the runtime ignore it.',
+    '// Every generated unit includes this header through ui.hpp, which includes it',
+    '// before any runtime header. The binding pool is declared in ui.cpp, sized by',
+    '// U8G2GL_MAX_TOTAL_BINDINGS below, and handed to the runtime in ui_init(), so',
+    '// the runtime library needs none of these values in its own compilation and',
+    '// no build flag is required, on any toolchain.',
     '//',
-    '//   CMake / ESP-IDF',
-    '//     target_compile_definitions(u8g2gl PUBLIC',
-    '//         U8G2GL_GENERATED_CONFIG="${CMAKE_CURRENT_LIST_DIR}/generated/u8g2gl_generated_config.h")',
-    '//',
-    '//   PlatformIO (platformio.ini; -I is relative to the project directory)',
-    '//     build_flags =',
-    '//         -I generated',
-    '//         -D U8G2GL_GENERATED_CONFIG=\\"u8g2gl_generated_config.h\\"',
-    '//',
-    '// Not a forced -include of this header: that reaches every unit in the build,',
-    '// and fails in the first library that cannot find u8g2gl/u8g2gl_version.h.',
-    '// Not a second file of -D capacities: that would spell these four numbers a',
-    '// second time, and two spellings of one number is how they come to disagree.',
+    '// Naming this header in U8G2GL_GENERATED_CONFIG, project-wide, is optional and',
+    "// harmless: u8g2gl_config.h then includes it ahead of its defaults.",
     '',
     '#include "u8g2gl/u8g2gl_version.h"',
     '',

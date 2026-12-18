@@ -40,8 +40,14 @@
  *              with the scene), each string subject for
  *              its declared `max_len` (the runtime default when it declares
  *              none), and each subject's observer slots for the bindings that
- *              name it. The binding pool is the runtime's, sized by the
- *              project's generated configuration.
+ *              name it. The binding pool is this file's (s_binding_pool),
+ *              sized by the configuration the build names: editor_config.h's
+ *              ceilings for the framework editor, a project's generated
+ *              capacities for its own editor. It is handed to the runtime
+ *              during static initialisation, before anything can bind, as
+ *              generated ui_init() hands over a firmware's (§16), so the canvas
+ *              binds exactly as it did when the runtime sized the pool from the
+ *              same configuration.
  *
  *              A layout + C++ widget (design_spec §6.5) is handed its members,
  *              the objects its scene element's `view` names, between
@@ -175,6 +181,19 @@ extern const u8g2gl_editor_registry& ui_editor_registry();
 extern const void* ui_editor_asset(u8g2gl_editor_type_t type, const char* name);
 
 namespace {
+
+// --- The binding pool (§16) ---
+// The runtime no longer sizes a pool from the build's configuration: the
+// project's code hands it one. For the editor that is this one, sized by the
+// same U8G2GL_MAX_TOTAL_BINDINGS and U8G2GL_MAX_BINDINGS_PER_OBJ the runtime
+// used to read, so every scene that bound before binds now, and a project's
+// editor build still refuses what its firmware's pool would. Set during static
+// initialisation, so it is the pool before any entry point runs; the runtime
+// keeps the first pool set, so it stays for the life of the module.
+static_assert(U8G2GL_MAX_BINDINGS_PER_OBJ <= 255, "u8g2gl_set_binding_pool() takes a uint8_t cap");
+u8g2gl_binding_slot s_binding_pool[U8G2GL_MAX_TOTAL_BINDINGS];
+[[maybe_unused]] const bool s_binding_pool_set =
+    u8g2gl_set_binding_pool(s_binding_pool, U8G2GL_MAX_TOTAL_BINDINGS, U8G2GL_MAX_BINDINGS_PER_OBJ);
 
 // --- Host-sized subjects ---
 // The runtime's subject templates fix their observer and string capacity at

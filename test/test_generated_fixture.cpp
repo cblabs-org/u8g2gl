@@ -16,8 +16,9 @@
  *          as a failing test rather than in the first real firmware build.
  *
  *          Three claims are checked from the running program:
- *          - the generated capacities reached the **runtime library's own**
- *            compilation, not just the generated units ([D-21], WO4 F5);
+ *          - an optional U8G2GL_GENERATED_CONFIG definition still reaches the
+ *            **runtime library's own** compilation ([D-21], §16), and the
+ *            bindings land in the pool the generated ui.cpp declares;
  *          - objects render through u8g2gl_render_object(), so a hidden object
  *            or a hidden container's children never draw (§11.3, WO4 F7), and a
  *            draw call under a hidden container obeys its build-time guard
@@ -35,7 +36,9 @@
  *              and screen descriptors through ui_handler(), asserting on the
  *              U8G2 stub's draw-call counters and last-argument fields. Linked
  *              against u8g2gl_fixture_runtime — the runtime compiled with the
- *              generated config forced in — never against `u8g2gl`.
+ *              generated config named in U8G2GL_GENERATED_CONFIG — never against
+ *              `u8g2gl`. test_generated_no_flag.cpp builds the same units with no
+ *              definition.
  */
 #include <gtest/gtest.h>
 
@@ -114,12 +117,12 @@ void show(u8g2gl_screen& screen, U8G2& display) {
 
 }  // namespace
 
-// --- [D-21]: the generated capacities reach the library build ---
+// --- [D-21]: an optional definition still reaches the library build (§16) ---
 
 TEST(GeneratedFixture, CapacitiesReachTheRuntimeLibrarysOwnCompilation) {
     // Read from a translation unit compiled into the library target beside
-    // src/u8g2gl_obj.cpp, where s_binding_pool is sized — not from this file,
-    // which would see the generated header whether or not the library did.
+    // src/u8g2gl_obj.cpp — not from this file, which would see the generated
+    // header whether or not the library did.
     EXPECT_EQ(u8g2gl_fixture_library_total_bindings(), kFixtureTotalBindings);
     EXPECT_EQ(u8g2gl_fixture_library_bindings_per_obj(), kFixtureBindingsPerObject);
     EXPECT_EQ(u8g2gl_fixture_library_objects_per_screen(), kFixtureObjectsOnBusiestScreen);
@@ -135,10 +138,10 @@ TEST(GeneratedFixture, GeneratedUnitsSeeTheSameCapacitiesAsTheLibrary) {
 }
 
 TEST(GeneratedFixture, UiInitFillsTheBindingPoolExactly) {
-    // Behavioural proof, through the library's own pool: after ui_init() every
-    // slot the document counted is taken, so one more binding — on a fresh
-    // object, with a subject that has room — is refused. On a library built
-    // with the default pool of 256 this bind would succeed.
+    // Behavioural proof, through the pool ui_init() hands the runtime (§16):
+    // after it every slot the document counted is taken, so one more binding —
+    // on a fresh object, with a subject that has room — is refused. In the
+    // runtime's 16-slot built-in pool this bind would succeed.
     ensure_ui_initialised();
     u8g2gl_subject_int_n<1> spare(0);
     u8g2gl_obj probe;
