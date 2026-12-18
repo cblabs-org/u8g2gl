@@ -1,0 +1,25 @@
+# D-1: User documentation — reference, tutorials, README
+
+**Status: APPROVED by the owner 2026-12-18 ("Approve all three": D-1, A-1 and M-1 as planned, every decision as recommended).**
+
+**Plan:** [PLAN-D-1.md](PLAN-D-1.md) (with its Arduino addendum).
+**Base:** U8G2GL `origin/main` @ `10d604bd`.
+**Source:** the owner, 2026-12-17: "1) let's create a reference manual (in the wiki?) for the cli usage and all the xml elements. 2) once we have a reference manual I would like you to create some tutorials based exactly on the end-to-end designer test scenarios ... 3) then I would like to write a repo readme file ...", then "can we make the tutorials work for arduino users too".
+
+## Approved scope
+
+- **Q1a:** docs live in the repository under `docs/`, not the wiki.
+- **Q2a:** the element reference is generated from the manifests and schema, with a CI staleness check.
+- **Q3a:** tutorial screenshots are captured by the scenario runs in a tutorial mode.
+- **Q4a:** `u8g2gl --help` is fixed to list all eight commands, in WO1 (a CLI patch bump).
+- **Q5:** the quickstart and README lead with the Arduino IDE track once A-1 lands, PlatformIO alongside.
+- Every tutorial ends with "Run it on your board", Arduino IDE and PlatformIO tracks; the hardware sections and the README's memory table wait for A-1 and M-1.
+- **WO1** CLI reference; **WO2** element and file-format reference; **WO3** tutorial capture; **WO4** tutorial 1 + quickstart; **WO5** tutorials 2–4; **WO6** README, CONTRIBUTING, docs index; **WO7** walk-through and records.
+
+## Status log
+
+| Date | Event |
+|---|---|
+| 2026-12-17 | Plan drafted after the owner's request. |
+| 2026-12-18 | Arduino addendum after the owner's "can we make the tutorials work for arduino users too". |
+| 2026-12-18 | **Approved.** Owner, verbatim: "Approve all three". WO1 issued. |
