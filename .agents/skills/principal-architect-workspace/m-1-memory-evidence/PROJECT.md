@@ -19,3 +19,5 @@
 |---|---|
 | 2026-12-18 | Plan drafted; size probes (32-bit ARM: element 40 B, label 68 B, observer 8 B). |
 | 2026-12-18 | **Approved.** Owner, verbatim: "Approve all three". WO1 issued. |
+| 2026-12-18 | WO1 delivered (`28b8e3f1`): ESP32 and RP2040 built and measured; PA rebuilt two ESP32 envs, figures identical. ESP32-C3 blocked: needs `toolchain-riscv32-esp` 14.4.0 (8.4.0 installed). |
+| 2026-12-18 | **Approved:** the ESP32-C3 toolchain download. Owner, verbatim: "Yes, download it". |
