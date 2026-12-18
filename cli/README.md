@@ -30,44 +30,20 @@ U8G2 constructor name. If you do know it, give it at once:
 Run it with `npx`, from a project directory (one containing `u8g2gl.xml`), or
 install it as a development dependency.
 
-```sh
-npx u8g2gl init [dir]          # start a new project
-npx u8g2gl validate            # check the project against the schema
-npx u8g2gl generate            # validate, then write the generated C++
-npx u8g2gl design              # open the project in the designer
-npx u8g2gl display <setup> --snippet   # the board code that constructs a display
-```
+| Command | What it is for |
+|---|---|
+| `init [dir]` | Start a new project |
+| `design [path]` | Open the project in the designer, in your browser |
+| `validate [path]` | Check the project and report every problem |
+| `generate [path]` | Validate, then write the generated C++ |
+| `find <query>` | Search U8G2's displays by name or by constraint |
+| `catalogue` | Summarise every display U8G2 supports |
+| `display <setup>` | One display's record, or the board code that constructs it |
+| `toolchain status\|path\|install` | The Emscripten the designer builds with |
 
-- **`init [dir]`** writes a new project's three files into `dir` (the current
-  folder by default, created if missing) and never overwrites one. The
-  project is named after the folder unless `--name` gives a name; its target
-  has no display until you choose one in the designer, or give `--display
-  <setup>`. Until it has one, `validate` warns and `generate` refuses.
-- **`validate [path]`** checks every file and reports each problem with its
-  file, line and column, and a stable code. `--fix-names` names unnamed
-  elements in place.
-- **`generate [path]`** writes the generated sources into the project's output
-  directory (`generated/` by default), and only files it owns. The output is
-  deterministic, so it is meant to be committed: an unchanged project
-  regenerates to an empty diff, and `generate --check` fails in CI when the
-  committed code is stale. Every run reports the screen's memory cost.
-- **`design [path]`** starts a local server (127.0.0.1 only, with a per-session
-  token in its URL) and opens the designer in your browser. `--no-open`
-  prints the URL instead. The designer renders the built-in elements at once.
-  Lost the tab? Run it again. It reopens the running session.
-  Its Explorer's context menu shows a widget's C++ read-only and opens files
-  in your own editor: `--editor <command>` (or `U8G2GL_EDITOR`) names it,
-  such as `code`; otherwise the application your system associates with
-  the file is used.
-- **`display <setup>`** prints one catalogued display: its controller, size,
-  bus and wiring, the pins its constructor takes and its framebuffer. Pins
-  and bus are configured by your firmware's board; U8G2GL describes the
-  panel. `--snippet` prints the board-side code that constructs it instead,
-  with a `FILL_IN_PIN` placeholder per pin and the generated rotation macro;
-  `--rotation` and `--target` fill in its comments. The designer's target
-  section shows the same text. `u8g2gl find` searches for a setup.
-
-`u8g2gl --help` lists every command and option, including `--json` output.
+Every command and option, its exit status, its `--json` output and examples
+are in the [CLI reference](https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/cli.md).
+`u8g2gl --help` prints a summary.
 
 ## The toolchain for project widgets and Run
 
