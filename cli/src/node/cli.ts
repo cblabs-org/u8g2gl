@@ -170,8 +170,8 @@ Commands:
 Global Options:
   --json      Format output as JSON
   --no-color  Disable ANSI colour output
-  --version   Show version number
-  --help      Show help
+  --version, -v   Show version number
+  --help, -h      Show help
 
 Init Options:
   u8g2gl init [dir]                            Write u8g2gl.xml, globals.xml and
@@ -195,7 +195,8 @@ Validate Options:
                   element is an error: the build never invents identity.
   Constructs 'generate' does not build yet are reported as warnings.
   --json: { "diagnostics": [...], "errors": N, "warnings": N }
-          (+ "fixedNames": [{ "file", "names" }] with --fix-names)
+          (+ "target": { "name", "setup", "display" } when the project declares one,
+           + "fixedNames": [{ "file", "names" }] with --fix-names)
 
 Generate Options:
   u8g2gl generate [path]                       Generate from a project directory (default: .)
@@ -244,14 +245,14 @@ Design Options:
   Listens on 127.0.0.1 only. The printed URL carries a per-session token;
   requests without it are refused. A second 'design' in the same project
   attaches to the running server and prints its URL. Ctrl-C stops it.
-  --json: one line { "url", "port", "pid", "attached" }
+  --json: one line { "url", "port", "pid", "attached" }; not a project: { "error" }
 
 Toolchain Options:
   u8g2gl toolchain status                      Which Emscripten the designer would use, and why
   u8g2gl toolchain path                        Print the env script (managed) or em++ (PATH) to use
   u8g2gl toolchain install [--yes]             Install the pinned Emscripten into the user cache
-                                               (asks first, giving the size; --yes skips the
-                                               question). Size: ${INSTALLED_SIZE}
+                                               (asks first, giving the size; --yes or -y skips
+                                               the question). Size: ${INSTALLED_SIZE}
     --toolchain <managed|path>
                   For status and path: which Emscripten to look for. Default:
                   U8G2GL_TOOLCHAIN, else managed.
@@ -279,6 +280,11 @@ Display Options:
   panel. An unknown setup exits 1 with the nearest catalogued names.
   --json: { "display": {...}, "snippet": "..." }; unknown setup:
           { "display": null, "snippet": null, "diagnostics": [...], "errors": 1, "warnings": 0 }
+
+Catalogue Options:
+  u8g2gl catalogue                             Every catalogued display, summarised per controller:
+                                               its geometries, buses and setup count. No options.
+  --json: an array of every display record, as 'find' and 'display' give them
 
 Find Options:
   u8g2gl find <query>                          Free-text search (identify mode)

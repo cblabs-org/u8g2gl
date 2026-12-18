@@ -1,0 +1,604 @@
+# CLI reference
+
+`u8g2gl` is U8G2GL's command-line tool. It starts a project, validates it,
+generates the C++ your firmware compiles, serves the designer, and answers
+questions about U8G2's displays. This page covers every command and every
+option. For why the tool behaves as it does, follow the links to the
+[design spec](../design_spec.md).
+
+Run it with `npx u8g2gl`, or install the `u8g2gl` package as a development
+dependency. The examples below are real runs. Long output is trimmed where
+marked `…`, and home-directory paths and session tokens are shortened.
+
+| Command | What it is for |
+|---|---|
+| [`init`](#u8g2gl-init) | Start a new project |
+| [`design`](#u8g2gl-design) | Open a project in the designer, in your browser |
+| [`validate`](#u8g2gl-validate) | Check a project and report every problem |
+| [`generate`](#u8g2gl-generate) | Validate, then write the generated C++ |
+| [`find`](#u8g2gl-find) | Search U8G2's displays by name or by constraint |
+| [`catalogue`](#u8g2gl-catalogue) | Summarise every display U8G2 supports |
+| [`display`](#u8g2gl-display) | One display's record, or the board code that constructs it |
+| [`toolchain`](#u8g2gl-toolchain) | Show, locate or install the Emscripten the designer builds with |
+
+```
+u8g2gl [global options] <command> [command options]
+```
+
+## Global options
+
+These work with every command and may appear anywhere on the command line.
+
+| Option | Effect |
+|---|---|
+| `--json` | Print the result as JSON on stdout, for scripts, CI and agents. Each command's shape is given in its section. |
+| `--no-color` | No ANSI colour. Colour is also off when stdout is not a terminal, under `--json`, or when `NO_COLOR` is set. |
+| `--version`, `-v` | Print the CLI's version and exit. |
+| `--help`, `-h` | Print the usage summary and exit. |
+
+```console
+$ u8g2gl --version
+0.45.1
+```
+
+### Exit status
+
+Every command uses the same scheme:
+
+| Status | Meaning |
+|---|---|
+| `0` | Success. |
+| `1` | The command ran and the answer is no: the project has errors, generation was refused, `generate --check` found stale files, a display or toolchain was not found, or an unknown command was given. |
+| `2` | Usage error: a missing or misspelt option, a missing value, or no command at all. |
+
+### JSON output and diagnostics
+
+Under `--json`, the commands that read a project (`init`, `validate`,
+`generate`) report problems as a `diagnostics` array with `errors` and
+`warnings` counts. Each diagnostic is:
+
+```json
+{ "code": "U8G2GL_…", "severity": "error", "file": "screens/screen_main.xml",
+  "line": 4, "column": 9, "message": "…", "suggestions": ["…"] }
+```
+
+`code` is a stable, public API that you can branch on. `message` is prose and
+may be reworded. `suggestions` is present only when there is a fix to offer.
+Under `--json`, a usage error is JSON too, with code `U8G2GL_USAGE`, an empty
+`file`, and exit status 2. See design spec
+[§15](../design_spec.md#15-diagnostics--developer-experience) and
+[§15.3](../design_spec.md#153-every-command-is-machine-readable--d-16).
+
+### Environment variables
+
+| Variable | Read by | Effect |
+|---|---|---|
+| `NO_COLOR` | every command | Set to anything to turn colour off. |
+| `U8G2GL_EDITOR` | `design` | The editor the designer's **Open in editor** starts, such as `code` or `subl --wait`. `--editor` overrides it. |
+| `U8G2GL_TOOLCHAIN` | `design`, `toolchain` | `managed` (the default) or `path`: which Emscripten to use. `--toolchain` overrides it. Any other value is a usage error. |
+| `XDG_CACHE_HOME` (Linux), `LOCALAPPDATA` (Windows) | `toolchain`, `design` | Where the managed Emscripten is installed: `$XDG_CACHE_HOME/u8g2gl` (else `~/.cache/u8g2gl`), `%LOCALAPPDATA%\u8g2gl`, or on macOS `~/Library/Caches/u8g2gl`. |
+| `PATH` | `toolchain`, `design` | Searched for `em++` only when the `path` toolchain is asked for. |
+
+## `u8g2gl init`
+
+Starts a new project: three files that validate as they stand.
+
+```
+u8g2gl init [dir] [--name <name>] [--display <setup>]
+```
+
+| Option | Default | Effect |
+|---|---|---|
+| `dir` | `.` | The folder to write into. It is created if it does not exist. |
+| `--name <name>` | the folder's name, made valid (lower case, other characters `_`) | The project's name. |
+| `--display <setup>` | none | The target's display, a U8G2 setup name as [`display`](#u8g2gl-display) takes it. Without it, choose the display in the designer's picker. Until a display is chosen, `validate` warns and `generate` refuses. |
+
+`init` writes `u8g2gl.xml` (one target, `main`), `globals.xml` (one font) and
+`screens/screen_main.xml` (an empty screen). It never overwrites anything: a
+folder that already holds `u8g2gl.xml`, or any of the three files, is refused
+and nothing is written.
+
+**Exit status:** 0 when written; 1 when refused; 2 on a usage error.
+
+**`--json`:** `{ "files": [{ "path", "action" }], "diagnostics", "errors",
+"warnings", "project": { "dir", "name", "display" }, "next" }`. `display` is
+`null` without `--display`. When refused, `files` is `[]`.
+
+```console
+$ u8g2gl init board --display U8G2_SSD1306_128X64_NONAME_F_HW_I2C
+Created U8G2GL project 'board' in board:
+  created: u8g2gl.xml
+  created: globals.xml
+  created: screens/screen_main.xml
+
+Target 'main' uses U8G2_SSD1306_128X64_NONAME_F_HW_I2C.
+Next: u8g2gl design board
+
+$ u8g2gl init board
+u8g2gl init: 'board' is already a U8G2GL project: it has a u8g2gl.xml. init never overwrites.
+```
+
+```console
+$ u8g2gl init board2 --json
+{
+  "files": [
+    { "path": "u8g2gl.xml", "action": "created" },
+    { "path": "globals.xml", "action": "created" },
+    { "path": "screens/screen_main.xml", "action": "created" }
+  ],
+  "diagnostics": [],
+  "errors": 0,
+  "warnings": 0,
+  "project": { "dir": "board2", "name": "board2", "display": null },
+  "next": "u8g2gl design board2"
+}
+```
+
+(JSON reflowed here; the CLI prints one key per line.)
+
+## `u8g2gl design`
+
+Serves a project to the designer: a browser editor with the XML beside a live,
+pixel-exact canvas.
+
+```
+u8g2gl design [path] [--port <n>] [--no-open] [--editor <command>] [--toolchain <managed|path>]
+```
+
+| Option | Default | Effect |
+|---|---|---|
+| `path` | `.` | The project directory, which must contain `u8g2gl.xml`. |
+| `--port <n>` | any free port | The port to listen on, 0–65535. |
+| `--no-open` | opens the browser | Print the URL without opening a browser. |
+| `--editor <command>` | `U8G2GL_EDITOR`, else the app your system associates with the file | The editor **Open in editor** starts, such as `code` or `'subl --wait'`. `code`, `code-insiders` and `cursor` are opened at the line. |
+| `--toolchain <managed\|path>` | `U8G2GL_TOOLCHAIN`, else `managed` | The Emscripten this session builds with. See [`toolchain`](#u8g2gl-toolchain). |
+
+The server listens on `127.0.0.1` only. The URL it prints carries a session
+token, and requests without the token are refused. While it runs, the server
+keeps `.u8g2gl-design.lock` (which holds the token) at the project root. Add
+that file to your `.gitignore`: `design` warns you if git would offer it for
+commit. Running `design` a second time on the same project attaches to the
+running server and prints its URL, so a lost tab is one command away. Ctrl-C
+stops the server and removes the lock.
+
+**Exit status:** 0 when stopped by Ctrl-C or after attaching; 1 when the folder
+is not a project or the server cannot start; 2 on a usage error.
+
+**`--json`:** one line, `{ "url", "port", "pid", "attached" }`. For a folder
+that is not a project: `{ "error" }`.
+
+```console
+$ u8g2gl design board --no-open --port 5430
+u8g2gl design · …/board
+  → http://127.0.0.1:5430/?token=9c97…4789
+  Ctrl-C to stop.
+```
+
+```console
+$ u8g2gl design board --no-open --port 5431 --json
+{"url":"http://127.0.0.1:5431/?token=b14f…60c3","port":5431,"pid":3758,"attached":false}
+
+$ u8g2gl design empty-dir --json
+{"error":"'empty-dir' is not a U8G2GL project: it has no u8g2gl.xml. Start one with: u8g2gl init empty-dir"}
+```
+
+### How `design` and `toolchain` relate
+
+The designer draws the built-in elements without any compiler. For your
+project's **own** C++ widgets, and for the **Run** test (the generated
+firmware run frame by frame against the canvas), it compiles C++ to
+WebAssembly with [Emscripten](https://emscripten.org/), at exactly the
+version the CLI pins. `design --toolchain` and `U8G2GL_TOOLCHAIN` choose which
+Emscripten that is, the same way `toolchain status` reports it. If there is
+none, the designer offers to install it after showing the size, source and
+destination. `u8g2gl toolchain install` does the same from a terminal.
+
+## `u8g2gl validate`
+
+Checks a project, or one XML file, and reports every problem with its file,
+line, column and code.
+
+```
+u8g2gl validate [path] [--fix-names]
+```
+
+| Option | Default | Effect |
+|---|---|---|
+| `path` | `.` | A project directory, or a single XML file. |
+| `--fix-names` | off | Give every unnamed element a generated name, write the names into the source files, then validate again. |
+
+Every element needs a name, because names become identifiers in the generated
+C++ and the build never invents them (design spec
+[§13.4](../design_spec.md#134-identifier-mangling)). `validate` runs exactly
+the checks `generate` does, with one difference: a construct that `generate`
+cannot build yet is a warning here and an error there. Geometry is checked
+against the first target's display, and the last lines name that target.
+
+**Exit status:** 0 when there are no errors (warnings allowed); 1 on any error
+or a missing path.
+
+**`--json`:** `{ "diagnostics", "errors", "warnings", "target"?,
+"fixedNames"? }`. `target` (`{ "name", "setup", "display": { "width",
+"height" } }`) is present when the project declares a target. `fixedNames`
+(`[{ "file", "names" }]`) is present with `--fix-names`.
+
+```console
+$ u8g2gl validate board
+Geometry checked against target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C, 128x64); 'generate --target' checks the target it builds.
+Validation passed: 0 errors, 0 warnings.
+```
+
+The same project with an unnamed label added to its screen:
+
+```console
+$ u8g2gl validate bad
+error: screens/screen_main.xml:4:9
+   Element <u8g2gl_label> is missing a required 'name' attribute. Add an explicit name, or run 'u8g2gl validate --fix-names' to write generated names into the source.
+   |
+ 4 |         <u8g2gl_label x="4" y="4" text="Hello" font="u8g2_font_6x10_tr" />
+   |         ^^^^^^^^^^^^
+
+Geometry checked against target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C, 128x64); 'generate --target' checks the target it builds.
+Validation failed: 1 error(s), 0 warning(s).
+
+$ u8g2gl validate bad --fix-names
+Wrote 1 generated name(s) into 1 file(s):
+  screens/screen_main.xml: label_0
+
+error: screens/screen_main.xml:4:9
+   <u8g2gl_label> 'label_0' has no 'width': it is not written, no anchor settles it, and no binding supplies it (bind_width). Every element must end up fully sized (§7.2, §8.4).
+…
+Validation failed: 2 error(s), 0 warning(s).
+```
+
+```console
+$ u8g2gl validate board --json
+{
+  "diagnostics": [],
+  "errors": 0,
+  "warnings": 0,
+  "target": {
+    "name": "main",
+    "setup": "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+    "display": { "width": 128, "height": 64 }
+  }
+}
+```
+
+## `u8g2gl generate`
+
+Validates a project, then writes the C++ your firmware compiles, and reports
+what it costs.
+
+```
+u8g2gl generate [path] [--target <name>] [--out <dir>] [--check] [--target-kind <firmware|editor>]
+```
+
+| Option | Default | Effect |
+|---|---|---|
+| `path` | `.` | The project directory. |
+| `--target <name>` | the first `<target>` in `u8g2gl.xml` | The target to generate for. |
+| `--out <dir>` | the project's `<output dir="…">`, else `generated/` in the project | The output directory. `--out` is relative to where you run the command; `<output dir>` is relative to the project. |
+| `--check` | off | Write nothing, and exit 1 if any file would change. Use it in CI. |
+| `--target-kind <firmware\|editor>` | `firmware` | `editor` writes the designer's class registry (`ui_editor_registry.cpp`) and scene description (`ui_scene.json`) instead of the firmware sources, by default into `<output dir>_editor`. You rarely need it: the designer runs it for you. |
+
+`generate` is strict: any error means nothing is written. It writes only inside
+the output directory, and deletes only files that carry its `GENERATED`
+header, so your own files there are safe. The output is deterministic, so
+commit it: an unchanged project regenerates to an empty diff, and
+`generate --check` fails when the committed code is stale (design spec
+[§13.9](../design_spec.md#139-determinism)). How the generated files reach your
+build is in [§16](../design_spec.md#16-build-integration).
+
+Every run ends with a report: the memory budget
+([§18](../design_spec.md#18-memory-budget-reporting)), the generated capacities
+([§18.1](../design_spec.md#181-capacity-reporting--d-21)), and what each element
+was realised as. A cost the generator cannot know is shown as `unmeasured`,
+with the reason, and is never estimated
+([§1.3](../design_spec.md#13-honest-cost-statement)).
+
+Unlike `validate`, `generate` refuses an unknown option, because a command
+that writes files must not ignore a typo.
+
+**Exit status:** 0 on success (with `--check`, only if nothing would change);
+1 if refused, or with `--check` if any file would change; 2 on a usage error.
+
+**`--json`:** `{ "files": [{ "path", "action" }], "diagnostics", "errors",
+"warnings", "budget", "capacity", "realisation" }`. `action` is `created`,
+`updated`, `unchanged` or `deleted`: what was done, or with `--check` what
+would be done. When refused, `files` is `[]` and `budget`, `capacity` and
+`realisation` are absent. Each cost figure in `budget` is either `{ "kind":
+"measured", "bytes", "derivation" }` or `{ "kind": "unmeasured", "reason" }`,
+so branch on `kind`.
+
+```console
+$ u8g2gl generate bad
+Generated 8 firmware file(s) in bad/generated for target 'main':
+  created: u8g2gl_generated_config.h
+  created: ui.hpp
+  created: ui_subjects.cpp
+  created: ui_styles.cpp
+  created: ui_fonts.cpp
+  created: ui_images.cpp
+  created: ui.cpp
+  created: ui_screen_main.cpp
+
+u8g2gl 0.45.1 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
+
+  FLASH
+    runtime core                          unmeasured
+    …
+  RAM (static)
+    framebuffer (128x64)                  1024 bytes
+    element objects (1)                   unmeasured
+    …
+  CAPACITY (generated — see u8g2gl_generated_config.h)
+    objects, busiest screen         1 / 254   main
+    bindings, busiest object              0
+    bindings, total                       0
+    styles                                0
+
+  REALISATION (§13.5 — what each element became, and why)
+    screen 'main': 1 object(s), 0 element(s) as draw calls
+      label_0                 u8g2gl_label          object     class_backed  [amendment]
+    …
+```
+
+After the label's text is edited and the project is not regenerated:
+
+```console
+$ u8g2gl generate bad --check
+Generated files in bad/generated are out of date (target 'main'):
+  would update: ui_screen_main.cpp
+
+u8g2gl 0.45.1 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
+…
+```
+
+A misspelt option:
+
+```console
+$ u8g2gl generate bad --taget main
+Error: Unknown option for generate: --taget
+Run 'u8g2gl --help' for generate's options.
+
+$ u8g2gl generate bad --taget main --json
+{
+  "files": [],
+  "diagnostics": [
+    {
+      "code": "U8G2GL_USAGE",
+      "severity": "error",
+      "file": "",
+      "line": 1,
+      "column": 1,
+      "message": "Unknown option for generate: --taget"
+    }
+  ],
+  "errors": 1,
+  "warnings": 0
+}
+```
+
+## `u8g2gl find`
+
+Searches U8G2's display catalogue. It has three modes.
+
+```
+u8g2gl find <query>                                   identify: free-text search
+u8g2gl find [constraints…]                            source: displays meeting every constraint
+u8g2gl find --compare <setup1> <setup2> [<setup>…]    compare: the fields that differ
+```
+
+| Option | Effect |
+|---|---|
+| `--compare` | Compare mode: the setups that follow are compared field by field. At least two are needed. |
+| `--min-width <pixels>` | Source mode: at least this wide. |
+| `--max-width <pixels>` | Source mode: at most this wide. |
+| `--height <pixels>` | Source mode: exactly this high. |
+| `--bus <i2c\|spi\|parallel>` | Source mode: this bus family. |
+| `--max-framebuffer <bytes>` | Source mode: a full framebuffer no larger than this. |
+| `--controller-family <name>` | Source mode: controllers starting with this, such as `SSD13`. |
+| `--fits <board\|bytes>` | Source mode: rate each display's framebuffer against this much SRAM. Takes a board (`esp32dev`, `esp32`, `esp8266`, `uno`, `atmega328p`, `mega`, `atmega2560`, `rp2040`, `pico`, `stm32f103`, `bluepill`) or a size (`532480`, `520kb`, `1mb`). |
+
+Any constraint selects source mode. There are no defaults: a constraint you
+leave out does not filter anything.
+
+**Exit status:** 0 when the search ran, even when nothing matched; 2 when
+identify mode has no query, or compare mode has fewer than two setups.
+
+**`--json`:** identify and source modes print an array of display records
+(the same record [`display --json`](#u8g2gl-display) gives). Compare mode
+prints `{ "setups", "notFound", "records", … }`.
+
+```console
+$ u8g2gl find "SSD1306 128x64 i2c"
+Found 707 matching displays:
+
+  U8G2_SSD1306_128X64_ALT0_F_2ND_HW_I2C          128x64     I2C (2nd_hardware)
+  U8G2_SSD1306_128X64_ALT0_F_HW_I2C              128x64     I2C (hardware)
+  U8G2_SSD1306_128X64_ALT0_F_SW_I2C              128x64     I2C (software)
+  U8G2_SSD1306_128X64_NONAME_F_2ND_HW_I2C        128x64     I2C (2nd_hardware)
+  U8G2_SSD1306_128X64_NONAME_F_HW_I2C            128x64     I2C (hardware)
+  …
+```
+
+```console
+$ u8g2gl find --height 64 --bus spi --controller-family SSD13 --fits esp32dev
+Found 80 matching displays:
+
+SETUP                                        GEOMETRY   RAM        HEADROOM
+-----------------------------------------------------------------------------------
+U8G2_SSD1305_128X64_ADAFRUIT_F_2ND_4W_HW_SPI 128x64     1.0 KB     comfortable
+U8G2_SSD1305_128X64_ADAFRUIT_F_4W_HW_SPI     128x64     1.0 KB     comfortable
+…
+```
+
+```console
+$ u8g2gl find --compare U8G2_SSD1306_128X64_NONAME_F_HW_I2C U8G2_SH1106_128X64_NONAME_F_HW_I2C
+Comparison of 2 displays (showing differing fields):
+
+FIELD                U8G2_SSD1306_128X64_NONAME_F_HW_   U8G2_SH1106_128X64_NONAME_F_HW_I
+------------------------------------------------------------------------------------------
+controller           SSD1306                            SH1106
+driver               u8x8_d_ssd1306_128x64_noname       u8x8_d_sh1106_128x64_noname
+setup                U8G2_SSD1306_128X64_NONAME_F_HW_   U8G2_SH1106_128X64_NONAME_F_HW_I
+xOffset.default      0                                  2
+xOffset.flipmode     0                                  2
+```
+
+## `u8g2gl catalogue`
+
+Summarises every display in the catalogue, one row per controller. It takes no
+options beyond the global ones.
+
+```
+u8g2gl catalogue
+```
+
+**Exit status:** 0.
+
+**`--json`:** an array of every display record, not the per-controller summary.
+
+```console
+$ u8g2gl catalogue
+U8G2 Display Catalogue (1637 displays across 81 controllers)
+
+CONTROLLER       GEOMETRIES                     BUSES                TOTAL
+----------------------------------------------------------------------------
+CH1120           128x160                        i2c, parallel, spi   10
+GP1247AI         253x63                         spi                  3
+…
+```
+
+## `u8g2gl display`
+
+One display's record, or the board-side code that constructs it.
+
+```
+u8g2gl display <setup> [--snippet] [--rotation <r>] [--target <name>]
+```
+
+| Option | Default | Effect |
+|---|---|---|
+| `setup` | required | A U8G2 setup name, such as `U8G2_SSD1306_128X64_NONAME_F_HW_I2C`. [`find`](#u8g2gl-find) searches for one. |
+| `--snippet` | off | Print only the board-side code: includes, a `FILL_IN_PIN` placeholder per pin, the constructor with `U8G2GL_TARGET_ROTATION`, and `setup()`. The designer's target section shows the same text. |
+| `--rotation <r>` | `R0` | The rotation the snippet's comment names, in any spelling the schema accepts. |
+| `--target <name>` | `main` | The target the snippet's comments name. |
+
+U8G2GL describes the panel. Its pins and bus belong to your firmware's board,
+so the snippet is a starting point for your board file, not generated code.
+
+**Exit status:** 0; 1 for an unknown setup, which lists the nearest catalogued
+names; 2 on a usage error.
+
+**`--json`:** `{ "display": {…}, "snippet": "…" }`, with both present whether
+or not `--snippet` is given. For an unknown setup: `{ "display": null,
+"snippet": null, "diagnostics", "errors": 1, "warnings": 0 }`.
+
+```console
+$ u8g2gl display U8G2_SSD1306_128X64_NONAME_F_HW_I2C
+U8G2_SSD1306_128X64_NONAME_F_HW_I2C
+controller   SSD1306
+size         128x64 (native, before rotation)
+bus          i2c, HW_I2C (hardware)
+pins         reset (optional: U8X8_PIN_NONE), clock (optional: U8X8_PIN_NONE), data (optional: U8X8_PIN_NONE)
+framebuffer  1024 bytes (16x8 tiles)
+
+Pins and bus are configured by your firmware's board; U8G2GL describes the panel.
+Board-side code: u8g2gl display U8G2_SSD1306_128X64_NONAME_F_HW_I2C --snippet [--rotation <r>] [--target <name>]
+```
+
+```console
+$ u8g2gl display U8G2_SSD1306_128X64_NONAME_F_HW_I2C --snippet --rotation R2
+// Board-side construction of U8G2_SSD1306_128X64_NONAME_F_HW_I2C for target 'main'.
+// A starting point for your firmware's board file (e.g. board.h), not
+// generated code: U8G2GL describes the panel; the pins and bus are your board's.
+
+#include <U8g2lib.h>
+#include "ui.hpp"  // generated by u8g2gl, in the project's output directory
+
+// Replace each FILL_IN_PIN with your board's pin; the build stops until you do.
+#define DISPLAY_RESET FILL_IN_PIN  // GPIO wired to the panel's RESET, or U8X8_PIN_NONE (U8G2's default)
+#define DISPLAY_CLOCK FILL_IN_PIN  // GPIO wired to the panel's CLOCK, or U8X8_PIN_NONE (U8G2's default)
+#define DISPLAY_DATA  FILL_IN_PIN  // GPIO wired to the panel's DATA, or U8X8_PIN_NONE (U8G2's default)
+
+// U8G2GL_TARGET_ROTATION comes from ui.hpp; at this target's rotation it is U8G2_R2.
+U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2GL_TARGET_ROTATION, DISPLAY_RESET, DISPLAY_CLOCK, DISPLAY_DATA);
+
+void setup() {
+    // U8G2 can't know your panel's I2C address. If it isn't U8G2's default,
+    // set it before begin(), in U8G2's 8-bit form (the 7-bit address * 2):
+    // display.setI2CAddress(0x3C * 2);
+    display.begin();
+    if (!ui_display_matches(display)) {
+        /* the panel or rotation differs from target 'main' */
+    }
+    ui_init();
+}
+```
+
+```console
+$ u8g2gl display U8G2_SSD1306_128X64_NONAM_F_HW_I2C
+Error: Unknown display setup 'U8G2_SSD1306_128X64_NONAM_F_HW_I2C': not in the U8G2 display catalogue. Did you mean: U8G2_SSD1306_128X64_NONAME_F_HW_I2C, U8G2_SSD1306_128X64_NONAME_F_SW_I2C, U8G2_SSD1309_128X64_NONAME0_F_HW_I2C, U8G2_SSD1309_128X64_NONAME2_F_HW_I2C, U8G2_SSD1312_128X64_NONAME_F_HW_I2C, U8G2_SSD1315_128X64_NONAME_F_HW_I2C?
+```
+
+## `u8g2gl toolchain`
+
+Shows, locates or installs the Emscripten the designer compiles your widgets
+and the Run test with. See [How `design` and `toolchain`
+relate](#how-design-and-toolchain-relate).
+
+```
+u8g2gl toolchain status  [--toolchain <managed|path>]
+u8g2gl toolchain path    [--toolchain <managed|path>]
+u8g2gl toolchain install [--yes]
+```
+
+| Verb or option | Effect |
+|---|---|
+| `u8g2gl toolchain status` | Which Emscripten the designer would use, and why. |
+| `u8g2gl toolchain path` | Print what to use: the managed install's env script, or the `em++` on `PATH`. |
+| `u8g2gl toolchain install` | Install the pinned Emscripten into your user cache. It asks first and states the size: about 1.3 GB installed, about 2 GB once in use. |
+| `--yes`, `-y` | `install` only: install without asking. Without a terminal to ask on, `install` installs nothing unless `--yes` is given. |
+| `--toolchain <managed\|path>` | `status` and `path` only: which Emscripten to look for. Default: `U8G2GL_TOOLCHAIN`, else `managed`. |
+
+The managed install, U8G2GL's own, is the default. An `em++` on `PATH` is used
+only when `--toolchain path` or `U8G2GL_TOOLCHAIN=path` asks for it, and only
+at exactly the pinned version. Neither falls back to the other. An emsdk you
+installed yourself is never modified.
+
+**Exit status:** 0 when the toolchain asked for is usable (or `install`
+installed it, or it was already there); 1 when it is missing, you declined, or
+the install failed; 2 on a usage error.
+
+**`--json`:** one line.
+- `status`: `{ "required", "request", "selected", "reason", "path", "managed", "notes" }`.
+- `path`: `{ "source", "version", "emxx", "envScript"? }`, or `{ "error" }` when there is none.
+- `install`: `{ "outcome": "already" | "installed" | "declined" | "failed", … }`, with `toolchain` when one is usable and `error` when it failed.
+
+```console
+$ u8g2gl toolchain status
+Emscripten 5.0.3: using the managed install, ~/Library/Caches/u8g2gl/emsdk-5.0.3/emsdk_env.sh
+  why:     the default; an em++ on PATH is used only when U8G2GL_TOOLCHAIN=path or --toolchain path asks for it
+  PATH:    no em++
+  managed: installed (~/Library/Caches/u8g2gl/emsdk-5.0.3)
+
+$ u8g2gl toolchain path
+~/Library/Caches/u8g2gl/emsdk-5.0.3/emsdk_env.sh
+
+$ u8g2gl toolchain status --toolchain path
+Emscripten 5.0.3: none available. --toolchain path asks for Emscripten 5.0.3 on PATH, and there is no em++ on PATH. Put Emscripten 5.0.3's em++ on PATH, or drop --toolchain path to use U8G2GL's own install ('u8g2gl toolchain install' installs it).
+  PATH:    no em++
+  managed: installed (~/Library/Caches/u8g2gl/emsdk-5.0.3)
+
+$ u8g2gl toolchain install
+Emscripten 5.0.3 is already available (the managed install, ~/Library/Caches/u8g2gl/emsdk-5.0.3/emsdk_env.sh); nothing to install.
+```
+
+```console
+$ u8g2gl toolchain path --json
+{"source":"managed","version":"5.0.3","emxx":"~/Library/Caches/u8g2gl/emsdk-5.0.3/upstream/emscripten/em++","envScript":"~/Library/Caches/u8g2gl/emsdk-5.0.3/emsdk_env.sh"}
+```
+
+(The CLI prints absolute paths; `~` here stands for your home directory.)

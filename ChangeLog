@@ -89,7 +89,18 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-17	cli v0.45.xx	U8G2GL
-  * 0.45.0: the designer's Layout only draws a layout + C++ widget's
+  * 0.45.1: the CLI reference, docs/reference/cli.md, new: every command
+    and option, its defaults, exit status, --json shape and examples taken
+    from real runs, the global options and the environment variables the
+    CLI reads. u8g2gl --help gains a Catalogue section and names -h, -v and
+    toolchain install's -y, validate's "target" key and design's refusal
+    under --json. cli/test/integration/cli-reference.test.ts keeps the
+    code, --help and the reference in step: every dispatched command and
+    every option its parser compares must appear in its own section of
+    both. The npm README's command list now points at the reference (D-1
+    WO1). No behaviour change. Runtime and schema unchanged; no golden
+    moves.
+  * 0.45.0:the designer's Layout only draws a layout + C++ widget's
     plain view even when its instance writes static children or the
     active sample set has <data> rows for it. Built as the class it
     extends, the instance is now given none of its class's inputs: its
