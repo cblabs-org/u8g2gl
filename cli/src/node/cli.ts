@@ -194,6 +194,7 @@ Validate Options:
                   source files, then re-validate. Without it, an unnamed
                   element is an error: the build never invents identity.
   Constructs 'generate' does not build yet are reported as warnings.
+  An unknown option or a second path is a usage error (exit 2).
   --json: { "diagnostics": [...], "errors": N, "warnings": N }
           (+ "target": { "name", "setup", "display" } when the project declares one,
            + "fixedNames": [{ "file", "names" }] with --fix-names)
@@ -283,7 +284,8 @@ Display Options:
 
 Catalogue Options:
   u8g2gl catalogue                             Every catalogued display, summarised per controller:
-                                               its geometries, buses and setup count. No options.
+                                               its buses, setup count and geometries. Any argument
+                                               is a usage error (exit 2).
   --json: an array of every display record, as 'find' and 'display' give them
 
 Find Options:
@@ -297,6 +299,13 @@ Find Options:
     --max-framebuffer <bytes>  Maximum static framebuffer size in bytes
     --controller-family <name> Controller prefix (e.g. SSD13)
     --fits <board|bytes>       Evaluate SRAM headroom (e.g. esp32dev, 520kb)
+  A controller, a WxH size or a bus family named in a query narrows the result;
+  other words only rank it. A query and constraints together, --compare with a
+  constraint, an unknown option or an unreadable value is a usage error (exit 2).
+  An unknown --compare setup exits 1 with the nearest catalogued names.
+  --json: identify and source: an array of display records; compare:
+          { "setups", "notFound", "records", "differences" }, and for an unknown
+          setup "records": [] with "diagnostics", "errors", "warnings"
 `);
 }
 
@@ -315,35 +324,32 @@ function parseFitsRam(fitsArg: string): number | undefined {
     return known;
   }
 
-  if (normalized.endsWith('kb') || normalized.endsWith('k')) {
-    const num = parseFloat(normalized);
-    if (!Number.isNaN(num)) {
-      return Math.round(num * 1024);
-    }
+  // The whole value must read as a size: parseFloat would take '12abc' as 12.
+  const match = /^(\d+(?:\.\d+)?)(kb|k|mb|m)?$/.exec(normalized);
+  if (!match) {
+    return undefined;
   }
-
-  if (normalized.endsWith('mb') || normalized.endsWith('m')) {
-    const num = parseFloat(normalized);
-    if (!Number.isNaN(num)) {
-      return Math.round(num * 1024 * 1024);
-    }
-  }
-
-  const numeric = parseInt(normalized, 10);
-  if (!Number.isNaN(numeric) && numeric > 0) {
-    return numeric;
-  }
-
-  return undefined;
+  const unit = match[2] === undefined ? 1 : match[2].startsWith('k') ? 1024 : 1024 * 1024;
+  const bytes = Math.round(Number(match[1]) * unit);
+  return bytes > 0 ? bytes : undefined;
 }
 
 /**
  * @brief Handles the `catalogue` subcommand (enumerate mode).
  *
+ * It takes nothing beyond the global options, and says so rather than
+ * ignoring a word it was given: `catalogue SSD1306` is a search meant for
+ * `find`, and quietly printing all 1,637 displays would hide that.
+ *
+ * @param args Subcommand arguments, global flags already removed.
  * @param json Whether to output JSON.
  * @param useColor Whether ANSI colouring is enabled.
  */
-function handleCatalogueCommand(json: boolean, useColor: boolean): void {
+function handleCatalogueCommand(args: readonly string[], json: boolean, useColor: boolean): void {
+  if (args.length > 0) {
+    exitWithUsageError(json, `catalogue takes no arguments; got '${args.join(' ')}'. To search, use 'u8g2gl find'.`, 'catalogue');
+  }
+
   const displays = enumerateDisplays(CATALOGUE);
 
   if (json) {
@@ -354,81 +360,169 @@ function handleCatalogueCommand(json: boolean, useColor: boolean): void {
   console.log(formatCatalogueSummary(displays, { color: useColor }));
 }
 
+/** What `find` was asked for: one of its three modes. */
+type FindArgs =
+  | { readonly mode: 'identify'; readonly query: string }
+  | { readonly mode: 'source'; readonly constraints: SourceConstraints }
+  | { readonly mode: 'compare'; readonly setups: readonly string[] };
+
+// positiveWholeNumber
+// A count of pixels or bytes as typed: digits only, above zero. Anything else
+// is undefined, so `--height 0` or `--min-width wide` is refused rather than
+// becoming a NaN that silently filters everything or nothing.
+//   text — the option's value as typed
+function positiveWholeNumber(text: string): number | undefined {
+  if (!/^\d+$/.test(text)) {
+    return undefined;
+  }
+  const value = Number(text);
+  return value > 0 && Number.isSafeInteger(value) ? value : undefined;
+}
+
+// parseFindArgs
+// Parses `find <query>`, `find [constraints…]` or `find --compare <setup>…`,
+// or reports a usage error and exits 2. Strict, as generate and display are
+// (CLI 0.45.3): an unknown option, a constraint with no value or one it cannot
+// read, a constraint beside a free-text query, and --compare beside a
+// constraint are each refused. Before, each was dropped without a word, and a
+// dropped `--bus foo` still switched to constraint search and listed every
+// display.
+//   args — subcommand arguments, global flags already removed
+//   json — whether --json was given, so the refusal takes the JSON shape too
+function parseFindArgs(args: readonly string[], json: boolean): FindArgs {
+  const usage = (message: string): never => exitWithUsageError(json, message, 'find');
+
+  // --- Step 1: Read every argument, refusing what cannot be read ---
+  let compare = false;
+  const words: string[] = [];
+  const constraints: {
+    minWidth?: number;
+    maxWidth?: number;
+    height?: number;
+    bus?: BusFamily;
+    maxFramebuffer?: number;
+    controllerFamily?: string;
+    fitsTarget?: FitsTarget;
+  } = {};
+  let constraintGiven: string | undefined;
+
+  for (let i = 0; i < args.length; i++) {
+    const arg = args[i] ?? '';
+    if (arg === '--compare') {
+      compare = true;
+      continue;
+    }
+    if (!arg.startsWith('-')) {
+      words.push(arg);
+      continue;
+    }
+
+    // Every other option is a constraint, and takes a value.
+    const value = args[i + 1];
+    const isConstraint =
+      arg === '--min-width' ||
+      arg === '--max-width' ||
+      arg === '--height' ||
+      arg === '--max-framebuffer' ||
+      arg === '--bus' ||
+      arg === '--controller-family' ||
+      arg === '--fits';
+    if (!isConstraint) {
+      usage(`Unknown option for find: ${arg}`);
+    }
+    if (value === undefined || value.startsWith('-')) {
+      usage(`${arg} requires a value.`);
+    }
+    const text = value ?? '';
+    i++;
+    constraintGiven ??= arg;
+
+    if (arg === '--bus') {
+      const family = text.toLowerCase();
+      if (family !== 'i2c' && family !== 'spi' && family !== 'parallel') {
+        usage(`--bus '${text}' is not a bus family; expected i2c, spi or parallel.`);
+      }
+      constraints.bus = family as BusFamily;
+    } else if (arg === '--controller-family') {
+      constraints.controllerFamily = text;
+    } else if (arg === '--fits') {
+      const ram = parseFitsRam(text);
+      if (ram === undefined) {
+        usage(`--fits '${text}' is neither a known board (${Object.keys(KNOWN_TARGET_RAM).join(', ')}) nor a size such as 532480, 520kb or 1mb.`);
+      }
+      constraints.fitsTarget = { boardRam: ram ?? 0 };
+    } else {
+      const amount = positiveWholeNumber(text);
+      if (amount === undefined) {
+        usage(`${arg} '${text}' is not a whole number above zero.`);
+      }
+      if (arg === '--min-width') constraints.minWidth = amount;
+      else if (arg === '--max-width') constraints.maxWidth = amount;
+      else if (arg === '--height') constraints.height = amount;
+      else constraints.maxFramebuffer = amount;
+    }
+  }
+
+  // --- Step 2: Settle the one mode the arguments ask for ---
+  if (compare) {
+    if (constraintGiven !== undefined) {
+      usage(`--compare takes setup names only; ${constraintGiven} belongs to a constraint search.`);
+    }
+    if (words.length < 2) {
+      usage('--compare requires at least two setup names.');
+    }
+    return { mode: 'compare', setups: words };
+  }
+  if (constraintGiven !== undefined) {
+    if (words.length > 0) {
+      usage(`find takes a query or constraints, not both; got the query '${words.join(' ')}' with ${constraintGiven}.`);
+    }
+    return { mode: 'source', constraints };
+  }
+  const query = words.join(' ').trim();
+  if (query === '') {
+    usage('find needs a query or constraints, e.g. u8g2gl find "SSD1306 128x64 i2c".');
+  }
+  return { mode: 'identify', query };
+}
+
 /**
  * @brief Handles the `find` subcommand across identify, source, and compare modes.
+ *
+ * Compare mode refuses an unknown setup as `display` does, exit 1 with the
+ * nearest catalogued names, and compares nothing: a table of the setups that
+ * were found would pass for an answer about the ones that were not.
  *
  * @param args Subcommand argument array.
  * @param json Whether to output JSON.
  * @param useColor Whether ANSI colouring is enabled.
  */
 function handleFindCommand(args: readonly string[], json: boolean, useColor: boolean): void {
-  // --- Step 1: Detect mode flags and arguments ---
-  let isCompare = false;
-  const compareSetups: string[] = [];
+  const parsed = parseFindArgs(args, json);
 
-  let minWidth: number | undefined;
-  let maxWidth: number | undefined;
-  let height: number | undefined;
-  let bus: BusFamily | undefined;
-  let maxFramebuffer: number | undefined;
-  let controllerFamily: string | undefined;
-  let fitsTarget: FitsTarget | undefined;
-  let hasSourceFlags = false;
-
-  const queryTokens: string[] = [];
-
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
-    if (!arg) {
-      continue;
-    }
-
-    if (arg === '--compare') {
-      isCompare = true;
-    } else if (arg === '--min-width' && i + 1 < args.length) {
-      minWidth = parseInt(args[++i] ?? '', 10);
-      hasSourceFlags = true;
-    } else if (arg === '--max-width' && i + 1 < args.length) {
-      maxWidth = parseInt(args[++i] ?? '', 10);
-      hasSourceFlags = true;
-    } else if (arg === '--height' && i + 1 < args.length) {
-      height = parseInt(args[++i] ?? '', 10);
-      hasSourceFlags = true;
-    } else if (arg === '--bus' && i + 1 < args.length) {
-      const b = (args[++i] ?? '').toLowerCase();
-      if (b === 'i2c' || b === 'spi' || b === 'parallel') {
-        bus = b as BusFamily;
-      }
-      hasSourceFlags = true;
-    } else if (arg === '--max-framebuffer' && i + 1 < args.length) {
-      maxFramebuffer = parseInt(args[++i] ?? '', 10);
-      hasSourceFlags = true;
-    } else if (arg === '--controller-family' && i + 1 < args.length) {
-      controllerFamily = args[++i];
-      hasSourceFlags = true;
-    } else if (arg === '--fits' && i + 1 < args.length) {
-      const ram = parseFitsRam(args[++i] ?? '');
-      if (ram !== undefined) {
-        fitsTarget = { boardRam: ram };
-      }
-      hasSourceFlags = true;
-    } else if (!arg.startsWith('-')) {
-      if (isCompare) {
-        compareSetups.push(arg);
+  // --- Step 1: Compare mode ---
+  if (parsed.mode === 'compare') {
+    const compareResult = compareDisplays(CATALOGUE, parsed.setups);
+    if (compareResult.notFound.length > 0) {
+      const diagnostics = compareResult.notFound.flatMap((setup) => {
+        const found = lookupSetup(setup);
+        return 'diagnostic' in found ? [found.diagnostic] : [];
+      });
+      if (json) {
+        console.log(
+          JSON.stringify(
+            { ...compareResult, records: [], differences: {}, diagnostics, errors: diagnostics.length, warnings: 0 },
+            null,
+            2,
+          ),
+        );
       } else {
-        queryTokens.push(arg);
+        for (const diagnostic of diagnostics) {
+          console.error(`Error: ${diagnostic.message}`);
+        }
       }
+      process.exit(1);
     }
-  }
-
-  // --- Step 2: Dispatch to Compare Mode ---
-  if (isCompare) {
-    if (compareSetups.length < 2) {
-      console.error('Error: --compare requires at least two setup names.');
-      process.exit(2);
-    }
-
-    const compareResult = compareDisplays(CATALOGUE, compareSetups);
 
     if (json) {
       console.log(JSON.stringify(compareResult, null, 2));
@@ -439,19 +533,9 @@ function handleFindCommand(args: readonly string[], json: boolean, useColor: boo
     return;
   }
 
-  // --- Step 3: Dispatch to Source Mode ---
-  if (hasSourceFlags) {
-    const constraints: SourceConstraints = {
-      ...(minWidth !== undefined ? { minWidth } : {}),
-      ...(maxWidth !== undefined ? { maxWidth } : {}),
-      ...(height !== undefined ? { height } : {}),
-      ...(bus !== undefined ? { bus } : {}),
-      ...(maxFramebuffer !== undefined ? { maxFramebuffer } : {}),
-      ...(controllerFamily !== undefined ? { controllerFamily } : {}),
-      ...(fitsTarget !== undefined ? { fitsTarget } : {}),
-    };
-
-    const sourceResult = sourceDisplay(CATALOGUE, constraints);
+  // --- Step 2: Source mode ---
+  if (parsed.mode === 'source') {
+    const sourceResult = sourceDisplay(CATALOGUE, parsed.constraints);
 
     if (json) {
       // Machine-readable contract: array of matched DisplayRecord entries (§15.3)
@@ -463,15 +547,8 @@ function handleFindCommand(args: readonly string[], json: boolean, useColor: boo
     return;
   }
 
-  // --- Step 4: Dispatch to Identify Mode (Default) ---
-  const queryString = queryTokens.join(' ').trim();
-  if (!queryString) {
-    console.error('Error: Please provide a search query for find (e.g. u8g2gl find "SSD1306 128x64 i2c").');
-    printUsage();
-    process.exit(2);
-  }
-
-  const result = identifyDisplay(CATALOGUE, queryString);
+  // --- Step 3: Identify mode ---
+  const result = identifyDisplay(CATALOGUE, parsed.query);
 
   if (json) {
     // Machine-readable contract: array of matched DisplayRecord entries (§15.3, [D-16])
@@ -615,6 +692,36 @@ function loadOrExit(targetArg: string, json: boolean, jsonExtra: Record<string, 
   }
 }
 
+/** What `validate` was asked for. */
+interface ValidateArgs {
+  readonly path: string;
+  readonly fixNames: boolean;
+}
+
+// parseValidateArgs
+// Parses `validate [path] [--fix-names]`, or reports a usage error and exits 2.
+// Strict since CLI 0.45.3, as generate is: `validate --fixnames` used to pass
+// without fixing a name, and a second path was never validated. A flag is
+// never taken for a path, so `validate --fix-names` alone validates '.'.
+//   args — subcommand arguments, global flags already removed
+//   json — whether --json was given, so the refusal takes the JSON shape too
+function parseValidateArgs(args: readonly string[], json: boolean): ValidateArgs {
+  let path: string | undefined;
+  let fixNames = false;
+  for (const arg of args) {
+    if (arg === '--fix-names') {
+      fixNames = true;
+    } else if (arg.startsWith('-')) {
+      exitWithUsageError(json, `Unknown option for validate: ${arg}`, 'validate');
+    } else if (path === undefined) {
+      path = arg;
+    } else {
+      exitWithUsageError(json, `validate takes one path; got '${path}' and '${arg}'.`, 'validate');
+    }
+  }
+  return { path: path ?? '.', fixNames };
+}
+
 /**
  * @brief Executes the `validate` subcommand across a project directory or single XML file.
  *
@@ -636,11 +743,7 @@ function loadOrExit(targetArg: string, json: boolean, jsonExtra: Record<string, 
  * @param useColor Whether ANSI colouring is enabled.
  */
 function handleValidateCommand(args: readonly string[], json: boolean, useColor: boolean): void {
-  const fixNames = args.includes('--fix-names');
-  // Only positional arguments name a target; a flag must never be mistaken for
-  // a path, or `validate --fix-names` alone would look for a file called
-  // '--fix-names'.
-  const targetArg = args.find((a) => !a.startsWith('-')) ?? '.';
+  const { path: targetArg, fixNames } = parseValidateArgs(args, json);
   const failureExtra = fixNames ? { fixedNames: [] } : {};
 
   if (!existsSync(resolve(process.cwd(), targetArg))) {
@@ -807,8 +910,8 @@ function exitWithUsageError(json: boolean, message: string, command = 'generate'
 // parseGenerateArgs
 // Parses `generate [path] --target <name> --out <dir> --check
 // --target-kind <kind>`, or reports a
-// usage error and exits 2. Strict, unlike `validate`: a mistyped flag on a
-// command that writes files must not be silently ignored.
+// usage error and exits 2. Strict, as every command's parser is: a mistyped
+// flag on a command that writes files must not be silently ignored.
 //   args — subcommand arguments, global flags already removed
 //   json — whether --json was given, so the refusal takes the JSON shape too
 function parseGenerateArgs(args: readonly string[], json: boolean): GenerateArgs {
@@ -1181,7 +1284,7 @@ export async function runCli(rawArgs: readonly string[]): Promise<void> {
   }
 
   if (subcommand === 'catalogue') {
-    handleCatalogueCommand(json, useColor);
+    handleCatalogueCommand(subcommandArgs, json, useColor);
     return;
   }
 

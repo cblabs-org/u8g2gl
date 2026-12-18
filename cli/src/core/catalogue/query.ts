@@ -170,6 +170,11 @@ function parseGeometryToken(token: string): { width: number; height: number } | 
  * and bus interfaces. Employs fuzzy edit-distance matching for controller typos
  * and generates actionable diagnostic messages on query misses.
  *
+ * What the query names outright narrows the result: a controller (exact or
+ * fuzzy), a `WxH` size and a bus family are filters, and the remaining words
+ * only rank. Before CLI 0.45.3 all of them only ranked, so "SSD1306 128x64 i2c"
+ * matched 707 displays, SPI and parallel ones among them.
+ *
  * @param catalogue Complete catalogue of displays.
  * @param query Free-text query string (e.g. "1.3 inch SH1106 128x64 i2c").
  * @return Ranked IdentifyResult with matches, notes, and suggestions.
@@ -266,6 +271,18 @@ export function identifyDisplay(
   const scored: ScoredRecord[] = [];
 
   for (const record of catalogue) {
+    // What the query names is a filter, not a preference: a record of another
+    // controller, size or bus family is not a candidate at all.
+    if (matchedController && record.controller !== matchedController) {
+      continue;
+    }
+    if (targetWidth !== undefined && (record.width !== targetWidth || record.height !== targetHeight)) {
+      continue;
+    }
+    if (targetBusFamily && record.bus.family !== targetBusFamily) {
+      continue;
+    }
+
     let score = 0;
 
     // Controller scoring
@@ -347,7 +364,22 @@ export function identifyDisplay(
         )
       ).sort();
 
-      if (targetWidth !== undefined && targetHeight !== undefined) {
+      // Step 2 has already refused a size the controller lacks, so with a
+      // controller named, an empty result means its bus family is missing.
+      const families = Array.from(
+        new Set(
+          catalogue
+            .filter((d) => d.controller === matchedController)
+            .filter((d) => targetWidth === undefined || (d.width === targetWidth && d.height === targetHeight))
+            .map((d) => d.bus.family)
+        )
+      ).sort();
+
+      if (targetBusFamily && !families.includes(targetBusFamily)) {
+        const at = targetWidth !== undefined ? ` at ${targetWidth}x${targetHeight}` : '';
+        message = `${matchedController}${at} has no ${targetBusFamily} setup. Buses it has${at}: ${families.join(', ')}.`;
+        suggestions.push(...families);
+      } else if (targetWidth !== undefined && targetHeight !== undefined) {
         message = `${matchedController} is supported at ${geometries.join(', ')}, but not at ${targetWidth}x${targetHeight}. Supported: ${geometries.join(', ')}`;
         suggestions.push(...geometries);
       } else {

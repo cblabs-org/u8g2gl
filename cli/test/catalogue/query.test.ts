@@ -43,6 +43,41 @@ describe('Catalogue Query Engine (§5.2)', () => {
       expect(hwI2c).toBeDefined();
     });
 
+    it('narrows to what the query names: a controller, a size and a bus family filter, not just rank', () => {
+      // Before CLI 0.45.3 these only raised a record's score, and the query
+      // matched 707 displays, SPI and parallel among them.
+      const result = identifyDisplay(CATALOGUE, 'SSD1306 128x64 i2c');
+      const expected = CATALOGUE.filter(
+        (d) => d.controller === 'SSD1306' && d.width === 128 && d.height === 64 && d.bus.family === 'i2c',
+      );
+
+      expect(result.matches.map((m) => m.setup).sort()).toEqual(expected.map((d) => d.setup).sort());
+    });
+
+    it('filters on a bus family alone, keeping every controller', () => {
+      const result = identifyDisplay(CATALOGUE, '128x64 spi');
+
+      expect(result.matches.length).toBeGreaterThan(0);
+      for (const match of result.matches) {
+        expect(match.bus.family).toBe('spi');
+        expect([match.width, match.height]).toEqual([128, 64]);
+      }
+      expect(new Set(result.matches.map((m) => m.controller)).size).toBeGreaterThan(1);
+    });
+
+    it('says so when the controller has no setup on the bus asked for', () => {
+      const result = identifyDisplay(CATALOGUE, 'GP1247AI i2c');
+
+      expect(result.matches).toHaveLength(0);
+      expect(result.message).toBe('GP1247AI has no i2c setup. Buses it has: spi.');
+    });
+
+    it('filters a fuzzy controller match to that controller', () => {
+      const result = identifyDisplay(CATALOGUE, 'SSD1036');
+
+      expect(new Set(result.matches.map((m) => m.controller))).toEqual(new Set(['SSD1306']));
+    });
+
     it('fuzzy-matches "SSD1036" to SSD1306 entries', () => {
       const result = identifyDisplay(CATALOGUE, 'SSD1036');
 

@@ -44,9 +44,9 @@ const GLOBAL = 'global';
 const PARSERS: Readonly<Record<string, { readonly file: string; readonly fn: string } | null>> = {
   [GLOBAL]: { file: 'cli.ts', fn: 'runCli' },
   init: { file: 'init-command.ts', fn: 'parseInitArgs' },
-  validate: { file: 'cli.ts', fn: 'handleValidateCommand' },
+  validate: { file: 'cli.ts', fn: 'parseValidateArgs' },
   generate: { file: 'cli.ts', fn: 'parseGenerateArgs' },
-  find: { file: 'cli.ts', fn: 'handleFindCommand' },
+  find: { file: 'cli.ts', fn: 'parseFindArgs' },
   catalogue: null,
   display: { file: 'cli.ts', fn: 'parseDisplayArgs' },
   design: { file: 'design/design-command.ts', fn: 'parseDesignArgs' },

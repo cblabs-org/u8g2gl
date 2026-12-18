@@ -38,7 +38,7 @@ These work with every command and may appear anywhere on the command line.
 
 ```console
 $ u8g2gl --version
-0.45.1
+0.45.3
 ```
 
 ### Exit status
@@ -49,7 +49,7 @@ Every command uses the same scheme:
 |---|---|
 | `0` | Success. |
 | `1` | The command ran and the answer is no: the project has errors, generation was refused, `generate --check` found stale files, a display or toolchain was not found, or an unknown command was given. |
-| `2` | Usage error: a missing or misspelt option, a missing value, or no command at all. |
+| `2` | Usage error: a missing or misspelt option, a missing or unreadable value, an argument the command does not take, or no command at all. Every command refuses these rather than ignoring them. |
 
 ### JSON output and diagnostics
 
@@ -214,8 +214,17 @@ the checks `generate` does, with one difference: a construct that `generate`
 cannot build yet is a warning here and an error there. Geometry is checked
 against the first target's display, and the last lines name that target.
 
+An unknown option or a second path is a usage error, so a misspelt
+`--fix-names` is refused rather than passing without fixing anything:
+
+```console
+$ u8g2gl validate board --fixnames
+Error: Unknown option for validate: --fixnames
+Run 'u8g2gl --help' for validate's options.
+```
+
 **Exit status:** 0 when there are no errors (warnings allowed); 1 on any error
-or a missing path.
+or a missing path; 2 on a usage error.
 
 **`--json`:** `{ "diagnostics", "errors", "warnings", "target"?,
 "fixedNames"? }`. `target` (`{ "name", "setup", "display": { "width",
@@ -297,8 +306,8 @@ was realised as. A cost the generator cannot know is shown as `unmeasured`,
 with the reason, and is never estimated
 ([§1.3](../design_spec.md#13-honest-cost-statement)).
 
-Unlike `validate`, `generate` refuses an unknown option, because a command
-that writes files must not ignore a typo.
+Like every command, `generate` refuses an unknown option rather than ignoring
+a typo.
 
 **Exit status:** 0 on success (with `--check`, only if nothing would change);
 1 if refused, or with `--check` if any file would change; 2 on a usage error.
@@ -323,7 +332,7 @@ Generated 8 firmware file(s) in bad/generated for target 'main':
   created: ui.cpp
   created: ui_screen_main.cpp
 
-u8g2gl 0.45.1 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
+u8g2gl 0.45.3 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
 
   FLASH
     runtime core                          unmeasured
@@ -351,7 +360,7 @@ $ u8g2gl generate bad --check
 Generated files in bad/generated are out of date (target 'main'):
   would update: ui_screen_main.cpp
 
-u8g2gl 0.45.1 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
+u8g2gl 0.45.3 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
 …
 ```
 
@@ -402,61 +411,89 @@ u8g2gl find --compare <setup1> <setup2> [<setup>…]    compare: the fields that
 | `--fits <board\|bytes>` | Source mode: rate each display's framebuffer against this much SRAM. Takes a board (`esp32dev`, `esp32`, `esp8266`, `uno`, `atmega328p`, `mega`, `atmega2560`, `rp2040`, `pico`, `stm32f103`, `bluepill`) or a size (`532480`, `520kb`, `1mb`). |
 
 Any constraint selects source mode. There are no defaults: a constraint you
-leave out does not filter anything.
+leave out does not filter anything. In identify mode, a controller, a `WxH`
+size and a bus family (`i2c`, `spi`, `parallel`) named in the query narrow
+the result to displays that have them; the other words only rank it. A
+misspelt controller is matched to the nearest one, and the output says so.
 
-**Exit status:** 0 when the search ran, even when nothing matched; 2 when
-identify mode has no query, or compare mode has fewer than two setups.
+`find` refuses what it cannot read: an unknown option, a constraint with no
+value, a `--bus` other than `i2c`, `spi` or `parallel`, a `--fits` that is
+neither a board nor a size, a width, height or framebuffer that is not a whole
+number above zero, a query together with constraints, and `--compare` together
+with a constraint. Each is a usage error. In compare mode, a setup that is not
+in the catalogue is refused as [`display`](#u8g2gl-display) refuses one, with
+the nearest names, and nothing is compared.
+
+**Exit status:** 0 when the search ran, even when nothing matched; 1 when a
+`--compare` setup is not in the catalogue; 2 on a usage error, including no
+query in identify mode and fewer than two setups in compare mode.
 
 **`--json`:** identify and source modes print an array of display records
 (the same record [`display --json`](#u8g2gl-display) gives). Compare mode
-prints `{ "setups", "notFound", "records", … }`.
+prints `{ "setups", "notFound", "records", "differences" }`; when a setup is
+not found, `records` is `[]` and `diagnostics` (one `U8G2GL_UNKNOWN_DISPLAY`
+each, with `suggestions`), `errors` and `warnings` are added.
 
 ```console
 $ u8g2gl find "SSD1306 128x64 i2c"
-Found 707 matching displays:
+Found 9 matching displays:
 
-  U8G2_SSD1306_128X64_ALT0_F_2ND_HW_I2C          128x64     I2C (2nd_hardware)
-  U8G2_SSD1306_128X64_ALT0_F_HW_I2C              128x64     I2C (hardware)
-  U8G2_SSD1306_128X64_ALT0_F_SW_I2C              128x64     I2C (software)
-  U8G2_SSD1306_128X64_NONAME_F_2ND_HW_I2C        128x64     I2C (2nd_hardware)
-  U8G2_SSD1306_128X64_NONAME_F_HW_I2C            128x64     I2C (hardware)
+  U8G2_SSD1306_128X64_ALT0_F_2ND_HW_I2C    128x64  I2C (2nd_hardware)
+  U8G2_SSD1306_128X64_ALT0_F_HW_I2C        128x64  I2C (hardware)
+  U8G2_SSD1306_128X64_ALT0_F_SW_I2C        128x64  I2C (software)
+  U8G2_SSD1306_128X64_NONAME_F_2ND_HW_I2C  128x64  I2C (2nd_hardware)
+  U8G2_SSD1306_128X64_NONAME_F_HW_I2C      128x64  I2C (hardware)
   …
+
+$ u8g2gl find "GP1247AI i2c"
+GP1247AI has no i2c setup. Buses it has: spi.
+
+Suggestions: spi
 ```
 
 ```console
 $ u8g2gl find --height 64 --bus spi --controller-family SSD13 --fits esp32dev
 Found 80 matching displays:
 
-SETUP                                        GEOMETRY   RAM        HEADROOM
------------------------------------------------------------------------------------
-U8G2_SSD1305_128X64_ADAFRUIT_F_2ND_4W_HW_SPI 128x64     1.0 KB     comfortable
-U8G2_SSD1305_128X64_ADAFRUIT_F_4W_HW_SPI     128x64     1.0 KB     comfortable
+SETUP                                            GEOMETRY  RAM     HEADROOM
+------------------------------------------------------------------------------
+U8G2_SSD1305_128X64_ADAFRUIT_F_2ND_4W_HW_SPI     128x64    1.0 KB  comfortable
+U8G2_SSD1305_128X64_ADAFRUIT_F_4W_HW_SPI         128x64    1.0 KB  comfortable
 …
+
+$ u8g2gl find --bus foo
+Error: --bus 'foo' is not a bus family; expected i2c, spi or parallel.
+Run 'u8g2gl --help' for find's options.
 ```
 
 ```console
 $ u8g2gl find --compare U8G2_SSD1306_128X64_NONAME_F_HW_I2C U8G2_SH1106_128X64_NONAME_F_HW_I2C
 Comparison of 2 displays (showing differing fields):
 
-FIELD                U8G2_SSD1306_128X64_NONAME_F_HW_   U8G2_SH1106_128X64_NONAME_F_HW_I
-------------------------------------------------------------------------------------------
-controller           SSD1306                            SH1106
-driver               u8x8_d_ssd1306_128x64_noname       u8x8_d_sh1106_128x64_noname
-setup                U8G2_SSD1306_128X64_NONAME_F_HW_   U8G2_SH1106_128X64_NONAME_F_HW_I
-xOffset.default      0                                  2
-xOffset.flipmode     0                                  2
+FIELD             U8G2_SSD1306_128X64_NONAME_F_HW_I2C  U8G2_SH1106_128X64_NONAME_F_HW_I2C
+-----------------------------------------------------------------------------------------
+controller        SSD1306                              SH1106
+driver            u8x8_d_ssd1306_128x64_noname         u8x8_d_sh1106_128x64_noname
+setup             U8G2_SSD1306_128X64_NONAME_F_HW_I2C  U8G2_SH1106_128X64_NONAME_F_HW_I2C
+xOffset.default   0                                    2
+xOffset.flipmode  0                                    2
+
+$ u8g2gl find --compare U8G2_SSD1306_128X64_NONAME_F_HW_I2C U8G2_SSD1306_128X64_NONAM_F_HW_I2C
+Error: Unknown display setup 'U8G2_SSD1306_128X64_NONAM_F_HW_I2C': not in the U8G2 display catalogue. Did you mean: U8G2_SSD1306_128X64_NONAME_F_HW_I2C, U8G2_SSD1306_128X64_NONAME_F_SW_I2C, U8G2_SSD1309_128X64_NONAME0_F_HW_I2C, U8G2_SSD1309_128X64_NONAME2_F_HW_I2C, U8G2_SSD1312_128X64_NONAME_F_HW_I2C, U8G2_SSD1315_128X64_NONAME_F_HW_I2C?
 ```
 
 ## `u8g2gl catalogue`
 
-Summarises every display in the catalogue, one row per controller. It takes no
-options beyond the global ones.
+Summarises every display in the catalogue, one row per controller: its bus
+families, how many setups it has, and every size it comes in. It takes no
+arguments beyond the global options; anything else is a usage error. To
+search, use [`find`](#u8g2gl-find).
 
 ```
 u8g2gl catalogue
 ```
 
-**Exit status:** 0.
+**Exit status:** 0; 2 on a usage error.
 
 **`--json`:** an array of every display record, not the per-controller summary.
 
@@ -464,10 +501,10 @@ u8g2gl catalogue
 $ u8g2gl catalogue
 U8G2 Display Catalogue (1637 displays across 81 controllers)
 
-CONTROLLER       GEOMETRIES                     BUSES                TOTAL
-----------------------------------------------------------------------------
-CH1120           128x160                        i2c, parallel, spi   10
-GP1247AI         253x63                         spi                  3
+CONTROLLER   BUSES               TOTAL  GEOMETRIES
+------------------------------------------------------------------------------------------------------------------------
+CH1120       i2c, parallel, spi     10  128x160
+GP1247AI     spi                     3  253x63
 …
 ```
 

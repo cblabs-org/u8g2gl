@@ -73,6 +73,25 @@ describe('format-display (§5.2)', () => {
     });
   });
 
+  describe('formatSourceResult column widths', () => {
+    it('keeps the longest setup name clear of the next column', () => {
+      // The 44-wide SETUP column ran a 44-character name into GEOMETRY.
+      const result = sourceDisplay(CATALOGUE, { height: 64, bus: 'spi', controllerFamily: 'SSD13' });
+      const shown = result.matches.slice(0, 30);
+      const longest = Math.max(...shown.map((m) => m.record.setup.length));
+      const lines = formatSourceResult(result, { color: false }).split('\n');
+      const header = lines.find((line) => line.startsWith('SETUP')) ?? '';
+      const geometryColumn = header.indexOf('GEOMETRY');
+
+      expect(longest).toBeGreaterThanOrEqual(44);
+      expect(geometryColumn).toBeGreaterThan(longest);
+      for (const item of shown) {
+        const row = lines.find((line) => line.startsWith(`${item.record.setup} `)) ?? '';
+        expect(row.slice(geometryColumn - 1, geometryColumn + 1)).toMatch(/^ \d/);
+      }
+    });
+  });
+
   describe('formatCompareResult', () => {
     it('formats difference table for two variants', () => {
       const result = compareDisplays(CATALOGUE, [
@@ -88,6 +107,20 @@ describe('format-display (§5.2)', () => {
       expect(formatted).toContain('software');
     });
 
+    it('prints every setup name in full, with each value under its own name', () => {
+      // Before CLI 0.45.3 the columns were 34 wide and cut names at 32.
+      const setups = ['U8G2_SSD1306_128X64_NONAME_F_HW_I2C', 'U8G2_SSD1305_128X64_ADAFRUIT_F_2ND_4W_HW_SPI'];
+      const lines = formatCompareResult(compareDisplays(CATALOGUE, setups), { color: false }).split('\n');
+      const header = lines.find((line) => line.startsWith('FIELD')) ?? '';
+
+      expect(header).toContain(setups[0]);
+      expect(header).toContain(setups[1]);
+      const secondColumn = header.indexOf(setups[1] as string);
+      const setupRow = lines.find((line) => line.startsWith('setup ')) ?? '';
+      expect(setupRow.indexOf(setups[1] as string)).toBe(secondColumn);
+      expect(setupRow.slice(0, secondColumn)).toMatch(/ $/);
+    });
+
     it('handles identical displays gracefully', () => {
       const result = compareDisplays(CATALOGUE, [
         'U8G2_SSD1306_128X64_NONAME_F_HW_I2C',
@@ -100,6 +133,22 @@ describe('format-display (§5.2)', () => {
   });
 
   describe('formatCatalogueSummary', () => {
+    it('lists every controller geometry in full', () => {
+      // GEOMETRIES was cut at 28 characters: 14 controllers lost sizes,
+      // SSD1306 most of its 80-character list.
+      const lines = formatCatalogueSummary(enumerateDisplays(CATALOGUE), { color: false }).split('\n');
+      const byController = new Map<string, Set<string>>();
+      for (const d of CATALOGUE) {
+        const sizes = byController.get(d.controller) ?? new Set<string>();
+        sizes.add(`${d.width}x${d.height}`);
+        byController.set(d.controller, sizes);
+      }
+      for (const [controller, sizes] of byController) {
+        const row = lines.find((line) => line.startsWith(`${controller} `)) ?? '';
+        expect(row).toContain([...sizes].sort().join(', '));
+      }
+    });
+
     it('formats summary table across controllers', () => {
       const displays = enumerateDisplays(CATALOGUE);
       const formatted = formatCatalogueSummary(displays, { color: false });
