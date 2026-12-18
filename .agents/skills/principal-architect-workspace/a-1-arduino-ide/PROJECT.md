@@ -1,0 +1,22 @@
+# A-1: Arduino IDE support
+
+**Status: APPROVED by the owner 2026-12-18 ("Approve all three": D-1, A-1 and M-1 as planned, every decision as recommended).**
+
+**Plan:** [PLAN-A-1.md](PLAN-A-1.md) (the Arduino addendum to D-1's plan).
+**Base:** U8G2GL `origin/main` @ `10d604bd`.
+**Source:** the owner, 2026-12-18: "can we make the tutorials work for arduino users too - since much of his userbase seems to be arduino based?". Settles design_spec Q-18.
+
+## Approved scope
+
+- **WO1:** how the generated capacities reach the runtime without build flags — options put to the owner as a decision **before any code**.
+- **WO2:** a flattened Arduino ZIP library built by a script per release (Library Manager stays out of scope).
+- **WO3:** `u8g2gl init` gets an Arduino option that lays the project out as a sketch, with a starter `.ino`.
+- **WO4:** CI compiles a scenario's generated project with `arduino-cli` for an ESP32 (downloads of `arduino-cli` and the ESP32 core approved with the plan).
+- Classic 8-bit AVR stays out of scope (design_spec D-1), stated up front in the docs.
+
+## Status log
+
+| Date | Event |
+|---|---|
+| 2026-12-18 | Plan drafted as D-1's Arduino addendum. |
+| 2026-12-18 | **Approved.** Owner, verbatim: "Approve all three". WO1 (options) started by the PA. |
