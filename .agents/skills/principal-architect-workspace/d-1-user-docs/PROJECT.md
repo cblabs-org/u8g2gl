@@ -23,3 +23,4 @@
 | 2026-12-17 | Plan drafted after the owner's request. |
 | 2026-12-18 | Arduino addendum after the owner's "can we make the tutorials work for arduino users too". |
 | 2026-12-18 | **Approved.** Owner, verbatim: "Approve all three". WO1 issued. |
+| 2026-12-18 | **WO1 merged** (#109). WO2 (element and file-format reference) and WO3 (tutorial capture) issued side by side, as the plan allows; they touch disjoint files. Owner, verbatim, on the footprint findings: "please raise an issue to capture the findings. I would prefer us to move forward to the documentation production." (issue #114). |
