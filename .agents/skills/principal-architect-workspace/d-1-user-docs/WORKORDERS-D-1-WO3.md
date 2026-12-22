@@ -88,3 +88,21 @@ and WO4–WO5, which will use what you build.
 - the check shown failing for each case, then passing;
 - every suite's result, including `test:scenarios` with shots off and then on;
 - your commit SHAs.
+
+---
+
+## PA verification (2026-12-22)
+
+- **Raster flags:** the PA added them to `designer/playwright.config.ts`, for shot runs only. The worker needed them, but the file was outside its Boundary.
+- **Results:**
+  - check tests 17/17;
+  - the anchor and UI-only checks pass;
+  - typecheck passes;
+  - scenarios 4/4 with shots off, writing no files;
+  - scenarios 4/4 with shots on, run twice: all 9 images byte-identical across the runs. Smoke is 388 KB and departures 16 KB.
+- **Browser:** run locally on the cached Chromium rev 1260 headless shell, through a scratch config. The lockfile's rev 1248 isn't downloaded on this machine.
+- **For WO4:**
+  - shots at `Zoom: fit` show a 128×64 panel small, so tutorial anchors should zoom the canvas;
+  - `05-bind-text` shows an empty label, since no value is set yet, which illustrates nothing;
+  - `03-add-label`'s status bar reads "editor Wasm: waiting for a display" before the first save. Pick anchors where the result is visible.
+- **The designer's theme is dark by design** (ui_spec §8), so the shots are dark. The WO's "light theme" doesn't apply.
