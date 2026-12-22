@@ -24,7 +24,7 @@ import {
   staticChildNamesOf,
 } from '../../src/core/parser/index.js';
 import { validate, type ValidateInput } from '../../src/core/validator/index.js';
-import { DIAGNOSTIC_CODES, type Diagnostic } from '../../src/core/schema/diagnostic.js';
+import type { Diagnostic } from '../../src/core/schema/diagnostic.js';
 import type { WidgetManifest } from '../../src/core/schema/widget-manifest.js';
 import { CATALOGUE } from '../../src/data/catalogue.js';
 import { frameworkRegistry } from '../helpers/manifest-registry.js';
