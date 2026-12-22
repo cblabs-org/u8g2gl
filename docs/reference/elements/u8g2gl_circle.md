@@ -25,12 +25,12 @@ It also takes the [common attributes](common.md) `name`. A drawing element takes
 
 ## Bindings
 
-Each takes a subject's name, bare (`bind_text="station"`), and redraws when the firmware sets it ([§8.4](../../design_spec.md#84-binding-forms)). An enum subject binds wherever an int one does.
+Each takes a subject's name, bare (`bind_x="offset"`), and redraws when the firmware sets it ([§8.4](../../design_spec.md#84-binding-forms)). An enum subject binds wherever an int one does.
 
-| Attribute | Subject types | Drives | Format attribute | Declared by |
+| Attribute | Subject types | What it does | Format attribute | Declared by |
 |---|---|---|---|---|
-| `bind_x` | `int` | the `x` property, read at draw time | — | `u8g2gl_circle` |
-| `bind_y` | `int` | the `y` property, read at draw time | — | `u8g2gl_circle` |
+| `bind_x` | `int` | Moves it horizontally: the subject is its centre x. | — | `u8g2gl_circle` |
+| `bind_y` | `int` | Moves it vertically: the subject is its centre y. | — | `u8g2gl_circle` |
 
 **Conditions.** A [condition](common.md#conditions) child (`<bind_flag_if_eq>`, `<bind_flag_if_not_eq>`, `<bind_flag_if_gt>`, `<bind_flag_if_lt>`) sets its `hidden` flag from a subject.
 A drawing element has no object, so it cannot be `disabled`; `hidden` compiles to a guard around its draw call.

@@ -72,6 +72,23 @@ An event is a child element of a class-backed element, run on a trigger ([§12.3
 
 `press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>` ([§12.2](../../design_spec.md#122-focus-ring)). `value_changed` fires only on an element whose input changes its value: `u8g2gl_switch`, and elements extending it.
 
+## Child events
+
+The events each element offers its C++ ancestors' `on_child_event()` hook, as its manifest declares them with `<event>` ([§6.5](../../design_spec.md#child-events-for-c-extensions), [how they work](../attributes.md#child-events)). An element also fires every event of the elements it extends: every class-backed element extends `u8g2gl_obj`.
+
+| Element | Event (`U8G2GL_TRIGGER_…`) | Fires when |
+|---|---|---|
+| [`u8g2gl_obj`](u8g2gl_obj.md) | `press` | A press reached it while it had focus, after its own response and its event_cb callbacks. |
+| [`u8g2gl_obj`](u8g2gl_obj.md) | `long_press` | A long press reached it while it had focus, after its event_cb callbacks. |
+| [`u8g2gl_obj`](u8g2gl_obj.md) | `focus_gained` | The focus ring moved onto it, including when its screen is entered. |
+| [`u8g2gl_obj`](u8g2gl_obj.md) | `focus_lost` | The focus ring moved off it, including when its screen is left. |
+| [`u8g2gl_clock`](u8g2gl_clock.md) | `minute_changed` | The minute it shows changed, including when its time first became known. |
+| [`u8g2gl_clock`](u8g2gl_clock.md) | `time_unknown` | Its known time became unknown (--:--); not repeated while it stays so. |
+| [`u8g2gl_label`](u8g2gl_label.md) | `scroll_cycle` | A scroll completed a cycle: scroll_circular text wrapped round, scroll text is back at its start, or text that fits ended a static_dwell_ms. |
+| [`u8g2gl_label`](u8g2gl_label.md) | `overflow_changed` | Its text started or stopped being wider than its box, in any long_mode. |
+| [`u8g2gl_progress_bar`](u8g2gl_progress_bar.md) | `animation_done` | Its animated fill reached its value; not for an instant change (animate_duration_ms 0). |
+| [`u8g2gl_switch`](u8g2gl_switch.md) | `value_changed` | A press toggled it, after its event_cb callbacks. |
+
 ## Types
 
 What a property's value may be, by the type its page gives ([§13.2](../../design_spec.md#132-type-mapping)):

@@ -518,15 +518,28 @@ An event on an element is offered to its parent, then the parent's parent, until
 a hook returns `true`. The element itself is never offered its own event. These
 are C++ only; none has an XML trigger beyond the three above.
 
-| Element | Event (`U8G2GL_TRIGGER_…`) | Fires when |
-|---|---|---|
-| Any element | `PRESS`, `LONG_PRESS` | A press or long press reaches it while it has focus, after its own events |
-| Any element | `FOCUS_GAINED`, `FOCUS_LOST` | Focus moves onto it or off it |
-| `u8g2gl_switch` | `VALUE_CHANGED` | Input toggles it |
-| `u8g2gl_label` | `SCROLL_CYCLE` | Its scrolling text completes a cycle, or text that fits ends a `static_dwell_ms` |
-| `u8g2gl_label` | `OVERFLOW_CHANGED` | Its text starts or stops being wider than its box |
-| `u8g2gl_progress_bar` | `ANIMATION_DONE` | Its animated fill reaches its value |
-| `u8g2gl_clock` | `MINUTE_CHANGED` | The minute it shows changes, including when the time first becomes known |
-| `u8g2gl_clock` | `TIME_UNKNOWN` | Its known time becomes unknown (`--:--`) |
+Which events each element fires is declared in its manifest, one `<event>`
+per event, and listed in the generated
+[child events table](elements/common.md#child-events) and on each element's
+page. An element fires its own events and those of every element it extends,
+so every class-backed element fires `u8g2gl_obj`'s `press`, `long_press`,
+`focus_gained` and `focus_lost`.
+
+A widget with a C++ class of its own declares the events its class offers
+the same way, as a `<event name help>` in its `<api>`: one of the runtime's
+`u8g2gl_trigger_t` values, named without its `U8G2GL_TRIGGER_` prefix. The
+declaration documents the widget for its users and the designer; it generates
+nothing. A name the runtime does not have is `U8G2GL_INVALID_ENUM_VALUE`, and a
+layout-only widget, which has no class to fire one, is refused an `<event>`.
+
+<!-- check: widget -->
+```xml
+<widget name="wd_fader" extends="u8g2gl_obj">
+    <api label="Fader" category="Indicators" description="A box that fades between two levels.">
+        <prop name="level" type="int" default="0" setter="set_level" help="The level it fades to." />
+        <event name="animation_done" help="A fade reached its level." />
+    </api>
+</widget>
+```
 
 A widget's own C++ is covered in [project files](project-files.md#widgets).

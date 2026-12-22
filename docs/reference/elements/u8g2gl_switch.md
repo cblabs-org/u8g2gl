@@ -23,16 +23,15 @@ It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hce
 
 ## Bindings
 
-Each takes a subject's name, bare (`bind_text="station"`), and redraws when the firmware sets it ([§8.4](../../design_spec.md#84-binding-forms)). An enum subject binds wherever an int one does.
+Each takes a subject's name, bare (`bind_x="offset"`), and redraws when the firmware sets it ([§8.4](../../design_spec.md#84-binding-forms)). An enum subject binds wherever an int one does.
 
-| Attribute | Subject types | Drives | Format attribute | Declared by |
+| Attribute | Subject types | What it does | Format attribute | Declared by |
 |---|---|---|---|---|
-| `bind_text` | `string`, `int` | `bind_text()` | `bind_text_fmt`: a `printf` format for an int subject | `u8g2gl_obj` |
-| `bind_x` | `int` | `bind_x()` | — | `u8g2gl_obj` |
-| `bind_y` | `int` | `bind_y()` | — | `u8g2gl_obj` |
-| `bind_width` | `int` | `bind_width()` | — | `u8g2gl_obj` |
-| `bind_height` | `int` | `bind_height()` | — | `u8g2gl_obj` |
-| `bind_value` | `bool` | `bind_value()` | — | `u8g2gl_switch` |
+| `bind_x` | `int` | Moves the element horizontally: the subject is its x. | — | `u8g2gl_obj` |
+| `bind_y` | `int` | Moves the element vertically: the subject is its y. | — | `u8g2gl_obj` |
+| `bind_width` | `int` | Resizes the element horizontally: the subject is its width. | — | `u8g2gl_obj` |
+| `bind_height` | `int` | Resizes the element vertically: the subject is its height. | — | `u8g2gl_obj` |
+| `bind_value` | `bool` | Turns the switch on or off from a bool subject; a press on the focused switch writes the subject back. | — | `u8g2gl_switch` |
 
 **Conditions.** A [condition](common.md#conditions) child (`<bind_flag_if_eq>`, `<bind_flag_if_not_eq>`, `<bind_flag_if_gt>`, `<bind_flag_if_lt>`) sets its `hidden` or `disabled` flag from a subject.
 
@@ -46,7 +45,17 @@ An event child — `<screen_load_event>`, `<screen_back_event>`, `<event_cb>` �
 | `long_press` | When a long press reaches it while it has focus, so only when the screen's focus ring lists it |
 | `value_changed` | When input changes its value. A press changes it first, then runs the `press` events, then these |
 
-A C++ class extending it can also hear the [child events](../attributes.md#child-events) the runtime offers its parents.
+### Child events
+
+What it offers its C++ ancestors' `on_child_event()` hook ([child events](../attributes.md#child-events)). `press`, `long_press` and `value_changed` are also the XML triggers above; the rest reach C++ only.
+
+| Event (`U8G2GL_TRIGGER_…`) | Fires when | Declared by |
+|---|---|---|
+| `press` | A press reached it while it had focus, after its own response and its event_cb callbacks. | `u8g2gl_obj` |
+| `long_press` | A long press reached it while it had focus, after its event_cb callbacks. | `u8g2gl_obj` |
+| `focus_gained` | The focus ring moved onto it, including when its screen is entered. | `u8g2gl_obj` |
+| `focus_lost` | The focus ring moved off it, including when its screen is left. | `u8g2gl_obj` |
+| `value_changed` | A press toggled it, after its event_cb callbacks. | `u8g2gl_switch` |
 
 ## Static children
 
