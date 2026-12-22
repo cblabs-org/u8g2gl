@@ -2,7 +2,7 @@
 <widget name="u8g2gl_switch" extends="u8g2gl_obj">
   <api label="Switch" category="Controls" description="An on/off toggle showing a boolean value." icon="toggle-right">
     <prop name="value" type="bool" setter="set_value" default="false"
-          help="Initial switch toggle state (true = ON, false = OFF)." />
+          help="Whether the switch starts on (true) or off (false). A press on it while it has focus toggles it." />
     <bind name="bind_value" type="bool" setter="bind_value" />
   </api>
 </widget>

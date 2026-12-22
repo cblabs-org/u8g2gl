@@ -2,7 +2,7 @@
 <widget name="u8g2gl_clock" extends="u8g2gl_obj">
   <api label="Clock" category="Text" description="A time of day shown as text in a chosen format, with an optional blinking colon." icon="clock">
     <prop name="time" type="int" setter="set_time" default="0"
-          help="Initial epoch time in seconds." />
+          help="The time shown until bind_time drives it, in epoch seconds." />
     <prop name="format" type="enum" setter="set_format"
           values="hh_mm,hh_mm_ss" default="hh_mm"
           emit="U8G2GL_CLOCK_{VALUE^^}"
@@ -12,7 +12,7 @@
     <prop name="secondary_font" type="font" setter="set_secondary_font"
           help="Secondary U8G2 font for seconds digits." />
     <prop name="blink" type="bool" setter="set_blink" default="true"
-          help="Enable 1Hz colon blink animation." />
+          help="true blinks the colon once a second." />
     <bind name="bind_time" type="time" setter="bind_time" />
   </api>
 </widget>

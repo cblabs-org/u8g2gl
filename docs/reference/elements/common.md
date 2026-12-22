@@ -10,12 +10,14 @@ What every element accepts beyond the properties its own page lists. Geometry is
 | Attribute | Values | Description |
 |---|---|---|
 | `name` | Lowercase letters, digits and `_`, starting with a letter, unique in its screen | The element's identity: its C++ variable (`ui_obj_<name>`), and how focus rings, sample sets and the designer refer to it. Every element needs one; `validate --fix-names` writes generated names in. No `__`, and nothing starting `u8g2gl_` or `ui_`. ([spec](../../design_spec.md#134-identifier-mangling)) |
-| `right` | int | Distance from the container's right edge to the element's, instead of `x`. Two of `x`, `width` and `right` determine the third; all three is an error. Rectangular elements only. ([spec](../../design_spec.md#72-build-time-layout-helpers)) |
-| `bottom` | int | Distance from the container's bottom edge, instead of `y`, on the same terms as `right`. ([spec](../../design_spec.md#72-build-time-layout-helpers)) |
-| `hcenter` | `true`, `false` | Centre the element horizontally in its container, instead of `x`. An odd remainder rounds down. Rectangular elements only. ([spec](../../design_spec.md#72-build-time-layout-helpers)) |
-| `vcenter` | `true`, `false` | Centre the element vertically in its container, instead of `y`. ([spec](../../design_spec.md#72-build-time-layout-helpers)) |
+| `right` | int | Places the element horizontally by its distance from the container's **right** edge, instead of `x` (which measures from the left). `right="0"` puts it flush against the right edge on a display of any width. Two of `x`, `width` and `right` fix the third; all three is an error. Rectangular elements only. ([spec](../../design_spec.md#72-build-time-layout-helpers)) |
+| `bottom` | int | Places the element vertically by its distance from the container's **bottom** edge, instead of `y` (which measures from the top), on the same terms as `right`. ([spec](../../design_spec.md#72-build-time-layout-helpers)) |
+| `hcenter` | `true`, `false` | `true` places the element horizontally in the middle of its container, instead of `x` or `right`. It needs a `width`. An odd remainder rounds down. Rectangular elements only. ([spec](../../design_spec.md#72-build-time-layout-helpers)) |
+| `vcenter` | `true`, `false` | `true` places the element vertically in the middle of its container, instead of `y` or `bottom`, on the same terms as `hcenter`. ([spec](../../design_spec.md#72-build-time-layout-helpers)) |
 | `style` | A style name | A named style to apply. It is applied first, then each `<style name>` child in order, so a later one wins; the element's own attributes win over all of them. ([spec](../../design_spec.md#10-styling)) |
-| `focus_style` | A style name | A named style applied while the element has focus, and removed when it loses it. Only a member of the screen's focus ring ever has focus. ([spec](../../design_spec.md#122-focus-ring)) |
+| `focus_style` | A style name | A named style applied while the element has focus, and removed when it loses it. Only a member of the screen's focus ring ever has focus, so on any other element, or on a drawing element, it is a warning (`U8G2GL_INERT_FOCUS_STYLE`). ([spec](../../design_spec.md#122-focus-ring)) |
+
+Each axis chooses for itself which edge it measures from: `x` or `right` (or `hcenter`) horizontally, `y` or `bottom` (or `vcenter`) vertically. So `right="0" y="0"` is the top-right corner, on any display width. See [anchors and centring](../attributes.md#anchors-and-centring) for a worked example.
 
 The anchors and centring switches apply only to a rectangular element, one whose manifest declares `x`, `y`, `width` and `height`; on a line, pixel, circle, ellipse or triangle each is an error. All of them resolve to literal coordinates at build time; nothing of them ships to the device ([§7.2](../../design_spec.md#72-build-time-layout-helpers)).
 

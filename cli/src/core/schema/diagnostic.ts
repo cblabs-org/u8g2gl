@@ -563,6 +563,15 @@ export const DIAGNOSTIC_CODES = {
    * located at the event, naming the element.
    */
   PRESS_UNREACHABLE: 'U8G2GL_PRESS_UNREACHABLE',
+  /**
+   * A `focus_style` that can never apply (§12.2): only a member of its
+   * screen's focus ring is ever focused, so the attribute does nothing on an
+   * element no ring lists — which includes every element inside a composite's
+   * `<view>` — or on a drawing element, which has no object to focus. A
+   * warning, like the other "can never happen" input checks, located at the
+   * attribute, naming the element (D-1 WO2a).
+   */
+  INERT_FOCUS_STYLE: 'U8G2GL_INERT_FOCUS_STYLE',
 } as const;
 
 /**

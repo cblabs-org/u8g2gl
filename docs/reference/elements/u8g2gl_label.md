@@ -15,8 +15,8 @@ One line of text, clipped, cut short with dots, or scrolled when it is too long.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `text` | [string](common.md#types) | `""` |  | Static display text. Overridden when bind_text is active. |
-| `font` | [font](common.md#types) | **required** | a font name | U8G2 font for rendering. |
+| `text` | [string](common.md#types) | `""` |  | The text shown, until bind_text drives it. |
+| `font` | [font](common.md#types) | **required** | a font name | The font the text is drawn in. |
 | `align` | [enum](common.md#types) | `left` | `left`, `center`, `right` | Horizontal text alignment within bounds. |
 | `valign` | [enum](common.md#types) | `center` | `top`, `center`, `bottom` | Vertical text alignment within bounds: the top or bottom of the font's glyph box at the label's edge, or centred. A style property, as align is. |
 | `long_mode` | [enum](common.md#types) | `clip` | `clip`, `dots`, `scroll`, `scroll_circular` | Overflow behaviour when text exceeds the widget width: clip hard-clips at the bounds; dots draws as many whole characters as fit, then an ellipsis, aligned as fitting text is; scroll and scroll_circular marquee the text. Labels are single-line, so there is no wrap. |

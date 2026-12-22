@@ -15,20 +15,20 @@ The base element: a positioned, styled rectangle that can hold other elements.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `x` | [int](common.md#types) | — |  | Left edge in device pixels. |
-| `y` | [int](common.md#types) | — |  | Top edge in device pixels. |
-| `width` | [int](common.md#types) | — |  | Width in device pixels. |
-| `height` | [int](common.md#types) | — |  | Height in device pixels. |
+| `x` | [int](common.md#types) | — |  | Left edge, in pixels from its container's left edge. |
+| `y` | [int](common.md#types) | — |  | Top edge, in pixels from its container's top edge. |
+| `width` | [int](common.md#types) | — |  | Width in pixels. |
+| `height` | [int](common.md#types) | — |  | Height in pixels. |
 | `overflow` | [enum](common.md#types) | `clip` | `clip`, `visible` | What its drawing is clipped to: clip, its own box; visible, its container's clip, so it can draw past its own box but never past its container or the panel. |
-| `hidden` | [bool](common.md#types) | `false` | `true`, `false` | Exclude from rendering. |
-| `disabled` | [bool](common.md#types) | `false` | `true`, `false` | Disable object interaction. |
-| `font` | [font](common.md#types) | — | a font name | Resolved U8G2 font. |
-| `draw_color` | [color](common.md#types) | `1` | `0`, `1`, `xor` | Monochrome draw color (0, 1, xor). |
-| `invert` | [bool](common.md#types) | `false` | `true`, `false` | Invert foreground and background. |
-| `padding` | [int](common.md#types) | `0` |  | Inner padding in pixels. |
-| `border` | [bool](common.md#types) | `false` | `true`, `false` | Render outer border. |
+| `hidden` | [bool](common.md#types) | `false` | `true`, `false` | true hides the element and everything inside it: none of it is drawn, and a focus ring skips it. |
+| `disabled` | [bool](common.md#types) | `false` | `true`, `false` | true disables the element: a focus ring skips it, so it is never focused and takes no press. Nothing else about it changes. |
+| `font` | [font](common.md#types) | — | a font name | The font its text is drawn in: the name of a font declared in globals.xml. Only an element that draws text uses it. |
+| `draw_color` | [color](common.md#types) | `1` | `0`, `1`, `xor` | What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts it. |
+| `invert` | [bool](common.md#types) | `false` | `true`, `false` | true swaps foreground and background, so the element draws light on dark. |
+| `padding` | [int](common.md#types) | `0` |  | Space in pixels between its box and its content. |
+| `border` | [bool](common.md#types) | `false` | `true`, `false` | true draws a one-pixel outline on its box, with corners from radius. |
 | `radius` | [int](common.md#types) | `0` |  | Corner radius in pixels; 2 × radius may not exceed the smaller of width and height |
-| `align` | [enum](common.md#types) | `left` | `left`, `center`, `right` | Horizontal text alignment. |
+| `align` | [enum](common.md#types) | `left` | `left`, `center`, `right` | Horizontal text alignment within its box. Only an element that draws text uses it. |
 | `valign` | [enum](common.md#types) | `center` | `top`, `center`, `bottom` | Vertical text alignment. Only a label draws by it; other elements ignore it. |
 | `font_mode` | [enum](common.md#types) | `solid` | `solid`, `transparent` | Text background: solid paints the glyph box, transparent only the glyphs. |
 | `bitmap_mode` | [enum](common.md#types) | `solid` | `solid`, `transparent` | Bitmap background: solid paints the whole image, transparent only its set pixels. |

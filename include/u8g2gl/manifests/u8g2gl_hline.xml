@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_hline">
   <api label="Horizontal line" category="Drawing" description="A horizontal line of a given width." icon="separator-horizontal">
-    <prop name="x" type="int" draw="u8g2gl_draw_hline" help="Left edge" />
-    <prop name="y" type="int" draw="u8g2gl_draw_hline" help="Top edge" />
-    <prop name="width" type="int" draw="u8g2gl_draw_hline" help="Length in pixels" />
+    <prop name="x" type="int" draw="u8g2gl_draw_hline" help="Left end, in pixels from its container's left edge." />
+    <prop name="y" type="int" draw="u8g2gl_draw_hline" help="Its row, in pixels from its container's top edge." />
+    <prop name="width" type="int" draw="u8g2gl_draw_hline" help="Length in pixels, rightwards from x." />
     <bind name="bind_x" type="int" setter="x" />
     <bind name="bind_y" type="int" setter="y" />
     <bind name="bind_width" type="int" setter="width" />

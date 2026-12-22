@@ -24,9 +24,10 @@
  *              - ELEMENT_EXAMPLES, one minimal example per built-in. A manifest
  *                with no example, or an example for no manifest, stops the
  *                run; scripts/gen-reference.test.mjs runs `validate` on each.
- *              - COMMON_ATTRIBUTES, the identity and anchor attributes. The
- *                validator's own set is private to it; the test proves the
- *                validator accepts every one listed here.
+ *              - COMMON_ATTRIBUTE_HELP, the text for each attribute every
+ *                element accepts. Which attributes those are is the
+ *                validator's exported COMMON_ATTRIBUTES; a mismatch stops
+ *                the run.
  *              - PROP_TYPES, §13.2's type table. A manifest prop of a type
  *                missing from it stops the run.
  *              Usage:
@@ -36,7 +37,7 @@
  * Exports:
  * - ELEMENTS_DIR:          Where the generated pages are written
  * - ELEMENT_EXAMPLES:      The example each element page shows
- * - COMMON_ATTRIBUTES:     The attributes every element accepts, with their help
+ * - COMMON_ATTRIBUTE_HELP: The help for each attribute every element accepts
  * - loadCli():             The CLI modules the pages are built from
  * - loadElements():        Every built-in element's effective manifest
  * - renderReference():     Every generated page, by path relative to ELEMENTS_DIR
@@ -80,55 +81,67 @@ const PROP_TYPES = {
 };
 
 /**
- * The identity and anchor attributes every element accepts, which no manifest
- * declares because none reaches a setter or a draw call (validate-widget-props.ts,
- * `COMMON_ATTRIBUTES`). Held here because the validator does not export its set;
- * the test proves the validator accepts each one.
+ * What the reference says about each attribute every element accepts, which
+ * no manifest declares because none reaches a setter or a draw call. Which
+ * attributes those are is the validator's list (`COMMON_ATTRIBUTES`, exported
+ * by cli/src/core/validator/), never a copy: an attribute it accepts with no
+ * entry here, or an entry for one it does not, stops the run.
  */
-export const COMMON_ATTRIBUTES = [
-  {
-    name: 'name',
+export const COMMON_ATTRIBUTE_HELP = {
+  name: {
     values: 'Lowercase letters, digits and `_`, starting with a letter, unique in its screen',
     help: 'The element\'s identity: its C++ variable (`ui_obj_<name>`), and how focus rings, sample sets and the designer refer to it. Every element needs one; `validate --fix-names` writes generated names in. No `__`, and nothing starting `u8g2gl_` or `ui_`.',
     spec: '#134-identifier-mangling',
   },
-  {
-    name: 'right',
+  right: {
     values: 'int',
-    help: 'Distance from the container\'s right edge to the element\'s, instead of `x`. Two of `x`, `width` and `right` determine the third; all three is an error. Rectangular elements only.',
+    help: 'Places the element horizontally by its distance from the container\'s **right** edge, instead of `x` (which measures from the left). `right="0"` puts it flush against the right edge on a display of any width. Two of `x`, `width` and `right` fix the third; all three is an error. Rectangular elements only.',
     spec: '#72-build-time-layout-helpers',
   },
-  {
-    name: 'bottom',
+  bottom: {
     values: 'int',
-    help: 'Distance from the container\'s bottom edge, instead of `y`, on the same terms as `right`.',
+    help: 'Places the element vertically by its distance from the container\'s **bottom** edge, instead of `y` (which measures from the top), on the same terms as `right`.',
     spec: '#72-build-time-layout-helpers',
   },
-  {
-    name: 'hcenter',
+  hcenter: {
     values: '`true`, `false`',
-    help: 'Centre the element horizontally in its container, instead of `x`. An odd remainder rounds down. Rectangular elements only.',
+    help: '`true` places the element horizontally in the middle of its container, instead of `x` or `right`. It needs a `width`. An odd remainder rounds down. Rectangular elements only.',
     spec: '#72-build-time-layout-helpers',
   },
-  {
-    name: 'vcenter',
+  vcenter: {
     values: '`true`, `false`',
-    help: 'Centre the element vertically in its container, instead of `y`.',
+    help: '`true` places the element vertically in the middle of its container, instead of `y` or `bottom`, on the same terms as `hcenter`.',
     spec: '#72-build-time-layout-helpers',
   },
-  {
-    name: 'style',
+  style: {
     values: 'A style name',
     help: 'A named style to apply. It is applied first, then each `<style name>` child in order, so a later one wins; the element\'s own attributes win over all of them.',
     spec: '#10-styling',
   },
-  {
-    name: 'focus_style',
+  focus_style: {
     values: 'A style name',
-    help: 'A named style applied while the element has focus, and removed when it loses it. Only a member of the screen\'s focus ring ever has focus.',
+    help: 'A named style applied while the element has focus, and removed when it loses it. Only a member of the screen\'s focus ring ever has focus, so on any other element, or on a drawing element, it is a warning (`U8G2GL_INERT_FOCUS_STYLE`).',
     spec: '#122-focus-ring',
   },
-];
+};
+
+// commonAttributes
+// The validator's common attributes, in its order, each with its help.
+//   cli — the modules from loadCli()
+// Returns `{ name, values, help, spec }` per attribute. Throws when the
+// validator's list and COMMON_ATTRIBUTE_HELP disagree.
+function commonAttributes(cli) {
+  const names = cli.validator.COMMON_ATTRIBUTES;
+  const missing = names.filter((name) => !(name in COMMON_ATTRIBUTE_HELP));
+  const extra = Object.keys(COMMON_ATTRIBUTE_HELP).filter((name) => !names.includes(name));
+  if (missing.length > 0 || extra.length > 0) {
+    throw new Error(
+      `COMMON_ATTRIBUTE_HELP does not match the validator's COMMON_ATTRIBUTES: ` +
+        `no help for [${missing.join(', ')}], help for unknown [${extra.join(', ')}].`,
+    );
+  }
+  return names.map((name) => ({ name, ...COMMON_ATTRIBUTE_HELP[name] }));
+}
 
 /**
  * One example per built-in element: the screen XML, and the `globals.xml` it
@@ -271,15 +284,16 @@ export async function loadCli() {
     throw new Error(`The CLI is not built (${entry} is missing): run \`cd cli && npm run build\` first.`);
   }
   const load = (path) => import(pathToFileURL(join(CLI_CORE, path)).href);
-  const [manifest, globals, widgetNode, inputModel, vocabulary, resolver] = await Promise.all([
+  const [manifest, globals, widgetNode, inputModel, vocabulary, resolver, validator] = await Promise.all([
     load('manifest/index.js'),
     load('schema/globals.js'),
     load('schema/widget-node.js'),
     load('schema/input-model.js'),
     load('schema/project-vocabulary.js'),
     load('resolver/index.js'),
+    load('validator/index.js'),
   ]);
-  return { manifest, globals, widgetNode, inputModel, vocabulary, resolver };
+  return { manifest, globals, widgetNode, inputModel, vocabulary, resolver, validator };
 }
 
 /**
@@ -437,7 +451,7 @@ function commonAttributesSentence(element, cli) {
   const rectangular = cli.resolver.isRectangular(effective);
   const anchors = new Set(['right', 'bottom', 'hcenter', 'vcenter']);
   const styling = new Set(['style', 'focus_style']);
-  const names = COMMON_ATTRIBUTES.map((a) => a.name).filter(
+  const names = cli.validator.COMMON_ATTRIBUTES.filter(
     (name) => (rectangular || !anchors.has(name)) && (!drawing || !styling.has(name)),
   );
   const overridable = drawing
@@ -778,10 +792,12 @@ function renderCommon(cli) {
     '| Attribute | Values | Description |',
     '|---|---|---|',
   ];
-  for (const attribute of COMMON_ATTRIBUTES) {
+  for (const attribute of commonAttributes(cli)) {
     lines.push(`| ${code(attribute.name)} | ${attribute.values} | ${attribute.help} ([spec](${SPEC}${attribute.spec})) |`);
   }
   lines.push(
+    '',
+    `Each axis chooses for itself which edge it measures from: \`x\` or \`right\` (or \`hcenter\`) horizontally, \`y\` or \`bottom\` (or \`vcenter\`) vertically. So \`right="0" y="0"\` is the top-right corner, on any display width. See [anchors and centring](${ATTRIBUTES}#anchors-and-centring) for a worked example.`,
     '',
     `The anchors and centring switches apply only to a rectangular element, one whose manifest declares \`x\`, \`y\`, \`width\` and \`height\`; on a line, pixel, circle, ellipse or triangle each is an error. All of them resolve to literal coordinates at build time; nothing of them ships to the device ([§7.2](${SPEC}#72-build-time-layout-helpers)).`,
     '',

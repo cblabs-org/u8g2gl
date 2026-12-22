@@ -15,7 +15,7 @@ An on/off toggle showing a boolean value.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `value` | [bool](common.md#types) | `false` | `true`, `false` | Initial switch toggle state (true = ON, false = OFF). |
+| `value` | [bool](common.md#types) | `false` | `true`, `false` | Whether the switch starts on (true) or off (false). A press on it while it has focus toggles it. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
 

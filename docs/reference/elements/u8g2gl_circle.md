@@ -15,11 +15,11 @@ A circle or filled disc, whole or in quarters.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `x` | [int](common.md#types) | — |  | Center X coordinate |
-| `y` | [int](common.md#types) | — |  | Center Y coordinate |
-| `radius` | [int](common.md#types) | **required** |  | Circle radius in pixels |
-| `filled` | [bool](common.md#types) | `false` | `true`, `false` | Whether circle is filled disc |
-| `segments` | [enum](common.md#types) | `all` | `all`, `upper_left`, `upper_right`, `lower_left`, `lower_right` | Circle segments to draw |
+| `x` | [int](common.md#types) | — |  | Centre, in pixels from its container's left edge. |
+| `y` | [int](common.md#types) | — |  | Centre, in pixels from its container's top edge. |
+| `radius` | [int](common.md#types) | **required** |  | Radius in pixels. |
+| `filled` | [bool](common.md#types) | `false` | `true`, `false` | true draws a filled disc; false only the outline. |
+| `segments` | [enum](common.md#types) | `all` | `all`, `upper_left`, `upper_right`, `lower_left`, `lower_right` | What to draw: all of the circle, or one quarter of it. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).
 

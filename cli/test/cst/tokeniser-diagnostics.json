@@ -405,27 +405,27 @@
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_box.xml",
-      "sha256": "78b6b57566d3c03c67ca48bce83ef560d093c6a6eec1f1d079f601416647d40e",
+      "sha256": "07be3f4e2de62292d96692ec20ceaedc8bd4e109f2728073857b8b841412c291",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_button.xml",
-      "sha256": "b26498e0acf21d22bd54f92351330d6e2873d60fc841935bf8f14fbb6f3c95d9",
+      "sha256": "bc0b39425dc7ae949369ee4dabfd0446a55f8946711649dd0cc6249f6d13f2a1",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_circle.xml",
-      "sha256": "529b56488ae13946c9d40901b2a4a971dd30d7a0fdccf1517dbb35f06021745d",
+      "sha256": "b52707a3cb8b2ff3e2e71f84f161332106fc7c7905cad3d77415ba96cb30c2c8",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_clock.xml",
-      "sha256": "8779553fc361c7c7b25121d73f109df048158fab41885ea51e2c831b18c34cfb",
+      "sha256": "08c9dfe42138148e625a4dc43399293a3e25d6638ae1953dbb5635eec4a1f566",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_ellipse.xml",
-      "sha256": "c0aacdd49aa45a0580963678059486e367e560b1776550c4a342863386f71888",
+      "sha256": "6df8dcb2f2acda4cc9c238f00dddf74bb832981fd48021a1249f252bce3b1ee4",
       "diagnostics": []
     },
     {
@@ -435,52 +435,52 @@
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_hline.xml",
-      "sha256": "98193a21c3817c45a434e70cfdd2088a60d721dcf158c2bb824b0edb5c356073",
+      "sha256": "a856c6b94c60d309d5fff1e6bc5d01e8cef0c5d422308d08f5f722835467ee5a",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_label.xml",
-      "sha256": "7b5a45eda23d84e534b61ad6df1fd9152bbd674d81592e21500f28bd171cb667",
+      "sha256": "5a3d36aea8a84a3d6a1933031c6705dbb1de241931f41a2962a7bb380414fb6d",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_line.xml",
-      "sha256": "ac1ffee4448ae19f2189a988df1ff5d4f9949c5aa874f2f145ca6c136341fac0",
+      "sha256": "49a43023c1bbb5a5cf9b8f468678ead316515e60fe92d62fa3ae988f9e3ef64e",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_obj.xml",
-      "sha256": "ad530b585cbe39425653a731c04ebefb894bf8af52ab158e68a1d214d580c3a4",
+      "sha256": "90265bfb91dfb5791621dd337c05602bd8374734ae8ffcbffe5ab343c7c4ffe9",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_pixel.xml",
-      "sha256": "d26569c5dae1a25be55919b863d1c700b84284ae1dc7429ab7d0bee6ca490b90",
+      "sha256": "53ba531d78f6a4371b9b3321606df6aca28ea1d9f37a38d0a659e7157a8807ed",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_progress_bar.xml",
-      "sha256": "f8fd6bbbad47c376fc3b2f5fd2a07e995aa382f239648bb23c95bc0950b8f824",
+      "sha256": "aa22a4cab0f6b9059bf8336544d73d78c8a207e749ee99fe7aac2850940408eb",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_switch.xml",
-      "sha256": "c4812a0919bbd32f7564cba6fd8ae274da8e3a14154486faba6906f50a004305",
+      "sha256": "f213d705a0d93d7d4a66a584b429ebbe970957b2253d2bb54357da47f2e5cf82",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_triangle.xml",
-      "sha256": "5e3915e0ab3fa8de630ccbbd2973a91e5f54b310944215f5c792e8ba8c4444d9",
+      "sha256": "b1d25d616867964d39cfc651e0ec655e36061a5b6865348f125404efd73d79d2",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_vline.xml",
-      "sha256": "c8c8112eb3dbdc4c1a2ba1818ffa0b54de0eb10d3a19c1fdf6c83068e185ef03",
+      "sha256": "6e57ccc4ede61c46eefb944d4ec63ae11918be0e08a05b404f31008c8c0afd0a",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_xbm.xml",
-      "sha256": "cb73bbe18deafdfc2942f92e5ba27691b266eda9c15b17a7d26d65770f588aa9",
+      "sha256": "f9a9c87321e16eabfb3fd8683a09ad6d6df092a47761f1fe38bdf9532f013f74",
       "diagnostics": []
     },
     {

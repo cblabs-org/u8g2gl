@@ -26,6 +26,14 @@
  *              this walk nor the substituted-value walk examined (WO8a finding
  *              4).
  *
+ *              D-1 WO2a closes the rest of §8.3's rule, that `$name` is valid
+ *              only inside a widget's `<view>`: a `$prop` in any other value
+ *              written in a screen (text, a format string, a composite's
+ *              argument, a static child) or in a declaration (a
+ *              string constant or subject, a style property) is
+ *              `U8G2GL_UNSUBSTITUTED_PROP`, once, wherever no other pass
+ *              already refuses it.
+ *
  * Exports:
  * - validateReferences(input): Runs Pass 2 cross-reference validation
  */
@@ -33,12 +41,13 @@
 import u8g2FontData from '../../data/u8g2-fonts.json' with { type: 'json' };
 import u8g2SourceData from '../../data/catalogue-source.json' with { type: 'json' };
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
-import type { Globals } from '../schema/globals.js';
+import { STYLE_PROPERTIES, type Globals } from '../schema/globals.js';
 import type { Screen } from '../schema/screen.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { isElementNode, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
 import { findClosest } from '../catalogue/edit-distance.js';
 import { walkExpanded } from '../resolver/index.js';
+import type { EffectiveManifest } from '../manifest/manifest-registry.js';
 import type { ValidateInput } from './validate.js';
 import { pipelineOf } from './shared-model.js';
 import { propReferenceIn, reportSubstituted, unsubstitutedPlaceholder } from './substituted-values.js';
@@ -271,6 +280,113 @@ function screenLevelPlaceholders(node: WidgetNode): Diagnostic[] {
   return diagnostics;
 }
 
+/**
+ * Attributes whose `$prop`, written in a screen, another pass already refuses,
+ * by name: the anchors and `name` (Pass 6, Pass 7), the centring switches
+ * (Pass 4). Everything else is decided by the prop's type below.
+ */
+const PLACEHOLDER_CHECKED_ELSEWHERE: ReadonlySet<string> = new Set(['name', 'right', 'bottom', 'hcenter', 'vcenter']);
+
+/**
+ * Prop types whose `$prop`, written in a screen, another pass refuses: an
+ * `int` cannot resolve (Pass 6), a `bool` or `enum` is not one of its values
+ * (Pass 4), and a font, image or style is screenLevelPlaceholders' own.
+ */
+const PLACEHOLDER_CHECKED_TYPES: ReadonlySet<string> = new Set(['int', 'bool', 'enum', 'font', 'image', 'style']);
+
+// remainingScreenPlaceholders
+// Every other `$prop` written in a screen (D-1 WO2a, gap 4): a string or colour
+// value (`text="$t"`), a binding's `_fmt`, a composite instance's argument,
+// and a static child's attribute. §8.3 allows
+// `$name` only inside a widget's `<view>`; until now these validated silently
+// and reached output as the literal text. An attribute no manifest declares is
+// Pass 4's UNKNOWN_ATTRIBUTE, and is left to it.
+//   node     — the element as written in a screen
+//   manifest — effective manifest for node.tag, when one declares it
+function remainingScreenPlaceholders(node: WidgetNode, manifest: EffectiveManifest | undefined): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  const report = (reference: string, where: string, loc: SourceLocation | undefined): void => {
+    diagnostics.push(unsubstitutedPlaceholder(reference, where, loc));
+  };
+
+  // --- Step 1: The element's own attributes ---
+  for (const [attribute, value] of Object.entries(node.attributes)) {
+    const reference = propReferenceIn(value);
+    if (reference === undefined || PLACEHOLDER_CHECKED_ELSEWHERE.has(attribute) || attribute === 'focusStyle') {
+      continue;
+    }
+    if (attribute.startsWith('bind_')) {
+      // A binding's subject is screenLevelPlaceholders'; its format string is not.
+      if (attribute.endsWith('_fmt')) {
+        report(reference, `'${attribute}' on <${node.tag}>`, node.attributeLocs?.[attribute] ?? node.loc);
+      }
+      continue;
+    }
+    const prop = manifest?.api.props.find((candidate) => candidate.name === attribute);
+    if (prop === undefined || VALUE_ATTRIBUTES.includes(attribute) || PLACEHOLDER_CHECKED_TYPES.has(prop.type)) {
+      continue;
+    }
+    report(reference, `'${attribute}' on <${node.tag}>`, node.attributeLocs?.[attribute] ?? node.loc);
+  }
+
+  // --- Step 2: Its static children ---
+  for (const child of node.children) {
+    if (!('kind' in child)) {
+      continue;
+    }
+    // A binding child's `ref_value` is not, because Pass 5 already refuses a
+    // `$` there as no value of the subject's type, whatever that type is.
+    if (child.kind === 'static') {
+      for (const [attribute, value] of Object.entries(child.attributes)) {
+        const reference = propReferenceIn(value);
+        if (reference !== undefined) {
+          report(reference, `'${attribute}' of <${child.tag}> in <${node.tag}>`, child.attributeLocs[attribute] ?? child.loc);
+        }
+      }
+    }
+  }
+  return diagnostics;
+}
+
+// declarationPlaceholders
+// A `$prop` in a declaration (D-1 WO2a, gap 4): a string constant's or
+// subject's value, or a `<style>`'s text or boolean property, in globals.xml or
+// a screen's own `<styles>`. Declarations are outside every `<view>`, so
+// nothing will substitute it (§8.3). An `int` constant, subject or style
+// property is already refused as not an integer, and a style's font by its
+// unknown-font check, so neither is said twice.
+//   globals — the project's globals
+//   screens — every screen, for its local styles
+function declarationPlaceholders(globals: Globals | undefined, screens: readonly Screen[]): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  for (const constant of globals?.consts ?? []) {
+    const reference = constant.type === 'string' ? propReferenceIn(constant.value) : undefined;
+    if (reference !== undefined) {
+      diagnostics.push(unsubstitutedPlaceholder(reference, `the value of constant '${constant.name}'`, constant.loc));
+    }
+  }
+  for (const subject of globals?.subjects ?? []) {
+    const reference = subject.type === 'string' ? propReferenceIn(subject.default) : undefined;
+    if (reference !== undefined) {
+      diagnostics.push(unsubstitutedPlaceholder(reference, `the value of subject '${subject.name}'`, subject.loc));
+    }
+  }
+  const styles = [...(globals?.styles ?? []), ...screens.flatMap((screen) => screen.styles ?? [])];
+  for (const style of styles) {
+    for (const written of style.written ?? []) {
+      const property = STYLE_PROPERTIES.find((candidate) => candidate.attribute === written.attribute);
+      const reference = propReferenceIn(written.value);
+      if (reference === undefined || property === undefined || property.kind === 'int' || property.key === 'font') {
+        continue;
+      }
+      diagnostics.push(
+        unsubstitutedPlaceholder(reference, `'${written.spelled}' on <style> '${style.name}'`, written.loc ?? style.loc),
+      );
+    }
+  }
+  return diagnostics;
+}
+
 function createRefDiagnostic(
   code: string,
   message: string,
@@ -451,6 +567,9 @@ export function validateReferences(input: ValidateInput): readonly Diagnostic[] 
     }
   }
 
+  // --- 1b. A `$prop` in a declaration, which no template substitutes (§8.3) ---
+  diagnostics.push(...declarationPlaceholders(globals, screens ?? []));
+
   // --- 2. Validate screen views and widget nodes ---
   for (const screen of screens ?? []) {
     const scope = referenceScope(globals, screen, manifests);
@@ -480,6 +599,7 @@ export function validateReferences(input: ValidateInput): readonly Diagnostic[] 
       // (PR-04 WO7b finding 4). Inside a composite's `<view>` the same values are
       // checked once expansion has substituted them, in 3b below.
       diagnostics.push(...screenLevelPlaceholders(node));
+      diagnostics.push(...remainingScreenPlaceholders(node, manifests.get(node.tag)));
 
       for (const child of node.children) {
         if ('kind' in child && child.kind === 'style') {

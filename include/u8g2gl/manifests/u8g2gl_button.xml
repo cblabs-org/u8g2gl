@@ -2,9 +2,9 @@
 <widget name="u8g2gl_button" extends="u8g2gl_obj">
   <api label="Button" category="Controls" description="A bordered button with a text caption." icon="square-mouse-pointer">
     <prop name="text" type="string" setter="set_text" default=""
-          help="Button label text string." />
+          help="The caption, centred in the button." />
     <prop name="font" type="font" setter="set_font" required="true"
-          help="U8G2 font for button text." />
+          help="The font the caption is drawn in." />
     <prop name="border_width" type="int" setter="set_border_width" default="1"
           help="Border stroke thickness in pixels." />
     <bind name="bind_text" type="string" setter="bind_text"

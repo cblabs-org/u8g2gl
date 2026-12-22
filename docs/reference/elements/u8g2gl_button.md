@@ -15,8 +15,8 @@ A bordered button with a text caption.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `text` | [string](common.md#types) | `""` |  | Button label text string. |
-| `font` | [font](common.md#types) | **required** | a font name | U8G2 font for button text. |
+| `text` | [string](common.md#types) | `""` |  | The caption, centred in the button. |
+| `font` | [font](common.md#types) | **required** | a font name | The font the caption is drawn in. |
 | `border_width` | [int](common.md#types) | `1` |  | Border stroke thickness in pixels. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.

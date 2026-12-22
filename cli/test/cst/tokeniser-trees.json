@@ -12612,7 +12612,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_box.xml",
-   "sha256": "78b6b57566d3c03c67ca48bce83ef560d093c6a6eec1f1d079f601416647d40e",
+   "sha256": "07be3f4e2de62292d96692ec20ceaedc8bd4e109f2728073857b8b841412c291",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -12662,7 +12662,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "4:71",
+        "endLoc": "4:114",
         "attributes": [
          [
           "name",
@@ -12684,7 +12684,7 @@
          ],
          [
           "help",
-          "Left edge",
+          "Left edge, in pixels from its container's left edge.",
           "4:60",
           "4:54"
          ]
@@ -12695,7 +12695,7 @@
        {
         "name": "prop",
         "loc": "5:5",
-        "endLoc": "5:70",
+        "endLoc": "5:112",
         "attributes": [
          [
           "name",
@@ -12717,7 +12717,7 @@
          ],
          [
           "help",
-          "Top edge",
+          "Top edge, in pixels from its container's top edge.",
           "5:60",
           "5:54"
          ]
@@ -12750,7 +12750,7 @@
          ],
          [
           "help",
-          "Length in pixels",
+          "Width in pixels.",
           "6:64",
           "6:58"
          ]
@@ -12761,7 +12761,7 @@
        {
         "name": "prop",
         "loc": "7:5",
-        "endLoc": "7:83",
+        "endLoc": "7:84",
         "attributes": [
          [
           "name",
@@ -12783,7 +12783,7 @@
          ],
          [
           "help",
-          "Height in pixels",
+          "Height in pixels.",
           "7:65",
           "7:59"
          ]
@@ -12794,7 +12794,7 @@
        {
         "name": "prop",
         "loc": "8:5",
-        "endLoc": "8:121",
+        "endLoc": "8:142",
         "attributes": [
          [
           "name",
@@ -12822,7 +12822,7 @@
          ],
          [
           "help",
-          "Whether box is filled or outline frame",
+          "true fills the box; false draws only its one-pixel outline.",
           "8:81",
           "8:75"
          ]
@@ -12984,7 +12984,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_button.xml",
-   "sha256": "b26498e0acf21d22bd54f92351330d6e2873d60fc841935bf8f14fbb6f3c95d9",
+   "sha256": "bc0b39425dc7ae949369ee4dabfd0446a55f8946711649dd0cc6249f6d13f2a1",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13040,7 +13040,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "5:44",
+        "endLoc": "5:54",
         "attributes": [
          [
           "name",
@@ -13068,7 +13068,7 @@
          ],
          [
           "help",
-          "Button label text string.",
+          "The caption, centred in the button.",
           "5:17",
           "5:11"
          ]
@@ -13079,7 +13079,7 @@
        {
         "name": "prop",
         "loc": "6:5",
-        "endLoc": "7:45",
+        "endLoc": "7:52",
         "attributes": [
          [
           "name",
@@ -13107,7 +13107,7 @@
          ],
          [
           "help",
-          "U8G2 font for button text.",
+          "The font the caption is drawn in.",
           "7:17",
           "7:11"
          ]
@@ -13227,7 +13227,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_circle.xml",
-   "sha256": "529b56488ae13946c9d40901b2a4a971dd30d7a0fdccf1517dbb35f06021745d",
+   "sha256": "b52707a3cb8b2ff3e2e71f84f161332106fc7c7905cad3d77415ba96cb30c2c8",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13277,7 +13277,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "4:84",
+        "endLoc": "4:114",
         "attributes": [
          [
           "name",
@@ -13299,7 +13299,7 @@
          ],
          [
           "help",
-          "Center X coordinate",
+          "Centre, in pixels from its container's left edge.",
           "4:63",
           "4:57"
          ]
@@ -13310,7 +13310,7 @@
        {
         "name": "prop",
         "loc": "5:5",
-        "endLoc": "5:84",
+        "endLoc": "5:113",
         "attributes": [
          [
           "name",
@@ -13332,7 +13332,7 @@
          ],
          [
           "help",
-          "Center Y coordinate",
+          "Centre, in pixels from its container's top edge.",
           "5:63",
           "5:57"
          ]
@@ -13343,7 +13343,7 @@
        {
         "name": "prop",
         "loc": "6:5",
-        "endLoc": "6:109",
+        "endLoc": "6:103",
         "attributes": [
          [
           "name",
@@ -13371,7 +13371,7 @@
          ],
          [
           "help",
-          "Circle radius in pixels",
+          "Radius in pixels.",
           "6:84",
           "6:78"
          ]
@@ -13382,7 +13382,7 @@
        {
         "name": "prop",
         "loc": "7:5",
-        "endLoc": "7:116",
+        "endLoc": "7:136",
         "attributes": [
          [
           "name",
@@ -13410,7 +13410,7 @@
          ],
          [
           "help",
-          "Whether circle is filled disc",
+          "true draws a filled disc; false only the outline.",
           "7:85",
           "7:79"
          ]
@@ -13421,7 +13421,7 @@
        {
         "name": "prop",
         "loc": "8:5",
-        "endLoc": "8:206",
+        "endLoc": "8:237",
         "attributes": [
          [
           "name",
@@ -13461,7 +13461,7 @@
          ],
          [
           "help",
-          "Circle segments to draw",
+          "What to draw: all of the circle, or one quarter of it.",
           "8:181",
           "8:175"
          ]
@@ -13530,7 +13530,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_clock.xml",
-   "sha256": "8779553fc361c7c7b25121d73f109df048158fab41885ea51e2c831b18c34cfb",
+   "sha256": "08c9dfe42138148e625a4dc43399293a3e25d6638ae1953dbb5635eec4a1f566",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13586,7 +13586,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "5:49",
+        "endLoc": "5:78",
         "attributes": [
          [
           "name",
@@ -13614,7 +13614,7 @@
          ],
          [
           "help",
-          "Initial epoch time in seconds.",
+          "The time shown until bind_time drives it, in epoch seconds.",
           "5:17",
           "5:11"
          ]
@@ -13748,7 +13748,7 @@
        {
         "name": "prop",
         "loc": "14:5",
-        "endLoc": "15:52",
+        "endLoc": "15:55",
         "attributes": [
          [
           "name",
@@ -13776,7 +13776,7 @@
          ],
          [
           "help",
-          "Enable 1Hz colon blink animation.",
+          "true blinks the colon once a second.",
           "15:17",
           "15:11"
          ]
@@ -13818,7 +13818,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_ellipse.xml",
-   "sha256": "c0aacdd49aa45a0580963678059486e367e560b1776550c4a342863386f71888",
+   "sha256": "6df8dcb2f2acda4cc9c238f00dddf74bb832981fd48021a1249f252bce3b1ee4",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13868,7 +13868,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "4:85",
+        "endLoc": "4:115",
         "attributes": [
          [
           "name",
@@ -13890,7 +13890,7 @@
          ],
          [
           "help",
-          "Center X coordinate",
+          "Centre, in pixels from its container's left edge.",
           "4:64",
           "4:58"
          ]
@@ -13901,7 +13901,7 @@
        {
         "name": "prop",
         "loc": "5:5",
-        "endLoc": "5:85",
+        "endLoc": "5:114",
         "attributes": [
          [
           "name",
@@ -13923,7 +13923,7 @@
          ],
          [
           "help",
-          "Center Y coordinate",
+          "Centre, in pixels from its container's top edge.",
           "5:64",
           "5:58"
          ]
@@ -13934,7 +13934,7 @@
        {
         "name": "prop",
         "loc": "6:5",
-        "endLoc": "6:110",
+        "endLoc": "6:111",
         "attributes": [
          [
           "name",
@@ -13962,7 +13962,7 @@
          ],
          [
           "help",
-          "Horizontal radius in pixels",
+          "Horizontal radius in pixels.",
           "6:81",
           "6:75"
          ]
@@ -13973,7 +13973,7 @@
        {
         "name": "prop",
         "loc": "7:5",
-        "endLoc": "7:108",
+        "endLoc": "7:109",
         "attributes": [
          [
           "name",
@@ -14001,7 +14001,7 @@
          ],
          [
           "help",
-          "Vertical radius in pixels",
+          "Vertical radius in pixels.",
           "7:81",
           "7:75"
          ]
@@ -14012,7 +14012,7 @@
        {
         "name": "prop",
         "loc": "8:5",
-        "endLoc": "8:113",
+        "endLoc": "8:140",
         "attributes": [
          [
           "name",
@@ -14040,7 +14040,7 @@
          ],
          [
           "help",
-          "Whether ellipse is filled",
+          "true draws a filled ellipse; false only the outline.",
           "8:86",
           "8:80"
          ]
@@ -14051,7 +14051,7 @@
        {
         "name": "prop",
         "loc": "9:5",
-        "endLoc": "9:208",
+        "endLoc": "9:239",
         "attributes": [
          [
           "name",
@@ -14091,7 +14091,7 @@
          ],
          [
           "help",
-          "Ellipse segments to draw",
+          "What to draw: all of the ellipse, or one quarter of it.",
           "9:182",
           "9:176"
          ]
@@ -14391,7 +14391,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_hline.xml",
-   "sha256": "98193a21c3817c45a434e70cfdd2088a60d721dcf158c2bb824b0edb5c356073",
+   "sha256": "a856c6b94c60d309d5fff1e6bc5d01e8cef0c5d422308d08f5f722835467ee5a",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -14441,7 +14441,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "4:73",
+        "endLoc": "4:115",
         "attributes": [
          [
           "name",
@@ -14463,7 +14463,7 @@
          ],
          [
           "help",
-          "Left edge",
+          "Left end, in pixels from its container's left edge.",
           "4:62",
           "4:56"
          ]
@@ -14474,7 +14474,7 @@
        {
         "name": "prop",
         "loc": "5:5",
-        "endLoc": "5:72",
+        "endLoc": "5:113",
         "attributes": [
          [
           "name",
@@ -14496,7 +14496,7 @@
          ],
          [
           "help",
-          "Top edge",
+          "Its row, in pixels from its container's top edge.",
           "5:62",
           "5:56"
          ]
@@ -14507,7 +14507,7 @@
        {
         "name": "prop",
         "loc": "6:5",
-        "endLoc": "6:84",
+        "endLoc": "6:104",
         "attributes": [
          [
           "name",
@@ -14529,7 +14529,7 @@
          ],
          [
           "help",
-          "Length in pixels",
+          "Length in pixels, rightwards from x.",
           "6:66",
           "6:60"
          ]
@@ -14625,7 +14625,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_label.xml",
-   "sha256": "7b5a45eda23d84e534b61ad6df1fd9152bbd674d81592e21500f28bd171cb667",
+   "sha256": "5a3d36aea8a84a3d6a1933031c6705dbb1de241931f41a2962a7bb380414fb6d",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -14681,7 +14681,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "5:76",
+        "endLoc": "5:61",
         "attributes": [
          [
           "name",
@@ -14709,7 +14709,7 @@
          ],
          [
           "help",
-          "Static display text. Overridden when bind_text is active.",
+          "The text shown, until bind_text drives it.",
           "5:17",
           "5:11"
          ]
@@ -14720,7 +14720,7 @@
        {
         "name": "prop",
         "loc": "6:5",
-        "endLoc": "7:43",
+        "endLoc": "7:49",
         "attributes": [
          [
           "name",
@@ -14748,7 +14748,7 @@
          ],
          [
           "help",
-          "U8G2 font for rendering.",
+          "The font the text is drawn in.",
           "7:17",
           "7:11"
          ]
@@ -15099,7 +15099,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_line.xml",
-   "sha256": "ac1ffee4448ae19f2189a988df1ff5d4f9949c5aa874f2f145ca6c136341fac0",
+   "sha256": "49a43023c1bbb5a5cf9b8f468678ead316515e60fe92d62fa3ae988f9e3ef64e",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -15149,7 +15149,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "4:98",
+        "endLoc": "4:134",
         "attributes": [
          [
           "name",
@@ -15177,7 +15177,7 @@
          ],
          [
           "help",
-          "Start X coordinate",
+          "Start point, in pixels from its container's left edge.",
           "4:78",
           "4:72"
          ]
@@ -15188,7 +15188,7 @@
        {
         "name": "prop",
         "loc": "5:5",
-        "endLoc": "5:98",
+        "endLoc": "5:133",
         "attributes": [
          [
           "name",
@@ -15216,7 +15216,7 @@
          ],
          [
           "help",
-          "Start Y coordinate",
+          "Start point, in pixels from its container's top edge.",
           "5:78",
           "5:72"
          ]
@@ -15227,7 +15227,7 @@
        {
         "name": "prop",
         "loc": "6:5",
-        "endLoc": "6:96",
+        "endLoc": "6:132",
         "attributes": [
          [
           "name",
@@ -15255,7 +15255,7 @@
          ],
          [
           "help",
-          "End X coordinate",
+          "End point, in pixels from its container's left edge.",
           "6:78",
           "6:72"
          ]
@@ -15266,7 +15266,7 @@
        {
         "name": "prop",
         "loc": "7:5",
-        "endLoc": "7:96",
+        "endLoc": "7:131",
         "attributes": [
          [
           "name",
@@ -15294,7 +15294,7 @@
          ],
          [
           "help",
-          "End Y coordinate",
+          "End point, in pixels from its container's top edge.",
           "7:78",
           "7:72"
          ]
@@ -15309,7 +15309,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_obj.xml",
-   "sha256": "ad530b585cbe39425653a731c04ebefb894bf8af52ab158e68a1d214d580c3a4",
+   "sha256": "90265bfb91dfb5791621dd337c05602bd8374734ae8ffcbffe5ab343c7c4ffe9",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -15359,7 +15359,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "4:86",
+        "endLoc": "4:111",
         "attributes": [
          [
           "name",
@@ -15381,7 +15381,7 @@
          ],
          [
           "help",
-          "Left edge in device pixels.",
+          "Left edge, in pixels from its container's left edge.",
           "4:57",
           "4:51"
          ]
@@ -15392,7 +15392,7 @@
        {
         "name": "prop",
         "loc": "5:5",
-        "endLoc": "5:85",
+        "endLoc": "5:109",
         "attributes": [
          [
           "name",
@@ -15414,7 +15414,7 @@
          ],
          [
           "help",
-          "Top edge in device pixels.",
+          "Top edge, in pixels from its container's top edge.",
           "5:57",
           "5:51"
          ]
@@ -15425,7 +15425,7 @@
        {
         "name": "prop",
         "loc": "6:5",
-        "endLoc": "6:86",
+        "endLoc": "6:79",
         "attributes": [
          [
           "name",
@@ -15447,7 +15447,7 @@
          ],
          [
           "help",
-          "Width in device pixels.",
+          "Width in pixels.",
           "6:61",
           "6:55"
          ]
@@ -15458,7 +15458,7 @@
        {
         "name": "prop",
         "loc": "7:5",
-        "endLoc": "7:88",
+        "endLoc": "7:81",
         "attributes": [
          [
           "name",
@@ -15480,7 +15480,7 @@
          ],
          [
           "help",
-          "Height in device pixels.",
+          "Height in pixels.",
           "7:62",
           "7:56"
          ]
@@ -15542,7 +15542,7 @@
        {
         "name": "prop",
         "loc": "9:5",
-        "endLoc": "9:104",
+        "endLoc": "9:177",
         "attributes": [
          [
           "name",
@@ -15570,7 +15570,7 @@
          ],
          [
           "help",
-          "Exclude from rendering.",
+          "true hides the element and everything inside it: none of it is drawn, and a focus ring skips it.",
           "9:79",
           "9:73"
          ]
@@ -15581,7 +15581,7 @@
        {
         "name": "prop",
         "loc": "10:5",
-        "endLoc": "10:112",
+        "endLoc": "10:208",
         "attributes": [
          [
           "name",
@@ -15609,7 +15609,7 @@
          ],
          [
           "help",
-          "Disable object interaction.",
+          "true disables the element: a focus ring skips it, so it is never focused and takes no press. Nothing else about it changes.",
           "10:83",
           "10:77"
          ]
@@ -15620,7 +15620,7 @@
        {
         "name": "prop",
         "loc": "11:5",
-        "endLoc": "11:80",
+        "endLoc": "11:176",
         "attributes": [
          [
           "name",
@@ -15642,7 +15642,7 @@
          ],
          [
           "help",
-          "Resolved U8G2 font.",
+          "The font its text is drawn in: the name of a font declared in globals.xml. Only an element that draws text uses it.",
           "11:59",
           "11:53"
          ]
@@ -15653,7 +15653,7 @@
        {
         "name": "prop",
         "loc": "12:5",
-        "endLoc": "12:120",
+        "endLoc": "12:155",
         "attributes": [
          [
           "name",
@@ -15681,7 +15681,7 @@
          ],
          [
           "help",
-          "Monochrome draw color (0, 1, xor).",
+          "What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts it.",
           "12:84",
           "12:78"
          ]
@@ -15692,7 +15692,7 @@
        {
         "name": "prop",
         "loc": "13:5",
-        "endLoc": "13:114",
+        "endLoc": "13:154",
         "attributes": [
          [
           "name",
@@ -15720,7 +15720,7 @@
          ],
          [
           "help",
-          "Invert foreground and background.",
+          "true swaps foreground and background, so the element draws light on dark.",
           "13:79",
           "13:73"
          ]
@@ -15731,7 +15731,7 @@
        {
         "name": "prop",
         "loc": "14:5",
-        "endLoc": "14:102",
+        "endLoc": "14:126",
         "attributes": [
          [
           "name",
@@ -15759,7 +15759,7 @@
          ],
          [
           "help",
-          "Inner padding in pixels.",
+          "Space in pixels between its box and its content.",
           "14:76",
           "14:70"
          ]
@@ -15770,7 +15770,7 @@
        {
         "name": "prop",
         "loc": "15:5",
-        "endLoc": "15:101",
+        "endLoc": "15:149",
         "attributes": [
          [
           "name",
@@ -15798,7 +15798,7 @@
          ],
          [
           "help",
-          "Render outer border.",
+          "true draws a one-pixel outline on its box, with corners from radius.",
           "15:79",
           "15:73"
          ]
@@ -15848,7 +15848,7 @@
        {
         "name": "prop",
         "loc": "17:5",
-        "endLoc": "17:161",
+        "endLoc": "17:217",
         "attributes": [
          [
           "name",
@@ -15888,7 +15888,7 @@
          ],
          [
           "help",
-          "Horizontal text alignment.",
+          "Horizontal text alignment within its box. Only an element that draws text uses it.",
           "17:133",
           "17:127"
          ]
@@ -16230,7 +16230,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_pixel.xml",
-   "sha256": "d26569c5dae1a25be55919b863d1c700b84284ae1dc7429ab7d0bee6ca490b90",
+   "sha256": "53ba531d78f6a4371b9b3321606df6aca28ea1d9f37a38d0a659e7157a8807ed",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -16280,7 +16280,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "4:82",
+        "endLoc": "4:117",
         "attributes": [
          [
           "name",
@@ -16302,7 +16302,7 @@
          ],
          [
           "help",
-          "Pixel X coordinate",
+          "Its column, in pixels from its container's left edge.",
           "4:62",
           "4:56"
          ]
@@ -16313,7 +16313,7 @@
        {
         "name": "prop",
         "loc": "5:5",
-        "endLoc": "5:82",
+        "endLoc": "5:113",
         "attributes": [
          [
           "name",
@@ -16335,7 +16335,7 @@
          ],
          [
           "help",
-          "Pixel Y coordinate",
+          "Its row, in pixels from its container's top edge.",
           "5:62",
           "5:56"
          ]
@@ -16404,7 +16404,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_progress_bar.xml",
-   "sha256": "f8fd6bbbad47c376fc3b2f5fd2a07e995aa382f239648bb23c95bc0950b8f824",
+   "sha256": "aa22a4cab0f6b9059bf8336544d73d78c8a207e749ee99fe7aac2850940408eb",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -16460,7 +16460,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "5:55",
+        "endLoc": "5:70",
         "attributes": [
          [
           "name",
@@ -16488,7 +16488,7 @@
          ],
          [
           "help",
-          "Target progress percentage (0..100).",
+          "How full the bar is, as a percentage from 0 to 100.",
           "5:17",
           "5:11"
          ]
@@ -16628,7 +16628,7 @@
        {
         "name": "prop",
         "loc": "14:5",
-        "endLoc": "15:75",
+        "endLoc": "15:76",
         "attributes": [
          [
           "name",
@@ -16656,7 +16656,7 @@
          ],
          [
           "help",
-          "Render numeric percentage text centered in progress bar.",
+          "true draws the value as a percentage, centred in the bar.",
           "15:17",
           "15:11"
          ]
@@ -16667,7 +16667,7 @@
        {
         "name": "prop",
         "loc": "16:5",
-        "endLoc": "17:58",
+        "endLoc": "17:55",
         "attributes": [
          [
           "name",
@@ -16689,7 +16689,7 @@
          ],
          [
           "help",
-          "Font used for centered percentage text.",
+          "The font the percentage is drawn in.",
           "17:17",
           "17:11"
          ]
@@ -16731,7 +16731,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_switch.xml",
-   "sha256": "c4812a0919bbd32f7564cba6fd8ae274da8e3a14154486faba6906f50a004305",
+   "sha256": "f213d705a0d93d7d4a66a584b429ebbe970957b2253d2bb54357da47f2e5cf82",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -16787,7 +16787,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "5:72",
+        "endLoc": "5:115",
         "attributes": [
          [
           "name",
@@ -16815,7 +16815,7 @@
          ],
          [
           "help",
-          "Initial switch toggle state (true = ON, false = OFF).",
+          "Whether the switch starts on (true) or off (false). A press on it while it has focus toggles it.",
           "5:17",
           "5:11"
          ]
@@ -16857,7 +16857,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_triangle.xml",
-   "sha256": "5e3915e0ab3fa8de630ccbbd2973a91e5f54b310944215f5c792e8ba8c4444d9",
+   "sha256": "b1d25d616867964d39cfc651e0ec655e36061a5b6865348f125404efd73d79d2",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -16907,7 +16907,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "4:105",
+        "endLoc": "4:139",
         "attributes": [
          [
           "name",
@@ -16935,7 +16935,7 @@
          ],
          [
           "help",
-          "Vertex 0 X coordinate",
+          "First corner, in pixels from its container's left edge.",
           "4:82",
           "4:76"
          ]
@@ -16946,7 +16946,7 @@
        {
         "name": "prop",
         "loc": "5:5",
-        "endLoc": "5:105",
+        "endLoc": "5:138",
         "attributes": [
          [
           "name",
@@ -16974,7 +16974,7 @@
          ],
          [
           "help",
-          "Vertex 0 Y coordinate",
+          "First corner, in pixels from its container's top edge.",
           "5:82",
           "5:76"
          ]
@@ -16985,7 +16985,7 @@
        {
         "name": "prop",
         "loc": "6:5",
-        "endLoc": "6:105",
+        "endLoc": "6:140",
         "attributes": [
          [
           "name",
@@ -17013,7 +17013,7 @@
          ],
          [
           "help",
-          "Vertex 1 X coordinate",
+          "Second corner, in pixels from its container's left edge.",
           "6:82",
           "6:76"
          ]
@@ -17024,7 +17024,7 @@
        {
         "name": "prop",
         "loc": "7:5",
-        "endLoc": "7:105",
+        "endLoc": "7:139",
         "attributes": [
          [
           "name",
@@ -17052,7 +17052,7 @@
          ],
          [
           "help",
-          "Vertex 1 Y coordinate",
+          "Second corner, in pixels from its container's top edge.",
           "7:82",
           "7:76"
          ]
@@ -17063,7 +17063,7 @@
        {
         "name": "prop",
         "loc": "8:5",
-        "endLoc": "8:105",
+        "endLoc": "8:139",
         "attributes": [
          [
           "name",
@@ -17091,7 +17091,7 @@
          ],
          [
           "help",
-          "Vertex 2 X coordinate",
+          "Third corner, in pixels from its container's left edge.",
           "8:82",
           "8:76"
          ]
@@ -17102,7 +17102,7 @@
        {
         "name": "prop",
         "loc": "9:5",
-        "endLoc": "9:105",
+        "endLoc": "9:138",
         "attributes": [
          [
           "name",
@@ -17130,7 +17130,7 @@
          ],
          [
           "help",
-          "Vertex 2 Y coordinate",
+          "Third corner, in pixels from its container's top edge.",
           "9:82",
           "9:76"
          ]
@@ -17141,7 +17141,7 @@
        {
         "name": "prop",
         "loc": "10:5",
-        "endLoc": "10:114",
+        "endLoc": "10:142",
         "attributes": [
          [
           "name",
@@ -17169,7 +17169,7 @@
          ],
          [
           "help",
-          "Whether triangle is filled",
+          "true fills the triangle; false draws only its outline.",
           "10:86",
           "10:80"
          ]
@@ -17184,7 +17184,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_vline.xml",
-   "sha256": "c8c8112eb3dbdc4c1a2ba1818ffa0b54de0eb10d3a19c1fdf6c83068e185ef03",
+   "sha256": "6e57ccc4ede61c46eefb944d4ec63ae11918be0e08a05b404f31008c8c0afd0a",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -17234,7 +17234,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "4:73",
+        "endLoc": "4:117",
         "attributes": [
          [
           "name",
@@ -17256,7 +17256,7 @@
          ],
          [
           "help",
-          "Left edge",
+          "Its column, in pixels from its container's left edge.",
           "4:62",
           "4:56"
          ]
@@ -17267,7 +17267,7 @@
        {
         "name": "prop",
         "loc": "5:5",
-        "endLoc": "5:72",
+        "endLoc": "5:113",
         "attributes": [
          [
           "name",
@@ -17289,7 +17289,7 @@
          ],
          [
           "help",
-          "Top edge",
+          "Top end, in pixels from its container's top edge.",
           "5:62",
           "5:56"
          ]
@@ -17300,7 +17300,7 @@
        {
         "name": "prop",
         "loc": "6:5",
-        "endLoc": "6:85",
+        "endLoc": "6:104",
         "attributes": [
          [
           "name",
@@ -17322,7 +17322,7 @@
          ],
          [
           "help",
-          "Length in pixels",
+          "Length in pixels, downwards from y.",
           "6:67",
           "6:61"
          ]
@@ -17418,7 +17418,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_xbm.xml",
-   "sha256": "cb73bbe18deafdfc2942f92e5ba27691b266eda9c15b17a7d26d65770f588aa9",
+   "sha256": "f9a9c87321e16eabfb3fd8683a09ad6d6df092a47761f1fe38bdf9532f013f74",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -17476,7 +17476,7 @@
        {
         "name": "prop",
         "loc": "7:5",
-        "endLoc": "8:53",
+        "endLoc": "8:83",
         "attributes": [
          [
           "name",
@@ -17504,7 +17504,7 @@
          ],
          [
           "help",
-          "Monochrome XBM image asset source.",
+          "The image to draw: the name of an image declared in globals.xml.",
           "8:17",
           "8:11"
          ]

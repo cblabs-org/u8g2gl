@@ -93,6 +93,15 @@
  *              value changes and the element's end column moves right by the
  *              34 characters its last line grew (63 to 97); nothing else moves.
  *
+ *              D-1 WO2a's help rewording is one more, across fifteen of the
+ *              framework manifests: each edit replaces one single-line `help`
+ *              value and no line is added or removed, so in the record that
+ *              value changes, and every location after it on the same line
+ *              (in practice the element's end column, where it closes on that
+ *              line) moves by the difference in the value's length; nothing
+ *              else moves. The entries were rewritten from the text diff of
+ *              each file, not from the CST.
+ *
  * Exports:
  *   Golden shapes:
  *   - FrozenDiagnostic:       One diagnostic as recorded

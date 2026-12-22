@@ -2,9 +2,9 @@
 <widget name="u8g2gl_label" extends="u8g2gl_obj">
   <api label="Label" category="Text" description="One line of text, clipped, cut short with dots, or scrolled when it is too long." icon="text-cursor">
     <prop name="text" type="string" setter="set_text" default=""
-          help="Static display text. Overridden when bind_text is active." />
+          help="The text shown, until bind_text drives it." />
     <prop name="font" type="font" setter="set_font" required="true"
-          help="U8G2 font for rendering." />
+          help="The font the text is drawn in." />
     <prop name="align" type="enum" setter="set_align"
           values="left,center,right" default="left"
           emit="U8G2GL_ALIGN_{VALUE^^}"

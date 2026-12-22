@@ -15,11 +15,11 @@ A time of day shown as text in a chosen format, with an optional blinking colon.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `time` | [int](common.md#types) | `0` |  | Initial epoch time in seconds. |
+| `time` | [int](common.md#types) | `0` |  | The time shown until bind_time drives it, in epoch seconds. |
 | `format` | [enum](common.md#types) | `hh_mm` | `hh_mm`, `hh_mm_ss` | Clock display format: HH:MM or HH:MM:SS. |
 | `font` | [font](common.md#types) | **required** | a font name | Primary U8G2 font for hours and minutes. |
 | `secondary_font` | [font](common.md#types) | — | a font name | Secondary U8G2 font for seconds digits. |
-| `blink` | [bool](common.md#types) | `true` | `true`, `false` | Enable 1Hz colon blink animation. |
+| `blink` | [bool](common.md#types) | `true` | `true`, `false` | true blinks the colon once a second. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
 

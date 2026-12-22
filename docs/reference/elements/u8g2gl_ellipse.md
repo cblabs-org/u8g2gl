@@ -15,12 +15,12 @@ An ellipse, outlined or filled, whole or in quarters.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `x` | [int](common.md#types) | — |  | Center X coordinate |
-| `y` | [int](common.md#types) | — |  | Center Y coordinate |
-| `rx` | [int](common.md#types) | **required** |  | Horizontal radius in pixels |
-| `ry` | [int](common.md#types) | **required** |  | Vertical radius in pixels |
-| `filled` | [bool](common.md#types) | `false` | `true`, `false` | Whether ellipse is filled |
-| `segments` | [enum](common.md#types) | `all` | `all`, `upper_left`, `upper_right`, `lower_left`, `lower_right` | Ellipse segments to draw |
+| `x` | [int](common.md#types) | — |  | Centre, in pixels from its container's left edge. |
+| `y` | [int](common.md#types) | — |  | Centre, in pixels from its container's top edge. |
+| `rx` | [int](common.md#types) | **required** |  | Horizontal radius in pixels. |
+| `ry` | [int](common.md#types) | **required** |  | Vertical radius in pixels. |
+| `filled` | [bool](common.md#types) | `false` | `true`, `false` | true draws a filled ellipse; false only the outline. |
+| `segments` | [enum](common.md#types) | `all` | `all`, `upper_left`, `upper_right`, `lower_left`, `lower_right` | What to draw: all of the ellipse, or one quarter of it. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).
 

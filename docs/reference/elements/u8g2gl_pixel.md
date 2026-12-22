@@ -15,8 +15,8 @@ A single pixel.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `x` | [int](common.md#types) | — |  | Pixel X coordinate |
-| `y` | [int](common.md#types) | — |  | Pixel Y coordinate |
+| `x` | [int](common.md#types) | — |  | Its column, in pixels from its container's left edge. |
+| `y` | [int](common.md#types) | — |  | Its row, in pixels from its container's top edge. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).
 

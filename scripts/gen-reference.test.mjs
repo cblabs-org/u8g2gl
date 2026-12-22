@@ -42,7 +42,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { COMMON_ATTRIBUTES, ELEMENTS_DIR, loadCli, renderReference, staleFiles } from './gen-reference.mjs';
+import { ELEMENTS_DIR, loadCli, renderReference, staleFiles } from './gen-reference.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REFERENCE_DIR = join(REPO_ROOT, 'docs', 'reference');
@@ -319,7 +319,9 @@ describe('the generated element reference', () => {
 
 describe('the common attributes', () => {
   test('are each accepted by the validator on a class-backed element', () => {
-    // One label per attribute, positioned so that attribute is the one that places it.
+    // One label per attribute, positioned so that attribute is the one that
+    // places it. focus_style is on a switch the ring lists, since on anything
+    // else it can never apply and is a warning.
     const uses = {
       name: 'x="0" y="0" width="40" height="10"',
       right: 'right="0" y="0" width="40" height="10"',
@@ -329,7 +331,7 @@ describe('the common attributes', () => {
       style: 'x="0" y="30" width="40" height="10" style="plain"',
       focus_style: 'x="0" y="40" width="40" height="10" focus_style="plain"',
     };
-    assert.deepEqual(Object.keys(uses).sort(), COMMON_ATTRIBUTES.map((a) => a.name).sort(), 'a common attribute has no use here');
+    assert.deepEqual(Object.keys(uses).sort(), [...cli.validator.COMMON_ATTRIBUTES].sort(), 'a common attribute has no use here');
     const dir = join(WORK, 'common');
     rmSync(dir, { recursive: true, force: true });
     mkdirSync(join(dir, 'screens'), { recursive: true });
@@ -338,10 +340,13 @@ describe('the common attributes', () => {
       join(dir, 'globals.xml'),
       '<globals><styles><style name="plain" border="true" /></styles><fonts><builtin name="u8g2_font_6x10_tr" /></fonts></globals>',
     );
-    const labels = Object.entries(uses).map(
-      ([attribute, placing]) => `<u8g2gl_label name="by_${attribute}" ${placing} font="u8g2_font_6x10_tr" />`,
+    const elements = Object.entries(uses).map(([attribute, placing]) =>
+      attribute === 'focus_style'
+        ? `<u8g2gl_switch name="by_${attribute}" ${placing} />`
+        : `<u8g2gl_label name="by_${attribute}" ${placing} font="u8g2_font_6x10_tr" />`,
     );
-    writeFileSync(join(dir, 'screens', 'screen_main.xml'), `<screen name="main"><view>${labels.join('')}</view></screen>`);
+    const ring = '<focus_ring><focus name="by_focus_style" /></focus_ring>';
+    writeFileSync(join(dir, 'screens', 'screen_main.xml'), `<screen name="main"><view>${elements.join('')}${ring}</view></screen>`);
     assert.deepEqual(validateProject(dir), []);
   });
 });

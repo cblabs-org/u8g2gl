@@ -15,9 +15,9 @@ A vertical line of a given height.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `x` | [int](common.md#types) | — |  | Left edge |
-| `y` | [int](common.md#types) | — |  | Top edge |
-| `height` | [int](common.md#types) | — |  | Length in pixels |
+| `x` | [int](common.md#types) | — |  | Its column, in pixels from its container's left edge. |
+| `y` | [int](common.md#types) | — |  | Top end, in pixels from its container's top edge. |
+| `height` | [int](common.md#types) | — |  | Length in pixels, downwards from y. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).
 

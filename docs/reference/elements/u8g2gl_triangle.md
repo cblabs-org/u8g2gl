@@ -15,13 +15,13 @@ A triangle between three points, filled or outlined.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `x0` | [int](common.md#types) | **required** |  | Vertex 0 X coordinate |
-| `y0` | [int](common.md#types) | **required** |  | Vertex 0 Y coordinate |
-| `x1` | [int](common.md#types) | **required** |  | Vertex 1 X coordinate |
-| `y1` | [int](common.md#types) | **required** |  | Vertex 1 Y coordinate |
-| `x2` | [int](common.md#types) | **required** |  | Vertex 2 X coordinate |
-| `y2` | [int](common.md#types) | **required** |  | Vertex 2 Y coordinate |
-| `filled` | [bool](common.md#types) | `true` | `true`, `false` | Whether triangle is filled |
+| `x0` | [int](common.md#types) | **required** |  | First corner, in pixels from its container's left edge. |
+| `y0` | [int](common.md#types) | **required** |  | First corner, in pixels from its container's top edge. |
+| `x1` | [int](common.md#types) | **required** |  | Second corner, in pixels from its container's left edge. |
+| `y1` | [int](common.md#types) | **required** |  | Second corner, in pixels from its container's top edge. |
+| `x2` | [int](common.md#types) | **required** |  | Third corner, in pixels from its container's left edge. |
+| `y2` | [int](common.md#types) | **required** |  | Third corner, in pixels from its container's top edge. |
+| `filled` | [bool](common.md#types) | `true` | `true`, `false` | true fills the triangle; false draws only its outline. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).
 

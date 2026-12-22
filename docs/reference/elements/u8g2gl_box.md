@@ -15,11 +15,11 @@ A filled or outlined rectangle, optionally with rounded corners.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `x` | [int](common.md#types) | — |  | Left edge |
-| `y` | [int](common.md#types) | — |  | Top edge |
-| `width` | [int](common.md#types) | — |  | Length in pixels |
-| `height` | [int](common.md#types) | — |  | Height in pixels |
-| `filled` | [bool](common.md#types) | `true` | `true`, `false` | Whether box is filled or outline frame |
+| `x` | [int](common.md#types) | — |  | Left edge, in pixels from its container's left edge. |
+| `y` | [int](common.md#types) | — |  | Top edge, in pixels from its container's top edge. |
+| `width` | [int](common.md#types) | — |  | Width in pixels. |
+| `height` | [int](common.md#types) | — |  | Height in pixels. |
+| `filled` | [bool](common.md#types) | `true` | `true`, `false` | true fills the box; false draws only its one-pixel outline. |
 | `radius` | [int](common.md#types) | `0` |  | Corner radius in pixels; 2 × radius may not exceed the smaller of width and height |
 
 It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hcenter`, `vcenter`. A drawing element takes no style: it has no object to apply one to.

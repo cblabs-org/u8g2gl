@@ -45,6 +45,7 @@
  *              this pass already reported the same code at the argument itself.
  *
  * Exports:
+ * - COMMON_ATTRIBUTES: The attributes every element accepts, no manifest declaring them
  * - validateWidgetProps(input): Runs Pass 4 element property validation
  */
 
@@ -122,7 +123,8 @@ function booleanAttributesOf(manifest: EffectiveManifest): readonly string[] {
  * Identity, anchor and style attributes valid on every element, which no
  * manifest declares because none reaches a setter or a draw call: `name` is
  * identity ([U-1]); the anchors are resolved to literal coordinates at build
- * time ([D-7]); styles are applied by the generator (§10, §12.2).
+ * time ([D-7]); styles are applied by the generator (§10, §12.2). In the order
+ * the reference documents them.
  *
  * Deliberately **not** here: `x`, `y`, `width`, `height` and `hidden`. Those
  * are real properties, accepted only where the effective manifest declares
@@ -130,11 +132,13 @@ function booleanAttributesOf(manifest: EffectiveManifest): readonly string[] {
  * drawing element is an unknown attribute, not silently ignored. A drawing
  * element is hidden through a `<bind_flag_if_*>` child (§6.2).
  *
- * `focusStyle` is not an authored attribute: the parser mirrors `focus_style`
- * into it (parse-widget-tree.ts) and validate-references.ts reads it, so it
- * must be admitted or every `focus_style` would report a phantom attribute.
+ * Exported so the element reference (scripts/gen-reference.mjs) documents
+ * exactly the list this pass accepts, rather than a copy of it (D-1 WO2a).
+ * Accepted is not the same as applicable: Pass 6 refuses an anchor on an
+ * element that is not rectangular, Pass 4 a style on a drawing element, and
+ * Pass 11 warns of a `focus_style` that can never apply.
  */
-const COMMON_ATTRIBUTES: ReadonlySet<string> = new Set([
+export const COMMON_ATTRIBUTES: readonly string[] = [
   'name',
   'right',
   'bottom',
@@ -142,8 +146,14 @@ const COMMON_ATTRIBUTES: ReadonlySet<string> = new Set([
   'vcenter',
   'style',
   'focus_style',
-  'focusStyle',
-]);
+];
+
+// ACCEPTED_COMMON_ATTRIBUTES
+// COMMON_ATTRIBUTES, plus `focusStyle`, which is not an authored attribute: the
+// parser mirrors `focus_style` into it (parse-widget-tree.ts) and
+// validate-references.ts reads it, so it must be admitted or every
+// `focus_style` would report a phantom attribute.
+const ACCEPTED_COMMON_ATTRIBUTES: ReadonlySet<string> = new Set([...COMMON_ATTRIBUTES, 'focusStyle']);
 
 function createPropDiagnostic(
   code: string,
@@ -230,7 +240,7 @@ function checkInstanceProps(
     if (attrVal === undefined) {
       continue;
     }
-    if (COMMON_ATTRIBUTES.has(attrName) || attrName.startsWith('style_')) {
+    if (ACCEPTED_COMMON_ATTRIBUTES.has(attrName) || attrName.startsWith('style_')) {
       continue;
     }
     if (declaredNames.has(attrName)) {
