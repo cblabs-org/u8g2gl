@@ -383,7 +383,7 @@ The project file is named `u8g2gl.xml` rather than `project.xml` so it is unambi
 <u8g2gl schema="0.7" name="departures-board" version="1.0">
     <targets>
         <!-- setup names a U8G2 full-buffer constructor; geometry is derived -->
-        <target name="default">
+        <target name="wide">
             <display setup="U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI" rotation="0" />
         </target>
         <target name="compact">
@@ -396,7 +396,7 @@ The project file is named `u8g2gl.xml` rather than `project.xml` so it is unambi
 </u8g2gl>
 ```
 
-**The first target is the default.** `generate` builds it unless `--target` names another, and the designer shows it until the author switches; there is no `default` attribute. Which target the designer shows is its own view state, kept per browser and never written to the project (ui_spec §6.4).
+**The first target is the default** (here `wide`). `generate` builds it unless `--target` names another, and the designer shows it until the author switches; there is no `default` attribute. Which target the designer shows is its own view state, kept per browser and never written to the project (ui_spec §6.4).
 
 Per **[D-14]** `setup` is the U8G2 constructor name and is the single source of truth for the target. `width`, `height`, controller, and bus are all *derived* from U8G2's own tables, never typed by hand — so they cannot drift from the hardware. `rotation` remains the user's to set, since U8G2 cannot know how the panel is mounted.
 
@@ -1662,10 +1662,12 @@ An int subject takes all four variants and an integer `ref_value`; an enum subje
 
 **C++ callback escape hatch:**
 ```xml
-<u8g2gl_label name="status">
-    <event_cb trigger="value_changed" callback="on_status_changed" />
-</u8g2gl_label>
+<u8g2gl_switch name="backlight" bind_value="backlight_on">
+    <event_cb trigger="value_changed" callback="on_backlight_changed" />
+</u8g2gl_switch>
 ```
+
+`value_changed` fires only when input changes an element's value, and in schema 0.7 only a focused switch's toggle does (§12.3), so the switch must be a member of a `<focus_ring>`. The same callback on a `<u8g2gl_label>` could never fire, and is reported as `U8G2GL_VALUE_CHANGED_UNREACHABLE`.
 
 The generator emits an `extern` declaration; the user provides the definition. A missing definition is a link error with a comment in the generated header explaining the expected signature.
 
@@ -2519,8 +2521,9 @@ XML names are author-facing; C++ identifiers are generated. The mapping is total
 | Font | `<bdf name="small_9">` | `ui_font_small_9` |
 | Image | `<xbm name="icon_wifi">` | `ui_image_icon_wifi` |
 | Style | `<style name="header">` | `ui_style_header` |
+| Target | `<target name="compact">` | No identifier: each generated file's header comment (`// target: compact`), and `generate --target compact` |
 
-**Rules.** Names match `[a-z][a-z0-9_]*` — lowercase, no leading digit, no double underscore. Reserved: anything beginning `u8g2gl_` (framework) or `ui_` (generated), or matching a C++ keyword. **`wd_` is not reserved**: by [D-12] an element's tag *is* its C++ class name, so `wd_` names classes users write (`wd_service_list`, §6.6) and the generator never produces one — reserving it would forbid the convention §6.6 recommends. Composite instance names prefix their children with `_`. **A collision after mangling is a hard generate-time error naming both sources** — never silently renamed, because a silent rename would make the generated code stop matching the XML the author is reading.
+**Rules.** Names match `[a-z][a-z0-9_]*` — lowercase, no leading digit, no double underscore. Reserved: anything beginning `u8g2gl_` (framework) or `ui_` (generated), or matching a C++ keyword. **Target names keep these rules too** (`U8G2GL_INVALID_NAME`), although a target emits no identifier: `<target name="default">` is refused, because `default` is a C++ keyword. **`wd_` is not reserved**: by [D-12] an element's tag *is* its C++ class name, so `wd_` names classes users write (`wd_service_list`, §6.6) and the generator never produces one — reserving it would forbid the convention §6.6 recommends. Composite instance names prefix their children with `_`. **A collision after mangling is a hard generate-time error naming both sources** — never silently renamed, because a silent rename would make the generated code stop matching the XML the author is reading.
 
 **Every emitted object is named `ui_obj_<name>`** (2026-09-19). A bare name collides with the C standard library: an element called `clock` became `static u8g2gl_clock clock;`, which conflicts with `clock()` from `<time.h>` whenever that header is visible — and Arduino makes a lot of headers visible. A list of reserved C names can never be complete, because what's reserved depends on the platform's headers. A prefix removes the whole class of collision. The prefix is a fixed family, not the screen's name, because a screen's name could itself collide: a screen called `subject`, `font`, `image`, `style` or `screen` would put its objects in the same namespace as `ui_subject_*` and the other generated families. The screen's name wouldn't add uniqueness anyway, because each screen's objects are `static` in that screen's own translation unit. Application code never refers to these objects ([D-20] §4), so the prefix breaks nothing that code depends on.
 
