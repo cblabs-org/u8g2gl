@@ -3,6 +3,7 @@
   <api label="Switch" category="Controls" description="An on/off toggle showing a boolean value." icon="toggle-right">
     <prop name="value" type="bool" setter="set_value" default="false"
           help="Whether the switch starts on (true) or off (false). A press on it while it has focus toggles it." />
-    <bind name="bind_value" type="bool" setter="bind_value" />
+    <bind name="bind_value" type="bool" setter="bind_value" help="Turns the switch on or off from a bool subject; a press on the focused switch writes the subject back." />
+    <event name="value_changed" help="A press toggled it, after its event_cb callbacks." />
   </api>
 </widget>

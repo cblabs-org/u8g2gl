@@ -31,8 +31,10 @@
                 bounds before signalling completion. Used only when
                 long_mode is scroll or scroll_circular." />
     <bind name="bind_text" type="string" setter="bind_text"
-          fmt="bind_text_fmt" />
+          fmt="bind_text_fmt" help="Sets the text shown to a string subject's value, as it is." />
     <bind name="bind_text" type="int" setter="bind_text"
-          fmt="bind_text_fmt" />
+          fmt="bind_text_fmt" help="Sets the text shown to an int subject's value, formatted by bind_text_fmt, or %d without one." />
+    <event name="scroll_cycle" help="A scroll completed a cycle: scroll_circular text wrapped round, scroll text is back at its start, or text that fits ended a static_dwell_ms." />
+    <event name="overflow_changed" help="Its text started or stopped being wider than its box, in any long_mode." />
   </api>
 </widget>

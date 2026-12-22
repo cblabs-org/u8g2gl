@@ -405,42 +405,42 @@
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_box.xml",
-      "sha256": "07be3f4e2de62292d96692ec20ceaedc8bd4e109f2728073857b8b841412c291",
+      "sha256": "caf6e859da841676ff27b583a2f55410c1c613db7b44fcd1fd8e69550cb925ba",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_button.xml",
-      "sha256": "bc0b39425dc7ae949369ee4dabfd0446a55f8946711649dd0cc6249f6d13f2a1",
+      "sha256": "5e92b5bb9b0e8b29059664723976e9d31bbb1640ddba64cf11b3e94d17bc95d5",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_circle.xml",
-      "sha256": "b52707a3cb8b2ff3e2e71f84f161332106fc7c7905cad3d77415ba96cb30c2c8",
+      "sha256": "2ecc7b07a7f69f636f431e671ec5e923f2996258e1e563d079b888df416a10b7",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_clock.xml",
-      "sha256": "08c9dfe42138148e625a4dc43399293a3e25d6638ae1953dbb5635eec4a1f566",
+      "sha256": "2d3e19631ae771af56cc8bbe9193cf0d981efc99e1ef9d5b59e40b2042732b79",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_ellipse.xml",
-      "sha256": "6df8dcb2f2acda4cc9c238f00dddf74bb832981fd48021a1249f252bce3b1ee4",
+      "sha256": "091c16e6497ff1825cab9fc61e157e016d2cc0412d6b91064b317844f35d4e1f",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_glyph.xml",
-      "sha256": "55582437bf55a9fab99d89d9922e78a52be9b97b2f6be0f034b2857ed4eec9a4",
+      "sha256": "1d613f04ab8a0bcd258873426ba6bd9c639e1300e87983acdecaa437c323ac37",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_hline.xml",
-      "sha256": "a856c6b94c60d309d5fff1e6bc5d01e8cef0c5d422308d08f5f722835467ee5a",
+      "sha256": "2b17dd65f23c3d784d3a7a5779ed948d1469e80336f17b9f786df358a1bf37cf",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_label.xml",
-      "sha256": "5a3d36aea8a84a3d6a1933031c6705dbb1de241931f41a2962a7bb380414fb6d",
+      "sha256": "292820d2cccdc6f3ee419dfa29f186982d12385a46d0f568a6c9f4458b75172f",
       "diagnostics": []
     },
     {
@@ -450,22 +450,22 @@
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_obj.xml",
-      "sha256": "90265bfb91dfb5791621dd337c05602bd8374734ae8ffcbffe5ab343c7c4ffe9",
+      "sha256": "357c01650acf3736a3ded825de6b92ae5922566e7ba4025155b8ecf2ae55448d",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_pixel.xml",
-      "sha256": "53ba531d78f6a4371b9b3321606df6aca28ea1d9f37a38d0a659e7157a8807ed",
+      "sha256": "8459fc5ee66edc6dda9e29a0779e302294cac5cbc12f4e0a2f8d36b61e533333",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_progress_bar.xml",
-      "sha256": "aa22a4cab0f6b9059bf8336544d73d78c8a207e749ee99fe7aac2850940408eb",
+      "sha256": "99f17ef64f4f67e692dac25549346db52cc11cdc0cc287222b57dd511ee0c3d3",
       "diagnostics": []
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_switch.xml",
-      "sha256": "f213d705a0d93d7d4a66a584b429ebbe970957b2253d2bb54357da47f2e5cf82",
+      "sha256": "319a33435e5b308d9daca385301c9fbd852767d2f9d7d71f4f0938c8bbb896f8",
       "diagnostics": []
     },
     {
@@ -475,7 +475,7 @@
     },
     {
       "file": "include/u8g2gl/manifests/u8g2gl_vline.xml",
-      "sha256": "6e57ccc4ede61c46eefb944d4ec63ae11918be0e08a05b404f31008c8c0afd0a",
+      "sha256": "1b5e4f14ddc68c00fc8d2fa045b0f4bca69e6ec9f265bb9f8dff696d2ef17147",
       "diagnostics": []
     },
     {

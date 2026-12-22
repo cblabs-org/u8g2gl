@@ -88,6 +88,7 @@ import { MIRROR_ROTATIONS, ROTATION_VALUES } from '../schema/project-vocabulary.
 import { iconValueProblem } from './icon-rules.js';
 import { BEFORE_DATA, checkDataDeclarations } from './data-rules.js';
 import { checkElementDeclarations } from './static-child-rules.js';
+import { checkEventDeclarations } from './event-rules.js';
 
 
 /**
@@ -1441,6 +1442,14 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
   // is new.
   for (const manifest of [...manifests.declaredWidgets, ...manifests.declaredComposites]) {
     diagnostics.push(...checkElementDeclarations(manifest));
+  }
+
+  // --- 11. `<event>` declarations: the events a class fires (§6.5, D-1 WO2b) ---
+  // Gated as `<data>` is: new in the unreleased 0.7, so a project manifest on
+  // an older schema is told to declare 0.7. The framework's are always judged.
+  for (const manifest of [...manifests.declaredWidgets, ...manifests.declaredComposites]) {
+    const tooOld = preDataSchema !== undefined && !isFrameworkDeclaration(manifest, manifests);
+    diagnostics.push(...checkEventDeclarations(manifest, tooOld ? preDataSchema : undefined));
   }
 
   return diagnostics;

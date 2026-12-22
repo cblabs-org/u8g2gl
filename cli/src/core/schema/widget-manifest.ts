@@ -36,6 +36,7 @@
  * - PropDef: Individual property descriptor and C++ setter mapping
  * - BindDef: Reactive subject binding slot descriptor
  * - BindAttributeLocations: Where a `<bind>`'s attributes were written
+ * - EventDef: An event the element fires, which a C++ ancestor's hook hears (§6.5)
  * - ElementDef: Child collection element descriptor (for declared-capacity collections, §9)
  * - ElementArgDef: Parameter definition for a collection element
  * - WidgetData: A `<data>` block — the rows a widget takes at run time (schema 0.7)
@@ -94,6 +95,16 @@ export interface ApiBlock {
   readonly bindings: readonly BindDef[];
   /** Child collection elements (e.g. `<column>`, §9). */
   readonly elements: readonly ElementDef[];
+  /**
+   * The events the element fires (`<event>`, §6.5), each offered to its
+   * C++ ancestors' `on_child_event()` hook. Inherited through `extends` like
+   * props: an effective manifest lists its ancestors' first, then its own.
+   * Documentation and the designer read it; nothing generated does (D-1 WO2b).
+   *
+   * Optional on the type so a hand-built `ApiBlock` need not spell an empty
+   * list; the parser always sets it. Read it as `api.events ?? []`.
+   */
+  readonly events?: readonly EventDef[];
   /**
    * The rows the widget takes at run time through its own ingestion API
    * (`<data>`, schema 0.7, §9.2), in declaration order. Like `elements`, the
@@ -238,6 +249,12 @@ export interface BindDef {
   readonly prop?: string;
   /** Optional format string setter method name (e.g. "bind_text_fmt"). */
   readonly fmt?: string;
+  /**
+   * What the binding does, for an author: "the text shown", "moves the
+   * element horizontally" (D-1 WO2b). The element reference and the designer
+   * show it; nothing generated reads it.
+   */
+  readonly help?: string;
   /** Source location where this binding definition was declared. */
   readonly loc?: SourceLocation;
   /**
@@ -246,6 +263,24 @@ export interface BindDef {
    * absent (a defaulted `setter`, a missing `type`) falls back to `loc`.
    */
   readonly attributeLocs?: BindAttributeLocations;
+}
+
+/**
+ * An event the element fires (`<event name help>`, §6.5): one of the
+ * runtime's `u8g2gl_trigger_t` values, spelled lowercase without its prefix
+ * (`scroll_cycle` for `U8G2GL_TRIGGER_SCROLL_CYCLE`). The manifest says which
+ * the element's C++ offers to its ancestors' `on_child_event()`; a custom
+ * element declares the ones its own C++ offers.
+ */
+export interface EventDef {
+  /** The event's name, e.g. "scroll_cycle". */
+  readonly name: string;
+  /** When it fires, for an author. */
+  readonly help?: string;
+  /** Source location where the event was declared. */
+  readonly loc?: SourceLocation;
+  /** Where `name` was written, for a refused name. */
+  readonly nameLoc?: AttributeLocation;
 }
 
 /** The written locations of a `<bind>`'s attributes, by attribute name. */

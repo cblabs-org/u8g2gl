@@ -506,26 +506,32 @@ function bindingSection(element, cli) {
   const lines = ['## Bindings', ''];
 
   // --- Step 1: Value bindings, one row per attribute, its subject types joined ---
+  // What each does is the `<bind help>`, one per subject type, so the words are
+  // kept in the manifest beside the binding they describe (D-1 WO2b).
   const byName = new Map();
   effective.api.bindings.forEach((binding, i) => {
-    const entry = byName.get(binding.name) ?? { binding, types: [], source: effective.bindingSources[i] };
+    const entry = byName.get(binding.name) ?? { binding, types: [], helps: [], source: effective.bindingSources[i] };
+    if (binding.help === undefined || binding.help.trim() === '') {
+      throw new Error(`<${effective.name}>'s binding ${binding.name} (${binding.type}) has no help: add help="..." to its <bind>.`);
+    }
     entry.types.push(binding.type);
+    entry.helps.push({ type: binding.type, help: oneLine(binding.help) });
     byName.set(binding.name, entry);
   });
   if (byName.size === 0) {
     lines.push('No value bindings.');
   } else {
     lines.push(
-      `Each takes a subject's name, bare (\`bind_text="station"\`), and redraws when the firmware sets it ([§8.4](${SPEC}#84-binding-forms)). An enum subject binds wherever an int one does.`,
+      `Each takes a subject's name, bare (\`bind_x="offset"\`), and redraws when the firmware sets it ([§8.4](${SPEC}#84-binding-forms)). An enum subject binds wherever an int one does.`,
       '',
-      '| Attribute | Subject types | Drives | Format attribute | Declared by |',
+      '| Attribute | Subject types | What it does | Format attribute | Declared by |',
       '|---|---|---|---|---|',
     );
-    for (const [name, { binding, types, source }] of byName) {
-      // A drawing element's setter names the prop it feeds; a class's names its bind method.
-      const drives = drawing ? `the ${code(binding.setter)} property, read at draw time` : `${code(`${binding.setter}()`)}`;
+    for (const [name, { binding, types, helps, source }] of byName) {
+      const distinct = [...new Set(helps.map((h) => h.help))];
+      const does = distinct.length === 1 ? distinct[0] : helps.map((h) => `${code(h.type)}: ${h.help}`).join(' ');
       const fmt = binding.fmt !== undefined ? `${code(binding.fmt)}: a \`printf\` format for an int subject` : '—';
-      lines.push(`| ${code(name)} | ${list(types)} | ${drives} | ${fmt} | ${code(source)} |`);
+      lines.push(`| ${code(name)} | ${list(types)} | ${does} | ${fmt} | ${code(source)} |`);
     }
   }
 
@@ -572,10 +578,20 @@ function eventSection(element, cli) {
       lines.push(`| ${code(trigger)} | Never: input does not change this element's value (\`U8G2GL_VALUE_CHANGED_UNREACHABLE\`, a warning) |`);
     }
   }
+  // --- The events it fires, from the manifests' <event> declarations ---
+  const events = effective.api.events ?? [];
   lines.push(
     '',
-    `A C++ class extending it can also hear the [child events](${ATTRIBUTES}#child-events) the runtime offers its parents.`,
+    '### Child events',
+    '',
+    `What it offers its C++ ancestors' \`on_child_event()\` hook ([child events](${ATTRIBUTES}#child-events)). \`press\`, \`long_press\` and \`value_changed\` are also the XML triggers above; the rest reach C++ only.`,
+    '',
+    '| Event (`U8G2GL_TRIGGER_…`) | Fires when | Declared by |',
+    '|---|---|---|',
   );
+  events.forEach((event, i) => {
+    lines.push(`| ${code(event.name)} | ${oneLine(event.help ?? '')} | ${code(effective.eventSources[i])} |`);
+  });
   return lines;
 }
 
@@ -778,9 +794,42 @@ function eventsCommonSection(cli) {
   return lines;
 }
 
+// childEventsCommonSection
+// common.md's table of every child event, by the element that declares it,
+// from the manifests' <event> declarations (D-1 WO2b). Inherited events are
+// listed once, at the element declaring them.
+function childEventsCommonSection(elements, cli) {
+  const lines = [
+    '## Child events',
+    '',
+    `The events each element offers its C++ ancestors' \`on_child_event()\` hook, as its manifest declares them with \`<event>\` ([§6.5](${SPEC}#child-events-for-c-extensions), [how they work](${ATTRIBUTES}#child-events)). An element also fires every event of the elements it extends: every class-backed element extends \`u8g2gl_obj\`.`,
+    '',
+    '| Element | Event (`U8G2GL_TRIGGER_…`) | Fires when |',
+    '|---|---|---|',
+  ];
+  const order = cli.inputModel.ELEMENT_EVENTS.map((event) => event.name);
+  const rows = [];
+  for (const { effective } of elements) {
+    for (const event of effective.declared.api.events ?? []) {
+      rows.push({ element: effective.name, event });
+    }
+  }
+  // The base class first, then by element name; within one, in the runtime enum's order.
+  rows.sort(
+    (a, b) =>
+      (a.element === 'u8g2gl_obj' ? -1 : 0) - (b.element === 'u8g2gl_obj' ? -1 : 0) ||
+      compareCodeUnits(a.element, b.element) ||
+      order.indexOf(a.event.name) - order.indexOf(b.event.name),
+  );
+  for (const { element, event } of rows) {
+    lines.push(`| [${code(element)}](${element}.md) | ${code(event.name)} | ${oneLine(event.help ?? '')} |`);
+  }
+  return lines;
+}
+
 // renderCommon
 // common.md: what every element accepts beyond its own properties.
-function renderCommon(cli) {
+function renderCommon(cli, elements) {
   const lines = [
     ...header('cli/src/core/schema/ (style properties, flag comparisons, input model, project vocabulary)'),
     '# Common attributes',
@@ -806,6 +855,8 @@ function renderCommon(cli) {
     ...conditionSection(cli),
     '',
     ...eventsCommonSection(cli),
+    '',
+    ...childEventsCommonSection(elements, cli),
     '',
     '## Types',
     '',
@@ -847,7 +898,7 @@ export function renderReference(cli) {
   // --- Step 2: Render, in path order, each with one final newline ---
   const pages = new Map();
   pages.set('README.md', renderIndex(elements));
-  pages.set('common.md', renderCommon(cli));
+  pages.set('common.md', renderCommon(cli, elements));
   for (const element of elements) {
     pages.set(`${element.effective.name}.md`, renderElement(element, cli));
   }

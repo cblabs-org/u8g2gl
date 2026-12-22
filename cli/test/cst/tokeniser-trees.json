@@ -12612,7 +12612,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_box.xml",
-   "sha256": "07be3f4e2de62292d96692ec20ceaedc8bd4e109f2728073857b8b841412c291",
+   "sha256": "caf6e859da841676ff27b583a2f55410c1c613db7b44fcd1fd8e69550cb925ba",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -12872,7 +12872,7 @@
        {
         "name": "bind",
         "loc": "10:5",
-        "endLoc": "10:47",
+        "endLoc": "10:99",
         "attributes": [
          [
           "name",
@@ -12891,6 +12891,12 @@
           "x",
           "10:44",
           "10:36"
+         ],
+         [
+          "help",
+          "Moves it horizontally: the subject is its x.",
+          "10:53",
+          "10:47"
          ]
         ],
         "comments": [],
@@ -12899,7 +12905,7 @@
        {
         "name": "bind",
         "loc": "11:5",
-        "endLoc": "11:47",
+        "endLoc": "11:97",
         "attributes": [
          [
           "name",
@@ -12918,6 +12924,12 @@
           "y",
           "11:44",
           "11:36"
+         ],
+         [
+          "help",
+          "Moves it vertically: the subject is its y.",
+          "11:53",
+          "11:47"
          ]
         ],
         "comments": [],
@@ -12926,7 +12938,7 @@
        {
         "name": "bind",
         "loc": "12:5",
-        "endLoc": "12:55",
+        "endLoc": "12:113",
         "attributes": [
          [
           "name",
@@ -12945,6 +12957,12 @@
           "width",
           "12:48",
           "12:40"
+         ],
+         [
+          "help",
+          "Resizes it horizontally: the subject is its width.",
+          "12:61",
+          "12:55"
          ]
         ],
         "comments": [],
@@ -12953,7 +12971,7 @@
        {
         "name": "bind",
         "loc": "13:5",
-        "endLoc": "13:57",
+        "endLoc": "13:114",
         "attributes": [
          [
           "name",
@@ -12972,6 +12990,12 @@
           "height",
           "13:49",
           "13:41"
+         ],
+         [
+          "help",
+          "Resizes it vertically: the subject is its height.",
+          "13:63",
+          "13:57"
          ]
         ],
         "comments": [],
@@ -12984,7 +13008,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_button.xml",
-   "sha256": "bc0b39425dc7ae949369ee4dabfd0446a55f8946711649dd0cc6249f6d13f2a1",
+   "sha256": "5e92b5bb9b0e8b29059664723976e9d31bbb1640ddba64cf11b3e94d17bc95d5",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13157,7 +13181,7 @@
        {
         "name": "bind",
         "loc": "10:5",
-        "endLoc": "11:31",
+        "endLoc": "11:100",
         "attributes": [
          [
           "name",
@@ -13182,6 +13206,12 @@
           "bind_text_fmt",
           "11:16",
           "11:11"
+         ],
+         [
+          "help",
+          "Sets the caption shown to a string subject's value, as it is.",
+          "11:37",
+          "11:31"
          ]
         ],
         "comments": [],
@@ -13190,7 +13220,7 @@
        {
         "name": "bind",
         "loc": "12:5",
-        "endLoc": "13:31",
+        "endLoc": "13:135",
         "attributes": [
          [
           "name",
@@ -13215,6 +13245,12 @@
           "bind_text_fmt",
           "13:16",
           "13:11"
+         ],
+         [
+          "help",
+          "Sets the caption shown to an int subject's value, formatted by bind_text_fmt, or %d without one.",
+          "13:37",
+          "13:31"
          ]
         ],
         "comments": [],
@@ -13227,7 +13263,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_circle.xml",
-   "sha256": "b52707a3cb8b2ff3e2e71f84f161332106fc7c7905cad3d77415ba96cb30c2c8",
+   "sha256": "2ecc7b07a7f69f636f431e671ec5e923f2996258e1e563d079b888df416a10b7",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13472,7 +13508,7 @@
        {
         "name": "bind",
         "loc": "9:5",
-        "endLoc": "9:47",
+        "endLoc": "9:106",
         "attributes": [
          [
           "name",
@@ -13491,6 +13527,12 @@
           "x",
           "9:44",
           "9:36"
+         ],
+         [
+          "help",
+          "Moves it horizontally: the subject is its centre x.",
+          "9:53",
+          "9:47"
          ]
         ],
         "comments": [],
@@ -13499,7 +13541,7 @@
        {
         "name": "bind",
         "loc": "10:5",
-        "endLoc": "10:47",
+        "endLoc": "10:104",
         "attributes": [
          [
           "name",
@@ -13518,6 +13560,12 @@
           "y",
           "10:44",
           "10:36"
+         ],
+         [
+          "help",
+          "Moves it vertically: the subject is its centre y.",
+          "10:53",
+          "10:47"
          ]
         ],
         "comments": [],
@@ -13530,11 +13578,11 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_clock.xml",
-   "sha256": "08c9dfe42138148e625a4dc43399293a3e25d6638ae1953dbb5635eec4a1f566",
+   "sha256": "2d3e19631ae771af56cc8bbe9193cf0d981efc99e1ef9d5b59e40b2042732b79",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "18:1",
+    "endLoc": "20:1",
     "attributes": [
      [
       "name",
@@ -13554,7 +13602,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "17:3",
+      "endLoc": "19:3",
       "attributes": [
        [
         "label",
@@ -13787,7 +13835,7 @@
        {
         "name": "bind",
         "loc": "16:5",
-        "endLoc": "16:59",
+        "endLoc": "16:148",
         "attributes": [
          [
           "name",
@@ -13806,6 +13854,54 @@
           "bind_time",
           "16:48",
           "16:40"
+         ],
+         [
+          "help",
+          "Sets the time shown, from a time subject, usually one a wall clock keeps current.",
+          "16:65",
+          "16:59"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "event",
+        "loc": "17:5",
+        "endLoc": "17:114",
+        "attributes": [
+         [
+          "name",
+          "minute_changed",
+          "17:18",
+          "17:12"
+         ],
+         [
+          "help",
+          "The minute it shows changed, including when its time first became known.",
+          "17:40",
+          "17:34"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "event",
+        "loc": "18:5",
+        "endLoc": "18:110",
+        "attributes": [
+         [
+          "name",
+          "time_unknown",
+          "18:18",
+          "18:12"
+         ],
+         [
+          "help",
+          "Its known time became unknown (--:--); not repeated while it stays so.",
+          "18:38",
+          "18:32"
          ]
         ],
         "comments": [],
@@ -13818,7 +13914,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_ellipse.xml",
-   "sha256": "6df8dcb2f2acda4cc9c238f00dddf74bb832981fd48021a1249f252bce3b1ee4",
+   "sha256": "091c16e6497ff1825cab9fc61e157e016d2cc0412d6b91064b317844f35d4e1f",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -14102,7 +14198,7 @@
        {
         "name": "bind",
         "loc": "10:5",
-        "endLoc": "10:47",
+        "endLoc": "10:106",
         "attributes": [
          [
           "name",
@@ -14121,6 +14217,12 @@
           "x",
           "10:44",
           "10:36"
+         ],
+         [
+          "help",
+          "Moves it horizontally: the subject is its centre x.",
+          "10:53",
+          "10:47"
          ]
         ],
         "comments": [],
@@ -14129,7 +14231,7 @@
        {
         "name": "bind",
         "loc": "11:5",
-        "endLoc": "11:47",
+        "endLoc": "11:104",
         "attributes": [
          [
           "name",
@@ -14148,6 +14250,12 @@
           "y",
           "11:44",
           "11:36"
+         ],
+         [
+          "help",
+          "Moves it vertically: the subject is its centre y.",
+          "11:53",
+          "11:47"
          ]
         ],
         "comments": [],
@@ -14160,7 +14268,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_glyph.xml",
-   "sha256": "55582437bf55a9fab99d89d9922e78a52be9b97b2f6be0f034b2857ed4eec9a4",
+   "sha256": "1d613f04ab8a0bcd258873426ba6bd9c639e1300e87983acdecaa437c323ac37",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -14360,7 +14468,7 @@
        {
         "name": "bind",
         "loc": "16:5",
-        "endLoc": "16:60",
+        "endLoc": "16:130",
         "attributes": [
          [
           "name",
@@ -14379,6 +14487,12 @@
           "bind_index",
           "16:48",
           "16:40"
+         ],
+         [
+          "help",
+          "Chooses which of glyphs is drawn, from an int or enum subject.",
+          "16:66",
+          "16:60"
          ]
         ],
         "comments": [],
@@ -14391,7 +14505,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_hline.xml",
-   "sha256": "a856c6b94c60d309d5fff1e6bc5d01e8cef0c5d422308d08f5f722835467ee5a",
+   "sha256": "2b17dd65f23c3d784d3a7a5779ed948d1469e80336f17b9f786df358a1bf37cf",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -14540,7 +14654,7 @@
        {
         "name": "bind",
         "loc": "7:5",
-        "endLoc": "7:47",
+        "endLoc": "7:99",
         "attributes": [
          [
           "name",
@@ -14559,6 +14673,12 @@
           "x",
           "7:44",
           "7:36"
+         ],
+         [
+          "help",
+          "Moves it horizontally: the subject is its x.",
+          "7:53",
+          "7:47"
          ]
         ],
         "comments": [],
@@ -14567,7 +14687,7 @@
        {
         "name": "bind",
         "loc": "8:5",
-        "endLoc": "8:47",
+        "endLoc": "8:97",
         "attributes": [
          [
           "name",
@@ -14586,6 +14706,12 @@
           "y",
           "8:44",
           "8:36"
+         ],
+         [
+          "help",
+          "Moves it vertically: the subject is its y.",
+          "8:53",
+          "8:47"
          ]
         ],
         "comments": [],
@@ -14594,7 +14720,7 @@
        {
         "name": "bind",
         "loc": "9:5",
-        "endLoc": "9:55",
+        "endLoc": "9:105",
         "attributes": [
          [
           "name",
@@ -14613,6 +14739,12 @@
           "width",
           "9:48",
           "9:40"
+         ],
+         [
+          "help",
+          "Sets its length: the subject is its width.",
+          "9:61",
+          "9:55"
          ]
         ],
         "comments": [],
@@ -14625,11 +14757,11 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_label.xml",
-   "sha256": "5a3d36aea8a84a3d6a1933031c6705dbb1de241931f41a2962a7bb380414fb6d",
+   "sha256": "292820d2cccdc6f3ee419dfa29f186982d12385a46d0f568a6c9f4458b75172f",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "38:1",
+    "endLoc": "40:1",
     "attributes": [
      [
       "name",
@@ -14649,7 +14781,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "37:3",
+      "endLoc": "39:3",
       "attributes": [
        [
         "label",
@@ -15029,7 +15161,7 @@
        {
         "name": "bind",
         "loc": "33:5",
-        "endLoc": "34:31",
+        "endLoc": "34:97",
         "attributes": [
          [
           "name",
@@ -15054,6 +15186,12 @@
           "bind_text_fmt",
           "34:16",
           "34:11"
+         ],
+         [
+          "help",
+          "Sets the text shown to a string subject's value, as it is.",
+          "34:37",
+          "34:31"
          ]
         ],
         "comments": [],
@@ -15062,7 +15200,7 @@
        {
         "name": "bind",
         "loc": "35:5",
-        "endLoc": "36:31",
+        "endLoc": "36:132",
         "attributes": [
          [
           "name",
@@ -15087,6 +15225,54 @@
           "bind_text_fmt",
           "36:16",
           "36:11"
+         ],
+         [
+          "help",
+          "Sets the text shown to an int subject's value, formatted by bind_text_fmt, or %d without one.",
+          "36:37",
+          "36:31"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "event",
+        "loc": "37:5",
+        "endLoc": "37:180",
+        "attributes": [
+         [
+          "name",
+          "scroll_cycle",
+          "37:18",
+          "37:12"
+         ],
+         [
+          "help",
+          "A scroll completed a cycle: scroll_circular text wrapped round, scroll text is back at its start, or text that fits ended a static_dwell_ms.",
+          "37:38",
+          "37:32"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "event",
+        "loc": "38:5",
+        "endLoc": "38:115",
+        "attributes": [
+         [
+          "name",
+          "overflow_changed",
+          "38:18",
+          "38:12"
+         ],
+         [
+          "help",
+          "Its text started or stopped being wider than its box, in any long_mode.",
+          "38:42",
+          "38:36"
          ]
         ],
         "comments": [],
@@ -15309,11 +15495,11 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_obj.xml",
-   "sha256": "90265bfb91dfb5791621dd337c05602bd8374734ae8ffcbffe5ab343c7c4ffe9",
+   "sha256": "357c01650acf3736a3ded825de6b92ae5922566e7ba4025155b8ecf2ae55448d",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "28:1",
+    "endLoc": "32:1",
     "attributes": [
      [
       "name",
@@ -15327,7 +15513,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "27:3",
+      "endLoc": "31:3",
       "attributes": [
        [
         "label",
@@ -15354,7 +15540,9 @@
         "3:134"
        ]
       ],
-      "comments": [],
+      "comments": [
+       " The events every class-backed element fires (§6.5). bind_text is not\n         here: only an element that draws bound text declares it. "
+      ],
       "children": [
        {
         "name": "prop",
@@ -16052,31 +16240,31 @@
        {
         "name": "bind",
         "loc": "21:5",
-        "endLoc": "21:81",
+        "endLoc": "21:113",
         "attributes": [
          [
           "name",
-          "bind_text",
+          "bind_x",
           "21:17",
           "21:11"
          ],
          [
           "type",
-          "string",
-          "21:34",
-          "21:28"
+          "int",
+          "21:31",
+          "21:25"
          ],
          [
           "setter",
-          "bind_text",
-          "21:50",
-          "21:42"
+          "bind_x",
+          "21:44",
+          "21:36"
          ],
          [
-          "fmt",
-          "bind_text_fmt",
-          "21:66",
-          "21:61"
+          "help",
+          "Moves the element horizontally: the subject is its x.",
+          "21:58",
+          "21:52"
          ]
         ],
         "comments": [],
@@ -16085,31 +16273,31 @@
        {
         "name": "bind",
         "loc": "22:5",
-        "endLoc": "22:78",
+        "endLoc": "22:111",
         "attributes": [
          [
           "name",
-          "bind_text",
+          "bind_y",
           "22:17",
           "22:11"
          ],
          [
           "type",
           "int",
-          "22:34",
-          "22:28"
+          "22:31",
+          "22:25"
          ],
          [
           "setter",
-          "bind_text",
-          "22:47",
-          "22:39"
+          "bind_y",
+          "22:44",
+          "22:36"
          ],
          [
-          "fmt",
-          "bind_text_fmt",
-          "22:63",
-          "22:58"
+          "help",
+          "Moves the element vertically: the subject is its y.",
+          "22:58",
+          "22:52"
          ]
         ],
         "comments": [],
@@ -16118,25 +16306,31 @@
        {
         "name": "bind",
         "loc": "23:5",
-        "endLoc": "23:52",
+        "endLoc": "23:127",
         "attributes": [
          [
           "name",
-          "bind_x",
+          "bind_width",
           "23:17",
           "23:11"
          ],
          [
           "type",
           "int",
-          "23:31",
-          "23:25"
+          "23:35",
+          "23:29"
          ],
          [
           "setter",
-          "bind_x",
-          "23:44",
-          "23:36"
+          "bind_width",
+          "23:48",
+          "23:40"
+         ],
+         [
+          "help",
+          "Resizes the element horizontally: the subject is its width.",
+          "23:66",
+          "23:60"
          ]
         ],
         "comments": [],
@@ -16145,79 +16339,115 @@
        {
         "name": "bind",
         "loc": "24:5",
-        "endLoc": "24:52",
+        "endLoc": "24:128",
         "attributes": [
          [
           "name",
-          "bind_y",
+          "bind_height",
           "24:17",
           "24:11"
          ],
          [
           "type",
           "int",
-          "24:31",
-          "24:25"
+          "24:36",
+          "24:30"
          ],
          [
           "setter",
-          "bind_y",
-          "24:44",
-          "24:36"
+          "bind_height",
+          "24:49",
+          "24:41"
+         ],
+         [
+          "help",
+          "Resizes the element vertically: the subject is its height.",
+          "24:68",
+          "24:62"
          ]
         ],
         "comments": [],
         "children": []
        },
        {
-        "name": "bind",
-        "loc": "25:5",
-        "endLoc": "25:60",
+        "name": "event",
+        "loc": "27:5",
+        "endLoc": "27:122",
         "attributes": [
          [
           "name",
-          "bind_width",
-          "25:17",
-          "25:11"
+          "press",
+          "27:18",
+          "27:12"
          ],
          [
-          "type",
-          "int",
-          "25:35",
-          "25:29"
-         ],
-         [
-          "setter",
-          "bind_width",
-          "25:48",
-          "25:40"
+          "help",
+          "A press reached it while it had focus, after its own response and its event_cb callbacks.",
+          "27:31",
+          "27:25"
          ]
         ],
         "comments": [],
         "children": []
        },
        {
-        "name": "bind",
-        "loc": "26:5",
-        "endLoc": "26:62",
+        "name": "event",
+        "loc": "28:5",
+        "endLoc": "28:111",
         "attributes": [
          [
           "name",
-          "bind_height",
-          "26:17",
-          "26:11"
+          "long_press",
+          "28:18",
+          "28:12"
          ],
          [
-          "type",
-          "int",
-          "26:36",
-          "26:30"
+          "help",
+          "A long press reached it while it had focus, after its event_cb callbacks.",
+          "28:36",
+          "28:30"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "event",
+        "loc": "29:5",
+        "endLoc": "29:107",
+        "attributes": [
+         [
+          "name",
+          "focus_gained",
+          "29:18",
+          "29:12"
          ],
          [
-          "setter",
-          "bind_height",
-          "26:49",
-          "26:41"
+          "help",
+          "The focus ring moved onto it, including when its screen is entered.",
+          "29:38",
+          "29:32"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "event",
+        "loc": "30:5",
+        "endLoc": "30:101",
+        "attributes": [
+         [
+          "name",
+          "focus_lost",
+          "30:18",
+          "30:12"
+         ],
+         [
+          "help",
+          "The focus ring moved off it, including when its screen is left.",
+          "30:36",
+          "30:30"
          ]
         ],
         "comments": [],
@@ -16230,7 +16460,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_pixel.xml",
-   "sha256": "53ba531d78f6a4371b9b3321606df6aca28ea1d9f37a38d0a659e7157a8807ed",
+   "sha256": "8459fc5ee66edc6dda9e29a0779e302294cac5cbc12f4e0a2f8d36b61e533333",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -16346,7 +16576,7 @@
        {
         "name": "bind",
         "loc": "6:5",
-        "endLoc": "6:47",
+        "endLoc": "6:99",
         "attributes": [
          [
           "name",
@@ -16365,6 +16595,12 @@
           "x",
           "6:44",
           "6:36"
+         ],
+         [
+          "help",
+          "Moves it horizontally: the subject is its x.",
+          "6:53",
+          "6:47"
          ]
         ],
         "comments": [],
@@ -16373,7 +16609,7 @@
        {
         "name": "bind",
         "loc": "7:5",
-        "endLoc": "7:47",
+        "endLoc": "7:97",
         "attributes": [
          [
           "name",
@@ -16392,6 +16628,12 @@
           "y",
           "7:44",
           "7:36"
+         ],
+         [
+          "help",
+          "Moves it vertically: the subject is its y.",
+          "7:53",
+          "7:47"
          ]
         ],
         "comments": [],
@@ -16404,11 +16646,11 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_progress_bar.xml",
-   "sha256": "aa22a4cab0f6b9059bf8336544d73d78c8a207e749ee99fe7aac2850940408eb",
+   "sha256": "99f17ef64f4f67e692dac25549346db52cc11cdc0cc287222b57dd511ee0c3d3",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "20:1",
+    "endLoc": "21:1",
     "attributes": [
      [
       "name",
@@ -16428,7 +16670,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "19:3",
+      "endLoc": "20:3",
       "attributes": [
        [
         "label",
@@ -16700,7 +16942,7 @@
        {
         "name": "bind",
         "loc": "18:5",
-        "endLoc": "18:60",
+        "endLoc": "18:124",
         "attributes": [
          [
           "name",
@@ -16719,6 +16961,33 @@
           "bind_value",
           "18:48",
           "18:40"
+         ],
+         [
+          "help",
+          "Sets how full the bar is, as a percentage from 0 to 100.",
+          "18:66",
+          "18:60"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "event",
+        "loc": "19:5",
+        "endLoc": "19:129",
+        "attributes": [
+         [
+          "name",
+          "animation_done",
+          "19:18",
+          "19:12"
+         ],
+         [
+          "help",
+          "Its animated fill reached its value; not for an instant change (animate_duration_ms 0).",
+          "19:40",
+          "19:34"
          ]
         ],
         "comments": [],
@@ -16731,11 +17000,11 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_switch.xml",
-   "sha256": "f213d705a0d93d7d4a66a584b429ebbe970957b2253d2bb54357da47f2e5cf82",
+   "sha256": "319a33435e5b308d9daca385301c9fbd852767d2f9d7d71f4f0938c8bbb896f8",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "8:1",
+    "endLoc": "9:1",
     "attributes": [
      [
       "name",
@@ -16755,7 +17024,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "7:3",
+      "endLoc": "8:3",
       "attributes": [
        [
         "label",
@@ -16826,7 +17095,7 @@
        {
         "name": "bind",
         "loc": "6:5",
-        "endLoc": "6:61",
+        "endLoc": "6:171",
         "attributes": [
          [
           "name",
@@ -16845,6 +17114,33 @@
           "bind_value",
           "6:49",
           "6:41"
+         ],
+         [
+          "help",
+          "Turns the switch on or off from a bool subject; a press on the focused switch writes the subject back.",
+          "6:67",
+          "6:61"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "event",
+        "loc": "7:5",
+        "endLoc": "7:90",
+        "attributes": [
+         [
+          "name",
+          "value_changed",
+          "7:18",
+          "7:12"
+         ],
+         [
+          "help",
+          "A press toggled it, after its event_cb callbacks.",
+          "7:39",
+          "7:33"
          ]
         ],
         "comments": [],
@@ -17184,7 +17480,7 @@
   },
   {
    "file": "include/u8g2gl/manifests/u8g2gl_vline.xml",
-   "sha256": "6e57ccc4ede61c46eefb944d4ec63ae11918be0e08a05b404f31008c8c0afd0a",
+   "sha256": "1b5e4f14ddc68c00fc8d2fa045b0f4bca69e6ec9f265bb9f8dff696d2ef17147",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -17333,7 +17629,7 @@
        {
         "name": "bind",
         "loc": "7:5",
-        "endLoc": "7:47",
+        "endLoc": "7:99",
         "attributes": [
          [
           "name",
@@ -17352,6 +17648,12 @@
           "x",
           "7:44",
           "7:36"
+         ],
+         [
+          "help",
+          "Moves it horizontally: the subject is its x.",
+          "7:53",
+          "7:47"
          ]
         ],
         "comments": [],
@@ -17360,7 +17662,7 @@
        {
         "name": "bind",
         "loc": "8:5",
-        "endLoc": "8:47",
+        "endLoc": "8:97",
         "attributes": [
          [
           "name",
@@ -17379,6 +17681,12 @@
           "y",
           "8:44",
           "8:36"
+         ],
+         [
+          "help",
+          "Moves it vertically: the subject is its y.",
+          "8:53",
+          "8:47"
          ]
         ],
         "comments": [],
@@ -17387,7 +17695,7 @@
        {
         "name": "bind",
         "loc": "9:5",
-        "endLoc": "9:57",
+        "endLoc": "9:108",
         "attributes": [
          [
           "name",
@@ -17406,6 +17714,12 @@
           "height",
           "9:49",
           "9:41"
+         ],
+         [
+          "help",
+          "Sets its length: the subject is its height.",
+          "9:63",
+          "9:57"
          ]
         ],
         "comments": [],

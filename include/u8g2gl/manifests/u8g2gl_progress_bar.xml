@@ -15,6 +15,7 @@
           help="true draws the value as a percentage, centred in the bar." />
     <prop name="font" type="font" setter="set_font"
           help="The font the percentage is drawn in." />
-    <bind name="bind_value" type="int" setter="bind_value" />
+    <bind name="bind_value" type="int" setter="bind_value" help="Sets how full the bar is, as a percentage from 0 to 100." />
+    <event name="animation_done" help="Its animated fill reached its value; not for an instant change (animate_duration_ms 0)." />
   </api>
 </widget>

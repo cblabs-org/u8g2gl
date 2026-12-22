@@ -13,6 +13,6 @@
                 bind_index drives it from an int or enum subject." />
     <prop name="font" type="font" setter="set_font" required="true"
           help="U8G2 font containing the glyph." />
-    <bind name="bind_index" type="int" setter="bind_index" />
+    <bind name="bind_index" type="int" setter="bind_index" help="Chooses which of glyphs is drawn, from an int or enum subject." />
   </api>
 </widget>

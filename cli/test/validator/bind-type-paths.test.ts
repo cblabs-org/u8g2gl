@@ -239,8 +239,9 @@ describe('a <bind> that re-declares an inherited setter keeps the inherited name
   });
 
   it('refuses the same bind on a composite', () => {
-    // A composite's base is u8g2gl_obj, which binds bind_text.
-    const found = errors(run(instance('wd_c', ' bind_foo="s"'), [composite('<bind name="bind_foo" type="string" setter="bind_text" />')]));
+    // A composite's base is u8g2gl_obj, which binds bind_x. (It bound bind_text
+    // too until D-1 WO2b moved that to the elements that draw text.)
+    const found = errors(run(instance('wd_c', ' bind_foo="n"'), [composite('<bind name="bind_foo" type="int" setter="bind_x" />')]));
     expect(summary(found)).toEqual([[DIAGNOSTIC_CODES.BINDING_ALIAS, 'widgets/wd_c/wd_c.xml', 3]]);
   });
 

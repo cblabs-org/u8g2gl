@@ -18,11 +18,15 @@
     <prop name="valign" type="enum" setter="set_valign" values="top,center,bottom" default="center" emit="U8G2GL_VALIGN_{VALUE^^}" help="Vertical text alignment. Only a label draws by it; other elements ignore it." />
     <prop name="font_mode" type="enum" setter="set_font_mode" values="solid,transparent" default="solid" emit="U8G2GL_FONT_MODE_{VALUE^^}" help="Text background: solid paints the glyph box, transparent only the glyphs." />
     <prop name="bitmap_mode" type="enum" setter="set_bitmap_mode" values="solid,transparent" default="solid" emit="U8G2GL_BITMAP_MODE_{VALUE^^}" help="Bitmap background: solid paints the whole image, transparent only its set pixels." />
-    <bind name="bind_text" type="string" setter="bind_text" fmt="bind_text_fmt" />
-    <bind name="bind_text" type="int" setter="bind_text" fmt="bind_text_fmt" />
-    <bind name="bind_x" type="int" setter="bind_x" />
-    <bind name="bind_y" type="int" setter="bind_y" />
-    <bind name="bind_width" type="int" setter="bind_width" />
-    <bind name="bind_height" type="int" setter="bind_height" />
+    <bind name="bind_x" type="int" setter="bind_x" help="Moves the element horizontally: the subject is its x." />
+    <bind name="bind_y" type="int" setter="bind_y" help="Moves the element vertically: the subject is its y." />
+    <bind name="bind_width" type="int" setter="bind_width" help="Resizes the element horizontally: the subject is its width." />
+    <bind name="bind_height" type="int" setter="bind_height" help="Resizes the element vertically: the subject is its height." />
+    <!-- The events every class-backed element fires (§6.5). bind_text is not
+         here: only an element that draws bound text declares it. -->
+    <event name="press" help="A press reached it while it had focus, after its own response and its event_cb callbacks." />
+    <event name="long_press" help="A long press reached it while it had focus, after its event_cb callbacks." />
+    <event name="focus_gained" help="The focus ring moved onto it, including when its screen is entered." />
+    <event name="focus_lost" help="The focus ring moved off it, including when its screen is left." />
   </api>
 </widget>

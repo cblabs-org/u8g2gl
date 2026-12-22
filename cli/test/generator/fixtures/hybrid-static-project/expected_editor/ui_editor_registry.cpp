@@ -148,24 +148,6 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_button_properties[] = {
         U8G2GL_EDITOR_INT},
 };
 static const u8g2gl_editor_binding ui_editor_u8g2gl_button_bindings[] = {
-    // bind_text (string subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_button*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_STRING},
-    // bind_text (int subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_button*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_INT},
     // bind_x (int subject)
     {"bind_x",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
@@ -194,6 +176,24 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_button_bindings[] = {
             if (origin != 0) { return false; }
             if (fmt != nullptr) { return false; }
             return static_cast<u8g2gl_button*>(obj)->bind_height(static_cast<u8g2gl_subject_int_base*>(subject));
+        },
+        U8G2GL_SUBJECT_INT},
+    // bind_text (string subject)
+    {"bind_text",
+        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
+            if (origin != 0) { return false; }
+            return u8g2gl_editor_bind_call(static_cast<u8g2gl_button*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
+                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
+                [](auto* s, auto* sub) { return s->bind_text(sub); });
+        },
+        U8G2GL_SUBJECT_STRING},
+    // bind_text (int subject)
+    {"bind_text",
+        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
+            if (origin != 0) { return false; }
+            return u8g2gl_editor_bind_call(static_cast<u8g2gl_button*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
+                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
+                [](auto* s, auto* sub) { return s->bind_text(sub); });
         },
         U8G2GL_SUBJECT_INT},
 };
@@ -338,24 +338,6 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_clock_properties[] = {
         U8G2GL_EDITOR_BOOL},
 };
 static const u8g2gl_editor_binding ui_editor_u8g2gl_clock_bindings[] = {
-    // bind_text (string subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_clock*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_STRING},
-    // bind_text (int subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_clock*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_INT},
     // bind_x (int subject)
     {"bind_x",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
@@ -527,24 +509,6 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_glyph_properties[] = {
         U8G2GL_EDITOR_INT},
 };
 static const u8g2gl_editor_binding ui_editor_u8g2gl_glyph_bindings[] = {
-    // bind_text (string subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_glyph*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_STRING},
-    // bind_text (int subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_glyph*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_INT},
     // bind_x (int subject)
     {"bind_x",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
@@ -734,24 +698,6 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
         U8G2GL_EDITOR_INT},
 };
 static const u8g2gl_editor_binding ui_editor_u8g2gl_label_bindings[] = {
-    // bind_text (string subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_label*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_STRING},
-    // bind_text (int subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_label*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_INT},
     // bind_x (int subject)
     {"bind_x",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
@@ -780,6 +726,24 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_label_bindings[] = {
             if (origin != 0) { return false; }
             if (fmt != nullptr) { return false; }
             return static_cast<u8g2gl_label*>(obj)->bind_height(static_cast<u8g2gl_subject_int_base*>(subject));
+        },
+        U8G2GL_SUBJECT_INT},
+    // bind_text (string subject)
+    {"bind_text",
+        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
+            if (origin != 0) { return false; }
+            return u8g2gl_editor_bind_call(static_cast<u8g2gl_label*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
+                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
+                [](auto* s, auto* sub) { return s->bind_text(sub); });
+        },
+        U8G2GL_SUBJECT_STRING},
+    // bind_text (int subject)
+    {"bind_text",
+        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
+            if (origin != 0) { return false; }
+            return u8g2gl_editor_bind_call(static_cast<u8g2gl_label*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
+                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
+                [](auto* s, auto* sub) { return s->bind_text(sub); });
         },
         U8G2GL_SUBJECT_INT},
 };
@@ -894,24 +858,6 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_obj_properties[] = {
         U8G2GL_EDITOR_ENUM},
 };
 static const u8g2gl_editor_binding ui_editor_u8g2gl_obj_bindings[] = {
-    // bind_text (string subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_obj*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_STRING},
-    // bind_text (int subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_obj*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_INT},
     // bind_x (int subject)
     {"bind_x",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
@@ -1091,24 +1037,6 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_progress_bar_properties[] =
         U8G2GL_EDITOR_BOOL},
 };
 static const u8g2gl_editor_binding ui_editor_u8g2gl_progress_bar_bindings[] = {
-    // bind_text (string subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_progress_bar*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_STRING},
-    // bind_text (int subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_progress_bar*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_INT},
     // bind_x (int subject)
     {"bind_x",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
@@ -1266,24 +1194,6 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_switch_properties[] = {
         U8G2GL_EDITOR_BOOL},
 };
 static const u8g2gl_editor_binding ui_editor_u8g2gl_switch_bindings[] = {
-    // bind_text (string subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_switch*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_STRING},
-    // bind_text (int subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_switch*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_INT},
     // bind_x (int subject)
     {"bind_x",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
@@ -1441,24 +1351,6 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_xbm_properties[] = {
         U8G2GL_EDITOR_IMAGE},
 };
 static const u8g2gl_editor_binding ui_editor_u8g2gl_xbm_bindings[] = {
-    // bind_text (string subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_xbm*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_STRING},
-    // bind_text (int subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_xbm*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_INT},
     // bind_x (int subject)
     {"bind_x",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
@@ -1608,24 +1500,6 @@ static const u8g2gl_editor_property ui_editor_wd_columns_properties[] = {
         U8G2GL_EDITOR_INT},
 };
 static const u8g2gl_editor_binding ui_editor_wd_columns_bindings[] = {
-    // bind_text (string subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<wd_columns*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_STRING},
-    // bind_text (int subject)
-    {"bind_text",
-        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
-            if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<wd_columns*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
-                [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
-                [](auto* s, auto* sub) { return s->bind_text(sub); });
-        },
-        U8G2GL_SUBJECT_INT},
     // bind_x (int subject)
     {"bind_x",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
@@ -1786,7 +1660,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_clock_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_clock), alignof(u8g2gl_clock), 17, 7, 0, 0},
+        sizeof(u8g2gl_clock), alignof(u8g2gl_clock), 17, 5, 0, 0},
     // u8g2gl_glyph
     {"u8g2gl_glyph",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_glyph(); },
@@ -1795,7 +1669,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_glyph_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_glyph), alignof(u8g2gl_glyph), 16, 7, 0, 0},
+        sizeof(u8g2gl_glyph), alignof(u8g2gl_glyph), 16, 5, 0, 0},
     // u8g2gl_label
     {"u8g2gl_label",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_label(); },
@@ -1813,7 +1687,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_obj_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_obj), alignof(u8g2gl_obj), 13, 6, 0, 0},
+        sizeof(u8g2gl_obj), alignof(u8g2gl_obj), 13, 4, 0, 0},
     // u8g2gl_progress_bar
     {"u8g2gl_progress_bar",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_progress_bar(); },
@@ -1822,7 +1696,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_progress_bar_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_progress_bar), alignof(u8g2gl_progress_bar), 18, 7, 0, 0},
+        sizeof(u8g2gl_progress_bar), alignof(u8g2gl_progress_bar), 18, 5, 0, 0},
     // u8g2gl_switch
     {"u8g2gl_switch",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_switch(); },
@@ -1831,7 +1705,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_switch_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_switch), alignof(u8g2gl_switch), 14, 7, 0, 0},
+        sizeof(u8g2gl_switch), alignof(u8g2gl_switch), 14, 5, 0, 0},
     // u8g2gl_xbm
     {"u8g2gl_xbm",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_xbm(); },
@@ -1840,7 +1714,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_xbm_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_xbm), alignof(u8g2gl_xbm), 14, 6, 0, 0},
+        sizeof(u8g2gl_xbm), alignof(u8g2gl_xbm), 14, 4, 0, 0},
     // wd_columns
     {"wd_columns",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) wd_columns(); },
@@ -1849,7 +1723,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_wd_columns_bindings,
         ui_editor_wd_columns_elements,
         nullptr,
-        sizeof(wd_columns), alignof(wd_columns), 14, 6, 1, 0,
+        sizeof(wd_columns), alignof(wd_columns), 14, 4, 1, 0,
         [](u8g2gl_obj* obj, u8g2gl_obj* const* members) {
             static_cast<wd_columns*>(obj)->u8g2gl_attach_view(static_cast<u8g2gl_label*>(members[0]), static_cast<u8g2gl_label*>(members[1]), static_cast<u8g2gl_label*>(members[2]));
         },

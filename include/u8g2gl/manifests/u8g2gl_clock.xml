@@ -13,6 +13,8 @@
           help="Secondary U8G2 font for seconds digits." />
     <prop name="blink" type="bool" setter="set_blink" default="true"
           help="true blinks the colon once a second." />
-    <bind name="bind_time" type="time" setter="bind_time" />
+    <bind name="bind_time" type="time" setter="bind_time" help="Sets the time shown, from a time subject, usually one a wall clock keeps current." />
+    <event name="minute_changed" help="The minute it shows changed, including when its time first became known." />
+    <event name="time_unknown" help="Its known time became unknown (--:--); not repeated while it stays so." />
   </api>
 </widget>

@@ -8,8 +8,8 @@
     <prop name="border_width" type="int" setter="set_border_width" default="1"
           help="Border stroke thickness in pixels." />
     <bind name="bind_text" type="string" setter="bind_text"
-          fmt="bind_text_fmt" />
+          fmt="bind_text_fmt" help="Sets the caption shown to a string subject's value, as it is." />
     <bind name="bind_text" type="int" setter="bind_text"
-          fmt="bind_text_fmt" />
+          fmt="bind_text_fmt" help="Sets the caption shown to an int subject's value, formatted by bind_text_fmt, or %d without one." />
   </api>
 </widget>

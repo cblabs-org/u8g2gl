@@ -16,9 +16,12 @@
  *              **The one element-class list here is deliberate.** Whether an
  *              element's press changes its value is C++ behaviour — the class
  *              overrides `u8g2gl_obj::on_press_input()` — and the manifest
- *              vocabulary has no attribute to say so, and one would be new
- *              schema surface (§1.5), which schema 0.7 deliberately does not add.
- *              So the runtime classes that override it are named here, matched
+ *              vocabulary had no attribute to say so. The manifests now
+ *              declare the events each element fires (`<event>`, D-1 WO2b), so
+ *              the switch declares `value_changed`, and a test holds this list
+ *              to exactly the manifests that do; the list itself stays, so the
+ *              validator's answer did not change with the documentation.
+ *              The runtime classes that override it are named here, matched
  *              against an element's whole `extends` chain, so a custom widget
  *              extending `u8g2gl_switch` inherits the answer exactly as it
  *              inherits the C++. When a second class overrides
@@ -29,6 +32,7 @@
  * - TRIGGER_ENUMERATORS:       Each trigger's `u8g2gl_trigger_t` enumerator
  * - ACTION_ENUMERATORS:        Each event element's `u8g2gl_action_t` enumerator
  * - VALUE_INPUT_CLASSES:       The runtime classes whose press changes their value
+ * - ELEMENT_EVENTS:            Every event an element can fire, as a manifest's <event> names it
  * - isEventTrigger():          Whether a written trigger is one of the three
  * - isPressTrigger():          Whether a trigger needs focus to fire
  * - producesValueChanged():    Whether an element's input can fire value_changed
@@ -65,6 +69,28 @@ export const ACTION_ENUMERATORS: Readonly<Record<EventChild['type'], string>> = 
  * file header for why this is a list.
  */
 export const VALUE_INPUT_CLASSES: readonly string[] = ['u8g2gl_switch'];
+
+/**
+ * Every event an element can fire, by the name a manifest's `<event name>`
+ * spells it (§6.5), with its `u8g2gl_trigger_t` enumerator, in the enum's
+ * order (u8g2gl_types.h). The first three are also §12.3's XML triggers; the
+ * rest reach only a C++ ancestor's `on_child_event()`. The enum is the
+ * runtime's and is closed, so a custom element can only fire these too, and a
+ * manifest naming anything else is refused (D-1 WO2b).
+ * cli/test/manifests/manifest-events.test.ts holds this list to the header.
+ */
+export const ELEMENT_EVENTS: readonly { readonly name: string; readonly enumerator: string }[] = [
+  { name: 'press', enumerator: 'U8G2GL_TRIGGER_PRESS' },
+  { name: 'long_press', enumerator: 'U8G2GL_TRIGGER_LONG_PRESS' },
+  { name: 'value_changed', enumerator: 'U8G2GL_TRIGGER_VALUE_CHANGED' },
+  { name: 'focus_gained', enumerator: 'U8G2GL_TRIGGER_FOCUS_GAINED' },
+  { name: 'focus_lost', enumerator: 'U8G2GL_TRIGGER_FOCUS_LOST' },
+  { name: 'scroll_cycle', enumerator: 'U8G2GL_TRIGGER_SCROLL_CYCLE' },
+  { name: 'overflow_changed', enumerator: 'U8G2GL_TRIGGER_OVERFLOW_CHANGED' },
+  { name: 'animation_done', enumerator: 'U8G2GL_TRIGGER_ANIMATION_DONE' },
+  { name: 'minute_changed', enumerator: 'U8G2GL_TRIGGER_MINUTE_CHANGED' },
+  { name: 'time_unknown', enumerator: 'U8G2GL_TRIGGER_TIME_UNKNOWN' },
+];
 
 /** The dispatch entry point `ui.hpp` declares when a project has input (§12.1). */
 export const UI_DISPATCH_FUNCTION = 'ui_dispatch';

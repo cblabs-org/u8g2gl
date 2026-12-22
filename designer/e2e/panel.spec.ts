@@ -74,10 +74,23 @@ test('selecting an element shows its manifest’s fields: geometry first, its ow
   await expect(panel(page).locator('.panel-title')).toHaveText('u8g2gl_clock');
   await expect(panel(page).locator('.panel-subtitle')).toHaveText('sys_clock');
   const sections = panel(page).locator('.panel-section');
-  // Geometry, its own props, u8g2gl_obj's, its Conditions (ui_spec §9.5a), then its Input (§12, ui_spec §9.6).
-  await expect(sections).toHaveCount(5);
+  // Geometry, its own props, u8g2gl_obj's, its Conditions (ui_spec §9.5a), its Input (§12, ui_spec §9.6),
+  // then the child events its manifest declares, read-only (§6.5, D-1 WO2b).
+  await expect(sections).toHaveCount(6);
   await expect(sections.nth(3)).toHaveAttribute('data-section', 'flags');
   await expect(sections.nth(4)).toHaveAttribute('data-section', 'input');
+  const events = panel(page).locator('details.child-events');
+  await expect(events.locator('summary')).toHaveText('Child events');
+  await expect(events).not.toHaveAttribute('open', '');
+  await expect(events.locator('li').evaluateAll((items) => items.map((item) => item.getAttribute('data-event')))).resolves.toEqual([
+    'press',
+    'long_press',
+    'focus_gained',
+    'focus_lost',
+    'minute_changed',
+    'time_unknown',
+  ]);
+  await expect(events.locator('select, input, button')).toHaveCount(0);
   await expect(sections.nth(0).locator('.field').evaluateAll((fields) => fields.map((f) => f.getAttribute('data-field')))).resolves.toEqual(['x', 'y', 'width', 'height', 'overflow']);
   // The Style field first: no manifest declares it (§10).
   await expect(sections.nth(1).locator('.field').evaluateAll((fields) => fields.map((f) => f.getAttribute('data-field')))).resolves.toEqual([
@@ -94,7 +107,7 @@ test('selecting an element shows its manifest’s fields: geometry first, its ow
   await expect(inherited).not.toHaveAttribute('open', '');
   // Help is in the field's tooltip, behind its ⓘ (ui_spec §9.2).
   await field(page, 'blink').getByRole('button', { name: 'About blink' }).hover();
-  await expect(page.getByRole('tooltip').locator('.field-tooltip-help')).toHaveText('Enable 1Hz colon blink animation.');
+  await expect(page.getByRole('tooltip').locator('.field-tooltip-help')).toHaveText('true blinks the colon once a second.');
 });
 
 test('with nothing selected the panel shows the screen’s own properties', async ({ page }) => {

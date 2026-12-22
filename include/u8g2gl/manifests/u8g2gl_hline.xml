@@ -4,8 +4,8 @@
     <prop name="x" type="int" draw="u8g2gl_draw_hline" help="Left end, in pixels from its container's left edge." />
     <prop name="y" type="int" draw="u8g2gl_draw_hline" help="Its row, in pixels from its container's top edge." />
     <prop name="width" type="int" draw="u8g2gl_draw_hline" help="Length in pixels, rightwards from x." />
-    <bind name="bind_x" type="int" setter="x" />
-    <bind name="bind_y" type="int" setter="y" />
-    <bind name="bind_width" type="int" setter="width" />
+    <bind name="bind_x" type="int" setter="x" help="Moves it horizontally: the subject is its x." />
+    <bind name="bind_y" type="int" setter="y" help="Moves it vertically: the subject is its y." />
+    <bind name="bind_width" type="int" setter="width" help="Sets its length: the subject is its width." />
   </api>
 </widget>
