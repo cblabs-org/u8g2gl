@@ -61,6 +61,13 @@
  * - saveAll():         ⌘⌥S / Ctrl-Alt-S, then wait until nothing is unsaved
  * - freezeCanvas():    The canvas's live/frozen toggle, to frozen
  * - milestone():       Problems empty, the editor build current, the frame not stale
+ *
+ * Tutorial capture (D-1 WO3, docs/tutorials/README.md):
+ * - TUTORIAL_SHOTS_FLAG: The environment variable that turns the capture on
+ * - TUTORIAL_IMAGES:   Where the shots are written, one folder per scenario
+ * - ShotRegion:        The part of the window a shot is cropped to
+ * - ShotOptions:       Options for {@link tutorialShot}
+ * - tutorialShot():    A tutorial step's anchor: its id checked, and its screenshot under the flag
  */
 
 import { execFileSync } from 'node:child_process';
@@ -88,6 +95,10 @@ export interface Scenario {
   readonly session: DesignSession;
   /** Errors the page threw, in order; a scenario ends with none. */
   readonly pageErrors: readonly string[];
+  /** The scenario's name, as `initProject` was given it: its folder and its tutorial images' folder. */
+  readonly name: string;
+  /** The tutorial anchors taken so far, in order ({@link tutorialShot}). */
+  readonly anchors: string[];
   /** Stops the server and removes the project and its scratch folder. */
   stop(): Promise<void>;
 }
@@ -125,6 +136,8 @@ export async function initProject(page: Page, name: string, options: InitOptions
     page,
     session,
     pageErrors,
+    name,
+    anchors: [],
     stop: async () => {
       await session.stop();
       rmSync(scratch, { recursive: true, force: true });
@@ -1033,4 +1046,170 @@ export async function milestone(page: Page): Promise<void> {
       { timeout: BUILD_TIMEOUT, message: 'the editor build is current, Problems is empty and the canvas is not stale' },
     )
     .toEqual({ build: 'current', problems: [], stale: false });
+}
+
+/** The environment variable that turns tutorial capture on: `1` saves each anchor's shot, anything else saves none. */
+export const TUTORIAL_SHOTS_FLAG = 'U8G2GL_TUTORIAL_SHOTS';
+
+/** Where tutorial shots are written: `docs/tutorials/img/<scenario>/<nn>-<anchor>.png`. */
+export const TUTORIAL_IMAGES = join(REPO, 'docs', 'tutorials', 'img');
+
+/** An anchor id: lowercase words and digits joined by hyphens, as it appears in a tutorial's marker. */
+const ANCHOR_ID = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+
+/** The window every shot is taken at, in CSS pixels: the suite's viewport. */
+const SHOT_VIEWPORT = { width: 1400, height: 820 } as const;
+
+/**
+ * The part of the window a shot is cropped to. A tutorial shows the whole
+ * window where the window says something, and the part that changed where the
+ * rest would only repeat the last shot:
+ * - `window`:     the whole designer
+ * - `canvas`:     the canvas panel, its toolbar included
+ * - `sidebar`:    the view beside the activity bar (Explorer, Palette, Sample data, …)
+ * - `properties`: the Properties panel
+ * - `editor`:     the editor area: the canvas and the panels docked with it
+ * - `problems`:   the panel group holding Problems
+ * - `status`:     the status bar along the bottom
+ */
+export type ShotRegion = 'window' | 'canvas' | 'sidebar' | 'properties' | 'editor' | 'problems' | 'status';
+
+/** Options for {@link tutorialShot}. */
+export interface ShotOptions {
+  /**
+   * The region, or several, whose bounding box the shot is cropped to: two
+   * regions take the box round both. The whole window by default.
+   */
+  readonly region?: ShotRegion | readonly ShotRegion[];
+}
+
+// regionLocator
+// The element a shot region is, on the page.
+//   region — the region's name; never `window`, which is the page itself
+function regionLocator(page: Page, region: Exclude<ShotRegion, 'window'>): Locator {
+  switch (region) {
+    case 'canvas':
+      return page.locator('.canvas-panel');
+    case 'sidebar':
+      // The shell lays out the activity bar, then whichever view it shows.
+      return page.locator('.shell > .activity-bar + *');
+    case 'properties':
+      return properties(page);
+    case 'editor':
+      return page.locator('main.editor-area');
+    case 'problems':
+      // Dockview's group, found by its Problems tab.
+      return page.locator('.dv-groupview').filter({ has: page.locator('.dv-tab', { hasText: 'Problems' }) });
+    case 'status':
+      return page.locator('footer.status-bar');
+  }
+}
+
+// shotClip
+// The rectangle a shot is cropped to, in CSS pixels: the box round every
+// region named, or undefined for the whole window.
+//   regions — the regions named
+async function shotClip(page: Page, regions: readonly ShotRegion[]): Promise<{ x: number; y: number; width: number; height: number } | undefined> {
+  if (regions.length === 0 || regions.includes('window')) return undefined;
+  const boxes = [];
+  for (const region of regions as readonly Exclude<ShotRegion, 'window'>[]) {
+    const box = await regionLocator(page, region).boundingBox();
+    if (box === null) throw new Error(`tutorialShot: the ${region} region is not on the page`);
+    boxes.push(box);
+  }
+  // Whole pixels, so the crop cannot fall on a fraction that rounds differently between runs.
+  const left = Math.floor(Math.min(...boxes.map((b) => b.x)));
+  const top = Math.floor(Math.min(...boxes.map((b) => b.y)));
+  const right = Math.ceil(Math.max(...boxes.map((b) => b.x + b.width)));
+  const bottom = Math.ceil(Math.max(...boxes.map((b) => b.y + b.height)));
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+/**
+ * CSS applied only while a shot is taken: what would otherwise differ
+ * between two runs of the same step. Monaco draws its own cursor and blinks
+ * it with a timer, which `caret: 'hide'` cannot reach; every transition is
+ * cut so a hover or a panel's fade is shown finished.
+ */
+const SHOT_STYLE = ['.monaco-editor .cursors-layer { visibility: hidden !important; }', '*, *::before, *::after { transition: none !important; }'].join('\n');
+
+/**
+ * @brief A tutorial step's anchor: the scenario has just shown this step's
+ *        result, and a tutorial illustrates it (docs/tutorials/README.md).
+ *
+ * The anchor id is checked on every run: it must be a lowercase,
+ * hyphenated id, unique in the scenario, so a duplicate fails the run with
+ * the capture on or off. Only under {@link TUTORIAL_SHOTS_FLAG}`=1` does
+ * the anchor take its shot, saving `docs/tutorials/img/<scenario>/<nn>-<anchor>.png`,
+ * `nn` its place among the scenario's anchors from 01; otherwise it reads
+ * and writes nothing.
+ *
+ * A shot is taken the same way every time, so that two runs of a scenario
+ * save the same bytes: the suite's 1400×820 viewport at one image pixel per CSS
+ * pixel, the light colour scheme, CSS animations finished,
+ * no text caret, Monaco's cursor hidden and transitions cut; and only once
+ * the designer has settled, no editor build in flight and the canvas not
+ * stale, so the status bar and canvas show a finished state, not a moment
+ * of one; and the shot is kept only once two taken in a row agree.
+ * (Byte-identical shots across runs also need Chromium's rasteriser made
+ * deterministic at launch, which is the Playwright configuration's to do:
+ * docs/tutorials/README.md.) Settling is a read of the page and acts on nothing, so a run with
+ * shots takes the same steps as one without.
+ *
+ * @param scenario The scenario, as `initProject` returned it.
+ * @param anchor   The anchor's id, as a tutorial's marker names it.
+ * @param options  The region the shot is cropped to.
+ * @throws Error if the id is malformed or already taken in this scenario.
+ */
+export async function tutorialShot(scenario: Scenario, anchor: string, options: ShotOptions = {}): Promise<void> {
+  // --- Step 1: The anchor id, checked whether or not shots are on ---
+  if (!ANCHOR_ID.test(anchor)) throw new Error(`tutorialShot: '${anchor}' is not an anchor id (lowercase words and digits joined by hyphens)`);
+  if (scenario.anchors.includes(anchor)) throw new Error(`tutorialShot: '${anchor}' is anchored twice in the ${scenario.name} scenario; anchor ids are unique per scenario`);
+  scenario.anchors.push(anchor);
+  if (process.env[TUTORIAL_SHOTS_FLAG] !== '1') return;
+
+  // --- Step 2: The fixed conditions every shot is taken in ---
+  const { page } = scenario;
+  expect(page.viewportSize(), 'tutorial shots are taken at the suite’s 1400×820 viewport').toEqual(SHOT_VIEWPORT);
+  // Light is Playwright's default as well, so pinning it changes nothing a
+  // later step sees; it is pinned so no runner's own setting can reach a shot.
+  // (The designer itself is dark throughout, ui_spec §8, and ignores it.)
+  await page.emulateMedia({ colorScheme: 'light' });
+
+  // --- Step 3: The designer settled: no build in flight, the canvas not stale ---
+  await expect
+    .poll(
+      async () => {
+        const build = await editorBuild(page);
+        const frame = page.locator('.canvas-frame');
+        const stale = (await frame.count()) > 0 && (await frame.isVisible()) ? await frameIsStale(page) : false;
+        return { building: build === 'loading' || build === 'building' || build === 'stale', stale };
+      },
+      { timeout: BUILD_TIMEOUT, message: `tutorial shot ${anchor}: no editor build in flight and the canvas not stale` },
+    )
+    .toEqual({ building: false, stale: false });
+
+  // --- Step 4: The shot, cropped, saved under its place among the anchors ---
+  const regions = options.region === undefined ? [] : typeof options.region === 'string' ? [options.region] : options.region;
+  const clip = await shotClip(page, regions);
+  // Taken until two in a row agree, as Playwright's own toHaveScreenshot
+  // does: a frame caught while the page is still painting a change never
+  // becomes the shot.
+  let image: Buffer | undefined;
+  let previous: Buffer | undefined;
+  await expect
+    .poll(
+      async () => {
+        previous = image;
+        image = await page.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css', style: SHOT_STYLE, ...(clip === undefined ? {} : { clip }) });
+        return previous !== undefined && image.equals(previous);
+      },
+      { timeout: BUILD_TIMEOUT, message: `tutorial shot ${anchor}: two screenshots in a row are the same` },
+    )
+    .toBe(true);
+  if (image === undefined) throw new Error(`tutorialShot: ${anchor} took no screenshot`);
+  const dir = join(TUTORIAL_IMAGES, scenario.name);
+  const file = `${String(scenario.anchors.length).padStart(2, '0')}-${anchor}.png`;
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, file), image);
 }

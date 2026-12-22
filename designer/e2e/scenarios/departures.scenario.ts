@@ -44,6 +44,7 @@ import {
   saveAll,
   select,
   setField,
+  tutorialShot,
   type Scenario,
 } from '../support/scenario-steps';
 
@@ -122,6 +123,7 @@ test('departures: a board built from nothing, a row widget placed three times, a
   await setField(page, 'width', '256');
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'header', { region: 'canvas' });
 
   // --- The row widget: four subject props, a label from each, and a style for their font ---
   await addStyle(page, 'row_text', { font: 'u8g2_font_6x10_tr' });
