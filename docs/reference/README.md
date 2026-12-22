@@ -1,0 +1,24 @@
+# Reference
+
+What every command, file, element and attribute of U8G2GL does. The reference
+says how to use each thing; the [design spec](../design_spec.md) says why it is
+built that way, and each page links to the section that does.
+
+| Page | What it covers |
+|---|---|
+| [CLI](cli.md) | Every `u8g2gl` command and option, exit statuses and `--json` output |
+| [Project files](project-files.md) | `u8g2gl.xml`, `globals.xml`, screen files, widget manifests and sample sets: every element and attribute |
+| [Attributes, bindings and events](attributes.md) | Sigils, layout helpers, bindings, conditions, styles, the focus ring, events and C++ child events, with examples |
+| [Built-in elements](elements/README.md) | One page per element: its properties, bindings, events and an example |
+| [Common attributes](elements/common.md) | What every element takes beyond its own properties: identity, anchors, style properties, conditions, events and value types |
+
+The element pages and the common attributes are generated from the element
+manifests (`include/u8g2gl/manifests/`) and the CLI's schema tables by
+`scripts/gen-reference.mjs`, and CI fails when they are stale. Every XML example
+in this reference outside the CLI page is run through `u8g2gl validate` by
+`scripts/gen-reference.test.mjs`. To regenerate after changing a manifest:
+
+```console
+$ cd cli && npm run build && cd ..
+$ node scripts/gen-reference.mjs
+```

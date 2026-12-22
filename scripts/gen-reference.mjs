@@ -1,0 +1,910 @@
+/**
+ * U8G2GL — declarative UI for U8G2 monochrome displays
+ * Copyright (c) 2026 Matt McNeill (CB Labs)
+ * SPDX-License-Identifier: MIT
+ *
+ * File: scripts/gen-reference.mjs
+ * Purpose: Writes the element reference, `docs/reference/elements/`, from the
+ *          sources the CLI itself reads, so the pages cannot drift from what
+ *          `validate` accepts (D-1 principle 1). One page per built-in element
+ *          comes from its manifest (`include/u8g2gl/manifests/*.xml`), read by
+ *          the CLI's own manifest parser and registry, so inheritance through
+ *          `extends` is resolved exactly as the validator resolves it.
+ *          `common.md`, the attributes every element shares, comes from the
+ *          schema modules' tables: the style properties, the flag
+ *          comparisons, the triggers and actions, and the project vocabulary's
+ *          help for each style property.
+ * Description: Reads the built CLI (`cli/dist/`), never its TypeScript, so the
+ *              script runs on plain Node; build the CLI first. Output is
+ *              deterministic: pages in code-unit order of their element names,
+ *              no dates, LF line endings, one final newline.
+ *
+ *              What is not data is held here, beside the code that prints it,
+ *              and each is checked so it cannot drift silently:
+ *              - ELEMENT_EXAMPLES, one minimal example per built-in. A manifest
+ *                with no example, or an example for no manifest, stops the
+ *                run; scripts/gen-reference.test.mjs runs `validate` on each.
+ *              - COMMON_ATTRIBUTES, the identity and anchor attributes. The
+ *                validator's own set is private to it; the test proves the
+ *                validator accepts every one listed here.
+ *              - PROP_TYPES, §13.2's type table. A manifest prop of a type
+ *                missing from it stops the run.
+ *              Usage:
+ *                node scripts/gen-reference.mjs           write the pages
+ *                node scripts/gen-reference.mjs --check   exit 1 if any is stale
+ *
+ * Exports:
+ * - ELEMENTS_DIR:          Where the generated pages are written
+ * - ELEMENT_EXAMPLES:      The example each element page shows
+ * - COMMON_ATTRIBUTES:     The attributes every element accepts, with their help
+ * - loadCli():             The CLI modules the pages are built from
+ * - loadElements():        Every built-in element's effective manifest
+ * - renderReference():     Every generated page, by path relative to ELEMENTS_DIR
+ * - staleFiles():          Which pages differ from a directory's contents
+ */
+
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const MANIFEST_DIR = join(REPO_ROOT, 'include', 'u8g2gl', 'manifests');
+const CLI_CORE = join(REPO_ROOT, 'cli', 'dist', 'core');
+
+/** Where the generated pages are written. */
+export const ELEMENTS_DIR = join(REPO_ROOT, 'docs', 'reference', 'elements');
+
+/** Links from a generated page, which sits in docs/reference/elements/. */
+const SPEC = '../../design_spec.md';
+const ATTRIBUTES = '../attributes.md';
+const PROJECT_FILES = '../project-files.md';
+
+/** The command a stale page tells its reader to run. */
+const REGENERATE = '`cd cli && npm run build && cd .. && node scripts/gen-reference.mjs`';
+
+/**
+ * §13.2's prop types: what an XML value of each type is. Keyed by the
+ * manifest's `type`; a type missing here stops the run rather than printing
+ * a page that leaves it unexplained.
+ */
+const PROP_TYPES = {
+  int: 'A whole number: `12`, a constant `#name`, or integer arithmetic over them (`#screen_width - 8`), resolved at build time. Coordinates must fit `int16_t`.',
+  bool: '`true` or `false`, nothing else.',
+  string: 'Text, or a string constant `#name`; escaped for you in the generated C++.',
+  enum: 'One of the values listed for the property.',
+  font: 'The name of a font declared in `globals.xml` `<fonts>`, such as `u8g2_font_6x10_tr`.',
+  image: 'The name of an image declared in `globals.xml` `<images>`.',
+  color: 'A draw colour: `0` clears pixels, `1` sets them, `xor` inverts what is beneath.',
+  subject: 'The name of a subject declared in `globals.xml` `<subjects>`. Used by widget props, not by built-ins.',
+  style: 'The name of a style declared in a `<styles>` block in scope.',
+};
+
+/**
+ * The identity and anchor attributes every element accepts, which no manifest
+ * declares because none reaches a setter or a draw call (validate-widget-props.ts,
+ * `COMMON_ATTRIBUTES`). Held here because the validator does not export its set;
+ * the test proves the validator accepts each one.
+ */
+export const COMMON_ATTRIBUTES = [
+  {
+    name: 'name',
+    values: 'Lowercase letters, digits and `_`, starting with a letter, unique in its screen',
+    help: 'The element\'s identity: its C++ variable (`ui_obj_<name>`), and how focus rings, sample sets and the designer refer to it. Every element needs one; `validate --fix-names` writes generated names in. No `__`, and nothing starting `u8g2gl_` or `ui_`.',
+    spec: '#134-identifier-mangling',
+  },
+  {
+    name: 'right',
+    values: 'int',
+    help: 'Distance from the container\'s right edge to the element\'s, instead of `x`. Two of `x`, `width` and `right` determine the third; all three is an error. Rectangular elements only.',
+    spec: '#72-build-time-layout-helpers',
+  },
+  {
+    name: 'bottom',
+    values: 'int',
+    help: 'Distance from the container\'s bottom edge, instead of `y`, on the same terms as `right`.',
+    spec: '#72-build-time-layout-helpers',
+  },
+  {
+    name: 'hcenter',
+    values: '`true`, `false`',
+    help: 'Centre the element horizontally in its container, instead of `x`. An odd remainder rounds down. Rectangular elements only.',
+    spec: '#72-build-time-layout-helpers',
+  },
+  {
+    name: 'vcenter',
+    values: '`true`, `false`',
+    help: 'Centre the element vertically in its container, instead of `y`.',
+    spec: '#72-build-time-layout-helpers',
+  },
+  {
+    name: 'style',
+    values: 'A style name',
+    help: 'A named style to apply. It is applied first, then each `<style name>` child in order, so a later one wins; the element\'s own attributes win over all of them.',
+    spec: '#10-styling',
+  },
+  {
+    name: 'focus_style',
+    values: 'A style name',
+    help: 'A named style applied while the element has focus, and removed when it loses it. Only a member of the screen\'s focus ring ever has focus.',
+    spec: '#122-focus-ring',
+  },
+];
+
+/**
+ * One example per built-in element: the screen XML, and the `globals.xml` it
+ * needs. Every one is validated by scripts/gen-reference.test.mjs, so each
+ * page's example is known to pass `validate` with no diagnostics.
+ */
+export const ELEMENT_EXAMPLES = {
+  u8g2gl_box: {
+    globals: ['<subjects>', '    <int name="level" value="40" />', '</subjects>'],
+    view: [
+      '<u8g2gl_box name="frame" x="0" y="0" width="40" height="16" filled="false" radius="3" />',
+      '<u8g2gl_box name="level_bar" x="4" y="20" height="6" bind_width="level" />',
+    ],
+  },
+  u8g2gl_button: {
+    globals: [
+      '<styles>',
+      '    <style name="selected" invert="true" />',
+      '</styles>',
+      '<fonts>',
+      '    <builtin name="u8g2_font_6x10_tr" />',
+      '</fonts>',
+    ],
+    view: [
+      '<u8g2gl_button name="ok" x="0" y="0" width="40" height="12"',
+      '               font="u8g2_font_6x10_tr" text="OK" focus_style="selected">',
+      '    <event_cb trigger="press" callback="on_ok" />',
+      '</u8g2gl_button>',
+      '<focus_ring>',
+      '    <focus name="ok" />',
+      '</focus_ring>',
+    ],
+  },
+  u8g2gl_circle: {
+    view: [
+      '<u8g2gl_circle name="dot" x="10" y="10" radius="5" filled="true" />',
+      '<u8g2gl_circle name="corner" x="40" y="10" radius="8" segments="upper_right" />',
+    ],
+  },
+  u8g2gl_clock: {
+    globals: ['<subjects>', '    <time name="now" />', '</subjects>', '<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
+    view: [
+      '<u8g2gl_clock name="clock" right="0" y="0" width="40" height="10"',
+      '              font="u8g2_font_6x10_tr" format="hh_mm" bind_time="now" />',
+    ],
+  },
+  u8g2gl_ellipse: {
+    view: ['<u8g2gl_ellipse name="oval" x="20" y="10" rx="16" ry="6" filled="true" />'],
+  },
+  u8g2gl_glyph: {
+    globals: [
+      '<subjects>',
+      '    <enum name="weather" values="sun,cloud,rain" value="sun" />',
+      '</subjects>',
+      '<fonts>',
+      '    <builtin name="u8g2_font_open_iconic_weather_1x_t" />',
+      '</fonts>',
+    ],
+    view: [
+      '<u8g2gl_glyph name="sky" x="0" y="0" width="8" height="8"',
+      '              font="u8g2_font_open_iconic_weather_1x_t"',
+      '              glyphs="E@D" bind_index="weather" />',
+    ],
+  },
+  u8g2gl_hline: {
+    view: ['<u8g2gl_hline name="rule" x="0" y="11" width="#screen_width" />'],
+  },
+  u8g2gl_label: {
+    globals: [
+      '<subjects>',
+      '    <string name="station" value="Ashby Road" max_len="24" />',
+      '    <int name="temperature" value="21" />',
+      '</subjects>',
+      '<fonts>',
+      '    <builtin name="u8g2_font_6x10_tr" />',
+      '</fonts>',
+    ],
+    view: [
+      '<u8g2gl_label name="title" x="0" y="0" width="#screen_width" height="10"',
+      '              font="u8g2_font_6x10_tr" text="Departures" align="center" />',
+      '<u8g2gl_label name="where" x="0" y="12" width="60" height="10"',
+      '              font="u8g2_font_6x10_tr" bind_text="station" long_mode="scroll" />',
+      '<u8g2gl_label name="temp" right="0" y="12" width="30" height="10"',
+      '              font="u8g2_font_6x10_tr" bind_text="temperature" bind_text_fmt="%dC" />',
+    ],
+  },
+  u8g2gl_line: {
+    view: ['<u8g2gl_line name="slash" x1="0" y1="20" x2="30" y2="0" />'],
+  },
+  u8g2gl_obj: {
+    globals: ['<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
+    view: [
+      '<u8g2gl_obj name="panel" x="4" y="4" width="60" height="24" border="true" radius="2">',
+      '    <u8g2gl_label name="caption" x="2" y="2" width="56" height="10"',
+      '                  font="u8g2_font_6x10_tr" text="Inside" />',
+      '</u8g2gl_obj>',
+    ],
+  },
+  u8g2gl_pixel: {
+    view: ['<u8g2gl_pixel name="spot" x="10" y="10" />'],
+  },
+  u8g2gl_progress_bar: {
+    globals: ['<subjects>', '    <int name="download" value="40" />', '</subjects>', '<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
+    view: [
+      '<u8g2gl_progress_bar name="progress" x="0" y="0" width="80" height="12"',
+      '                     bind_value="download" animate_duration_ms="250"',
+      '                     show_percent_text="true" font="u8g2_font_6x10_tr" />',
+    ],
+  },
+  u8g2gl_switch: {
+    globals: ['<subjects>', '    <bool name="heater_on" value="false" />', '</subjects>'],
+    view: [
+      '<u8g2gl_switch name="heater" x="0" y="0" width="16" height="8" bind_value="heater_on" />',
+      '<focus_ring>',
+      '    <focus name="heater" />',
+      '</focus_ring>',
+    ],
+  },
+  u8g2gl_triangle: {
+    view: ['<u8g2gl_triangle name="arrow" x0="0" y0="0" x1="8" y1="6" x2="0" y2="12" />'],
+  },
+  u8g2gl_vline: {
+    view: ['<u8g2gl_vline name="divider" x="64" y="0" height="#screen_height" />'],
+  },
+  u8g2gl_xbm: {
+    globals: ['<images>', '    <xbm name="wifi" src="assets/wifi.xbm" />', '</images>'],
+    view: ['<u8g2gl_xbm name="wifi_icon" x="0" y="0" width="8" height="8" src="wifi" />'],
+  },
+};
+
+/**
+ * @brief Imports the CLI modules the pages are built from, from `cli/dist/`.
+ *
+ * @return The modules, keyed by what they hold.
+ * @throws Error naming the build command when the CLI has not been built.
+ */
+export async function loadCli() {
+  const entry = join(CLI_CORE, 'index.js');
+  if (!existsSync(entry)) {
+    throw new Error(`The CLI is not built (${entry} is missing): run \`cd cli && npm run build\` first.`);
+  }
+  const load = (path) => import(pathToFileURL(join(CLI_CORE, path)).href);
+  const [manifest, globals, widgetNode, inputModel, vocabulary, resolver] = await Promise.all([
+    load('manifest/index.js'),
+    load('schema/globals.js'),
+    load('schema/widget-node.js'),
+    load('schema/input-model.js'),
+    load('schema/project-vocabulary.js'),
+    load('resolver/index.js'),
+  ]);
+  return { manifest, globals, widgetNode, inputModel, vocabulary, resolver };
+}
+
+/**
+ * @brief Every built-in element, parsed and resolved as the CLI resolves it.
+ *
+ * @param cli The modules from loadCli().
+ * @return `{ filename, effective }` per manifest, in code-unit order of name.
+ * @throws Error when a manifest fails to parse: a broken framework manifest is
+ *         a defect to fix, never a page to skip.
+ */
+export function loadElements(cli) {
+  // --- Step 1: Read the manifests from the source tree, not the CLI's bundle ---
+  // The bundle is a copy of these files; documenting the source means a page
+  // follows a manifest edit before the bundle is rebuilt.
+  const filenames = readdirSync(MANIFEST_DIR)
+    .filter((name) => name.endsWith('.xml'))
+    .sort();
+  const texts = filenames.map((filename) => ({ filename, xml: readFileSync(join(MANIFEST_DIR, filename), 'utf8') }));
+
+  // --- Step 2: Parse and resolve through the CLI's own parser and registry ---
+  const { manifests, diagnostics } = cli.manifest.parseFrameworkManifests(texts);
+  const registry = cli.manifest.buildManifestRegistry({ framework: manifests, project: [] });
+  const problems = [...diagnostics, ...registry.diagnostics];
+  if (problems.length > 0) {
+    throw new Error(`The framework manifests do not parse cleanly:\n${problems.map((d) => `  ${d.file}:${d.line}: ${d.message}`).join('\n')}`);
+  }
+
+  // --- Step 3: Pair each element with its file, in name order ---
+  const fileOf = new Map(manifests.map((m, i) => [m.name, filenames[i]]));
+  return [...registry.tags]
+    .sort(compareCodeUnits)
+    .map((tag) => ({ filename: fileOf.get(tag), effective: registry.get(tag) }));
+}
+
+// compareCodeUnits
+// Code-unit order, as the CLI sorts (locale-independent, §13.9).
+function compareCodeUnits(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+// oneLine
+// Manifest help, which may run over several indented lines, as one line safe
+// inside a Markdown table cell.
+function oneLine(text) {
+  return (text ?? '').replace(/\s+/g, ' ').trim().replace(/\|/g, '\\|');
+}
+
+// code
+// A value in backticks.
+function code(text) {
+  return `\`${text}\``;
+}
+
+// list
+// Values as a comma-separated list of code spans.
+function list(values) {
+  return values.map(code).join(', ');
+}
+
+// header
+// The generated-file banner every page opens with.
+//   source — what the page is generated from, as a repository path
+function header(source) {
+  return [
+    `<!-- Generated by scripts/gen-reference.mjs from ${source}. Do not edit by hand: change the source,`,
+    `     then run ${REGENERATE}. CI fails when this page is stale. -->`,
+    '',
+  ];
+}
+
+// valuesOf
+// The Values cell for one prop: what an attribute of its type may say.
+//   prop — a manifest prop
+//   cli  — the CLI modules, for the draw colours
+function valuesOf(prop, cli) {
+  switch (prop.type) {
+    case 'enum':
+      return list((prop.values ?? '').split(',').map((v) => v.trim()).filter((v) => v !== ''));
+    case 'bool':
+      return list(['true', 'false']);
+    case 'color':
+      return list(cli.globals.COLOR_VALUES);
+    case 'font':
+      return 'a font name';
+    case 'image':
+      return 'an image name';
+    default:
+      return '';
+  }
+}
+
+// defaultOf
+// The Default cell for one prop.
+function defaultOf(prop) {
+  if (prop.required) {
+    return '**required**';
+  }
+  if (prop.default === undefined) {
+    return '—';
+  }
+  return prop.default === '' ? '`""`' : code(prop.default);
+}
+
+// propTable
+// A Markdown table of props: attribute, type, default, values and help.
+function propTable(props, cli) {
+  const rows = ['| Attribute | Type | Default | Values | Description |', '|---|---|---|---|---|'];
+  for (const prop of props) {
+    if (!(prop.type in PROP_TYPES)) {
+      throw new Error(`Prop '${prop.name}' has type '${prop.type}', which PROP_TYPES does not describe: add it.`);
+    }
+    rows.push(
+      `| ${code(prop.name)} | [${prop.type}](common.md#types) | ${defaultOf(prop)} | ${valuesOf(prop, cli)} | ${oneLine(prop.help)} |`,
+    );
+  }
+  return rows;
+}
+
+// kindRows
+// The facts table under a page's title: palette entry, how it is realised, source.
+function kindRows(element, cli) {
+  const { effective, filename } = element;
+  const drawing = cli.manifest.isDrawingElement(effective.declared);
+  const drawFunctions = [...new Set(effective.declared.api.props.map((p) => p.draw).filter((d) => d !== undefined))];
+  const rows = ['| | |', '|---|---|'];
+  const api = effective.declared.api;
+  if (api.label !== undefined) {
+    rows.push(`| Palette | ${api.category ?? '—'} › ${api.label} |`);
+  }
+  if (drawing) {
+    rows.push(
+      `| Kind | Drawing element: compiles to a call to ${drawFunctions.map((f) => code(`${f}()`)).join(', ')}, with no object and no RAM of its own ([§6.2](${SPEC}#62-the-drawing-set)) |`,
+    );
+  } else if (effective.declared.extends !== undefined) {
+    rows.push(
+      `| Kind | Class ${code(effective.name)}, extends [${code(effective.declared.extends)}](${effective.declared.extends}.md); always an object ([§6.3](${SPEC}#63-framework-elements-with-state)) |`,
+    );
+  } else {
+    rows.push(
+      `| Kind | Class ${code(effective.name)}, the base every class-backed element extends; an object when something must hold on to it ([§6.1](${SPEC}#61-how-an-element-is-realised)) |`,
+    );
+  }
+  rows.push(`| Manifest | [${code(`include/u8g2gl/manifests/${filename}`)}](../../../include/u8g2gl/manifests/${filename}) |`);
+  return rows;
+}
+
+// commonAttributesOf
+// The common attributes one element takes, and the sentence saying so. Which
+// apply is read from the manifest, as the validator reads it: anchors need a
+// rectangle (resolver's isRectangular), styles need an object, and a
+// `style_<property>` override needs a setter prop of that name.
+function commonAttributesSentence(element, cli) {
+  const { effective } = element;
+  const drawing = cli.manifest.isDrawingElement(effective.declared);
+  const rectangular = cli.resolver.isRectangular(effective);
+  const anchors = new Set(['right', 'bottom', 'hcenter', 'vcenter']);
+  const styling = new Set(['style', 'focus_style']);
+  const names = COMMON_ATTRIBUTES.map((a) => a.name).filter(
+    (name) => (rectangular || !anchors.has(name)) && (!drawing || !styling.has(name)),
+  );
+  const overridable = drawing
+    ? []
+    : cli.globals.STYLE_ATTRIBUTES.filter((attribute) =>
+        effective.api.props.some((prop) => prop.name === attribute && prop.setter !== undefined),
+      );
+  let sentence = `It also takes the [common attributes](common.md) ${list(names)}`;
+  sentence += overridable.length > 0 ? `, and \`style_<property>\` overrides of ${list(overridable)}.` : '.';
+  if (drawing) {
+    sentence += ' A drawing element takes no style: it has no object to apply one to.';
+  }
+  if (!rectangular) {
+    sentence += ` It is not a rectangle, so it takes no anchor (${list([...anchors])}).`;
+  }
+  return sentence;
+}
+
+// propertySection
+// The element's own props in full, in manifest order, then those it inherits, by name.
+function propertySection(element, cli) {
+  const { effective } = element;
+  const own = effective.declared.api.props;
+  const inherited = new Map();
+  effective.api.props.forEach((prop, i) => {
+    const source = effective.propSources[i];
+    if (source !== effective.name) {
+      inherited.set(source, [...(inherited.get(source) ?? []), prop.name]);
+    }
+  });
+  const lines = ['## Properties', ''];
+  if (own.length === 0) {
+    lines.push('None of its own.');
+  } else {
+    lines.push(...propTable(own, cli));
+  }
+  for (const [source, names] of inherited) {
+    lines.push(
+      '',
+      `Inherited from [${code(source)}](${source}.md), and set exactly as there: ${list(names)}.`,
+    );
+  }
+  lines.push('', commonAttributesSentence(element, cli));
+  return lines;
+}
+
+// bindingSection
+// Every binding the element takes, grouped by attribute, and the conditions.
+function bindingSection(element, cli) {
+  const { effective } = element;
+  const drawing = cli.manifest.isDrawingElement(effective.declared);
+  const lines = ['## Bindings', ''];
+
+  // --- Step 1: Value bindings, one row per attribute, its subject types joined ---
+  const byName = new Map();
+  effective.api.bindings.forEach((binding, i) => {
+    const entry = byName.get(binding.name) ?? { binding, types: [], source: effective.bindingSources[i] };
+    entry.types.push(binding.type);
+    byName.set(binding.name, entry);
+  });
+  if (byName.size === 0) {
+    lines.push('No value bindings.');
+  } else {
+    lines.push(
+      `Each takes a subject's name, bare (\`bind_text="station"\`), and redraws when the firmware sets it ([§8.4](${SPEC}#84-binding-forms)). An enum subject binds wherever an int one does.`,
+      '',
+      '| Attribute | Subject types | Drives | Format attribute | Declared by |',
+      '|---|---|---|---|---|',
+    );
+    for (const [name, { binding, types, source }] of byName) {
+      // A drawing element's setter names the prop it feeds; a class's names its bind method.
+      const drives = drawing ? `the ${code(binding.setter)} property, read at draw time` : `${code(`${binding.setter}()`)}`;
+      const fmt = binding.fmt !== undefined ? `${code(binding.fmt)}: a \`printf\` format for an int subject` : '—';
+      lines.push(`| ${code(name)} | ${list(types)} | ${drives} | ${fmt} | ${code(source)} |`);
+    }
+  }
+
+  // --- Step 2: Conditions, which every element takes ---
+  const flags = cli.manifest.BINDING_FLAGS.filter((flag) => !(drawing && cli.manifest.OBJECT_ONLY_FLAGS.includes(flag)));
+  const directives = Object.keys(cli.widgetNode.FLAG_COMPARISONS);
+  lines.push(
+    '',
+    `**Conditions.** A [condition](common.md#conditions) child (${list(directives.map((d) => `<${d}>`))}) sets ${flags.length === 1 ? 'its' : 'its'} ${flags.map(code).join(' or ')} flag from a subject.`,
+  );
+  if (drawing) {
+    lines.push(
+      `A drawing element has no object, so it cannot be ${code('disabled')}; ${code('hidden')} compiles to a guard around its draw call.`,
+    );
+  }
+  return lines;
+}
+
+// eventSection
+// The triggers the element can fire from XML, read from the input model.
+function eventSection(element, cli) {
+  const { effective } = element;
+  const lines = ['## Events', ''];
+  if (cli.manifest.isDrawingElement(effective.declared)) {
+    lines.push(
+      'None. A drawing element has no object, so it can be neither a focus-ring stop nor the source of an event: either is refused (`U8G2GL_DRAWING_ELEMENT_NEEDS_OBJECT`).',
+    );
+    return lines;
+  }
+  const changes = cli.inputModel.producesValueChanged(effective.chain);
+  lines.push(
+    `An event child — ${list(Object.keys(cli.inputModel.ACTION_ENUMERATORS).map((t) => `<${t}>`))} — runs on one of these triggers ([§12.3](${SPEC}#123-actions)):`,
+    '',
+    '| Trigger | Fires |',
+    '|---|---|',
+  );
+  for (const trigger of cli.inputModel.EVENT_TRIGGERS) {
+    if (cli.inputModel.isPressTrigger(trigger)) {
+      const kind = trigger === 'press' ? 'press' : 'long press';
+      lines.push(`| ${code(trigger)} | When a ${kind} reaches it while it has focus, so only when the screen's focus ring lists it |`);
+    } else if (changes) {
+      lines.push(`| ${code(trigger)} | When input changes its value. A press changes it first, then runs the \`press\` events, then these |`);
+    } else {
+      lines.push(`| ${code(trigger)} | Never: input does not change this element's value (\`U8G2GL_VALUE_CHANGED_UNREACHABLE\`, a warning) |`);
+    }
+  }
+  lines.push(
+    '',
+    `A C++ class extending it can also hear the [child events](${ATTRIBUTES}#child-events) the runtime offers its parents.`,
+  );
+  return lines;
+}
+
+// staticChildSection
+// The children the manifest declares with <element>, and any <data> it takes.
+function staticChildSection(element) {
+  const api = element.effective.declared.api;
+  const lines = ['## Static children', ''];
+  if (api.elements.length === 0) {
+    lines.push('None. Its children, if it has any, are elements.');
+  } else {
+    for (const child of api.elements) {
+      lines.push(`### \`<${child.name}>\``, '', oneLine(child.help), '', '| Argument | Type | Values | Description |', '|---|---|---|---|');
+      for (const arg of child.args) {
+        lines.push(`| ${code(arg.name)} | ${arg.type} | ${arg.values !== undefined ? list(arg.values.split(',')) : ''} | ${oneLine(arg.help)} |`);
+      }
+      lines.push('');
+    }
+  }
+  for (const data of api.data ?? []) {
+    lines.push('', `## Run-time data: \`${data.name}\``, '', oneLine(data.help), '', '| Field | Type | Description |', '|---|---|---|');
+    for (const field of data.fields) {
+      lines.push(`| ${code(field.name)} | ${field.type} | ${oneLine(field.help)} |`);
+    }
+  }
+  return lines;
+}
+
+// globalsBlock
+// The globals.xml an example needs, as a whole file.
+function globalsBlock(globalsLines) {
+  return ['<globals>', ...globalsLines.map((line) => `    ${line}`), '</globals>'];
+}
+
+// exampleSection
+// The element's example, marked for the reference test to validate.
+function exampleSection(element) {
+  const example = ELEMENT_EXAMPLES[element.effective.name];
+  const lines = ['## Example', ''];
+  if (example.globals !== undefined) {
+    lines.push('With these declarations in `globals.xml`:', '', '<!-- check: globals -->', '```xml', ...globalsBlock(example.globals), '```', '');
+    lines.push('this, inside a screen\'s `<view>`, passes `validate`:');
+  } else {
+    lines.push('Inside a screen\'s `<view>`, this passes `validate`; it needs nothing declared in `globals.xml`:');
+  }
+  lines.push('', '<!-- check: view -->', '```xml', ...example.view, '```');
+  return lines;
+}
+
+// renderElement
+// One element's page.
+function renderElement(element, cli) {
+  const { effective, filename } = element;
+  const api = effective.declared.api;
+  const title = api.label !== undefined ? `\`<${effective.name}>\` — ${api.label}` : `\`<${effective.name}>\``;
+  return [
+    ...header(`include/u8g2gl/manifests/${filename}`),
+    `# ${title}`,
+    '',
+    oneLine(api.description),
+    '',
+    ...kindRows(element, cli),
+    '',
+    ...propertySection(element, cli),
+    '',
+    ...bindingSection(element, cli),
+    '',
+    ...eventSection(element, cli),
+    '',
+    ...staticChildSection(element),
+    '',
+    ...exampleSection(element),
+    '',
+    '## See also',
+    '',
+    `- [Common attributes](common.md), [attributes and bindings](${ATTRIBUTES}), [project files](${PROJECT_FILES})`,
+    `- Design spec: [the element model](${SPEC}#6-the-element-model), [the XML-to-code contract](${SPEC}#131-how-the-generator-knows-what-an-attribute-means--d-17)`,
+  ];
+}
+
+// renderIndex
+// The element index: every element, grouped by its palette category.
+function renderIndex(elements) {
+  const byCategory = new Map();
+  for (const element of elements) {
+    const category = element.effective.declared.api.category ?? 'Other';
+    byCategory.set(category, [...(byCategory.get(category) ?? []), element]);
+  }
+  const lines = [
+    ...header('include/u8g2gl/manifests/'),
+    '# Built-in elements',
+    '',
+    'Every element U8G2GL ships, one page each, generated from its manifest. The attributes every element shares are in [common attributes](common.md).',
+    '',
+  ];
+  for (const category of [...byCategory.keys()].sort(compareCodeUnits)) {
+    lines.push(`## ${category}`, '', '| Element | What it is |', '|---|---|');
+    for (const element of byCategory.get(category)) {
+      const name = element.effective.name;
+      lines.push(`| [${code(`<${name}>`)}](${name}.md) | ${oneLine(element.effective.declared.api.description)} |`);
+    }
+    lines.push('');
+  }
+  lines.pop();
+  return lines;
+}
+
+// styleSection
+// common.md's style properties, from STYLE_PROPERTIES and the vocabulary's help.
+function styleSection(cli) {
+  const style = cli.vocabulary.vocabularyElement('style');
+  const help = new Map(style.attributes.map((a) => [a.name, a]));
+  const lines = [
+    '## Styles',
+    '',
+    `A style is a named set of style properties, declared in \`globals.xml\` or a screen's \`<styles>\` ([§10](${SPEC}#10-styling)). An element takes one by \`style="name"\`, by \`<style name="..."/>\` children (applied after it, in order, so a later style wins), or property by property inline as \`style_<property>\`. The element's own attributes win over everything, then its \`style_\` overrides, then its named styles. An element takes a style property only where its manifest declares the property of the same name, which every class-backed element does through [\`u8g2gl_obj\`](u8g2gl_obj.md); a drawing element takes no style at all.`,
+    '',
+    '| Property | Values | Description |',
+    '|---|---|---|',
+  ];
+  for (const property of cli.globals.STYLE_PROPERTIES) {
+    const attribute = help.get(property.attribute);
+    if (attribute === undefined) {
+      throw new Error(`Style property '${property.attribute}' is not in the project vocabulary's <style>.`);
+    }
+    const type = attribute.type;
+    const values =
+      type.kind === 'enum'
+        ? list(type.values)
+        : type.kind === 'bool'
+          ? list(['true', 'false'])
+          : type.kind === 'int'
+            ? 'int, pixels'
+            : 'a font name';
+    lines.push(`| ${code(property.attribute)} | ${values} | ${oneLine(attribute.help)} |`);
+  }
+  return lines;
+}
+
+// conditionSection
+// common.md's flag directives, from FLAG_COMPARISONS and the flag lists.
+function conditionSection(cli) {
+  // The table holds the comparison that clears the flag; the flag is set by its opposite.
+  const opposite = { '!=': '==', '==': '!=', '<=': '>', '>=': '<' };
+  const lines = [
+    '## Conditions',
+    '',
+    `A condition is a child element that sets a flag on its parent while a subject compares true against \`ref_value\`, and clears it otherwise ([§8.4](${SPEC}#84-binding-forms), [how they work](${ATTRIBUTES}#conditions)):`,
+    '',
+    `<!-- check: none (one condition on its own; ${ATTRIBUTES} runs whole ones) -->`,
+    '```xml',
+    '<bind_flag_if_eq subject="wifi_connected" ref_value="false" flag="hidden" />',
+    '```',
+    '',
+    '| Directive | Flag set while | Subject types |',
+    '|---|---|---|',
+  ];
+  for (const [directive, { clearWhen, subjectTypes }] of Object.entries(cli.widgetNode.FLAG_COMPARISONS)) {
+    lines.push(`| ${code(`<${directive}>`)} | subject ${code(opposite[clearWhen])} \`ref_value\` | ${list(subjectTypes)} |`);
+  }
+  const objectOnly = cli.manifest.OBJECT_ONLY_FLAGS;
+  lines.push(
+    '',
+    '| Attribute | Value |',
+    '|---|---|',
+    '| `subject` | The subject\'s name, bare. |',
+    '| `ref_value` | What it is compared with: an integer; for a bool subject `true`, `false`, `0` or `1`; for an enum subject one of its value names, or an index. |',
+    `| \`flag\` | ${list(cli.manifest.BINDING_FLAGS)}. ${list(objectOnly)} needs an object, so a drawing element takes only the others. |`,
+  );
+  return lines;
+}
+
+// eventsCommonSection
+// common.md's event elements and triggers, from the input model.
+function eventsCommonSection(cli) {
+  const actions = Object.keys(cli.inputModel.ACTION_ENUMERATORS);
+  const attributes = {
+    screen_load_event: '`screen`: the `name` of a screen in the project. Opens it, remembering this one.',
+    screen_back_event: 'None but `trigger`. Returns to the screen that opened this one; does nothing when there is none.',
+    event_cb: '`callback`: a C++ function you define, `void f(u8g2gl_obj& target, u8g2gl_trigger_t trigger)`, declared for you in `ui.hpp`.',
+  };
+  const lines = [
+    '## Events',
+    '',
+    `An event is a child element of a class-backed element, run on a trigger ([§12.3](${SPEC}#123-actions), [how they work](${ATTRIBUTES}#events)). \`trigger\` is one of ${list(cli.inputModel.EVENT_TRIGGERS)}, and \`press\` when absent.`,
+    '',
+    '| Element | Attributes |',
+    '|---|---|',
+  ];
+  for (const action of actions) {
+    if (!(action in attributes)) {
+      throw new Error(`Event element <${action}> is not described in eventsCommonSection: add it.`);
+    }
+    lines.push(`| ${code(`<${action}>`)} | ${attributes[action]} |`);
+  }
+  lines.push(
+    '',
+    `\`press\` and \`long_press\` reach only the focused element, so only a member of the screen's \`<focus_ring>\` ([§12.2](${SPEC}#122-focus-ring)). \`value_changed\` fires only on an element whose input changes its value: ${list(cli.inputModel.VALUE_INPUT_CLASSES)}, and elements extending it.`,
+  );
+  return lines;
+}
+
+// renderCommon
+// common.md: what every element accepts beyond its own properties.
+function renderCommon(cli) {
+  const lines = [
+    ...header('cli/src/core/schema/ (style properties, flag comparisons, input model, project vocabulary)'),
+    '# Common attributes',
+    '',
+    `What every element accepts beyond the properties its own page lists. Geometry is not here: \`x\`, \`y\`, \`width\` and \`height\` are properties, declared by [\`u8g2gl_obj\`](u8g2gl_obj.md) for every class-backed element and by each drawing element for itself, so a line has \`x1\`…\`y2\` and no \`x\`. For how these work together, with examples, see [attributes and bindings](${ATTRIBUTES}).`,
+    '',
+    '## Identity and layout',
+    '',
+    '| Attribute | Values | Description |',
+    '|---|---|---|',
+  ];
+  for (const attribute of COMMON_ATTRIBUTES) {
+    lines.push(`| ${code(attribute.name)} | ${attribute.values} | ${attribute.help} ([spec](${SPEC}${attribute.spec})) |`);
+  }
+  lines.push(
+    '',
+    `The anchors and centring switches apply only to a rectangular element, one whose manifest declares \`x\`, \`y\`, \`width\` and \`height\`; on a line, pixel, circle, ellipse or triangle each is an error. All of them resolve to literal coordinates at build time; nothing of them ships to the device ([§7.2](${SPEC}#72-build-time-layout-helpers)).`,
+    '',
+    ...styleSection(cli),
+    '',
+    ...conditionSection(cli),
+    '',
+    ...eventsCommonSection(cli),
+    '',
+    '## Types',
+    '',
+    `What a property's value may be, by the type its page gives ([§13.2](${SPEC}#132-type-mapping)):`,
+    '',
+    '| Type | Value |',
+    '|---|---|',
+  );
+  for (const [type, meaning] of Object.entries(PROP_TYPES)) {
+    lines.push(`| \`${type}\` | ${meaning} |`);
+  }
+  return lines;
+}
+
+/**
+ * @brief Renders every generated page.
+ *
+ * @param cli The modules from loadCli().
+ * @return A Map from path relative to ELEMENTS_DIR to the page's text, in
+ *         code-unit order of path.
+ * @throws Error when a manifest has no example, or an example names no
+ *         manifest: the example table must follow the manifests exactly.
+ */
+export function renderReference(cli) {
+  const elements = loadElements(cli);
+
+  // --- Step 1: The example table must cover exactly the built-ins ---
+  const names = new Set(elements.map((e) => e.effective.name));
+  const missing = [...names].filter((name) => !(name in ELEMENT_EXAMPLES));
+  const orphaned = Object.keys(ELEMENT_EXAMPLES).filter((name) => !names.has(name));
+  if (missing.length > 0 || orphaned.length > 0) {
+    throw new Error(
+      `ELEMENT_EXAMPLES must cover exactly the built-in elements.` +
+        (missing.length > 0 ? ` Missing: ${missing.join(', ')}.` : '') +
+        (orphaned.length > 0 ? ` No such element: ${orphaned.join(', ')}.` : ''),
+    );
+  }
+
+  // --- Step 2: Render, in path order, each with one final newline ---
+  const pages = new Map();
+  pages.set('README.md', renderIndex(elements));
+  pages.set('common.md', renderCommon(cli));
+  for (const element of elements) {
+    pages.set(`${element.effective.name}.md`, renderElement(element, cli));
+  }
+  return new Map(
+    [...pages.keys()].sort(compareCodeUnits).map((path) => [path, `${pages.get(path).join('\n')}\n`]),
+  );
+}
+
+/**
+ * @brief Which pages in a directory differ from those rendered, including
+ *        pages the directory has that are no longer generated.
+ *
+ * @param pages The rendered pages, from renderReference().
+ * @param dir   The directory to compare with.
+ * @return `{ changed, missing, extra }`, each a sorted list of relative paths.
+ */
+export function staleFiles(pages, dir) {
+  const present = existsSync(dir) ? readdirSync(dir).filter((name) => name.endsWith('.md')).sort() : [];
+  const changed = [];
+  const missing = [];
+  for (const [path, text] of pages) {
+    const file = join(dir, path);
+    if (!existsSync(file)) {
+      missing.push(path);
+    } else if (readFileSync(file, 'utf8') !== text) {
+      changed.push(path);
+    }
+  }
+  const extra = present.filter((name) => !pages.has(name));
+  return { changed, missing, extra };
+}
+
+// main
+// Writes the pages, or with --check reports stale ones and exits 1.
+async function main(argv) {
+  const check = argv.includes('--check');
+  const unknown = argv.filter((arg) => arg !== '--check');
+  if (unknown.length > 0) {
+    process.stderr.write(`Unknown argument: ${unknown[0]}\nUsage: node scripts/gen-reference.mjs [--check]\n`);
+    return 2;
+  }
+  const pages = renderReference(await loadCli());
+  const { changed, missing, extra } = staleFiles(pages, ELEMENTS_DIR);
+  if (check) {
+    if (changed.length + missing.length + extra.length === 0) {
+      process.stdout.write(`docs/reference/elements/ is current (${pages.size} pages).\n`);
+      return 0;
+    }
+    const report = [
+      ...changed.map((p) => `  stale:      docs/reference/elements/${p}`),
+      ...missing.map((p) => `  missing:    docs/reference/elements/${p}`),
+      ...extra.map((p) => `  unexpected: docs/reference/elements/${p}`),
+    ];
+    process.stderr.write(`The element reference is out of date:\n${report.join('\n')}\nRun ${REGENERATE} and commit the result.\n`);
+    return 1;
+  }
+  mkdirSync(ELEMENTS_DIR, { recursive: true });
+  for (const name of extra) {
+    rmSync(join(ELEMENTS_DIR, name));
+  }
+  for (const [path, text] of pages) {
+    writeFileSync(join(ELEMENTS_DIR, path), text);
+  }
+  process.stdout.write(`Wrote ${pages.size} pages to docs/reference/elements/` + (extra.length > 0 ? `, removed ${extra.join(', ')}` : '') + '.\n');
+  return 0;
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  main(process.argv.slice(2)).then(
+    (status) => process.exit(status),
+    (error) => {
+      process.stderr.write(`${error.message}\n`);
+      process.exit(1);
+    },
+  );
+}

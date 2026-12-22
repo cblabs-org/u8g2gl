@@ -1,0 +1,469 @@
+# Attributes, bindings and events
+
+How the parts of a screen that are not one element's own properties work:
+values and sigils, layout helpers, bindings, conditions, styles, the focus ring,
+events, and the events a C++ class hears. Each element's own properties are on
+its [element page](elements/README.md); the attributes every element shares are
+tabulated in [common attributes](elements/common.md). For why each rule is as it
+is, follow the links to the [design spec](../design_spec.md).
+
+Every example on this page is run through `u8g2gl validate` by the reference
+test (`scripts/gen-reference.test.mjs`) against a 128×64 display. An example
+that shows a mistake says which diagnostic it gets. The examples share this
+`globals.xml`:
+
+<!-- check: globals -->
+```xml
+<globals>
+    <consts>
+        <int name="header_height" value="11" />
+        <string name="app_name" value="Weather" />
+    </consts>
+    <subjects>
+        <int name="level" value="40" />
+        <int name="bar_width" value="40" />
+        <bool name="online" value="true" />
+        <string name="station" value="Ashby Road" max_len="24" />
+        <enum name="weather" values="clear,cloud,rain" value="clear" />
+    </subjects>
+    <styles>
+        <style name="body" font="u8g2_font_6x10_tr" />
+        <style name="selected" invert="true" />
+    </styles>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tr" />
+    </fonts>
+</globals>
+```
+
+## Values and sigils
+
+An attribute's value is a literal unless a sigil says otherwise
+([§8.3](../design_spec.md#83-sigils)):
+
+| Written | Means | Where it is valid |
+|---|---|---|
+| `12`, `Departures` | A literal | Anywhere |
+| `#name` | A constant from `<consts>`, or a built-in constant | Any attribute value |
+| `$name` | One of the enclosing widget's own props | Inside a widget's `<view>` |
+| bare `name` | A subject from `<subjects>` | Only in `bind_*` attributes and a condition's `subject` |
+
+A bare subject name is unambiguous because those attributes accept nothing
+else: `bind_text="#app_name"` is `U8G2GL_UNKNOWN_SUBJECT`, not a constant.
+
+**Built-in constants.** `#screen_width` and `#screen_height` are the active
+target's display, after rotation. `#parent_width` and `#parent_height` are the
+containing element's size; at screen level they equal the screen's. None of the
+four may be declared as a constant of your own.
+
+**Arithmetic.** An `int` attribute takes integer arithmetic over literals and
+constants: `+ - * /` and parentheses, evaluated as integers at build time.
+Nothing of it reaches the device; the generated code holds the result
+([§7.2](../design_spec.md#72-build-time-layout-helpers)).
+
+<!-- check: view -->
+```xml
+<u8g2gl_label name="title" x="0" y="0" width="#screen_width" height="#header_height"
+              font="u8g2_font_6x10_tr" text="#app_name" align="center" />
+<u8g2gl_label name="body" x="4" y="#header_height + 2" width="#screen_width - 8" height="10"
+              font="u8g2_font_6x10_tr" text="Mostly dry" />
+```
+
+## Layout
+
+Positions are pixels, and the top-left pixel of the display is `0,0`. An
+element's `x` and `y` are relative to its container (the screen, or the element
+it sits inside), resolved to absolute positions at build time
+([§7.1](../design_spec.md#71-pixel-positioning-is-primary)). A rectangular
+element covers `x` to `x + width - 1`.
+
+### Anchors and centring
+
+A rectangular element (one whose manifest declares `x`, `y`, `width` and
+`height`) may be placed from its container's far edges instead
+([§7.2](../design_spec.md#72-build-time-layout-helpers)):
+
+- `right` is the distance from the container's right edge to the element's, and
+  `bottom` the same vertically. Two of `x`, `width` and `right` determine the
+  third.
+- `hcenter="true"` and `vcenter="true"` centre it in its container. An odd
+  remainder rounds down, identically on the canvas and the device.
+
+<!-- check: view -->
+```xml
+<u8g2gl_label name="clock" right="0" y="0" width="30" height="10"
+              font="u8g2_font_6x10_tr" text="12:00" />
+<u8g2gl_label name="banner" hcenter="true" vcenter="true" width="60" height="10"
+              font="u8g2_font_6x10_tr" text="Centred" />
+```
+
+**Gotchas.** All three of `x`, `width` and `right` is `U8G2GL_OVERCONSTRAINED`:
+
+<!-- check: view expect=U8G2GL_OVERCONSTRAINED -->
+```xml
+<u8g2gl_label name="clock" x="0" right="0" y="0" width="30" height="10"
+              font="u8g2_font_6x10_tr" />
+```
+
+An anchor on an element that is not a rectangle (a line, pixel, circle,
+ellipse or triangle) is `U8G2GL_INAPPLICABLE_ANCHOR`, and an element whose position cannot be worked
+out is `U8G2GL_UNRESOLVED_GEOMETRY`, never a silent zero. Here `<u8g2gl_hline>` has no `right`, so
+its `x` cannot be found:
+
+<!-- check: view expect=U8G2GL_INAPPLICABLE_ANCHOR,U8G2GL_UNRESOLVED_GEOMETRY -->
+```xml
+<u8g2gl_hline name="rule" right="0" y="11" width="40" />
+```
+
+### Bounds
+
+Bounds are checked against the target being built, so a screen that fits one
+display and overflows another is caught for the one it overflows. A top-level
+element running past the display's right or bottom edge is
+`U8G2GL_OFF_PANEL`, a **warning**: it keeps its size and only its on-panel part
+draws. Before the display's origin, a negative size, or past a container's edge
+is `U8G2GL_OUT_OF_BOUNDS`, an error.
+
+<!-- check: view expect=U8G2GL_OFF_PANEL -->
+```xml
+<u8g2gl_label name="wide" x="100" y="0" width="60" height="10" font="u8g2_font_6x10_tr" />
+```
+
+A drawing element that is not a rectangle is checked by what it draws: a line
+by the box round its ends, a quarter circle by the quarter it draws.
+
+### Containers
+
+Any class-backed element can hold others: its children are drawn after it,
+clipped to its box unless it sets `overflow="visible"`, and placed relative to
+it. `#parent_width` and `#parent_height` inside it are its size.
+
+<!-- check: view -->
+```xml
+<u8g2gl_obj name="card" x="8" y="14" width="112" height="36" border="true" radius="3">
+    <u8g2gl_label name="where" x="4" y="4" width="#parent_width - 8" height="10"
+                  font="u8g2_font_6x10_tr" bind_text="station" />
+    <u8g2gl_label name="when" right="4" bottom="4" width="40" height="10"
+                  font="u8g2_font_6x10_tr" text="10:15" align="right" />
+</u8g2gl_obj>
+```
+
+Stacking helpers (`<row>`, `<col>`) and per-target overrides
+(`<target_override>`) are not part of schema 0.7; the spec records them as
+deferred ([§7.2](../design_spec.md#72-build-time-layout-helpers),
+[§7.3](../design_spec.md#73-multi-target-portability)).
+
+## Bindings
+
+A binding attribute names a subject, bare, and the element redraws from it
+whenever the firmware sets it ([§8.4](../design_spec.md#84-binding-forms)).
+Which bindings an element takes, and which subject types each accepts, is on its
+element page.
+
+**Value bindings.** `bind_text` shows a string subject as it is, or an int
+subject through `bind_text_fmt`, a `printf` format checked against the subject
+at build time. `bind_value`, `bind_index` and `bind_time` drive a progress bar,
+switch, glyph or clock.
+
+<!-- check: view -->
+```xml
+<u8g2gl_label name="where" x="0" y="0" width="80" height="10"
+              font="u8g2_font_6x10_tr" bind_text="station" long_mode="scroll" />
+<u8g2gl_label name="level_text" x="0" y="12" width="40" height="10"
+              font="u8g2_font_6x10_tr" bind_text="level" bind_text_fmt="%d%%" />
+<u8g2gl_progress_bar name="level_bar" x="44" y="12" width="80" height="10"
+                     bind_value="level" />
+```
+
+A format that does not fit the subject is `U8G2GL_FORMAT_MISMATCH`, and a
+string subject takes no format at all:
+
+<!-- check: view expect=U8G2GL_FORMAT_MISMATCH -->
+```xml
+<u8g2gl_label name="level_text" x="0" y="0" width="40" height="10"
+              font="u8g2_font_6x10_tr" bind_text="level" bind_text_fmt="%s" />
+```
+
+**Geometry bindings.** `bind_x`, `bind_y`, `bind_width` and `bind_height` drive
+an element's position or size from an int subject ([D-20]). A bound position is
+relative to the container, like a literal one. This is the whole of run-time
+layout: there is no layout pass. A drawing element stays a draw call when its
+geometry is bound; the subject is read as it draws.
+
+<!-- check: view -->
+```xml
+<u8g2gl_box name="meter" x="4" y="20" height="6" bind_width="level" />
+```
+
+A container whose own **size** is bound may not have anchored children, because
+they would need placing again each time it changed
+(`U8G2GL_BOUND_GEOMETRY_ANCHORED_CHILD`). A bound **position** is fine: its
+children follow it.
+
+<!-- check: view expect=U8G2GL_BOUND_GEOMETRY_ANCHORED_CHILD,U8G2GL_UNRESOLVED_GEOMETRY -->
+```xml
+<u8g2gl_obj name="panel" x="0" y="0" height="20" bind_width="bar_width">
+    <u8g2gl_label name="tag" right="0" y="0" width="20" height="10"
+                  font="u8g2_font_6x10_tr" />
+</u8g2gl_obj>
+```
+
+**Enum subjects** bind wherever an int subject does: the subject holds its
+value's index, `clear` 0, `cloud` 1 and so on
+([§8.1](../design_spec.md#81-subject-types)).
+
+## Conditions
+
+A condition is a child that sets one of its parent's flags while a subject
+compares true, and clears it otherwise ([§8.4](../design_spec.md#84-binding-forms)).
+The four directives and their subject types are tabulated in
+[common attributes](elements/common.md#conditions).
+
+- `flag="hidden"` stops the element, and everything inside it, drawing. On a
+  drawing element it compiles to a guard around the draw call.
+- `flag="disabled"` takes the element out of the focus ring's stops. A drawing
+  element has no object to disable, so it takes only `hidden`.
+- An int subject compares four ways (`eq`, `not_eq`, `gt`, `lt`), a bool
+  subject only for equality, and a string or time subject not at all.
+- For an enum subject, `ref_value` may name a value; the generator compares
+  its index.
+
+<!-- check: view -->
+```xml
+<u8g2gl_label name="offline" x="0" y="0" width="60" height="10"
+              font="u8g2_font_6x10_tr" text="Offline">
+    <bind_flag_if_eq subject="online" ref_value="true" flag="hidden" />
+</u8g2gl_label>
+<u8g2gl_hline name="rain_rule" x="0" y="12" width="#screen_width">
+    <bind_flag_if_not_eq subject="weather" ref_value="rain" flag="hidden" />
+</u8g2gl_hline>
+<u8g2gl_label name="high" x="0" y="14" width="60" height="10"
+              font="u8g2_font_6x10_tr" text="High">
+    <bind_flag_if_lt subject="level" ref_value="80" flag="hidden" />
+</u8g2gl_label>
+```
+
+A comparison the subject's type does not take is `U8G2GL_TYPE_MISMATCH`, and an
+enum value the subject lacks is `U8G2GL_INVALID_ENUM_VALUE`:
+
+<!-- check: view expect=U8G2GL_TYPE_MISMATCH,U8G2GL_INVALID_ENUM_VALUE -->
+```xml
+<u8g2gl_label name="a" x="0" y="0" width="40" height="10" font="u8g2_font_6x10_tr">
+    <bind_flag_if_gt subject="online" ref_value="0" flag="hidden" />
+</u8g2gl_label>
+<u8g2gl_label name="b" x="0" y="12" width="40" height="10" font="u8g2_font_6x10_tr">
+    <bind_flag_if_eq subject="weather" ref_value="snow" flag="hidden" />
+</u8g2gl_label>
+```
+
+## Styles
+
+A style is a named set of the ten style properties
+([§10](../design_spec.md#10-styling), listed in
+[common attributes](elements/common.md#styles)). Declare styles in
+`globals.xml`, or in a screen's own `<styles>` for that screen alone. Apply them
+three ways:
+
+- `style="name"` on the element;
+- `<style name="..."/>` children, after `style`, in order, a later one winning;
+- `style_<property>` inline, for one property: `style_invert="true"`.
+
+The element's own attributes win over all three, then its `style_` overrides,
+then its named styles: an attribute on the element is the more specific
+statement. Only a class-backed element takes a style; a drawing element has no
+object to apply one to (`U8G2GL_UNKNOWN_ATTRIBUTE`). `style_` takes only the ten
+style properties: `style_text` is refused, and you write `text`.
+
+<!-- check: view -->
+```xml
+<u8g2gl_label name="heading" x="0" y="0" width="80" height="10" text="Heading"
+              style="body" style_invert="true" />
+<u8g2gl_label name="note" x="0" y="12" width="80" height="10" text="Note">
+    <style name="body" />
+</u8g2gl_label>
+```
+
+**`radius`** has one bound wherever it comes from: `2 × radius` may not exceed
+the smaller of the element's width and height (`U8G2GL_OUT_OF_BOUNDS`, naming
+whether the value came from the attribute, `style_radius` or a style). **`border`**
+is a one-pixel outline the framework draws for every element; a button with a
+border of its own, a progress bar and a switch already frame their box and skip
+it.
+
+`focus_style` names a style shown only while the element has focus, below the
+element's own properties as any style is. See [the focus ring](#focus-ring).
+
+## Focus ring
+
+A screen that takes input declares an explicit, ordered focus ring
+([§12.2](../design_spec.md#122-focus-ring)). Its stops are exactly the
+`<focus name>` entries written, in their order. Nothing joins on its own, and
+**a screen with no `<focus_ring>` ignores input**.
+
+| | |
+|---|---|
+| `<focus_ring wrap>` | Inside `<view>` (or directly under `<screen>`). `wrap="false"` stops at either end; absent, it wraps. |
+| `<focus name>` | One stop: the `name` of an element written in this screen. Being a stop makes the element an object, so it must be class-backed. |
+
+On activation, focus goes to the first visible, enabled stop. Moving skips a
+stop that is hidden (by itself or an ancestor) or disabled. A focused button
+draws inverted; any element shows its `focus_style`.
+
+<!-- check: view -->
+```xml
+<u8g2gl_button name="btn_wifi" x="0" y="0" width="128" height="12"
+               font="u8g2_font_6x10_tr" text="Wi-Fi" focus_style="selected">
+    <event_cb trigger="press" callback="on_wifi" />
+</u8g2gl_button>
+<u8g2gl_button name="btn_back" x="0" y="14" width="128" height="12"
+               font="u8g2_font_6x10_tr" text="Back" focus_style="selected">
+    <screen_back_event trigger="press" />
+</u8g2gl_button>
+<focus_ring wrap="true">
+    <focus name="btn_wifi" />
+    <focus name="btn_back" />
+</focus_ring>
+```
+
+**Gotchas.** A stop with no events that is not a switch is
+`U8G2GL_INERT_FOCUS_STOP`, a warning: focus stops on it and a press does
+nothing, which is right only for a highlight-only stop. A stop listed twice is
+`U8G2GL_DUPLICATE_FOCUS_ENTRY`, an error.
+
+<!-- check: view expect=U8G2GL_INERT_FOCUS_STOP,U8G2GL_DUPLICATE_FOCUS_ENTRY -->
+```xml
+<u8g2gl_label name="caption" x="0" y="0" width="60" height="10"
+              font="u8g2_font_6x10_tr" text="Caption" />
+<focus_ring>
+    <focus name="caption" />
+    <focus name="caption" />
+</focus_ring>
+```
+
+**Input comes from your firmware.** U8G2GL owns no GPIO, interrupt or debounce:
+the application reads its buttons or encoder and calls `ui_dispatch()`, which
+the generator writes for a project with a ring or an event
+([§12.1](../design_spec.md#121-boundary)).
+
+| Event (`U8G2GL_EVENT_…`) | Does |
+|---|---|
+| `ENCODER_CW`, `BUTTON_NEXT` | Move focus forward |
+| `ENCODER_CCW`, `BUTTON_PREV` | Move focus back |
+| `ENCODER_CLICK`, `BUTTON_PRESS` | Fire the focused element's `press` |
+| `ENCODER_LONG_CLICK`, `BUTTON_LONG_PRESS` | Fire its `long_press` |
+
+The application times long presses; the framework never times input.
+
+## Events
+
+An event is a child of a class-backed element that does something on a trigger
+([§12.3](../design_spec.md#123-actions)). Their attributes are tabulated in
+[common attributes](elements/common.md#events).
+
+| Trigger | Fires when |
+|---|---|
+| `press` (the default) | A press reaches the element while it has focus |
+| `long_press` | A long press reaches it while it has focus |
+| `value_changed` | **Input** changes the element's value: only a switch does. Never a binding, and never the application's own `ui_set_…()` |
+
+| Element | Does |
+|---|---|
+| `<screen_load_event screen="name">` | Remembers this screen and its focus, then shows `name`, a screen in the project (`U8G2GL_UNKNOWN_SCREEN` otherwise) |
+| `<screen_back_event>` | Shows the remembered screen again, with its focus; does nothing when there is none |
+| `<event_cb callback="name">` | Calls your C++ function |
+
+**A press, in order:** the focused element's own response first (a switch
+toggles, and writes a bound bool subject, so every other binding of it updates),
+then its `press` events, then its `value_changed` events if the press changed
+its value, so a `press` callback already sees the new value. Events run in
+document order and stop as soon as one changes the screen.
+
+**The screen stack** holds `U8G2GL_SCREEN_STACK_DEPTH` screens (4 unless you
+set it at compile time); a load onto a full stack forgets the oldest.
+
+**Callbacks.** `ui.hpp` declares each callback, and your application defines it:
+
+```cpp
+void on_wifi(u8g2gl_obj& target, u8g2gl_trigger_t trigger);
+```
+
+One function may serve several elements and triggers; the arguments say which.
+A missing definition is a link error naming it. The name is a C identifier, not
+a C++ keyword, and not starting `u8g2gl_` (`U8G2GL_INVALID_CALLBACK`).
+
+Two screens: `settings` goes back, and `home` opens `settings` on a press and
+calls `on_reset` on a long press.
+
+<!-- check: screen -->
+```xml
+<screen name="settings">
+    <view>
+        <u8g2gl_button name="btn_back" x="0" y="0" width="128" height="12"
+                       font="u8g2_font_6x10_tr" text="Back">
+            <screen_back_event />
+        </u8g2gl_button>
+        <focus_ring>
+            <focus name="btn_back" />
+        </focus_ring>
+    </view>
+</screen>
+```
+
+<!-- check: screen -->
+```xml
+<screen name="home">
+    <view>
+        <u8g2gl_button name="btn_settings" x="0" y="0" width="128" height="12"
+                       font="u8g2_font_6x10_tr" text="Settings">
+            <screen_load_event trigger="press" screen="settings" />
+            <event_cb trigger="long_press" callback="on_reset" />
+        </u8g2gl_button>
+        <focus_ring>
+            <focus name="btn_settings" />
+        </focus_ring>
+    </view>
+</screen>
+```
+
+**Gotchas.** `press` or `long_press` on an element no ring lists can never fire
+(`U8G2GL_PRESS_UNREACHABLE`, a warning), and nor can `value_changed` on an
+element other than a switch (`U8G2GL_VALUE_CHANGED_UNREACHABLE`, a warning). A
+`screen` names the screen's `name`, not its file: `screen_settings` is
+`U8G2GL_UNKNOWN_SCREEN`.
+
+<!-- check: view expect=U8G2GL_PRESS_UNREACHABLE,U8G2GL_VALUE_CHANGED_UNREACHABLE,U8G2GL_UNKNOWN_SCREEN -->
+```xml
+<u8g2gl_label name="status" x="0" y="0" width="60" height="10" font="u8g2_font_6x10_tr">
+    <event_cb trigger="value_changed" callback="on_status" />
+</u8g2gl_label>
+<u8g2gl_button name="lonely" x="0" y="12" width="60" height="12"
+               font="u8g2_font_6x10_tr" text="Go">
+    <screen_load_event screen="screen_settings" />
+</u8g2gl_button>
+```
+
+## Child events
+
+A C++ class can hear what happens to the elements inside it, through one hook
+every element has ([design spec](../design_spec.md#child-events-for-c-extensions)):
+
+```cpp
+virtual bool on_child_event(u8g2gl_obj* source, u8g2gl_trigger_t event);
+```
+
+An event on an element is offered to its parent, then the parent's parent, until
+a hook returns `true`. The element itself is never offered its own event. These
+are C++ only; none has an XML trigger beyond the three above.
+
+| Element | Event (`U8G2GL_TRIGGER_…`) | Fires when |
+|---|---|---|
+| Any element | `PRESS`, `LONG_PRESS` | A press or long press reaches it while it has focus, after its own events |
+| Any element | `FOCUS_GAINED`, `FOCUS_LOST` | Focus moves onto it or off it |
+| `u8g2gl_switch` | `VALUE_CHANGED` | Input toggles it |
+| `u8g2gl_label` | `SCROLL_CYCLE` | Its scrolling text completes a cycle, or text that fits ends a `static_dwell_ms` |
+| `u8g2gl_label` | `OVERFLOW_CHANGED` | Its text starts or stops being wider than its box |
+| `u8g2gl_progress_bar` | `ANIMATION_DONE` | Its animated fill reaches its value |
+| `u8g2gl_clock` | `MINUTE_CHANGED` | The minute it shows changes, including when the time first becomes known |
+| `u8g2gl_clock` | `TIME_UNKNOWN` | Its known time becomes unknown (`--:--`) |
+
+A widget's own C++ is covered in [project files](project-files.md#widgets).
