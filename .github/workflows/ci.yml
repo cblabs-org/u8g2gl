@@ -50,6 +50,14 @@ jobs:
         run: |
           cd cli && npm run build && cd ..
           node --test scripts/with-toolchain.test.mjs
+      - name: Element reference is current, and every reference example validates (needs the built CLI)
+        # The pages under docs/reference/elements/ are generated from the
+        # manifests and the schema tables; a manifest change without them
+        # regenerated fails here. The test runs `validate` on every XML
+        # example in docs/reference/ and checks every link.
+        run: |
+          node scripts/gen-reference.mjs --check
+          node --test scripts/gen-reference.test.mjs
 
   wasm-tests:
     # The editor Wasm, built and run in CI. Emscripten is U8G2GL's own managed
