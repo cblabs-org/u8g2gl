@@ -20,8 +20,9 @@ npm run build:e2e
 node ../scripts/with-toolchain.mjs npm run test:scenarios
 ```
 
-`test:scenarios` runs the UI-only check first, then the `scenarios` Playwright
-project (Chromium, headless). `npm run test:e2e` never runs them; CI runs them in
+`test:scenarios` runs the tutorial-anchor check first (its tests, then the
+check), then the UI-only check, then the `scenarios` Playwright project
+(Chromium, headless). `npm run test:e2e` never runs them; CI runs them in
 their own job, `designer-scenarios`.
 
 ## The rules every scenario keeps
@@ -50,6 +51,22 @@ their own job, `designer-scenarios`.
 4. **Invented content only.** Made-up stations, names and data.
 5. **Waits on the condition that matters.** No sleeps, no retries, no blanket
    timeouts: each step waits for the designer to show its result.
+
+## Tutorial anchors
+
+The tutorials in `docs/tutorials/` are written from these scenarios, step for
+step (D-1). A step a tutorial illustrates is marked with
+`tutorialShot(scenario, '<anchor>')` once its result is visible. With
+`U8G2GL_TUTORIAL_SHOTS=1` the anchor saves
+`docs/tutorials/img/<scenario>/<nn>-<anchor>.png`; otherwise it only checks
+that its id is well formed and unique, and writes nothing. It is the one
+screenshot a scenario takes, and the UI-only check holds it to that (rule 5
+there). `scripts/check-tutorial-anchors.mjs` pairs anchors with the
+tutorials' markers both ways. The convention, the regions a shot can be
+cropped to, and how to regenerate the shots: [`docs/tutorials/README.md`](../../../docs/tutorials/README.md).
+
+`smoke` is anchored throughout, as tutorial 1's base. `departures` has a
+single anchor so far; the other scenarios' anchors come with their tutorials.
 
 ## The end state
 

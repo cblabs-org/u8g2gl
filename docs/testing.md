@@ -58,6 +58,17 @@ way: no Style field on elements, no way to declare a widget's `<data>` or
 static-child types, and Layout only refusing a widget with static children. All
 were fixed in the product, not in the test.
 
+### Tutorial shots
+
+The tutorials (`docs/tutorials/`) are written from the scenarios, and their
+screenshots are taken by the scenario run itself: each anchored step,
+`tutorialShot(scenario, '<anchor>')`, saves its shot when
+`U8G2GL_TUTORIAL_SHOTS=1`. Normal runs and CI take none.
+`scripts/check-tutorial-anchors.mjs`, run first by `npm run test:scenarios`,
+fails if a tutorial marks a step no scenario takes, or if a scenario with a
+tutorial has an anchor the tutorial leaves out. Conventions and the
+regeneration command: [`docs/tutorials/README.md`](tutorials/README.md).
+
 ### Writing waits
 
 Every intermittent failure in this repository so far has had the same shape:

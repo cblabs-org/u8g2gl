@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "test:unit": "playwright test --config playwright.unit.config.ts",
     "test:e2e": "playwright test --config playwright.config.ts --project chromium --project firefox --project webkit",
-    "test:scenarios": "node ../scripts/check-scenario-ui-only.mjs && playwright test --config playwright.config.ts --project scenarios",
+    "test:scenarios": "node --test ../scripts/check-tutorial-anchors.test.mjs && node ../scripts/check-tutorial-anchors.mjs && node ../scripts/check-scenario-ui-only.mjs && playwright test --config playwright.config.ts --project scenarios",
     "test:e2e:production": "playwright test --config playwright.production.config.ts"
   },
   "engines": {
