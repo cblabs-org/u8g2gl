@@ -17,12 +17,34 @@
  *              not share the machine with another test's browser. Chromium runs
  *              every test; Firefox and WebKit run those tagged `@cross-browser`.
  *              Each test starts and stops its own server (`e2e/support/`).
+ *              A tutorial-shot run launches the scenarios' Chromium with
+ *              deterministic-raster flags (D-1 WO3).
  *
  * Exports:
  * - default: The configuration
  */
 
 import { defineConfig, devices } from '@playwright/test';
+
+// D-1 WO3: tutorial shots (`U8G2GL_TUTORIAL_SHOTS=1`) must be byte-identical
+// from run to run, so the regenerated images in docs/tutorials/img/ change
+// only when the designer does. Chromium's GPU and threaded rasterisers shift a
+// few anti-aliased pixels between runs; these flags make it rasterise in one
+// deterministic pass. Only shot runs get them: normal runs and CI stay as
+// they were.
+const TUTORIAL_RASTER_ARGS = process.env.U8G2GL_TUTORIAL_SHOTS === '1'
+  ? [
+      '--disable-gpu',
+      '--disable-gpu-rasterization',
+      '--num-raster-threads=1',
+      '--disable-partial-raster',
+      '--run-all-compositor-stages-before-draw',
+      '--disable-threaded-animation',
+      '--disable-checker-imaging',
+      '--disable-lcd-text',
+      '--force-color-profile=srgb',
+    ]
+  : [];
 
 export default defineConfig({
   testDir: './e2e',
@@ -43,7 +65,11 @@ export default defineConfig({
       name: 'scenarios',
       testDir: './e2e/scenarios',
       testMatch: '**/*.scenario.ts',
-      use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 820 } },
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1400, height: 820 },
+        launchOptions: { args: TUTORIAL_RASTER_ARGS },
+      },
     },
   ],
 });
