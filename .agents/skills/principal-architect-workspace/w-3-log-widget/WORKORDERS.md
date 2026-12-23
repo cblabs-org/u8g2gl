@@ -172,3 +172,108 @@ Write a completion report at the end of this file, in S-2's shape
 - the golden diff summary;
 - where the buffer is emitted, and why;
 - anything you stopped on.
+
+# Status report: stopped at WO3 (worker, 2026-12-23)
+
+This is a stop, not the completion report. WO4 has not started.
+
+**Provenance.** PROJECT.md's status log records the owner's own approvals: "Approved, proceed"
+(2026-12-17) for the decomposition, and "Yes, approve" (2026-12-23) for `<buffer>`. This
+order names W-3 as its parent.
+
+## Commits
+
+| WO | Branch | Commit | Status |
+|---|---|---|---|
+| WO0 | `u8g2gl-w3/wo0-buffer` | `6e40bf92` | Done |
+| WO1 | `u8g2gl-w3/wo1-log` | `909f781b` | Done. The branch also holds WO0, fast-forwarded |
+| WO2 | `u8g2gl-w3/wo2-cli` | `c85ace88` | Done |
+| WO3 | `u8g2gl-w3/wo3-designer` | `fc153984` | Unit tests done. **The scenario step is held** |
+| WO4 | — | — | Not started |
+
+Each branch is cut from the one before it. Nothing is pushed or tagged.
+
+## Why WO3 stopped
+
+Ruling 6 asks for one scenario step: "gives the sample set three values and checks that the
+frame shows three lines". The designer cannot do that for one `bind_line` subject:
+
+- A sample set holds **one value per subject**.
+- The edit loop calls `applyScene` → `selectScreen` → `applySampleData` once per run
+  (`designer/src/pipeline/edit-loop.ts`), with the declared values merged in. So a bound log
+  gets **at most one line**.
+- The Sample data view types a string into a single-line text box
+  (`addSampleSet` in `e2e/support/scenario-steps.ts`). An author cannot enter a `\n` there.
+
+I measured this against the editor Wasm, using the `log-project` scene (lit pixels per 8-px
+row):
+
+| Sample value | Rows lit |
+|---|---|
+| none | `0,0,0,…` |
+| `"Mounting flash"` | `104,0,0,…`: one line |
+| `"one\ntwo\nthree"` | `22,41,16,0,…`: three lines |
+
+Three lines appear only if a single value carries newlines. Getting that through the UI needs
+one of these, and each is a decision this order does not settle:
+
+1. A sample value that can hold several lines: a multi-line string field. That is designer
+   `src/`.
+2. A sample-set shape for a sequence of values per subject, applied in order. That is
+   designer `src/` and the sample format.
+3. A scenario that writes the newlines in the set's JSON tab. This is UI-only, but not how
+   ruling 6 reads.
+4. Narrow the step to one value and one line.
+
+## Suites (WO2 tip, then WO3)
+
+- CLI: lint and tsc rc=0. Tests: 198 files, **4029 passed**.
+- C++: build has 0 warnings. ctest: 841 tests, **100% passed**, 1 skipped
+  (405 `SizeOfReport.ThirtyTwoBitTarget`, skipped on the baseline too).
+- Wasm: all 10 `wasm/test/*.test.mjs` pass.
+- `check-source-headers`: 0 findings in 47 files. Home-path guard: pass.
+  `gen-reference --check`: current, 19 pages.
+- Designer: typecheck passes. Unit tests: **505 passed** at WO3. At WO2's tip,
+  `palette-icons` failed 1, because its count of 16 framework manifests went stale. WO3
+  fixed it.
+- Not run yet: `build:e2e`, e2e, scenarios, production, `check-package`, xtensa. These are
+  WO4's final run.
+
+## Goldens (WO2)
+
+Every existing editor registry gains only the `u8g2gl_log` class: its properties, its
+bindings, the buffer factor table, and `class_count` going from 8 to 9. No firmware golden
+moved. The new `log-project` fixture is committed with `expected/` and `expected_editor/`.
+
+## Where the buffer is emitted, and why
+
+Emission is WO0's generic `<buffer>`. In each screen unit, every instance of a widget that
+declares a buffer gets an array:
+
+```cpp
+alignas(4) static uint8_t ui_buffer_<el>_<buf>[N];
+```
+
+Its size comes with a derivation comment, for example `columns 25 × rows 8 = 200 bytes`. The
+`attach_buffer(i, …)` call comes after the instance's setters and collection attach, and
+before the bindings. That way the log is sized before `bind_line` can write to it. §18 lists
+the buffer as `screen.element.buffer`. Nothing in the CLI names the log.
+
+## Interpretations to confirm
+
+- **Prop bounds.** Ruling 3 says bounds come from the manifest, so I added generic
+  `min=` / `max=` to `<prop>`:
+  - Pass 1 checks the declaration.
+  - Pass 6 refuses an instance value outside the bounds with `U8G2GL_OUT_OF_BOUNDS`.
+- **Fixed-width fonts.** Ruling 5 has no generic hook, so I added `fixed_width="true"` to
+  `<prop>`. Pass 10b raises the new warning `U8G2GL_PROPORTIONAL_FONT`. Neither attribute is
+  gated on the schema version.
+- **Files changed outside the listed Boundary:**
+  - `src/u8g2gl.h`, for the umbrella include;
+  - `scripts/gen-reference.mjs`, for the example and the bounds in the Values cell;
+  - `docs/reference/elements/u8g2gl_log.md`, generated;
+  - `test/test_editor.cpp`, for the class count.
+- **Gaps left open:**
+  - `ci.yml` does not run `wasm/test/buffer.test.mjs` or build `u8g2gl_editor_buffers`;
+  - `test/editor_host` does not attach buffers;
+  - design_spec §15.3's diagnostics table lacks the new codes.
