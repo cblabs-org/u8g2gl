@@ -13,7 +13,8 @@
  *              throwaway repository under tmp/release-version-test/, never in
  *              this one, so no tag is ever created here. The repositories
  *              carry only what the script reads: the three runtime version
- *              files, the CLI's package.json and runtime stamp, and an
+ *              files (library.json with the author and homepage the Arduino
+ *              library.properties is written from), the CLI's package.json and runtime stamp, and an
  *              extern/u8g2 submodule cloned from a local stand-in for U8G2
  *              with version tags. Git runs with an empty global configuration,
  *              so the user's own settings (signing, hooks) cannot change the
@@ -33,6 +34,7 @@ import {
   parseReleaseTag,
   rangeAdmits,
   releaseTagsAtHead,
+  runtimeCoreFrom,
 } from './release-version.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -74,8 +76,16 @@ function put(repo, path, text) {
 }
 
 /** Write every version file a release reads, for one runtime and CLI version. */
-function writeVersions(repo, { runtime, cli, stamp = runtime, cmake = runtime, header = runtime, range = '^2.36.18' }) {
-  put(repo, 'library.json', JSON.stringify({ name: 'u8g2gl', version: runtime, dependencies: { 'olikraus/U8g2': range } }, null, 2) + '\n');
+function writeVersions(repo, {
+  runtime, cli, stamp = runtime, cmake = runtime, header = runtime, range = '^2.36.18',
+  authors = [{ name: 'A. Maintainer' }], homepage = 'https://example.invalid/u8g2gl',
+}) {
+  // authors and homepage are what the Arduino library.properties is written from.
+  put(
+    repo,
+    'library.json',
+    JSON.stringify({ name: 'u8g2gl', version: runtime, authors, homepage, dependencies: { 'olikraus/U8g2': range } }, null, 2) + '\n',
+  );
   put(repo, 'CMakeLists.txt', `cmake_minimum_required(VERSION 3.16)\nproject(u8g2gl VERSION ${cmake} LANGUAGES CXX)\n`);
   const [major, minor, patch] = header.split('.');
   put(
@@ -209,6 +219,30 @@ describe('tag parsing and precedence', () => {
   });
 });
 
+describe('runtimeCoreFrom', () => {
+  const files = {
+    'library.json': JSON.stringify({ version: '0.28.2', authors: [{ name: 'A' }] }),
+    'CMakeLists.txt': 'project(u8g2gl VERSION 0.28.2 LANGUAGES CXX)\n',
+    'src/core/u8g2gl_version.h':
+      '#define U8G2GL_VERSION_MAJOR 0\n#define U8G2GL_VERSION_MINOR 28\n#define U8G2GL_VERSION_PATCH 2\n',
+  };
+
+  test('reads the core and library.json through any reader', () => {
+    const result = runtimeCoreFrom((path) => files[path] ?? null);
+    assert.deepEqual(result.core, [0, 28, 2]);
+    assert.deepEqual(result.library.authors, [{ name: 'A' }]);
+    assert.deepEqual(result.problems, []);
+  });
+
+  test('refuses files that disagree, or one that is missing', () => {
+    const drift = runtimeCoreFrom((path) => (path === 'CMakeLists.txt' ? 'project(u8g2gl VERSION 0.28.3)' : files[path]));
+    assert.equal(drift.core, null);
+    assert.match(drift.problems[0], /CMakeLists\.txt says 0\.28\.3/);
+    const missing = runtimeCoreFrom((path) => (path === 'library.json' ? null : files[path]));
+    assert.deepEqual(missing.problems, ['library.json does not state the runtime version']);
+  });
+});
+
 // ─── check: accepted tags ───────────────────────────────────────────────────
 
 describe('check accepts', () => {
@@ -287,6 +321,26 @@ describe('check refuses', () => {
     assertRefused(
       run(repo, 'check', 'runtime-v0.12.0'),
       /the tag's core is 0\.12\.0, but library\.json, CMakeLists\.txt and src\/core\/u8g2gl_version\.h say 0\.11\.1/,
+    );
+  });
+
+  test("a runtime whose library.properties cannot be written from library.json", () => {
+    const repo = freshRepo();
+    writeVersions(repo, { runtime: '0.11.1', cli: '0.15.2', authors: [] });
+    commitAll(repo, 'no author');
+    git(repo, 'tag', 'runtime-v0.11.1-beta.1');
+    assertRefused(
+      run(repo, 'check', 'runtime-v0.11.1-beta.1'),
+      /library\.properties cannot be written: library\.json names no author/,
+    );
+  });
+
+  test("a runtime tag whose core differs from what library.properties would say", () => {
+    const repo = freshRepo();
+    git(repo, 'tag', 'runtime-v0.11.2');
+    assertRefused(
+      run(repo, 'check', 'runtime-v0.11.2'),
+      /library\.properties would say version=0\.11\.1, but the tag's core is 0\.11\.2/,
     );
   });
 
