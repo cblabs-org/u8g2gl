@@ -416,11 +416,30 @@ A small Cloud Run function behind the designer's own domain (a Hosting rewrite a
 - is **rate-limited**, with a capped instance count and a native spend cap;
 - requires an **App Check token only from signed-in users**. App Check's reCAPTCHA contacts
   Google, so demo events rely on rate limits and validation instead;
-- writes to **BigQuery**, with a table expiry (Q8).
+- writes to **BigQuery**, where events are kept indefinitely and identifiers are stripped after
+  13 months (§9.2).
 
 This fixes IndexCreator's open logging endpoint, which wrote whatever it received.
 
-### 9.2 Reporting
+### 9.2 Retention
+
+**Decided 2026-12-23 (owner, Q8): nothing is deleted. Identifiers are stripped, and the history
+is kept.** Storage costs pennies a month at this volume, and the long-term history is the point.
+
+| Data | Personal data? | Rule |
+|---|---|---|
+| Designer events with no identifiers | No, as designed | Kept indefinitely |
+| Beta users' events tagged with their user ID (opt-in) | Yes | The user ID is removed after 13 months, so the event joins the anonymous history. Removed at once if the account is deleted |
+| The optional anonymous visitor ID | Yes (a persistent pseudonymous ID) | Removed after 13 months |
+| **Google Analytics:** its free daily export to BigQuery | Yes (Google Analytics' pseudonymous visitor ID) | Kept indefinitely in our dataset, with its ID column removed after 13 months. Its own retention setting is 14 months, which affects only its Explorations reports |
+
+- **A scheduled BigQuery job** does the stripping and the deletion on account deletion. It is
+  defined in Terraform and tested on the dev dataset.
+- **The anonymous events must stay coarse,** so they can't be combined to re-identify anyone:
+  no timestamps finer than the hour, no free text, no project names, and coarse browser and
+  screen values. Adding a field to an event is reviewed against this rule.
+
+### 9.3 Reporting
 
 A Looker Studio dashboard that reads Google Analytics (acquisition) and BigQuery (funnel and
 beta users). It is shared with the owner only.
@@ -450,7 +469,7 @@ beta users). It is shared with the owner only.
 |---|---|
 | Accounts | Until deleted, or inactive for N months, with a warning email first (Q11) |
 | Old project revisions | Q11 |
-| BigQuery events | Q8 |
+| Events (ours, and the Google Analytics export) | Indefinitely. Identifiers (user ID, visitor ID, Google Analytics' pseudonymous ID) are removed after 13 months, or at once when an account is deleted (§9.2) |
 | Backups | 30 days |
 
 ---
@@ -733,7 +752,7 @@ Each has a recommendation, for review together.
 | Q5 | Identity in dev: separate providers and OAuth apps for dev? | ✅ **Decided 2026-12-23 (owner): separate.** Dev has its own GitHub OAuth app, Google OAuth credentials and Identity Platform configuration, in the dev project. A dev build can never sign anyone in to prod data |
 | Q6 | What deploys to dev, and with what approval? | ✅ **Decided 2026-12-23 (owner):** every merge to `main` deploys both sites to dev automatically. Prod deploys only with the owner's approval: the designer from release tags, the landing page from `main`. Dev addresses are `design.dev.u8g2gl.com` and `dev.u8g2gl.com` |
 | Q7 | Analytics | ✅ **Decided 2026-12-23 (owner): split by site (§9).** Google Analytics with a consent banner on the landing page; our own first-party events in the designer; retention through beta accounts. An optional anonymous visitor ID in the designer only if the law allows it **[verify]** |
-| Q8 | How long events are kept in BigQuery | 13 months, for year-on-year comparison |
+| Q8 | How long events are kept | ✅ **Decided 2026-12-23 (owner): indefinitely, with identifiers stripped after 13 months** (§9.2). Google Analytics is exported to BigQuery under the same rule |
 | Q9 | What `/` serves before the first stable release, and when the first beta tag is created | The latest beta release with a banner. The owner creates `cli-v<next>-beta.1` when H-1 is ready |
 | Q10 | Region for data | `europe-west2` (London) |
 | Q11 | Retention: inactive accounts, and old project revisions | Warn at 12 months of inactivity and delete at 13. Keep the last 20 revisions, or 30 days |
