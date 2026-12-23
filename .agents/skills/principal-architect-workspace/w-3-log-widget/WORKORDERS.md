@@ -1,14 +1,14 @@
 ---
 name: w-3-wo1-wo4
-description: Work Orders 1–4 of W-3 — <u8g2gl_log>, a scrolling text console on U8G2's log engine
+description: Work Orders 0–4 of W-3 — <u8g2gl_log>, a scrolling text console on U8G2's log engine
 ---
 
 # Role
 
 You are a senior engineer and execution-focused worker, not the Principal Architect.
 
-- Do not change the design, create any branch beyond the four named here, push, or start
-  other work. Execute WO1 to WO4 in order.
+- Do not change the design, create any branch beyond the five named here, push, or start
+  other work. Execute WO0 to WO4 in order.
 - **Stop and report** on anything outside a WO's Boundary, or any choice this order and
   PROJECT.md don't settle.
 
@@ -55,6 +55,27 @@ zero findings, because CI fails on any.
     re-bumps.
   - Don't resolve that yourself. Report the numbers you used.
 
+# WO0 — the `<buffer>` declaration (`u8g2gl-w3/wo0-buffer`)
+
+Added 2026-12-23 (ruling 3, owner-approved). Branch from the PA records' tip. When it is
+done, move `u8g2gl-w3/wo1-log` to its tip (`git checkout u8g2gl-w3/wo1-log && git merge
+--ff-only u8g2gl-w3/wo0-buffer`) and do WO1 there.
+
+**Boundary:** ruling 3's additions to PROJECT.md's Boundary, with tests. Nothing about the log.
+
+- [ ] Manifest: `<buffer name bytes help>` parsed, with `bytes` as `*`-separated int literals
+      or the element's own int props. Each mistake is a manifest error, and each is tested.
+- [ ] Runtime: `u8g2gl_obj::attach_buffer()`, a no-op by default, documented with its
+      contract (called once per buffer after the props are set; the editor may call it again
+      with a new block).
+- [ ] Generator: a static array per buffer per instance, attached in `ui_init()` after props.
+      §18's memory report lists it with its derivation.
+- [ ] Editor: the registry's buffer entries; `wasm/bridge.cpp` allocates, re-attaches after a
+      change to a factor prop, and frees the old block only afterwards.
+- [ ] A test widget under `test/` that declares a buffer, with host tests, a generated fixture
+      with goldens, and a Wasm test that changes a factor prop and sees the new size.
+- [ ] design_spec §9 documents `<buffer>`; `gen-reference` shows buffers on element pages.
+
 # WO1 — runtime (`u8g2gl-w3/wo1-log`)
 
 **Boundary:** `src/widgets/log/u8g2gl_log.h`, `src/widgets/log/u8g2gl_log.cpp`, `CMakeLists.txt`'s runtime
@@ -63,19 +84,21 @@ sources, `src/widgets/log/u8g2gl_log.xml`, `wasm/CMakeLists.txt`,
 
 - [ ] `u8g2gl_log`, extending `u8g2gl_obj`, wraps a `u8log_t` (ruling 1).
   - `print`, `println`, `printf` (bounded, no heap), `clear()`.
-  - On `ARDUINO` it derives from `Print`; elsewhere it has the same methods. Show both
-    compile.
+  - It derives from `Print` only on a real Arduino build (ruling 8); elsewhere it has the
+    same methods. Show both compile.
 - [ ] Ruling 2, never U8G2's redraw callback:
   - a write marks the widget dirty;
   - `render()` calls `u8g2_DrawLog()` at the box origin, in the widget's font, inside its clip.
   - A test proves no `firstPage`/`nextPage` call happens.
-- [ ] Storage per ruling 3: the generated code supplies a `columns × rows` buffer. There is no
-      heap, and `sizeof` is recorded in `test_sizeof_report`.
-- [ ] `bind_line` (ruling 4): each change of the string subject appends its text and `\n`.
+- [ ] Storage per ruling 3: the manifest declares `<buffer name="cells" bytes="columns*rows">`,
+      and `attach_buffer()` initialises the `u8log_t` on it. There is no heap, and `sizeof` is
+      recorded in `test_sizeof_report`.
+- [ ] `bind_line` (rulings 4 and 9): each change of the string subject adds a line, its `\n`
+      before the text, so N rows show N lines. The value at bind time is not logged.
 - [ ] The manifest: `font`, `columns`, `rows`, `bind_line`; `label="Log"`, a category the
       palette already uses (say which), a description, and an `icon` from `icons.json`.
       The `help` text states the ASCII/Latin-1 limit (ruling 5).
-- [ ] `u8log.c` and `u8log_u8g2.c` in the three U8G2 source lists. The stub gets the minimum
+- [ ] `u8log.c`, `u8log_u8g2.c` and `u8x8_u8toa.c` in the three U8G2 source lists (rulings 7, 10). The stub gets the minimum
       it needs to log `drawLog`.
 - [ ] Real-U8G2 frames for:
   - scrolling past `rows`;
@@ -89,8 +112,8 @@ sources, `src/widgets/log/u8g2gl_log.xml`, `wasm/CMakeLists.txt`,
 **Boundary:** CLI schema, validator, generator storage emission, the memory report,
 `manifests.json` (through `npm run build:manifests`), tests, fixtures and goldens.
 
-- [ ] The buffer is emitted per ruling 3 and counted in §18's memory report as `columns × rows`
-      bytes.
+- [ ] The log's buffer comes out of WO0's mechanism unchanged, in the memory report as
+      `columns × rows` bytes. Nothing in the CLI names the log.
 - [ ] Diagnostics, each tested:
   - `columns` and `rows` must be 1–255 (an error);
   - the fixed-width font warning (ruling 5) fires for a proportional built-in font, not for an

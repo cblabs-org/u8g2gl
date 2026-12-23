@@ -46,6 +46,7 @@ Application code also writes directly: `ui.boot.print(…)`, `println(…)`, `pr
 
 | WO | Topic |
 |---|---|
+| WO0 | The general `<buffer>` manifest declaration: runtime hook, generator, memory report, editor host (added 2026-12-23) |
 | WO1 | Runtime: `u8g2gl_log` on U8G2's `u8log_t`, the U8G2 source lists, the stub, C++ tests |
 | WO2 | CLI: manifest, capacity in the memory report, validation, generated storage, goldens |
 | WO3 | Designer: preview through sample data, a scenario step |
@@ -67,11 +68,30 @@ Application code also writes directly: `ui.boot.print(…)`, `println(…)`, `pr
    - `render()` calls `u8g2_DrawLog()` at the box origin, inside the widget's clip, in the
      widget's font.
    - The frame gate decides when the panel updates ([D-15]).
-3. **Storage (WO1, WO2).** `columns × rows` bytes. The size is fixed when the project is
-   generated, with no heap, and the framework owns it, the way `max_len` works for string
-   subjects (§8.2, §9).
-   - The generator emits the buffer and §18's memory report counts it.
-   - `columns` and `rows` must be 1–255, because `u8log_t` holds them as `uint8_t`.
+3. **Storage (WO0, WO1, WO2). Revised 2026-12-23, owner-approved.** `columns × rows` bytes,
+   fixed when the project is generated, with no heap. The first draft said "the way
+   `max_len` works for string subjects" and named no mechanism; none existed, and the
+   worker stopped on it, rightly. The mechanism is a **new, general manifest declaration,
+   `<buffer>`** (WO0), not anything specific to the log ([D-17]):
+   - **Declared in the manifest:** `<buffer name="cells" bytes="columns*rows" help="…"/>`.
+     `bytes` is one or more `*`-separated factors, each an int literal or the name of one
+     of the element's own int props. An unknown prop, or a non-int one, is a manifest
+     error.
+   - **Runtime:** a new virtual on `u8g2gl_obj`,
+     `attach_buffer(uint8_t buffer_index, uint8_t* bytes, size_t size)`, a no-op by default,
+     as `attach_rows()` is. `buffer_index` is the declaration's index among the element's
+     `<buffer>`s.
+   - **Generator:** one static `uint8_t` array per buffer per instance, sized from the
+     instance's props. `ui_init()` attaches it **after** the instance's props are set, so
+     the widget sees its final `columns` and `rows`. §18's memory report lists each buffer,
+     with its derivation (`columns × rows = N bytes`).
+   - **Editor:** the generated registry describes each class's buffers, and the editor host
+     (`wasm/bridge.cpp`) allocates them. After construction, and again after any property
+     change that names a factor prop, it allocates the new size and re-attaches. The old
+     block is freed only after the re-attach, so a widget never holds a freed pointer.
+     The editor is the only place a buffer is allocated at run time.
+   - **Bounds:** `columns` and `rows` must be 1–255, because `u8log_t` holds them as
+     `uint8_t`, and the manifest's prop bounds say so.
    - Rows the box can't show are still kept. Only those that fit in the box are drawn. The
      CLI has no font metrics, so this can't be checked when the project is generated.
 4. **`bind_line` (WO1, WO2). Owner-approved.** A string subject whose every
@@ -98,6 +118,25 @@ Application code also writes directly: `ui.boot.print(…)`, `println(…)`, `pr
    `U8G2GL_U8G2_BOUND_SOURCES` and `PARITY_U8G2_C_SOURCES`. The stub gets the minimum it
    needs to log a `drawLog` call. PlatformIO builds compile all of U8G2 already.
 
+8. **Which build is Arduino (WO1). Settles ruling 1.** The editor Wasm and the real-U8G2
+   host tests define `ARDUINO` against a stub `Print` with no `print()`, so `ARDUINO`
+   alone does not mean "a real Arduino". `u8g2gl_log` derives from `Print` only when
+   `ARDUINO` is defined **and** `U8G2GL_EDITOR` is not and the build is not a host test
+   (say which macro marks that, or add one to `core/u8g2gl_config.h`). There it brings
+   `Print`'s overloads in with `using`, so `println(42)` works. In every build it has its
+   own `printf`, bounded and with no heap: ESP32's `Print::printf` can allocate.
+9. **Lines, repeats and the first value (WO1).**
+   - **The newline goes before a line, not after.** Since U8G2 2.36 (`u8log.c`, issue
+     2319) a `\n` on the last row scrolls at once, so appending "text\n" shows at most
+     `rows − 1` lines. `bind_line` writes `\n` and then the text, except for the very first
+     line written, so a log of N rows shows N lines.
+   - **A repeated identical value adds no line**: a string subject notifies only on a
+     change. This is documented on `bind_line`, with `notify()` as the way to log a repeat.
+   - **The value a subject holds when bound is not logged.** Ruling 4 says "each change",
+     and an empty subject would otherwise add a blank line.
+10. **Sources (WO1). Adds to ruling 7.** `u8log.c` calls `u8x8_u8toa()`, so `u8x8_u8toa.c`
+   joins the three U8G2 source lists too.
+
 ## Boundary
 
 - `src/widgets/log/u8g2gl_log.h`, `src/widgets/log/u8g2gl_log.cpp`, `CMakeLists.txt`'s runtime sources,
@@ -106,6 +145,12 @@ Application code also writes directly: `ui.boot.print(…)`, `println(…)`, `pr
 - `cli/`: manifests, validator, generator storage emission, the memory report, fixtures, goldens
 - `designer/`: scenario and tests only
 - Version files, `ChangeLog`, design_spec §6.3 and §18, and ui_spec's status column
+- **Added 2026-12-23 for `<buffer>` (ruling 3, owner-approved):** `src/core/u8g2gl_obj.h`
+  and `.cpp` (`attach_buffer()` only), `src/editor/` (the registry's buffer entries),
+  `wasm/bridge.cpp`, the CLI's manifest parser and registry, its generator and editor
+  registry emission, `scripts/gen-reference.mjs` (to show buffers on element pages),
+  design_spec §9 (the `<buffer>` declaration), and a test widget under `test/` for WO0.
+  Designer `src/` stays out: if the bridge's API forces a designer change, stop and report.
 
 ## Acceptance
 
@@ -114,12 +159,14 @@ Application code also writes directly: `ui.boot.print(…)`, `println(…)`, `pr
 - A write redraws only through the frame gate. A test proves no `firstPage`/`nextPage`
   call happens.
 - The buffer appears in the memory report at `columns × rows` bytes.
+- `<buffer>` works for a test widget with no log involved (WO0), in firmware and on the canvas.
+- A log of N rows shows N lines (ruling 9).
 - A proportional built-in font warns; a fixed-width one doesn't.
 - The same suites, run one at a time with counts, as W-1. The xtensa cross-compile passes.
 
 ## Versions (rule 03)
 
-Runtime minor. CLI minor. Goldens move in their version stamps and the new fixture only.
+Runtime minor. CLI minor. Both bump from what `main` holds at the base (runtime 0.28, CLI 0.46.1), not the numbers this plan was drafted against. Goldens move in their version stamps and the new fixture only.
 Schema: unchanged (owner).
 
 ## Status log
@@ -130,3 +177,4 @@ Schema: unchanged (owner).
 | 2026-12-17 | Owner, verbatim: "Approved, proceed" — answering the PA's question "Do you approve the W-1, W-2 and W-3 work-order breakdowns as drafted, with no schema bump and `bind_line` on the log?". This covers the decomposition, the `W-` ids, no schema bump (0.7 unreleased: no `runtime-v*`/`cli-v*` tag on `origin`) and `bind_line`. |
 | 2026-12-17 | S-1 merged (#106, #107; `main` @ `10d604bd`). Owner, verbatim: "Wait for S-1", then "proceed". No `runtime-v*`/`cli-v*` tag on `origin`, so schema 0.7 is still unreleased and no bump stands. PA created worktree `../U8G2GL-w3` from `10d604bd` with `extern/u8g2` at 2.36.18; these records are its first commit. Worker spawned on WO1–WO4. |
 | 2026-12-23 | PA moved this plan's paths to the [D-23] layout after L-1b (cblabs-org/u8g2gl#120) merged, as L-1's Q3 ruling directs, and rebased its branch onto `main` @ `6b818075` (after #122 and #123). No design change. |
+| 2026-12-23 | The worker stopped before WO1: ruling 3 named no mechanism for the buffer, and none existed. PA asked: "Do you approve adding a general `<buffer>` manifest declaration, and widening W-3's scope to the manifest parser, generator, editor host and `wasm/bridge.cpp` to build it?" **Owner, verbatim: "Yes, approve".** PA revised ruling 3, added rulings 8–10 and WO0, and widened the Boundary. Schema unchanged: the project XML does not change. |
