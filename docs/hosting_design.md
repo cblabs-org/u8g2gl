@@ -189,6 +189,8 @@ the `landing` site. Drafted in WO-H9 for the owner's review.
   four planned tutorials are first screen, departures board, settings menu, and a layout + C++
   widget. Only the fourth needs the local designer.
 - **Proof:** photos of real hardware, and Arduino IDE support once A-1 lands.
+- **Analytics:** Google Analytics behind a consent banner (§9, Q7). Links into the designer carry
+  campaign tags, so the designer's own events can attribute visits.
 - **No embedded designer.** The demo is one click away. An embed would bring the designer's code
   and its security policy onto the landing origin, which the separate subdomain (§5.2) exists to
   avoid.
@@ -386,12 +388,22 @@ retention period, and the privacy notice says so.
 
 ## 9. Understanding users
 
-| Question | Source | Consent |
-|---|---|---|
-| How many people try the demo, which sample they open, where they drop off, how many join the beta | **Aggregate events** sent to our own endpoint | Cookie-free and holding no identifiers (§9.1). Whether a notice is enough or consent is needed is Q7 |
-| Who the beta users are, what they build, whether they return | Account profile and last-seen date | Given at sign-up |
-| What a beta user does in detail (per-user journeys) | Events tagged with the user ID | **Opt-in** in settings, off by default |
-| Asking users for feedback | Email to beta users | The separate email consent |
+**Decided 2026-12-23 (owner, Q7): split by site.** Each site gets the analytics that suits it, and
+the separate designer origin (§5.2) keeps the two apart.
+
+| Intel | Where | Source | Consent |
+|---|---|---|---|
+| **Acquisition:** where visitors came from (referrer, campaign tags), country, device, returning visitors to the landing page | **Landing page** | **Google Analytics 4**, with a consent banner and Consent Mode | The banner; nothing is set before the visitor accepts |
+| **Product funnel:** demo opened, sample chosen, project generated, hand-off to the local designer shown, "Join the beta" clicked, where people drop off | **Designer** | **Our own first-party events** (§9.1), carrying the referrer and campaign tags passed on from the landing page | Cookie-free, stores nothing on the device, no identifiers: a privacy-notice entry rather than consent **[verify under PECR]** |
+| **Retention and who the beta users are:** what they build, whether they return | Designer, beta | Account profile and last-seen date | Given at sign-up |
+| **A beta user's detailed journey** | Designer, beta | Our events, tagged with the user ID | **Opt-in** in settings, off by default |
+| **Anonymous return visits to the designer** *(optional)* | Designer | A random first-party visitor ID in local storage, with a clear opt-out | Allowed only if the Data (Use and Access) Act 2025's exemption for statistical analytics storage covers it **[verify before building]**. Otherwise left out |
+| **Feedback** | — | Email to beta users | The separate email consent |
+
+**Google Analytics never runs on the designer's origin.** The demo still never contacts Google,
+and the designer's security policy (§11.1) allows no analytics origins. Links from the landing
+page into the designer carry campaign tags in the URL, so the designer's events can attribute a
+visit without sharing cookies or storage across origins.
 
 ### 9.1 The events endpoint
 
@@ -399,14 +411,19 @@ A small Cloud Run function behind the designer's own domain (a Hosting rewrite a
 `/api/events`). It:
 
 - accepts a **fixed list of event names** with a validated, size-limited payload;
-- requires an **App Check token**;
-- is **rate-limited**, and has a capped instance count;
+- keeps **no IP address** and no user agent string. The browser family and screen size are sent
+  as coarse values;
+- is **rate-limited**, with a capped instance count and a native spend cap;
+- requires an **App Check token only from signed-in users**. App Check's reCAPTCHA contacts
+  Google, so demo events rely on rate limits and validation instead;
 - writes to **BigQuery**, with a table expiry (Q8).
 
 This fixes IndexCreator's open logging endpoint, which wrote whatever it received.
 
-**No third-party analytics**, so no Google Analytics and no consent banner for analytics
-cookies. This is a choice, not a limitation (Q7).
+### 9.2 Reporting
+
+A Looker Studio dashboard that reads Google Analytics (acquisition) and BigQuery (funnel and
+beta users). It is shared with the owner only.
 
 ---
 
@@ -421,8 +438,8 @@ cookies. This is a choice, not a limitation (Q7).
 
 **UK GDPR applies from the first account.** Before the beta opens, the site needs:
 
-1. a privacy notice: data inventory (§8.8), purposes, legal basis, retention, region, the
-   processor (Google), and how to delete an account;
+1. a privacy notice: data inventory (§8.8), the analytics on each site (§9), purposes, legal
+   basis, retention, region, the processor (Google), and how to delete an account;
 2. a short terms-of-use page, covering the service as offered and acceptable use;
 3. a record of processing, which can live in the repository with this design;
 4. a check on whether the ICO data-protection fee applies to the owner **[verify]**.
@@ -473,7 +490,8 @@ in, or when a signed-in session already exists. The policy allows those endpoint
 code path never calls them. CI tests this by loading the demo and asserting that no request
 leaves the site's origin.
 
-**The landing site** gets its own, looser policy, set when its content is designed.
+**The landing site** gets its own, looser policy, set when its content is designed. It allows
+Google Analytics and its consent tooling (Q7), which the designer's policy never does.
 
 ### 11.2 Threats and mitigations
 
@@ -714,7 +732,7 @@ Each has a recommendation, for review together.
 | Q4 | Kill-switch figures: the monthly budget, and the step 2 and step 3 multipliers | ✅ **Decided 2026-12-23 (owner): prod $50 a month, dev $10.** Alerts at 50%, 90% and 100%, step 2 at 120%, step 3 at 200% (§14). Revisit after a month of real data |
 | Q5 | Identity in dev: separate providers and OAuth apps for dev? | ✅ **Decided 2026-12-23 (owner): separate.** Dev has its own GitHub OAuth app, Google OAuth credentials and Identity Platform configuration, in the dev project. A dev build can never sign anyone in to prod data |
 | Q6 | What deploys to dev, and with what approval? | ✅ **Decided 2026-12-23 (owner):** every merge to `main` deploys both sites to dev automatically. Prod deploys only with the owner's approval: the designer from release tags, the landing page from `main`. Dev addresses are `design.dev.u8g2gl.com` and `dev.u8g2gl.com` |
-| Q7 | Analytics: own cookie-free events only, or also Google Analytics with a consent banner? | Our own events only. Confirm whether aggregate events with no identifiers need consent under PECR, or only a notice **[verify]** |
+| Q7 | Analytics | ✅ **Decided 2026-12-23 (owner): split by site (§9).** Google Analytics with a consent banner on the landing page; our own first-party events in the designer; retention through beta accounts. An optional anonymous visitor ID in the designer only if the law allows it **[verify]** |
 | Q8 | How long events are kept in BigQuery | 13 months, for year-on-year comparison |
 | Q9 | What `/` serves before the first stable release, and when the first beta tag is created | The latest beta release with a banner. The owner creates `cli-v<next>-beta.1` when H-1 is ready |
 | Q10 | Region for data | `europe-west2` (London) |
