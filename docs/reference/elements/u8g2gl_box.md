@@ -15,25 +15,25 @@ A filled or outlined rectangle, optionally with rounded corners.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `x` | [int](common.md#types) | — |  | Left edge |
-| `y` | [int](common.md#types) | — |  | Top edge |
-| `width` | [int](common.md#types) | — |  | Length in pixels |
-| `height` | [int](common.md#types) | — |  | Height in pixels |
-| `filled` | [bool](common.md#types) | `true` | `true`, `false` | Whether box is filled or outline frame |
+| `x` | [int](common.md#types) | — |  | Left edge, in pixels from its container's left edge. |
+| `y` | [int](common.md#types) | — |  | Top edge, in pixels from its container's top edge. |
+| `width` | [int](common.md#types) | — |  | Width in pixels. |
+| `height` | [int](common.md#types) | — |  | Height in pixels. |
+| `filled` | [bool](common.md#types) | `true` | `true`, `false` | true fills the box; false draws only its one-pixel outline. |
 | `radius` | [int](common.md#types) | `0` |  | Corner radius in pixels; 2 × radius may not exceed the smaller of width and height |
 
 It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hcenter`, `vcenter`. A drawing element takes no style: it has no object to apply one to.
 
 ## Bindings
 
-Each takes a subject's name, bare (`bind_text="station"`), and redraws when the firmware sets it ([§8.4](../../design_spec.md#84-binding-forms)). An enum subject binds wherever an int one does.
+Each takes a subject's name, bare (`bind_x="offset"`), and redraws when the firmware sets it ([§8.4](../../design_spec.md#84-binding-forms)). An enum subject binds wherever an int one does.
 
-| Attribute | Subject types | Drives | Format attribute | Declared by |
+| Attribute | Subject types | What it does | Format attribute | Declared by |
 |---|---|---|---|---|
-| `bind_x` | `int` | the `x` property, read at draw time | — | `u8g2gl_box` |
-| `bind_y` | `int` | the `y` property, read at draw time | — | `u8g2gl_box` |
-| `bind_width` | `int` | the `width` property, read at draw time | — | `u8g2gl_box` |
-| `bind_height` | `int` | the `height` property, read at draw time | — | `u8g2gl_box` |
+| `bind_x` | `int` | Moves it horizontally: the subject is its x. | — | `u8g2gl_box` |
+| `bind_y` | `int` | Moves it vertically: the subject is its y. | — | `u8g2gl_box` |
+| `bind_width` | `int` | Resizes it horizontally: the subject is its width. | — | `u8g2gl_box` |
+| `bind_height` | `int` | Resizes it vertically: the subject is its height. | — | `u8g2gl_box` |
 
 **Conditions.** A [condition](common.md#conditions) child (`<bind_flag_if_eq>`, `<bind_flag_if_not_eq>`, `<bind_flag_if_gt>`, `<bind_flag_if_lt>`) sets its `hidden` flag from a subject.
 A drawing element has no object, so it cannot be `disabled`; `hidden` compiles to a guard around its draw call.

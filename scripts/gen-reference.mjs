@@ -24,9 +24,10 @@
  *              - ELEMENT_EXAMPLES, one minimal example per built-in. A manifest
  *                with no example, or an example for no manifest, stops the
  *                run; scripts/gen-reference.test.mjs runs `validate` on each.
- *              - COMMON_ATTRIBUTES, the identity and anchor attributes. The
- *                validator's own set is private to it; the test proves the
- *                validator accepts every one listed here.
+ *              - COMMON_ATTRIBUTE_HELP, the text for each attribute every
+ *                element accepts. Which attributes those are is the
+ *                validator's exported COMMON_ATTRIBUTES; a mismatch stops
+ *                the run.
  *              - PROP_TYPES, §13.2's type table. A manifest prop of a type
  *                missing from it stops the run.
  *              Usage:
@@ -36,7 +37,7 @@
  * Exports:
  * - ELEMENTS_DIR:          Where the generated pages are written
  * - ELEMENT_EXAMPLES:      The example each element page shows
- * - COMMON_ATTRIBUTES:     The attributes every element accepts, with their help
+ * - COMMON_ATTRIBUTE_HELP: The help for each attribute every element accepts
  * - loadCli():             The CLI modules the pages are built from
  * - loadElements():        Every built-in element's effective manifest
  * - renderReference():     Every generated page, by path relative to ELEMENTS_DIR
@@ -80,55 +81,67 @@ const PROP_TYPES = {
 };
 
 /**
- * The identity and anchor attributes every element accepts, which no manifest
- * declares because none reaches a setter or a draw call (validate-widget-props.ts,
- * `COMMON_ATTRIBUTES`). Held here because the validator does not export its set;
- * the test proves the validator accepts each one.
+ * What the reference says about each attribute every element accepts, which
+ * no manifest declares because none reaches a setter or a draw call. Which
+ * attributes those are is the validator's list (`COMMON_ATTRIBUTES`, exported
+ * by cli/src/core/validator/), never a copy: an attribute it accepts with no
+ * entry here, or an entry for one it does not, stops the run.
  */
-export const COMMON_ATTRIBUTES = [
-  {
-    name: 'name',
+export const COMMON_ATTRIBUTE_HELP = {
+  name: {
     values: 'Lowercase letters, digits and `_`, starting with a letter, unique in its screen',
     help: 'The element\'s identity: its C++ variable (`ui_obj_<name>`), and how focus rings, sample sets and the designer refer to it. Every element needs one; `validate --fix-names` writes generated names in. No `__`, and nothing starting `u8g2gl_` or `ui_`.',
     spec: '#134-identifier-mangling',
   },
-  {
-    name: 'right',
+  right: {
     values: 'int',
-    help: 'Distance from the container\'s right edge to the element\'s, instead of `x`. Two of `x`, `width` and `right` determine the third; all three is an error. Rectangular elements only.',
+    help: 'Places the element horizontally by its distance from the container\'s **right** edge, instead of `x` (which measures from the left). `right="0"` puts it flush against the right edge on a display of any width. Two of `x`, `width` and `right` fix the third; all three is an error. Rectangular elements only.',
     spec: '#72-build-time-layout-helpers',
   },
-  {
-    name: 'bottom',
+  bottom: {
     values: 'int',
-    help: 'Distance from the container\'s bottom edge, instead of `y`, on the same terms as `right`.',
+    help: 'Places the element vertically by its distance from the container\'s **bottom** edge, instead of `y` (which measures from the top), on the same terms as `right`.',
     spec: '#72-build-time-layout-helpers',
   },
-  {
-    name: 'hcenter',
+  hcenter: {
     values: '`true`, `false`',
-    help: 'Centre the element horizontally in its container, instead of `x`. An odd remainder rounds down. Rectangular elements only.',
+    help: '`true` places the element horizontally in the middle of its container, instead of `x` or `right`. It needs a `width`. An odd remainder rounds down. Rectangular elements only.',
     spec: '#72-build-time-layout-helpers',
   },
-  {
-    name: 'vcenter',
+  vcenter: {
     values: '`true`, `false`',
-    help: 'Centre the element vertically in its container, instead of `y`.',
+    help: '`true` places the element vertically in the middle of its container, instead of `y` or `bottom`, on the same terms as `hcenter`.',
     spec: '#72-build-time-layout-helpers',
   },
-  {
-    name: 'style',
+  style: {
     values: 'A style name',
     help: 'A named style to apply. It is applied first, then each `<style name>` child in order, so a later one wins; the element\'s own attributes win over all of them.',
     spec: '#10-styling',
   },
-  {
-    name: 'focus_style',
+  focus_style: {
     values: 'A style name',
-    help: 'A named style applied while the element has focus, and removed when it loses it. Only a member of the screen\'s focus ring ever has focus.',
+    help: 'A named style applied while the element has focus, and removed when it loses it. Only a member of the screen\'s focus ring ever has focus, so on any other element, or on a drawing element, it is a warning (`U8G2GL_INERT_FOCUS_STYLE`).',
     spec: '#122-focus-ring',
   },
-];
+};
+
+// commonAttributes
+// The validator's common attributes, in its order, each with its help.
+//   cli — the modules from loadCli()
+// Returns `{ name, values, help, spec }` per attribute. Throws when the
+// validator's list and COMMON_ATTRIBUTE_HELP disagree.
+function commonAttributes(cli) {
+  const names = cli.validator.COMMON_ATTRIBUTES;
+  const missing = names.filter((name) => !(name in COMMON_ATTRIBUTE_HELP));
+  const extra = Object.keys(COMMON_ATTRIBUTE_HELP).filter((name) => !names.includes(name));
+  if (missing.length > 0 || extra.length > 0) {
+    throw new Error(
+      `COMMON_ATTRIBUTE_HELP does not match the validator's COMMON_ATTRIBUTES: ` +
+        `no help for [${missing.join(', ')}], help for unknown [${extra.join(', ')}].`,
+    );
+  }
+  return names.map((name) => ({ name, ...COMMON_ATTRIBUTE_HELP[name] }));
+}
 
 /**
  * One example per built-in element: the screen XML, and the `globals.xml` it
@@ -271,15 +284,16 @@ export async function loadCli() {
     throw new Error(`The CLI is not built (${entry} is missing): run \`cd cli && npm run build\` first.`);
   }
   const load = (path) => import(pathToFileURL(join(CLI_CORE, path)).href);
-  const [manifest, globals, widgetNode, inputModel, vocabulary, resolver] = await Promise.all([
+  const [manifest, globals, widgetNode, inputModel, vocabulary, resolver, validator] = await Promise.all([
     load('manifest/index.js'),
     load('schema/globals.js'),
     load('schema/widget-node.js'),
     load('schema/input-model.js'),
     load('schema/project-vocabulary.js'),
     load('resolver/index.js'),
+    load('validator/index.js'),
   ]);
-  return { manifest, globals, widgetNode, inputModel, vocabulary, resolver };
+  return { manifest, globals, widgetNode, inputModel, vocabulary, resolver, validator };
 }
 
 /**
@@ -437,7 +451,7 @@ function commonAttributesSentence(element, cli) {
   const rectangular = cli.resolver.isRectangular(effective);
   const anchors = new Set(['right', 'bottom', 'hcenter', 'vcenter']);
   const styling = new Set(['style', 'focus_style']);
-  const names = COMMON_ATTRIBUTES.map((a) => a.name).filter(
+  const names = cli.validator.COMMON_ATTRIBUTES.filter(
     (name) => (rectangular || !anchors.has(name)) && (!drawing || !styling.has(name)),
   );
   const overridable = drawing
@@ -492,26 +506,32 @@ function bindingSection(element, cli) {
   const lines = ['## Bindings', ''];
 
   // --- Step 1: Value bindings, one row per attribute, its subject types joined ---
+  // What each does is the `<bind help>`, one per subject type, so the words are
+  // kept in the manifest beside the binding they describe (D-1 WO2b).
   const byName = new Map();
   effective.api.bindings.forEach((binding, i) => {
-    const entry = byName.get(binding.name) ?? { binding, types: [], source: effective.bindingSources[i] };
+    const entry = byName.get(binding.name) ?? { binding, types: [], helps: [], source: effective.bindingSources[i] };
+    if (binding.help === undefined || binding.help.trim() === '') {
+      throw new Error(`<${effective.name}>'s binding ${binding.name} (${binding.type}) has no help: add help="..." to its <bind>.`);
+    }
     entry.types.push(binding.type);
+    entry.helps.push({ type: binding.type, help: oneLine(binding.help) });
     byName.set(binding.name, entry);
   });
   if (byName.size === 0) {
     lines.push('No value bindings.');
   } else {
     lines.push(
-      `Each takes a subject's name, bare (\`bind_text="station"\`), and redraws when the firmware sets it ([§8.4](${SPEC}#84-binding-forms)). An enum subject binds wherever an int one does.`,
+      `Each takes a subject's name, bare (\`bind_x="offset"\`), and redraws when the firmware sets it ([§8.4](${SPEC}#84-binding-forms)). An enum subject binds wherever an int one does.`,
       '',
-      '| Attribute | Subject types | Drives | Format attribute | Declared by |',
+      '| Attribute | Subject types | What it does | Format attribute | Declared by |',
       '|---|---|---|---|---|',
     );
-    for (const [name, { binding, types, source }] of byName) {
-      // A drawing element's setter names the prop it feeds; a class's names its bind method.
-      const drives = drawing ? `the ${code(binding.setter)} property, read at draw time` : `${code(`${binding.setter}()`)}`;
+    for (const [name, { binding, types, helps, source }] of byName) {
+      const distinct = [...new Set(helps.map((h) => h.help))];
+      const does = distinct.length === 1 ? distinct[0] : helps.map((h) => `${code(h.type)}: ${h.help}`).join(' ');
       const fmt = binding.fmt !== undefined ? `${code(binding.fmt)}: a \`printf\` format for an int subject` : '—';
-      lines.push(`| ${code(name)} | ${list(types)} | ${drives} | ${fmt} | ${code(source)} |`);
+      lines.push(`| ${code(name)} | ${list(types)} | ${does} | ${fmt} | ${code(source)} |`);
     }
   }
 
@@ -558,10 +578,20 @@ function eventSection(element, cli) {
       lines.push(`| ${code(trigger)} | Never: input does not change this element's value (\`U8G2GL_VALUE_CHANGED_UNREACHABLE\`, a warning) |`);
     }
   }
+  // --- The events it fires, from the manifests' <event> declarations ---
+  const events = effective.api.events ?? [];
   lines.push(
     '',
-    `A C++ class extending it can also hear the [child events](${ATTRIBUTES}#child-events) the runtime offers its parents.`,
+    '### Child events',
+    '',
+    `What it offers its C++ ancestors' \`on_child_event()\` hook ([child events](${ATTRIBUTES}#child-events)). \`press\`, \`long_press\` and \`value_changed\` are also the XML triggers above; the rest reach C++ only.`,
+    '',
+    '| Event (`U8G2GL_TRIGGER_…`) | Fires when | Declared by |',
+    '|---|---|---|',
   );
+  events.forEach((event, i) => {
+    lines.push(`| ${code(event.name)} | ${oneLine(event.help ?? '')} | ${code(effective.eventSources[i])} |`);
+  });
   return lines;
 }
 
@@ -764,9 +794,42 @@ function eventsCommonSection(cli) {
   return lines;
 }
 
+// childEventsCommonSection
+// common.md's table of every child event, by the element that declares it,
+// from the manifests' <event> declarations (D-1 WO2b). Inherited events are
+// listed once, at the element declaring them.
+function childEventsCommonSection(elements, cli) {
+  const lines = [
+    '## Child events',
+    '',
+    `The events each element offers its C++ ancestors' \`on_child_event()\` hook, as its manifest declares them with \`<event>\` ([§6.5](${SPEC}#child-events-for-c-extensions), [how they work](${ATTRIBUTES}#child-events)). An element also fires every event of the elements it extends: every class-backed element extends \`u8g2gl_obj\`.`,
+    '',
+    '| Element | Event (`U8G2GL_TRIGGER_…`) | Fires when |',
+    '|---|---|---|',
+  ];
+  const order = cli.inputModel.ELEMENT_EVENTS.map((event) => event.name);
+  const rows = [];
+  for (const { effective } of elements) {
+    for (const event of effective.declared.api.events ?? []) {
+      rows.push({ element: effective.name, event });
+    }
+  }
+  // The base class first, then by element name; within one, in the runtime enum's order.
+  rows.sort(
+    (a, b) =>
+      (a.element === 'u8g2gl_obj' ? -1 : 0) - (b.element === 'u8g2gl_obj' ? -1 : 0) ||
+      compareCodeUnits(a.element, b.element) ||
+      order.indexOf(a.event.name) - order.indexOf(b.event.name),
+  );
+  for (const { element, event } of rows) {
+    lines.push(`| [${code(element)}](${element}.md) | ${code(event.name)} | ${oneLine(event.help ?? '')} |`);
+  }
+  return lines;
+}
+
 // renderCommon
 // common.md: what every element accepts beyond its own properties.
-function renderCommon(cli) {
+function renderCommon(cli, elements) {
   const lines = [
     ...header('cli/src/core/schema/ (style properties, flag comparisons, input model, project vocabulary)'),
     '# Common attributes',
@@ -778,10 +841,12 @@ function renderCommon(cli) {
     '| Attribute | Values | Description |',
     '|---|---|---|',
   ];
-  for (const attribute of COMMON_ATTRIBUTES) {
+  for (const attribute of commonAttributes(cli)) {
     lines.push(`| ${code(attribute.name)} | ${attribute.values} | ${attribute.help} ([spec](${SPEC}${attribute.spec})) |`);
   }
   lines.push(
+    '',
+    `Each axis chooses for itself which edge it measures from: \`x\` or \`right\` (or \`hcenter\`) horizontally, \`y\` or \`bottom\` (or \`vcenter\`) vertically. So \`right="0" y="0"\` is the top-right corner, on any display width. See [anchors and centring](${ATTRIBUTES}#anchors-and-centring) for a worked example.`,
     '',
     `The anchors and centring switches apply only to a rectangular element, one whose manifest declares \`x\`, \`y\`, \`width\` and \`height\`; on a line, pixel, circle, ellipse or triangle each is an error. All of them resolve to literal coordinates at build time; nothing of them ships to the device ([§7.2](${SPEC}#72-build-time-layout-helpers)).`,
     '',
@@ -790,6 +855,8 @@ function renderCommon(cli) {
     ...conditionSection(cli),
     '',
     ...eventsCommonSection(cli),
+    '',
+    ...childEventsCommonSection(elements, cli),
     '',
     '## Types',
     '',
@@ -831,7 +898,7 @@ export function renderReference(cli) {
   // --- Step 2: Render, in path order, each with one final newline ---
   const pages = new Map();
   pages.set('README.md', renderIndex(elements));
-  pages.set('common.md', renderCommon(cli));
+  pages.set('common.md', renderCommon(cli, elements));
   for (const element of elements) {
     pages.set(`${element.effective.name}.md`, renderElement(element, cli));
   }

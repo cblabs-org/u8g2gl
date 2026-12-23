@@ -93,6 +93,23 @@
  *              value changes and the element's end column moves right by the
  *              34 characters its last line grew (63 to 97); nothing else moves.
  *
+ *              D-1 WO2a's help rewording is one more, across fifteen of the
+ *              framework manifests: each edit replaces one single-line `help`
+ *              value and no line is added or removed, so in the record that
+ *              value changes, and every location after it on the same line
+ *              (in practice the element's end column, where it closes on that
+ *              line) moves by the difference in the value's length; nothing
+ *              else moves. The entries were rewritten from the text diff of
+ *              each file, not from the CST.
+ *
+ *              D-1 WO2b's manifest edits add and remove elements (`<event>`
+ *              declarations, `help` on `<bind>`, `bind_text` leaving
+ *              `u8g2gl_obj.xml`), which a per-line shift cannot express. Those
+ *              thirteen entries were rewritten by a minimal scanner written for
+ *              the purpose and not kept in the tree, which first had to reproduce every framework manifest's committed
+ *              record exactly from its committed text; it is neither the CST
+ *              nor the tokeniser, so the record stays independent of both.
+ *
  * Exports:
  *   Golden shapes:
  *   - FrozenDiagnostic:       One diagnostic as recorded

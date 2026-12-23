@@ -28,6 +28,10 @@
 .panel-section > summary { margin: 0 0 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); cursor: default; }
 .panel-section > summary { cursor: pointer; }
 .panel-section.inherited[open] > summary { margin-bottom: 6px; }
+.panel-section.child-events[open] > summary { margin-bottom: 6px; }
+.child-event-list { margin: 2px 0 4px; padding: 0; list-style: none; font-size: 11px; }
+.child-event-list > li { margin-bottom: 4px; }
+.child-event-help { color: var(--text-dim); }
 
 .field-row { margin-bottom: 8px; }
 .field-row.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }

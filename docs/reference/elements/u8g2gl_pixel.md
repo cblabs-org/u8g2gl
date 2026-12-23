@@ -15,19 +15,19 @@ A single pixel.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `x` | [int](common.md#types) | — |  | Pixel X coordinate |
-| `y` | [int](common.md#types) | — |  | Pixel Y coordinate |
+| `x` | [int](common.md#types) | — |  | Its column, in pixels from its container's left edge. |
+| `y` | [int](common.md#types) | — |  | Its row, in pixels from its container's top edge. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).
 
 ## Bindings
 
-Each takes a subject's name, bare (`bind_text="station"`), and redraws when the firmware sets it ([§8.4](../../design_spec.md#84-binding-forms)). An enum subject binds wherever an int one does.
+Each takes a subject's name, bare (`bind_x="offset"`), and redraws when the firmware sets it ([§8.4](../../design_spec.md#84-binding-forms)). An enum subject binds wherever an int one does.
 
-| Attribute | Subject types | Drives | Format attribute | Declared by |
+| Attribute | Subject types | What it does | Format attribute | Declared by |
 |---|---|---|---|---|
-| `bind_x` | `int` | the `x` property, read at draw time | — | `u8g2gl_pixel` |
-| `bind_y` | `int` | the `y` property, read at draw time | — | `u8g2gl_pixel` |
+| `bind_x` | `int` | Moves it horizontally: the subject is its x. | — | `u8g2gl_pixel` |
+| `bind_y` | `int` | Moves it vertically: the subject is its y. | — | `u8g2gl_pixel` |
 
 **Conditions.** A [condition](common.md#conditions) child (`<bind_flag_if_eq>`, `<bind_flag_if_not_eq>`, `<bind_flag_if_gt>`, `<bind_flag_if_lt>`) sets its `hidden` flag from a subject.
 A drawing element has no object, so it cannot be `disabled`; `hidden` compiles to a guard around its draw call.

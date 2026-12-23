@@ -80,6 +80,7 @@ const INPUT_CODES: readonly string[] = [
   DIAGNOSTIC_CODES.VALUE_CHANGED_UNREACHABLE,
   DIAGNOSTIC_CODES.INERT_FOCUS_STOP,
   DIAGNOSTIC_CODES.PRESS_UNREACHABLE,
+  DIAGNOSTIC_CODES.INERT_FOCUS_STYLE,
   DIAGNOSTIC_CODES.GENERATED_NAME_COLLISION,
 ];
 
@@ -225,6 +226,59 @@ describe('Pass 11: focus rings and events (§12)', () => {
     const project = inputWith([['s', '        <wd_card name="c" x="0" y="0" width="64" height="20" />']], [card]);
     const diagnostics = inputDiagnostics(project);
     expect(diagnostics.map((d) => `${d.code} ${d.file}`)).toEqual(['U8G2GL_PRESS_UNREACHABLE widgets/wd_card/wd_card.xml']);
+  });
+
+  describe('a focus_style that can never apply (D-1 WO2a)', () => {
+    it('says nothing of a focus_style on a ring member', () => {
+      const project = inputWith([
+        ['s', [button('a', 0, '<event_cb trigger="press" callback="on_a" />').replace('<u8g2gl_button ', '<u8g2gl_button focus_style="selected" '), ring(['a'])].join('\n')],
+      ]);
+      expect(summary(project)).toEqual([]);
+    });
+
+    it('warns of one on an element no ring lists, at the attribute, naming the element', () => {
+      const project = inputWith([
+        [
+          's',
+          [
+            button('a', 0, '<event_cb trigger="press" callback="on_a" />'),
+            `        <u8g2gl_label name="note" x="0" y="20" width="40" height="10" ${FONT} text="hi" focus_style="selected" />`,
+            ring(['a']),
+          ].join('\n'),
+        ],
+      ]);
+      const [inert] = inputDiagnostics(project);
+      expect(summary(project)).toEqual(['warning U8G2GL_INERT_FOCUS_STYLE selected']);
+      expect(inert?.message).toContain("<u8g2gl_label> 'note'");
+      expect(inert?.message).toContain("no focus ring lists it in screen 's'");
+      expect(inert?.column).toBeGreaterThan(80); // the attribute, not the tag
+    });
+
+    it('warns of one on a screen with no ring at all', () => {
+      const project = inputWith([['s', `        <u8g2gl_label name="note" x="0" y="0" width="40" height="10" ${FONT} focus_style="selected" />`]]);
+      expect(summary(project)).toEqual(['warning U8G2GL_INERT_FOCUS_STYLE selected']);
+    });
+
+    it('warns of one on a drawing element, which is never focused', () => {
+      const project = inputWith([['s', '        <u8g2gl_box name="frame" x="0" y="0" width="10" height="10" focus_style="selected" />']]);
+      const [inert] = inputDiagnostics(project);
+      expect(summary(project)).toEqual(['warning U8G2GL_INERT_FOCUS_STYLE selected']);
+      expect(inert?.message).toContain('it is a drawing element');
+    });
+
+    it("warns once, at the template, of one inside a composite's view", () => {
+      const card = parseWidgetManifestFile(
+        `<widget name="wd_card"><api /><view><u8g2gl_label name="t" x="0" y="0" width="40" height="10" ${FONT} focus_style="selected" /></view></widget>`,
+        'widgets/wd_card/wd_card.xml',
+      ).value!;
+      const project = inputWith(
+        [['s', '        <wd_card name="c" x="0" y="0" width="64" height="20" />\n        <wd_card name="d" x="0" y="30" width="64" height="20" />']],
+        [card],
+      );
+      expect(inputDiagnostics(project).map((d) => `${d.code} ${d.file}`)).toEqual([
+        'U8G2GL_INERT_FOCUS_STYLE widgets/wd_card/wd_card.xml',
+      ]);
+    });
   });
 
   it('reports a callback colliding with a generated identifier, naming both', () => {

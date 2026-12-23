@@ -15,10 +15,10 @@ A straight line between two points.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `x1` | [int](common.md#types) | **required** |  | Start X coordinate |
-| `y1` | [int](common.md#types) | **required** |  | Start Y coordinate |
-| `x2` | [int](common.md#types) | **required** |  | End X coordinate |
-| `y2` | [int](common.md#types) | **required** |  | End Y coordinate |
+| `x1` | [int](common.md#types) | **required** |  | Start point, in pixels from its container's left edge. |
+| `y1` | [int](common.md#types) | **required** |  | Start point, in pixels from its container's top edge. |
+| `x2` | [int](common.md#types) | **required** |  | End point, in pixels from its container's left edge. |
+| `y2` | [int](common.md#types) | **required** |  | End point, in pixels from its container's top edge. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).
 

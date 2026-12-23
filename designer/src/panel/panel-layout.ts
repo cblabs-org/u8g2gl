@@ -24,6 +24,11 @@
  *              A drawing element extends nothing ([D-18]), so it has no
  *              inherited group.
  *
+ *              Events (§6.5) are read-only: the child events the manifest and
+ *              its ancestors declare with `<event>`, which the element offers
+ *              its C++ ancestors. They are documentation, not attributes, so
+ *              they are listed, never edited.
+ *
  *              Every element with an object also has a **Style** field, first
  *              in its own section: `style=`, which no manifest declares
  *              because the validator accepts it on every element
@@ -38,6 +43,7 @@
  * - SectionId:          Which of the three sections a field is in
  * - PanelSection:       A section's title and its rows of one or two fields
  * - PanelLayout:        Every section for one element
+ * - PanelEvent:         One child event the element fires, read-only
  * - GEOMETRY_PAIRS:     The geometry props, paired as the panel shows them
  * - GEOMETRY_SINGLES:   The box's other props, after the pairs (`overflow`)
  * - INHERITED_TITLE:    The inherited group's heading
@@ -84,6 +90,15 @@ export interface PanelSection {
   readonly rows: readonly (readonly FieldSpec[])[];
 }
 
+/** One child event an element fires (§6.5), as its manifest declares it. */
+export interface PanelEvent {
+  /** The event's name: a `u8g2gl_trigger_t` value without `U8G2GL_TRIGGER_`. */
+  readonly name: string;
+  readonly help: string | undefined;
+  /** The tag of the manifest that declared it. */
+  readonly source: string;
+}
+
 /** The panel for one element, or the fields several have in common. */
 export interface PanelLayout {
   /** The element's tag; for several, the first one's. */
@@ -94,6 +109,8 @@ export interface PanelLayout {
   readonly drawing: boolean;
   /** Non-empty sections, in display order. */
   readonly sections: readonly PanelSection[];
+  /** The child events it fires, inherited first; empty for a drawing element. */
+  readonly events: readonly PanelEvent[];
 }
 
 /**
@@ -197,6 +214,11 @@ export function panelLayout(manifest: EffectiveManifest): PanelLayout {
     origin: manifest.origin,
     drawing,
     sections: sections.filter((section) => section.rows.length > 0),
+    events: (manifest.api.events ?? []).map((event, i) => ({
+      name: event.name,
+      help: event.help,
+      source: manifest.eventSources[i] ?? manifest.name,
+    })),
   };
 }
 
@@ -223,7 +245,8 @@ export function sharedLayout(layouts: readonly PanelLayout[]): PanelLayout {
   const sections = first.sections
     .map((section) => ({ ...section, rows: section.rows.map((row) => row.filter(shared)).filter((row) => row.length > 0) }))
     .filter((section) => section.rows.length > 0);
-  return { ...first, drawing: layouts.every((layout) => layout.drawing), sections };
+  const events = first.events.filter((event) => others.every((layout) => layout.events.some((other) => other.name === event.name)));
+  return { ...first, drawing: layouts.every((layout) => layout.drawing), sections, events };
 }
 
 // optionsOf
@@ -249,14 +272,15 @@ function optionsOf(type: PropType, values: string | undefined): readonly string[
 // redeclares one owns it.
 //   manifest — the effective manifest
 function bindingSpecs(manifest: EffectiveManifest): FieldSpec[] {
-  const specs = new Map<string, { types: string[]; sources: string[] }>();
+  const specs = new Map<string, { types: string[]; sources: string[]; helps: string[] }>();
   manifest.api.bindings.forEach((binding, i) => {
-    const entry = specs.get(binding.name) ?? { types: [], sources: [] };
+    const entry = specs.get(binding.name) ?? { types: [], sources: [], helps: [] };
     if (!entry.types.includes(binding.type)) entry.types.push(binding.type);
+    if (binding.help !== undefined && !entry.helps.includes(binding.help)) entry.helps.push(binding.help);
     entry.sources.push(manifest.bindingSources[i] ?? manifest.name);
     specs.set(binding.name, entry);
   });
-  return [...specs].map(([name, { types, sources }]) => ({
+  return [...specs].map(([name, { types, sources, helps }]) => ({
     key: name,
     kind: 'binding',
     type: 'subject',
@@ -264,7 +288,8 @@ function bindingSpecs(manifest: EffectiveManifest): FieldSpec[] {
     options: [],
     default: undefined,
     required: false,
-    help: `Binds to ${/^[aeiou]/.test(types[0] ?? '') ? 'an' : 'a'} ${types.join(' or ')} subject; its value replaces the literal while bound (§8.4).`,
+    // What the binding does, from each `<bind help>`, then what binding means.
+    help: [...helps, `Binds to ${/^[aeiou]/.test(types[0] ?? '') ? 'an' : 'a'} ${types.join(' or ')} subject; its value replaces the literal while bound (§8.4).`].join(' '),
     source: nearest(manifest.chain, sources) ?? manifest.name,
   }));
 }

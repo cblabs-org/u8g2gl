@@ -31,7 +31,7 @@
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
-import type { BindDef, PropDef, WidgetManifest } from '../schema/widget-manifest.js';
+import type { BindDef, EventDef, PropDef, WidgetManifest } from '../schema/widget-manifest.js';
 import { findClosest } from '../catalogue/edit-distance.js';
 
 /**
@@ -41,8 +41,8 @@ import { findClosest } from '../catalogue/edit-distance.js';
 export type ManifestOrigin = 'framework' | 'project';
 
 /**
- * A manifest as consumers should see it: its `api.props` and `api.bindings`
- * include everything inherited through `extends`.
+ * A manifest as consumers should see it: its `api.props`, `api.bindings` and
+ * `api.events` include everything inherited through `extends`.
  *
  * Declaration order is a contract, not an accident — later stages emit setter
  * calls in this order. Inherited declarations come first in the parent's order;
@@ -52,7 +52,7 @@ export type ManifestOrigin = 'framework' | 'project';
  * binding attribute may accept several subject types (`bind_text` takes a
  * string or an int subject, §8.4), each declared as its own `<bind>`, so the
  * effective list can hold several bindings with one `name` — one per accepted
- * type (PR-04 WO5a).
+ * type (PR-04 WO5a). An event's key is its `name`.
  * `api.elements` is the element's own list only; inheritance of collection
  * elements is not defined by this registry.
  */
@@ -76,6 +76,12 @@ export interface EffectiveManifest extends WidgetManifest {
   readonly propSources: readonly string[];
   /** The same for each effective binding, index-aligned with `api.bindings`. */
   readonly bindingSources: readonly string[];
+  /**
+   * The same for each effective event, index-aligned with `api.events`
+   * (D-1 WO2b). An event is keyed by its name, so an element redeclaring an
+   * inherited one replaces it in place, as a prop does.
+   */
+  readonly eventSources: readonly string[];
 }
 
 /**
@@ -173,6 +179,9 @@ const propKey = (prop: PropDef): string => prop.name;
  * Newline-separated because neither an XML name nor a type can contain one.
  */
 const bindingKey = (binding: BindDef): string => `${binding.name}\n${binding.type}`;
+
+/** An event is identified by its name. */
+const eventKey = (event: EventDef): string => event.name;
 
 /**
  * The root class manifest: the base every generated object is reached through
@@ -451,18 +460,26 @@ export function buildManifestRegistry(input: ManifestRegistryInput): ManifestReg
       tag,
       bindingKey,
     );
+    const events = mergeByKey(
+      parent === undefined ? [] : sourced(parent.api.events ?? [], parent.eventSources),
+      manifest.api.events ?? [],
+      tag,
+      eventKey,
+    );
     const result: EffectiveManifest = {
       ...manifest,
       api: {
         ...manifest.api,
         props: props.map((entry) => entry.decl),
         bindings: bindings.map((entry) => entry.decl),
+        events: events.map((entry) => entry.decl),
       },
       origin,
       declared: manifest,
       chain: [tag, ...(parent?.chain ?? [])],
       propSources: props.map((entry) => entry.source),
       bindingSources: bindings.map((entry) => entry.source),
+      eventSources: events.map((entry) => entry.source),
     };
     effective.set(tag, result);
     return result;

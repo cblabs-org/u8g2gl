@@ -89,6 +89,16 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-18	runtime v0.27.xx	U8G2GL
+  * 0.27.1: The built-in manifests declare the child events each class
+    fires, one <event name help> per event (design_spec §6.5): press,
+    long_press, focus_gained and focus_lost on u8g2gl_obj, value_changed
+    on the switch, scroll_cycle and overflow_changed on the label,
+    animation_done on the progress bar, minute_changed and time_unknown
+    on the clock. bind_text and bind_text_fmt move off u8g2gl_obj onto
+    the label and the button, the elements that draw bound text, so no
+    other element offers them (§8.4); u8g2gl_obj::bind_text() stays in
+    the C++. Every <bind> has help, saying what it does. Manifests only:
+    no C++ behaviour changes. Built and tested against U8G2 2.36.18.
   * 0.27.0: The generated code owns the binding pool, so no build flag is
     needed on any toolchain, the Arduino IDE included (design_spec §16).
     New: u8g2gl_binding_slot, public opaque storage for one binding (28
@@ -109,6 +119,41 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-17	cli v0.45.xx	U8G2GL
+  * 0.45.5: A $name written outside a widget's <view> is
+    U8G2GL_UNSUBSTITUTED_PROP, an error, wherever no other check already
+    refuses it: a string or colour attribute (text="$t"), a bind_*_fmt, a
+    composite instance's argument and a static child's attribute in a
+    screen, and a string constant, a string subject and a style's text or
+    boolean property in globals.xml or a screen's <styles> (D-1 WO2a,
+    design_spec §8.3). Each used to validate silently and reach output as
+    the literal text. New warning U8G2GL_INERT_FOCUS_STYLE: a focus_style
+    on an element no focus ring lists, on any element inside a widget's
+    <view>, or on a drawing element, none of which is ever focused
+    (§12.2). The validator exports COMMON_ATTRIBUTES, which the element
+    reference now reads rather than a copy. The built-in manifests' help
+    text is rewritten where it was terse or wrong (box width, obj font,
+    hidden and disabled, every drawing element's coordinates, and
+    others); text only, no prop, type, default or enum changes.
+    D-1 WO2b, on the same PATCH: a manifest may declare <event name
+    help>, the child events its class fires (§6.5): the parser, the
+    effective manifest (api.events, inherited down extends, with
+    eventSources) and Pass 1, which refuses a name u8g2gl_trigger_t lacks
+    (U8G2GL_INVALID_ENUM_VALUE, with suggestions), the same event twice
+    (U8G2GL_DUPLICATE_NAME), an <event> on a widget with no class of its
+    own (U8G2GL_INVALID_DATA_DECLARATION) and one in a project before
+    schema 0.7 (U8G2GL_NEWER_SCHEMA_REQUIRED); widened within unreleased
+    0.7, no schema bump. A custom element with C++ declares its events
+    the same way. <bind> takes help. bind_text written on an element that
+    does not take it is U8G2GL_UNKNOWN_ATTRIBUTE with a message naming
+    the elements that do and the bindings this one has. The element
+    reference lists each element's child events and a generated table of
+    them in common.md, and its bindings tables say what each binding
+    does, from <bind help>, in place of the C++ setter. The designer's
+    property panel lists an element's child events, read-only, and shows
+    a binding's help. Goldens move for runtime 0.27.1 (the floor in every
+    generated header) and, in every editor registry, for bind_text
+    leaving u8g2gl_obj: the classes that no longer take it lose its
+    entries.
   * 0.45.4: The generated ui.cpp declares the binding pool, sized by the
     generated U8G2GL_MAX_TOTAL_BINDINGS, and ui_init() hands it to the
     runtime first with u8g2gl_set_binding_pool() (runtime 0.27.0, the new

@@ -7,7 +7,8 @@
  * Purpose: Transforms raw XML AST into typed WidgetManifest models (§6.4, §13.1).
  * Description: Parses widget metadata (`name`, `extends`), public property descriptors —
  *              each resolving to a `setter=` or `draw=` emission target ([D-18]) — reactive
- *              binding slots, and child collection element definitions. A manifest's
+ *              binding slots, child collection element definitions, and the
+ *              events the element fires (`<event>`, §6.5, D-1 WO2b). A manifest's
  *              widget-level `animated` attribute is a [D-18] fossil: recognised for backward
  *              compatibility but silently ignored, not read into the model and never a parse
  *              error, since realisation is now decided per instance by the generator (§6.1)
@@ -49,6 +50,7 @@ import {
   type BindDef,
   type ElementArgDef,
   type ElementDef,
+  type EventDef,
   type PaletteMetadataKey,
   type PaletteMetadataLocations,
   type PropDef,
@@ -143,6 +145,7 @@ export function parseWidgetManifest(
   const props: PropDef[] = [];
   const bindings: BindDef[] = [];
   const elements: ElementDef[] = [];
+  const events: EventDef[] = [];
   const data: WidgetData[] = [];
 
   // A composite's own `<api>` props are template parameters (§6.4, §13.6):
@@ -200,6 +203,7 @@ export function parseWidgetManifest(
         const setter = getAttributeValue(child, 'setter') ?? bindName;
         const prop = getAttributeValue(child, 'prop');
         const fmt = getAttributeValue(child, 'fmt');
+        const bindHelp = getAttributeValue(child, 'help');
         const nameLoc = getAttributeLocation(child, 'name');
         const typeLoc = getAttributeLocation(child, 'type');
         const setterLoc = getAttributeLocation(child, 'setter');
@@ -211,6 +215,7 @@ export function parseWidgetManifest(
           setter,
           ...(prop !== undefined ? { prop } : {}),
           fmt,
+          ...(bindHelp !== undefined ? { help: bindHelp } : {}),
           loc: child.loc,
           attributeLocs: {
             ...(nameLoc ? { name: nameLoc } : {}),
@@ -266,6 +271,18 @@ export function parseWidgetManifest(
           help,
           loc: child.loc,
         });
+      } else if (child.name === 'event') {
+        // An event the element fires (§6.5, D-1 WO2b). Whether its name is one
+        // the runtime has is the schema pass's question.
+        const eventNameAttr = requireAttribute(child, 'name', filename, diagnostics);
+        const eventHelp = getAttributeValue(child, 'help');
+        const eventNameLoc = getAttributeLocation(child, 'name');
+        events.push({
+          name: eventNameAttr?.value ?? '',
+          ...(eventHelp !== undefined ? { help: eventHelp } : {}),
+          loc: child.loc,
+          ...(eventNameLoc !== undefined ? { nameLoc: eventNameLoc } : {}),
+        });
       } else if (child.name === 'data') {
         data.push(parseData(child, filename, diagnostics));
       } else {
@@ -286,6 +303,7 @@ export function parseWidgetManifest(
     props,
     bindings,
     elements,
+    events,
     data,
     ...(apiEl ? parsePaletteMetadata(apiEl) : {}),
     ...(apiEl ? parseIcon(apiEl) : {}),

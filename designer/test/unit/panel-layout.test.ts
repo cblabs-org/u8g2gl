@@ -98,7 +98,9 @@ test('a project widget: its own props first, everything from u8g2gl_obj in the i
   expect(sections.geometry).toEqual([['x', 'y'], ['width', 'height'], ['overflow']]);
   expect(sections.element).toEqual([['style'], ['font'], ['max_rows'], ['max_cols'], ['max_cell_chars'], ['scroll_dwell_ms'], ['scroll_duration_ms']]);
   // Q-10: a project widget inherits text props it may not draw, shown apart.
-  expect(sections.inherited?.flat()).toEqual(expect.arrayContaining(['align', 'font_mode', 'bind_text', 'draw_color']));
+  expect(sections.inherited?.flat()).toEqual(expect.arrayContaining(['align', 'font_mode', 'bind_x', 'draw_color']));
+  // D-1 WO2b: bind_text is the label's and the button's, so it is not inherited from u8g2gl_obj.
+  expect(sections.inherited?.flat()).not.toContain('bind_text');
   expect(sections.inherited?.flat()).not.toContain('font');
   // The author's help, as written ([Q-19]: the panel never endorses it).
   const maxRows = layout.sections.flatMap((s) => s.rows.flat()).find((spec) => spec.key === 'max_rows');
@@ -178,4 +180,28 @@ test('a binding overloaded down a chain belongs to the nearest manifest that dec
   if (leaf === undefined) throw new Error('no wd_leaf');
   const spec = panelLayout(leaf).sections.flatMap((s) => s.rows.flat()).find((f) => f.key === 'bind_t');
   expect(spec).toMatchObject({ source: 'wd_mid', subjectTypes: ['string', 'int'] });
+});
+
+test('the child events an element fires, read-only, inherited first; a binding’s help is its manifest’s (D-1 WO2b)', () => {
+  expect(layoutOf('u8g2gl_clock').events.map((event) => [event.name, event.source])).toEqual([
+    ['press', 'u8g2gl_obj'],
+    ['long_press', 'u8g2gl_obj'],
+    ['focus_gained', 'u8g2gl_obj'],
+    ['focus_lost', 'u8g2gl_obj'],
+    ['minute_changed', 'u8g2gl_clock'],
+    ['time_unknown', 'u8g2gl_clock'],
+  ]);
+  expect(layoutOf('u8g2gl_clock').events.every((event) => (event.help ?? '') !== '')).toBe(true);
+  expect(layoutOf('u8g2gl_box').events).toEqual([]);
+  // Several elements share the events they all fire.
+  expect(sharedLayout([layoutOf('u8g2gl_label'), layoutOf('u8g2gl_clock')]).events.map((event) => event.name)).toEqual([
+    'press',
+    'long_press',
+    'focus_gained',
+    'focus_lost',
+  ]);
+  // A clock takes no bind_text any more, and its bind_time says what it does.
+  const clock = new Map(layoutOf('u8g2gl_clock').sections.flatMap((s) => s.rows.flat()).map((spec) => [spec.key, spec]));
+  expect(clock.has('bind_text')).toBe(false);
+  expect(clock.get('bind_time')?.help).toMatch(/^Sets the time shown, from a time subject/);
 });

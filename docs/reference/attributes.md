@@ -51,6 +51,18 @@ An attribute's value is a literal unless a sigil says otherwise
 A bare subject name is unambiguous because those attributes accept nothing
 else: `bind_text="#app_name"` is `U8G2GL_UNKNOWN_SUBJECT`, not a constant.
 
+A `$name` anywhere outside a widget's `<view>`, in a screen or in
+`globals.xml`, has nothing to stand for: there is no prop to substitute, so it
+would reach the generated code as the literal text. It is
+`U8G2GL_UNSUBSTITUTED_PROP`, an error, whatever the attribute. A `$` not
+followed by a letter or `_` is plain text, so `text="Price $5"` is fine.
+
+<!-- check: view expect=U8G2GL_UNSUBSTITUTED_PROP -->
+```xml
+<u8g2gl_label name="greeting" x="0" y="0" width="60" height="10"
+              font="u8g2_font_6x10_tr" text="$title" />
+```
+
 **Built-in constants.** `#screen_width` and `#screen_height` are the active
 target's display, after rotation. `#parent_width` and `#parent_height` are the
 containing element's size; at screen level they equal the screen's. None of the
@@ -79,15 +91,36 @@ element covers `x` to `x + width - 1`.
 
 ### Anchors and centring
 
-A rectangular element (one whose manifest declares `x`, `y`, `width` and
-`height`) may be placed from its container's far edges instead
-([§7.2](../design_spec.md#72-build-time-layout-helpers)):
+**Each axis independently picks the edge it measures from.** Horizontally, an
+element is placed from its container's left edge (`x`), its right edge
+(`right`), or its middle (`hcenter`). Vertically, separately, from the top
+(`y`), the bottom (`bottom`) or the middle (`vcenter`). Nothing is being mixed
+when an element writes `right` and `y`: that says "measure across from the
+right, and down from the top", which is the top-right corner.
 
-- `right` is the distance from the container's right edge to the element's, and
-  `bottom` the same vertically. Two of `x`, `width` and `right` determine the
-  third.
-- `hcenter="true"` and `vcenter="true"` centre it in its container. An odd
-  remainder rounds down, identically on the canvas and the device.
+| Axis | Near edge | Far edge | Centre |
+|---|---|---|---|
+| Horizontal | `x`: from the left edge to the element's left edge | `right`: from the right edge to the element's right edge | `hcenter="true"` |
+| Vertical | `y`: from the top edge to the element's top edge | `bottom`: from the bottom edge to the element's bottom edge | `vcenter="true"` |
+
+Pick one per axis. They apply to a rectangular element, one whose manifest
+declares `x`, `y`, `width` and `height`
+([§7.2](../design_spec.md#72-build-time-layout-helpers)).
+
+**Why the far edge exists:** one screen file serves several display sizes
+([§7.3](../design_spec.md#73-multi-target-portability)). A clock 30 pixels wide
+with `right="0" y="0"` sits in the top-right corner of every display, because
+the build works out its `x` for each target:
+
+| Target display | Width | `x` the build resolves |
+|---|---|---|
+| SSD1322 256×64 | 256 | `256 - 0 - 30` = **226** |
+| SSD1306 128×64 | 128 | `128 - 0 - 30` = **98** |
+
+Written as `x="98"`, the same clock would sit in the middle of the 256-wide
+display. The numbers are what `generate` emits for each target
+(`set_coords(226, 0, 30, 10)` and `set_coords(98, 0, 30, 10)`); nothing of the
+anchor reaches the device.
 
 <!-- check: view -->
 ```xml
@@ -96,6 +129,16 @@ A rectangular element (one whose manifest declares `x`, `y`, `width` and
 <u8g2gl_label name="banner" hcenter="true" vcenter="true" width="60" height="10"
               font="u8g2_font_6x10_tr" text="Centred" />
 ```
+
+The banner is centred on both axes: `x` is `(container width - 60) / 2` and `y`
+is `(container height - 10) / 2`. An odd remainder rounds down, identically on
+the canvas and the device.
+
+**Two of three.** On each axis, the position, the size and the far edge are
+tied together: `x + width + right` is the container's width. Give any two and
+the build works out the third, so `x="4" right="4"` with no `width` stretches
+the element to fill the container less 4 pixels each side. Centring needs the
+size, since it places the element by it.
 
 **Gotchas.** All three of `x`, `width` and `right` is `U8G2GL_OVERCONSTRAINED`:
 
@@ -148,10 +191,19 @@ it. `#parent_width` and `#parent_height` inside it are its size.
 </u8g2gl_obj>
 ```
 
-Stacking helpers (`<row>`, `<col>`) and per-target overrides
-(`<target_override>`) are not part of schema 0.7; the spec records them as
-deferred ([§7.2](../design_spec.md#72-build-time-layout-helpers),
-[§7.3](../design_spec.md#73-multi-target-portability)).
+Stacking helpers (`<row>`, `<col>`) are not part of schema 0.7; the spec
+records them as deferred
+([§7.2](../design_spec.md#72-build-time-layout-helpers)).
+
+**Per-target overrides are designed but not in schema 0.7.** §7.3 sketches a
+`<target_override target="compact" height="18" />` child, for a layout that
+cannot scale between very different displays (256×64 against 128×32). It is
+not implemented: whether an override per attribute is enough, or a screen
+needs whole alternative views per target, is open question Q-1, which waits
+until two real targets exist to test it against
+([§7.3](../design_spec.md#73-multi-target-portability)). Until then, use
+anchors, centring and `#screen_width` / `#screen_height`, which already let
+one screen file serve several sizes.
 
 ## Bindings
 
@@ -340,6 +392,17 @@ nothing, which is right only for a highlight-only stop. A stop listed twice is
 </focus_ring>
 ```
 
+Only a ring member is ever focused, so a `focus_style` anywhere else can never
+apply: on an element no ring lists (every element inside a widget's `<view>`
+among them), or on a drawing element, which has no object to focus. Either is
+`U8G2GL_INERT_FOCUS_STYLE`, a warning at the attribute:
+
+<!-- check: view expect=U8G2GL_INERT_FOCUS_STYLE -->
+```xml
+<u8g2gl_label name="hint" x="0" y="0" width="60" height="10"
+              font="u8g2_font_6x10_tr" text="Hint" focus_style="selected" />
+```
+
 **Input comes from your firmware.** U8G2GL owns no GPIO, interrupt or debounce:
 the application reads its buttons or encoder and calls `ui_dispatch()`, which
 the generator writes for a project with a ring or an event
@@ -455,15 +518,28 @@ An event on an element is offered to its parent, then the parent's parent, until
 a hook returns `true`. The element itself is never offered its own event. These
 are C++ only; none has an XML trigger beyond the three above.
 
-| Element | Event (`U8G2GL_TRIGGER_…`) | Fires when |
-|---|---|---|
-| Any element | `PRESS`, `LONG_PRESS` | A press or long press reaches it while it has focus, after its own events |
-| Any element | `FOCUS_GAINED`, `FOCUS_LOST` | Focus moves onto it or off it |
-| `u8g2gl_switch` | `VALUE_CHANGED` | Input toggles it |
-| `u8g2gl_label` | `SCROLL_CYCLE` | Its scrolling text completes a cycle, or text that fits ends a `static_dwell_ms` |
-| `u8g2gl_label` | `OVERFLOW_CHANGED` | Its text starts or stops being wider than its box |
-| `u8g2gl_progress_bar` | `ANIMATION_DONE` | Its animated fill reaches its value |
-| `u8g2gl_clock` | `MINUTE_CHANGED` | The minute it shows changes, including when the time first becomes known |
-| `u8g2gl_clock` | `TIME_UNKNOWN` | Its known time becomes unknown (`--:--`) |
+Which events each element fires is declared in its manifest, one `<event>`
+per event, and listed in the generated
+[child events table](elements/common.md#child-events) and on each element's
+page. An element fires its own events and those of every element it extends,
+so every class-backed element fires `u8g2gl_obj`'s `press`, `long_press`,
+`focus_gained` and `focus_lost`.
+
+A widget with a C++ class of its own declares the events its class offers
+the same way, as a `<event name help>` in its `<api>`: one of the runtime's
+`u8g2gl_trigger_t` values, named without its `U8G2GL_TRIGGER_` prefix. The
+declaration documents the widget for its users and the designer; it generates
+nothing. A name the runtime does not have is `U8G2GL_INVALID_ENUM_VALUE`, and a
+layout-only widget, which has no class to fire one, is refused an `<event>`.
+
+<!-- check: widget -->
+```xml
+<widget name="wd_fader" extends="u8g2gl_obj">
+    <api label="Fader" category="Indicators" description="A box that fades between two levels.">
+        <prop name="level" type="int" default="0" setter="set_level" help="The level it fades to." />
+        <event name="animation_done" help="A fade reached its level." />
+    </api>
+</widget>
+```
 
 A widget's own C++ is covered in [project files](project-files.md#widgets).

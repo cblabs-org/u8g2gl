@@ -5,6 +5,6 @@
          and every element inherits it. A redeclaration would be a second
          spelling of one property, which is what [D-17] exists to prevent. -->
     <prop name="src" type="image" setter="set_src" required="true"
-          help="Monochrome XBM image asset source." />
+          help="The image to draw: the name of an image declared in globals.xml." />
   </api>
 </widget>

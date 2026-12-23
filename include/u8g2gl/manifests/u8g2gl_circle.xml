@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_circle">
   <api label="Circle" category="Drawing" description="A circle or filled disc, whole or in quarters." icon="circle">
-    <prop name="x" type="int" draw="u8g2gl_draw_circle" help="Center X coordinate" />
-    <prop name="y" type="int" draw="u8g2gl_draw_circle" help="Center Y coordinate" />
-    <prop name="radius" type="int" draw="u8g2gl_draw_circle" required="true" help="Circle radius in pixels" />
-    <prop name="filled" type="bool" draw="u8g2gl_draw_circle" default="false" help="Whether circle is filled disc" />
-    <prop name="segments" type="enum" draw="u8g2gl_draw_circle" values="all,upper_left,upper_right,lower_left,lower_right" default="all" emit="U8G2GL_DRAW_SEGMENT_{VALUE^^}" help="Circle segments to draw" />
-    <bind name="bind_x" type="int" setter="x" />
-    <bind name="bind_y" type="int" setter="y" />
+    <prop name="x" type="int" draw="u8g2gl_draw_circle" help="Centre, in pixels from its container's left edge." />
+    <prop name="y" type="int" draw="u8g2gl_draw_circle" help="Centre, in pixels from its container's top edge." />
+    <prop name="radius" type="int" draw="u8g2gl_draw_circle" required="true" help="Radius in pixels." />
+    <prop name="filled" type="bool" draw="u8g2gl_draw_circle" default="false" help="true draws a filled disc; false only the outline." />
+    <prop name="segments" type="enum" draw="u8g2gl_draw_circle" values="all,upper_left,upper_right,lower_left,lower_right" default="all" emit="U8G2GL_DRAW_SEGMENT_{VALUE^^}" help="What to draw: all of the circle, or one quarter of it." />
+    <bind name="bind_x" type="int" setter="x" help="Moves it horizontally: the subject is its centre x." />
+    <bind name="bind_y" type="int" setter="y" help="Moves it vertically: the subject is its centre y." />
   </api>
 </widget>

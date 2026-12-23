@@ -16,6 +16,7 @@
  * - BOOLEAN_VALUES, booleanValueError, enumValueError: the one bool and enum value rules
  * - checkWidgetAssetSymbols, generatedAssetSymbolOf, WIDGET_SOURCE_EXTENSIONS: the
  *   widget asset rule (a widget names no generated font or image symbol)
+ * - COMMON_ATTRIBUTES: the attributes every element accepts, no manifest declaring them
  * - Individual pass functions: validateSchema, validateReferences, validateDisplay,
  *   validateWidgetProps, validateTypes, validateGeometry, validateIdentifiers,
  *   validateNotYetSupported, validateRealisation, validateGlyphRanges
@@ -25,7 +26,7 @@ export { compareDiagnostics, validate, type CheckedTarget, type ValidateInput, t
 export { validateSchema } from './validate-schema.js';
 export { validateReferences } from './validate-references.js';
 export { validateDisplay } from './validate-display.js';
-export { validateWidgetProps } from './validate-widget-props.js';
+export { COMMON_ATTRIBUTES, validateWidgetProps } from './validate-widget-props.js';
 export { validateTypes } from './validate-types.js';
 export { validateGeometry } from './validate-geometry.js';
 export { validateIdentifiers } from './validate-identifiers.js';

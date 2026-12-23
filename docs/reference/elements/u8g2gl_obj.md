@@ -15,20 +15,20 @@ The base element: a positioned, styled rectangle that can hold other elements.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `x` | [int](common.md#types) | — |  | Left edge in device pixels. |
-| `y` | [int](common.md#types) | — |  | Top edge in device pixels. |
-| `width` | [int](common.md#types) | — |  | Width in device pixels. |
-| `height` | [int](common.md#types) | — |  | Height in device pixels. |
+| `x` | [int](common.md#types) | — |  | Left edge, in pixels from its container's left edge. |
+| `y` | [int](common.md#types) | — |  | Top edge, in pixels from its container's top edge. |
+| `width` | [int](common.md#types) | — |  | Width in pixels. |
+| `height` | [int](common.md#types) | — |  | Height in pixels. |
 | `overflow` | [enum](common.md#types) | `clip` | `clip`, `visible` | What its drawing is clipped to: clip, its own box; visible, its container's clip, so it can draw past its own box but never past its container or the panel. |
-| `hidden` | [bool](common.md#types) | `false` | `true`, `false` | Exclude from rendering. |
-| `disabled` | [bool](common.md#types) | `false` | `true`, `false` | Disable object interaction. |
-| `font` | [font](common.md#types) | — | a font name | Resolved U8G2 font. |
-| `draw_color` | [color](common.md#types) | `1` | `0`, `1`, `xor` | Monochrome draw color (0, 1, xor). |
-| `invert` | [bool](common.md#types) | `false` | `true`, `false` | Invert foreground and background. |
-| `padding` | [int](common.md#types) | `0` |  | Inner padding in pixels. |
-| `border` | [bool](common.md#types) | `false` | `true`, `false` | Render outer border. |
+| `hidden` | [bool](common.md#types) | `false` | `true`, `false` | true hides the element and everything inside it: none of it is drawn, and a focus ring skips it. |
+| `disabled` | [bool](common.md#types) | `false` | `true`, `false` | true disables the element: a focus ring skips it, so it is never focused and takes no press. Nothing else about it changes. |
+| `font` | [font](common.md#types) | — | a font name | The font its text is drawn in: the name of a font declared in globals.xml. Only an element that draws text uses it. |
+| `draw_color` | [color](common.md#types) | `1` | `0`, `1`, `xor` | What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts it. |
+| `invert` | [bool](common.md#types) | `false` | `true`, `false` | true swaps foreground and background, so the element draws light on dark. |
+| `padding` | [int](common.md#types) | `0` |  | Space in pixels between its box and its content. |
+| `border` | [bool](common.md#types) | `false` | `true`, `false` | true draws a one-pixel outline on its box, with corners from radius. |
 | `radius` | [int](common.md#types) | `0` |  | Corner radius in pixels; 2 × radius may not exceed the smaller of width and height |
-| `align` | [enum](common.md#types) | `left` | `left`, `center`, `right` | Horizontal text alignment. |
+| `align` | [enum](common.md#types) | `left` | `left`, `center`, `right` | Horizontal text alignment within its box. Only an element that draws text uses it. |
 | `valign` | [enum](common.md#types) | `center` | `top`, `center`, `bottom` | Vertical text alignment. Only a label draws by it; other elements ignore it. |
 | `font_mode` | [enum](common.md#types) | `solid` | `solid`, `transparent` | Text background: solid paints the glyph box, transparent only the glyphs. |
 | `bitmap_mode` | [enum](common.md#types) | `solid` | `solid`, `transparent` | Bitmap background: solid paints the whole image, transparent only its set pixels. |
@@ -37,15 +37,14 @@ It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hce
 
 ## Bindings
 
-Each takes a subject's name, bare (`bind_text="station"`), and redraws when the firmware sets it ([§8.4](../../design_spec.md#84-binding-forms)). An enum subject binds wherever an int one does.
+Each takes a subject's name, bare (`bind_x="offset"`), and redraws when the firmware sets it ([§8.4](../../design_spec.md#84-binding-forms)). An enum subject binds wherever an int one does.
 
-| Attribute | Subject types | Drives | Format attribute | Declared by |
+| Attribute | Subject types | What it does | Format attribute | Declared by |
 |---|---|---|---|---|
-| `bind_text` | `string`, `int` | `bind_text()` | `bind_text_fmt`: a `printf` format for an int subject | `u8g2gl_obj` |
-| `bind_x` | `int` | `bind_x()` | — | `u8g2gl_obj` |
-| `bind_y` | `int` | `bind_y()` | — | `u8g2gl_obj` |
-| `bind_width` | `int` | `bind_width()` | — | `u8g2gl_obj` |
-| `bind_height` | `int` | `bind_height()` | — | `u8g2gl_obj` |
+| `bind_x` | `int` | Moves the element horizontally: the subject is its x. | — | `u8g2gl_obj` |
+| `bind_y` | `int` | Moves the element vertically: the subject is its y. | — | `u8g2gl_obj` |
+| `bind_width` | `int` | Resizes the element horizontally: the subject is its width. | — | `u8g2gl_obj` |
+| `bind_height` | `int` | Resizes the element vertically: the subject is its height. | — | `u8g2gl_obj` |
 
 **Conditions.** A [condition](common.md#conditions) child (`<bind_flag_if_eq>`, `<bind_flag_if_not_eq>`, `<bind_flag_if_gt>`, `<bind_flag_if_lt>`) sets its `hidden` or `disabled` flag from a subject.
 
@@ -59,7 +58,16 @@ An event child — `<screen_load_event>`, `<screen_back_event>`, `<event_cb>` �
 | `long_press` | When a long press reaches it while it has focus, so only when the screen's focus ring lists it |
 | `value_changed` | Never: input does not change this element's value (`U8G2GL_VALUE_CHANGED_UNREACHABLE`, a warning) |
 
-A C++ class extending it can also hear the [child events](../attributes.md#child-events) the runtime offers its parents.
+### Child events
+
+What it offers its C++ ancestors' `on_child_event()` hook ([child events](../attributes.md#child-events)). `press`, `long_press` and `value_changed` are also the XML triggers above; the rest reach C++ only.
+
+| Event (`U8G2GL_TRIGGER_…`) | Fires when | Declared by |
+|---|---|---|
+| `press` | A press reached it while it had focus, after its own response and its event_cb callbacks. | `u8g2gl_obj` |
+| `long_press` | A long press reached it while it had focus, after its event_cb callbacks. | `u8g2gl_obj` |
+| `focus_gained` | The focus ring moved onto it, including when its screen is entered. | `u8g2gl_obj` |
+| `focus_lost` | The focus ring moved off it, including when its screen is left. | `u8g2gl_obj` |
 
 ## Static children
 

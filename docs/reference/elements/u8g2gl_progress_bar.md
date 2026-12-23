@@ -15,12 +15,12 @@ A bar filled in proportion to a value, optionally animated and labelled with a p
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `value` | [int](common.md#types) | `0` |  | Target progress percentage (0..100). |
+| `value` | [int](common.md#types) | `0` |  | How full the bar is, as a percentage from 0 to 100. |
 | `fill_style` | [enum](common.md#types) | `stipple` | `solid`, `stipple` | Fill pattern for progress bar (solid or 2x2 checkered stipple). |
 | `frame` | [bool](common.md#types) | `true` | `true`, `false` | Draw a one-pixel frame on the box, with the fill inside it. False draws no frame, and the fill uses the whole box. |
 | `animate_duration_ms` | [int](common.md#types) | `0` |  | Animation duration in milliseconds for value transitions (0 = instant). |
-| `show_percent_text` | [bool](common.md#types) | `false` | `true`, `false` | Render numeric percentage text centered in progress bar. |
-| `font` | [font](common.md#types) | — | a font name | Font used for centered percentage text. |
+| `show_percent_text` | [bool](common.md#types) | `false` | `true`, `false` | true draws the value as a percentage, centred in the bar. |
+| `font` | [font](common.md#types) | — | a font name | The font the percentage is drawn in. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
 
@@ -28,16 +28,15 @@ It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hce
 
 ## Bindings
 
-Each takes a subject's name, bare (`bind_text="station"`), and redraws when the firmware sets it ([§8.4](../../design_spec.md#84-binding-forms)). An enum subject binds wherever an int one does.
+Each takes a subject's name, bare (`bind_x="offset"`), and redraws when the firmware sets it ([§8.4](../../design_spec.md#84-binding-forms)). An enum subject binds wherever an int one does.
 
-| Attribute | Subject types | Drives | Format attribute | Declared by |
+| Attribute | Subject types | What it does | Format attribute | Declared by |
 |---|---|---|---|---|
-| `bind_text` | `string`, `int` | `bind_text()` | `bind_text_fmt`: a `printf` format for an int subject | `u8g2gl_obj` |
-| `bind_x` | `int` | `bind_x()` | — | `u8g2gl_obj` |
-| `bind_y` | `int` | `bind_y()` | — | `u8g2gl_obj` |
-| `bind_width` | `int` | `bind_width()` | — | `u8g2gl_obj` |
-| `bind_height` | `int` | `bind_height()` | — | `u8g2gl_obj` |
-| `bind_value` | `int` | `bind_value()` | — | `u8g2gl_progress_bar` |
+| `bind_x` | `int` | Moves the element horizontally: the subject is its x. | — | `u8g2gl_obj` |
+| `bind_y` | `int` | Moves the element vertically: the subject is its y. | — | `u8g2gl_obj` |
+| `bind_width` | `int` | Resizes the element horizontally: the subject is its width. | — | `u8g2gl_obj` |
+| `bind_height` | `int` | Resizes the element vertically: the subject is its height. | — | `u8g2gl_obj` |
+| `bind_value` | `int` | Sets how full the bar is, as a percentage from 0 to 100. | — | `u8g2gl_progress_bar` |
 
 **Conditions.** A [condition](common.md#conditions) child (`<bind_flag_if_eq>`, `<bind_flag_if_not_eq>`, `<bind_flag_if_gt>`, `<bind_flag_if_lt>`) sets its `hidden` or `disabled` flag from a subject.
 
@@ -51,7 +50,17 @@ An event child — `<screen_load_event>`, `<screen_back_event>`, `<event_cb>` �
 | `long_press` | When a long press reaches it while it has focus, so only when the screen's focus ring lists it |
 | `value_changed` | Never: input does not change this element's value (`U8G2GL_VALUE_CHANGED_UNREACHABLE`, a warning) |
 
-A C++ class extending it can also hear the [child events](../attributes.md#child-events) the runtime offers its parents.
+### Child events
+
+What it offers its C++ ancestors' `on_child_event()` hook ([child events](../attributes.md#child-events)). `press`, `long_press` and `value_changed` are also the XML triggers above; the rest reach C++ only.
+
+| Event (`U8G2GL_TRIGGER_…`) | Fires when | Declared by |
+|---|---|---|
+| `press` | A press reached it while it had focus, after its own response and its event_cb callbacks. | `u8g2gl_obj` |
+| `long_press` | A long press reached it while it had focus, after its event_cb callbacks. | `u8g2gl_obj` |
+| `focus_gained` | The focus ring moved onto it, including when its screen is entered. | `u8g2gl_obj` |
+| `focus_lost` | The focus ring moved off it, including when its screen is left. | `u8g2gl_obj` |
+| `animation_done` | Its animated fill reached its value; not for an instant change (animate_duration_ms 0). | `u8g2gl_progress_bar` |
 
 ## Static children
 

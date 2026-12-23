@@ -15,21 +15,21 @@ A vertical line of a given height.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `x` | [int](common.md#types) | — |  | Left edge |
-| `y` | [int](common.md#types) | — |  | Top edge |
-| `height` | [int](common.md#types) | — |  | Length in pixels |
+| `x` | [int](common.md#types) | — |  | Its column, in pixels from its container's left edge. |
+| `y` | [int](common.md#types) | — |  | Top end, in pixels from its container's top edge. |
+| `height` | [int](common.md#types) | — |  | Length in pixels, downwards from y. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).
 
 ## Bindings
 
-Each takes a subject's name, bare (`bind_text="station"`), and redraws when the firmware sets it ([§8.4](../../design_spec.md#84-binding-forms)). An enum subject binds wherever an int one does.
+Each takes a subject's name, bare (`bind_x="offset"`), and redraws when the firmware sets it ([§8.4](../../design_spec.md#84-binding-forms)). An enum subject binds wherever an int one does.
 
-| Attribute | Subject types | Drives | Format attribute | Declared by |
+| Attribute | Subject types | What it does | Format attribute | Declared by |
 |---|---|---|---|---|
-| `bind_x` | `int` | the `x` property, read at draw time | — | `u8g2gl_vline` |
-| `bind_y` | `int` | the `y` property, read at draw time | — | `u8g2gl_vline` |
-| `bind_height` | `int` | the `height` property, read at draw time | — | `u8g2gl_vline` |
+| `bind_x` | `int` | Moves it horizontally: the subject is its x. | — | `u8g2gl_vline` |
+| `bind_y` | `int` | Moves it vertically: the subject is its y. | — | `u8g2gl_vline` |
+| `bind_height` | `int` | Sets its length: the subject is its height. | — | `u8g2gl_vline` |
 
 **Conditions.** A [condition](common.md#conditions) child (`<bind_flag_if_eq>`, `<bind_flag_if_not_eq>`, `<bind_flag_if_gt>`, `<bind_flag_if_lt>`) sets its `hidden` flag from a subject.
 A drawing element has no object, so it cannot be `disabled`; `hidden` compiles to a guard around its draw call.

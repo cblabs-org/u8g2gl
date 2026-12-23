@@ -929,6 +929,7 @@ export class PanelController {
       origin: undefined,
       drawing: false,
       sections: [{ id: 'element', title: 'Screen', rows: [[SCREEN_NAME_FIELD]] }],
+      events: [],
     };
     const view = this.ensureView('screen', file, [ROOT_TARGET], layout);
     const root: ElementFacts = {
@@ -968,7 +969,7 @@ export class PanelController {
       this.publish('no-widget', { kind: 'empty', message: 'The widget is not in the text.' });
       return;
     }
-    const layout: PanelLayout = { tag: cst.root.name, origin: undefined, drawing: false, sections: [] };
+    const layout: PanelLayout = { tag: cst.root.name, origin: undefined, drawing: false, sections: [], events: [] };
     const view = this.ensureView('screen', widget.file, [ROOT_TARGET], layout);
     const elements = namedCstElements(cst).size;
     const declared = run.result.model.manifests.get(widget.tag)?.declared;

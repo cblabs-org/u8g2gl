@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_vline">
   <api label="Vertical line" category="Drawing" description="A vertical line of a given height." icon="separator-vertical">
-    <prop name="x" type="int" draw="u8g2gl_draw_vline" help="Left edge" />
-    <prop name="y" type="int" draw="u8g2gl_draw_vline" help="Top edge" />
-    <prop name="height" type="int" draw="u8g2gl_draw_vline" help="Length in pixels" />
-    <bind name="bind_x" type="int" setter="x" />
-    <bind name="bind_y" type="int" setter="y" />
-    <bind name="bind_height" type="int" setter="height" />
+    <prop name="x" type="int" draw="u8g2gl_draw_vline" help="Its column, in pixels from its container's left edge." />
+    <prop name="y" type="int" draw="u8g2gl_draw_vline" help="Top end, in pixels from its container's top edge." />
+    <prop name="height" type="int" draw="u8g2gl_draw_vline" help="Length in pixels, downwards from y." />
+    <bind name="bind_x" type="int" setter="x" help="Moves it horizontally: the subject is its x." />
+    <bind name="bind_y" type="int" setter="y" help="Moves it vertically: the subject is its y." />
+    <bind name="bind_height" type="int" setter="height" help="Sets its length: the subject is its height." />
   </api>
 </widget>

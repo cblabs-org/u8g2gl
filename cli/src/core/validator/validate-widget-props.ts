@@ -45,10 +45,12 @@
  *              this pass already reported the same code at the argument itself.
  *
  * Exports:
+ * - COMMON_ATTRIBUTES: The attributes every element accepts, no manifest declaring them
  * - validateWidgetProps(input): Runs Pass 4 element property validation
  */
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
+import { compareCodeUnits } from '../order.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { isElementNode, namedStyles, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
 import { checkStaticChildren } from './static-child-rules.js';
@@ -122,7 +124,8 @@ function booleanAttributesOf(manifest: EffectiveManifest): readonly string[] {
  * Identity, anchor and style attributes valid on every element, which no
  * manifest declares because none reaches a setter or a draw call: `name` is
  * identity ([U-1]); the anchors are resolved to literal coordinates at build
- * time ([D-7]); styles are applied by the generator (§10, §12.2).
+ * time ([D-7]); styles are applied by the generator (§10, §12.2). In the order
+ * the reference documents them.
  *
  * Deliberately **not** here: `x`, `y`, `width`, `height` and `hidden`. Those
  * are real properties, accepted only where the effective manifest declares
@@ -130,11 +133,13 @@ function booleanAttributesOf(manifest: EffectiveManifest): readonly string[] {
  * drawing element is an unknown attribute, not silently ignored. A drawing
  * element is hidden through a `<bind_flag_if_*>` child (§6.2).
  *
- * `focusStyle` is not an authored attribute: the parser mirrors `focus_style`
- * into it (parse-widget-tree.ts) and validate-references.ts reads it, so it
- * must be admitted or every `focus_style` would report a phantom attribute.
+ * Exported so the element reference (scripts/gen-reference.mjs) documents
+ * exactly the list this pass accepts, rather than a copy of it (D-1 WO2a).
+ * Accepted is not the same as applicable: Pass 6 refuses an anchor on an
+ * element that is not rectangular, Pass 4 a style on a drawing element, and
+ * Pass 11 warns of a `focus_style` that can never apply.
  */
-const COMMON_ATTRIBUTES: ReadonlySet<string> = new Set([
+export const COMMON_ATTRIBUTES: readonly string[] = [
   'name',
   'right',
   'bottom',
@@ -142,8 +147,14 @@ const COMMON_ATTRIBUTES: ReadonlySet<string> = new Set([
   'vcenter',
   'style',
   'focus_style',
-  'focusStyle',
-]);
+];
+
+// ACCEPTED_COMMON_ATTRIBUTES
+// COMMON_ATTRIBUTES, plus `focusStyle`, which is not an authored attribute: the
+// parser mirrors `focus_style` into it (parse-widget-tree.ts) and
+// validate-references.ts reads it, so it must be admitted or every
+// `focus_style` would report a phantom attribute.
+const ACCEPTED_COMMON_ATTRIBUTES: ReadonlySet<string> = new Set([...COMMON_ATTRIBUTES, 'focusStyle']);
 
 function createPropDiagnostic(
   code: string,
@@ -207,6 +218,33 @@ function declaredNamesOf(manifest: EffectiveManifest): ReadonlySet<string> {
   return names;
 }
 
+// unknownAttributeMessage
+// The UNKNOWN_ATTRIBUTE message. A binding some other element declares gets a
+// message saying so (D-1 WO2b): `bind_text` on a clock is not a typo but a
+// binding the clock does not take, because it draws no bound text, and the
+// author is better told which elements do and what this one binds instead.
+//   attribute — the attribute as written
+//   tag       — the element's tag
+//   manifest  — its effective manifest
+//   owners    — the other tags whose manifest declares @p attribute as a binding
+function unknownAttributeMessage(
+  attribute: string,
+  tag: string,
+  manifest: EffectiveManifest,
+  owners: readonly string[],
+): string {
+  if (owners.length === 0) {
+    return `Unknown attribute '${attribute}' on <${tag}>.`;
+  }
+  const own = [...new Set(manifest.api.bindings.map((binding) => binding.name))];
+  return (
+    `Unknown attribute '${attribute}' on <${tag}>: <${tag}> takes no such binding. '${attribute}' is ` +
+    `declared only by ${owners.map((owner) => `<${owner}>`).join(', ')}` +
+    (own.length > 0 ? `; <${tag}> binds ${own.join(', ')}` : `; <${tag}> takes no binding`) +
+    ' (§8.4).'
+  );
+}
+
 // checkInstanceProps
 // Checks one element instance against its tag's effective manifest: unknown
 // attributes, missing required props, out-of-range enum values — in that order.
@@ -220,6 +258,7 @@ function checkInstanceProps(
   manifest: EffectiveManifest,
   atScreenLevel: boolean,
   styles: StyleScope,
+  bindingOwners: (attribute: string) => readonly string[],
 ): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   // --- Step 1: Every attribute name the element accepts ---
@@ -230,7 +269,7 @@ function checkInstanceProps(
     if (attrVal === undefined) {
       continue;
     }
-    if (COMMON_ATTRIBUTES.has(attrName) || attrName.startsWith('style_')) {
+    if (ACCEPTED_COMMON_ATTRIBUTES.has(attrName) || attrName.startsWith('style_')) {
       continue;
     }
     if (declaredNames.has(attrName)) {
@@ -239,7 +278,7 @@ function checkInstanceProps(
     diagnostics.push(
       createPropDiagnostic(
         DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
-        `Unknown attribute '${attrName}' on <${node.tag}>.`,
+        unknownAttributeMessage(attrName, node.tag, manifest, bindingOwners(attrName)),
         node.attributeLocs?.[attrName] ?? node.loc,
         attrName,
         findClosest(attrName, [...COMMON_ATTRIBUTES, ...declaredNames]),
@@ -720,10 +759,24 @@ export function validateWidgetProps(input: ValidateInput): readonly Diagnostic[]
   const diagnostics: Diagnostic[] = [];
   const { screens, manifests } = input;
 
+  // Which elements declare a binding attribute, or its format companion, for
+  // the message about one written where it is not declared.
+  const owners = new Map<string, string[]>();
+  for (const tag of manifests.tags) {
+    for (const binding of manifests.get(tag)?.api.bindings ?? []) {
+      for (const attribute of [binding.name, ...(binding.fmt ? [binding.fmt] : [])]) {
+        const list = owners.get(attribute) ?? [];
+        if (!list.includes(tag)) list.push(tag);
+        owners.set(attribute, list);
+      }
+    }
+  }
+  const bindingOwners = (attribute: string): readonly string[] => [...(owners.get(attribute) ?? [])].sort(compareCodeUnits);
+
   const visit = (atScreenLevel: boolean, styles: StyleScope) => (node: WidgetNode): void => {
     const manifest = manifests.get(node.tag);
     if (manifest) {
-      diagnostics.push(...checkInstanceProps(node, manifest, atScreenLevel, styles));
+      diagnostics.push(...checkInstanceProps(node, manifest, atScreenLevel, styles, bindingOwners));
       diagnostics.push(...checkStaticChildren(node, manifest));
     }
   };

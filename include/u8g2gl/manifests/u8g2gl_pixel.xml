@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_pixel">
   <api label="Pixel" category="Drawing" description="A single pixel." icon="dot">
-    <prop name="x" type="int" draw="u8g2gl_draw_pixel" help="Pixel X coordinate" />
-    <prop name="y" type="int" draw="u8g2gl_draw_pixel" help="Pixel Y coordinate" />
-    <bind name="bind_x" type="int" setter="x" />
-    <bind name="bind_y" type="int" setter="y" />
+    <prop name="x" type="int" draw="u8g2gl_draw_pixel" help="Its column, in pixels from its container's left edge." />
+    <prop name="y" type="int" draw="u8g2gl_draw_pixel" help="Its row, in pixels from its container's top edge." />
+    <bind name="bind_x" type="int" setter="x" help="Moves it horizontally: the subject is its x." />
+    <bind name="bind_y" type="int" setter="y" help="Moves it vertically: the subject is its y." />
   </api>
 </widget>

@@ -383,7 +383,7 @@ The project file is named `u8g2gl.xml` rather than `project.xml` so it is unambi
 <u8g2gl schema="0.7" name="departures-board" version="1.0">
     <targets>
         <!-- setup names a U8G2 full-buffer constructor; geometry is derived -->
-        <target name="default">
+        <target name="wide">
             <display setup="U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI" rotation="0" />
         </target>
         <target name="compact">
@@ -396,7 +396,7 @@ The project file is named `u8g2gl.xml` rather than `project.xml` so it is unambi
 </u8g2gl>
 ```
 
-**The first target is the default.** `generate` builds it unless `--target` names another, and the designer shows it until the author switches; there is no `default` attribute. Which target the designer shows is its own view state, kept per browser and never written to the project (ui_spec §6.4).
+**The first target is the default** (here `wide`). `generate` builds it unless `--target` names another, and the designer shows it until the author switches; there is no `default` attribute. Which target the designer shows is its own view state, kept per browser and never written to the project (ui_spec §6.4).
 
 Per **[D-14]** `setup` is the U8G2 constructor name and is the single source of truth for the target. `width`, `height`, controller, and bus are all *derived* from U8G2's own tables, never typed by hand — so they cannot drift from the hardware. `rotation` remains the user's to set, since U8G2 cannot know how the panel is mounted.
 
@@ -748,7 +748,7 @@ C++.
 | `<u8g2gl_label>` | Text with alignment and overflow handling | `text`, `bind_text`, `bind_text_fmt`, `font`, `align`, `valign`, `long_mode`, `scroll_px_per_sec`, `initial_delay_ms`, `static_dwell_ms` |
 | `<u8g2gl_xbm>` | Monochrome bitmap | `src`, `bitmap_mode` |
 | `<u8g2gl_glyph>` | Single glyph from an icon font, fixed or chosen from a table by an index | `glyph`, `glyphs`, `index`, `bind_index`, `font`, `align`, `valign` |
-| `<u8g2gl_progress_bar>` | Animated progress indicator | `bind_value`, `bind_text`, `fill_style`, `frame`, `animate_duration_ms` |
+| `<u8g2gl_progress_bar>` | Animated progress indicator | `bind_value`, `fill_style`, `frame`, `show_percent_text`, `animate_duration_ms` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
 | `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border_width`, `focus_style` |
@@ -1303,8 +1303,39 @@ triggers already used, extended; the three input events keep their XML
 | Clock | `MINUTE_CHANGED` | The minute it shows changes, including when its time first becomes known |
 | Clock | `TIME_UNKNOWN` | Its known time becomes unknown (`--:--`); not repeated while it stays so |
 
-**New events are added to this table.** The general rule (§1.5) is to add an
-event only when a widget needs it; for this first set the owner chose to list
+**Each manifest declares the events its class fires** (*2026-12-22, owner, D-1
+WO2b: "Add events to manifests"*), one `<event>` per event in its `<api>`, as
+the name of a `u8g2gl_trigger_t` value without its `U8G2GL_TRIGGER_` prefix:
+
+```xml
+<widget name="u8g2gl_clock" extends="u8g2gl_obj">
+    <api>
+        <event name="minute_changed"
+               help="The minute it shows changed, including when its time first became known." />
+        <event name="time_unknown"
+               help="Its known time became unknown (--:--); not repeated while it stays so." />
+    </api>
+</widget>
+```
+
+An element fires its own events and those of every element it extends, so the
+press and focus events are declared once, on `u8g2gl_obj`. A declaration
+documents: it generates nothing, and the generated reference
+(`docs/reference/elements/`) and the designer's property panel list it. A test
+(`cli/test/manifests/manifest-events.test.ts`) holds the built-ins to the
+runtime both ways: every event a class fires is declared on its manifest, every
+declaration is fired, and the declared names are exactly the enum.
+
+**A custom element with C++ declares its events the same way.** Only a manifest
+with a class of its own may (a layout-only widget fires nothing, so `<event>`
+there is `U8G2GL_INVALID_DATA_DECLARATION`); a name the runtime does not have is
+`U8G2GL_INVALID_ENUM_VALUE`, with the closest names suggested; the same event
+twice is `U8G2GL_DUPLICATE_NAME`. `<event>` widens schema 0.7, which is not yet
+released, so it needs no schema bump; a project on an earlier schema that writes
+one is told to declare 0.7 (`U8G2GL_NEWER_SCHEMA_REQUIRED`).
+
+**New events are added to this table and to the firing class's manifest.** The
+general rule (§1.5) is to add an event only when a widget needs it; for this first set the owner chose to list
 the obvious ones for the controls that exist, now, so an extension finds them
 already there. An element that changes only when the application or a binding
 changes it (a glyph's index, any element's visibility) has no event, because
@@ -1623,6 +1654,8 @@ Setting a string subject **copies** into a framework-owned fixed buffer sized by
 
 Bare subject references are unambiguous because they are only legal in positions that accept nothing else. The validator enforces this.
 
+**`$name` outside a view.** A `$name` is a template parameter, and only a `<widget>`'s `<view>` has a template. Written anywhere else — in a screen, or in a widget's own `<api>` declarations — it can only be a mistake, and it is `U8G2GL_UNSUBSTITUTED_PROP`, at the attribute, naming the reference (D-1 WO2a). Before that a screen's `$name` validated silently outside geometry, which caught it only as `U8G2GL_UNRESOLVED_VALUE`.
+
 **Naming.** v0.1 stated a `subject_*` prefix convention that none of its own examples followed. The convention is withdrawn: subjects are named plainly (`temperature`), and the generator prefixes the emitted C++ symbol (`ui_subject_temperature`). The convention lives in the generated code, not in the author's XML.
 
 ### 8.4 Binding Forms
@@ -1635,6 +1668,8 @@ Bare subject references are unambiguous because they are only legal in positions
 ```
 
 `bind_text_fmt` uses `printf` syntax. The generator type-checks the conversion against the subject's type and rejects mismatches at build time.
+
+**`bind_text` is only for the elements that draw bound text:** `<u8g2gl_label>` and `<u8g2gl_button>`, and the widgets extending them (*2026-12-22, owner, D-1 WO2b: "Only text elements"*). Until then `u8g2gl_obj` declared it, so every class-backed element offered it — a clock or a switch took `bind_text` and drew nothing with it. Each declares it once per subject type it accepts: a `string` subject's text is shown as it is, and an `int` subject's is formatted by `bind_text_fmt`, `%d` without one. Written on any other element it is `U8G2GL_UNKNOWN_ATTRIBUTE`, whose message names the elements that take it and the bindings this one does. The runtime's `u8g2gl_obj::bind_text()` is unchanged; only the manifests narrowed.
 
 **Geometry binding.** Per **[D-20]** `x`, `y`, `width` and `height` bind like any other property:
 
@@ -1662,10 +1697,12 @@ An int subject takes all four variants and an integer `ref_value`; an enum subje
 
 **C++ callback escape hatch:**
 ```xml
-<u8g2gl_label name="status">
-    <event_cb trigger="value_changed" callback="on_status_changed" />
-</u8g2gl_label>
+<u8g2gl_switch name="backlight" bind_value="backlight_on">
+    <event_cb trigger="value_changed" callback="on_backlight_changed" />
+</u8g2gl_switch>
 ```
+
+`value_changed` fires only when input changes an element's value, and in schema 0.7 only a focused switch's toggle does (§12.3), so the switch must be a member of a `<focus_ring>`. The same callback on a `<u8g2gl_label>` could never fire, and is reported as `U8G2GL_VALUE_CHANGED_UNREACHABLE`.
 
 The generator emits an `extern` declaration; the user provides the definition. A missing definition is a link error with a comment in the generated header explaining the expected signature.
 
@@ -2220,7 +2257,7 @@ A screen declares an explicit, ordered focus ring.
 - **On activation**, focus goes to the ring's first visible, enabled member (`U8G2GL_FLAG_FOCUSED`, set and cleared only by the runtime). With none, nothing is focused, and the next move takes the first that has become focusable.
 - **Moving** skips a member hidden by itself or by an ancestor, or disabled. With `wrap="false"` moving past either end does nothing; `wrap` is `true` when absent. A focus change marks both objects dirty.
 - **What focus looks like.** A button draws inverted while focused, as it does when its style sets `invert`, so no existing button changed (Q3a); never while disabled. Any element shows its `focus_style` while focused (§10).
-- **The checks** (Pass 11), each naming the element: the same element twice in one ring is an error (`U8G2GL_DUPLICATE_FOCUS_ENTRY`), as is a `<focus>` naming no element written in the screen (`U8G2GL_UNKNOWN_WIDGET`). **A ring member with no events that is not a switch is a warning** (`U8G2GL_INERT_FOCUS_STOP`): focus stops on it and a press does nothing, which is right for a highlight-only stop shown by its `focus_style` and wrong otherwise.
+- **The checks** (Pass 11), each naming the element: the same element twice in one ring is an error (`U8G2GL_DUPLICATE_FOCUS_ENTRY`), as is a `<focus>` naming no element written in the screen (`U8G2GL_UNKNOWN_WIDGET`). **A ring member with no events that is not a switch is a warning** (`U8G2GL_INERT_FOCUS_STOP`): focus stops on it and a press does nothing, which is right for a highlight-only stop shown by its `focus_style` and wrong otherwise. **A `focus_style` that can never apply is a warning** (`U8G2GL_INERT_FOCUS_STYLE`, at the attribute): only a ring member is ever focused, so it does nothing on an element no ring lists, which includes every element inside a composite's `<view>`, nor on a drawing element, which has no object to focus (D-1 WO2a).
 
 *Rationale for an explicit ring rather than inferred tab order:* with absolute positioning there is no reliable reading order to infer from, and an explicit list is both readable and diffable.
 
@@ -2315,12 +2352,16 @@ The editor target exists because the designer must render arbitrary XML without 
         <prop name="long_mode" type="enum"   setter="set_long_mode"
               values="clip,dots,scroll,scroll_circular" default="clip"
               emit="U8G2GL_LONG_{VALUE^^}" />
-        <bind name="bind_text" type="string" setter="bind_text" fmt="bind_text_fmt" />
+        <bind name="bind_text" type="string" setter="bind_text" fmt="bind_text_fmt"
+              help="Sets the text shown to a string subject's value, as it is." />
+        <event name="scroll_cycle" help="A scroll completed a cycle." />
     </api>
 </widget>
 ```
 
-`emit` gives the enumerator spelling. `required` drives a §15 diagnostic rather than a silent default.
+`emit` gives the enumerator spelling. `required` drives a §15 diagnostic rather than a silent default. A `<bind>` takes `help`, as a `<prop>` does: what the binding does, in plain words, which the generated reference and the designer show. Every built-in binding has one. `<event>` declares a child event the class fires (§6.5): `name`, a `u8g2gl_trigger_t` value without its prefix, and `help`; it is inherited down `extends` as props are, and emits nothing.
+
+`bind_text` is declared by `u8g2gl_label.xml` and `u8g2gl_button.xml`, not by `u8g2gl_obj.xml` (§8.4), so an element extending `u8g2gl_obj` inherits only the geometry bindings.
 
 **`animated` is gone.** It existed solely to license static demotion, which §13.5 now replaces with the realisation rule ([D-18]). A manifest no longer declares whether its element animates; the generator determines per instance whether an object is needed.
 
@@ -2519,8 +2560,9 @@ XML names are author-facing; C++ identifiers are generated. The mapping is total
 | Font | `<bdf name="small_9">` | `ui_font_small_9` |
 | Image | `<xbm name="icon_wifi">` | `ui_image_icon_wifi` |
 | Style | `<style name="header">` | `ui_style_header` |
+| Target | `<target name="compact">` | No identifier: each generated file's header comment (`// target: compact`), and `generate --target compact` |
 
-**Rules.** Names match `[a-z][a-z0-9_]*` — lowercase, no leading digit, no double underscore. Reserved: anything beginning `u8g2gl_` (framework) or `ui_` (generated), or matching a C++ keyword. **`wd_` is not reserved**: by [D-12] an element's tag *is* its C++ class name, so `wd_` names classes users write (`wd_service_list`, §6.6) and the generator never produces one — reserving it would forbid the convention §6.6 recommends. Composite instance names prefix their children with `_`. **A collision after mangling is a hard generate-time error naming both sources** — never silently renamed, because a silent rename would make the generated code stop matching the XML the author is reading.
+**Rules.** Names match `[a-z][a-z0-9_]*` — lowercase, no leading digit, no double underscore. Reserved: anything beginning `u8g2gl_` (framework) or `ui_` (generated), or matching a C++ keyword. **Target names keep these rules too** (`U8G2GL_INVALID_NAME`), although a target emits no identifier: `<target name="default">` is refused, because `default` is a C++ keyword. **`wd_` is not reserved**: by [D-12] an element's tag *is* its C++ class name, so `wd_` names classes users write (`wd_service_list`, §6.6) and the generator never produces one — reserving it would forbid the convention §6.6 recommends. Composite instance names prefix their children with `_`. **A collision after mangling is a hard generate-time error naming both sources** — never silently renamed, because a silent rename would make the generated code stop matching the XML the author is reading.
 
 **Every emitted object is named `ui_obj_<name>`** (2026-09-19). A bare name collides with the C standard library: an element called `clock` became `static u8g2gl_clock clock;`, which conflicts with `clock()` from `<time.h>` whenever that header is visible — and Arduino makes a lot of headers visible. A list of reserved C names can never be complete, because what's reserved depends on the platform's headers. A prefix removes the whole class of collision. The prefix is a fixed family, not the screen's name, because a screen's name could itself collide: a screen called `subject`, `font`, `image`, `style` or `screen` would put its objects in the same namespace as `ui_subject_*` and the other generated families. The screen's name wouldn't add uniqueness anyway, because each screen's objects are `static` in that screen's own translation unit. Application code never refers to these objects ([D-20] §4), so the prefix breaks nothing that code depends on.
 

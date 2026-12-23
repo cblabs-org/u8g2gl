@@ -23,7 +23,9 @@
  *                changes its value (`U8G2GL_VALUE_CHANGED_UNREACHABLE`); a ring
  *                member with no events that is not a switch
  *                (`U8G2GL_INERT_FOCUS_STOP`); a `press` or `long_press` on an
- *                element no ring lists (`U8G2GL_PRESS_UNREACHABLE`).
+ *                element no ring lists (`U8G2GL_PRESS_UNREACHABLE`); a
+ *                `focus_style` on an element no ring lists, or on a drawing
+ *                element, which is never focused (`U8G2GL_INERT_FOCUS_STYLE`).
  *              Checked elsewhere, and not repeated: a `<focus name>` that names
  *              no element written in the screen (Pass 2's
  *              `U8G2GL_UNKNOWN_WIDGET`), a `focus_style` naming no style
@@ -34,8 +36,8 @@
  *
  *              An element inside a composite's template is never in a ring —
  *              a ring names elements written in the screen — so its `press`
- *              and `long_press` events are always unreachable, and are reported
- *              once, at the template.
+ *              and `long_press` events, and its `focus_style`, are always
+ *              unreachable, and are reported once, at the template.
  *
  * Exports:
  * - validateInput(input): Runs Pass 11
@@ -53,6 +55,7 @@ import {
 } from '../schema/input-model.js';
 import type { FocusRing } from '../schema/screen.js';
 import type { SourceLocation } from '../schema/source-location.js';
+import { isDrawingElement } from '../manifest/manifest-registry.js';
 import { isElementNode, type EventChild, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
 import type { ValidateInput } from './validate.js';
 
@@ -249,6 +252,36 @@ function checkEvent(
   }
 }
 
+// checkFocusStyle
+// A `focus_style` that can never apply: the element is never focused, because
+// it is a drawing element (no object to focus) or no ring lists it (§12.2).
+//   node    — the element
+//   inRing  — whether a ring lists the element; always false in a template
+//   drawing — whether the element is a drawing element
+//   where   — "in screen 'home'" or "in the <view> of <wd_x>", for the message
+//   out     — collector
+function checkFocusStyle(node: WidgetNode, inRing: boolean, drawing: boolean, where: string, out: Diagnostic[]): void {
+  const style = node.attributes.focus_style;
+  if (typeof style !== 'string' || style === '' || (inRing && !drawing)) {
+    return;
+  }
+  const reason = drawing
+    ? 'it is a drawing element, which has no object and so is never focused'
+    : `no focus ring lists it ${where}, and only a ring member is ever focused`;
+  out.push(
+    diagnostic(
+      DIAGNOSTIC_CODES.INERT_FOCUS_STYLE,
+      'warning',
+      `focus_style="${style}" on ${label(node)} can never apply: ${reason} (§12.2). ` +
+        (drawing
+          ? 'Remove it, or use a class-backed element the ring lists.'
+          : "Add the element to its screen's <focus_ring>, or remove the focus_style."),
+      node.attributeLocs?.focus_style ?? node.loc,
+      style,
+    ),
+  );
+}
+
 /**
  * Judges every focus ring and event (Pass 11).
  *
@@ -260,6 +293,7 @@ export function validateInput(input: ValidateInput): readonly Diagnostic[] {
   const out: Diagnostic[] = [];
   const screenNames = (input.screens ?? []).map((screen) => screen.name).filter((name) => name !== '');
   const chainOf = (node: WidgetNode): readonly string[] => input.manifests.get(node.tag)?.chain ?? [];
+  const drawing = (node: WidgetNode): boolean => isDrawingElement(input.manifests.get(node.tag)?.declared);
 
   // --- Step 1: Each screen's ring, then each element's events ---
   for (const screen of input.screens ?? []) {
@@ -281,15 +315,17 @@ export function validateInput(input: ValidateInput): readonly Diagnostic[] {
       for (const event of eventsOf(node)) {
         checkEvent(event, node, inRing, screenNames, chainOf(node), out);
       }
+      checkFocusStyle(node, inRing, drawing(node), `in screen '${screen.name}'`, out);
     }
   }
 
-  // --- Step 2: Events in composite templates: never in a ring ---
+  // --- Step 2: Events and focus styles in composite templates: never in a ring ---
   for (const composite of input.manifests.declaredComposites) {
     for (const node of elementsOf(composite.view?.children ?? [])) {
       for (const event of eventsOf(node)) {
         checkEvent(event, node, false, screenNames, chainOf(node), out);
       }
+      checkFocusStyle(node, false, drawing(node), `(it is in the <view> of <${composite.name}>, which no ring can name)`, out);
     }
   }
   return out;

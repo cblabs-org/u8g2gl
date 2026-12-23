@@ -46,6 +46,11 @@
  *              supplied, and says beneath it that its value is the style's
  *              while the element does not write its own (§10).
  *
+ *              An element with an object lists, read-only and collapsed, the
+ *              **Child events** its manifest and its ancestors' declare with
+ *              `<event>` (§6.5), each with its help: what it offers a C++
+ *              parent, which nothing in the panel sets.
+ *
  *              An element whose manifest declares `<element>`s ends with a
  *              table of its static children (`<column>`, design_spec §6.5):
  *              a row per child with each argument's own typed control, and
@@ -92,7 +97,7 @@ import { WidgetApiSection } from './widget-api-view';
 import { FieldEditor } from './editors';
 import { fieldFacts } from './field-facts';
 import type { FieldState } from './field-state';
-import type { FieldSpec, PanelSection } from './panel-layout';
+import type { FieldSpec, PanelEvent, PanelSection } from './panel-layout';
 import type { StaticChildTable } from './static-children';
 import { EVENT_ACTIONS, type EventAction } from './element-events';
 import { FLAG_NAMES, refValuesFor, variantsFor, type FlagSubject, type FlagVariant } from './flag-conditions';
@@ -129,6 +134,7 @@ export function PropertyPanel(): React.JSX.Element {
           <StaticChildren controller={controller} />
           <FlagConditionsSection controller={controller} />
           <ElementInputSection controller={controller} />
+          <ChildEventsSection events={view.layout.events} />
           <FocusRingSection controller={controller} />
         </>
       )}
@@ -168,6 +174,30 @@ function PanelHeader({ summary }: { readonly summary: Observable<PanelSummary> }
         </p>
       ))}
     </div>
+  );
+}
+
+/**
+ * @brief The child events the element fires (§6.5), read-only: what its
+ *        manifest and its ancestors' declare with `<event>`, for a C++
+ *        ancestor's `on_child_event()`. A collapsed disclosure, as the
+ *        inherited group is, since most authors never need it.
+ */
+function ChildEventsSection({ events }: { readonly events: readonly PanelEvent[] }): React.JSX.Element | null {
+  if (events.length === 0) return null;
+  return (
+    <details className="panel-section child-events" data-section="child-events">
+      <summary>Child events</summary>
+      <p className="panel-note">What it offers a C++ parent's on_child_event(). Declared in its manifest; nothing to set here.</p>
+      <ul className="child-event-list">
+        {events.map((event) => (
+          <li key={event.name} data-event={event.name} title={`Declared by ${event.source}`}>
+            <code>{event.name}</code>
+            {event.help !== undefined && <span className="child-event-help"> {event.help}</span>}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

@@ -457,7 +457,8 @@ export const DIAGNOSTIC_CODES = {
    * `min` above `max`, or is an enum with no values. The same code for an
    * `<element>` with no class (held to the same test as a `<data>`), a
    * non-identifier `access`, or an `<arg>` whose type no literal can be or an
-   * enum with no values. Located at the attribute
+   * enum with no values, and for an `<event>` on a manifest with no class
+   * (D-1 WO2b). Located at the attribute
    * at fault. An unknown field or arg type is `U8G2GL_INVALID_ENUM_VALUE`, and
    * a repeated name `U8G2GL_DUPLICATE_NAME`, as for a `<prop>`.
    */
@@ -563,6 +564,15 @@ export const DIAGNOSTIC_CODES = {
    * located at the event, naming the element.
    */
   PRESS_UNREACHABLE: 'U8G2GL_PRESS_UNREACHABLE',
+  /**
+   * A `focus_style` that can never apply (§12.2): only a member of its
+   * screen's focus ring is ever focused, so the attribute does nothing on an
+   * element no ring lists — which includes every element inside a composite's
+   * `<view>` — or on a drawing element, which has no object to focus. A
+   * warning, like the other "can never happen" input checks, located at the
+   * attribute, naming the element (D-1 WO2a).
+   */
+  INERT_FOCUS_STYLE: 'U8G2GL_INERT_FOCUS_STYLE',
 } as const;
 
 /**
