@@ -1,0 +1,737 @@
+# U8G2GL Hosted Designer: Hosting Design
+
+**Status:** Draft for the owner's review. Nothing here is approved, and nothing has been built,
+created or bought.
+**Date:** 2026-12-23.
+**Scope:** a landing page and a hosted, no-install designer on the owner's domains, running on
+Google Cloud.
+**Out of scope:** the local designer (`npx u8g2gl design`), which is unchanged, and a hosted
+C++ compile service, which is described only as a later stage (§17).
+
+**Where this came from.** This document puts together:
+
+- the hosted-designer assessment (session *Hosted designer: design and cost assessment*,
+  2026-12-18), whose file was lost when its scratchpad was cleared;
+- a review of IndexCreator, the owner's earlier Google Cloud application;
+- the owner's rulings in chat on 2026-12-23, which are listed in §1.
+
+Facts marked **[verify]** were not confirmed against a primary source and must be checked before
+anything depends on them.
+
+---
+
+## 1. Summary
+
+U8G2GL gets two websites on Google Cloud:
+
+- **`u8g2gl.com`:** a landing page, with the documentation under it.
+- **`design.u8g2gl.com`:** the designer, as a static web app. (The subdomain's name is open
+  question Q1.)
+
+People reach the designer in two stages:
+
+| Stage | Who | Sign-in | Where the project lives |
+|---|---|---|---|
+| **Demo** | The curious: a few minutes with a sample project or one of their own | None | **In memory only**, which the page states. Download a zip to keep it |
+| **Beta** | People who sign up to use it properly. Open sign-up to begin with | GitHub, Google or an email link | **Chrome and Edge:** the user's own folder, edited directly. **Any browser:** cloud projects in their account |
+
+The local designer stays the way to use **C++ widgets** and **Run**, which need a compiler.
+
+**Owner rulings that shape this design (2026-12-23):**
+
+| # | Ruling |
+|---|---|
+| R1 | Google Cloud is the platform, because it can carry the whole service as it grows. Cloudflare was considered and declined |
+| R2 | There must be an **automatic kill switch** against runaway costs. Alerts come first, then an automatic stop |
+| R3 | Keep the **layered split** between organisation and infrastructure admin and application deployment |
+| R4 | **Everything is repeatable infrastructure as code.** Nothing is configured by hand |
+| R5 | A **landing page**, with the designer on a separate path or subdomain. This design recommends the subdomain (§5) |
+| R6 | **Accounts:** a two-stage path, demo then beta. Sign-in by GitHub, Google or email |
+| R7 | **Open sign-up** for the beta to begin with |
+
+**Running cost:** about **$3–6 a month** at launch, mostly the domains and DNS. It rises with use
+to roughly **$7–10 a month** at 10,000 first visits and **$50–60** at 100,000 (§15). Each paid resource sits
+behind a three-step kill switch (§14).
+
+---
+
+## 2. Goals and non-goals
+
+**Goals**
+
+1. Someone who has never installed Node.js sees U8G2GL working in seconds, and can design a
+   screen for their own display.
+2. People who want more can sign up, keep their work safely and use it seriously, without
+   installing anything.
+3. The owner learns who the beta users are and what they're building, with their consent.
+4. The owner controls every deploy, every release and the costs.
+5. The whole system can be rebuilt from the repository, apart from the few external inputs listed
+   in §13.5.
+
+**Non-goals**
+
+- **Compiling C++ in the cloud.** That's a later stage (§17).
+- **Organisations, teams, sharing with named people or a public gallery.** Each comes only when
+  someone asks for it.
+- **Replacing the local designer.**
+- **Passwords**, which are blocked on the server (§8.4).
+- **Hand-written passkeys.** They're deferred (§8.7).
+
+---
+
+## 3. What the designer needs today, and what a static site replaces it with
+
+The local design server (`cli/src/node/design/design-server.ts`) provides these routes:
+
+| Route | What it does | Hosted equivalent |
+|---|---|---|
+| `/api/files`, `/api/file` | List, read and write project files | A `ProjectFileSystem` per mode (§7) |
+| `/api/events` | File-change events from the watcher | Demo: none needed. Folder mode: a "reload from disk" action, or Chrome's `FileSystemObserver` where it's available **[verify]** |
+| `/api/editor-wasm/` | The project's editor Wasm | The **framework editor Wasm** as a static file. It draws every built-in element and layout-only widget (152 KB at the last build) |
+| `/api/build/` | Builds a project's own Wasm with Emscripten (C++ widgets) | **None.** Hand off to the local designer (§4) |
+| `/api/font/builtin` | Built-in U8G2 fonts | **Generated as static files at build time** |
+| `/api/open`, `/api/reveal` | Open a file in the user's editor, or show it in Finder | **None.** Hidden in the hosted designer |
+| `/api/test-run/*` | Run (a compiled harness) and its bug report | **None.** Run points to the local designer. The bug report becomes a pre-filled GitHub issue link |
+| `/api/toolchain*` | Installs the managed Emscripten | **None** |
+
+The validator, generator, font and image compilers and the display catalogue already run in the
+browser, because the CLI is isomorphic. `InMemoryProjectFileSystem` already exists
+(`cli/src/core/project-fs/`). There is no File System Access or browser-storage code yet.
+
+---
+
+## 4. Capabilities by stage
+
+| Capability | Demo | Beta, Chrome or Edge | Beta, Firefox or Safari | Local designer |
+|---|---|---|---|---|
+| Sample projects | ✅ | ✅ | ✅ | via `init` |
+| New project, choose a display | ✅ | ✅ | ✅ | ✅ |
+| Canvas, panel, palette, built-in widgets | ✅ | ✅ | ✅ | ✅ |
+| Layout-only project widgets (no C++) | ✅ | ✅ | ✅ | ✅ |
+| **C++ widgets on the canvas** | ❌ shown as placeholders, with "open in the local designer" | ❌ the same | ❌ the same | ✅ |
+| **Run** | ❌ points to `npx` | ❌ points to `npx` | ❌ points to `npx` | ✅ |
+| Generate C++ and download a zip | ✅ | ✅ | ✅ | writes `generated/` |
+| Export as an Arduino sketch | depends on A-1 (Q14) | ← | ← | ← |
+| Keeps the project | ❌ in memory only, says so | ✅ the user's own folder | ✅ cloud project | ✅ the user's folder |
+| Cloud projects | ❌ | ✅ optional | ✅ the way to keep work | ❌ (Q15) |
+| Works offline | ❌ | after first load (Q16) | ❌ | ✅ |
+
+**The hand-off to the local designer** is one designed screen, not an error. It says what the
+user is missing (C++ widgets, Run), gives the `npx u8g2gl design` command for their project, and
+offers a zip download of the project. A cloud project can be downloaded the same way.
+
+---
+
+## 5. Addresses and sites
+
+| Address | Firebase Hosting site | Serves |
+|---|---|---|
+| `u8g2gl.com` | `landing` | The landing page, with the documentation at `/docs/` |
+| `u8g2gl.com/designer` | `landing` | Redirects to the designer |
+| `design.u8g2gl.com` | `designer` | The designer. Stable at `/`, beta channel at `/beta/`, each release at `/vX.Y.Z/` |
+| `www.u8g2gl.com`, `u8g2gl.org`, `www.u8g2gl.org` | `landing` | Redirect to `u8g2gl.com` |
+
+**Why the designer gets its own subdomain:**
+
+1. **Isolation.** Browser storage and sign-in state belong to an *origin*. On its own origin, no
+   script on the landing page or the docs can reach users' projects or sessions. That includes any
+   future embeds, analytics or newsletter forms.
+2. **A strict security policy.** The designer's policy (§11.1) stays strict, whatever the landing
+   page needs.
+3. **Separate releases, rollback and kill switch.** The designer deploys from `cli-v*` tags. The
+   landing page deploys from documentation changes. Either can be rolled back or disabled without
+   touching the other.
+4. **The sign-in handler on the app's own domain.** It avoids the third-party storage blocking
+   that breaks redirect sign-ins (§8.5).
+5. **Cleaner version addresses**, and an explicit statement of which domain must be kept for good
+   (§16.4).
+
+**Naming.** `design.` matches the CLI's verb. `designer.` reads as a noun. Choose once, because
+stored sessions and the sign-in configuration tie the site to the name (Q1).
+
+**"Beta" means two things here.** One is the *beta programme* (accounts). The other is the *beta
+release channel* (`/beta/`, `-beta.N` tags). This document says "beta programme" and "beta
+channel". Before the first stable `cli-v*` tag, `/` serves the latest beta release with a banner
+(Q9).
+
+---
+
+## 6. Architecture
+
+```mermaid
+graph TD
+  subgraph Browser
+    L[Landing page<br/>u8g2gl.com]
+    D[Designer app<br/>design.u8g2gl.com]
+    FS[(User's folder<br/>Chrome/Edge only)]
+    MEM[(In-memory project<br/>demo)]
+  end
+
+  subgraph "GCP project: u8g2gl-web-prod (workload)"
+    HL[Firebase Hosting site: landing]
+    HD[Firebase Hosting site: designer]
+    IP[Identity Platform<br/>GitHub · Google · email link]
+    BF[Blocking functions<br/>beforeCreate · beforeSignIn]
+    AC[App Check<br/>reCAPTCHA Enterprise]
+    FSDB[(Firestore<br/>profiles, project index)]
+    GCS[(Cloud Storage for Firebase<br/>project files)]
+    EV[Events function<br/>aggregate, cookie-free]
+    BQ[(BigQuery<br/>events)]
+    ARC[(Release archive bucket)]
+  end
+
+  subgraph "GCP project: u8g2gl-ops (bootstrap)"
+    ST[(Terraform state)]
+    WIF[Workload Identity pool<br/>GitHub OIDC]
+    BUD[Budgets + Pub/Sub]
+    KS[Kill-switch functions]
+    DNS[Cloud DNS zones<br/>u8g2gl.com · u8g2gl.org]
+    BK[(Firestore backups)]
+  end
+
+  L --> HL
+  D --> HD
+  D --> MEM
+  D --> FS
+  D -- sign in, on demand --> IP
+  IP --> BF
+  D --> AC
+  D --> FSDB
+  D --> GCS
+  D -- opt-in events --> EV --> BQ
+  BUD --> KS
+  KS -. disable site / lock rules / unlink billing .-> HD
+  KS -.-> FSDB
+  KS -.-> GCS
+  FSDB -- scheduled export --> BK
+```
+
+**Region:** Firestore, the functions, BigQuery and the buckets go in one European region.
+`europe-west2` (London) suits a UK owner; IndexCreator used `europe-west4` (Q10). Firebase
+Hosting is a global CDN and has no region.
+
+**What isn't here:** Next.js, App Hosting, Spanner, Developer Connect, KMS keys of your own, and
+any server-side rendering. The designer is static files plus managed services.
+
+---
+
+## 7. Project storage
+
+The designer already programs against one `ProjectFileSystem` interface. The hosted designer adds
+two implementations and chooses one at run time.
+
+| Implementation | Used in | Notes |
+|---|---|---|
+| `InMemoryProjectFileSystem` (exists) | Demo | Seeded from a bundled sample, or created empty. Lost on reload, and the page says so. The "Keep this project" button offers a zip download, or "Join the beta", which signs the user in and saves the project to their account |
+| `DirectoryProjectFileSystem` (new) | Beta, Chromium | File System Access API. The user picks a folder, and the designer reads and writes it in place, next to their firmware, git and IDE. The folder handle is stored in IndexedDB so it can be reopened. Chrome's persistent permission ("allow on every visit") avoids a prompt each session **[verify]** |
+| `CloudProjectFileSystem` (new) | Beta, any browser | The master copy is in the user's account. A local IndexedDB copy is only a **cache**, so if Safari deletes it after seven days without use, it reloads from the cloud |
+
+### 7.1 Cloud project layout
+
+- **Firestore** `users/{uid}`: the profile (§8.8).
+- **Firestore** `users/{uid}/projects/{projectId}`: name, display, created and updated times, a
+  revision number, a manifest of files (path, size, hash) and the designer version that last
+  wrote it.
+- **Cloud Storage** `projects/{uid}/{projectId}/{revision}/{path}`: the files themselves. Fonts
+  and images can exceed Firestore's 1 MiB document limit, so file contents don't go in Firestore.
+- **Writes** upload the changed files under a new revision, then advance the Firestore revision
+  in a transaction that checks the expected previous revision. Old revisions are kept for a
+  limited time (Q11), which gives users "restore a previous version" for free.
+- **Conflicts** (one user, two tabs or two devices): the transaction fails, and the designer
+  offers "reload theirs" or "keep mine as a copy". No merging.
+- **Security rules** allow a user to read and write only `users/{uid}/**` and `projects/{uid}/**`,
+  and limit file sizes and counts per project. Rules are deployed by Terraform
+  (`google_firebaserules_*`) and tested in CI with the emulator.
+
+### 7.2 Which versions may write
+
+`/vX.Y.Z/` addresses serve every old release, on the same origin. An old designer must not
+corrupt a project written by a newer one. **Rule:** only the current stable and beta-channel
+releases may write cloud projects. Pinned old versions open cloud projects read-only, or run as
+demo and folder only (Q12).
+
+---
+
+## 8. Identity
+
+### 8.1 Provider
+
+**Identity Platform**, the upgraded Firebase Auth. It is configured entirely through Terraform
+(`google_identity_platform_config`, `google_identity_platform_default_supported_idp_config`),
+and it supports blocking functions.
+
+The free tier covers roughly the first 50,000 monthly active users **[verify current figures]**.
+Anonymous sign-in isn't used, so anonymous users are not counted.
+
+### 8.2 Sign-in methods
+
+**Continue with GitHub · Continue with Google · Continue with email**
+
+- **GitHub:** the audience lives there, and it's the natural route to saving to a Gist later.
+- **Google:** one click for most people.
+- **Email link (passwordless):** for anyone who won't use either. §8.6 covers its friction and
+  deliverability.
+- **Not used:** passwords, phone numbers and anonymous accounts. Sign in with Apple is deferred
+  until asked for, because it needs a $99-a-year Apple Developer account (Q13).
+
+### 8.3 When sign-in happens
+
+- **The demo never asks.** A quiet "Join the beta" button is always visible.
+- **"Keep this project"** in the demo offers a zip download, or "Join the beta and save it". After
+  sign-in, the in-memory project becomes the user's first cloud project, so nothing is lost.
+- **Signing up** asks one optional question, "What are you building on?" (board, display, IDE),
+  and asks for consent to beta-programme email, separately and unticked.
+- **Open sign-up (R7):** the `beforeCreate` blocking function admits everyone, but it is the
+  single place where a waitlist or allowlist would go later, by configuration rather than code.
+
+### 8.4 Lessons carried over from IndexCreator
+
+| IndexCreator practice | Here |
+|---|---|
+| A `beforeSignIn` blocking function that refuses password sign-ins (the "soft disable trap": hiding the field doesn't disable the API) | **Kept** |
+| Email-enumeration protection | **Kept** |
+| reCAPTCHA Enterprise on "send sign-in link" | **Kept, as App Check.** It stops the project being used to email strangers |
+| Linking accounts that share an email, with a clear message when providers clash | **Kept** |
+| Identifier-first screen with a server-side "identity orchestrator" | **Dropped.** With enumeration protection on, the browser can't ask which methods an email has, so this screen needs a server function to orchestrate it. Three buttons are simpler |
+| Session-cookie API routes (Next.js) | **Dropped.** The designer is static, so it uses Firebase ID tokens on the client, and servers verify them |
+| A hand-written passkey route | **Dropped.** It issued a sign-in token without verifying the passkey (§8.7) |
+| Email action URL patched by script ("phantom key") | **Must be Terraform.** If the provider can't set it, that is the one documented exception (Q17) |
+
+### 8.5 Sign-in domain
+
+Set `authDomain` to the designer's own domain, `design.u8g2gl.com`, where Firebase Hosting serves
+`/__/auth/`. Redirect sign-ins whose handler sits on `*.firebaseapp.com` break in browsers that
+block third-party storage (Safari, and increasingly Chrome). The authorised domains list holds
+only the production and development designer domains, plus `localhost` in development.
+
+### 8.6 Email links
+
+- **Send from a U8G2GL address,** such as `noreply@u8g2gl.com`, not the `firebaseapp.com`
+  default, so the links don't land in spam. That needs SPF, DKIM and DMARC records, managed in
+  Cloud DNS **[verify how Identity Platform supports a custom sender]**.
+- **The link domain** is the verified `design.u8g2gl.com`. IndexCreator's link-domain errors came
+  from having no verified custom domain.
+- **Opened on another device,** or in a mail app's built-in browser: the email stored when the
+  link was sent is missing. Ask the user to confirm their email address, rather than failing.
+- **Daily email-sending quotas** apply **[verify the figure]**. The budget alert and App Check
+  limit abuse.
+
+### 8.7 Passkeys
+
+Deferred. IndexCreator's spec relied on a native `PasskeyAuthProvider` in "Firebase v11". No
+official documentation of native passkey sign-in on the web for Firebase or Identity Platform was
+found (December 2026). Add passkeys when Google ships them, or through a vetted library, never a
+hand-written check.
+
+### 8.8 What is stored about a user
+
+| Data | Source | Why |
+|---|---|---|
+| User ID, provider, email, display name | Identity Platform | Signing in; contacting beta users with their consent |
+| "What are you building on?" (optional) | Sign-up form | Understanding users |
+| Email-consent flag and timestamp | Sign-up form | UK GDPR and PECR evidence |
+| Created and last-seen dates | Identity Platform | Retention figures, and deleting inactive accounts |
+| Cloud projects | The user | The service itself |
+
+**Nothing else.** No IP addresses are kept beyond standard platform logs, and there's no
+fingerprinting.
+
+### 8.9 Account deletion
+
+"Delete my account" in settings deletes the Identity Platform user. A function triggered by the
+deletion removes `users/{uid}/**` and `projects/{uid}/**`. Backups (§16.2) age out within their
+retention period, and the privacy notice says so.
+
+---
+
+## 9. Understanding users
+
+| Question | Source | Consent |
+|---|---|---|
+| How many people try the demo, which sample they open, where they drop off, how many join the beta | **Aggregate events** sent to our own endpoint | Cookie-free and holding no identifiers (§9.1). Whether a notice is enough or consent is needed is Q7 |
+| Who the beta users are, what they build, whether they return | Account profile and last-seen date | Given at sign-up |
+| What a beta user does in detail (per-user journeys) | Events tagged with the user ID | **Opt-in** in settings, off by default |
+| Asking users for feedback | Email to beta users | The separate email consent |
+
+### 9.1 The events endpoint
+
+A small Cloud Run function behind the designer's own domain (a Hosting rewrite at
+`/api/events`). It:
+
+- accepts a **fixed list of event names** with a validated, size-limited payload;
+- requires an **App Check token**;
+- is **rate-limited**, and has a capped instance count;
+- writes to **BigQuery**, with a table expiry (Q8).
+
+This fixes IndexCreator's open logging endpoint, which wrote whatever it received.
+
+**No third-party analytics**, so no Google Analytics and no consent banner for analytics
+cookies. This is a choice, not a limitation (Q7).
+
+---
+
+## 10. Privacy and compliance
+
+**The promise, by stage, stated in the designer and in the privacy notice:**
+
+- **Demo:** "Nothing is kept. Your project exists only in this tab."
+- **Beta with a folder:** "Your project stays in your folder, on your machine."
+- **Beta with cloud projects:** "Your project is stored in your U8G2GL account, in [region], until
+  you delete it."
+
+**UK GDPR applies from the first account.** Before the beta opens, the site needs:
+
+1. a privacy notice: data inventory (§8.8), purposes, legal basis, retention, region, the
+   processor (Google), and how to delete an account;
+2. a short terms-of-use page, covering the service as offered and acceptable use;
+3. a record of processing, which can live in the repository with this design;
+4. a check on whether the ICO data-protection fee applies to the owner **[verify]**.
+
+**Retention:**
+
+| Data | Kept for |
+|---|---|
+| Accounts | Until deleted, or inactive for N months, with a warning email first (Q11) |
+| Old project revisions | Q11 |
+| BigQuery events | Q8 |
+| Backups | 30 days |
+
+---
+
+## 11. Security
+
+### 11.1 Response headers (Firebase Hosting, `firebase.json` generated in CI)
+
+**The designer site:**
+
+```
+Content-Security-Policy:
+  default-src 'none';
+  script-src 'self' 'wasm-unsafe-eval' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/;
+  style-src 'self' 'unsafe-inline';            # Monaco injects styles [verify; remove if possible]
+  worker-src 'self' blob:;                     # Monaco workers [verify]
+  connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com
+              https://firestore.googleapis.com https://firebasestorage.googleapis.com
+              https://content-firebaseappcheck.googleapis.com;
+  frame-src 'self' https://www.google.com/recaptcha/;
+  img-src 'self' data: blob:;
+  font-src 'self';
+  base-uri 'none'; form-action 'self'; frame-ancestors 'none';
+  upgrade-insecure-requests
+Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Permissions-Policy: camera=(), microphone=(), geolocation=()
+Cross-Origin-Opener-Policy: same-origin-allow-popups      # sign-in pop-ups
+```
+
+The exact list of Google endpoints is to be measured in the hardening work order, not copied from
+here.
+
+**Demo users never contact Google.** The Firebase SDK is loaded only when someone chooses to sign
+in, or when a signed-in session already exists. The policy allows those endpoints, but the demo
+code path never calls them. CI tests this by loading the demo and asserting that no request
+leaves the site's origin.
+
+**The landing site** gets its own, looser policy, set when its content is designed.
+
+### 11.2 Threats and mitigations
+
+| Threat | Mitigation |
+|---|---|
+| Bandwidth abuse runs up the Hosting bill | Immutable, permanently cached hashed files, a CI bundle-size limit, and the kill-switch ladder (§14) |
+| Abuse of sign-up or email sending | App Check, enumeration protection, Identity Platform quotas, and the blocking function's single control point |
+| One user reading another's projects | Firestore and Storage rules keyed by user ID, tested in CI with the emulator, and never bypassed by a server |
+| Storage abuse (large uploads) | Rules limit file size, file count and project count per user, plus a budget alert on storage |
+| Supply chain (npm dependencies) | Locked dependencies, `npm ci`, a review of dependency changes, and no third-party scripts at run time |
+| A compromised deploy pipeline | Workload Identity Federation limited to this repository, release tags and an environment that needs the owner's approval. The deploy account can't touch the ops project, budgets or the kill switch |
+| Script injection in the designer | The strict policy above, and no `eval` beyond Wasm compilation |
+| Sign-in token theft | Short-lived ID tokens, sign-in limited to authorised domains, and no tokens in URLs |
+| A stale old version corrupting data | The version-write rule (§7.2) |
+| Domain takeover after shutdown | Keep both domains registered for at least 3 years after any shutdown (§16.4) |
+
+---
+
+## 12. Releases and versioning
+
+This follows `.agents/rules/03-versioning.md`. **The hosted designer carries the CLI's version**,
+and there is no new tag prefix.
+
+| Tag | Deploys to | Approval |
+|---|---|---|
+| `cli-vX.Y.Z` (stable) | `design.u8g2gl.com/` and `/vX.Y.Z/` | The owner, in the GitHub `production` environment |
+| `cli-vX.Y.Z-beta.N`, `-rc.N` | `/beta/` and `/vX.Y.Z-beta.N/` | The owner |
+| `cli-vX.Y.Z-dev.N` | **Never deployed** to production. May deploy to the development project (Q6) | — |
+| A documentation change merged to `main` | The landing site | The owner (Q6) |
+
+**How a release is built:**
+
+1. CI checks out the tag and runs `release-version.mjs check <tag>`.
+2. It builds the packed CLI artefact for that tag, as `npm pack` would. The designer bundle and
+   the framework editor Wasm are taken **from that artefact**, so the hosted designer is provably
+   what npm users get.
+3. It adds the generated static fonts, the samples and the headers, and **uploads the bundle to
+   the release archive bucket** under its version.
+4. It assembles the site from the archive: every kept version under `/vX.Y.Z/`, the current stable
+   at `/` and the current beta at `/beta/`. Firebase Hosting deploys are whole-site snapshots and
+   upload only changed files, so earlier versions cost almost nothing to redeploy.
+5. It deploys to the `designer` site in the development project, runs smoke tests, then waits for
+   the owner's approval to deploy to production.
+
+**Rollback:** redeploy an earlier release from the archive. Firebase Hosting's own release
+history gives an instant rollback as well.
+
+**Before the first stable tag:** no `cli-v*` tag of any channel exists today (the CLI is 0.45.5).
+The first deploy needs a beta tag, which only the owner creates (Q9).
+
+**Version addresses:** each release at `/vX.Y.Z/`, and optionally `/vX.Y/` for the newest release
+in each minor version (Q12).
+
+---
+
+## 13. Infrastructure as code
+
+### 13.1 Layers (R3, R4)
+
+| Layer | Terraform root | Run by | Holds |
+|---|---|---|---|
+| **Bootstrap** | `infra/bootstrap/` | The owner, with their own credentials | The **U8G2GL folder**; the **ops project**; the Terraform **state bucket**; the **workload projects** (dev, prod) and their billing link; the **Workload Identity pool** and provider for GitHub; the **deploy service account** for each workload project; **Cloud DNS** zones and records for both domains; **budgets, Pub/Sub topics and the kill-switch functions**; the **backup bucket**; **GitHub** settings (the `production` environment, its required reviewer, the rule that only release tags may deploy) through the GitHub provider |
+| **Workload** | `infra/workload/` (one root, one state per environment) | CI, through Workload Identity Federation, with the owner's approval for prod | Firebase project and both Hosting sites, with custom domains; Identity Platform configuration and providers; blocking functions; App Check; Firestore, Storage and their rules; the events function and BigQuery dataset; the release archive bucket; monitoring and uptime checks |
+
+**The deploy account can't change the bootstrap layer.** Budgets, the kill switch, DNS and the
+deployment identity itself are beyond its reach, so a bad deploy can't disable its own cost
+protection. A later infrastructure layer for the compile service is added when that service is
+(§17).
+
+### 13.2 State
+
+- The bootstrap root's first run uses local state. It creates the state bucket, then moves the
+  state into it with `terraform init -migrate-state`. That is Terraform's standard route; no
+  script renames `backend.tf`.
+- The bucket uses Google-managed encryption, versioning and uniform access. A KMS key of our own
+  adds cost and an ordering problem, and buys nothing here.
+
+### 13.3 Drift detection
+
+A scheduled CI job runs `terraform plan -detailed-exitcode` on each root, read-only, and fails if
+anything changed outside code. The bootstrap plan runs with a read-only identity.
+
+### 13.4 What IndexCreator did that this design does not
+
+- the self-healing discovery;
+- the menu-driven "cockpit";
+- fixed 90-second waits (use `time_sleep` or retries only where a resource needs one);
+- the Developer Connect GitHub App, because deploys come from GitHub Actions instead;
+- secrets seeded by script, apart from the one listed in §13.5;
+- ignored local plans, state and zips in the tree.
+
+### 13.5 External inputs (the only things not created by code)
+
+| Input | Why it can't be code | Where it's recorded |
+|---|---|---|
+| The billing account | Can't be created by Terraform | Bootstrap variable |
+| The domain registrations (`u8g2gl.com`, `u8g2gl.org`) | The registrar | Bootstrap README. The registrar's name servers are pointed at Cloud DNS once, a step listed in the README |
+| The GitHub OAuth app (client ID and secret) | The Terraform GitHub provider can't create OAuth apps | ID as a variable; the secret goes into Secret Manager, as a documented one-time step |
+| The Google OAuth client, if Identity Platform needs one beyond its default | **[verify]** | As for the GitHub OAuth app |
+| The Firebase Terms of Service acceptance for a new project | **[verify whether Terraform's `google_firebase_project` covers it]** | Bootstrap README |
+
+### 13.6 Environments
+
+| Environment | Projects | Deployed from |
+|---|---|---|
+| dev | `u8g2gl-web-dev` | Merges to `main`, or `dev` tags (Q6) |
+| prod | `u8g2gl-web-prod` | Release tags, with the owner's approval |
+
+Project names must be globally unique, so the final IDs are chosen at bootstrap.
+
+---
+
+## 14. Cost control: the kill-switch ladder (R2)
+
+The budgets and the kill switch live in the **ops project**, triggered through Pub/Sub. Each
+workload project has its own budget.
+
+| Step | Trigger | Action | Reversible |
+|---|---|---|---|
+| **1. Alert** | Budget at 50%, 90% and 100% of the monthly figure; Cloud Monitoring traffic alerts | Email the owner | — |
+| **2. Targeted stop** | Budget at 120%, **or** a usage alert (Hosting bytes sent, Storage bytes, function calls) past its threshold | **Hosting:** publish a `SITE_DISABLE` release of the `designer` site; the landing page stays up to explain. **Firestore and Storage:** switch the rules to read-only, then to deny-all. **Functions:** cap instances at 0 | Yes: redeploy, or restore the rules |
+| **3. Last resort** | Budget at 200% | **Unlink billing from that workload project only.** Everything in it stops, but the ops project, the backups and the other environment don't | Mostly. Re-link billing. Google may delete resources if billing stays off **[verify the timing]**, which is why backups are kept in the ops project |
+
+Budget data can arrive hours late, which is why step 2 also listens to near-real-time usage
+metrics. Whether Firebase Hosting sends its traffic to Cloud Monitoring quickly enough is to be
+checked; if not, step 2 for Hosting is triggered by the budget only **[verify]**.
+
+**Native spend caps** (generally available from October 2026) cover only Cloud Run, Cloud Run
+functions, the Gemini API and Vertex AI. They're used for the events function now and the compile
+service later. Firebase Hosting, Firestore and Storage are not covered, hence the functions above.
+
+**Thresholds** are Q4.
+
+---
+
+## 15. Cost estimate
+
+Monthly, in US dollars, before taxes. All figures are **[verify]** against the pricing pages
+before money is spent. A first visit is assumed to be about 3 MB, which is an estimate, not a
+measurement; WO-H3 measures it.
+
+| Item | Launch (≈1,000 visits) | 10,000 first visits | 100,000 first visits |
+|---|---|---|---|
+| Domains (two, spread monthly) | $2–4 | $2–4 | $2–4 |
+| Cloud DNS (two zones, queries) | ~$0.50 | ~$0.60 | ~$1 |
+| Firebase Hosting transfer (10 GB free, then $0.15/GB) | $0 | ~$3 | ~$44 |
+| Identity Platform (free up to ~50,000 active users) | $0 | $0 | $0 |
+| Firestore and Storage (free tiers, then small) | $0 | <$1 | $1–5 |
+| Functions and BigQuery (events, blocking, kill switch) | $0 | <$1 | $1–5 |
+| Email sending | $0 | $0 | **[verify]** |
+| **Total** | **≈$3–6** | **≈$7–10** | **≈$50–60** |
+
+The free tiers are per billing account. If the owner's other projects share the billing account
+and already use the free tier, costs come earlier.
+
+---
+
+## 16. Operations
+
+### 16.1 Monitoring
+
+- Uptime checks on `/` for both sites, and on the sign-in handler.
+- Alerts on function errors.
+- A dashboard for traffic, sign-ups, storage and spend.
+
+All of it is in Terraform.
+
+### 16.2 Backups
+
+A scheduled Firestore export, plus versioning on the Storage bucket, copied to the ops project's
+backup bucket and kept for 30 days. The restore procedure is tested once before the beta opens.
+
+### 16.3 Incidents
+
+A short runbook in the repository:
+- what each kill-switch step does;
+- how to restore after one fires;
+- how to roll back a release;
+- how to rotate the GitHub OAuth secret.
+
+### 16.4 Shutting down
+
+1. Replace the designer with a page that points to `npx u8g2gl design`, and email beta users with
+   at least 60 days' notice and a "download all my projects" export.
+2. Delete user data at the end of the notice period.
+3. Keep both domains registered, with DNS serving the notice page, for **at least 3 years**.
+   Origin-bound sessions and links on the web would otherwise pass to whoever registers the
+   domain next.
+
+---
+
+## 17. Later stages (not designed here)
+
+| Stage | What it adds | Notes |
+|---|---|---|
+| **Compile service** | C++ widgets on the hosted canvas, possibly Run | Cloud Run with the gVisor sandbox, per-request isolation, no network access from builds, time and memory limits, a native spend cap, App Check and per-user quotas (signed-in users only). A cold project build is about 5 s locally; cold starts add 20–40 s. Its own workload project and infrastructure layer |
+| Sharing | Read-only share links, then named collaborators | Start with `#` links that carry the project in the URL, which need no server |
+| Passkeys | Faster sign-in | When native support exists (§8.7) |
+| Local designer ↔ account | `npx u8g2gl design` syncs to cloud projects | Q15 |
+| Gallery | Public projects | Moderation needed, so only if asked for |
+| Waitlist | Gated sign-up | A configuration change in `beforeCreate` (§8.3) |
+
+---
+
+## 18. Effect on existing decisions and plans
+
+| Decision or plan | Effect |
+|---|---|
+| ui_spec `[UD-2]` (served first, static deferred) | **Needs a third amendment**, recording the owner's reopening (about 2026-12-18) and this design. Served mode is unchanged. Static mode becomes the hosted designer, with real folders in Chromium and cloud projects in all browsers |
+| `[UD-2]`'s original "Static: Chromium only" | Superseded. The demo and cloud projects work in every browser; only folder mode is Chromium-only |
+| D-1 documentation | Tutorial 1 starts in the hosted demo, and brings in `npx` at the point where C++ widgets or Run appear. The README gets a "Try it in your browser" link |
+| A-1 Arduino IDE support | The "export as Arduino sketch" route is the hosted designer's main hand-off for Arduino users. Its timing affects how useful the beta is (Q14) |
+| `.agents/rules/03-versioning.md` | No change. The hosted designer reuses `cli-v*` tags. A short note says deploys follow tags |
+| "Agents never deploy" | Unchanged. Deploys run only in CI, with the owner's approval. Agents never hold deploy credentials, and no long-lived credential exists |
+| IndexCreator | Nothing is reused as code. The patterns are reused as listed in §8.4 and §13.4 |
+
+---
+
+## 19. Open questions
+
+Each has a recommendation, for review together.
+
+| # | Question | Recommendation |
+|---|---|---|
+| Q1 | Designer subdomain: `design.` or `designer.`? | `design.`, matching the CLI's verb |
+| Q2 | Where the documentation lives: `u8g2gl.com/docs/` or `docs.u8g2gl.com`? | `/docs/` on the landing site, because the docs need no isolation |
+| Q3 | Landing page content and look: who designs it, and does it embed a live demo? | A simple page with a "Try it now" button. No embedded designer at first; the demo is one click away |
+| Q4 | Kill-switch figures: the monthly budget, and the step 2 and step 3 multipliers | $25 a month for prod and $10 for dev; step 2 at 120%, step 3 at 200%. Revisit after a month of real data |
+| Q5 | Identity in dev: separate providers and OAuth apps for dev? | Yes. A separate GitHub OAuth app for dev, so dev can never sign in to prod users' data |
+| Q6 | What deploys to dev, and with what approval? | Merges to `main` deploy to dev automatically; only prod needs the owner's approval. The landing site follows the same pattern |
+| Q7 | Analytics: own cookie-free events only, or also Google Analytics with a consent banner? | Our own events only. Confirm whether aggregate events with no identifiers need consent under PECR, or only a notice **[verify]** |
+| Q8 | How long events are kept in BigQuery | 13 months, for year-on-year comparison |
+| Q9 | What `/` serves before the first stable release, and when the first beta tag is created | The latest beta release with a banner. The owner creates `cli-v<next>-beta.1` when H-1 is ready |
+| Q10 | Region for data | `europe-west2` (London) |
+| Q11 | Retention: inactive accounts, and old project revisions | Warn at 12 months of inactivity and delete at 13. Keep the last 20 revisions, or 30 days |
+| Q12 | Old versions: which may write cloud projects; and `/vX.Y/` aliases? | Only current stable and beta write. Keep the `/vX.Y/` aliases |
+| Q13 | Sign in with Apple | Not at launch |
+| Q14 | Does the beta wait for A-1's Arduino sketch export? | Open the beta with zip export, and add the sketch export when A-1 lands. Say so on the landing page |
+| Q15 | Should the local designer sign in to the account and sync cloud projects? | Not in H-1. A later project, if beta users ask |
+| Q16 | Offline use (a service worker) for folder mode | Not at launch. A service worker interacts badly with per-version addresses and the Safari storage rules |
+| Q17 | Whether Terraform can set the email action URL, and the custom email sender | To check in WO-H1. If not, a documented, scripted exception |
+| Q18 | Project naming and the folder: `u8g2gl` folder under the owner's organisation, or no organisation? | Use the existing organisation if there is one; otherwise the bootstrap creates projects without a folder, and the folder is added later |
+| Q19 | Terms of use and privacy notice: written by the owner, or drafted for review? | Drafted in WO-H8 for the owner to review. Legal review is the owner's call |
+
+---
+
+## 20. Outline of the implementation plan (for the next stage)
+
+This is preliminary. The real decomposition, with acceptance criteria, comes in the
+implementation-planning stage. The project would be **H-1**.
+
+| WO | Topic | Depends on |
+|---|---|---|
+| H1 | **Bootstrap layer:** folder, ops project, state, WIF, deploy accounts, Cloud DNS, budgets and the kill-switch functions (all three steps, tested against a dev project), GitHub environment settings, drift-check job | — |
+| H2 | **Workload layer:** Firebase project, both Hosting sites and custom domains, headers, archive bucket, monitoring | H1 |
+| H3 | **Static designer build:** a static build target from the packed CLI artefact, static built-in fonts, hiding server-only features, the hand-off screen, bundled samples, measured bundle size with a CI limit | — (can run alongside H1) |
+| H4 | **Demo mode:** in-memory projects, the "nothing is kept" messaging, zip download, cookie-free events through the endpoint | H3, and H2 for the endpoint |
+| H5 | **Release pipeline:** tag-driven builds, the archive, site assembly, the dev then approval then prod flow, rollback | H2, H3 |
+| H6 | **Identity:** Identity Platform, the three providers, blocking functions, App Check, the sign-in screens, the profile question and consent, account deletion | H2 |
+| H7 | **Project storage:** `DirectoryProjectFileSystem` (Chromium), `CloudProjectFileSystem` with Firestore and Storage, the rules and their emulator tests, conflict handling, backups | H6 |
+| H8 | **Hardening and launch readiness:** security policy measured and tightened, a test that the demo makes no outside requests, the privacy notice and terms, the runbook, a restore test, an end-to-end kill-switch drill | All |
+| H9 | **Docs and specs:** the `[UD-2]` amendment, D-1's tutorial changes, the landing page content | Q3; can start early |
+
+H3 and H1 can start in parallel. The demo (H1 to H5) can launch before the beta programme (H6 to
+H8), if the owner wants the demo public sooner.
+
+---
+
+## 21. Sources
+
+**Earlier work**
+
+- Hosted-designer assessment, session *Hosted designer: design and cost assessment*, 2026-12-18
+  (summaries in its transcript).
+- IndexCreator repository: `Docs/SystemDesign/Subsystem7IdentityAndAuth_v2.md`,
+  `Docs/SystemDesign/InfrastructureDesign.md`,
+  `Docs/Architecture/CostSafetyAndHydrationManual.md`, `terraform/modules/auth/main.tf`,
+  `terraform/infrastructure/billing_killer.tf`.
+
+**Google Cloud and Firebase**
+
+- [Manage spend cap budgets](https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps)
+- [Cloud Billing release notes](https://docs.cloud.google.com/billing/docs/release-notes)
+- [Firebase Hosting releases API (`SITE_DISABLE`)](https://firebase.google.com/docs/reference/hosting/rest/v1beta1/sites.releases)
+- [Identity Platform pricing](https://cloud.google.com/identity-platform/pricing)
+- [Firebase Authentication docs](https://firebase.google.com/docs/auth.md)
+
+**Passkeys**
+
+- [CIAM Compass: Firebase Auth review](https://guptadeepak.com/ciam-compass/vendors/firebase-auth/)
+- [firebase-ios-sdk PR #12733: Passkey support](https://www.github.com/firebase/firebase-ios-sdk/pull/12733)
+
+**Safari storage**
+
+- [WebKit bug 209501](https://bugs.webkit.org/show_bug.cgi?id=209501)
+- [WebKit bug 237350](https://bugs.webkit.org/show_bug.cgi?id=237350)
+- [WebKit bug 232302](https://bugs.webkit.org/show_bug.cgi?id=232302)
+
+**Cloudflare** (considered and declined)
+
+- [Workers static assets: billing and limitations](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations)
