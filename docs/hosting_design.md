@@ -653,6 +653,16 @@ still get that minor's fixes. The aliases are extra paths in the site assembly a
 | **Bootstrap** | `infra/bootstrap/` | The owner, with their own credentials | The **U8G2GL folder**; the **ops project**; the Terraform **state bucket**; the **workload projects** (dev, prod) and their billing link; the **Workload Identity pool** and provider for GitHub; the **deploy service account** for each workload project; **Cloud DNS** zones and records for both domains; **budgets, Pub/Sub topics and the kill-switch functions**; the **backup bucket**; **GitHub** settings (the `production` environment, its required reviewer, the rule that only release tags may deploy) through the GitHub provider |
 | **Workload** | `infra/workload/` (one root, one state per environment) | CI, through Workload Identity Federation, with the owner's approval for prod | Firebase project and both Hosting sites, with custom domains; Identity Platform configuration and providers; blocking functions; App Check; Firestore, Storage and their rules; the events function and BigQuery dataset; the release archive bucket; monitoring and uptime checks |
 
+**Where it lives (Q18, decided):** a `u8g2gl` folder under the Google Cloud organisation that
+comes with the owner's Google Workspace, holding three projects: `u8g2gl-ops` (state, budgets,
+kill switch, DNS, backups), `u8g2gl-prod` and `u8g2gl-dev`. Project IDs are global, so a short
+suffix is added if one is taken; the bootstrap takes the IDs as variables. The folder keeps
+U8G2GL apart from the owner's other applications, and organisation policies can be applied to it
+alone. Each deploy service account is granted roles on **its own workload project only**, never
+on the folder or the organisation. The bootstrap creates the folder and the projects with the
+owner's credentials, which need Folder Creator and Project Creator on the organisation: a
+one-time grant the owner makes as Workspace super-admin, listed in §13.5.
+
 **The deploy account can't change the bootstrap layer.** Budgets, the kill switch, DNS and the
 deployment identity itself are beyond its reach, so a bad deploy can't disable its own cost
 protection. A later infrastructure layer for the compile service is added when that service is
@@ -688,6 +698,7 @@ anything changed outside code. The bootstrap plan runs with a read-only identity
 | The domain registrations (`u8g2gl.com`, `u8g2gl.org`) | The registrar | Bootstrap README. The registrar's name servers are pointed at Cloud DNS once, a step listed in the README |
 | The GitHub OAuth apps, **one per environment** (Q5) (client ID and secret) | The Terraform GitHub provider can't create OAuth apps | ID as a variable; the secret goes into Secret Manager, as a documented one-time step |
 | The Google OAuth client, if Identity Platform needs one beyond its default | **[verify]** | As for the GitHub OAuth app |
+| The owner's Folder Creator and Project Creator roles on the organisation (Q18) | Granting the bootstrap's own runner its rights can't be done by the bootstrap | Bootstrap README, as a one-time step with the exact `gcloud` commands |
 | `u8g2gl.com` as a domain alias in the owner's Google Workspace | Added in the Workspace admin console | Bootstrap README. Its verification TXT, MX, SPF and DMARC records are in Cloud DNS, managed by the bootstrap root like every other record |
 | The Firebase Terms of Service acceptance for a new project | **[verify whether Terraform's `google_firebase_project` covers it]** | Bootstrap README |
 
@@ -842,7 +853,7 @@ Each has a recommendation, for review together.
 | Q15 | Should the local designer sign in to the account and sync cloud projects? | ✅ **Decided 2026-12-23 (owner):** not in H-1. A later project if beta users ask, starting with one-off import and save rather than sync (§17) |
 | Q16 | Offline use (a service worker) for folder mode | ✅ **Decided 2026-12-23 (owner):** no. Anyone who wants to work locally installs the local designer; the hosted designer has no service worker (§2) |
 | Q17 | Whether Terraform can set the email action URL, and the custom email sender | ✅ **Checked and decided 2026-12-23 (owner):** Terraform can't (only the REST API can). The beta uses Firebase's default sender and templates, with GitHub and Google offered first; our own email sending is a later stage (§8.6, §17) |
-| Q18 | Project naming and the folder: `u8g2gl` folder under the owner's organisation, or no organisation? | Use the existing organisation if there is one; otherwise the bootstrap creates projects without a folder, and the folder is added later |
+| Q18 | Project naming and the folder: `u8g2gl` folder under the owner's organisation, or no organisation? | ✅ **Decided 2026-12-23 (owner):** a `u8g2gl` folder under the Workspace's organisation, holding `u8g2gl-ops`, `u8g2gl-prod` and `u8g2gl-dev`; deploy accounts have roles on their own project only (§13.1) |
 | Q19 | Terms of use and privacy notice: written by the owner, or drafted for review? | Drafted in WO-H8 for the owner to review. Legal review is the owner's call |
 | Q20 | Tutorials and the hosted designer (agreed with D-1, which is writing them): should tutorials 1–3 start in the hosted designer instead of `npx u8g2gl init`? Should each tutorial have a "start here" link that opens the demo at its first step, and its finished project as a demo sample? Should the tutorial scenarios also run against the static build in CI? | Yes to all three. Tutorial 4 starts locally. Running the scenarios against both builds keeps the hosted path as tested as the local one, in keeping with `docs/tutorials/README.md`'s rule that a tutorial step exists only where a scenario step does |
 
