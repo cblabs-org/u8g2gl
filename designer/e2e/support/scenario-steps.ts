@@ -58,6 +58,8 @@
  * - addSampleRows():   A collection's rows typed into a sample set
  * - setLayoutOnly():   The canvas's Layout only toggle, on or off, and the new frame it draws
  * - playCanvas():      The canvas's live/frozen toggle, to live
+ * - CanvasZoom:        A choice in the canvas toolbar's Zoom dropdown
+ * - setZoom():         The canvas toolbar's Zoom, chosen, and the canvas drawn at it
  * - saveAll():         ⌘⌥S / Ctrl-Alt-S, then wait until nothing is unsaved
  * - freezeCanvas():    The canvas's live/frozen toggle, to frozen
  * - milestone():       Problems empty, the editor build current, the frame not stale
@@ -989,6 +991,37 @@ export async function setLayoutOnly(page: Page, on: boolean): Promise<void> {
       { timeout: BUILD_TIMEOUT, message: `Layout only ${on ? 'on' : 'off'}: the canvas shows a new frame, not stale` },
     )
     .toEqual({ stale: false, changed: true });
+}
+
+/** A choice in the canvas toolbar's Zoom dropdown, as it reads: `fit`, or a whole factor. */
+export type CanvasZoom = 'fit' | '1×' | '2×' | '3×' | '4×' | '6×' | '8×';
+
+/**
+ * @brief Chooses the canvas's zoom from its toolbar's Zoom dropdown, and
+ *        waits until the canvas is drawn at it: each device pixel that many
+ *        screen pixels wide.
+ *
+ * A view choice only: it writes nothing to the project, so it changes no
+ * file, no frame and no end state. A tutorial uses it so a small panel is
+ * legible in its shots (D-1 WO4).
+ *
+ * @param zoom The choice, as the dropdown shows it.
+ */
+export async function setZoom(page: Page, zoom: CanvasZoom): Promise<void> {
+  // --- Step 1: The choice, made in the toolbar's dropdown ---
+  const choice = page.locator('.canvas-toolbar').getByRole('combobox', { name: 'Zoom', exact: true });
+  await choice.selectOption({ label: zoom });
+  await expect(choice.locator('option:checked')).toHaveText(zoom);
+
+  // --- Step 2: The canvas redrawn at it; `fit` is whatever factor fits ---
+  if (zoom === 'fit') return;
+  const factor = Number(zoom.slice(0, -1));
+  await expect
+    .poll(async () => {
+      const canvas = await canvasGeometry(page);
+      return Math.round(canvas.width / canvas.deviceWidth);
+    }, { message: `the canvas is drawn at ${zoom}` })
+    .toBe(factor);
 }
 
 /**
