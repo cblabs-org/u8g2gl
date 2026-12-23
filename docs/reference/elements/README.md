@@ -50,3 +50,4 @@ Every element U8G2GL ships, one page each, generated from its manifest. The attr
 |---|---|
 | [`<u8g2gl_clock>`](u8g2gl_clock.md) | A time of day shown as text in a chosen format, with an optional blinking colon. |
 | [`<u8g2gl_label>`](u8g2gl_label.md) | One line of text, clipped, cut short with dots, or scrolled when it is too long. |
+| [`<u8g2gl_log>`](u8g2gl_log.md) | A scrolling text console: lines append, wrap and scroll the oldest away, like a boot log. |

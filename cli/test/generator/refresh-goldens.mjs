@@ -145,6 +145,13 @@ const FIXTURES = [
     expected: resolve(here, 'fixtures/bound-container-project/expected'),
     editor: resolve(here, 'fixtures/bound-container-project/expected_editor'),
   },
+  // A boot console: a u8g2gl_log on bind_line (W-3 WO2), its cells from the
+  // generic <buffer> (log-golden.test.ts checks the goldens).
+  {
+    project: resolve(here, 'fixtures/log-project'),
+    expected: resolve(here, 'fixtures/log-project/expected'),
+    editor: resolve(here, 'fixtures/log-project/expected_editor'),
+  },
   {
     project: resolve(here, '../../../test/generated_fixture'),
     expected: resolve(here, '../../../test/generated_fixture/generated'),

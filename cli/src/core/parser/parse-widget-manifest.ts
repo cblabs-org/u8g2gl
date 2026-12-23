@@ -184,6 +184,9 @@ export function parseWidgetManifest(
         const emit = getAttributeValue(child, 'emit');
         const values = getAttributeValue(child, 'values');
         const help = getAttributeValue(child, 'help');
+        const min = getAttributeValue(child, 'min');
+        const max = getAttributeValue(child, 'max');
+        const fixedWidth = getBooleanAttribute(child, 'fixed_width');
 
         props.push({
           name: propName,
@@ -196,6 +199,9 @@ export function parseWidgetManifest(
           emit,
           values,
           help,
+          ...withValue('min', min),
+          ...withValue('max', max),
+          ...(fixedWidth !== undefined ? { fixedWidth } : {}),
           loc: child.loc,
         });
       } else if (child.name === 'bind') {

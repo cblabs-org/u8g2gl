@@ -58,6 +58,9 @@
  *                 5). These are held to `int32_t` rather than `int16_t` and are
  *                 not bounds-checked — a scroll speed has no container — so they
  *                 are checked apart from the geometry, in `checkProperties`.
+ *                 One that resolves is held to its prop's own `min` / `max`, when
+ *                 the manifest declares them (W-3): outside is
+ *                 `U8G2GL_OUT_OF_BOUNDS`, at the attribute.
  *              With no catalogue record for the target the display has no size:
  *              `#screen_*` and anchors against it stay unresolved without a
  *              diagnostic (Pass 3 reports the display), rather than guessed.
@@ -91,6 +94,7 @@
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import type { WidgetNode } from '../schema/widget-node.js';
+import { propBoundsOf, propBoundsText } from '../schema/widget-manifest.js';
 import {
   boundGeometryOf,
   drawnExtent,
@@ -837,9 +841,26 @@ function checkProperties(
   const { node } = element;
   const displayKnown = context.display.width !== undefined;
 
+  const manifest = context.manifests.get(node.tag);
   for (const property of element.properties) {
     const { deferred } = property;
     if (deferred === undefined) {
+      // A resolved value must fall within its prop's own bounds (W-3): an
+      // instance of u8g2gl_log with columns="0" would lay out no grid.
+      const prop = manifest?.api.props.find((candidate) => candidate.name === property.attribute);
+      const value = property.value?.value;
+      const { min, max } = prop !== undefined ? propBoundsOf(prop) : {};
+      if (prop !== undefined && value !== undefined && ((min !== undefined && value < min) || (max !== undefined && value > max))) {
+        emit(
+          node,
+          createGeomDiagnostic(
+            DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
+            `'${property.attribute}' on ${describeNode(node)} is ${value}, outside its bounds, ${propBoundsText(prop)}.`,
+            node.attributeLocs?.[property.attribute] ?? node.loc,
+            String(value),
+          ),
+        );
+      }
       continue;
     }
     // A `$` left in a copied template was expansion's error (UNKNOWN_PROP); a

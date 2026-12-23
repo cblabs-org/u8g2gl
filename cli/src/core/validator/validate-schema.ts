@@ -36,7 +36,9 @@
  *              Declarations are checked where they are declared (PR-04 WO7b): an
  *              `<int>` constant's value must be an integer literal within int32,
  *              the four built-in constant names are reserved (§7.2), and a prop
- *              may not be both `required` and defaulted. A subject's initial
+ *              may not be both `required` and defaulted, an int prop's `min` /
+ *              `max` must be int32 literals in order with its default between
+ *              them, and `fixed_width` belongs only on a font prop. A subject's initial
  *              value must fit its type, and a string's its `max_len` (PR-04
  *              WO11b). An `<enum>` subject's `values` must be two or more
  *              distinct C identifiers and its `value` one of them (§8.1). Every `<style>` property is held to the `u8g2gl_obj` prop
@@ -62,6 +64,7 @@ import type { SourceLocation } from '../schema/source-location.js';
 import type { ValidateInput } from './validate.js';
 import {
   PALETTE_METADATA_KEYS,
+  propBoundsText,
   type BindDef,
   type PaletteMetadataKey,
   type PropDef,
@@ -268,6 +271,87 @@ function checkRequiredWithDefault(prop: PropDef, owner: string): Diagnostic | un
     prop.loc,
     'required, default',
   );
+}
+
+// checkPropBounds
+// An `int` prop's `min` / `max` (W-3): each an integer literal within int32,
+// only on an int prop, the lower no greater than the upper, and the default,
+// when there is one, inside them; and `fixed_width` only on a font prop. Each
+// is wrong in one way an author can fix, so each is its own diagnostic at the
+// declaration.
+//   prop  — the declared prop
+//   owner — prose naming its manifest: "widget 'u8g2gl_log'"
+function checkPropBounds(prop: PropDef, owner: string): Diagnostic[] {
+  // `fixed_width` asks for a fixed-width font; it means nothing on another type.
+  const fixedWidth =
+    prop.fixedWidth !== undefined && prop.type !== 'font'
+      ? [
+          createDiagnostic(
+            DIAGNOSTIC_CODES.TYPE_MISMATCH,
+            `fixed_width= asks for a fixed-width font; prop '${prop.name}' in ${owner} is type="${prop.type}".`,
+            prop.loc,
+            'fixed_width',
+          ),
+        ]
+      : [];
+  if (prop.min === undefined && prop.max === undefined) {
+    return fixedWidth;
+  }
+  const where = `prop '${prop.name}' in ${owner}`;
+  if (prop.type !== 'int') {
+    return [
+      ...fixedWidth,
+      createDiagnostic(
+        DIAGNOSTIC_CODES.TYPE_MISMATCH,
+        `min= and max= bound an int prop's value; ${where} is type="${prop.type}".`,
+        prop.loc,
+        'min, max',
+      ),
+    ];
+  }
+  const out: Diagnostic[] = [...fixedWidth];
+  const bound = (attr: 'min' | 'max'): number | undefined => {
+    const text = prop[attr];
+    if (text === undefined) return undefined;
+    const value = /^-?\d+$/.test(text.trim()) ? Number(text.trim()) : NaN;
+    if (!Number.isInteger(value) || value < INT32_MIN || value > INT32_MAX) {
+      out.push(
+        createDiagnostic(
+          DIAGNOSTIC_CODES.TYPE_MISMATCH,
+          `${attr}="${text}" on ${where} is not an integer literal within int32_t.`,
+          prop.loc,
+          text,
+        ),
+      );
+      return undefined;
+    }
+    return value;
+  };
+  const min = bound('min');
+  const max = bound('max');
+  if (min !== undefined && max !== undefined && min > max) {
+    out.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.OVERCONSTRAINED,
+        `${where} declares min="${prop.min}" above max="${prop.max}", so no value fits.`,
+        prop.loc,
+        'min, max',
+      ),
+    );
+    return out;
+  }
+  const fallback = prop.default !== undefined && /^-?\d+$/.test(prop.default.trim()) ? Number(prop.default.trim()) : undefined;
+  if (fallback !== undefined && ((min !== undefined && fallback < min) || (max !== undefined && fallback > max))) {
+    out.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
+        `default="${prop.default}" on ${where} is outside its bounds, ${propBoundsText(prop)}.`,
+        prop.loc,
+        prop.default!,
+      ),
+    );
+  }
+  return out;
 }
 
 // unknownStyleAttributes
@@ -1251,6 +1335,7 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
       if (contradiction) {
         diagnostics.push(contradiction);
       }
+      diagnostics.push(...checkPropBounds(prop, `composite '${component.name}'`));
     }
   }
 
@@ -1355,6 +1440,7 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
       if (contradiction) {
         diagnostics.push(contradiction);
       }
+      diagnostics.push(...checkPropBounds(prop, `widget '${manifest.name}'`));
       // A property reaches the display through exactly one of two emission
       // targets ([D-18], §13.1): `setter` for a method on the element's own
       // class, or `draw` for a free `u8g2gl_draw_*` function on a drawing

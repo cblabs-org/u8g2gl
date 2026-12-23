@@ -19,6 +19,7 @@
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/glyph/u8g2gl_glyph.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/log/u8g2gl_log.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
 #include "widgets/switch/u8g2gl_switch.h"
 #include "widgets/xbm/u8g2gl_xbm.h"
@@ -745,6 +746,175 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_label_bindings[] = {
                 [](auto* s, auto* sub) { return s->bind_text(sub); });
         },
         U8G2GL_SUBJECT_INT},
+};
+
+// --- u8g2gl_log: class (framework, extends u8g2gl_obj) ---
+static const u8g2gl_editor_property ui_editor_u8g2gl_log_properties[] = {
+    // overflow (enum)
+    {"overflow",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_log* self = static_cast<u8g2gl_log*>(obj);
+            if (u8g2gl_editor_is(value, "clip")) { self->set_overflow(U8G2GL_OVERFLOW_CLIP); return true; }
+            if (u8g2gl_editor_is(value, "visible")) { self->set_overflow(U8G2GL_OVERFLOW_VISIBLE); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
+    // hidden (bool)
+    {"hidden",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_log*>(obj)->set_hidden(value.boolean);
+            return true;
+        },
+        U8G2GL_EDITOR_BOOL},
+    // disabled (bool)
+    {"disabled",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_log*>(obj)->set_disabled(value.boolean);
+            return true;
+        },
+        U8G2GL_EDITOR_BOOL},
+    // font (font)
+    {"font",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_log*>(obj)->set_font(static_cast<const uint8_t*>(value.pointer));
+            return true;
+        },
+        U8G2GL_EDITOR_FONT},
+    // draw_color (color)
+    {"draw_color",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_log* self = static_cast<u8g2gl_log*>(obj);
+            if (u8g2gl_editor_is(value, "0")) { self->set_draw_color(U8G2GL_COLOR_0); return true; }
+            if (u8g2gl_editor_is(value, "1")) { self->set_draw_color(U8G2GL_COLOR_1); return true; }
+            if (u8g2gl_editor_is(value, "xor")) { self->set_draw_color(U8G2GL_COLOR_XOR); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_COLOR},
+    // invert (bool)
+    {"invert",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_log*>(obj)->set_invert(value.boolean);
+            return true;
+        },
+        U8G2GL_EDITOR_BOOL},
+    // padding (int)
+    {"padding",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_log*>(obj)->set_padding(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
+    // border (bool)
+    {"border",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_log*>(obj)->set_border(value.boolean);
+            return true;
+        },
+        U8G2GL_EDITOR_BOOL},
+    // radius (int)
+    {"radius",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_log*>(obj)->set_radius(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
+    // align (enum)
+    {"align",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_log* self = static_cast<u8g2gl_log*>(obj);
+            if (u8g2gl_editor_is(value, "left")) { self->set_align(U8G2GL_ALIGN_LEFT); return true; }
+            if (u8g2gl_editor_is(value, "center")) { self->set_align(U8G2GL_ALIGN_CENTER); return true; }
+            if (u8g2gl_editor_is(value, "right")) { self->set_align(U8G2GL_ALIGN_RIGHT); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
+    // valign (enum)
+    {"valign",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_log* self = static_cast<u8g2gl_log*>(obj);
+            if (u8g2gl_editor_is(value, "top")) { self->set_valign(U8G2GL_VALIGN_TOP); return true; }
+            if (u8g2gl_editor_is(value, "center")) { self->set_valign(U8G2GL_VALIGN_CENTER); return true; }
+            if (u8g2gl_editor_is(value, "bottom")) { self->set_valign(U8G2GL_VALIGN_BOTTOM); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
+    // font_mode (enum)
+    {"font_mode",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_log* self = static_cast<u8g2gl_log*>(obj);
+            if (u8g2gl_editor_is(value, "solid")) { self->set_font_mode(U8G2GL_FONT_MODE_SOLID); return true; }
+            if (u8g2gl_editor_is(value, "transparent")) { self->set_font_mode(U8G2GL_FONT_MODE_TRANSPARENT); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
+    // bitmap_mode (enum)
+    {"bitmap_mode",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            u8g2gl_log* self = static_cast<u8g2gl_log*>(obj);
+            if (u8g2gl_editor_is(value, "solid")) { self->set_bitmap_mode(U8G2GL_BITMAP_MODE_SOLID); return true; }
+            if (u8g2gl_editor_is(value, "transparent")) { self->set_bitmap_mode(U8G2GL_BITMAP_MODE_TRANSPARENT); return true; }
+            return false;
+        },
+        U8G2GL_EDITOR_ENUM},
+    // columns (int)
+    {"columns",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_log*>(obj)->set_columns(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
+    // rows (int)
+    {"rows",
+        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
+            static_cast<u8g2gl_log*>(obj)->set_rows(value.integer);
+            return true;
+        },
+        U8G2GL_EDITOR_INT},
+};
+static const u8g2gl_editor_binding ui_editor_u8g2gl_log_bindings[] = {
+    // bind_x (int subject)
+    {"bind_x",
+        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
+            if (fmt != nullptr) { return false; }
+            return static_cast<u8g2gl_log*>(obj)->bind_x(static_cast<u8g2gl_subject_int_base*>(subject), origin);
+        },
+        U8G2GL_SUBJECT_INT},
+    // bind_y (int subject)
+    {"bind_y",
+        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
+            if (fmt != nullptr) { return false; }
+            return static_cast<u8g2gl_log*>(obj)->bind_y(static_cast<u8g2gl_subject_int_base*>(subject), origin);
+        },
+        U8G2GL_SUBJECT_INT},
+    // bind_width (int subject)
+    {"bind_width",
+        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
+            if (origin != 0) { return false; }
+            if (fmt != nullptr) { return false; }
+            return static_cast<u8g2gl_log*>(obj)->bind_width(static_cast<u8g2gl_subject_int_base*>(subject));
+        },
+        U8G2GL_SUBJECT_INT},
+    // bind_height (int subject)
+    {"bind_height",
+        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
+            if (origin != 0) { return false; }
+            if (fmt != nullptr) { return false; }
+            return static_cast<u8g2gl_log*>(obj)->bind_height(static_cast<u8g2gl_subject_int_base*>(subject));
+        },
+        U8G2GL_SUBJECT_INT},
+    // bind_line (string subject)
+    {"bind_line",
+        [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
+            if (origin != 0) { return false; }
+            if (fmt != nullptr) { return false; }
+            return static_cast<u8g2gl_log*>(obj)->bind_line(static_cast<u8g2gl_subject_string_base*>(subject));
+        },
+        U8G2GL_SUBJECT_STRING},
+};
+// <buffer name="cells" bytes="columns*rows">: its factors, multiplied.
+static const u8g2gl_editor_count ui_editor_u8g2gl_log_cells_factors[] = {{"columns", 21}, {"rows", 8}};
+static const u8g2gl_editor_buffer ui_editor_u8g2gl_log_buffers[] = {
+    {"cells", ui_editor_u8g2gl_log_cells_factors, 2},
 };
 
 // --- u8g2gl_obj: class (framework) ---
@@ -1497,6 +1667,17 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         nullptr,
         nullptr,
         sizeof(u8g2gl_label), alignof(u8g2gl_label), 18, 6, 0, 0},
+    // u8g2gl_log
+    {"u8g2gl_log",
+        [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_log(); },
+        [](u8g2gl_obj* obj, int16_t x, int16_t y, int16_t w, int16_t h) { static_cast<u8g2gl_log*>(obj)->set_coords(x, y, w, h); },
+        ui_editor_u8g2gl_log_properties,
+        ui_editor_u8g2gl_log_bindings,
+        nullptr,
+        nullptr,
+        sizeof(u8g2gl_log), alignof(u8g2gl_log), 15, 5, 0, 0,
+        nullptr, nullptr, 0,
+        ui_editor_u8g2gl_log_buffers, 1},
     // u8g2gl_obj
     {"u8g2gl_obj",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_obj(); },
@@ -1793,7 +1974,7 @@ const u8g2gl_editor_registry& ui_editor_registry() {
         ui_editor_drawings,
         ui_editor_directives,
         ui_editor_flags,
-        8,
+        9,
         8,
         6,
         2,

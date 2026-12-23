@@ -55,6 +55,7 @@ import {
 import { validateRealisation } from './validate-realisation.js';
 import { validateInput } from './validate-input.js';
 import { validateGlyphRanges } from './validate-glyph-ranges.js';
+import { validateFontWidths } from './validate-font-widths.js';
 
 /**
  * Full project and asset input structure supplied to the validator.
@@ -185,6 +186,7 @@ export function compareDiagnostics(a: Diagnostic, b: Diagnostic): number {
  * 8. Constructs not yet generated, at `input.refusalPolicy` (validateNotYetSupported)
  * 9. The exact object ceiling, and realisation's refusals (validateRealisation)
  * 10. Static text outside a `<bdf>` font's range (validateGlyphRanges)
+ * 10b. A font a manifest asks to be fixed-width that U8G2 names proportional (validateFontWidths)
  * 11. Focus rings and events (validateInput)
  *
  * @param input The parsed project AST models and display catalogue.
@@ -236,6 +238,9 @@ export function validate(input: ValidateInput): ValidateResult {
 
   // Pass 10: Static text using a glyph its <bdf> font's range leaves out (§14.1)
   allDiagnostics.push(...validateGlyphRanges(passInput));
+
+  // Pass 10b: A font a manifest asks to be fixed-width given a proportional built-in
+  allDiagnostics.push(...validateFontWidths(passInput));
 
   // Pass 11: Focus rings and events (§12): targets, callbacks, and what can never fire
   allDiagnostics.push(...validateInput(passInput));

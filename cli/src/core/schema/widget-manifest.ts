@@ -44,6 +44,8 @@
  * - WidgetBuffer: A `<buffer>` — bytes the framework owns for each instance (schema 0.7)
  * - BufferFactor: One factor of a `<buffer>`'s `bytes`, understood
  * - bufferFactorsOf(): Split and resolve a `bytes` against its widget's props
+ * - propBoundsOf():   An int prop's `min` / `max` as numbers
+ * - propBoundsText(): Those bounds in prose, for a message
  * - DATA_FIELD_TYPES: The types a `<field>` may declare
  * - DataCount: A `capacity`, `repeat` or `max_len`, understood
  * - dataCountOf(): Resolve one against its widget's props
@@ -233,6 +235,21 @@ export interface PropDef {
   readonly values?: string;
   /** Human-readable explanation of the property's role or RAM cost. */
   readonly help?: string;
+  /**
+   * An `int` prop's inclusive bounds, as written (`min="1" max="255"`): every
+   * instance's resolved value, and the default, must fall within them, or it
+   * is `U8G2GL_OUT_OF_BOUNDS`. Either may be written alone.
+   */
+  readonly min?: string;
+  /** @see min */
+  readonly max?: string;
+  /**
+   * On a `font` prop: the element lays text out in columns, so the font
+   * should be fixed-width (`fixed_width="true"`). An instance given a U8G2
+   * built-in whose name does not mark it fixed-width is
+   * `U8G2GL_PROPORTIONAL_FONT`, a warning.
+   */
+  readonly fixedWidth?: boolean;
   /** Source location where this property was declared. */
   readonly loc?: SourceLocation;
 }
@@ -512,4 +529,28 @@ export function bufferFactorsOf(
     factors.push({ ...count, text });
   }
   return { factors };
+}
+
+/**
+ * @brief An int prop's bounds as numbers, each absent when not written or not
+ *        an integer literal (Pass 1 refuses the latter).
+ * @param prop The prop.
+ * @return Its inclusive lower and upper bounds.
+ */
+export function propBoundsOf(prop: Pick<PropDef, 'min' | 'max'>): { readonly min?: number; readonly max?: number } {
+  const read = (text: string | undefined): number | undefined =>
+    text !== undefined && /^-?\d+$/.test(text.trim()) ? Number(text.trim()) : undefined;
+  const min = read(prop.min);
+  const max = read(prop.max);
+  return { ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) };
+}
+
+/**
+ * @brief An int prop's bounds in prose: "1 to 255", "at least 1", "at most 9".
+ * @param prop A prop declaring `min`, `max` or both.
+ * @return The text.
+ */
+export function propBoundsText(prop: Pick<PropDef, 'min' | 'max'>): string {
+  if (prop.min !== undefined && prop.max !== undefined) return `${prop.min} to ${prop.max}`;
+  return prop.min !== undefined ? `at least ${prop.min}` : `at most ${prop.max}`;
 }

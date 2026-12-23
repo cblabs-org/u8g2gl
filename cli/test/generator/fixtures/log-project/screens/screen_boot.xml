@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 25 columns of 5 px and 8 rows of 8 px fill the 128 × 64 panel. -->
+<screen name="boot">
+    <view>
+        <u8g2gl_log name="console" x="0" y="0" width="128" height="64"
+                    font="u8g2_font_5x7_mf" columns="25" rows="8" bind_line="boot_status" />
+    </view>
+</screen>
