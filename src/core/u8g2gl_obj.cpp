@@ -28,9 +28,20 @@
 #include "core/u8g2gl_obj.h"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_core.h"
+#include "draw/u8g2gl_draw.h"
 
 #include <cstdio>
 #include <new>
+
+// U8G2's header is `U8g2lib.h` in every distribution — the Arduino library, the
+// pinned submodule (extern/u8g2/cppsrc/, checked by the root CMakeLists.txt) and
+// the host test stub (test/stubs/) all spell it that way. The quoted fallback
+// covers a build that puts U8G2 only on the quoted search path.
+#if __has_include(<U8g2lib.h>)
+#include <U8g2lib.h>
+#elif __has_include("U8g2lib.h")
+#include "U8g2lib.h"
+#endif
 
 // Geometry setters — set_coords() and the four per-axis setters below all
 // guard mark_dirty() on the value actually changing. Without the guard, a
@@ -333,6 +344,37 @@ void u8g2gl_obj::set_focused(bool focused, const u8g2gl_style* focus_style) {
 
 bool u8g2gl_obj::is_focused() const {
     return has_flag(U8G2GL_FLAG_FOCUSED);
+}
+
+// u8g2gl_obj::draws_inverted
+// The button's focus rule (§12.2), for every built-in: `invert` in the
+// resolved style, or focus itself for an element that shows it unasked;
+// never while disabled, so one disabled while focused drops the highlight.
+//   on_focus — true when focus alone inverts (the button and the switch)
+bool u8g2gl_obj::draws_inverted(bool on_focus) const {
+    if (has_flag(U8G2GL_FLAG_DISABLED)) {
+        return false;
+    }
+    return style_.invert || (on_focus && has_flag(U8G2GL_FLAG_FOCUSED));
+}
+
+// u8g2gl_obj::begin_inverted_box
+// The inverted look of an element whose content is drawn in one colour over
+// an empty box (a label, a glyph, a bitmap, a clock, a progress bar): fill the
+// box, then draw the content in 0. That is the normal look with every pixel
+// of the box swapped, which is what `invert` promises ("inverts the element's
+// whole box"), and it is how the button has always drawn its highlight. Not
+// an xor pass over the finished drawing, which would also flip whatever lies
+// beneath the element and the corners outside a rounded box.
+//   display — the U8G2 instance render() was given
+uint8_t u8g2gl_obj::begin_inverted_box(U8G2& display) const {
+    const uint8_t color = static_cast<uint8_t>(style_.draw_color);
+    if (!draws_inverted(false)) {
+        return color;
+    }
+    display.setDrawColor(color);
+    u8g2gl_draw_box(display, x_, y_, w_, h_, true, style_.radius);
+    return 0;
 }
 
 // u8g2gl_obj::on_press_input

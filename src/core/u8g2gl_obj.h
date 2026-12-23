@@ -68,6 +68,11 @@
  *                            undoing a focus style
  *     - on_press_input():    (virtual) a press reached this focused object; the
  *                            switch toggles
+ *     - draws_inverted():    (protected) whether render() draws the inverted
+ *                            look now: `invert`, or focus where it inverts
+ *                            unasked; never while disabled
+ *     - begin_inverted_box(): (protected) fill the box for the inverted look;
+ *                            returns the colour content draws in
  *
  *     Child events (design_spec "Child events for C++ extensions"):
  *     - on_child_event():    (virtual) something happened to a descendant;
@@ -760,6 +765,35 @@ protected:
     uint8_t parent_index_ = U8G2GL_NO_PARENT;
     uint16_t own_style_mask_ = 0;  ///< u8g2gl_style_prop_t bits this object's own setters set (§10)
     u8g2gl_style style_;    ///< Resolved style — embedded, not referenced, so no indirection per draw
+
+    // --- The inverted look (`invert`, §10; focus, §12.2) ---
+
+    /**
+     * @brief Whether render() draws this element inverted now.
+     *
+     * Inverted when the resolved style sets `invert` (as `focus_style` does
+     * while the element has focus), and, for an element that shows focus by
+     * itself, when the focus ring has focused it. Never while disabled: the
+     * ring skips a disabled element, and one disabled while focused must not
+     * keep the highlight. The button's rule, stated once for every built-in.
+     *
+     * @param on_focus true for an element that inverts whenever it is focused,
+     *                 with or without a focus style: the button and the switch.
+     */
+    bool draws_inverted(bool on_focus) const;
+
+    /**
+     * @brief Begin an element's draw in its normal or inverted look.
+     *
+     * When draws_inverted(false), fills the element's box in its draw colour,
+     * rounded by its radius, and returns 0, the colour its content then draws
+     * in, so the whole box reads light on dark. Otherwise draws nothing and
+     * returns the draw colour. The caller passes the result to setDrawColor().
+     *
+     * @param display The U8G2 instance render() was given.
+     * @return The draw colour the element's content uses.
+     */
+    uint8_t begin_inverted_box(U8G2& display) const;
 
     // --- Child events (design_spec "Child events for C++ extensions") ---
 

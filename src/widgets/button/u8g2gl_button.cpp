@@ -112,8 +112,8 @@ void u8g2gl_button::render(U8G2& display) {
     // still does, so no existing button's pixels change. Never while disabled:
     // the ring skips a disabled button, and one disabled while focused must
     // not keep the highlight.
-    bool is_focused = !has_flag(U8G2GL_FLAG_DISABLED) &&
-                      (has_flag(U8G2GL_FLAG_FOCUSED) || style_.invert);
+    // draws_inverted() states that rule for every built-in.
+    const bool is_focused = draws_inverted(true);
 
     // --- Step 4: Draw background inversion if focused ---
     // u8g2gl_draw_box() issues exactly the call this did — drawRBox when

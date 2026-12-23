@@ -136,6 +136,9 @@ public:
      * Draws the outer rounded rectangle track covering the widget's bounds,
      * then draws the inner filled rounded rectangle handle positioned left (OFF)
      * or right (ON). Honors resolved styling (draw color and corner radius).
+     * Drawn inverted — the track filled with drawRBox and the handle in draw
+     * color 0 — when the switch is not disabled and either holds focus
+     * (U8G2GL_FLAG_FOCUSED) or its style sets `invert` (§12.2), as the button.
      *
      * @param display U8G2 display context to draw into.
      */

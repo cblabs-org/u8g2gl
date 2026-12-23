@@ -247,6 +247,10 @@ void u8g2gl_progress_bar::render(U8G2& display) {
     // The frame takes one pixel on every side, so a framed bar needs more than
     // two in each direction to have a fill at all; an unframed one fills from
     // its first pixel, so a 2 px high bar is a 2 px high fill.
+    // The inverted look fills the box first, as the label's does: frame, fill
+    // and text then all clear pixels of it, the normal bar with every pixel of
+    // its box swapped.
+    const uint8_t content_color = begin_inverted_box(display);
     const int16_t inset = frame_ ? 1 : 0;
     if (w_ <= 2 * inset || h_ <= 2 * inset) {
         return;
@@ -256,7 +260,7 @@ void u8g2gl_progress_bar::render(U8G2& display) {
     if (style_.font != nullptr) {
         display.setFont(style_.font);
     }
-    display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
+    display.setDrawColor(content_color);
     display.setFontMode(static_cast<uint8_t>(style_.font_mode));
 
     // --- Step 3: Draw outer track frame, unless unframed ---

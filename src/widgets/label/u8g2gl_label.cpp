@@ -491,6 +491,10 @@ void u8g2gl_label::render(U8G2& display) {
     char buffer[U8G2GL_BOUND_TEXT_BUFFER_SIZE];
     const char* text = current_text(buffer);
 
+    // The inverted look fills the box first, even with no text to draw in it:
+    // `invert` inverts the whole box, and a highlighted empty row still shows.
+    const uint8_t content_color = begin_inverted_box(display);
+
     // An empty text measures 0 px with no call to U8G2, so a text emptied
     // while it overflowed still reports that it no longer does.
     if (text == nullptr || text[0] == '\0') {
@@ -507,7 +511,7 @@ void u8g2gl_label::render(U8G2& display) {
     if (style_.font != nullptr) {
         display.setFont(style_.font);
     }
-    display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
+    display.setDrawColor(content_color);
     display.setFontMode(static_cast<uint8_t>(style_.font_mode));
 
     // --- Step 3: Measure text once per content/font/mode/size change ---

@@ -252,7 +252,8 @@ void u8g2gl_clock::render(U8G2& display) {
     if (style_.font != nullptr) {
         display.setFont(style_.font);
     }
-    display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
+    // Inverted, the box is filled and the digits clear it (begin_inverted_box()).
+    display.setDrawColor(begin_inverted_box(display));
     display.setFontMode(static_cast<uint8_t>(style_.font_mode));
 
     // --- Step 2: Decompose epoch seconds using integer arithmetic ---
