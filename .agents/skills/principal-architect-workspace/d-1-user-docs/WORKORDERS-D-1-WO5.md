@@ -130,3 +130,50 @@ Commits on `u8g2gl-d1/wo5-tutorials`, then a report:
 - each suite's count;
 - **findings**: product gaps or misleading UI the tutorials exposed, each with how to reproduce
   it. Don't fix them.
+
+# Amendment (2026-12-23, after the first stop)
+
+The owner approved resuming with these changes ("resume please"). Where they conflict with the
+text above, they win.
+
+1. **Pin the platform.** Every tutorial's `platformio.ini`, **including tutorial 1's and the
+   quickstart's** (both now in your boundary for that line and its explanation), uses
+   `platform = https://github.com/pioarduino/platform-espressif32/releases/download/55.03.313/platform-espressif32.zip`,
+   the same platform M-1 builds with. Explain in one gotcha why it's pinned (a bare
+   `espressif32` resolves to whichever version is installed, and different versions need
+   different packages). This is WO4's finding 7.
+2. **Board build for tutorial 4, allowed once more, through the MCP only.** With the pinned
+   platform. PlatformIO may install the **U8g2 library (olikraus/U8g2 2.36.18) from its registry
+   into that scratch project**: that download is approved. Any other download, install or unpack
+   line in the log (a tool, framework or toolchain package): stop and report. Don't build
+   departures or settings.
+3. **Step vignettes (the owner's request), built before you write any text.** Each step's hero
+   image shows the result; the vignettes show the controls used to get there.
+   - **Capture in the helpers.** In shot mode only, each UI helper in
+     `designer/e2e/support/scenario-steps.ts` (now in your boundary) photographs the control it is
+     about to use, just before using it: for a field, after the value is typed. Vignettes made
+     between one `tutorialShot` and the next belong to that anchor:
+     `img/<scenario>/<anchor>.v<N>.png`, numbered in order. Off when shots are off; normal runs
+     and CI unchanged.
+   - **Look:** a crop of the surrounding panel section or toolbar group (enough context to find
+     the control), the target outlined with a highlight injected only in shot mode and removed
+     after, about 240 px wide. Deterministic: two runs, identical bytes (hide carets and hover
+     effects in shot mode).
+   - **Check:** `scripts/check-tutorial-anchors.mjs` also verifies every vignette a tutorial
+     references is one the scenario produces, and the shot run removes stale ones. Tests for both.
+   - **In the docs:** under a step's **How**, a row of 2–4 numbered vignettes (inline
+     `<img width="240">` linking to the full image), only where the target isn't obvious, each
+     with alt text naming the control ("the Label item in the Palette, outlined"). Update
+     `docs/tutorials/README.md` to describe them.
+   - **Retrofit tutorial 1** with vignettes too (its `smoke` images regenerate; the hero images
+     must stay byte-identical, so the capture must not disturb them; check).
+   - Budgets: about 1.5 MB of images per tutorial in all, vignettes included.
+4. **Corrections:** enums are taught in tutorial 3 (settings), not 2. Drop the "64-character
+   editor cap" gotcha: the real one is that a value longer than `max_len` is cut off, which is why
+   `message` takes 64. `designer/e2e/scenarios/README.md` is in your boundary to fix its stale
+   text.
+5. **The switch focus bug** is being fixed in parallel as WO5b (another worker, another worktree,
+   runtime only). Write tutorial 3 as if a focused switch shows inverted; keep the settings
+   preview anchors; the PA retakes those shots after WO5b merges. Don't work around it.
+6. Issue #125 records your findings 2 and 3 (Problems panel paths, sideways scroll). Don't
+   show either in a shot.
