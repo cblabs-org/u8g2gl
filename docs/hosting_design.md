@@ -273,18 +273,30 @@ two implementations and chooses one at run time.
 ### 7.1 Cloud project layout
 
 - **Firestore** `users/{uid}`: the profile (§8.8).
-- **Firestore** `users/{uid}/projects/{projectId}`: name, display, created and updated times, a
-  revision number, a manifest of files (path, size, hash) and the designer version that last
-  wrote it.
-- **Cloud Storage** `projects/{uid}/{projectId}/{revision}/{path}`: the files themselves. Fonts
-  and images can exceed Firestore's 1 MiB document limit, so file contents don't go in Firestore.
-- **Writes** upload the changed files under a new revision, then advance the Firestore revision
-  in a transaction that checks the expected previous revision. Old revisions are kept for a
-  limited time (Q11), which gives users "restore a previous version" for free.
+- **Firestore** `users/{uid}/projects/{projectId}`: name, display, created and updated times, the
+  current revision number and the designer version that last wrote it.
+- **Firestore** `users/{uid}/projects/{projectId}/revisions/{n}`: one document per revision,
+  holding its manifest of files (path, size, SHA-256), its time, and an optional name the user
+  gave it ("Save as version…").
+- **Cloud Storage** `projects/{uid}/blobs/{sha256}`: the file contents, **stored by content
+  hash** (Q11). A file that didn't change between revisions is stored once, so history costs
+  almost nothing. Fonts and images can exceed Firestore's 1 MiB document limit, so file contents
+  don't go in Firestore. Blobs are per user, never shared across users, so deleting an account
+  stays simple and one user's files can't reveal anything about another's. Rules can't hash
+  content, so the designer checks each blob's hash when it reads it.
+- **Writes** upload only the blobs that aren't already stored, then add the revision document and
+  advance the project's revision in one transaction that checks the expected previous revision.
+  This gives users "restore a previous version" for free.
+- **History (Q11, decided):** every revision is kept for 30 days. After that, one per day (the
+  last of the day) is kept for a year. Named versions are kept for good. A scheduled function
+  thins revisions on this rule, and a weekly clean-up removes blobs no revision references,
+  after a 7-day grace period so an in-flight write is never caught. Both are Cloud Run functions
+  and Cloud Scheduler jobs, defined in Terraform.
 - **Conflicts** (one user, two tabs or two devices): the transaction fails, and the designer
   offers "reload theirs" or "keep mine as a copy". No merging.
 - **Security rules** allow a user to read and write only `users/{uid}/**` and `projects/{uid}/**`,
-  and limit file sizes and counts per project. Rules are deployed by Terraform
+  limit file sizes and counts per project, make blobs write-once (no overwrite) and revision
+  documents immutable except for their name. Rules are deployed by Terraform
   (`google_firebaserules_*`) and tested in CI with the emulator.
 
 ### 7.2 Which versions may write
@@ -387,6 +399,13 @@ fingerprinting.
 deletion removes `users/{uid}/**` and `projects/{uid}/**`. Backups (§16.2) age out within their
 retention period, and the privacy notice says so.
 
+**Inactive accounts (Q11, decided):** accounts and their projects are kept for as long as the
+account exists. After **3 years with no sign-in**, the user is emailed twice, a month apart, and
+the account is then deleted as above unless they sign in. A monthly scheduled function reads
+last-sign-in times from Identity Platform, and sends from U8G2GL's own domain (§8.6). Consent
+to marketing email lapses separately: no marketing email goes to anyone who hasn't engaged in
+2 years.
+
 ---
 
 ## 9. Understanding users
@@ -470,8 +489,8 @@ beta users). It is shared with the owner only.
 
 | Data | Kept for |
 |---|---|
-| Accounts | Until deleted, or inactive for N months, with a warning email first (Q11) |
-| Old project revisions | Q11 |
+| Accounts and their projects | Until the user deletes the account. After 3 years with no sign-in, two warning emails a month apart, then deletion (§8.9) |
+| Old project revisions | Every revision for 30 days, then one a day for a year. Named versions for as long as the project exists (§7.1) |
 | Events (ours, and the Google Analytics export) | Indefinitely. Identifiers (user ID, visitor ID, Google Analytics' pseudonymous ID) are removed after 13 months, or at once when an account is deleted (§9.2) |
 | Backups | 30 days |
 
@@ -765,7 +784,7 @@ Each has a recommendation, for review together.
 | Q8 | How long events are kept | ✅ **Decided 2026-12-23 (owner): indefinitely, with identifiers stripped after 13 months** (§9.2). Google Analytics is exported to BigQuery under the same rule |
 | Q9 | What `/` serves before the first stable release, and when the first beta tag is created | ✅ **Decided 2026-12-23 (owner):** `/` serves the latest beta release with a banner until the first stable tag, then switches automatically. The owner creates `cli-v<next>-beta.1` when H-1's demo is ready (§12) |
 | Q10 | Region for data | ✅ **Decided 2026-12-23 (owner):** `europe-west2` (London) for everything that has a region (§6) |
-| Q11 | Retention: inactive accounts, and old project revisions | Warn at 12 months of inactivity and delete at 13. Keep the last 20 revisions, or 30 days |
+| Q11 | Retention: inactive accounts, and old project revisions | ✅ **Decided 2026-12-23 (owner):** accounts kept while they exist; after 3 years with no sign-in, two warnings a month apart, then deletion (§8.9). Files stored by content hash; every revision for 30 days, then one a day for a year, named versions for good (§7.1) |
 | Q12 | Old versions: which may write cloud projects; and `/vX.Y/` aliases? | Only current stable and beta write. Keep the `/vX.Y/` aliases |
 | Q13 | Sign in with Apple | Not at launch |
 | Q14 | Does the beta wait for A-1's Arduino sketch export? | Open the beta with zip export, and add the sketch export when A-1 lands. Say so on the landing page |
