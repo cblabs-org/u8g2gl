@@ -198,7 +198,7 @@ the `landing` site. Drafted in WO-H9 for the owner's review.
   - **Join the beta**;
   - **Use it locally** (`npx u8g2gl design`, then the docs).
 - **Learn:** the tutorials, listed as D-1 delivers them. Each links to its page on GitHub (§5.1),
-  and, where the hosted designer can follow it, to a "start here" link into the demo (Q20). The
+  and, once the demo exists, tutorials 1–3 also get a "Start in your browser" link into it (Q20). The
   four planned tutorials are first screen, departures board, settings menu, and a layout + C++
   widget. Only the fourth needs the local designer.
 - **Proof:** photos of real hardware, and Arduino IDE support, which the beta programme opens with (Q14).
@@ -839,7 +839,7 @@ A short runbook in the repository:
 |---|---|
 | ui_spec `[UD-2]` (served first, static deferred) | **Needs a third amendment**, recording the owner's reopening (about 2026-12-18) and this design. Served mode is unchanged. Static mode becomes the hosted designer, with real folders in Chromium and cloud projects in all browsers |
 | `[UD-2]`'s original "Static: Chromium only" | Superseded. The demo and cloud projects work in every browser; only folder mode is Chromium-only |
-| D-1 documentation | The landing page's Learn section lists the tutorials (§5.3). Tutorials 1–3 can be followed entirely in the hosted designer; tutorial 4 (a layout + C++ widget) needs the local designer. Whether they start there, and whether their scenarios also run against the hosted build, is Q20, agreed with D-1. The README gets a "Try it in your browser" link |
+| D-1 documentation | The landing page's Learn section lists the tutorials (§5.3). **Q20, decided:** D-1 stays local-first now, starting each tutorial with `npx u8g2gl init` and `design`, because that is what exists; its one change now is that each tutorial's **opening step is self-contained** (get a designer open with a new project), so a hosted start can be swapped in without rewriting the rest. When the demo exists, H9 gives tutorials 1–3 a "Start in your browser" route **alongside** the local one, makes each finished project a demo sample, and runs the tutorial scenarios against the static build in CI as well. Tutorial 4 (a layout + C++ widget) stays local-only and says why. The README gets a "Try it in your browser" link |
 | A-1 Arduino IDE support | **Gates the beta programme (Q14).** WO2 (the ZIP library) and WO3 (the sketch layout) must land before H10, and the beta opens only once CI compiles a sketch downloaded from the hosted build (WO4's job, extended) |
 | `.agents/rules/03-versioning.md` | No change. The hosted designer reuses `cli-v*` tags. A short note says deploys follow tags |
 | "Agents never deploy" | Unchanged. Deploys run only in CI, with the owner's approval. Agents never hold deploy credentials, and no long-lived credential exists |
@@ -872,7 +872,7 @@ Each has a recommendation, for review together.
 | Q17 | Whether Terraform can set the email action URL, and the custom email sender | ✅ **Checked and decided 2026-12-23 (owner):** Terraform can't (only the REST API can). The beta uses Firebase's default sender and templates, with GitHub and Google offered first; our own email sending is a later stage (§8.6, §17) |
 | Q18 | Project naming and the folder: `u8g2gl` folder under the owner's organisation, or no organisation? | ✅ **Decided 2026-12-23 (owner):** a `u8g2gl` folder under the Workspace's organisation, holding `u8g2gl-ops`, `u8g2gl-prod` and `u8g2gl-dev`; deploy accounts have roles on their own project only (§13.1) |
 | Q19 | Terms of use and privacy notice: written by the owner, or drafted for review? | ✅ **Decided 2026-12-23 (owner):** drafted for the owner's review: the privacy and cookie notice before the demo (H4), the terms, full notice and record of processing before the beta (H8). The controller is the owner as an individual; CB Labs is not a legal entity (§10) |
-| Q20 | Tutorials and the hosted designer (agreed with D-1, which is writing them): should tutorials 1–3 start in the hosted designer instead of `npx u8g2gl init`? Should each tutorial have a "start here" link that opens the demo at its first step, and its finished project as a demo sample? Should the tutorial scenarios also run against the static build in CI? | Yes to all three. Tutorial 4 starts locally. Running the scenarios against both builds keeps the hosted path as tested as the local one, in keeping with `docs/tutorials/README.md`'s rule that a tutorial step exists only where a scenario step does |
+| Q20 | Tutorials and the hosted designer (agreed with D-1, which is writing them) | ✅ **Decided 2026-12-23 (owner):** local-first now, with each tutorial's opening step self-contained (asked of D-1). Once the demo exists, tutorials 1–3 add "Start in your browser" alongside the local start, their finished projects become demo samples, and their scenarios also run against the static build (H9). Tutorial 4 stays local (§18) |
 
 ---
 
@@ -891,7 +891,7 @@ implementation-planning stage. The project would be **H-1**.
 | H6 | **Identity:** Identity Platform, the three providers, blocking functions, App Check, the sign-in screens, the profile question and consent, account deletion | H2 |
 | H7 | **Project storage:** `DirectoryProjectFileSystem` (Chromium), `CloudProjectFileSystem` with Firestore and Storage, the rules and their emulator tests, conflict handling, backups | H6 |
 | H8 | **Hardening and launch readiness:** security policy measured and tightened, a test that the demo makes no outside requests, the full privacy notice, the terms of use and the record of processing (Q19), the runbook, a restore test, an end-to-end kill-switch drill | All |
-| H9 | **Docs and specs:** the `[UD-2]` amendment, D-1's tutorial changes, the landing page content | Q3; can start early |
+| H9 | **Docs and specs:** the `[UD-2]` amendment, the landing page content, and the tutorials' browser route: "Start in your browser" for tutorials 1–3, their finished projects as demo samples, and their scenarios run against the static build (Q20) | Q3; the tutorial parts need H3 and H4 |
 | H10 | **Download as an Arduino sketch:** the `.ino`, the generated files in A-1 WO3's layout and a README naming the libraries; a CI job that downloads one from the dev build and compiles it with `arduino-cli` for an ESP32 against the release's ZIP library | H3, A-1 WO2 and WO3 |
 
 H3 and H1 can start in parallel. The demo (H1 to H5) can launch before the beta programme (H6 to
