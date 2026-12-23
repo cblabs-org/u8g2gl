@@ -75,7 +75,8 @@ Read `.agents/rules/03-versioning.md` and `docs/RELEASING.md` before WO4.
 - [ ] **Real-U8G2 tests:**
   - 90° is straight down;
   - an empty sweep and a sub-step sweep each set no pixel;
-  - 0 → 360 sets the same pixels as `drawCircle`;
+  - 0 → 360 lights exactly U8G2's full `drawArc` ring of radius r: every pixel of it and
+    none outside (ruling 9; not `drawCircle`, which is a different algorithm);
   - **a thickness sweep** (widths 1–6, several radii) finds no unlit pixel between the inner
     and outer radius inside the sweep.
   - If the thickness sweep finds holes, **stop and report with the frames**. Don't patch around it.

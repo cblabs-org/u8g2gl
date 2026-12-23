@@ -104,6 +104,16 @@ Names match LVGL's draw-level arc (`lv_draw_arc_dsc_t.start_angle`/`end_angle`) 
    - **A scenario step** (S-1 harness) draws an arc and drags both handles through the UI
      alone ("UI complete for discovery").
 
+9. **A full ring is U8G2's arc ring, not its circle (WO1, WO2). Added 2026-12-23.** The
+   first draft expected 0 → 360 to set `drawCircle`'s pixels. It cannot: `drawArc` traces a
+   different circle algorithm from `drawCircle`, and the two agree only at a few radii
+   (2, 3, 5, 7, 10, 12, 15, 20 in 1–31). The worker measured this and stopped, rightly.
+   A full sweep stays `drawArc(…, 0, 0)`, as ruling 2 says: one algorithm for every sweep,
+   so 0 → 360 and 0 → 359 agree and a thick full ring keeps the no-holes result ruling 3
+   relies on. Routing full sweeps to `drawCircle` was rejected for exactly that reason. The
+   test asserts the complete `drawArc` ring. WO2's extent follows `u8g2_draw_arc`, not the
+   circle; at width 1 a full sweep's box is still ±r.
+
 ## Boundary
 
 - `src/draw/u8g2gl_draw.h`, `src/draw/u8g2gl_draw.cpp`
@@ -139,3 +149,4 @@ the PA checks that by diff. A `ChangeLog` entry names U8G2 2.36.18. Schema: unch
 | 2026-12-17 | Owner, verbatim: "Approved, proceed" — answering the PA's question "Do you approve the W-1, W-2 and W-3 work-order breakdowns as drafted, with no schema bump and `bind_line` on the log?". This covers the decomposition, the `W-` ids, no schema bump (0.7 unreleased: no `runtime-v*`/`cli-v*` tag on `origin`) and `bind_line`. |
 | 2026-12-17 | S-1 merged (#106, #107; `main` @ `10d604bd`). Owner, verbatim: "Wait for S-1", then "proceed". No `runtime-v*`/`cli-v*` tag on `origin`, so schema 0.7 is still unreleased and no bump stands. PA created worktree `../U8G2GL-w1` from `10d604bd` with `extern/u8g2` at 2.36.18; these records are its first commit. Worker spawned on WO1–WO4. |
 | 2026-12-23 | PA moved this plan's paths to the [D-23] layout after L-1b (cblabs-org/u8g2gl#120) merged, as L-1's Q3 ruling directs, and rebased its branch onto `main` @ `6b818075` (after #122 and #123). No design change. |
+| 2026-12-23 | Worker stopped in WO1: the order's "0 → 360 sets the same pixels as `drawCircle`" is false in U8G2 2.36.18. PA ruling 9: keep `drawArc` for full sweeps and test against its own ring. A correction to an acceptance test; behaviour as rulings 2–3 already specify. No design change. |
