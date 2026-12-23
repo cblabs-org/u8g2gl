@@ -30,7 +30,7 @@ work order ("Approve as planned", 2026-12-23) is in its status log (rule 00). Re
   manifests, schema, the tutorials, scenarios and CI workflows (WO4 adds CI).
 - **No downloads at all** beyond `npm ci` from lockfiles: the owner is on a low-bandwidth link.
   **No `arduino-cli`, no PlatformIO.** Scratch in your session scratchpad or `tmp/`. ctest's
-  FetchContent pointed at `/Users/mcneillm/Documents/Projects/U8G2GL/build/_deps/googletest-src`
+  FetchContent pointed at the main checkout's `../U8G2GL/build/_deps/googletest-src`
   with `FETCHCONTENT_FULLY_DISCONNECTED=ON`. Load `u8g2gl-standards`. New files need complete
   summary headers (`node scripts/check-source-headers.mjs`). Run `node scripts/check-home-paths.mjs`
   before each commit. **Suites one at a time.** Verify the branch before every commit. Commits end
