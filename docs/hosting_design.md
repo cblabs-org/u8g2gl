@@ -112,7 +112,7 @@ browser, because the CLI is isomorphic. `InMemoryProjectFileSystem` already exis
 | Generate C++ and download a zip | ✅ | ✅ | ✅ | writes `generated/` |
 | Download as an Arduino sketch | ✅ (H10, needs A-1 WO2 and WO3) | ✅ | ✅ | ✅ through `init`'s Arduino layout (A-1 WO3) |
 | Keeps the project | ❌ in memory only, says so | ✅ the user's own folder | ✅ cloud project | ✅ the user's folder |
-| Cloud projects | ❌ | ✅ optional | ✅ the way to keep work | ❌ (Q15) |
+| Cloud projects | ❌ | ✅ optional | ✅ the way to keep work | ❌ not in H-1 (Q15); the hand-off's "Download project" moves work across |
 | Works offline | ❌ | after first load (Q16) | ❌ | ✅ |
 
 **Arduino users (Q14, decided): the beta programme does not open without a working Arduino
@@ -781,7 +781,7 @@ A short runbook in the repository:
 | **Compile service** | C++ widgets on the hosted canvas, possibly Run | Cloud Run with the gVisor sandbox, per-request isolation, no network access from builds, time and memory limits, a native spend cap, App Check and per-user quotas (signed-in users only). A cold project build is about 5 s locally; cold starts add 20–40 s. Its own workload project and infrastructure layer |
 | Sharing | Read-only share links, then named collaborators | Start with `#` links that carry the project in the URL, which need no server |
 | Passkeys | Faster sign-in | When native support exists (§8.7) |
-| Local designer ↔ account | `npx u8g2gl design` syncs to cloud projects | Q15 |
+| Local designer ↔ account | `npx u8g2gl design` reaches cloud projects | **Q15, decided: not in H-1.** If beta users ask, start with one-off "Import from my account" and "Save to my account", not continuous sync: the local designer edits a real folder, usually under git, and two masters would conflict. Sign-in from `localhost` needs a device-code or loopback OAuth flow and its own allowed domains, a second sign-in path to secure |
 | Gallery | Public projects | Moderation needed, so only if asked for |
 | Waitlist | Gated sign-up | A configuration change in `beforeCreate` (§8.3) |
 
@@ -821,7 +821,7 @@ Each has a recommendation, for review together.
 | Q12 | Old versions: which may write cloud projects; and `/vX.Y/` aliases? | ✅ **Decided 2026-12-23 (owner):** a designer writes a cloud project only if its version rank is at least the last writer's, enforced in the Firestore rules; folder mode opens a newer schema read-only. `/vX.Y/` aliases kept (§7.2, §12) |
 | Q13 | Sign in with Apple | ✅ **Decided 2026-12-23 (owner):** not at launch; added only if beta users ask (§8.2) |
 | Q14 | Does the beta wait for A-1's Arduino sketch export? | ✅ **Decided 2026-12-23 (owner):** yes. The beta programme does not open without a working Arduino sketch download (H10, after A-1 WO2 and WO3), proven by CI compiling a downloaded sketch with `arduino-cli`. The demo may go live sooner (§4, §20) |
-| Q15 | Should the local designer sign in to the account and sync cloud projects? | Not in H-1. A later project, if beta users ask |
+| Q15 | Should the local designer sign in to the account and sync cloud projects? | ✅ **Decided 2026-12-23 (owner):** not in H-1. A later project if beta users ask, starting with one-off import and save rather than sync (§17) |
 | Q16 | Offline use (a service worker) for folder mode | Not at launch. A service worker interacts badly with per-version addresses and the Safari storage rules |
 | Q17 | Whether Terraform can set the email action URL, and the custom email sender | To check in WO-H1. If not, a documented, scripted exception |
 | Q18 | Project naming and the folder: `u8g2gl` folder under the owner's organisation, or no organisation? | Use the existing organisation if there is one; otherwise the bootstrap creates projects without a folder, and the folder is added later |
