@@ -152,11 +152,11 @@ These come from the design spec and are enforced in review:
   differ from the merge base. The goldens are stamped `0.0.0-golden`, so they
   never move on a version bump — a golden diff is always a real output change,
   requiring a generator version bump when unaccompanied by an input change.
-  **Runtime-version coupling**: a runtime minor bump changes the golden's
-  `U8G2GL_REQUIRE_RUNTIME_VERSION` floor, which the check sees as an output
-  change without an input change, forcing a CLI patch bump. This coupling is
-  intentional — runtime and CLI ship together, and the patch bump signals that
-  the generated output changed for a non-input reason (`rules/03`).
+  **Runtime-version coupling**: every runtime version change moves the
+  `U8G2GL_REQUIRE_RUNTIME_AT_LEAST` floor the goldens carry, which the check
+  sees as an output change without an input change, forcing a CLI patch bump.
+  This coupling is intentional — the runtime version is a real input to
+  generated output, just not one inside the fixture directory (`rules/03`).
 - **Honest cost reporting** — §1.3 forbids claims the budget cannot substantiate.
   If a change makes the §18 report inaccurate, the change is wrong.
 - **Zero warnings** under `-Wall -Wextra -Wpedantic`. Not "few". Zero.
@@ -205,7 +205,8 @@ rather than following it.
 
 ## 5. Reference
 
-- **[references/documentation.md](references/documentation.md) — file headers, Doxygen, in-routine breakdowns. Read this one; it is the most frequently violated.**
+- **[references/documentation.md](references/documentation.md) — file headers, export and `Implements:` summaries, Doxygen, in-routine breakdowns. Read this one; it is the most frequently violated.**
+- `node scripts/check-source-headers.mjs` — checks the mechanical half of documentation.md §1 (blocks present, `File:` true, every symbol summarised). Run it before asking for review; a reviewer runs it first.
 - [references/cpp.md](references/cpp.md) — C++ style, memory discipline, file layout, testing
 - [references/typescript.md](references/typescript.md) — CLI and designer standards
 

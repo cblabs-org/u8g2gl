@@ -3,6 +3,15 @@
 Parent: [PROJECT.md](PROJECT.md). Each WO here becomes a `WORKORDER.md` in its PR's
 worktree once the owner approves the decomposition.
 
+## PA rulings (2026-12-23, during L-1a)
+
+1. **The source-layout section of the standards moves from WO1 to WO4.** Written in
+   L-1a, it would describe paths that do not exist until L-1b lands. WO4 writes it
+   alongside the move, so the standards and the tree change together.
+2. **The check joins the reviewer's procedure in WO1, not WO8.** The script exists
+   from L-1a on, and running it in report mode is useful straight away. WO8 only turns
+   the CI step into a failing check.
+
 ---
 
 ## PR L-1a: Standards
@@ -12,9 +21,7 @@ worktree once the owner approves the decomposition.
 Boundary: `.agents/skills/u8g2gl-standards/**`, `.agents/agents/readability-reviewer.md`.
 No source changes.
 
-- [ ] **New §: source layout.** The directory map from PROJECT.md: what goes in each area,
-      where a new widget goes (`src/widgets/<name>/`, with its `.h`, `.cpp` and `.xml`),
-      the umbrella header, and `_private.h` for headers that are not public API.
+- [x] ~~New §: source layout~~: moved to WO4 (PA ruling 1).
 - [ ] **`.cpp` files get a summary block, `Implements:`.** It lists every function the
       file defines, grouped the same way as its header, plus file-scope statics and
       helpers, which no header shows. This is the foundation's rule that the header
@@ -35,7 +42,8 @@ No source changes.
       - `SKILL.md` §4 describes the old `U8G2GL_REQUIRE_RUNTIME_VERSION` minor check.
         It should describe the PATCH floor (`03-versioning.md`).
       - The skill itself cites `WO6, Finding C/D`.
-- [ ] Update `readability-reviewer.md`'s checklist to match.
+- [ ] Update `readability-reviewer.md`'s checklist to match, and add the check as its
+      first step (PA ruling 2).
 
 ### WO2: `scripts/check-source-headers.mjs`, report-only
 
@@ -73,6 +81,11 @@ Boundary: `src/`, `include/` (removed), `CMakeLists.txt`, `library.json`, `wasm/
 - [ ] Move every file with `git mv`. **Rename only.** The diff contains no content change
       except `#include` lines and `File:` lines, so `git log --follow` and blame survive.
       `u8g2gl_internal.h` becomes `core/u8g2gl_private.h`.
+- [ ] **Write the source-layout section of `u8g2gl-standards`** (PA ruling 1): the
+      directory map, what goes in each area, where a new widget goes
+      (`src/widgets/<name>/`, with its `.h`, `.cpp` and `.xml`), the umbrella header,
+      `_private.h` for headers that are not public API, and include paths written
+      from `src/`. Update `cpp.md` §3 to match.
 - [ ] Add the umbrella `src/u8g2gl.h`. It includes every public header except the editor
       header, which is only for `U8G2GL_EDITOR` builds.
 - [ ] Internal includes use paths from `src/` (`#include "core/u8g2gl_obj.h"`), or the
@@ -139,5 +152,5 @@ Boundary: comments in `src/**` only.
 ### WO8: Make the check a failing gate
 
 - [ ] Change the CI step from report-only to a failing check.
-- [ ] Add the check to the `readability-reviewer` procedure, so the reviewer runs it
-      first and spends its judgement on what a script cannot see.
+- [x] ~~Add the check to the `readability-reviewer` procedure~~: done in WO1 (PA
+      ruling 2).

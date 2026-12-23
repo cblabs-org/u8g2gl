@@ -24,8 +24,8 @@ enum u8g2gl_align_t : uint8_t {                // _t suffix, explicit base type
 ```
 
 **Always give enums an explicit base type.** `enum x_t : uint8_t`. An untyped enum
-is `int` — four bytes where one will do. This cost 16 bytes per object before it
-was caught in review (WO6, Finding C).
+is `int` — four bytes where one will do. Untyped enums once cost 16 bytes per
+object before review caught them.
 
 ## 2. Memory discipline
 
@@ -41,8 +41,9 @@ paths — is what makes the §18 budget truthful.
 **Sizes are declared, not assumed.**
 If storage depends on a count — observers, rows, string length — the count is a
 template parameter or a declared capacity, never a global maximum. A global
-constant that over-allocates for everyone is the defect WO6 Finding A/B fixed.
-The generator knows these counts at build time (§13); use that.
+constant over-allocates for every instance that needs less, and the §18 report
+cannot show the waste. The generator knows these counts at build time (§13); use
+that.
 
 **No `std::function` as a stored member.**
 Hidden Small Buffer Optimisation heap allocation. Use a function pointer plus a
@@ -71,7 +72,7 @@ prohibition is on *storing* one.
 
 **Pack structs deliberately.** Order members largest-alignment-first: pointers,
 then 16/32-bit, then bytes and bools. Removing one redundant `bool` from
-`u8g2gl_observer` saved 8 bytes per slot (WO6, Finding D).
+`u8g2gl_observer` saved 8 bytes per slot, because the `bool` forced padding.
 
 **Report sizes.** `Core.SizeOfReport` prints every key `sizeof` so reviews can see
 memory cost without reading code. Add to it when adding a type that is
@@ -95,34 +96,11 @@ test/stubs/U8G2lib.h            // the single authoritative U8G2 stub
 
 ## 4. File headers
 
-Every `.h` and `.cpp` begins with a header block. **The runtime currently lacks
-these entirely** — they should be added as files are touched. Full specification,
-including the exported-symbol list and the other three documentation layers, is in
-[documentation.md](documentation.md).
-
-```cpp
-/*
- * U8G2GL — declarative UI for U8G2 monochrome displays
- * Copyright (c) 2026 Matt McNeill (CB Labs)
- *
- * https://github.com/cblabs-org/u8g2gl
- *
- * SPDX-License-Identifier: MIT
- *
- * File: include/u8g2gl/u8g2gl_obj.h
- * Description: Base object — coordinates, flags, parent index, style, and the
- *              virtual tick/render lifecycle.
- *
- * Exported Classes:
- * - u8g2gl_obj: base class for every visual element
- *     Lifecycle:  tick(), render(), render_animation_update()
- *     Geometry:   set_coords(), get_x/y/w/h()
- *     Binding:    bind_text(), bind_flag_if_*()
- */
-```
-
-The **Exported Classes** list is the point — it lets a reader learn a header's API
-without reading it. Group by concern.
+Every `.h` and `.cpp` begins with a header block: a `Purpose:`, a `Description:`,
+and a summary of every symbol the file exports (`.h`) or implements (`.cpp`). The
+one specification and the one template are in
+[documentation.md §1](documentation.md); this file deliberately carries no copy,
+because two templates drift.
 
 ## 5. Documentation
 
@@ -141,8 +119,7 @@ GoogleTest, host build, no hardware. `cmake -S . -B build -DU8G2GL_BUILD_TESTS=O
 - **Every behavioural change gets a test.** Sizing changes get a `sizeof`
   assertion, so a regression is caught rather than discovered in a budget report.
 - **Do not weaken an existing test to make a change pass.** If one legitimately
-  must change, say which and why in the commit message. WO6 changed two, both
-  documented.
+  must change, say which and why in the commit message.
 - Tests must pass on a **clean clone** of the branch, not merely in a working
   tree. A commit whose tests only pass with uncommitted changes present is
   broken — this happened once and was repaired by squashing.

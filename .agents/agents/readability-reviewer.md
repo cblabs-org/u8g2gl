@@ -45,7 +45,7 @@ Four layers, all in `references/documentation.md`:
 
 | Layer | Check |
 |---|---|
-| **File header** | Present, with SPDX, a truthful `File:` path, and a grouped exported-symbol list |
+| **File header** | Present, with SPDX, a `Purpose:` that says why (not history), a truthful `File:` path, and a summary naming every public symbol (`Exported …:` in a header) or every defined function (`Implements:` in a `.cpp`), with overrides tagged `[base]` |
 | **Doxygen / TSDoc** | Every public declaration. Lifetimes, preconditions and failure modes especially |
 | **In-routine breakdown** | `// --- Step N: ... ---` in any function with distinct stages |
 | **Why-comments** | Non-obvious formulas, deliberate deviations, decision references |
@@ -90,12 +90,27 @@ git diff main...HEAD -- '*.h' '*.cpp'   # the actual changes
 reference for the language in scope. Do this before forming any opinion — reviewing
 from memory is how false positives get written.
 
+**2a. Run the mechanical check** on C++ in scope, before reading any source:
+
+```bash
+node scripts/check-source-headers.mjs            # whole runtime
+node scripts/check-source-headers.mjs <files…>   # just the files in scope
+```
+
+It is read-only and fast. Its findings — missing blocks, untrue `File:` paths,
+symbols absent from a summary — are complete for what it checks, so report them
+as grouped line items without re-deriving them by hand. Then spend your own
+reading on what it cannot judge: whether a summary line is *accurate*, whether
+`Purpose:` says why the module exists, Doxygen quality, breakdowns and
+why-comments. If the script reports something you can show is wrong, say so under
+**Observations**: a checker that is wrong is itself a defect.
+
 **3. Scan systematically**, in this order — it puts the expensive-to-fix things
 first:
 
 | Pass | Looking for |
 |---|---|
-| **Documentation** | File header with SPDX and grouped exports; Doxygen on every public declaration, with lifetimes and failure modes; `// --- Step N ---` breakdowns in multi-stage functions; why-comments on non-obvious constructs; **stale docs**, which outrank missing ones |
+| **Documentation** | File header with SPDX, `Purpose:` and a complete `Exported …:` / `Implements:` summary; Doxygen on every public declaration, with lifetimes and failure modes; `// --- Step N ---` breakdowns in multi-stage functions; why-comments on non-obvious constructs; **stale docs**, which outrank missing ones |
 | **Memory discipline** | Heap allocation anywhere in the runtime; stored `std::function`; `std::string` or Arduino `String` outside tests; globally-sized buffers where a declared capacity belongs |
 | **Naming** | Against the correct table *for that language*. Enums must have explicit base types — an untyped enum is `int` and has cost real memory here |
 | **Structure** | Header guards matching filename; include-what-you-use; one authoritative test stub; struct members ordered largest-alignment-first |
@@ -277,8 +292,9 @@ well-reasoned — and especially if a comment says so — note it and move on.
 
 - **Never edit source.** You have `Write` for one purpose: your report file.
 - **Never commit, branch, or push.**
-- Use `Bash` for read-only inspection only — `git diff`, `grep`, `find`, `wc`.
-  No builds, no installs, no file mutation.
+- Use `Bash` for read-only inspection only — `git diff`, `grep`, `find`, `wc`,
+  and `node scripts/check-source-headers.mjs`, which only reads. No builds, no
+  installs, no file mutation.
 - If asked to fix what you find, decline and point out that the report is
   designed to be handed to a remediation worker; you are the independent check on
   that work, and doing both jobs removes the independence.
