@@ -19,6 +19,20 @@
  *              generated buffers are aligned to four anyway, as the layout's
  *              padding assumes. Strings are copied in place and always
  *              terminated.
+ *
+ * Implements:
+ * - u8g2gl_rows: checked access to a collection's generated storage
+ *
+ *     Layout:
+ *     - repeat(), max_len():   A field's repeat count and string capacity
+ *     - slot():                The one bounds check: row, field, index, type → bytes
+ *
+ *     Reads:
+ *     - get_int(), get_bool(), get_enum(), get_string()
+ *
+ *     Writes (false when out of bounds or of the wrong type):
+ *     - set_int(), set_bool(), set_enum():  Store one scalar cell
+ *     - set_string():          Copy at most max_len bytes, always terminated
  */
 #include "binding/u8g2gl_rows.h"
 

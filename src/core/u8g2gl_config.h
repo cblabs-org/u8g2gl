@@ -62,6 +62,7 @@
  * - U8G2GL_BUILTIN_BINDING_SLOTS: Slots in the runtime's built-in binding pool,
  *   used until a pool is set
  * - U8G2GL_SCREEN_STACK_DEPTH: Screens `<screen_back_event>` can return through (§12.3)
+ * - U8G2GL_DEFAULT_OBSERVERS: Observer slots in a subject that names no capacity
  *
  * Consumed Macros:
  * - U8G2GL_GENERATED_CONFIG: Quoted name of the project's generated capacity header

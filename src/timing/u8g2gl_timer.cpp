@@ -18,6 +18,21 @@
  *              LVGL-named operations, the destructor that unlinks, and
  *              u8g2gl_timer_handler(), which ui_handler() calls first in every
  *              loop.
+ *
+ * Implements:
+ * File scope:
+ * - s_head:                            The list head; every timer is the host's
+ * - s_list_changed, s_running:         The handler's guards while a callback runs
+ * - u8g2gl_timer_clamp_period():       A zero period becomes 1 ms
+ *
+ * Timers:
+ * - u8g2gl_timer_init(), u8g2gl_timer_delete(): Link and schedule; unlink
+ * - ~u8g2gl_timer():                  Unlink on destruction
+ * - u8g2gl_timer_pause(), u8g2gl_timer_resume()
+ * - u8g2gl_timer_set_period(), u8g2gl_timer_set_repeat_count()
+ * - u8g2gl_timer_ready(), u8g2gl_timer_reset(): Due now; restart the interval
+ * - u8g2gl_timer_get_user_data()
+ * - u8g2gl_timer_handler():            Run every due timer once; return the delay
  */
 #include "timing/u8g2gl_timer.h"
 #include "core/u8g2gl_core.h"

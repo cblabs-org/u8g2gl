@@ -22,6 +22,25 @@
  *              ancestors' child-event hooks), the child-event scopes input
  *              runs in, and the fixed-depth stack of (screen, focus position)
  *              behind load and back
+ *
+ * Implements:
+ * File scope:
+ * - s_stack, s_stack_depth:            The fixed-depth screen stack
+ * - focusable():                       Whether a ring position may take focus now
+ * - focus_at():                        Move focus to a ring position, or nowhere
+ * - first_focusable():                 The first focusable position from either end
+ * - move_focus():                      One step forward or back, wrapped or not
+ * - run_events():                      An object's events for a trigger, in table order
+ * - press_focused():                   The focused member's own response, then its events
+ *
+ * Focus and dispatch:
+ * - u8g2gl_focus_enter(), u8g2gl_focus_leave(): Focus a screen on entry; undo it on exit
+ * - u8g2gl_dispatch():                 One input event onto the active screen's ring
+ * - u8g2gl_get_focused()
+ *
+ * Screen stack:
+ * - u8g2gl_screen_load(), u8g2gl_screen_back()
+ * - u8g2gl_screen_stack_depth(), u8g2gl_screen_stack_clear()
  */
 #include "input/u8g2gl_input.h"
 #include "core/u8g2gl_config.h"

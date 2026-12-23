@@ -24,15 +24,31 @@
  *              per-subject capacity at no code-size cost
  *
  * Exported Classes:
- * - u8g2gl_subject_int_base / u8g2gl_subject_int: int subject
- * - u8g2gl_subject_string_base / u8g2gl_subject_string: string subject
- * - u8g2gl_subject_bool_base / u8g2gl_subject_bool: bool subject
- * - u8g2gl_subject_time_base / u8g2gl_subject_time: time subject
+ * - u8g2gl_subject_int_base, u8g2gl_subject_int_n, u8g2gl_subject_int: int subject
+ * - u8g2gl_subject_string_base, u8g2gl_subject_string_n, u8g2gl_subject_string:
+ *   string subject
+ * - u8g2gl_subject_bool_base, u8g2gl_subject_bool_n, u8g2gl_subject_bool: bool subject
+ * - u8g2gl_subject_time_base, u8g2gl_subject_time_n, u8g2gl_subject_time: time subject
  *
- *     Subject API:
- *     - get(): Get current value
- *     - set(): Set value and notify observers
- *     - add_observer(): Register an observer callback
+ *     Each _base holds the logic, each _n template the storage for N
+ *     observers, and each unsuffixed name is the _n with default capacity.
+ *
+ *     Subject API (every _base):
+ *     - get():               Get current value
+ *     - set():               Set value and notify observers, if it changed
+ *     - add_observer(), remove_observer(): Register or unregister a callback
+ *     - notify():            Fire every observer regardless
+ *
+ *     String subject (u8g2gl_subject_string_base):
+ *     - init():              Set the usable length, capped at the buffer
+ *     - get_max_len():       The truncation limit, in characters
+ *     - get_capacity():      The buffer's size in bytes
+ *
+ * Exported Types:
+ * - u8g2gl_subject_type_t: Which of the four subject types a pointer is (§8.1)
+ * - u8g2gl_binding_op_t:   A flag binding's comparison (§8.4)
+ * - u8g2gl_observer_cb:    The callback a subject calls on a change
+ * - u8g2gl_observer:       One registration: user_data and cb
  */
 #ifndef U8G2GL_SUBJECT_H
 #define U8G2GL_SUBJECT_H

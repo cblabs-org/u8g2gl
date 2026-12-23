@@ -46,8 +46,8 @@
  *     - drawn_glyph(): The codepoint render() draws, or 0 for none
  *
  *     Lifecycle (overrides):
- *     - tick():   Advance animation state; always returns U8G2GL_IDLE
- *     - render(): Draw glyph using U8G2 drawGlyph, placed by align and valign
+ *     - tick():   Advance animation state; always returns U8G2GL_IDLE [u8g2gl_obj]
+ *     - render(): Draw glyph using U8G2 drawGlyph, placed by align and valign [u8g2gl_obj]
  */
 #ifndef U8G2GL_GLYPH_H
 #define U8G2GL_GLYPH_H

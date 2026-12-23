@@ -49,6 +49,10 @@
  *
  * Exported Classes:
  * - u8g2gl_state_saver: RAII guard — save, establish, restore
+ *
+ * Declared (U8G2's, not defined here):
+ * - u8g2_font_calc_vref_top(): U8G2's own top-position function, which u8g2.h
+ *                              defines but does not declare
  */
 #ifndef U8G2GL_STATE_SAVER_H
 #define U8G2GL_STATE_SAVER_H

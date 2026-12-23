@@ -31,6 +31,37 @@
  *              u8g2gl_nested_clip, the narrow-and-restore widget code uses
  *              inside that clip, and u8g2gl_event_scope, the reference to the
  *              tree whose child events can be delivered now
+ *
+ * Implements:
+ * File scope:
+ * - s_tick_cb, s_active_screen:        The application's clock and the screen driven
+ * - s_resume_cb, s_resume_user_data:   The hook that wakes a sleeping loop
+ * - s_in_handler:                      Suppresses that hook while ui_handler() runs
+ * - s_event_scope:                     The innermost open child-event scope
+ * - mark_screen_dirty():               The one place a screen becomes dirty
+ * - draw_style_outline():              A style's `border` frame on the object's box
+ * - u8g2gl_sleep_after_frame():        A deadline less the time the frame took
+ *
+ * Time and wake-up:
+ * - u8g2gl_set_tick_cb(), u8g2gl_tick_now()
+ * - u8g2gl_set_resume_cb(), u8g2gl_resume_notify()
+ *
+ * Screens and the dirty gate:
+ * - u8g2gl_activate_screen():          Switch screens, deactivate before activate
+ * - u8g2gl_set_active_screen(), u8g2gl_get_active_screen()
+ * - u8g2gl_mark_dirty(), u8g2gl_frame_dirty_observer()
+ *
+ * Child-event scope:
+ * - u8g2gl_event_scope: current(), objs(), parents(), count()
+ *
+ * Rendering and clipping:
+ * - u8g2gl_render_object():            One object under visibility, clip and state guard
+ * - u8g2gl_repaint_object():           The same, outside the frame
+ * - u8g2gl_get_clip(), u8g2gl_apply_clip(): Read and set the clip window
+ *
+ * The frame:
+ * - ui_handler():                      Timers, ticks, render if dirty, sleep hint
+ * - ui_handler_run_in_period():        ui_handler() at most once per period
  */
 #include "core/u8g2gl_core.h"
 #include "core/u8g2gl_coord.h"
