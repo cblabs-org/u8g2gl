@@ -89,6 +89,18 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-23	runtime v0.28.xx	U8G2GL
+  * 0.28.2: An Arduino IDE library. scripts/build-arduino-library.mjs
+    writes u8g2gl-runtime-0.28.2.zip, one U8G2GL/ folder in Arduino's 1.5
+    format: a generated library.properties (version from the runtime's
+    files, depends=U8g2, architectures=esp32,rp2040,mbed_rp2040,
+    includes=u8g2gl.h), src/ as the runtime's tree less the element
+    manifests and src/editor/, LICENSE, THIRD-PARTY-NOTICES.md and a
+    README. The ZIP is deterministic. --host-compile compiles the copy and
+    a sketch with only the IDE's include path. release-version.mjs check
+    refuses a runtime tag whose library.properties would state another
+    version. AVR is not supported (C++17 and the C++ standard library);
+    the IDE warns. docs/reference/arduino-library.md. No C++ changes.
+    Built and tested against U8G2 2.36.18.
   * 0.28.0: The runtime is laid out by module ([D-23]): src/core,
     src/style, src/binding, src/timing, src/input, src/draw, src/editor,
     and one folder per widget, src/widgets/<name>/, holding its header,
@@ -132,6 +144,8 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-23	cli v0.46.xx	U8G2GL
+  * 0.46.3: Generated code's runtime floor is 0.28.2, because the
+    runtime moved (the Arduino library ZIP). No generator change.
   * 0.46.1: One version module, src/core/version/semver.ts, exported from
     core: strict parsing and formatting of versions, release tags and
     schema versions, SemVer precedence, the schema and runtime
