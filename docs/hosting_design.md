@@ -603,7 +603,17 @@ checked; if not, step 2 for Hosting is triggered by the budget only **[verify]**
 functions, the Gemini API and Vertex AI. They're used for the events function now and the compile
 service later. Firebase Hosting, Firestore and Storage are not covered, hence the functions above.
 
-**Thresholds** are Q4.
+**Thresholds (decided 2026-12-23, owner, Q4):**
+
+| | Prod | Dev |
+|---|---|---|
+| Monthly budget | $50 | $10 |
+| Step 1: alerts | $25, $45, $50 (50%, 90%, 100%) | $5, $9, $10 |
+| Step 2: targeted stop | $60 (120%) | $12 |
+| Step 3: unlink billing from that project | $100 (200%) | $20 |
+
+Budget data arrives late, so the actual spend when a step fires can run a few hours past its
+figure. Revisit the figures after the first month of real data.
 
 ---
 
@@ -699,7 +709,7 @@ Each has a recommendation, for review together.
 | Q1 | Designer subdomain: `design.` or `designer.`? | ✅ **Decided 2026-12-23 (owner): `design.u8g2gl.com`** |
 | Q2 | Where the documentation lives | ✅ **Decided 2026-12-23 (owner): in the repository only.** For the beta, the landing page links to it on GitHub. Publishing the same files at `u8g2gl.com/docs/` comes later (§5.1) |
 | Q3 | Landing page content and look | ✅ **Decided 2026-12-23 (owner):** a simple static page drafted in WO-H9 for the owner's review. "Try it now" opens the demo, with "Join the beta" and "Use it locally" alongside. A **Learn** section lists the tutorials as D-1 delivers them. No embedded designer (§5.3) |
-| Q4 | Kill-switch figures: the monthly budget, and the step 2 and step 3 multipliers | $25 a month for prod and $10 for dev; step 2 at 120%, step 3 at 200%. Revisit after a month of real data |
+| Q4 | Kill-switch figures: the monthly budget, and the step 2 and step 3 multipliers | ✅ **Decided 2026-12-23 (owner): prod $50 a month, dev $10.** Alerts at 50%, 90% and 100%, step 2 at 120%, step 3 at 200% (§14). Revisit after a month of real data |
 | Q5 | Identity in dev: separate providers and OAuth apps for dev? | Yes. A separate GitHub OAuth app for dev, so dev can never sign in to prod users' data |
 | Q6 | What deploys to dev, and with what approval? | Merges to `main` deploy to dev automatically; only prod needs the owner's approval. The landing site follows the same pattern |
 | Q7 | Analytics: own cookie-free events only, or also Google Analytics with a consent banner? | Our own events only. Confirm whether aggregate events with no identifiers need consent under PECR, or only a notice **[verify]** |
