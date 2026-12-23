@@ -33,6 +33,7 @@
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { CPP_KEYWORDS } from '../schema/cpp-keywords.js';
+import { acceptedSchemasBefore } from '../schema/schema-version.js';
 import { hasOwnClass } from '../manifest/hybrid.js';
 import {
   DATA_FIELD_TYPES,
@@ -46,12 +47,8 @@ import {
 /** The first schema version whose `<api>` may carry `<data>`. */
 export const DATA_SINCE = '0.7';
 
-/**
- * The accepted schema versions that predate `<data>`, kept with DATA_SINCE on
- * the same rule as validate-schema.ts's BEFORE_PALETTE_METADATA: every accepted
- * version below it belongs here.
- */
-export const BEFORE_DATA: ReadonlySet<string> = new Set(['0.4', '0.5', '0.6']);
+/** The accepted schema versions that predate `<data>`. */
+export const BEFORE_DATA: ReadonlySet<string> = acceptedSchemasBefore(DATA_SINCE);
 
 /** Every `PropType`, so a field type outside them is unknown rather than merely refused. */
 const PROP_TYPES: readonly PropType[] = ['int', 'bool', 'string', 'enum', 'font', 'image', 'subject', 'style', 'color'];

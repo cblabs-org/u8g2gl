@@ -132,6 +132,18 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-23	cli v0.46.xx	U8G2GL
+  * 0.46.1: One version module, src/core/version/semver.ts, exported from
+    core: strict parsing and formatting of versions, release tags and
+    schema versions, SemVer precedence, the schema and runtime
+    compatibility rules of u8g2gl_version.h (a test evaluates the
+    header's own static_assert conditions against them), and the version
+    rank, a 15-digit decimal integer (MAJOR 3, MINOR 4, PATCH 4, channel
+    1, PRE_NUM 3 digits; channels dev 2, beta 4, rc 6, stable 9) whose
+    numeric order is SemVer's, for comparing versions where only numbers
+    compare. An unknown channel or a field past its limit is refused,
+    never read as stable or wrapped. The validator derives the accepted
+    schema versions that predate each feature from the accepted list
+    instead of four hand-kept sets; what it reports is unchanged.
   * 0.46.0: Generates for the module layout of runtime 0.28 ([D-23]).
     Each framework class's header is found from the folder its manifest
     sits in, recorded per manifest in the bundle as its path under the
