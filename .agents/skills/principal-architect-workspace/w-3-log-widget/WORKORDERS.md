@@ -15,6 +15,13 @@ You are a senior engineer and execution-focused worker, not the Principal Archit
 **Parent project:** `w-3-log-widget` ([PROJECT.md](PROJECT.md)). Its rulings are binding. The
 owner's approval, with `bind_line` and no schema bump, is in its status log (rule 00).
 
+**Since approval: the runtime's layout and header gate (L-1, [D-23]).** Paths in this
+order are the new ones. Every header sits beside its source under `src/`, and includes
+are written from `src/` (`#include "core/u8g2gl_coord.h"`). Each new or changed `.cpp`
+needs an `Implements:` summary and each header a complete `Exported …:` list
+(u8g2gl-standards documentation.md §1). `node scripts/check-source-headers.mjs` must report
+zero findings, because CI fails on any.
+
 **Read first:**
 - `extern/u8g2/csrc/u8log.c` and `u8log_u8g2.c`, and `U8G2LOG` in `extern/u8g2/cppsrc/U8g2lib.h`
 - `u8g2gl_label` (a widget with a font and a string binding) and `u8g2gl_progress_bar` (the
@@ -24,7 +31,7 @@ owner's approval, with `bind_line` and no schema bump, is in its status log (rul
 
 # Where you work
 
-- **Worktree:** `../U8G2GL-w3`, starting on `u8g2gl-w3/wo1-log` from `origin/main` @ `10d604bd`, no upstream. `extern/u8g2` (2.36.18) is already
+- **Worktree:** `../U8G2GL-w3`, starting on `u8g2gl-w3/wo1-log` from `origin/main` @ `6b818075`, no upstream. `extern/u8g2` (2.36.18) is already
   checked out.
   - Its first commit is these PA records.
   - For each later WO, `git checkout -b u8g2gl-w3/woN-<name>` from the previous tip.
@@ -50,8 +57,8 @@ owner's approval, with `bind_line` and no schema bump, is in its status log (rul
 
 # WO1 — runtime (`u8g2gl-w3/wo1-log`)
 
-**Boundary:** `include/u8g2gl/u8g2gl_log.h`, `src/u8g2gl_log.cpp`, `CMakeLists.txt`'s runtime
-sources, `include/u8g2gl/manifests/u8g2gl_log.xml`, `wasm/CMakeLists.txt`,
+**Boundary:** `src/widgets/log/u8g2gl_log.h`, `src/widgets/log/u8g2gl_log.cpp`, `CMakeLists.txt`'s runtime
+sources, `src/widgets/log/u8g2gl_log.xml`, `wasm/CMakeLists.txt`,
 `test/CMakeLists.txt`, `test/stubs/U8g2lib.h`, and new tests.
 
 - [ ] `u8g2gl_log`, extending `u8g2gl_obj`, wraps a `u8log_t` (ruling 1).

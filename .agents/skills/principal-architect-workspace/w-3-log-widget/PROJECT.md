@@ -100,8 +100,8 @@ Application code also writes directly: `ui.boot.print(…)`, `println(…)`, `pr
 
 ## Boundary
 
-- `include/u8g2gl/u8g2gl_log.h`, `src/u8g2gl_log.cpp`, `CMakeLists.txt`'s runtime sources,
-  `include/u8g2gl/manifests/u8g2gl_log.xml`
+- `src/widgets/log/u8g2gl_log.h`, `src/widgets/log/u8g2gl_log.cpp`, `CMakeLists.txt`'s runtime sources,
+  `src/widgets/log/u8g2gl_log.xml`
 - `wasm/CMakeLists.txt`, `test/CMakeLists.txt`, `test/stubs/U8g2lib.h`, new tests
 - `cli/`: manifests, validator, generator storage emission, the memory report, fixtures, goldens
 - `designer/`: scenario and tests only
@@ -129,3 +129,4 @@ Schema: unchanged (owner).
 | 2026-12-17 | Drafted from the owner's chat decisions. Awaiting approval. |
 | 2026-12-17 | Owner, verbatim: "Approved, proceed" — answering the PA's question "Do you approve the W-1, W-2 and W-3 work-order breakdowns as drafted, with no schema bump and `bind_line` on the log?". This covers the decomposition, the `W-` ids, no schema bump (0.7 unreleased: no `runtime-v*`/`cli-v*` tag on `origin`) and `bind_line`. |
 | 2026-12-17 | S-1 merged (#106, #107; `main` @ `10d604bd`). Owner, verbatim: "Wait for S-1", then "proceed". No `runtime-v*`/`cli-v*` tag on `origin`, so schema 0.7 is still unreleased and no bump stands. PA created worktree `../U8G2GL-w3` from `10d604bd` with `extern/u8g2` at 2.36.18; these records are its first commit. Worker spawned on WO1–WO4. |
+| 2026-12-23 | PA moved this plan's paths to the [D-23] layout after L-1b (cblabs-org/u8g2gl#120) merged, as L-1's Q3 ruling directs, and rebased its branch onto `main` @ `6b818075` (after #122 and #123). No design change. |
