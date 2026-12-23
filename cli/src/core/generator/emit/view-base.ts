@@ -15,9 +15,12 @@
  * Description: One header per hybrid manifest the project declares, in the
  *              registry's declaration order, flat in the output directory
  *              beside `ui.hpp` and the screen units: generated units are laid
- *              out that way already, a PlatformIO build puts that directory on
- *              the include path (`-I generated`, §16), and the file is named
- *              after its class as every runtime and widget header is ([D-12]).
+ *              out that way already, and the file is named after its class as
+ *              every runtime and widget header is ([D-12]). The author's class
+ *              includes it by its path from the class's folder
+ *              (`../../generated/<name>_view.hpp`), and it includes a project
+ *              class by the path from the output directory, so no build needs
+ *              `-I` for either (A-1 WO3: the Arduino IDE has none).
  *              The members are `hybrid.ts`'s viewMembers(), the same list
  *              realisation marks `typed_child_pointer` and the screen unit's
  *              `u8g2gl_attach_view()` call passes, in the same order.
@@ -49,7 +52,7 @@
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../schema/diagnostic.js';
 import type { BindDef, PropDef, WidgetManifest } from '../../schema/widget-manifest.js';
 import { isHybrid, viewBaseClassName, viewMembers, type ManifestRegistry, type ViewMember } from '../../manifest/index.js';
-import { classOf } from './screen-model.js';
+import { classInclude, classOf } from './screen-model.js';
 import { includeBlock, section } from './unit.js';
 
 /** The method generated init calls to hand a hybrid its `<view>`'s elements. */
@@ -70,12 +73,17 @@ export interface ViewBaseFile {
 // A member's pointee class and the include that declares it.
 //   member    — the element
 //   manifests — the registry; viewMembers() listed only tags it knows
-function memberClass(member: ViewMember, manifests: ManifestRegistry): { readonly name: string; readonly include: string } {
+//   outputDir — the directory the header is written to, for the include
+function memberClass(
+  member: ViewMember,
+  manifests: ManifestRegistry,
+  outputDir: string,
+): { readonly name: string; readonly include: string } {
   const manifest = manifests.get(member.tag);
   if (manifest === undefined) {
     throw new Error(`<${member.tag}> '${member.name}' has no manifest; viewMembers() lists only known tags.`);
   }
-  return classOf(manifest);
+  return { name: classOf(manifest).name, include: classInclude(manifest, outputDir) };
 }
 
 /** One `<bind prop="x">`, with the prop whose setter its observer calls. */
@@ -168,15 +176,16 @@ function collision(manifest: WidgetManifest, base: string): Diagnostic {
 //   manifest  — the hybrid, as declared
 //   manifests — the registry, for each member's class and the base's header
 //   stamp     — the header stamp, already rendered for the manifest's file
-function headerFor(manifest: WidgetManifest, manifests: ManifestRegistry, stamp: string): string {
+//   outputDir — the directory the header is written to, for its includes
+function headerFor(manifest: WidgetManifest, manifests: ManifestRegistry, stamp: string, outputDir: string): string {
   // --- Step 1: The class it extends, and each member's class ---
   const base = viewBaseClassName(manifest.name);
   const extended = manifests.get(manifest.extends ?? '');
   if (extended === undefined) {
     throw new Error(`<${manifest.name}> extends '${manifest.extends ?? ''}', which the registry refuses.`);
   }
-  const baseClass = classOf(extended);
-  const members = viewMembers(manifest, manifests).map((member) => ({ member, cls: memberClass(member, manifests) }));
+  const baseClass = { name: classOf(extended).name, include: classInclude(extended, outputDir) };
+  const members = viewMembers(manifest, manifests).map((member) => ({ member, cls: memberClass(member, manifests, outputDir) }));
   const bound = propBindings(manifest);
   const guard = `${base.toUpperCase()}_HPP`;
   const source = manifest.loc?.file ?? `widgets/${manifest.name}/${manifest.name}.xml`;
@@ -255,6 +264,9 @@ function headerFor(manifest: WidgetManifest, manifests: ManifestRegistry, stamp:
  *                  order, are the candidates, so the file order is stable
  *                  (§13.9).
  * @param stampFor  The header stamp for a manifest's file.
+ * @param outputDir The project's output directory, which the headers are
+ *                  written to: a project class a header names is included
+ *                  by its path relative to it (A-1 WO3).
  * @return One header per hybrid, in declaration order, and a
  *         `U8G2GL_GENERATED_NAME_COLLISION` for each whose base class name is
  *         another element's tag (that hybrid then gets no header).
@@ -262,6 +274,7 @@ function headerFor(manifest: WidgetManifest, manifests: ManifestRegistry, stamp:
 export function emitViewBaseHeaders(
   manifests: ManifestRegistry,
   stampFor: (source: string) => string,
+  outputDir: string,
 ): { readonly files: readonly ViewBaseFile[]; readonly diagnostics: readonly Diagnostic[] } {
   const files: ViewBaseFile[] = [];
   const diagnostics: Diagnostic[] = [];
@@ -274,7 +287,7 @@ export function emitViewBaseHeaders(
       continue;
     }
     const source = manifest.loc?.file ?? `widgets/${manifest.name}/${manifest.name}.xml`;
-    files.push({ path: viewBasePath(manifest.name), content: headerFor(manifest, manifests, stampFor(source)) });
+    files.push({ path: viewBasePath(manifest.name), content: headerFor(manifest, manifests, stampFor(source), outputDir) });
   }
   return { files, diagnostics };
 }

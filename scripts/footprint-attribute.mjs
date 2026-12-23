@@ -259,8 +259,12 @@ export function classifyInput(input, symbol, elements) {
   }
   if (rel.startsWith('test/footprint/src/')) return { category: 'application' };
 
-  const isGenerated = rel.startsWith('test/footprint/generated/');
-  const isWidget = rel.startsWith('test/scenarios/') && rel.includes('/widgets/');
+  // A scenario's widget classes are copied beside its generated code (A-1 WO3:
+  // they include each other by relative paths), so a widget is one under
+  // either tree's widgets/; everything else under footprint/generated/ is
+  // generated code.
+  const isWidget = (rel.startsWith('test/scenarios/') || rel.startsWith('test/footprint/generated/')) && rel.includes('/widgets/');
+  const isGenerated = rel.startsWith('test/footprint/generated/') && !isWidget;
   const isRuntime = rel.startsWith('src/');
   if (!isGenerated && !isWidget && !isRuntime) return { category: 'toolchain' };
 

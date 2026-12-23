@@ -30,7 +30,10 @@ my-project/
 └── generated/                 what `u8g2gl generate` writes; never edit it
 ```
 
-`u8g2gl init` writes the first three. Only `u8g2gl.xml` is required, but a
+`u8g2gl init` writes the first three. In an Arduino sketch or a PlatformIO
+project (`u8g2gl init --arduino` or `--platformio`) the same tree sits in the
+sketch's `src/u8g2gl/`, where both builds compile it; see
+[sketch layouts](cli.md#sketch-layouts---arduino-and---platformio). Only `u8g2gl.xml` is required, but a
 project draws nothing without a screen. The CLI reads exactly these places and
 says so when it passes over a file it does not read
 (`U8G2GL_SCREEN_FILE_SKIPPED`, a warning): a screen file not named
@@ -378,6 +381,23 @@ view. A `<bind prop>` makes the generator write the binding too: here
 ```xml
 <wd_status name="status" x="0" y="0" width="#screen_width" height="10" bind_signal="temperature" />
 ```
+
+The class's header includes its base **by its path from the class's folder**,
+and the generated code includes the header by its path from `<output dir>`.
+No build puts `generated/` or a widget's folder on the include path, so the
+Arduino IDE builds the project as PlatformIO and CMake do:
+
+```cpp
+// widgets/wd_status/wd_status.hpp
+#include "../../generated/wd_status_view.hpp"
+
+// generated/ui_screen_home.cpp, written by u8g2gl generate
+#include "../widgets/wd_status/wd_status.hpp"
+```
+
+New widget… in the designer writes the include for you. A header whose
+include does not reach `<output dir>/<name>_view.hpp` is
+`U8G2GL_VIEW_BASE_INCLUDE`, an error that gives the line to write.
 
 ### The manifest
 

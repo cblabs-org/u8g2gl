@@ -6,9 +6,9 @@
 
 #include "ui.hpp"
 
+#include "../widgets/wd_new_cpp/wd_new_cpp.hpp"
+#include "../widgets/wd_new_hybrid/wd_new_hybrid.hpp"
 #include "core/u8g2gl_obj.h"
-#include "wd_new_cpp.hpp"
-#include "wd_new_hybrid.hpp"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static u8g2gl_obj ui_obj_layout_1;  // 0  composite container

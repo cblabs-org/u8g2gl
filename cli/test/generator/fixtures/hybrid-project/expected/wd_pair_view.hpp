@@ -7,8 +7,8 @@
 #ifndef WD_PAIR_VIEW_HPP
 #define WD_PAIR_VIEW_HPP
 
+#include "../widgets/wd_meter/wd_meter.hpp"
 #include "core/u8g2gl_obj.h"
-#include "wd_meter.hpp"
 #include "widgets/label/u8g2gl_label.h"
 
 // --- <wd_pair>'s <view>, as members (design_spec §6.5) ---

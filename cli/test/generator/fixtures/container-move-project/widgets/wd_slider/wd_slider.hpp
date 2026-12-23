@@ -22,7 +22,7 @@
 #include <cstdint>
 
 #include "binding/u8g2gl_rows.h"
-#include "wd_slider_view.hpp"
+#include "../../generated/wd_slider_view.hpp"
 
 /**
  * @brief A tray holding a label, a drawn mark and two bound elements, which

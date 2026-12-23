@@ -47,7 +47,7 @@ import { buildGenerateReport, type GenerateReport } from '../core/generator/repo
 import { findTargetDisplay } from '../core/resolver/index.js';
 import { formatBudgetReport } from './format-budget.js';
 import type { Diagnostic } from '../core/schema/diagnostic.js';
-import { checkWidgetAssetSymbols, compareDiagnostics, type CheckedTarget } from '../core/validator/index.js';
+import { checkViewBaseIncludes, checkWidgetAssetSymbols, compareDiagnostics, type CheckedTarget } from '../core/validator/index.js';
 import {
   identifyDisplay,
   sourceDisplay,
@@ -56,8 +56,9 @@ import {
   type SourceConstraints,
   type FitsTarget,
 } from '../core/catalogue/query.js';
-import { constructorSnippet } from '../core/catalogue/snippet.js';
+import { constructorSnippet, DEFAULT_FIRST_SCREEN } from '../core/catalogue/snippet.js';
 import { ROTATION_VALUES } from '../core/schema/project-vocabulary.js';
+import { EDITOR_OUTPUT_SUFFIX, editorOutputDirOf, outputDirOf } from '../core/schema/project-layout.js';
 import type { BusFamily } from '../core/schema/display-record.js';
 import { formatDiagnostics } from './format-diagnostic.js';
 import {
@@ -78,12 +79,10 @@ import { readWidgetSources } from './design/build/prepare-build.js';
 import { lookupSetup } from './display-setup.js';
 import { parseInitArgs, runInitCommand } from './init-command.js';
 import { planGeneratedWrite, writeGenerated, type FileChange } from './write-generated.js';
+import { findProject } from './find-project.js';
 
 /** List of recognized subcommands for U8G2GL CLI. */
 const KNOWN_COMMANDS = ['init', 'validate', 'find', 'catalogue', 'display', 'generate', 'design', 'toolchain'] as const;
-
-/** Output directory `generate` uses when neither `--out` nor `<output dir>` names one. */
-const DEFAULT_OUTPUT_DIR = 'generated';
 
 /**
  * The stable code a usage error carries under `--json` ([D-16], §15.3).
@@ -98,15 +97,13 @@ const DEFAULT_OUTPUT_DIR = 'generated';
  */
 const USAGE_ERROR_CODE = 'U8G2GL_USAGE';
 
-/**
- * Appended to the firmware output directory to name the editor target's default
- * one (PR-04 WO11). A sibling, never a subdirectory: the writer deletes stale
- * GENERATED files anywhere beneath the directory it writes, so an editor
- * directory inside `generated/` would be deleted by the next firmware run, and
- * editor output written into `generated/` itself would delete the firmware
- * units.
- */
-const EDITOR_OUTPUT_SUFFIX = '_editor';
+// The editor target's default directory is the firmware output directory with
+// EDITOR_OUTPUT_SUFFIX after it (PR-04 WO11), from core/schema/project-layout.ts,
+// which generated includes are computed from too. A sibling, never a
+// subdirectory: the writer deletes stale GENERATED files anywhere beneath the
+// directory it writes, so an editor directory inside `generated/` would be
+// deleted by the next firmware run, and editor output written into
+// `generated/` itself would delete the firmware units.
 
 /**
  * Standard microcontroller internal SRAM budgets in bytes (§5.2, §18).
@@ -182,13 +179,23 @@ Init Options:
     --display <setup>    The target's display, a U8G2 setup as 'display' takes it
                          (default: none yet; choose it in the designer's display
                          picker)
-  Never overwrites: a folder with u8g2gl.xml, or with any of the three files,
-  is refused and nothing is written. Next step: u8g2gl design <dir>.
+    --arduino            An Arduino IDE sketch: <dir>/<dir>.ino, a complete
+                         starter, and the project in <dir>/src/u8g2gl/
+    --platformio         A PlatformIO project: platformio.ini (ESP32, pinned
+                         pioarduino, U8G2GL in lib_deps), src/main.cpp and the
+                         project in src/u8g2gl/. Not with --arduino.
+  Never overwrites: a folder with u8g2gl.xml (or src/u8g2gl/u8g2gl.xml), or
+  with any file init writes, is refused and nothing is written. Next step:
+  u8g2gl design <dir> (or <dir>/src/u8g2gl).
   --json: { "files": [{ "path", "action" }], "diagnostics": [...], "errors": N,
-            "warnings": N, "project": { "dir", "name", "display" }, "next" }
+            "warnings": N, "project": { "dir", "name", "display", "layout" }, "next" }
           display is null without --display; refused: "files" is [] and exit 1
 
 Validate Options:
+  With no [path], validate, generate and design use the current folder, or,
+  when it has no u8g2gl.xml but has src/u8g2gl/u8g2gl.xml (an init --arduino
+  or --platformio sketch), that folder, saying so in one line on stderr.
+
   u8g2gl validate [path]                       Validate a project directory or single XML file
     --fix-names   Generate names for unnamed elements, write them into the
                   source files, then re-validate. Without it, an unnamed
@@ -270,13 +277,16 @@ Display Options:
   u8g2gl display <setup>                       The record: controller, native size, bus and
                                                wiring, the pins its constructor takes
                                                (optional ones marked), framebuffer
-    --snippet          Print only the board-side code that constructs the
-                       display: includes, a FILL_IN_PIN placeholder per pin,
-                       the constructor with U8G2GL_TARGET_ROTATION, and setup().
-                       The same text the designer's target section shows.
+    --snippet          Print only the board-side code: includes, a FILL_IN_PIN
+                       placeholder per pin, the constructor with
+                       U8G2GL_TARGET_ROTATION, a tick callback, and a complete
+                       setup() (ui_init(), the first screen active) and loop()
+                       (ui_handler()). The same text the designer's target
+                       section shows, and the code init --arduino writes.
     --rotation <r>     The rotation its comment names (default R0; any
                        spelling the schema accepts)
     --target <name>    The target its mismatch comment names (default main)
+    --screen <name>    The screen setup() makes active (default main)
   Pins and bus are configured by your firmware's board; U8G2GL describes the
   panel. An unknown setup exits 1 with the nearest catalogued names.
   --json: { "display": {...}, "snippet": "..." }; unknown setup:
@@ -565,10 +575,11 @@ interface DisplayArgs {
   readonly snippet: boolean;
   readonly rotation: string | undefined;
   readonly target: string;
+  readonly screen: string;
 }
 
 // parseDisplayArgs
-// Parses `display <setup> [--snippet] [--rotation <r>] [--target <name>]`,
+// Parses `display <setup> [--snippet] [--rotation <r>] [--target <name>] [--screen <name>]`,
 // or reports a usage error and exits 2. Strict, as generate is: a mistyped
 // flag would otherwise print a snippet for the wrong rotation without a word.
 //   args — subcommand arguments, global flags already removed
@@ -579,6 +590,7 @@ function parseDisplayArgs(args: readonly string[], json: boolean): DisplayArgs {
   let snippet = false;
   let rotation: string | undefined;
   let target = 'main';
+  let screen = DEFAULT_FIRST_SCREEN;
   for (let i = 0; i < args.length; i++) {
     const arg = args[i] ?? '';
     const value = (): string => {
@@ -595,6 +607,8 @@ function parseDisplayArgs(args: readonly string[], json: boolean): DisplayArgs {
       }
     } else if (arg === '--target') {
       target = value();
+    } else if (arg === '--screen') {
+      screen = value();
     } else if (arg.startsWith('-')) {
       usage(`Unknown option '${arg}' for display.`);
     } else if (setup === undefined) {
@@ -606,7 +620,7 @@ function parseDisplayArgs(args: readonly string[], json: boolean): DisplayArgs {
   if (setup === undefined) {
     usage('display needs a setup, e.g. u8g2gl display U8G2_SSD1306_128X64_NONAME_F_HW_I2C.');
   }
-  return { setup: setup as string, snippet, rotation, target };
+  return { setup: setup as string, snippet, rotation, target, screen };
 }
 
 /**
@@ -637,7 +651,7 @@ function handleDisplayCommand(args: readonly string[], json: boolean, useColor: 
 
   // --- Step 3: The record, the snippet, or both as JSON ---
   const { record } = found;
-  const snippet = constructorSnippet(record, parsed.rotation, parsed.target);
+  const snippet = constructorSnippet(record, parsed.rotation, parsed.target, parsed.screen);
   if (json) {
     console.log(JSON.stringify({ display: record, snippet }, null, 2));
   } else if (parsed.snippet) {
@@ -692,6 +706,19 @@ function loadOrExit(targetArg: string, json: boolean, jsonExtra: Record<string, 
   }
 }
 
+// projectPath
+// The project a command reads when given `path`, or none: findProject()'s
+// answer, with its one line on stderr when it found a sketch's src/u8g2gl/
+// (A-1 WO3). Stderr, so `--json` output on stdout stays one object.
+//   path — the path typed, or undefined
+function projectPath(path: string | undefined): string {
+  const found = findProject(path, process.cwd());
+  if (found.note !== undefined) {
+    console.error(found.note);
+  }
+  return found.path;
+}
+
 /** What `validate` was asked for. */
 interface ValidateArgs {
   readonly path: string;
@@ -719,7 +746,7 @@ function parseValidateArgs(args: readonly string[], json: boolean): ValidateArgs
       exitWithUsageError(json, `validate takes one path; got '${path}' and '${arg}'.`, 'validate');
     }
   }
-  return { path: path ?? '.', fixNames };
+  return { path: projectPath(path), fixNames };
 }
 
 /**
@@ -766,7 +793,7 @@ function handleValidateCommand(args: readonly string[], json: boolean, useColor:
   const loaded = loadOrExit(targetArg, json, failureExtra);
   const checked = checkProject(loaded.model, 'warning');
   const { warnings, checkedTarget } = checked;
-  const widgetErrors = widgetAssetErrors(loaded);
+  const widgetErrors = widgetSourceErrors(loaded);
   const diagnostics = withWidgetErrors(checked.diagnostics, widgetErrors);
   const errors = checked.errors + widgetErrors.length;
 
@@ -822,19 +849,25 @@ function handleValidateCommand(args: readonly string[], json: boolean, useColor:
   process.exit(0);
 }
 
-// widgetAssetErrors
-// The widget asset rule (U8G2GL_WIDGET_ASSET_SYMBOL) over the project's own
-// widget sources, as the designer's editor build runs it, so a widget cannot
-// pass here and fail only there. None for a lone file, which has no widgets.
+// widgetSourceErrors
+// The rules over the project's own widget sources, as the designer's editor
+// build runs them, so a widget cannot pass here and fail only there: the asset
+// rule (U8G2GL_WIDGET_ASSET_SYMBOL) and the view-base include rule
+// (U8G2GL_VIEW_BASE_INCLUDE, A-1 WO3). None for a lone file, which has no widgets.
 //   loaded — the loaded project
-function widgetAssetErrors(loaded: LoadedProject): Diagnostic[] {
-  return loaded.projectRoot === undefined ? [] : checkWidgetAssetSymbols(readWidgetSources(loaded.projectRoot));
+function widgetSourceErrors(loaded: LoadedProject): Diagnostic[] {
+  if (loaded.projectRoot === undefined) return [];
+  const sources = readWidgetSources(loaded.projectRoot);
+  return [
+    ...checkWidgetAssetSymbols(sources),
+    ...checkViewBaseIncludes(sources, loaded.model.manifests, outputDirOf(loaded.model.project)),
+  ];
 }
 
 // withWidgetErrors
 // A command's diagnostics with the widget rule's added, in §13.9's order.
 //   diagnostics  — the project's own
-//   widgetErrors — from widgetAssetErrors()
+//   widgetErrors — from widgetSourceErrors()
 function withWidgetErrors(diagnostics: readonly Diagnostic[], widgetErrors: readonly Diagnostic[]): readonly Diagnostic[] {
   return widgetErrors.length === 0 ? diagnostics : [...diagnostics, ...widgetErrors].sort(compareDiagnostics);
 }
@@ -959,7 +992,7 @@ function parseGenerateArgs(args: readonly string[], json: boolean): GenerateArgs
   }
 
   return {
-    path: path ?? '.',
+    path: projectPath(path),
     ...(target !== undefined ? { target } : {}),
     ...(out !== undefined ? { out } : {}),
     check,
@@ -1120,7 +1153,7 @@ async function handleGenerateCommand(args: readonly string[], json: boolean, use
   const { warnings } = result;
   // A widget naming a generated font or image refuses generation, as it
   // refuses the designer's editor build.
-  const widgetErrors = widgetAssetErrors(loaded);
+  const widgetErrors = widgetSourceErrors(loaded);
   const diagnostics = withWidgetErrors(result.diagnostics, widgetErrors);
   const errors = result.errors + widgetErrors.length;
   // The editor target is emitted from this very build — its realisation,
@@ -1145,13 +1178,13 @@ async function handleGenerateCommand(args: readonly string[], json: boolean, use
   // --- Step 2: Decide the output directory ---
   // --out is relative to where the command runs; <output dir> is relative to
   // the project, because the project file is what declares it.
-  const firmwareDir = loaded.model.project.output?.dir ?? DEFAULT_OUTPUT_DIR;
+  // A project class is included by its path relative to <output dir> (A-1
+  // WO3), so code written elsewhere with --out reaches it only if it sits at
+  // the same depth beside widgets/.
+  const firmwareDir = outputDirOf(loaded.model.project);
   const outDir = options.out !== undefined
     ? resolve(process.cwd(), options.out)
-    : resolve(
-        loaded.projectRoot,
-        options.targetKind === 'editor' ? `${firmwareDir.replace(/[/\\]+$/, '')}${EDITOR_OUTPUT_SUFFIX}` : firmwareDir,
-      );
+    : resolve(loaded.projectRoot, options.targetKind === 'editor' ? editorOutputDirOf(firmwareDir) : firmwareDir);
   const outLabel = relative(process.cwd(), outDir).split(sep).join('/') || '.';
 
   // --- Step 3: Check or write ---

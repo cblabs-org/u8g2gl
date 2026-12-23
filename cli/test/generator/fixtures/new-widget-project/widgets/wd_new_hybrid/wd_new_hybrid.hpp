@@ -6,7 +6,7 @@
 #ifndef WD_NEW_HYBRID_HPP
 #define WD_NEW_HYBRID_HPP
 
-#include "wd_new_hybrid_view.hpp"
+#include "../../generated/wd_new_hybrid_view.hpp"
 
 class wd_new_hybrid : public wd_new_hybrid_view {
 public:

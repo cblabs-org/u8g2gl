@@ -81,10 +81,11 @@ Under `--json`, a usage error is JSON too, with code `U8G2GL_USAGE`, an empty
 
 ## `u8g2gl init`
 
-Starts a new project: three files that validate as they stand.
+Starts a new project: three files that validate as they stand, at the
+folder's root, or inside an Arduino sketch or a PlatformIO project.
 
 ```
-u8g2gl init [dir] [--name <name>] [--display <setup>]
+u8g2gl init [dir] [--name <name>] [--display <setup>] [--arduino | --platformio]
 ```
 
 | Option | Default | Effect |
@@ -92,17 +93,52 @@ u8g2gl init [dir] [--name <name>] [--display <setup>]
 | `dir` | `.` | The folder to write into. It is created if it does not exist. |
 | `--name <name>` | the folder's name, made valid (lower case, other characters `_`) | The project's name. |
 | `--display <setup>` | none | The target's display, a U8G2 setup name as [`display`](#u8g2gl-display) takes it. Without it, choose the display in the designer's picker. Until a display is chosen, `validate` warns and `generate` refuses. |
+| `--arduino` | off | An Arduino IDE sketch: `<dir>/<dir>.ino`, a complete starter, with the project in `<dir>/src/u8g2gl/`. The folder's name must be one the IDE opens as a sketch (letters, digits, `_`, `-`, `.`). |
+| `--platformio` | off | A PlatformIO project: `platformio.ini` (ESP32 on the pinned pioarduino platform, U8G2GL in `lib_deps`), `src/main.cpp`, the same starter, and the project in `src/u8g2gl/`. Not with `--arduino`. |
 
 `init` writes `u8g2gl.xml` (one target, `main`), `globals.xml` (one font) and
 `screens/screen_main.xml` (an empty screen). It never overwrites anything: a
-folder that already holds `u8g2gl.xml`, or any of the three files, is refused
-and nothing is written.
+folder that already holds `u8g2gl.xml` or `src/u8g2gl/u8g2gl.xml`, or any file
+init would write, is refused and nothing is written.
+
+### Sketch layouts: `--arduino` and `--platformio`
+
+The Arduino IDE compiles a sketch's root and everything under its `src/`, with
+no include path of the sketch's own; PlatformIO compiles `src/`. So both
+layouts put the project in `src/u8g2gl/`, and its generated code lands in
+`src/u8g2gl/generated/`. Generated code and widget classes include each other
+by relative paths, so neither build needs a flag.
+
+```
+MyBoard/                         pio-board/
+  MyBoard.ino                      platformio.ini
+  src/u8g2gl/                      src/main.cpp
+    u8g2gl.xml                     src/u8g2gl/
+    globals.xml                      u8g2gl.xml
+    screens/screen_main.xml          globals.xml
+    generated/   (u8g2gl generate)   screens/screen_main.xml
+    widgets/     (New widget…)       generated/   (u8g2gl generate)
+```
+
+The starter is the code [`display --snippet`](#u8g2gl-display) prints, with
+`ui.hpp` included by its path (`"src/u8g2gl/generated/ui.hpp"` from the `.ino`,
+`"u8g2gl/generated/ui.hpp"` from `main.cpp`). It includes `<u8g2gl.h>` before
+`ui.hpp`: the Arduino IDE picks a sketch's libraries from the headers the
+sketch includes, matched against the headers at the root of each library's
+`src/`, and `u8g2gl.h` is U8G2GL's. Without `--display`, the starter constructs
+`FILL_IN_DISPLAY`, which stops the build by name until you paste the
+constructor `display --snippet` prints. `init` writes the starter once and never
+touches it again.
+
+Run from the sketch folder, `design`, `validate` and `generate` find
+`src/u8g2gl/` on their own ([below](#finding-the-project)).
 
 **Exit status:** 0 when written; 1 when refused; 2 on a usage error.
 
 **`--json`:** `{ "files": [{ "path", "action" }], "diagnostics", "errors",
-"warnings", "project": { "dir", "name", "display" }, "next" }`. `display` is
-`null` without `--display`. When refused, `files` is `[]`.
+"warnings", "project": { "dir", "name", "display", "layout" }, "next" }`.
+`display` is `null` without `--display`; `layout` is `plain`, `arduino` or
+`platformio`. When refused, `files` is `[]`.
 
 ```console
 $ u8g2gl init board --display U8G2_SSD1306_128X64_NONAME_F_HW_I2C
@@ -119,6 +155,19 @@ u8g2gl init: 'board' is already a U8G2GL project: it has a u8g2gl.xml. init neve
 ```
 
 ```console
+$ u8g2gl init MyBoard --arduino --display U8G2_SSD1306_128X64_NONAME_F_HW_I2C
+Created U8G2GL project 'myboard' in MyBoard:
+  created: src/u8g2gl/u8g2gl.xml
+  created: src/u8g2gl/globals.xml
+  created: src/u8g2gl/screens/screen_main.xml
+  created: MyBoard.ino
+
+Target 'main' uses U8G2_SSD1306_128X64_NONAME_F_HW_I2C.
+Next: u8g2gl design MyBoard/src/u8g2gl
+Then: u8g2gl generate MyBoard/src/u8g2gl, and open MyBoard.ino in the Arduino IDE.
+```
+
+```console
 $ u8g2gl init board2 --json
 {
   "files": [
@@ -129,7 +178,7 @@ $ u8g2gl init board2 --json
   "diagnostics": [],
   "errors": 0,
   "warnings": 0,
-  "project": { "dir": "board2", "name": "board2", "display": null },
+  "project": { "dir": "board2", "name": "board2", "display": null, "layout": "plain" },
   "next": "u8g2gl design board2"
 }
 ```
@@ -147,7 +196,7 @@ u8g2gl design [path] [--port <n>] [--no-open] [--editor <command>] [--toolchain 
 
 | Option | Default | Effect |
 |---|---|---|
-| `path` | `.` | The project directory, which must contain `u8g2gl.xml`. |
+| `path` | `.`, or `src/u8g2gl` ([found](#finding-the-project)) | The project directory, which must contain `u8g2gl.xml`. |
 | `--port <n>` | any free port | The port to listen on, 0–65535. |
 | `--no-open` | opens the browser | Print the URL without opening a browser. |
 | `--editor <command>` | `U8G2GL_EDITOR`, else the app your system associates with the file | The editor **Open in editor** starts, such as `code` or `'subl --wait'`. `code`, `code-insiders` and `cursor` are opened at the line. |
@@ -193,6 +242,22 @@ Emscripten that is, the same way `toolchain status` reports it. If there is
 none, the designer offers to install it after showing the size, source and
 destination. `u8g2gl toolchain install` does the same from a terminal.
 
+### Finding the project
+
+With no `path`, `design`, `validate` and `generate` use the current folder
+when it has a `u8g2gl.xml`. When it has none but has `src/u8g2gl/u8g2gl.xml`,
+as a sketch from `init --arduino` or `--platformio` does, they use that folder
+and say so in one line on stderr (so `--json` output is still one object):
+
+```console
+$ cd MyBoard && u8g2gl generate
+Using the U8G2GL project in src/u8g2gl/ (there is no u8g2gl.xml here).
+Generated 8 firmware file(s) in src/u8g2gl/generated for target 'main':
+…
+```
+
+A path given on the command line always wins, `.` included.
+
 ## `u8g2gl validate`
 
 Checks a project, or one XML file, and reports every problem with its file,
@@ -204,7 +269,7 @@ u8g2gl validate [path] [--fix-names]
 
 | Option | Default | Effect |
 |---|---|---|
-| `path` | `.` | A project directory, or a single XML file. |
+| `path` | `.`, or `src/u8g2gl` ([found](#finding-the-project)) | A project directory, or a single XML file. |
 | `--fix-names` | off | Give every unnamed element a generated name, write the names into the source files, then validate again. |
 
 Every element needs a name, because names become identifiers in the generated
@@ -285,7 +350,7 @@ u8g2gl generate [path] [--target <name>] [--out <dir>] [--check] [--target-kind 
 
 | Option | Default | Effect |
 |---|---|---|
-| `path` | `.` | The project directory. |
+| `path` | `.`, or `src/u8g2gl` ([found](#finding-the-project)) | The project directory. |
 | `--target <name>` | the first `<target>` in `u8g2gl.xml` | The target to generate for. |
 | `--out <dir>` | the project's `<output dir="…">`, else `generated/` in the project | The output directory. `--out` is relative to where you run the command; `<output dir>` is relative to the project. |
 | `--check` | off | Write nothing, and exit 1 if any file would change. Use it in CI. |
@@ -513,18 +578,21 @@ GP1247AI     spi                     3  253x63
 One display's record, or the board-side code that constructs it.
 
 ```
-u8g2gl display <setup> [--snippet] [--rotation <r>] [--target <name>]
+u8g2gl display <setup> [--snippet] [--rotation <r>] [--target <name>] [--screen <name>]
 ```
 
 | Option | Default | Effect |
 |---|---|---|
 | `setup` | required | A U8G2 setup name, such as `U8G2_SSD1306_128X64_NONAME_F_HW_I2C`. [`find`](#u8g2gl-find) searches for one. |
-| `--snippet` | off | Print only the board-side code: includes, a `FILL_IN_PIN` placeholder per pin, the constructor with `U8G2GL_TARGET_ROTATION`, and `setup()`. The designer's target section shows the same text. |
+| `--snippet` | off | Print only the board-side code: includes, a `FILL_IN_PIN` placeholder per pin, the constructor with `U8G2GL_TARGET_ROTATION`, a tick callback over `millis()`, a complete `setup()` (`begin()`, the display check, `ui_init()`, the first screen made active) and `loop()` (`ui_handler()`). The designer's target section shows the same text, and it is the starter [`init --arduino`](#sketch-layouts---arduino-and---platformio) writes. |
 | `--rotation <r>` | `R0` | The rotation the snippet's comment names, in any spelling the schema accepts. |
 | `--target <name>` | `main` | The target the snippet's comments name. |
+| `--screen <name>` | `main` | The screen the snippet's `setup()` makes active. |
 
 U8G2GL describes the panel. Its pins and bus belong to your firmware's board,
-so the snippet is a starting point for your board file, not generated code.
+so the snippet is a starting point for your sketch or `main.cpp`, not
+generated code. It includes `<u8g2gl.h>` before `ui.hpp`, so the Arduino IDE
+finds the U8G2GL library from the sketch's own includes.
 
 **Exit status:** 0; 1 for an unknown setup, which lists the nearest catalogued
 names; 2 on a usage error.
@@ -548,12 +616,14 @@ Board-side code: u8g2gl display U8G2_SSD1306_128X64_NONAME_F_HW_I2C --snippet [-
 
 ```console
 $ u8g2gl display U8G2_SSD1306_128X64_NONAME_F_HW_I2C --snippet --rotation R2
-// Board-side construction of U8G2_SSD1306_128X64_NONAME_F_HW_I2C for target 'main'.
-// A starting point for your firmware's board file (e.g. board.h), not
-// generated code: U8G2GL describes the panel; the pins and bus are your board's.
+// Board-side code for U8G2_SSD1306_128X64_NONAME_F_HW_I2C, target 'main':
+// a starting point for your sketch or main.cpp, not generated code. U8G2GL
+// describes the panel; the pins and bus are your board's.
 
+#include <Arduino.h>
 #include <U8g2lib.h>
-#include "ui.hpp"  // generated by u8g2gl, in the project's output directory
+#include <u8g2gl.h>  // the U8G2GL runtime; first, so the Arduino IDE finds the library
+#include "ui.hpp"    // generated by u8g2gl, in the project's output directory
 
 // Replace each FILL_IN_PIN with your board's pin; the build stops until you do.
 #define DISPLAY_RESET FILL_IN_PIN  // GPIO wired to the panel's RESET, or U8X8_PIN_NONE (U8G2's default)
@@ -563,6 +633,11 @@ $ u8g2gl display U8G2_SSD1306_128X64_NONAME_F_HW_I2C --snippet --rotation R2
 // U8G2GL_TARGET_ROTATION comes from ui.hpp; at this target's rotation it is U8G2_R2.
 U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2GL_TARGET_ROTATION, DISPLAY_RESET, DISPLAY_CLOCK, DISPLAY_DATA);
 
+// The runtime asks for the time through this; on Arduino it is millis().
+static uint32_t now_ms() {
+    return millis();
+}
+
 void setup() {
     // U8G2 can't know your panel's I2C address. If it isn't U8G2's default,
     // set it before begin(), in U8G2's 8-bit form (the 7-bit address * 2):
@@ -571,7 +646,14 @@ void setup() {
     if (!ui_display_matches(display)) {
         /* the panel or rotation differs from target 'main' */
     }
+    u8g2gl_set_tick_cb(now_ms);
     ui_init();
+    u8g2gl_set_active_screen(&ui_screen_main);
+}
+
+// ui_handler() redraws only what changed, and returns the ms it can wait.
+void loop() {
+    ui_handler(display);
 }
 ```
 

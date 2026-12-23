@@ -43,6 +43,7 @@
 
 import type { Diagnostic } from '../../schema/diagnostic.js';
 import type { Globals } from '../../schema/globals.js';
+import { editorOutputDirOf, outputDirOf } from '../../schema/project-layout.js';
 import type { ManifestRegistry } from '../../manifest/index.js';
 import type { U8g2glProject } from '../../schema/project.js';
 import type { Screen } from '../../schema/screen.js';
@@ -239,7 +240,7 @@ export function emitProjectFiles(input: ProjectEmissionInput): ProjectEmission {
   // --- Step 2: Each layout + C++ widget's base class, in declaration order (§6.5) ---
   // Its author's header includes it, so it is written whether or not a screen
   // uses the widget.
-  const bases = emitViewBaseHeaders(input.manifests, stampFor);
+  const bases = emitViewBaseHeaders(input.manifests, stampFor, outputDirOf(input.project));
   diagnostics.push(...bases.diagnostics);
   files.push(...bases.files.map((file) => ({ path: file.path, content: file.content })));
 
@@ -262,6 +263,7 @@ export function emitProjectFiles(input: ProjectEmissionInput): ProjectEmission {
       manifests: input.manifests,
       collections: input.capacities.collections.filter((storage) => realised.objects.includes(storage.element)),
       stamp: stampFor(screen.loc?.file ?? `screens/screen_${screen.name}.xml`),
+      outputDir: outputDirOf(input.project),
     });
     diagnostics.push(...unit.diagnostics);
     if (unit.content !== '') {
@@ -326,6 +328,7 @@ export function emitEditorFiles(input: Omit<ProjectEmissionInput, 'contract'>): 
     manifests: input.manifests,
     assetLookup: true,
     stamp: formatHeaderStamp(generated),
+    outputDir: editorOutputDirOf(outputDirOf(input.project)),
   });
 
   // --- Step 2: The scene description, from the build's own model ---

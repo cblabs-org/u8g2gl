@@ -67,12 +67,14 @@ export function projectSchema(model: FormModel | undefined): string | undefined 
  * @brief The constructor snippet a target shows: for its display's setup and
  *        rotation, as the form reads them now.
  *
- * @param node A form node; only a `<target>` has a snippet.
+ * @param node        A form node; only a `<target>` has a snippet.
+ * @param firstScreen The project's first screen, which the snippet's `setup()`
+ *                    makes active; `main`, init's, when unknown.
  * @return The snippet, or undefined when the node is not a target, or its
  *         setup is absent or not in the catalogue (the setup field already
  *         says why).
  */
-export function targetSnippet(node: FormNode): TargetSnippet | undefined {
+export function targetSnippet(node: FormNode, firstScreen?: string): TargetSnippet | undefined {
   if (node.element.id !== 'target') return undefined;
   const display = node.parts.find((part) => part.element.id === 'display');
   const setup = display === undefined ? undefined : fieldValue(display, 'setup');
@@ -82,5 +84,5 @@ export function targetSnippet(node: FormNode): TargetSnippet | undefined {
   // names something, so its mismatch comment reads.
   const targetName = fieldValue(node, 'name') ?? 'unnamed';
   const rotation = fieldValue(display, 'rotation');
-  return { targetName, setup, rotation, text: constructorSnippet(record, rotation, targetName) };
+  return { targetName, setup, rotation, text: constructorSnippet(record, rotation, targetName, firstScreen) };
 }

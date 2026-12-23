@@ -16,6 +16,8 @@
  * - BOOLEAN_VALUES, booleanValueError, enumValueError: the one bool and enum value rules
  * - checkWidgetAssetSymbols, generatedAssetSymbolOf, WIDGET_SOURCE_EXTENSIONS: the
  *   widget asset rule (a widget names no generated font or image symbol)
+ * - checkViewBaseIncludes: a layout + C++ widget's class includes its
+ *   generated base by a path that resolves (A-1 WO3)
  * - COMMON_ATTRIBUTES: the attributes every element accepts, no manifest declaring them
  * - Individual pass functions: validateSchema, validateReferences, validateDisplay,
  *   validateWidgetProps, validateTypes, validateGeometry, validateIdentifiers,
@@ -39,3 +41,4 @@ export { validateRealisation } from './validate-realisation.js';
 export { validateGlyphRanges } from './validate-glyph-ranges.js';
 export { BOOLEAN_VALUES, booleanValueError, enumValueError } from './value-rules.js';
 export { checkWidgetAssetSymbols, generatedAssetSymbolOf, WIDGET_SOURCE_EXTENSIONS } from './widget-asset-symbols.js';
+export { checkViewBaseIncludes } from './view-base-include.js';
