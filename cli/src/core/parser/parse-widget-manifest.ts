@@ -39,6 +39,10 @@
  *              bound against the widget's props. An attribute or child this
  *              parser does not read is an error rather than dropped.
  *
+ *              Schema 0.7's `<buffer>`s — bytes the framework owns for each
+ *              instance (§9.7) — are read the same way, `bytes` kept as
+ *              written for the schema pass to resolve.
+ *
  * Exports:
  * - parseWidgetManifest: Transform a parsed RawXmlElement into a WidgetManifest model
  * - parseWidgetManifestFile: Parse a raw XML string into a ParseResult<WidgetManifest>
@@ -55,6 +59,7 @@ import {
   type PaletteMetadataLocations,
   type PropDef,
   type PropType,
+  type WidgetBuffer,
   type WidgetData,
   type WidgetDataField,
   type WidgetManifest,
@@ -147,6 +152,7 @@ export function parseWidgetManifest(
   const elements: ElementDef[] = [];
   const events: EventDef[] = [];
   const data: WidgetData[] = [];
+  const buffers: WidgetBuffer[] = [];
 
   // A composite's own `<api>` props are template parameters (§6.4, §13.6):
   // expansion substitutes them into the `<view>`, and the container is a plain
@@ -285,6 +291,8 @@ export function parseWidgetManifest(
         });
       } else if (child.name === 'data') {
         data.push(parseData(child, filename, diagnostics));
+      } else if (child.name === 'buffer') {
+        buffers.push(parseBuffer(child, filename, diagnostics));
       } else {
         diagnostics.push({
           code: DIAGNOSTIC_CODES.MALFORMED_XML,
@@ -305,6 +313,7 @@ export function parseWidgetManifest(
     elements,
     events,
     data,
+    buffers,
     ...(apiEl ? parsePaletteMetadata(apiEl) : {}),
     ...(apiEl ? parseIcon(apiEl) : {}),
     loc: apiEl?.loc,
@@ -383,7 +392,7 @@ function attributeLocations(el: RawXmlElement, names: readonly string[]): Record
 // One MALFORMED_XML error per attribute of `el` that is not in `known`, at its
 // name. A misspelt `capacty` would otherwise be dropped silently and the data
 // declared with no capacity at all.
-//   el          — a `<data>` or `<field>`
+//   el          — a `<data>`, `<field>` or `<buffer>`
 //   known       — the attributes its parser reads
 //   filename    — for the diagnostic
 //   diagnostics — collector
@@ -461,6 +470,42 @@ function parseData(el: RawXmlElement, filename: string, diagnostics: Diagnostic[
     fields,
     loc: el.loc,
     attributeLocs: attributeLocations(el, DATA_ATTRIBUTES),
+  };
+}
+
+/** The attributes a `<buffer>` reads, kept as written. */
+const BUFFER_ATTRIBUTES = ['name', 'bytes', 'help'] as const;
+
+// parseBuffer
+// One `<buffer>` (schema 0.7, §9.7): its attributes as written, located. Only
+// the shape is read here: `name` is required, as a `<data>`'s is, and whether
+// `bytes` resolves against the widget's int props is the schema pass's
+// question (buffer-rules.ts). A `<buffer>` has no children, so any is an error.
+//   el          — the `<buffer>` element
+//   filename    — for diagnostics
+//   diagnostics — collector
+function parseBuffer(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): WidgetBuffer {
+  const name = requireAttribute(el, 'name', filename, diagnostics)?.value ?? '';
+  unknownAttributes(el, BUFFER_ATTRIBUTES, filename, diagnostics);
+  for (const child of el.children) {
+    diagnostics.push({
+      code: DIAGNOSTIC_CODES.MALFORMED_XML,
+      severity: 'error',
+      file: filename,
+      line: child.loc.line,
+      column: child.loc.column,
+      message: `Unknown element '<${child.name}>' in <buffer>; a <buffer> has no children.`,
+      offendingText: child.name,
+    });
+  }
+  return {
+    name,
+    // No default: a buffer whose size is not written has no size to guess,
+    // and the schema pass names the missing attribute.
+    bytes: getAttributeValue(el, 'bytes') ?? '',
+    ...withValue('help', getAttributeValue(el, 'help')),
+    loc: el.loc,
+    attributeLocs: attributeLocations(el, BUFFER_ATTRIBUTES),
   };
 }
 

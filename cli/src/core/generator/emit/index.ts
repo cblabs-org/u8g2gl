@@ -261,6 +261,7 @@ export function emitProjectFiles(input: ProjectEmissionInput): ProjectEmission {
       resolved,
       manifests: input.manifests,
       collections: input.capacities.collections.filter((storage) => realised.objects.includes(storage.element)),
+      buffers: input.capacities.buffers.filter((storage) => realised.objects.includes(storage.element)),
       stamp: stampFor(screen.loc?.file ?? `screens/screen_${screen.name}.xml`),
     });
     diagnostics.push(...unit.diagnostics);

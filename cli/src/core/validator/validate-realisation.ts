@@ -58,7 +58,7 @@
  */
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
-import { checkGeneratedNames, collectionStorage, MAX_OBJECTS_PER_SCREEN } from '../realise/index.js';
+import { bufferStorage, checkGeneratedNames, collectionStorage, MAX_OBJECTS_PER_SCREEN } from '../realise/index.js';
 import type { ValidateInput } from './validate.js';
 import { pipelineOf, realisationOf } from './shared-model.js';
 import { DEFAULT_REFUSAL_POLICY } from './validate-not-yet-supported.js';
@@ -74,8 +74,8 @@ import { DEFAULT_REFUSAL_POLICY } from './validate-not-yet-supported.js';
  * @return One `U8G2GL_TOO_MANY_OBJECTS` per overflowing screen, in document
  *         order, followed by realisation's own diagnostics at the run's policy,
  *         then one `U8G2GL_GENERATED_NAME_COLLISION` per composed name that
- *         is already taken, then one `U8G2GL_UNSIZED_DATA` per collection
- *         that cannot be sized, at the run's policy.
+ *         is already taken, then one `U8G2GL_UNSIZED_DATA` per collection,
+ *         and then per `<buffer>`, that cannot be sized, at the run's policy.
  */
 export function validateRealisation(input: ValidateInput): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
@@ -137,6 +137,18 @@ export function validateRealisation(input: ValidateInput): readonly Diagnostic[]
     manifests: input.manifests,
   });
   for (const diagnostic of storage.diagnostics) {
+    diagnostics.push({ ...diagnostic, severity });
+  }
+
+  // --- Step 5: Every instance buffer can be sized (§9.7) ---
+  // The same sizing again, for `<buffer>`s: refused here exactly when
+  // emission would have had no size for it.
+  const buffers = bufferStorage({
+    realised: realisation.screens,
+    resolved: pipeline.resolution.screens,
+    manifests: input.manifests,
+  });
+  for (const diagnostic of buffers.diagnostics) {
     diagnostics.push({ ...diagnostic, severity });
   }
 

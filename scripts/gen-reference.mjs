@@ -601,7 +601,8 @@ function eventSection(element, cli) {
 }
 
 // staticChildSection
-// The children the manifest declares with <element>, and any <data> it takes.
+// The children the manifest declares with <element>, any <data> it takes, and
+// any <buffer> the framework sizes for each instance (§9.7).
 function staticChildSection(element) {
   const api = element.effective.declared.api;
   const lines = ['## Static children', ''];
@@ -620,6 +621,21 @@ function staticChildSection(element) {
     lines.push('', `## Run-time data: \`${data.name}\``, '', oneLine(data.help), '', '| Field | Type | Description |', '|---|---|---|');
     for (const field of data.fields) {
       lines.push(`| ${code(field.name)} | ${field.type} | ${oneLine(field.help)} |`);
+    }
+  }
+  const buffers = api.buffers ?? [];
+  if (buffers.length > 0) {
+    lines.push(
+      '',
+      '## Instance buffers',
+      '',
+      `Generated for each instance, sized from its attributes, and reported by \`u8g2gl generate\` ([§9.7](${SPEC}#97-instance-buffers-buffer-schema-07)).`,
+      '',
+      '| Buffer | Bytes | Description |',
+      '|---|---|---|',
+    );
+    for (const buffer of buffers) {
+      lines.push(`| ${code(buffer.name)} | ${code(buffer.bytes.split('*').map((factor) => factor.trim()).join(' × '))} | ${oneLine(buffer.help ?? '')} |`);
     }
   }
   return lines;

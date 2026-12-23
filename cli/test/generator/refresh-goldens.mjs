@@ -12,7 +12,7 @@
  *          fixtures', the compile-layer fixture's
  *          `generated/` directory, which the C++ test suite builds, the
  *          large-font guard fixture's, whose fonts unit it compiles, and the
- *          static-children, collection-data and fill-guard fixtures', firmware
+ *          static-children, collection-data, buffer-data and fill-guard fixtures', firmware
  *          and editor.
  *          A golden is
  *          only worth having if refreshing it is deliberate, so this is a script
@@ -170,6 +170,13 @@ const FIXTURES = [
     project: resolve(here, '../../../test/collection_data'),
     expected: resolve(here, '../../../test/collection_data/generated'),
     editor: resolve(here, '../../../test/collection_data/generated_editor'),
+  },
+  // A test widget with two <buffer>s (§9.7), compiled with its class by the
+  // C++ suite (test_buffer_fixture.cpp) and built into the buffer Wasm test.
+  {
+    project: resolve(here, '../../../test/buffer_data'),
+    expected: resolve(here, '../../../test/buffer_data/generated'),
+    editor: resolve(here, '../../../test/buffer_data/generated_editor'),
   },
   // A settings menu on two screens (§12), built into the input parity Wasm test.
   {

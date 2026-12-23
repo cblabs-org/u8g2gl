@@ -1956,6 +1956,75 @@ width (`u8g2gl_text_drawn_width()`, §6.3's label measurement; before runtime
 0.26.0 U8G2's `getUTF8Width()`), so the designer can make the *full, longest*
 set's widest text (ui_spec §11.3) and its fit checks agree with the device.
 
+### 9.7 Instance buffers (`<buffer>`, schema 0.7)
+
+**A widget that needs working memory at a size its instance declares does not
+allocate it: its manifest declares a `<buffer>`, and the framework sizes,
+allocates and reports it per instance.** `<data>` (§9.2) is for rows a
+controller fills; a `<buffer>` is raw bytes the widget lays itself out over,
+such as a console's `columns × rows` characters. Added for W-3 (ruling 3) and
+generic: nothing in the CLI or the editor host names a widget that uses one.
+
+```xml
+<api>
+    <prop name="columns" type="int" default="25" help="..." />
+    <prop name="rows" type="int" default="8" help="..." />
+    <buffer name="cells" bytes="columns*rows" help="One byte per character cell." />
+</api>
+```
+
+- **`name`** (required) is a C++ identifier, unique among the widget's buffers.
+  It names the generated array and the §18 line.
+- **`bytes`** (required) is factors separated by `*`. Each factor is a
+  non-negative integer literal or the name of one of the widget's own `int`
+  props. An instance's size is the product, each prop factor taken from the
+  instance's attribute or, unwritten, the prop's default. An unknown factor, one
+  naming a prop that is not `int`, or an empty one is a manifest error
+  (`U8G2GL_INVALID_DATA_DECLARATION`). Any bounds on the factors are the props'
+  own to state.
+- **`help`** is the reference page's description.
+- Only a widget with a C++ class of its own may declare one; a 0.4–0.6 project
+  is told to declare 0.7 (`U8G2GL_NEWER_SCHEMA_REQUIRED`). The schema version
+  is unchanged: `<buffer>` lives in manifests, and only 0.7 projects have
+  `<data>`, which arrived beside it.
+
+**Firmware.** The generator emits one `alignas(4) static uint8_t` array per
+buffer per instance, sized by the product, and generated init hands it to the
+object through `u8g2gl_obj::attach_buffer(buffer_index, bytes, size)`, once per
+buffer in declaration order, after every setter, the static children and the
+`<data>` storage, before any binding. The props the size came from are therefore
+final when the block arrives. A buffer of 0 bytes gets no array and no call. An
+instance whose factor has no value (a prop with no default, left unset) is
+`U8G2GL_UNSIZED_DATA`, at the instance.
+
+```cpp
+// generated/ui_screen_board.cpp
+// console <buffer name="cells">: columns 25 × rows 8 = 200 bytes
+alignas(4) static uint8_t ui_buffer_console_cells[200];
+...
+    // in init, after the setters, static children and <data> storage:
+    ui_obj_console.attach_buffer(0, ui_buffer_console_cells, sizeof(ui_buffer_console_cells));  // <buffer name="cells">
+```
+
+**The editor.** The class registry (§13.7) lists each buffer's factors, each a
+literal or a prop with its default, as a `<data>`'s capacity is listed. The
+bridge sizes each block from the props it set on the object, allocates it on the
+host's heap (not the screen's arena, because it may be re-sized later), and
+attaches it after the properties, as generated init does. A later property
+change that a factor names re-sizes that buffer: the new block is attached
+before the old one is freed, so the object never holds a freed pointer. The
+designer's property edits rebuild the scene, which allocates afresh.
+
+**The widget's contract.** `attach_buffer()` is a no-op on `u8g2gl_obj`. A widget
+declaring a buffer overrides it and keeps the block: it outlives the object, or
+lasts until the next call for the same index. The editor may call it again with
+a new block, which the widget must then use alone; the old block is still valid
+during the call, so the widget may copy from it.
+
+**Reported.** §18 lists each array as a measured `instance buffer` line named
+`screen.element.buffer`, with its derivation (`columns 25 × rows 8 = 200
+bytes`). The reference page of an element with buffers lists them.
+
 ---
 
 ## 10. Styling

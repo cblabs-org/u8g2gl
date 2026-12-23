@@ -1638,6 +1638,37 @@ target_compile_options(test_storage_sizeof PRIVATE
 )
 u8g2gl_discover_tests(test_storage_sizeof)
 
+# --- Instance buffers (design_spec §9.7) ---
+# test/buffer_data/'s committed firmware units, built with its test widget's
+# class: each instance is handed its own generated array, the product of its
+# props, and the array is the size §18 states. The screen unit is #included by
+# the test, as test_storage_sizeof's is, so its static arrays are visible to
+# sizeof. cli/test/generator/buffer-fixture.test.ts fails if regenerating the
+# fixture changes a committed byte.
+set(U8G2GL_BUFFER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/buffer_data)
+
+add_executable(test_buffer_fixture
+    test_buffer_fixture.cpp
+    ${U8G2GL_BUFFER_DIR}/widgets/tw_buffer_probe/tw_buffer_probe.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui_fonts.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui_images.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui_styles.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui_subjects.cpp
+)
+target_include_directories(test_buffer_fixture PRIVATE
+    ${U8G2GL_BUFFER_DIR}/generated
+    ${U8G2GL_BUFFER_DIR}/widgets/tw_buffer_probe
+)
+target_link_libraries(test_buffer_fixture PRIVATE
+    u8g2gl_editor_runtime
+    GTest::gtest_main
+)
+target_compile_options(test_buffer_fixture PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_buffer_fixture)
+
 # --- Layout + C++ widgets (design_spec §6.5) ---
 # The CLI's hybrid-project fixture: its committed generated units, with each
 # widget's generated base class <name>_view.hpp, built with the widgets' own
@@ -2018,6 +2049,49 @@ target_compile_options(test_wasm_parity PRIVATE
     -Wall -Wextra -Wpedantic -Wno-macro-redefined
 )
 u8g2gl_discover_tests(test_wasm_parity)
+
+# --- Instance buffers through the editor bridge (design_spec §9.7) ---
+# The bridge compiled natively, as above, over test/buffer_data's registry and
+# its test widget: the host sizes each instance's buffers from the props it set,
+# as generated init's arrays are sized (test_buffer_fixture), and a changed
+# factor prop gives the new size. wasm/test/buffer.test.mjs is the Wasm twin.
+add_executable(test_buffer_bridge
+    test_buffer_bridge.cpp
+    ${PROJECT_SOURCE_DIR}/wasm/memory_display.cpp
+    ${PROJECT_SOURCE_DIR}/wasm/bridge.cpp
+    ${U8G2GL_RUNTIME_SOURCES}
+    ${CMAKE_CURRENT_SOURCE_DIR}/editor_host/scene_json.cpp
+    ${U8G2GL_BUFFER_DIR}/generated_editor/ui_editor_registry.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui_fonts.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui_images.cpp
+    ${U8G2GL_BUFFER_DIR}/widgets/tw_buffer_probe/tw_buffer_probe.cpp
+)
+target_include_directories(test_buffer_bridge PRIVATE
+    ${PROJECT_SOURCE_DIR}/wasm
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+    ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
+    ${U8G2GL_BUFFER_DIR}/generated
+    ${U8G2GL_BUFFER_DIR}/widgets/tw_buffer_probe
+)
+target_include_directories(test_buffer_bridge SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+    ${U8G2GL_U8G2_DIR}/csrc
+)
+target_compile_definitions(test_buffer_bridge PRIVATE
+    ARDUINO=10819
+    U8G2GL_EDITOR
+    U8G2GL_GENERATED_CONFIG="editor_config.h"
+    U8G2GL_BUFFER_SCENE_PATH="${U8G2GL_BUFFER_DIR}/generated_editor/ui_scene.json"
+)
+target_link_libraries(test_buffer_bridge PRIVATE
+    u8g2gl_parity_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_buffer_bridge PRIVATE
+    -Wall -Wextra -Wpedantic -Wno-macro-redefined
+)
+u8g2gl_discover_tests(test_buffer_bridge)
 
 # --- Input parity (§12, ruling 7): firmware and editor, one scripted sequence ---
 # test/input_menu/'s committed firmware units and its scene, both driven

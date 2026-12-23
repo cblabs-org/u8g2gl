@@ -20,7 +20,8 @@
  *              project is told it may not use until it says 0.6. 0.7 adds
  *              the `MIRROR` and `MIRROR_VERTICAL` rotations, which a 0.4–0.6
  *              project is told it may not use until it says 0.7, and
- *              `<data>` in `<api>` (`data-rules.ts`), on the same terms. (0.7
+ *              `<data>` in `<api>` (`data-rules.ts`) and `<buffer>`
+ *              (`buffer-rules.ts`), on the same terms. (0.7
  *              also removes the pin attributes and `<bus>`; the parser refuses
  *              those at every version, so nothing here sees them.)
  *
@@ -89,6 +90,7 @@ import { iconValueProblem } from './icon-rules.js';
 import { BEFORE_DATA, checkDataDeclarations } from './data-rules.js';
 import { checkElementDeclarations } from './static-child-rules.js';
 import { checkEventDeclarations } from './event-rules.js';
+import { checkBufferDeclarations } from './buffer-rules.js';
 
 
 /** The first schema version whose `<api>` may carry palette metadata. */
@@ -1431,6 +1433,14 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
   for (const manifest of [...manifests.declaredWidgets, ...manifests.declaredComposites]) {
     const tooOld = preDataSchema !== undefined && !isFrameworkDeclaration(manifest, manifests);
     diagnostics.push(...checkEventDeclarations(manifest, tooOld ? preDataSchema : undefined));
+  }
+
+  // --- 12. `<buffer>` declarations: bytes the framework owns per instance (§9.7) ---
+  // Gated as `<data>` is: new in the unreleased 0.7, so a project manifest on
+  // an older schema is told to declare 0.7. The framework's are always judged.
+  for (const manifest of [...manifests.declaredWidgets, ...manifests.declaredComposites]) {
+    const tooOld = preDataSchema !== undefined && !isFrameworkDeclaration(manifest, manifests);
+    diagnostics.push(...checkBufferDeclarations(manifest, tooOld ? preDataSchema : undefined));
   }
 
   return diagnostics;

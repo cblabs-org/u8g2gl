@@ -458,7 +458,9 @@ export const DIAGNOSTIC_CODES = {
    * `<element>` with no class (held to the same test as a `<data>`), a
    * non-identifier `access`, or an `<arg>` whose type no literal can be or an
    * enum with no values, and for an `<event>` on a manifest with no class
-   * (D-1 WO2b). Located at the attribute
+   * (D-1 WO2b), and for a `<buffer>` (§9.7) on a manifest with no class, with
+   * a name that is not a C++ identifier, or with a `bytes` factor that is
+   * empty, unknown, or names a prop that is not int. Located at the attribute
    * at fault. An unknown field or arg type is `U8G2GL_INVALID_ENUM_VALUE`, and
    * a repeated name `U8G2GL_DUPLICATE_NAME`, as for a `<prop>`.
    */
@@ -510,7 +512,9 @@ export const DIAGNOSTIC_CODES = {
    * naming a prop this instance leaves unset with no default, or sets to
    * something that is not a non-negative integer (at the instance). The
    * message names the widget, the `<data>` and, where one is at fault, the
-   * field. At the refusal policy, as Pass 9 reports realisation's other
+   * field. The same code for an instance buffer (`<buffer>`, §9.7) whose
+   * `bytes` names a prop this instance leaves unset with no default (at the
+   * instance). At the refusal policy, as Pass 9 reports realisation's other
    * refusals: an error in `generate`, a warning in `validate`.
    */
   UNSIZED_DATA: 'U8G2GL_UNSIZED_DATA',

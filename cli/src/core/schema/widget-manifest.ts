@@ -41,6 +41,9 @@
  * - ElementArgDef: Parameter definition for a collection element
  * - WidgetData: A `<data>` block — the rows a widget takes at run time (schema 0.7)
  * - WidgetDataField: One `<field>` of a `<data>` row
+ * - WidgetBuffer: A `<buffer>` — bytes the framework owns for each instance (schema 0.7)
+ * - BufferFactor: One factor of a `<buffer>`'s `bytes`, understood
+ * - bufferFactorsOf(): Split and resolve a `bytes` against its widget's props
  * - DATA_FIELD_TYPES: The types a `<field>` may declare
  * - DataCount: A `capacity`, `repeat` or `max_len`, understood
  * - dataCountOf(): Resolve one against its widget's props
@@ -115,6 +118,15 @@ export interface ApiBlock {
    * list; the parser always sets it. Read it as `api.data ?? []`.
    */
   readonly data?: readonly WidgetData[];
+  /**
+   * The bytes the framework owns for each instance (`<buffer>`, schema 0.7,
+   * §9.7), in declaration order: the index `attach_buffer()` is keyed by. Like
+   * `data`, the element's own list only, not inherited through `extends`.
+   *
+   * Optional on the type so a hand-built `ApiBlock` need not spell an empty
+   * list; the parser always sets it. Read it as `api.buffers ?? []`.
+   */
+  readonly buffers?: readonly WidgetBuffer[];
   /**
    * The element's display name in the designer's Palette, e.g. "Label"
    * (schema 0.5). Trimmed as parsed; at most 32 characters.
@@ -444,4 +456,60 @@ export function dataCountOf(text: string, props: readonly PropDef[]): DataCount 
   return fallback !== undefined && /^\d+$/.test(fallback)
     ? { kind: 'prop', prop, value: Number(fallback) }
     : { kind: 'prop', prop };
+}
+
+/**
+ * A `<buffer>` (schema 0.7, design_spec §9.7): a block of bytes the framework
+ * allocates for each instance and hands to the widget's class through
+ * `u8g2gl_obj::attach_buffer()`, sized from that instance's own props. It is
+ * how a widget gets working memory whose size its XML declares — a console's
+ * character grid — with no heap and an honest §18 figure.
+ *
+ * `bytes` is kept as written, so the validator can say what is wrong with it;
+ * {@link bufferFactorsOf} reads it.
+ */
+export interface WidgetBuffer {
+  /** The buffer name, e.g. "cells". Unique within the widget. */
+  readonly name: string;
+  /**
+   * Its size: one or more `*`-separated factors, each a non-negative int
+   * literal or the name of an int `<prop>` of the same widget
+   * (`columns*rows`). Empty when the manifest does not write it.
+   */
+  readonly bytes: string;
+  /** Plain-words description, for the element reference. */
+  readonly help?: string;
+  /** Where `<buffer>` was written. */
+  readonly loc?: SourceLocation;
+  /** Where each attribute was written, for those that were, by attribute name. */
+  readonly attributeLocs?: Readonly<Record<string, AttributeLocation>>;
+}
+
+/** One factor of a `<buffer>`'s `bytes`: a literal, or a prop as a {@link DataCount} names one. */
+export type BufferFactor = DataCount & { readonly text: string };
+
+/**
+ * @brief Splits a `<buffer>`'s `bytes` into its factors and resolves each
+ *        against the widget's props, as {@link dataCountOf} resolves a count.
+ *
+ * @param bytes The attribute as written, e.g. "columns*rows".
+ * @param props The widget's own props.
+ * @return Every factor, in order, or the first factor's text that is neither a
+ *         non-negative int literal nor an int prop (`''` for an empty factor,
+ *         as in `columns**rows`).
+ */
+export function bufferFactorsOf(
+  bytes: string,
+  props: readonly PropDef[],
+): { readonly factors: readonly BufferFactor[] } | { readonly bad: string } {
+  const factors: BufferFactor[] = [];
+  for (const part of bytes.split('*')) {
+    const text = part.trim();
+    const count = text === '' ? undefined : dataCountOf(text, props);
+    if (count === undefined) {
+      return { bad: text };
+    }
+    factors.push({ ...count, text });
+  }
+  return { factors };
 }
