@@ -764,7 +764,7 @@ Each has a recommendation, for review together.
 | Q7 | Analytics | ✅ **Decided 2026-12-23 (owner): split by site (§9).** Google Analytics with a consent banner on the landing page; our own first-party events in the designer; retention through beta accounts. An optional anonymous visitor ID in the designer only if the law allows it **[verify]** |
 | Q8 | How long events are kept | ✅ **Decided 2026-12-23 (owner): indefinitely, with identifiers stripped after 13 months** (§9.2). Google Analytics is exported to BigQuery under the same rule |
 | Q9 | What `/` serves before the first stable release, and when the first beta tag is created | ✅ **Decided 2026-12-23 (owner):** `/` serves the latest beta release with a banner until the first stable tag, then switches automatically. The owner creates `cli-v<next>-beta.1` when H-1's demo is ready (§12) |
-| Q10 | Region for data | ✅ **Decided 2026-12-23 (owner):** `europe-west2` (London) for everything that has a region (§7) |
+| Q10 | Region for data | ✅ **Decided 2026-12-23 (owner):** `europe-west2` (London) for everything that has a region (§6) |
 | Q11 | Retention: inactive accounts, and old project revisions | Warn at 12 months of inactivity and delete at 13. Keep the last 20 revisions, or 30 days |
 | Q12 | Old versions: which may write cloud projects; and `/vX.Y/` aliases? | Only current stable and beta write. Keep the `/vX.Y/` aliases |
 | Q13 | Sign in with Apple | Not at launch |
