@@ -32,6 +32,9 @@
  *   createScreenPipeline (pipeline.ts) — one expansion and one resolution per command
  * - ExtentEdge, AxisExtent, DrawnExtent, SEGMENT_EXTENTS, drawnExtent (drawn-extent.ts) —
  *   what an element draws, for §7.2's bounds (ruling 6)
+ * - ARC_SWEEP_ATTRIBUTES, ARC_ANGLE_MIN, ARC_ANGLE_MAX, U8g2ArcAngles, ArcBox,
+ *   u8g2ArcAngles, arcPixelBox (arc-extent.ts) — an arc's exact pixel box, by an
+ *   integer port of U8G2's u8g2_draw_arc
  * - GeometryAttribute, GeometryBinding, GEOMETRY_BINDINGS, geometryBindingNamed,
  *   geometryBindingFor, isPositionBinding, PositionBinding, boundGeometryOf (geometry-bindings.ts) — [D-20]'s one table
  * - RESERVED_IDENTIFIER_PREFIXES, CPP_KEYWORDS, SCREEN_FUNCTIONS, SCREEN_TABLES,
@@ -117,6 +120,15 @@ export {
   type AxisExtent,
   type DrawnExtent,
 } from './drawn-extent.js';
+export {
+  ARC_SWEEP_ATTRIBUTES,
+  ARC_ANGLE_MIN,
+  ARC_ANGLE_MAX,
+  u8g2ArcAngles,
+  arcPixelBox,
+  type U8g2ArcAngles,
+  type ArcBox,
+} from './arc-extent.js';
 export {
   GEOMETRY_BINDINGS,
   geometryBindingNamed,

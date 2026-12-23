@@ -9,9 +9,10 @@
  *          an element that is not a rectangle is bounds-checked by what it
  *          draws. A pixel is a 1×1 box; a line the box around its endpoints; a
  *          triangle the box around its vertices; a circle or ellipse the box
- *          around the segments its `segments` bits select. Checking a partial
- *          arc against its whole circle would reject a quarter-circle at a
- *          display corner, where every pixel drawn is on the display.
+ *          around the segments its `segments` bits select; an arc the box of
+ *          the pixels its sweep plots. Checking a partial arc against its
+ *          whole circle would reject a quarter-circle at a display corner,
+ *          where every pixel drawn is on the display.
  * Description: One function, `drawnExtent()`, and one data table,
  *              `SEGMENT_EXTENTS`, so the derivation exists once for the validator
  *              and anything else that needs it (the designer's selection box,
@@ -20,6 +21,11 @@
  *              - a start with a size (`x` with `width`) spans `start .. start+size-1`;
  *              - a start with a length spanning the axis (`x` with `radius`) is a
  *                centre, extending by the length on the sides the segments select;
+ *                or, for an element declaring the arc sweep (`start_angle` and
+ *                `end_angle`, named by attribute like `segments`), exactly as far
+ *                as the pixels `arcPixelBox()` finds (arc-extent.ts). A sweep not
+ *                known at build time — a bound or unresolved angle or
+ *                thickness — is measured as the whole circle;
  *              - a start with neither is one pixel (a pixel, or an hline's `y`);
  *              - every point on the axis (`x1`, `x2`, …) is included.
  *              An axis with anything written but not resolved to a literal has no
@@ -37,10 +43,11 @@
  * - AxisExtent:       The first and last pixel drawn along one axis (inclusive)
  * - DrawnExtent:      Both axes; either absent when not known at build time
  * - SEGMENT_EXTENTS:  Which sides of its centre each `segments` value draws on
- * - drawnExtent():    The box of pixels an element draws
+ * - drawnExtent():    The box of pixels an element draws, an arc's by its sweep
  */
 
 import type { EffectiveManifest } from '../manifest/manifest-registry.js';
+import { ARC_SWEEP_ATTRIBUTES, arcPixelBox, type ArcBox } from './arc-extent.js';
 import type { ResolvedCoordinate, ResolvedElement } from './resolve.js';
 
 /** One edge of an extent: a pixel coordinate, and what it was derived from. */
@@ -92,11 +99,21 @@ export const SEGMENT_EXTENTS: Readonly<Record<string, { readonly horizontal: Rea
 /** The attribute that selects the segments of an arc (§6.2). */
 const SEGMENTS_ATTRIBUTE = 'segments';
 
-/** One axis's attribute names, and which member of the rectangle they are. */
+/** One axis's attribute names, which member of the rectangle they are, and its arc box edges. */
 const AXES = [
-  { name: 'horizontal', start: 'x', size: 'width' },
-  { name: 'vertical', start: 'y', size: 'height' },
+  { name: 'horizontal', start: 'x', size: 'width', arcMin: 'minX', arcMax: 'maxX' },
+  { name: 'vertical', start: 'y', size: 'height', arcMin: 'minY', arcMax: 'maxY' },
 ] as const;
+
+/**
+ * An element's arc sweep: not an arc (`none`), an arc whose sweep is not known at
+ * build time and is measured as its whole circle (`circle`), or the literal
+ * sweep, as clockwise degrees and a thickness (`sweep`).
+ */
+type ArcSweep =
+  | { readonly kind: 'none' }
+  | { readonly kind: 'circle' }
+  | { readonly kind: 'sweep'; readonly start: number; readonly end: number; readonly width: number };
 
 // edge
 // An extent edge at `value`, derived from the coordinates given.
@@ -127,6 +144,39 @@ function segmentsOf(element: ResolvedElement, manifest: EffectiveManifest | unde
   return SEGMENT_EXTENTS[value] !== undefined ? value : undefined;
 }
 
+// arcSweepOf
+// The element's arc sweep, read by attribute ([D-17]): an element is an arc when
+// its manifest declares both `start_angle` and `end_angle`. Each of the three
+// values is the resolved literal, else the manifest's default. A binding on any
+// of them, or a value that did not resolve, leaves the sweep unknown: the
+// runtime draws something inside the whole circle, so that is what is measured.
+function arcSweepOf(element: ResolvedElement, manifest: EffectiveManifest | undefined): ArcSweep {
+  const props = manifest?.api.props ?? [];
+  const declares = (name: string): boolean => props.some((prop) => prop.name === name);
+  if (!declares(ARC_SWEEP_ATTRIBUTES.start) || !declares(ARC_SWEEP_ATTRIBUTES.end)) {
+    return { kind: 'none' };
+  }
+  const values: number[] = [];
+  for (const name of [ARC_SWEEP_ATTRIBUTES.start, ARC_SWEEP_ATTRIBUTES.end, ARC_SWEEP_ATTRIBUTES.width]) {
+    const bound = (manifest?.api.bindings ?? []).some(
+      (binding) => binding.setter === name && element.node.attributes[binding.name] !== undefined,
+    );
+    if (bound) {
+      return { kind: 'circle' };
+    }
+    // Written: its literal, absent if it did not resolve. Not written: the default.
+    const property = element.properties.find((candidate) => candidate.attribute === name);
+    const value =
+      property !== undefined ? property.value?.value : Number(props.find((prop) => prop.name === name)?.default);
+    if (value === undefined || !Number.isInteger(value)) {
+      return { kind: 'circle' };
+    }
+    values.push(value);
+  }
+  const [start = 0, end = 0, width = 0] = values;
+  return { kind: 'sweep', start, end, width };
+}
+
 /**
  * @brief The box of pixels an element draws, relative to its container (§7.2,
  *        ruling 6).
@@ -139,6 +189,15 @@ function segmentsOf(element: ResolvedElement, manifest: EffectiveManifest | unde
  */
 export function drawnExtent(element: ResolvedElement, manifest: EffectiveManifest | undefined): DrawnExtent {
   const result: { horizontal?: AxisExtent; vertical?: AxisExtent } = {};
+  const arc = arcSweepOf(element, manifest);
+  // One box per radius, shared by both axes: the port walks every ring once.
+  const arcBoxes = new Map<number, ArcBox | undefined>();
+  const arcBoxFor = (radius: number, sweep: Extract<ArcSweep, { kind: 'sweep' }>): ArcBox | undefined => {
+    if (!arcBoxes.has(radius)) {
+      arcBoxes.set(radius, arcPixelBox(radius, sweep.start, sweep.end, sweep.width));
+    }
+    return arcBoxes.get(radius);
+  };
 
   for (const axis of AXES) {
     // --- Step 1: Anything written on this axis that did not resolve leaves it unknown ---
@@ -161,6 +220,25 @@ export function drawnExtent(element: ResolvedElement, manifest: EffectiveManifes
           continue; // Nothing is drawn along a zero or negative size.
         }
         extent = widen(extent, edge(start.value, [start]), edge(start.value + size.value - 1, [start, size]));
+      } else if (lengths.length > 0 && arc.kind === 'sweep') {
+        // An arc with a literal sweep reaches exactly as far as its pixels.
+        for (const length of lengths) {
+          const radius = length.coordinate;
+          if (radius === undefined || radius.value < 0) {
+            continue;
+          }
+          const box = arcBoxFor(radius.value, arc);
+          if (box === undefined) {
+            continue; // An empty or sub-step sweep draws nothing.
+          }
+          const low = box[axis.arcMin];
+          const high = box[axis.arcMax];
+          extent = widen(
+            extent,
+            edge(start.value + low, low !== 0 ? [start, radius] : [start]),
+            edge(start.value + high, high !== 0 ? [start, radius] : [start]),
+          );
+        }
       } else if (lengths.length > 0) {
         const segments = segmentsOf(element, manifest);
         if (segments === undefined) {

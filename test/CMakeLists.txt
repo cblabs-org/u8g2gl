@@ -869,6 +869,34 @@ target_compile_options(test_arc_pixels PRIVATE
 )
 u8g2gl_discover_tests(test_arc_pixels)
 
+# --- Real U8G2: the arc's pixel boxes, the table the CLI's port is held to ---
+# The validator measures an arc by an integer port of u8g2_draw_arc
+# (cli/src/core/resolver/arc-extent.ts). This writes the real boxes for a grid
+# of sweeps in the committed table's text and fails if they differ; the CLI's
+# arc-extent test compares the port with the same table.
+add_executable(test_arc_boxes
+    test_arc_boxes.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_arc_boxes PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_arc_boxes SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_compile_definitions(test_arc_boxes PRIVATE
+    U8G2GL_ARC_BOXES_PATH="${PROJECT_SOURCE_DIR}/cli/test/fixtures/u8g2-arc-boxes.json"
+)
+target_link_libraries(test_arc_boxes PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    GTest::gtest_main
+)
+target_compile_options(test_arc_boxes PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_arc_boxes)
+
 # --- Real U8G2: container-edge pixel tests (§11.3, [D-18]) ---
 # Guards the exclusive far-corner convention of u8g2gl_apply_clip(), wrapped
 # negative origins for partially off-screen containers, and diagonal line clipping.
