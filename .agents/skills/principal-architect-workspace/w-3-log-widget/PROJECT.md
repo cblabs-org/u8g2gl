@@ -111,8 +111,8 @@ Application code also writes directly: `ui.boot.print(…)`, `println(…)`, `pr
 6. **Designer (WO3).** Palette and property panel come from the manifest.
    - With `bind_line`, the canvas shows the active sample set's lines.
    - Without it, the canvas draws the empty log.
-   - One scenario step adds a log, binds `bind_line`, gives the sample set three values and
-     checks that the frame shows three lines.
+   - One scenario step adds a log, binds `bind_line`, gives the sample set one value holding
+     three lines (see ruling 11) and checks that the frame shows three lines.
    - No tag-specific designer code ([D-17]).
 7. **U8G2 sources (WO1).** `u8log.c` and `u8log_u8g2.c` are added to `WASM_U8G2_C_SOURCES`,
    `U8G2GL_U8G2_BOUND_SOURCES` and `PARITY_U8G2_C_SOURCES`. The stub gets the minimum it
@@ -136,6 +136,12 @@ Application code also writes directly: `ui.boot.print(…)`, `println(…)`, `pr
      and an empty subject would otherwise add a blank line.
 10. **Sources (WO1). Adds to ruling 7.** `u8log.c` calls `u8x8_u8toa()`, so `u8x8_u8toa.c`
    joins the three U8G2 source lists too.
+11. **The scenario's sample value (WO3). Corrects ruling 6.** A sample set holds one value
+   per subject, and the sample-value field is a single-line input, so "three values" cannot
+   be entered. The step enters **one** value, `"one\ntwo\nthree"`, through the sample set's
+   **JSON tab**, which the UI already offers, and checks the frame shows three lines. No
+   designer `src/` change: a multi-line field for string samples is a possible later change,
+   outside W-3.
 
 ## Boundary
 
@@ -178,3 +184,4 @@ Schema: unchanged (owner).
 | 2026-12-17 | S-1 merged (#106, #107; `main` @ `10d604bd`). Owner, verbatim: "Wait for S-1", then "proceed". No `runtime-v*`/`cli-v*` tag on `origin`, so schema 0.7 is still unreleased and no bump stands. PA created worktree `../U8G2GL-w3` from `10d604bd` with `extern/u8g2` at 2.36.18; these records are its first commit. Worker spawned on WO1–WO4. |
 | 2026-12-23 | PA moved this plan's paths to the [D-23] layout after L-1b (cblabs-org/u8g2gl#120) merged, as L-1's Q3 ruling directs, and rebased its branch onto `main` @ `6b818075` (after #122 and #123). No design change. |
 | 2026-12-23 | The worker stopped before WO1: ruling 3 named no mechanism for the buffer, and none existed. PA asked: "Do you approve adding a general `<buffer>` manifest declaration, and widening W-3's scope to the manifest parser, generator, editor host and `wasm/bridge.cpp` to build it?" **Owner, verbatim: "Yes, approve".** PA revised ruling 3, added rulings 8–10 and WO0, and widened the Boundary. Schema unchanged: the project XML does not change. |
+| 2026-12-23 | The worker held WO3's scenario step: ruling 6's "three values" cannot be entered (one value per subject, single-line field). PA ruling 11, a test correction with no design change: one three-line value through the JSON tab. |

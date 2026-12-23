@@ -132,7 +132,7 @@ the log, in which case stop and report first. No tag-specific code ([D-17]).
 - [ ] A scenario step (UI only):
   1. add a log;
   2. declare a string subject from its `bind_line` field;
-  3. give the sample set three values;
+  3. through the sample set's JSON tab, give it one value, `"one\ntwo\nthree"` (ruling 11);
   4. check the frame shows three lines and `validate` is 0/0.
 
 # WO4 — versions, docs, review (`u8g2gl-w3/wo4-docs-review`)
