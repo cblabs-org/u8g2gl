@@ -189,7 +189,7 @@ channel". Before the first stable `cli-v*` tag, `/` serves the latest beta relea
 ### 5.3 The landing page
 
 **Decided 2026-12-23 (owner, Q3).** Plain static HTML and CSS, deployed from the repository to
-the `landing` site. Drafted in WO-H9 for the owner's review.
+the `landing` site. Drafted in H9a for the owner's review.
 
 - **What U8G2GL is**, in one sentence, with a picture or short loop of a real screen on a real
   display.
@@ -387,7 +387,7 @@ Anonymous sign-in isn't used, so anonymous users are not counted.
 | Identifier-first screen with a server-side "identity orchestrator" | **Dropped.** With enumeration protection on, the browser can't ask which methods an email has, so this screen needs a server function to orchestrate it. Three buttons are simpler |
 | Session-cookie API routes (Next.js) | **Dropped.** The designer is static, so it uses Firebase ID tokens on the client, and servers verify them |
 | A hand-written passkey route | **Dropped.** It issued a sign-in token without verifying the passkey (§8.7) |
-| Email action URL patched by script ("phantom key") | **Must be Terraform.** If the provider can't set it, that is the one documented exception (Q17) |
+| Email action URL patched by script ("phantom key") | **Dropped.** Terraform can't set it, so the beta keeps Identity Platform's default sender and handler, with no patch (Q17, §8.6) |
 
 ### 8.5 Sign-in domain
 
@@ -534,7 +534,7 @@ address rather than a home one.
 
 **What is needed, and when (Q19, decided): drafted for the owner's review, in two stages.**
 
-- **Before the demo goes live** (in H4): a **privacy and cookie notice** for both sites. The
+- **Before the demo goes live** (in H9a, with the landing page): a **privacy and cookie notice** for both sites. The
   landing page runs Google Analytics behind a consent banner from the first day, and the designer
   sends cookie-free events, so this cannot wait for the beta. It covers the two kinds of analytics
   (§9), that the designer sets no cookies, that demo projects never leave the browser, Google as
@@ -723,10 +723,10 @@ anything changed outside code. The bootstrap plan runs with a read-only identity
 
 | Environment | Projects | Deployed from |
 |---|---|---|
-| dev | `u8g2gl-web-dev` | Every merge to `main`, automatically (Q6). Served at `design.dev.u8g2gl.com` and `dev.u8g2gl.com` |
-| prod | `u8g2gl-web-prod` | Release tags, with the owner's approval |
+| dev | `u8g2gl-dev` | Every merge to `main`, automatically (Q6). Served at `design.dev.u8g2gl.com` and `dev.u8g2gl.com` |
+| prod | `u8g2gl-prod` | Release tags, with the owner's approval |
 
-Project names must be globally unique, so the final IDs are chosen at bootstrap.
+Both sit in the `u8g2gl` folder beside `u8g2gl-ops` (Q18). Project IDs must be globally unique, so the final IDs are bootstrap variables.
 
 ---
 
@@ -767,7 +767,7 @@ figure. Revisit the figures after the first month of real data.
 
 Monthly, in US dollars, before taxes. All figures are **[verify]** against the pricing pages
 before money is spent. A first visit is assumed to be about 3 MB, which is an estimate, not a
-measurement; WO-H3 measures it.
+measurement; H3 measures it.
 
 | Item | Launch (≈1,000 visits) | 10,000 first visits | 100,000 first visits |
 |---|---|---|---|
@@ -839,7 +839,7 @@ A short runbook in the repository:
 |---|---|
 | ui_spec `[UD-2]` (served first, static deferred) | **Needs a third amendment**, recording the owner's reopening (about 2026-12-18) and this design. Served mode is unchanged. Static mode becomes the hosted designer, with real folders in Chromium and cloud projects in all browsers |
 | `[UD-2]`'s original "Static: Chromium only" | Superseded. The demo and cloud projects work in every browser; only folder mode is Chromium-only |
-| D-1 documentation | The landing page's Learn section lists the tutorials (§5.3). **Q20, decided:** D-1 stays local-first now, starting each tutorial with `npx u8g2gl init` and `design`, because that is what exists; its one change now is that each tutorial's **opening step is self-contained** (get a designer open with a new project), so a hosted start can be swapped in without rewriting the rest. When the demo exists, H9 gives tutorials 1–3 a "Start in your browser" route **alongside** the local one, makes each finished project a demo sample, and runs the tutorial scenarios against the static build in CI as well. Tutorial 4 (a layout + C++ widget) stays local-only and says why. The README gets a "Try it in your browser" link |
+| D-1 documentation | The landing page's Learn section lists the tutorials (§5.3). **Q20, decided:** D-1 stays local-first now, starting each tutorial with `npx u8g2gl init` and `design`, because that is what exists; its one change now is that each tutorial's **opening step is self-contained** (get a designer open with a new project), so a hosted start can be swapped in without rewriting the rest. When the demo exists, H9b gives tutorials 1–3 a "Start in your browser" route **alongside** the local one, makes each finished project a demo sample, and runs the tutorial scenarios against the static build in CI as well. Tutorial 4 (a layout + C++ widget) stays local-only and says why. The README gets a "Try it in your browser" link |
 | A-1 Arduino IDE support | **Gates the beta programme (Q14).** WO2 (the ZIP library) and WO3 (the sketch layout) must land before H10, and the beta opens only once CI compiles a sketch downloaded from the hosted build (WO4's job, extended) |
 | `.agents/rules/03-versioning.md` | No change. The hosted designer reuses `cli-v*` tags. A short note says deploys follow tags |
 | "Agents never deploy" | Unchanged. Deploys run only in CI, with the owner's approval. Agents never hold deploy credentials, and no long-lived credential exists |
@@ -855,7 +855,7 @@ Each has a recommendation, for review together.
 |---|---|---|
 | Q1 | Designer subdomain: `design.` or `designer.`? | ✅ **Decided 2026-12-23 (owner): `design.u8g2gl.com`** |
 | Q2 | Where the documentation lives | ✅ **Decided 2026-12-23 (owner): in the repository only.** For the beta, the landing page links to it on GitHub. Publishing the same files at `u8g2gl.com/docs/` comes later (§5.1) |
-| Q3 | Landing page content and look | ✅ **Decided 2026-12-23 (owner):** a simple static page drafted in WO-H9 for the owner's review. "Try it now" opens the demo, with "Join the beta" and "Use it locally" alongside. A **Learn** section lists the tutorials as D-1 delivers them. No embedded designer (§5.3) |
+| Q3 | Landing page content and look | ✅ **Decided 2026-12-23 (owner):** a simple static page drafted in H9a for the owner's review. "Try it now" opens the demo, with "Join the beta" and "Use it locally" alongside. A **Learn** section lists the tutorials as D-1 delivers them. No embedded designer (§5.3) |
 | Q4 | Kill-switch figures: the monthly budget, and the step 2 and step 3 multipliers | ✅ **Decided 2026-12-23 (owner): prod $50 a month, dev $10.** Alerts at 50%, 90% and 100%, step 2 at 120%, step 3 at 200% (§14). Revisit after a month of real data |
 | Q5 | Identity in dev: separate providers and OAuth apps for dev? | ✅ **Decided 2026-12-23 (owner): separate.** Dev has its own GitHub OAuth app, Google OAuth credentials and Identity Platform configuration, in the dev project. A dev build can never sign anyone in to prod data |
 | Q6 | What deploys to dev, and with what approval? | ✅ **Decided 2026-12-23 (owner):** every merge to `main` deploys both sites to dev automatically. Prod deploys only with the owner's approval: the designer from release tags, the landing page from `main`. Dev addresses are `design.dev.u8g2gl.com` and `dev.u8g2gl.com` |
@@ -871,15 +871,17 @@ Each has a recommendation, for review together.
 | Q16 | Offline use (a service worker) for folder mode | ✅ **Decided 2026-12-23 (owner):** no. Anyone who wants to work locally installs the local designer; the hosted designer has no service worker (§2) |
 | Q17 | Whether Terraform can set the email action URL, and the custom email sender | ✅ **Checked and decided 2026-12-23 (owner):** Terraform can't (only the REST API can). The beta uses Firebase's default sender and templates, with GitHub and Google offered first; our own email sending is a later stage (§8.6, §17) |
 | Q18 | Project naming and the folder: `u8g2gl` folder under the owner's organisation, or no organisation? | ✅ **Decided 2026-12-23 (owner):** a `u8g2gl` folder under the Workspace's organisation, holding `u8g2gl-ops`, `u8g2gl-prod` and `u8g2gl-dev`; deploy accounts have roles on their own project only (§13.1) |
-| Q19 | Terms of use and privacy notice: written by the owner, or drafted for review? | ✅ **Decided 2026-12-23 (owner):** drafted for the owner's review: the privacy and cookie notice before the demo (H4), the terms, full notice and record of processing before the beta (H8). The controller is the owner as an individual; CB Labs is not a legal entity (§10) |
-| Q20 | Tutorials and the hosted designer (agreed with D-1, which is writing them) | ✅ **Decided 2026-12-23 (owner):** local-first now, with each tutorial's opening step self-contained (asked of D-1). Once the demo exists, tutorials 1–3 add "Start in your browser" alongside the local start, their finished projects become demo samples, and their scenarios also run against the static build (H9). Tutorial 4 stays local (§18) |
+| Q19 | Terms of use and privacy notice: written by the owner, or drafted for review? | ✅ **Decided 2026-12-23 (owner):** drafted for the owner's review: the privacy and cookie notice before the demo (H9a), the terms, full notice and record of processing before the beta (H8). The controller is the owner as an individual; CB Labs is not a legal entity (§10) |
+| Q20 | Tutorials and the hosted designer (agreed with D-1, which is writing them) | ✅ **Decided 2026-12-23 (owner):** local-first now, with each tutorial's opening step self-contained (asked of D-1). Once the demo exists, tutorials 1–3 add "Start in your browser" alongside the local start, their finished projects become demo samples, and their scenarios also run against the static build (H9b). Tutorial 4 stays local (§18) |
 
 ---
 
 ## 20. Outline of the implementation plan (for the next stage)
 
-This is preliminary. The real decomposition, with acceptance criteria, comes in the
-implementation-planning stage. The project would be **H-1**.
+**Superseded by the H-1 plan**, [`PLAN-H-1.md`](../.agents/skills/principal-architect-workspace/h-1-hosted-designer/PLAN-H-1.md),
+which keeps these numbers and splits four of them: H1b (cost control), H4b (events), H9a (the
+landing page and its notice) and H9b (docs and specs). The outline below is kept as the design
+left it.
 
 | WO | Topic | Depends on |
 |---|---|---|
