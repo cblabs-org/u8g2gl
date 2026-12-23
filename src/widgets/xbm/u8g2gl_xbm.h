@@ -26,8 +26,8 @@
  *     - get_src(): Retrieve current XBM bitmap pointer
  *
  *     Lifecycle (overrides):
- *     - tick():   Advance animation state; always returns U8G2GL_IDLE
- *     - render(): Draw XBM bitmap using U8G2 drawXBMP
+ *     - tick():   Advance animation state; always returns U8G2GL_IDLE [u8g2gl_obj]
+ *     - render(): Draw XBM bitmap using U8G2 drawXBMP [u8g2gl_obj]
  */
 #ifndef U8G2GL_XBM_H
 #define U8G2GL_XBM_H

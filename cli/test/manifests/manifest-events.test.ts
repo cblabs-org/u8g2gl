@@ -9,7 +9,8 @@
  *          declarations only document, so nothing else would notice a class
  *          that starts firing an event its manifest does not name, or a
  *          manifest naming one its class never fires.
- * Description: Reads the runtime from disk:
+ * Description: Reads the runtime from disk, comments blanked (every file's
+ *              summary names its symbols in prose):
  *              - `u8g2gl_trigger_t` in u8g2gl_types.h, against ELEMENT_EVENTS,
  *                in order;
  *              - every `offer_child_event(U8G2GL_TRIGGER_…)` in src/*.cpp,
@@ -23,12 +24,11 @@
  *              manifests declaring value_changed.
  */
 
-import { readFileSync } from 'node:fs';
 import { basename } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildManifestRegistry, parseFrameworkManifests } from '../../src/core/manifest/index.js';
 import { ELEMENT_EVENTS, VALUE_INPUT_CLASSES } from '../../src/core/schema/input-model.js';
-import { runtimeFile, runtimeFiles, runtimeManifestTexts } from '../helpers/runtime-tree.js';
+import { runtimeCode, runtimeFile, runtimeFiles, runtimeManifestTexts } from '../helpers/runtime-tree.js';
 
 const parsed = parseFrameworkManifests(runtimeManifestTexts());
 const registry = buildManifestRegistry({ framework: parsed.manifests, project: [] });
@@ -40,7 +40,7 @@ function eventName(enumerator: string): string {
 
 /** The enumerators of `u8g2gl_trigger_t`, in declaration order. */
 function triggerEnum(): string[] {
-  const header = readFileSync(runtimeFile('u8g2gl_types.h') ?? '', 'utf-8');
+  const header = runtimeCode(runtimeFile('u8g2gl_types.h') ?? '');
   const body = /enum\s+u8g2gl_trigger_t\b[^{]*\{([\s\S]*?)\};/.exec(header)?.[1] ?? '';
   return [...body.matchAll(/^\s*(U8G2GL_TRIGGER_[A-Z_]+)/gm)].map((m) => m[1] ?? '');
 }
@@ -48,7 +48,7 @@ function triggerEnum(): string[] {
 /** The classes overriding on_press_input(), from their headers. */
 function valueInputClasses(): string[] {
   return runtimeFiles('.h')
-    .filter((f) => /\bon_press_input\(\)\s*override\b/.test(readFileSync(f, 'utf-8')))
+    .filter((f) => /\bon_press_input\(\)\s*override\b/.test(runtimeCode(f)))
     .map((f) => basename(f, '.h'))
     .sort();
 }
@@ -62,7 +62,7 @@ function firedByClass(): Map<string, Set<string>> {
     fired.set(cls, set);
   };
   for (const file of runtimeFiles('.cpp')) {
-    const text = readFileSync(file, 'utf-8');
+    const text = runtimeCode(file);
     const cls = basename(file, '.cpp');
     for (const site of text.matchAll(/(?<!::)\boffer_child_event\(([^;{()]*)\)/g)) {
       const literals = [...(site[1] ?? '').matchAll(/U8G2GL_TRIGGER_[A-Z_]+/g)].map((m) => eventName(m[0]));

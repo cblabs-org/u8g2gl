@@ -19,6 +19,12 @@
  *              clip and the effective clip built on it. Contracts for all four
  *              are on the declarations in the header;
  *              the banners below describe the implementations.
+ *
+ * Implements:
+ * - u8g2gl_rect_intersect():          Overlap of two rects; an empty one keeps its position
+ * - u8g2gl_is_effectively_visible():  Walk up until a hidden ancestor or the root
+ * - u8g2gl_content_clip():            Own bounds intersected with every ancestor's
+ * - u8g2gl_effective_clip():          That, or the parent's clip for visible overflow
  */
 #include "core/u8g2gl_tree.h"
 #include "core/u8g2gl_obj.h"

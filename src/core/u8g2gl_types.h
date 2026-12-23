@@ -27,9 +27,20 @@
  * - u8g2gl_color_t: Draw color (0, 1, XOR)
  * - u8g2gl_font_mode_t: Font rendering mode
  * - u8g2gl_bitmap_mode_t: Bitmap rendering mode
+ * - u8g2gl_overflow_t: Clip to the object's own box, or to its parent's clip
  * - u8g2gl_long_mode_t: Label overflow behaviour ([D-19])
  * - u8g2gl_event_t: The input events an application dispatches (§12.1)
  * - u8g2gl_trigger_t: What an element's event fires on (§12.3)
+ *
+ * Exported Constants:
+ * - U8G2GL_IDLE: The deadline that means "no deadline"
+ * - U8G2GL_TIME_UNKNOWN: A time subject's value before the time is known
+ * - U8G2GL_NO_PARENT: The parent index of a root object
+ * - U8G2GL_FLAG_HIDDEN, U8G2GL_FLAG_DIRTY, U8G2GL_FLAG_DISABLED,
+ *   U8G2GL_FLAG_FOCUSED, U8G2GL_FLAG_OVERFLOW_VISIBLE: An object's flag bits
+ *
+ * Exported Functions:
+ * - u8g2gl_min(): The smaller of two uint32_t values (used for deadlines)
  */
 #ifndef U8G2GL_TYPES_H
 #define U8G2GL_TYPES_H

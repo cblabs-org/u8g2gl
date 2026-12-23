@@ -19,6 +19,7 @@
  * - runtimeFiles():          Every file under src/ with an extension, as absolute paths
  * - runtimeFile():           One file by name (u8g2gl_label.h), or undefined
  * - runtimeManifestTexts():  Every manifest as { path, xml }, in the bundle's order
+ * - runtimeCode():           A runtime file's text with its comments blanked
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -74,4 +75,43 @@ export function runtimeManifestTexts(): ManifestText[] {
       return x < y ? -1 : x > y ? 1 : 0;
     })
     .map((path) => ({ path, xml: readFileSync(join(RUNTIME_SRC, path), 'utf8') }));
+}
+
+/**
+ * @brief A runtime file's text with every comment replaced by spaces.
+ *
+ * A test that scans source for calls or declarations must not read comments:
+ * a header's export list and a `.cpp`'s `Implements:` summary name every
+ * symbol, so a scan of the raw text finds each one twice, once in prose.
+ * Newlines are kept, so line numbers still match the file. String literals
+ * are copied whole, so a "//" inside one is not taken for a comment.
+ *
+ * @param path An absolute path, as runtimeFiles() and runtimeFile() return.
+ * @return The text, comments blanked.
+ */
+export function runtimeCode(path: string): string {
+  const text = readFileSync(path, 'utf8');
+  let out = '';
+  let i = 0;
+  while (i < text.length) {
+    const two = text.slice(i, i + 2);
+    const char = text[i] ?? '';
+    if (two === '//' || two === '/*') {
+      // --- A comment: blank it to its end, keeping newlines ---
+      const close = two === '//' ? text.indexOf('\n', i) : text.indexOf('*/', i + 2);
+      const stop = close < 0 ? text.length : two === '//' ? close : close + 2;
+      out += text.slice(i, stop).replace(/[^\n]/g, ' ');
+      i = stop;
+    } else if (char === '"' || (char === "'" && !/\w/.test(text[i - 1] ?? ''))) {
+      // --- A literal: copy it to its closing quote (a quote after a word character is a digit separator) ---
+      let j = i + 1;
+      while (j < text.length && text[j] !== char && text[j] !== '\n') j += text[j] === '\\' ? 2 : 1;
+      out += text.slice(i, j + 1);
+      i = j + 1;
+    } else {
+      out += char;
+      i += 1;
+    }
+  }
+  return out;
 }

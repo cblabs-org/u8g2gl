@@ -30,7 +30,7 @@
  * Exported Constants:
  *
  *     Runtime version:
- *     - U8G2GL_VERSION_MAJOR / _MINOR / _PATCH
+ *     - U8G2GL_VERSION_MAJOR, U8G2GL_VERSION_MINOR, U8G2GL_VERSION_PATCH
  *
  *     Supported schema:
  *     - U8G2GL_SCHEMA_VERSION_MAJOR: the schema major generated code must match
@@ -43,6 +43,8 @@
  *                                      generated for (what the generator emits)
  * - U8G2GL_REQUIRE_RUNTIME_VERSION():  the older MAJOR.MINOR floor, kept for code
  *                                      generated before the PATCH-aware one
+ * - U8G2GL_VERSION_STR(), U8G2GL_VERSION_STR_(): stringify a version number,
+ *                                      for the refusal messages
  */
 #ifndef U8G2GL_VERSION_H
 #define U8G2GL_VERSION_H

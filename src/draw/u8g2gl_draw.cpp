@@ -25,6 +25,22 @@
  *              u8g2gl_coord.h for why each rule is what it is. Lines are the
  *              exception: u8g2gl_clip_line_to_display() clips them to the
  *              display first, because U8G2's drawLine does not clip.
+ *
+ * Implements:
+ * File scope:
+ * - line_clip_outcode():               Which display edges a point lies beyond
+ * - line_clip_div_round():             Integer division rounded half away from zero
+ * - u8g2gl_clip_line_to_display():     Clip a segment to the display's pixel grid
+ *
+ * Primitives (each a guarded U8G2 dispatch):
+ * - u8g2gl_draw_box():                 Filled or outline, square or rounded
+ * - u8g2gl_draw_frame():               One frame, always via drawRFrame (radius 0 included);
+ *                                      a button's layers and a style border share it
+ * - u8g2gl_draw_circle(), u8g2gl_draw_ellipse()
+ * - u8g2gl_draw_hline(), u8g2gl_draw_vline()
+ * - u8g2gl_draw_line():                Clipped first: U8G2's drawLine does not clip
+ * - u8g2gl_draw_pixel()
+ * - u8g2gl_draw_triangle():            Filled, or an outline of three lines
  */
 #include "draw/u8g2gl_draw.h"
 #include "core/u8g2gl_coord.h"

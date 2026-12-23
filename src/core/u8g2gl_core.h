@@ -28,12 +28,24 @@
  *
  * Exported Classes:
  * - u8g2gl_screen: struct holding screen lifecycle callbacks and object arrays
+ * - u8g2gl_event_scope: RAII, framework-internal: the screen tree whose
+ *                       elements' child events can be delivered now
+ *     - current():           The innermost open scope, or nullptr
+ *     - objs(), parents(), count(): The tree it names
+ * - u8g2gl_clip_scope:  RAII: draw inside one object's clip, reset on exit
+ *     - drawable():          False when that clip is empty or off the display
+ * - u8g2gl_nested_clip: RAII for widget code: narrow the clip in force,
+ *                       restore it on exit
+ *
+ * Exported Functions:
  *
  *     UI Core:
- *     - ui_handler(): The main handler: runs timers, ticks, renders
- *     - u8g2gl_mark_dirty(): Mark the active screen dirty
- *     - u8g2gl_set_tick_cb(): Set a callback to get current time
- *     - u8g2gl_set_resume_cb(): Set a callback that wakes a sleeping loop
+ *     - ui_handler():                  The main handler: runs timers, ticks, renders
+ *     - ui_handler_run_in_period():    ui_handler(), at most once per period
+ *     - u8g2gl_mark_dirty():           Mark the active screen dirty
+ *     - u8g2gl_set_tick_cb(), u8g2gl_tick_now(): Set, and read, the application's clock
+ *     - u8g2gl_set_resume_cb():        Set a callback that wakes a sleeping loop
+ *     - u8g2gl_set_active_screen(), u8g2gl_get_active_screen()
  *
  *     Support for generated code (§11.3, §13.5):
  *     - u8g2gl_render_object():        Render one object with visibility, clip and state guarded,
@@ -41,16 +53,14 @@
  *     - u8g2gl_repaint_object():       Clear and re-render one object while the main loop is blocked
  *     - u8g2gl_frame_dirty_observer(): Subject observer that marks the active screen dirty
  *
- *     Child events (framework-internal):
- *     - u8g2gl_event_scope:            RAII: the screen tree whose elements' child
- *                                      events can be delivered now
- *
  *     Clipping:
  *     - u8g2gl_apply_clip():           The one place a rect becomes a setClipWindow() call
  *     - u8g2gl_get_clip():             The clip window in force, as a rect u8g2gl_apply_clip() takes
- *     - u8g2gl_clip_region_t:          Which clip a scope sets: an object's content or its effective clip
- *     - u8g2gl_clip_scope:             RAII: draw inside one object's clip, reset on exit
- *     - u8g2gl_nested_clip:            RAII for widget code: narrow the clip in force, restore it on exit
+ *
+ * Exported Types:
+ * - u8g2gl_tick_cb_t:      The clock callback's signature
+ * - u8g2gl_resume_cb_t:    The resume callback's signature
+ * - u8g2gl_clip_region_t:  Which clip a scope sets: an object's content or its effective clip
  */
 #ifndef U8G2GL_CORE_H
 #define U8G2GL_CORE_H

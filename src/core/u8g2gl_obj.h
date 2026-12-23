@@ -31,28 +31,34 @@
  * Exported Classes:
  * - u8g2gl_binding_slot: opaque storage for one binding, the element of a
  *                        binding pool an application or generated code declares
+ *     - layout:              The private descriptor's members, for size and alignment
  * - u8g2gl_obj: base class for all widgets
  *
  *     Geometry:
  *     - set_coords():        Position and size in device pixels; a move
  *                            carries the object's contents with it
- *     - set_x/y/w/h():       Per-axis setters, for binding a single axis
- *     - get_x/y/w/h():       Individual accessors
+ *     - set_x(), set_y(), set_w(), set_h(): Per-axis setters, for binding a single axis
+ *     - get_x(), get_y(), get_w(), get_h(): Individual accessors
  *
  *     Visibility & flags:
- *     - set_hidden():        Exclude from rendering
- *     - set_overflow():      Clip to its own box, or to its parent's clip (§11.3)
- *     - has_flag():          Test a U8G2GL_FLAG_* bit
+ *     - set_flag(), clear_flag(), has_flag(): Set, clear or test a U8G2GL_FLAG_* bit
+ *     - set_hidden(), is_hidden(): Exclude from rendering
+ *     - set_disabled(), is_disabled(): Exclude from focus and input
+ *     - set_overflow(), get_overflow(): Clip to its own box, or to its parent's clip (§11.3)
  *     - is_focused():        Whether the focus ring has focused this object (§12.2)
  *
- *     Hierarchy:
- *     - set_parent_index():  Index into the screen's flat object array
+ *     Hierarchy and dirty state:
+ *     - set_parent_index(), get_parent_index(): Index into the screen's flat object array
+ *     - mark_dirty(), is_dirty(), clear_dirty(): The object's own redraw flag
  *
  *     Data binding:
  *     - bind_text():         Bind display text to a subject
- *     - bind_x/y():          Bind a position, container-relative, to an int subject ([D-20])
- *     - bind_width/height(): Bind a size to an int subject ([D-20])
- *     - bind_flag_if_*():    Conditional flag from a subject's value
+ *     - get_bound_text_subject(), get_bound_text_fmt(), get_bound_text_type():
+ *                            What an active text binding reads, for the editor
+ *     - bind_x(), bind_y():  Bind a position, container-relative, to an int subject ([D-20])
+ *     - bind_width(), bind_height(): Bind a size to an int subject ([D-20])
+ *     - bind_flag_if_eq(), bind_flag_if_not_eq(), bind_flag_if_gt(),
+ *       bind_flag_if_lt():   Conditional flag from a subject's value
  *     - add_value_binding(): (protected) pool slot + observer for a widget's
  *                            own bind_* method
  *     - bound_text():        (protected) a text binding's current text, read at
@@ -64,6 +70,10 @@
  *
  *     Style and focus (§10, §12):
  *     - apply_style():       Merge a named style, below the object's own properties
+ *     - get_resolved_style(): The style render() draws with
+ *     - set_font(), set_draw_color(), set_invert(), set_padding(), set_border(),
+ *       set_radius(), set_align(), set_valign(), set_font_mode(),
+ *       set_bitmap_mode():   Set one property as the object's own
  *     - set_focused():       (framework) take or lose focus, applying or
  *                            undoing a focus style
  *     - on_press_input():    (virtual) a press reached this focused object; the
@@ -78,6 +88,7 @@
  *     Lifecycle (virtual):
  *     - tick():              Advance animation; returns next deadline
  *     - render():            Draw to the U8G2 buffer
+ *     - render_animation_update(): Redraw an animation while the loop is blocked
  *     - draws_own_outline(): Whether render() frames the box itself, so the
  *                            framework skips the style `border` outline
  *
@@ -90,6 +101,9 @@
  * Exported Functions:
  * - u8g2gl_set_binding_pool(): Hand the runtime the pool every binding is made
  *                              in (§16); generated ui_init() calls it first
+ *
+ * Exported Constants:
+ * - U8G2GL_BOUND_TEXT_BUFFER_SIZE: The buffer an int text binding formats into
  */
 #ifndef U8G2GL_OBJ_H
 #define U8G2GL_OBJ_H

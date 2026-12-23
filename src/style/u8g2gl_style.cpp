@@ -15,6 +15,18 @@
  *
  * Description: Property setters, set_mask maintenance, merge_from,
  *              clear_except and clear
+ *
+ * Implements:
+ * - u8g2gl_style: property storage with an explicit set mask
+ *
+ *     Setters (each records its property in set_mask):
+ *     - set_font(), set_draw_color(), set_invert(), set_padding(), set_border(),
+ *       set_radius(), set_align(), set_valign(), set_font_mode(), set_bitmap_mode()
+ *
+ *     Composition:
+ *     - has():                 Whether a property was explicitly set
+ *     - merge_from():          Lay another style's set properties over this one
+ *     - clear_except(), clear(): Forget set properties, all or all but a mask
  */
 #include "style/u8g2gl_style.h"
 
