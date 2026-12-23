@@ -366,14 +366,14 @@ describe('draw calls — guards, hoisting and container-relative coordinates (§
 
   it('includes the draw header, and the widget headers, sorted', () => {
     expect(unit).toContain(
-      '#include "u8g2gl/u8g2gl_draw.h"\n#include "u8g2gl/u8g2gl_label.h"\n#include "u8g2gl/u8g2gl_obj.h"',
+      '#include "core/u8g2gl_obj.h"\n#include "draw/u8g2gl_draw.h"\n#include "widgets/label/u8g2gl_label.h"',
     );
   });
 
   it('includes the coordinate header beside the draw header, for u8g2gl_coord_bound() (PR-4R WO4)', () => {
     // A bound draw argument is spelled through u8g2gl_coord_bound(), which
     // u8g2gl_draw.h does not declare; the unit includes it itself, sorted.
-    expect(unit).toContain('#include "u8g2gl/u8g2gl_coord.h"\n#include "u8g2gl/u8g2gl_draw.h"\n');
+    expect(unit).toContain('#include "core/u8g2gl_coord.h"\n#include "core/u8g2gl_obj.h"\n#include "draw/u8g2gl_draw.h"\n');
   });
 });
 

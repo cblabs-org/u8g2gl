@@ -41,13 +41,13 @@
 #include <array>
 #include <cstring>
 
-#include "u8g2gl/u8g2gl_button.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_input.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_style.h"
-#include "u8g2gl/u8g2gl_subject.h"
-#include "u8g2gl/u8g2gl_switch.h"
+#include "widgets/button/u8g2gl_button.h"
+#include "core/u8g2gl_core.h"
+#include "input/u8g2gl_input.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "style/u8g2gl_style.h"
+#include "binding/u8g2gl_subject.h"
+#include "widgets/switch/u8g2gl_switch.h"
 
 namespace {
 

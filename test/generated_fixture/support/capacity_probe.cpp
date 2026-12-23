@@ -11,7 +11,7 @@
  * Purpose: The proof, from inside the library build, that an optional
  *          U8G2GL_GENERATED_CONFIG definition still reaches the runtime's own
  *          compilation ([D-21], §16). Compiled into u8g2gl_fixture_runtime beside
- *          src/u8g2gl_obj.cpp, with the same definition, so a macro here expands
+ *          src/core/u8g2gl_obj.cpp, with the same definition, so a macro here expands
  *          exactly as it does in the library. The library no longer sizes the
  *          binding pool from it (the generated ui.cpp does); the probe keeps an
  *          integration that still names the header honest.
@@ -27,7 +27,7 @@
  */
 #include "capacity_probe.h"
 
-#include "u8g2gl/u8g2gl_config.h"
+#include "core/u8g2gl_config.h"
 
 // The fixture's bindings, counted by hand from test/generated_fixture/:
 //   home:   bar_location bind_text, bar_wifi_icon bind_flag_if_eq,

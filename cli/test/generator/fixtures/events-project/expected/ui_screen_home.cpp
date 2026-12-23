@@ -6,9 +6,9 @@
 
 #include "ui.hpp"
 
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_obj.h"
+#include "core/u8g2gl_obj.h"
 #include "wd_ticker.hpp"
+#include "widgets/label/u8g2gl_label.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static wd_ticker ui_obj_ticker;  // 0  layout + C++ widget

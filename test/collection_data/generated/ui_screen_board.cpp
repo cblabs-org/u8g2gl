@@ -6,7 +6,7 @@
 
 #include "ui.hpp"
 
-#include "u8g2gl/u8g2gl_rows.h"
+#include "binding/u8g2gl_rows.h"
 #include "wd_service_list.hpp"
 #include "wd_train_formation.hpp"
 

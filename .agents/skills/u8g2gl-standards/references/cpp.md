@@ -80,13 +80,42 @@ instantiated per object or per subject.
 
 ## 3. Files and layout
 
+The runtime is laid out by module, headers beside their sources, as LVGL's is
+([D-23]). There is no `include/` folder.
+
 ```
-include/u8g2gl/u8g2gl_obj.h     // public headers, one per concern
-src/u8g2gl_obj.cpp              // implementation, same stem
-test/test_obj.cpp               // tests, test_<stem>.cpp
-test/stubs/U8G2lib.h            // the single authoritative U8G2 stub
+src/u8g2gl.h                       // the umbrella: every public header but the editor's
+src/u8g2gl.cpp                     // the library's top-level unit
+src/core/                          // object model, tree walk, frame engine, coords, types,
+                                   //   config, version, helpers, u8g2gl_private.h
+src/style/                         // styles
+src/binding/                       // subjects, collection rows
+src/timing/                        // timers, wall clock
+src/input/                         // input
+src/draw/                          // drawing functions + the drawing elements' manifests
+src/widgets/<name>/                // one folder per widget:
+    u8g2gl_<name>.h / .cpp / .xml  //   header, implementation, manifest
+src/editor/                        // the editor registry (U8G2GL_EDITOR builds only)
+test/test_<stem>.cpp               // tests, flat, named for the stem they test
+test/stubs/U8G2lib.h               // the single authoritative U8G2 stub
 ```
 
+- **Where a new file goes.** A new widget is a new `src/widgets/<name>/` holding
+  its `.h`, `.cpp` and manifest. A drawing element's manifest goes in `draw/`
+  beside `u8g2gl_draw.h`, because its implementation is a free function there
+  ([D-18]). Anything else goes in the area that owns the concern; a new area is a
+  design decision, not a convenience.
+- **The file stem is the class name** ([D-12]), and the manifest has the same stem.
+  The generator finds a framework class's header from its manifest's folder, so a
+  header and its manifest must never be separated.
+- **Include paths are written from `src/`**: `#include "core/u8g2gl_obj.h"`, also
+  between files in the same folder. One spelling everywhere means a grep for a
+  header finds every user of it.
+- **Public and private are marked by name.** A header that is not public API ends
+  in `_private.h` (`core/u8g2gl_private.h`). The umbrella never includes one, and
+  nothing outside `src/` may.
+- **The umbrella lists every public header.** Adding a public header means adding
+  it to `src/u8g2gl.h`; `test/test_umbrella.cpp` reaches every widget through it.
 - Header guards are `#ifndef U8G2GL_OBJ_H`, matching the filename. Not `#pragma once`
   — the runtime must build under toolchains we do not control.
 - **One authoritative stub.** Native test stubs are defined in exactly one header

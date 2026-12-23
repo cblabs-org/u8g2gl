@@ -13,13 +13,13 @@
  *              independently (.agents/rules/03-versioning.md).
  *
  * Exports:
- * - RUNTIME_VERSION: Major, minor and patch of include/u8g2gl/u8g2gl_version.h at build time
+ * - RUNTIME_VERSION: Major, minor and patch of src/core/u8g2gl_version.h at build time
  */
 
 import runtimeVersionData from './runtime-version.json' with { type: 'json' };
 
 /**
- * @brief The runtime's version, stamped from include/u8g2gl/u8g2gl_version.h.
+ * @brief The runtime's version, stamped from src/core/u8g2gl_version.h.
  *
  * This is the floor the generator emits into generated code (§16). It is the
  * runtime's version, not the CLI's: the CLI's own version is in package.json.

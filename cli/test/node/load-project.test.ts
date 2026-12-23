@@ -67,11 +67,11 @@ describe('loadProject (PR-04 WO5b)', () => {
 
   it('prints the source line of a diagnostic inside a bundled framework manifest (WO1 F9)', () => {
     const broken = FRAMEWORK_MANIFESTS.map((m) =>
-      m.filename === 'u8g2gl_box.xml' ? { ...m, xml: m.xml.replace('</api>', '  <bogus_child />\n  </api>') } : m,
+      m.path === 'draw/u8g2gl_box.xml' ? { ...m, xml: m.xml.replace('</api>', '  <bogus_child />\n  </api>') } : m,
     );
     const loaded = loadProject(createProject(), { frameworkManifests: broken });
 
-    const diagnostic = loaded.model.loadDiagnostics.find((d) => d.file === 'u8g2gl/manifests/u8g2gl_box.xml');
+    const diagnostic = loaded.model.loadDiagnostics.find((d) => d.file === 'u8g2gl/src/draw/u8g2gl_box.xml');
     expect(diagnostic).toBeDefined();
 
     const formatted = formatDiagnostics([diagnostic!], (f) => loaded.fileContents.get(f));
@@ -82,7 +82,7 @@ describe('loadProject (PR-04 WO5b)', () => {
   it('keeps every bundled manifest text in the file map', () => {
     const loaded = loadProject(createProject());
     for (const manifest of FRAMEWORK_MANIFESTS) {
-      expect(loaded.fileContents.get(`u8g2gl/manifests/${manifest.filename}`)).toBe(manifest.xml);
+      expect(loaded.fileContents.get(`u8g2gl/src/${manifest.path}`)).toBe(manifest.xml);
     }
   });
 

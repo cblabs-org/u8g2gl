@@ -64,7 +64,7 @@
  *              editor's Wasm (and the native parity test), never into
  *              firmware, so it uses the heap — std::vector, std::string,
  *              std::unique_ptr — for its own bookkeeping. The no-heap rule
- *              binds the runtime (`include/`, `src/`), which this file only
+ *              binds the runtime (`src/`), which this file only
  *              calls. The runtime's objects are still placement-constructed
  *              into an arena sized for them, so their layout is firmware's.
  *
@@ -161,16 +161,16 @@
 #include "memory_display.h"
 #include "sample_clock.h"
 #include "scene_json.h"
-#include "u8g2gl/u8g2gl_coord.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_editor.h"
-#include "u8g2gl/u8g2gl_input.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_rows.h"
-#include "u8g2gl/u8g2gl_subject.h"
-#include "u8g2gl/u8g2gl_tree.h"
-#include "u8g2gl/u8g2gl_types.h"
+#include "core/u8g2gl_coord.h"
+#include "core/u8g2gl_core.h"
+#include "editor/u8g2gl_editor.h"
+#include "input/u8g2gl_input.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "core/u8g2gl_obj.h"
+#include "binding/u8g2gl_rows.h"
+#include "binding/u8g2gl_subject.h"
+#include "core/u8g2gl_tree.h"
+#include "core/u8g2gl_types.h"
 
 // The generated editor registry, and its font and image lookup. A scene's font
 // or image is resolved through the injected table first and then this lookup,

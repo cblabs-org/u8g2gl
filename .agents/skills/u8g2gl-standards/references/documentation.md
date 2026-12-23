@@ -35,7 +35,7 @@ file, and it is the first thing anyone opening an unfamiliar header wants.
  *
  * SPDX-License-Identifier: MIT
  *
- * File: include/u8g2gl/u8g2gl_obj.h
+ * File: src/core/u8g2gl_obj.h
  *
  * Purpose: The one type the render loop knows. Every element on a screen is a
  *          u8g2gl_obj, so the screen can tick and draw a flat array of them
@@ -107,7 +107,7 @@ anonymous-namespace functions, pools and tables.
 /*
  * …licence lines as above…
  *
- * File: src/u8g2gl_tree.cpp
+ * File: src/core/u8g2gl_tree.cpp
  *
  * Purpose: Implements the ancestry walks declared in u8g2gl_tree.h. Everything
  *          here runs once per object per frame inside the render loop, so the

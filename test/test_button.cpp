@@ -19,10 +19,10 @@
  *              u8g2gl_button.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_button.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_subject.h"
-#include "u8g2gl/u8g2gl_types.h"
+#include "widgets/button/u8g2gl_button.h"
+#include "core/u8g2gl_obj.h"
+#include "binding/u8g2gl_subject.h"
+#include "core/u8g2gl_types.h"
 #include "U8g2lib.h"
 #include <iostream>
 #include <string>

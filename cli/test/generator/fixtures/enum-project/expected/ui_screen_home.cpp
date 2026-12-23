@@ -6,9 +6,9 @@
 
 #include "ui.hpp"
 
-#include "u8g2gl/u8g2gl_glyph.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_progress_bar.h"
+#include "widgets/glyph/u8g2gl_glyph.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "widgets/progress_bar/u8g2gl_progress_bar.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static u8g2gl_label ui_obj_rain_note;  // 0

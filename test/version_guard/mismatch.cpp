@@ -17,7 +17,7 @@
  *              VersionGuard.MismatchedSchemaMajorFailsToCompile, which passes
  *              only if the build output contains the guard's own message.
  */
-#include "u8g2gl/u8g2gl_version.h"
+#include "core/u8g2gl_version.h"
 
 U8G2GL_REQUIRE_SCHEMA_VERSION(U8G2GL_SCHEMA_VERSION_MAJOR + 1, U8G2GL_SCHEMA_VERSION_MINOR);
 

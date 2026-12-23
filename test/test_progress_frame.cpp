@@ -33,8 +33,8 @@
 #include <array>
 #include <cstring>
 
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_progress_bar.h"
+#include "core/u8g2gl_core.h"
+#include "widgets/progress_bar/u8g2gl_progress_bar.h"
 
 namespace {
 

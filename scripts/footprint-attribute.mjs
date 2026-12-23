@@ -46,10 +46,11 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { manifestPaths } from './runtime-manifests.mjs';
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FOOTPRINT_DIR = join(REPO_ROOT, 'test', 'footprint');
@@ -557,7 +558,7 @@ function packageVersion(dir) {
 
 /** The versions footprint.json records: what was built, and with what. */
 function versions() {
-  const header = readFileSync(join(REPO_ROOT, 'include', 'u8g2gl', 'u8g2gl_version.h'), 'utf8');
+  const header = readFileSync(join(REPO_ROOT, 'src', 'core', 'u8g2gl_version.h'), 'utf8');
   const v = {};
   for (const m of header.matchAll(/#define U8G2GL_VERSION_(\w+)\s+(\d+)/g)) v[m[1]] = m[2];
   const cli = JSON.parse(readFileSync(join(REPO_ROOT, 'cli', 'package.json'), 'utf8')).version;
@@ -567,15 +568,15 @@ function versions() {
 
 /** The framework element classes: one per manifest, the base object aside. */
 function elementClasses() {
-  return new Set(readdirSync(join(REPO_ROOT, 'include', 'u8g2gl', 'manifests'))
-    .filter((f) => f.endsWith('.xml')).map((f) => f.replace(/\.xml$/, '')).filter((n) => n !== 'u8g2gl_obj'));
+  return new Set(manifestPaths()
+    .map((path) => path.split('/').pop().replace(/\.xml$/, '')).filter((n) => n !== 'u8g2gl_obj'));
 }
 
 /** Subject layouts and capacity macros for one scenario's generated code. */
 function scenarioLayouts(scenario) {
   const dir = join(FOOTPRINT_DIR, 'generated', scenario);
   const macros = {};
-  for (const file of [join(REPO_ROOT, 'include', 'u8g2gl', 'u8g2gl_config.h'), join(dir, 'u8g2gl_generated_config.h')]) {
+  for (const file of [join(REPO_ROOT, 'src', 'core', 'u8g2gl_config.h'), join(dir, 'u8g2gl_generated_config.h')]) {
     for (const m of readFileSync(file, 'utf8').matchAll(/#define\s+(U8G2GL_\w+)\s+(\d+)/g)) macros[m[1]] = Number(m[2]);
   }
   // The generated config is included first and wins (§13.7): read it last so it overrides.

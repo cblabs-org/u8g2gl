@@ -7,8 +7,8 @@
 #ifndef WD_TICKER_VIEW_HPP
 #define WD_TICKER_VIEW_HPP
 
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_obj.h"
+#include "core/u8g2gl_obj.h"
+#include "widgets/label/u8g2gl_label.h"
 
 // --- <wd_ticker>'s <view>, as members (design_spec §6.5) ---
 // The base class of the layout + C++ widget <wd_ticker>: its class,

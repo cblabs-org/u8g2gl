@@ -36,7 +36,7 @@
 // look for U8g2lib.h, which this target deliberately does not put on the path
 // (the C++ wrapper needs Arduino headers; the C API does not).
 #include "u8g2.h"
-#include "u8g2gl/u8g2gl_coord.h"
+#include "core/u8g2gl_coord.h"
 
 namespace {
 

@@ -75,7 +75,7 @@ const RELEASE_TAG = new RegExp(
 // The files each component's core is committed in, so every message names one.
 const LIBRARY_JSON = 'library.json';
 const CMAKE_LISTS = 'CMakeLists.txt';
-const VERSION_HEADER = 'include/u8g2gl/u8g2gl_version.h';
+const VERSION_HEADER = 'src/core/u8g2gl_version.h';
 const CLI_PACKAGE = 'cli/package.json';
 const RUNTIME_STAMP = 'cli/src/data/runtime-version.json';
 const U8G2_PATH = 'extern/u8g2';

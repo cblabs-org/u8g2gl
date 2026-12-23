@@ -47,12 +47,12 @@
 #include "capacity_probe.h"
 #include "fixture_u8g2_fonts.h"
 #include "U8g2lib.h"
-#include "u8g2gl/u8g2gl_coord.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_draw.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_subject.h"
+#include "core/u8g2gl_coord.h"
+#include "core/u8g2gl_core.h"
+#include "draw/u8g2gl_draw.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "core/u8g2gl_obj.h"
+#include "binding/u8g2gl_subject.h"
 
 #include <cstdint>
 #include <cstring>
@@ -121,7 +121,7 @@ void show(u8g2gl_screen& screen, U8G2& display) {
 
 TEST(GeneratedFixture, CapacitiesReachTheRuntimeLibrarysOwnCompilation) {
     // Read from a translation unit compiled into the library target beside
-    // src/u8g2gl_obj.cpp — not from this file, which would see the generated
+    // src/core/u8g2gl_obj.cpp — not from this file, which would see the generated
     // header whether or not the library did.
     EXPECT_EQ(u8g2gl_fixture_library_total_bindings(), kFixtureTotalBindings);
     EXPECT_EQ(u8g2gl_fixture_library_bindings_per_obj(), kFixtureBindingsPerObject);

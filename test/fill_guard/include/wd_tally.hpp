@@ -20,7 +20,7 @@
 #define WD_TALLY_HPP
 
 #include <cstdint>
-#include "u8g2gl/u8g2gl_obj.h"
+#include "core/u8g2gl_obj.h"
 
 /** @brief A widget whose rows are single marks. */
 class wd_tally : public u8g2gl_obj {

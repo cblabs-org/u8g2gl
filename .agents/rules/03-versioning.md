@@ -7,7 +7,7 @@ because they are built separately and consumed together.
 
 | Component | Released as | Its version lives in |
 |---|---|---|
-| **runtime** | The PlatformIO library (`include/`, `src/`, `library.json`) | `library.json`, `CMakeLists.txt` `project(... VERSION)` and `include/u8g2gl/u8g2gl_version.h`, which must all agree |
+| **runtime** | The PlatformIO library (`src/`, `library.json`) | `library.json`, `CMakeLists.txt` `project(... VERSION)` and `src/core/u8g2gl_version.h`, which must all agree |
 | **cli** | The npm package `u8g2gl`: the generator, the designer, the editor Wasm and the staged framework sources | `cli/package.json` |
 
 Two more version numbers exist, and **neither is tagged**:

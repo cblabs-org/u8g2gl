@@ -39,19 +39,19 @@
 #include <iostream>
 #include <string>
 
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_xbm.h"
-#include "u8g2gl/u8g2gl_glyph.h"
-#include "u8g2gl/u8g2gl_progress_bar.h"
-#include "u8g2gl/u8g2gl_rows.h"
-#include "u8g2gl/u8g2gl_clock.h"
-#include "u8g2gl/u8g2gl_switch.h"
-#include "u8g2gl/u8g2gl_button.h"
-#include "u8g2gl/u8g2gl_config.h"
-#include "u8g2gl/u8g2gl_subject.h"
-#include "u8g2gl/u8g2gl_timer.h"
-#include "u8g2gl/u8g2gl_wall_clock.h"
+#include "core/u8g2gl_obj.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "widgets/xbm/u8g2gl_xbm.h"
+#include "widgets/glyph/u8g2gl_glyph.h"
+#include "widgets/progress_bar/u8g2gl_progress_bar.h"
+#include "binding/u8g2gl_rows.h"
+#include "widgets/clock/u8g2gl_clock.h"
+#include "widgets/switch/u8g2gl_switch.h"
+#include "widgets/button/u8g2gl_button.h"
+#include "core/u8g2gl_config.h"
+#include "binding/u8g2gl_subject.h"
+#include "timing/u8g2gl_timer.h"
+#include "timing/u8g2gl_wall_clock.h"
 
 namespace {
 
@@ -193,7 +193,7 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
 // binding pool, sized `U8G2GL_MAX_OBJECTS_PER_SCREEN * U8G2GL_MAX_BINDINGS_PER_OBJ`
 // slots, for a pool sized by those defaults (hand-written code's; generated
 // code sizes its own, §16). A slot is `u8g2gl_binding_slot`, whose size
-// src/u8g2gl_obj.cpp static_asserts equal to the private descriptor's, so the
+// src/core/u8g2gl_obj.cpp static_asserts equal to the private descriptor's, so the
 // figure cannot drift from the real one (a hand-kept mirror here once did,
 // missing the observer callback pointer). §1.3 forbids a cost
 // claim the budget cannot substantiate, so this is a measurement of the actual

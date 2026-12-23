@@ -41,7 +41,7 @@ function(u8g2gl_add_scenario name)
   target_include_directories(u8g2gl_scenario_${name}_fonts PRIVATE
       ${U8G2GL_TEST_DIR}/stubs
       ${generated}
-      ${PROJECT_SOURCE_DIR}/include
+      ${PROJECT_SOURCE_DIR}/src
   )
   target_compile_options(u8g2gl_scenario_${name}_fonts PRIVATE
       "SHELL:-include ${U8G2GL_SCENARIOS_DIR}/support/scenario_u8g2_fonts.h"

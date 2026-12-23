@@ -21,12 +21,12 @@
  *              u8g2gl_clock.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_clock.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_subject.h"
-#include "u8g2gl/u8g2gl_types.h"
-#include "u8g2gl/u8g2gl_wall_clock.h"
+#include "widgets/clock/u8g2gl_clock.h"
+#include "core/u8g2gl_core.h"
+#include "core/u8g2gl_obj.h"
+#include "binding/u8g2gl_subject.h"
+#include "core/u8g2gl_types.h"
+#include "timing/u8g2gl_wall_clock.h"
 #include "U8g2lib.h"
 #include <cstdlib>
 #include <iostream>

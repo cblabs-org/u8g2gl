@@ -67,7 +67,7 @@ describe('the platform-header rule', () => {
     expect(platformOf('sdkconfig.h')).toBe('ESP-IDF');
     expect(platformOf('freertos/FreeRTOS.h')).toBe('FreeRTOS');
     expect(platformOf('FreeRTOS.h')).toBe('FreeRTOS');
-    for (const allowed of ['U8g2lib.h', 'u8g2gl/u8g2gl_obj.h', 'cstdint', 'wd_probe_box.hpp', 'desp_thing.h']) {
+    for (const allowed of ['U8g2lib.h', 'core/u8g2gl_obj.h', 'cstdint', 'wd_probe_box.hpp', 'desp_thing.h']) {
       expect(platformOf(allowed), allowed).toBeUndefined();
     }
   });
@@ -222,7 +222,7 @@ describe('the build hash', () => {
     edit(staged, 'wasm/bridge.cpp', (t) => `${t}\n// a newer bridge\n`);
     const newerBridge = await hashOf(project, cache, staged);
     expect(newerBridge).not.toBe(fromTree);
-    edit(staged, 'include/u8g2gl/u8g2gl_obj.h', (t) => `${t}\n// a newer runtime header\n`);
+    edit(staged, 'src/core/u8g2gl_obj.h', (t) => `${t}\n// a newer runtime header\n`);
     expect(await hashOf(project, cache, staged)).not.toBe(newerBridge);
     // With no framework, the project's own inputs are still hashed.
     const projectOnly = await hashOf(project, cache, null);

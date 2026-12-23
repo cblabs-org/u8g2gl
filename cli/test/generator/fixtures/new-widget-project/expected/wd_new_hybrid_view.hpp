@@ -7,7 +7,7 @@
 #ifndef WD_NEW_HYBRID_VIEW_HPP
 #define WD_NEW_HYBRID_VIEW_HPP
 
-#include "u8g2gl/u8g2gl_obj.h"
+#include "core/u8g2gl_obj.h"
 
 // --- <wd_new_hybrid>'s <view>, as members (design_spec §6.5) ---
 // The base class of the layout + C++ widget <wd_new_hybrid>: its class,

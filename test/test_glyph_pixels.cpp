@@ -31,11 +31,11 @@
 #include <array>
 #include <cstring>
 
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_glyph.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_subject.h"
-#include "u8g2gl/u8g2gl_tree.h"
+#include "core/u8g2gl_core.h"
+#include "widgets/glyph/u8g2gl_glyph.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "binding/u8g2gl_subject.h"
+#include "core/u8g2gl_tree.h"
 
 namespace {
 

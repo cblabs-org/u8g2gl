@@ -6,7 +6,7 @@
 
 #include "ui.hpp"
 
-#include "u8g2gl/u8g2gl_rows.h"
+#include "binding/u8g2gl_rows.h"
 #include "wd_tally.hpp"
 
 // --- Objects, in document order: index is draw order (§13.3) ---

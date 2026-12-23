@@ -43,6 +43,7 @@ import { fileURLToPath } from 'node:url';
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ELEMENTS_DIR, loadCli, renderReference, staleFiles } from './gen-reference.mjs';
+import { manifestPaths } from './runtime-manifests.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REFERENCE_DIR = join(REPO_ROOT, 'docs', 'reference');
@@ -310,9 +311,7 @@ describe('the generated element reference', () => {
   });
 
   test('has a page for every manifest, and nothing else but the index and common.md', () => {
-    const manifests = readdirSync(join(REPO_ROOT, 'include', 'u8g2gl', 'manifests'))
-      .filter((name) => name.endsWith('.xml'))
-      .map((name) => name.replace(/\.xml$/, '.md'));
+    const manifests = manifestPaths().map((path) => path.split('/').pop().replace(/\.xml$/, '.md'));
     assert.deepEqual([...renderReference(cli).keys()].sort(), ['README.md', 'common.md', ...manifests].sort());
   });
 });

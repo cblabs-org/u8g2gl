@@ -6,8 +6,8 @@
 
 #include "ui.hpp"
 
-#include "u8g2gl/u8g2gl_label.h"
 #include "wd_columns.hpp"
+#include "widgets/label/u8g2gl_label.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static wd_columns ui_obj_table;  // 0  layout + C++ widget

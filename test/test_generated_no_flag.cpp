@@ -29,9 +29,9 @@
 
 #include "fixture_u8g2_fonts.h"
 #include "U8g2lib.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_subject.h"
+#include "core/u8g2gl_core.h"
+#include "core/u8g2gl_obj.h"
+#include "binding/u8g2gl_subject.h"
 
 #include <cstring>
 #include <string>

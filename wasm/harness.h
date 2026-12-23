@@ -48,8 +48,8 @@
 
 #include <cstdint>
 
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_subject.h"
+#include "core/u8g2gl_core.h"
+#include "binding/u8g2gl_subject.h"
 
 /** One row of the screen table: what the harness can activate. */
 struct u8g2gl_harness_screen {

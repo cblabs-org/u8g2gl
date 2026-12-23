@@ -44,8 +44,8 @@
 #include "editor_host.h"
 #include "scenario_parity.h"
 #include "scenario_u8g2_fonts.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_editor.h"
+#include "core/u8g2gl_core.h"
+#include "editor/u8g2gl_editor.h"
 
 namespace {
 

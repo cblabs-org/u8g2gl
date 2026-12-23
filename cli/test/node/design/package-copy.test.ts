@@ -32,7 +32,7 @@ const VERSION = '1.2.3';
 // version: each holds just the marker file its lookup checks.
 function stagedPackage(stampVersion: string): string {
   const root = makeTempDir('package');
-  writeFiles(root, { 'designer/index.html': '<p>', 'framework/wasm/bridge.cpp': '', 'framework/include/u8g2gl/x.h': '' });
+  writeFiles(root, { 'designer/index.html': '<p>', 'framework/wasm/bridge.cpp': '', 'framework/src/u8g2gl.h': '' });
   for (const name of ['designer', 'framework']) {
     writePackageStamp(join(root, name), { version: stampVersion, commit: '0123abc' });
   }

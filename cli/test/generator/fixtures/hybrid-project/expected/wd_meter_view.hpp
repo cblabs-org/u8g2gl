@@ -7,9 +7,9 @@
 #ifndef WD_METER_VIEW_HPP
 #define WD_METER_VIEW_HPP
 
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_subject.h"
+#include "binding/u8g2gl_subject.h"
+#include "core/u8g2gl_obj.h"
+#include "widgets/label/u8g2gl_label.h"
 
 class wd_meter;  // The class its bindings call; it derives from wd_meter_view
 

@@ -7,7 +7,7 @@
  * Purpose: Drift guard for src/data/runtime-version.json, the floor every
  *          generated config asserts (§16). A stamp that goes stale without
  *          failing is worse than no stamp, because it makes a wrong floor look
- *          verified. This test fails the moment include/u8g2gl/u8g2gl_version.h
+ *          verified. This test fails the moment src/core/u8g2gl_version.h
  *          changes without `npm run build:runtime-version`.
  * Description: Compares the stamp to the header's own macros through
  *              stampDrift(), and proves that function is not vacuous by feeding
@@ -21,7 +21,7 @@ import { describe, expect, it } from 'vitest';
 import { RUNTIME_VERSION } from '../../src/data/runtime-version.js';
 import { parseRuntimeVersion } from '../../src/node/runtime-version-header.js';
 
-const HEADER = resolve(__dirname, '../../../include/u8g2gl/u8g2gl_version.h');
+const HEADER = resolve(__dirname, '../../../src/core/u8g2gl_version.h');
 
 /**
  * Every way `stamp` differs from the version `headerText` defines, as
@@ -53,7 +53,7 @@ describe('runtime version stamp', () => {
     expect(header.major + header.minor + header.patch).toBeGreaterThan(0);
   });
 
-  it('matches include/u8g2gl/u8g2gl_version.h (run `npm run build:runtime-version` if not)', () => {
+  it('matches src/core/u8g2gl_version.h (run `npm run build:runtime-version` if not)', () => {
     expect(stampDrift(RUNTIME_VERSION, headerText)).toEqual([]);
   });
 

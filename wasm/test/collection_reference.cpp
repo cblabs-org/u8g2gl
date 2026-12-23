@@ -39,9 +39,9 @@
 
 #include "U8g2lib.h"
 #include "memory_display.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_rows.h"
-#include "u8g2gl/u8g2gl_tree.h"
+#include "core/u8g2gl_core.h"
+#include "binding/u8g2gl_rows.h"
+#include "core/u8g2gl_tree.h"
 #include "wd_service_list.hpp"
 #include "wd_train_formation.hpp"
 

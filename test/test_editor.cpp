@@ -33,11 +33,11 @@
 #include "U8g2lib.h"
 #include "call_log.h"
 #include "fixture_u8g2_fonts.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_draw.h"
-#include "u8g2gl/u8g2gl_editor.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_subject.h"
+#include "core/u8g2gl_core.h"
+#include "draw/u8g2gl_draw.h"
+#include "editor/u8g2gl_editor.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "binding/u8g2gl_subject.h"
 
 namespace {
 

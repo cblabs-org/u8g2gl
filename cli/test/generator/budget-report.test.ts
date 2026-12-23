@@ -255,7 +255,7 @@ describe('the derivable RAM figures are exact', () => {
   it("names the runtime's built-in pool size, read from u8g2gl_config.h", () => {
     // Drift guard: the budget spells the built-in pool's size once; this reads
     // the runtime's default and fails if that spelling goes stale.
-    const config = readFileSync(resolve(__dirname, '../../../include/u8g2gl/u8g2gl_config.h'), 'utf8');
+    const config = readFileSync(resolve(__dirname, '../../../src/core/u8g2gl_config.h'), 'utf8');
     const match = /^#define U8G2GL_BUILTIN_BINDING_SLOTS (\d+)$/m.exec(config);
     expect(match, 'U8G2GL_BUILTIN_BINDING_SLOTS has no numeric default in u8g2gl_config.h').not.toBeNull();
     expect(line(report.budget.ram, 'binding pool slots').note).toContain(

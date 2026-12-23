@@ -183,7 +183,7 @@ function headerFor(manifest: WidgetManifest, manifests: ManifestRegistry, stamp:
 
   // --- Step 2: The header ---
   const lines: string[] = [stamp.trimEnd(), '', `#ifndef ${guard}`, `#define ${guard}`, ''];
-  const subjectInclude = bound.length > 0 ? ['#include "u8g2gl/u8g2gl_subject.h"'] : [];
+  const subjectInclude = bound.length > 0 ? ['#include "binding/u8g2gl_subject.h"'] : [];
   lines.push(includeBlock([baseClass.include, ...members.map(({ cls }) => cls.include), ...subjectInclude]), '');
   if (bound.length > 0) {
     lines.push(

@@ -31,8 +31,8 @@
 #include <cstdint>
 #include <cstring>
 
-#include "u8g2gl/u8g2gl_clock.h"
-#include "u8g2gl/u8g2gl_core.h"
+#include "widgets/clock/u8g2gl_clock.h"
+#include "core/u8g2gl_core.h"
 
 namespace {
 

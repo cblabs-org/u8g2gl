@@ -32,10 +32,10 @@
 #include "editor_host.h"
 
 #include "U8g2lib.h"
-#include "u8g2gl/u8g2gl_coord.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_rows.h"
-#include "u8g2gl/u8g2gl_types.h"
+#include "core/u8g2gl_coord.h"
+#include "core/u8g2gl_core.h"
+#include "binding/u8g2gl_rows.h"
+#include "core/u8g2gl_types.h"
 
 #include <cstring>
 

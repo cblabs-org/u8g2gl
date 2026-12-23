@@ -28,7 +28,7 @@
 #include "U8g2lib.h"
 #include "editor_host.h"
 #include "fixture_u8g2_fonts.h"
-#include "u8g2gl/u8g2gl_editor.h"
+#include "editor/u8g2gl_editor.h"
 #include "wd_slider.hpp"
 
 extern const u8g2gl_editor_registry& ui_editor_registry();

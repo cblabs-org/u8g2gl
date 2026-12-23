@@ -45,7 +45,7 @@ function block(path, summary, { spdx = true, purpose = true } = {}) {
 const reasons = (path, text) => checkFile(path, text).map((finding) => finding.reason);
 
 describe('the header block', () => {
-  const H = 'include/u8g2gl/u8g2gl_x.h';
+  const H = 'src/core/u8g2gl_x.h';
 
   test('a file with no block is one finding', () => {
     assert.deepEqual(reasons(H, '#ifndef X_H\n#define X_H\n#endif\n'), ['no header block (documentation.md §1)']);
@@ -59,8 +59,8 @@ describe('the header block', () => {
   });
 
   test('a File: path that is not the file is reported with both paths', () => {
-    const text = block('include/u8g2gl/u8g2gl_old.h', ['Exported Functions:', '- f(): F']) + 'void f();\n';
-    assert.deepEqual(reasons(H, text), [`File: says include/u8g2gl/u8g2gl_old.h, but the file is ${H}`]);
+    const text = block('src/core/u8g2gl_old.h', ['Exported Functions:', '- f(): F']) + 'void f();\n';
+    assert.deepEqual(reasons(H, text), [`File: says src/core/u8g2gl_old.h, but the file is ${H}`]);
   });
 
   test('headerBlock() finds the block and the line it ends on', () => {
@@ -78,7 +78,7 @@ describe('the header block', () => {
 });
 
 describe('a header', () => {
-  const H = 'include/u8g2gl/u8g2gl_x.h';
+  const H = 'src/core/u8g2gl_x.h';
   const guard = (body) => `#ifndef U8G2GL_X_H\n#define U8G2GL_X_H\n${body}\n#endif\n`;
 
   test('a complete summary passes', () => {
@@ -174,7 +174,7 @@ describe('a header', () => {
 });
 
 describe('an implementation file', () => {
-  const C = 'src/u8g2gl_x.cpp';
+  const C = 'src/core/u8g2gl_x.cpp';
 
   test('a complete Implements: summary passes, and bodies are not scanned', () => {
     const text = block(C, [
@@ -185,7 +185,7 @@ describe('an implementation file', () => {
       '- clamp(): Static helper',
       '- s_pool: The pool',
     ]) + [
-      '#include "u8g2gl/u8g2gl_x.h"',
+      '#include "core/u8g2gl_x.h"',
       'namespace {',
       'int clamp(int v) { return v < 0 ? 0 : v; }',
       '}',
@@ -227,10 +227,10 @@ describe('an implementation file', () => {
 });
 
 describe('the working tree', () => {
-  test('runtimeFiles() finds the runtime under include/ and src/', () => {
+  test('runtimeFiles() finds the runtime under src/', () => {
     const files = runtimeFiles();
     assert.ok(files.length > 0);
-    assert.ok(files.every((f) => /^(include|src)\/.+\.(h|hpp|cpp)$/.test(f)), files.join(' '));
+    assert.ok(files.every((f) => /^src\/.+\.(h|hpp|cpp)$/.test(f)), files.join(' '));
   });
 
   test('--report exits 0 and prints a summary line', () => {

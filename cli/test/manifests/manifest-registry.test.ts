@@ -383,7 +383,7 @@ describe('buildManifestRegistry', () => {
       expect(diag?.severity).toBe('error');
       expect(diag?.file).toBe('widgets/u8g2gl_label/u8g2gl_label.xml');
       expect(diag?.message).toContain('widgets/u8g2gl_label/u8g2gl_label.xml');
-      expect(diag?.message).toContain('u8g2gl/manifests/u8g2gl_label.xml');
+      expect(diag?.message).toContain('u8g2gl/src/widgets/label/u8g2gl_label.xml');
       expect(diag?.message).toContain('delete');
 
       // The framework manifest wins lookup; the copy is not declared at all.

@@ -29,7 +29,7 @@
 
 #include <cstdint>
 
-#include "u8g2gl/u8g2gl_types.h"
+#include "core/u8g2gl_types.h"
 
 /**
  * @brief A time subject's value at t, given its value at t = 0.

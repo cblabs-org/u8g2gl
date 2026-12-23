@@ -28,9 +28,9 @@
 #include <iostream>
 #include <string>
 
-#include "u8g2gl/u8g2gl_types.h"
-#include "u8g2gl/u8g2gl_style.h"
-#include "u8g2gl/u8g2gl_obj.h"
+#include "core/u8g2gl_types.h"
+#include "style/u8g2gl_style.h"
+#include "core/u8g2gl_obj.h"
 
 static const uint8_t dummy_font_a[] = { 0x01, 0x02 };
 static const uint8_t dummy_font_b[] = { 0x03, 0x04 };

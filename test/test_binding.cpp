@@ -30,11 +30,11 @@
  *              pool allowance does not assert; it is checked directly.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_config.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_clock.h"
-#include "u8g2gl/u8g2gl_progress_bar.h"
-#include "u8g2gl/u8g2gl_switch.h"
+#include "core/u8g2gl_config.h"
+#include "core/u8g2gl_obj.h"
+#include "widgets/clock/u8g2gl_clock.h"
+#include "widgets/progress_bar/u8g2gl_progress_bar.h"
+#include "widgets/switch/u8g2gl_switch.h"
 
 namespace {
 

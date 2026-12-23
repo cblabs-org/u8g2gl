@@ -18,7 +18,7 @@
 // Naming this header in U8G2GL_GENERATED_CONFIG, project-wide, is optional and
 // harmless: u8g2gl_config.h then includes it ahead of its defaults.
 
-#include "u8g2gl/u8g2gl_version.h"
+#include "core/u8g2gl_version.h"
 
 // --- Version guard (§16) ---
 // Refuses to compile against a runtime implementing a different schema. The
@@ -33,9 +33,9 @@ U8G2GL_REQUIRE_SCHEMA_VERSION(0, 7);
 // report a syntax error instead of a refusal, so say what is needed here.
 // The call sits in the #else, so a runtime without the macro reports only this #error.
 #ifndef U8G2GL_REQUIRE_RUNTIME_AT_LEAST
-#error "This code requires u8g2gl runtime 0.27.1 or newer, but the runtime in use predates this runtime version check. Update the u8g2gl runtime library, or regenerate with a u8g2gl CLI matching the runtime."
+#error "This code requires u8g2gl runtime 0.28.0 or newer, but the runtime in use predates this runtime version check. Update the u8g2gl runtime library, or regenerate with a u8g2gl CLI matching the runtime."
 #else
-U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 27, 1);
+U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 28, 0);
 #endif
 
 // --- Static capacities, counted from this document ([D-21]) ---

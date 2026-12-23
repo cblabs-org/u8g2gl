@@ -23,21 +23,14 @@
  *              manifests declaring value_changed.
  */
 
-import { readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { basename } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { buildManifestRegistry, parseFrameworkManifests } from '../../src/core/manifest/index.js';
 import { ELEMENT_EVENTS, VALUE_INPUT_CLASSES } from '../../src/core/schema/input-model.js';
+import { runtimeFile, runtimeFiles, runtimeManifestTexts } from '../helpers/runtime-tree.js';
 
-const ROOT = resolve(__dirname, '../../..');
-const INCLUDE_DIR = join(ROOT, 'include', 'u8g2gl');
-const SRC_DIR = join(ROOT, 'src');
-const MANIFESTS_DIR = join(INCLUDE_DIR, 'manifests');
-
-const files = readdirSync(MANIFESTS_DIR).filter((f) => f.endsWith('.xml')).sort();
-const parsed = parseFrameworkManifests(
-  files.map((filename) => ({ filename, xml: readFileSync(join(MANIFESTS_DIR, filename), 'utf-8') })),
-);
+const parsed = parseFrameworkManifests(runtimeManifestTexts());
 const registry = buildManifestRegistry({ framework: parsed.manifests, project: [] });
 
 /** `U8G2GL_TRIGGER_SCROLL_CYCLE` → `scroll_cycle`. */
@@ -47,17 +40,16 @@ function eventName(enumerator: string): string {
 
 /** The enumerators of `u8g2gl_trigger_t`, in declaration order. */
 function triggerEnum(): string[] {
-  const header = readFileSync(join(INCLUDE_DIR, 'u8g2gl_types.h'), 'utf-8');
+  const header = readFileSync(runtimeFile('u8g2gl_types.h') ?? '', 'utf-8');
   const body = /enum\s+u8g2gl_trigger_t\b[^{]*\{([\s\S]*?)\};/.exec(header)?.[1] ?? '';
   return [...body.matchAll(/^\s*(U8G2GL_TRIGGER_[A-Z_]+)/gm)].map((m) => m[1] ?? '');
 }
 
 /** The classes overriding on_press_input(), from their headers. */
 function valueInputClasses(): string[] {
-  return readdirSync(INCLUDE_DIR)
-    .filter((f) => f.endsWith('.h'))
-    .filter((f) => /\bon_press_input\(\)\s*override\b/.test(readFileSync(join(INCLUDE_DIR, f), 'utf-8')))
-    .map((f) => f.replace(/\.h$/, ''))
+  return runtimeFiles('.h')
+    .filter((f) => /\bon_press_input\(\)\s*override\b/.test(readFileSync(f, 'utf-8')))
+    .map((f) => basename(f, '.h'))
     .sort();
 }
 
@@ -69,9 +61,9 @@ function firedByClass(): Map<string, Set<string>> {
     set.add(event);
     fired.set(cls, set);
   };
-  for (const file of readdirSync(SRC_DIR).filter((f) => f.endsWith('.cpp'))) {
-    const text = readFileSync(join(SRC_DIR, file), 'utf-8');
-    const cls = file.replace(/\.cpp$/, '');
+  for (const file of runtimeFiles('.cpp')) {
+    const text = readFileSync(file, 'utf-8');
+    const cls = basename(file, '.cpp');
     for (const site of text.matchAll(/(?<!::)\boffer_child_event\(([^;{()]*)\)/g)) {
       const literals = [...(site[1] ?? '').matchAll(/U8G2GL_TRIGGER_[A-Z_]+/g)].map((m) => eventName(m[0]));
       if (cls === 'u8g2gl_input') {

@@ -12,7 +12,7 @@
  *          named a declared function; `bind_time` and `bind_value` shipped
  *          declared but unimplemented because nothing checked the rest (PR-04
  *          WO2).
- * Description: Reads include/u8g2gl/manifests/ from disk, resolves `extends`
+ * Description: Reads src/ (each manifest beside its class) from disk, resolves `extends`
  *              through the real manifest registry (never a second walk), and
  *              reads the runtime's public surface from its headers with
  *              ./cpp-header.ts. Per file: parses cleanly, no [D-18] fossils,
@@ -24,8 +24,7 @@
  *              `U8G2&` match the `draw=` props by name, in count and order.
  */
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseWidgetManifestFile } from '../../src/core/parser/parse-widget-manifest.js';
 import { buildManifestRegistry, isDrawingElement, parseFrameworkManifests } from '../../src/core/manifest/index.js';
@@ -33,26 +32,20 @@ import { ROOT_CLASS_MANIFEST } from '../../src/core/manifest/manifest-registry.j
 import type { EffectiveManifest } from '../../src/core/manifest/index.js';
 import type { PropDef } from '../../src/core/schema/widget-manifest.js';
 import { type CppFunction, freeFunctionsOf, publicMethodsOf, subjectTypesOf } from './cpp-header.js';
-
-const INCLUDE_DIR = resolve(__dirname, '../../../include/u8g2gl');
-const MANIFESTS_DIR = join(INCLUDE_DIR, 'manifests');
+import { runtimeFile, runtimeManifestTexts } from '../helpers/runtime-tree.js';
 
 /** Header source for a class or module stem, or undefined if there is none. */
 function headerFor(stem: string): string | undefined {
-  const path = join(INCLUDE_DIR, `${stem}.h`);
-  return existsSync(path) ? readFileSync(path, 'utf-8') : undefined;
+  const path = runtimeFile(`${stem}.h`);
+  return path === undefined ? undefined : readFileSync(path, 'utf-8');
 }
 
-const files = readdirSync(MANIFESTS_DIR)
-  .filter((f) => f.endsWith('.xml'))
-  .sort();
+const texts = runtimeManifestTexts();
 
 // The manifests on disk, not the bundle: a manifest edit is checked here before
 // `npm run build:manifests` runs, and manifest-bundle.test.ts separately fails
 // if the bundle has drifted from these files.
-const parsedFramework = parseFrameworkManifests(
-  files.map((filename) => ({ filename, xml: readFileSync(join(MANIFESTS_DIR, filename), 'utf-8') })),
-);
+const parsedFramework = parseFrameworkManifests(texts);
 const registry = buildManifestRegistry({ framework: parsedFramework.manifests, project: [] });
 
 const drawFunctions = new Map<string, CppFunction>(
@@ -83,13 +76,13 @@ describe('Widget Manifests', () => {
   // manifest is legitimately added — the drift [D-17] exists to avoid.
   describe('self-checks', () => {
     it('resolves the manifest directory and finds manifests to check', () => {
-      expect(files.length).toBeGreaterThan(0);
+      expect(texts.length).toBeGreaterThan(0);
     });
 
     it('resolves every framework manifest with no parse or registry diagnostics', () => {
       expect(parsedFramework.diagnostics).toEqual([]);
       expect(registry.diagnostics).toEqual([]);
-      expect(registry.tags.length).toBe(files.length);
+      expect(registry.tags.length).toBe(texts.length);
     });
 
     it('extracts named draw functions from u8g2gl_draw.h, parameters included', () => {
@@ -136,9 +129,8 @@ describe('Widget Manifests', () => {
   });
 
   // --- Per file, as declared ---
-  for (const file of files) {
+  for (const { path: file, xml } of texts) {
     describe(file, () => {
-      const xml = readFileSync(join(MANIFESTS_DIR, file), 'utf-8');
       const result = parseWidgetManifestFile(xml, file);
 
       it('should parse with zero error diagnostics', () => {

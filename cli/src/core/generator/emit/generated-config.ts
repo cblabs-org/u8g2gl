@@ -182,7 +182,7 @@ export function emitGeneratedConfigHeader(input: ProjectEmitInput): EmittedUnit 
     '// Naming this header in U8G2GL_GENERATED_CONFIG, project-wide, is optional and',
     "// harmless: u8g2gl_config.h then includes it ahead of its defaults.",
     '',
-    '#include "u8g2gl/u8g2gl_version.h"',
+    '#include "core/u8g2gl_version.h"',
     '',
     section('Version guard (§16)'),
     '// Refuses to compile against a runtime implementing a different schema. The',

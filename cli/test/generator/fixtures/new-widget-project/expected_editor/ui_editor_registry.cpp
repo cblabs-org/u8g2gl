@@ -12,18 +12,18 @@
 
 #include <new>
 
-#include "u8g2gl/u8g2gl_button.h"
-#include "u8g2gl/u8g2gl_clock.h"
-#include "u8g2gl/u8g2gl_draw.h"
-#include "u8g2gl/u8g2gl_editor.h"
-#include "u8g2gl/u8g2gl_glyph.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_progress_bar.h"
-#include "u8g2gl/u8g2gl_switch.h"
-#include "u8g2gl/u8g2gl_xbm.h"
+#include "core/u8g2gl_obj.h"
+#include "draw/u8g2gl_draw.h"
+#include "editor/u8g2gl_editor.h"
 #include "wd_new_cpp.hpp"
 #include "wd_new_hybrid.hpp"
+#include "widgets/button/u8g2gl_button.h"
+#include "widgets/clock/u8g2gl_clock.h"
+#include "widgets/glyph/u8g2gl_glyph.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "widgets/progress_bar/u8g2gl_progress_bar.h"
+#include "widgets/switch/u8g2gl_switch.h"
+#include "widgets/xbm/u8g2gl_xbm.h"
 
 // --- Composites ---
 // wd_new_layout: expanded before the editor sees them; each

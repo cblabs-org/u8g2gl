@@ -9,14 +9,14 @@ procedure.
 
 | Component | What it is | Released by | Consumers get it from |
 |---|---|---|---|
-| **runtime** | The PlatformIO library: `include/`, `src/`, `library.json` | A `runtime-v*` tag | PlatformIO, pinned to the tag |
+| **runtime** | The PlatformIO library: `src/`, `library.json` | A `runtime-v*` tag | PlatformIO, pinned to the tag |
 | **cli** | The npm package `u8g2gl`: the generator, the designer, the editor Wasm and the staged framework sources | A `cli-v*` tag, then `npm publish` | npm (`npx u8g2gl`) |
 
 Each has its own version. The **core**, `MAJOR.MINOR.PATCH`, is committed in
 the component's files:
 
 - runtime: `library.json`, `CMakeLists.txt` and
-  `include/u8g2gl/u8g2gl_version.h`, which must agree;
+  `src/core/u8g2gl_version.h`, which must agree;
 - cli: `cli/package.json`.
 
 The **channel** is only in the tag:

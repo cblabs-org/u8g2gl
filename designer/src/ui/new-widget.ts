@@ -138,7 +138,7 @@ function headerStub(tag: string, kind: NewWidgetKind): string {
     `#ifndef ${guard}`,
     `#define ${guard}`,
     '',
-    hybrid ? `#include "${tag}_view.hpp"` : '#include "u8g2gl/u8g2gl_obj.h"',
+    hybrid ? `#include "${tag}_view.hpp"` : '#include "core/u8g2gl_obj.h"',
     '',
     `class ${tag} : public ${hybrid ? `${tag}_view` : 'u8g2gl_obj'} {`,
     'public:',

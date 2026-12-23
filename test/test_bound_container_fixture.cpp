@@ -32,7 +32,7 @@
 #include <U8g2lib.h>
 
 #include "ui.hpp"
-#include "u8g2gl/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_label.h"
 
 namespace {
 

@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(u8g2gl VERSION 0.27.1 LANGUAGES CXX)
+project(u8g2gl VERSION 0.28.0 LANGUAGES CXX)
 
 # --- Runtime version agreement (§16, .agents/rules/03-versioning.md) ---
 # The runtime version is stated three times: here, for CMake packaging; in
@@ -9,7 +9,7 @@ project(u8g2gl VERSION 0.27.1 LANGUAGES CXX)
 # rest. Re-configure whenever the header or library.json changes. library.json
 # is read with a regex, not string(JSON), which needs CMake 3.19 where the
 # floor here is 3.16.
-set(_u8g2gl_version_header "${CMAKE_CURRENT_SOURCE_DIR}/include/u8g2gl/u8g2gl_version.h")
+set(_u8g2gl_version_header "${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_version.h")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_u8g2gl_version_header}")
 file(STRINGS "${_u8g2gl_version_header}" _u8g2gl_version_lines
     REGEX "^#define U8G2GL_VERSION_(MAJOR|MINOR|PATCH) +[0-9]+")
@@ -24,7 +24,7 @@ set(_u8g2gl_header_version
 if(NOT _u8g2gl_header_version VERSION_EQUAL PROJECT_VERSION)
     message(FATAL_ERROR
         "Runtime version mismatch: CMakeLists.txt says ${PROJECT_VERSION}, "
-        "include/u8g2gl/u8g2gl_version.h says ${_u8g2gl_header_version}. "
+        "src/core/u8g2gl_version.h says ${_u8g2gl_header_version}. "
         "Bump both together.")
 endif()
 
@@ -39,7 +39,7 @@ set(_u8g2gl_library_version "${CMAKE_MATCH_1}")
 if(NOT _u8g2gl_library_version VERSION_EQUAL _u8g2gl_header_version)
     message(FATAL_ERROR
         "Runtime version mismatch: library.json says ${_u8g2gl_library_version}, "
-        "include/u8g2gl/u8g2gl_version.h says ${_u8g2gl_header_version}. "
+        "src/core/u8g2gl_version.h says ${_u8g2gl_header_version}. "
         "Bump both together.")
 endif()
 
@@ -54,34 +54,34 @@ option(U8G2GL_BUILD_TESTS "Build U8G2GL tests" ON)
 # compiles, or a source added here would escape the check.
 set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_obj.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_rows.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_label.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_xbm.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_glyph.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_progress_bar.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_clock.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_switch.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_button.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_tree.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_subject.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_style.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_core.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_input.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_draw.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_timer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_wall_clock.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_obj.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/binding/u8g2gl_rows.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/label/u8g2gl_label.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/xbm/u8g2gl_xbm.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/glyph/u8g2gl_glyph.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/progress_bar/u8g2gl_progress_bar.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/clock/u8g2gl_clock.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/switch/u8g2gl_switch.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/button/u8g2gl_button.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_tree.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/binding/u8g2gl_subject.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/style/u8g2gl_style.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_core.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/input/u8g2gl_input.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/draw/u8g2gl_draw.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/timing/u8g2gl_timer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/timing/u8g2gl_wall_clock.cpp
     # The editor target's checks ([UD-4], PR-04 WO11). Entirely under
     # U8G2GL_EDITOR, so a firmware build compiles it to an empty translation
     # unit; test/CMakeLists.txt checks the firmware binaries carry none of it.
-    ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl_editor.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/editor/u8g2gl_editor.cpp
 )
 
 if(NOT EMSCRIPTEN)
 add_library(u8g2gl STATIC ${U8G2GL_RUNTIME_SOURCES})
 
 target_include_directories(u8g2gl PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
     $<INSTALL_INTERFACE:include>
 )
 

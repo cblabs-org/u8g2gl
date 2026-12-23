@@ -187,14 +187,14 @@ describe('what the golden fixture is there to pin', () => {
   it('includes the generated capacities before any runtime header ([D-21], §13.7)', () => {
     const header = content('ui.hpp');
     expect(header.indexOf('#include "u8g2gl_generated_config.h"')).toBeLessThan(
-      header.indexOf('#include "u8g2gl/u8g2gl_core.h"'),
+      header.indexOf('#include "core/u8g2gl_core.h"'),
     );
   });
 
   it('sorts its runtime includes (§13.9)', () => {
     const header = content('ui.hpp');
-    expect(header.indexOf('u8g2gl/u8g2gl_core.h')).toBeLessThan(header.indexOf('u8g2gl/u8g2gl_style.h'));
-    expect(header.indexOf('u8g2gl/u8g2gl_style.h')).toBeLessThan(header.indexOf('u8g2gl/u8g2gl_subject.h'));
+    expect(header.indexOf('binding/u8g2gl_subject.h')).toBeLessThan(header.indexOf('core/u8g2gl_core.h'));
+    expect(header.indexOf('core/u8g2gl_core.h')).toBeLessThan(header.indexOf('style/u8g2gl_style.h'));
   });
 
   it('says no build flag is needed, and advises none (§16)', () => {

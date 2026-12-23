@@ -5,7 +5,7 @@
  *
  * File: src/node/runtime-version-header.ts
  * Purpose: Reads the runtime's own version out of
- *          include/u8g2gl/u8g2gl_version.h, the one place it is stated for the
+ *          src/core/u8g2gl_version.h, the one place it is stated for the
  *          compiler. Shared by the build script that stamps it into the CLI and
  *          by the drift test that checks the stamp, so the two cannot disagree
  *          about how the header is read.
@@ -28,7 +28,7 @@ export interface RuntimeVersion {
 /**
  * @brief Extracts `U8G2GL_VERSION_MAJOR/_MINOR/_PATCH` from the header text.
  *
- * @param headerText Contents of `include/u8g2gl/u8g2gl_version.h`.
+ * @param headerText Contents of `src/core/u8g2gl_version.h`.
  * @return The runtime version.
  * @throws Error if any of the three macros is missing, as CMake's configure
  *         step does: a stamp built from a partial read would assert a floor

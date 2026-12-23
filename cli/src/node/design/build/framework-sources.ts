@@ -85,7 +85,7 @@ export interface FrameworkLookup extends StagedCopyLookup {
  */
 export function locateSourceTree(start: string = dirname(fileURLToPath(import.meta.url))): string | undefined {
   for (let dir = resolve(start), i = 0; i < 8; i++, dir = dirname(dir)) {
-    if (existsSync(join(dir, MARKER)) && existsSync(join(dir, 'include', 'u8g2gl'))) {
+    if (existsSync(join(dir, MARKER)) && existsSync(join(dir, 'src', 'u8g2gl.h'))) {
       return dir;
     }
   }
@@ -147,7 +147,7 @@ export function readFrameworkSources(root: string): FrameworkSources {
     bridge: [join(root, 'wasm', 'bridge.cpp'), join(root, 'test', 'editor_host', 'scene_json.cpp')],
     harness: [join(root, 'wasm', 'harness.cpp')],
     u8g2,
-    includes: [join(root, 'wasm'), join(root, 'include'), join(root, 'test', 'real_u8g2'), join(root, 'test', 'editor_host')],
+    includes: [join(root, 'wasm'), join(root, 'src'), join(root, 'test', 'real_u8g2'), join(root, 'test', 'editor_host')],
     systemIncludes: [join(u8g2Dir, 'cppsrc'), join(u8g2Dir, 'csrc')],
     linkFlags,
   };
@@ -158,8 +158,8 @@ export function readFrameworkSources(root: string): FrameworkSources {
  *
  * The two CMake files this module parses; every source it names; and every
  * header a unit can include, which is any header in an include directory it
- * names (searched recursively, as `<u8g2gl/…>` reaches a subdirectory) or
- * beside a source (a quoted include, such as `src/`'s internal header). A
+ * names (searched recursively, as `"widgets/label/…"` reaches a subdirectory
+ * of `src/`) or beside a source (a quoted include of a sibling). A
  * header nothing includes is still listed, because the set is defined by
  * where a compiler looks, not by a parse of the includes, and so cannot miss
  * one a later edit adds.

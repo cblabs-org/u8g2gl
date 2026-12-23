@@ -23,7 +23,7 @@
  *              would use it.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_version.h"
+#include "core/u8g2gl_version.h"
 
 // Exactly how a generated header invokes the guard. If this line stopped
 // compiling, every generated project would too.

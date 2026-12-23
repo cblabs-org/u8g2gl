@@ -6,7 +6,7 @@
 
 #include "ui.hpp"
 
-#include "u8g2gl/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_label.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static u8g2gl_label ui_obj_note;  // 0

@@ -17,7 +17,7 @@
  *              message. The floor is one minor above this runtime's, written as
  *              an expression so it needs no editing at a version bump.
  */
-#include "u8g2gl/u8g2gl_version.h"
+#include "core/u8g2gl_version.h"
 
 U8G2GL_REQUIRE_RUNTIME_VERSION(U8G2GL_VERSION_MAJOR, U8G2GL_VERSION_MINOR + 1);
 

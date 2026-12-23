@@ -16,9 +16,9 @@
  * Description: GoogleTest suite exercising the complete contract of u8g2gl_xbm.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_xbm.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_types.h"
+#include "widgets/xbm/u8g2gl_xbm.h"
+#include "core/u8g2gl_obj.h"
+#include "core/u8g2gl_types.h"
 #include "U8g2lib.h"
 #include <iostream>
 #include <string>

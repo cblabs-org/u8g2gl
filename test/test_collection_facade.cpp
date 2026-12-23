@@ -34,7 +34,7 @@
 #include "U8g2lib.h"
 #include "memory_display.h"
 #include "ui.hpp"
-#include "u8g2gl/u8g2gl_core.h"
+#include "core/u8g2gl_core.h"
 
 namespace {
 

@@ -41,12 +41,12 @@ const ELEMENTS = new Set(['u8g2gl_label', 'u8g2gl_clock']);
 // --- A planted map: every entry shape ld writes, in two wanted sections ---
 const MAP = [
   'Memory Configuration',
-  ' .text.discarded 0x00000000 0x40 ' + obj('src/u8g2gl_obj.cpp'),
+  ' .text.discarded 0x00000000 0x40 ' + obj('src/core/u8g2gl_obj.cpp'),
   'Linker script and memory map',
   '.text           0x10000000      0x100',
   ' *(.text*)',
   ' .text._ZN12u8g2gl_label4tickEm',
-  '                0x10000000       0x40 ' + obj('src/u8g2gl_label.cpp'),
+  '                0x10000000       0x40 ' + obj('src/widgets/label/u8g2gl_label.cpp'),
   '                0x10000000                u8g2gl_label::tick(unsigned long)',
   '                                 0x48 (size before relaxing)',
   ' .text.u8g2_DrawBox 0x10000040 0x20 ' + obj('extern/u8g2/csrc/u8g2_box.c'),
@@ -55,10 +55,10 @@ const MAP = [
   '                0x10000100                        __text_end = .',
   '.rodata',
   '                0x10000100       0x30',
-  ' .rodata.str1.1 0x10000100       0x50 ' + obj('src/u8g2gl_core.cpp'),
+  ' .rodata.str1.1 0x10000100       0x50 ' + obj('src/core/u8g2gl_core.cpp'),
   ' .rodata._ZTV12u8g2gl_label 0x10000110 0x20 ' + obj('test/footprint/generated/smoke/ui.cpp'),
   '.debug_info     0x00000000     0x9999',
-  ' .debug_info    0x00000000     0x9999 ' + obj('src/u8g2gl_obj.cpp'),
+  ' .debug_info    0x00000000     0x9999 ' + obj('src/core/u8g2gl_obj.cpp'),
 ].join('\n');
 const WANTED = new Set(['.text', '.rodata']);
 
@@ -134,24 +134,24 @@ describe('classifyInput', () => {
   test('a class member or vtable goes to its class, wherever it was emitted', () => {
     assert.deepEqual(at('.text.x', 'test/footprint/generated/smoke/ui.cpp', 'u8g2gl_label::tick(unsigned long)'),
       { category: 'element_class', cls: 'u8g2gl_label' });
-    assert.deepEqual(at('.rodata.x', 'src/u8g2gl_label.cpp', 'vtable for u8g2gl_label'),
+    assert.deepEqual(at('.rodata.x', 'src/widgets/label/u8g2gl_label.cpp', 'vtable for u8g2gl_label'),
       { category: 'element_class', cls: 'u8g2gl_label' });
-    assert.equal(at('.text.x', 'src/u8g2gl_obj.cpp', 'u8g2gl_obj::render(U8G2&)').category, 'runtime_core');
+    assert.equal(at('.text.x', 'src/core/u8g2gl_obj.cpp', 'u8g2gl_obj::render(U8G2&)').category, 'runtime_core');
     assert.deepEqual(at('.rodata.x', 'test/footprint/generated/hybrid/ui_screen_main.cpp', 'vtable for wd_zone_list_view'),
       { category: 'custom_class', cls: 'wd_zone_list' });
   });
 
   test('a free function is runtime core, even in an element class file', () => {
-    assert.equal(at('.text.x', 'src/u8g2gl_clock.cpp', 'u8g2gl_partial_refresh(U8G2&, int, int, int, int)').category, 'runtime_core');
+    assert.equal(at('.text.x', 'src/widgets/clock/u8g2gl_clock.cpp', 'u8g2gl_partial_refresh(U8G2&, int, int, int, int)').category, 'runtime_core');
   });
 
   test('u8g2gl_draw.cpp has its own line', () => {
-    assert.equal(at('.text.x', 'src/u8g2gl_draw.cpp', 'u8g2gl_draw_box(U8G2&)').category, 'draw_functions');
+    assert.equal(at('.text.x', 'src/draw/u8g2gl_draw.cpp', 'u8g2gl_draw_box(U8G2&)').category, 'draw_functions');
   });
 
   test('runtime data: the binding pool, and other state', () => {
-    assert.equal(at('.bss._ZL14s_binding_pool', 'src/u8g2gl_obj.cpp', 's_binding_pool').category, 'binding_pool');
-    assert.equal(at('.bss.s_active', 'src/u8g2gl_core.cpp', 's_active').category, 'runtime_state');
+    assert.equal(at('.bss._ZL14s_binding_pool', 'src/core/u8g2gl_obj.cpp', 's_binding_pool').category, 'binding_pool');
+    assert.equal(at('.bss.s_active', 'src/core/u8g2gl_core.cpp', 's_active').category, 'runtime_state');
   });
 
   test('generated data by name, generated functions as generated code', () => {
@@ -216,11 +216,11 @@ describe('attributeBuild', () => {
   const build = (extra = []) => ({
     outputs: { '.text': 0x70, '.rodata': 0x18, '.data': 0x44, '.bss': 0x38 },
     inputs: [
-      { out: '.text', name: '.text._ZN12u8g2gl_label4tickEm', size: 0x40, file: obj('src/u8g2gl_label.cpp') },
+      { out: '.text', name: '.text._ZN12u8g2gl_label4tickEm', size: 0x40, file: obj('src/widgets/label/u8g2gl_label.cpp') },
       { out: '.text', name: '*fill*', size: 0x10, file: '' },
       { out: '.text', name: '.text', size: 0x20, file: '/opt/lib/libc.a(x.o)' },
-      { out: '.rodata', name: '.rodata.str1.1', size: 0x40, file: obj('src/u8g2gl_core.cpp') },
-      { out: '.rodata', name: '.rodata._ZTV12u8g2gl_label', size: 0x8, file: obj('src/u8g2gl_label.cpp') },
+      { out: '.rodata', name: '.rodata.str1.1', size: 0x40, file: obj('src/core/u8g2gl_core.cpp') },
+      { out: '.rodata', name: '.rodata._ZTV12u8g2gl_label', size: 0x8, file: obj('src/widgets/label/u8g2gl_label.cpp') },
       { out: '.data', name: '.data._ZL14ui_obj_label_1', size: 0x44, file: obj('test/footprint/generated/smoke/ui_screen_main.cpp') },
       { out: '.bss', name: '.bss.ui_subject_greeting', size: 0x38, file: obj('test/footprint/generated/smoke/ui_subjects.cpp') },
       ...extra,
@@ -259,7 +259,7 @@ describe('attributeBuild', () => {
   });
 
   test('a section the map overcounts is an error, never a negative line', () => {
-    const over = build([{ out: '.bss', name: '.bss.x', size: 4, file: obj('src/u8g2gl_core.cpp') }]);
+    const over = build([{ out: '.bss', name: '.bss.x', size: 4, file: obj('src/core/u8g2gl_core.cpp') }]);
     assert.throws(() => attributeBuild(over, demangle, sections, ELEMENTS, layouts), /more than the section holds/);
   });
 

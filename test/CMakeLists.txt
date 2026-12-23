@@ -36,6 +36,23 @@ target_compile_options(test_smoke PRIVATE
 
 u8g2gl_discover_tests(test_smoke)
 
+# Includes only the umbrella header ([D-23]): a public header missing from
+# u8g2gl.h fails this build rather than a user's first sketch.
+add_executable(test_umbrella
+    test_umbrella.cpp
+)
+target_include_directories(test_umbrella PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+)
+target_link_libraries(test_umbrella PRIVATE
+    u8g2gl
+    GTest::gtest_main
+)
+target_compile_options(test_umbrella PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_umbrella)
+
 add_executable(test_obj
     test_obj.cpp
 )
@@ -432,7 +449,7 @@ u8g2gl_discover_tests(test_binding_pool)
 # carry one this wide).
 add_library(u8g2gl_wide_cap STATIC ${U8G2GL_RUNTIME_SOURCES})
 target_include_directories(u8g2gl_wide_cap PUBLIC
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs
 )
 target_compile_definitions(u8g2gl_wide_cap PUBLIC
@@ -531,7 +548,7 @@ foreach(_guard_case match schema_0_7 mismatch stale_minor)
         version_guard/${_guard_case}.cpp
     )
     target_include_directories(version_guard_${_guard_case} PRIVATE
-        ${PROJECT_SOURCE_DIR}/include
+        ${PROJECT_SOURCE_DIR}/src
     )
     target_compile_options(version_guard_${_guard_case} PRIVATE
         -Wall -Wextra -Wpedantic
@@ -566,7 +583,7 @@ foreach(_guard_case runtime_floor_match runtime_newer_minor runtime_older runtim
         version_guard/${_guard_case}.cpp
     )
     target_include_directories(version_guard_${_guard_case} PRIVATE
-        ${PROJECT_SOURCE_DIR}/include
+        ${PROJECT_SOURCE_DIR}/src
     )
     target_compile_options(version_guard_${_guard_case} PRIVATE
         -Wall -Wextra -Wpedantic
@@ -589,7 +606,7 @@ add_executable(version_guard_generated_config EXCLUDE_FROM_ALL
     version_guard/pre_macro/include_generated_config.cpp
 )
 target_include_directories(version_guard_generated_config PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
 )
 target_compile_definitions(version_guard_generated_config PRIVATE
     U8G2GL_GENERATED_CONFIG="${_guard_generated_dir}/u8g2gl_generated_config.h"
@@ -663,7 +680,7 @@ set_tests_properties(VersionGuard.PreMacroRuntimeFailsByName PROPERTIES
 # U8G2GL_U8G2_DIR is set, and checked to exist, by the root CMakeLists.txt.
 add_library(u8g2gl_real_u8g2 OBJECT ${U8G2GL_RUNTIME_SOURCES})
 target_include_directories(u8g2gl_real_u8g2 PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(u8g2gl_real_u8g2 SYSTEM PRIVATE
@@ -709,7 +726,7 @@ foreach(_guard_case without with)
     )
     target_include_directories(large_font_guard_${_guard_case} PRIVATE
         ${_large_font_generated_dir}
-        ${PROJECT_SOURCE_DIR}/include
+        ${PROJECT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
     )
     target_include_directories(large_font_guard_${_guard_case} SYSTEM PRIVATE
@@ -767,7 +784,7 @@ add_executable(test_rbox_bound
     test_rbox_bound.cpp
 )
 target_include_directories(test_rbox_bound PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
 )
 target_compile_definitions(test_rbox_bound PRIVATE
     ARDUINO=10819
@@ -812,7 +829,7 @@ add_executable(test_bound_child_clip
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_bound_child_clip PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_bound_child_clip SYSTEM PRIVATE
@@ -835,7 +852,7 @@ add_executable(test_container_edge_pixels
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_container_edge_pixels PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_container_edge_pixels SYSTEM PRIVATE
@@ -858,7 +875,7 @@ add_executable(test_off_panel
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_off_panel PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_off_panel SYSTEM PRIVATE
@@ -879,7 +896,7 @@ add_executable(test_overflow
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_overflow PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_overflow SYSTEM PRIVATE
@@ -904,7 +921,7 @@ add_executable(test_ambient_state
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_ambient_state PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_ambient_state SYSTEM PRIVATE
@@ -929,7 +946,7 @@ add_executable(test_label_valign
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_label_valign PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_label_valign SYSTEM PRIVATE
@@ -954,7 +971,7 @@ add_executable(test_glyph_pixels
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_glyph_pixels PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_glyph_pixels SYSTEM PRIVATE
@@ -1018,7 +1035,7 @@ add_executable(test_label_dots
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_label_dots PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_label_dots SYSTEM PRIVATE
@@ -1043,7 +1060,7 @@ add_executable(test_label_advance
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_label_advance PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_label_advance SYSTEM PRIVATE
@@ -1068,7 +1085,7 @@ add_executable(test_builtin_measure
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_builtin_measure PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_builtin_measure SYSTEM PRIVATE
@@ -1092,7 +1109,7 @@ add_executable(test_progress_frame
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_progress_frame PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_progress_frame SYSTEM PRIVATE
@@ -1117,7 +1134,7 @@ add_executable(test_nested_clip
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_nested_clip PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_nested_clip SYSTEM PRIVATE
@@ -1143,7 +1160,7 @@ add_executable(test_style_border
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_style_border PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_style_border SYSTEM PRIVATE
@@ -1167,7 +1184,7 @@ add_executable(test_input
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_input PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_input SYSTEM PRIVATE
@@ -1199,7 +1216,7 @@ add_executable(test_clock_baseline
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
 )
 target_include_directories(test_clock_baseline PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_clock_baseline SYSTEM PRIVATE
@@ -1299,7 +1316,7 @@ add_library(u8g2gl_fixture_runtime STATIC
     ${U8G2GL_FIXTURE_DIR}/support/capacity_probe.cpp
 )
 target_include_directories(u8g2gl_fixture_runtime PUBLIC
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs
     ${U8G2GL_FIXTURE_DIR}/support
 )
@@ -1345,7 +1362,7 @@ add_library(u8g2gl_fixture_fonts OBJECT
 target_include_directories(u8g2gl_fixture_fonts PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs
     ${U8G2GL_FIXTURE_GENERATED}
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
 )
 target_compile_definitions(u8g2gl_fixture_fonts PRIVATE
     U8G2GL_GENERATED_CONFIG="${U8G2GL_FIXTURE_GENERATED}/u8g2gl_generated_config.h"
@@ -1380,7 +1397,7 @@ add_library(u8g2gl_fixture_fonts_no_flag OBJECT
 target_include_directories(u8g2gl_fixture_fonts_no_flag PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs
     ${U8G2GL_FIXTURE_GENERATED}
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
 )
 target_compile_options(u8g2gl_fixture_fonts_no_flag PRIVATE
     "SHELL:-include ${U8G2GL_FIXTURE_DIR}/support/fixture_u8g2_fonts.h"
@@ -1435,7 +1452,7 @@ add_library(u8g2gl_fixture_fonts_real_u8g2 OBJECT
     ${U8G2GL_FIXTURE_GENERATED}/ui_fonts.cpp
 )
 target_include_directories(u8g2gl_fixture_fonts_real_u8g2 PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
     ${U8G2GL_FIXTURE_GENERATED}
 )
@@ -1462,7 +1479,7 @@ add_executable(test_bdf_real_u8g2
     test_bdf_real_u8g2.cpp
 )
 target_include_directories(test_bdf_real_u8g2 PRIVATE
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${U8G2GL_FIXTURE_GENERATED}
 )
 target_include_directories(test_bdf_real_u8g2 SYSTEM PRIVATE
@@ -1490,7 +1507,7 @@ set(U8G2GL_FIXTURE_EDITOR ${U8G2GL_FIXTURE_DIR}/generated_editor)
 
 add_library(u8g2gl_editor_runtime STATIC ${U8G2GL_RUNTIME_SOURCES})
 target_include_directories(u8g2gl_editor_runtime PUBLIC
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs
 )
 target_compile_definitions(u8g2gl_editor_runtime PUBLIC U8G2GL_EDITOR)
@@ -1555,7 +1572,7 @@ add_library(u8g2gl_static_children_fonts OBJECT
 target_include_directories(u8g2gl_static_children_fonts PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs
     ${U8G2GL_STATIC_CHILDREN_DIR}/generated
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
 )
 target_compile_options(u8g2gl_static_children_fonts PRIVATE
     "SHELL:-include ${U8G2GL_FIXTURE_DIR}/support/fixture_u8g2_fonts.h"
@@ -1648,7 +1665,7 @@ target_include_directories(test_hybrid_widgets PRIVATE
     ${U8G2GL_HYBRID_DIR}/expected
     ${U8G2GL_HYBRID_DIR}/widgets/wd_meter
     ${U8G2GL_HYBRID_DIR}/widgets/wd_pair
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_hybrid_widgets SYSTEM PRIVATE
@@ -1686,7 +1703,7 @@ add_executable(test_child_event_fixture
 target_include_directories(test_child_event_fixture PRIVATE
     ${U8G2GL_EVENTS_DIR}/expected
     ${U8G2GL_EVENTS_DIR}/widgets/wd_ticker
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_child_event_fixture SYSTEM PRIVATE
@@ -1724,7 +1741,7 @@ add_executable(test_hybrid_data
 target_include_directories(test_hybrid_data PRIVATE
     ${U8G2GL_HYBRID_DATA_DIR}/expected
     ${U8G2GL_HYBRID_DATA_DIR}/widgets/wd_headlines
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_hybrid_data SYSTEM PRIVATE
@@ -1762,7 +1779,7 @@ add_executable(test_hybrid_static
 target_include_directories(test_hybrid_static PRIVATE
     ${U8G2GL_HYBRID_STATIC_DIR}/expected
     ${U8G2GL_HYBRID_STATIC_DIR}/widgets/wd_columns
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_hybrid_static SYSTEM PRIVATE
@@ -1830,7 +1847,7 @@ add_executable(test_enum_subjects
 )
 target_include_directories(test_enum_subjects PRIVATE
     ${U8G2GL_ENUM_DIR}/expected
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_enum_subjects SYSTEM PRIVATE
@@ -1870,7 +1887,7 @@ target_include_directories(test_new_widget_stubs PRIVATE
     ${U8G2GL_NEW_WIDGET_DIR}/expected
     ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_hybrid
     ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_cpp
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_new_widget_stubs SYSTEM PRIVATE
@@ -1905,7 +1922,7 @@ foreach(_fill_case match mismatch)
         ${CMAKE_CURRENT_SOURCE_DIR}/fill_guard/${_fill_case}/generated_editor/ui_editor_registry.cpp
     )
     target_include_directories(fill_guard_${_fill_case} PRIVATE
-        ${PROJECT_SOURCE_DIR}/include
+        ${PROJECT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/stubs
         ${CMAKE_CURRENT_SOURCE_DIR}/fill_guard/include
     )
@@ -1977,7 +1994,7 @@ add_executable(test_wasm_parity
 )
 target_include_directories(test_wasm_parity PRIVATE
     ${PROJECT_SOURCE_DIR}/wasm
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
     ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
     ${U8G2GL_FIXTURE_DIR}/generated
@@ -2028,7 +2045,7 @@ add_executable(test_input_parity
 )
 target_include_directories(test_input_parity PRIVATE
     ${PROJECT_SOURCE_DIR}/wasm
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
     ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
     ${U8G2GL_INPUT_DIR}/generated
@@ -2074,7 +2091,7 @@ add_executable(test_collection_facade
 )
 target_include_directories(test_collection_facade PRIVATE
     ${PROJECT_SOURCE_DIR}/wasm
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
     ${U8G2GL_COLLECTION_DATA_DIR}/generated
     ${U8G2GL_DEPARTURES_WIDGETS}/wd_service_list
@@ -2098,7 +2115,7 @@ target_compile_options(test_collection_facade PRIVATE
 u8g2gl_discover_tests(test_collection_facade)
 
 # --- Firmware pays nothing for the editor ([UD-4]) ---
-# The registry and src/u8g2gl_editor.cpp compile to nothing without
+# The registry and src/editor/u8g2gl_editor.cpp compile to nothing without
 # U8G2GL_EDITOR. Proven on the linked artefacts rather than assumed: nm must find
 # no editor symbol — u8g2gl_editor_* or the generated ui_editor_* — in the
 # firmware library or the firmware fixture binary, and the same check must find
@@ -2165,7 +2182,7 @@ add_executable(test_container_move_fixture
 target_include_directories(test_container_move_fixture PRIVATE
     ${U8G2GL_CONTAINER_MOVE_DIR}/expected
     ${U8G2GL_CONTAINER_MOVE_DIR}/widgets/wd_slider
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_container_move_fixture SYSTEM PRIVATE
@@ -2233,7 +2250,7 @@ add_executable(test_bound_container_fixture
 )
 target_include_directories(test_bound_container_fixture PRIVATE
     ${U8G2GL_BOUND_CONTAINER_DIR}/expected
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_bound_container_fixture SYSTEM PRIVATE

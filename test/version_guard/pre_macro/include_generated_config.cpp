@@ -28,7 +28,7 @@
  */
 #ifdef U8G2GL_GENERATED_CONFIG
 // The advised delivery (§16): the runtime's own config header includes it.
-#include "u8g2gl/u8g2gl_config.h"
+#include "core/u8g2gl_config.h"
 #else
 // A runtime without that hook: included directly, as a generated unit does.
 #include "u8g2gl_generated_config.h"

@@ -28,13 +28,13 @@
  *              step per due time) and re-measuring a label when it is resized.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_coord.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_tree.h"
-#include "u8g2gl/u8g2gl_types.h"
-#include "u8g2gl/u8g2gl_subject.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "core/u8g2gl_coord.h"
+#include "core/u8g2gl_core.h"
+#include "core/u8g2gl_obj.h"
+#include "core/u8g2gl_tree.h"
+#include "core/u8g2gl_types.h"
+#include "binding/u8g2gl_subject.h"
 #include "U8g2lib.h"
 #include <cstring>
 #include <iostream>
