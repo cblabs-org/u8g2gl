@@ -31,7 +31,7 @@
  *          so a generator emitting a call from a parsed manifest has a 1:1
  *          mapping with no translation table.
  *
- * Description: One free function per primitive manifest — box, circle,
+ * Description: One free function per primitive manifest — arc, box, circle,
  *              ellipse, hline, line, pixel, triangle, vline — plus the shared
  *              segment enum used by circle and ellipse's `segments` property,
  *              and one function no manifest names: u8g2gl_draw_frame(), the
@@ -51,7 +51,8 @@
  *              | origin, centre                          | u8g2gl_coord_pos():     |
  *              |                                         | explicit wrap, U8G2     |
  *              |                                         | draws the visible part  |
- *              | width, height, length, circle radius    | u8g2gl_coord_size():    |
+ *              | width, height, length, circle and arc   | u8g2gl_coord_size():    |
+ *              | radius                                  |                         |
  *              |                                         | <= 0 or too large draws |
  *              |                                         | nothing                 |
  *              | filled triangle vertices (drawTriangle) | none — U8G2 takes       |
@@ -83,6 +84,8 @@
  * - u8g2gl_draw_segment_t: Which arc/quadrant a circle or ellipse draws
  *
  * Exported Functions:
+ * - u8g2gl_draw_arc():      Arc of a circle, clockwise from start to end angle,
+ *                           optionally thick
  * - u8g2gl_draw_box():      Filled or outline rectangle, optionally rounded
  * - u8g2gl_draw_frame():    One-pixel frame, always through drawRFrame: the
  *                           button's border and a style's `border` outline
@@ -119,6 +122,42 @@ enum u8g2gl_draw_segment_t : uint8_t {
     U8G2GL_DRAW_SEGMENT_LOWER_RIGHT = 0x08,
     U8G2GL_DRAW_SEGMENT_ALL = 0x0F,
 };
+
+/**
+ * @brief Draw an arc of a circle, clockwise from `start_angle` to `end_angle`,
+ * `arc_width` pixels thick.
+ *
+ * Matches `src/draw/u8g2gl_arc.xml`. Angles follow LVGL, SVG and canvas:
+ * degrees, 0 at 3 o'clock, increasing clockwise on the display, so 90 is
+ * straight down. U8G2's own `drawArc` takes 0–255 per turn, anticlockwise; the
+ * conversion is done here, in integer arithmetic, and is the only place it is.
+ *
+ * Which sweep is drawn:
+ * - `end_angle - start_angle >= 360` draws the full circle.
+ * - Otherwise the sweep is `end_angle - start_angle`, taken mod 360. A sweep
+ *   of 0 — the two angles equal after normalising — draws **nothing**, as
+ *   LVGL's `lv_draw_arc` does: a value-driven arc at 0% is blank, not a ring.
+ * - A sweep too small for U8G2's 1.4° step converts to two equal U8G2 angles,
+ *   which U8G2 would draw as a full circle. It draws nothing instead.
+ * Any angle is accepted: a bound value outside 0–360 is normalised, never
+ * refused. Literal angles are held to 0–360 at build time.
+ *
+ * Thickness is concentric one-pixel arcs at `radius`, `radius - 1`, … inwards.
+ * U8G2's arc traces the Andres circle, whose concentric circles tile the plane,
+ * so a thick arc has no holes.
+ *
+ * @param display     U8G2 display context to draw into, in its current colour.
+ * @param x           Centre X; may be off the display, which then draws its
+ *                    visible part (u8g2gl_coord_pos()).
+ * @param y           Centre Y; as `x`.
+ * @param radius      Outer radius in pixels. `<= 0` draws nothing.
+ * @param start_angle Where the sweep starts, in degrees.
+ * @param end_angle   Where the sweep ends, in degrees, reached clockwise.
+ * @param arc_width   Thickness in pixels, drawn inwards from `radius`. `<= 0`
+ *                    draws nothing; more than `radius` is clamped to `radius`.
+ */
+void u8g2gl_draw_arc(U8G2& display, int16_t x, int16_t y, int16_t radius,
+                      int16_t start_angle, int16_t end_angle, int16_t arc_width = 1);
 
 /**
  * @brief Draw a box (filled or outline rectangle), optionally with rounded

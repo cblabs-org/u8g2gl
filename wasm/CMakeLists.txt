@@ -20,6 +20,7 @@ set(U8G2GL_FIXTURE_DIR ${PROJECT_SOURCE_DIR}/test/generated_fixture)
 
 # U8G2 C sources compiled with -w to isolate upstream third-party warnings
 set(WASM_U8G2_C_SOURCES
+    ${U8G2GL_U8G2_DIR}/csrc/u8g2_arc.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_box.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_buffer.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_circle.c

@@ -18,8 +18,13 @@
  *          behaviour. A rounded box's radius is held to 2r <= min(w, h) of the
  *          box drawn (PR-4R WO3), read from the call log.
  *
- * Description: GoogleTest suite covering all eight primitives — box, circle,
- *              ellipse, hline, line, pixel, triangle and vline.
+ *          An arc's angles are converted to U8G2's anticlockwise 0–255 here,
+ *          and U8G2 draws a full circle for equal angles, so every sweep that
+ *          must draw nothing is pinned as issuing no call at all.
+ *
+ * Description: GoogleTest suite covering all nine primitives — arc, box,
+ *              circle, ellipse, hline, line, pixel, triangle and vline. Which
+ *              pixels U8G2 then sets for an arc is test_arc_pixels.cpp's.
  */
 #include <gtest/gtest.h>
 #include "draw/u8g2gl_draw.h"
@@ -221,6 +226,165 @@ TEST(DrawBoxRadiusBound, NegativeRadiusDrawsSquareCornersAsBefore) {
     ASSERT_NE(args, nullptr);
     EXPECT_EQ(args[2], 10);
     EXPECT_EQ(args[3], 20);
+}
+
+// --- u8g2gl_draw_arc ---
+// U8G2's drawArc takes 0–255 per turn, 0 at 3 o'clock, anticlockwise. Ours is
+// clockwise degrees, so a clockwise sweep start -> end reaches U8G2 as the
+// anticlockwise sweep u(end) -> u(start), u(d) = (256 - round(d * 256 / 360))
+// mod 256: u(0) = 0, u(90) = 192, u(180) = 128, u(270) = 64.
+
+namespace {
+
+// Asserts the log holds exactly `count` drawArc calls and returns the first's
+// arguments: x, y, rad, start, end.
+const int32_t* arc_calls(const U8G2& display, int count) {
+    EXPECT_EQ(display.call_log_count, count);
+    for (int i = 0; i < display.call_log_count && i < count; ++i) {
+        EXPECT_STREQ(display.call_log[i].op, "drawArc");
+    }
+    return display.call_log_count > 0 ? display.call_log[0].args : nullptr;
+}
+
+}  // namespace
+
+TEST(DrawArc, QuarterSweepsConvertToU8g2AnticlockwiseAngles) {
+    // Each clockwise quarter, and the U8G2 (start, end) it must become.
+    const int16_t quarters[][4] = {
+        {0, 90, 192, 0},     // 3 o'clock to 6: the lower right
+        {90, 180, 128, 192}, // 6 to 9: the lower left
+        {180, 270, 64, 128}, // 9 to 12: the upper left
+        {270, 360, 0, 64},   // 12 to 3: the upper right
+    };
+    for (const auto& q : quarters) {
+        SCOPED_TRACE(testing::Message() << q[0] << " -> " << q[1]);
+        U8G2 display;
+        u8g2gl_draw_arc(display, 32, 20, 10, q[0], q[1]);
+        const int32_t* args = arc_calls(display, 1);
+        ASSERT_NE(args, nullptr);
+        EXPECT_EQ(args[0], 32);
+        EXPECT_EQ(args[1], 20);
+        EXPECT_EQ(args[2], 10);
+        EXPECT_EQ(args[3], q[2]);
+        EXPECT_EQ(args[4], q[3]);
+    }
+}
+
+TEST(DrawArc, ZeroToThreeSixtyIsU8g2sFullArc) {
+    U8G2 display;
+    u8g2gl_draw_arc(display, 32, 20, 10, 0, 360);
+    const int32_t* args = arc_calls(display, 1);
+    ASSERT_NE(args, nullptr);
+    EXPECT_EQ(args[3], 0);
+    EXPECT_EQ(args[4], 0);
+}
+
+TEST(DrawArc, AnySweepOfAWholeTurnOrMoreIsTheFullArc) {
+    const int16_t sweeps[][2] = {{45, 405}, {-10, 350}, {0, 720}, {300, 1000}};
+    for (const auto& sweep : sweeps) {
+        SCOPED_TRACE(testing::Message() << sweep[0] << " -> " << sweep[1]);
+        U8G2 display;
+        u8g2gl_draw_arc(display, 32, 20, 10, sweep[0], sweep[1]);
+        const int32_t* args = arc_calls(display, 1);
+        ASSERT_NE(args, nullptr);
+        EXPECT_EQ(args[3], 0);
+        EXPECT_EQ(args[4], 0);
+    }
+}
+
+TEST(DrawArc, EmptySweepIssuesNoCall) {
+    // Equal after normalising mod 360. Each would be U8G2's full circle if it
+    // reached drawArc: a value-driven arc at 0% must be blank, not a ring.
+    const int16_t sweeps[][2] = {{45, 45}, {0, 0}, {360, 360}, {360, 0}, {90, -270}, {200, -160}};
+    for (const auto& sweep : sweeps) {
+        SCOPED_TRACE(testing::Message() << sweep[0] << " -> " << sweep[1]);
+        U8G2 display;
+        u8g2gl_draw_arc(display, 32, 20, 10, sweep[0], sweep[1]);
+        EXPECT_EQ(display.call_log_count, 0);
+    }
+}
+
+TEST(DrawArc, SubStepSweepIssuesNoCall) {
+    // 1 -> 2 is a real 1° sweep, but u(1) == u(2) == 255: U8G2's step is
+    // 360 / 256 ≈ 1.4°. Equal U8G2 angles would draw a full circle.
+    U8G2 display;
+    u8g2gl_draw_arc(display, 32, 20, 10, 1, 2);
+    EXPECT_EQ(display.call_log_count, 0);
+}
+
+TEST(DrawArc, SmallestSweepThatSpansAU8g2StepIsDrawn) {
+    // 0 -> 1: u(1) = 255 and u(0) = 0, so one step, and it is drawn.
+    U8G2 display;
+    u8g2gl_draw_arc(display, 32, 20, 10, 0, 1);
+    const int32_t* args = arc_calls(display, 1);
+    ASSERT_NE(args, nullptr);
+    EXPECT_EQ(args[3], 255);
+    EXPECT_EQ(args[4], 0);
+}
+
+TEST(DrawArc, AnglesOutsideZeroToThreeSixtyAreNormalised) {
+    // A bound angle is normalised at run time: -90 is 270, 450 is 90.
+    U8G2 reference;
+    u8g2gl_draw_arc(reference, 32, 20, 10, 270, 360);
+    U8G2 negative;
+    u8g2gl_draw_arc(negative, 32, 20, 10, -90, 0);
+    const int32_t* want = arc_calls(reference, 1);
+    const int32_t* got = arc_calls(negative, 1);
+    ASSERT_NE(want, nullptr);
+    ASSERT_NE(got, nullptr);
+    EXPECT_EQ(got[3], want[3]);
+    EXPECT_EQ(got[4], want[4]);
+
+    U8G2 large;
+    u8g2gl_draw_arc(large, 32, 20, 10, 450, 540);
+    const int32_t* wrapped = arc_calls(large, 1);
+    ASSERT_NE(wrapped, nullptr);
+    EXPECT_EQ(wrapped[3], 128);  // u(180)
+    EXPECT_EQ(wrapped[4], 192);  // u(90)
+}
+
+TEST(DrawArc, ThicknessIsOneArcPerPixelInwardsFromTheRadius) {
+    U8G2 display;
+    u8g2gl_draw_arc(display, 32, 20, 10, 0, 90, 3);
+    ASSERT_EQ(arc_calls(display, 3), display.call_log[0].args);
+    for (int i = 0; i < 3; ++i) {
+        const int32_t* args = display.call_log[i].args;
+        EXPECT_EQ(args[0], 32);
+        EXPECT_EQ(args[1], 20);
+        EXPECT_EQ(args[2], 10 - i);
+        EXPECT_EQ(args[3], 192);
+        EXPECT_EQ(args[4], 0);
+    }
+}
+
+TEST(DrawArc, ThicknessPastTheRadiusIsClampedToTheRadius) {
+    U8G2 display;
+    u8g2gl_draw_arc(display, 32, 20, 3, 0, 360, 10);
+    arc_calls(display, 3);
+    ASSERT_EQ(display.call_log_count, 3);
+    EXPECT_EQ(display.call_log[0].args[2], 3);
+    EXPECT_EQ(display.call_log[1].args[2], 2);
+    EXPECT_EQ(display.call_log[2].args[2], 1);
+}
+
+TEST(DrawArc, DegenerateRadiusOrThicknessIsNoOp) {
+    const int16_t cases[][2] = {{0, 1}, {-4, 1}, {10, 0}, {10, -2}};
+    for (const auto& c : cases) {
+        SCOPED_TRACE(testing::Message() << "radius " << c[0] << " width " << c[1]);
+        U8G2 display;
+        u8g2gl_draw_arc(display, 32, 20, c[0], 0, 360, c[1]);
+        EXPECT_EQ(display.call_log_count, 0);
+    }
+}
+
+TEST(DrawArc, NegativeCentreWrapsAndIsDrawn) {
+    // As the circle's: the centre wraps for U8G2 to draw the visible part.
+    U8G2 display;
+    u8g2gl_draw_arc(display, -3, -5, 10, 0, 90);
+    const int32_t* args = arc_calls(display, 1);
+    ASSERT_NE(args, nullptr);
+    EXPECT_EQ(args[0], 65533);
+    EXPECT_EQ(args[1], 65531);
 }
 
 // --- u8g2gl_draw_circle ---
