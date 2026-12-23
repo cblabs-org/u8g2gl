@@ -399,11 +399,23 @@ only the designer domain of that environment: `design.u8g2gl.com` in prod, and
 
 ### 8.6 Email links
 
-- **Send from a U8G2GL address,** such as `noreply@u8g2gl.com`, not the `firebaseapp.com`
-  default, so the links don't land in spam. That needs SPF, DKIM and DMARC records, managed in
-  Cloud DNS **[verify how Identity Platform supports a custom sender]**.
-- **The link domain** is the verified `design.u8g2gl.com`. IndexCreator's link-domain errors came
-  from having no verified custom domain.
+- **The sender, for the beta (Q17, decided): Firebase's default.** Identity Platform sends the
+  sign-in emails itself, from its default `noreply@<project>.firebaseapp.com` address with its
+  default templates. Nothing about the sender is configured, so nothing sits outside code.
+  Terraform can't set a custom sender, templates or the email action URL (the provider's
+  `google_identity_platform_config` has no email settings; only the REST API does), and
+  IndexCreator's REST-patch workaround is exactly the hidden state this design avoids.
+- **The cost of the default, accepted for the beta:** emails from `firebaseapp.com` are more
+  likely to land in spam, and they don't carry the U8G2GL name in the address. So the sign-in
+  screen puts **GitHub and Google first**, and after "Continue with email" says to check the spam
+  folder. H6 measures delivery to Gmail, Outlook and iCloud before the beta opens.
+- **The link domain** is `design.u8g2gl.com`, set in the client's `ActionCodeSettings`
+  (`url` and `linkDomain`), which is code. IndexCreator's link-domain errors came from having no
+  verified custom domain. H6 checks the default action handler works with no REST patch
+  **[verify: IndexCreator patched the action URL against a "phantom key" problem it never
+  documented]**.
+- **Sending our own email comes later** (§17): when U8G2GL needs mail that Identity Platform can't
+  send, or the beta shows the default landing in spam.
 - **Opened on another device,** or in a mail app's built-in browser: the email stored when the
   link was sent is missing. Ask the user to confirm their email address, rather than failing.
 - **Daily email-sending quotas** apply **[verify the figure]**. The budget alert and App Check
@@ -438,7 +450,7 @@ retention period, and the privacy notice says so.
 **Inactive accounts (Q11, decided):** accounts and their projects are kept for as long as the
 account exists. After **3 years with no sign-in**, the user is emailed twice, a month apart, and
 the account is then deleted as above unless they sign in. A monthly scheduled function reads
-last-sign-in times from Identity Platform, and sends from U8G2GL's own domain (§8.6). Consent
+last-sign-in times from Identity Platform, and needs our own email sending (§17), which must exist before the first warning is due, three years after the beta opens. Consent
 to marketing email lapses separately: no marketing email goes to anyone who hasn't engaged in
 2 years.
 
@@ -676,6 +688,7 @@ anything changed outside code. The bootstrap plan runs with a read-only identity
 | The domain registrations (`u8g2gl.com`, `u8g2gl.org`) | The registrar | Bootstrap README. The registrar's name servers are pointed at Cloud DNS once, a step listed in the README |
 | The GitHub OAuth apps, **one per environment** (Q5) (client ID and secret) | The Terraform GitHub provider can't create OAuth apps | ID as a variable; the secret goes into Secret Manager, as a documented one-time step |
 | The Google OAuth client, if Identity Platform needs one beyond its default | **[verify]** | As for the GitHub OAuth app |
+| `u8g2gl.com` as a domain alias in the owner's Google Workspace | Added in the Workspace admin console | Bootstrap README. Its verification TXT, MX, SPF and DMARC records are in Cloud DNS, managed by the bootstrap root like every other record |
 | The Firebase Terms of Service acceptance for a new project | **[verify whether Terraform's `google_firebase_project` covers it]** | Bootstrap README |
 
 ### 13.6 Environments
@@ -788,6 +801,7 @@ A short runbook in the repository:
 | Local designer ↔ account | `npx u8g2gl design` reaches cloud projects | **Q15, decided: not in H-1.** If beta users ask, start with one-off "Import from my account" and "Save to my account", not continuous sync: the local designer edits a real folder, usually under git, and two masters would conflict. Sign-in from `localhost` needs a device-code or loopback OAuth flow and its own allowed domains, a second sign-in path to secure |
 | Gallery | Public projects | Moderation needed, so only if asked for |
 | Waitlist | Gated sign-up | A configuration change in `beforeCreate` (§8.3) |
+| Our own email sending | Sign-in emails from a U8G2GL address, account warnings (§8.9), announcements with consent | Not for the beta (Q17). Options when it's needed: Amazon SES (an official Terraform provider, pennies a month, but an AWS account), Postmark (about $15 a month, partly in code), or relaying through the owner's Google Workspace now that `u8g2gl.com` is its domain alias **[verify Workspace's sending limits for automated mail]**. Must exist before Q11's first inactive-account warning is due |
 
 ---
 
@@ -827,7 +841,7 @@ Each has a recommendation, for review together.
 | Q14 | Does the beta wait for A-1's Arduino sketch export? | ✅ **Decided 2026-12-23 (owner):** yes. The beta programme does not open without a working Arduino sketch download (H10, after A-1 WO2 and WO3), proven by CI compiling a downloaded sketch with `arduino-cli`. The demo may go live sooner (§4, §20) |
 | Q15 | Should the local designer sign in to the account and sync cloud projects? | ✅ **Decided 2026-12-23 (owner):** not in H-1. A later project if beta users ask, starting with one-off import and save rather than sync (§17) |
 | Q16 | Offline use (a service worker) for folder mode | ✅ **Decided 2026-12-23 (owner):** no. Anyone who wants to work locally installs the local designer; the hosted designer has no service worker (§2) |
-| Q17 | Whether Terraform can set the email action URL, and the custom email sender | To check in WO-H1. If not, a documented, scripted exception |
+| Q17 | Whether Terraform can set the email action URL, and the custom email sender | ✅ **Checked and decided 2026-12-23 (owner):** Terraform can't (only the REST API can). The beta uses Firebase's default sender and templates, with GitHub and Google offered first; our own email sending is a later stage (§8.6, §17) |
 | Q18 | Project naming and the folder: `u8g2gl` folder under the owner's organisation, or no organisation? | Use the existing organisation if there is one; otherwise the bootstrap creates projects without a folder, and the folder is added later |
 | Q19 | Terms of use and privacy notice: written by the owner, or drafted for review? | Drafted in WO-H8 for the owner to review. Legal review is the owner's call |
 | Q20 | Tutorials and the hosted designer (agreed with D-1, which is writing them): should tutorials 1–3 start in the hosted designer instead of `npx u8g2gl init`? Should each tutorial have a "start here" link that opens the demo at its first step, and its finished project as a demo sample? Should the tutorial scenarios also run against the static build in CI? | Yes to all three. Tutorial 4 starts locally. Running the scenarios against both builds keeps the hosted path as tested as the local one, in keeping with `docs/tutorials/README.md`'s rule that a tutorial step exists only where a scenario step does |
