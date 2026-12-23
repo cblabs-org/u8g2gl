@@ -14,6 +14,9 @@
  *          translation unit of its own rather than as a home for logic.
  *
  * Description: Library-scope definitions
+ *
+ * Implements:
+ * - (nothing yet: a translation unit for the library itself)
  */
 #include "core/u8g2gl_types.h"
 #include "core/u8g2gl_config.h"

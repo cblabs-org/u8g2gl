@@ -19,6 +19,21 @@
  * Description: Value storage and comparison, observer registration with capacity
  *              checking, and change notification for the int, string, bool and
  *              time subjects
+ *
+ * Implements:
+ * File scope:
+ * - u8g2gl_add_observer_internal():    Registration with capacity check, shared by all subjects
+ * - u8g2gl_remove_observer_internal(): Unregister by matching user_data and cb
+ * - u8g2gl_notify_observers_internal(): Fire every registered observer
+ *
+ * - u8g2gl_subject_int_base, u8g2gl_subject_string_base, u8g2gl_subject_bool_base,
+ *   u8g2gl_subject_time_base: each defines
+ *     - get(), set():          Read the value; store it, notifying only on a change
+ *     - add_observer(), remove_observer(), notify()
+ *
+ * - u8g2gl_subject_string_base, in addition:
+ *     - init():                Set the usable length, capped at the buffer
+ *     - get_max_len(), get_capacity()
  */
 #include "binding/u8g2gl_subject.h"
 #include <cassert>

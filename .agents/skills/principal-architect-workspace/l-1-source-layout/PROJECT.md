@@ -125,3 +125,8 @@ Details are in [WORKORDERS.md](WORKORDERS.md).
   "Do you approve this three-PR breakdown, with my recommendations on the three open
   questions?" Settled: Q1 include root is `src/` (LVGL form, no `u8g2gl/` level); Q2 MINOR
   on both, runtime 0.28.0 and CLI 0.46.0; Q3 L-1b lands before W-1 and W-3 start.
+- 2026-12-23: L-1a merged as cblabs-org/u8g2gl#118 (merge commit).
+- 2026-12-23: L-1b merged as cblabs-org/u8g2gl#120 (merge commit `76e41d98`).
+- 2026-12-23: Owner: "#120 is merged, proceed with L-1c". L-1c built on `main` at
+  `4bb612f9`: 156 findings closed in 35 files, comment-only (proof: WORKORDERS.md, WO7), and the CI
+  step now fails on any finding.

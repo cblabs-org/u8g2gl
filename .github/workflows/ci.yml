@@ -42,14 +42,14 @@ jobs:
         run: |
           node scripts/check-home-paths.mjs --self-test
           node scripts/check-home-paths.mjs
-      - name: Runtime file headers (report only)
+      - name: Runtime file headers
         # The mechanical half of u8g2gl-standards documentation.md §1: every
         # runtime file's block, a true File: path, and every public symbol
-        # summarised. Report-only for now: it becomes a failing check once every
-        # file's summary is complete. The tests run either way.
+        # summarised. Fails on any finding. The tests run first, so a check
+        # that has stopped detecting gaps cannot pass the tree.
         run: |
           node --test scripts/check-source-headers.test.mjs
-          node scripts/check-source-headers.mjs --report
+          node scripts/check-source-headers.mjs
       - name: Install
         run: cd cli && npm ci
       - name: Test

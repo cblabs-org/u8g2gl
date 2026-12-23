@@ -16,6 +16,10 @@
  *
  * Description: Implementation of set_src, get_src, tick, and render methods
  *              for the u8g2gl_xbm widget.
+ *
+ * Implements:
+ * - u8g2gl_xbm: set_src(), get_src()
+ * - u8g2gl_xbm: tick(), render() [u8g2gl_obj]
  */
 #include "widgets/xbm/u8g2gl_xbm.h"
 #include "core/u8g2gl_coord.h"

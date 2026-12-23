@@ -14,6 +14,13 @@
  *
  * Description: u8g2gl_wall_clock_init(), the timer callback, and publish(),
  *              which holds the boundary arithmetic.
+ *
+ * Implements:
+ * File scope:
+ * - U8G2GL_WALL_CLOCK_RETRY_MS:        The retry interval while the time is unknown
+ *
+ * - u8g2gl_wall_clock_init():          Publish at once, then link the timer
+ * - u8g2gl_wall_clock: on_timer(), publish(): Re-aim at the next second; write the subject
  */
 #include "timing/u8g2gl_wall_clock.h"
 #include "core/u8g2gl_types.h"

@@ -18,12 +18,13 @@
  * - parseRuntimeVersion():    Extract them from the header's text
  */
 
-/** The runtime's version, as `u8g2gl_version.h` defines it. */
-export interface RuntimeVersion {
-  readonly major: number;
-  readonly minor: number;
-  readonly patch: number;
-}
+import type { CoreVersion } from '../core/version/semver.js';
+
+/**
+ * The runtime's version, as `u8g2gl_version.h` defines it: a core version, so
+ * the version module's comparisons and runtimeMeetsFloor() take it directly.
+ */
+export type RuntimeVersion = CoreVersion;
 
 /**
  * @brief Extracts `U8G2GL_VERSION_MAJOR/_MINOR/_PATCH` from the header text.

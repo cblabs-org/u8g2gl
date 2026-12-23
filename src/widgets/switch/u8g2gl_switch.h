@@ -29,13 +29,13 @@
  *     - bind_value(): Drive the state from a bool subject
  *
  *     Input (§12.3):
- *     - on_press_input(): A press on the focused switch toggles it, writing a
+ *     - on_press_input(): A press on the focused switch toggles it, writing a [u8g2gl_obj]
  *                         bound subject
  *
  *     Lifecycle (overrides):
- *     - tick():   Advance animation state; always returns U8G2GL_IDLE
- *     - render(): Draw switch track and handle to U8G2 display buffer
- *     - draws_own_outline(): Always true: the track frames the box, so the
+ *     - tick():   Advance animation state; always returns U8G2GL_IDLE [u8g2gl_obj]
+ *     - render(): Draw switch track and handle to U8G2 display buffer [u8g2gl_obj]
+ *     - draws_own_outline(): Always true: the track frames the box, so the [u8g2gl_obj]
  *                            framework's style `border` outline is skipped
  */
 #ifndef U8G2GL_SWITCH_H

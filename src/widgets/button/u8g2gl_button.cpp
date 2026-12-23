@@ -24,6 +24,10 @@
  * Description: Implementation of set_text, get_text, set_border_width,
  *              get_border_width, draws_own_outline, tick, and render methods
  *              for u8g2gl_button.
+ *
+ * Implements:
+ * - u8g2gl_button: set_text(), get_text(), set_border_width(), get_border_width()
+ * - u8g2gl_button: draws_own_outline(), tick(), render() [u8g2gl_obj]
  */
 #include "widgets/button/u8g2gl_button.h"
 #include "core/u8g2gl_coord.h"

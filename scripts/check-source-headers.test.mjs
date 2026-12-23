@@ -238,4 +238,10 @@ describe('the working tree', () => {
     assert.equal(run.status, 0, run.stderr);
     assert.match(run.stdout, /check-source-headers: \d+ finding\(s\) in \d+ of \d+ file\(s\)/);
   });
+
+  test('the runtime has no findings, so the gate CI runs passes', () => {
+    const run = spawnSync(process.execPath, [join(REPO_ROOT, 'scripts', 'check-source-headers.mjs')], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stdout);
+    assert.match(run.stdout, /check-source-headers: 0 finding\(s\)/);
+  });
 });

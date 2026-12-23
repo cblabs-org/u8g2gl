@@ -25,7 +25,8 @@
  *              operators are not required; struct fields and private and
  *              protected members are not either (documentation.md §1).
  *              Findings print as `file:line: reason`. Exit 1 on any, or 0
- *              with `--report`, which CI uses until the backfill lands.
+ *              with `--report`, for a survey that should not fail. CI runs
+ *              it without, so any finding fails the build.
  *              Usage: node scripts/check-source-headers.mjs [--report] [files…]
  *
  * Exports:

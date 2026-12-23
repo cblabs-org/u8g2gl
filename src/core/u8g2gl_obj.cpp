@@ -24,6 +24,71 @@
  *              binding pool with its observer callbacks: the built-in pool,
  *              and u8g2gl_set_binding_pool(), which replaces it with one the
  *              generated code sizes (§16)
+ *
+ * Implements:
+ * - u8g2gl_obj: the base object
+ *
+ *     Geometry:
+ *     - set_coords(), set_x(), set_y(), set_w(), set_h()
+ *     - get_x(), get_y(), get_w(), get_h()
+ *     - on_size_changed():     Default no-op hook
+ *
+ *     Flags, visibility and hierarchy:
+ *     - set_flag(), clear_flag(), has_flag()
+ *     - set_hidden(), is_hidden(), set_disabled(), is_disabled()
+ *     - set_overflow(), get_overflow()
+ *     - set_parent_index(), get_parent_index()
+ *     - mark_dirty(), is_dirty(), clear_dirty()
+ *
+ *     Lifecycle defaults:
+ *     - tick(), render(), render_animation_update(), draws_own_outline()
+ *     - attach_rows(), on_view_ready()
+ *
+ *     Style and focus:
+ *     - apply_style():         Merge a named style beneath the object's own properties
+ *     - set_focused(), is_focused()
+ *     - draws_inverted():      Whether render() draws the inverted look now
+ *     - begin_inverted_box():  Fill the box for the inverted look; the content colour
+ *     - get_resolved_style()
+ *     - set_font(), set_draw_color(), set_invert(), set_padding(), set_border(),
+ *       set_radius(), set_align(), set_valign(), set_font_mode(), set_bitmap_mode()
+ *
+ *     Input and child events:
+ *     - on_press_input(), on_child_event():  Defaults that handle nothing
+ *     - offer_child_event():   Deliver an event up the tree in scope
+ *
+ *     Bindings:
+ *     - add_flag_binding():    Behind every bind_flag_if_*()
+ *     - bind_flag_if_eq(), bind_flag_if_not_eq(), bind_flag_if_gt(), bind_flag_if_lt()
+ *     - bind_text(), bound_text(), on_text_bound(), on_text_binding_changed()
+ *     - get_bound_text_subject(), get_bound_text_fmt(), get_bound_text_type()
+ *     - add_value_binding(), bound_value_subject()
+ *     - binding_object(), binding_subject(): Undo a handle's type erasure
+ *     - bind_x(), bind_y(), bind_width(), bind_height()
+ *     - on_x_bound(), on_y_bound(), on_width_bound(), on_height_bound()
+ *     - carry_descendants():   Move every descendant by this object's move
+ *     - shift_position_origins(): Move a carried object's bind_x() and bind_y()
+ *                              origins by the same amount
+ *
+ * - u8g2gl_set_binding_pool():         Install the caller's pool before any binding exists;
+ *                                      nullptr restores the built-in one
+ *
+ * File scope:
+ * - s_builtin_pool, s_pool, s_pool_count, s_per_obj_max: The binding pool and its caps
+ * - u8g2gl_style_fields_equal():       apply_style()'s change guard
+ * - u8g2gl_pool_in_use():              Whether any slot holds a binding
+ * - u8g2gl_evaluate_binding():         Apply one flag binding
+ * - u8g2gl_on_binding_flag_change():   The flag bindings' observer callback
+ * - u8g2gl_find_text_binding():        The object's text binding, if any
+ * - u8g2gl_allocate_binding():         Claim a slot, within the per-object cap
+ * - u8g2gl_remove_binding_observer():  Unregister a slot from its subject
+ * - u8g2gl_register_value_binding():   Claim a slot and an observer without calling back;
+ *                                      nullptr, nothing consumed, on failure
+ * - u8g2gl_bind_position():            A value binding carrying its container origin
+ * - u8g2gl_bound_coord():              A subject's value plus an origin, clamped
+ * - u8g2gl_position_origin():          A position binding's origin
+ * - u8g2gl_tree_parent():              A parent index, from the table when there is one
+ * - u8g2gl_descends_from():            Whether one index lies inside another
  */
 #include "core/u8g2gl_obj.h"
 #include "core/u8g2gl_coord.h"

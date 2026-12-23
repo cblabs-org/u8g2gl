@@ -142,15 +142,18 @@ Boundary: `cli/src/**`, `cli/scripts/**`, `cli/test/**`.
 
 Boundary: comments in `src/**` only.
 
-- [ ] Add an `Implements:` block to all 19 `.cpp` files, and complete every header's
+- [x] Add an `Implements:` block to all 19 `.cpp` files, and complete every header's
       export list, with override tags.
-- [ ] **Prove the change is comment-only:** with comments stripped (`g++ -fpreprocessed
+- [x] **Prove the change is comment-only:** with comments stripped (`g++ -fpreprocessed
       -dD -E` or equivalent), the source before and after is identical. A comment-only
       PR changes no generated output and needs no version bump.
-- [ ] `check-source-headers.mjs` reports zero findings.
+      *Done with an equivalent:* Apple clang has no `-fpreprocessed`, so a script
+      stripped comments (strings kept) and compared the token streams of all 35 files
+      against `main`: identical. A planted one-token code change was detected.
+- [x] `check-source-headers.mjs` reports zero findings.
 
 ### WO8: Make the check a failing gate
 
-- [ ] Change the CI step from report-only to a failing check.
+- [x] Change the CI step from report-only to a failing check.
 - [x] ~~Add the check to the `readability-reviewer` procedure~~: done in WO1 (PA
       ruling 2).

@@ -83,7 +83,7 @@ import {
 import { convertDeclProblems } from '../images/convert-decl.js';
 import { findClosest } from '../catalogue/edit-distance.js';
 import { booleanValueError, enumValueError } from './value-rules.js';
-import { CURRENT_SCHEMA_VERSION } from '../schema/schema-version.js';
+import { ACCEPTED_SCHEMA_VERSIONS, CURRENT_SCHEMA_VERSION, acceptedSchemasBefore } from '../schema/schema-version.js';
 import { MIRROR_ROTATIONS, ROTATION_VALUES } from '../schema/project-vocabulary.js';
 import { iconValueProblem } from './icon-rules.js';
 import { BEFORE_DATA, checkDataDeclarations } from './data-rules.js';
@@ -91,42 +91,23 @@ import { checkElementDeclarations } from './static-child-rules.js';
 import { checkEventDeclarations } from './event-rules.js';
 
 
-/**
- * Every schema version this CLI accepts. Each only adds to the one before it
- * (§15.4), so a 0.4, 0.5 or 0.6 project means exactly what it meant before and
- * still validates; what it may not do is use a later version's additions,
- * which sections 7 and 8 report.
- */
-const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<string> = new Set(['0.4', '0.5', '0.6', CURRENT_SCHEMA_VERSION]);
-
 /** The first schema version whose `<api>` may carry palette metadata. */
 const PALETTE_METADATA_SINCE = '0.5';
 
-/**
- * The accepted schema versions that predate palette metadata. Kept with
- * PALETTE_METADATA_SINCE: every accepted version below it belongs here, so a
- * schema bump that accepts another older version must add it, or that
- * version's projects would use the metadata unchecked.
- */
-const BEFORE_PALETTE_METADATA: ReadonlySet<string> = new Set(['0.4']);
+/** The accepted schema versions that predate palette metadata. */
+const BEFORE_PALETTE_METADATA: ReadonlySet<string> = acceptedSchemasBefore(PALETTE_METADATA_SINCE);
 
 /** The first schema version whose `<api>` may carry an `icon`. */
 const ICON_SINCE = '0.6';
 
-/**
- * The accepted schema versions that predate `icon`, kept with ICON_SINCE on
- * the same rule as BEFORE_PALETTE_METADATA.
- */
-const BEFORE_ICON: ReadonlySet<string> = new Set(['0.4', '0.5']);
+/** The accepted schema versions that predate `icon`. */
+const BEFORE_ICON: ReadonlySet<string> = acceptedSchemasBefore(ICON_SINCE);
 
 /** The first schema version whose `rotation` may be `MIRROR` or `MIRROR_VERTICAL`. */
 const MIRROR_SINCE = '0.7';
 
-/**
- * The accepted schema versions that predate the mirrors, kept with
- * MIRROR_SINCE on the same rule as BEFORE_PALETTE_METADATA.
- */
-const BEFORE_MIRROR: ReadonlySet<string> = new Set(['0.4', '0.5', '0.6']);
+/** The accepted schema versions that predate the mirrors. */
+const BEFORE_MIRROR: ReadonlySet<string> = acceptedSchemasBefore(MIRROR_SINCE);
 
 /**
  * The palette metadata rules (schema 0.5): each attribute's length limit in

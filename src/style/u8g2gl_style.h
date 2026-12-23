@@ -29,11 +29,19 @@
  * Exported Classes:
  * - u8g2gl_style: struct holding the 10 style properties
  *
- *     Style API:
- *     - set_font(), etc.: Individual property setters, recording set_mask
+ *     Setters (each records its property in set_mask):
+ *     - set_font(), set_draw_color(), set_invert(), set_padding(), set_border(),
+ *       set_radius(), set_align(), set_valign(), set_font_mode(), set_bitmap_mode()
+ *
+ *     Composition:
+ *     - has():            Whether a property was explicitly set
  *     - merge_from():     Compose another style's set properties over this one,
  *                         optionally leaving some untouched (§10 precedence)
  *     - clear_except():   Reset every property but the ones kept to unset
+ *     - clear():          Reset every property to unset
+ *
+ * Exported Types:
+ * - u8g2gl_style_prop_t: One bit per property, as set_mask holds them
  */
 #ifndef U8G2GL_STYLE_H
 #define U8G2GL_STYLE_H

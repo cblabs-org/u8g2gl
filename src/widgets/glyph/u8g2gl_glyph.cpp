@@ -19,6 +19,23 @@
  *              few UTF-8 characters costs less than the RAM a cache would
  *              hold for every glyph widget, and there is nothing to keep in
  *              step with the pointer.
+ *
+ * Implements:
+ * File scope:
+ * - kMalformed:                        decode_utf8()'s result for a bad sequence
+ * - decode_utf8():                     One UTF-8 character's codepoint
+ * - encode_utf8():                     A codepoint as terminated UTF-8
+ *
+ * - u8g2gl_glyph: one font glyph
+ *
+ *     Content:
+ *     - set_glyph(), get_glyph(), set_glyphs(), get_glyphs()
+ *     - set_index(), get_index(), bind_index()
+ *     - on_index_changed():    The binding's observer callback
+ *     - drawn_glyph():         The codepoint render() draws
+ *
+ *     Lifecycle:
+ *     - tick(), render() [u8g2gl_obj]
  */
 #include "widgets/glyph/u8g2gl_glyph.h"
 #include "core/u8g2gl_coord.h"

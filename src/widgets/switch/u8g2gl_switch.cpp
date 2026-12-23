@@ -18,6 +18,11 @@
  *
  * Description: Implementation of set_value, get_value, draws_own_outline,
  *              tick, and render methods for the u8g2gl_switch widget.
+ *
+ * Implements:
+ * - u8g2gl_switch: set_value(), get_value(), bind_value()
+ * - u8g2gl_switch: on_value_changed(), the binding's observer callback
+ * - u8g2gl_switch: on_press_input(), tick(), draws_own_outline(), render() [u8g2gl_obj]
  */
 #include "widgets/switch/u8g2gl_switch.h"
 #include "core/u8g2gl_coord.h"

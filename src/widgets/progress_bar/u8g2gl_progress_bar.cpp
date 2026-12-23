@@ -22,6 +22,22 @@
  *              get_fill_style, get_show_percent_text, get_frame,
  *              draws_own_outline, tick (which raises ANIMATION_DONE on the
  *              animation's last step), render, and render_animation_update.
+ *
+ * Implements:
+ * - u8g2gl_progress_bar: an animated bar
+ *
+ *     Value:
+ *     - set_value(), get_value(), get_target_value(), bind_value()
+ *     - on_value_changed():    The binding's observer callback
+ *
+ *     Configuration:
+ *     - set_animate_duration_ms(), get_animate_duration_ms()
+ *     - set_fill_style(), get_fill_style()
+ *     - set_show_percent_text(), get_show_percent_text()
+ *     - set_frame(), get_frame()
+ *
+ *     Lifecycle:
+ *     - tick(), draws_own_outline(), render(), render_animation_update() [u8g2gl_obj]
  */
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
 #include "core/u8g2gl_coord.h"

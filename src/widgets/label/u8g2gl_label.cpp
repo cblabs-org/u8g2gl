@@ -31,6 +31,40 @@
  *              and the dots fit among them), and render_animation_update for
  *              u8g2gl_label; and u8g2gl_text_drawn_width(), the width it
  *              measures every text by.
+ *
+ * Implements:
+ * File scope:
+ * - U8G2GL_LABEL_ELLIPSIS, U8G2GL_LABEL_DOTS_BUFFER_SIZE: What dots appends, and its buffer
+ * - U8G2GL_UTF8_END, U8G2GL_UTF8_PENDING: U8G2's UTF-8 decoder sentinels
+ *
+ * Text measurement:
+ * - u8g2gl_text_drawn_width():         A text's width as drawUTF8() draws it
+ * - u8g2gl_text_left_bearing():        Its first glyph's left bearing
+ *
+ * - u8g2gl_label: text with long_mode
+ *
+ *     Text:
+ *     - set_text(), get_text(), refresh_text(), current_text()
+ *     - invalidate_text():     Force a re-measure on the next render
+ *     - on_text_binding_changed() [u8g2gl_obj]
+ *     - get_valign()
+ *
+ *     Long mode and scrolling:
+ *     - set_long_mode(), get_long_mode()
+ *     - set_scroll_px_per_sec(), get_scroll_px_per_sec()
+ *     - set_initial_delay_ms(), get_initial_delay_ms()
+ *     - set_static_dwell_ms(), get_static_dwell_ms()
+ *     - is_scroll_finished(), reset_scroll()
+ *     - schedule():            Record the next due time; return the delay
+ *
+ *     Lifecycle:
+ *     - on_size_changed(), tick(), render(), render_animation_update() [u8g2gl_obj]
+ *
+ *     Render paths:
+ *     - measure():             Width and overflow, once per change
+ *     - render_scroll(), render_static(), render_dots()
+ *     - aligned_x(), centred_x(): Where an aligned text starts
+ *     - fit_dots():            The longest prefix that fits with "..."
  */
 #include "widgets/label/u8g2gl_label.h"
 #include "core/u8g2gl_coord.h"
