@@ -110,10 +110,19 @@ browser, because the CLI is isomorphic. `InMemoryProjectFileSystem` already exis
 | **C++ widgets on the canvas** | ❌ shown as placeholders, with "open in the local designer" | ❌ the same | ❌ the same | ✅ |
 | **Run** | ❌ points to `npx` | ❌ points to `npx` | ❌ points to `npx` | ✅ |
 | Generate C++ and download a zip | ✅ | ✅ | ✅ | writes `generated/` |
-| Export as an Arduino sketch | depends on A-1 (Q14) | ← | ← | ← |
+| Download as an Arduino sketch | ✅ (H10, needs A-1 WO2 and WO3) | ✅ | ✅ | ✅ through `init`'s Arduino layout (A-1 WO3) |
 | Keeps the project | ❌ in memory only, says so | ✅ the user's own folder | ✅ cloud project | ✅ the user's folder |
 | Cloud projects | ❌ | ✅ optional | ✅ the way to keep work | ❌ (Q15) |
 | Works offline | ❌ | after first load (Q16) | ❌ | ✅ |
+
+**Arduino users (Q14, decided): the beta programme does not open without a working Arduino
+sketch download.** Arduino users are the main reason for the hosted designer, and until A-1's
+flattened ZIP library exists (WO2) they have no runtime to compile against. "Working" is proven,
+not assumed: CI downloads a sketch from the hosted build and compiles it with `arduino-cli` for an
+ESP32 against that release's ZIP library, extending A-1 WO4's job. The sketch is the `.ino`, the
+generated files in A-1 WO3's layout, and a short README naming the two libraries to install
+(U8G2GL's ZIP and U8G2). The demo may go live before then, saying Arduino support comes with the
+beta; PlatformIO users already have a full path through the zip download and the registry.
 
 **The hand-off to the local designer** is one designed screen, not an error. It says what the
 user is missing (C++ widgets, Run), gives the `npx u8g2gl design` command for their project, and
@@ -188,7 +197,7 @@ the `landing` site. Drafted in WO-H9 for the owner's review.
   and, where the hosted designer can follow it, to a "start here" link into the demo (Q20). The
   four planned tutorials are first screen, departures board, settings menu, and a layout + C++
   widget. Only the fourth needs the local designer.
-- **Proof:** photos of real hardware, and Arduino IDE support once A-1 lands.
+- **Proof:** photos of real hardware, and Arduino IDE support, which the beta programme opens with (Q14).
 - **Analytics:** Google Analytics behind a consent banner (§9, Q7). Links into the designer carry
   campaign tags, so the designer's own events can attribute visits.
 - **No embedded designer.** The demo is one click away. An embed would bring the designer's code
@@ -785,7 +794,7 @@ A short runbook in the repository:
 | ui_spec `[UD-2]` (served first, static deferred) | **Needs a third amendment**, recording the owner's reopening (about 2026-12-18) and this design. Served mode is unchanged. Static mode becomes the hosted designer, with real folders in Chromium and cloud projects in all browsers |
 | `[UD-2]`'s original "Static: Chromium only" | Superseded. The demo and cloud projects work in every browser; only folder mode is Chromium-only |
 | D-1 documentation | The landing page's Learn section lists the tutorials (§5.3). Tutorials 1–3 can be followed entirely in the hosted designer; tutorial 4 (a layout + C++ widget) needs the local designer. Whether they start there, and whether their scenarios also run against the hosted build, is Q20, agreed with D-1. The README gets a "Try it in your browser" link |
-| A-1 Arduino IDE support | The "export as Arduino sketch" route is the hosted designer's main hand-off for Arduino users. Its timing affects how useful the beta is (Q14) |
+| A-1 Arduino IDE support | **Gates the beta programme (Q14).** WO2 (the ZIP library) and WO3 (the sketch layout) must land before H10, and the beta opens only once CI compiles a sketch downloaded from the hosted build (WO4's job, extended) |
 | `.agents/rules/03-versioning.md` | No change. The hosted designer reuses `cli-v*` tags. A short note says deploys follow tags |
 | "Agents never deploy" | Unchanged. Deploys run only in CI, with the owner's approval. Agents never hold deploy credentials, and no long-lived credential exists |
 | IndexCreator | Nothing is reused as code. The patterns are reused as listed in §8.4 and §13.4 |
@@ -811,7 +820,7 @@ Each has a recommendation, for review together.
 | Q11 | Retention: inactive accounts, and old project revisions | ✅ **Decided 2026-12-23 (owner):** accounts kept while they exist; after 3 years with no sign-in, two warnings a month apart, then deletion (§8.9). Files stored by content hash; every revision for 30 days, then one a day for a year, named versions for good (§7.1) |
 | Q12 | Old versions: which may write cloud projects; and `/vX.Y/` aliases? | ✅ **Decided 2026-12-23 (owner):** a designer writes a cloud project only if its version rank is at least the last writer's, enforced in the Firestore rules; folder mode opens a newer schema read-only. `/vX.Y/` aliases kept (§7.2, §12) |
 | Q13 | Sign in with Apple | ✅ **Decided 2026-12-23 (owner):** not at launch; added only if beta users ask (§8.2) |
-| Q14 | Does the beta wait for A-1's Arduino sketch export? | Open the beta with zip export, and add the sketch export when A-1 lands. Say so on the landing page |
+| Q14 | Does the beta wait for A-1's Arduino sketch export? | ✅ **Decided 2026-12-23 (owner):** yes. The beta programme does not open without a working Arduino sketch download (H10, after A-1 WO2 and WO3), proven by CI compiling a downloaded sketch with `arduino-cli`. The demo may go live sooner (§4, §20) |
 | Q15 | Should the local designer sign in to the account and sync cloud projects? | Not in H-1. A later project, if beta users ask |
 | Q16 | Offline use (a service worker) for folder mode | Not at launch. A service worker interacts badly with per-version addresses and the Safari storage rules |
 | Q17 | Whether Terraform can set the email action URL, and the custom email sender | To check in WO-H1. If not, a documented, scripted exception |
@@ -837,9 +846,11 @@ implementation-planning stage. The project would be **H-1**.
 | H7 | **Project storage:** `DirectoryProjectFileSystem` (Chromium), `CloudProjectFileSystem` with Firestore and Storage, the rules and their emulator tests, conflict handling, backups | H6 |
 | H8 | **Hardening and launch readiness:** security policy measured and tightened, a test that the demo makes no outside requests, the privacy notice and terms, the runbook, a restore test, an end-to-end kill-switch drill | All |
 | H9 | **Docs and specs:** the `[UD-2]` amendment, D-1's tutorial changes, the landing page content | Q3; can start early |
+| H10 | **Download as an Arduino sketch:** the `.ino`, the generated files in A-1 WO3's layout and a README naming the libraries; a CI job that downloads one from the dev build and compiles it with `arduino-cli` for an ESP32 against the release's ZIP library | H3, A-1 WO2 and WO3 |
 
 H3 and H1 can start in parallel. The demo (H1 to H5) can launch before the beta programme (H6 to
-H8), if the owner wants the demo public sooner.
+H8 and H10), if the owner wants the demo public sooner. **The beta programme opens only when H10's
+compile job passes (Q14).**
 
 ---
 
