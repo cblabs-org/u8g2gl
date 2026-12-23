@@ -302,9 +302,28 @@ two implementations and chooses one at run time.
 ### 7.2 Which versions may write
 
 `/vX.Y.Z/` addresses serve every old release, on the same origin. An old designer must not
-corrupt a project written by a newer one. **Rule:** only the current stable and beta-channel
-releases may write cloud projects. Pinned old versions open cloud projects read-only, or run as
-demo and folder only (Q12).
+corrupt a project written by a newer one, by dropping what it doesn't understand.
+
+**Rule (Q12, decided):** a designer may write a cloud project only if it is **at least as new as
+the version that last wrote it**. Otherwise it opens the project read-only, with "Open in the
+latest designer". Someone using a pinned version (for a tutorial, say) can still create and edit
+their own projects with it; they just can't silently downgrade one a newer version touched.
+
+- **Enforced in the security rules, not only in the designer.** Each project document stores
+  `writerVersion` (the version string) and `writerRank`, the version's **rank** from the CLI's
+  version module (`cli/src/core/version/semver.ts`, `toRank()`): a 15-digit decimal integer whose
+  numeric order is SemVer's, channels included (`0.45.6-beta.2` → `4500064002`). The rules
+  refuse an update whose `writerRank` is below the stored one, so even a modified old build can't
+  downgrade a project. A project's data is only ever its own user's, so this guards against
+  accidents, not an attacker.
+- **The rank is computed only by the module**, never re-derived, because stored ranks can't be
+  recomputed. Its channel digits (dev 2, beta 4, rc 6, stable 9) are permanent.
+- **Untagged builds** on the dev site carry the committed core and rank as `-dev.1`. Dev has its
+  own project and data (Q5), so this only orders dev builds among themselves.
+- **Schema changes are covered too.** A newer schema always arrives with a newer designer, so the
+  same rule stops an old one writing XML it doesn't understand.
+- **Folder mode** has no server rules. There the designer reads `u8g2gl.xml`'s `schema` attribute
+  and opens a project with a newer schema read-only, with the same message.
 
 ---
 
@@ -590,8 +609,9 @@ CLI is 0.45.5).
 - Nothing deploys to production until the owner creates the first beta tag,
   `cli-v<next>-beta.1`, when H-1's demo is ready. Dev already receives every merge to `main` (Q6).
 
-**Version addresses:** each release at `/vX.Y.Z/`, and optionally `/vX.Y/` for the newest release
-in each minor version (Q12).
+**Version addresses:** each release at `/vX.Y.Z/`, and `/vX.Y/` for the newest release in each
+minor version (Q12, decided). A tutorial can then link to "the designer it was written for" and
+still get that minor's fixes. The aliases are extra paths in the site assembly and cost nothing.
 
 ---
 
@@ -785,7 +805,7 @@ Each has a recommendation, for review together.
 | Q9 | What `/` serves before the first stable release, and when the first beta tag is created | ✅ **Decided 2026-12-23 (owner):** `/` serves the latest beta release with a banner until the first stable tag, then switches automatically. The owner creates `cli-v<next>-beta.1` when H-1's demo is ready (§12) |
 | Q10 | Region for data | ✅ **Decided 2026-12-23 (owner):** `europe-west2` (London) for everything that has a region (§6) |
 | Q11 | Retention: inactive accounts, and old project revisions | ✅ **Decided 2026-12-23 (owner):** accounts kept while they exist; after 3 years with no sign-in, two warnings a month apart, then deletion (§8.9). Files stored by content hash; every revision for 30 days, then one a day for a year, named versions for good (§7.1) |
-| Q12 | Old versions: which may write cloud projects; and `/vX.Y/` aliases? | Only current stable and beta write. Keep the `/vX.Y/` aliases |
+| Q12 | Old versions: which may write cloud projects; and `/vX.Y/` aliases? | ✅ **Decided 2026-12-23 (owner):** a designer writes a cloud project only if its version rank is at least the last writer's, enforced in the Firestore rules; folder mode opens a newer schema read-only. `/vX.Y/` aliases kept (§7.2, §12) |
 | Q13 | Sign in with Apple | Not at launch |
 | Q14 | Does the beta wait for A-1's Arduino sketch export? | Open the beta with zip export, and add the sketch export when A-1 lands. Say so on the landing page |
 | Q15 | Should the local designer sign in to the account and sync cloud projects? | Not in H-1. A later project, if beta users ask |
