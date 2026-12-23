@@ -18,6 +18,10 @@
  *              designer shows its result.
  *              Reads (Problems, buffers, the build, the frame) come from
  *              `scenario-read.ts`.
+ *              Under the tutorial flag, each step also photographs the
+ *              control it uses, outlined (a step vignette, D-1 WO5), and
+ *              {@link tutorialShot} writes those under the next anchor; with
+ *              the flag off a step does exactly what it does without it.
  *
  * Exports:
  * - Scenario:          A project being built, its server and its page
@@ -64,8 +68,9 @@
  * - freezeCanvas():    The canvas's live/frozen toggle, to frozen
  * - milestone():       Problems empty, the editor build current, the frame not stale
  *
- * Tutorial capture (D-1 WO3, docs/tutorials/README.md):
+ * Tutorial capture (D-1 WO3 and WO5, docs/tutorials/README.md):
  * - TUTORIAL_SHOTS_FLAG: The environment variable that turns the capture on
+ * - TUTORIAL_VIGNETTES_FLAG: The environment variable that keeps every step vignette, not only those shown
  * - TUTORIAL_IMAGES:   Where the shots are written, one folder per scenario
  * - ShotRegion:        The part of the window a shot is cropped to
  * - ShotOptions:       Options for {@link tutorialShot}
@@ -73,7 +78,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { REPO, startDesign, type DesignSession } from './design-session';
@@ -157,11 +162,14 @@ export async function initProject(page: Page, name: string, options: InitOptions
 export async function chooseDisplay(page: Page, search: string, setup: string): Promise<void> {
   const prompt = page.locator('.canvas-no-display');
   await expect(prompt).toBeVisible();
-  await prompt.getByRole('button', { name: 'Choose a display…' }).click();
-  const picker = page.locator('.project-form[data-form-file="u8g2gl.xml"] .display-picker').first();
-  await picker.getByRole('textbox', { name: 'Search displays' }).fill(search);
-  await picker.locator(`.display-option[data-setup="${setup}"]`).click();
-  await page.getByRole('button', { name: 'Use this display' }).click();
+  await clickShown(prompt.getByRole('button', { name: 'Choose a display…' }), regionLocator(page, 'canvas'));
+  const form = page.locator('.project-form[data-form-file="u8g2gl.xml"]');
+  const picker = form.locator('.display-picker').first();
+  const searchBox = picker.getByRole('textbox', { name: 'Search displays' });
+  await searchBox.fill(search);
+  await vignette(searchBox, picker);
+  await clickShown(picker.locator(`.display-option[data-setup="${setup}"]`), picker);
+  await clickShown(page.getByRole('button', { name: 'Use this display' }), form);
   await expect.poll(() => documentText(page, 'u8g2gl.xml')).toContain(`setup="${setup}"`);
 }
 
@@ -171,7 +179,7 @@ export async function chooseDisplay(page: Page, search: string, setup: string): 
 async function showView(page: Page, view: string): Promise<Locator> {
   const region = page.getByRole('complementary', { name: view });
   if (!(await region.isVisible())) {
-    await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: view }).click();
+    await clickShown(page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: view }));
   }
   await expect(region).toBeVisible();
   return region;
@@ -180,7 +188,7 @@ async function showView(page: Page, view: string): Promise<Locator> {
 /** @brief Shows a screen on the canvas: its file clicked in the Explorer. */
 export async function openScreen(page: Page, screen: string): Promise<void> {
   await showView(page, 'Explorer');
-  await page.locator(`.sidebar .file[data-path="screens/screen_${screen}.xml"]`).click();
+  await clickShown(page.locator(`.sidebar .file[data-path="screens/screen_${screen}.xml"]`), regionLocator(page, 'sidebar'));
   await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText(screen);
 }
 
@@ -223,6 +231,7 @@ export async function drop(page: Page, tag: string, x: number, y: number): Promi
   const palette = await showView(page, 'Palette');
   const tile = palette.locator(`.palette-tag[data-tag="${tag}"]`);
   await tile.scrollIntoViewIfNeeded();
+  await vignette(tile, palette);
   const source = await tile.boundingBox();
   if (source === null) throw new Error(`<${tag}> is not in the Palette`);
 
@@ -260,7 +269,7 @@ export async function drop(page: Page, tag: string, x: number, y: number): Promi
 /** @brief Selects an element by name: its row clicked in the Explorer's element tree. */
 export async function select(page: Page, name: string): Promise<void> {
   const explorer = await showView(page, 'Explorer');
-  await explorer.getByRole('treeitem', { name, exact: true }).locator('.element-row').first().click();
+  await clickShown(explorer.getByRole('treeitem', { name, exact: true }).locator('.element-row').first(), explorer);
   await expect(page.getByRole('complementary', { name: 'Properties' }).locator('.panel-subtitle')).toHaveText(name);
 }
 
@@ -281,7 +290,7 @@ function field(page: Page, key: string): Locator {
 export async function setField(page: Page, key: string, value: string): Promise<void> {
   const row = field(page, key);
   await expect(row).toBeVisible();
-  await setControl(row, key, value);
+  await setControl(row, key, value, properties(page));
 }
 
 // setControl
@@ -291,23 +300,26 @@ export async function setField(page: Page, key: string, value: string): Promise<
 //   scope — the row or cell holding the control
 //   key   — the control's accessible name
 //   value — the value, as the author types or chooses it
-async function setControl(scope: Locator, key: string, value: string): Promise<void> {
+//   context — what its vignette's crop stays inside
+async function setControl(scope: Locator, key: string, value: string, context: Locator): Promise<void> {
   const text = scope.getByRole('textbox', { name: key, exact: true });
   const choice = scope.getByRole('combobox', { name: key, exact: true });
   const toggle = scope.getByRole('switch', { name: key, exact: true });
   const segments = scope.getByRole('group', { name: key, exact: true });
   if ((await text.count()) > 0) {
     await text.fill(value);
+    await vignette(text, context);
     await text.press('Enter');
     await expect(text).toHaveValue(value);
   } else if ((await choice.count()) > 0) {
     await choice.selectOption(value);
     await expect(choice).toHaveValue(value);
+    await vignette(choice, context);
   } else if ((await toggle.count()) > 0) {
-    if ((await toggle.getAttribute('aria-checked')) !== value) await toggle.click();
+    if ((await toggle.getAttribute('aria-checked')) !== value) await clickShown(toggle, context);
     await expect(toggle).toHaveAttribute('aria-checked', value);
   } else if ((await segments.count()) > 0) {
-    await segments.getByRole('button', { name: value, exact: true }).click();
+    await clickShown(segments.getByRole('button', { name: value, exact: true }), context);
     await expect(segments.getByRole('button', { name: value, exact: true })).toHaveAttribute('aria-pressed', 'true');
   } else {
     throw new Error(`the ${key} field has no control this step knows`);
@@ -331,8 +343,10 @@ export async function declareSubject(page: Page, binding: string, name?: string,
   const row = field(page, binding);
   await expect(row).toBeVisible();
   const choice = row.getByRole('combobox', { name: binding, exact: true });
-  if ((await choice.count()) > 0) await choice.selectOption({ label: 'Declare a subject…' });
-  else await row.getByRole('button', { name: `${binding}: Declare a subject…` }).click();
+  if ((await choice.count()) > 0) {
+    await vignette(choice, properties(page));
+    await choice.selectOption({ label: 'Declare a subject…' });
+  } else await clickShown(row.getByRole('button', { name: `${binding}: Declare a subject…` }), properties(page));
   const form = row.getByRole('form', { name: 'Declare a subject' });
   await expect(form).toBeVisible();
 
@@ -344,9 +358,14 @@ export async function declareSubject(page: Page, binding: string, name?: string,
     if ((await types.count()) > 0) await types.selectOption(type);
     else await expect(form.locator('code').first(), 'the one type the binding takes').toHaveText(type);
   }
-  if (maxLen !== undefined) await form.getByLabel('max_len').fill(maxLen);
+  // The name's vignette once the type is chosen too, so it shows the subject as declared.
+  if (name !== undefined) await vignette(form.getByLabel('Subject name'), form);
+  if (maxLen !== undefined) {
+    await form.getByLabel('max_len').fill(maxLen);
+    await vignette(form.getByLabel('max_len'), form);
+  }
   const declared = await form.getByLabel('Subject name').inputValue();
-  await form.getByRole('button', { name: 'Declare' }).click();
+  await clickShown(form.getByRole('button', { name: 'Declare' }), form);
   await expect(form).toBeHidden();
   await expect(row.getByRole('combobox', { name: binding, exact: true })).toHaveValue(declared);
   return declared;
@@ -355,10 +374,11 @@ export async function declareSubject(page: Page, binding: string, name?: string,
 /** @brief "New screen…" from the Explorer: named, created, and shown on the canvas. */
 export async function newScreen(page: Page, name: string): Promise<void> {
   await showView(page, 'Explorer');
-  await page.getByRole('button', { name: 'New screen…' }).click();
+  await clickShown(page.getByRole('button', { name: 'New screen…' }), regionLocator(page, 'sidebar'));
   const form = page.getByRole('form', { name: 'New screen' });
   await form.getByLabel('Screen name').fill(name);
-  await form.getByRole('button', { name: 'Create' }).click();
+  await vignette(form.getByLabel('Screen name'), form);
+  await clickShown(form.getByRole('button', { name: 'Create' }), form);
   await expect(form).toBeHidden();
   await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText(name);
 }
@@ -372,11 +392,13 @@ export async function newScreen(page: Page, name: string): Promise<void> {
  */
 export async function newWidget(page: Page, name: string, kind: 'Layout' | 'Layout + C++' | 'C++' = 'Layout + C++'): Promise<void> {
   await showView(page, 'Explorer');
-  await page.getByRole('button', { name: 'New widget…' }).click();
+  await clickShown(page.getByRole('button', { name: 'New widget…' }), regionLocator(page, 'sidebar'));
   const form = page.getByRole('form', { name: 'New widget' });
   await form.getByRole('radio', { name: kind, exact: true }).check();
+  await vignette(form.getByRole('radio', { name: kind, exact: true }), form);
   await form.getByLabel('Widget name').fill(name);
-  await form.getByRole('button', { name: 'Create' }).click();
+  await vignette(form.getByLabel('Widget name'), form);
+  await clickShown(form.getByRole('button', { name: 'Create' }), form);
   await expect(form).toBeHidden();
   await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText(`widget ${name}`);
 }
@@ -407,7 +429,7 @@ export async function setProp(page: Page, prop: string, value: string): Promise<
  */
 export async function resetField(page: Page, key: string): Promise<void> {
   const row = field(page, key);
-  await row.getByRole('button', { name: `Reset ${key}`, exact: true }).click();
+  await clickShown(row.getByRole('button', { name: `Reset ${key}`, exact: true }), properties(page));
   await expect(row.getByRole('button', { name: `Reset ${key}`, exact: true })).toHaveCount(0);
 }
 
@@ -427,16 +449,18 @@ export async function addProp(page: Page, name: string, type: string): Promise<v
   const before = await table.locator('.api-row').count();
 
   // --- Step 2: Add prop; the new row is the last ---
-  await table.getByRole('button', { name: 'Add prop' }).click();
+  await clickShown(table.getByRole('button', { name: 'Add prop' }), properties(page));
   await expect(table.locator('.api-row')).toHaveCount(before + 1);
   const added = table.locator('.api-row').last();
   const given = (await added.getAttribute('data-prop')) ?? '';
 
   // --- Step 3: Its type, then its name ---
   await added.getByRole('combobox', { name: `${given} type`, exact: true }).selectOption(type);
+  await vignette(added.getByRole('combobox', { name: `${given} type`, exact: true }), properties(page));
   await expect(table.locator(`.api-row[data-prop="${given}"]`).getByRole('combobox', { name: `${given} type`, exact: true })).toHaveValue(type);
   const naming = table.locator(`.api-row[data-prop="${given}"]`).getByRole('textbox', { name: `${given} name`, exact: true });
   await naming.fill(name);
+  await vignette(naming, properties(page));
   await naming.press('Enter');
   const confirm = page.getByRole('dialog', { name: `Rename prop ${given} to ${name}` });
   await expect(confirm.or(table.locator(`.api-row[data-prop="${name}"]`))).toBeVisible();
@@ -452,6 +476,7 @@ export async function fromProp(page: Page, key: string, prop: string): Promise<v
   const row = field(page, key);
   await row.getByRole('combobox', { name: `${key} from prop`, exact: true }).selectOption(prop);
   await expect(row.locator('.from-prop-value')).toContainText(`from prop ${prop}`);
+  await vignette(row.locator('.from-prop-value'), properties(page));
 }
 
 /**
@@ -464,18 +489,19 @@ export async function fromProp(page: Page, key: string, prop: string): Promise<v
 export async function addStyle(page: Page, name: string, values: Readonly<Record<string, string>>): Promise<void> {
   // --- Step 1: globals.xml's form, + Style; the new card is the last ---
   await showView(page, 'Explorer');
-  await page.locator('.sidebar .file[data-path="globals.xml"]').click();
+  await clickShown(page.locator('.sidebar .file[data-path="globals.xml"]'), regionLocator(page, 'sidebar'));
   const form = page.locator('.project-form[data-form-file="globals.xml"]');
   await expect(form).toBeVisible();
   const cards = form.locator('.form-item[data-element="style"]');
   const before = await cards.count();
-  await form.getByRole('button', { name: '+ Style', exact: true }).click();
+  await clickShown(form.getByRole('button', { name: '+ Style', exact: true }), form);
   await expect(cards).toHaveCount(before + 1);
   const card = cards.last();
 
   // --- Step 2: Its name, then each property, through the card's own controls ---
   const naming = card.locator('.form-field[data-field="style/name"]').getByRole('textbox', { name: 'name', exact: true });
   await naming.fill(name);
+  await vignette(naming, card);
   await naming.press('Enter');
   await expect(naming).toHaveValue(name);
   for (const [key, value] of Object.entries(values)) {
@@ -487,14 +513,16 @@ export async function addStyle(page: Page, name: string, values: Readonly<Record
     if ((await choice.count()) > 0) {
       await choice.selectOption(value);
       await expect(choice).toHaveValue(value);
+      await vignette(choice, card);
     } else if ((await toggle.count()) > 0) {
-      if ((await toggle.getAttribute('aria-checked')) !== value) await toggle.click();
+      if ((await toggle.getAttribute('aria-checked')) !== value) await clickShown(toggle, card);
       await expect(toggle).toHaveAttribute('aria-checked', value);
     } else if ((await segments.count()) > 0) {
-      await segments.getByRole('button', { name: value, exact: true }).click();
+      await clickShown(segments.getByRole('button', { name: value, exact: true }), card);
       await expect(segments.getByRole('button', { name: value, exact: true })).toHaveAttribute('aria-pressed', 'true');
     } else {
       await text.fill(value);
+      await vignette(text, card);
       await text.press('Enter');
       await expect(text).toHaveValue(value);
     }
@@ -505,16 +533,19 @@ export async function addStyle(page: Page, name: string, values: Readonly<Record
 // globals.xml's form, opened from the Explorer.
 async function globalsForm(page: Page): Promise<Locator> {
   await showView(page, 'Explorer');
-  await page.locator('.sidebar .file[data-path="globals.xml"]').click();
+  await clickShown(page.locator('.sidebar .file[data-path="globals.xml"]'), regionLocator(page, 'sidebar'));
   const form = page.locator('.project-form[data-form-file="globals.xml"]');
   await expect(form).toBeVisible();
   return form;
 }
 
 // typeInto
-// Types a value into a form's text field and commits it with Enter.
-async function typeInto(text: Locator, value: string): Promise<void> {
+// Types a value into a form's text field and commits it with Enter, its
+// vignette taken once the value is in.
+//   context — what the vignette's crop stays inside
+async function typeInto(text: Locator, value: string, context?: Locator): Promise<void> {
   await text.fill(value);
+  await vignette(text, context);
   await text.press('Enter');
   await expect(text).toHaveValue(value);
 }
@@ -528,11 +559,11 @@ export async function addConstant(page: Page, name: string, value: string): Prom
   const form = await globalsForm(page);
   const cards = form.locator('.form-item[data-element="const-int"]');
   const before = await cards.count();
-  await form.getByRole('button', { name: '+ Int constant', exact: true }).click();
+  await clickShown(form.getByRole('button', { name: '+ Int constant', exact: true }), form);
   await expect(cards).toHaveCount(before + 1);
   const card = cards.last();
-  await typeInto(card.locator('.form-field[data-field="const-int/name"]').getByRole('textbox', { name: 'name', exact: true }), name);
-  await typeInto(card.locator('.form-field[data-field="const-int/value"]').getByRole('textbox', { name: 'value', exact: true }), value);
+  await typeInto(card.locator('.form-field[data-field="const-int/name"]').getByRole('textbox', { name: 'name', exact: true }), name, card);
+  await typeInto(card.locator('.form-field[data-field="const-int/value"]').getByRole('textbox', { name: 'value', exact: true }), value, card);
 }
 
 /**
@@ -549,7 +580,7 @@ export async function addEnumSubject(page: Page, name: string, values: readonly 
   const form = await globalsForm(page);
   const rows = form.locator('table.subjects-table tr[data-element="subject-enum"]');
   const before = await rows.count();
-  await form.getByRole('button', { name: '+ Enum subject', exact: true }).click();
+  await clickShown(form.getByRole('button', { name: '+ Enum subject', exact: true }), form);
   await expect(rows).toHaveCount(before + 1);
   const given = (await rows.last().getAttribute('data-subject')) ?? '';
 
@@ -557,19 +588,21 @@ export async function addEnumSubject(page: Page, name: string, values: readonly 
   // The row is keyed by the name, so once renamed it is found by the new one.
   const naming = form.locator(`tr[data-subject="${given}"] [data-column="name"]`).getByRole('textbox', { name: 'name', exact: true });
   await naming.fill(name);
+  await vignette(naming, form);
   await naming.press('Enter');
   const row = form.locator(`tr[data-subject="${name}"]`);
   await expect(row.locator('[data-column="name"]').getByRole('textbox', { name: 'name', exact: true })).toHaveValue(name);
-  await typeInto(row.locator('.subject-values').getByRole('textbox', { name: 'values', exact: true }), values.join(','));
+  await typeInto(row.locator('.subject-values').getByRole('textbox', { name: 'values', exact: true }), values.join(','), form);
   const cell = row.locator('[data-column="value"]');
   const segments = cell.getByRole('group', { name: 'value', exact: true });
   if ((await segments.count()) > 0) {
-    await segments.getByRole('button', { name: initial, exact: true }).click();
+    await clickShown(segments.getByRole('button', { name: initial, exact: true }), form);
     await expect(segments.getByRole('button', { name: initial, exact: true })).toHaveAttribute('aria-pressed', 'true');
   } else {
     const choice = cell.getByRole('combobox', { name: 'value', exact: true });
     await choice.selectOption(initial);
     await expect(choice).toHaveValue(initial);
+    await vignette(choice, form);
   }
 }
 
@@ -605,7 +638,8 @@ export async function addToFocusRing(page: Page, name: string): Promise<void> {
   const ring = properties(page).locator('[data-section="focus-ring"]');
   await expect(ring).toBeVisible();
   await ring.getByRole('combobox', { name: 'Element to add to the ring' }).selectOption(name);
-  await ring.getByRole('button', { name: 'Add to ring' }).click();
+  await vignette(ring.getByRole('combobox', { name: 'Element to add to the ring' }), properties(page));
+  await clickShown(ring.getByRole('button', { name: 'Add to ring' }), properties(page));
   await expect(ring.locator(`[data-member="${name}"]`)).toBeVisible();
 }
 
@@ -624,15 +658,17 @@ export async function addEvent(page: Page, action: EventAction, target?: string)
   const events = input.locator('.event-row');
   const before = await events.count();
   await input.getByRole('combobox', { name: 'New event action' }).selectOption({ label: action });
-  await input.getByRole('button', { name: 'Add event' }).click();
+  await vignette(input.getByRole('combobox', { name: 'New event action' }), properties(page));
+  await clickShown(input.getByRole('button', { name: 'Add event' }), properties(page));
   await expect(events).toHaveCount(before + 1);
   const label = `Event ${before + 1}`;
   if (action === 'Load screen' && target !== undefined) {
     const screen = input.getByRole('combobox', { name: `${label} screen`, exact: true });
     await screen.selectOption(target);
     await expect(screen).toHaveValue(target);
+    await vignette(screen, properties(page));
   } else if (action === 'Callback' && target !== undefined) {
-    await typeInto(input.getByRole('textbox', { name: `${label} callback`, exact: true }), target);
+    await typeInto(input.getByRole('textbox', { name: `${label} callback`, exact: true }), target, properties(page));
   }
 }
 
@@ -653,7 +689,7 @@ export async function addCondition(page: Page, condition: Condition): Promise<vo
   const table = properties(page).locator('[data-section="flags"]');
   const rows = table.locator('.flag-row');
   const before = await rows.count();
-  await table.getByRole('button', { name: 'Add condition' }).click();
+  await clickShown(table.getByRole('button', { name: 'Add condition' }), properties(page));
   await expect(rows).toHaveCount(before + 1);
   const label = `Condition ${before + 1}`;
 
@@ -662,12 +698,13 @@ export async function addCondition(page: Page, condition: Condition): Promise<vo
     const control = table.getByRole('combobox', { name: `${label} ${part}`, exact: true });
     await control.selectOption(value);
     await expect(control).toHaveValue(value);
+    await vignette(control, properties(page));
   };
   await choose('subject', condition.subject);
   await choose('variant', condition.variant);
   const named = table.getByRole('combobox', { name: `${label} ref_value`, exact: true });
   if ((await named.count()) > 0) await choose('ref_value', condition.ref);
-  else await typeInto(table.getByRole('textbox', { name: `${label} ref_value`, exact: true }), condition.ref);
+  else await typeInto(table.getByRole('textbox', { name: `${label} ref_value`, exact: true }), condition.ref, properties(page));
   await choose('flag', condition.flag);
 }
 
@@ -692,7 +729,7 @@ async function previewState(page: Page): Promise<PreviewState> {
  */
 export async function startInputPreview(page: Page): Promise<PreviewState> {
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: '◎ Preview input' }).click();
+  await clickShown(page.getByRole('button', { name: '◎ Preview input' }), page.locator('.canvas-toolbar'));
   await expect(page.locator('.input-preview-state')).toBeVisible();
   return previewState(page);
 }
@@ -705,7 +742,7 @@ export async function startInputPreview(page: Page): Promise<PreviewState> {
  * @param expect The screen and focus the step should lead to.
  */
 export async function previewStep(page: Page, button: 'Next' | 'Previous' | 'Press' | 'Long press' | 'Back', expected: PreviewState): Promise<void> {
-  await page.getByRole('group', { name: 'Input preview' }).getByRole('button', { name: button, exact: true }).click();
+  await clickShown(page.getByRole('group', { name: 'Input preview' }).getByRole('button', { name: button, exact: true }), page.locator('.canvas-toolbar'));
   const state = page.locator('.input-preview-state');
   await expect(state).toHaveAttribute('data-screen', expected.screen);
   await expect(state).toHaveAttribute('data-focused', expected.focused);
@@ -714,7 +751,7 @@ export async function previewStep(page: Page, button: 'Next' | 'Previous' | 'Pre
 
 /** @brief Stops the input preview with its toolbar toggle: the editing canvas is back. */
 export async function stopInputPreview(page: Page): Promise<void> {
-  await page.getByRole('button', { name: '◎ Stop preview' }).click();
+  await clickShown(page.getByRole('button', { name: '◎ Stop preview' }), page.locator('.canvas-toolbar'));
   await expect(page.getByRole('button', { name: '◎ Preview input' })).toBeVisible();
 }
 
@@ -728,9 +765,10 @@ export async function stopInputPreview(page: Page): Promise<void> {
 export async function addSampleSet(page: Page, name: string, values: Readonly<Record<string, string>>): Promise<void> {
   // --- Step 1: New…, named, created: it is the active set ---
   const view = await showView(page, 'Sample data');
-  await view.getByRole('button', { name: 'New…' }).click();
+  await clickShown(view.getByRole('button', { name: 'New…' }), view);
   await view.getByRole('form', { name: 'New set' }).getByRole('textbox').fill(name);
-  await view.getByRole('button', { name: 'Create', exact: true }).click();
+  await vignette(view.getByRole('form', { name: 'New set' }).getByRole('textbox'), view);
+  await clickShown(view.getByRole('button', { name: 'Create', exact: true }), view);
   await expect(view.getByRole('radio', { name })).toHaveAttribute('aria-checked', 'true');
 
   // --- Step 2: Each value typed into the set's column, and written ---
@@ -743,6 +781,7 @@ export async function addSampleSet(page: Page, name: string, values: Readonly<Re
     const check = row.getByRole('checkbox', { name: label });
     if ((await choice.count()) > 0) {
       await choice.selectOption(value);
+      await vignette(choice, view);
     } else if ((await check.count()) > 0) {
       // An inherited bool already showing the value is written by ticking
       // it twice, as an author makes the set say it outright.
@@ -751,11 +790,12 @@ export async function addSampleSet(page: Page, name: string, values: Readonly<Re
         await check.click();
         await expect(check).toBeChecked({ checked: !on });
       }
-      await check.click();
+      await clickShown(check, view);
       await expect(check).toBeChecked({ checked: on });
     } else {
       const input = row.getByRole('textbox', { name: label }).or(row.getByRole('spinbutton', { name: label }));
       await input.fill(value);
+      await vignette(input, view);
       await input.press('Enter');
     }
     await expect(row.locator(`td[data-set="${name}"] .sample-value`)).toHaveAttribute('data-inherited', 'false');
@@ -797,6 +837,7 @@ async function widgetApi(page: Page): Promise<Locator> {
 async function commitCell(panel: Locator, label: string, value: string): Promise<void> {
   const cell = panel.getByRole('textbox', { name: label, exact: true });
   await cell.fill(value);
+  await vignette(cell, panel);
   await cell.press('Enter');
 }
 
@@ -810,25 +851,27 @@ async function commitCell(panel: Locator, label: string, value: string): Promise
 export async function addData(page: Page, block: DataBlock): Promise<void> {
   // --- Step 1: Add data…, named, its capacity a new prop ---
   const panel = await widgetApi(page);
-  await panel.getByRole('button', { name: 'Add data…' }).click();
+  await clickShown(panel.getByRole('button', { name: 'Add data…' }), panel);
   const form = panel.getByRole('form', { name: 'Add data' });
   await form.getByLabel('Data name').fill(block.name);
+  await vignette(form.getByLabel('Data name'), form);
   await expect(form.getByLabel('Data capacity', { exact: true })).toHaveValue('+new');
   if (block.capacity !== undefined) await form.getByLabel('Data capacity new prop default').fill(block.capacity);
-  await form.getByRole('button', { name: 'Add', exact: true }).click();
+  await clickShown(form.getByRole('button', { name: 'Add', exact: true }), form);
   await expect(form).toBeHidden();
   await expect(panel.getByRole('button', { name: `Add field to ${block.name}`, exact: true })).toBeVisible();
 
   // --- Step 2: Each field: Add field, then its name, type and max_len ---
   for (const [index, wanted] of block.fields.entries()) {
     const given = `field_${index + 1}`;
-    await panel.getByRole('button', { name: `Add field to ${block.name}`, exact: true }).click();
+    await clickShown(panel.getByRole('button', { name: `Add field to ${block.name}`, exact: true }), panel);
     await expect(panel.getByRole('textbox', { name: `${block.name} ${given} name`, exact: true })).toBeVisible();
     await commitCell(panel, `${block.name} ${given} name`, wanted.name);
     const type = panel.getByRole('combobox', { name: `${block.name} ${wanted.name} type`, exact: true });
     await expect(type).toBeVisible();
     if ((await type.inputValue()) !== wanted.type) await type.selectOption(wanted.type);
     await expect(type).toHaveValue(wanted.type);
+    await vignette(type, panel);
     if (wanted.maxLen !== undefined) {
       await commitCell(panel, `${block.name} ${wanted.name} max_len`, wanted.maxLen);
       await expect(panel.getByRole('textbox', { name: `${block.name} ${wanted.name} max_len`, exact: true })).toHaveValue(wanted.maxLen);
@@ -855,23 +898,25 @@ export interface StaticChildArg {
 export async function addStaticChild(page: Page, name: string, args: readonly StaticChildArg[]): Promise<void> {
   // --- Step 1: Add static child…, named ---
   const panel = await widgetApi(page);
-  await panel.getByRole('button', { name: 'Add static child…' }).click();
+  await clickShown(panel.getByRole('button', { name: 'Add static child…' }), panel);
   const form = panel.getByRole('form', { name: 'Add static child' });
   await form.getByLabel('Static child name').fill(name);
-  await form.getByRole('button', { name: 'Add', exact: true }).click();
+  await vignette(form.getByLabel('Static child name'), form);
+  await clickShown(form.getByRole('button', { name: 'Add', exact: true }), form);
   await expect(form).toBeHidden();
   await expect(panel.getByRole('button', { name: `Add arg to ${name}`, exact: true })).toBeVisible();
 
   // --- Step 2: Each argument: Add arg, then its name, type, values and emit ---
   for (const [index, wanted] of args.entries()) {
     const given = `arg_${index + 1}`;
-    await panel.getByRole('button', { name: `Add arg to ${name}`, exact: true }).click();
+    await clickShown(panel.getByRole('button', { name: `Add arg to ${name}`, exact: true }), panel);
     await expect(panel.getByRole('textbox', { name: `${name} ${given} name`, exact: true })).toBeVisible();
     await commitCell(panel, `${name} ${given} name`, wanted.name);
     const type = panel.getByRole('combobox', { name: `${name} ${wanted.name} type`, exact: true });
     await expect(type).toBeVisible();
     if ((await type.inputValue()) !== wanted.type) await type.selectOption(wanted.type);
     await expect(type).toHaveValue(wanted.type);
+    await vignette(type, panel);
     if (wanted.values !== undefined) {
       await commitCell(panel, `${name} ${wanted.name} values`, wanted.values);
       await expect(panel.getByRole('textbox', { name: `${name} ${wanted.name} values`, exact: true })).toHaveValue(wanted.values);
@@ -894,10 +939,10 @@ export async function addStaticChildRow(page: Page, tag: string, values: Readonl
   const table = properties(page).locator(`[data-static-tag="${tag}"]`);
   const rows = table.locator('tbody tr');
   const before = await rows.count();
-  await table.getByRole('button', { name: `Add <${tag}>`, exact: true }).click();
+  await clickShown(table.getByRole('button', { name: `Add <${tag}>`, exact: true }), properties(page));
   await expect(rows).toHaveCount(before + 1);
   const row = rows.nth(before);
-  for (const [arg, value] of Object.entries(values)) await setControl(row.locator(`[data-arg="${arg}"]`), arg, value);
+  for (const [arg, value] of Object.entries(values)) await setControl(row.locator(`[data-arg="${arg}"]`), arg, value, properties(page));
 }
 
 /** The two files of a widget's class, as its author writes them. */
@@ -945,20 +990,21 @@ export async function addSampleRows(page: Page, set: string, instance: string, r
   // --- Step 1: The set active, the instance's grid open ---
   const view = await showView(page, 'Sample data');
   const radio = view.getByRole('radio', { name: set });
-  if ((await radio.getAttribute('aria-checked')) !== 'true') await radio.click();
+  if ((await radio.getAttribute('aria-checked')) !== 'true') await clickShown(radio, view);
   await expect(radio).toHaveAttribute('aria-checked', 'true');
   const collection = view.locator(`.sample-collection[data-collection="${instance}"]`);
   const head = collection.locator('.sample-collection-head');
-  if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+  if ((await head.getAttribute('aria-expanded')) !== 'true') await clickShown(head, view);
   await expect(head).toHaveAttribute('aria-expanded', 'true');
 
   // --- Step 2: Each row: + Row, then each field typed and committed ---
   const grid = collection.locator('table.sample-grid');
   for (const [index, row] of rows.entries()) {
-    await collection.getByRole('button', { name: '+ Row' }).click();
+    await clickShown(collection.getByRole('button', { name: '+ Row' }), view);
     for (const [key, value] of Object.entries(row)) {
       const cell = grid.getByRole('textbox', { name: `${key} of row ${index + 1}`, exact: true });
       await cell.fill(value);
+      await vignette(cell, view);
       await cell.press('Enter');
       await expect(cell).toHaveValue(value);
     }
@@ -979,7 +1025,7 @@ export async function setLayoutOnly(page: Page, on: boolean): Promise<void> {
   const toggle = page.locator('.layout-only-toggle');
   if ((await toggle.getAttribute('aria-pressed')) === String(on)) return;
   const before = toPbm(await readFrame(page));
-  await toggle.click();
+  await clickShown(toggle, page.locator('.canvas-toolbar'));
   await expect(toggle).toHaveAttribute('aria-pressed', String(on));
   await expect
     .poll(
@@ -1012,6 +1058,7 @@ export async function setZoom(page: Page, zoom: CanvasZoom): Promise<void> {
   const choice = page.locator('.canvas-toolbar').getByRole('combobox', { name: 'Zoom', exact: true });
   await choice.selectOption({ label: zoom });
   await expect(choice.locator('option:checked')).toHaveText(zoom);
+  await vignette(choice, page.locator('.canvas-toolbar'));
 
   // --- Step 2: The canvas redrawn at it; `fit` is whatever factor fits ---
   if (zoom === 'fit') return;
@@ -1042,7 +1089,7 @@ export async function saveAll(page: Page): Promise<void> {
  */
 export async function freezeCanvas(page: Page): Promise<void> {
   const live = page.getByRole('button', { name: /live/ });
-  if ((await live.count()) > 0) await live.click();
+  if ((await live.count()) > 0) await clickShown(live, page.locator('.canvas-toolbar'));
   await expect(page.getByRole('button', { name: /frozen/ })).toBeVisible();
 }
 
@@ -1052,7 +1099,7 @@ export async function freezeCanvas(page: Page): Promise<void> {
  */
 export async function playCanvas(page: Page): Promise<void> {
   const frozen = page.getByRole('button', { name: /frozen/ });
-  if ((await frozen.count()) > 0) await frozen.click();
+  if ((await frozen.count()) > 0) await clickShown(frozen, page.locator('.canvas-toolbar'));
   await expect(page.getByRole('button', { name: /live/ })).toBeVisible();
 }
 
@@ -1083,6 +1130,16 @@ export async function milestone(page: Page): Promise<void> {
 
 /** The environment variable that turns tutorial capture on: `1` saves each anchor's shot, anything else saves none. */
 export const TUTORIAL_SHOTS_FLAG = 'U8G2GL_TUTORIAL_SHOTS';
+
+/**
+ * The environment variable that, set to `all` beside the shots flag, keeps
+ * every step vignette a run takes rather than only those a tutorial shows:
+ * for choosing them while a tutorial is written.
+ */
+export const TUTORIAL_VIGNETTES_FLAG = 'U8G2GL_TUTORIAL_VIGNETTES';
+
+/** The tutorials, whose references say which vignettes a run keeps. */
+const TUTORIALS = join(REPO, 'docs', 'tutorials');
 
 /** Where tutorial shots are written: `docs/tutorials/img/<scenario>/<nn>-<anchor>.png`. */
 export const TUTORIAL_IMAGES = join(REPO, 'docs', 'tutorials', 'img');
@@ -1166,6 +1223,111 @@ async function shotClip(page: Page, regions: readonly ShotRegion[]): Promise<{ x
  */
 const SHOT_STYLE = ['.monaco-editor .cursors-layer { visibility: hidden !important; }', '*, *::before, *::after { transition: none !important; }'].join('\n');
 
+/** A vignette's nominal width in CSS pixels, and so in image pixels: the width a tutorial shows it at. */
+const VIGNETTE_WIDTH = 240;
+
+/** How far a vignette reaches above and below its control: enough to show the neighbours that place it. */
+const VIGNETTE_MARGIN = 40;
+
+/** How long a vignette may take to settle: it waits on nothing but its own two screenshots agreeing. */
+const VIGNETTE_TIMEOUT = 30_000;
+
+/**
+ * Vignettes taken since the page's last anchor, in order. They show the
+ * controls used to reach the next anchor's result, so {@link tutorialShot}
+ * writes them under that anchor; any left after the last anchor are dropped.
+ */
+const pendingVignettes = new WeakMap<Page, Buffer[]>();
+
+// clickShown
+// Clicks a control, its vignette taken first under the tutorial flag. The
+// control is scrolled into view before the vignette, as the click itself
+// would scroll it, so the run takes the same steps with the flag on or off.
+//   target  — the control
+//   context — what the vignette's crop stays inside
+async function clickShown(target: Locator, context?: Locator): Promise<void> {
+  if (process.env[TUTORIAL_SHOTS_FLAG] === '1') {
+    await target.scrollIntoViewIfNeeded();
+    await vignette(target, context);
+  }
+  await target.click();
+}
+
+/** A vignette's file: `<anchor>.v<N>.png`, N from 1 in the order taken. */
+const VIGNETTE_FILE = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.v([1-9][0-9]*)\.png$/;
+
+// vignette
+// A step's vignette (D-1 WO5 amendment): under the tutorial flag only, the
+// control a step is about to use, photographed in its panel's context with an
+// outline drawn round it, and held until the next anchor writes it. With the
+// flag off it does nothing, so a normal run takes exactly the same steps.
+//
+// The outline is CSS passed to this one screenshot (Playwright applies it for
+// the capture and removes it after), so nothing the page shows or a later
+// shot sees is touched. The crop is VIGNETTE_WIDTH wide, wider only for a
+// control that is wider itself, and is kept inside `context`, the panel or
+// toolbar the control sits in, so it never shows what lies past it.
+//   target  — the control, after any value has been typed or chosen into it
+//   context — what the crop stays inside; the window if omitted
+async function vignette(target: Locator, context?: Locator): Promise<void> {
+  if (process.env[TUTORIAL_SHOTS_FLAG] !== '1') return;
+  const page = target.page();
+
+  // --- Step 1: The fixed conditions, as a shot's ---
+  expect(page.viewportSize(), 'tutorial vignettes are taken at the suite’s 1400×820 viewport').toEqual(SHOT_VIEWPORT);
+  await page.emulateMedia({ colorScheme: 'light' });
+  const area = context === undefined ? null : await context.boundingBox();
+  const bounds = area ?? { x: 0, y: 0, width: SHOT_VIEWPORT.width, height: SHOT_VIEWPORT.height };
+  // A control used without a click (a dropdown chosen, a field filled) may
+  // sit outside its panel's visible part. Scrolling it in would move the
+  // panel for every later shot (D-1 WO5 saw three heroes change), so such a
+  // control gets no vignette; a clicked one was scrolled in by clickShown(),
+  // as the click itself scrolls it.
+  const box = await target.boundingBox();
+  if (box === null) throw new Error('vignette: the control is not on the page');
+  if (box.y < Math.max(0, bounds.y) || box.y + box.height > Math.min(SHOT_VIEWPORT.height, bounds.y + bounds.height)) return;
+
+  // --- Step 2: The crop: whole pixels, centred on the control, inside its context and the window ---
+  const left = Math.max(0, Math.ceil(bounds.x));
+  const top = Math.max(0, Math.ceil(bounds.y));
+  const right = Math.min(SHOT_VIEWPORT.width, Math.floor(bounds.x + bounds.width));
+  const bottom = Math.min(SHOT_VIEWPORT.height, Math.floor(bounds.y + bounds.height));
+  const width = Math.min(Math.max(VIGNETTE_WIDTH, Math.ceil(box.width) + 24), right - left);
+  const height = Math.min(Math.ceil(box.height) + 2 * VIGNETTE_MARGIN, bottom - top);
+  const within = (centre: number, size: number, from: number, to: number): number => Math.min(Math.max(Math.round(centre - size / 2), from), to - size);
+  const clip = {
+    x: within(box.x + box.width / 2, width, left, right),
+    y: within(box.y + box.height / 2, height, top, bottom),
+    width,
+    height,
+  };
+
+  // --- Step 3: The outline, as CSS for this capture only ---
+  const outline = [
+    `html::after { content: ''; position: fixed; pointer-events: none; z-index: 2147483647; box-sizing: border-box;`,
+    `left: ${Math.round(box.x) - 3}px; top: ${Math.round(box.y) - 3}px; width: ${Math.round(box.width) + 6}px; height: ${Math.round(box.height) + 6}px;`,
+    `border: 2px solid #f5a623; border-radius: 4px; }`,
+  ].join(' ');
+
+  // --- Step 4: Taken until two in a row agree, then held for the next anchor ---
+  let image: Buffer | undefined;
+  let previous: Buffer | undefined;
+  await expect
+    .poll(
+      async () => {
+        previous = image;
+        image = await page.screenshot({ animations: 'disabled', caret: 'hide', scale: 'css', style: `${SHOT_STYLE}\n${outline}`, clip });
+        return previous !== undefined && image.equals(previous);
+      },
+      { timeout: VIGNETTE_TIMEOUT, message: 'tutorial vignette: two screenshots in a row are the same' },
+    )
+    .toBe(true);
+  if (image === undefined) throw new Error('vignette: no screenshot taken');
+  const held = pendingVignettes.get(page) ?? [];
+  held.push(image);
+  pendingVignettes.set(page, held);
+}
+
 /**
  * @brief A tutorial step's anchor: the scenario has just shown this step's
  *        result, and a tutorial illustrates it (docs/tutorials/README.md).
@@ -1176,6 +1338,12 @@ const SHOT_STYLE = ['.monaco-editor .cursors-layer { visibility: hidden !importa
  * the anchor take its shot, saving `docs/tutorials/img/<scenario>/<nn>-<anchor>.png`,
  * `nn` its place among the scenario's anchors from 01; otherwise it reads
  * and writes nothing.
+ *
+ * With the flag on it also writes the step's vignettes: the controls the
+ * steps since the last anchor used, as `<anchor>.v<N>.png`, N in the order
+ * taken. It first removes the anchor's old ones, then keeps only those a
+ * tutorial references (`img/<scenario>/<anchor>.v<N>.png`), or every one under
+ * {@link TUTORIAL_VIGNETTES_FLAG}`=all`, for choosing them while writing.
  *
  * A shot is taken the same way every time, so that two runs of a scenario
  * save the same bytes: the suite's 1400×820 viewport at one image pixel per CSS
@@ -1245,4 +1413,31 @@ export async function tutorialShot(scenario: Scenario, anchor: string, options: 
   const file = `${String(scenario.anchors.length).padStart(2, '0')}-${anchor}.png`;
   mkdirSync(dir, { recursive: true });
   writeFileSync(join(dir, file), image);
+
+  // --- Step 5: The step's vignettes a tutorial shows, written under this anchor; its old ones removed first ---
+  // Every helper takes one, so most are never shown: only those a tutorial
+  // references are kept, unless U8G2GL_TUTORIAL_VIGNETTES=all asks for every
+  // one, to choose from while writing.
+  const all = process.env[TUTORIAL_VIGNETTES_FLAG] === 'all';
+  const shown = shownVignettes(scenario.name);
+  for (const stale of readdirSync(dir).filter((name) => VIGNETTE_FILE.exec(name)?.[1] === anchor)) unlinkSync(join(dir, stale));
+  for (const [index, vignetteImage] of (pendingVignettes.get(page) ?? []).entries()) {
+    if (all || shown.has(`${anchor}.v${index + 1}.png`)) writeFileSync(join(dir, `${anchor}.v${index + 1}.png`), vignetteImage);
+  }
+  pendingVignettes.set(page, []);
+}
+
+// shownVignettes
+// The vignette files of a scenario that the tutorials reference, read from
+// docs/tutorials/*.md: `img/<scenario>/<anchor>.v<N>.png`, as `<anchor>.v<N>.png`.
+//   name — the scenario's name
+function shownVignettes(name: string): Set<string> {
+  const shown = new Set<string>();
+  for (const file of readdirSync(TUTORIALS).filter((f) => f.endsWith('.md'))) {
+    const text = readFileSync(join(TUTORIALS, file), 'utf8');
+    for (const match of text.matchAll(/img\/([a-z0-9-]+)\/([a-z0-9]+(?:-[a-z0-9]+)*\.v[1-9][0-9]*\.png)/g)) {
+      if (match[1] === name && match[2] !== undefined) shown.add(match[2]);
+    }
+  }
+  return shown;
 }

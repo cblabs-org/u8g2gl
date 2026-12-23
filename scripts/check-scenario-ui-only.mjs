@@ -37,13 +37,17 @@
  *                 outside this rule: it writes no project file, only the
  *                 scenario's goldens under the update flag, and a throwaway
  *                 copy of the finished project for `generate`.
- *              5. Screenshots are tutorial anchors (D-1 WO3). A scenario takes
- *                 none itself; in `scenario-steps.ts` a screenshot is taken
- *                 only inside `tutorialShot()`, as bytes (never with a `path`,
- *                 which would write a file this check cannot see), and the one
- *                 write there is that image, to `join(dir, file)` in the
- *                 scenario's own folder of the tutorial images
- *                 (`docs/tutorials/img/<scenario>/`).
+ *              5. Screenshots are tutorial anchors (D-1 WO3) and their step
+ *                 vignettes (D-1 WO5). A scenario takes none itself; in
+ *                 `scenario-steps.ts` a screenshot is taken only inside
+ *                 `tutorialShot()` or `vignette()`, as bytes (never with a
+ *                 `path`, which would write a file this check cannot see).
+ *                 The only writes are `tutorialShot()`'s, in the scenario's
+ *                 own folder of the tutorial images
+ *                 (`docs/tutorials/img/<scenario>/`): the shot to
+ *                 `join(dir, file)`, its vignettes to
+ *                 `join(dir, `${anchor}.v${index + 1}.png`)`, and the removal
+ *                 of its anchor's old vignettes, `unlinkSync(join(dir, stale))`.
  *              `--self-test` runs the rules over planted text, and fails if a
  *              planted violation is not caught or a clean file is.
  *              Usage: node scripts/check-scenario-ui-only.mjs [--self-test]
@@ -93,8 +97,12 @@ const SCREENSHOT_CALL = /\.screenshot\s*\(/g;
 const TUTORIAL_SHOT = 'tutorialShot';
 /** Where its folder must be: the scenario's own, under the tutorial images. */
 const TUTORIAL_DIR = 'const dir = join(TUTORIAL_IMAGES, scenario.name);';
-/** The only path it may write: the shot's file, in that folder. */
-const TUTORIAL_PATHS = [/^join\(dir, file\)$/];
+/** The only paths it may write: the shot's file and its vignettes', in that folder. */
+const TUTORIAL_PATHS = [/^join\(dir, file\)$/, /^join\(dir, `\$\{anchor\}\.v\$\{index \+ 1\}\.png`\)$/];
+/** The only path it may remove: one of its anchor's old vignettes, in that folder. */
+const TUTORIAL_REMOVALS = [/^join\(dir, stale\)$/];
+/** The step function that takes a vignette's screenshot, as bytes, and writes nothing. */
+const VIGNETTE = 'vignette';
 
 /** What a scenario file may import: Playwright, Node, and the scenario support modules. */
 const SCENARIO_IMPORTS = [/^@playwright\/test$/, /^node:/, /^\.\.\/support\/scenario-(read|steps|end)(\.js|\.ts)?$/];
@@ -257,7 +265,7 @@ export function checkWrites(text, stepsFile) {
   const writers = stepsFile
     ? [
         { name: AUTHORS_EDITOR, folder: AUTHORS_DIR, paths: AUTHORS_PATHS, what: "the widget's <widget>.hpp and <widget>.cpp in its folder" },
-        { name: TUTORIAL_SHOT, folder: TUTORIAL_DIR, paths: TUTORIAL_PATHS, what: "the shot's file in the scenario's tutorial image folder" },
+        { name: TUTORIAL_SHOT, folder: TUTORIAL_DIR, paths: TUTORIAL_PATHS, removals: TUTORIAL_REMOVALS, what: "the shot's and its vignettes' files in the scenario's tutorial image folder" },
       ]
         .map((writer) => ({ ...writer, body: functionBody(text, writer.name) }))
         .filter((writer) => writer.body !== undefined)
@@ -279,22 +287,27 @@ export function checkWrites(text, stepsFile) {
       continue;
     }
     const target = firstArgument(text, at + match[0].length);
-    if (!writer.owns || match[1] !== 'writeFileSync' || !writer.paths.some((pattern) => pattern.test(target))) {
+    const removes = match[1] === 'unlinkSync' && (writer.removals ?? []).some((pattern) => pattern.test(target));
+    const writes = match[1] === 'writeFileSync' && writer.paths.some((pattern) => pattern.test(target));
+    if (!writer.owns || !(writes || removes)) {
       findings.push({ line, reason: `${writer.name}() may write only ${writer.what} (${writer.folder}), not ${target}` });
     }
   }
 
-  // --- Every screenshot: only the tutorial shot's, and never straight to a file ---
-  const shooter = writers.find((w) => w.name === TUTORIAL_SHOT);
+  // --- Every screenshot: only the tutorial shot's or a vignette's, and never straight to a file ---
+  const shooters = stepsFile
+    ? [writers.find((w) => w.name === TUTORIAL_SHOT), { name: VIGNETTE, body: functionBody(text, VIGNETTE) }].filter((w) => w !== undefined && w.body !== undefined)
+    : [];
   for (const match of text.matchAll(SCREENSHOT_CALL)) {
     const at = match.index ?? 0;
     const line = lineOf(text, at);
-    if (shooter === undefined || !inside(at, shooter)) {
-      findings.push({ line, reason: `takes a screenshot outside ${TUTORIAL_SHOT}(): a scenario's screenshots are its tutorial anchors` });
+    const shooter = shooters.find((w) => inside(at, w));
+    if (shooter === undefined) {
+      findings.push({ line, reason: `takes a screenshot outside ${TUTORIAL_SHOT}() and ${VIGNETTE}(): a scenario's screenshots are its tutorial anchors and their vignettes` });
       continue;
     }
     if (/\bpath\b/.test(firstArgument(text, at + match[0].length))) {
-      findings.push({ line, reason: `${TUTORIAL_SHOT}() takes its screenshot as bytes and writes them itself, never with a path` });
+      findings.push({ line, reason: `${shooter.name}() takes its screenshot as bytes, never with a path` });
     }
   }
   return findings.sort((a, b) => a.line - b.line);
@@ -385,6 +398,14 @@ function selfTest() {
   expectFindings('the tutorial shot saving straight to a path', checkWrites(shot(`${shotFolder}  await page.screenshot({ path: join(dir, file) });\n`), true), true);
   expectFindings('a step taking a screenshot outside the tutorial shot', checkWrites(`${shot(shoots)}export async function saveAll(page: Page): Promise<void> {\n  await page.screenshot();\n}\n`, true), true);
   expectFindings('a scenario taking a screenshot', checkWrites(`${clean}await page.locator('.canvas').screenshot();\n`, false), true);
+  const vignetteFn = (body) => `async function vignette(target: Locator, context?: Locator): Promise<void> {\n${body}}\n`;
+  const vignetteWrites = `${shotFolder}  for (const stale of old) unlinkSync(join(dir, stale));\n  writeFileSync(join(dir, \`\${anchor}.v\${index + 1}.png\`), vignetteImage);\n`;
+  expectFindings('a vignette taken as bytes', checkWrites(`${shot(shoots)}${vignetteFn("  image = await page.screenshot({ caret: 'hide', clip });\n")}`, true), false);
+  expectFindings('a vignette saved straight to a path', checkWrites(`${shot(shoots)}${vignetteFn("  await page.screenshot({ path: 'v.png' });\n")}`, true), true);
+  expectFindings('a vignette writing its own file', checkWrites(`${shot(shoots)}${vignetteFn('  writeFileSync(join(dir, file), image);\n')}`, true), true);
+  expectFindings('the tutorial shot writing and pruning its vignettes', checkWrites(shot(`${shoots}${vignetteWrites}`), true), false);
+  expectFindings('the tutorial shot removing another file', checkWrites(shot(`${shotFolder}  unlinkSync(join(dir, file));\n`), true), true);
+  expectFindings('the tutorial shot removing outside its folder', checkWrites(shot("  const dir = join(scenario.session.project, 'screens');\n  unlinkSync(join(dir, stale));\n"), true), true);
   return failures;
 }
 

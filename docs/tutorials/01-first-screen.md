@@ -22,7 +22,8 @@ display will draw it:
 
 Every step here is a step the designer's own end-to-end test takes on every
 change (`designer/e2e/scenarios/smoke.scenario.ts`), and every screenshot was
-taken by that test. If you want the steps without the explanations, the
+taken by that test. Under some steps, small pictures show the controls the
+step uses, outlined; click one to see it full size. If you want the steps without the explanations, the
 [quickstart](../quickstart.md) has them.
 
 ## Before you start: install the CLI
@@ -117,6 +118,13 @@ I²C, and save.
 6. Set the canvas toolbar's **Zoom** to **3×**, so the panel is big enough to
    read.
 
+<p>
+<a href="img/smoke/choose-display.v1.png"><img src="img/smoke/choose-display.v1.png" width="240" alt="1. The Choose a display… button on the canvas, outlined"></a>
+<a href="img/smoke/choose-display.v2.png"><img src="img/smoke/choose-display.v2.png" width="240" alt="2. Search displays, with ssd1306 128x64 noname hw_i2c typed, outlined"></a>
+<a href="img/smoke/choose-display.v3.png"><img src="img/smoke/choose-display.v3.png" width="240" alt="3. The U8G2_SSD1306_128X64_NONAME_F_HW_I2C result, outlined"></a>
+<a href="img/smoke/choose-display.v6.png"><img src="img/smoke/choose-display.v6.png" width="240" alt="4. The canvas toolbar's Zoom, 3× chosen, outlined"></a>
+</p>
+
 **Why:** U8G2GL lays every screen out against the display's real size, and
 the display name is U8G2's own constructor name. That name says the
 controller (SSD1306), the size (128×64), the buffer mode (`F`, full frame) and
@@ -160,6 +168,13 @@ wide.
 3. If it isn't selected, click `label_1` under `screen_main.xml` in the
    Explorer.
 4. In **Properties**, set **width** to `108` and press Enter.
+
+<p>
+<a href="img/smoke/add-label.v1.png"><img src="img/smoke/add-label.v1.png" width="240" alt="1. The Palette button in the activity bar, outlined"></a>
+<a href="img/smoke/add-label.v2.png"><img src="img/smoke/add-label.v2.png" width="240" alt="2. The Label item in the Palette, outlined"></a>
+<a href="img/smoke/add-label.v4.png"><img src="img/smoke/add-label.v4.png" width="240" alt="3. label_1 in the Explorer, outlined"></a>
+<a href="img/smoke/add-label.v5.png"><img src="img/smoke/add-label.v5.png" width="240" alt="4. The width field, 108 typed, outlined"></a>
+</p>
 
 The canvas shows the label's box, with a badge reading `10, 10, 108×8`: its
 `x`, `y`, `width` and `height`. The XML editor opens beside the canvas with
@@ -209,6 +224,12 @@ string **subject** called `greeting`.
    the **Type** as `string`, and leave **max_len** at `32`.
 3. Press **Declare**. **bind_text** now reads `greeting · string`.
 4. Save with **⌘⌥S**.
+
+<p>
+<a href="img/smoke/declare-subject.v1.png"><img src="img/smoke/declare-subject.v1.png" width="240" alt="1. bind_text's Declare a subject… button, outlined"></a>
+<a href="img/smoke/declare-subject.v2.png"><img src="img/smoke/declare-subject.v2.png" width="240" alt="2. The subject name field, greeting typed, outlined"></a>
+<a href="img/smoke/declare-subject.v3.png"><img src="img/smoke/declare-subject.v3.png" width="240" alt="3. The Declare button, outlined"></a>
+</p>
 
 The form wrote two edits, one in each file:
 
@@ -288,6 +309,13 @@ value `Hello, Fernbrook`.
 3. In the **Values** table, in the `greeting` row, type `Hello, Fernbrook` in
    the **typical** column and press Enter.
 4. Save with **⌘⌥S**.
+
+<p>
+<a href="img/smoke/sample-set.v1.png"><img src="img/smoke/sample-set.v1.png" width="240" alt="1. The Sample data button in the activity bar, outlined"></a>
+<a href="img/smoke/sample-set.v2.png"><img src="img/smoke/sample-set.v2.png" width="240" alt="2. The New… button, outlined"></a>
+<a href="img/smoke/sample-set.v3.png"><img src="img/smoke/sample-set.v3.png" width="240" alt="3. The new set name field, typical typed, outlined"></a>
+<a href="img/smoke/sample-set.v5.png"><img src="img/smoke/sample-set.v5.png" width="240" alt="4. greeting's typical value, Hello, Fernbrook typed, outlined"></a>
+</p>
 
 **Why:** a sample set is **design-time data**: values for your subjects that
 the designer shows so you can judge the layout. It lives in
@@ -581,9 +609,10 @@ pio run
 
 ## Next
 
-Tutorial 2 builds a departures board for an invented station: several labels,
-a clock, a widget of your own placed three times, and a scrolling message. It
-isn't written yet; the [tutorials table](README.md#a-tutorial-is-a-scenario)
-lists it with the others as they arrive. Meanwhile, the
-[reference](../reference/README.md) covers every command, file, element and
-attribute.
+[Tutorial 2](02-departures-board.md) builds a departures board for an
+invented station: several labels, a clock, a widget of your own placed three
+times, and a scrolling message. After it, [tutorial 3](03-settings-menu.md)
+builds a menu of screens driven by buttons, and
+[tutorial 4](04-layout-cpp-widget.md) a widget with a C++ class of your own.
+The [reference](../reference/README.md) covers every command, file, element
+and attribute.

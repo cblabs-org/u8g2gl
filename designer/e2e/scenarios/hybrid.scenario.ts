@@ -31,7 +31,11 @@
  *              cannot join a screen's focus ring (design_spec §12), so no
  *              press can reach one, and an element on the screen is not the
  *              widget's child, so its events never reach the class. Every
- *              name and value is invented. Needs the toolchain (the project's
+ *              name and value is invented. The canvas is zoomed to 3×, and
+ *              each step tutorial 4 shows is anchored (`tutorialShot`), and
+ *              under U8G2GL_TUTORIAL_SHOTS=1 saves its shot, and the vignettes
+ *              the tutorial shows, to docs/tutorials/img/hybrid/
+ *              (docs/tutorials/README.md). Needs the toolchain (the project's
  *              editor builds) and skips without it. Headless, port 0.
  */
 
@@ -57,8 +61,11 @@ import {
   playCanvas,
   saveAll,
   select,
+  selectNothing,
   setField,
   setLayoutOnly,
+  setZoom,
+  tutorialShot,
   type Scenario,
 } from '../support/scenario-steps';
 
@@ -319,11 +326,16 @@ test('hybrid: a layout + C++ widget with data rows, a static child and a child-e
   await openScreen(page, 'main');
   await saveAll(page);
   await milestone(page);
+  // Zoomed so the 128×64 panel is legible in tutorial 4's shots (a view
+  // choice: it writes nothing).
+  await setZoom(page, '3×');
+  await tutorialShot(scenario, 'display', { region: 'canvas' });
 
   // --- 2a. New widget… (Layout + C++): its stubs are written and build as they are ---
   await newWidget(page, WIDGET, 'Layout + C++');
   // New widget… writes its files as it creates them: nothing to save.
   await milestone(page);
+  await tutorialShot(scenario, 'new-widget', { region: ['sidebar', 'editor', 'properties'] });
 
   // --- 2b. Its <view>: a header whose dwell turns the page, and three slots of a name and a temperature ---
   const header = await placeLabel(page, 0, 0, 128, 'Zones');
@@ -338,6 +350,7 @@ test('hybrid: a layout + C++ widget with data rows, a static child and a child-e
   expect([header, ...slots], 'the names the class is written against').toEqual([...VIEW_LABELS]);
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'view', { region: 'canvas' });
 
   // --- 2c. Its <data> rows and its <column> static child, declared in the <api> editor ---
   await addData(page, {
@@ -352,6 +365,7 @@ test('hybrid: a layout + C++ widget with data rows, a static child and a child-e
     { name: 'width', type: 'int' },
     { name: 'align', type: 'enum', values: 'left,center,right', emit: 'U8G2GL_ALIGN_{VALUE^^}' },
   ]);
+  await tutorialShot(scenario, 'api', { region: 'properties' });
   await saveAll(page);
   // The stub class has neither add_zone() nor add_column() yet: the editor
   // build says so, at the generated line, until the author writes them.
@@ -365,6 +379,7 @@ test('hybrid: a layout + C++ widget with data rows, a static child and a child-e
   // --- 2d. The class, written in the author's own editor; the designer rebuilds ---
   await editInAuthorsEditor(scenario, WIDGET, { hpp: HPP, cpp: CPP });
   await milestone(page);
+  await tutorialShot(scenario, 'class', { region: ['sidebar', 'editor', 'properties'] });
 
   // --- 3. The screen: a title, and the widget placed once with two columns ---
   await openScreen(page, 'main');
@@ -376,19 +391,25 @@ test('hybrid: a layout + C++ widget with data rows, a static child and a child-e
   await addStaticChildRow(page, 'column', { width: '44', align: 'right' });
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'place', { region: ['sidebar', 'editor'] });
 
   // --- 3b. A sample set of five zones, so the list has a second page ---
   await addSampleSet(page, 'spring', {});
   await addSampleRows(page, 'spring', instance, SPRING);
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'sample-rows', { region: 'sidebar' });
 
   // --- 4. Layout only: the view alone when on, the class's result when off ---
   await openScreen(page, 'main');
+  // Nothing selected, so the frame is seen without the instance's handles.
+  await selectNothing(page);
   await freezeCanvas(page);
   const withClass = await shownFrame(page, '', true);
+  await tutorialShot(scenario, 'with-class', { region: 'canvas' });
   await setLayoutOnly(page, true);
   await milestone(page);
+  await tutorialShot(scenario, 'layout-only', { region: 'canvas' });
   const layoutOnly = toPbm(await readFrame(page));
   // The view as designed: the slots' own "zone" and "--", where they were
   // drawn, none of the zones the class shows.
@@ -407,4 +428,5 @@ test('hybrid: a layout + C++ widget with data rows, a static child and a child-e
 
   // --- 6. Pinned: the fixture with the class, the final frame, validate and generate ---
   await endState(scenario, 'hybrid', { screens: ['main'] });
+  await tutorialShot(scenario, 'generate', { region: 'canvas' });
 });

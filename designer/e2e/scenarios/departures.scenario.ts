@@ -20,8 +20,14 @@
  *              right-aligned, a style giving the row its font); three rows
  *              placed, each prop bound to a subject declared from its own
  *              control; the scrolling message; the sample set. Every name,
- *              place and time is invented. Needs the toolchain (the project's
- *              editor build) and skips without it. Headless, port 0.
+ *              place and time is invented. Each step tutorial 2 shows is
+ *              anchored (`tutorialShot`), and under U8G2GL_TUTORIAL_SHOTS=1
+ *              saves its shot, and the vignettes the tutorial shows, to
+ *              docs/tutorials/img/departures/ (docs/tutorials/README.md). The
+ *              board stays at fit zoom (1×): at 3× the 256-pixel panel
+ *              overflows the canvas and the clock's drop misses. Needs the
+ *              toolchain (the project's editor build) and skips without it.
+ *              Headless, port 0.
  */
 
 import { test } from '@playwright/test';
@@ -34,6 +40,7 @@ import {
   chooseDisplay,
   declareSubject,
   drop,
+  freezeCanvas,
   fromProp,
   initProject,
   milestone,
@@ -43,6 +50,7 @@ import {
   resetField,
   saveAll,
   select,
+  selectNothing,
   setField,
   tutorialShot,
   type Scenario,
@@ -104,6 +112,7 @@ test('departures: a board built from nothing, a row widget placed three times, a
   await openScreen(page, 'main');
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'display', { region: 'canvas' });
 
   // --- The header: the station's name and a clock on the top row, a line under them ---
   const station = await drop(page, 'u8g2gl_label', 0, 0);
@@ -123,12 +132,21 @@ test('departures: a board built from nothing, a row widget placed three times, a
   await setField(page, 'width', '256');
   await saveAll(page);
   await milestone(page);
+  // Frozen, so the clock's colon stops blinking and every shot of the board
+  // is the same frame from run to run (the end state freezes it too).
+  await freezeCanvas(page);
   await tutorialShot(scenario, 'header', { region: 'canvas' });
+  // The clock's panel, its time subject bound, once the build has caught up.
+  await select(page, clock);
+  await tutorialShot(scenario, 'clock', { region: 'properties' });
 
   // --- The row widget: four subject props, a label from each, and a style for their font ---
   await addStyle(page, 'row_text', { font: 'u8g2_font_6x10_tr' });
+  await tutorialShot(scenario, 'style', { region: ['sidebar', 'editor', 'properties'] });
   await newWidget(page, 'wd_service_row', 'Layout');
+  await tutorialShot(scenario, 'new-widget', { region: ['sidebar', 'editor', 'properties'] });
   for (const prop of ROW_PROPS) await addProp(page, prop, 'subject');
+  await tutorialShot(scenario, 'widget-props', { region: 'properties' });
   for (const prop of ROW_PROPS) {
     const label = await drop(page, 'u8g2gl_label', ROW_LABELS[prop].x, 0);
     await select(page, label);
@@ -144,6 +162,7 @@ test('departures: a board built from nothing, a row widget placed three times, a
   }
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'row-labels', { region: ['sidebar', 'editor', 'properties'] });
 
   // --- Three rows on the board, each prop bound to a subject declared from its own control ---
   for (const [index, top] of ROW_TOPS.entries()) {
@@ -153,6 +172,7 @@ test('departures: a board built from nothing, a row widget placed three times, a
   }
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'place-rows', { region: ['sidebar', 'editor', 'properties'] });
 
   // --- A message along the bottom, scrolling round ---
   const message = await drop(page, 'u8g2gl_label', 0, 54);
@@ -163,12 +183,18 @@ test('departures: a board built from nothing, a row widget placed three times, a
   await declareSubject(page, 'bind_text', 'message', 'string', '64');
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'message', { region: 'properties' });
 
   // --- The morning peak, as sample data ---
   await addSampleSet(page, 'morning_peak', MORNING_PEAK);
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'sample-set', { region: 'sidebar' });
+  // Back to the Explorer, nothing selected, so the board is seen whole.
+  await openScreen(page, 'main');
+  await selectNothing(page);
 
-  // --- Pinned ---
+  // --- Pinned: validated and generated, the final frame frozen at t = 0 ---
   await endState(scenario, 'departures');
+  await tutorialShot(scenario, 'generate', { region: 'canvas' });
 });

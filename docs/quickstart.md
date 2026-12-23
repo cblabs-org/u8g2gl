@@ -147,7 +147,11 @@ has a `platformio.ini` and `main.cpp` that build for an ESP32.
 ## Next
 
 - [Tutorial 1](tutorials/01-first-screen.md): the same screen, with what each
-  step is for and what trips people up.
+  step is for and what trips people up. Then
+  [tutorial 2](tutorials/02-departures-board.md), a departures board with a
+  widget of your own; [tutorial 3](tutorials/03-settings-menu.md), a menu of
+  screens driven by buttons; and [tutorial 4](tutorials/04-layout-cpp-widget.md),
+  a widget with a C++ class of your own.
 - [The CLI reference](reference/cli.md): every command and option.
 - [The project files](reference/project-files.md) and
   [the label](reference/elements/u8g2gl_label.md) you just placed.

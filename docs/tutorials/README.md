@@ -15,9 +15,9 @@ the scenario before anyone reads an out-of-date tutorial.
 | Tutorial | Scenario |
 |---|---|
 | [`01-first-screen.md`](01-first-screen.md): your first screen | `smoke` |
-| `02-departures-board.md` | `departures` |
-| `03-settings-menu.md` | `settings` |
-| `04-layout-cpp-widget.md` | `hybrid` |
+| [`02-departures-board.md`](02-departures-board.md): a departures board | `departures` |
+| [`03-settings-menu.md`](03-settings-menu.md): a settings menu | `settings` |
+| [`04-layout-cpp-widget.md`](04-layout-cpp-widget.md): a layout + C++ widget | `hybrid` |
 
 **The rule: a tutorial step exists only where a scenario step does.** If a tutorial
 needs a step the scenario doesn't take, add the step to the scenario first, then
@@ -93,6 +93,43 @@ A canvas in live mode with something moving, such as a scrolling label, has no
 fixed phase. Anchor that step after the canvas is frozen (the end state freezes
 it), or after a step that shows nothing moving.
 
+## Step vignettes
+
+A step's main image shows its result. Its **vignettes** show the controls used
+to get there: a small crop of the panel or toolbar round one control, with the
+control outlined.
+
+The steps take them, not the scenario. With shots on, each step in
+`designer/e2e/support/scenario-steps.ts` photographs the control it is about to
+use, just before using it. For a field, that is after the value is typed or
+chosen, so the vignette shows it. The outline is CSS applied to that one
+screenshot only, so nothing a later shot sees is touched, and a step takes
+exactly the same actions with shots on or off. The vignettes taken between one
+anchor and the next belong to the next anchor. They are saved beside its shot as
+`img/<scenario>/<anchor>.v<N>.png`, numbered from 1 in the order taken. They are
+taken under the same fixed conditions as a shot, so two runs save the same
+bytes.
+
+Every step takes one, so a run takes far more than a tutorial shows. **A run
+keeps only the vignettes a tutorial references**, and removes each anchor's old
+ones first, so the folder holds exactly what the tutorials use. To choose
+vignettes while writing, run with `U8G2GL_TUTORIAL_VIGNETTES=all` beside the
+shots flag, which keeps every one. Pick from those, reference them, then run
+again without it to prune the rest.
+
+In a tutorial, put a row of two to four vignettes under a step's **How**, and
+only where the control isn't obvious from the step's main image and its text.
+Show each one at 240 pixels wide, linked to the full image, with alt text that
+names the control:
+
+```markdown
+<a href="img/smoke/add-label.v2.png"><img src="img/smoke/add-label.v2.png" width="240" alt="1. The Label item in the Palette, outlined"></a>
+```
+
+Vignette numbers follow the steps a scenario takes, so a change to a step
+helper or to the scenario between two anchors renumbers that anchor's
+vignettes. Re-check the rows after one.
+
 ## Regenerating the shots
 
 From `designer/`, with the CLI and the end-to-end designer build in place (see
@@ -102,8 +139,9 @@ From `designer/`, with the CLI and the end-to-end designer build in place (see
 U8G2GL_TUTORIAL_SHOTS=1 node ../scripts/with-toolchain.mjs npx playwright test --config playwright.config.ts --project=scenarios smoke
 ```
 
-This rewrites that scenario's images. Leave off the scenario name to rewrite
-all of them. Look at every changed image before committing it. An image that
+This rewrites that scenario's images, and the vignettes its tutorial references
+(see [Step vignettes](#step-vignettes) for choosing new ones). Leave off the
+scenario name to rewrite all of them. Look at every changed image before committing it. An image that
 changed without a reason in the change is a bug, just like a moved golden.
 Commit the images with the tutorial that uses them.
 
@@ -118,7 +156,11 @@ after its own tests (`scripts/check-tutorial-anchors.test.mjs`). It fails when:
 - an anchor id is not a literal, is malformed or appears twice, or a scenario's
   `initProject` name is not its file's name;
 - an image in a scenario's folder isn't any anchor's shot, which happens when an
-  anchor is renamed or removed.
+  anchor is renamed or removed;
+- a vignette a tutorial references isn't in the folder, isn't of an anchor the
+  scenario has, or sits outside that anchor's step;
+- a vignette in the folder isn't referenced by any tutorial: a run with
+  `U8G2GL_TUTORIAL_VIGNETTES=all` left it, and a run without that flag removes it.
 
 A scenario with no tutorial yet can carry anchors freely. The check pairs both
 ways only once a tutorial marks one of its steps.
