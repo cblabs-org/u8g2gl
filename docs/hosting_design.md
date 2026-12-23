@@ -558,8 +558,15 @@ and there is no new tag prefix.
 **Rollback:** redeploy an earlier release from the archive. Firebase Hosting's own release
 history gives an instant rollback as well.
 
-**Before the first stable tag:** no `cli-v*` tag of any channel exists today (the CLI is 0.45.5).
-The first deploy needs a beta tag, which only the owner creates (Q9).
+**Before the first stable tag (Q9, decided):** no `cli-v*` tag of any channel exists today (the
+CLI is 0.45.5).
+
+- Until a stable `cli-v*` tag exists, `/` serves the **latest beta release**, with a slim banner:
+  "Beta: things may change. Report a problem". `/beta/` serves the same build.
+- When the first stable tag is deployed, `/` switches to it automatically, and the banner goes.
+  `/beta/` keeps following the beta channel.
+- Nothing deploys to production until the owner creates the first beta tag,
+  `cli-v<next>-beta.1`, when H-1's demo is ready. Dev already receives every merge to `main` (Q6).
 
 **Version addresses:** each release at `/vX.Y.Z/`, and optionally `/vX.Y/` for the newest release
 in each minor version (Q12).
@@ -753,7 +760,7 @@ Each has a recommendation, for review together.
 | Q6 | What deploys to dev, and with what approval? | ✅ **Decided 2026-12-23 (owner):** every merge to `main` deploys both sites to dev automatically. Prod deploys only with the owner's approval: the designer from release tags, the landing page from `main`. Dev addresses are `design.dev.u8g2gl.com` and `dev.u8g2gl.com` |
 | Q7 | Analytics | ✅ **Decided 2026-12-23 (owner): split by site (§9).** Google Analytics with a consent banner on the landing page; our own first-party events in the designer; retention through beta accounts. An optional anonymous visitor ID in the designer only if the law allows it **[verify]** |
 | Q8 | How long events are kept | ✅ **Decided 2026-12-23 (owner): indefinitely, with identifiers stripped after 13 months** (§9.2). Google Analytics is exported to BigQuery under the same rule |
-| Q9 | What `/` serves before the first stable release, and when the first beta tag is created | The latest beta release with a banner. The owner creates `cli-v<next>-beta.1` when H-1 is ready |
+| Q9 | What `/` serves before the first stable release, and when the first beta tag is created | ✅ **Decided 2026-12-23 (owner):** `/` serves the latest beta release with a banner until the first stable tag, then switches automatically. The owner creates `cli-v<next>-beta.1` when H-1's demo is ready (§12) |
 | Q10 | Region for data | `europe-west2` (London) |
 | Q11 | Retention: inactive accounts, and old project revisions | Warn at 12 months of inactivity and delete at 13. Keep the last 20 revisions, or 30 days |
 | Q12 | Old versions: which may write cloud projects; and `/vX.Y/` aliases? | Only current stable and beta write. Keep the `/vX.Y/` aliases |
