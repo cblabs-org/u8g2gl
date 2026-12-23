@@ -36,7 +36,7 @@ toolbar says "focus: switch_1" and the canvas doesn't change.
 - `npm ci` from lockfiles only, **no other downloads**. **No PlatformIO at all.** Scratch in your
   session scratchpad or `tmp/`. The managed Emscripten toolchain
   (`node ../scripts/with-toolchain.mjs`) for the editor Wasm. ctest: FetchContent pointed at
-  `/Users/mcneillm/Documents/Projects/U8G2GL/build/_deps/googletest-src` with
+  the main checkout's `../U8G2GL/build/_deps/googletest-src` with
   `FETCHCONTENT_FULLY_DISCONNECTED=ON`. Load `u8g2gl-standards`. Run
   `node scripts/check-home-paths.mjs` before each commit. **Suites one at a time.** Verify the
   branch before every commit. Commits end
