@@ -525,13 +525,30 @@ beta users). It is shared with the owner only.
 - **Beta with cloud projects:** "Your project is stored in your U8G2GL account, in London, until
   you delete it."
 
-**UK GDPR applies from the first account.** Before the beta opens, the site needs:
+**The data controller is the owner personally.** CB Labs is not a legal entity, only the name
+the owner works under, so the notices name the owner as an individual, trading as CB Labs. They
+give a dedicated contact address on the project's domain, such as `privacy@u8g2gl.com` through
+the Workspace domain alias (§13.5), never a personal address. The ICO's register of fee payers is
+public and shows the payer's address, so if the fee applies the owner may want a business
+address rather than a home one.
 
-1. a privacy notice: data inventory (§8.8), the analytics on each site (§9), purposes, legal
-   basis, retention, region, the processor (Google), and how to delete an account;
-2. a short terms-of-use page, covering the service as offered and acceptable use;
-3. a record of processing, which can live in the repository with this design;
-4. a check on whether the ICO data-protection fee applies to the owner **[verify]**.
+**What is needed, and when (Q19, decided): drafted for the owner's review, in two stages.**
+
+- **Before the demo goes live** (in H4): a **privacy and cookie notice** for both sites. The
+  landing page runs Google Analytics behind a consent banner from the first day, and the designer
+  sends cookie-free events, so this cannot wait for the beta. It covers the two kinds of analytics
+  (§9), that the designer sets no cookies, that demo projects never leave the browser, Google as
+  the processor, and how to contact the owner.
+- **Before the beta opens** (in H8): the **full privacy notice**, adding accounts and the data
+  inventory (§8.8), the profile question and its consent, cloud projects, purposes and legal
+  basis, retention (below), the London region (§6) and account deletion (§8.9); a short **terms
+  of use** covering the service as offered and acceptable use; and a **record of processing**,
+  kept in the repository with this design.
+- **The ICO data-protection fee:** an individual processing personal data for a service like this
+  is likely to owe it, at the lowest tier. The owner confirms with the ICO's self-assessment
+  before the demo goes live **[verify the exemption and the fee]**.
+- **Legal review is the owner's call.** The drafts follow the ICO's guidance in plain English,
+  and each PR states whether a lawyer has reviewed it.
 
 **Retention:**
 
@@ -854,7 +871,7 @@ Each has a recommendation, for review together.
 | Q16 | Offline use (a service worker) for folder mode | ✅ **Decided 2026-12-23 (owner):** no. Anyone who wants to work locally installs the local designer; the hosted designer has no service worker (§2) |
 | Q17 | Whether Terraform can set the email action URL, and the custom email sender | ✅ **Checked and decided 2026-12-23 (owner):** Terraform can't (only the REST API can). The beta uses Firebase's default sender and templates, with GitHub and Google offered first; our own email sending is a later stage (§8.6, §17) |
 | Q18 | Project naming and the folder: `u8g2gl` folder under the owner's organisation, or no organisation? | ✅ **Decided 2026-12-23 (owner):** a `u8g2gl` folder under the Workspace's organisation, holding `u8g2gl-ops`, `u8g2gl-prod` and `u8g2gl-dev`; deploy accounts have roles on their own project only (§13.1) |
-| Q19 | Terms of use and privacy notice: written by the owner, or drafted for review? | Drafted in WO-H8 for the owner to review. Legal review is the owner's call |
+| Q19 | Terms of use and privacy notice: written by the owner, or drafted for review? | ✅ **Decided 2026-12-23 (owner):** drafted for the owner's review: the privacy and cookie notice before the demo (H4), the terms, full notice and record of processing before the beta (H8). The controller is the owner as an individual; CB Labs is not a legal entity (§10) |
 | Q20 | Tutorials and the hosted designer (agreed with D-1, which is writing them): should tutorials 1–3 start in the hosted designer instead of `npx u8g2gl init`? Should each tutorial have a "start here" link that opens the demo at its first step, and its finished project as a demo sample? Should the tutorial scenarios also run against the static build in CI? | Yes to all three. Tutorial 4 starts locally. Running the scenarios against both builds keeps the hosted path as tested as the local one, in keeping with `docs/tutorials/README.md`'s rule that a tutorial step exists only where a scenario step does |
 
 ---
@@ -869,11 +886,11 @@ implementation-planning stage. The project would be **H-1**.
 | H1 | **Bootstrap layer:** folder, ops project, state, WIF, deploy accounts, Cloud DNS, budgets and the kill-switch functions (all three steps, tested against a dev project), GitHub environment settings, drift-check job | — |
 | H2 | **Workload layer:** Firebase project, both Hosting sites and custom domains, headers, archive bucket, monitoring | H1 |
 | H3 | **Static designer build:** a static build target from the packed CLI artefact, static built-in fonts, hiding server-only features, the hand-off screen, bundled samples, measured bundle size with a CI limit | — (can run alongside H1) |
-| H4 | **Demo mode:** in-memory projects, the "nothing is kept" messaging, zip download, cookie-free events through the endpoint | H3, and H2 for the endpoint |
+| H4 | **Demo mode:** in-memory projects, the "nothing is kept" messaging, zip download, cookie-free events through the endpoint, the landing page's consent banner, and the privacy and cookie notice (Q19) | H3, and H2 for the endpoint |
 | H5 | **Release pipeline:** tag-driven builds, the archive, site assembly, the dev then approval then prod flow, rollback | H2, H3 |
 | H6 | **Identity:** Identity Platform, the three providers, blocking functions, App Check, the sign-in screens, the profile question and consent, account deletion | H2 |
 | H7 | **Project storage:** `DirectoryProjectFileSystem` (Chromium), `CloudProjectFileSystem` with Firestore and Storage, the rules and their emulator tests, conflict handling, backups | H6 |
-| H8 | **Hardening and launch readiness:** security policy measured and tightened, a test that the demo makes no outside requests, the privacy notice and terms, the runbook, a restore test, an end-to-end kill-switch drill | All |
+| H8 | **Hardening and launch readiness:** security policy measured and tightened, a test that the demo makes no outside requests, the full privacy notice, the terms of use and the record of processing (Q19), the runbook, a restore test, an end-to-end kill-switch drill | All |
 | H9 | **Docs and specs:** the `[UD-2]` amendment, D-1's tutorial changes, the landing page content | Q3; can start early |
 | H10 | **Download as an Arduino sketch:** the `.ino`, the generated files in A-1 WO3's layout and a README naming the libraries; a CI job that downloads one from the dev build and compiles it with `arduino-cli` for an ESP32 against the release's ZIP library | H3, A-1 WO2 and WO3 |
 
