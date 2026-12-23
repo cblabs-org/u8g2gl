@@ -14,7 +14,7 @@ the scenario before anyone reads an out-of-date tutorial.
 
 | Tutorial | Scenario |
 |---|---|
-| `01-first-screen.md` | `smoke` |
+| [`01-first-screen.md`](01-first-screen.md): your first screen | `smoke` |
 | `02-departures-board.md` | `departures` |
 | `03-settings-menu.md` | `settings` |
 | `04-layout-cpp-widget.md` | `hybrid` |
@@ -83,12 +83,11 @@ Waiting to settle only reads the page, so a run with shots on takes the same
 steps as a run without. The shot is kept only when two screenshots in a row
 agree.
 
-**Not yet settled:** Chromium's default rasteriser can shift a few anti-aliased
-pixels at the corners of form controls by one colour level from run to run.
-Launching it with software, single-threaded raster flags made every shot
-byte-identical across runs (D-1 WO3's report). Those flags belong in
-`playwright.config.ts`, which is outside this work order, so they are not set
-yet. Until they are, diff a changed image by eye before you trust that it moved.
+Chromium's default rasteriser can shift a few anti-aliased pixels from run to
+run, so a shot run launches the scenarios' Chromium with software,
+single-threaded raster flags (`designer/playwright.config.ts`, set only when
+`U8G2GL_TUTORIAL_SHOTS=1`; normal runs and CI don't get them). With them, two
+runs of a scenario save byte-identical images.
 
 A canvas in live mode with something moving, such as a scrolling label, has no
 fixed phase. Anchor that step after the canvas is frozen (the end state freezes
