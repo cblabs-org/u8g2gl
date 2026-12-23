@@ -24,7 +24,7 @@ anything depends on them.
 
 U8G2GL gets two websites on Google Cloud:
 
-- **`u8g2gl.com`:** a landing page, with the documentation under it.
+- **`u8g2gl.com`:** a landing page, which links to the documentation in the repository (§5.1).
 - **`design.u8g2gl.com`:** the designer, as a static web app.
 
 People reach the designer in two stages:
@@ -125,10 +125,26 @@ offers a zip download of the project. A cloud project can be downloaded the same
 
 | Address | Firebase Hosting site | Serves |
 |---|---|---|
-| `u8g2gl.com` | `landing` | The landing page, with the documentation at `/docs/` |
+| `u8g2gl.com` | `landing` | The landing page. It links to the documentation on GitHub (§5.1) |
 | `u8g2gl.com/designer` | `landing` | Redirects to the designer |
 | `design.u8g2gl.com` | `designer` | The designer. Stable at `/`, beta channel at `/beta/`, each release at `/vX.Y.Z/` |
 | `www.u8g2gl.com`, `u8g2gl.org`, `www.u8g2gl.org` | `landing` | Redirect to `u8g2gl.com` |
+
+### 5.1 Documentation
+
+**Decided 2026-12-23 (owner, Q2): the documentation lives in one place, the repository.** User
+docs stay as Markdown in `docs/`, written by D-1: the tutorials, the element reference and
+getting started. They're reviewed in PRs, versioned with the code and checked in CI. Nobody edits
+docs on the website.
+
+- **For the beta**, the landing page links to the docs on GitHub. That costs nothing extra.
+- **Later**, the same files may be published at `u8g2gl.com/docs/` by a static docs generator in
+  the landing site's build. The likely trigger is tutorials that embed the live designer. The
+  files don't move, so this changes nothing for anyone writing docs. Relative links must keep
+  working in both places.
+- **Only the user-facing docs are ever published.** The internal specs in `docs/` stay in the
+  repository: `design_spec.md`, `ui_spec.md`, `ui_flows.md`, `implementation_plan.md`, this
+  design, and `decisions/` and `research/`.
 
 **Why the designer gets its own subdomain:**
 
@@ -659,7 +675,7 @@ Each has a recommendation, for review together.
 | # | Question | Recommendation |
 |---|---|---|
 | Q1 | Designer subdomain: `design.` or `designer.`? | ✅ **Decided 2026-12-23 (owner): `design.u8g2gl.com`** |
-| Q2 | Where the documentation lives: `u8g2gl.com/docs/` or `docs.u8g2gl.com`? | `/docs/` on the landing site, because the docs need no isolation |
+| Q2 | Where the documentation lives | ✅ **Decided 2026-12-23 (owner): in the repository only.** For the beta, the landing page links to it on GitHub. Publishing the same files at `u8g2gl.com/docs/` comes later (§5.1) |
 | Q3 | Landing page content and look: who designs it, and does it embed a live demo? | A simple page with a "Try it now" button. No embedded designer at first; the demo is one click away |
 | Q4 | Kill-switch figures: the monthly budget, and the step 2 and step 3 multipliers | $25 a month for prod and $10 for dev; step 2 at 120%, step 3 at 200%. Revisit after a month of real data |
 | Q5 | Identity in dev: separate providers and OAuth apps for dev? | Yes. A separate GitHub OAuth app for dev, so dev can never sign in to prod users' data |
