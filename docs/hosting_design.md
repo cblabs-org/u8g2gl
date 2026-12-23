@@ -247,9 +247,12 @@ graph TD
   FSDB -- scheduled export --> BK
 ```
 
-**Region:** Firestore, the functions, BigQuery and the buckets go in one European region.
-`europe-west2` (London) suits a UK owner; IndexCreator used `europe-west4` (Q10). Firebase
-Hosting is a global CDN and has no region.
+**Region (Q10, decided):** everything that has a region goes in `europe-west2` (London):
+Firestore, Cloud Storage, Cloud Run, the kill-switch functions and the BigQuery datasets. Keeping
+stored data in the UK means no international transfer to explain for it. Firestore's location is
+permanent once set. Firebase Hosting is a global CDN and has no region. Two stores have no region
+choice, and the privacy notice names both: Identity Platform's account records **[verify where
+they are held]**, and Google Analytics' own data before its export to BigQuery.
 
 **What isn't here:** Next.js, App Hosting, Spanner, Developer Connect, KMS keys of your own, and
 any server-side rendering. The designer is static files plus managed services.
@@ -452,7 +455,7 @@ beta users). It is shared with the owner only.
 
 - **Demo:** "Nothing is kept. Your project exists only in this tab."
 - **Beta with a folder:** "Your project stays in your folder, on your machine."
-- **Beta with cloud projects:** "Your project is stored in your U8G2GL account, in [region], until
+- **Beta with cloud projects:** "Your project is stored in your U8G2GL account, in London, until
   you delete it."
 
 **UK GDPR applies from the first account.** Before the beta opens, the site needs:
@@ -761,7 +764,7 @@ Each has a recommendation, for review together.
 | Q7 | Analytics | ✅ **Decided 2026-12-23 (owner): split by site (§9).** Google Analytics with a consent banner on the landing page; our own first-party events in the designer; retention through beta accounts. An optional anonymous visitor ID in the designer only if the law allows it **[verify]** |
 | Q8 | How long events are kept | ✅ **Decided 2026-12-23 (owner): indefinitely, with identifiers stripped after 13 months** (§9.2). Google Analytics is exported to BigQuery under the same rule |
 | Q9 | What `/` serves before the first stable release, and when the first beta tag is created | ✅ **Decided 2026-12-23 (owner):** `/` serves the latest beta release with a banner until the first stable tag, then switches automatically. The owner creates `cli-v<next>-beta.1` when H-1's demo is ready (§12) |
-| Q10 | Region for data | `europe-west2` (London) |
+| Q10 | Region for data | ✅ **Decided 2026-12-23 (owner):** `europe-west2` (London) for everything that has a region (§7) |
 | Q11 | Retention: inactive accounts, and old project revisions | Warn at 12 months of inactivity and delete at 13. Keep the last 20 revisions, or 30 days |
 | Q12 | Old versions: which may write cloud projects; and `/vX.Y/` aliases? | Only current stable and beta write. Keep the `/vX.Y/` aliases |
 | Q13 | Sign in with Apple | Not at launch |
