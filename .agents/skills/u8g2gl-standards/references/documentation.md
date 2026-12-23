@@ -24,7 +24,7 @@ Every source file opens with a header block. Its most valuable part is the
 **exported-symbol list**: it lets a reader learn a file's API without reading the
 file, and it is the first thing anyone opening an unfamiliar header wants.
 
-### C++
+### C++ headers — `Exported …:`
 
 ```cpp
 /*
@@ -36,6 +36,12 @@ file, and it is the first thing anyone opening an unfamiliar header wants.
  * SPDX-License-Identifier: MIT
  *
  * File: include/u8g2gl/u8g2gl_obj.h
+ *
+ * Purpose: The one type the render loop knows. Every element on a screen is a
+ *          u8g2gl_obj, so the screen can tick and draw a flat array of them
+ *          without knowing any widget ([A-3]); a widget adds only what it
+ *          draws.
+ *
  * Description: Base object for every visual element — geometry, flags, parent
  *              index for the flat hierarchy, resolved style, and the virtual
  *              tick/render lifecycle.
@@ -43,20 +49,19 @@ file, and it is the first thing anyone opening an unfamiliar header wants.
  * Exported Classes:
  * - u8g2gl_obj: base class for all widgets
  *
+ *     (abridged here; the real list names every public method)
+ *
  *     Geometry:
  *     - set_coords():        Position and size in device pixels
- *     - get_x/y/w/h():       Individual accessors
+ *     - get_x(), get_y():    Position relative to the parent
+ *     - get_w(), get_h():    Size
  *
  *     Visibility & flags:
  *     - set_hidden():        Exclude from rendering
  *     - has_flag():          Test a U8G2GL_FLAG_* bit
  *
- *     Hierarchy:
- *     - set_parent_index():  Index into the screen's flat object array
- *
  *     Data binding:
  *     - bind_text():         Bind display text to a subject
- *     - bind_flag_if_*():    Conditional flag from a subject's value
  *
  *     Lifecycle (virtual):
  *     - tick():              Advance animation; returns next deadline
@@ -64,9 +69,75 @@ file, and it is the first thing anyone opening an unfamiliar header wants.
  */
 ```
 
-**Group the exports by concern**, as above. A flat alphabetical list of thirty
-methods is nearly useless; six groups of five is a map. Where a class implements
-a contract, name the contract as the group.
+**Name every public symbol, in full.** Every class, struct, enum, type alias,
+free function, public method, and public constant or macro the header declares
+appears in a summary line, under a heading for its kind (`Exported Classes:`,
+`Exported Functions:`, `Exported Types:`, `Exported Constants:`). The summary is
+a map of the file, and a map with blank regions sends the reader back into the
+code. A line may name several closely related
+symbols (`get_w(), get_h():`), but each by its full name — `get_x/y/w/h()` is not
+a name `grep` or `check-source-headers.mjs` can find.
+
+**Group by concern** within each class, as above. A flat list of thirty methods
+is nearly useless; six groups of five is a map. Where a class implements a
+contract, name the contract as the group.
+
+**Tag overrides with the class they override**, so a reader can see which
+behaviour is inherited contract and which is the class's own:
+
+```
+ *     Lifecycle:
+ *     - tick():              Advance the marquee [u8g2gl_obj]
+ *     - render():            Draw the text with long_mode applied [u8g2gl_obj]
+```
+
+**What is not listed:** private and protected members (their declarations carry
+the documentation), struct fields (documented where they are declared, §2.1),
+constructors, destructors and operators (the class's line covers them), and the
+include guard.
+
+### C++ implementation files — `Implements:`
+
+A `.cpp` gets the same block, and in place of the export list an `Implements:`
+summary: every function the file defines, grouped as its header groups them,
+**plus everything at file scope the header cannot show** — static helpers,
+anonymous-namespace functions, pools and tables.
+
+```cpp
+/*
+ * …licence lines as above…
+ *
+ * File: src/u8g2gl_tree.cpp
+ *
+ * Purpose: Implements the ancestry walks declared in u8g2gl_tree.h. Everything
+ *          here runs once per object per frame inside the render loop, so the
+ *          walks are bounded and null-tolerant: a malformed hierarchy draws
+ *          nothing rather than hanging.
+ *
+ * Description: Rectangle intersection, effective visibility and the clips built
+ *              on them. Contracts are on the declarations in the header.
+ *
+ * Implements:
+ * - u8g2gl_rect_intersect():         Overlap of two rects; empties keep position
+ * - u8g2gl_is_effectively_visible(): Walk up until a hidden ancestor or the root
+ * - u8g2gl_content_clip():           Own bounds intersected with every ancestor's
+ * - u8g2gl_effective_clip():         That, or the parent's clip for visible overflow
+ */
+```
+
+A file with state of its own adds a `File scope:` group, as `u8g2gl_obj.cpp`
+would:
+
+```cpp
+ * File scope:
+ * - s_builtin_pool:  Bindings until ui_init() installs the generated pool
+```
+
+The reader of a `.cpp` should not need its header open to know what is in it.
+**The cost is a second list that can drift from the code**, which is why the
+check below exists: it fails when a defined function is missing from
+`Implements:`. Keep each line short — it is a table of contents, not the banner
+(§2) and not the contract (the header).
 
 ### TypeScript
 
@@ -96,6 +167,11 @@ a contract, name the contract as the group.
   machine-readable and it is how a downstream consumer audits licensing.
 - **The `File:` path must match reality.** A stale path after a rename is worse
   than none, because it is confidently wrong.
+- **Check it, do not eyeball it.** `node scripts/check-source-headers.mjs` checks
+  that each block is present, that SPDX, `Purpose:` and a true `File:` are there,
+  and that every public symbol of a header and every function of a `.cpp` is
+  summarised. What it cannot judge — whether the summary is *right*, whether the
+  `Purpose:` says why — is the reviewer's job.
 
 ### `Purpose:` — the field that does the real work
 
@@ -132,6 +208,14 @@ neighbours? If not, the header is not finished.
 Say explicitly where the module sits: what calls it, what it calls, and which
 design decision it implements. A pointer such as "implements [A-3]" costs one
 line and connects the code to the reasoning behind it.
+
+**`Purpose:` is why, not history.** Keep it to a short paragraph — roughly ten
+lines at most. How the module came to be (which work order merged what, what it
+replaced, which bug it once had) belongs in `docs/decisions/` and `git log`. A
+`Purpose:` that narrates its own history buries the one paragraph a newcomer
+needs under several they do not, and it goes stale with every change. The
+existing-citations rule (§4.1) applies: old history is not a defect to sweep, but
+new and rewritten blocks carry none.
 
 ---
 
@@ -182,6 +266,32 @@ A trivial accessor may carry a one-line `@brief` or nothing. Do not pad.
 **Document the contract, not the implementation.** A doc comment describing *how*
 becomes wrong the first time the body changes; one describing *what is guaranteed*
 survives refactoring.
+
+### 2.1 Enum values, struct fields and file-scope declarations
+
+Every enumerator, every struct field and every variable or constant at file or
+namespace scope gets a short comment, on the same line or directly above. These
+are read in isolation — in a debugger, a size report, a `grep` hit — far more
+often than in the context of the surrounding code.
+
+```cpp
+enum u8g2gl_long_mode_t : uint8_t {
+    U8G2GL_LONG_CLIP = 0,      ///< Hard clip at the widget bounds. Default.
+    U8G2GL_LONG_DOTS,          ///< Truncate with an ellipsis when text overflows.
+    U8G2GL_LONG_SCROLL,        ///< Marquee; see u8g2gl_label::set_long_mode().
+    U8G2GL_LONG_SCROLL_CIRCULAR, ///< Marquee that never signals a finished cycle.
+};
+
+// Bindings until ui_init() installs the generated pool (§9.2)
+static u8g2gl_binding_desc s_builtin_pool[U8G2GL_BUILTIN_BINDING_SLOTS] = {};
+```
+
+Use `///<` for a trailing comment on a public enumerator or field, so Doxygen
+attaches it; a plain `//` is fine at file scope in a `.cpp`.
+
+A self-evident name may carry a short comment rather than none: the reader
+should never have to wonder whether an undocumented value was overlooked or
+deliberately obvious.
 
 ### Function banners in implementation files
 
@@ -372,12 +482,20 @@ line, and not otherwise.
 
 In rough order of value:
 
+0. **Run `node scripts/check-source-headers.mjs` first.** Its findings are
+   mechanical and complete; report them grouped, then spend the review's
+   judgement on what a script cannot see.
 1. **A header block whose description restates the filename** — "Implementation
    of foo.cpp" is worse than no description, because it occupies the space where
    the module's purpose should be and looks superficially complete. Check every
    `Purpose:`/`Description:` against the test above.
 2. **Missing file header or SPDX** — mechanical, and grouped as one finding
    across many files rather than one per file.
+2a. **An incomplete summary** — a public symbol absent from `Exported …:`, a
+   function absent from `Implements:`, a slash-shorthand line, an override
+   without its `[base]` tag, or a summary line that no longer matches what the
+   symbol does. The last kind is stale documentation (item 6) and ranks with it.
+2b. **A `Purpose:` that narrates history** in a new or rewritten block.
 3. **Public API with no doc comment** — especially anything with a lifetime
    requirement, a failure mode, or a non-obvious return.
 4. **Long function with no breakdown** — a 40-line body with no structure.
