@@ -129,6 +129,7 @@ offers a zip download of the project. A cloud project can be downloaded the same
 | `u8g2gl.com/designer` | `landing` | Redirects to the designer |
 | `design.u8g2gl.com` | `designer` | The designer. Stable at `/`, beta channel at `/beta/`, each release at `/vX.Y.Z/` |
 | `www.u8g2gl.com`, `u8g2gl.org`, `www.u8g2gl.org` | `landing` | Redirect to `u8g2gl.com` |
+| `dev.u8g2gl.com`, `design.dev.u8g2gl.com` | the same two sites, in the dev project | The development environment: every merge to `main` (Q6). Not for users |
 
 ### 5.1 Documentation
 
@@ -340,7 +341,8 @@ Anonymous sign-in isn't used, so anonymous users are not counted.
 Set `authDomain` to the designer's own domain, `design.u8g2gl.com`, where Firebase Hosting serves
 `/__/auth/`. Redirect sign-ins whose handler sits on `*.firebaseapp.com` break in browsers that
 block third-party storage (Safari, and increasingly Chrome). The authorised domains list holds
-only the production and development designer domains, plus `localhost` in development.
+only the designer domain of that environment: `design.u8g2gl.com` in prod, and
+`design.dev.u8g2gl.com` plus `localhost` in dev.
 
 ### 8.6 Email links
 
@@ -499,8 +501,8 @@ and there is no new tag prefix.
 |---|---|---|
 | `cli-vX.Y.Z` (stable) | `design.u8g2gl.com/` and `/vX.Y.Z/` | The owner, in the GitHub `production` environment |
 | `cli-vX.Y.Z-beta.N`, `-rc.N` | `/beta/` and `/vX.Y.Z-beta.N/` | The owner |
-| `cli-vX.Y.Z-dev.N` | **Never deployed** to production. May deploy to the development project (Q6) | — |
-| A documentation change merged to `main` | The landing site | The owner (Q6) |
+| `cli-vX.Y.Z-dev.N` | **Not deployed.** `dev` tags stay downstream pins (`03-versioning.md`) | — |
+| Any merge to `main` | **Dev:** both sites, automatically. **Prod:** the landing site | Dev: none. Prod: the owner (Q6) |
 
 **How a release is built:**
 
@@ -577,7 +579,7 @@ anything changed outside code. The bootstrap plan runs with a read-only identity
 
 | Environment | Projects | Deployed from |
 |---|---|---|
-| dev | `u8g2gl-web-dev` | Merges to `main`, or `dev` tags (Q6) |
+| dev | `u8g2gl-web-dev` | Every merge to `main`, automatically (Q6). Served at `design.dev.u8g2gl.com` and `dev.u8g2gl.com` |
 | prod | `u8g2gl-web-prod` | Release tags, with the owner's approval |
 
 Project names must be globally unique, so the final IDs are chosen at bootstrap.
@@ -711,7 +713,7 @@ Each has a recommendation, for review together.
 | Q3 | Landing page content and look | ✅ **Decided 2026-12-23 (owner):** a simple static page drafted in WO-H9 for the owner's review. "Try it now" opens the demo, with "Join the beta" and "Use it locally" alongside. A **Learn** section lists the tutorials as D-1 delivers them. No embedded designer (§5.3) |
 | Q4 | Kill-switch figures: the monthly budget, and the step 2 and step 3 multipliers | ✅ **Decided 2026-12-23 (owner): prod $50 a month, dev $10.** Alerts at 50%, 90% and 100%, step 2 at 120%, step 3 at 200% (§14). Revisit after a month of real data |
 | Q5 | Identity in dev: separate providers and OAuth apps for dev? | ✅ **Decided 2026-12-23 (owner): separate.** Dev has its own GitHub OAuth app, Google OAuth credentials and Identity Platform configuration, in the dev project. A dev build can never sign anyone in to prod data |
-| Q6 | What deploys to dev, and with what approval? | Merges to `main` deploy to dev automatically; only prod needs the owner's approval. The landing site follows the same pattern |
+| Q6 | What deploys to dev, and with what approval? | ✅ **Decided 2026-12-23 (owner):** every merge to `main` deploys both sites to dev automatically. Prod deploys only with the owner's approval: the designer from release tags, the landing page from `main`. Dev addresses are `design.dev.u8g2gl.com` and `dev.u8g2gl.com` |
 | Q7 | Analytics: own cookie-free events only, or also Google Analytics with a consent banner? | Our own events only. Confirm whether aggregate events with no identifiers need consent under PECR, or only a notice **[verify]** |
 | Q8 | How long events are kept in BigQuery | 13 months, for year-on-year comparison |
 | Q9 | What `/` serves before the first stable release, and when the first beta tag is created | The latest beta release with a banner. The owner creates `cli-v<next>-beta.1` when H-1 is ready |
