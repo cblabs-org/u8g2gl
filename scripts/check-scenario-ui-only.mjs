@@ -10,7 +10,7 @@
  *          drag-and-drop. The designer's test hook (`window.__u8g2gl`)
  *          publishes the whole workspace, so its type cannot make it
  *          read-only; this check is what does.
- * Description: Three rules over `designer/e2e/scenarios/` and the scenario
+ * Description: Five rules over `designer/e2e/scenarios/` and the scenario
  *              support modules, each finding printed as `file:line: reason`,
  *              exit 1 on any:
  *              1. A scenario file (anything under `e2e/scenarios/`) never
@@ -37,6 +37,13 @@
  *                 outside this rule: it writes no project file, only the
  *                 scenario's goldens under the update flag, and a throwaway
  *                 copy of the finished project for `generate`.
+ *              5. Screenshots are tutorial anchors (D-1 WO3). A scenario takes
+ *                 none itself; in `scenario-steps.ts` a screenshot is taken
+ *                 only inside `tutorialShot()`, as bytes (never with a `path`,
+ *                 which would write a file this check cannot see), and the one
+ *                 write there is that image, to `join(dir, file)` in the
+ *                 scenario's own folder of the tutorial images
+ *                 (`docs/tutorials/img/<scenario>/`).
  *              `--self-test` runs the rules over planted text, and fails if a
  *              planted violation is not caught or a clean file is.
  *              Usage: node scripts/check-scenario-ui-only.mjs [--self-test]
@@ -45,7 +52,7 @@
  * - checkScenarioFile():  Findings for one scenario file's text
  * - checkActingModule():  Findings for a step or end-state module's text
  * - checkReadModule():    Findings for scenario-read.ts's text
- * - checkWrites():        Findings for file writes in a scenario or the step module
+ * - checkWrites():        Findings for file writes and screenshots in a scenario or the step module
  */
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -80,6 +87,14 @@ const AUTHORS_EDITOR = 'editInAuthorsEditor';
 const AUTHORS_DIR = "const dir = join(scenario.session.project, 'widgets', widget);";
 /** The only paths it may write: the widget's header and source, in that folder. */
 const AUTHORS_PATHS = [/^join\(dir, `\$\{widget\}\.hpp`\)$/, /^join\(dir, `\$\{widget\}\.cpp`\)$/];
+/** A screenshot: in the step module only inside tutorialShot(), and in a scenario never. */
+const SCREENSHOT_CALL = /\.screenshot\s*\(/g;
+/** The one function in scenario-steps.ts that may take a screenshot and write it. */
+const TUTORIAL_SHOT = 'tutorialShot';
+/** Where its folder must be: the scenario's own, under the tutorial images. */
+const TUTORIAL_DIR = 'const dir = join(TUTORIAL_IMAGES, scenario.name);';
+/** The only path it may write: the shot's file, in that folder. */
+const TUTORIAL_PATHS = [/^join\(dir, file\)$/];
 
 /** What a scenario file may import: Playwright, Node, and the scenario support modules. */
 const SCENARIO_IMPORTS = [/^@playwright\/test$/, /^node:/, /^\.\.\/support\/scenario-(read|steps|end)(\.js|\.ts)?$/];
@@ -221,12 +236,15 @@ function functionBody(text, name) {
 }
 
 /**
- * @brief Findings for file writes: none at all in a scenario; in the step
- *        module only inside editInAuthorsEditor(), to the widget's two class
- *        files; and Open in editor asked for in neither.
+ * @brief Findings for file writes and screenshots: none at all in a
+ *        scenario; in the step module a write only inside
+ *        editInAuthorsEditor(), to the widget's two class files, or inside
+ *        tutorialShot(), to the shot's file in the scenario's tutorial image
+ *        folder, and a screenshot only inside tutorialShot(), as bytes; and
+ *        Open in editor asked for in neither.
  *
  * @param text      The file's text.
- * @param stepsFile Whether it is scenario-steps.ts, where the author's editor lives.
+ * @param stepsFile Whether it is scenario-steps.ts, where the author's editor and the tutorial shot live.
  * @return Each violation's line and reason.
  */
 export function checkWrites(text, stepsFile) {
@@ -234,8 +252,20 @@ export function checkWrites(text, stepsFile) {
   for (const match of text.matchAll(OPEN_IN_EDITOR)) {
     findings.push({ line: lineOf(text, match.index ?? 0), reason: 'asks for Open in editor, which launches an external editor: use editInAuthorsEditor()' });
   }
-  const body = stepsFile ? functionBody(text, AUTHORS_EDITOR) : undefined;
-  const ownsFolder = body !== undefined && text.slice(body.from, body.to).includes(AUTHORS_DIR);
+
+  // --- The two functions that may write, each to its own folder's files only ---
+  const writers = stepsFile
+    ? [
+        { name: AUTHORS_EDITOR, folder: AUTHORS_DIR, paths: AUTHORS_PATHS, what: "the widget's <widget>.hpp and <widget>.cpp in its folder" },
+        { name: TUTORIAL_SHOT, folder: TUTORIAL_DIR, paths: TUTORIAL_PATHS, what: "the shot's file in the scenario's tutorial image folder" },
+      ]
+        .map((writer) => ({ ...writer, body: functionBody(text, writer.name) }))
+        .filter((writer) => writer.body !== undefined)
+        .map((writer) => ({ ...writer, owns: text.slice(writer.body.from, writer.body.to).includes(writer.folder) }))
+    : [];
+  const inside = (at, writer) => writer.body !== undefined && at >= writer.body.from && at <= writer.body.to;
+
+  // --- Every write, placed and its target checked ---
   for (const match of text.matchAll(WRITE_CALL)) {
     const at = match.index ?? 0;
     const line = lineOf(text, at);
@@ -243,13 +273,28 @@ export function checkWrites(text, stepsFile) {
       findings.push({ line, reason: `writes a file (${match[1]}): a scenario changes the project through the UI, or editInAuthorsEditor() for a widget's C++` });
       continue;
     }
-    if (body === undefined || at < body.from || at > body.to) {
-      findings.push({ line, reason: `writes a file (${match[1]}) outside ${AUTHORS_EDITOR}(), the one step that may` });
+    const writer = writers.find((w) => inside(at, w));
+    if (writer === undefined) {
+      findings.push({ line, reason: `writes a file (${match[1]}) outside ${AUTHORS_EDITOR}() and ${TUTORIAL_SHOT}(), the steps that may` });
       continue;
     }
     const target = firstArgument(text, at + match[0].length);
-    if (!ownsFolder || match[1] !== 'writeFileSync' || !AUTHORS_PATHS.some((pattern) => pattern.test(target))) {
-      findings.push({ line, reason: `${AUTHORS_EDITOR}() may write only the widget's <widget>.hpp and <widget>.cpp in its folder (${AUTHORS_DIR}), not ${target}` });
+    if (!writer.owns || match[1] !== 'writeFileSync' || !writer.paths.some((pattern) => pattern.test(target))) {
+      findings.push({ line, reason: `${writer.name}() may write only ${writer.what} (${writer.folder}), not ${target}` });
+    }
+  }
+
+  // --- Every screenshot: only the tutorial shot's, and never straight to a file ---
+  const shooter = writers.find((w) => w.name === TUTORIAL_SHOT);
+  for (const match of text.matchAll(SCREENSHOT_CALL)) {
+    const at = match.index ?? 0;
+    const line = lineOf(text, at);
+    if (shooter === undefined || !inside(at, shooter)) {
+      findings.push({ line, reason: `takes a screenshot outside ${TUTORIAL_SHOT}(): a scenario's screenshots are its tutorial anchors` });
+      continue;
+    }
+    if (/\bpath\b/.test(firstArgument(text, at + match[0].length))) {
+      findings.push({ line, reason: `${TUTORIAL_SHOT}() takes its screenshot as bytes and writes them itself, never with a path` });
     }
   }
   return findings.sort((a, b) => a.line - b.line);
@@ -331,6 +376,15 @@ function selfTest() {
   expectFindings('a clean scenario writes nothing', checkWrites(clean, false), false);
   expectFindings('a scenario asking for Open in editor', checkWrites(`${clean}await menu.getByRole('menuitem', { name: 'Open in editor' }).click();\n`, false), true);
   expectFindings('a step asking for Open in editor', checkWrites(`${editor(writesBoth)}await page.getByText("Open in editor").click();\n`, true), true);
+  const shot = (body) => `export async function tutorialShot(scenario: Scenario, anchor: string, options: ShotOptions = {}): Promise<void> {\n${body}}\n`;
+  const shotFolder = '  const dir = join(TUTORIAL_IMAGES, scenario.name);\n';
+  const shoots = `  const image = await page.screenshot({ caret: 'hide' });\n${shotFolder}  writeFileSync(join(dir, file), image);\n`;
+  expectFindings('the tutorial shot writing its image', checkWrites(`${editor(writesBoth)}${shot(shoots)}`, true), false);
+  expectFindings('the tutorial shot writing elsewhere', checkWrites(shot(`  const dir = join(scenario.session.project, 'screens');\n  writeFileSync(join(dir, file), image);\n`), true), true);
+  expectFindings('the tutorial shot writing a project file', checkWrites(shot(`${shotFolder}  writeFileSync(join(scenario.session.project, 'u8g2gl.xml'), image);\n`), true), true);
+  expectFindings('the tutorial shot saving straight to a path', checkWrites(shot(`${shotFolder}  await page.screenshot({ path: join(dir, file) });\n`), true), true);
+  expectFindings('a step taking a screenshot outside the tutorial shot', checkWrites(`${shot(shoots)}export async function saveAll(page: Page): Promise<void> {\n  await page.screenshot();\n}\n`, true), true);
+  expectFindings('a scenario taking a screenshot', checkWrites(`${clean}await page.locator('.canvas').screenshot();\n`, false), true);
   return failures;
 }
 

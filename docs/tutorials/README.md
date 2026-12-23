@@ -1,0 +1,125 @@
+# Writing the tutorials
+
+How the tutorials are tied to the scenario tests they are written from. This page
+is for whoever writes or changes a tutorial; the tutorials themselves are for
+authors.
+
+## A tutorial is a scenario
+
+Each tutorial follows one scenario test in `designer/e2e/scenarios/`, step by
+step. The scenario builds a real project from nothing through the designer, so
+every step a tutorial describes is one a test takes on every pull request. Its
+screenshots come from the same run. A designer change that breaks a step breaks
+the scenario before anyone reads an out-of-date tutorial.
+
+| Tutorial | Scenario |
+|---|---|
+| `01-first-screen.md` | `smoke` |
+| `02-departures-board.md` | `departures` |
+| `03-settings-menu.md` | `settings` |
+| `04-layout-cpp-widget.md` | `hybrid` |
+
+**The rule: a tutorial step exists only where a scenario step does.** If a tutorial
+needs a step the scenario doesn't take, add the step to the scenario first, then
+anchor it. Don't write around the gap. If the designer can't take the step through
+its UI, that's a finding for the owner, as `docs/testing.md` describes.
+
+## Anchors: the scenario side
+
+A scenario marks each step a tutorial illustrates with an **anchor**, placed once
+the step's result is visible:
+
+```ts
+await declareSubject(page, 'bind_text', 'greeting', 'string');
+await tutorialShot(scenario, 'declare-subject', { region: 'properties' });
+```
+
+- **The id** is lowercase words and digits joined by hyphens, and it is unique in
+  its scenario. A duplicate fails the run, whether shots are on or off.
+- **Write it as a literal**, in the test's own body, in the order the steps run.
+  It can't go in a loop or a helper. The check reads the ids from the file, and an
+  anchor's place in the file sets its image's number.
+- **The region** crops the shot: `window` (the default), `canvas`, `sidebar`,
+  `properties`, `editor`, `problems` or `status`. Pass an array of regions to crop
+  to the box round all of them. Show the whole window when the window says
+  something, and crop to what changed when a full window would only repeat the
+  last shot.
+
+With shots off, which is how every normal run and CI run works, an anchor checks
+its id and nothing else. It reads and writes nothing.
+
+## Markers: the tutorial side
+
+Each tutorial step is marked with the anchor it shows, directly before the step:
+
+```markdown
+<!-- step: smoke/declare-subject -->
+### Declare a subject from the binding
+
+![The Properties panel, bind_text set to greeting](img/smoke/04-declare-subject.png)
+```
+
+The marker names `<scenario>/<anchor>`. The scenario name is its file's name
+without `.scenario.ts`.
+
+## Images
+
+A shot is saved as `docs/tutorials/img/<scenario>/<nn>-<anchor>.png`. `nn` is the
+anchor's place among its scenario's anchors, counting from `01`. Renaming,
+adding or removing an anchor renumbers the images after it, so regenerate them
+and update the tutorial's image links in the same change.
+
+Every shot is taken the same way, so that two runs on one machine save identical
+bytes:
+
+- the suite's 1400×820 viewport, at one image pixel per CSS pixel;
+- the light colour scheme, pinned (the designer is dark throughout, ui_spec §8);
+- CSS animations finished, transitions cut, no text caret and Monaco's cursor
+  hidden;
+- taken only once the designer has settled: no editor build in flight, and the
+  canvas not stale.
+
+Waiting to settle only reads the page, so a run with shots on takes the same
+steps as a run without. The shot is kept only when two screenshots in a row
+agree.
+
+**Not yet settled:** Chromium's default rasteriser can shift a few anti-aliased
+pixels at the corners of form controls by one colour level from run to run.
+Launching it with software, single-threaded raster flags made every shot
+byte-identical across runs (D-1 WO3's report). Those flags belong in
+`playwright.config.ts`, which is outside this work order, so they are not set
+yet. Until they are, diff a changed image by eye before you trust that it moved.
+
+A canvas in live mode with something moving, such as a scrolling label, has no
+fixed phase. Anchor that step after the canvas is frozen (the end state freezes
+it), or after a step that shows nothing moving.
+
+## Regenerating the shots
+
+From `designer/`, with the CLI and the end-to-end designer build in place (see
+`designer/e2e/scenarios/README.md`):
+
+```sh
+U8G2GL_TUTORIAL_SHOTS=1 node ../scripts/with-toolchain.mjs npx playwright test --config playwright.config.ts --project=scenarios smoke
+```
+
+This rewrites that scenario's images. Leave off the scenario name to rewrite
+all of them. Look at every changed image before committing it. An image that
+changed without a reason in the change is a bug, just like a moved golden.
+Commit the images with the tutorial that uses them.
+
+## The check
+
+`scripts/check-tutorial-anchors.mjs` runs first in `npm run test:scenarios`,
+after its own tests (`scripts/check-tutorial-anchors.test.mjs`). It fails when:
+
+- a marker names a scenario or anchor that doesn't exist, is marked twice, is
+  malformed, or its image isn't there;
+- **any** anchor of a scenario that has a tutorial isn't marked in it;
+- an anchor id is not a literal, is malformed or appears twice, or a scenario's
+  `initProject` name is not its file's name;
+- an image in a scenario's folder isn't any anchor's shot, which happens when an
+  anchor is renamed or removed.
+
+A scenario with no tutorial yet can carry anchors freely. The check pairs both
+ways only once a tutorial marks one of its steps.
