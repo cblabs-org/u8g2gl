@@ -73,6 +73,10 @@ behind a three-step kill switch (§14).
 - **Organisations, teams, sharing with named people or a public gallery.** Each comes only when
   someone asks for it.
 - **Replacing the local designer.**
+- **Working offline (Q16, decided).** The hosted designer has no service worker and no offline
+  mode. Anyone who wants to work locally installs the local designer (`npx u8g2gl design`), which
+  runs entirely on their machine. Repeat visits stay cheap through permanent caching of hashed
+  files, and a fix or the kill switch reaches every user on their next load.
 - **Passwords**, which are blocked on the server (§8.4).
 - **Hand-written passkeys.** They're deferred (§8.7).
 
@@ -110,10 +114,19 @@ browser, because the CLI is isomorphic. `InMemoryProjectFileSystem` already exis
 | **C++ widgets on the canvas** | ❌ shown as placeholders, with "open in the local designer" | ❌ the same | ❌ the same | ✅ |
 | **Run** | ❌ points to `npx` | ❌ points to `npx` | ❌ points to `npx` | ✅ |
 | Generate C++ and download a zip | ✅ | ✅ | ✅ | writes `generated/` |
-| Export as an Arduino sketch | depends on A-1 (Q14) | ← | ← | ← |
+| Download as an Arduino sketch | ✅ (H10, needs A-1 WO2 and WO3) | ✅ | ✅ | ✅ through `init`'s Arduino layout (A-1 WO3) |
 | Keeps the project | ❌ in memory only, says so | ✅ the user's own folder | ✅ cloud project | ✅ the user's folder |
-| Cloud projects | ❌ | ✅ optional | ✅ the way to keep work | ❌ (Q15) |
-| Works offline | ❌ | after first load (Q16) | ❌ | ✅ |
+| Cloud projects | ❌ | ✅ optional | ✅ the way to keep work | ❌ not in H-1 (Q15); the hand-off's "Download project" moves work across |
+| Works offline | ❌ | ❌ install the local designer (Q16) | ❌ the same | ✅ |
+
+**Arduino users (Q14, decided): the beta programme does not open without a working Arduino
+sketch download.** Arduino users are the main reason for the hosted designer, and until A-1's
+flattened ZIP library exists (WO2) they have no runtime to compile against. "Working" is proven,
+not assumed: CI downloads a sketch from the hosted build and compiles it with `arduino-cli` for an
+ESP32 against that release's ZIP library, extending A-1 WO4's job. The sketch is the `.ino`, the
+generated files in A-1 WO3's layout, and a short README naming the two libraries to install
+(U8G2GL's ZIP and U8G2). The demo may go live before then, saying Arduino support comes with the
+beta; PlatformIO users already have a full path through the zip download and the registry.
 
 **The hand-off to the local designer** is one designed screen, not an error. It says what the
 user is missing (C++ widgets, Run), gives the `npx u8g2gl design` command for their project, and
@@ -188,7 +201,7 @@ the `landing` site. Drafted in WO-H9 for the owner's review.
   and, where the hosted designer can follow it, to a "start here" link into the demo (Q20). The
   four planned tutorials are first screen, departures board, settings menu, and a layout + C++
   widget. Only the fourth needs the local designer.
-- **Proof:** photos of real hardware, and Arduino IDE support once A-1 lands.
+- **Proof:** photos of real hardware, and Arduino IDE support, which the beta programme opens with (Q14).
 - **Analytics:** Google Analytics behind a consent banner (§9, Q7). Links into the designer carry
   campaign tags, so the designer's own events can attribute visits.
 - **No embedded designer.** The demo is one click away. An embed would bring the designer's code
@@ -247,9 +260,12 @@ graph TD
   FSDB -- scheduled export --> BK
 ```
 
-**Region:** Firestore, the functions, BigQuery and the buckets go in one European region.
-`europe-west2` (London) suits a UK owner; IndexCreator used `europe-west4` (Q10). Firebase
-Hosting is a global CDN and has no region.
+**Region (Q10, decided):** everything that has a region goes in `europe-west2` (London):
+Firestore, Cloud Storage, Cloud Run, the kill-switch functions and the BigQuery datasets. Keeping
+stored data in the UK means no international transfer to explain for it. Firestore's location is
+permanent once set. Firebase Hosting is a global CDN and has no region. Two stores have no region
+choice, and the privacy notice names both: Identity Platform's account records **[verify where
+they are held]**, and Google Analytics' own data before its export to BigQuery.
 
 **What isn't here:** Next.js, App Hosting, Spanner, Developer Connect, KMS keys of your own, and
 any server-side rendering. The designer is static files plus managed services.
@@ -270,26 +286,57 @@ two implementations and chooses one at run time.
 ### 7.1 Cloud project layout
 
 - **Firestore** `users/{uid}`: the profile (§8.8).
-- **Firestore** `users/{uid}/projects/{projectId}`: name, display, created and updated times, a
-  revision number, a manifest of files (path, size, hash) and the designer version that last
-  wrote it.
-- **Cloud Storage** `projects/{uid}/{projectId}/{revision}/{path}`: the files themselves. Fonts
-  and images can exceed Firestore's 1 MiB document limit, so file contents don't go in Firestore.
-- **Writes** upload the changed files under a new revision, then advance the Firestore revision
-  in a transaction that checks the expected previous revision. Old revisions are kept for a
-  limited time (Q11), which gives users "restore a previous version" for free.
+- **Firestore** `users/{uid}/projects/{projectId}`: name, display, created and updated times, the
+  current revision number and the designer version that last wrote it.
+- **Firestore** `users/{uid}/projects/{projectId}/revisions/{n}`: one document per revision,
+  holding its manifest of files (path, size, SHA-256), its time, and an optional name the user
+  gave it ("Save as version…").
+- **Cloud Storage** `projects/{uid}/blobs/{sha256}`: the file contents, **stored by content
+  hash** (Q11). A file that didn't change between revisions is stored once, so history costs
+  almost nothing. Fonts and images can exceed Firestore's 1 MiB document limit, so file contents
+  don't go in Firestore. Blobs are per user, never shared across users, so deleting an account
+  stays simple and one user's files can't reveal anything about another's. Rules can't hash
+  content, so the designer checks each blob's hash when it reads it.
+- **Writes** upload only the blobs that aren't already stored, then add the revision document and
+  advance the project's revision in one transaction that checks the expected previous revision.
+  This gives users "restore a previous version" for free.
+- **History (Q11, decided):** every revision is kept for 30 days. After that, one per day (the
+  last of the day) is kept for a year. Named versions are kept for good. A scheduled function
+  thins revisions on this rule, and a weekly clean-up removes blobs no revision references,
+  after a 7-day grace period so an in-flight write is never caught. Both are Cloud Run functions
+  and Cloud Scheduler jobs, defined in Terraform.
 - **Conflicts** (one user, two tabs or two devices): the transaction fails, and the designer
   offers "reload theirs" or "keep mine as a copy". No merging.
 - **Security rules** allow a user to read and write only `users/{uid}/**` and `projects/{uid}/**`,
-  and limit file sizes and counts per project. Rules are deployed by Terraform
+  limit file sizes and counts per project, make blobs write-once (no overwrite) and revision
+  documents immutable except for their name. Rules are deployed by Terraform
   (`google_firebaserules_*`) and tested in CI with the emulator.
 
 ### 7.2 Which versions may write
 
 `/vX.Y.Z/` addresses serve every old release, on the same origin. An old designer must not
-corrupt a project written by a newer one. **Rule:** only the current stable and beta-channel
-releases may write cloud projects. Pinned old versions open cloud projects read-only, or run as
-demo and folder only (Q12).
+corrupt a project written by a newer one, by dropping what it doesn't understand.
+
+**Rule (Q12, decided):** a designer may write a cloud project only if it is **at least as new as
+the version that last wrote it**. Otherwise it opens the project read-only, with "Open in the
+latest designer". Someone using a pinned version (for a tutorial, say) can still create and edit
+their own projects with it; they just can't silently downgrade one a newer version touched.
+
+- **Enforced in the security rules, not only in the designer.** Each project document stores
+  `writerVersion` (the version string) and `writerRank`, the version's **rank** from the CLI's
+  version module (`cli/src/core/version/semver.ts`, `toRank()`): a 15-digit decimal integer whose
+  numeric order is SemVer's, channels included (`0.45.6-beta.2` → `4500064002`). The rules
+  refuse an update whose `writerRank` is below the stored one, so even a modified old build can't
+  downgrade a project. A project's data is only ever its own user's, so this guards against
+  accidents, not an attacker.
+- **The rank is computed only by the module**, never re-derived, because stored ranks can't be
+  recomputed. Its channel digits (dev 2, beta 4, rc 6, stable 9) are permanent.
+- **Untagged builds** on the dev site carry the committed core and rank as `-dev.1`. Dev has its
+  own project and data (Q5), so this only orders dev builds among themselves.
+- **Schema changes are covered too.** A newer schema always arrives with a newer designer, so the
+  same rule stops an old one writing XML it doesn't understand.
+- **Folder mode** has no server rules. There the designer reads `u8g2gl.xml`'s `schema` attribute
+  and opens a project with a newer schema read-only, with the same message.
 
 ---
 
@@ -312,8 +359,12 @@ Anonymous sign-in isn't used, so anonymous users are not counted.
 - **Google:** one click for most people.
 - **Email link (passwordless):** for anyone who won't use either. §8.6 covers its friction and
   deliverability.
-- **Not used:** passwords, phone numbers and anonymous accounts. Sign in with Apple is deferred
-  until asked for, because it needs a $99-a-year Apple Developer account (Q13).
+- **Not used:** passwords, phone numbers and anonymous accounts.
+- **Sign in with Apple (Q13, decided): not at launch.** It needs a $99-a-year Apple Developer
+  account and a service ID, key and domain verification set up by hand on Apple's side. Apple
+  requires it only in iOS apps that offer other social sign-ins, not on websites, and Apple users
+  can sign in by email. Identity Platform takes it as one more provider, so it is added if beta
+  users ask, with no change to existing accounts; its Apple-side setup then joins §13.5.
 
 ### 8.3 When sign-in happens
 
@@ -348,11 +399,23 @@ only the designer domain of that environment: `design.u8g2gl.com` in prod, and
 
 ### 8.6 Email links
 
-- **Send from a U8G2GL address,** such as `noreply@u8g2gl.com`, not the `firebaseapp.com`
-  default, so the links don't land in spam. That needs SPF, DKIM and DMARC records, managed in
-  Cloud DNS **[verify how Identity Platform supports a custom sender]**.
-- **The link domain** is the verified `design.u8g2gl.com`. IndexCreator's link-domain errors came
-  from having no verified custom domain.
+- **The sender, for the beta (Q17, decided): Firebase's default.** Identity Platform sends the
+  sign-in emails itself, from its default `noreply@<project>.firebaseapp.com` address with its
+  default templates. Nothing about the sender is configured, so nothing sits outside code.
+  Terraform can't set a custom sender, templates or the email action URL (the provider's
+  `google_identity_platform_config` has no email settings; only the REST API does), and
+  IndexCreator's REST-patch workaround is exactly the hidden state this design avoids.
+- **The cost of the default, accepted for the beta:** emails from `firebaseapp.com` are more
+  likely to land in spam, and they don't carry the U8G2GL name in the address. So the sign-in
+  screen puts **GitHub and Google first**, and after "Continue with email" says to check the spam
+  folder. H6 measures delivery to Gmail, Outlook and iCloud before the beta opens.
+- **The link domain** is `design.u8g2gl.com`, set in the client's `ActionCodeSettings`
+  (`url` and `linkDomain`), which is code. IndexCreator's link-domain errors came from having no
+  verified custom domain. H6 checks the default action handler works with no REST patch
+  **[verify: IndexCreator patched the action URL against a "phantom key" problem it never
+  documented]**.
+- **Sending our own email comes later** (§17): when U8G2GL needs mail that Identity Platform can't
+  send, or the beta shows the default landing in spam.
 - **Opened on another device,** or in a mail app's built-in browser: the email stored when the
   link was sent is missing. Ask the user to confirm their email address, rather than failing.
 - **Daily email-sending quotas** apply **[verify the figure]**. The budget alert and App Check
@@ -383,6 +446,13 @@ fingerprinting.
 "Delete my account" in settings deletes the Identity Platform user. A function triggered by the
 deletion removes `users/{uid}/**` and `projects/{uid}/**`. Backups (§16.2) age out within their
 retention period, and the privacy notice says so.
+
+**Inactive accounts (Q11, decided):** accounts and their projects are kept for as long as the
+account exists. After **3 years with no sign-in**, the user is emailed twice, a month apart, and
+the account is then deleted as above unless they sign in. A monthly scheduled function reads
+last-sign-in times from Identity Platform, and needs our own email sending (§17), which must exist before the first warning is due, three years after the beta opens. Consent
+to marketing email lapses separately: no marketing email goes to anyone who hasn't engaged in
+2 years.
 
 ---
 
@@ -452,7 +522,7 @@ beta users). It is shared with the owner only.
 
 - **Demo:** "Nothing is kept. Your project exists only in this tab."
 - **Beta with a folder:** "Your project stays in your folder, on your machine."
-- **Beta with cloud projects:** "Your project is stored in your U8G2GL account, in [region], until
+- **Beta with cloud projects:** "Your project is stored in your U8G2GL account, in London, until
   you delete it."
 
 **UK GDPR applies from the first account.** Before the beta opens, the site needs:
@@ -467,8 +537,8 @@ beta users). It is shared with the owner only.
 
 | Data | Kept for |
 |---|---|
-| Accounts | Until deleted, or inactive for N months, with a warning email first (Q11) |
-| Old project revisions | Q11 |
+| Accounts and their projects | Until the user deletes the account. After 3 years with no sign-in, two warning emails a month apart, then deletion (§8.9) |
+| Old project revisions | Every revision for 30 days, then one a day for a year. Named versions for as long as the project exists (§7.1) |
 | Events (ours, and the Google Analytics export) | Indefinitely. Identifiers (user ID, visitor ID, Google Analytics' pseudonymous ID) are removed after 13 months, or at once when an account is deleted (§9.2) |
 | Backups | 30 days |
 
@@ -558,11 +628,19 @@ and there is no new tag prefix.
 **Rollback:** redeploy an earlier release from the archive. Firebase Hosting's own release
 history gives an instant rollback as well.
 
-**Before the first stable tag:** no `cli-v*` tag of any channel exists today (the CLI is 0.45.5).
-The first deploy needs a beta tag, which only the owner creates (Q9).
+**Before the first stable tag (Q9, decided):** no `cli-v*` tag of any channel exists today (the
+CLI is 0.45.5).
 
-**Version addresses:** each release at `/vX.Y.Z/`, and optionally `/vX.Y/` for the newest release
-in each minor version (Q12).
+- Until a stable `cli-v*` tag exists, `/` serves the **latest beta release**, with a slim banner:
+  "Beta: things may change. Report a problem". `/beta/` serves the same build.
+- When the first stable tag is deployed, `/` switches to it automatically, and the banner goes.
+  `/beta/` keeps following the beta channel.
+- Nothing deploys to production until the owner creates the first beta tag,
+  `cli-v<next>-beta.1`, when H-1's demo is ready. Dev already receives every merge to `main` (Q6).
+
+**Version addresses:** each release at `/vX.Y.Z/`, and `/vX.Y/` for the newest release in each
+minor version (Q12, decided). A tutorial can then link to "the designer it was written for" and
+still get that minor's fixes. The aliases are extra paths in the site assembly and cost nothing.
 
 ---
 
@@ -574,6 +652,16 @@ in each minor version (Q12).
 |---|---|---|---|
 | **Bootstrap** | `infra/bootstrap/` | The owner, with their own credentials | The **U8G2GL folder**; the **ops project**; the Terraform **state bucket**; the **workload projects** (dev, prod) and their billing link; the **Workload Identity pool** and provider for GitHub; the **deploy service account** for each workload project; **Cloud DNS** zones and records for both domains; **budgets, Pub/Sub topics and the kill-switch functions**; the **backup bucket**; **GitHub** settings (the `production` environment, its required reviewer, the rule that only release tags may deploy) through the GitHub provider |
 | **Workload** | `infra/workload/` (one root, one state per environment) | CI, through Workload Identity Federation, with the owner's approval for prod | Firebase project and both Hosting sites, with custom domains; Identity Platform configuration and providers; blocking functions; App Check; Firestore, Storage and their rules; the events function and BigQuery dataset; the release archive bucket; monitoring and uptime checks |
+
+**Where it lives (Q18, decided):** a `u8g2gl` folder under the Google Cloud organisation that
+comes with the owner's Google Workspace, holding three projects: `u8g2gl-ops` (state, budgets,
+kill switch, DNS, backups), `u8g2gl-prod` and `u8g2gl-dev`. Project IDs are global, so a short
+suffix is added if one is taken; the bootstrap takes the IDs as variables. The folder keeps
+U8G2GL apart from the owner's other applications, and organisation policies can be applied to it
+alone. Each deploy service account is granted roles on **its own workload project only**, never
+on the folder or the organisation. The bootstrap creates the folder and the projects with the
+owner's credentials, which need Folder Creator and Project Creator on the organisation: a
+one-time grant the owner makes as Workspace super-admin, listed in §13.5.
 
 **The deploy account can't change the bootstrap layer.** Budgets, the kill switch, DNS and the
 deployment identity itself are beyond its reach, so a bad deploy can't disable its own cost
@@ -610,6 +698,8 @@ anything changed outside code. The bootstrap plan runs with a read-only identity
 | The domain registrations (`u8g2gl.com`, `u8g2gl.org`) | The registrar | Bootstrap README. The registrar's name servers are pointed at Cloud DNS once, a step listed in the README |
 | The GitHub OAuth apps, **one per environment** (Q5) (client ID and secret) | The Terraform GitHub provider can't create OAuth apps | ID as a variable; the secret goes into Secret Manager, as a documented one-time step |
 | The Google OAuth client, if Identity Platform needs one beyond its default | **[verify]** | As for the GitHub OAuth app |
+| The owner's Folder Creator and Project Creator roles on the organisation (Q18) | Granting the bootstrap's own runner its rights can't be done by the bootstrap | Bootstrap README, as a one-time step with the exact `gcloud` commands |
+| `u8g2gl.com` as a domain alias in the owner's Google Workspace | Added in the Workspace admin console | Bootstrap README. Its verification TXT, MX, SPF and DMARC records are in Cloud DNS, managed by the bootstrap root like every other record |
 | The Firebase Terms of Service acceptance for a new project | **[verify whether Terraform's `google_firebase_project` covers it]** | Bootstrap README |
 
 ### 13.6 Environments
@@ -719,9 +809,10 @@ A short runbook in the repository:
 | **Compile service** | C++ widgets on the hosted canvas, possibly Run | Cloud Run with the gVisor sandbox, per-request isolation, no network access from builds, time and memory limits, a native spend cap, App Check and per-user quotas (signed-in users only). A cold project build is about 5 s locally; cold starts add 20–40 s. Its own workload project and infrastructure layer |
 | Sharing | Read-only share links, then named collaborators | Start with `#` links that carry the project in the URL, which need no server |
 | Passkeys | Faster sign-in | When native support exists (§8.7) |
-| Local designer ↔ account | `npx u8g2gl design` syncs to cloud projects | Q15 |
+| Local designer ↔ account | `npx u8g2gl design` reaches cloud projects | **Q15, decided: not in H-1.** If beta users ask, start with one-off "Import from my account" and "Save to my account", not continuous sync: the local designer edits a real folder, usually under git, and two masters would conflict. Sign-in from `localhost` needs a device-code or loopback OAuth flow and its own allowed domains, a second sign-in path to secure |
 | Gallery | Public projects | Moderation needed, so only if asked for |
 | Waitlist | Gated sign-up | A configuration change in `beforeCreate` (§8.3) |
+| Our own email sending | Sign-in emails from a U8G2GL address, account warnings (§8.9), announcements with consent | Not for the beta (Q17). Options when it's needed: Amazon SES (an official Terraform provider, pennies a month, but an AWS account), Postmark (about $15 a month, partly in code), or relaying through the owner's Google Workspace now that `u8g2gl.com` is its domain alias **[verify Workspace's sending limits for automated mail]**. Must exist before Q11's first inactive-account warning is due |
 
 ---
 
@@ -732,7 +823,7 @@ A short runbook in the repository:
 | ui_spec `[UD-2]` (served first, static deferred) | **Needs a third amendment**, recording the owner's reopening (about 2026-12-18) and this design. Served mode is unchanged. Static mode becomes the hosted designer, with real folders in Chromium and cloud projects in all browsers |
 | `[UD-2]`'s original "Static: Chromium only" | Superseded. The demo and cloud projects work in every browser; only folder mode is Chromium-only |
 | D-1 documentation | The landing page's Learn section lists the tutorials (§5.3). Tutorials 1–3 can be followed entirely in the hosted designer; tutorial 4 (a layout + C++ widget) needs the local designer. Whether they start there, and whether their scenarios also run against the hosted build, is Q20, agreed with D-1. The README gets a "Try it in your browser" link |
-| A-1 Arduino IDE support | The "export as Arduino sketch" route is the hosted designer's main hand-off for Arduino users. Its timing affects how useful the beta is (Q14) |
+| A-1 Arduino IDE support | **Gates the beta programme (Q14).** WO2 (the ZIP library) and WO3 (the sketch layout) must land before H10, and the beta opens only once CI compiles a sketch downloaded from the hosted build (WO4's job, extended) |
 | `.agents/rules/03-versioning.md` | No change. The hosted designer reuses `cli-v*` tags. A short note says deploys follow tags |
 | "Agents never deploy" | Unchanged. Deploys run only in CI, with the owner's approval. Agents never hold deploy credentials, and no long-lived credential exists |
 | IndexCreator | Nothing is reused as code. The patterns are reused as listed in §8.4 and §13.4 |
@@ -753,16 +844,16 @@ Each has a recommendation, for review together.
 | Q6 | What deploys to dev, and with what approval? | ✅ **Decided 2026-12-23 (owner):** every merge to `main` deploys both sites to dev automatically. Prod deploys only with the owner's approval: the designer from release tags, the landing page from `main`. Dev addresses are `design.dev.u8g2gl.com` and `dev.u8g2gl.com` |
 | Q7 | Analytics | ✅ **Decided 2026-12-23 (owner): split by site (§9).** Google Analytics with a consent banner on the landing page; our own first-party events in the designer; retention through beta accounts. An optional anonymous visitor ID in the designer only if the law allows it **[verify]** |
 | Q8 | How long events are kept | ✅ **Decided 2026-12-23 (owner): indefinitely, with identifiers stripped after 13 months** (§9.2). Google Analytics is exported to BigQuery under the same rule |
-| Q9 | What `/` serves before the first stable release, and when the first beta tag is created | The latest beta release with a banner. The owner creates `cli-v<next>-beta.1` when H-1 is ready |
-| Q10 | Region for data | `europe-west2` (London) |
-| Q11 | Retention: inactive accounts, and old project revisions | Warn at 12 months of inactivity and delete at 13. Keep the last 20 revisions, or 30 days |
-| Q12 | Old versions: which may write cloud projects; and `/vX.Y/` aliases? | Only current stable and beta write. Keep the `/vX.Y/` aliases |
-| Q13 | Sign in with Apple | Not at launch |
-| Q14 | Does the beta wait for A-1's Arduino sketch export? | Open the beta with zip export, and add the sketch export when A-1 lands. Say so on the landing page |
-| Q15 | Should the local designer sign in to the account and sync cloud projects? | Not in H-1. A later project, if beta users ask |
-| Q16 | Offline use (a service worker) for folder mode | Not at launch. A service worker interacts badly with per-version addresses and the Safari storage rules |
-| Q17 | Whether Terraform can set the email action URL, and the custom email sender | To check in WO-H1. If not, a documented, scripted exception |
-| Q18 | Project naming and the folder: `u8g2gl` folder under the owner's organisation, or no organisation? | Use the existing organisation if there is one; otherwise the bootstrap creates projects without a folder, and the folder is added later |
+| Q9 | What `/` serves before the first stable release, and when the first beta tag is created | ✅ **Decided 2026-12-23 (owner):** `/` serves the latest beta release with a banner until the first stable tag, then switches automatically. The owner creates `cli-v<next>-beta.1` when H-1's demo is ready (§12) |
+| Q10 | Region for data | ✅ **Decided 2026-12-23 (owner):** `europe-west2` (London) for everything that has a region (§6) |
+| Q11 | Retention: inactive accounts, and old project revisions | ✅ **Decided 2026-12-23 (owner):** accounts kept while they exist; after 3 years with no sign-in, two warnings a month apart, then deletion (§8.9). Files stored by content hash; every revision for 30 days, then one a day for a year, named versions for good (§7.1) |
+| Q12 | Old versions: which may write cloud projects; and `/vX.Y/` aliases? | ✅ **Decided 2026-12-23 (owner):** a designer writes a cloud project only if its version rank is at least the last writer's, enforced in the Firestore rules; folder mode opens a newer schema read-only. `/vX.Y/` aliases kept (§7.2, §12) |
+| Q13 | Sign in with Apple | ✅ **Decided 2026-12-23 (owner):** not at launch; added only if beta users ask (§8.2) |
+| Q14 | Does the beta wait for A-1's Arduino sketch export? | ✅ **Decided 2026-12-23 (owner):** yes. The beta programme does not open without a working Arduino sketch download (H10, after A-1 WO2 and WO3), proven by CI compiling a downloaded sketch with `arduino-cli`. The demo may go live sooner (§4, §20) |
+| Q15 | Should the local designer sign in to the account and sync cloud projects? | ✅ **Decided 2026-12-23 (owner):** not in H-1. A later project if beta users ask, starting with one-off import and save rather than sync (§17) |
+| Q16 | Offline use (a service worker) for folder mode | ✅ **Decided 2026-12-23 (owner):** no. Anyone who wants to work locally installs the local designer; the hosted designer has no service worker (§2) |
+| Q17 | Whether Terraform can set the email action URL, and the custom email sender | ✅ **Checked and decided 2026-12-23 (owner):** Terraform can't (only the REST API can). The beta uses Firebase's default sender and templates, with GitHub and Google offered first; our own email sending is a later stage (§8.6, §17) |
+| Q18 | Project naming and the folder: `u8g2gl` folder under the owner's organisation, or no organisation? | ✅ **Decided 2026-12-23 (owner):** a `u8g2gl` folder under the Workspace's organisation, holding `u8g2gl-ops`, `u8g2gl-prod` and `u8g2gl-dev`; deploy accounts have roles on their own project only (§13.1) |
 | Q19 | Terms of use and privacy notice: written by the owner, or drafted for review? | Drafted in WO-H8 for the owner to review. Legal review is the owner's call |
 | Q20 | Tutorials and the hosted designer (agreed with D-1, which is writing them): should tutorials 1–3 start in the hosted designer instead of `npx u8g2gl init`? Should each tutorial have a "start here" link that opens the demo at its first step, and its finished project as a demo sample? Should the tutorial scenarios also run against the static build in CI? | Yes to all three. Tutorial 4 starts locally. Running the scenarios against both builds keeps the hosted path as tested as the local one, in keeping with `docs/tutorials/README.md`'s rule that a tutorial step exists only where a scenario step does |
 
@@ -784,9 +875,11 @@ implementation-planning stage. The project would be **H-1**.
 | H7 | **Project storage:** `DirectoryProjectFileSystem` (Chromium), `CloudProjectFileSystem` with Firestore and Storage, the rules and their emulator tests, conflict handling, backups | H6 |
 | H8 | **Hardening and launch readiness:** security policy measured and tightened, a test that the demo makes no outside requests, the privacy notice and terms, the runbook, a restore test, an end-to-end kill-switch drill | All |
 | H9 | **Docs and specs:** the `[UD-2]` amendment, D-1's tutorial changes, the landing page content | Q3; can start early |
+| H10 | **Download as an Arduino sketch:** the `.ino`, the generated files in A-1 WO3's layout and a README naming the libraries; a CI job that downloads one from the dev build and compiles it with `arduino-cli` for an ESP32 against the release's ZIP library | H3, A-1 WO2 and WO3 |
 
 H3 and H1 can start in parallel. The demo (H1 to H5) can launch before the beta programme (H6 to
-H8), if the owner wants the demo public sooner.
+H8 and H10), if the owner wants the demo public sooner. **The beta programme opens only when H10's
+compile job passes (Q14).**
 
 ---
 
