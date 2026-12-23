@@ -21,8 +21,8 @@
  *              through the stub.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_types.h"
-#include "u8g2gl/u8g2gl_config.h"
+#include "core/u8g2gl_types.h"
+#include "core/u8g2gl_config.h"
 #include "U8g2lib.h"
 
 TEST(Smoke, TypeConstants) {

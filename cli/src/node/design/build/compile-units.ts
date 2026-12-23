@@ -126,7 +126,7 @@ export function frameworkBuildSetup(
   //   5.0.3). It costs a widget author the warning, so it is a candidate to
   //   drop from every build together.
   // The framework's units define U8G2GL_EDITOR, which adds the editor API's
-  // declarations and src/u8g2gl_editor.cpp's definitions and changes nothing
+  // declarations and src/editor/u8g2gl_editor.cpp's definitions and changes nothing
   // else: no other runtime header tests it, so the runtime objects the editor
   // links are the ones a firmware build would compile, plus that unit.
   const cxxBase = (config: string, editor: boolean, extraIncludes: readonly string[]): string[] => [

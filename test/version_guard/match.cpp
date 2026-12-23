@@ -16,7 +16,7 @@
  * Description: Built only by the CTest VersionGuard.MatchingSchemaMajorCompiles
  *              (EXCLUDE_FROM_ALL); never linked into the test suite.
  */
-#include "u8g2gl/u8g2gl_version.h"
+#include "core/u8g2gl_version.h"
 
 U8G2GL_REQUIRE_SCHEMA_VERSION(U8G2GL_SCHEMA_VERSION_MAJOR, U8G2GL_SCHEMA_VERSION_MINOR);
 

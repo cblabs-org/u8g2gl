@@ -16,10 +16,10 @@
  * Description: GoogleTest cases against the U8G2 stub with a counting callback.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_subject.h"
-#include "u8g2gl/u8g2gl_timer.h"
-#include "u8g2gl/u8g2gl_types.h"
+#include "core/u8g2gl_core.h"
+#include "binding/u8g2gl_subject.h"
+#include "timing/u8g2gl_timer.h"
+#include "core/u8g2gl_types.h"
 #include "U8g2lib.h"
 
 #include <cstdint>

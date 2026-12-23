@@ -19,9 +19,9 @@
  *              u8g2gl_switch.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_switch.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_types.h"
+#include "widgets/switch/u8g2gl_switch.h"
+#include "core/u8g2gl_obj.h"
+#include "core/u8g2gl_types.h"
 #include "U8g2lib.h"
 #include <iostream>
 #include <string>

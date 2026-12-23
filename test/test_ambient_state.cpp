@@ -38,10 +38,10 @@
 
 #include <cstring>
 
-#include "u8g2gl/u8g2gl_clock.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_xbm.h"
+#include "widgets/clock/u8g2gl_clock.h"
+#include "core/u8g2gl_core.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "widgets/xbm/u8g2gl_xbm.h"
 
 namespace {
 

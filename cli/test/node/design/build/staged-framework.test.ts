@@ -69,7 +69,7 @@ describe('the staged framework', () => {
     for (const file of [...sources.runtime, ...sources.display, ...sources.bridge, ...sources.harness, ...sources.u8g2]) {
       expect(relative(staged, file).startsWith('..'), file).toBe(false);
     }
-    expect(copied).toEqual(expect.arrayContaining(['CMakeLists.txt', 'wasm/CMakeLists.txt', 'extern/u8g2/csrc/u8g2_fonts.c', 'src/u8g2gl_internal.h']));
+    expect(copied).toEqual(expect.arrayContaining(['CMakeLists.txt', 'wasm/CMakeLists.txt', 'extern/u8g2/csrc/u8g2_fonts.c', 'src/core/u8g2gl_private.h']));
   });
 
   it('carries no test, fixture or tool the builds do not read', () => {

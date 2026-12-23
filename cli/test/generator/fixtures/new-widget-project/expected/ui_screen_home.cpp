@@ -6,7 +6,7 @@
 
 #include "ui.hpp"
 
-#include "u8g2gl/u8g2gl_obj.h"
+#include "core/u8g2gl_obj.h"
 #include "wd_new_cpp.hpp"
 #include "wd_new_hybrid.hpp"
 

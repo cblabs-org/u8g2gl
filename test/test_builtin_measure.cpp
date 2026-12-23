@@ -32,11 +32,11 @@
 #include <array>
 #include <cstring>
 
-#include "u8g2gl/u8g2gl_button.h"
-#include "u8g2gl/u8g2gl_clock.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_progress_bar.h"
-#include "u8g2gl/u8g2gl_tree.h"
+#include "widgets/button/u8g2gl_button.h"
+#include "widgets/clock/u8g2gl_clock.h"
+#include "core/u8g2gl_core.h"
+#include "widgets/progress_bar/u8g2gl_progress_bar.h"
+#include "core/u8g2gl_tree.h"
 
 namespace {
 

@@ -27,7 +27,7 @@
 
 #include "editor_host.h"
 #include "fixture_u8g2_fonts.h"
-#include "u8g2gl/u8g2gl_editor.h"
+#include "editor/u8g2gl_editor.h"
 #include "wd_meter.hpp"
 #include "wd_pair.hpp"
 

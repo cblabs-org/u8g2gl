@@ -95,7 +95,7 @@ export const SUBJECT_READ_SUFFIX = '.get()';
  * exactly as the object path clamps it — into `int16_t`, after the container
  * origin is added (§7.2) — instead of wrapping in whatever narrower parameter
  * the draw function takes. Spelling the call through the helper the object
- * path's bindings use (`include/u8g2gl/u8g2gl_coord.h`) makes that one clamp
+ * path's bindings use (`src/core/u8g2gl_coord.h`) makes that one clamp
  * rather than two that agree, which is what keeps realisation unobservable
  * ([D-18], PR-4R WO4). The editor host clamps with the same helper.
  *

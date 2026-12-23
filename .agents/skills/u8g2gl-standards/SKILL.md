@@ -55,7 +55,7 @@ Three distinct bodies of code, with different rules:
 
 | Code | Language | Runs on | Standard |
 |---|---|---|---|
-| Runtime library (`include/`, `src/`) | C++17 | ESP32/RP2040/STM32 **and** Wasm | [cpp.md](references/cpp.md) |
+| Runtime library (`src/`, by module: cpp.md §3) | C++17 | ESP32/RP2040/STM32 **and** Wasm | [cpp.md](references/cpp.md) |
 | CLI and generator | TypeScript | Node **and** browser | [typescript.md](references/typescript.md) |
 | Designer | TypeScript + React | Browser | [typescript.md](references/typescript.md) |
 

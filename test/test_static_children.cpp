@@ -32,11 +32,11 @@
 #include "U8g2lib.h"
 #include "editor_host.h"
 #include "fixture_u8g2_fonts.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_editor.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_rows.h"
-#include "u8g2gl/u8g2gl_tree.h"
+#include "core/u8g2gl_core.h"
+#include "editor/u8g2gl_editor.h"
+#include "core/u8g2gl_obj.h"
+#include "binding/u8g2gl_rows.h"
+#include "core/u8g2gl_tree.h"
 #include "wd_service_list.hpp"
 
 #include <cstring>

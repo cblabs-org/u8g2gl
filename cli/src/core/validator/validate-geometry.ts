@@ -729,7 +729,7 @@ function checkDrawnAxis(
 // not catch this: the bounding box of the corners never leaves the box.
 //
 // The runtime clamps to the same bound at draw time
-// (`u8g2gl_coord_corner_radius()`, include/u8g2gl/u8g2gl_coord.h), which is
+// (`u8g2gl_coord_corner_radius()`, src/core/u8g2gl_coord.h), which is
 // what covers a bound width or height, known only at run time and not judged
 // here. This check exists so a literal the author can fix is reported to them
 // rather than silently clamped.

@@ -65,7 +65,21 @@ import type { ElementArgDef, PropDef } from '../../schema/widget-manifest.js';
 import { isStyleAttribute } from '../../schema/globals.js';
 import { FLAG_COMPARISONS, namedStyles, staticChildrenOf, type EventChild, type WidgetNode } from '../../schema/widget-node.js';
 import { eventsOf } from '../../schema/input-model.js';
-import { isHybrid, ROOT_CLASS_MANIFEST, viewMembers, type EffectiveManifest, type ManifestRegistry } from '../../manifest/index.js';
+import {
+  frameworkHeader,
+  isHybrid,
+  ROOT_CLASS_MANIFEST,
+  viewMembers,
+  type EffectiveManifest,
+  type ManifestRegistry,
+} from '../../manifest/index.js';
+
+/**
+ * The header a composite's container class (u8g2gl_obj) is declared in. A
+ * composite has no manifest of its own class to read the path from, so the
+ * base object's place is named once, here (core/, [D-23]).
+ */
+const ROOT_CLASS_HEADER = 'core/u8g2gl_obj.h';
 import { geometryBindingFor, type ResolvedElement, type ResolvedScreen } from '../../resolver/index.js';
 import {
   elementHandleIdentifier,
@@ -339,19 +353,20 @@ export function originContainer(
  * By [D-12] an element's tag *is* its class — except a composite, whose
  * container is a plain `u8g2gl_obj` (§13.12, corrected): a composite has no C++
  * of its own (§6.4). A layout + C++ widget does: its tag is its author's class,
- * which derives from the generated `<tag>_view` (§6.5). A framework class's
- * header is `u8g2gl/<tag>.h`; a project class's is `<tag>.hpp`, beside its
- * manifest, as §6.5 lays a custom element out.
+ * which derives from the generated `<tag>_view` (§6.5). Every class's header
+ * sits beside its manifest: a framework class's is wherever its manifest is in
+ * the runtime's src/ (frameworkHeader(), [D-23]), and a project class's is
+ * `<tag>.hpp`, as §6.5 lays a custom element out.
  *
  * @param manifest The element's effective manifest.
  * @return The class name and its `#include` line.
  */
 export function classOf(manifest: EffectiveManifest): { readonly name: string; readonly include: string } {
   if (manifest.declared.view !== undefined && !isHybrid(manifest.declared)) {
-    return { name: ROOT_CLASS_MANIFEST, include: `#include "u8g2gl/${ROOT_CLASS_MANIFEST}.h"` };
+    return { name: ROOT_CLASS_MANIFEST, include: `#include "${ROOT_CLASS_HEADER}"` };
   }
   return manifest.origin === 'framework'
-    ? { name: manifest.name, include: `#include "u8g2gl/${manifest.name}.h"` }
+    ? { name: manifest.name, include: `#include "${frameworkHeader(manifest.declared)}"` }
     : { name: manifest.name, include: `#include "${manifest.name}.hpp"` };
 }
 

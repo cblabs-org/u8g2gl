@@ -7,7 +7,7 @@
  * Purpose: Writes the element reference, `docs/reference/elements/`, from the
  *          sources the CLI itself reads, so the pages cannot drift from what
  *          `validate` accepts (D-1 principle 1). One page per built-in element
- *          comes from its manifest (`include/u8g2gl/manifests/*.xml`), read by
+ *          comes from its manifest (under `src/`, beside its class), read by
  *          the CLI's own manifest parser and registry, so inheritance through
  *          `extends` is resolved exactly as the validator resolves it.
  *          `common.md`, the attributes every element shares, comes from the
@@ -47,9 +47,10 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { manifestPaths, RUNTIME_SRC } from './runtime-manifests.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const MANIFEST_DIR = join(REPO_ROOT, 'include', 'u8g2gl', 'manifests');
+// The manifests are found by runtime-manifests.mjs: they sit beside their classes in src/ ([D-23]).
 const CLI_CORE = join(REPO_ROOT, 'cli', 'dist', 'core');
 
 /** Where the generated pages are written. */
@@ -300,7 +301,8 @@ export async function loadCli() {
  * @brief Every built-in element, parsed and resolved as the CLI resolves it.
  *
  * @param cli The modules from loadCli().
- * @return `{ filename, effective }` per manifest, in code-unit order of name.
+ * @return `{ filename, path, effective }` per manifest, in code-unit order of
+ *         name: `path` under src/, `filename` its last part.
  * @throws Error when a manifest fails to parse: a broken framework manifest is
  *         a defect to fix, never a page to skip.
  */
@@ -308,10 +310,8 @@ export function loadElements(cli) {
   // --- Step 1: Read the manifests from the source tree, not the CLI's bundle ---
   // The bundle is a copy of these files; documenting the source means a page
   // follows a manifest edit before the bundle is rebuilt.
-  const filenames = readdirSync(MANIFEST_DIR)
-    .filter((name) => name.endsWith('.xml'))
-    .sort();
-  const texts = filenames.map((filename) => ({ filename, xml: readFileSync(join(MANIFEST_DIR, filename), 'utf8') }));
+  const paths = manifestPaths();
+  const texts = paths.map((path) => ({ path, xml: readFileSync(join(RUNTIME_SRC, path), 'utf8') }));
 
   // --- Step 2: Parse and resolve through the CLI's own parser and registry ---
   const { manifests, diagnostics } = cli.manifest.parseFrameworkManifests(texts);
@@ -322,10 +322,10 @@ export function loadElements(cli) {
   }
 
   // --- Step 3: Pair each element with its file, in name order ---
-  const fileOf = new Map(manifests.map((m, i) => [m.name, filenames[i]]));
+  const pathOf = new Map(manifests.map((m, i) => [m.name, paths[i]]));
   return [...registry.tags]
     .sort(compareCodeUnits)
-    .map((tag) => ({ filename: fileOf.get(tag), effective: registry.get(tag) }));
+    .map((tag) => ({ filename: pathOf.get(tag).split('/').pop(), path: pathOf.get(tag), effective: registry.get(tag) }));
 }
 
 // compareCodeUnits
@@ -415,7 +415,7 @@ function propTable(props, cli) {
 // kindRows
 // The facts table under a page's title: palette entry, how it is realised, source.
 function kindRows(element, cli) {
-  const { effective, filename } = element;
+  const { effective, path } = element;
   const drawing = cli.manifest.isDrawingElement(effective.declared);
   const drawFunctions = [...new Set(effective.declared.api.props.map((p) => p.draw).filter((d) => d !== undefined))];
   const rows = ['| | |', '|---|---|'];
@@ -436,7 +436,12 @@ function kindRows(element, cli) {
       `| Kind | Class ${code(effective.name)}, the base every class-backed element extends; an object when something must hold on to it ([§6.1](${SPEC}#61-how-an-element-is-realised)) |`,
     );
   }
-  rows.push(`| Manifest | [${code(`include/u8g2gl/manifests/${filename}`)}](../../../include/u8g2gl/manifests/${filename}) |`);
+  rows.push(`| Manifest | [${code(`src/${path}`)}](../../../src/${path}) |`);
+  if (!drawing) {
+    // Where the class is declared: beside its manifest ([D-23]), as generated code includes it.
+    const header = cli.manifest.frameworkHeader(effective.declared);
+    rows.push(`| Header | [${code(`src/${header}`)}](../../../src/${header}) |`);
+  }
   return rows;
 }
 
@@ -644,11 +649,11 @@ function exampleSection(element) {
 // renderElement
 // One element's page.
 function renderElement(element, cli) {
-  const { effective, filename } = element;
+  const { effective, path } = element;
   const api = effective.declared.api;
   const title = api.label !== undefined ? `\`<${effective.name}>\` — ${api.label}` : `\`<${effective.name}>\``;
   return [
-    ...header(`include/u8g2gl/manifests/${filename}`),
+    ...header(`src/${path}`),
     `# ${title}`,
     '',
     oneLine(api.description),
@@ -681,7 +686,7 @@ function renderIndex(elements) {
     byCategory.set(category, [...(byCategory.get(category) ?? []), element]);
   }
   const lines = [
-    ...header('include/u8g2gl/manifests/'),
+    ...header('the manifests under src/'),
     '# Built-in elements',
     '',
     'Every element U8G2GL ships, one page each, generated from its manifest. The attributes every element shares are in [common attributes](common.md).',

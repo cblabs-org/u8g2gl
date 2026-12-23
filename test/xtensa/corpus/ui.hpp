@@ -16,9 +16,9 @@
 // --- Runtime (§13.7) ---
 #include <cstdint>
 
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_style.h"
-#include "u8g2gl/u8g2gl_subject.h"
+#include "core/u8g2gl_core.h"
+#include "style/u8g2gl_style.h"
+#include "binding/u8g2gl_subject.h"
 
 // --- Flash storage (§14.2) ---
 // PROGMEM exists only on AVR, and this runtime also builds for 32-bit

@@ -308,7 +308,7 @@ describe('U8G2GL CLI End-to-End Integration', () => {
       mkdirSync(join(dir, 'widgets/u8g2gl_label'), { recursive: true });
       writeFileSync(
         join(dir, 'widgets/u8g2gl_label/u8g2gl_label.xml'),
-        readFileSync(resolve(__dirname, '../../../include/u8g2gl/manifests/u8g2gl_label.xml'), 'utf-8'),
+        readFileSync(resolve(__dirname, '../../../src/widgets/label/u8g2gl_label.xml'), 'utf-8'),
       );
 
       const res = await runCliSubprocess(['validate', dir, '--json']);
@@ -323,12 +323,12 @@ describe('U8G2GL CLI End-to-End Integration', () => {
       expect(shadow).toBeDefined();
       expect(shadow?.file).toBe('widgets/u8g2gl_label/u8g2gl_label.xml');
       expect(shadow?.message).toContain('widgets/u8g2gl_label/u8g2gl_label.xml');
-      expect(shadow?.message).toContain('u8g2gl/manifests/u8g2gl_label.xml');
+      expect(shadow?.message).toContain('u8g2gl/src/widgets/label/u8g2gl_label.xml');
     });
 
     // --- PR-04 WO5a: WO1 F5, single-file validation of a framework manifest ---
     it('validates a single framework manifest file without reporting it as shadowing itself', async () => {
-      const labelManifest = resolve(__dirname, '../../../include/u8g2gl/manifests/u8g2gl_label.xml');
+      const labelManifest = resolve(__dirname, '../../../src/widgets/label/u8g2gl_label.xml');
       const res = await runCliSubprocess(['validate', labelManifest, '--json']);
       const parsed = JSON.parse(res.stdout) as {
         diagnostics: Array<{ code: string; file: string }>;
@@ -345,7 +345,7 @@ describe('U8G2GL CLI End-to-End Integration', () => {
       mkdirSync(join(dir, 'widgets/u8g2gl_label'), { recursive: true });
       writeFileSync(
         copy,
-        readFileSync(resolve(__dirname, '../../../include/u8g2gl/manifests/u8g2gl_label.xml'), 'utf-8'),
+        readFileSync(resolve(__dirname, '../../../src/widgets/label/u8g2gl_label.xml'), 'utf-8'),
       );
 
       const res = await runCliSubprocess(['validate', copy, '--json']);

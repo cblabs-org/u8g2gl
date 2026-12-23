@@ -12,17 +12,17 @@
 
 #include <new>
 
-#include "u8g2gl/u8g2gl_button.h"
-#include "u8g2gl/u8g2gl_clock.h"
-#include "u8g2gl/u8g2gl_draw.h"
-#include "u8g2gl/u8g2gl_editor.h"
-#include "u8g2gl/u8g2gl_glyph.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_progress_bar.h"
-#include "u8g2gl/u8g2gl_switch.h"
-#include "u8g2gl/u8g2gl_xbm.h"
+#include "core/u8g2gl_obj.h"
+#include "draw/u8g2gl_draw.h"
+#include "editor/u8g2gl_editor.h"
 #include "wd_service_list.hpp"
+#include "widgets/button/u8g2gl_button.h"
+#include "widgets/clock/u8g2gl_clock.h"
+#include "widgets/glyph/u8g2gl_glyph.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "widgets/progress_bar/u8g2gl_progress_bar.h"
+#include "widgets/switch/u8g2gl_switch.h"
+#include "widgets/xbm/u8g2gl_xbm.h"
 
 // --- u8g2gl_button: class (framework, extends u8g2gl_obj) ---
 static const u8g2gl_editor_property ui_editor_u8g2gl_button_properties[] = {

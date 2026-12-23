@@ -80,7 +80,7 @@ function writeVersions(repo, { runtime, cli, stamp = runtime, cmake = runtime, h
   const [major, minor, patch] = header.split('.');
   put(
     repo,
-    'include/u8g2gl/u8g2gl_version.h',
+    'src/core/u8g2gl_version.h',
     `#define U8G2GL_VERSION_MAJOR ${major}\n#define U8G2GL_VERSION_MINOR ${minor}\n#define U8G2GL_VERSION_PATCH ${patch}\n`,
   );
   put(repo, 'cli/package.json', JSON.stringify({ name: 'u8g2gl', version: cli }, null, 2) + '\n');
@@ -286,7 +286,7 @@ describe('check refuses', () => {
     git(repo, 'tag', 'runtime-v0.12.0');
     assertRefused(
       run(repo, 'check', 'runtime-v0.12.0'),
-      /the tag's core is 0\.12\.0, but library\.json, CMakeLists\.txt and include\/u8g2gl\/u8g2gl_version\.h say 0\.11\.1/,
+      /the tag's core is 0\.12\.0, but library\.json, CMakeLists\.txt and src\/core\/u8g2gl_version\.h say 0\.11\.1/,
     );
   });
 
@@ -298,7 +298,7 @@ describe('check refuses', () => {
     assertRefused(
       run(repo, 'check', 'runtime-v0.11.1-dev.1'),
       /library\.json says 0\.11\.1, CMakeLists\.txt says 0\.11\.2/,
-      /library\.json says 0\.11\.1, include\/u8g2gl\/u8g2gl_version\.h says 0\.11\.0/,
+      /library\.json says 0\.11\.1, src\/core\/u8g2gl_version\.h says 0\.11\.0/,
     );
   });
 
@@ -309,7 +309,7 @@ describe('check refuses', () => {
     git(repo, 'tag', 'cli-v0.15.2-beta.1');
     assertRefused(
       run(repo, 'check', 'cli-v0.15.2-beta.1'),
-      /cli\/src\/data\/runtime-version\.json says runtime 0\.11\.0, which lags include\/u8g2gl\/u8g2gl_version\.h's 0\.11\.1/,
+      /cli\/src\/data\/runtime-version\.json says runtime 0\.11\.0, which lags src\/core\/u8g2gl_version\.h's 0\.11\.1/,
     );
   });
 

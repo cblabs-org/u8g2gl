@@ -6,7 +6,7 @@
 
 #include "ui.hpp"
 
-#include "u8g2gl/u8g2gl_obj.h"
+#include "core/u8g2gl_obj.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static u8g2gl_obj ui_obj_outer;  // 0

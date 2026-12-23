@@ -6,9 +6,9 @@
 
 #include "ui.hpp"
 
-#include "u8g2gl/u8g2gl_button.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_switch.h"
+#include "widgets/button/u8g2gl_button.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "widgets/switch/u8g2gl_switch.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static u8g2gl_button ui_obj_btn_display;  // 0

@@ -20,7 +20,7 @@
  *              message. The floor is one patch above this runtime's, written as
  *              an expression so it needs no editing at a version bump.
  */
-#include "u8g2gl/u8g2gl_version.h"
+#include "core/u8g2gl_version.h"
 
 U8G2GL_REQUIRE_RUNTIME_AT_LEAST(U8G2GL_VERSION_MAJOR, U8G2GL_VERSION_MINOR, U8G2GL_VERSION_PATCH + 1);
 

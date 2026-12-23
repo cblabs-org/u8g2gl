@@ -40,10 +40,10 @@
 #include <array>
 #include <cstring>
 
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_style.h"
-#include "u8g2gl/u8g2gl_tree.h"
+#include "core/u8g2gl_core.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "style/u8g2gl_style.h"
+#include "core/u8g2gl_tree.h"
 
 namespace {
 

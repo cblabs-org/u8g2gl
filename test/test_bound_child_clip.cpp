@@ -36,11 +36,11 @@
 
 #include <U8g2lib.h>
 
-#include "u8g2gl/u8g2gl_coord.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_draw.h"
-#include "u8g2gl/u8g2gl_progress_bar.h"
-#include "u8g2gl/u8g2gl_subject.h"
+#include "core/u8g2gl_coord.h"
+#include "core/u8g2gl_core.h"
+#include "draw/u8g2gl_draw.h"
+#include "widgets/progress_bar/u8g2gl_progress_bar.h"
+#include "binding/u8g2gl_subject.h"
 
 namespace {
 

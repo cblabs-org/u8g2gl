@@ -158,7 +158,7 @@ export interface ScreenEmitInput {
 }
 
 /** The runtime header declaring `u8g2gl_rows`, which a unit with collection storage needs. */
-const ROWS_HEADER = '#include "u8g2gl/u8g2gl_rows.h"';
+const ROWS_HEADER = '#include "binding/u8g2gl_rows.h"';
 
 // storageLines
 // One collection's storage as its unit declares it: the derivation §18
@@ -210,7 +210,7 @@ function attachLine(storage: CollectionStorage): string | undefined {
 }
 
 /** The runtime header declaring `u8g2gl_draw_*` (§6.2). */
-const DRAW_HEADER = '#include "u8g2gl/u8g2gl_draw.h"';
+const DRAW_HEADER = '#include "draw/u8g2gl_draw.h"';
 
 /**
  * The runtime header declaring `u8g2gl_coord_bound()`, which every bound integer
@@ -221,7 +221,7 @@ const DRAW_HEADER = '#include "u8g2gl/u8g2gl_draw.h"';
  * `u8g2gl_draw.h` deliberately does not include it — it forward-declares U8G2
  * rather than pull in `U8g2lib.h`, which this header needs.
  */
-const COORD_HEADER = '#include "u8g2gl/u8g2gl_coord.h"';
+const COORD_HEADER = '#include "core/u8g2gl_coord.h"';
 
 /** `ui_screen_home.cpp` (§13.7). */
 export function screenUnitPath(screen: string): string {

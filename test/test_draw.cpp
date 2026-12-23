@@ -22,7 +22,7 @@
  *              ellipse, hline, line, pixel, triangle and vline.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_draw.h"
+#include "draw/u8g2gl_draw.h"
 #include "U8g2lib.h"
 
 #include <string>

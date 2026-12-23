@@ -26,7 +26,7 @@ import { CURRENT_SCHEMA, CURRENT_SCHEMA_VERSION } from '../../src/core/schema/sc
 import { loadProject } from '../../src/node/load-project.js';
 
 const fixtureDir = resolve(__dirname, 'fixtures/emit-project');
-const versionHeader = resolve(__dirname, '../../../include/u8g2gl/u8g2gl_version.h');
+const versionHeader = resolve(__dirname, '../../../src/core/u8g2gl_version.h');
 
 /** The fixture generated as if its `u8g2gl.xml` declared `schema`. */
 async function generateAs(schema: string): Promise<ReturnType<typeof generate>> {

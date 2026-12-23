@@ -29,8 +29,8 @@
  *              not asserted here.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_button.h"
-#include "u8g2gl/u8g2gl_switch.h"
+#include "widgets/button/u8g2gl_button.h"
+#include "widgets/switch/u8g2gl_switch.h"
 #include "U8g2lib.h"
 
 namespace {

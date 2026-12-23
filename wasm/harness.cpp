@@ -86,8 +86,8 @@
 #include "harness.h"
 #include "memory_display.h"
 #include "sample_clock.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_input.h"
+#include "core/u8g2gl_core.h"
+#include "input/u8g2gl_input.h"
 
 // The sample set the test run checks, applied as an application applies data:
 // defined by the design server's sample-set unit beside the screen table, and

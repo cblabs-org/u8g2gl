@@ -42,7 +42,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "u8g2gl/u8g2gl_rows.h"
+#include "binding/u8g2gl_rows.h"
 #include "wd_headlines_view.hpp"
 
 /**

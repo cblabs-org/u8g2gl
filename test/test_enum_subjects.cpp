@@ -30,9 +30,9 @@
 #include <U8g2lib.h>
 
 #include "ui.hpp"
-#include "u8g2gl/u8g2gl_glyph.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_progress_bar.h"
+#include "widgets/glyph/u8g2gl_glyph.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "widgets/progress_bar/u8g2gl_progress_bar.h"
 
 namespace {
 

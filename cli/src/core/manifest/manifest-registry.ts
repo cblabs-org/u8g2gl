@@ -89,7 +89,7 @@ export interface EffectiveManifest extends WidgetManifest {
  * rule.
  */
 export interface ManifestRegistryInput {
-  /** Manifests shipped with the framework (bundled from include/u8g2gl/manifests/). */
+  /** Manifests shipped with the framework (bundled from the runtime's src/, each beside its class). */
   readonly framework: readonly WidgetManifest[];
   /** Manifests found in the project's own widgets/ directory. */
   readonly project: readonly WidgetManifest[];

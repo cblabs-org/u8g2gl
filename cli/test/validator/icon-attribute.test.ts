@@ -228,7 +228,7 @@ describe('validating icon (schema 0.6)', () => {
   it('holds the framework’s own manifests to the icon set all the same', () => {
     const framework = manifestOf(
       '<widget name="wd_shipped" extends="u8g2gl_obj"><api icon="not-an-icon-at-all" /></widget>',
-      'u8g2gl/manifests/wd_shipped.xml',
+      'u8g2gl/src/widgets/wd_shipped/wd_shipped.xml',
     );
     expect(iconDiagnostics(projectWith('0.6', [], [framework])).map((d) => d.code)).toEqual([
       DIAGNOSTIC_CODES.INVALID_ICON,
@@ -277,7 +277,7 @@ describe('schema versions and icon (§15.4)', () => {
   it('does not hold the framework’s own manifests to a 0.5 project’s version', () => {
     const framework = manifestOf(
       '<widget name="wd_shipped" extends="u8g2gl_obj"><api icon="gauge" /></widget>',
-      'u8g2gl/manifests/wd_shipped.xml',
+      'u8g2gl/src/widgets/wd_shipped/wd_shipped.xml',
     );
     expect(iconDiagnostics(projectWith('0.5', [], [framework]))).toEqual([]);
     // The same manifest as a project's own is held to the version.

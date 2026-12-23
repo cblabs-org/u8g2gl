@@ -404,82 +404,82 @@
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_box.xml",
+      "file": "src/draw/u8g2gl_box.xml",
       "sha256": "caf6e859da841676ff27b583a2f55410c1c613db7b44fcd1fd8e69550cb925ba",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_button.xml",
+      "file": "src/widgets/button/u8g2gl_button.xml",
       "sha256": "5e92b5bb9b0e8b29059664723976e9d31bbb1640ddba64cf11b3e94d17bc95d5",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_circle.xml",
+      "file": "src/draw/u8g2gl_circle.xml",
       "sha256": "2ecc7b07a7f69f636f431e671ec5e923f2996258e1e563d079b888df416a10b7",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_clock.xml",
+      "file": "src/widgets/clock/u8g2gl_clock.xml",
       "sha256": "2d3e19631ae771af56cc8bbe9193cf0d981efc99e1ef9d5b59e40b2042732b79",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_ellipse.xml",
+      "file": "src/draw/u8g2gl_ellipse.xml",
       "sha256": "091c16e6497ff1825cab9fc61e157e016d2cc0412d6b91064b317844f35d4e1f",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_glyph.xml",
+      "file": "src/widgets/glyph/u8g2gl_glyph.xml",
       "sha256": "1d613f04ab8a0bcd258873426ba6bd9c639e1300e87983acdecaa437c323ac37",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_hline.xml",
+      "file": "src/draw/u8g2gl_hline.xml",
       "sha256": "2b17dd65f23c3d784d3a7a5779ed948d1469e80336f17b9f786df358a1bf37cf",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_label.xml",
+      "file": "src/widgets/label/u8g2gl_label.xml",
       "sha256": "292820d2cccdc6f3ee419dfa29f186982d12385a46d0f568a6c9f4458b75172f",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_line.xml",
+      "file": "src/draw/u8g2gl_line.xml",
       "sha256": "49a43023c1bbb5a5cf9b8f468678ead316515e60fe92d62fa3ae988f9e3ef64e",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_obj.xml",
+      "file": "src/core/u8g2gl_obj.xml",
       "sha256": "357c01650acf3736a3ded825de6b92ae5922566e7ba4025155b8ecf2ae55448d",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_pixel.xml",
+      "file": "src/draw/u8g2gl_pixel.xml",
       "sha256": "8459fc5ee66edc6dda9e29a0779e302294cac5cbc12f4e0a2f8d36b61e533333",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_progress_bar.xml",
+      "file": "src/widgets/progress_bar/u8g2gl_progress_bar.xml",
       "sha256": "99f17ef64f4f67e692dac25549346db52cc11cdc0cc287222b57dd511ee0c3d3",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_switch.xml",
+      "file": "src/widgets/switch/u8g2gl_switch.xml",
       "sha256": "319a33435e5b308d9daca385301c9fbd852767d2f9d7d71f4f0938c8bbb896f8",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_triangle.xml",
+      "file": "src/draw/u8g2gl_triangle.xml",
       "sha256": "b1d25d616867964d39cfc651e0ec655e36061a5b6865348f125404efd73d79d2",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_vline.xml",
+      "file": "src/draw/u8g2gl_vline.xml",
       "sha256": "1b5e4f14ddc68c00fc8d2fa045b0f4bca69e6ec9f265bb9f8dff696d2ef17147",
       "diagnostics": []
     },
     {
-      "file": "include/u8g2gl/manifests/u8g2gl_xbm.xml",
+      "file": "src/widgets/xbm/u8g2gl_xbm.xml",
       "sha256": "f9a9c87321e16eabfb3fd8683a09ad6d6df092a47761f1fe38bdf9532f013f74",
       "diagnostics": []
     },

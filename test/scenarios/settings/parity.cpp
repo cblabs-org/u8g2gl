@@ -43,7 +43,7 @@
 #include "editor_host.h"
 #include "scenario_parity.h"
 #include "scenario_u8g2_fonts.h"
-#include "u8g2gl/u8g2gl_editor.h"
+#include "editor/u8g2gl_editor.h"
 
 /** The Units item's press, as an application defines it: nothing to do here. */
 void on_units_pressed(u8g2gl_obj& target, u8g2gl_trigger_t trigger) {

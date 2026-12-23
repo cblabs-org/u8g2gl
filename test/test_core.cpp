@@ -18,14 +18,14 @@
  *              state, clip calls and buffer operations.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_tree.h"
-#include "u8g2gl/u8g2gl_types.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_progress_bar.h"
-#include "u8g2gl/u8g2gl_style.h"
-#include "u8g2gl/u8g2gl_subject.h"
-#include "u8g2gl/u8g2gl_timer.h"
+#include "core/u8g2gl_core.h"
+#include "core/u8g2gl_tree.h"
+#include "core/u8g2gl_types.h"
+#include "core/u8g2gl_obj.h"
+#include "widgets/progress_bar/u8g2gl_progress_bar.h"
+#include "style/u8g2gl_style.h"
+#include "binding/u8g2gl_subject.h"
+#include "timing/u8g2gl_timer.h"
 #include "U8g2lib.h"
 #include <iostream>
 #include <string>

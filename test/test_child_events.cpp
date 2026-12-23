@@ -43,13 +43,13 @@
 #include <cstring>
 #include <vector>
 
-#include "u8g2gl/u8g2gl_button.h"
-#include "u8g2gl/u8g2gl_clock.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_input.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_progress_bar.h"
-#include "u8g2gl/u8g2gl_switch.h"
+#include "widgets/button/u8g2gl_button.h"
+#include "widgets/clock/u8g2gl_clock.h"
+#include "core/u8g2gl_core.h"
+#include "input/u8g2gl_input.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "widgets/progress_bar/u8g2gl_progress_bar.h"
+#include "widgets/switch/u8g2gl_switch.h"
 
 namespace {
 

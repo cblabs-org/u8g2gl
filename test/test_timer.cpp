@@ -18,9 +18,9 @@
  *              destructor unlinks it and no test can leak a timer into the next.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_timer.h"
-#include "u8g2gl/u8g2gl_types.h"
+#include "core/u8g2gl_core.h"
+#include "timing/u8g2gl_timer.h"
+#include "core/u8g2gl_types.h"
 
 #include <cstdint>
 

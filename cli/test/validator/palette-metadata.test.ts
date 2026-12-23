@@ -261,7 +261,7 @@ describe('schema versions (§15.4)', () => {
     // the CLI shipped it, and the 0.4 project did not write it.
     const framework = manifestOf(
       '<widget name="wd_shipped" extends="u8g2gl_obj"><api label="Shipped" /></widget>',
-      'u8g2gl/manifests/wd_shipped.xml',
+      'u8g2gl/src/widgets/wd_shipped/wd_shipped.xml',
     );
     expect(metadataDiagnostics(projectWith('0.4', [], [framework]))).toEqual([]);
     // The same manifest as a project's own is held to the version.
@@ -273,7 +273,7 @@ describe('schema versions (§15.4)', () => {
   it('holds the framework’s own manifests to the limits all the same', () => {
     const framework = manifestOf(
       '<widget name="wd_shipped" extends="u8g2gl_obj"><api label="" /></widget>',
-      'u8g2gl/manifests/wd_shipped.xml',
+      'u8g2gl/src/widgets/wd_shipped/wd_shipped.xml',
     );
     expect(metadataDiagnostics(projectWith('0.5', [], [framework])).map((d) => d.code)).toEqual([
       DIAGNOSTIC_CODES.INVALID_PALETTE_METADATA,

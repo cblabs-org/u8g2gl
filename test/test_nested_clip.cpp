@@ -33,9 +33,9 @@
 
 #include <U8g2lib.h>
 
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_draw.h"
-#include "u8g2gl/u8g2gl_tree.h"
+#include "core/u8g2gl_core.h"
+#include "draw/u8g2gl_draw.h"
+#include "core/u8g2gl_tree.h"
 
 namespace {
 

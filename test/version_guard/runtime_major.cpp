@@ -17,7 +17,7 @@
  *              message. The minor is this runtime's own, so the major alone
  *              causes the refusal.
  */
-#include "u8g2gl/u8g2gl_version.h"
+#include "core/u8g2gl_version.h"
 
 U8G2GL_REQUIRE_RUNTIME_VERSION(U8G2GL_VERSION_MAJOR + 1, U8G2GL_VERSION_MINOR);
 

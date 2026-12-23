@@ -73,9 +73,9 @@ describe('the display contract in ui.hpp (design_spec §16)', () => {
     expect(includes).toEqual([
       '#include "u8g2gl_generated_config.h"',
       '#include <cstdint>',
-      '#include "u8g2gl/u8g2gl_core.h"',
-      '#include "u8g2gl/u8g2gl_style.h"',
-      '#include "u8g2gl/u8g2gl_subject.h"',
+      '#include "binding/u8g2gl_subject.h"',
+      '#include "core/u8g2gl_core.h"',
+      '#include "style/u8g2gl_style.h"',
     ]);
     expect(header).not.toMatch(/#ifndef U8G2GL_TARGET_/);
     expect(header).toContain('bool ui_display_matches(U8G2& display);');

@@ -125,9 +125,9 @@ describe('layout + C++ widgets: the generated base class and init (design_spec Â
       'wd_meter* inner = nullptr;  // <wd_meter name="inner">, line 11',
     ]);
     expect(lines('wd_pair_view.hpp', '#include')).toEqual([
-      '#include "u8g2gl/u8g2gl_label.h"',
-      '#include "u8g2gl/u8g2gl_obj.h"',
+      '#include "core/u8g2gl_obj.h"',
       '#include "wd_meter.hpp"',
+      '#include "widgets/label/u8g2gl_label.h"',
     ]);
   });
 

@@ -92,7 +92,8 @@ export interface LoadedProject {
   readonly projectRoot: string | undefined;
   /**
    * Source text by the path diagnostics use: project files, and every bundled
-   * framework manifest under `u8g2gl/manifests/<file>` (WO1 F9).
+   * framework manifest under `u8g2gl/src/<path>`, so a diagnostic located in one
+   * prints its source line.
    */
   readonly fileContents: ReadonlyMap<string, string>;
   /**
@@ -118,21 +119,17 @@ export interface LoadedProject {
   readonly bdfLicenceFiles: ReadonlyMap<string, readonly string[]>;
 }
 
-// bundledFrameworkFilename
-// The bundled framework manifest a single file *is*, by filename, or undefined.
-// A file is the framework manifest when it sits at `<…>/u8g2gl/manifests/<file>`
-// — the include path FRAMEWORK_MANIFEST_PATH names, where the manifests ship —
-// and the bundle carries a manifest of that filename. The same file copied into
-// a project's widgets/ is a project copy, and still shadows (PR-04 WO1 F5).
+// bundledFrameworkPath
+// The bundled framework manifest a single file *is*, as its bundle path, or
+// undefined. A file is the framework manifest when it sits at
+// `<…>/src/<path>` for a `path` the bundle carries — where the manifests ship
+// in the runtime ([D-23]). The same file copied into a project's widgets/ is a
+// project copy, and still shadows.
 //   filePath — absolute path of the single file
 //   bundle   — framework manifest texts in use
-function bundledFrameworkFilename(filePath: string, bundle: readonly ManifestText[]): string | undefined {
-  const segments = resolve(filePath).split(sep);
-  const filename = segments[segments.length - 1] ?? '';
-  if (segments.slice(-3, -1).join('/') !== FRAMEWORK_MANIFEST_PATH) {
-    return undefined;
-  }
-  return bundle.some((m) => m.filename === filename) ? filename : undefined;
+function bundledFrameworkPath(filePath: string, bundle: readonly ManifestText[]): string | undefined {
+  const normalised = resolve(filePath).split(sep).join('/');
+  return bundle.find((m) => normalised.endsWith(`/src/${m.path}`))?.path;
 }
 
 /**
@@ -194,7 +191,7 @@ export function loadProject(targetPath: string, options?: LoadProjectOptions): L
   // [D-18]: one element vocabulary. Plain widgets and composites go into one
   // list and from there into one registry — never sorted into two buckets.
   const projectManifests: WidgetManifest[] = [];
-  let frameworkStandIn: { readonly filename: string; readonly manifest: WidgetManifest } | undefined;
+  let frameworkStandIn: { readonly path: string; readonly manifest: WidgetManifest } | undefined;
   let hasProjectManifest = false;
   let projectWithheld = false;
   let projectRoot: string | undefined;
@@ -278,9 +275,9 @@ export function loadProject(targetPath: string, options?: LoadProjectOptions): L
       // the same way the directory-mode path does.
       const res = parseWidgetManifestFile(xml, label);
       loadDiagnostics.push(...res.diagnostics);
-      const frameworkFilename = bundledFrameworkFilename(targetPath, bundle);
-      if (res.value && frameworkFilename !== undefined) {
-        frameworkStandIn = { filename: frameworkFilename, manifest: res.value };
+      const frameworkPath = bundledFrameworkPath(targetPath, bundle);
+      if (res.value && frameworkPath !== undefined) {
+        frameworkStandIn = { path: frameworkPath, manifest: res.value };
       } else if (res.value) {
         projectManifests.push(res.value);
       }
@@ -298,13 +295,13 @@ export function loadProject(targetPath: string, options?: LoadProjectOptions): L
   }
 
   // --- Step 2: Framework manifests — their diagnostics and text kept (parsed up front, above) ---
-  // The framework manifests come from the bundle, not from include/: an
-  // npm-installed CLI has no include/ to read ([D-17]). Their text joins the
+  // The framework manifests come from the bundle, not from the runtime: an
+  // npm-installed CLI has no runtime src/ to read ([D-17]). Their text joins the
   // file map so a diagnostic located in one prints its source line (WO1 F9);
   // a project file of the same path, were there one, keeps its own text.
   loadDiagnostics.push(...framework.diagnostics);
   for (const text of bundle) {
-    const path = `${FRAMEWORK_MANIFEST_PATH}/${text.filename}`;
+    const path = `${FRAMEWORK_MANIFEST_PATH}/${text.path}`;
     if (!fileContents.has(path)) {
       fileContents.set(path, text.xml);
     }
@@ -316,7 +313,7 @@ export function loadProject(targetPath: string, options?: LoadProjectOptions): L
   // shadowing itself (PR-04 WO1 F5). Standing in rather than being dropped
   // means the file's own content is what gets validated: a framework author
   // checking an edit sees that edit's diagnostics, located in the real file.
-  const standInFile = frameworkStandIn && `${FRAMEWORK_MANIFEST_PATH}/${frameworkStandIn.filename}`;
+  const standInFile = frameworkStandIn && `${FRAMEWORK_MANIFEST_PATH}/${frameworkStandIn.path}`;
   const frameworkManifests = framework.manifests.map((m) =>
     frameworkStandIn && m.loc?.file === standInFile ? frameworkStandIn.manifest : m,
   );

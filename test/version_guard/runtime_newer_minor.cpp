@@ -18,7 +18,7 @@
  *              meaningful while the minor is above 0; the static_assert below
  *              fails the build, rather than silently testing nothing, if it is not.
  */
-#include "u8g2gl/u8g2gl_version.h"
+#include "core/u8g2gl_version.h"
 
 static_assert(U8G2GL_VERSION_MINOR >= 1, "this case needs a runtime minor to step below");
 

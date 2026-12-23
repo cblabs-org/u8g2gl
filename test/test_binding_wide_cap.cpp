@@ -21,8 +21,8 @@
  *              succeed.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_config.h"
-#include "u8g2gl/u8g2gl_obj.h"
+#include "core/u8g2gl_config.h"
+#include "core/u8g2gl_obj.h"
 
 static_assert(U8G2GL_MAX_BINDINGS_PER_OBJ == 300, "built for a cap of 300");
 static_assert(U8G2GL_BUILTIN_BINDING_SLOTS > U8G2GL_MAX_BINDINGS_PER_OBJ, "the pool must outlast the cap");

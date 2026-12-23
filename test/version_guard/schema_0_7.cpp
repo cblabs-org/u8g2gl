@@ -20,7 +20,7 @@
  * Description: Built only by the CTest VersionGuard.SchemaZeroSevenCompiles
  *              (EXCLUDE_FROM_ALL); never linked into the test suite.
  */
-#include "u8g2gl/u8g2gl_version.h"
+#include "core/u8g2gl_version.h"
 
 U8G2GL_REQUIRE_SCHEMA_VERSION(0, 7);
 

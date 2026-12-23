@@ -6,12 +6,12 @@
 
 #include "ui.hpp"
 
-#include "u8g2gl/u8g2gl_clock.h"
-#include "u8g2gl/u8g2gl_coord.h"
-#include "u8g2gl/u8g2gl_draw.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_xbm.h"
+#include "core/u8g2gl_coord.h"
+#include "core/u8g2gl_obj.h"
+#include "draw/u8g2gl_draw.h"
+#include "widgets/clock/u8g2gl_clock.h"
+#include "widgets/label/u8g2gl_label.h"
+#include "widgets/xbm/u8g2gl_xbm.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static u8g2gl_obj ui_obj_badge;  // 0  composite container

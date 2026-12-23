@@ -25,7 +25,7 @@
 #include <gtest/gtest.h>
 
 #include "editor_host.h"
-#include "u8g2gl/u8g2gl_editor.h"
+#include "editor/u8g2gl_editor.h"
 
 extern const u8g2gl_editor_registry& ui_editor_registry();
 

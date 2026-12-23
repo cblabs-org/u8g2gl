@@ -8,10 +8,10 @@
  * Purpose: Stamps the runtime version this CLI was built beside into
  *          src/data/runtime-version.json, so generated code can assert the
  *          floor it needs (§16). The CLI is installed from npm and runs in the
- *          designer's browser, where neither can see include/, and its own
- *          package.json version is independent of the runtime's — so the floor
- *          has to be copied from the header, never inferred.
- * Description: Reads include/u8g2gl/u8g2gl_version.h and writes the three
+ *          designer's browser, where neither can see the runtime's src/, and
+ *          its own package.json version is independent of the runtime's — so
+ *          the floor has to be copied from the header, never inferred.
+ * Description: Reads src/core/u8g2gl_version.h and writes the three
  *              numbers. The drift guard in test/data/runtime-version.test.ts
  *              fails if the stamp lags the header. Follows the
  *              build-manifests.ts precedent.
@@ -35,7 +35,7 @@ function main(): void {
   // src/node/ -> cli/ -> repository root. Resolved from import.meta.url rather
   // than process.cwd() so the script works from any working directory.
   const scriptDir = dirname(fileURLToPath(import.meta.url));
-  const headerPath = resolve(scriptDir, '..', '..', '..', 'include', 'u8g2gl', 'u8g2gl_version.h');
+  const headerPath = resolve(scriptDir, '..', '..', '..', 'src', 'core', 'u8g2gl_version.h');
   const outputPath = resolve(scriptDir, '..', 'data', 'runtime-version.json');
 
   // --- Step 2: Read, then write the stamp ---

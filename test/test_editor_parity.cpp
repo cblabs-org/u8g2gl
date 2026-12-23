@@ -35,7 +35,7 @@
  *              firmware units run on the same library in the same process, so
  *              both paths share one stub and one runtime; only the capacity
  *              macros differ between translation units, and those are read in
- *              exactly one runtime file (src/u8g2gl_obj.cpp, the pool), which the
+ *              exactly one runtime file (src/core/u8g2gl_obj.cpp, the pool), which the
  *              generated units never compile.
  */
 #include <gtest/gtest.h>
@@ -49,7 +49,7 @@
 #include "call_log.h"
 #include "editor_host.h"
 #include "fixture_u8g2_fonts.h"
-#include "u8g2gl/u8g2gl_editor.h"
+#include "editor/u8g2gl_editor.h"
 
 namespace {
 

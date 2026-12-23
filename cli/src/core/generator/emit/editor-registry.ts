@@ -836,9 +836,9 @@ export function emitEditorRegistryUnit(input: EditorRegistryInput): EmittedUnit 
 
   // --- Step 3: Lay the unit out ---
   const includes = [
-    '#include "u8g2gl/u8g2gl_editor.h"',
+    '#include "editor/u8g2gl_editor.h"',
     ...classes.map((entry) => entry.include),
-    ...(drawings.length > 0 ? ['#include "u8g2gl/u8g2gl_draw.h"'] : []),
+    ...(drawings.length > 0 ? ['#include "draw/u8g2gl_draw.h"'] : []),
   ];
   const lines: string[] = [
     input.stamp.trimEnd(),

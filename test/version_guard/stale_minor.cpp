@@ -20,7 +20,7 @@
  *              and 0.7. The literal (0, 3) is deliberate: it is the case the
  *              owner checkpoint named, written the way generated code writes it.
  */
-#include "u8g2gl/u8g2gl_version.h"
+#include "core/u8g2gl_version.h"
 
 U8G2GL_REQUIRE_SCHEMA_VERSION(0, 3);
 

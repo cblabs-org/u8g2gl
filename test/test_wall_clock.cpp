@@ -19,11 +19,11 @@
  *              fake tick and a fake time function derived from it.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_subject.h"
-#include "u8g2gl/u8g2gl_timer.h"
-#include "u8g2gl/u8g2gl_types.h"
-#include "u8g2gl/u8g2gl_wall_clock.h"
+#include "core/u8g2gl_core.h"
+#include "binding/u8g2gl_subject.h"
+#include "timing/u8g2gl_timer.h"
+#include "core/u8g2gl_types.h"
+#include "timing/u8g2gl_wall_clock.h"
 
 #include <cstdint>
 

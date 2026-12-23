@@ -18,10 +18,10 @@
  *              u8g2gl_progress_bar.
  */
 #include <gtest/gtest.h>
-#include "u8g2gl/u8g2gl_progress_bar.h"
-#include "u8g2gl/u8g2gl_core.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_types.h"
+#include "widgets/progress_bar/u8g2gl_progress_bar.h"
+#include "core/u8g2gl_core.h"
+#include "core/u8g2gl_obj.h"
+#include "core/u8g2gl_types.h"
 #include "U8g2lib.h"
 #include <iostream>
 #include <string>

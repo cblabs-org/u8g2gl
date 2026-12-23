@@ -9,7 +9,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "u8g2gl/u8g2gl_rows.h"
+#include "binding/u8g2gl_rows.h"
 #include "wd_zone_list_view.hpp"
 
 class wd_zone_list : public wd_zone_list_view {

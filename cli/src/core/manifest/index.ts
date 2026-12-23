@@ -12,7 +12,7 @@
  * Exports:
  * - buildManifestRegistry, ManifestRegistry, ManifestRegistryInput,
  *   EffectiveManifest, ManifestOrigin (manifest-registry.ts)
- * - parseFrameworkManifests, ManifestText, FRAMEWORK_MANIFEST_PATH (framework-manifests.ts)
+ * - parseFrameworkManifests, ManifestText, FRAMEWORK_MANIFEST_PATH, frameworkHeader (framework-manifests.ts)
  * - isHybrid, hasOwnClass, viewMembers, ViewMember, viewBaseClassName (hybrid.ts)
  */
 
@@ -30,6 +30,7 @@ export {
 export {
   parseFrameworkManifests,
   FRAMEWORK_MANIFEST_PATH,
+  frameworkHeader,
   type ManifestText,
 } from './framework-manifests.js';
 export { isHybrid, hasOwnClass, viewMembers, viewBaseClassName, type ViewMember } from './hybrid.js';

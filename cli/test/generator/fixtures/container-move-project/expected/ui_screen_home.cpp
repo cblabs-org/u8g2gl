@@ -6,12 +6,12 @@
 
 #include "ui.hpp"
 
-#include "u8g2gl/u8g2gl_coord.h"
-#include "u8g2gl/u8g2gl_draw.h"
-#include "u8g2gl/u8g2gl_label.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_rows.h"
+#include "binding/u8g2gl_rows.h"
+#include "core/u8g2gl_coord.h"
+#include "core/u8g2gl_obj.h"
+#include "draw/u8g2gl_draw.h"
 #include "wd_slider.hpp"
+#include "widgets/label/u8g2gl_label.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static wd_slider ui_obj_slider;  // 0  layout + C++ widget

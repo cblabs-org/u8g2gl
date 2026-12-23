@@ -68,7 +68,7 @@ add_executable(u8g2gl_editor
 
 target_include_directories(u8g2gl_editor PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/test/real_u8g2
     ${PROJECT_SOURCE_DIR}/test/editor_host
     ${U8G2GL_FIXTURE_DIR}/generated
@@ -134,7 +134,7 @@ add_executable(u8g2gl_editor_collections
 )
 target_include_directories(u8g2gl_editor_collections PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/test/real_u8g2
     ${PROJECT_SOURCE_DIR}/test/editor_host
     ${U8G2GL_COLLECTION_DIR}/generated
@@ -184,7 +184,7 @@ add_executable(u8g2gl_editor_compiled_assets
 )
 target_include_directories(u8g2gl_editor_compiled_assets PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/test/real_u8g2
     ${PROJECT_SOURCE_DIR}/test/editor_host
     ${U8G2GL_FIXTURE_DIR}/generated
@@ -230,7 +230,7 @@ add_executable(u8g2gl_editor_input
 )
 target_include_directories(u8g2gl_editor_input PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/test/real_u8g2
     ${PROJECT_SOURCE_DIR}/test/editor_host
     ${U8G2GL_INPUT_DIR}/generated
@@ -275,7 +275,7 @@ add_executable(u8g2gl_harness_input
 )
 target_include_directories(u8g2gl_harness_input PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
-    ${PROJECT_SOURCE_DIR}/include
+    ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/test/real_u8g2
     ${U8G2GL_INPUT_DIR}/generated
 )

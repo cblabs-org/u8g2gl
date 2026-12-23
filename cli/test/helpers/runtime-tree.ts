@@ -1,0 +1,77 @@
+/**
+ * U8G2GL — declarative UI for U8G2 monochrome displays
+ * Copyright (c) 2026 Matt McNeill (CB Labs)
+ * SPDX-License-Identifier: MIT
+ *
+ * File: test/helpers/runtime-tree.ts
+ * Purpose: How the CLI's tests reach the runtime's files on disk. The runtime
+ *          is laid out by area, each header and manifest beside its source
+ *          ([D-23]), so a test that listed one folder would quietly test
+ *          nothing the day a file moved. Every test that reads the runtime
+ *          finds files here, by name, wherever they are in src/.
+ * Description: Walks the runtime's src/ and finds files by extension or by
+ *              name. Manifests come back as ManifestText, in the bundler's
+ *              order, so a test can parse them exactly as the bundle is
+ *              parsed.
+ *
+ * Exports:
+ * - RUNTIME_SRC:             The runtime's src/ directory
+ * - runtimeFiles():          Every file under src/ with an extension, as absolute paths
+ * - runtimeFile():           One file by name (u8g2gl_label.h), or undefined
+ * - runtimeManifestTexts():  Every manifest as { path, xml }, in the bundle's order
+ */
+
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative, resolve, sep } from 'node:path';
+import type { ManifestText } from '../../src/core/manifest/index.js';
+
+/** The runtime's src/ directory. */
+export const RUNTIME_SRC = resolve(__dirname, '../../../src');
+
+// walk
+// Every file under a directory, recursively, as absolute paths.
+//   dir — the directory
+function walk(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) =>
+    entry.isDirectory() ? walk(join(dir, entry.name)) : [join(dir, entry.name)],
+  );
+}
+
+/**
+ * @brief Every file under src/ with the given extension, sorted.
+ *
+ * @param extension For example '.h' or '.cpp'.
+ * @return Absolute paths.
+ */
+export function runtimeFiles(extension: string): string[] {
+  return walk(RUNTIME_SRC)
+    .filter((path) => path.endsWith(extension))
+    .sort();
+}
+
+/**
+ * @brief One runtime file by name, wherever it sits in src/.
+ *
+ * @param name A file name such as 'u8g2gl_label.h'. Names are unique in the
+ *             runtime, because each carries its class's name.
+ * @return Its absolute path, or undefined if there is no such file.
+ */
+export function runtimeFile(name: string): string | undefined {
+  return walk(RUNTIME_SRC).find((path) => path.endsWith(`${sep}${name}`));
+}
+
+/**
+ * @brief Every manifest as the bundler reads it.
+ *
+ * @return `{ path, xml }` per manifest, `path` relative to src/ with `/`
+ *         separators, in code-unit order of file name (as build-manifests.ts).
+ */
+export function runtimeManifestTexts(): ManifestText[] {
+  return runtimeFiles('.xml')
+    .map((file) => relative(RUNTIME_SRC, file).split(sep).join('/'))
+    .sort((a, b) => {
+      const [x, y] = [a.slice(a.lastIndexOf('/') + 1), b.slice(b.lastIndexOf('/') + 1)];
+      return x < y ? -1 : x > y ? 1 : 0;
+    })
+    .map((path) => ({ path, xml: readFileSync(join(RUNTIME_SRC, path), 'utf8') }));
+}

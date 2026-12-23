@@ -63,10 +63,10 @@
 #include <vector>
 
 #include "scene_json.h"
-#include "u8g2gl/u8g2gl_editor.h"
-#include "u8g2gl/u8g2gl_obj.h"
-#include "u8g2gl/u8g2gl_rows.h"
-#include "u8g2gl/u8g2gl_subject.h"
+#include "editor/u8g2gl_editor.h"
+#include "core/u8g2gl_obj.h"
+#include "binding/u8g2gl_rows.h"
+#include "binding/u8g2gl_subject.h"
 
 class U8G2;
 

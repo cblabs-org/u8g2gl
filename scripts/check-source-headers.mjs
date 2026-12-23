@@ -9,8 +9,8 @@
  *          goes to what a script cannot judge. "Every public symbol is
  *          summarised" is a rule nobody can hold across 13k lines by eye, and
  *          a summary that silently stops matching its file is worse than none.
- * Description: For every runtime `.h` and `.cpp` (under `include/` and `src/`,
- *              found recursively, so it serves any layout), reports:
+ * Description: For every runtime `.h` and `.cpp` (under `src/`, found
+ *              recursively), reports:
  *              1. No header block, or one without SPDX, `Purpose:` or `File:`.
  *              2. A `File:` path that is not the file's own.
  *              3. In a header: a public class, struct, enum, type alias, free
@@ -42,8 +42,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 /** The repository root. */
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-/** The runtime's source roots, walked recursively. */
-const ROOTS = ['include', 'src'];
+/** The runtime's source root, walked recursively ([D-23]: headers sit beside their sources). */
+const ROOTS = ['src'];
 /** What counts as a runtime source file. */
 const SOURCE_FILE = /\.(h|hpp|cpp)$/;
 /** Words a declaration scan must never mistake for a symbol's name. */
@@ -378,7 +378,7 @@ export function checkFile(path, text) {
 }
 
 // runtimeFiles
-// The runtime's sources, repository-relative with forward slashes, sorted.
+// The runtime's sources under src/, repository-relative with forward slashes, sorted.
 //   root — the repository root (a parameter so tests can plant a tree)
 export function runtimeFiles(root = REPO) {
   const out = [];
