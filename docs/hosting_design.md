@@ -346,8 +346,12 @@ Anonymous sign-in isn't used, so anonymous users are not counted.
 - **Google:** one click for most people.
 - **Email link (passwordless):** for anyone who won't use either. §8.6 covers its friction and
   deliverability.
-- **Not used:** passwords, phone numbers and anonymous accounts. Sign in with Apple is deferred
-  until asked for, because it needs a $99-a-year Apple Developer account (Q13).
+- **Not used:** passwords, phone numbers and anonymous accounts.
+- **Sign in with Apple (Q13, decided): not at launch.** It needs a $99-a-year Apple Developer
+  account and a service ID, key and domain verification set up by hand on Apple's side. Apple
+  requires it only in iOS apps that offer other social sign-ins, not on websites, and Apple users
+  can sign in by email. Identity Platform takes it as one more provider, so it is added if beta
+  users ask, with no change to existing accounts; its Apple-side setup then joins §13.5.
 
 ### 8.3 When sign-in happens
 
@@ -806,7 +810,7 @@ Each has a recommendation, for review together.
 | Q10 | Region for data | ✅ **Decided 2026-12-23 (owner):** `europe-west2` (London) for everything that has a region (§6) |
 | Q11 | Retention: inactive accounts, and old project revisions | ✅ **Decided 2026-12-23 (owner):** accounts kept while they exist; after 3 years with no sign-in, two warnings a month apart, then deletion (§8.9). Files stored by content hash; every revision for 30 days, then one a day for a year, named versions for good (§7.1) |
 | Q12 | Old versions: which may write cloud projects; and `/vX.Y/` aliases? | ✅ **Decided 2026-12-23 (owner):** a designer writes a cloud project only if its version rank is at least the last writer's, enforced in the Firestore rules; folder mode opens a newer schema read-only. `/vX.Y/` aliases kept (§7.2, §12) |
-| Q13 | Sign in with Apple | Not at launch |
+| Q13 | Sign in with Apple | ✅ **Decided 2026-12-23 (owner):** not at launch; added only if beta users ask (§8.2) |
 | Q14 | Does the beta wait for A-1's Arduino sketch export? | Open the beta with zip export, and add the sketch export when A-1 lands. Say so on the landing page |
 | Q15 | Should the local designer sign in to the account and sync cloud projects? | Not in H-1. A later project, if beta users ask |
 | Q16 | Offline use (a service worker) for folder mode | Not at launch. A service worker interacts badly with per-version addresses and the Safari storage rules |
