@@ -73,6 +73,10 @@ behind a three-step kill switch (§14).
 - **Organisations, teams, sharing with named people or a public gallery.** Each comes only when
   someone asks for it.
 - **Replacing the local designer.**
+- **Working offline (Q16, decided).** The hosted designer has no service worker and no offline
+  mode. Anyone who wants to work locally installs the local designer (`npx u8g2gl design`), which
+  runs entirely on their machine. Repeat visits stay cheap through permanent caching of hashed
+  files, and a fix or the kill switch reaches every user on their next load.
 - **Passwords**, which are blocked on the server (§8.4).
 - **Hand-written passkeys.** They're deferred (§8.7).
 
@@ -113,7 +117,7 @@ browser, because the CLI is isomorphic. `InMemoryProjectFileSystem` already exis
 | Download as an Arduino sketch | ✅ (H10, needs A-1 WO2 and WO3) | ✅ | ✅ | ✅ through `init`'s Arduino layout (A-1 WO3) |
 | Keeps the project | ❌ in memory only, says so | ✅ the user's own folder | ✅ cloud project | ✅ the user's folder |
 | Cloud projects | ❌ | ✅ optional | ✅ the way to keep work | ❌ not in H-1 (Q15); the hand-off's "Download project" moves work across |
-| Works offline | ❌ | after first load (Q16) | ❌ | ✅ |
+| Works offline | ❌ | ❌ install the local designer (Q16) | ❌ the same | ✅ |
 
 **Arduino users (Q14, decided): the beta programme does not open without a working Arduino
 sketch download.** Arduino users are the main reason for the hosted designer, and until A-1's
@@ -822,7 +826,7 @@ Each has a recommendation, for review together.
 | Q13 | Sign in with Apple | ✅ **Decided 2026-12-23 (owner):** not at launch; added only if beta users ask (§8.2) |
 | Q14 | Does the beta wait for A-1's Arduino sketch export? | ✅ **Decided 2026-12-23 (owner):** yes. The beta programme does not open without a working Arduino sketch download (H10, after A-1 WO2 and WO3), proven by CI compiling a downloaded sketch with `arduino-cli`. The demo may go live sooner (§4, §20) |
 | Q15 | Should the local designer sign in to the account and sync cloud projects? | ✅ **Decided 2026-12-23 (owner):** not in H-1. A later project if beta users ask, starting with one-off import and save rather than sync (§17) |
-| Q16 | Offline use (a service worker) for folder mode | Not at launch. A service worker interacts badly with per-version addresses and the Safari storage rules |
+| Q16 | Offline use (a service worker) for folder mode | ✅ **Decided 2026-12-23 (owner):** no. Anyone who wants to work locally installs the local designer; the hosted designer has no service worker (§2) |
 | Q17 | Whether Terraform can set the email action URL, and the custom email sender | To check in WO-H1. If not, a documented, scripted exception |
 | Q18 | Project naming and the folder: `u8g2gl` folder under the owner's organisation, or no organisation? | Use the existing organisation if there is one; otherwise the bootstrap creates projects without a folder, and the folder is added later |
 | Q19 | Terms of use and privacy notice: written by the owner, or drafted for review? | Drafted in WO-H8 for the owner to review. Legal review is the owner's call |
