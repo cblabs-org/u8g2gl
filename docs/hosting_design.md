@@ -25,8 +25,7 @@ anything depends on them.
 U8G2GL gets two websites on Google Cloud:
 
 - **`u8g2gl.com`:** a landing page, with the documentation under it.
-- **`design.u8g2gl.com`:** the designer, as a static web app. (The subdomain's name is open
-  question Q1.)
+- **`design.u8g2gl.com`:** the designer, as a static web app.
 
 People reach the designer in two stages:
 
@@ -146,8 +145,9 @@ offers a zip download of the project. A cloud project can be downloaded the same
 5. **Cleaner version addresses**, and an explicit statement of which domain must be kept for good
    (§16.4).
 
-**Naming.** `design.` matches the CLI's verb. `designer.` reads as a noun. Choose once, because
-stored sessions and the sign-in configuration tie the site to the name (Q1).
+**Naming: `design.u8g2gl.com`** (owner, 2026-12-23, Q1). It matches the CLI's verb,
+`npx u8g2gl design`. The name is permanent, because stored sessions and the sign-in
+configuration tie the site to it.
 
 **"Beta" means two things here.** One is the *beta programme* (accounts). The other is the *beta
 release channel* (`/beta/`, `-beta.N` tags). This document says "beta programme" and "beta
@@ -658,7 +658,7 @@ Each has a recommendation, for review together.
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | Designer subdomain: `design.` or `designer.`? | `design.`, matching the CLI's verb |
+| Q1 | Designer subdomain: `design.` or `designer.`? | ✅ **Decided 2026-12-23 (owner): `design.u8g2gl.com`** |
 | Q2 | Where the documentation lives: `u8g2gl.com/docs/` or `docs.u8g2gl.com`? | `/docs/` on the landing site, because the docs need no isolation |
 | Q3 | Landing page content and look: who designs it, and does it embed a live demo? | A simple page with a "Try it now" button. No embedded designer at first; the demo is one click away |
 | Q4 | Kill-switch figures: the monthly budget, and the step 2 and step 3 multipliers | $25 a month for prod and $10 for dev; step 2 at 120%, step 3 at 200%. Revisit after a month of real data |
