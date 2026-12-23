@@ -106,8 +106,8 @@ Names match LVGL's draw-level arc (`lv_draw_arc_dsc_t.start_angle`/`end_angle`) 
 
 ## Boundary
 
-- `include/u8g2gl/u8g2gl_draw.h`, `src/u8g2gl_draw.cpp`
-- `include/u8g2gl/manifests/u8g2gl_arc.xml`
+- `src/draw/u8g2gl_draw.h`, `src/draw/u8g2gl_draw.cpp`
+- `src/draw/u8g2gl_arc.xml`
 - `wasm/CMakeLists.txt`, `test/CMakeLists.txt`, `test/stubs/U8g2lib.h`, `test/test_draw.cpp`, a
   new real-U8G2 arc test
 - `cli/src/core/resolver/`, `cli/src/core/validator/`, `cli/src/data/manifests.json`, CLI fixtures and goldens
@@ -138,3 +138,4 @@ the PA checks that by diff. A `ChangeLog` entry names U8G2 2.36.18. Schema: unch
 | 2026-12-17 | Drafted from the owner's chat decisions. Awaiting approval. |
 | 2026-12-17 | Owner, verbatim: "Approved, proceed" — answering the PA's question "Do you approve the W-1, W-2 and W-3 work-order breakdowns as drafted, with no schema bump and `bind_line` on the log?". This covers the decomposition, the `W-` ids, no schema bump (0.7 unreleased: no `runtime-v*`/`cli-v*` tag on `origin`) and `bind_line`. |
 | 2026-12-17 | S-1 merged (#106, #107; `main` @ `10d604bd`). Owner, verbatim: "Wait for S-1", then "proceed". No `runtime-v*`/`cli-v*` tag on `origin`, so schema 0.7 is still unreleased and no bump stands. PA created worktree `../U8G2GL-w1` from `10d604bd` with `extern/u8g2` at 2.36.18; these records are its first commit. Worker spawned on WO1–WO4. |
+| 2026-12-23 | PA moved this plan's paths to the [D-23] layout after L-1b (cblabs-org/u8g2gl#120) merged, as L-1's Q3 ruling directs, and rebased its branch onto `main` @ `6b818075` (after #122 and #123). No design change. |

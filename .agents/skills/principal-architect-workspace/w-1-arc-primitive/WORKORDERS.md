@@ -14,11 +14,18 @@ You are a senior engineer and execution-focused worker, not the Principal Archit
 
 **Parent project:** `w-1-arc-primitive` ([PROJECT.md](PROJECT.md)). Its rulings are binding.
 The owner's approval of this decomposition, with no schema bump, is in its status log (rule 00).
+
+**Since approval: the runtime's layout and header gate (L-1, [D-23]).** Paths in this
+order are the new ones. Every header sits beside its source under `src/`, and includes
+are written from `src/` (`#include "core/u8g2gl_coord.h"`). Each new or changed `.cpp`
+needs an `Implements:` summary and each header a complete `Exported …:` list
+(u8g2gl-standards documentation.md §1). `node scripts/check-source-headers.mjs` must report
+zero findings, because CI fails on any.
 Read `.agents/rules/03-versioning.md` and `docs/RELEASING.md` before WO4.
 
 **Read first:**
-- `include/u8g2gl/u8g2gl_draw.h`, `src/u8g2gl_draw.cpp` (the circle and ellipse are the precedent)
-- `include/u8g2gl/u8g2gl_coord.h`
+- `src/draw/u8g2gl_draw.h`, `src/draw/u8g2gl_draw.cpp` (the circle and ellipse are the precedent)
+- `src/core/u8g2gl_coord.h`
 - `extern/u8g2/csrc/u8g2_arc.c`
 - `cli/src/core/resolver/drawn-extent.ts` and `resolve.ts` (`EXTRA_COORDINATES`)
 - `cli/src/core/validator/validate-geometry.ts`
@@ -28,7 +35,7 @@ Read `.agents/rules/03-versioning.md` and `docs/RELEASING.md` before WO4.
 
 # Where you work
 
-- **Worktree:** `../U8G2GL-w1`, starting on `u8g2gl-w1/wo1-draw-arc` from `origin/main` @ `10d604bd`, no upstream. `extern/u8g2` (2.36.18) is already
+- **Worktree:** `../U8G2GL-w1`, starting on `u8g2gl-w1/wo1-draw-arc` from `origin/main` @ `6b818075`, no upstream. `extern/u8g2` (2.36.18) is already
   checked out.
   - Its first commit is these PA records.
   - For each later WO, `git checkout -b u8g2gl-w1/woN-<name>` from the previous tip.
@@ -59,7 +66,7 @@ Read `.agents/rules/03-versioning.md` and `docs/RELEASING.md` before WO4.
   - Thickness as ruling 3, clamped to `radius`.
   - Coordinates through `u8g2gl_coord.h` as ruling 4.
   - Integer arithmetic only.
-- [ ] `include/u8g2gl/manifests/u8g2gl_arc.xml`: the props and binds in PROJECT.md's table;
+- [ ] `src/draw/u8g2gl_arc.xml`: the props and binds in PROJECT.md's table;
       `label="Arc"`, `category="Drawing"`, a description, and an `icon` that is in
       `cli/src/data/icons.json` (say which you chose and why).
 - [ ] `u8g2_arc.c` in `WASM_U8G2_C_SOURCES`, `U8G2GL_U8G2_BOUND_SOURCES` and
