@@ -40,6 +40,10 @@ set(WASM_U8G2_C_SOURCES
     ${U8G2GL_U8G2_DIR}/csrc/u8x8_gpio.c
     ${U8G2GL_U8G2_DIR}/csrc/u8x8_setup.c
     ${U8G2GL_U8G2_DIR}/csrc/u8x8_u16toa.c
+    # The log engine (u8g2gl_log, W-3 rulings 7 and 10); u8log.c calls u8x8_u8toa().
+    ${U8G2GL_U8G2_DIR}/csrc/u8log.c
+    ${U8G2GL_U8G2_DIR}/csrc/u8log_u8g2.c
+    ${U8G2GL_U8G2_DIR}/csrc/u8x8_u8toa.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_bitmap.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_line.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_polygon.c
@@ -334,6 +338,8 @@ target_include_directories(u8g2gl_harness_input SYSTEM PRIVATE
 )
 target_compile_definitions(u8g2gl_harness_input PRIVATE
     ARDUINO=10819
+    # A test harness over the stub Print, not a real Arduino build (W-3 ruling 8).
+    U8G2GL_HOST_TEST
     U8G2GL_GENERATED_CONFIG="u8g2gl_generated_config.h"
 )
 target_compile_options(u8g2gl_harness_input PRIVATE

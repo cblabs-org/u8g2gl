@@ -1,5 +1,14 @@
 include(GoogleTest)
 
+# Every target here is a host test. Many define ARDUINO, because a firmware
+# build does and it changes U8G2's class, but against test/real_u8g2/'s stub
+# Print, which has write() only. U8G2GL_HOST_TEST says so, so code that would
+# use Arduino's full Print on a real Arduino build does not here: u8g2gl_log
+# derives from Print only when ARDUINO is defined and neither this nor
+# U8G2GL_EDITOR is (W-3 ruling 8). test_log_print takes it away again, to
+# compile that Arduino path against a fuller Print.
+add_compile_definitions(U8G2GL_HOST_TEST)
+
 # gtest_discover_tests runs each test binary at build time to list its tests,
 # and fails the build if that takes longer than its default 5 s. A cold,
 # unbounded `cmake --build -j` links every test binary at once, and freshly
@@ -774,6 +783,8 @@ set(U8G2GL_U8G2_BOUND_SOURCES
     u8g2_setup.c u8x8_8x8.c u8x8_byte.c u8x8_cad.c u8x8_capture.c
     u8x8_d_ssd1306_128x64_noname.c u8x8_display.c u8x8_gpio.c u8x8_setup.c
     u8x8_u16toa.c
+    # The log engine (u8g2gl_log, W-3 rulings 7 and 10); u8log.c calls u8x8_u8toa().
+    u8log.c u8log_u8g2.c u8x8_u8toa.c
 )
 list(TRANSFORM U8G2GL_U8G2_BOUND_SOURCES PREPEND ${U8G2GL_U8G2_DIR}/csrc/)
 add_library(u8g2gl_u8g2_csrc STATIC ${U8G2GL_U8G2_BOUND_SOURCES})
@@ -936,6 +947,75 @@ target_compile_options(test_ambient_state PRIVATE
     -Wall -Wextra -Wpedantic
 )
 u8g2gl_discover_tests(test_ambient_state)
+
+# --- The log widget (u8g2gl_log, W-3 WO1) ---
+# test_log: what reaches U8G2's log engine, byte for byte, against the stub,
+# whose engine keeps the bytes as a tape. test_log_real_u8g2: the frames, on
+# real U8G2 with its fonts, as test_ambient_state is built. test_log_print: the
+# real-Arduino path (W-3 ruling 8), where the log derives from Print, compiled
+# against a fuller Print than test/real_u8g2/'s and with U8G2GL_HOST_TEST taken
+# away again, so that path is built and run here too.
+add_executable(test_log
+    test_log.cpp
+)
+target_include_directories(test_log PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+)
+target_link_libraries(test_log PRIVATE
+    u8g2gl
+    GTest::gtest_main
+)
+target_compile_options(test_log PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_log)
+
+add_executable(test_log_real_u8g2
+    test_log_real_u8g2.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_log_real_u8g2 PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_log_real_u8g2 SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_log_real_u8g2 PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_log_real_u8g2 PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_log_real_u8g2)
+
+add_executable(test_log_print
+    test_log_print.cpp
+    ${U8G2GL_RUNTIME_SOURCES}
+)
+# log_print/ first, so its Print.h is the one U8G2 and the log include.
+target_include_directories(test_log_print PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/log_print
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_log_print SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_compile_definitions(test_log_print PRIVATE ARDUINO=10819)
+target_link_libraries(test_log_print PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+# -U after the directory's -D: flags follow definitions on the command line.
+target_compile_options(test_log_print PRIVATE
+    -UU8G2GL_HOST_TEST
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_log_print)
 
 # --- Real U8G2: a label's vertical alignment ---
 # Where `valign` puts the text is a matter of glyph metrics, which only real
@@ -2002,6 +2082,10 @@ set(PARITY_U8G2_C_SOURCES
     ${U8G2GL_U8G2_DIR}/csrc/u8x8_gpio.c
     ${U8G2GL_U8G2_DIR}/csrc/u8x8_setup.c
     ${U8G2GL_U8G2_DIR}/csrc/u8x8_u16toa.c
+    # The log engine (u8g2gl_log, W-3 rulings 7 and 10); u8log.c calls u8x8_u8toa().
+    ${U8G2GL_U8G2_DIR}/csrc/u8log.c
+    ${U8G2GL_U8G2_DIR}/csrc/u8log_u8g2.c
+    ${U8G2GL_U8G2_DIR}/csrc/u8x8_u8toa.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_bitmap.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_line.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_polygon.c

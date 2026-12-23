@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="u8g2gl_log" extends="u8g2gl_obj">
+  <api label="Log" category="Text" description="A scrolling text console: lines append, wrap and scroll the oldest away, like a boot log." icon="scroll-text">
+    <prop name="font" type="font" setter="set_font" required="true"
+          help="The font the text is drawn in. Use a fixed-width one (a U8G2 name ending _m? or _8?, such as u8g2_font_5x7_mf): each character steps by its own width, so a proportional font misaligns the columns. One byte is one character, so only ASCII and Latin-1 show; UTF-8 text shows one wrong glyph per byte." />
+    <prop name="columns" type="int" setter="set_columns" default="21"
+          help="Characters per line, 1 to 255. A longer line wraps onto the next." />
+    <prop name="rows" type="int" setter="set_rows" default="8"
+          help="Lines kept, 1 to 255; the oldest scrolls away when a new line would not fit. Lines the box is too short for are kept but not shown." />
+    <buffer name="cells" bytes="columns*rows"
+            help="One byte per character cell, columns × rows, generated for each log." />
+    <bind name="bind_line" type="string" setter="bind_line"
+          help="Appends each new value of a string subject as a line. The value it holds when bound is not logged, and the same value set again adds no line: call the subject's notify() to log a repeat." />
+  </api>
+</widget>

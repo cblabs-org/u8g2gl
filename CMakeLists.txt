@@ -63,6 +63,7 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/clock/u8g2gl_clock.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/switch/u8g2gl_switch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/button/u8g2gl_button.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/log/u8g2gl_log.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_tree.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/binding/u8g2gl_subject.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/style/u8g2gl_style.cpp
