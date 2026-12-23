@@ -146,6 +146,8 @@ docs on the website.
   repository: `design_spec.md`, `ui_spec.md`, `ui_flows.md`, `implementation_plan.md`, this
   design, and `decisions/` and `research/`.
 
+### 5.2 The designer's subdomain
+
 **Why the designer gets its own subdomain:**
 
 1. **Isolation.** Browser storage and sign-in state belong to an *origin*. On its own origin, no
