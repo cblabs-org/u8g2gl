@@ -172,6 +172,26 @@ release channel* (`/beta/`, `-beta.N` tags). This document says "beta programme"
 channel". Before the first stable `cli-v*` tag, `/` serves the latest beta release with a banner
 (Q9).
 
+### 5.3 The landing page
+
+**Decided 2026-12-23 (owner, Q3).** Plain static HTML and CSS, deployed from the repository to
+the `landing` site. Drafted in WO-H9 for the owner's review.
+
+- **What U8G2GL is**, in one sentence, with a picture or short loop of a real screen on a real
+  display.
+- **Three ways in:**
+  - **Try it now** opens the demo;
+  - **Join the beta**;
+  - **Use it locally** (`npx u8g2gl design`, then the docs).
+- **Learn:** the tutorials, listed as D-1 delivers them. Each links to its page on GitHub (§5.1),
+  and, where the hosted designer can follow it, to a "start here" link into the demo (Q20). The
+  four planned tutorials are first screen, departures board, settings menu, and a layout + C++
+  widget. Only the fourth needs the local designer.
+- **Proof:** photos of real hardware, and Arduino IDE support once A-1 lands.
+- **No embedded designer.** The demo is one click away. An embed would bring the designer's code
+  and its security policy onto the landing origin, which the separate subdomain (§5.2) exists to
+  avoid.
+
 ---
 
 ## 6. Architecture
@@ -662,7 +682,7 @@ A short runbook in the repository:
 |---|---|
 | ui_spec `[UD-2]` (served first, static deferred) | **Needs a third amendment**, recording the owner's reopening (about 2026-12-18) and this design. Served mode is unchanged. Static mode becomes the hosted designer, with real folders in Chromium and cloud projects in all browsers |
 | `[UD-2]`'s original "Static: Chromium only" | Superseded. The demo and cloud projects work in every browser; only folder mode is Chromium-only |
-| D-1 documentation | Tutorial 1 starts in the hosted demo, and brings in `npx` at the point where C++ widgets or Run appear. The README gets a "Try it in your browser" link |
+| D-1 documentation | The landing page's Learn section lists the tutorials (§5.3). Tutorials 1–3 can be followed entirely in the hosted designer; tutorial 4 (a layout + C++ widget) needs the local designer. Whether they start there, and whether their scenarios also run against the hosted build, is Q20, agreed with D-1. The README gets a "Try it in your browser" link |
 | A-1 Arduino IDE support | The "export as Arduino sketch" route is the hosted designer's main hand-off for Arduino users. Its timing affects how useful the beta is (Q14) |
 | `.agents/rules/03-versioning.md` | No change. The hosted designer reuses `cli-v*` tags. A short note says deploys follow tags |
 | "Agents never deploy" | Unchanged. Deploys run only in CI, with the owner's approval. Agents never hold deploy credentials, and no long-lived credential exists |
@@ -678,7 +698,7 @@ Each has a recommendation, for review together.
 |---|---|---|
 | Q1 | Designer subdomain: `design.` or `designer.`? | ✅ **Decided 2026-12-23 (owner): `design.u8g2gl.com`** |
 | Q2 | Where the documentation lives | ✅ **Decided 2026-12-23 (owner): in the repository only.** For the beta, the landing page links to it on GitHub. Publishing the same files at `u8g2gl.com/docs/` comes later (§5.1) |
-| Q3 | Landing page content and look: who designs it, and does it embed a live demo? | A simple page with a "Try it now" button. No embedded designer at first; the demo is one click away |
+| Q3 | Landing page content and look | ✅ **Decided 2026-12-23 (owner):** a simple static page drafted in WO-H9 for the owner's review. "Try it now" opens the demo, with "Join the beta" and "Use it locally" alongside. A **Learn** section lists the tutorials as D-1 delivers them. No embedded designer (§5.3) |
 | Q4 | Kill-switch figures: the monthly budget, and the step 2 and step 3 multipliers | $25 a month for prod and $10 for dev; step 2 at 120%, step 3 at 200%. Revisit after a month of real data |
 | Q5 | Identity in dev: separate providers and OAuth apps for dev? | Yes. A separate GitHub OAuth app for dev, so dev can never sign in to prod users' data |
 | Q6 | What deploys to dev, and with what approval? | Merges to `main` deploy to dev automatically; only prod needs the owner's approval. The landing site follows the same pattern |
@@ -695,6 +715,7 @@ Each has a recommendation, for review together.
 | Q17 | Whether Terraform can set the email action URL, and the custom email sender | To check in WO-H1. If not, a documented, scripted exception |
 | Q18 | Project naming and the folder: `u8g2gl` folder under the owner's organisation, or no organisation? | Use the existing organisation if there is one; otherwise the bootstrap creates projects without a folder, and the folder is added later |
 | Q19 | Terms of use and privacy notice: written by the owner, or drafted for review? | Drafted in WO-H8 for the owner to review. Legal review is the owner's call |
+| Q20 | Tutorials and the hosted designer (agreed with D-1, which is writing them): should tutorials 1–3 start in the hosted designer instead of `npx u8g2gl init`? Should each tutorial have a "start here" link that opens the demo at its first step, and its finished project as a demo sample? Should the tutorial scenarios also run against the static build in CI? | Yes to all three. Tutorial 4 starts locally. Running the scenarios against both builds keeps the hosted path as tested as the local one, in keeping with `docs/tutorials/README.md`'s rule that a tutorial step exists only where a scenario step does |
 
 ---
 
