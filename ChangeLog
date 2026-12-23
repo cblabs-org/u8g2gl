@@ -100,6 +100,20 @@ Unreleased	tests only, no component version	U8G2GL
     refuses a runtime tag whose library.properties would state another
     version. AVR is not supported (C++17 and the C++ standard library);
     the IDE warns. docs/reference/arduino-library.md. No C++ changes.
+  * 0.28.1: Every built-in shows focus (§12.2) by the button's rule:
+    `invert` in the resolved style, as a focus_style such as
+    `selected` sets it while the element has focus, inverts the
+    element's whole box, and never while it is disabled. The switch,
+    like the button, also inverts whenever the ring has focused it:
+    its track is drawn filled, with the handle cut out of it on the side
+    its state puts it. Before, only the button honoured `invert`, so a
+    focused switch, and a label, glyph, bitmap, clock or progress bar
+    focused with an inverting focus_style, looked exactly as unfocused
+    (issue found by tutorial 3). The label, glyph, bitmap, clock and
+    progress bar fill their box and draw their content in colour 0, the
+    normal look with every pixel of the box swapped; an empty label
+    still shows its highlight. New protected u8g2gl_obj::draws_inverted()
+    and begin_inverted_box() state the rule once; no per-object bytes.
     Built and tested against U8G2 2.36.18.
   * 0.28.0: The runtime is laid out by module ([D-23]): src/core,
     src/style, src/binding, src/timing, src/input, src/draw, src/editor,
@@ -146,6 +160,9 @@ Unreleased	tests only, no component version	U8G2GL
 2026-12-23	cli v0.46.xx	U8G2GL
   * 0.46.3: Generated code's runtime floor is 0.28.2, because the
     runtime moved (the Arduino library ZIP). No generator change.
+  * 0.46.2: Generated code's runtime floor is 0.28.1, the runtime that
+    shows focus on every built-in. No generator change: every golden
+    moves by its floor alone.
   * 0.46.1: One version module, src/core/version/semver.ts, exported from
     core: strict parsing and formatting of versions, release tags and
     schema versions, SemVer precedence, the schema and runtime

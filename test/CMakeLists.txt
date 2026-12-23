@@ -987,6 +987,32 @@ target_compile_options(test_glyph_pixels PRIVATE
 )
 u8g2gl_discover_tests(test_glyph_pixels)
 
+# --- The focused look (§12.2), on real pixels ---
+# Every built-in the focus ring can stop on shows focus by the button's rule:
+# `invert` (as the `selected` focus style sets it) inverts its box, focus
+# alone inverts the button and the switch, and never while disabled. Real
+# U8G2, because the claim is about which pixels are swapped.
+add_executable(test_invert_pixels
+    test_invert_pixels.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_invert_pixels PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_invert_pixels SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_invert_pixels PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_invert_pixels PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_invert_pixels)
+
 # --- Child events for C++ extensions ---
 # The bubbling hook, the scope that lets an element find its ancestors, and
 # each listed event, on the stub: these are matters of order and timing, not

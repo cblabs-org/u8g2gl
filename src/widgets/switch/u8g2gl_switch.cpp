@@ -12,6 +12,9 @@
  *          marks dirty on state transition, guarantees static low-power lifecycle
  *          ([D-15]), and renders an outer rounded track frame with an inner
  *          rounded thumb handle positioned to indicate state on a monochrome display.
+ *          Focused, or styled `invert`, and not disabled, it draws inverted
+ *          (§12.2), as the button does: a filled track with the handle cut
+ *          out of it (runtime 0.28.1; before, focus did not show at all).
  *
  * Description: Implementation of set_value, get_value, draws_own_outline,
  *              tick, and render methods for the u8g2gl_switch widget.
@@ -118,9 +121,15 @@ void u8g2gl_switch::render(U8G2& display) {
         return;
     }
 
-    // --- Step 2: Apply resolved styles ---
+    // --- Step 2: Apply resolved styles and the focus look (§12.2) ---
     // Display draw color is scoped and restored by the framework state saver (§11.3).
-    display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
+    // Inverted by the button's rule (draws_inverted(true)): when the ring has
+    // focused it or its style sets `invert`, as `focus_style` does, and never
+    // while disabled. Before runtime 0.28.1 the switch ignored both, so a
+    // focused switch looked exactly like an unfocused one.
+    const bool inverted = draws_inverted(true);
+    const uint8_t color = static_cast<uint8_t>(style_.draw_color);
+    display.setDrawColor(color);
 
     // --- Step 3: Compute track corner radius ---
     // If style specifies a radius, use it; otherwise default to a capsule pill shape (h / 2).
@@ -147,7 +156,21 @@ void u8g2gl_switch::render(U8G2& display) {
     if (!u8g2gl_coord_size(w_, track_w) || !u8g2gl_coord_size(h_, track_h)) {
         return;
     }
-    display.drawRFrame(u8g2gl_coord_pos(x_), u8g2gl_coord_pos(y_), track_w, track_h, r);
+    // Inverted, the track is a filled pill and the handle below is cut out of
+    // it in colour 0. Why not the button's way of drawing the frame and the
+    // content in 0 over the fill: the frame lies on the fill's own edge, so in
+    // 0 it would only shave the pill by a pixel, and the handle touches the
+    // frame's inside, so a cleared handle would merge with a cleared frame and
+    // the state would read less clearly. A solid pill with a dark handle keeps
+    // the track's shape, the handle's size and its side (the on/off state)
+    // exactly where the normal look has them. Not an xor of the normal look
+    // either: that would also light the corners outside the pill.
+    if (inverted) {
+        display.drawRBox(u8g2gl_coord_pos(x_), u8g2gl_coord_pos(y_), track_w, track_h, r);
+        display.setDrawColor(0);
+    } else {
+        display.drawRFrame(u8g2gl_coord_pos(x_), u8g2gl_coord_pos(y_), track_w, track_h, r);
+    }
 
     // --- Step 5: Compute handle geometry ---
     // Handle is inset by 1 pixel from the track border.
@@ -170,7 +193,8 @@ void u8g2gl_switch::render(U8G2& display) {
         u8g2gl_coord_corner_radius(handle_requested_r, handle_w, handle_h);
 
     // --- Step 6: Draw switch handle ---
-    // Filled rounded rectangle indicating current toggle state.
+    // Filled rounded rectangle indicating current toggle state: in the draw
+    // colour normally, in 0 (cut out of the filled track) when inverted.
     u8g2_uint_t handle_uw = 0;
     u8g2_uint_t handle_uh = 0;
     if (u8g2gl_coord_size(handle_w, handle_uw) && u8g2gl_coord_size(handle_h, handle_uh)) {

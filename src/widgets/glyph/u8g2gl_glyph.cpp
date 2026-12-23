@@ -228,6 +228,9 @@ uint32_t u8g2gl_glyph::tick(uint32_t now_ms) {
 //   display — U8G2 display driver instance
 void u8g2gl_glyph::render(U8G2& display) {
     // --- Step 1: Early exit if nothing is drawn ---
+    // The inverted look fills the box first, as the label's does, so a
+    // highlighted glyph with nothing to show still shows its box.
+    const uint8_t content_color = begin_inverted_box(display);
     const uint16_t codepoint = drawn_glyph();
     if (codepoint == 0) {
         return;
@@ -237,7 +240,7 @@ void u8g2gl_glyph::render(U8G2& display) {
     if (style_.font != nullptr) {
         display.setFont(style_.font);
     }
-    display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
+    display.setDrawColor(content_color);
     display.setFontMode(static_cast<uint8_t>(style_.font_mode));
 
     // --- Step 3: Place it as a one-character label is ---
