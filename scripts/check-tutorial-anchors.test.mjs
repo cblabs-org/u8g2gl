@@ -20,7 +20,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
-import { anchorsOf, checkAnchors, markersOf, shotFile } from './check-tutorial-anchors.mjs';
+import { anchorsOf, checkAnchors, markersOf, shotFile, vignettesOf } from './check-tutorial-anchors.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -141,6 +141,51 @@ describe('check-tutorial-anchors fails', () => {
       { scenario: 'smoke', anchor: 'init', line: 2 },
       { scenario: 'smoke', anchor: 'add-label', line: 4 },
     ]);
+  });
+});
+
+/** A tutorial marking each step, with the given vignettes referenced under it. */
+function tutorialWithVignettes(steps) {
+  return [
+    '# A tutorial',
+    '',
+    ...Object.entries(steps).flatMap(([step, files]) => [
+      `<!-- step: ${step} -->`,
+      `## ${step}`,
+      ...files.map((f) => `<a href="img/${step.split('/')[0]}/${f}"><img src="img/${step.split('/')[0]}/${f}" width="240" alt="x"></a>`),
+      '',
+    ]),
+    '',
+  ].join('\n');
+}
+
+describe('check-tutorial-anchors and vignettes', () => {
+  const stepsWith = (vignettes) => Object.fromEntries(SMOKE.map((id) => [`smoke/${id}`, vignettes[id] ?? []]));
+  test('passes with vignettes the run wrote, each in its anchor’s step', () => {
+    const tutorial = tutorialWithVignettes(stepsWith({ 'add-label': ['add-label.v1.png', 'add-label.v2.png'] }));
+    assert.deepEqual(check({ tutorials: { 't.md': tutorial }, images: { smoke: [...shots(SMOKE), 'add-label.v1.png', 'add-label.v2.png'] } }), []);
+  });
+  test('fails on a vignette no tutorial shows, left by a run that kept every one', () => {
+    assertOne(check({ images: { smoke: [...shots(SMOKE), 'init.v1.png'] } }), /init\.v1\.png: no tutorial shows this vignette/);
+  });
+  test('fails on a referenced vignette the run did not write', () => {
+    const tutorial = tutorialWithVignettes(stepsWith({ 'add-label': ['add-label.v3.png'] }));
+    assertOne(check({ tutorials: { 't.md': tutorial }, images: { smoke: shots(SMOKE) } }), /add-label\.v3\.png is not a vignette the smoke scenario's run wrote/);
+  });
+  test('fails on a vignette of an anchor the scenario does not have', () => {
+    const tutorial = tutorialWithVignettes(stepsWith({ 'add-label': ['gone.v1.png'] }));
+    const findings = check({ tutorials: { 't.md': tutorial }, images: { smoke: shots(SMOKE) } });
+    assertOne(findings, /has no anchor 'gone'/);
+  });
+  test('fails on a vignette shown in another anchor’s step', () => {
+    const tutorial = tutorialWithVignettes(stepsWith({ generate: ['add-label.v1.png'] }));
+    assertOne(check({ tutorials: { 't.md': tutorial }, images: { smoke: [...shots(SMOKE), 'add-label.v1.png'] } }), /is in step smoke\/generate: a vignette belongs to the step of its anchor, smoke\/add-label/);
+  });
+  test('fails on a vignette left in the folder by a removed anchor', () => {
+    assertOne(check({ images: { smoke: [...shots(SMOKE), 'old-step.v1.png'] } }), /old-step\.v1\.png: no anchor of the smoke scenario saves this file/);
+  });
+  test('reads references with their lines', () => {
+    assert.deepEqual(vignettesOf('a\n![x](img/smoke/init.v2.png)\n'), [{ scenario: 'smoke', anchor: 'init', file: 'init.v2.png', line: 2 }]);
   });
 });
 

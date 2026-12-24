@@ -177,3 +177,13 @@ text above, they win.
    preview anchors; the PA retakes those shots after WO5b merges. Don't work around it.
 6. Issue #125 records your findings 2 and 3 (Problems panel paths, sideways scroll). Don't
    show either in a shot.
+
+# Amendment 2 (2026-12-23): the opening step
+
+From the hosted-designer project (H-1, `docs/hosting_design.md` §18–§19, decided by the owner):
+keep each tutorial's **opening step self-contained**. It only gets a designer open on a new
+project (today `npx u8g2gl init`, then `design`), and nothing later in the tutorial depends on how
+it was opened, so a "Start in your browser" route can be added beside it later (H-1 WO H9)
+without rewriting the rest. Tutorials stay local-first. **Tutorial 4's opening says it is
+local-only, and why:** a C++ widget needs the local toolchain. This applies to tutorial 1 as well:
+check its opening step meets it, and fix it if not.
