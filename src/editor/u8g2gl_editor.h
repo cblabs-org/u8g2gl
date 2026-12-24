@@ -44,6 +44,7 @@
  * - u8g2gl_editor_field:     One `<field>` of a `<data>` row, with its declared rules
  * - u8g2gl_editor_cell:      One field's value(s) in one row, as the host parsed it
  * - u8g2gl_editor_data:      Fill-by-name entry for one `<data>` (§9.2)
+ * - u8g2gl_editor_buffer:    One `<buffer>`: its factors, which the host sizes it by (§9.7)
  * - u8g2gl_editor_param:     One argument of a draw-by-name entry
  * - u8g2gl_editor_drawing:   Draw-by-name entry for one drawing element
  * - u8g2gl_editor_directive: A `bind_flag_if_*` directive, per subject type (§8.4)
@@ -340,6 +341,23 @@ struct u8g2gl_editor_data {
     uint8_t field_count;
 };
 
+/**
+ * @brief One `<buffer>` of a class (schema 0.7, §9.7): the factors its bytes
+ *        are the product of, each resolved against the instance as a
+ *        `<data>`'s capacity is.
+ *
+ * The editor host sizes the block from these, allocates it and hands it to
+ * the object through u8g2gl_obj::attach_buffer() at this entry's index,
+ * after the properties, as generated init does with its static array. It
+ * sizes it again, and attaches the new block, when a property a factor names
+ * changes. Editor target only: firmware's arrays are sized by the generator.
+ */
+struct u8g2gl_editor_buffer {
+    const char* name;                      ///< e.g. "cells", for messages
+    const u8g2gl_editor_count* factors;    ///< Multiplied; each a literal or an instance prop
+    uint8_t factor_count;                  ///< How many entries factors[] holds
+};
+
 /** @brief Construct-by-name for one classed element (tag == class, [D-12]). */
 struct u8g2gl_editor_class {
     const char* tag;
@@ -362,6 +380,11 @@ struct u8g2gl_editor_class {
     u8g2gl_editor_attach_fn attach_view = nullptr;  ///< nullptr unless it is a layout + C++ widget
     const char* const* view_members = nullptr;      ///< Each member's class, in parameter order
     uint8_t view_member_count = 0;
+
+    // --- Its <buffer>s (§9.7) ---
+    // Last and defaulted for the same reason: a class with none leaves them out.
+    const u8g2gl_editor_buffer* buffers = nullptr;  ///< In declaration order: attach_buffer()'s index
+    uint8_t buffer_count = 0;                       ///< How many entries buffers[] holds
 };
 
 /** @brief Draw-by-name for one drawing element — a `draw=`-only manifest ([D-18]). */

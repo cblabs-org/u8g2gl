@@ -41,7 +41,9 @@
  *              out. Carried here so the firmware emitter, the scene and §18
  *              all read the figures from the same capacities, never laying a
  *              block out twice. A block that cannot be sized is left out; Pass 9
- *              reports it, and `generate` refuses the build.
+ *              reports it, and `generate` refuses the build. Each
+ *              `<buffer>` (§9.7) is sized the same way, by
+ *              `buffer-storage.ts`, and carried beside the collections.
  *
  *              Deterministic: subjects in declaration order, styles in
  *              declaration order, screens in document order; the counters are
@@ -59,6 +61,7 @@ import type { ManifestRegistry } from '../manifest/manifest-registry.js';
 import type { ResolvedScreen } from '../resolver/index.js';
 import { walkRealised } from './realise.js';
 import { collectionStorage, type CollectionStorage } from './collection-storage.js';
+import { bufferStorage, type BufferStorage } from './buffer-storage.js';
 import type { RealisedScreen } from './model.js';
 
 /**
@@ -109,6 +112,12 @@ export interface Capacities {
    * absent, and Pass 9 has reported it.
    */
   readonly collections: readonly CollectionStorage[];
+  /**
+   * Every instance buffer, in document order: each object's `<buffer>`s,
+   * sized for that instance (§9.7). A buffer that cannot be sized is absent,
+   * and Pass 9 has reported it.
+   */
+  readonly buffers: readonly BufferStorage[];
 }
 
 /** Everything {@link computeCapacities} needs. */
@@ -231,5 +240,6 @@ export function computeCapacities(input: CapacitiesInput): Capacities {
     subjects,
     collections: collectionStorage({ realised: input.screens, resolved: input.resolved, manifests: input.manifests })
       .collections,
+    buffers: bufferStorage({ realised: input.screens, resolved: input.resolved, manifests: input.manifests }).buffers,
   };
 }

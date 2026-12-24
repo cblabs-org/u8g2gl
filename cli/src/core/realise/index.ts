@@ -17,7 +17,8 @@
  *          generator; `test/architecture/layering.test.ts` holds it.
  * Description: Re-exports model.ts (the shapes), realise.ts (the analysis),
  *              capacities.ts (the counting), collection-storage.ts (the row
- *              layout every collection's storage is sized by) and handles.ts
+ *              layout every collection's storage is sized by),
+ *              buffer-storage.ts (every `<buffer>`'s bytes) and handles.ts
  *              (the identifiers the generator composes for an application).
  *              Isomorphic.
  *
@@ -30,7 +31,9 @@
  * - ROW_ALIGNMENT, RowFieldType, FieldShape, RowField, RowLayout, fieldBytes, rowLayout,
  *   CollectionStorage, CollectionStorageInput, CollectionStorageResult,
  *   collectionStorage, storageDerivation (collection-storage.ts)
- * - elementHandleIdentifier, collectionFacadeIdentifiers, storageIdentifiers,
+ * - BufferStorage, BufferFactorValue, BufferStorageInput, BufferStorageResult,
+ *   bufferStorage, bufferDerivation (buffer-storage.ts)
+ * - elementHandleIdentifier, collectionFacadeIdentifiers, storageIdentifiers, bufferIdentifier,
  *   handledElements, generatedNames, checkGeneratedNames,
  *   GeneratedName, GeneratedNamesInput (handles.ts)
  */
@@ -59,6 +62,7 @@ export {
   elementHandleIdentifier,
   collectionFacadeIdentifiers,
   storageIdentifiers,
+  bufferIdentifier,
   handledElements,
   generatedNames,
   checkGeneratedNames,
@@ -79,3 +83,11 @@ export {
   type CollectionStorageInput,
   type CollectionStorageResult,
 } from './collection-storage.js';
+export {
+  bufferStorage,
+  bufferDerivation,
+  type BufferStorage,
+  type BufferFactorValue,
+  type BufferStorageInput,
+  type BufferStorageResult,
+} from './buffer-storage.js';

@@ -786,6 +786,7 @@ C++.
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
 | `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border_width`, `focus_style` |
+| `<u8g2gl_log>` | Scrolling text console on U8G2's log engine | `font`, `columns`, `rows`, `bind_line` |
 
 **`<u8g2gl_scrolling_label>` is removed** ([D-19]). Overflow is a property of
 the label, not a second widget:
@@ -904,6 +905,34 @@ returns no deadline at all — the wall clock's timer supplies the per-second on
 A time of `U8G2GL_TIME_UNKNOWN` renders as `--:--` (`--:--:--` in `hh_mm_ss`,
 the seconds' dashes in the secondary font), in the same digit columns as a real
 time so the layout does not jump when the time arrives, with a steady colon.
+
+**The log is U8G2's log engine, drawn on demand** (*runtime 0.29.1*).
+`<u8g2gl_log>` wraps U8G2's C `u8log_t`, not the `U8G2LOG` class, and never sets
+its redraw callback: a write marks the element dirty, and the next render calls
+`u8g2_DrawLog()` at the box's origin, in the element's font, inside its clip.
+Lines append, wrap at `columns` and scroll the oldest away past `rows`; rows the
+box is too short for are kept but not drawn, which the CLI cannot check without
+font metrics. Its cells are `columns × rows` bytes, the generic instance buffer
+of §9.7, so no log costs RAM the firmware cannot see in §18.
+
+- **One byte is one cell.** U8G2 draws each byte as one glyph, so only ASCII and
+  Latin-1 show; UTF-8 text, which a label draws, shows one wrong glyph per byte.
+- **Use a fixed-width font.** `u8g2_DrawLog()` steps each glyph by its own
+  width, so a proportional font misaligns the columns. The manifest marks `font`
+  `fixed_width="true"`, and the validator warns
+  (`U8G2GL_PROPORTIONAL_FONT`) for a U8G2 built-in whose name does not mark it
+  fixed-width: a mode letter `m` or `8` (`_mf`, `_mr`, `_8f`). A `<bdf>` font
+  is never warned, since its name says nothing of its widths.
+- **`bind_line`** appends each new value of a string subject as a line. The
+  value it holds when bound is not logged, and a repeat adds none, because a
+  string subject notifies only on a change (call `notify()` to log a repeat).
+  The newline is written before each line but the first: since U8G2 2.36 a
+  newline on the last row scrolls at once, so writing it after would show at
+  most `rows − 1` lines.
+- **From C++**, `write()`, `print()`, `println()` and a bounded `printf()` with
+  no heap (`U8G2GL_LOG_PRINTF_MAX`, 64 bytes). On a real Arduino the log is a
+  `Print`, so every `Print` overload works; in the editor and host builds it has
+  its own overloads.
 
 **All time-valued properties carry a `_ms` suffix and are milliseconds. All rate
 properties name their unit.** v0.1 had `scroll_speed="25"` documented as
@@ -1990,6 +2019,75 @@ string's width in pixels in a loaded font as the runtime measures it, its drawn
 width (`u8g2gl_text_drawn_width()`, §6.3's label measurement; before runtime
 0.26.0 U8G2's `getUTF8Width()`), so the designer can make the *full, longest*
 set's widest text (ui_spec §11.3) and its fit checks agree with the device.
+
+### 9.7 Instance buffers (`<buffer>`, schema 0.7)
+
+**A widget that needs working memory at a size its instance declares does not
+allocate it: its manifest declares a `<buffer>`, and the framework sizes,
+allocates and reports it per instance.** `<data>` (§9.2) is for rows a
+controller fills; a `<buffer>` is raw bytes the widget lays itself out over,
+such as a console's `columns × rows` characters. It is generic: nothing in
+the CLI or the editor host names a widget that uses one.
+
+```xml
+<api>
+    <prop name="columns" type="int" default="25" help="..." />
+    <prop name="rows" type="int" default="8" help="..." />
+    <buffer name="cells" bytes="columns*rows" help="One byte per character cell." />
+</api>
+```
+
+- **`name`** (required) is a C++ identifier, unique among the widget's buffers.
+  It names the generated array and the §18 line.
+- **`bytes`** (required) is factors separated by `*`. Each factor is a
+  non-negative integer literal or the name of one of the widget's own `int`
+  props. An instance's size is the product, each prop factor taken from the
+  instance's attribute or, unwritten, the prop's default. An unknown factor, one
+  naming a prop that is not `int`, or an empty one is a manifest error
+  (`U8G2GL_INVALID_DATA_DECLARATION`). Any bounds on the factors are the props'
+  own to state.
+- **`help`** is the reference page's description.
+- Only a widget with a C++ class of its own may declare one; a 0.4–0.6 project
+  is told to declare 0.7 (`U8G2GL_NEWER_SCHEMA_REQUIRED`). The schema version
+  is unchanged: `<buffer>` lives in manifests, and only 0.7 projects have
+  `<data>`, which arrived beside it.
+
+**Firmware.** The generator emits one `alignas(4) static uint8_t` array per
+buffer per instance, sized by the product, and generated init hands it to the
+object through `u8g2gl_obj::attach_buffer(buffer_index, bytes, size)`, once per
+buffer in declaration order, after every setter, the static children and the
+`<data>` storage, before any binding. The props the size came from are therefore
+final when the block arrives. A buffer of 0 bytes gets no array and no call. An
+instance whose factor has no value (a prop with no default, left unset) is
+`U8G2GL_UNSIZED_DATA`, at the instance.
+
+```cpp
+// generated/ui_screen_board.cpp
+// console <buffer name="cells">: columns 25 × rows 8 = 200 bytes
+alignas(4) static uint8_t ui_buffer_console_cells[200];
+...
+    // in init, after the setters, static children and <data> storage:
+    ui_obj_console.attach_buffer(0, ui_buffer_console_cells, sizeof(ui_buffer_console_cells));  // <buffer name="cells">
+```
+
+**The editor.** The class registry (§13.7) lists each buffer's factors, each a
+literal or a prop with its default, as a `<data>`'s capacity is listed. The
+bridge sizes each block from the props it set on the object, allocates it on the
+host's heap (not the screen's arena, because it may be re-sized later), and
+attaches it after the properties, as generated init does. A later property
+change that a factor names re-sizes that buffer: the new block is attached
+before the old one is freed, so the object never holds a freed pointer. The
+designer's property edits rebuild the scene, which allocates afresh.
+
+**The widget's contract.** `attach_buffer()` is a no-op on `u8g2gl_obj`. A widget
+declaring a buffer overrides it and keeps the block: it outlives the object, or
+lasts until the next call for the same index. The editor may call it again with
+a new block, which the widget must then use alone; the old block is still valid
+during the call, so the widget may copy from it.
+
+**Reported.** §18 lists each array as a measured `instance buffer` line named
+`screen.element.buffer`, with its derivation (`columns 25 × rows 8 = 200
+bytes`). The reference page of an element with buffers lists them.
 
 ---
 
@@ -3358,6 +3456,15 @@ same capacities the screen unit sizes the buffer from, so the report and the
 buffer cannot disagree; a host test (`test/test_storage_sizeof.cpp`) holds one
 fixture's figure to `sizeof` of its generated buffer. It is the buffer's size, not
 the widget's: a widget instance's own `sizeof` stays unmeasured (§13.7).
+
+**Instance buffers are reported the same way** (§9.7). Each `<buffer>` of
+each instance is one `instance buffer` line named `screen.element.buffer`, its
+figure the bytes of the array the generator declares, with the derivation from
+its factors. A `<u8g2gl_log>`'s cells are its one buffer, one byte a cell:
+`boot.console.cells`, `columns 25 × rows 8 = 200 bytes`. The log object itself
+is a widget instance like any other (104 bytes on a 64-bit host, 72 on wasm32,
+target, held by `test/test_sizeof_report.cpp`), so a log costs its object and its
+cells, and nothing else.
 
 **`fonts (builtin)` carries no figure, and that is deliberate.** A `<builtin>` declaration emits a reference to a symbol U8G2 already provides (§22.1); whether it adds a single byte depends on whether the firmware links that font anyway, and the linker decides. Attributing a number to it would be exactly the kind of claim §1.3 forbids, so the line is reported as present-but-unmeasured rather than guessed at or silently omitted. `fonts (compiled bdf)` and `image data (bitmap arrays)` are measured, because U8G2GL emits those arrays itself and knows their size.
 

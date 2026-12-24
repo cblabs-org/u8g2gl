@@ -43,12 +43,15 @@
  *              named object, bound to its static (§9.2); each collection's
  *              storage, a `constexpr` row layout and a `static` buffer sized
  *              for that instance (§9.2, `realise/collection-storage.ts`); each
- *              collection's facade, which `ui.hpp` declares (`facades.ts`); the
+ *              collection's facade, which `ui.hpp` declares (`facades.ts`);
+ *              each instance `<buffer>`'s `static` array, sized for that
+ *              instance (§9.7, `realise/buffer-storage.ts`); the
  *              object and parent tables; `init`
  *              (construct → apply styles → set properties → register bindings,
  *              §13.7 — styles first so an element's own attributes win, §10;
  *              each collection's buffer is handed to its widget in the
- *              properties step, after the setters and static children); `activate`/`deactivate`; `tick`, the minimum deadline
+ *              properties step, after the setters and static children, and
+ *              each instance buffer after that, through attach_buffer()); `activate`/`deactivate`; `tick`, the minimum deadline
  *              across every object ([D-15]); `render`; and the `u8g2gl_screen`
  *              descriptor `ui_handler()` drives.
  *
@@ -102,9 +105,12 @@ import { ACTION_ENUMERATORS, isEventTrigger, TRIGGER_ENUMERATORS } from '../../s
 import { objectIdentifier } from '../../resolver/mangle.js';
 import {
   ROW_ALIGNMENT,
+  bufferDerivation,
+  bufferIdentifier,
   storageDerivation,
   storageIdentifiers,
   U8G2GL_NO_PARENT,
+  type BufferStorage,
   type CollectionStorage,
   type RealisedElement,
   type RealisedScreen,
@@ -154,6 +160,11 @@ export interface ScreenEmitInput {
    * object's `<data>` storage, in object order. Emitted, never resized here.
    */
   readonly collections: readonly CollectionStorage[];
+  /**
+   * This screen's instance buffers, sized (§9.7): each object's `<buffer>`s,
+   * in object order. Emitted, never resized here.
+   */
+  readonly buffers: readonly BufferStorage[];
   /** This file's header stamp, already rendered. */
   readonly stamp: string;
   /**
@@ -213,6 +224,35 @@ function attachLine(storage: CollectionStorage): string | undefined {
     `    ${cpp(storage.element)}.attach_rows(${storage.index}, u8g2gl_rows(${names.buffer}, ${storage.capacity}, ` +
     `&${names.layout}));  // <data name="${storage.data.name}">`
   );
+}
+
+// bufferLines
+// One instance buffer as its unit declares it: the derivation §18 reports and
+// the array. Aligned to four, as a collection's rows are, so a widget may lay
+// any fixed-width record over it. A buffer of no bytes has no array, because
+// C++ has no zero-length array, and nothing is attached.
+//   storage — the sized buffer
+function bufferLines(storage: BufferStorage): string[] {
+  const where = `${storage.element.identifier} <buffer name="${storage.buffer.name}">`;
+  return storage.bytes > 0
+    ? [
+        `// ${where}: ${bufferDerivation(storage)} = ${storage.bytes} bytes`,
+        `alignas(4) static uint8_t ${bufferIdentifier(storage.element.identifier, storage.buffer.name)}[${storage.bytes}];`,
+      ]
+    : [`// ${where}: ${bufferDerivation(storage)} = 0 bytes. No array, and nothing is attached.`];
+}
+
+// bufferAttachLine
+// The init statement handing one buffer to its widget, keyed by the
+// <buffer>'s declaration index (u8g2gl_obj::attach_buffer()), or undefined
+// for a buffer of no bytes.
+//   storage — the sized buffer
+function bufferAttachLine(storage: BufferStorage): string | undefined {
+  if (storage.bytes === 0) {
+    return undefined;
+  }
+  const array = bufferIdentifier(storage.element.identifier, storage.buffer.name);
+  return `    ${cpp(storage.element)}.attach_buffer(${storage.index}, ${array}, sizeof(${array}));  // <buffer name="${storage.buffer.name}">`;
 }
 
 /** The runtime header declaring `u8g2gl_draw_*` (§6.2). */
@@ -711,8 +751,11 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     const placement = placed(object);
     // The storage after the setters and the static children, so the widget
     // is configured before it is handed its rows (§9.2).
+    // Each buffer after that, so the widget sees its final props, the ones
+    // its size was computed from, when it is handed the bytes (§9.7).
     const attached = collections.filter((storage) => storage.element === object).map(attachLine);
-    const own = [geometryLine(object, placement), ...propertyLines(object, placement), ...attached].filter(
+    const buffered = input.buffers.filter((storage) => storage.element === object).map(bufferAttachLine);
+    const own = [geometryLine(object, placement), ...propertyLines(object, placement), ...attached, ...buffered].filter(
       (line): line is string => line !== undefined,
     );
     if (own.length > 0) {
@@ -769,6 +812,18 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
       "// layout follows from the manifest's <field>s, so this is the buffer's size,",
       "// never an assumption about the widget's.",
       ...collections.flatMap(storageLines),
+    );
+  }
+
+  // Each instance buffer, sized for this instance (§9.7): the widget owns
+  // none, and is handed this at init.
+  if (input.buffers.length > 0) {
+    lines.push(
+      '',
+      section('Instance buffers: one array per instance per <buffer> (§9.7, §18)'),
+      "// Each sized from its own instance's props, the product of its <buffer>'s",
+      "// factors; this is the buffer's size, never an assumption about the widget's.",
+      ...input.buffers.flatMap(bufferLines),
     );
   }
 

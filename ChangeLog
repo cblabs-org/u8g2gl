@@ -81,6 +81,15 @@ Unreleased	tests only, no component version	U8G2GL
     before, so the milestone after a toggle is about the new view. New
     steps: addData, addStaticChild, addStaticChildRow,
     editInAuthorsEditor, addSampleRows, setLayoutOnly, playCanvas.
+  * Scenario D, console (W-3 WO3): a 128x64 SSD1306 boot console built
+    from nothing: a u8g2gl_log over the panel, the init font swapped
+    for a fixed-width one with Change font..., a string subject declared
+    from bind_line, and a sample set whose one value, "one\ntwo\nthree",
+    is typed in the set's own tab with the editor's Find and Replace;
+    the frame shows three text rows. New steps: changeBuiltinFont,
+    replaceInSetText. The test host attaches instance buffers, and the
+    stub logs a log's bytes as its drawLog text, so parity compares what
+    each target logged.
   * The testing protocol (S-1 WO5): docs/testing.md, new. The test
     layers and what each proves; the scenarios' rules and why they
     exist; one-poll waits; updating goldens on purpose; the checklist
@@ -89,6 +98,25 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-24	runtime v0.29.xx	U8G2GL
+  * 0.29.1: u8g2gl_log (src/widgets/log/), a scrolling text console on
+    U8G2's own log engine: lines append, wrap at its columns and scroll
+    the oldest away, drawn with u8g2_DrawLog at the box's origin in the
+    element's font, inside its clip. It wraps U8G2's C u8log_t, never the
+    U8G2LOG class, and never redraws through a callback: a write marks
+    it dirty and the next render draws it. Props: font (required; use a
+    fixed-width one), columns and rows (1 to 255, defaults 21 and 8).
+    Its cells are columns x rows bytes the generated code owns, one byte
+    each, so only ASCII and Latin-1 show. bind_line(subject) appends each
+    new value of a string subject as a line: the value held when bound is
+    not logged, and a repeat adds none (call notify() to log one). The
+    newline goes before each line but the first, so N rows show N lines.
+    write(), print() and println() of text and integers, a bounded
+    printf() with no heap (U8G2GL_LOG_PRINTF_MAX, 64), and clear(). On a
+    real Arduino it is a Print, with Print's overloads.
+    New on u8g2gl_obj: attach_buffer(index, bytes, size), a no-op, which
+    a widget declaring a <buffer> overrides to take its storage (design
+    spec §9.7). u8log.c, u8log_u8g2.c and u8x8_u8toa.c join the host and
+    Wasm builds. Built and tested against U8G2 2.36.18.
   * 0.29.0: u8g2gl_draw_arc(display, x, y, radius, start_angle,
     end_angle, arc_width = 1), a drawing primitive on U8G2's drawArc, and
     its manifest, <u8g2gl_arc> (Drawing, label Arc): x, y, radius,
@@ -187,6 +215,20 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-24	cli v0.47.xx	U8G2GL
+  * 0.47.2: <buffer name bytes help> on a widget's <api> (schema 0.7,
+    design_spec §9.7): bytes the framework owns per instance, sized as
+    the product of int literals and the widget's own int props
+    (bytes="columns*rows"). Each instance gets one alignas(4) static
+    array, attached after its setters and before its bindings; §18
+    states each with its derivation, and the editor registry carries
+    each buffer's factors so the designer's host sizes it the same way.
+    Two pieces of <prop> vocabulary, each generic: min= and max= bound
+    an int prop, checked at the declaration and refused at an instance
+    outside them (U8G2GL_OUT_OF_BOUNDS); fixed_width="true" on a font
+    prop warns for a U8G2 built-in whose name does not mark it fixed
+    width (U8G2GL_PROPORTIONAL_FONT, never for a <bdf>). The framework
+    gains u8g2gl_log (runtime 0.29.1), in the Palette under Text. Every
+    generated file's runtime floor is 0.29.1.
   * 0.47.1: The designer has a host seam and a static build (H-1 H3).
     Everything it asks of its host beyond the files goes through one
     DesignerHost: the served one is u8g2gl design's server, unchanged;

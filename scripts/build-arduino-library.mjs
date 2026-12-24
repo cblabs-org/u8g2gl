@@ -422,6 +422,9 @@ export function hostCompile({ libraryDir, u8g2Src, arduinoStubs, sketchDir, objD
   const librarySrc = join(libraryDir, 'src');
   const shared = [
     '-std=c++17', '-Wall', '-Wextra', '-Wpedantic', `-D${ARDUINO_MACRO}`,
+    // The stand-in Print has write() only, so this is a host test, not a real
+    // Arduino build: u8g2gl_log derives from Print on the latter alone.
+    '-DU8G2GL_HOST_TEST',
     '-I', librarySrc,
     // U8g2 and the Arduino stand-ins are not ours to hold to zero warnings.
     '-isystem', u8g2Src,

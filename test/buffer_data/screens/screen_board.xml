@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Two probes: one with both factor props written, one taking the defaults,
+     so each instance's buffer is sized from its own props. -->
+<screen name="board">
+    <view>
+        <tw_buffer_probe name="wide" x="0" y="0" width="128" height="2" cols="12" lines="3" />
+        <tw_buffer_probe name="plain" x="0" y="4" width="128" height="2" />
+    </view>
+</screen>

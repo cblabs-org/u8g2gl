@@ -92,6 +92,9 @@ function compileSketch(sketch: string, units: readonly string[], stub: string): 
         '-Wall',
         '-Wextra',
         '-DARDUINO=10819',
+        // A host compile over test/real_u8g2's stub Print, which has write()
+        // only: u8g2gl_log derives from Print on a real Arduino build alone.
+        '-DU8G2GL_HOST_TEST',
         '-DFILL_IN_PIN=5',
         // The runtime, as an installed library is on the path; U8G2, the same;
         // the Arduino stub. Nothing of the sketch's own.

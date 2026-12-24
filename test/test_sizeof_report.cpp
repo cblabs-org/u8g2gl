@@ -15,8 +15,8 @@
  *          reader assume the two are the same. §1.3 forbids a figure the
  *          measurement cannot substantiate.
  *
- * Description: Prints sizeof for u8g2gl_obj, the 7 concrete widgets (label,
- *              xbm, glyph, progress_bar, clock, switch, button), and the two
+ * Description: Prints sizeof for u8g2gl_obj, the 8 concrete widgets (label,
+ *              xbm, glyph, progress_bar, clock, switch, button, log), and the two
  *              host-declared timing objects (u8g2gl_timer, u8g2gl_wall_clock,
  *              §11.1), and u8g2gl_rows, the view a collection widget holds per
  *              `<data>` (§9.2), and asserts upper bounds that hold on any
@@ -41,6 +41,7 @@
 
 #include "core/u8g2gl_obj.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/log/u8g2gl_log.h"
 #include "widgets/xbm/u8g2gl_xbm.h"
 #include "widgets/glyph/u8g2gl_glyph.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
@@ -85,6 +86,7 @@ void report_all_sizes() {
     U8G2GL_REPORT_SIZE(u8g2gl_clock);
     U8G2GL_REPORT_SIZE(u8g2gl_switch);
     U8G2GL_REPORT_SIZE(u8g2gl_button);
+    U8G2GL_REPORT_SIZE(u8g2gl_log);
     U8G2GL_REPORT_SIZE(u8g2gl_timer);
     U8G2GL_REPORT_SIZE(u8g2gl_wall_clock);
     U8G2GL_REPORT_SIZE(u8g2gl_rows);
@@ -112,6 +114,10 @@ TEST(SizeOfReport, AllWidgets) {
     EXPECT_LE(sizeof(u8g2gl_clock), 96u);
     EXPECT_LE(sizeof(u8g2gl_switch), 72u);
     EXPECT_LE(sizeof(u8g2gl_button), 80u);
+    // The base, U8G2's u8log_t (40 bytes here, 24 on wasm32) and five
+    // bytes. Its columns × rows cells are the generated buffer's (§9.7),
+    // reported by §18, not part of the widget.
+    EXPECT_LE(sizeof(u8g2gl_log), 112u);
     EXPECT_LE(sizeof(u8g2gl_timer), 40u);
     EXPECT_LE(sizeof(u8g2gl_wall_clock), 56u);
     // Four pointers, an int32_t and five bytes: 48 with 8-byte pointers.
@@ -133,6 +139,7 @@ TEST(SizeOfReport, AllWidgets) {
         EXPECT_EQ(sizeof(u8g2gl_clock), 80u);
         EXPECT_EQ(sizeof(u8g2gl_switch), 64u);
         EXPECT_EQ(sizeof(u8g2gl_button), 72u);
+        EXPECT_EQ(sizeof(u8g2gl_log), 104u);
     }
 }
 
@@ -167,6 +174,7 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_LE(sizeof(u8g2gl_clock), 96u);
     EXPECT_LE(sizeof(u8g2gl_switch), 72u);
     EXPECT_LE(sizeof(u8g2gl_button), 80u);
+    EXPECT_LE(sizeof(u8g2gl_log), 112u);
     EXPECT_LE(sizeof(u8g2gl_timer), 40u);
     EXPECT_LE(sizeof(u8g2gl_wall_clock), 56u);
 
@@ -182,6 +190,8 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_EQ(sizeof(u8g2gl_clock), 56u);
     EXPECT_EQ(sizeof(u8g2gl_switch), 44u);
     EXPECT_EQ(sizeof(u8g2gl_button), 48u);
+    // The log's 24-byte u8log_t is U8G2's own at this width.
+    EXPECT_EQ(sizeof(u8g2gl_log), 72u);
     // One binding pool slot (§16): 28 bytes, also measured with the
     // xtensa-esp32 and arm-none-eabi compilers. A generated pool costs this
     // per counted binding, and the built-in pool 16 of them.

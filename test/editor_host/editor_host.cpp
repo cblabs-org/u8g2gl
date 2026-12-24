@@ -342,9 +342,49 @@ bool editor_host::attach_storage(size_t index, const scene_json& element) {
     return true;
 }
 
+// attach_buffers
+// Each of an object's instance buffers (§9.7), in declaration order: the
+// product of the registry's factors, a prop factor taken from the element's
+// written property and otherwise its default, as firmware sizes its array and
+// wasm/bridge.cpp its block. A buffer of no bytes is attached nothing, as
+// firmware attaches nothing.
+bool editor_host::attach_buffers(size_t index, const scene_json& element) {
+    const std::string& name = element.get("name").as_string();
+    const u8g2gl_editor_class& cls = *classes_[index];
+    for (uint8_t b = 0; b < cls.buffer_count; ++b) {
+        const u8g2gl_editor_buffer& buffer = cls.buffers[b];
+        int64_t bytes = 1;
+        for (uint8_t f = 0; f < buffer.factor_count; ++f) {
+            const u8g2gl_editor_count& factor = buffer.factors[f];
+            int64_t value = factor.value;
+            if (factor.prop != nullptr) {
+                for (const scene_json& property : element.get("properties").items()) {
+                    if (property.get("name").as_string() == factor.prop && property.get("value").is_number()) {
+                        value = property.get("value").as_int();
+                    }
+                }
+            }
+            if (value < 0) {
+                return fail(name + " <buffer " + buffer.name + ">: a factor has no value");
+            }
+            bytes *= value;
+        }
+        if (bytes == 0) {
+            continue;
+        }
+        void* block = bytes > static_cast<int64_t>(kArenaBytes) ? nullptr : allocate(static_cast<size_t>(bytes), 4);
+        if (block == nullptr) {
+            return fail(name + " <buffer " + buffer.name + ">: the arena has no room for it");
+        }
+        std::memset(block, 0, static_cast<size_t>(bytes));
+        objects_[index]->attach_buffer(b, static_cast<uint8_t*>(block), static_cast<size_t>(bytes));
+    }
+    return true;
+}
+
 // configure_object
 // §13.7 step 2: the rectangle, then every written property, then every static
-// child, by name, then each collection's storage.
+// child, by name, then each collection's storage and each instance buffer.
 bool editor_host::configure_object(size_t index, const scene_json& element) {
     const std::string& name = element.get("name").as_string();
     const u8g2gl_editor_class& cls = *classes_[index];
@@ -390,7 +430,7 @@ bool editor_host::configure_object(size_t index, const scene_json& element) {
             return fail(name + " <" + tag + ">: add-by-name refused");
         }
     }
-    return attach_storage(index, element);
+    return attach_storage(index, element) && attach_buffers(index, element);
 }
 
 // apply_styles

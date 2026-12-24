@@ -34,7 +34,9 @@
  *                the field rules the host checks rows against, and a
  *                `static_assert` that the declared fields can call the access
  *                method, so a manifest that disagrees with its C++ fails the
- *                editor build naming the widget and the data;
+ *                editor build naming the widget and the data; and, per
+ *                `<buffer>` (§9.7), its factors, which the host multiplies to
+ *                size the bytes it hands `attach_buffer()`;
  *              - a **drawing** element ([D-18]) gets a draw-by-name entry calling
  *                the same `u8g2gl_draw_*` function the firmware call does, its
  *                defaults spelled by `cppValue()`;
@@ -79,11 +81,13 @@
 import { BINDING_FLAGS, isDrawingElement, isHybrid, viewMembers, type EffectiveManifest, type ManifestRegistry } from '../../manifest/index.js';
 import { COLOR_VALUES } from '../../schema/globals.js';
 import {
+  bufferFactorsOf,
   dataCountOf,
   type BindDef,
   type ElementDef,
   type PropDef,
   type PropType,
+  type WidgetBuffer,
   type WidgetData,
   type WidgetDataField,
 } from '../../schema/widget-manifest.js';
@@ -574,7 +578,11 @@ function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry, ou
   const view = isHybrid(manifest.declared) ? viewEntry(manifest, cls, manifests) : undefined;
   if (view !== undefined) lines.push(...view.lines);
 
-  // --- Step 6: The class entry: construct, rectangle, tables, storage needs ---
+  // --- Step 6: Each <buffer>'s factors, which the host sizes it by (§9.7) ---
+  const buffers = manifest.api.buffers ?? [];
+  lines.push(...bufferTables(tag, buffers, manifest.declared.api.props));
+
+  // --- Step 7: The class entry: construct, rectangle, tables, storage needs ---
   const propertyCount = properties.filter((line) => line.startsWith('// ')).length;
   const bindingCount = manifest.api.bindings.length;
   const counts = `sizeof(${cls}), alignof(${cls}), ${propertyCount}, ${bindingCount}, ${elements.length}, ${data.length}`;
@@ -589,9 +597,65 @@ function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry, ou
     `    ${bindingCount > 0 ? bindingTable : 'nullptr'},`,
     `    ${elements.length > 0 ? `ui_editor_${tag}_elements` : 'nullptr'},`,
     `    ${data.length > 0 ? `ui_editor_${tag}_data` : 'nullptr'},`,
-    ...(view === undefined ? [`    ${counts}},`] : [`    ${counts},`, ...view.initialiser]),
+    ...classTail(counts, view?.initialiser, buffers.length > 0 ? `ui_editor_${tag}_buffers` : undefined, buffers.length),
   ];
   return { lines, initialiser, include };
+}
+
+// classTail
+// The class entry's last lines: its counts, then the defaulted trailing
+// fields only as far as this class needs them. A class with neither a view
+// nor a buffer ends at its counts, as every entry did before either existed;
+// one with buffers but no view spells the view fields as their defaults.
+//   counts       — the size, alignment and table counts, spelled
+//   view         — viewEntry()'s initialiser lines, or undefined
+//   bufferTable  — the class's buffer table, or undefined when it has none
+//   bufferCount  — how many buffers it declares
+function classTail(
+  counts: string,
+  view: readonly string[] | undefined,
+  bufferTable: string | undefined,
+  bufferCount: number,
+): string[] {
+  if (bufferTable === undefined) {
+    return view === undefined ? [`    ${counts}},`] : [`    ${counts},`, ...view];
+  }
+  const buffers = `    ${bufferTable}, ${bufferCount}},`;
+  if (view === undefined) {
+    return [`    ${counts},`, '    nullptr, nullptr, 0,', buffers];
+  }
+  // viewEntry()'s last line closes the entry; reopen it for the buffer fields.
+  const last = view[view.length - 1]!;
+  return [`    ${counts},`, ...view.slice(0, -1), `${last.slice(0, -'},'.length)},`, buffers];
+}
+
+// bufferTables
+// Each <buffer>'s factor table and the class's buffer table (§9.7): the
+// editor host multiplies the factors, each resolved against the instance as a
+// `<data>`'s capacity is, and allocates that many bytes for attach_buffer().
+//   tag     — the element's tag
+//   buffers — its own <buffer>s, in declaration order
+//   props   — its own props, for factors that name one
+function bufferTables(tag: string, buffers: readonly WidgetBuffer[], props: readonly PropDef[]): string[] {
+  if (buffers.length === 0) return [];
+  const lines: string[] = [];
+  const entries: string[] = [];
+  for (const buffer of buffers) {
+    const parsed = bufferFactorsOf(buffer.bytes, props);
+    if (!('factors' in parsed)) {
+      throw new Error(`<${tag}> <buffer name="${buffer.name}"> has a bad factor '${parsed.bad}'; Pass 1 refuses it.`);
+    }
+    const factorTable = `ui_editor_${tag}_${buffer.name}_factors`;
+    lines.push(
+      `// <buffer name="${buffer.name}" bytes="${buffer.bytes}">: its factors, multiplied.`,
+      `static const u8g2gl_editor_count ${factorTable}[] = {${parsed.factors
+        .map((factor) => countInitialiser(factor.text, props, '{nullptr, -1}'))
+        .join(', ')}};`,
+    );
+    entries.push(`    {${cppStringLiteral(buffer.name)}, ${factorTable}, ${parsed.factors.length}},`);
+  }
+  lines.push(`static const u8g2gl_editor_buffer ui_editor_${tag}_buffers[] = {`, ...entries, '};');
+  return lines;
 }
 
 // viewEntry
