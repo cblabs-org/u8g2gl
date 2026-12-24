@@ -22,6 +22,23 @@ CI runs every layer on every PR to `main`, the scenarios in their own job
 (`designer-scenarios`) so they don't lengthen the e2e job. A PR whose base is
 not `main` gets no CI: open every PR against `main`.
 
+The designer e2e suite runs as four shards side by side
+(`designer-e2e (shard N/4)`, Playwright's `--shard`), with one `designer-e2e`
+job reporting for all four. Locally, `npm run test:e2e -- --shard=2/4` runs one
+shard.
+
+**A documentation-only PR skips the heavy jobs** (C++, Wasm, designer e2e,
+scenarios, package, xtensa, determinism); they show as skipped. The first job,
+`changes`, runs [`scripts/ci-changes.mjs`](../scripts/ci-changes.mjs), which
+calls a change documentation only when every file is under `docs/` or
+`.agents/`, is the root `ChangeLog` or `LICENSE`, or is a `.md` file outside the
+code trees (`src/`, `include/`, `cli/src/`, `cli/test/`, `designer/src/`,
+`designer/e2e/`, `wasm/`, `test/`, `extern/`). Anything else, a push to `main`,
+or a base it cannot resolve runs everything, as does a failure of `changes`
+itself. `cli-tests` (which holds the documentation checks) and `infra-checks`
+always run. Check a branch's decision with
+`node scripts/ci-changes.mjs --base origin/main`.
+
 **Run suites one at a time.** Two at once share CPU, the managed Emscripten and
 ports, and turn a slow wait into a false failure.
 
