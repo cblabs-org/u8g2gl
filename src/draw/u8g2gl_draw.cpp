@@ -187,10 +187,15 @@ void u8g2gl_draw_rounded_box(U8G2& display, int16_t x, int16_t y, int16_t width,
     }
 }
 
+/** A function that draws a rounded box: u8g2gl_draw_rounded_box()'s signature. */
+using rounded_box_fn = void (*)(U8G2&, int16_t, int16_t, int16_t, int16_t, bool, int16_t);
+
 // The rounded drawing a style's radius uses; null until one is set. A pointer
 // rather than a call by name, so that setting a radius is what links U8G2's
-// circle code.
-static void (*s_rounded_box)(U8G2&, int16_t, int16_t, int16_t, int16_t, bool, int16_t) = nullptr;
+// circle code. Volatile, because a compiler that sees only one function is ever
+// stored here may call it by name instead: Clang does, and then every program
+// links it.
+static volatile rounded_box_fn s_rounded_box = nullptr;
 
 // u8g2gl_enable_rounded_boxes
 // Installs the rounded drawing. Called by u8g2gl_style::set_radius(), the only
@@ -206,8 +211,9 @@ void u8g2gl_enable_rounded_boxes() {
 //   radius — the style's radius, or one derived from it
 void u8g2gl_draw_styled_box(U8G2& display, int16_t x, int16_t y, int16_t width,
                             int16_t height, bool filled, int16_t radius) {
-    if (radius > 0 && s_rounded_box != nullptr) {
-        s_rounded_box(display, x, y, width, height, filled, radius);
+    const rounded_box_fn rounded_box = radius > 0 ? s_rounded_box : nullptr;
+    if (rounded_box != nullptr) {
+        rounded_box(display, x, y, width, height, filled, radius);
     } else {
         u8g2gl_draw_square_box(display, x, y, width, height, filled);
     }
