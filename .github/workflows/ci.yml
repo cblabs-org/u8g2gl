@@ -604,7 +604,7 @@ jobs:
           base="${{ github.event.pull_request.base.sha || github.event.before }}"
           if [ -z "$base" ] || [ "${base//0/}" = "" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$base" HEAD | grep -qE '^(infra/|\.github/workflows/ci\.yml$)'; then
+          elif git diff --name-only "$base" HEAD | grep -qE '^(infra/|scripts/hosting/|docs/hosting_design\.md$|\.github/workflows/ci\.yml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
@@ -647,3 +647,18 @@ jobs:
         run: |
           cd infra/bootstrap
           terraform test
+      - name: Workload root (validate, lint, test)
+        if: steps.changed.outputs.run == 'true'
+        # H2: same checks as the bootstrap root, plus the no-grants scan and
+        # the firebase.json generator's test (11.1 headers).
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          cd infra/workload
+          terraform init -backend=false -input=false -lockfile=readonly
+          terraform validate
+          tflint --init
+          tflint -f compact
+          terraform test
+          cd ../..
+          node --test infra/workload/tests/no-grants.test.mjs scripts/hosting/generate-firebase-json.test.mjs
