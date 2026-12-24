@@ -137,7 +137,7 @@ class u8g2gl_rows;
  * time into a buffer on the stack of render() — never a per-object buffer, which
  * would cost this much RAM in every label whether bound or not. The longest
  * int32_t is 11 characters, leaving room for a unit such as "°C" (3 bytes in
- * UTF-8). A longer format result is truncated by snprintf(), never overflowed.
+ * UTF-8). A longer result is truncated, never overflowed.
  * Define it before including this header to change it.
  */
 #ifndef U8G2GL_BOUND_TEXT_BUFFER_SIZE
@@ -470,12 +470,15 @@ public:
      * on_text_binding_changed(), and a text-drawing widget formats the subject's
      * value when it renders (bound_text()). **An active binding wins over a
      * literal text** whichever was set first (the manifests: "Overridden when
-     * bind_text is active"). The two bind_text() overloads are mutually
+     * bind_text is active"). The bind_text() overloads are mutually
      * exclusive per object: binding one replaces the other.
+     *
+     * The value is drawn as a plain decimal number, without snprintf(). For a
+     * unit or padding, use the overload that takes a format.
      *
      * @code
      * U8G2GL_SET_BINDING_POOL(1);          // once, before the first binding
-     * label.bind_text(&temperature, "%d C");
+     * label.bind_text(&temperature);
      * @endcode
      *
      * @pre A binding pool is set: generated ui_init() sets one, and hand-written
@@ -483,15 +486,35 @@ public:
      * @param subject Subject to observe. Must outlive this object — subjects are
      *                statically allocated by generated code, so this holds by
      *                construction for generated screens.
-     * @param fmt     Optional printf format for the value, given it as an `int`
-     *                (e.g. "%d°C"); must outlive this object. nullptr means "%d".
-     *                The result is truncated to U8G2GL_BOUND_TEXT_BUFFER_SIZE - 1
-     *                bytes.
      * @return false if @p subject is null, no binding pool is set, or the pool
      *         or the subject's observer capacity is exhausted; no binding is
      *         registered.
      */
-    bool bind_text(u8g2gl_subject_int_base* subject, const char* fmt = nullptr);
+    bool bind_text(u8g2gl_subject_int_base* subject) {
+        return bind_int_text(subject, nullptr, &u8g2gl_obj::format_plain);
+    }
+
+    /**
+     * @brief Bind this object's text to an int subject, through a printf format.
+     *
+     * As the overload without a format, which draws the same as "%d". **Calling
+     * this one links snprintf()**, about 1.3 KB of flash on a board whose
+     * framework does not link it already (RP2040); it costs no RAM.
+     *
+     * @code
+     * label.bind_text(&temperature, "%d C");
+     * @endcode
+     *
+     * @param subject Subject to observe. Must outlive this object.
+     * @param fmt     printf format for the value, given it as an `int`
+     *                (e.g. "%d°C"); must outlive this object. nullptr means "%d".
+     *                The result is truncated to U8G2GL_BOUND_TEXT_BUFFER_SIZE - 1
+     *                bytes.
+     * @return As the overload without a format.
+     */
+    bool bind_text(u8g2gl_subject_int_base* subject, const char* fmt) {
+        return bind_int_text(subject, fmt, &u8g2gl_obj::format_printf);
+    }
 
     /**
      * @brief Bind this object's text to a string subject.
@@ -999,14 +1022,14 @@ protected:
      *
      * Read at render time — the promise bind_text() makes — so nothing is
      * stored per object: a string subject's own buffer is returned as it is,
-     * and an int subject is formatted into @p buffer through its format ("%d"
-     * when none was given), truncated to fit. A widget draws this in preference
+     * and an int subject is formatted into @p buffer, through its format or as
+     * a plain decimal when it has none, truncated to fit. A widget draws this in preference
      * to its literal text, which is what makes a binding win over a literal
      * whichever was set first.
      *
      * Costs one scan of the active binding pool (in generated code, the pool
      * ui_init() sets, sized to the document) and, for an int subject, one
-     * snprintf().
+     * conversion: snprintf() only when the binding has a format.
      *
      * @param buffer   Scratch for an int subject's formatted value; normally a
      *                 U8G2GL_BOUND_TEXT_BUFFER_SIZE array on the caller's stack.
@@ -1058,9 +1081,27 @@ private:
      */
     bool add_flag_binding(void* subject, u8g2gl_subject_type_t type, u8g2gl_binding_op_t op, int32_t ref_value, uint8_t flag);
 
-    // Observer callback behind both bind_text() overloads: calls the bound
+    // Observer callback behind every bind_text() overload: calls the bound
     // object's on_text_binding_changed().
     static void on_text_bound(void* binding);
+
+    // How an int text binding turns its value into text at render time. The
+    // binding's own format is passed in; nullptr when it has none.
+    using text_format_fn = void (*)(char* buffer, size_t capacity, const char* fmt, int32_t value);
+    // The private binding slot stores one, so it needs the type's name.
+    friend struct u8g2gl_binding_desc;
+
+    // The two formatters. bind_text() names one of them here in the header, so a
+    // firmware that never gives a format never refers to format_printf(), and
+    // the linker drops it and snprintf() with it.
+    static void format_plain(char* buffer, size_t capacity, const char* fmt, int32_t value);
+    static void format_printf(char* buffer, size_t capacity, const char* fmt, int32_t value);
+
+    // Behind both int overloads of bind_text(); see the public declarations.
+    bool bind_int_text(u8g2gl_subject_int_base* subject, const char* fmt, text_format_fn format);
+
+    // Unregister a binding slot's observer from its subject.
+    static void remove_binding_observer(void* binding);
 
     // Observer callbacks behind bind_x/y/width/height(); each forwards the
     // subject's value to the matching per-axis setter, x and y after adding the

@@ -48,6 +48,10 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(U8G2GL_BUILD_TESTS "Build U8G2GL tests" ON)
+# On, the test suite compiles the runtime with U8G2GL_DEBUG, so a binding with no
+# pool, or an observer that does not fit in its subject, stops the test that made
+# it instead of only returning false. Off checks the runtime as firmware gets it.
+option(U8G2GL_TESTS_DEBUG "Compile the tests' runtime with U8G2GL_DEBUG" ON)
 
 # One list of runtime sources, absolute so test/ can reuse it: the real-U8G2
 # acceptance target (test/CMakeLists.txt) must compile exactly what the library
@@ -55,6 +59,7 @@ option(U8G2GL_BUILD_TESTS "Build U8G2GL tests" ON)
 set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/u8g2gl.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_obj.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_format.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/binding/u8g2gl_rows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/label/u8g2gl_label.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/label/u8g2gl_scroll_label.cpp
@@ -93,6 +98,10 @@ target_compile_options(u8g2gl PRIVATE
 endif()
 
 if(U8G2GL_BUILD_TESTS AND NOT EMSCRIPTEN)
+    if(U8G2GL_TESTS_DEBUG)
+        # The other runtimes the tests build get it from test/CMakeLists.txt.
+        target_compile_definitions(u8g2gl PRIVATE U8G2GL_DEBUG)
+    endif()
     target_include_directories(u8g2gl PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/test/stubs
     )

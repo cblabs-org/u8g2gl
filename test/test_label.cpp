@@ -1191,6 +1191,33 @@ TEST(LabelBoundText, IntSubjectWithNoFormatDrawsItsDecimalValue) {
     EXPECT_EQ(drawn_texts(display), std::vector<std::string>{"-2147483648"});
 }
 
+// A null format decided at run time still means "%d", and rebinding changes how
+// the value is formatted, in both directions, without a second registration.
+TEST(LabelBoundText, RebindingSwapsTheFormatterAndANullFormatIsDecimal) {
+    u8g2gl_subject_int_n<1> value(-8);
+    u8g2gl_subject_string_n<8, 1> name;
+    name.set("eight");
+    u8g2gl_label label;
+    label.set_coords(0, 0, 100, 10);
+    const auto drawn = [&label] {
+        U8G2 display;
+        label.render(display);
+        return drawn_texts(display);
+    };
+
+    const char* no_format = nullptr;
+    ASSERT_TRUE(label.bind_text(&value, no_format));
+    EXPECT_EQ(drawn(), std::vector<std::string>{"-8"});
+    // One observer slot each: a rebind that left its old registration behind
+    // would have no room for the new one.
+    ASSERT_TRUE(label.bind_text(&value, "%03d!"));
+    EXPECT_EQ(drawn(), std::vector<std::string>{"-08!"});
+    ASSERT_TRUE(label.bind_text(&name));
+    EXPECT_EQ(drawn(), std::vector<std::string>{"eight"});
+    ASSERT_TRUE(label.bind_text(&value));
+    EXPECT_EQ(drawn(), std::vector<std::string>{"-8"});
+}
+
 TEST(LabelBoundText, FormattedTextLongerThanTheBufferIsTruncatedNotOverflowed) {
     u8g2gl_subject_int count(7);
     u8g2gl_label label;

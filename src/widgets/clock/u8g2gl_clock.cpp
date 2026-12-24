@@ -50,9 +50,9 @@
 #include "widgets/clock/u8g2gl_clock.h"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_core.h"
+#include "core/u8g2gl_format_private.h"
 #include "core/u8g2gl_helpers.h"
 #include "widgets/label/u8g2gl_label.h"
-#include <cstdio>
 
 // Half the colon's blink cycle: shown for this long, then hidden for as long.
 static constexpr uint32_t U8G2GL_CLOCK_BLINK_HALF_MS = 500;
@@ -287,9 +287,9 @@ void u8g2gl_clock::render(U8G2& display) {
         uint8_t hours = static_cast<uint8_t>(day_seconds / 3600);
         uint8_t minutes = static_cast<uint8_t>((day_seconds % 3600) / 60);
         uint8_t seconds = static_cast<uint8_t>(day_seconds % 60);
-        snprintf(hour_str, sizeof(hour_str), "%02u", hours);
-        snprintf(min_str, sizeof(min_str), "%02u", minutes);
-        snprintf(sec_str, sizeof(sec_str), "%02u", seconds);
+        u8g2gl_format_unsigned(hour_str, sizeof(hour_str), hours, 2);
+        u8g2gl_format_unsigned(min_str, sizeof(min_str), minutes, 2);
+        u8g2gl_format_unsigned(sec_str, sizeof(sec_str), seconds, 2);
     }
 
     // --- Step 3: Measure widths for right-aligned digit columns ---

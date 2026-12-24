@@ -42,10 +42,10 @@
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_core.h"
+#include "core/u8g2gl_format_private.h"
 #include "draw/u8g2gl_draw.h"
 #include "core/u8g2gl_helpers.h"
 #include "widgets/label/u8g2gl_label.h"
-#include <cstdio>
 
 // U8G2's header is `U8g2lib.h` in every distribution — the Arduino library, the
 // pinned submodule (extern/u8g2/cppsrc/, checked by the root CMakeLists.txt) and
@@ -322,7 +322,9 @@ void u8g2gl_progress_bar::render(U8G2& display) {
     if (show_percent_text_) {
         // Stack buffer for "100%" plus null terminator (no heap allocation)
         char buf[8];
-        snprintf(buf, sizeof(buf), "%u%%", current_percent_);
+        const size_t length = u8g2gl_format_unsigned(buf, sizeof(buf) - 1, current_percent_);
+        buf[length] = '%';
+        buf[length + 1] = '\0';
 
         // Centred as a label centres (design_spec §6.3): its lit span, from the
         // first glyph's left bearing to its drawn width. Not getUTF8Width(),

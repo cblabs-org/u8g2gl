@@ -27,6 +27,7 @@
 #include <cstdio>
 
 #include "core/u8g2gl_coord.h"
+#include "core/u8g2gl_format_private.h"
 
 // clamp_extent
 // A columns or rows value held to 1–U8G2GL_LOG_MAX_EXTENT: the engine stores
@@ -121,13 +122,13 @@ size_t u8g2gl_log::print(unsigned int value) {
 
 size_t u8g2gl_log::print(long value) {
     char digits[24];
-    std::snprintf(digits, sizeof(digits), "%ld", value);
+    u8g2gl_format_signed(digits, sizeof(digits), value);
     return print(digits);
 }
 
 size_t u8g2gl_log::print(unsigned long value) {
     char digits[24];
-    std::snprintf(digits, sizeof(digits), "%lu", value);
+    u8g2gl_format_unsigned(digits, sizeof(digits), value);
     return print(digits);
 }
 

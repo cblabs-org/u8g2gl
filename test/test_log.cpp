@@ -24,6 +24,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <climits>
 #include <cstring>
 #include <string>
 
@@ -159,6 +160,17 @@ TEST(Log, PrintWritesTextAndNumbersAndMarksDirty) {
     log.print(' ');
     log.print(123456789L);
     EXPECT_EQ(tape(cells), "ok -42 7 123456789");
+}
+
+// `long` is 64 bits on most hosts, and every value of it is written in full.
+TEST(Log, PrintWritesTheWidestLongs) {
+    uint8_t cells[128];
+    u8g2gl_log log;
+    attach(log, cells, 64, 2);
+    log.print(LONG_MIN);
+    log.print(' ');
+    log.print(ULONG_MAX);
+    EXPECT_EQ(tape(cells), std::to_string(LONG_MIN) + " " + std::to_string(ULONG_MAX));
 }
 
 TEST(Log, PrintlnEndsTheLineWithANewline) {

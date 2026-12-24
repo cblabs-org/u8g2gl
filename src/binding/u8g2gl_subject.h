@@ -97,11 +97,11 @@ struct u8g2gl_observer {
 // storage layout differs per instantiation. `u8g2gl_subject_<type>` remains a
 // type alias to the default-capacity instantiation for source compatibility.
 //
-// `add_observer()` returns `false` on overflow (release-safe), but an
-// overflow also asserts in debug builds: per §13 the generator knows exactly
-// how many objects bind to a given subject at build time, so a real overflow
-// indicates a sizing bug that should be caught immediately, not silently
-// tolerated.
+// `add_observer()` returns `false` on overflow, and by default that is the only
+// sign. Built with U8G2GL_DEBUG (u8g2gl_config.h) the runtime prints which limit
+// was hit and aborts: per §13 the generator knows exactly how many objects bind
+// to a given subject at build time, so a real overflow indicates a sizing bug
+// that should be caught during development.
 // ---------------------------------------------------------------------------
 
 // Non-copyable, non-movable: `observers_` points into the subject's own
@@ -134,8 +134,8 @@ public:
      *
      * @param user_data Context pointer passed back to the callback.
      * @param cb        The callback function to invoke on change.
-     * @return false on overflow (release-safe). Overflow also asserts in debug
-     *         builds, as capacity is declared and statically known.
+     * @return false on overflow, when nothing is registered; check it. Built
+     *         with U8G2GL_DEBUG, an overflow prints a message and aborts instead.
      */
     bool add_observer(void* user_data, u8g2gl_observer_cb cb);
     /**

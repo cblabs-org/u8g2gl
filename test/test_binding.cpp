@@ -22,12 +22,11 @@
  *              many further registrations succeed, so the test needs no access
  *              to the pool's internals.
  *
- *              Subject observer overflow is a debug-build assert (WO6 Finding B:
- *              an overflow means a generator sizing bug), so every deliberate
- *              overflow here is a death test in debug builds and a plain
- *              return-value check under NDEBUG — the same split
- *              ObserverPool.FullPoolReturnsFalse uses. Exhausting the per-object
- *              pool allowance does not assert; it is checked directly.
+ *              Built twice, against a runtime with U8G2GL_DEBUG and one
+ *              without. With it a full subject stops the program (an overflow
+ *              means a sizing bug, §13), so each deliberate overflow here is a
+ *              death test; without it, a plain return-value check. Exhausting
+ *              the per-object pool allowance only returns false in both.
  */
 #include <gtest/gtest.h>
 #include "core/u8g2gl_config.h"
@@ -60,7 +59,7 @@ void expect_free_observers(Subject& subject, int expected) {
     for (int i = 0; i < expected; ++i) {
         ASSERT_TRUE(subject.add_observer(nullptr, noop_cb)) << "free observer " << i;
     }
-#ifdef NDEBUG
+#ifndef U8G2GL_DEBUG
     EXPECT_FALSE(subject.add_observer(nullptr, noop_cb));
 #else
     EXPECT_DEATH(subject.add_observer(nullptr, noop_cb), "observer pool overflow");
@@ -106,15 +105,15 @@ void expect_one_slot_one_observer(Bind bind) {
     }
 
     // --- Step 2: A full subject fails without leaking a pool slot ---
-    // In a debug build the subject's overflow assert fires first, by design;
-    // the rollback this checks is the release-build behaviour.
+    // Under U8G2GL_DEBUG the subject's overflow stops the program first, by
+    // design; the rollback this checks is what firmware gets.
     {
         Subject subject;
         Obj obj;
         for (int i = 0; i < kSubjectCapacity; ++i) {
             ASSERT_TRUE(subject.add_observer(nullptr, noop_cb));
         }
-#ifdef NDEBUG
+#ifndef U8G2GL_DEBUG
         EXPECT_FALSE(bind(obj, subject));
         EXPECT_EQ(remaining_slots(obj), U8G2GL_MAX_BINDINGS_PER_OBJ);
 #else

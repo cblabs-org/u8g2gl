@@ -505,16 +505,14 @@ TEST(ObserverPool, FullPoolReturnsFalse) {
         EXPECT_TRUE(subject.add_observer(&counter, count_observer_cb));
     }
 
-    // Next add_observer should fail (pool full). WO6 Finding B: overflow
-    // past capacity is also a debug-build assert (a real overflow means a
-    // generator sizing bug, per §13) — this deliberately-triggered overflow
-    // must therefore go through a death test in debug builds, and a plain
-    // return-value check in release (NDEBUG) builds where assert() is a
-    // no-op.
-#ifdef NDEBUG
+    // The next one does not fit. A runtime built with U8G2GL_DEBUG, as this
+    // suite's is by default, stops and names the limit, because an overflow is
+    // a sizing bug (§13); firmware as shipped only returns false. Both are
+    // built and run (test_subject_debug, test_subject_release).
+#ifndef U8G2GL_DEBUG
     EXPECT_FALSE(subject.add_observer(&counter, count_observer_cb));
 #else
-    EXPECT_DEATH(subject.add_observer(&counter, count_observer_cb), "");
+    EXPECT_DEATH(subject.add_observer(&counter, count_observer_cb), "observer pool overflow");
 #endif
 }
 
@@ -533,19 +531,19 @@ TEST(ObserverPool, DistinctCapacitiesOverflowIndependently) {
 
     EXPECT_TRUE(small.add_observer(&counter, count_observer_cb));
     EXPECT_TRUE(small.add_observer(&counter, count_observer_cb));
-#ifdef NDEBUG
+#ifndef U8G2GL_DEBUG
     EXPECT_FALSE(small.add_observer(&counter, count_observer_cb));
 #else
-    EXPECT_DEATH(small.add_observer(&counter, count_observer_cb), "");
+    EXPECT_DEATH(small.add_observer(&counter, count_observer_cb), "observer pool overflow");
 #endif
 
     for (int i = 0; i < 6; ++i) {
         EXPECT_TRUE(big.add_observer(&counter, count_observer_cb));
     }
-#ifdef NDEBUG
+#ifndef U8G2GL_DEBUG
     EXPECT_FALSE(big.add_observer(&counter, count_observer_cb));
 #else
-    EXPECT_DEATH(big.add_observer(&counter, count_observer_cb), "");
+    EXPECT_DEATH(big.add_observer(&counter, count_observer_cb), "observer pool overflow");
 #endif
 }
 

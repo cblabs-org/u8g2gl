@@ -9,6 +9,15 @@ include(GoogleTest)
 # compile that Arduino path against a fuller Print.
 add_compile_definitions(U8G2GL_HOST_TEST)
 
+# Every runtime the tests compile stops, with a message, on a binding with no
+# pool or a subject with no free observer slot (u8g2gl_config.h). Without this a
+# generated capacity that came out too small would only return false, which
+# generated code does not check. -DU8G2GL_TESTS_DEBUG=OFF runs the suite against
+# the runtime as firmware gets it.
+if(U8G2GL_TESTS_DEBUG)
+  add_compile_definitions(U8G2GL_DEBUG)
+endif()
+
 # gtest_discover_tests runs each test binary at build time to list its tests,
 # and fails the build if that takes longer than its default 5 s. A cold,
 # unbounded `cmake --build -j` links every test binary at once, and freshly
@@ -106,24 +115,20 @@ target_compile_options(test_rows PRIVATE
 
 u8g2gl_discover_tests(test_rows)
 
-add_executable(test_subject
-    test_subject.cpp
+add_executable(test_format
+    test_format.cpp
 )
 
-target_include_directories(test_subject PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
-)
-
-target_link_libraries(test_subject PRIVATE
+target_link_libraries(test_format PRIVATE
     u8g2gl
     GTest::gtest_main
 )
 
-target_compile_options(test_subject PRIVATE
+target_compile_options(test_format PRIVATE
     -Wall -Wextra -Wpedantic
 )
 
-u8g2gl_discover_tests(test_subject)
+u8g2gl_discover_tests(test_format)
 
 add_executable(test_style
     test_style.cpp
@@ -496,77 +501,42 @@ target_compile_options(test_draw PRIVATE
 u8g2gl_discover_tests(test_draw)
 
 
-add_executable(test_binding
-    test_binding.cpp
-)
+# --- What U8G2GL_DEBUG changes, with it and without ---
+# test_binding_pool holds who owns the binding pool (§16): binding with none, a
+# pool set with u8g2gl_set_binding_pool() or U8G2GL_SET_BINDING_POOL(), and every
+# refusal. It, test_binding and test_subject each run against two runtimes, so
+# every ctest run checks both answers to a limit that is hit: `_debug`, where it
+# stops with a message, and `_release`, what firmware gets, where the call only
+# returns false.
+foreach(_runtime debug release)
+    add_library(u8g2gl_${_runtime} STATIC ${U8G2GL_RUNTIME_SOURCES})
+    target_include_directories(u8g2gl_${_runtime} PUBLIC
+        ${PROJECT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+    )
+    # -U and -D as options: flags follow the directory's definitions on the
+    # command line, so these win over U8G2GL_TESTS_DEBUG either way.
+    if(_runtime STREQUAL "debug")
+        target_compile_options(u8g2gl_${_runtime} PUBLIC -UU8G2GL_DEBUG -DU8G2GL_DEBUG)
+    else()
+        target_compile_options(u8g2gl_${_runtime} PUBLIC -UU8G2GL_DEBUG)
+    endif()
+    target_compile_options(u8g2gl_${_runtime} PRIVATE -Wall -Wextra -Wpedantic)
 
-target_include_directories(test_binding PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
-)
-
-target_link_libraries(test_binding PRIVATE
-    u8g2gl
-    GTest::gtest_main
-)
-
-target_compile_options(test_binding PRIVATE
-    -Wall -Wextra -Wpedantic
-)
-
-u8g2gl_discover_tests(test_binding)
-
-# --- Who owns the binding pool (§16) ---
-# Binding with no pool, a pool set with u8g2gl_set_binding_pool() or
-# U8G2GL_SET_BINDING_POOL(), and every refusal, against the default runtime.
-add_executable(test_binding_pool
-    test_binding_pool.cpp
-)
-
-target_include_directories(test_binding_pool PRIVATE
-    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
-)
-
-target_link_libraries(test_binding_pool PRIVATE
-    u8g2gl
-    GTest::gtest_main
-)
-
-target_compile_options(test_binding_pool PRIVATE
-    -Wall -Wextra -Wpedantic
-)
-
-u8g2gl_discover_tests(test_binding_pool)
-
-# The same tests against a runtime compiled with U8G2GL_DEBUG, where a bind with
-# no pool stops with a message instead of returning false.
-add_library(u8g2gl_debug STATIC ${U8G2GL_RUNTIME_SOURCES})
-target_include_directories(u8g2gl_debug PUBLIC
-    ${PROJECT_SOURCE_DIR}/src
-    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
-)
-target_compile_definitions(u8g2gl_debug PUBLIC U8G2GL_DEBUG)
-target_compile_options(u8g2gl_debug PRIVATE
-    -Wall -Wextra -Wpedantic
-)
-
-add_executable(test_binding_pool_debug
-    test_binding_pool.cpp
-)
-
-target_link_libraries(test_binding_pool_debug PRIVATE
-    u8g2gl_debug
-    GTest::gtest_main
-)
-
-target_compile_options(test_binding_pool_debug PRIVATE
-    -Wall -Wextra -Wpedantic
-)
-
-# ctest names tests by suite, so the two programs' tests need telling apart.
-gtest_discover_tests(test_binding_pool_debug
-    TEST_SUFFIX .debug
-    DISCOVERY_TIMEOUT ${U8G2GL_GTEST_DISCOVERY_TIMEOUT}
-)
+    foreach(_test test_binding_pool test_binding test_subject)
+        add_executable(${_test}_${_runtime} ${_test}.cpp)
+        target_link_libraries(${_test}_${_runtime} PRIVATE
+            u8g2gl_${_runtime}
+            GTest::gtest_main
+        )
+        target_compile_options(${_test}_${_runtime} PRIVATE -Wall -Wextra -Wpedantic)
+        # ctest names tests by suite, so the two programs' tests need telling apart.
+        gtest_discover_tests(${_test}_${_runtime}
+            TEST_SUFFIX .${_runtime}
+            DISCOVERY_TIMEOUT ${U8G2GL_GTEST_DISCOVERY_TIMEOUT}
+        )
+    endforeach()
+endforeach()
 
 # --- The per-object binding cap, at its widest ---
 add_executable(test_binding_wide_cap
