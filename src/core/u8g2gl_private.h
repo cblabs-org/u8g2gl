@@ -20,6 +20,7 @@
  *
  * Exported Functions:
  * - u8g2gl_resume_notify():   Fire the registered resume callback
+ * - u8g2gl_set_timer_handler(): Give the frame the timers' handler to run
  * - u8g2gl_activate_screen(): Switch screens, entering focus at a given position
  * - u8g2gl_focus_enter():     Give an activated screen its focus
  * - u8g2gl_focus_leave():     Take focus from a screen being left
@@ -39,6 +40,18 @@
 void u8g2gl_resume_notify();
 
 #include <cstdint>
+
+/**
+ * @brief Library-internal: give ui_handler() the function that runs due timers.
+ *
+ * u8g2gl_timer_init() installs u8g2gl_timer_handler() here, so the frame never
+ * names the timer module, and a firmware that initialises no timer links none
+ * of its code. Until it is called, ui_handler() has no timer deadline.
+ *
+ * @param handler Runs every due timer and returns the next deadline, as
+ *                u8g2gl_timer_handler() does.
+ */
+void u8g2gl_set_timer_handler(uint32_t (*handler)(uint32_t now));
 
 struct u8g2gl_screen;
 

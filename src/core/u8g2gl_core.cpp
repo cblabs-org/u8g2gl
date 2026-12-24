@@ -37,6 +37,7 @@
  * - s_tick_cb, s_active_screen:        The application's clock and the screen driven
  * - s_resume_cb, s_resume_user_data:   The hook that wakes a sleeping loop
  * - s_in_handler:                      Suppresses that hook while ui_handler() runs
+ * - s_timer_handler:                   Runs due timers; null until a timer is initialised
  * - s_event_scope:                     The innermost open child-event scope
  * - mark_screen_dirty():               The one place a screen becomes dirty
  * - draw_style_outline():              A style's `border` frame on the object's box
@@ -45,6 +46,7 @@
  * Time and wake-up:
  * - u8g2gl_set_tick_cb(), u8g2gl_tick_now()
  * - u8g2gl_set_resume_cb(), u8g2gl_resume_notify()
+ * - u8g2gl_set_timer_handler():        Installed by the first timer's init
  *
  * Screens and the dirty gate:
  * - u8g2gl_activate_screen():          Switch screens, deactivate before activate
@@ -67,7 +69,6 @@
 #include "core/u8g2gl_coord.h"
 #include "draw/u8g2gl_draw.h"
 #include "core/u8g2gl_state_saver.h"
-#include "timing/u8g2gl_timer.h"
 #include "core/u8g2gl_tree.h"
 #include "core/u8g2gl_private.h"
 
@@ -95,6 +96,10 @@ static u8g2gl_screen* s_active_screen = nullptr;
 static u8g2gl_resume_cb_t s_resume_cb = nullptr;
 static void* s_resume_user_data = nullptr;
 static bool s_in_handler = false;
+
+// The timers' handler, installed by u8g2gl_timer_init(). A pointer rather than
+// a call by name, so that initialising a timer is what links the timer code.
+static uint32_t (*s_timer_handler)(uint32_t now) = nullptr;
 
 // u8g2gl_set_tick_cb
 // Registers the application's clock. Time is pulled rather than pushed so the
@@ -133,6 +138,13 @@ void u8g2gl_resume_notify() {
     if (s_resume_cb != nullptr && !s_in_handler) {
         s_resume_cb(s_resume_user_data);
     }
+}
+
+// u8g2gl_set_timer_handler
+// Installs the function ui_handler() runs due timers with.
+//   handler — u8g2gl_timer_handler(), from u8g2gl_timer_init()
+void u8g2gl_set_timer_handler(uint32_t (*handler)(uint32_t now)) {
+    s_timer_handler = handler;
 }
 
 // mark_screen_dirty
@@ -561,7 +573,7 @@ uint32_t ui_handler(U8G2& display) {
     // decides whether to draw: the new value appears in this frame, not the
     // next. Timers are data rather than screen state, so they run, and their
     // deadline counts, with no screen active at all.
-    uint32_t next_deadline = u8g2gl_timer_handler(now);
+    uint32_t next_deadline = s_timer_handler != nullptr ? s_timer_handler(now) : U8G2GL_IDLE;
     if (!s_active_screen) {
         return u8g2gl_sleep_after_frame(now, next_deadline);
     }
