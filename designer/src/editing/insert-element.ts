@@ -22,8 +22,9 @@
  *              - **Attributes:** `name` (`element-names.ts`); `x`, `y`,
  *                `width`, `height` where the manifest declares them, the size
  *                at its manifest default; for a project widget, its first
- *                usage's size, else its content's reach (ui_spec §7.2); else
- *                {@link INSERT_SIZE}; then every
+ *                usage's size, else its content's reach (ui_spec §7.2); for
+ *                an element written with a font, that font's height, so its
+ *                text shows whole; else {@link INSERT_SIZE}; then every
  *                prop the manifest marks required, at its default or the
  *                simplest value of its type (`font`: the first global font;
  *                `image`, `style`, `subject`: the first declared, else left
@@ -61,6 +62,7 @@ import type { Globals } from '@u8g2gl/core/schema/globals.js';
 import type { PropDef } from '@u8g2gl/core/schema/widget-manifest.js';
 import { DEFAULT_LABEL_FONT } from '@u8g2gl/core/fonts/index.js';
 import { nextElementName, projectNames } from '../documents/element-names';
+import { fontHeight } from '../fonts/font-height';
 import { GLOBALS_PATH, withBuiltinFont } from '../forms/globals-file';
 import { frameChoiceOf, runTextPipeline, type CompiledAssets, type Rect, type TextPipelineResult } from '../pipeline/live-pipeline';
 import { pickTarget } from '../project/active-target';
@@ -69,7 +71,8 @@ import { ProjectModelCache } from '../project/project-model';
 /**
  * The size, in device pixels, an inserted element is given on an axis its
  * manifest declares but sets no default for: visible, grabbable by its
- * handles, and one 8-pixel tile high.
+ * handles, and one 8-pixel tile high. An element written with a font takes the
+ * font's height instead.
  */
 export const INSERT_SIZE = { width: 16, height: 8 } as const;
 
@@ -199,35 +202,44 @@ function simplestValue(prop: PropDef, globals: Globals): string | undefined {
 
 // attributesFor
 // The new element's attributes in the order they are written: name, the
-// rectangle the manifest declares, then its required props.
+// rectangle the manifest declares, then its required props. One written with a
+// font is that font's height, since a label or a button shows nothing outside
+// its box; a font whose height is not known leaves `size`.
 //   manifest — the element's effective manifest
 //   name     — its generated name
 //   x, y     — its position in its container
 //   globals  — the project's declarations
 //   size     — the size when the manifest declares no default (widgetSize())
+//   assets   — the compiled assets, which a `<bdf>` font's height is read from
 function attributesFor(
   manifest: EffectiveManifest,
   name: string,
   x: number,
   y: number,
   globals: Globals,
-  size: { readonly width: number; readonly height: number } = INSERT_SIZE,
+  size: { readonly width: number; readonly height: number },
+  assets: CompiledAssets | undefined,
 ): [string, string][] {
   const declared = (attribute: string): PropDef | undefined => manifest.api.props.find((prop) => prop.name === attribute);
+  // The required props first: the font among them decides the height.
+  const required: [string, string][] = [];
+  let height = size.height;
+  for (const prop of manifest.api.props) {
+    if (prop.required !== true || ['name', 'x', 'y', 'width', 'height'].includes(prop.name)) continue;
+    const value = prop.default ?? simplestValue(prop, globals);
+    if (value === undefined) continue;
+    required.push([prop.name, value]);
+    if (prop.type === 'font' && manifest.origin !== 'project') height = fontHeight(value, globals.fonts, assets) ?? height;
+  }
   const attributes: [string, string][] = [['name', name]];
   const rectangle: [string, string][] = [
     ['x', String(x)],
     ['y', String(y)],
     ['width', declared('width')?.default ?? String(size.width)],
-    ['height', declared('height')?.default ?? String(size.height)],
+    ['height', declared('height')?.default ?? String(height)],
   ];
   for (const [attribute, value] of rectangle) if (declared(attribute) !== undefined) attributes.push([attribute, value]);
-  for (const prop of manifest.api.props) {
-    if (prop.required !== true || attributes.some(([attribute]) => attribute === prop.name)) continue;
-    const value = prop.default ?? simplestValue(prop, globals);
-    if (value !== undefined) attributes.push([prop.name, value]);
-  }
-  return attributes;
+  return [...attributes, ...required];
 }
 
 // findResolved
@@ -321,7 +333,7 @@ export function planInsert(request: InsertRequest): InsertPlan {
 
   // --- Step 3: The attributes, a draft of the text, and its seeded extras ---
   const name = nextElementName(tag, projectNames(base.model));
-  const attributes = attributesFor(manifest, name, x, y, base.model.globals, widgetSize(tag, base));
+  const attributes = attributesFor(manifest, name, x, y, base.model.globals, widgetSize(tag, base), request.assets);
   const index = container.children.filter((child) => child.kind === 'element').length;
   const editsFor = (): TextEdit[] =>
     insertElement(cst, container, index, `<${tag} ${attributes.map(([attribute, value]) => `${attribute}="${encodeAttributeValue(value, '"')}"`).join(' ')} />`);

@@ -5,7 +5,7 @@ then (M-1 WO2, [Attribution](#attribution-m-1-wo2)) every byte U8G2GL adds put
 on one of design_spec §18's lines, from the linker maps.
 
 Measured 2026-12-24 on the M-2 WO1 change, which gives a label that scrolls a
-class of its own. Runtime 0.29.4, CLI 0.47.6, schema 0.7, U8G2 2.36.18
+class of its own. Runtime 0.29.4, CLI 0.47.7, schema 0.7, U8G2 2.36.18
 (`extern/u8g2`). The first figures here were runtime 0.26.0's, of 2026-12-18.
 
 ## How to read the tables

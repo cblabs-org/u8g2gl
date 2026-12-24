@@ -23,7 +23,7 @@ import { expect, test } from '@playwright/test';
 import { applyEdits } from '@u8g2gl/core/cst/index.js';
 import { CanvasEditor } from '../../src/editing/canvas-editor';
 import { INSERT_SIZE, planInsert, type InsertPlan } from '../../src/editing/insert-element';
-import { runTextPipeline, type TextPipelineResult } from '../../src/pipeline/live-pipeline';
+import { runTextPipeline, type CompiledAssets, type TextPipelineResult } from '../../src/pipeline/live-pipeline';
 import { ProjectModelCache } from '../../src/project/project-model';
 import { DEFAULT_LABEL_FONT } from '@u8g2gl/core/fonts/index.js';
 import { withBuiltinFont } from '../../src/forms/globals-file';
@@ -67,13 +67,34 @@ function addedLines(before: string, afterText: string): string[] {
 
 const BOX = '    <u8g2gl_box name="box_1" x="0" y="0" width="10" height="10" filled="true" />';
 
-test('a label dropped on the screen is one new line: name, drop point, the default size and the first global font', () => {
+test('a label dropped on the screen is one new line: name, drop point, the default width, the first global font and its height', () => {
   const texts = project(BOX);
   const { plan } = drop(texts, 'u8g2gl_label', 30, 20);
   expect(plan.kind).toBe('insert');
   expect(addedLines(texts.get(SCREEN) ?? '', after(texts, plan))).toEqual([
-    `    <u8g2gl_label name="label_1" x="30" y="20" width="${INSERT_SIZE.width}" height="${INSERT_SIZE.height}" font="u8g2_font_6x10_mr" />`,
+    `    <u8g2gl_label name="label_1" x="30" y="20" width="${INSERT_SIZE.width}" height="10" font="u8g2_font_6x10_mr" />`,
   ]);
+});
+
+test('an element dropped with a font is as tall as that font; a font of unknown height leaves the insert size', () => {
+  const builtin = (name: string): string => `<globals>\n  <fonts>\n    <builtin name="${name}" />\n  </fonts>\n</globals>\n`;
+  const heightOf = (texts: Map<string, string>, tag: string, assets: CompiledAssets = NO_ASSETS): string | undefined => {
+    const base = runTextPipeline({ texts, cache: new ProjectModelCache(), assets, activeFile: SCREEN });
+    const line = addedLines(texts.get(SCREEN) ?? '', after(texts, planInsert({ tag, file: SCREEN, x: 30, y: 20, texts, base, assets })))[0];
+    return / height="(\d+)"/.exec(line ?? '')?.[1];
+  };
+  // Shorter and taller than the insert size, and for every element that needs a font.
+  expect(heightOf(project(BOX, builtin('u8g2_font_5x7_tr')), 'u8g2gl_label')).toBe('7');
+  for (const tag of ['u8g2gl_label', 'u8g2gl_button', 'u8g2gl_clock']) expect(heightOf(project(BOX), tag), tag).toBe('10');
+  // No font: the insert size, whatever the project declares.
+  expect(heightOf(project(BOX), 'u8g2gl_box')).toBe(String(INSERT_SIZE.height));
+  // A <bdf> font's height is its compiled header's, once it is compiled.
+  const bdf = project(BOX, '<globals>\n  <fonts>\n    <bdf name="tiny" src="fonts/tiny.bdf" />\n  </fonts>\n</globals>\n');
+  const bytes = new Uint8Array(23);
+  bytes[10] = 13;
+  const compiled = { ...NO_ASSETS, fonts: new Map([['tiny', { bytes }]]) } as unknown as CompiledAssets;
+  expect(heightOf(bdf, 'u8g2gl_label', compiled)).toBe('13');
+  expect(heightOf(bdf, 'u8g2gl_label')).toBe(String(INSERT_SIZE.height));
 });
 
 test('a label dropped into a project that declares no font uses the default font and declares it in globals.xml', () => {
@@ -82,7 +103,7 @@ test('a label dropped into a project that declares no font uses the default font
     const { plan } = drop(texts, 'u8g2gl_label', 30, 20);
     expect(plan, plan.kind === 'refused' ? plan.reason : '').toMatchObject({ kind: 'insert', declareFont: DEFAULT_LABEL_FONT });
     expect(addedLines(texts.get(SCREEN) ?? '', after(texts, plan))).toEqual([
-      `    <u8g2gl_label name="label_1" x="30" y="20" width="${INSERT_SIZE.width}" height="${INSERT_SIZE.height}" font="${DEFAULT_LABEL_FONT}" />`,
+      `    <u8g2gl_label name="label_1" x="30" y="20" width="${INSERT_SIZE.width}" height="10" font="${DEFAULT_LABEL_FONT}" />`,
     ]);
     // Both edits made, the project has no error: the font is declared and used.
     const globals = withBuiltinFont(texts.get('globals.xml'), DEFAULT_LABEL_FONT) ?? '';

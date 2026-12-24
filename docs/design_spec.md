@@ -805,7 +805,7 @@ arriving from LVGL will try it, so the omission is documented rather than
 silent. `truncate` is deleted; `long_mode="clip"` is its replacement and says
 what it does.
 
-**One tag, two classes** (*M-2 WO1, 2026-12-24; runtime 0.29.4, CLI 0.47.6*).
+**One tag, two classes** (*M-2 WO1, 2026-12-24; runtime 0.29.4, CLI 0.47.7*).
 `<u8g2gl_label>` compiles to `u8g2gl_label`, which clips and shortens, or to
 `u8g2gl_scroll_label`, which derives from it and adds the two marquees, its own
 16 bytes of state and `SCROLL_CYCLE`. They share their measuring and drawing,
