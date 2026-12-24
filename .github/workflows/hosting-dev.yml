@@ -154,12 +154,15 @@ jobs:
             --builds build/inputs/builds --current "$VERSION" --out build/hosting/designer \
             --landing build/inputs/landing --landing-out build/hosting/landing
       - name: Generate firebase.json
+        env:
+          # "true" once this environment has its usage-events service (docs/hosting/runbook.md).
+          EVENTS_REWRITE: ${{ vars.HOSTING_EVENTS_REWRITE || 'false' }}
         run: >
           node scripts/hosting/generate-firebase-json.mjs
           --landing-site "$PROJECT_ID-landing" --designer-site "$PROJECT_ID-designer"
           --designer-origin https://design.dev.u8g2gl.com
           --landing-public landing --designer-public designer
-          --out build/hosting/firebase.json
+          --events-rewrite "$EVENTS_REWRITE" --out build/hosting/firebase.json
       - name: Deploy both sites
         run: >
           scripts/hosting/deploy-tools/node_modules/.bin/firebase deploy --only hosting

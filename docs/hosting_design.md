@@ -768,14 +768,16 @@ is public, so a cheap flood of requests to it could otherwise trigger step 2 and
 offline. Its cost is bounded by its instance limit, its rate limit and the spend cap instead, and
 its own alert only sends email.
 
-**Thresholds (decided 2026-12-23, owner, Q4):**
+**Thresholds (decided 2026-12-23, owner, Q4; dev raised from $10 to $15 on 2026-12-24):** they are
+there to prevent catastrophic costs, so no limit is set close to expected spending. A native spend
+cap is set at the whole monthly budget.
 
 | | Prod | Dev |
 |---|---|---|
-| Monthly budget | $50 | $10 |
-| Step 1: alerts | $25, $45, $50 (50%, 90%, 100%) | $5, $9, $10 |
-| Step 2: targeted stop | $60 (120%) | $12 |
-| Step 3: unlink billing from that project | $100 (200%) | $20 |
+| Monthly budget | $50 | $15 |
+| Step 1: alerts | $25, $45, $50 (50%, 90%, 100%) | $7.50, $13.50, $15 |
+| Step 2: targeted stop | $60 (120%) | $18 |
+| Step 3: unlink billing from that project | $100 (200%) | $30 |
 
 Budget data arrives late, so the actual spend when a step fires can run a few hours past its
 figure. Revisit the figures after the first month of real data.
@@ -877,7 +879,7 @@ Each has a recommendation, for review together.
 | Q1 | Designer subdomain: `design.` or `designer.`? | ✅ **Decided 2026-12-23 (owner): `design.u8g2gl.com`** |
 | Q2 | Where the documentation lives | ✅ **Decided 2026-12-23 (owner): in the repository only.** For the beta, the landing page links to it on GitHub. Publishing the same files at `u8g2gl.com/docs/` comes later (§5.1) |
 | Q3 | Landing page content and look | ✅ **Decided 2026-12-23 (owner):** a simple static page drafted in H9a for the owner's review. "Try it now" opens the demo, with "Join the beta" and "Use it locally" alongside. A **Learn** section lists the tutorials as D-1 delivers them. No embedded designer (§5.3) |
-| Q4 | Kill-switch figures: the monthly budget, and the step 2 and step 3 multipliers | ✅ **Decided 2026-12-23 (owner): prod $50 a month, dev $10.** Alerts at 50%, 90% and 100%, step 2 at 120%, step 3 at 200% (§14). Revisit after a month of real data |
+| Q4 | Kill-switch figures: the monthly budget, and the step 2 and step 3 multipliers | ✅ **Decided 2026-12-23 (owner): prod $50 a month, dev $10; dev raised to $15 on 2026-12-24.** Limits guard against catastrophic costs and are not set close to expected spending. Alerts at 50%, 90% and 100%, step 2 at 120%, step 3 at 200% (§14). Revisit after a month of real data |
 | Q5 | Identity in dev: separate providers and OAuth apps for dev? | ✅ **Decided 2026-12-23 (owner): separate.** Dev has its own GitHub OAuth app, Google OAuth credentials and Identity Platform configuration, in the dev project. A dev build can never sign anyone in to prod data |
 | Q6 | What deploys to dev, and with what approval? | ✅ **Decided 2026-12-23 (owner):** every merge to `main` deploys both sites to dev automatically. Prod deploys only with the owner's approval: the designer from release tags, the landing page from `main`. Dev addresses are `design.dev.u8g2gl.com` and `dev.u8g2gl.com` |
 | Q7 | Analytics | ✅ **Decided 2026-12-23 (owner): split by site (§9).** Google Analytics with a consent banner on the landing page; our own first-party events in the designer; retention through beta accounts. An optional anonymous visitor ID in the designer only if the law allows it **[verify]** |

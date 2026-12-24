@@ -158,5 +158,77 @@ the notice, the owner's steps in order, the size, and test results.
 
 # Completion Report
 
-Append the template's Completion Report here when done: status, changes, decisions, anything only a
-real run can check, dead ends, out-of-scope findings, blockers.
+**Status: complete, awaiting review.** Branch `u8g2gl-h1/h4b-events`, main @ `7d8523ed` merged in, CLI
+0.47.7, not pushed. Nothing was applied, planned against a real provider, or deployed.
+
+## What was built
+
+- **`services/events/`**: the list (`src/event-list.ts`), validation, rate limit, BigQuery write.
+- **The client**: `designer/src/host/usage-events.ts` (sending) and `designer/src/static/demo-usage.ts`
+  (when). Only `StaticHost` has a recorder, and only at the two hosted addresses.
+- **Workload root**: `events.tf`, `events_data.tf`, `sql/`. **Bootstrap**: `events` left out of the
+  function alert, and an email-only alert for it.
+- **Hosting route**: `--events-rewrite`, from the environment variable `HOSTING_EVENTS_REWRITE`, off
+  by default. The release rehearsal never turns it on.
+- The privacy notice, the runbook ("Turn on usage events", "Add a campaign", "Usage events are being
+  flooded"), CI, 0.47.7.
+
+## Decisions to review
+
+1. **`front-door.ts` answers before Google's Functions Framework does.** Shown by experiment: the
+   framework parses every body first, and logs the text of a malformed one.
+2. **No test hook.** The WORKORDER allowed one; instead the static suite opens the real host name with
+   every request answered locally, so it tests the build that ships.
+3. **`sample_opened` is told from `demo_opened` by a `#chosen` fragment**, added by the chooser and
+   removed on arrival. The referrer cannot tell: `index.html` sends none.
+4. **One small instance, one request at a time.** A flood therefore crowds out genuine events. The
+   designer is unaffected.
+5. **The service's role is custom, with one permission** (`bigquery.tables.updateData`).
+6. **`no-grants.test.mjs` was narrowed** from "no grant" to an exact list of grants and roles.
+
+## Test results (after merging main)
+
+| Suite | Result |
+|---|---|
+| `services/events` lint, build, tests | clean; 115 passed (run before the merge, which does not touch it) |
+| Designer type-check; unit | clean; 553 passed |
+| Static suite, three engines | 82 passed, 2 skipped (the size test, Chromium only) |
+| Terraform: bootstrap; workload | 41 passed; 25 passed (before the merge, which does not touch them) |
+| Landing, hosting scripts and workload source scans | 60 passed |
+| CLI | 4129 passed (before the merge); no golden changed |
+| First visit | 1,225,929 B of 1,250,000 B |
+
+Removing the bootstrap exclusion makes its test fail, as it should. **Not run:** `tflint` and
+`actionlint` (not installed here; CI runs them), and the served suites (CI's).
+
+## What only a real run can check
+
+- All the SQL: `infra/workload/README.md`, "Check it on dev".
+- That the one permission is enough to add rows, and the build account's roles are enough to build.
+- That no address appears in Logs or Trace Explorer: runbook, step 8. Cloud Run samples traces and
+  that cannot be turned off; what they hold is not documented.
+- Whether the organisation refuses `allUsers`.
+- The CPU and memory prices for `europe-west2` in the cost ceiling.
+- Whether the drift identity can read the source archive object.
+- In Firefox, that the referring site arrives: Playwright gives it none for a page it answers itself.
+  A page from a real server had one.
+
+## Dead ends
+
+- Telling a chosen sample by its referrer (decision 3).
+- Searching the local designer's build for `/api/events`: its own file-change stream has that path.
+  The test looks for the sender's other text instead.
+
+## Outside the boundary
+
+**Touched, slightly:** `ci.yml`'s path filter now covers all of `services/` and the two hosting
+workflows, and it runs every `infra/workload/tests/*.test.mjs`. Nothing else.
+
+**Needed, not done:**
+
+- `roles/run.viewer` in `deploy_roles` (`infra/bootstrap/identity.tf`), before the route is turned on.
+- `infra/bootstrap/README.md`'s table does not mention the new alert.
+- `bigquerydatatransfer.googleapis.com` is not in the bootstrap's API list; the workload root enables
+  it itself when the identifier job is turned on.
+
+**Blockers:** none.

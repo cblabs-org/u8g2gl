@@ -44,8 +44,8 @@ locals {
   # here; a later work order whose workflow needs one adds it. Each account
   # holds them on its own project only. README.md says why each is there.
   deploy_roles = {
-    dev  = ["roles/firebasehosting.admin"]
-    prod = ["roles/firebasehosting.admin"]
+    dev  = ["roles/firebasehosting.admin", "roles/run.viewer"]
+    prod = ["roles/firebasehosting.admin", "roles/run.viewer"]
   }
 
   # The release archive (infra/workload/archive.tf): prod may add and read

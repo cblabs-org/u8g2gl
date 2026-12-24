@@ -55,7 +55,10 @@ function Screen({ reason }: { readonly reason: HandOffReason }): React.JSX.Eleme
   const text = handOffText(reason, project);
   const copy = (): void => {
     navigator.clipboard.writeText(LOCAL_DESIGN_COMMAND).then(
-      () => setCopied(true),
+      () => {
+        setCopied(true);
+        workspace.host.usage?.record({ event: 'command_copied' });
+      },
       () => workspace.log('Copy command: the clipboard refused'),
     );
   };

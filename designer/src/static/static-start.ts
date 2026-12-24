@@ -34,6 +34,7 @@
 
 import { InMemoryProjectFileSystem } from '@u8g2gl/core/project-fs/in-memory-project-file-system.js';
 import { StaticHost } from '../host/static-host';
+import { hostedUsage, thisPage } from '../host/usage-events';
 
 /** The sample list the static build writes, relative to the page. */
 export const SAMPLE_INDEX = './samples/index.json';
@@ -102,7 +103,7 @@ export async function openStaticProject(href: string): Promise<StaticProject | {
   const project = await fetchJson<SampleProject>(`./samples/${id}.json`);
   if (project === undefined || typeof project.files !== 'object') return { error: `There is no sample called '${id}'.` };
   const fs = new InMemoryProjectFileSystem(project.files);
-  return { fs, host: new StaticHost(fs), id, samples };
+  return { fs, host: new StaticHost(fs, hostedUsage(thisPage())), id, samples };
 }
 
 // fetchJson

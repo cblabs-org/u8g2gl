@@ -254,6 +254,11 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-24	cli v0.47.xx	U8G2GL
+  * 0.47.8: The hosted demo records anonymous usage events (H-1 H4b),
+    only when served from its own domain and once its service exists.
+    `u8g2gl design` sends nothing. Generated output is unchanged. The
+    designer's Properties wait, disabled, until the XML editor has
+    loaded: an edit made in that first moment was lost.
   * 0.47.7: <u8g2gl_label> compiles to u8g2gl_label unless its long_mode
     is scroll or scroll_circular, or is passed through a widget's prop:
     then it compiles to u8g2gl_scroll_label (runtime 0.29.4). Handles,

@@ -1,0 +1,31 @@
+{
+  "name": "u8g2gl-events",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Anonymous usage events from the hosted designer, written to BigQuery (hosting_design.md section 9)",
+  "license": "MIT",
+  "author": "Matt McNeill (CB Labs)",
+  "type": "module",
+  "main": "dist/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "gcp-build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "lint": "eslint . && tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@google-cloud/bigquery": "9.7.2",
+    "@google-cloud/functions-framework": "5.0.5"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "@typescript-eslint/eslint-plugin": "8.70.0",
+    "@typescript-eslint/parser": "8.70.0",
+    "eslint": "9.39.5",
+    "typescript": "5.9.3",
+    "vitest": "2.1.9"
+  }
+}

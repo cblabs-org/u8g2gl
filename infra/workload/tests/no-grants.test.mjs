@@ -4,8 +4,11 @@
  * SPDX-License-Identifier: MIT
  *
  * File: infra/workload/tests/no-grants.test.mjs
- * Purpose: Proves the workload root never grants a role and never mentions the
- *          ops project, the folder or the organisation. Terraform's own tests
+ * Purpose: Proves the workload root grants only the roles listed here, all to
+ *          the usage-events service and its helpers on this project, and never
+ *          mentions the ops project, the folder or the organisation; and that
+ *          the cost control root calls that service by its real name.
+ *          Terraform's own tests
  *          see only the resources they name; this reads every .tf file, so a
  *          new resource of any kind is covered without a test change.
  * Description: hosting_design.md 11.2 and 13.1: the deploy account has roles on
@@ -37,15 +40,52 @@ function terraformSources() {
     }));
 }
 
-test('no resource grants a role', () => {
-  const grants = /resource\s+"google[a-z-]*_(?:[a-z_]*_iam_(?:member|binding|policy|audit_config)|project_iam[a-z_]*|folder_iam[a-z_]*|organization_iam[a-z_]*)"/;
+/** Any resource that grants or defines a role: its type and name are captured. */
+const GRANTS = /resource\s+"(google[a-z-]*_(?:[a-z_]*_)?iam_[a-z_]+)"\s+"([a-z_]+)"/g;
+
+/**
+ * Every grant the root may make (H4b), file by file. Adding one is a decision
+ * about who can do what, so it is made here, in review, as well as there.
+ */
+const ALLOWED_GRANTS = {
+  'events.tf': [
+    'google_project_iam_custom_role.events_writer', // add rows, and nothing else
+    'google_bigquery_table_iam_member.events_writer', // that role, on the one table
+    'google_project_iam_member.events_build', // logs and the image registry
+    'google_project_iam_member.events_build_source', // read function sources
+    'google_cloud_run_service_iam_member.events_public', // anyone may send an event
+  ],
+  'events_data.tf': [
+    'google_project_iam_member.strip_jobs', // run queries
+    'google_bigquery_dataset_iam_member.strip_export', // edit the Analytics export
+  ],
+};
+
+/** Every role those grants may name. None can grant a role or reach Hosting. */
+const ALLOWED_ROLES = [
+  'roles/artifactregistry.writer', 'roles/bigquery.dataEditor', 'roles/bigquery.jobUser', 'roles/logging.logWriter',
+  'roles/run.invoker', 'roles/storage.objectViewer',
+];
+
+test('the only roles granted are the usage-events service\'s own', () => {
+  const roles = new Set();
   for (const { name, text } of terraformSources()) {
-    assert.doesNotMatch(text, grants, `${name} grants a role`);
+    const found = [...text.matchAll(GRANTS)].map((match) => `${match[1]}.${match[2]}`);
+    assert.deepEqual(found.sort(), [...(ALLOWED_GRANTS[name] ?? [])].sort(), name);
+    for (const role of text.match(/roles\/[A-Za-z.]+/g) ?? []) roles.add(role);
   }
+  assert.deepEqual([...roles].sort(), ALLOWED_ROLES);
+});
+
+test('the cost control root leaves out the events service by its real name', () => {
+  const named = (path) => readFileSync(path, 'utf8').match(/^\s*events_service\s*=\s*"([^"]+)"/m)?.[1];
+  assert.equal(named(join(root, 'events.tf')), 'events');
+  assert.equal(named(join(root, '..', 'bootstrap', 'cost_control.tf')), named(join(root, 'events.tf')));
 });
 
 test('nothing names the ops project, a folder or an organisation', () => {
-  const reach = /resource\s+"google[a-z-]*_(?:folder|organization|project)(?:_[a-z_]*)?"|\b(?:folder_id|org_id|organization_id|ops_project)\b|u8g2gl-ops/;
+  // An API switch and the grants listed above are the project's own.
+  const reach = /resource\s+"google[a-z-]*_(?:folder|organization|project)(?!_service"|_iam_)(?:_[a-z_]*)?"|\b(?:folder_id|org_id|organization_id|ops_project)\b|u8g2gl-ops/;
   for (const { name, text } of terraformSources()) {
     assert.doesNotMatch(text, reach, `${name} reaches beyond its own project`);
   }
@@ -58,7 +98,10 @@ test('the root reads no other state', () => {
 });
 
 test('the checker itself fires on a planted grant', () => {
-  const grants = /resource\s+"google[a-z-]*_(?:[a-z_]*_iam_(?:member|binding|policy|audit_config)|project_iam[a-z_]*)"/;
-  assert.match('resource "google_project_iam_member" "x" {}', grants);
-  assert.match('resource "google_storage_bucket_iam_member" "x" {}', grants);
+  for (const type of [
+    'google_project_iam_member', 'google_storage_bucket_iam_member', 'google_folder_iam_binding', 'google_project_iam_policy',
+    'google_project_iam_custom_role', 'google-beta_project_iam_member',
+  ]) {
+    assert.equal([...`resource "${type}" "x" {}`.matchAll(GRANTS)].length, 1, type);
+  }
 });
