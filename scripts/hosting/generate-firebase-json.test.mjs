@@ -149,11 +149,39 @@ test('the landing site redirects /designer, sends the common headers and uploads
   for (const pattern of ['README.md', 'test/**', 'scripts/**']) assert.ok(landing.ignore.includes(pattern), pattern);
 });
 
+test('usage events go to their service only when asked for, and nothing else changes', () => {
+  const sites = { landingSite: 'landing-site', designerSite: 'designer-site', designerOrigin: 'https://design.example.com' };
+  assert.ok(config.hosting.every((site) => site.rewrites === undefined));
+  assert.deepEqual(buildFirebaseJson({ ...sites, eventsRewrite: 'false' }), config);
+  const on = buildFirebaseJson({ ...sites, ...parseArgs(['--events-rewrite', 'true']), out: undefined });
+  const { rewrites, ...rest } = on.hosting[1];
+  assert.deepEqual([on.hosting[0], rest], config.hosting);
+  assert.equal(rewrites.length, 1);
+  assert.equal(rewrites[0].source, '/api/events');
+  // The service and region the workload root makes.
+  const events = readFileSync(join(repo, 'infra', 'workload', 'events.tf'), 'utf8');
+  const region = readFileSync(join(repo, 'infra', 'workload', 'variables.tf'), 'utf8').match(/variable "region" \{[\s\S]*?default\s+= "([^"]+)"/)[1];
+  assert.deepEqual(rewrites[0].run, { serviceId: events.match(/events_service\s+= "([^"]+)"/)[1], region });
+});
+
+test('the deploys take the setting from their environment, and the rehearsal leaves it off', () => {
+  const workflow = (name) => readFileSync(join(repo, '.github', 'workflows', name), 'utf8');
+  const setting = "EVENTS_REWRITE: ${{ vars.HOSTING_EVENTS_REWRITE || 'false' }}";
+  const uses = (text) => text.split('--events-rewrite "$EVENTS_REWRITE"').length - 1;
+  assert.ok(workflow('hosting-dev.yml').includes(setting));
+  assert.equal(uses(workflow('hosting-dev.yml')), 1);
+  const [before, production] = workflow('hosting-release.yml').split('\n  production:\n');
+  assert.ok(production.includes(setting));
+  assert.equal(uses(production), 1);
+  assert.doesNotMatch(before, /events-rewrite/i);
+});
+
 test('bad inputs are refused', () => {
   const ok = { landingSite: 'a', designerSite: 'b', designerOrigin: 'https://design.example.com' };
   assert.throws(() => buildFirebaseJson({ ...ok, landingSite: '' }), /landingSite is required/);
   assert.throws(() => buildFirebaseJson({ ...ok, designerOrigin: 'http://design.example.com' }), /https origin/);
   assert.throws(() => buildFirebaseJson({ ...ok, designerOrigin: 'https://design.example.com/' }), /https origin/);
+  assert.throws(() => buildFirebaseJson({ ...ok, eventsRewrite: 'yes' }), /true or false/);
   assert.throws(() => parseArgs(['--landing-sit', 'x']), /Unknown/);
 });
 

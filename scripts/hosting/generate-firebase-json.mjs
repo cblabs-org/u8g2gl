@@ -18,12 +18,14 @@
  *              matching headers Hosting honours. The landing site gets a
  *              placeholder policy, which H9a replaces when it knows what the
  *              page loads, and the `/designer` redirect to the designer's
- *              own domain.
+ *              own domain. The designer's `/api/events` goes to the
+ *              usage-events service only when asked for, because a deploy
+ *              that names a service the project does not have is refused.
  *              Usage: node scripts/hosting/generate-firebase-json.mjs
  *                       --landing-site ID --designer-site ID
  *                       --designer-origin https://design.example.com
  *                       [--landing-public DIR] [--designer-public DIR]
- *                       [--out FILE]
+ *                       [--events-rewrite true|false] [--out FILE]
  *
  * Exports:
  * - DESIGNER_CSP:         The designer's Content-Security-Policy value (demo)
@@ -89,6 +91,12 @@ const COMMON_HEADERS = [
   ["Permissions-Policy", "camera=(), microphone=(), geolocation=()"],
 ];
 
+/**
+ * The designer's one rewrite: usage events, to the Cloud Run service that
+ * infra/workload/events.tf makes, by its name and region.
+ */
+const EVENTS_REWRITE = { source: "/api/events", run: { serviceId: "events", region: "europe-west2" } };
+
 const IMMUTABLE = "public, max-age=31536000, immutable";
 const REVALIDATE = "no-cache";
 
@@ -139,15 +147,18 @@ export function landingHeaders() {
 
 /**
  * The whole firebase.json: one `hosting` entry per site, each named by site
- * ID so a single file serves both deploys.
+ * ID so a single file serves both deploys. `eventsRewrite` is "true" once the
+ * environment has its usage-events service; it is off unless given.
  */
-export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, landingPublic, designerPublic }) {
+export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, landingPublic, designerPublic, eventsRewrite = "false" }) {
   for (const [name, value] of Object.entries({ landingSite, designerSite, designerOrigin })) {
     if (typeof value !== "string" || value === "") throw new Error(`${name} is required`);
   }
   if (!/^https:\/\/[a-z0-9.-]+$/.test(designerOrigin)) {
     throw new Error("designerOrigin must be an https origin with no path or trailing slash");
   }
+  // A setting typed by hand in GitHub: anything but the two words is a mistake.
+  if (eventsRewrite !== "true" && eventsRewrite !== "false") throw new Error("eventsRewrite must be true or false");
   return {
     hosting: [
       {
@@ -167,6 +178,7 @@ export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, l
         public: designerPublic ?? "build/hosting/designer",
         ignore: ["firebase.json", "**/.*", "**/node_modules/**"],
         headers: designerHeaders(),
+        ...(eventsRewrite === "true" ? { rewrites: [EVENTS_REWRITE] } : {}),
       },
     ],
   };
@@ -183,6 +195,7 @@ export function parseArgs(argv) {
     "--designer-origin": "designerOrigin",
     "--landing-public": "landingPublic",
     "--designer-public": "designerPublic",
+    "--events-rewrite": "eventsRewrite",
     "--out": "out",
   };
   const options = { out: "firebase.json" };

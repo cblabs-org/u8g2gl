@@ -101,6 +101,24 @@ test('every bundled sample opens, takes an edit, and the canvas redraws @cross-b
   }
 });
 
+test('the properties wait for the XML editor, so an early edit is not lost @cross-browser', async ({ page }) => {
+  // No document can take an edit until Monaco has loaded, so hold it back.
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await page.route(/\/assets\/monaco-runtime-[^/]*\.js$/, async (route) => {
+    await held;
+    await route.continue();
+  });
+  await openStatic(page, 'smoke');
+  await openScreen(page, 'main');
+  await select(page, 'label_1');
+  const y = page.getByRole('complementary', { name: 'Properties' }).getByRole('textbox', { name: 'y', exact: true });
+  await expect(y).toBeDisabled();
+  release();
+  await expect(y).toBeEnabled();
+  await setField(page, 'y', '2');
+});
+
 test('a label dropped from the Palette is as tall as its font @cross-browser', async ({ page }) => {
   await openStatic(page, 'smoke');
   await openScreen(page, 'main');

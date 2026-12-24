@@ -282,9 +282,11 @@ run "each_deploy_account_holds_only_what_its_workflow_uses" {
   assert {
     condition = toset(keys(google_project_iam_member.deploy)) == toset([
       "dev/roles/firebasehosting.admin",
+      "dev/roles/run.viewer",
       "prod/roles/firebasehosting.admin",
+      "prod/roles/run.viewer",
     ])
-    error_message = "A deploy account's project roles changed: each holds Hosting admin and nothing else."
+    error_message = "A deploy account's project roles changed: each holds Hosting admin, reads Cloud Run, and nothing else."
   }
   assert {
     condition     = toset([for b in values(google_project_iam_member.deploy_archive) : b.role]) == toset(["roles/storage.objectCreator", "roles/storage.objectViewer"])

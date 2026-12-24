@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MIT
 #
 # File: infra/workload/versions.tf
-# Purpose: Pins Terraform and the two Google providers the workload root uses.
+# Purpose: Pins Terraform and the providers the workload root uses.
 #          google-beta is required because the Firebase resources (project,
 #          web app, Hosting site, custom domain) exist only in that provider.
 #          The exact builds are pinned by .terraform.lock.hcl, which is
@@ -20,6 +20,11 @@ terraform {
     google-beta = {
       source  = "hashicorp/google-beta"
       version = "~> 6.0"
+    }
+    # Zips services/events for its build, as the bootstrap does the kill switch.
+    archive = {
+      source  = "hashicorp/archive"
+      version = "~> 2.0"
     }
   }
 

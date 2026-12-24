@@ -1,13 +1,15 @@
-# infra/workload: Firebase, Hosting, the release archive and monitoring
+# infra/workload: Firebase, Hosting, the release archive, monitoring and usage events
 
 The workload root (`docs/hosting_design.md` 13.1). **One root, one state per
 environment** (dev and prod), no Terraform workspaces. It holds, in the
 environment's workload project: the Firebase project and a web app, the two
 Hosting sites (`landing`, `designer`) with their custom domains, the release
-archive bucket, and the uptime checks, alert and dashboard.
+archive bucket, the uptime checks, alert and dashboard, and the
+[usage-events](#usage-events) service with its database.
 
-It never touches the ops project, DNS, the state bucket or any IAM binding: a
-test (`tests/no-grants.test.mjs`) fails if it does (11.2). Hosting's DNS records
+It never touches the ops project, DNS or the state bucket, and grants only the
+few roles the usage-events service needs, on this project: a test
+(`tests/no-grants.test.mjs`) lists them and fails on any other (11.2). Hosting's DNS records
 are **published by the bootstrap root**; this root only says which records it
 needs ([the hand-over](#the-dns-hand-over-between-the-two-roots)).
 
@@ -25,6 +27,7 @@ needs ([the hand-over](#the-dns-hand-over-between-the-two-roots)).
 | Uptime checks | landing `/`, designer `/`, designer `/__/auth/handler`, every 5 minutes | same |
 | Alert | one policy, email to `alert_email`; the sign-in handler joins it with `alert_on_auth_handler = true` (H6) | same |
 | Dashboard | Hosting bytes sent by domain; uptime checks passing | same |
+| Usage events | [below](#usage-events) | same |
 
 ## Before the first plan
 
@@ -119,8 +122,137 @@ name** (bootstrap already publishes `www` as a CNAME to the apex, and a name
 cannot hold both). If Firebase will not verify a `www` redirect domain from the
 CNAME alone, tell the Principal Architect: it is a bootstrap change.
 
+## Usage events
+
+What the hosted demo records about its own use (`docs/hosting_design.md` 9), in `events.tf`
+and `events_data.tf`. The service is `services/events/`; the list of events, and of every value
+one may carry, is `services/events/src/event-list.ts`.
+
+| Resource | What it is |
+|---|---|
+| `events` (Cloud Run function) | Checks each event and adds a row. Public, because a Hosting rewrite reaches it unauthenticated |
+| Account `events` | Its only right: `bigquery.tables.updateData` on the one table. It adds rows; it cannot read, change or delete any |
+| Account `events-build` | Builds it: logs, the image registry, and reading the source archive |
+| `events-request-logs` (log exclusion) | Drops the service's request logs, which hold IP addresses, before they are stored |
+| `usage.events` (BigQuery) | One row per event, partitioned by day, kept for good. Terraform cannot delete it |
+| `usage.funnel_daily`, `usage.funnel_steps` | Views for the Looker Studio report: a row per day, version and campaign, and the same with a row per step |
+| `Remove identifiers after 13 months` (scheduled query) | Off until `analytics_export_dataset` is set. For Google Analytics' export only: our own events have no identifier |
+
+To turn it on, follow the runbook (`docs/hosting/runbook.md`, "Turn on usage events").
+
+### The most it can cost
+
+Anyone can call a public address, so its size is fixed and the worst month is known. **Flooded
+without a pause for 31 days, about $23, before free tiers:**
+
+| Part | Working | Month |
+|---|---|---|
+| CPU | one instance × 0.1666 vCPU × 2,678,400 s = 446,221 vCPU-s × $0.0000336 | $14.99 |
+| Memory | 0.25 GiB × 2,678,400 s = 669,600 GiB-s × $0.0000035 | $2.34 |
+| Requests | at most about 4 a second: 2 stored, and refusals are held for half a second each, one at a time. 10.7 million × $0.40 a million | $4.29 |
+| BigQuery writes | at most 2 rows a second, each billed as 1 KB: 5.1 GiB × $0.01 per 200 MiB | $0.26 |
+| Replies, storage | | about $0.65 |
+
+**Check the CPU and memory prices** on <https://cloud.google.com/run/pricing> for `europe-west2`:
+they are the higher of its two price bands, and were not confirmed. In the lower band the total
+is about $18. The rest of a flood is refused by Cloud Run before the service starts, which is not
+billed. While one lasts, genuine events are mostly lost; the designer itself is unaffected.
+
+$23 is under prod's $50 budget but **over dev's $15**, and this spending counts towards the budget
+that disables the designer at 120% ($60 and $18). The spend cap, below, stops the events first.
+
+### Owner step: the spend cap
+
+The Google provider cannot set one (`infra/bootstrap/README.md`, "Native spend caps"). In the
+console, once per environment: **Billing, Budgets & alerts, Create budget**, following
+<https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps>:
+
+- project: this environment's; service: **Cloud Run functions** (or Cloud Run, if that is how the
+  report by service lists it);
+- amount: **the whole monthly budget, $50 for prod and $15 for dev** (owner, 2026-12-24: the limits
+  are there to prevent a catastrophe, not to trim ordinary spending); turn on the cap.
+
+Ordinary use should stay inside the free tier. At the cap Google pauses Cloud Run in that project
+until the month ends or you raise it: events stop, and the designer carries on. Billing data runs
+some hours late, but a flood adds under $1 a day, so little is overspent.
+
+**When H6 or H7 adds another Cloud Run service to this project, look at this cap again: it would
+pause that one too.**
+
+### If the public grant is refused
+
+Organisations made since May 2024 have a policy, "Domain restricted sharing"
+(`iam.allowedPolicyMemberDomains`), that refuses `allUsers`. If the apply fails on
+`google_cloud_run_service_iam_member.events_public`:
+
+1. Set `events_public_grant = false` in the committed `dev.tfvars` or `prod.tfvars`, and apply.
+2. Turn off the caller check on this one service, which that policy does not cover:
+
+   ```bash
+   gcloud run services update events --no-invoker-iam-check --region europe-west2 --project "$PROJECT"
+   ```
+
+   Another policy (`run.managed.requireInvokerIam`), off by default, can refuse this. The
+   alternative is an exception to the first policy, for this project only.
+3. Run `terraform plan`. If it wants to undo step 2, tell the Principal Architect. Do the same if
+   a later apply makes events stop with HTTP 403.
+
+### Check it on dev
+
+None of this SQL has run against BigQuery. After "Turn on usage events" on dev, in this folder:
+
+```bash
+DEV=<dev project>
+
+# The table and the views: your test events, then the same as counts.
+bq query --project_id="$DEV" --location=europe-west2 --use_legacy_sql=false \
+  "SELECT * FROM \`$DEV.usage.events\` WHERE hour >= TIMESTAMP_SUB(CURRENT_TIMESTAMP(), INTERVAL 1 DAY)"
+bq query --project_id="$DEV" --location=europe-west2 --use_legacy_sql=false \
+  "SELECT * FROM \`$DEV.usage.funnel_daily\` ORDER BY day DESC LIMIT 20"
+bq query --project_id="$DEV" --location=europe-west2 --use_legacy_sql=false \
+  "SELECT * FROM \`$DEV.usage.funnel_steps\` ORDER BY day DESC, position LIMIT 20"
+```
+
+The identifier job, on a made-up export with one old day and one of today's:
+
+```bash
+bq mk --project_id="$DEV" --location=europe-west2 --dataset "$DEV:analytics_0"
+for DAY in 20200101 $(date -u +%Y%m%d); do
+  sed "s/\${table}/$DEV.analytics_0.events_$DAY/" sql/made_up_export.sql |
+    bq query --project_id="$DEV" --location=europe-west2 --use_legacy_sql=false
+done
+
+# Twice: the second run must change nothing and not fail.
+for RUN in 1 2; do
+  sed "s/\${export}/$DEV.analytics_0/g" sql/strip_identifiers.sql |
+    bq query --project_id="$DEV" --location=europe-west2 --use_legacy_sql=false
+done
+
+bq query --project_id="$DEV" --location=europe-west2 --use_legacy_sql=false --format=prettyjson \
+  "SELECT _TABLE_SUFFIX AS day, * FROM \`$DEV.analytics_0.events_*\` ORDER BY day"
+```
+
+In the 2020 row every value that starts with `ID` must be gone, `page_location` must end at
+`/page`, and `event_name`, `page_title` and `source` must remain. Today's row must be untouched. Then
+remove it: `bq rm -r -f -d "$DEV:analytics_0"`.
+
+### When Google Analytics' export exists
+
+1. Link it in Analytics (Admin, BigQuery links) to **this project**, location **London
+   (`europe-west2`)**, **daily** export only, **without** advertising identifiers and **without** the
+   user-data export. The job does not clean user tables, and fails on purpose if it finds one.
+2. When the first `events_` table appears, set `analytics_export_dataset = "analytics_<number>"` in
+   the committed `<env>.tfvars`, and apply.
+3. **This is what makes the privacy notice's 13-month statement true**: do it within 13 months of
+   the first export.
+
+BigQuery keeps deleted and changed data recoverable for 7 days, so an identifier is truly gone
+about a week after the job removes it. The job looks at every old table each day, 10 MB at least
+apiece, which stays inside BigQuery's free terabyte a month for about nine years.
+
 ## What Terraform cannot do here
 
+- The spend cap on the usage-events service (above).
 - Accept the Firebase terms of service (above).
 - Anything about the sign-in handler, Identity Platform or OAuth: H6.
 - Deploy site content or headers: H5 does, from `firebase.json`, generated by
@@ -132,6 +264,8 @@ CNAME alone, tell the Principal Architect: it is a bootstrap change.
     --designer-site "$(terraform -chdir=infra/workload output -json hosting_site_ids | jq -r .designer)" \
     --designer-origin https://design.u8g2gl.com
   ```
+
+  `--events-rewrite true` adds the route to the usage-events service.
 
 ## Who applies this root
 
@@ -147,12 +281,12 @@ terraform init -backend=false -lockfile=readonly
 terraform fmt -check -recursive . && terraform validate
 tflint --init && tflint -f compact
 terraform test                               # mock providers
-cd ../.. && node --test infra/workload/tests/no-grants.test.mjs scripts/hosting/generate-firebase-json.test.mjs
+cd ../.. && node --test infra/workload/tests/*.test.mjs scripts/hosting/*.test.mjs
 ```
 
 CI runs the same in the `infra-checks` job.
 
-## Where H6, H7 and H4b add to this
+## Where H6 and H7 add to this
 
 - **Dashboard tiles:** append to `local.extra_dashboard_widgets` in
   `monitoring.tf`. Sign-ups (H6) and storage (H7) go there.

@@ -81,3 +81,19 @@ variable "alert_on_auth_handler" {
   type        = bool
   default     = false
 }
+
+variable "events_public_grant" {
+  description = "Whether to let anyone call the usage-events service by granting allUsers its invoker role, which a Hosting rewrite needs. Set it to false only if an organisation policy refuses the grant (README.md, \"If the public grant is refused\")."
+  type        = bool
+  default     = true
+}
+
+variable "analytics_export_dataset" {
+  description = "The BigQuery dataset Google Analytics exports to, analytics_<property ID>, in this project and region. Empty until the export exists; naming it turns on the job that removes identifiers after 13 months."
+  type        = string
+  default     = ""
+  validation {
+    condition     = can(regex("^(analytics_[0-9]+)?$", var.analytics_export_dataset))
+    error_message = "analytics_export_dataset must be analytics_ and the property's number, or empty."
+  }
+}

@@ -66,6 +66,8 @@ export class ServedHost implements DesignerHost {
   readonly files: FileOpener;
   readonly removeSampleSet: SampleSetRemover;
   readonly connection: HostConnection | undefined;
+  /** None: the local designer never records or sends how it is used. */
+  readonly usage = undefined;
 
   private readonly session: DesignSession;
 

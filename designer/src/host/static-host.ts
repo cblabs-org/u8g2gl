@@ -38,6 +38,7 @@ import {
   type BuiltinFontAnswer,
   type DesignerHost,
   type HostCapabilities,
+  type UsageRecorder,
   type WasmLocation,
 } from './designer-host';
 
@@ -61,10 +62,15 @@ export class StaticHost implements DesignerHost {
   readonly toolchain = undefined;
   readonly files = undefined;
   readonly connection = undefined;
+  readonly usage: UsageRecorder | undefined;
   readonly removeSampleSet: (path: string, version: string) => Promise<{ readonly ok: boolean; readonly message?: string }>;
 
-  /** @param fs The in-memory project the static designer edits. */
-  constructor(fs: InMemoryProjectFileSystem) {
+  /**
+   * @param fs    The in-memory project the static designer edits.
+   * @param usage Where usage events go: only the hosted demo has one (`usage-events.ts`).
+   */
+  constructor(fs: InMemoryProjectFileSystem, usage?: UsageRecorder) {
+    this.usage = usage;
     this.removeSampleSet = async (path, version) => {
       const current = await fs.readBytes(path);
       if (!current.ok) return { ok: false, message: current.message };

@@ -36,13 +36,13 @@ export BILLING_ACCOUNT=...             # your billing account ID, as in owner.au
 echo "$OPS $DEV $TOPIC '$DEV_BUDGET' $SITE"
 ```
 
-The dev budget is **$10**, so 50% is `5`, 120% is `12` and 200% is `20`. This helper publishes a
+The dev budget is **$15**, so 50% is `7.5`, 120% is `18` and 200% is `30`. This helper publishes a
 budget message at a given cost, and another prints the function's recent log:
 
 ```bash
-publish_cost () {   # publish_cost 12  -> a message saying dev has spent $12 of its $10
+publish_cost () {   # publish_cost 18  -> a message saying dev has spent $18 of its $15
   gcloud pubsub topics publish "$TOPIC" --project "$OPS" --message \
-    "{\"budgetDisplayName\":\"$DEV_BUDGET\",\"costAmount\":$1,\"budgetAmount\":10,\"currencyCode\":\"USD\"}"
+    "{\"budgetDisplayName\":\"$DEV_BUDGET\",\"costAmount\":$1,\"budgetAmount\":15,\"currencyCode\":\"USD\"}"
 }
 kslog () {          # the function's last ten minutes, newest first
   gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="kill-switch"' \
@@ -57,7 +57,7 @@ cold start.
 ## 1. A message below step 2 does nothing
 
 ```bash
-publish_cost 5      # 50%
+publish_cost 7.5      # 50%
 sleep 45; kslog
 ```
 
@@ -76,9 +76,9 @@ gcloud run services describe kill-switch --project "$OPS" --region europe-west2 
 **Expect:** `"dryRun":true` for dev (the other is prod's setting).
 
 ```bash
-publish_cost 12     # 120%: step 2
+publish_cost 18     # 120%: step 2
 sleep 45; kslog
-publish_cost 20     # 200%: steps 2 and 3
+publish_cost 30     # 200%: steps 2 and 3
 sleep 45; kslog
 ```
 
@@ -141,7 +141,7 @@ curl -s -o /dev/null -w 'landing  %{http_code}\n' https://dev.u8g2gl.com/
 Now fire step 2:
 
 ```bash
-publish_cost 12
+publish_cost 18
 sleep 45; kslog
 ```
 
@@ -161,7 +161,7 @@ curl -s -H "Authorization: Bearer $TOKEN" \
 Repeat it, to see idempotence:
 
 ```bash
-publish_cost 13
+publish_cost 19.5
 sleep 45; kslog
 ```
 
@@ -196,7 +196,7 @@ whose billing stays off [verify the timing, §14], so re-link within the minutes
 drill.** Dev's state is rebuilt by Terraform and the deploy workflow, but do not leave it.
 
 ```bash
-publish_cost 20
+publish_cost 30
 sleep 60; kslog
 gcloud billing projects describe "$DEV" --format='value(billingEnabled,billingAccountName)'
 ```
@@ -212,7 +212,7 @@ gcloud billing projects describe "$(cd infra/bootstrap && terraform output -json
 Repeat it, to see idempotence:
 
 ```bash
-publish_cost 21; sleep 45; kslog      # already done, for both steps
+publish_cost 31.5; sleep 45; kslog      # already done, for both steps
 ```
 
 ### Re-link billing
@@ -269,7 +269,7 @@ was taken from documentation, not observed.
 kill_switch_dry_run = { prod = false, dev = true }
 ```
 
-`terraform apply`, then repeat step 2's `publish_cost 12` and see `DRY RUN` again.
+`terraform apply`, then repeat step 2's `publish_cost 18` and see `DRY RUN` again.
 
 ## Record it
 

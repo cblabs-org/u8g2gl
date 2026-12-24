@@ -502,8 +502,15 @@ jobs:
         run: cd designer && npm ci && npm run build:static
       - name: The static build carries no test hook and no server route
         run: |
-          if grep -rlE '__u8g2gl|installTestHooks|u8g2gl:key-to-blit|u8g2gl:drag-to-blit|u8g2gl:flip-harness-pixel|E2E-TEST-BUILD|/api/' designer/dist-static/assets designer/dist-static/index.html; then
-            echo "::error::the static designer build contains a test hook or a design-server route"
+          if grep -rlE '__u8g2gl|installTestHooks|u8g2gl:key-to-blit|u8g2gl:drag-to-blit|u8g2gl:flip-harness-pixel|E2E-TEST-BUILD' designer/dist-static/assets designer/dist-static/index.html; then
+            echo "::error::the static designer build contains a test hook"
+            exit 1
+          fi
+          # The usage events' route is the one a hosted page may call. -o takes
+          # each route whole, so /api/events/x, or a bare /api/, is still refused.
+          routes=$(grep -rohE '/api/[A-Za-z0-9_/-]*' designer/dist-static/assets designer/dist-static/index.html | sort -u | grep -vx '/api/events' || true)
+          if [ -n "$routes" ]; then
+            echo "::error::the static designer build names a design-server route: $routes"
             exit 1
           fi
       - name: Install Playwright's browsers
@@ -799,11 +806,11 @@ jobs:
           base="${{ github.event.pull_request.base.sha || github.event.before }}"
           if [ -z "$base" ] || [ "${base//0/}" = "" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$base" HEAD | grep -qE '^(infra/|services/kill-switch/|scripts/hosting/|docs/hosting_design\.md$|\.github/workflows/ci\.yml$)'; then
+          elif git diff --name-only "$base" HEAD | grep -qE '^(infra/|services/|scripts/hosting/|docs/hosting_design\.md$|\.github/workflows/(ci|hosting-dev|hosting-release)\.yml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "No change under infra/ or services/kill-switch/; skipping."
+            echo "No change under infra/, services/ or scripts/hosting/; skipping."
           fi
       - name: Install Terraform (pinned version and checksum)
         if: steps.changed.outputs.run == 'true'
@@ -848,8 +855,8 @@ jobs:
           node-version: '22'
       - name: Workload root (validate, lint, test)
         if: steps.changed.outputs.run == 'true'
-        # H2: same checks as the bootstrap root, plus the no-grants scan and
-        # the tests of the hosting scripts (11.1 headers, site assembly,
+        # H2: same checks as the bootstrap root, plus the scans of the source
+        # (grants, the events table) and the tests of the hosting scripts (11.1 headers, site assembly,
         # archive; they import TypeScript, so Node 22 is set up first).
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -861,12 +868,22 @@ jobs:
           tflint -f compact
           terraform test
           cd ../..
-          node --test infra/workload/tests/no-grants.test.mjs scripts/hosting/*.test.mjs
+          node --test infra/workload/tests/*.test.mjs scripts/hosting/*.test.mjs
       - name: Kill switch (lint, type-check, tests)
         # The function the bootstrap deploys; every Google API is faked.
         if: steps.changed.outputs.run == 'true'
         run: |
           cd services/kill-switch
+          npm ci
+          npm run lint
+          npm run build
+          npm test
+      - name: Usage events (lint, type-check, tests)
+        # The service the workload root deploys, in the real functions
+        # framework; BigQuery is faked.
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          cd services/events
           npm ci
           npm run lint
           npm run build

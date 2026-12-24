@@ -20,7 +20,8 @@
  *                an empty project, in memory, on the static host
  *                (`static/static-start.ts`), in demo mode: its chooser,
  *                its downloads and "Nothing is kept" (`static/demo-session.ts`,
- *                `ui/demo-bar.tsx`).
+ *                `ui/demo-bar.tsx`), and, only on the hosted site, its
+ *                anonymous usage events (`static/demo-usage.ts`).
  *              Then it loads the documents and renders; Monaco is loaded once the
  *              canvas has drawn its first frame (`monaco/monaco.ts`). The
  *              end-to-end test build also installs its hooks
@@ -40,6 +41,7 @@ import type { DesignerHost } from './host/designer-host';
 import { ServedHost } from './host/served-host';
 import { readSession } from './session';
 import { DemoSession } from './static/demo-session';
+import { recordDemoUsage } from './static/demo-usage';
 import { openStaticProject, type StaticProject } from './static/static-start';
 import { App } from './ui/app';
 import { Workspace } from './workspace';
@@ -111,6 +113,8 @@ async function start(): Promise<void> {
     const { installTestHooks } = await import('./test-hooks');
     installTestHooks(workspace);
   }
+  // Before start(), which can open the hand-off: the hosted demo's usage events (§9).
+  if (__U8G2GL_STATIC__ && demo !== undefined) recordDemoUsage(workspace, demo);
   workspace.start();
 
   // --- Step 4: Monaco, once the canvas has drawn its first frame ---
