@@ -437,6 +437,26 @@ target_compile_options(test_radius_honoured PRIVATE
 
 u8g2gl_discover_tests(test_radius_honoured)
 
+# Its own executable: a set_radius() in the same process could hide what it checks.
+add_executable(test_public_rounded
+    test_public_rounded.cpp
+)
+
+target_include_directories(test_public_rounded PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+)
+
+target_link_libraries(test_public_rounded PRIVATE
+    u8g2gl
+    GTest::gtest_main
+)
+
+target_compile_options(test_public_rounded PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+
+u8g2gl_discover_tests(test_public_rounded)
+
 add_executable(test_sizeof_report
     test_sizeof_report.cpp
 )
@@ -891,6 +911,24 @@ target_compile_options(test_rbox_bound PRIVATE
     -Wall -Wextra -Wpedantic
 )
 u8g2gl_discover_tests(test_rbox_bound)
+
+# --- Real U8G2: drawFrame against drawRFrame at radius 0 (M-2 WO2) ---
+# U8G2 alone decides whether the two set the same pixels, so this links its C
+# sources and no runtime, as test_rbox_bound does.
+add_executable(test_square_frame
+    test_square_frame.cpp
+)
+target_compile_definitions(test_square_frame PRIVATE
+    ARDUINO=10819
+)
+target_link_libraries(test_square_frame PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    GTest::gtest_main
+)
+target_compile_options(test_square_frame PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_square_frame)
 
 # --- Real U8G2: a bound draw-call child is clipped to its container (§13.5) ---
 # A drawing element inside a container is drawn inside the container's

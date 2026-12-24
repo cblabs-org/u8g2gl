@@ -31,6 +31,8 @@
  *              - focus_style applied on focus and undone pixel for pixel on
  *                losing it, with a property the element set itself surviving
  *                both; the §10 precedence fix for apply_style();
+ *              - a screen pointed at an edited copy of its constant
+ *                description, which itself cannot be written;
  *              - the button: inverted while focused, and an `invert`-styled
  *                button drawing what it drew before focus existed.
  */
@@ -40,6 +42,8 @@
 
 #include <array>
 #include <cstring>
+#include <type_traits>
+#include <utility>
 
 #include "widgets/button/u8g2gl_button.h"
 #include "core/u8g2gl_core.h"
@@ -84,8 +88,8 @@ public:
     // copies the frame out: u8g2_m_16_8_f() returns one shared static buffer.
     frame_t render(const u8g2gl_screen& screen) {
         display_.clearBuffer();
-        for (uint8_t i = 0; i < screen.obj_count; ++i) {
-            u8g2gl_render_object(display_, screen.objs, screen.parents, i);
+        for (uint8_t i = 0; i < screen.desc->obj_count; ++i) {
+            u8g2gl_render_object(display_, screen.desc->objs, screen.desc->parents, i);
         }
         frame_t out{};
         std::memcpy(out.data(), display_.getBufferPtr(), kBufferBytes);
@@ -114,13 +118,15 @@ template <size_t N>
 struct test_screen {
     std::array<u8g2gl_obj*, N> objs{};
     std::array<uint8_t, N> parents{};
-    u8g2gl_screen screen{};
+    u8g2gl_screen_input input{nullptr, 0, false};  // the screen's once set_ring() is called
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
 
     test_screen() {
         parents.fill(U8G2GL_NO_PARENT);
-        screen.objs = objs.data();
-        screen.parents = parents.data();
-        screen.obj_count = static_cast<uint8_t>(N);
+        screen_desc.objs = objs.data();
+        screen_desc.parents = parents.data();
+        screen_desc.obj_count = static_cast<uint8_t>(N);
     }
 
     // Deactivates the screen if it is still active, while its objects (declared
@@ -135,14 +141,15 @@ struct test_screen {
     test_screen& operator=(const test_screen&) = delete;
 
     void set_ring(const u8g2gl_focus_stop* ring, uint8_t count, bool wrap) {
-        screen.ring = ring;
-        screen.ring_count = count;
-        screen.ring_wrap = wrap;
+        input.ring = ring;
+        input.ring_count = count;
+        input.ring_wrap = wrap;
+        screen_desc.input = &input;
     }
 
     void set_events(const u8g2gl_obj_event* events, uint8_t count) {
-        screen.events = events;
-        screen.event_count = count;
+        input.events = events;
+        input.event_count = count;
     }
 };
 
@@ -201,6 +208,77 @@ struct three_buttons {
 };
 
 }  // namespace
+
+// --- A screen's constant part, replaced at run time ---
+
+namespace {
+
+// One screen as generated code declares it, every table a constant.
+u8g2gl_button s_first, s_second;
+u8g2gl_obj* const s_const_objs[] = {&s_first, &s_second};
+const uint8_t s_const_parents[] = {U8G2GL_NO_PARENT, U8G2GL_NO_PARENT};
+const u8g2gl_focus_stop s_const_ring[] = {{nullptr, 0}, {nullptr, 1}};
+int s_generated_activations = 0;
+int s_generated_deactivations = 0;
+int s_own_activations = 0;
+
+void generated_activate() { ++s_generated_activations; }
+void generated_deactivate() { ++s_generated_deactivations; }
+void own_activate() { ++s_own_activations; }
+
+constexpr u8g2gl_screen_input s_const_input(s_const_ring, 2, false);
+constexpr u8g2gl_screen_desc s_const_desc = {
+    s_const_objs, s_const_parents, 2, nullptr, generated_activate, generated_deactivate, nullptr, nullptr, &s_const_input,
+};
+u8g2gl_screen s_const_screen(s_const_desc);
+
+// Writing through the pointer does not compile; replacing the pointer does.
+using screen_ref = u8g2gl_screen&;
+static_assert(!std::is_assignable_v<decltype((std::declval<screen_ref>().desc->activate_fn)), void (*)()>);
+static_assert(!std::is_assignable_v<decltype((std::declval<screen_ref>().desc->input->ring)), const u8g2gl_focus_stop*>);
+static_assert(std::is_assignable_v<decltype((std::declval<screen_ref>().desc)), const u8g2gl_screen_desc*>);
+
+}  // namespace
+
+TEST_F(Input, AScreenPointedAtAnEditedCopyFollowsItsRingAndActivation) {
+    s_generated_activations = s_generated_deactivations = s_own_activations = 0;
+    u8g2gl_set_active_screen(&s_const_screen);
+    ASSERT_EQ(u8g2gl_get_focused(), &s_first);
+    ASSERT_EQ(s_generated_activations, 1);
+
+    // --- Step 1: Copy both levels into writable memory and edit them ---
+    const u8g2gl_focus_stop reversed[] = {{nullptr, 1}, {nullptr, 0}};
+    u8g2gl_screen_input input = *s_const_screen.desc->input;
+    input.ring = reversed;
+    input.ring_wrap = true;
+    u8g2gl_screen_desc desc = *s_const_screen.desc;
+    desc.input = &input;
+    desc.activate_fn = own_activate;
+
+    // --- Step 2: Swap while inactive; the old description is left properly ---
+    u8g2gl_set_active_screen(nullptr);
+    EXPECT_EQ(s_generated_deactivations, 1);
+    EXPECT_FALSE(s_first.is_focused());
+    s_const_screen.desc = &desc;
+    u8g2gl_set_active_screen(&s_const_screen);
+
+    // --- Step 3: Activation, order and wrap are the copy's ---
+    EXPECT_EQ(s_own_activations, 1);
+    EXPECT_EQ(s_generated_activations, 1);
+    EXPECT_EQ(u8g2gl_get_focused(), &s_second);
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_ENCODER_CW));
+    EXPECT_EQ(u8g2gl_get_focused(), &s_first);
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_ENCODER_CW));  // unwrapped, this would stay
+    EXPECT_EQ(u8g2gl_get_focused(), &s_second);
+
+    // --- Step 4: The generated description is untouched, and can come back ---
+    u8g2gl_set_active_screen(nullptr);
+    s_const_screen.desc = &s_const_desc;
+    u8g2gl_set_active_screen(&s_const_screen);
+    EXPECT_EQ(u8g2gl_get_focused(), &s_first);
+    EXPECT_EQ(s_generated_activations, 2);
+    u8g2gl_set_active_screen(nullptr);
+}
 
 // --- Focus movement ---
 
@@ -628,14 +706,14 @@ TEST_F(Input, ApplyStyleDoesNotOverwriteAPropertyTheElementSetItself) {
     u8g2gl_label label;
     label.set_radius(1);
     label.apply_style(style);
-    EXPECT_EQ(label.get_resolved_style().radius, 1);
+    EXPECT_EQ(label.get_resolved_style().get_radius(), 1);
     EXPECT_EQ(label.get_resolved_style().padding, 3);
 
     // At init styles come first (§13.7), so the element's setter wins anyway.
     u8g2gl_label at_init;
     at_init.apply_style(style);
     at_init.set_radius(1);
-    EXPECT_EQ(at_init.get_resolved_style().radius, 1);
+    EXPECT_EQ(at_init.get_resolved_style().get_radius(), 1);
     EXPECT_EQ(at_init.get_resolved_style().padding, 3);
 }
 
@@ -674,7 +752,7 @@ TEST_F(Input, FocusStyleIsAppliedOnFocusAndUndonePixelForPixel) {
     ASSERT_EQ(u8g2gl_get_focused(), &item);
     EXPECT_TRUE(item.get_resolved_style().border);
     EXPECT_EQ(item.get_resolved_style().padding, 6);
-    EXPECT_EQ(item.get_resolved_style().radius, 1);
+    EXPECT_EQ(item.get_resolved_style().get_radius(), 1);
     const frame_t focused = real.render(t.screen);
     EXPECT_NE(focused, never_focused);
 
@@ -701,7 +779,7 @@ TEST_F(Input, FocusStyleIsAppliedOnFocusAndUndonePixelForPixel) {
     EXPECT_EQ(after.set_mask, style_before.set_mask);
     EXPECT_EQ(after.font, style_before.font);
     EXPECT_EQ(after.padding, 2);
-    EXPECT_EQ(after.radius, 1);
+    EXPECT_EQ(after.get_radius(), 1);
     EXPECT_FALSE(after.border);
     // `other` now holds focus with no focus style, so it inverts (§12.2,
     // runtime 0.28.3); the item's pixels are compared once nothing is focused.

@@ -54,7 +54,7 @@
 /** One row of the screen table: what the harness can activate. */
 struct u8g2gl_harness_screen {
     const char* name;        ///< The screen's name in the project
-    u8g2gl_screen* screen;   ///< Its generated descriptor, `ui_screen_<name>`
+    u8g2gl_screen* screen;   ///< Its generated screen, `ui_screen_<name>`
 };
 
 extern const u8g2gl_harness_screen u8g2gl_harness_screens[];

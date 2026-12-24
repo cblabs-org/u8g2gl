@@ -61,12 +61,13 @@ struct nested_screen {
     u8g2gl_obj sibling;
     std::array<u8g2gl_obj*, 5> objs{{&container, &child, &inner, &grandchild, &sibling}};
     std::array<uint8_t, 5> parents{{U8G2GL_NO_PARENT, 0, 0, 2, U8G2GL_NO_PARENT}};
-    u8g2gl_screen screen{};
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
 
     nested_screen() {
-        screen.objs = objs.data();
-        screen.parents = parents.data();
-        screen.obj_count = static_cast<uint8_t>(objs.size());
+        screen_desc.objs = objs.data();
+        screen_desc.parents = parents.data();
+        screen_desc.obj_count = static_cast<uint8_t>(objs.size());
         container.set_coords(40, 10, 50, 40);
         child.set_coords(45, 12, 10, 5);
         inner.set_coords(42, 20, 30, 20);
@@ -244,11 +245,12 @@ TEST_F(ContainerMove, AMoveFromTickInsideUiHandlerCarriesTheContents) {
     std::array<u8g2gl_obj*, 2> objs{{&container, &child}};
     std::array<uint8_t, 2> parents{{U8G2GL_NO_PARENT, 0}};
     g_tick_objs = &objs;
-    u8g2gl_screen screen{};
-    screen.objs = objs.data();
-    screen.parents = parents.data();
-    screen.obj_count = 2;
-    screen.tick_fn = tick_two;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.objs = objs.data();
+    screen_desc.parents = parents.data();
+    screen_desc.obj_count = 2;
+    screen_desc.tick_fn = tick_two;
     u8g2gl_set_active_screen(&screen);
     U8G2 display;
 

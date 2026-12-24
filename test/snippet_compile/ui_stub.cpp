@@ -30,7 +30,8 @@ bool ui_display_matches(U8G2& display) {
 
 void ui_init() {}
 
-u8g2gl_screen ui_screen_main{};
+static constexpr u8g2gl_screen_desc ui_screen_main_desc = {};
+u8g2gl_screen ui_screen_main(ui_screen_main_desc);
 
 // The Arduino clock the snippets' tick callback reads (test/snippet_compile/Arduino.h).
 unsigned long millis() { return 0; }

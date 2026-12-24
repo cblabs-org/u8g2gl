@@ -128,7 +128,7 @@ TEST(Style, SetAllProperties) {
     EXPECT_TRUE(s.invert);
     EXPECT_EQ(s.padding, 4);
     EXPECT_TRUE(s.border);
-    EXPECT_EQ(s.radius, 3);
+    EXPECT_EQ(s.get_radius(), 3);
     EXPECT_EQ(s.align, U8G2GL_ALIGN_RIGHT);
     EXPECT_EQ(s.font_mode, U8G2GL_FONT_MODE_TRANSPARENT);
     EXPECT_EQ(s.bitmap_mode, U8G2GL_BITMAP_MODE_TRANSPARENT);
@@ -151,7 +151,7 @@ TEST(Style, Clear) {
     EXPECT_FALSE(s.invert);
     EXPECT_EQ(s.padding, 0);
     EXPECT_FALSE(s.border);
-    EXPECT_EQ(s.radius, 0);
+    EXPECT_EQ(s.get_radius(), 0);
     EXPECT_EQ(s.align, U8G2GL_ALIGN_LEFT);
     EXPECT_EQ(s.font_mode, U8G2GL_FONT_MODE_SOLID);
     EXPECT_EQ(s.bitmap_mode, U8G2GL_BITMAP_MODE_SOLID);

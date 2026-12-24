@@ -282,10 +282,10 @@ describe('§13.12 — the worked example generates as the spec prints it', () =>
     ]);
   });
 
-  it('defines the screen descriptor ui_handler() drives, and ui.hpp declares it', () => {
+  it('defines the constant descriptor and the screen ui_handler() drives, and ui.hpp declares it', () => {
     expect(unit).toContain(
       [
-        'u8g2gl_screen ui_screen_home = {',
+        'static constexpr u8g2gl_screen_desc ui_screen_home_desc = {',
         '    ui_screen_home_objs,',
         '    ui_screen_home_parents,',
         '    5,',
@@ -294,8 +294,8 @@ describe('§13.12 — the worked example generates as the spec prints it', () =>
         '    ui_screen_home_deactivate,',
         '    ui_screen_home_tick,',
         '    ui_screen_home_render,',
-        '    false,',
         '};',
+        'u8g2gl_screen ui_screen_home(ui_screen_home_desc);',
       ].join('\n'),
     );
     expect(file(result, 'ui.hpp')).toContain('extern u8g2gl_screen ui_screen_home;');
@@ -672,6 +672,21 @@ describe('ui.cpp — ui_init() and one frame-dirty observer per subject a draw c
 
   it('sizes level for exactly that one observer ([D-21])', () => {
     expect(file(result, 'ui.hpp')).toContain('extern u8g2gl_subject_int_n<1> ui_subject_level;');
+  });
+});
+
+describe('a screen with events but no focus ring', () => {
+  it('ignores input (§12.2), so it emits no input table and links no focus code', () => {
+    const result = generateProject({
+      screens: {
+        home: `<u8g2gl_button name="ok" x="0" y="0" width="40" height="12" font="${FONT}" text="OK"><event_cb callback="on_ok" trigger="press" /></u8g2gl_button>`,
+      },
+    });
+    const unit = file(result, 'ui_screen_home.cpp');
+    expect(unit).toContain('// No focus ring lists an object, so the screen ignores input (§12.2).');
+    expect(unit).not.toContain('u8g2gl_screen_input');
+    expect(unit).not.toContain('u8g2gl_obj_event');
+    expect(unit).toContain('    ui_screen_home_render,\n};\nu8g2gl_screen ui_screen_home(ui_screen_home_desc);');
   });
 });
 

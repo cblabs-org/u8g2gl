@@ -39,6 +39,7 @@
 #include <iostream>
 #include <string>
 
+#include "core/u8g2gl_core.h"
 #include "core/u8g2gl_obj.h"
 #include "widgets/label/u8g2gl_label.h"
 #include "widgets/label/u8g2gl_scroll_label.h"
@@ -89,6 +90,7 @@ void report_all_sizes() {
     U8G2GL_REPORT_SIZE(u8g2gl_switch);
     U8G2GL_REPORT_SIZE(u8g2gl_button);
     U8G2GL_REPORT_SIZE(u8g2gl_log);
+    U8G2GL_REPORT_SIZE(u8g2gl_screen);
     U8G2GL_REPORT_SIZE(u8g2gl_timer);
     U8G2GL_REPORT_SIZE(u8g2gl_wall_clock);
     U8G2GL_REPORT_SIZE(u8g2gl_rows);
@@ -119,6 +121,9 @@ TEST(SizeOfReport, AllWidgets) {
     // bytes. Its columns × rows cells are the generated buffer's (§9.7),
     // reported by §18, not part of the widget.
     EXPECT_LE(sizeof(u8g2gl_log), 112u);
+    // A pointer to its constant descriptor and two bytes of state: 8 on a
+    // 32-bit target, which u8g2gl_core.h asserts.
+    EXPECT_LE(sizeof(u8g2gl_screen), 16u);
     EXPECT_LE(sizeof(u8g2gl_timer), 40u);
     EXPECT_LE(sizeof(u8g2gl_wall_clock), 56u);
     // Three pointers, a pointer-sized union and four bytes: 40 with 8-byte

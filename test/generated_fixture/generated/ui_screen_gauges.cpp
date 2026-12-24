@@ -113,8 +113,8 @@ void ui_screen_gauges_render(U8G2& display) {
     }
 }
 
-// --- The screen descriptor ui_handler() drives (§12.4) ---
-u8g2gl_screen ui_screen_gauges = {
+// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+static constexpr u8g2gl_screen_desc ui_screen_gauges_desc = {
     ui_screen_gauges_objs,
     ui_screen_gauges_parents,
     3,
@@ -123,5 +123,5 @@ u8g2gl_screen ui_screen_gauges = {
     ui_screen_gauges_deactivate,
     ui_screen_gauges_tick,
     ui_screen_gauges_render,
-    false,
 };
+u8g2gl_screen ui_screen_gauges(ui_screen_gauges_desc);

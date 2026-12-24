@@ -98,6 +98,28 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-24	runtime v0.29.xx	U8G2GL
+  * 0.29.5: A screen takes 8 bytes of RAM on 32-bit, from 48, and
+    rounded corners, focus and timers cost flash only in a firmware that
+    uses them. BREAKING for hand-written code:
+    - A screen built by hand is two objects. The constant part, objects,
+      parents, count and the five functions, is a u8g2gl_screen_desc,
+      best static constexpr so it stays in flash; u8g2gl_screen is
+      constructed from it. Read them as screen.desc->objs and so on. A
+      ring and its events go in a u8g2gl_screen_input, which the
+      descriptor's input points at. Code that only passes generated
+      screens around does not change.
+      To change a generated screen at run time, copy *screen.desc into
+      RAM, edit the copy and point screen.desc at it while the screen is
+      not active.
+    - u8g2gl_style::radius can no longer be written or read directly:
+      use set_radius(), which every generated design already did, and
+      get_radius(). u8g2gl_draw_box() and u8g2gl_draw_frame() round
+      from their own argument as before, with nothing to set up.
+    - A square border, a button's or a style's, drawn in xor now has its
+      four corner pixels. They were missing, because U8G2's drawRFrame
+      plots each corner twice at radius 0; a square frame is now its
+      drawFrame. No other pixel changes.
+    Built and tested against U8G2 2.36.18.
   * 0.29.4: BREAKING for hand-written code that scrolls a u8g2gl_label:
     it declares a u8g2gl_scroll_label instead, and includes
     widgets/label/u8g2gl_scroll_label.h (or u8g2gl.h). u8g2gl_label now
@@ -254,6 +276,14 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-24	cli v0.47.xx	U8G2GL
+  * 0.47.9: Each screen unit generates its descriptor as constants,
+    ui_screen_<name>_desc and, for a screen whose focus ring lists an
+    object, ui_screen_<name>_input, beside the 8-byte ui_screen_<name>
+    (runtime 0.29.5). A screen with no such ring ignores input, so its
+    event table is no longer generated or counted by the budget. Both
+    names are reserved per screen: a second screen named <name>_desc is
+    refused as a name collision, and so is <name>_input where <name>
+    declares a ring. Every generated file's runtime floor is 0.29.5.
   * 0.47.8: The hosted demo records anonymous usage events (H-1 H4b),
     only when served from its own domain and once its service exists.
     `u8g2gl design` sends nothing. Generated output is unchanged. The

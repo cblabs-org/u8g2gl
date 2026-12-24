@@ -96,7 +96,7 @@ void settle(real_display& real) {
 // One frame, whatever the dirty flag says, so the buffer shows the state now.
 void draw(real_display& real) {
     real.display().clearBuffer();
-    ui_screen_home.render_fn(real.display());
+    ui_screen_home.desc->render_fn(real.display());
 }
 
 }  // namespace

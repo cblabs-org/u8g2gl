@@ -121,8 +121,8 @@ void ui_screen_progress_frame_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_progress_frame_objs, ui_screen_progress_frame_parents, 4);  // ui_obj_labelled
 }
 
-// --- The screen descriptor ui_handler() drives (§12.4) ---
-u8g2gl_screen ui_screen_progress_frame = {
+// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+static constexpr u8g2gl_screen_desc ui_screen_progress_frame_desc = {
     ui_screen_progress_frame_objs,
     ui_screen_progress_frame_parents,
     5,
@@ -131,5 +131,5 @@ u8g2gl_screen ui_screen_progress_frame = {
     ui_screen_progress_frame_deactivate,
     ui_screen_progress_frame_tick,
     ui_screen_progress_frame_render,
-    false,
 };
+u8g2gl_screen ui_screen_progress_frame(ui_screen_progress_frame_desc);

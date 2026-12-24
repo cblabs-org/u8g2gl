@@ -125,10 +125,13 @@ describe('the input fixture (§12)', () => {
     expect(settings).toContain('    {&ui_screen_display, nullptr, 0, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_LOAD},  // ui_obj_btn_display');
     expect(settings).toContain('    {nullptr, on_wifi_changed, 2, U8G2GL_TRIGGER_VALUE_CHANGED, U8G2GL_ACTION_CALLBACK},  // ui_obj_sw_wifi');
     expect(settings).toContain('    {nullptr, on_factory_reset, 3, U8G2GL_TRIGGER_LONG_PRESS, U8G2GL_ACTION_CALLBACK},  // ui_obj_btn_reset');
-    expect(settings).toMatch(/ui_screen_settings_ring,\n {4}ui_screen_settings_events,\n {4}4, {2}\/\/ ring entries\n {4}true, {2}\/\/ wrap\n {4}4, {2}\/\/ events\n\};/);
+    expect(settings).toContain(
+      'static constexpr u8g2gl_screen_input ui_screen_settings_input(ui_screen_settings_ring, 4, true, ui_screen_settings_events, 4);',
+    );
+    expect(settings).toContain('    &ui_screen_settings_input,\n};\nu8g2gl_screen ui_screen_settings(ui_screen_settings_desc);');
     const display = file(firmware.files, 'ui_screen_display.cpp');
     expect(display).toContain('    {nullptr, nullptr, 3, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_BACK},  // ui_obj_btn_back');
-    expect(display).toMatch(/ {4}false, {2}\/\/ wrap/);
+    expect(display).toMatch(/ui_screen_display_input\(ui_screen_display_ring, \d+, false, /);
   });
 
   it('merges a ring member’s several named styles into one base, and only then', async () => {

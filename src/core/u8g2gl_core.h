@@ -20,14 +20,16 @@
  *          (§12.1) — board wiring, debounce and timing policy vary per project
  *          and are none of the framework's business.
  *
- * Description: Tick-source registration, the u8g2gl_screen descriptor that binds
- *              a generated screen's arrays, lifecycle functions and input
- *              tables together,
+ * Description: Tick-source registration, the u8g2gl_screen_desc constant that
+ *              binds a generated screen's arrays, lifecycle functions and input
+ *              tables together, the u8g2gl_screen that holds its state,
  *              active-screen selection, frame-level dirty gating, and the
  *              ui_handler entry points
  *
  * Exported Classes:
- * - u8g2gl_screen: struct holding screen lifecycle callbacks and object arrays
+ * - u8g2gl_screen_desc: a screen's constant part: object arrays, lifecycle
+ *                       functions and input tables
+ * - u8g2gl_screen:      one screen's state, and a pointer to its constant part
  * - u8g2gl_event_scope: RAII, framework-internal: the screen tree whose
  *                       elements' child events can be delivered now
  *     - current():           The innermost open scope, or nullptr
@@ -109,36 +111,82 @@ using u8g2gl_resume_cb_t = void(*)(void* user_data);
 void u8g2gl_set_resume_cb(u8g2gl_resume_cb_t cb, void* user_data);
 
 // --- Screen structure ---
-// Represents a complete screen: its widget array, parent table, and lifecycle.
-// Generated code creates one of these per screen (§13.12).
-struct u8g2gl_screen {
-    u8g2gl_obj* const* objs;   ///< Objects in document order, which is also draw order ([D-4])
-    const uint8_t* parents;    ///< Parent index per object, parallel to @ref objs
-    uint8_t obj_count;         ///< Number of entries in both arrays
+/**
+ * @brief Everything about a screen that does not change as it runs: its arrays,
+ *        its lifecycle functions and, when it has a focus ring, its input tables.
+ *
+ * Generated code emits one per screen as a constant (§13.12), so it sits in
+ * flash and the screen's RAM is only its u8g2gl_screen. A host that rebuilds a
+ * screen's objects at run time, as the editor does, may keep a writable one.
+ */
+struct u8g2gl_screen_desc {
+    u8g2gl_obj* const* objs = nullptr;  ///< Objects in document order, which is also draw order ([D-4])
+    const uint8_t* parents = nullptr;   ///< Parent index per object, parallel to @ref objs
+    uint8_t obj_count = 0;              ///< Number of entries in both arrays
 
     // Lifecycle functions emitted by the generator for this screen. Plain
     // function pointers rather than std::function: storing a std::function
     // risks a hidden heap allocation, which the runtime does not permit.
-    void (*init_fn)();                          ///< Construct and configure, once at boot
-    void (*activate_fn)();                      ///< Called when this screen becomes active
-    void (*deactivate_fn)();                    ///< Called when switching away
-    uint32_t (*tick_fn)(uint32_t now_ms);       ///< Tick all objects; returns the soonest deadline
-    void (*render_fn)(U8G2& display);           ///< Draw every visible object
+    void (*init_fn)() = nullptr;                     ///< Construct and configure, once at boot
+    void (*activate_fn)() = nullptr;                 ///< Called when this screen becomes active
+    void (*deactivate_fn)() = nullptr;               ///< Called when switching away
+    uint32_t (*tick_fn)(uint32_t now_ms) = nullptr;  ///< Tick all objects; returns the soonest deadline
+    void (*render_fn)(U8G2& display) = nullptr;      ///< Draw every visible object
 
-    bool dirty;   ///< Set when anything changed; gates the sendBuffer, not individual objects
-
-    // --- Input (§12) ---
-    // Appended with defaults, so a screen with no ring and no events — every
-    // screen generated before input existed — initialises only the fields
-    // above and ignores input. The tables are const and generated; focus_pos
-    // is the one mutable field, like dirty.
-    const u8g2gl_focus_stop* ring = nullptr;    ///< Focus ring in the author's order, or nullptr for none
-    const u8g2gl_obj_event* events = nullptr;   ///< Element events, grouped by object
-    uint8_t ring_count = 0;                     ///< Entries in @ref ring
-    bool ring_wrap = false;                     ///< Whether moving past an end wraps to the other
-    uint8_t event_count = 0;                    ///< Entries in @ref events
-    uint8_t focus_pos = U8G2GL_NO_FOCUS;        ///< Position in @ref ring holding focus, or U8G2GL_NO_FOCUS
+    /// The focus ring and events (§12), or nullptr for a screen that ignores
+    /// input. Only a screen that sets it links the focus code.
+    const u8g2gl_screen_input* input = nullptr;
 };
+
+/**
+ * @brief One screen: a pointer to its constant description, and the state that
+ *        changes as it runs.
+ *
+ * @code
+ * static constexpr u8g2gl_screen_desc my_screen_desc = {
+ *     my_objs, my_parents, 2, my_init, nullptr, nullptr, my_tick, my_render,
+ * };
+ * u8g2gl_screen my_screen(my_screen_desc);
+ * @endcode
+ *
+ * To change a screen's constant part at run time, point @ref desc at a copy in
+ * your own RAM. The runtime reads the description through this pointer each time
+ * and never assumes it is in flash. The copy must outlive its use.
+ *
+ * Do it only while the screen is not active: leaving a screen takes focus away
+ * and runs its deactivate_fn through the description it has then, so swapping
+ * under an active screen would leave the old one's focus and activation behind.
+ *
+ * @code
+ * static u8g2gl_screen_desc edited = *ui_screen_home.desc;
+ * edited.activate_fn = my_activate;
+ * u8g2gl_set_active_screen(nullptr);          // only if the screen is active
+ * ui_screen_home.desc = &edited;
+ * u8g2gl_set_active_screen(&ui_screen_home);
+ * @endcode
+ *
+ * The ring and events are one level further, in a copy of `*desc->input`.
+ * Changing objs alone does not make an object draw or tick: a generated
+ * tick_fn and render_fn name the generated arrays, so replace those too.
+ */
+struct u8g2gl_screen {
+    /**
+     * @brief A clean screen with nothing focused.
+     * @param description The screen's constant part. Must outlive the screen.
+     */
+    explicit constexpr u8g2gl_screen(const u8g2gl_screen_desc& description) : desc(&description) {}
+
+    /** @brief Refused: a temporary description would leave @ref desc dangling. */
+    explicit u8g2gl_screen(const u8g2gl_screen_desc&& description) = delete;
+
+    const u8g2gl_screen_desc* desc;  ///< The constant part; never nullptr. Writable: see above
+    bool dirty = false;              ///< Set when anything changed; gates the sendBuffer, not individual objects
+    uint8_t focus_pos = U8G2GL_NO_FOCUS;  ///< Ring position holding focus, or U8G2GL_NO_FOCUS
+};
+
+// Every screen in a firmware costs this much RAM, so growing it is a decision,
+// not a side effect. Checked on 32-bit targets, where the figure is quoted.
+static_assert(sizeof(void*) != 4 || sizeof(u8g2gl_screen) == 8, "u8g2gl_screen must stay 8 bytes of RAM on 32-bit");
 
 // --- Screen management ---
 
@@ -528,7 +576,7 @@ private:
  *
  * **The style outline (§10).** When the object's resolved style sets `border`
  * and the object does not frame its own box (u8g2gl_obj::draws_own_outline()),
- * a one-pixel frame is drawn on its box with u8g2gl_draw_frame(), in the
+ * a one-pixel frame is drawn on its box, in the
  * style's `draw_color` and with its `radius`. It is drawn here, by the
  * framework, so that every element honours `border` with no code of its own.
  * It is drawn after render() and inside the same clip and state guard, so it
@@ -545,7 +593,7 @@ private:
  * Generated screen render functions call this once per object in document
  * order, and the editor build calls the same function, so the firmware and the
  * editor cannot contain two versions of the rule. The arguments are exactly a
- * u8g2gl_screen's arrays: `u8g2gl_render_object(d, s.objs, s.parents, i)`.
+ * u8g2gl_screen_desc's arrays: `u8g2gl_render_object(d, desc.objs, desc.parents, i)`.
  *
  * @param display U8G2 instance to draw into.
  * @param objs    The screen's object array, in document order. A null array or a

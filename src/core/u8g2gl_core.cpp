@@ -37,6 +37,7 @@
  * - s_tick_cb, s_active_screen:        The application's clock and the screen driven
  * - s_resume_cb, s_resume_user_data:   The hook that wakes a sleeping loop
  * - s_in_handler:                      Suppresses that hook while ui_handler() runs
+ * - s_timer_handler:                   Runs due timers; null until a timer is initialised
  * - s_event_scope:                     The innermost open child-event scope
  * - mark_screen_dirty():               The one place a screen becomes dirty
  * - draw_style_outline():              A style's `border` frame on the object's box
@@ -45,6 +46,7 @@
  * Time and wake-up:
  * - u8g2gl_set_tick_cb(), u8g2gl_tick_now()
  * - u8g2gl_set_resume_cb(), u8g2gl_resume_notify()
+ * - u8g2gl_set_timer_handler():        Installed by the first timer's init
  *
  * Screens and the dirty gate:
  * - u8g2gl_activate_screen():          Switch screens, deactivate before activate
@@ -67,7 +69,6 @@
 #include "core/u8g2gl_coord.h"
 #include "draw/u8g2gl_draw.h"
 #include "core/u8g2gl_state_saver.h"
-#include "timing/u8g2gl_timer.h"
 #include "core/u8g2gl_tree.h"
 #include "core/u8g2gl_private.h"
 
@@ -95,6 +96,10 @@ static u8g2gl_screen* s_active_screen = nullptr;
 static u8g2gl_resume_cb_t s_resume_cb = nullptr;
 static void* s_resume_user_data = nullptr;
 static bool s_in_handler = false;
+
+// The timers' handler, installed by u8g2gl_timer_init(). A pointer rather than
+// a call by name, so that initialising a timer is what links the timer code.
+static uint32_t (*s_timer_handler)(uint32_t now) = nullptr;
 
 // u8g2gl_set_tick_cb
 // Registers the application's clock. Time is pulled rather than pushed so the
@@ -135,6 +140,13 @@ void u8g2gl_resume_notify() {
     }
 }
 
+// u8g2gl_set_timer_handler
+// Installs the function ui_handler() runs due timers with.
+//   handler — u8g2gl_timer_handler(), from u8g2gl_timer_init()
+void u8g2gl_set_timer_handler(uint32_t (*handler)(uint32_t now)) {
+    s_timer_handler = handler;
+}
+
 // mark_screen_dirty
 // The single place a screen becomes dirty. Fires the resume callback on the
 // clean to dirty transition only: while the frame is already dirty a draw is
@@ -154,14 +166,18 @@ static void mark_screen_dirty(u8g2gl_screen* screen) {
 // before the incoming screen's activate hook so the two never overlap. Focus
 // leaves the outgoing screen first, while its objects are still configured,
 // and enters the incoming one last, after its activate hook, so a hook that
-// shows or hides members decides what can take focus.
+// shows or hides members decides what can take focus. Focus is reached only
+// through the screen's input tables, so a firmware with no ring links none of it.
 //   screen    — the screen to make active, or nullptr to leave none active
 //   focus_pos — ring position to restore, or U8G2GL_NO_FOCUS for the first
 void u8g2gl_activate_screen(u8g2gl_screen* screen, uint8_t focus_pos) {
     if (s_active_screen) {
-        u8g2gl_focus_leave(*s_active_screen);
-        if (s_active_screen->deactivate_fn) {
-            s_active_screen->deactivate_fn();
+        const u8g2gl_screen_desc& leaving = *s_active_screen->desc;
+        if (leaving.input != nullptr) {
+            leaving.input->leave_fn(*s_active_screen);
+        }
+        if (leaving.deactivate_fn) {
+            leaving.deactivate_fn();
         }
     }
     s_active_screen = screen;
@@ -171,10 +187,12 @@ void u8g2gl_activate_screen(u8g2gl_screen* screen, uint8_t focus_pos) {
         // initial paint and the display would keep showing the previous screen
         // until something unrelated happened to change.
         mark_screen_dirty(screen);
-        if (screen->activate_fn) {
-            screen->activate_fn();
+        if (screen->desc->activate_fn) {
+            screen->desc->activate_fn();
         }
-        u8g2gl_focus_enter(*screen, focus_pos);
+        if (screen->desc->input != nullptr) {
+            screen->desc->input->enter_fn(*screen, focus_pos);
+        }
     }
 }
 
@@ -232,9 +250,9 @@ u8g2gl_event_scope::u8g2gl_event_scope(u8g2gl_obj* const* objs, const uint8_t* p
 // still replaces the open scope, so nothing outside it is reached by mistake.
 //   screen — the screen whose tree is in scope, or nullptr
 u8g2gl_event_scope::u8g2gl_event_scope(const u8g2gl_screen* screen)
-    : u8g2gl_event_scope(screen != nullptr ? screen->objs : nullptr,
-                         screen != nullptr ? screen->parents : nullptr,
-                         screen != nullptr ? screen->obj_count : 0) {}
+    : u8g2gl_event_scope(screen != nullptr ? screen->desc->objs : nullptr,
+                         screen != nullptr ? screen->desc->parents : nullptr,
+                         screen != nullptr ? screen->desc->obj_count : 0) {}
 
 // u8g2gl_event_scope::u8g2gl_event_scope
 // The escape hatch's scope. An object repainting itself while the loop is
@@ -243,11 +261,11 @@ u8g2gl_event_scope::u8g2gl_event_scope(const u8g2gl_screen* screen)
 // object is in, so it is kept.
 u8g2gl_event_scope::u8g2gl_event_scope()
     : u8g2gl_event_scope(s_event_scope != nullptr ? s_event_scope->objs_
-                                                  : (s_active_screen != nullptr ? s_active_screen->objs : nullptr),
+                                                  : (s_active_screen != nullptr ? s_active_screen->desc->objs : nullptr),
                          s_event_scope != nullptr ? s_event_scope->parents_
-                                                  : (s_active_screen != nullptr ? s_active_screen->parents : nullptr),
+                                                  : (s_active_screen != nullptr ? s_active_screen->desc->parents : nullptr),
                          s_event_scope != nullptr ? s_event_scope->count_
-                                                  : (s_active_screen != nullptr ? s_active_screen->obj_count : 0)) {}
+                                                  : (s_active_screen != nullptr ? s_active_screen->desc->obj_count : 0)) {}
 
 u8g2gl_event_scope::~u8g2gl_event_scope() {
     s_event_scope = previous_;
@@ -285,8 +303,8 @@ static void draw_style_outline(U8G2& display, const u8g2gl_obj& obj) {
         return;
     }
     display.setDrawColor(static_cast<uint8_t>(style.draw_color));
-    u8g2gl_draw_frame(display, obj.get_x(), obj.get_y(), obj.get_w(), obj.get_h(),
-                      style.radius);
+    u8g2gl_draw_styled_box(display, obj.get_x(), obj.get_y(), obj.get_w(), obj.get_h(), false,
+                           style.get_radius());
 }
 
 // u8g2gl_render_object
@@ -561,7 +579,7 @@ uint32_t ui_handler(U8G2& display) {
     // decides whether to draw: the new value appears in this frame, not the
     // next. Timers are data rather than screen state, so they run, and their
     // deadline counts, with no screen active at all.
-    uint32_t next_deadline = u8g2gl_timer_handler(now);
+    uint32_t next_deadline = s_timer_handler != nullptr ? s_timer_handler(now) : U8G2GL_IDLE;
     if (!s_active_screen) {
         return u8g2gl_sleep_after_frame(now, next_deadline);
     }
@@ -571,9 +589,9 @@ uint32_t ui_handler(U8G2& display) {
     // widget detects here reaches its ancestors. Scoped per step, not once for
     // both: a hook may change the active screen, and the render must then be
     // scoped to the screen it actually draws.
-    if (s_active_screen->tick_fn) {
+    if (s_active_screen->desc->tick_fn) {
         const u8g2gl_event_scope event_scope(s_active_screen);
-        next_deadline = u8g2gl_min(next_deadline, s_active_screen->tick_fn(now));
+        next_deadline = u8g2gl_min(next_deadline, s_active_screen->desc->tick_fn(now));
     }
 
     // --- Step 3: Render the whole frame, or none of it ---
@@ -589,11 +607,11 @@ uint32_t ui_handler(U8G2& display) {
     if (s_active_screen->dirty) {
         s_active_screen->dirty = false;
         display.clearBuffer();
-        if (s_active_screen->render_fn) {
+        if (s_active_screen->desc->render_fn) {
             // The measurement a label takes while drawing raises its events
             // here (OVERFLOW_CHANGED), so the render is scoped as the tick is.
             const u8g2gl_event_scope event_scope(s_active_screen);
-            s_active_screen->render_fn(display);
+            s_active_screen->desc->render_fn(display);
         }
         display.sendBuffer();
     }

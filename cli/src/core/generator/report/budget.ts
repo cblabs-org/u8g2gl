@@ -295,10 +295,11 @@ function inputTableLines(input: ReportInput): readonly BudgetLine[] {
   let events = 0;
   for (const screen of input.realised) {
     const screenInput = screenInputOf(screen);
-    if (screenInput.ring !== undefined && screenInput.ring.stops.length > 0) {
-      ringScreens.push(screen.screen.name);
-      stops += screenInput.ring.stops.length;
+    if (screenInput.ring === undefined || screenInput.ring.stops.length === 0) {
+      continue; // it ignores input, so neither table is emitted
     }
+    ringScreens.push(screen.screen.name);
+    stops += screenInput.ring.stops.length;
     if (screenInput.events.length > 0) {
       eventScreens.push(screen.screen.name);
       events += screenInput.events.length;

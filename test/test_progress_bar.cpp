@@ -65,7 +65,8 @@ TEST(ProgressBar, SetValueClamped) {
 // writing an unchanged value scheduled a frame (§11.2). Check the object's flag
 // and the active screen's frame flag: the frame flag is what gates sendBuffer().
 TEST(ProgressBar, SameValueSetLeavesFrameClean) {
-    u8g2gl_screen screen{};
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
     u8g2gl_set_active_screen(&screen);
     u8g2gl_progress_bar bar;
 

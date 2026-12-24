@@ -270,7 +270,9 @@ void* u8g2gl_timer_get_user_data(const u8g2gl_timer* timer);
  * @brief Run every due, unpaused timer once, and report when the next is due.
  *
  * ui_handler() calls this before ticking widgets, so a subject a timer writes
- * is drawn in the same frame. An application does not call it directly.
+ * is drawn in the same frame. An application does not call it directly. The
+ * first u8g2gl_timer_init() is what installs it, so firmware that initialises
+ * no timer links no timer code.
  *
  * A timer is due when `now - due >= 0` in wrapping 32-bit arithmetic. Before
  * its callback runs, its next due time is moved one period on from the previous

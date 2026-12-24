@@ -2157,7 +2157,8 @@ Past the bound, the band U8G2 draws between the corner discs — `w - r - r`, `u
 
 **`border` is a one-pixel outline that the framework draws for every element**, so no widget needs code of its own to honour it:
 
-- **What is drawn.** A one-pixel frame on the element's own box `(x, y, width, height)`, in the style's `draw_color`, with corners from its `radius`, clamped by the bound above (`u8g2gl_coord_corner_radius()`). It is drawn with `u8g2gl_draw_frame()` (`u8g2gl_draw.h`), which always calls U8G2's `drawRFrame`, the same primitive the button's own frame uses.
+- **What is drawn.** A one-pixel frame on the element's own box `(x, y, width, height)`, in the style's `draw_color`, with corners from its `radius`, clamped by the bound above (`u8g2gl_coord_corner_radius()`). It is drawn by the same function as the button's own frame: U8G2's `drawRFrame` when the clamped radius is above 0, and `drawFrame` when it is 0. Never `drawRFrame` at radius 0, which plots each corner twice, so that under `xor` the corners cancel and stay unlit (`test/test_square_frame.cpp`).
+- **What it costs.** `u8g2gl_style::set_radius()`, which every radius in a design compiles to, is what links U8G2's circle code. A design with no radius links none of it. That is why the radius is read with `get_radius()` and cannot be written directly. A C++ widget that passes a radius to `u8g2gl_draw_box()` or `u8g2gl_draw_frame()` needs no `set_radius()`: the call itself links the code.
 - **When.** In `u8g2gl_render_object()`, right after the element's `render()`, and in `u8g2gl_repaint_object()` at the same point, so the blocked-loop repaint ([D-5]) draws the same outline as the frame.
 - **The clip.** It is drawn inside the element's effective clip and state guard (§11.3), like everything else the element draws: an outline partly outside a container or off the display draws only its visible part, and no draw colour leaks to the caller.
 - **Children draw over it.** It belongs to the element's own slot in document order, and children render after their container, so a child overlapping a container's outline draws over it, exactly as it draws over anything else the container drew.
@@ -2251,7 +2252,7 @@ This matters more here than it does for LVGL. Monochrome projects skew towards b
 
 1. **Pull-only time.** LVGL keeps `lv_tick_inc()` for ISR-driven ticking because it must support platforms with no cheap monotonic clock. Every target in [D-1] has `millis()` or equivalent. Supporting both doubles the porting surface for no benefit here.
 2. **One convenience wrapper, not three.** LVGL's three tiers exist because it is ported to an enormous range of OS and bare-metal environments. U8G2GL's audience is narrower, and each extra entry point is another contract to document, test, and keep consistent.
-3. **Timer storage is the host's, and there is no heap.** The host declares each `u8g2gl_timer` — a static, or a member of its own object — and U8G2GL links them intrusively, keeping only a head pointer: no pool, no capacity setting, no allocation ([D-1]). A fixed pool would need a count, and unlike objects and bindings ([D-21]) timers are created by host code the generator never sees. A timer's destructor unlinks it, so one that leaves scope is never run.
+3. **Timer storage is the host's, and there is no heap.** The host declares each `u8g2gl_timer` — a static, or a member of its own object — and U8G2GL links them intrusively, keeping only a head pointer: no pool, no capacity setting, no allocation ([D-1]). A fixed pool would need a count, and unlike objects and bindings ([D-21]) timers are created by host code the generator never sees. A timer's destructor unlinks it, so one that leaves scope is never run. `u8g2gl_timer_init()` also gives `ui_handler()` the handler that runs due timers, so firmware that initialises no timer links none of the timer code.
 4. **Timers are scheduled from their due time.** LVGL records `last_run = lv_tick_get()` when a callback runs, so every late wake pushes all later runs back and a 1 s timer runs slow. U8G2GL's next run is due one period after the previous *due* time; a timer a whole period or more late runs once and resyncs to one period from now, rather than running repeatedly to catch up.
 5. **A subset of the timer calls.** `init`, `delete`, `pause`, `resume`, `set_period`, `ready`, `reset`, `set_repeat_count` and `get_user_data`, with LVGL's names and meanings — except that an exhausted repeat count pauses the timer, as there is no heap to auto-delete it from. Auto-delete, external data, global enable, idle statistics and list walking are omitted: each is a heap or OS artefact, or surface no U8G2GL use needs.
 6. **The resume callback fires on the transition, not on every write.** LVGL resumes its refresh timer, and so calls the resume callback, on every invalidation. A subject write here would be that call per write, a storm of wake-ups for a frame that is already owed; U8G2GL fires it only when the active screen goes from clean to dirty (through `u8g2gl_mark_dirty()`, the frame-dirty observer, or `u8g2gl_set_active_screen()`), and not again until the frame has been drawn. It is also silent inside `ui_handler()`, where the loop is awake by definition.
@@ -2483,7 +2484,7 @@ void on_reset_pressed(u8g2gl_obj& target, u8g2gl_trigger_t trigger);
 
 One callback may serve many elements and triggers; the arguments say which. A missing definition is a link error naming it. The name must be a C identifier (`[A-Za-z_][A-Za-z0-9_]*`), not a C++ keyword and not in the runtime's `u8g2gl_` namespace (`U8G2GL_INVALID_CALLBACK`), and it joins the generated-name collision check (`U8G2GL_GENERATED_NAME_COLLISION`).
 
-**What is generated** (ruling 6): for each screen with input, its ring (each stop's object index and focus style) and its event table (object, trigger, action, target screen descriptor, callback) as `const` arrays its `u8g2gl_screen` descriptor points at. Nothing is registered at run time and nothing allocates. §18 counts the entries (and the screen stack); their bytes are `sizeof` the runtime's structs, which §13.7 keeps from the generator.
+**What is generated** (ruling 6): for each screen whose ring lists an object, its ring (each stop's object index and focus style), its event table (object, trigger, action, target screen, callback) and the `u8g2gl_screen_input` that joins them, all constants, which the screen's `u8g2gl_screen_desc` points at (§13.12). Any other screen ignores input, so it gets none of them. `u8g2gl_screen_input`'s constructor also names the functions that give and take focus, so a project with no ring links no focus code. Nothing is registered at run time and nothing allocates. §18 counts the entries (and the screen stack); their bytes are `sizeof` the runtime's structs, which §13.7 keeps from the generator.
 
 **In the designer** (ruling 7) the scene carries the same ring and events, and the editor Wasm runs the runtime's own dispatch on them, so focus moves on the canvas exactly as on the device; a load switches the designer's screen, and a callback is shown, never run (ui_spec §8, §9.6).
 
@@ -3103,6 +3104,13 @@ void ui_screen_home_render(U8G2& d) {
     u8g2gl_draw_hline(d, 0, 11, 256);                                         // "rule" — no object (§13.5)
     u8g2gl_render_object(d, ui_screen_home_objs, ui_screen_home_parents, 4);  // ui_obj_msg
 }
+
+static constexpr u8g2gl_screen_desc ui_screen_home_desc = {
+    ui_screen_home_objs, ui_screen_home_parents, 5,
+    ui_screen_home_init, ui_screen_home_activate, ui_screen_home_deactivate,
+    ui_screen_home_tick, ui_screen_home_render,
+};
+u8g2gl_screen ui_screen_home(ui_screen_home_desc);
 ```
 
 Every mechanism appears here: composite expansion with prefixed names and a real
@@ -3110,6 +3118,23 @@ container ([D-18]), anchor resolution against the target width, `rule` realised
 as a bare draw call while every other element earned an object (§13.5), deadline
 aggregation ([D-15]), bindings registered last, and a header carrying versions
 but no timestamp.
+
+**A screen is two objects.** `u8g2gl_screen_desc` holds everything that never
+changes, so it is a constant and stays in flash. `u8g2gl_screen` holds a pointer
+to it, the frame's dirty flag and the focus position: 8 bytes of RAM per screen
+on a 32-bit target, held there by a `static_assert`. An application passes the
+`u8g2gl_screen` around and reads the rest through its `desc`.
+
+**Changing it at run time.** The generated constants cannot be written: that is a
+compile error. The pointer can, and the runtime never assumes it points to flash.
+Firmware that needs to change a screen's ring, events, objects or lifecycle
+functions copies `*ui_screen_home.desc` (and `*ui_screen_home.desc->input`) into
+its own RAM, edits the copy and points `ui_screen_home.desc` at it, paying the RAM
+only then. The rule: swap while the screen is not active. If it is, call
+`u8g2gl_set_active_screen(nullptr)` first and activate the screen again after,
+because leaving a screen unfocuses it and runs its `deactivate_fn` through the
+description it has at that moment. The generated tick and render functions name
+the generated arrays, so a new object list needs its own of both to be drawn.
 
 **Note what changed from the previous draft of this example.** `rule` carries a
 `name`, as [U-1] requires, and is *still* emitted as a draw call — because

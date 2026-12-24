@@ -33,6 +33,9 @@
  *     - set_font(), set_draw_color(), set_invert(), set_padding(), set_border(),
  *       set_radius(), set_align(), set_valign(), set_font_mode(), set_bitmap_mode()
  *
+ *     Query:
+ *     - get_radius():     The corner radius, which only set_radius() can write
+ *
  *     Composition:
  *     - has():            Whether a property was explicitly set
  *     - merge_from():     Compose another style's set properties over this one,
@@ -73,8 +76,14 @@ struct u8g2gl_style {
     // is unchanged; only layout is.
     const uint8_t* font = nullptr;        // U8G2 font pointer
     int16_t padding = 0;
-    int16_t radius = 0;
 
+private:
+    // Only set_radius() and merge_from() write it: setting a radius is what
+    // links and installs the rounded drawing, so a direct write would quietly
+    // draw square corners. Declared here to keep the layout packed.
+    int16_t radius_ = 0;
+
+public:
     // Which properties are explicitly set
     uint16_t set_mask = 0;
 
@@ -92,6 +101,14 @@ struct u8g2gl_style {
     void set_invert(bool v);
     void set_padding(int16_t p);
     void set_border(bool b);
+    /**
+     * @brief Round the corners of the box this style draws.
+     *
+     * Calling it is what links the rounded drawing (U8G2's circle code) into a
+     * firmware.
+     *
+     * @param r Corner radius in pixels, clamped to the box when it is drawn.
+     */
     void set_radius(int16_t r);
     void set_align(u8g2gl_align_t a);
     void set_valign(u8g2gl_valign_t v);
@@ -100,6 +117,9 @@ struct u8g2gl_style {
 
     // --- Query ---
     bool has(u8g2gl_style_prop_t prop) const;
+
+    /** @brief The corner radius in pixels; 0, the default, is square. */
+    int16_t get_radius() const { return radius_; }
 
     /**
      * @brief Compose @p other's explicitly-set properties over this style.

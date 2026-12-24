@@ -314,12 +314,12 @@ TEST(GeneratedFixture, AHandleIsTheScreensOwnObject) {
     // it is the very object the screen's table walks, not a copy.
     ensure_ui_initialised();
     bool found = false;
-    for (uint8_t i = 0; i < ui_screen_gauges.obj_count; ++i) {
-        found = found || ui_screen_gauges.objs[i] == &ui_gauges_ghost;
+    for (uint8_t i = 0; i < ui_screen_gauges.desc->obj_count; ++i) {
+        found = found || ui_screen_gauges.desc->objs[i] == &ui_gauges_ghost;
     }
     EXPECT_TRUE(found);
     EXPECT_EQ(ui_gauges_ghost.get_x(), 64);
-    EXPECT_EQ(&ui_home_bar, ui_screen_home.objs[0]);
+    EXPECT_EQ(&ui_home_bar, ui_screen_home.desc->objs[0]);
 }
 
 TEST(GeneratedFixture, FirmwareReachesAnElementThroughItsHandle) {
@@ -488,7 +488,7 @@ TEST(GeneratedFixture, ABoundPositionClampsTheSameWhicheverWayItIsRealised) {
         {40000, INT16_MAX, INT16_MAX},   // 40 + 40000 = 40040, beyond int16_t
         {-40000, INT16_MIN, INT16_MIN},  // 40 - 40000 = -39960, beyond int16_t
     };
-    const u8g2gl_obj* readout = ui_screen_bounds.objs[1];  // ui_obj_track_readout
+    const u8g2gl_obj* readout = ui_screen_bounds.desc->objs[1];  // ui_obj_track_readout
     for (const bound_case& c : cases) {
         SCOPED_TRACE(c.value);
         ui_set_knob_x(c.value);

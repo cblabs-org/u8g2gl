@@ -1364,12 +1364,13 @@ TEST(LabelScrollTiming, NoRedundantFramesInsideInitialDelay) {
 
     u8g2gl_obj* objs[] = { &label };
     uint8_t parents[] = { 0xFF };
-    u8g2gl_screen screen{};
-    screen.objs = objs;
-    screen.parents = parents;
-    screen.obj_count = 1;
-    screen.tick_fn = timing_tick;
-    screen.render_fn = timing_render;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.objs = objs;
+    screen_desc.parents = parents;
+    screen_desc.obj_count = 1;
+    screen_desc.tick_fn = timing_tick;
+    screen_desc.render_fn = timing_render;
 
     s_timing_label = &label;
     s_timing_now = 0;

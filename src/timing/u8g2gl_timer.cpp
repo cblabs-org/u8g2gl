@@ -17,7 +17,7 @@
  * Description: Module state (the list head and the handler's two guards), the
  *              LVGL-named operations, the destructor that unlinks, and
  *              u8g2gl_timer_handler(), which ui_handler() calls first in every
- *              loop.
+ *              loop once u8g2gl_timer_init() has installed it.
  *
  * Implements:
  * File scope:
@@ -104,6 +104,9 @@ void u8g2gl_timer_init(u8g2gl_timer* timer, u8g2gl_timer_cb_t cb, uint32_t perio
     timer->linked_ = true;
     s_head = timer;
     s_list_changed = true;
+    // The only place the frame learns of the handler: a timer runs only once
+    // linked, and only here is one linked.
+    u8g2gl_set_timer_handler(u8g2gl_timer_handler);
     u8g2gl_resume_notify();   // a new timer is work the sleeping loop must hear of
 }
 

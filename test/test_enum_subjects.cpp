@@ -133,14 +133,14 @@ TEST(EnumSubject, SettingAValueMovesAFlagBoundByAValueName) {
     EXPECT_TRUE(ui_home_dry_note.is_hidden()) << "an index ref_value: past partly_cloudy";
 
     real_display shown;
-    ui_screen_home.render_fn(shown.display());
+    ui_screen_home.desc->render_fn(shown.display());
     EXPECT_GT(shown.lit(kRainNote), 0) << "the frame shows the note";
 
     ui_set_weather(UI_WEATHER_CLEAR);
     EXPECT_TRUE(ui_home_rain_note.is_hidden());
     EXPECT_FALSE(ui_home_dry_note.is_hidden());
     real_display hidden;
-    ui_screen_home.render_fn(hidden.display());
+    ui_screen_home.desc->render_fn(hidden.display());
     EXPECT_EQ(hidden.lit(kRainNote), 0);
 }
 
@@ -170,13 +170,13 @@ TEST(EnumSubject, AGlyphBoundByIndexDrawsTheValuesGlyph) {
     ui_set_weather(UI_WEATHER_RAIN);
     EXPECT_EQ(ui_home_sky.drawn_glyph(), 0x2602);
     real_display rain;
-    ui_screen_home.render_fn(rain.display());
+    ui_screen_home.desc->render_fn(rain.display());
     EXPECT_GT(rain.lit(kSky), 0);
 
     ui_set_weather(UI_WEATHER_NONE);
     EXPECT_EQ(ui_home_sky.drawn_glyph(), 0) << "none is the table's space";
     real_display none;
-    ui_screen_home.render_fn(none.display());
+    ui_screen_home.desc->render_fn(none.display());
     EXPECT_EQ(none.lit(kSky), 0);
 
     ui_set_weather(UI_WEATHER_CLEAR);

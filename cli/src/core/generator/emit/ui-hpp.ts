@@ -16,7 +16,7 @@
  *              (§13.9), the `U8G2GL_PROGMEM` shim the images unit needs, the
  *              display contract, every subject and its `ui_set_*` setter, the
  *              styles, fonts and images, the classes the handles refer to,
- *              each screen's five §13.7 functions with its descriptor, its
+ *              each screen's five §13.7 functions with its `u8g2gl_screen`, its
  *              named objects' handles and its collections' facades, and the
  *              project's own entry points.
  *
@@ -42,7 +42,7 @@
  *              (`ui-init.ts`, PR-04 WO10), the unit that knows every screen it
  *              has to initialise and registers the frame-dirty observers.
  *
- *              Each screen's `u8g2gl_screen` descriptor is declared beside its
+ *              Each screen's `u8g2gl_screen` is declared beside its
  *              five functions, because it is what an application hands to
  *              `u8g2gl_set_active_screen()` — without the declaration a screen
  *              could be initialised but never shown.
@@ -75,7 +75,7 @@
  * - TARGET_WIDTH_MACRO, TARGET_HEIGHT_MACRO, TARGET_ROTATION_MACRO,
  *   TARGET_SETUP_MACRO: The display contract's macro names
  * - contractOf():     The contract a unit states, or a thrown programmer error
- * - screenDescriptorIdentifier(): A screen's `u8g2gl_screen` descriptor name
+ * - screenDescriptorIdentifier(): A screen's `u8g2gl_screen` name
  * - emitUiHeader():   Emit `ui.hpp`
  */
 
@@ -184,7 +184,7 @@ const RUNTIME_HEADERS: readonly string[] = [
 ];
 
 /**
- * `ui_screen_home` — a screen's `u8g2gl_screen` descriptor, which an application
+ * `ui_screen_home` — a screen's `u8g2gl_screen`, which an application
  * hands to `u8g2gl_set_active_screen()` (§12.4). Declared here and defined by
  * the screen's own unit (`screen.ts`). Spelled by `mangle.ts`, which also
  * collision-checks it (PR-04 WO11b); re-exported so this module's callers are

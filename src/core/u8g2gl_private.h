@@ -16,13 +16,15 @@
  *          src/ may.
  *
  * Description: Cross-module hooks between the frame (u8g2gl_core.cpp), the
- *              timers (u8g2gl_timer.cpp) and input (u8g2gl_input.cpp)
+ *              timers (u8g2gl_timer.cpp), input (u8g2gl_input.cpp), styles
+ *              (u8g2gl_style.cpp) and drawing (u8g2gl_draw.cpp)
  *
  * Exported Functions:
  * - u8g2gl_resume_notify():   Fire the registered resume callback
+ * - u8g2gl_set_timer_handler(): Give the frame the timers' handler to run
+ * - u8g2gl_enable_rounded_boxes(): Let styled boxes draw rounded corners
+ * - u8g2gl_draw_styled_box():      A box with a style's radius
  * - u8g2gl_activate_screen(): Switch screens, entering focus at a given position
- * - u8g2gl_focus_enter():     Give an activated screen its focus
- * - u8g2gl_focus_leave():     Take focus from a screen being left
  */
 #ifndef U8G2GL_PRIVATE_H
 #define U8G2GL_PRIVATE_H
@@ -40,7 +42,39 @@ void u8g2gl_resume_notify();
 
 #include <cstdint>
 
+/**
+ * @brief Library-internal: give ui_handler() the function that runs due timers.
+ *
+ * u8g2gl_timer_init() installs u8g2gl_timer_handler() here, so the frame never
+ * names the timer module, and a firmware that initialises no timer links none
+ * of its code. Until it is called, ui_handler() has no timer deadline.
+ *
+ * @param handler Runs every due timer and returns the next deadline, as
+ *                u8g2gl_timer_handler() does.
+ */
+void u8g2gl_set_timer_handler(uint32_t (*handler)(uint32_t now));
+
+class U8G2;
 struct u8g2gl_screen;
+
+/**
+ * @brief Library-internal: install the rounded drawing u8g2gl_draw_styled_box()
+ *        uses. u8g2gl_style::set_radius() calls it, so a firmware that sets no
+ *        radius links none of U8G2's circle code.
+ */
+void u8g2gl_enable_rounded_boxes();
+
+/**
+ * @brief Library-internal: draw a box with a style's radius: a button's fill
+ *        and border, an inverted element's fill, a style's `border` outline.
+ *
+ * Same pixels as u8g2gl_draw_box(). It differs only in reaching the rounded
+ * drawing through the pointer u8g2gl_enable_rounded_boxes() installs. Never
+ * pass it a radius that did not come from a style: with none installed that
+ * would draw square corners. u8g2gl_draw_box() is for those.
+ */
+void u8g2gl_draw_styled_box(U8G2& display, int16_t x, int16_t y, int16_t width,
+                            int16_t height, bool filled, int16_t radius);
 
 /**
  * @brief Library-internal: make @p screen active, entering its focus at
@@ -54,17 +88,5 @@ struct u8g2gl_screen;
  * @param focus_pos Ring position to restore, or U8G2GL_NO_FOCUS for the first.
  */
 void u8g2gl_activate_screen(u8g2gl_screen* screen, uint8_t focus_pos);
-
-/**
- * @brief Library-internal: focus @p screen's ring at @p focus_pos if that member
- *        is focusable, else at its first focusable member, else nowhere.
- */
-void u8g2gl_focus_enter(u8g2gl_screen& screen, uint8_t focus_pos);
-
-/**
- * @brief Library-internal: the focused member of @p screen loses focus, and the
- *        screen is left with nothing focused.
- */
-void u8g2gl_focus_leave(u8g2gl_screen& screen);
 
 #endif // U8G2GL_PRIVATE_H
