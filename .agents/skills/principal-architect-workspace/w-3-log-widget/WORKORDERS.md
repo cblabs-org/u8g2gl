@@ -277,3 +277,130 @@ the buffer as `screen.element.buffer`. Nothing in the CLI names the log.
   - `ci.yml` does not run `wasm/test/buffer.test.mjs` or build `u8g2gl_editor_buffers`;
   - `test/editor_host` does not attach buffers;
   - design_spec §15.3's diagnostics table lacks the new codes.
+
+# Completion report (worker, 2026-12-24)
+
+This supersedes the WO3 stop report above. Ruling 11 (`d5030b8d`) settled that stop, and WO3
+and WO4 are now done.
+
+**Provenance.** As above: the owner's own "Approved, proceed" (2026-12-17) and "Yes, approve"
+(2026-12-23) are in PROJECT.md's status log, and this order names W-3 as its parent.
+
+## Commits
+
+| WO | Branch | Tip | Commits |
+|---|---|---|---|
+| WO0 | `u8g2gl-w3/wo0-buffer` | `6e40bf92` | `6e40bf92` `<buffer>` |
+| WO1 | `u8g2gl-w3/wo1-log` | `909f781b` | `909f781b` the runtime widget |
+| WO2 | `u8g2gl-w3/wo2-cli` | `c85ace88` | `c85ace88` the generator, prop bounds, fixed-width fonts |
+| WO3 | `u8g2gl-w3/wo3-designer` | `0819dbf9` | `fc153984` unit tests; `9f3bb713` stop report; `d5030b8d` ruling 11 (PA); `0819dbf9` console scenario |
+| WO4 | `u8g2gl-w3/wo4-docs-review` | this commit | `6e994010` versions and docs; `9bffe299` readability fixes; this report |
+
+Each branch is cut from the one before it. Nothing is pushed or tagged.
+
+## Versions
+
+| Component | Before | After |
+|---|---|---|
+| runtime | 0.28.0 | **0.29.0** (MINOR, as WO4 directs) |
+| CLI | 0.46.1 | **0.47.0** (MINOR, as WO4 directs) |
+| schema | 0.7 | 0.7, unchanged |
+
+`release-version.mjs next` gives `runtime-v0.29.0-beta.1` and `cli-v0.47.0-beta.1`. These
+numbers are **provisional**: W-1 runs in parallel from the same base, so whichever merges
+second must rebase onto the other's numbers.
+
+## Suites (baseline, then the WO4 tip)
+
+| Suite | Baseline `6b818075` | WO4 tip |
+|---|---|---|
+| Home-path guard | pass | pass |
+| `check-source-headers` | 0 findings | 0 findings |
+| CLI lint and tsc | rc=0 | rc=0 |
+| CLI tests | 194 files, 3947 passed | 198 files, **4051 passed** |
+| Goldens refresh, `build:manifests`, `gen-reference --check` | clean | clean: 0 files changed, 19 pages |
+| C++ build | 0 warnings | 0 warnings |
+| ctest | 800, 1 skipped | **842, 100% passed**, 1 skipped (405 `SizeOfReport.ThirtyTwoBitTarget`, skipped on the baseline too) |
+| Wasm build | — | rc=0, 0 warnings |
+| Wasm tests | — | all 10 pass, including the new `buffer` (10) |
+| Designer typecheck and unit | — | rc=0; **505 passed** |
+| e2e (`build:e2e`) | — | **259 passed** |
+| Scenarios | — | **5 passed**: console, departures, hybrid, settings, smoke. Tutorial anchors and the UI-only check pass |
+| Production build, no-hook grep, `test:e2e:production` | — | built; grep clean; **3 passed** |
+| `check-package` | — | PASS: `u8g2gl-0.47.0.tgz`, 932 files |
+| xtensa `esp32dev_std17` and `esp32dev_injected` (PlatformIO MCP, build only) | — | both build, with no warnings from U8G2GL's sources |
+| xtensa positive controls `ctl_*` | — | fail as CI expects, **but for the wrong reason**: see "Found on the baseline" |
+
+The "—" cells were not measured on the baseline in this session.
+
+## Goldens
+
+- In WO2, every editor registry gained only the `u8g2gl_log` class, and `class_count` went
+  from 8 to 9.
+- In WO4, the runtime bump moved only `U8G2GL_REQUIRE_RUNTIME_AT_LEAST` in 26 generated
+  configs, from 0.28.0 to 0.29.0.
+- New fixtures: `log-project`, and the `console` scenario.
+- The xtensa corpus is unchanged. Its stamps follow the schema, which did not move.
+
+## Where the buffer is emitted, and why
+
+This is unchanged from the stop report above. A per-instance
+`alignas(4) static uint8_t ui_buffer_<el>_<buf>[N]` goes in the screen unit, with its
+derivation comment. `attach_buffer` comes after the setters and before the bindings, so the log
+is sized before `bind_line` writes to it.
+
+## The WO3 stop, and how it was settled
+
+Ruling 11 is the stop report's option 3. The console scenario enters one sample value,
+`"one\ntwo\nthree"`, through the sample set's JSON tab, using Monaco's Find and Replace. It
+then checks that the frame shows three lines, in 8-px bands `[1,1,1,0,0,0,0,0]`, and that
+validation reports 0 errors and 0 warnings. Designer `src/` did not change.
+
+Playwright's Desktop Chrome profile has a Windows user agent, so Monaco takes `Control+F`, not
+`Meta+F`. The step has a comment saying so.
+
+## Found on the baseline, outside this order
+
+**The xtensa positive control has gone vacuous.** `ctl_esp32dev_*` is meant to fail on the
+xtensa overload ambiguity. It now fails earlier, on a missing header:
+
+```
+ctl_corpus/u8g2gl_generated_config.h:34:10: fatal error: core/u8g2gl_version.h: No such file or directory
+```
+
+The cause is L-1b (`ea617c45`), which moved `test/xtensa/ctl_corpus` to the [D-23] include,
+`core/u8g2gl_version.h`. The frozen `test/xtensa_control/pre_fix` library still ships
+`include/u8g2gl/u8g2gl_version.h`. CI's step only asserts that the build fails, so it stays
+green, but it no longer proves that the check detects the defect class. W-3 did not touch
+either directory. Fixing this is not this order's work.
+
+## Changes outside the listed Boundary, for review
+
+- `src/u8g2gl.h`, for the umbrella include.
+- `scripts/gen-reference.mjs`, and the generated `docs/reference/elements/u8g2gl_log.md`.
+- `test/test_editor.cpp`, for the class count.
+- `test/editor_host`: a generic `attach_buffers()`, sized from the registry's factors. The
+  pinned console scenario's C++ parity test needs it. This closes the stop report's
+  `editor_host` gap.
+- `test/stubs/U8g2lib.h`: `u8g2_DrawLog` records the tape as the call's text, so parity can
+  check what the log draws.
+- `test/scenarios/scenario_u8g2_fonts.{h,cpp}`: a stand-in for `u8g2_font_5x7_mf`.
+
+## Gaps left open
+
+- `ci.yml` does not run `wasm/test/buffer.test.mjs` or build the `u8g2gl_editor_buffers`
+  target.
+- design_spec §15.3's diagnostics table lacks `OUT_OF_BOUNDS` and `PROPORTIONAL_FONT`.
+- The new `<prop min max fixed_width>` attributes are not gated on the schema version.
+- The scenario harness binds port 0, not a port in 5440–5449, as the harness already did.
+
+## Readability review
+
+`readability-reviewer` on the W-3 diff found P1 0, P2 0, P3 5 and P4 4.
+
+- All five P3s were fixed in `9bffe299`. They covered work-order tags in comments, a long
+  Purpose, a missing Exported list, field comments and a wrong sizeof comment.
+- Two P4s were fixed, with why-comments.
+- Two P4s were declined:
+  - the `classTail` splice, because the goldens pin its output;
+  - merging the two `Print` stubs, because they serve different targets.
