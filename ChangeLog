@@ -89,6 +89,18 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-23	runtime v0.28.xx	U8G2GL
+  * 0.28.3: One focus rule for every built-in (§12.2, D-1 WO5c): while
+    not disabled, an element draws inverted when its resolved style sets
+    `invert` (its own, or its focus_style merged in while focused), or
+    when it is focused and its ring entry has no focus_style. So focus
+    alone now inverts a label, glyph, bitmap, clock or progress bar too,
+    and a focus_style that does not set `invert` (only a border, or a
+    font) is the focused look on its own: a button or switch with such
+    a focus_style no longer inverts when focused. The runtime records
+    whether focus came with a style in U8G2GL_FLAG_FOCUS_STYLED (0x20),
+    beside U8G2GL_FLAG_FOCUSED; sizeof(u8g2gl_obj) is unchanged.
+    draws_inverted() takes no argument. Built and tested against U8G2
+    2.36.18.
   * 0.28.2: An Arduino IDE library. scripts/build-arduino-library.mjs
     writes u8g2gl-runtime-0.28.2.zip, one U8G2GL/ folder in Arduino's 1.5
     format: a generated library.properties (version from the runtime's
@@ -158,6 +170,11 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-23	cli v0.46.xx	U8G2GL
+  * 0.46.5: Generated code's runtime floor is 0.28.3, the runtime with
+    one focus rule for every built-in. No generator change: every golden
+    moves by its floor alone. The focus_style help (element reference
+    and the designer's panel) says what a focus style does to the
+    focused look.
   * 0.46.4: Projects build in the Arduino IDE (A-1 WO3). Generated code
     and widget classes include each other by relative paths, with no -I:
     a generated unit includes a project class as

@@ -37,7 +37,8 @@
  * - U8G2GL_TIME_UNKNOWN: A time subject's value before the time is known
  * - U8G2GL_NO_PARENT: The parent index of a root object
  * - U8G2GL_FLAG_HIDDEN, U8G2GL_FLAG_DIRTY, U8G2GL_FLAG_DISABLED,
- *   U8G2GL_FLAG_FOCUSED, U8G2GL_FLAG_OVERFLOW_VISIBLE: An object's flag bits
+ *   U8G2GL_FLAG_FOCUSED, U8G2GL_FLAG_OVERFLOW_VISIBLE,
+ *   U8G2GL_FLAG_FOCUS_STYLED: An object's flag bits
  *
  * Exported Functions:
  * - u8g2gl_min(): The smaller of two uint32_t values (used for deadlines)
@@ -69,6 +70,10 @@ static constexpr uint8_t U8G2GL_FLAG_FOCUSED  = 0x08;
 // Set and cleared by set_overflow() alone: the object's clip is its parent's
 // clip rather than its own box (§11.3, `overflow="visible"`).
 static constexpr uint8_t U8G2GL_FLAG_OVERFLOW_VISIBLE = 0x10;
+// Set and cleared only by the runtime with U8G2GL_FLAG_FOCUSED: the focus came
+// with a `focus_style`, which then decides the focused look alone (§12.2).
+// Without one, focus itself inverts the element.
+static constexpr uint8_t U8G2GL_FLAG_FOCUS_STYLED = 0x20;
 
 // Alignment enum (WO6 Finding C: explicit narrow base type, was untyped `int`)
 enum u8g2gl_align_t : uint8_t {

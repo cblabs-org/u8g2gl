@@ -123,11 +123,11 @@ void u8g2gl_switch::render(U8G2& display) {
 
     // --- Step 2: Apply resolved styles and the focus look (§12.2) ---
     // Display draw color is scoped and restored by the framework state saver (§11.3).
-    // Inverted by the button's rule (draws_inverted(true)): when the ring has
-    // focused it or its style sets `invert`, as `focus_style` does, and never
+    // Inverted by every built-in's rule (draws_inverted()): when its style sets
+    // `invert`, or when the ring has focused it with no focus style; never
     // while disabled. Before runtime 0.28.1 the switch ignored both, so a
     // focused switch looked exactly like an unfocused one.
-    const bool inverted = draws_inverted(true);
+    const bool inverted = draws_inverted();
     const uint8_t color = static_cast<uint8_t>(style_.draw_color);
     display.setDrawColor(color);
 

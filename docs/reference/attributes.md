@@ -358,10 +358,12 @@ A screen that takes input declares an explicit, ordered focus ring
 | `<focus name>` | One stop: the `name` of an element written in this screen. Being a stop makes the element an object, so it must be class-backed. |
 
 On activation, focus goes to the first visible, enabled stop. Moving skips a
-stop that is hidden (by itself or an ancestor) or disabled. A focused button
-or switch draws inverted, with or without a `focus_style`; any element shows
-its `focus_style`, and one that sets `invert` (as `selected` does) inverts the
-element's whole box. A disabled element never draws inverted.
+stop that is hidden (by itself or an ancestor) or disabled. A focused element
+with no `focus_style` draws inverted, whatever it is. A `focus_style` decides
+the focused look alone: one that sets `invert` (as `selected` does) inverts the
+element's whole box, plus whatever else it sets; one that does not (only a
+`border`, or only a `font`) shows that style and is not inverted. A disabled
+element never draws inverted.
 
 <!-- check: view -->
 ```xml
