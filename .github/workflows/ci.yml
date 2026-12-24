@@ -342,6 +342,90 @@ jobs:
           path: designer/test-results/
           if-no-files-found: ignore
 
+  designer-static:
+    # The static designer (H-1 H3): the build that runs with no design
+    # server, as the hosted demo will (docs/hosting_design.md §3, §4). First
+    # the host-seam check, with its self-test: no designer module but the
+    # served host names a /api/ route. Then the static build, from the
+    # framework editor Wasm (built with the managed Emscripten, as in
+    # designer-e2e), and its suite in Chromium, Firefox and WebKit: every
+    # bundled sample opens and redraws on an edit, Open, Reveal, the
+    # toolchain and Run are not on screen, a C++ project is handed off, no
+    # request leaves the page origin (§11.1), and the first visit's Brotli
+    # size is within its limit (e2e/static/bundle-size.static.ts), which the
+    # job's log prints with the repeat-visit figure.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Init U8G2 submodule
+        # .gitmodules sets update = none; override with --checkout
+        run: git submodule update --init --checkout extern/u8g2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Only the served host names the design server's routes (check-host-seam)
+        run: |
+          node designer/scripts/check-host-seam.mjs --self-test
+          node designer/scripts/check-host-seam.mjs
+      - name: Install and build the CLI
+        # First: the toolchain is installed by the built CLI, and the pin is read from it.
+        run: cd cli && npm ci && npm run build
+      - name: Read the Emscripten pin
+        # From cli/src/node/toolchain/toolchain-paths.ts, through the built CLI,
+        # so the pin and the cache directory live in one place: never repeated here.
+        id: pin
+        run: |
+          node --input-type=module -e "
+            import { homedir } from 'node:os';
+            const p = await import('./cli/dist/node/toolchain/toolchain-paths.js');
+            const root = p.managedLayout(p.toolchainCacheRoot(process.platform, process.env, homedir()), process.platform).root;
+            console.log('version=' + p.EMSCRIPTEN_VERSION);
+            console.log('commit=' + p.EMSDK_COMMIT);
+            console.log('root=' + root);
+          " >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+      - name: Cache Emscripten
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pin.outputs.root }}
+          key: emsdk-${{ runner.os }}-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.commit }}
+      - name: Install Emscripten (u8g2gl toolchain install)
+        # On a cache hit it finds the complete install and downloads nothing.
+        run: |
+          node cli/dist/node/cli.js toolchain install --yes
+          node cli/dist/node/cli.js toolchain status
+      - name: Verify the managed install is the pinned commit
+        # On a cache hit too: a cache is only as trustworthy as its key.
+        run: |
+          HEAD_COMMIT=$(git -C "${{ steps.pin.outputs.root }}" rev-parse HEAD)
+          if [ "$HEAD_COMMIT" != "${{ steps.pin.outputs.commit }}" ]; then
+            echo "::error::emsdk is at $HEAD_COMMIT, not the pinned ${{ steps.pin.outputs.commit }}"
+            exit 1
+          fi
+      - name: Build the framework editor Wasm
+        run: |
+          node scripts/with-toolchain.mjs emcmake cmake -B build-wasm -DCMAKE_BUILD_TYPE=Release
+          node scripts/with-toolchain.mjs cmake --build build-wasm -j$(nproc) --target u8g2gl_editor
+      - name: Build the static designer
+        run: cd designer && npm ci && npm run build:static
+      - name: The static build carries no test hook and no server route
+        run: |
+          if grep -rlE '__u8g2gl|installTestHooks|u8g2gl:key-to-blit|u8g2gl:drag-to-blit|u8g2gl:flip-harness-pixel|E2E-TEST-BUILD|/api/' designer/dist-static/assets designer/dist-static/index.html; then
+            echo "::error::the static designer build contains a test hook or a design-server route"
+            exit 1
+          fi
+      - name: Install Playwright's browsers
+        run: cd designer && npx playwright install --with-deps chromium firefox webkit
+      - name: Static designer tests, the size limit included
+        run: cd designer && npm run test:static
+      - name: Upload the static results (sizes and the hand-off screenshots)
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: designer-static-results
+          path: designer/test-results/
+          if-no-files-found: ignore
+
   package:
     # The npm package, packed and installed as a user gets it, then used:
     # scripts/check-package.mjs packs the CLI (prepack builds the framework

@@ -9,6 +9,7 @@
  *
  * Exports:
  * - __U8G2GL_TEST_HOOKS__:  True only in the end-to-end test build (`--mode e2e`)
+ * - __U8G2GL_STATIC__:      True only in the static build (`--mode static`)
  */
 
 /**
@@ -16,3 +17,9 @@
  * `false`, so everything behind it is removed from the bundle.
  */
 declare const __U8G2GL_TEST_HOOKS__: boolean;
+
+/**
+ * True only in the static build, which runs with no design server
+ * (`npm run build:static`). Each build removes the other's start-up.
+ */
+declare const __U8G2GL_STATIC__: boolean;

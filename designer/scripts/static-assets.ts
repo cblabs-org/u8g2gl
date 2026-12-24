@@ -1,0 +1,106 @@
+/**
+ * U8G2GL — declarative UI for U8G2 monochrome displays
+ * Copyright (c) 2026 Matt McNeill (CB Labs)
+ * SPDX-License-Identifier: MIT
+ *
+ * File: designer/scripts/static-assets.ts
+ * Purpose: What the static designer needs beside its page that the design
+ *          server would otherwise provide: every built-in U8G2 font as a
+ *          file, and the bundled sample projects (hosting_design §3). Written
+ *          at build time into `dist-static/`, so the static site has no
+ *          server at all.
+ * Description: A Vite plugin, applied only by `vite build --mode static`
+ *              (vite.config.ts). In `generateBundle` it emits:
+ *              - `fonts/builtin/<name>.bin`, one per font, decoded from
+ *                `extern/u8g2/csrc/u8g2_fonts.c` by the very parser the design
+ *                server's `/api/font/builtin` uses (`parseU8g2Fonts`), so the
+ *                bytes are the ones the server would answer and the firmware
+ *                links;
+ *              - `samples/index.json`, `samples/<id>.json` for each sample (a
+ *                scenario project of `test/scenarios/`, all invented and in
+ *                this repository), and `samples/empty.json`, the files
+ *                `u8g2gl init` writes.
+ *              A sample with C++ source is refused: the static designer draws
+ *              built-in elements only, so a bundled sample must too. It logs
+ *              the fonts' count and total size, which the PR reports.
+ *
+ * Exports:
+ * - STATIC_SAMPLES:     The bundled samples: id, folder and description
+ * - staticAssets():     The plugin
+ */
+
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import type { Plugin } from 'vite';
+import { parseU8g2Fonts, U8G2_FONTS_FILE } from '../../cli/src/node/design/builtin-fonts.js';
+import { initFiles } from '../../cli/src/node/init-command.js';
+import { parseProjectFile } from '../../cli/src/core/parser/index.js';
+
+/** One bundled sample: its id, its project folder under the repository, and one line on what it shows. */
+interface StaticSample {
+  readonly id: string;
+  readonly folder: string;
+  readonly description: string;
+}
+
+/** The bundled samples, in the order the demo lists them. Each must use built-in elements only. */
+export const STATIC_SAMPLES: readonly StaticSample[] = [
+  { id: 'smoke', folder: 'test/scenarios/smoke/project', description: 'One screen, one label bound to a subject' },
+  { id: 'settings', folder: 'test/scenarios/settings/project', description: 'A three-screen settings menu with a focus ring and two sample sets' },
+  { id: 'departures', folder: 'test/scenarios/departures/project', description: 'A departures board built from a layout-only widget' },
+];
+
+/** The empty project's name, as `u8g2gl init` would take it from a folder. */
+const EMPTY_PROJECT_NAME = 'my_project';
+
+// projectFiles
+// Every file of a project folder, by project-relative POSIX path, sorted.
+//   root — the folder
+function projectFiles(root: string): Record<string, string> {
+  const files: Record<string, string> = {};
+  const walk = (dir: string): void => {
+    for (const name of readdirSync(dir).sort()) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else files[relative(root, path).split(sep).join('/')] = readFileSync(path, 'utf8');
+    }
+  };
+  walk(root);
+  return files;
+}
+
+/**
+ * @brief The plugin that writes the static designer's fonts and samples.
+ *
+ * @param repo The repository root.
+ * @return The Vite plugin; it acts only during a build.
+ */
+export function staticAssets(repo: string): Plugin {
+  return {
+    name: 'u8g2gl-static-assets',
+    apply: 'build',
+    generateBundle() {
+      // --- Step 1: Every built-in font, from the fonts file the server reads ---
+      const index = parseU8g2Fonts(readFileSync(join(repo, U8G2_FONTS_FILE)));
+      for (const [name, bytes] of index.fonts) {
+        this.emitFile({ type: 'asset', fileName: `fonts/builtin/${name}.bin`, source: bytes });
+      }
+      this.info(`static fonts: ${index.fonts.size} built-in fonts, ${index.totalBytes} bytes uncompressed`);
+
+      // --- Step 2: Each sample, refused if it has C++ ---
+      const listed = STATIC_SAMPLES.map((sample) => {
+        const files = projectFiles(join(repo, sample.folder));
+        const cpp = Object.keys(files).filter((path) => /\.(cpp|cc|hpp|h)$/.test(path));
+        if (cpp.length > 0) this.error(`static sample '${sample.id}' has C++ (${cpp.join(', ')}): a bundled sample must use built-in elements only`);
+        const name = parseProjectFile(files['u8g2gl.xml'] ?? '', 'u8g2gl.xml').value?.name ?? sample.id;
+        this.emitFile({ type: 'asset', fileName: `samples/${sample.id}.json`, source: `${JSON.stringify({ files })}\n` });
+        return { id: sample.id, name, description: sample.description };
+      });
+      this.emitFile({ type: 'asset', fileName: 'samples/index.json', source: `${JSON.stringify({ samples: listed }, null, 2)}\n` });
+
+      // --- Step 3: The empty project: what `u8g2gl init` writes, with no display yet ---
+      const empty = Object.fromEntries(initFiles(EMPTY_PROJECT_NAME, undefined).map((file) => [file.path, file.text]));
+      this.emitFile({ type: 'asset', fileName: 'samples/empty.json', source: `${JSON.stringify({ files: empty })}\n` });
+    },
+  };
+}

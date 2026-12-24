@@ -23,8 +23,8 @@
  *                 and the loop asked to apply the scene afresh, so the
  *                 editing canvas, with no focus, is restored on the next
  *                 frame;
- *              2. every buffer that differs from disk is posted to the
- *                 server's `test-run` job with its version and the screen, so
+ *              2. every buffer that differs from disk is submitted to the
+ *                 host's `test-run` job with its version and the screen, so
  *                 the server tests the same text, unsaved, with each set as
  *                 the canvas applied it, which the firmware half applies
  *                 through the subject setters and the widgets' own methods;
@@ -60,7 +60,6 @@
  *
  * Exports:
  * - TEST_RUN_JOB:         The server's job name
- * - TEST_RUN_REPORT_PATH: The bug-report route
  * - PAUSE_MS:             How long a pause is
  * - AFTER_PAUSE_KEY:      Where the setting is kept
  * - Source:               A read-only observable value
@@ -91,7 +90,7 @@
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import { parseBuildFailure, TEST_RUN_BUILD_CODE } from '../pipeline/diagnostics';
 import type { CompletedRun } from '../pipeline/edit-loop';
-import type { DesignSession } from '../session';
+import type { DesignerHost } from '../host/designer-host';
 import { Observable } from '../state/observable';
 import type { EditorModule } from '../wasm/editor-module';
 import type { WasmStatus } from '../wasm/editor-wasm-controller';
@@ -119,9 +118,6 @@ import {
 /** The design server's test-run job. */
 export const TEST_RUN_JOB = 'test-run';
 
-/** The design server's bug-report route. */
-export const TEST_RUN_REPORT_PATH = '/api/test-run/report';
-
 /** How long after the last edit *Run after a pause* starts a run. */
 export const PAUSE_MS = 2000;
 
@@ -146,7 +142,8 @@ export interface Source<T> {
 
 /** What the controller drives: the workspace's parts it reads and asks. */
 export interface TestRunTarget {
-  readonly session: DesignSession;
+  /** The host's build queue and report store; a host without them cannot run. */
+  readonly host: Pick<DesignerHost, 'builds' | 'testRunReports'>;
   /** The editor Wasm's indicator, for availability. */
   readonly wasmStatus: Source<WasmStatus>;
   /** The module the canvas draws with. */
@@ -227,7 +224,7 @@ interface LiveCase {
   readonly frames: Uint8Array[];
 }
 
-/** A build record, as `GET /api/build/<id>` serves it. */
+/** A build record, as the host's build queue serves it. */
 interface Record_ {
   readonly id: string;
   readonly status: 'queued' | 'running' | 'succeeded' | 'failed';
@@ -356,28 +353,24 @@ export class TestRunController {
   }
 
   /**
-   * @brief Saves a bug report for the last mismatch; the server writes it to
+   * @brief Saves a bug report for the last mismatch; the host writes it to
    *        the build cache and answers its directory, which `reportPath` shows.
    */
   async saveReport(): Promise<void> {
     const detail = this.lastMismatch;
-    if (detail === undefined) return;
-    const response = await fetch(`${this.target.session.origin}${TEST_RUN_REPORT_PATH}`, {
-      method: 'POST',
-      headers: this.headers(),
-      body: JSON.stringify({
-        run: detail.runId,
-        screen: detail.screen,
-        set: detail.set,
-        time: detail.time,
-        live: toBase64(detail.live),
-        scene: detail.scene,
-        documents: detail.documents,
-      }),
+    const reports = this.target.host.testRunReports;
+    if (detail === undefined || reports === undefined) return;
+    const answer = await reports.save({
+      run: detail.runId,
+      screen: detail.screen,
+      set: detail.set,
+      time: detail.time,
+      live: toBase64(detail.live),
+      scene: detail.scene,
+      documents: detail.documents,
     });
-    const answer = (await response.json()) as { path?: string; message?: string };
-    if (!response.ok || answer.path === undefined) {
-      this.target.log(`test run: the bug report was not saved: ${answer.message ?? response.status}`);
+    if (!answer.ok) {
+      this.target.log(`test run: the bug report was not saved: ${answer.message}`);
       return;
     }
     this.reportPath.set(answer.path);
@@ -456,14 +449,7 @@ export class TestRunController {
       const on = screens.filter((screen) => fitsScreen(fit, screen.file)).map((screen) => screen.name);
       return on.length === 0 ? [] : [{ name, values: applied.values, rows: rowsByScreen(applied, screens), screens: on }];
     });
-    let record = await this.api<Record_>(`/api/build/${TEST_RUN_JOB}`, {
-      method: 'POST',
-      body: JSON.stringify({ screen: result.screen, documents, times: TEST_RUN_TIMES, sets: firmwareSets }),
-    });
-    while (record.status === 'queued' || record.status === 'running') {
-      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-      record = await this.api<Record_>(`/api/build/${encodeURIComponent(record.id)}`);
-    }
+    const record = await this.runJob({ screen: result.screen, documents, times: TEST_RUN_TIMES, sets: firmwareSets });
     if (record.status === 'failed' || record.result === undefined) {
       const reason = record.error ?? 'the test run failed';
       this.fail(reason, parseBuildFailure(reason, TEST_RUN_BUILD_CODE));
@@ -611,29 +597,22 @@ export class TestRunController {
       if (item.rows !== undefined) rows[`widget_frame_${index + 1}`] = JSON.parse(item.rows) as unknown;
     });
     const firstValues = JSON.parse(cases[0]?.values ?? '{}') as Record<string, unknown>;
-    let record = await this.api<Record_>(`/api/build/${TEST_RUN_JOB}`, {
-      method: 'POST',
-      body: JSON.stringify({
-        screen: PREVIEW_SCREEN_NAME,
-        documents,
-        times: TEST_RUN_TIMES,
-        widget: {
-          tag: widget.tag,
-          frames: cases.map((item) => ({
-            width: item.frame.width,
-            height: item.frame.height,
-            values: Object.fromEntries(item.props),
-            staticChildren: item.staticChildren.map((child) => ({ tag: child.tag, attributes: child.attributes })),
-          })),
-        },
-        // Every frame is drawn with the canvas's subject values, which are the same for all.
-        sets: [{ name: WIDGET_SET, values: firstValues, rows }],
-      }),
+    const record = await this.runJob({
+      screen: PREVIEW_SCREEN_NAME,
+      documents,
+      times: TEST_RUN_TIMES,
+      widget: {
+        tag: widget.tag,
+        frames: cases.map((item) => ({
+          width: item.frame.width,
+          height: item.frame.height,
+          values: Object.fromEntries(item.props),
+          staticChildren: item.staticChildren.map((child) => ({ tag: child.tag, attributes: child.attributes })),
+        })),
+      },
+      // Every frame is drawn with the canvas's subject values, which are the same for all.
+      sets: [{ name: WIDGET_SET, values: firstValues, rows }],
     });
-    while (record.status === 'queued' || record.status === 'running') {
-      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-      record = await this.api<Record_>(`/api/build/${encodeURIComponent(record.id)}`);
-    }
     if (record.status === 'failed' || record.result === undefined) {
       const reason = record.error ?? 'the test run failed';
       this.fail(reason, atFrames(parseBuildFailure(reason, TEST_RUN_BUILD_CODE), cases));
@@ -792,20 +771,18 @@ export class TestRunController {
     }
   }
 
-  // api
-  // An authorised JSON request to the design server.
-  private async api<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const response = await fetch(`${this.target.session.origin}${path}`, { ...init, headers: this.headers() });
-    if (!response.ok) {
-      throw new Error(`the design server answered ${response.status} to ${path}`);
+  // runJob
+  // Submits the host's test-run job and polls its record until it finishes.
+  //   params — the job's parameters
+  private async runJob(params: unknown): Promise<Record_> {
+    const builds = this.target.host.builds;
+    if (builds === undefined) throw new Error('this designer cannot run the firmware: Run needs the local designer');
+    let record = (await builds.submit(TEST_RUN_JOB, params)) as Record_;
+    while (record.status === 'queued' || record.status === 'running') {
+      await new Promise((resolve) => setTimeout(resolve, POLL_MS));
+      record = (await builds.record(record.id)) as Record_;
     }
-    return (await response.json()) as T;
-  }
-
-  // headers
-  // The session token, as every API request carries it.
-  private headers(): Record<string, string> {
-    return { Authorization: `Bearer ${this.target.session.token}`, 'Content-Type': 'application/json' };
+    return record;
   }
 }
 

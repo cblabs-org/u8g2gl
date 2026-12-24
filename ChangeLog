@@ -170,6 +170,14 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-23	cli v0.46.xx	U8G2GL
+  * 0.46.6: The designer has a host seam and a static build (H-1 H3).
+    Everything it asks of its host beyond the files goes through one
+    DesignerHost: the served one is u8g2gl design's server, unchanged;
+    the static one (npm run build:static, designer/dist-static/) runs
+    with no server, on built-in fonts written as files and three bundled
+    samples, hides Open, Reveal and the toolchain, and hands a project
+    with C++ widgets, or Run, off to the local designer. No generator
+    change.
   * 0.46.5: Generated code's runtime floor is 0.28.3, the runtime with
     one focus rule for every built-in. No generator change: every golden
     moves by its floor alone. The focus_style help (element reference

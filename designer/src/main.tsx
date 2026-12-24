@@ -4,14 +4,22 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/main.tsx
- * Purpose: The designer's entry point: connect to the design server this page
- *          came from, load the project, and mount the shell. Anything that can
- *          fail here — a page opened without the server, a lost token — is
- *          shown as a sentence on the page, not as a blank one.
- * Description: Reads the session from the URL, connects the served
- *              `ProjectFileSystem` (its event stream must be attached before
- *              the first read, so no external edit between the two is missed),
- *              loads the documents, then renders; Monaco is loaded once the
+ * Purpose: The designer's entry point: find the project and the host this
+ *          page runs on, load the project, and mount the shell. Anything that
+ *          can fail here — a page opened without the server, a lost token, a
+ *          sample that is not there — is shown as a sentence on the page, not
+ *          as a blank one.
+ * Description: Two builds, by `__U8G2GL_STATIC__` (vite.config.ts), and the
+ *              other's code is removed from each:
+ *              - served (`u8g2gl design`): reads the session from the URL,
+ *                connects the served `ProjectFileSystem` (its event stream
+ *                must be attached before the first read, so no external edit
+ *                between the two is missed) and gives the workspace the
+ *                served host;
+ *              - static (`npm run build:static`): opens a bundled sample, or
+ *                an empty project, in memory, on the static host
+ *                (`static/static-start.ts`).
+ *              Then it loads the documents and renders; Monaco is loaded once the
  *              canvas has drawn its first frame (`monaco/monaco.ts`). The
  *              end-to-end test build also installs its hooks
  *              (`test-hooks.ts`); a production build contains none of them.
@@ -19,13 +27,17 @@
  * Exports: none; runs on load.
  */
 
+import type { ProjectFileSystem } from '@u8g2gl/core/project-fs/project-file-system.js';
 import { ServedProjectFileSystem } from '@u8g2gl/core/project-fs/served-project-file-system.js';
 import { parseProjectFile } from '@u8g2gl/core/parser/index.js';
 import { createRoot } from 'react-dom/client';
 import 'dockview-react/dist/styles/dockview.css';
 import './styles.css';
 import { loadMonaco } from './monaco/monaco';
+import type { DesignerHost } from './host/designer-host';
+import { ServedHost } from './host/served-host';
 import { readSession } from './session';
+import { openStaticProject } from './static/static-start';
 import { App } from './ui/app';
 import { Workspace } from './workspace';
 
@@ -40,20 +52,39 @@ function fail(message: string): void {
   }
 }
 
-// start
-// Connects, loads and mounts.
-async function start(): Promise<void> {
-  // --- Step 1: The session this page belongs to ---
+// openServed
+// The project through the design server this page came from, and the served
+// host; undefined, with the page's sentence shown, when there is no session.
+async function openServed(): Promise<{ readonly fs: ProjectFileSystem; readonly host: DesignerHost } | undefined> {
   const session = readSession(location.href);
   if (session === undefined) {
     fail("This page must be opened from the URL 'u8g2gl design' prints.");
-    return;
+    return undefined;
   }
-
-  // --- Step 2: The project, through the server ---
   const fs = new ServedProjectFileSystem({ origin: session.origin, token: session.token });
   await fs.connect();
-  const workspace = new Workspace(fs, session);
+  return { fs, host: new ServedHost(session, fs) };
+}
+
+// openStatic
+// A bundled sample, or an empty project, in memory on the static host;
+// undefined, with the page's sentence shown, when it cannot be had.
+async function openStatic(): Promise<{ readonly fs: ProjectFileSystem; readonly host: DesignerHost } | undefined> {
+  const opened = await openStaticProject(location.href);
+  if ('error' in opened) {
+    fail(opened.error);
+    return undefined;
+  }
+  return opened;
+}
+
+// start
+// Connects, loads and mounts.
+async function start(): Promise<void> {
+  // --- Step 1 and 2: The project and its host, served or static ---
+  const opened = __U8G2GL_STATIC__ ? await openStatic() : await openServed();
+  if (opened === undefined) return;
+  const workspace = new Workspace(opened.fs, opened.host);
   await workspace.documents.load();
   const projectText = workspace.documents.texts().get('u8g2gl.xml');
   const projectName = projectText === undefined ? '' : (parseProjectFile(projectText, 'u8g2gl.xml').value?.name ?? '');

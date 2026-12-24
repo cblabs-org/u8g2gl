@@ -8,10 +8,11 @@
  *          project's own one current. The canvas
  *          starts at once with the framework editor Wasm bundled in the
  *          designer — framework elements render, project widgets are
- *          placeholders — and swaps to the project's own build when the design
- *          server has one. Without a toolchain the project still opens, and
- *          the status bar says why its widgets are placeholders.
- * Description: Builds run on the server's queue (`POST /api/build/editor-wasm`),
+ *          placeholders — and swaps to the project's own build when the host
+ *          has one. Without a toolchain the project still opens, and
+ *          the status bar says why its widgets are placeholders. A host with
+ *          no build queue (the static designer) keeps the framework module.
+ * Description: Builds run on the host's queue (its `editor-wasm` job),
  *              never in the edit loop. A build is requested on load and when a
  *              file that can change the build changes; a request while one is
  *              running is remembered and run after it, so the last change always
@@ -25,7 +26,8 @@
  *              - `building`  the first project build is running
  *              - `current`   the project's own module is loaded, at its hash
  *              - `stale`     a source changed since the loaded build; rebuilding
- *              - `none`      no toolchain: framework module and placeholders
+ *              - `none`      no toolchain, or a host that builds nothing:
+ *                            framework module and placeholders
  *              - `waiting`   the target has no display yet: nothing to build
  *                            until one is chosen; not a failure
  *              - `failed`    the build failed; the last good module stays
@@ -38,6 +40,7 @@
  * - isNoToolchain():         Whether a record is that failure
  * - NO_DISPLAY_CODE:         The failure code that means "no display yet"
  * - isNoDisplay():           Whether a record is that refusal
+ * - NO_PROJECT_BUILD_CODE:   The `none` code of a host with no build queue
  * - affectsEditorBuild():    Whether a saved file can change the build
  * - isOutOfDateRefusal():    Whether a refused scene needs a newer build, not an XML fix
  * - OUT_OF_DATE_BANNER:      What the canvas says for one
@@ -56,7 +59,7 @@
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import { parseBuildFailure } from '../pipeline/diagnostics';
 import { classifyProjectFile } from '../project/project-model';
-import type { DesignSession } from '../session';
+import type { DesignerHost, WasmLocation } from '../host/designer-host';
 import { Observable } from '../state/observable';
 import { loadEditorModule, type EditorModule } from './editor-module';
 
@@ -75,9 +78,6 @@ export const BUILD_JOB = 'editor-wasm';
 
 /** How often a running build's record is polled. */
 const POLL_MS = 250;
-
-/** The framework editor Wasm, bundled beside the application (vite.config.ts). */
-const FRAMEWORK_DIR = './framework-wasm';
 
 /**
  * @brief Whether a saved change to this project file can change the editor
@@ -147,7 +147,7 @@ export function isOutOfDateRefusal(refusal: string, errors: number, framework: b
 /** What the canvas says for such a refusal; its Save button saves every unsaved file. */
 export const OUT_OF_DATE_BANNER = "The canvas's editor build is out of date for this scene: save to rebuild.";
 
-/** A build record as `GET /api/build/<id>` serves it. */
+/** A build record as the host's build queue serves it. */
 export interface BuildRecord {
   readonly id: string;
   readonly status: 'queued' | 'running' | 'succeeded' | 'failed';
@@ -173,6 +173,16 @@ export const NO_TOOLCHAIN_CODES: ReadonlySet<string> = new Set(['no-emscripten',
  */
 export const NO_DISPLAY_CODE = 'no-display';
 
+/**
+ * The `none` status code of a host that builds no project Wasm at all (the
+ * static designer, hosting_design §4): built-in elements draw, C++ widgets are
+ * placeholders, and no install would change that, so nothing offers one.
+ */
+export const NO_PROJECT_BUILD_CODE = 'no-project-build';
+
+/** What the status bar's tooltip says for it. */
+const NO_PROJECT_BUILD_REASON = 'this designer draws built-in elements only: C++ widgets need the local designer (npx u8g2gl design)';
+
 /** @brief Whether a finished record is the "no display yet" refusal, decided by its code alone. */
 export function isNoDisplay(record: BuildRecord): boolean {
   return record.status === 'failed' && record.code === NO_DISPLAY_CODE;
@@ -194,11 +204,11 @@ export class EditorWasmController {
   /** The last failed build's diagnostics, located in the project's files, for Problems. */
   readonly buildDiagnostics = new Observable<readonly Diagnostic[]>([]);
 
-  private readonly session: DesignSession;
+  private readonly host: Pick<DesignerHost, 'frameworkWasm' | 'builds'>;
   private readonly log: (line: string) => void;
   private loadedHash: string | undefined;
   /** Where the module the canvas draws with was loaded from, for a spare instance. */
-  private source: { readonly loader: string; readonly wasm: string; readonly headers: Readonly<Record<string, string>> } | undefined;
+  private source: WasmLocation | undefined;
   /** A second instance of that module, for previews; replaced when the source changes. */
   private spare: { readonly from: string; readonly module: Promise<EditorModule> } | undefined;
   private building = false;
@@ -206,25 +216,33 @@ export class EditorWasmController {
   private disposed = false;
 
   /**
-   * @param session The server and its token.
-   * @param log     Where build progress is written (the Output panel).
+   * @param host Where the framework module is, and the build queue, if the host has one.
+   * @param log  Where build progress is written (the Output panel).
    */
-  constructor(session: DesignSession, log: (line: string) => void) {
-    this.session = session;
+  constructor(host: Pick<DesignerHost, 'frameworkWasm' | 'builds'>, log: (line: string) => void) {
+    this.host = host;
     this.log = log;
   }
 
-  /** @brief Loads the framework module, then asks the server for the project's. */
+  /**
+   * @brief Loads the framework module, then asks the host for the project's;
+   *        a host with no build queue keeps the framework module.
+   */
   async start(): Promise<void> {
+    const framework = this.host.frameworkWasm;
     try {
-      const framework = await loadEditorModule(`${FRAMEWORK_DIR}/u8g2gl_editor.js`, `${FRAMEWORK_DIR}/u8g2gl_editor.wasm`);
+      const module = await loadEditorModule(framework.loader, framework.wasm, framework.headers);
       if (this.module.get() === undefined) {
-        this.source = { loader: `${FRAMEWORK_DIR}/u8g2gl_editor.js`, wasm: `${FRAMEWORK_DIR}/u8g2gl_editor.wasm`, headers: {} };
-        this.module.set(framework);
+        this.source = framework;
+        this.module.set(module);
       }
       this.log('editor Wasm: the framework renderer is loaded');
     } catch (error) {
       this.log(`editor Wasm: no framework renderer in this designer build (${describe(error)})`);
+    }
+    if (this.host.builds === undefined) {
+      this.status.set({ kind: 'none', reason: NO_PROJECT_BUILD_REASON, code: NO_PROJECT_BUILD_CODE });
+      return;
     }
     this.status.set({ kind: 'building' });
     this.requestBuild();
@@ -255,7 +273,7 @@ export class EditorWasmController {
 
   /** @brief Notes a project file change; rebuilds if it can change the build. */
   fileChanged(path: string): void {
-    if (!affectsEditorBuild(path)) {
+    if (this.host.builds === undefined || !affectsEditorBuild(path)) {
       return;
     }
     if (this.loadedHash !== undefined) {
@@ -273,6 +291,7 @@ export class EditorWasmController {
    *        project module loaded yet the indicator shows `building`.
    */
   rebuild(): void {
+    if (this.host.builds === undefined) return;
     if (this.loadedHash === undefined) {
       this.status.set({ kind: 'building' });
     }
@@ -310,12 +329,14 @@ export class EditorWasmController {
   // One build, from submission to the module swapped in (or the failure shown).
   private async runBuild(): Promise<void> {
     // --- Step 1: Submit, then poll the record until it finishes ---
+    const builds = this.host.builds;
+    if (builds === undefined) return;
     const started = performance.now();
     this.log('editor Wasm: building the project renderer…');
-    let record = await this.api<BuildRecord>(`/api/build/${BUILD_JOB}`, { method: 'POST' });
+    let record = (await builds.submit(BUILD_JOB)) as BuildRecord;
     while ((record.status === 'queued' || record.status === 'running') && !this.disposed) {
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
-      record = await this.api<BuildRecord>(`/api/build/${encodeURIComponent(record.id)}`);
+      record = (await builds.record(record.id)) as BuildRecord;
     }
     if (this.disposed) {
       return;
@@ -354,9 +375,9 @@ export class EditorWasmController {
       this.log(`editor Wasm: current (${hash.slice(0, 8)}), checked in ${seconds} s`);
       return;
     }
-    const base = `${this.session.origin}/api/editor-wasm/${encodeURIComponent(record.id)}`;
-    const module = await loadEditorModule(`${base}/u8g2gl_editor.js`, `${base}/u8g2gl_editor.wasm`, this.headers());
-    this.source = { loader: `${base}/u8g2gl_editor.js`, wasm: `${base}/u8g2gl_editor.wasm`, headers: this.headers() };
+    const location = builds.editorWasm(record.id);
+    const module = await loadEditorModule(location.loader, location.wasm, location.headers);
+    this.source = location;
     this.loadedHash = module.buildHash() ?? hash;
     this.module.set(module);
     this.isFramework.set(false);
@@ -370,22 +391,6 @@ export class EditorWasmController {
   private setBuildDiagnostics(diagnostics: readonly Diagnostic[]): void {
     if (diagnostics.length === 0 && this.buildDiagnostics.get().length === 0) return;
     this.buildDiagnostics.set(diagnostics);
-  }
-
-  // api
-  // An authorised JSON request to the design server.
-  private async api<T>(path: string, init: RequestInit = {}): Promise<T> {
-    const response = await fetch(`${this.session.origin}${path}`, { ...init, headers: this.headers() });
-    if (!response.ok) {
-      throw new Error(`the design server answered ${response.status} to ${path}`);
-    }
-    return (await response.json()) as T;
-  }
-
-  // headers
-  // The session token, as every API request carries it.
-  private headers(): Record<string, string> {
-    return { Authorization: `Bearer ${this.session.token}` };
   }
 }
 
