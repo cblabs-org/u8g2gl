@@ -88,6 +88,23 @@ Unreleased	tests only, no component version	U8G2GL
     required for any project that changes the designer, whose paths
     feed the scenarios.
 
+2026-12-24	runtime v0.29.xx	U8G2GL
+  * 0.29.0: u8g2gl_draw_arc(display, x, y, radius, start_angle,
+    end_angle, arc_width = 1), a drawing primitive on U8G2's drawArc, and
+    its manifest, <u8g2gl_arc> (Drawing, label Arc): x, y, radius,
+    start_angle (default 0), end_angle (default 360), arc_width (default
+    1), with bind_x, bind_y, bind_start_angle and bind_end_angle. Angles
+    are whole degrees, 0 at 3 o'clock, increasing clockwise, as in LVGL
+    and SVG (design_spec §6.2); the arc is drawn clockwise from start to
+    end. A sweep of 360 or more is U8G2's full drawArc ring, not
+    drawCircle, which rasterises differently at most radii; otherwise
+    both angles are taken modulo 360 and converted to U8G2's 0-255
+    anticlockwise steps, so equal steps draw nothing. arc_width draws
+    concentric rings of radius, radius - 1, ..., clamped to the radius,
+    which tile without holes (checked against real U8G2 for widths 1-6).
+    The editor Wasm and the host tests compile u8g2_arc.c. Built and
+    tested against U8G2 2.36.18.
+
 2026-12-23	runtime v0.28.xx	U8G2GL
   * 0.28.3: One focus rule for every built-in (§12.2, D-1 WO5c): while
     not disabled, an element draws inverted when its resolved style sets
@@ -168,6 +185,31 @@ Unreleased	tests only, no component version	U8G2GL
     (7168 bytes on 32-bit). U8G2GL_GENERATED_CONFIG still works and is
     harmless. Exhaustion still returns false; nothing is allocated.
     Built and tested against U8G2 2.36.18.
+
+2026-12-24	cli v0.47.xx	U8G2GL
+  * 0.47.0: <u8g2gl_arc>, the arc as a drawing primitive (runtime 0.29).
+    It is bounds-checked by the pixels its sweep draws: the resolver
+    ports U8G2's u8g2_draw_arc to integers, exactly, and takes the union
+    of the rings arc_width draws, so a quarter arc in a display's corner
+    validates and the same arc one pixel further out does not. A
+    committed table of real-U8G2 boxes (cli/test/fixtures/
+    u8g2-arc-boxes.json, 4096 entries, written by ctest's
+    test_arc_boxes) holds the port to it. The rule is keyed by the
+    manifest's start_angle and end_angle, not the tag ([D-17]); a bound
+    or unresolved angle or thickness is measured as the whole circle.
+    New U8G2GL_OUT_OF_BOUNDS cases: a literal angle outside 0..360,
+    arc_width below 1, and arc_width above the radius. The designer
+    offers the arc from its manifest: Palette tile, property panel,
+    outline by its drawn extent; its box handles resize it by the
+    partial-reach rule (the radius changes by the edge's delta times r
+    over the box's reach either side of the centre, and the centre moves
+    so the opposite edge stays on its pixel), which is the old rule for
+    a circle or quadrant; and a round handle at each end of its sweep
+    drags that angle in whole degrees, as one undo stop, refusing a
+    bound or computed angle with its reason. The settings scenario
+    gains a dial opened by its end handles. Generated output changes
+    only in its runtime floor, now 0.29.0; the editor registries list
+    the arc.
 
 2026-12-23	cli v0.46.xx	U8G2GL
   * 0.46.5: Generated code's runtime floor is 0.28.3, the runtime with

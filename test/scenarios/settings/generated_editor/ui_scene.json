@@ -469,6 +469,41 @@
               "action": "screen_back"
             }
           ]
+        },
+        {
+          "name": "arc_1",
+          "tag": "u8g2gl_arc",
+          "realisation": "draw_calls",
+          "source": {
+            "file": "screens/screen_brightness.xml",
+            "line": 19,
+            "column": 9,
+            "start": 1140,
+            "end": 1226
+          },
+          "arguments": [
+            {
+              "name": "x",
+              "value": 116
+            },
+            {
+              "name": "y",
+              "value": 36
+            },
+            {
+              "name": "radius",
+              "value": 8
+            },
+            {
+              "name": "start_angle",
+              "value": 180
+            },
+            {
+              "name": "end_angle",
+              "value": 90
+            }
+          ],
+          "visibility": []
         }
       ]
     },

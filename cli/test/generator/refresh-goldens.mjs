@@ -8,8 +8,8 @@
  *          from the `emit-project` fixture, the `overflow-project`, `valign-project`,
  *          `progress-frame-project` and
  *          `hybrid-project`, `events-project`, `new-widget-project`, `enum-project`, `hybrid-data-project` and
- *          `hybrid-static-project`, `container-move-project` and `bound-container-project`
- *          fixtures', the compile-layer fixture's
+ *          `hybrid-static-project`, `container-move-project`, `bound-container-project`
+ *          and `arc-project` fixtures', the compile-layer fixture's
  *          `generated/` directory, which the C++ test suite builds, the
  *          large-font guard fixture's, whose fonts unit it compiles, and the
  *          static-children, collection-data and fill-guard fixtures', firmware
@@ -144,6 +144,14 @@ const FIXTURES = [
     project: resolve(here, 'fixtures/bound-container-project'),
     expected: resolve(here, 'fixtures/bound-container-project/expected'),
     editor: resolve(here, 'fixtures/bound-container-project/expected_editor'),
+  },
+  // <u8g2gl_arc>: literal, thick, bound and corner arcs, one draw call each
+  // (arc-golden.test.ts), and the editor target whose draw-by-name entry the
+  // canvas calls.
+  {
+    project: resolve(here, 'fixtures/arc-project'),
+    expected: resolve(here, 'fixtures/arc-project/expected'),
+    editor: resolve(here, 'fixtures/arc-project/expected_editor'),
   },
   {
     project: resolve(here, '../../../test/generated_fixture'),
