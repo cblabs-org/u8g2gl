@@ -39,7 +39,7 @@ const DIST = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', 'dist-
 
 /**
  * The first visit's limit, Brotli-compressed: just above the measured figure
- * (1,199,611 bytes when H3 set it, against the design's 3 MB guess; 1,509,384
+ * (1,199,734 bytes when H3 set it, against the design's 3 MB guess; 1,509,833
  * gzip). Raising it is a decision about hosting cost (§15), made in a PR that
  * says why, not a number nudged to make a build pass.
  */
