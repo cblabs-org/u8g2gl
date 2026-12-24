@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/e2e/arc-handles.spec.ts
- * Purpose: An arc on the real canvas (W-1 WO3, ui_spec §8): it is selected
+ * Purpose: An arc on the real canvas (ui_spec §8): it is selected
  *          by the box its sweep draws, not its whole circle; a round handle at
  *          each end of the sweep drags that angle around the arc in whole
  *          degrees, as one undo stop; a box handle changes its radius with the

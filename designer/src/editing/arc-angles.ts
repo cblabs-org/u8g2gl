@@ -76,10 +76,10 @@ function declares(placement: Placement, name: string): boolean {
   return placement.manifest.api.props.some((prop) => prop.name === name);
 }
 
-// valueOf
+// propValue
 // An int prop's value as drawn: the resolved literal when written, else the
 // manifest's default; undefined when written but not a literal.
-function valueOf(placement: Placement, name: string): number | undefined {
+function propValue(placement: Placement, name: string): number | undefined {
   const property = placement.absolute.properties.find((candidate) => candidate.attribute === name);
   if (property !== undefined) return property.value?.value;
   const fallback = Number(placement.manifest.api.props.find((prop) => prop.name === name)?.default);
@@ -98,10 +98,10 @@ function arcGeometry(placement: Placement | undefined): ArcGeometry | undefined 
   if (radius === undefined || radius <= 0 || cx === undefined || cy === undefined) return undefined;
 
   // --- Step 2: Its angles and thickness, as drawn ---
-  const start = valueOf(placement, END_ATTRIBUTE.start);
-  const end = valueOf(placement, END_ATTRIBUTE.end);
+  const start = propValue(placement, END_ATTRIBUTE.start);
+  const end = propValue(placement, END_ATTRIBUTE.end);
   if (start === undefined || end === undefined) return undefined;
-  const width = Math.min(radius, Math.max(1, valueOf(placement, ARC_SWEEP_ATTRIBUTES.width) ?? 1));
+  const width = Math.min(radius, Math.max(1, propValue(placement, ARC_SWEEP_ATTRIBUTES.width) ?? 1));
   return { cx, cy, mid: radius - (width - 1) / 2, angles: { start, end } };
 }
 

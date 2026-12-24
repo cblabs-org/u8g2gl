@@ -94,7 +94,7 @@ describe('u8g2ArcAngles: the conversion u8g2gl_draw_arc() makes', () => {
   });
 });
 
-describe('drawnExtent of an arc (§7.2, ruling 6)', () => {
+describe('drawnExtent of an arc (§7.2)', () => {
   const globals: Globals = { consts: [], subjects: [], styles: [], fonts: [], images: [] };
   const record = CATALOGUE.find((candidate) => candidate.setup === 'U8G2_SSD1306_128X64_NONAME_F_HW_I2C');
   const display = orientedDisplay(record!, undefined);

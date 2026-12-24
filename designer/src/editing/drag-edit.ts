@@ -149,7 +149,7 @@ export class DragEdit {
   private angle: ArcAnglePlan | undefined;
   /** An angle drag's handle, where the press began, in device pixels. */
   private readonly anchor: { readonly x: number; readonly y: number } | undefined;
-  /** An angle drag's last pointer position written, rounded to the degree it gave. */
+  /** The last edit list an angle drag wrote, serialised; an identical list is not written again. */
   private writtenAngle: string | undefined;
   /** A duplicate's copies by original name, once its first write made them. */
   private copied: ReadonlyMap<string, string> | undefined;

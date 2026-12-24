@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: src/core/resolver/arc-extent.ts
- * Purpose: What an arc actually draws, exactly, for §7.2's bounds (ruling 6).
+ * Purpose: What an arc actually draws, exactly, for §7.2's bounds.
  *          A quarter arc at a display corner must validate, and the same arc
  *          one pixel further out must not, so its extent cannot be the whole
  *          circle's, nor a floating-point estimate that is off by a pixel
@@ -48,10 +48,10 @@ export const ARC_SWEEP_ATTRIBUTES = {
   width: 'arc_width',
 } as const;
 
-/** The smallest literal angle the validator accepts, in degrees (ruling 7). */
+/** The smallest literal angle the validator accepts, in degrees (§6.2; check 3d in validate-geometry.ts). */
 export const ARC_ANGLE_MIN = 0;
 
-/** The largest literal angle the validator accepts, in degrees (ruling 7). */
+/** The largest literal angle the validator accepts, in degrees (§6.2; check 3d in validate-geometry.ts). */
 export const ARC_ANGLE_MAX = 360;
 
 /** The two angles `drawArc` is called with: 0–255 per turn, anticlockwise. */

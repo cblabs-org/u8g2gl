@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/test/unit/arc-handles.test.ts
- * Purpose: An arc in the designer (W-1 WO3, ui_spec §8): the Palette and the
+ * Purpose: An arc in the designer (ui_spec §8): the Palette and the
  *          property panel offer it from its manifest alone; its outline is the
  *          drawn extent of its sweep; a box handle resizes it by the
  *          partial-reach rule, with the opposite edge kept on its pixel at

@@ -5,7 +5,7 @@
  *
  * File: test/validator/arc-sweep.test.ts
  * Purpose: Pins how the validator judges an arc: by the pixels its sweep draws
- *          (§7.2, ruling 6), so a quarter arc in a panel corner validates and
+ *          (§7.2), so a quarter arc in a panel corner validates and
  *          the same arc one pixel further out does not; and by the sweep's own
  *          rules (check 3d): a literal angle within 0–360, a bound one left to
  *          the runtime, and a literal `arc_width` from 1 to the radius.
@@ -52,7 +52,7 @@ function errorCodes(body: string): string[] {
     .map((diagnostic) => diagnostic.code);
 }
 
-describe('an arc is bounds-checked by what it draws (§7.2, ruling 6)', () => {
+describe('an arc is bounds-checked by what it draws (§7.2)', () => {
   it('a quarter arc at the top-left corner validates, though its whole circle would not', () => {
     expect(diagnosticsOf('<u8g2gl_arc name="q" x="0" y="0" radius="20" start_angle="0" end_angle="90" />')).toEqual([]);
   });

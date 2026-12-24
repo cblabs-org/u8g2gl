@@ -845,7 +845,7 @@ function checkArcSweep(element: ResolvedElement, context: ResolverContext, emit:
         DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
         `${describeNode(node)} has ${name}=${angle.value}, outside ${ARC_ANGLE_MIN}..${ARC_ANGLE_MAX}: ` +
           `angles are degrees, 0 at 3 o'clock and increasing clockwise (§6.2). ` +
-          `Use ${((angle.value % 360) + 360) % 360}, the same direction.`,
+          `Use ${((angle.value % ARC_ANGLE_MAX) + ARC_ANGLE_MAX) % ARC_ANGLE_MAX}, the same direction.`,
         angle.provenance.loc ?? node.loc,
         sourceText(angle),
       ),
