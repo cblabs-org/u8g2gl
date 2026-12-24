@@ -27,7 +27,7 @@
  *
  * Exports:
  * - DESIGNER_CSP:         The designer's Content-Security-Policy value (demo)
- * - LANDING_CSP:          The landing site's placeholder policy (H9a fills it)
+ * - LANDING_CSP:          The landing site's policy (its files and Google Analytics)
  * - designerHeaders():    The designer's header rules
  * - landingHeaders():     The landing site's header rules
  * - buildFirebaseJson():  The whole firebase.json, as an object
@@ -59,16 +59,24 @@ export const DESIGNER_CSP = DESIGNER_CSP_DIRECTIVES
   .join("; ");
 
 /**
- * PLACEHOLDER. The landing page is not designed yet (H9a). Until then it is
- * held to its own origin; H9a widens it for Google Analytics and the consent
- * tooling (Q7), which the designer's policy never allows.
+ * The landing page's policy: its own files, and Google Analytics, which the
+ * page loads only after consent (Q7). The designer's policy never allows
+ * either. The Google sources are what landing/consent.js was measured to use:
+ * gtag.js from Tag Manager, and a `fetch` to a regional Analytics host. Google
+ * picks that host from the visitor's location (region1 from the UK), hence the
+ * one wildcard. Advertising features are off in consent.js, so no advertising
+ * endpoint is listed. gtag.js also tries, on a sample of visits, an image ping
+ * to Tag Manager for Google's own tag diagnostics; it is left blocked, as
+ * measuring visits does not need it. No inline script or style is allowed.
  */
 export const LANDING_CSP = [
-  "default-src 'self'",
-  "img-src 'self' data:",
-  "style-src 'self' 'unsafe-inline'",
+  "default-src 'none'",
+  "script-src 'self' https://www.googletagmanager.com",
+  "style-src 'self'",
+  "img-src 'self'",
+  "connect-src https://*.google-analytics.com",
   "base-uri 'none'",
-  "form-action 'self'",
+  "form-action 'none'",
   "frame-ancestors 'none'",
   "upgrade-insecure-requests",
 ].join("; ");
@@ -115,7 +123,7 @@ export function designerHeaders() {
   ];
 }
 
-/** The landing site's header rules, with its placeholder policy. */
+/** The landing site's header rules, with its own policy. */
 export function landingHeaders() {
   return [
     {
@@ -145,7 +153,9 @@ export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, l
       {
         site: landingSite,
         public: landingPublic ?? "landing",
-        ignore: ["firebase.json", "**/.*", "**/node_modules/**"],
+        // The site is the landing folder itself (no build), so what sits
+        // beside the pages for the repository is left out here.
+        ignore: ["firebase.json", "**/.*", "**/node_modules/**", "README.md", "test/**", "scripts/**"],
         headers: landingHeaders(),
         redirects: [
           { source: "/designer", destination: designerOrigin, type: 301 },
