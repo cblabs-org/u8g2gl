@@ -16,6 +16,8 @@
  *              `u8g2gl init` writes. The page's `?sample=<id>` chooses one;
  *              without it, the first sample opens. An id is checked before it
  *              is fetched, so a request can only name a file of `samples/`.
+ *              The index is returned with the project, the empty project
+ *              added last, for demo mode's chooser (H4).
  *              A sample that cannot be had is said in a sentence, as the served
  *              designer says a lost session, never a blank page.
  *
@@ -67,6 +69,8 @@ export interface StaticProject {
   readonly host: StaticHost;
   /** The sample it was opened from, or `empty`. */
   readonly id: string;
+  /** Every sample the build bundles, the empty project last: what demo mode's chooser offers. */
+  readonly samples: readonly SampleEntry[];
 }
 
 /**
@@ -88,18 +92,17 @@ export function chosenSample(href: string): string | undefined {
  */
 export async function openStaticProject(href: string): Promise<StaticProject | { readonly error: string }> {
   // --- Step 1: Which project: the one asked for, else the first sample ---
-  let id = chosenSample(href);
-  if (id === undefined) {
-    const index = await fetchJson<SampleIndex>(SAMPLE_INDEX);
-    id = index?.samples[0]?.id ?? EMPTY_PROJECT;
-  }
+  const index = await fetchJson<SampleIndex>(SAMPLE_INDEX);
+  const listed = index?.samples ?? [];
+  const samples: SampleEntry[] = [...listed, { id: EMPTY_PROJECT, name: 'Empty project', description: "u8g2gl init's project" }];
+  const id = chosenSample(href) ?? listed[0]?.id ?? EMPTY_PROJECT;
   if (!SAMPLE_ID.test(id)) return { error: `There is no sample called '${id}'.` };
 
   // --- Step 2: Its files, into memory ---
   const project = await fetchJson<SampleProject>(`./samples/${id}.json`);
   if (project === undefined || typeof project.files !== 'object') return { error: `There is no sample called '${id}'.` };
   const fs = new InMemoryProjectFileSystem(project.files);
-  return { fs, host: new StaticHost(fs), id };
+  return { fs, host: new StaticHost(fs), id, samples };
 }
 
 // fetchJson

@@ -252,7 +252,8 @@ export async function buildTestRunHarness(options: TestRunBuildOptions): Promise
   if (link.code !== 0) {
     return { status: 'failed', diagnostics: [compileFailure(projectRoot, 'link', link.stderr || link.stdout, LINKING)] };
   }
-  // A CommonJS script, as the editor Wasm's is: see editor-wasm-build.ts.
+  // A CommonJS script: the harness has its own link flags (above), not the
+  // editor Wasm's, which are an ES module (see editor-wasm-build.ts).
   writeFileSync(join(harnessDir, 'package.json'), '{ "type": "commonjs" }\n');
   writeFileSync(stampFile, harnessHash);
 
