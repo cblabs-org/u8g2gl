@@ -12,10 +12,10 @@
 
 #include <new>
 
+#include "../widgets/wd_service_list/wd_service_list.hpp"
 #include "core/u8g2gl_obj.h"
 #include "draw/u8g2gl_draw.h"
 #include "editor/u8g2gl_editor.h"
-#include "wd_service_list.hpp"
 #include "widgets/button/u8g2gl_button.h"
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/glyph/u8g2gl_glyph.h"

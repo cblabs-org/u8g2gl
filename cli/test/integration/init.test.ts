@@ -98,3 +98,46 @@ describe('u8g2gl init, then validate and generate', () => {
     expect(JSON.parse(bad.stdout)).toMatchObject({ files: [], errors: 1, diagnostics: [{ code: 'U8G2GL_USAGE', message: "Unknown option '--colour' for init." }] });
   });
 });
+
+describe('a sketch layout\'s project is found in src/u8g2gl/ when no path is given (A-1 WO3)', () => {
+  it('validate, from the sketch folder, uses src/u8g2gl/ and says so in one line on stderr', () => {
+    const cwd = makeTempDir('init-cli');
+    expect(cli(['init', 'Board', '--arduino', '--display', SETUP], cwd).code).toBe(0);
+    const validate = cli(['validate', '--json'], join(cwd, 'Board'));
+    expect(validate.code).toBe(0);
+    expect(validate.stderr).toBe('Using the U8G2GL project in src/u8g2gl/ (there is no u8g2gl.xml here).\n');
+    // stdout stays one JSON object.
+    expect((JSON.parse(validate.stdout) as { errors: number }).errors).toBe(0);
+  });
+
+  it('generate writes into src/u8g2gl/generated/', () => {
+    const cwd = makeTempDir('init-cli');
+    cli(['init', 'board', '--platformio', '--display', SETUP], cwd);
+    expect(cli(['generate'], join(cwd, 'board')).code).toBe(0);
+    expect(existsSync(join(cwd, 'board', 'src', 'u8g2gl', 'generated', 'ui.hpp'))).toBe(true);
+  });
+
+  it('an explicit path always wins, and says nothing', () => {
+    const cwd = makeTempDir('init-cli');
+    cli(['init', 'Board', '--arduino', '--display', SETUP], cwd);
+    const validate = cli(['validate', '.'], join(cwd, 'Board'));
+    expect(validate.code).not.toBe(0);
+    expect(validate.stderr + validate.stdout).not.toContain('Using the U8G2GL project');
+  });
+
+  it('a folder with its own u8g2gl.xml is the project, with no line', () => {
+    const cwd = makeTempDir('init-cli');
+    cli(['init', 'p', '--display', SETUP], cwd);
+    const validate = cli(['validate'], join(cwd, 'p'));
+    expect(validate.code).toBe(0);
+    expect(validate.stderr).toBe('');
+  });
+
+  it('--arduino and --platformio together are a usage error', () => {
+    const cwd = makeTempDir('init-cli');
+    const both = cli(['init', 'b', '--arduino', '--platformio'], cwd);
+    expect(both.code).toBe(2);
+    expect(both.stderr).toContain('--arduino and --platformio cannot be used together');
+    expect(existsSync(join(cwd, 'b'))).toBe(false);
+  });
+});

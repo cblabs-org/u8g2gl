@@ -6,8 +6,8 @@
 
 #include "ui.hpp"
 
+#include "../widgets/wd_tally/wd_tally.hpp"
 #include "binding/u8g2gl_rows.h"
-#include "wd_tally.hpp"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static wd_tally ui_obj_tally;  // 0

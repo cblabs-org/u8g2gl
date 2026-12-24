@@ -35,10 +35,10 @@ demo-first launch.
 
 | WO | Topic | Status |
 |---|---|---|
-| H1 | Bootstrap layer | Approved; work order written ([WORKORDERS-H-1-H1.md](WORKORDERS-H-1-H1.md)) |
-| H1b | Cost control and the kill switch | Approved |
-| H2 | Workload layer | Approved |
-| H3 | Static designer build | Approved; work order written ([WORKORDERS-H-1-H3.md](WORKORDERS-H-1-H3.md)) |
+| H1 | Bootstrap layer | In progress, worker in `../U8G2GL-h1wo1` ([WORKORDERS-H-1-H1.md](WORKORDERS-H-1-H1.md)) |
+| H1b | Cost control and the kill switch | Approved; work order written ([WORKORDERS-H-1-H1b.md](WORKORDERS-H-1-H1b.md)); starts after H1 merges |
+| H2 | Workload layer | Approved; work order written ([WORKORDERS-H-1-H2.md](WORKORDERS-H-1-H2.md)); starts after H1 merges |
+| H3 | Static designer build | In progress, worker in `../U8G2GL-h1wo3` ([WORKORDERS-H-1-H3.md](WORKORDERS-H-1-H3.md)) |
 | H4 | Demo mode | Approved |
 | H4b | Events, demo half | Approved |
 | H5 | Releases and deploy workflows | Approved |
@@ -55,3 +55,4 @@ demo-first launch.
 |---|---|
 | 2026-12-23 | Plan drafted after the owner's "Yes, draft H-1". The design's references to work orders updated to the plan's numbers (notice to H9a, tutorials to H9b), and two stale lines fixed (§8.4's Q17 row, §13.6's project names). |
 | 2026-12-23 | **Owner approved the decomposition.** Asked "Do you approve the H-1 plan as drafted, including the CI downloads, deploy workflows, new folders and demo-first launch?", the owner replied, verbatim: "approved". |
+| 2026-12-24 | H1 and H3 workers started from main @ `164d35fb`. Work orders H1b and H2 written; both start after H1 merges and can then run side by side (H1b in `infra/bootstrap/` and `services/`, H2 in `infra/workload/`). |

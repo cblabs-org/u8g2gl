@@ -7,13 +7,15 @@
  * SPDX-License-Identifier: MIT
  *
  * File: test/snippet_compile/ui_stub.cpp
- * Purpose: Defines the two generated functions the stub ui.hpp declares, so
- *          the snippets link. Their behaviour is not under test here — the
+ * Purpose: Defines what the stub ui.hpp declares, the two generated functions
+ *          and the first screen, and the Arduino clock, so the snippets link
+ *          against the real runtime. Their behaviour is not under test here — the
  *          generated ui_display_matches() is tested by the generated fixture —
  *          only that a snippet's calls resolve against the real U8G2 class.
  *
  * Description: ui_display_matches() compares against the SSD1322 the first
- *              snippet constructs; ui_init() does nothing.
+ *              snippet constructs; ui_init() does nothing; ui_screen_main
+ *              is an empty screen; millis() is always 0.
  */
 #include <U8g2lib.h>
 
@@ -27,3 +29,8 @@ bool ui_display_matches(U8G2& display) {
 }
 
 void ui_init() {}
+
+u8g2gl_screen ui_screen_main{};
+
+// The Arduino clock the snippets' tick callback reads (test/snippet_compile/Arduino.h).
+unsigned long millis() { return 0; }

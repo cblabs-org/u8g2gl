@@ -146,7 +146,7 @@ export async function buildEditorWasm(options: EditorWasmBuildOptions): Promise<
   // --- Step 2: Flags and framework caches, shared with the test run (compile-units.ts) ---
   const framework = readFrameworkSources(options.frameworkRoot);
   const setup = frameworkBuildSetup(framework, toolchain, cacheRoot, join(prepared.generatedDir, 'u8g2gl_generated_config.h'));
-  const projectFlags = setup.projectFlags(true, [prepared.generatedDir, ...prepared.widgetDirs]);
+  const projectFlags = setup.projectFlags(true);
 
   // --- Step 3: The build-hash unit, so the Wasm can say which inputs it is ---
   const hashUnit = join(prepared.dir, 'ui_editor_build_hash.cpp');
