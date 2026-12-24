@@ -80,6 +80,7 @@ where people will see it, not in small print.
 | Landing hero, under the buttons | "Built on **U8g2** by **Oli Kraus**" |
 | Landing page, a section of its own | The full credit and a button to U8g2 ([the wording](landing-page-plan.md#6-built-on-u8g2)) |
 | Every footer | "Built on U8g2 by Oli Kraus" |
+| The repository's README | Under the picture, and a section of its own |
 | Tutorial 1, in its introduction | One sentence with the link |
 
 - "U8g2" links to `https://github.com/olikraus/u8g2`, "Oli Kraus" to
@@ -236,7 +237,8 @@ pixels belong to the wordmark and to screens.
 - Use a real frame from the runtime. Never mock one up in an image editor or set
   it in a pixel font. `screens/` holds four at one image pixel per display pixel,
   drawn by the runtime with U8g2. (`mock-boot.png` is the exception: it was drawn
-  for the mock-up and must not ship.)
+  for the mock-up and must not ship. `readme-board.png` is the board at 6× in its
+  bezel, for GitHub, where `pixelated` isn't available.)
 - **No clipped letters.** Check the tails of *g*, *j*, *p*, *q*, *y* and the comma.
   Today a label must be **at least 1 pixel taller than its font**, because the
   runtime draws text 1 pixel low: at exactly the font's height the last row is
