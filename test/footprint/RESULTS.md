@@ -4,8 +4,9 @@ Raw sizes from the reference builds in this folder ([README.md](README.md)),
 then (M-1 WO2, [Attribution](#attribution-m-1-wo2)) every byte U8G2GL adds put
 on one of design_spec §18's lines, from the linker maps.
 
-Measured 2026-12-24 on the M-2 WO1 change, which gives a label that scrolls a
-class of its own. Runtime 0.29.4, CLI 0.47.7, schema 0.7, U8G2 2.36.18
+Measured 2026-12-24 on the M-2 WO2 change, which links rounded shapes, focus and
+timers only where they are used, and keeps the constant part of each screen in
+flash. Runtime 0.29.5, CLI 0.47.9, schema 0.7, U8G2 2.36.18
 (`extern/u8g2`). The first figures here were runtime 0.26.0's, of 2026-12-18.
 
 ## How to read the tables
@@ -31,10 +32,10 @@ class of its own. Runtime 0.29.4, CLI 0.47.7, schema 0.7, U8G2 2.36.18
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | `esp32dev_baseline_ssd1306` | 1028 | 63971 | 158855 | 64848 | 17091 | 7672 | 1 | **305793** | **24764** | — | — | — |
 | `esp32dev_baseline_ssd1322` | 1028 | 63971 | 161483 | 65104 | 17091 | 8728 | 1 | **308677** | **25820** | — | — | — |
-| `esp32dev_smoke` | 1028 | 64235 | 167691 | 65448 | 17187 | 7800 | 1 | **315589** | **24988** | +9796 | +224 | baseline_ssd1306 |
-| `esp32dev_departures` | 1028 | 64235 | 176223 | 66044 | 18019 | 9968 | 1 | **325549** | **27988** | +16872 | +2168 | baseline_ssd1322 |
-| `esp32dev_settings` | 1028 | 64235 | 175963 | 66268 | 18099 | 7936 | 1 | **325593** | **26036** | +19800 | +1272 | baseline_ssd1306 |
-| `esp32dev_hybrid` | 1028 | 64235 | 170579 | 65568 | 17667 | 7888 | 1 | **319077** | **25556** | +13284 | +792 | baseline_ssd1306 |
+| `esp32dev_smoke` | 1028 | 64235 | 165179 | 65436 | 17139 | 7792 | 1 | **313017** | **24932** | +7224 | +168 | baseline_ssd1306 |
+| `esp32dev_departures` | 1028 | 64235 | 173999 | 66048 | 17971 | 9960 | 1 | **323281** | **27932** | +14604 | +2112 | baseline_ssd1322 |
+| `esp32dev_settings` | 1028 | 64235 | 175775 | 66448 | 17971 | 7928 | 1 | **325457** | **25900** | +19664 | +1136 | baseline_ssd1306 |
+| `esp32dev_hybrid` | 1028 | 64235 | 168287 | 65572 | 17635 | 7880 | 1 | **316757** | **25516** | +10964 | +752 | baseline_ssd1306 |
 
 ## ESP32-C3 (`esp32c3`)
 
@@ -42,10 +43,10 @@ class of its own. Runtime 0.29.4, CLI 0.47.7, schema 0.7, U8G2 2.36.18
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | `esp32c3_baseline_ssd1306` | 0 | 57586 | 194958 | 70156 | 7968 | 8344 | 0 | **330668** | **16312** | — | — | — |
 | `esp32c3_baseline_ssd1322` | 0 | 57586 | 197928 | 70444 | 7968 | 9400 | 0 | **333926** | **17368** | — | — | — |
-| `esp32c3_smoke` | 0 | 57586 | 204422 | 70704 | 8072 | 8480 | 0 | **340784** | **16552** | +10116 | +240 | baseline_ssd1306 |
-| `esp32c3_departures` | 0 | 57614 | 213448 | 71308 | 8904 | 10632 | 0 | **351274** | **19536** | +17348 | +2168 | baseline_ssd1322 |
-| `esp32c3_settings` | 0 | 57626 | 213050 | 71484 | 8976 | 8608 | 0 | **351136** | **17584** | +20468 | +1272 | baseline_ssd1306 |
-| `esp32c3_hybrid` | 0 | 57598 | 207582 | 70820 | 8560 | 8552 | 0 | **344560** | **17112** | +13892 | +800 | baseline_ssd1306 |
+| `esp32c3_smoke` | 0 | 57586 | 201708 | 70712 | 8032 | 8472 | 0 | **338038** | **16504** | +7370 | +192 | baseline_ssd1306 |
+| `esp32c3_departures` | 0 | 57606 | 210920 | 71316 | 8864 | 10632 | 0 | **348706** | **19496** | +14780 | +2128 | baseline_ssd1322 |
+| `esp32c3_settings` | 0 | 57602 | 212936 | 71652 | 8856 | 8600 | 0 | **351046** | **17456** | +20378 | +1144 | baseline_ssd1306 |
+| `esp32c3_hybrid` | 0 | 57598 | 204862 | 70820 | 8520 | 8552 | 0 | **341800** | **17072** | +11132 | +760 | baseline_ssd1306 |
 
 ## RP2040 (`pico`)
 
@@ -53,47 +54,43 @@ class of its own. Runtime 0.29.4, CLI 0.47.7, schema 0.7, U8G2 2.36.18
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | `pico_baseline_ssd1306` | 256 | 40484 | 2172 | 0 | 4512 | 5712 | **47424** | **10224** | — | — | — |
 | `pico_baseline_ssd1322` | 256 | 40548 | 2208 | 0 | 4512 | 6764 | **47524** | **11276** | — | — | — |
-| `pico_smoke` | 256 | 49560 | 2640 | 0 | 4608 | 5824 | **57064** | **10432** | +9640 | +208 | baseline_ssd1306 |
-| `pico_departures` | 256 | 54644 | 2904 | 0 | 5440 | 7996 | **63244** | **13436** | +15720 | +2160 | baseline_ssd1322 |
-| `pico_settings` | 256 | 56640 | 3224 | 0 | 5520 | 5956 | **65640** | **11476** | +18216 | +1252 | baseline_ssd1306 |
-| `pico_hybrid` | 256 | 52028 | 2620 | 0 | 5088 | 5916 | **59992** | **11004** | +12568 | +780 | baseline_ssd1306 |
+| `pico_smoke` | 256 | 47600 | 2676 | 0 | 4560 | 5824 | **55092** | **10384** | +7668 | +160 | baseline_ssd1306 |
+| `pico_departures` | 256 | 52796 | 2940 | 0 | 5392 | 7996 | **61384** | **13388** | +13860 | +2112 | baseline_ssd1322 |
+| `pico_settings` | 256 | 56416 | 3392 | 0 | 5392 | 5956 | **65456** | **11348** | +18032 | +1124 | baseline_ssd1306 |
+| `pico_hybrid` | 256 | 50068 | 2656 | 0 | 5056 | 5916 | **58036** | **10972** | +10612 | +748 | baseline_ssd1306 |
 
-## Against runtime 0.29.2
+## Against runtime 0.29.4
 
-The figures committed here before. **This includes two changes:** 0.29.3, which
-draws text one row higher (#151), and 0.29.4, the label split. The six
-baselines did not move.
-
-| | RAM: ESP32 | ESP32-C3 | RP2040 | Flash: ESP32 | ESP32-C3 | RP2040 |
-|---|---:|---:|---:|---:|---:|---:|
-| smoke | -16 | -16 | -16 | -1808 | -1896 | -1648 |
-| departures | -208 | -208 | -208 | -12 | -110 | -56 |
-| settings | -128 | -128 | -128 | +68 | -14 | +16 |
-| hybrid | -112 | -112 | -112 | +76 | +40 | +36 |
-
-### The label split alone: 0.29.4 against 0.29.3
-
-0.29.3 is `origin/main` at `7548ca12`, built the same day with the same
-toolchains. Its text change took 24 to 56 B of flash off every scenario, and no
-RAM, so every byte of RAM saved is the split's.
+The figures committed here before, of the M-2 WO1 change. The six baselines did
+not move.
 
 | | RAM: ESP32 | ESP32-C3 | RP2040 | Flash: ESP32 | ESP32-C3 | RP2040 |
 |---|---:|---:|---:|---:|---:|---:|
-| smoke | -16 | -16 | -16 | -1784 | -1852 | -1612 |
-| departures | -208 | -208 | -208 | +12 | -62 | -20 |
-| settings | -128 | -128 | -128 | +120 | +32 | +60 |
-| hybrid | -112 | -112 | -112 | +120 | +96 | +84 |
+| smoke | -56 | -48 | -48 | -2572 | -2746 | -1972 |
+| departures | -56 | -40 | -48 | -2268 | -2568 | -1860 |
+| settings | -136 | -128 | -128 | -136 | -90 | -184 |
+| hybrid | -40 | -40 | -32 | -2320 | -2760 | -1956 |
 
-- **A design that scrolls nothing (smoke) links no scrolling code**, which saves
-  1.6 to 1.9 KB of flash: the marquee, and the runtime and U8G2 code only it
-  called. No symbol of `u8g2gl_scroll_label` is in its firmware.
-- **A design with both kinds of label pays for two classes, so its flash can
-  rise**: by 12 to 120 B in 7 of these 9 builds. The scroll label has a virtual
-  table (72 B), destructors and overrides of its own beside the plain label's.
-  This is the accepted price of the split.
-- **RAM falls in every scenario:** 16 B for each label that does not scroll, from
-  68 to 52 B. One that scrolls is still 68 B. The saving is in flash too, since
-  objects are constant-initialised, and the flash figures above already include it.
+- **RAM falls in every scenario.** Each screen's `u8g2gl_screen` is 8 B, from
+  48: the rest is a constant, 36 B of flash, or 56 with a focus ring's
+  `u8g2gl_screen_input`. Settings has three screens. The other changes are the
+  timers' statics, down from 9 B to the one 4 B pointer, and the 4 B pointer to
+  the rounded drawing. Section alignment moves the rest.
+- **A design with no radius and no focus ring (smoke, departures, hybrid) links
+  neither**, nor any timer code: 1.9 to 2.8 KB less flash. Its firmware has
+  none of `u8g2_DrawRBox`, `u8g2_DrawRFrame`, U8G2's circle and disc code,
+  `u8g2gl_focus_enter()`, `u8g2gl_focus_leave()` or `u8g2gl_timer_handler()`.
+- **Settings has a focus ring and a switch, whose track is rounded**, so it
+  still links both and saves only the timers and part of the screens' records.
+  No scenario here uses a timer.
+- **The constants are in flash on all three boards.** The linker maps put
+  `ui_screen_main_desc` and `ui_screen_main_input` in `.flash.rodata` at
+  0x3f40… (ESP32) and 0x3c04… (ESP32-C3), and in `.rodata` at 0x1001…
+  (RP2040), which are flash addresses.
+- **`origin/main` was also built the same day**, in `tmp/before/`. Its flash was
+  up to 16 B above the figures compared with here, because `assert()` stores the
+  source file's full path and that folder's is longer. Compare builds made in
+  the same folder.
 
 ## Versions
 
@@ -196,7 +193,8 @@ would change. `--markdown` prints the tables below.
   - `ui_style_*` → styles
   - `ui_rows_*` → collection storage
   - `ui_binding_pool` → binding pool
-  - `ui_screen_*` → screen descriptors
+  - `ui_screen_*` → screen descriptors (the 8 B in RAM; the constant
+    `ui_screen_*_desc` and `ui_screen_*_input` are generated code)
   - Generated functions and constant tables → generated code
 - **Subjects are split** using the template arguments in the generated `ui.hpp`
   (`u8g2gl_subject.h`):
@@ -210,7 +208,7 @@ would change. `--markdown` prints the tables below.
   come out with the same state size, and on all three boards it does
   (string 15 B, int 12 B, bool 8 B, time 12 B).
 - **Initialised data is counted twice, as PlatformIO counts it:** in RAM, and
-  as its initial image in flash. Element objects, screen descriptors and styles
+  as its initial image in flash. Element objects, screens and styles
   are constant-initialised into `.data`, so each costs its size in flash too.
   That flash line is **RAM initial values (.data)**.
 - **Merged strings and constants are measured, not apportioned.** The map
@@ -240,23 +238,23 @@ Bytes. A line absent from a board's table is zero in every scenario.
 
 | line | smoke | departures | settings | hybrid |
 |---|---:|---:|---:|---:|
-| runtime core | 5318 | 6284 | 7169 | 5612 |
+| runtime core | 4389 | 5513 | 7058 | 4677 |
 | custom element class: wd_zone_list | 0 | 0 | 0 | 638 |
-| element class: u8g2gl_button | 0 | 0 | 657 | 0 |
+| element class: u8g2gl_button | 0 | 0 | 666 | 0 |
 | element class: u8g2gl_clock | 0 | 1464 | 0 | 0 |
 | element class: u8g2gl_label | 954 | 997 | 1009 | 1009 |
-| element class: u8g2gl_progress_bar | 0 | 0 | 945 | 0 |
+| element class: u8g2gl_progress_bar | 0 | 0 | 933 | 0 |
 | element class: u8g2gl_scroll_label | 0 | 1294 | 1294 | 1316 |
 | element class: u8g2gl_switch | 0 | 0 | 491 | 0 |
-| element draw functions (u8g2gl_draw.cpp) | 156 | 192 | 461 | 156 |
-| generated code | 340 | 1812 | 2131 | 1025 |
-| RAM initial values (.data) | 100 | 932 | 1008 | 588 |
-| unattributed: U8G2 library code | 1811 | 2051 | 2603 | 1892 |
-| unattributed: toolchain and framework | 656 | 1319 | 1267 | 787 |
+| element draw functions (u8g2gl_draw.cpp) | 113 | 149 | 418 | 113 |
+| generated code | 376 | 1848 | 2299 | 1061 |
+| RAM initial values (.data) | 60 | 892 | 888 | 548 |
+| unattributed: U8G2 library code | 559 | 823 | 2603 | 640 |
+| unattributed: toolchain and framework | 344 | 1111 | 1235 | 703 |
 | unattributed: application (main.cpp) | 1 | 1 | 38 | 1 |
 | unattributed: merged strings and constants | 249 | 260 | 395 | 16 |
-| unattributed: alignment and padding | 211 | 266 | 332 | 244 |
-| **Δ (measured)** | **9796** | **16872** | **19800** | **13284** |
+| unattributed: alignment and padding | 179 | 252 | 337 | 242 |
+| **Δ (measured)** | **7224** | **14604** | **19664** | **10964** |
 
 #### `esp32dev` — RAM
 
@@ -269,33 +267,33 @@ Bytes. A line absent from a board's table is zero in every scenario.
 | styles | 0 | 20 | 40 | 0 |
 | collection storage | 0 | 0 | 0 | 168 |
 | other: subject state | 15 | 222 | 32 | 0 |
-| other: screen descriptors | 48 | 48 | 144 | 48 |
-| other: runtime state | 39 | 39 | 72 | 38 |
+| other: screen descriptors | 8 | 8 | 24 | 8 |
+| other: runtime state | 38 | 38 | 71 | 37 |
 | unattributed: application (main.cpp) | 0 | 0 | 1 | 0 |
-| unattributed: alignment and padding | 9 | 5 | 19 | -2 |
-| **Δ (measured)** | **224** | **2168** | **1272** | **792** |
+| unattributed: alignment and padding | -6 | -10 | 4 | -1 |
+| **Δ (measured)** | **168** | **2112** | **1136** | **752** |
 
 #### `esp32c3` — Flash
 
 | line | smoke | departures | settings | hybrid |
 |---|---:|---:|---:|---:|
-| runtime core | 5827 | 6926 | 7933 | 6142 |
+| runtime core | 4813 | 6094 | 7897 | 5126 |
 | custom element class: wd_zone_list | 0 | 0 | 0 | 736 |
-| element class: u8g2gl_button | 0 | 0 | 684 | 0 |
-| element class: u8g2gl_clock | 0 | 1521 | 0 | 0 |
-| element class: u8g2gl_label | 1136 | 1166 | 1178 | 1178 |
-| element class: u8g2gl_progress_bar | 0 | 0 | 1014 | 0 |
-| element class: u8g2gl_scroll_label | 0 | 1339 | 1339 | 1351 |
+| element class: u8g2gl_button | 0 | 0 | 692 | 0 |
+| element class: u8g2gl_clock | 0 | 1519 | 0 | 0 |
+| element class: u8g2gl_label | 1130 | 1166 | 1178 | 1172 |
+| element class: u8g2gl_progress_bar | 0 | 0 | 1010 | 0 |
+| element class: u8g2gl_scroll_label | 0 | 1339 | 1339 | 1347 |
 | element class: u8g2gl_switch | 0 | 0 | 618 | 0 |
-| element draw functions (u8g2gl_draw.cpp) | 178 | 210 | 412 | 178 |
-| generated code | 392 | 2448 | 2719 | 1336 |
-| RAM initial values (.data) | 100 | 932 | 1008 | 588 |
-| unattributed: U8G2 library code | 2188 | 2474 | 3022 | 2304 |
-| unattributed: toolchain and framework | 52 | 74 | 92 | 64 |
+| element draw functions (u8g2gl_draw.cpp) | 94 | 126 | 330 | 94 |
+| generated code | 428 | 2484 | 2887 | 1372 |
+| RAM initial values (.data) | 60 | 892 | 888 | 548 |
+| unattributed: U8G2 library code | 546 | 832 | 3022 | 662 |
+| unattributed: toolchain and framework | 52 | 66 | 68 | 64 |
 | unattributed: application (main.cpp) | -24 | -24 | 18 | -24 |
 | unattributed: merged strings and constants | 260 | 276 | 424 | 28 |
-| unattributed: alignment and padding | 7 | 6 | 7 | 11 |
-| **Δ (measured)** | **10116** | **17348** | **20468** | **13892** |
+| unattributed: alignment and padding | 11 | 10 | 7 | 7 |
+| **Δ (measured)** | **7370** | **14780** | **20378** | **11132** |
 
 #### `esp32c3` — RAM
 
@@ -308,33 +306,33 @@ Bytes. A line absent from a board's table is zero in every scenario.
 | styles | 0 | 20 | 40 | 0 |
 | collection storage | 0 | 0 | 0 | 168 |
 | other: subject state | 15 | 222 | 32 | 0 |
-| other: screen descriptors | 48 | 48 | 144 | 48 |
-| other: runtime state | 39 | 39 | 72 | 38 |
+| other: screen descriptors | 8 | 8 | 24 | 8 |
+| other: runtime state | 38 | 38 | 71 | 37 |
 | unattributed: application (main.cpp) | 0 | 0 | 1 | 0 |
-| unattributed: alignment and padding | 25 | 5 | 19 | 6 |
-| **Δ (measured)** | **240** | **2168** | **1272** | **800** |
+| unattributed: alignment and padding | 18 | 6 | 12 | 7 |
+| **Δ (measured)** | **192** | **2128** | **1144** | **760** |
 
 #### `pico` — Flash
 
 | line | smoke | departures | settings | hybrid |
 |---|---:|---:|---:|---:|
-| runtime core | 4712 | 5570 | 6396 | 4936 |
+| runtime core | 3990 | 4948 | 6242 | 4214 |
 | custom element class: wd_zone_list | 0 | 0 | 0 | 592 |
-| element class: u8g2gl_button | 0 | 0 | 614 | 0 |
+| element class: u8g2gl_button | 0 | 0 | 620 | 0 |
 | element class: u8g2gl_clock | 0 | 1284 | 0 | 0 |
 | element class: u8g2gl_label | 888 | 920 | 930 | 930 |
-| element class: u8g2gl_progress_bar | 0 | 0 | 836 | 0 |
+| element class: u8g2gl_progress_bar | 0 | 0 | 832 | 0 |
 | element class: u8g2gl_scroll_label | 0 | 1254 | 1254 | 1262 |
 | element class: u8g2gl_switch | 0 | 0 | 512 | 0 |
-| element draw functions (u8g2gl_draw.cpp) | 192 | 220 | 418 | 192 |
-| generated code | 261 | 1808 | 1854 | 933 |
-| RAM initial values (.data) | 100 | 932 | 1008 | 588 |
-| unattributed: U8G2 library code | 1668 | 1896 | 2388 | 1756 |
+| element draw functions (u8g2gl_draw.cpp) | 120 | 148 | 346 | 120 |
+| generated code | 297 | 1844 | 2022 | 969 |
+| RAM initial values (.data) | 60 | 892 | 888 | 548 |
+| unattributed: U8G2 library code | 502 | 742 | 2388 | 590 |
 | unattributed: toolchain and framework | 1496 | 1496 | 1496 | 1360 |
 | unattributed: application (main.cpp) | 0 | 0 | 22 | 0 |
 | unattributed: merged strings and constants | 313 | 326 | 459 | 17 |
-| unattributed: alignment and padding | 10 | 14 | 29 | 2 |
-| **Δ (measured)** | **9640** | **15720** | **18216** | **12568** |
+| unattributed: alignment and padding | 2 | 6 | 21 | 10 |
+| **Δ (measured)** | **7668** | **13860** | **18032** | **10612** |
 
 #### `pico` — RAM
 
@@ -347,61 +345,54 @@ Bytes. A line absent from a board's table is zero in every scenario.
 | styles | 0 | 20 | 40 | 0 |
 | collection storage | 0 | 0 | 0 | 168 |
 | other: subject state | 15 | 222 | 32 | 0 |
-| other: screen descriptors | 48 | 48 | 144 | 48 |
-| other: runtime state | 39 | 39 | 72 | 38 |
+| other: screen descriptors | 8 | 8 | 24 | 8 |
+| other: runtime state | 38 | 38 | 71 | 37 |
 | unattributed: application (main.cpp) | 0 | 0 | 1 | 0 |
-| unattributed: alignment and padding | -7 | -3 | -1 | -14 |
-| **Δ (measured)** | **208** | **2160** | **1252** | **780** |
+| unattributed: alignment and padding | -14 | -10 | -8 | -5 |
+| **Δ (measured)** | **160** | **2112** | **1124** | **748** |
 
-### Why one label costs ~10 KB
+### Why one label costs ~7 KB
 
-Smoke (one label bound to one string subject) adds 9.8 KB on ESP32, 10.1 KB on
-ESP32-C3 and 9.6 KB on RP2040. design_spec §18's indicative example suggests
+Smoke (one label bound to one string subject) adds 7.2 KB on ESP32, 7.4 KB on
+ESP32-C3 and 7.7 KB on RP2040. design_spec §18's indicative example suggests
 about 6 KB (runtime core 3.2 KB plus widgets 2.8 KB). The attribution explains
 the gap.
 
-**About 95% is fixed cost**, paid once per firmware (or once per element class
-used). Only about 0.4 KB is per-use (ESP32: generated code 340 B plus the RAM
-initial values 100 B):
+**About 94% is fixed cost**, paid once per firmware (or once per element class
+used). Only about 0.4 KB is per-use (ESP32: generated code 376 B plus the RAM
+initial values 60 B):
 
 | Smoke, flash | ESP32 | ESP32-C3 | RP2040 | cost |
 |---|---:|---:|---:|---|
-| runtime core | 5318 | 5827 | 4712 | fixed |
-| element class: u8g2gl_label | 954 | 1136 | 888 | fixed, per class |
-| element draw functions | 156 | 178 | 192 | fixed |
-| **U8G2GL's own code** | **6428** | **7141** | **5792** | |
-| U8G2 code only U8G2GL calls | 1811 | 2188 | 1668 | fixed |
-| toolchain and framework | 656 | 52 | 1496 | fixed |
+| runtime core | 4389 | 4813 | 3990 | fixed |
+| element class: u8g2gl_label | 954 | 1130 | 888 | fixed, per class |
+| element draw functions | 113 | 94 | 120 | fixed |
+| **U8G2GL's own code** | **5456** | **6037** | **4998** | |
+| U8G2 code only U8G2GL calls | 559 | 546 | 502 | fixed |
+| toolchain and framework | 344 | 52 | 1496 | fixed |
 | merged strings and constants | 249 | 260 | 313 | mostly fixed |
-| generated code + RAM initial values | 440 | 492 | 361 | per use |
-| application, padding | 212 | -17 | 10 | — |
+| generated code + RAM initial values | 436 | 488 | 357 | per use |
+| application, padding | 180 | -13 | 2 | — |
 
-1. **U8G2GL's own code is 5.8–7.1 KB**, against §18's 6 KB. The runtime core
-   alone is 4.7–5.8 KB. By source file (ESP32):
-   - `u8g2gl_obj.cpp` 2037 B;
-   - `u8g2gl_core.cpp` 1132 B;
+1. **U8G2GL's own code is 5.0–6.0 KB**, against §18's 6 KB. The runtime core
+   alone is 4.0–4.8 KB. By source file (ESP32):
+   - `u8g2gl_obj.cpp` 1905 B;
+   - `u8g2gl_core.cpp` 1176 B;
    - `u8g2gl_tree.cpp` 702 B;
-   - `u8g2gl_input.cpp` 307 B;
-   - `u8g2gl_style.cpp` 328 B;
    - `u8g2gl_subject.cpp` 302 B;
-   - `u8g2gl_timer.cpp` 198 B.
+   - `u8g2gl_style.cpp` 37 B.
 
-   Input focus and timers are linked though smoke uses neither: `ui_handler()`
-   runs the timers, and screen activation manages focus.
+   Nothing of `u8g2gl_input.cpp` or `u8g2gl_timer.cpp` is linked. Until runtime
+   0.29.5 smoke carried 307 B and 198 B of them, though it uses neither.
 2. **The label class is 0.9–1.1 KB**, and draws, aligns and shortens text. It was
    about 2 KB until runtime 0.29.4, when scrolling, which smoke does not use,
    moved to `u8g2gl_scroll_label` (about 1.3 KB, linked only by a design that
    scrolls a label).
-3. **U8G2 code that only U8G2GL calls (1.7–2.2 KB)** has no line in §18 at
-   all:
-   - rounded boxes and frames (`u8g2_DrawRBox`, `u8g2_DrawRFrame`), and the
-     circle and disc code they draw corners with: about 1.1–1.2 KB, or
-     1.3 KB with the plain box and frame (ESP32, RP2040). Every
-     project pays them: the style-border outline (`draw_style_outline()` →
-     `u8g2gl_draw_frame()`) and the style background (`u8g2gl_obj` →
-     `u8g2gl_draw_box()`) call the rounded variants, though smoke has no border
-     and no radius;
-   - UTF-8 text (`u8x8_utf8_next`, `u8g2_DrawUTF8`) and clip windows.
+3. **U8G2 code that only U8G2GL calls (about 0.55 KB)** has no line in §18 at
+   all: UTF-8 text (`u8x8_utf8_next`, `u8g2_DrawUTF8`), the plain box and frame
+   and clip windows. It was 1.7–2.2 KB until runtime 0.29.5, when the rounded
+   boxes and the circle code they draw corners with became the cost of setting a
+   radius.
 4. **The toolchain line depends on the board.**
    - On RP2040 (1.5 KB) it is almost all newlib's `snprintf` (`nano-svfprintf`
      1136 B, `snprintf` 192 B). The only caller is `u8g2gl_obj::bound_text()`,
@@ -413,12 +404,12 @@ initial values 100 B):
    - On ESP32 and ESP32-C3 the framework baseline already links printf and
      assert, so they cost nothing more there.
 
-**RAM is per-use and small, as §18 expects.** Smoke adds 208–240 B:
+**RAM is per-use and small, as §18 expects.** Smoke adds 160–192 B:
 - the label object, 52 B (the size probes' figure);
-- the screen descriptor, 48 B;
+- the screen, 8 B;
 - the binding pool, 20 B;
 - the subject, 56 B: 8 B slot, 33 B string storage, 15 B state;
-- runtime state, 39 B.
+- runtime state, 38 B.
 
 Element objects scale with the screen. Departures' 18 element objects are
 920 B of RAM, and because they are constant-initialised into `.data`, 920 B of
@@ -434,40 +425,40 @@ use" means it grows with screens and elements.
 | # | symbol | bytes | line | cost |
 |---:|---|---:|---|---|
 | 1 | `u8g2gl_content_clip(u8g2gl_obj const* const*, unsigned char const*, unsigned char)` | 310 | runtime core | fixed |
-| 2 | `u8g2_DrawRFrame` | 258 | unattributed: U8G2 library code | fixed |
-| 3 | `u8g2_DrawRBox` | 247 | unattributed: U8G2 library code | fixed |
-| 4 | `ui_handler(U8G2&)` | 243 | runtime core | fixed |
-| 5 | `u8g2gl_obj::carry_descendants(long, long)` | 237 | runtime core | fixed |
-| 6 | `u8g2gl_label::render(U8G2&)` | 227 | element class: u8g2gl_label | fixed |
-| 7 | `*fill* (padding)` | 211 | unattributed: alignment and padding | fixed |
-| 8 | `u8g2gl_timer_handler(unsigned long)` | 198 | runtime core | fixed |
-| 9 | `u8g2_draw_disc_section` | 187 | unattributed: U8G2 library code | fixed |
-| 10 | `u8g2gl_render_object(U8G2&, u8g2gl_obj* const*, unsigned char const*, unsigned char)` | 187 | runtime core | fixed |
-| 11 | `u8g2gl_obj::offer_child_event(u8g2gl_trigger_t)` | 186 | runtime core | fixed |
-| 12 | `u8g2gl_effective_clip(u8g2gl_obj const* const*, unsigned char const*, unsigned char)` | 183 | runtime core | fixed |
-| 13 | `u8x8_utf8_next` | 170 | unattributed: U8G2 library code | fixed |
-| 14 | `u8g2_draw_circle_section` | 159 | unattributed: U8G2 library code | fixed |
-| 15 | `u8g2gl_state_saver::~u8g2gl_state_saver()` | 154 | runtime core | fixed |
+| 2 | `ui_handler(U8G2&)` | 258 | runtime core | fixed |
+| 3 | `u8g2gl_obj::carry_descendants(long, long)` | 241 | runtime core | fixed |
+| 4 | `u8g2gl_label::render(U8G2&)` | 227 | element class: u8g2gl_label | fixed |
+| 5 | `u8g2gl_render_object(U8G2&, u8g2gl_obj* const*, unsigned char const*, unsigned char)` | 191 | runtime core | fixed |
+| 6 | `u8g2gl_obj::offer_child_event(u8g2gl_trigger_t)` | 186 | runtime core | fixed |
+| 7 | `u8g2gl_effective_clip(u8g2gl_obj const* const*, unsigned char const*, unsigned char)` | 183 | runtime core | fixed |
+| 8 | `*fill* (padding)` | 179 | unattributed: alignment and padding | fixed |
+| 9 | `u8x8_utf8_next` | 170 | unattributed: U8G2 library code | fixed |
+| 10 | `u8g2gl_state_saver::~u8g2gl_state_saver()` | 154 | runtime core | fixed |
+| 11 | `u8g2gl_label::render_dots(U8G2&, char const*, short)` | 142 | element class: u8g2gl_label | fixed |
+| 12 | `u8g2gl_rect_intersect(u8g2gl_rect const&, u8g2gl_rect const&)` | 138 | runtime core | fixed |
+| 13 | `u8g2gl_set_binding_pool(u8g2gl_binding_slot*, unsigned int, unsigned char)` | 137 | runtime core | fixed |
+| 14 | `u8g2_DrawFrame` | 122 | unattributed: U8G2 library code | fixed |
+| 15 | `u8g2gl_obj::set_coords(short, short, short, short)` | 117 | runtime core | fixed |
 
 #### `esp32c3` — top 15 symbols U8G2GL adds (smoke)
 
 | # | symbol | bytes | line | cost |
 |---:|---|---:|---|---|
-| 1 | `u8g2_DrawRFrame` | 338 | unattributed: U8G2 library code | fixed |
-| 2 | `u8g2gl_content_clip(u8g2gl_obj const* const*, unsigned char const*, unsigned char)` | 322 | runtime core | fixed |
-| 3 | `u8g2_DrawRBox` | 310 | unattributed: U8G2 library code | fixed |
-| 4 | `u8g2_draw_disc_section` | 298 | unattributed: U8G2 library code | fixed |
-| 5 | `u8g2gl_obj::carry_descendants(long, long)` | 270 | runtime core | fixed |
-| 6 | `u8g2_draw_circle_section` | 258 | unattributed: U8G2 library code | fixed |
-| 7 | `u8g2gl_label::render(U8G2&)` | 256 | element class: u8g2gl_label | fixed |
-| 8 | `ui_handler(U8G2&)` | 236 | runtime core | fixed |
-| 9 | `u8g2gl_render_object(U8G2&, u8g2gl_obj* const*, unsigned char const*, unsigned char)` | 214 | runtime core | fixed |
-| 10 | `u8g2gl_obj::offer_child_event(u8g2gl_trigger_t)` | 210 | runtime core | fixed |
-| 11 | `u8g2gl_timer_handler(unsigned long)` | 208 | runtime core | fixed |
-| 12 | `u8g2gl_label::render_dots(U8G2&, char const*, short)` | 202 | element class: u8g2gl_label | fixed |
-| 13 | `u8g2gl_effective_clip(u8g2gl_obj const* const*, unsigned char const*, unsigned char)` | 198 | runtime core | fixed |
-| 14 | `u8g2_DrawCircle` | 192 | unattributed: U8G2 library code | fixed |
-| 15 | `u8g2_DrawDisc` | 192 | unattributed: U8G2 library code | fixed |
+| 1 | `u8g2gl_content_clip(u8g2gl_obj const* const*, unsigned char const*, unsigned char)` | 322 | runtime core | fixed |
+| 2 | `u8g2gl_obj::carry_descendants(long, long)` | 270 | runtime core | fixed |
+| 3 | `u8g2gl_label::render(U8G2&)` | 254 | element class: u8g2gl_label | fixed |
+| 4 | `ui_handler(U8G2&)` | 252 | runtime core | fixed |
+| 5 | `u8g2gl_render_object(U8G2&, u8g2gl_obj* const*, unsigned char const*, unsigned char)` | 214 | runtime core | fixed |
+| 6 | `u8g2gl_obj::offer_child_event(u8g2gl_trigger_t)` | 210 | runtime core | fixed |
+| 7 | `u8g2gl_label::render_dots(U8G2&, char const*, short)` | 202 | element class: u8g2gl_label | fixed |
+| 8 | `u8g2gl_effective_clip(u8g2gl_obj const* const*, unsigned char const*, unsigned char)` | 196 | runtime core | fixed |
+| 9 | `u8g2gl_state_saver::~u8g2gl_state_saver()` | 180 | runtime core | fixed |
+| 10 | `u8g2_DrawFrame` | 172 | unattributed: U8G2 library code | fixed |
+| 11 | `u8g2gl_rect_intersect(u8g2gl_rect const&, u8g2gl_rect const&)` | 170 | runtime core | fixed |
+| 12 | `u8g2gl_label::fit_dots(U8G2&, char const*)` | 168 | element class: u8g2gl_label | fixed |
+| 13 | `u8g2gl_set_binding_pool(u8g2gl_binding_slot*, unsigned int, unsigned char)` | 162 | runtime core | fixed |
+| 14 | `u8x8_utf8_next` | 142 | unattributed: U8G2 library code | fixed |
+| 15 | `u8g2gl_label::draw_text(U8G2&, char const*, short)` | 138 | element class: u8g2gl_label | fixed |
 
 #### `pico` — top 15 symbols U8G2GL adds (smoke)
 
@@ -475,16 +466,16 @@ use" means it grows with screens and elements.
 |---:|---|---:|---|---|
 | 1 | `.text in libc.a(libc_a-nano-svfprintf.o)` | 1136 | unattributed: toolchain and framework | fixed |
 | 2 | `u8g2gl_content_clip(u8g2gl_obj const* const*, unsigned char const*, unsigned char)` | 258 | runtime core | fixed |
-| 3 | `u8g2_DrawRFrame` | 244 | unattributed: U8G2 library code | fixed |
-| 4 | `u8g2_DrawRBox` | 236 | unattributed: U8G2 library code | fixed |
-| 5 | `u8g2gl_obj::carry_descendants(long, long)` | 218 | runtime core | fixed |
-| 6 | `u8g2gl_label::render(U8G2&)` | 214 | element class: u8g2gl_label | fixed |
-| 7 | `.text in libc.a(libc_a-snprintf.o)` | 192 | unattributed: toolchain and framework | fixed |
-| 8 | `u8g2gl_timer_handler(unsigned long)` | 184 | runtime core | fixed |
-| 9 | `u8g2gl_render_object(U8G2&, u8g2gl_obj* const*, unsigned char const*, unsigned char)` | 180 | runtime core | fixed |
-| 10 | `ui_handler(U8G2&)` | 180 | runtime core | fixed |
-| 11 | `u8g2_draw_disc_section` | 178 | unattributed: U8G2 library code | fixed |
-| 12 | `u8g2gl_obj::offer_child_event(u8g2gl_trigger_t)` | 164 | runtime core | fixed |
-| 13 | `u8g2gl_state_saver::~u8g2gl_state_saver()` | 164 | runtime core | fixed |
-| 14 | `u8g2_draw_circle_section` | 154 | unattributed: U8G2 library code | fixed |
-| 15 | `u8g2gl_rect_intersect(u8g2gl_rect const&, u8g2gl_rect const&)` | 148 | runtime core | fixed |
+| 3 | `u8g2gl_obj::carry_descendants(long, long)` | 220 | runtime core | fixed |
+| 4 | `u8g2gl_label::render(U8G2&)` | 214 | element class: u8g2gl_label | fixed |
+| 5 | `ui_handler(U8G2&)` | 196 | runtime core | fixed |
+| 6 | `.text in libc.a(libc_a-snprintf.o)` | 192 | unattributed: toolchain and framework | fixed |
+| 7 | `u8g2gl_render_object(U8G2&, u8g2gl_obj* const*, unsigned char const*, unsigned char)` | 180 | runtime core | fixed |
+| 8 | `u8g2gl_obj::offer_child_event(u8g2gl_trigger_t)` | 164 | runtime core | fixed |
+| 9 | `u8g2gl_state_saver::~u8g2gl_state_saver()` | 164 | runtime core | fixed |
+| 10 | `u8g2gl_rect_intersect(u8g2gl_rect const&, u8g2gl_rect const&)` | 148 | runtime core | fixed |
+| 11 | `u8g2_DrawFrame` | 132 | unattributed: U8G2 library code | fixed |
+| 12 | `u8g2gl_effective_clip(u8g2gl_obj const* const*, unsigned char const*, unsigned char)` | 128 | runtime core | fixed |
+| 13 | `u8x8_utf8_next` | 128 | unattributed: U8G2 library code | fixed |
+| 14 | `u8g2gl_label::fit_dots(U8G2&, char const*)` | 124 | element class: u8g2gl_label | fixed |
+| 15 | `u8g2gl_set_binding_pool(u8g2gl_binding_slot*, unsigned int, unsigned char)` | 124 | runtime core | fixed |
