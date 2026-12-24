@@ -230,7 +230,8 @@ export function formatAgo(ms: number): string {
 export interface RunInputs {
   /**
    * Why this machine cannot build, from the editor-Wasm build's failure code:
-   * `no-emscripten`, `no-source-tree`, or undefined when it can.
+   * `no-emscripten`, `no-source-tree`, `no-project-build` (a host with no
+   * build queue), or undefined when it can.
    */
   readonly cannotBuild: string | undefined;
   /** The editor-Wasm indicator's state (EditorWasmController). */
@@ -273,6 +274,10 @@ export type RunAvailability =
 export function runAvailability(inputs: RunInputs): RunAvailability {
   if (inputs.widgetRefusal !== undefined) {
     return { state: 'unavailable', reason: inputs.widgetRefusal };
+  }
+  // The host builds nothing (editor-wasm-controller.ts's NO_PROJECT_BUILD_CODE).
+  if (inputs.cannotBuild === 'no-project-build') {
+    return { state: 'unavailable', reason: 'this designer cannot run the firmware: Run needs the local designer (npx u8g2gl design)' };
   }
   if (inputs.cannotBuild === 'no-source-tree') {
     return { state: 'unavailable', reason: 'no U8G2GL source tree beside this CLI (an npm install): the test run cannot be built' };

@@ -13,7 +13,8 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { TOOLCHAIN_INSTALL_ROUTE, TOOLCHAIN_ROUTE, ToolchainInstaller } from '../../src/toolchain/toolchain-installer';
+import { ServedHost, TOOLCHAIN_INSTALL_ROUTE, TOOLCHAIN_ROUTE } from '../../src/host/served-host';
+import { ToolchainInstaller } from '../../src/toolchain/toolchain-installer';
 
 /** One request the scripted server received. */
 interface Request {
@@ -63,7 +64,7 @@ function installer(): { readonly controller: ToolchainInstaller; readonly output
   const output: string[] = [];
   const rebuilds: number[] = [];
   const controller = new ToolchainInstaller(
-    { origin: 'http://127.0.0.1:5420', token: 'a'.repeat(64) },
+    new ServedHost({ origin: 'http://127.0.0.1:5420', token: 'a'.repeat(64) }).toolchain,
     (line) => output.push(line),
     () => rebuilds.push(1),
     () => undefined,

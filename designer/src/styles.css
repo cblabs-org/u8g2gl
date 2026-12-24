@@ -252,6 +252,18 @@ button { font: inherit; color: inherit; }
 .toolchain-actions .action { padding: 2px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--info); cursor: pointer; }
 .toolchain-actions .action.primary { color: var(--text); border-color: var(--accent); }
 .status-spacer { flex: 1; }
+/* The hand-off to the local designer (ui/hand-off-screen.tsx, hosting_design §4). */
+.hand-off-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45); }
+.hand-off { max-width: 520px; padding: 14px 16px; background: var(--bg-sunken); border: 1px solid var(--accent); border-radius: 4px; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5); color: var(--text); }
+.hand-off h4 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+.hand-off p { margin: 0 0 8px; color: var(--text-dim); line-height: 1.45; }
+.hand-off-command { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 6px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; }
+.hand-off-command code { flex: 1; font: 12px ui-monospace, Menlo, monospace; }
+.hand-off-actions { display: flex; gap: 6px; justify-content: flex-end; }
+.hand-off .action { padding: 2px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--info); cursor: pointer; }
+.hand-off .action:disabled { color: var(--text-dim); cursor: default; }
+.hand-off .action.primary { color: var(--text); border-color: var(--accent); }
+.hand-off-status { padding: 0; color: var(--info); background: none; border: 0; cursor: pointer; }
 
 /* --- Panels --- */
 .panel-empty { padding: 12px; color: var(--text-dim); }

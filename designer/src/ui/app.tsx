@@ -48,6 +48,7 @@ import { countRender } from '../perf/render-count';
 import { PropertyPanel } from '../panel/property-panel';
 import { SessionBanner } from './session-banner';
 import { MemberGuardDialog } from './member-guard-dialog';
+import { HandOffScreen } from './hand-off-screen';
 import { useUnsavedGuard } from './use-unsaved-guard';
 import { Palette } from '../palette/palette';
 import { FontsView } from '../fonts/fonts-view';
@@ -206,6 +207,7 @@ export function App({ workspace }: { readonly workspace: Workspace }): React.JSX
         </div>
         <MemberGuardDialog />
         <ToolchainInstallDialog />
+        <HandOffScreen />
       </div>
     </WorkspaceContext.Provider>
   );

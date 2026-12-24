@@ -162,12 +162,12 @@ export function Explorer(): React.JSX.Element {
   const [menu, setMenu] = useState<OpenMenu | undefined>(undefined);
   const menuRef = useRef(menu);
   menuRef.current = menu;
-  const actions = useMemo(() => new FileActions(workspace.session, (line) => workspace.log(line)), [workspace]);
+  const actions = useMemo(() => new FileActions(workspace.host.files, (line) => workspace.log(line)), [workspace]);
   const commands = useMemo<EntryCommands>(
     () => ({
       view: (path) => workspace.openFile({ path }),
-      openInEditor: (path) => void actions.openInEditor(path),
-      reveal: (path) => void actions.reveal(path),
+      openInEditor: workspace.host.capabilities.openInEditor ? (path) => void actions.openInEditor(path) : undefined,
+      reveal: workspace.host.capabilities.reveal ? (path) => void actions.reveal(path) : undefined,
       copyPath: (path) => void actions.copyPath(path),
       showAllElements: (path) => workspace.designHidden.showAll(path),
       anyHidden: (path) => workspace.designHidden.namesIn(path).size > 0,

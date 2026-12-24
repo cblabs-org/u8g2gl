@@ -17,6 +17,7 @@
  */
 
 import { expect, test } from '@playwright/test';
+import { ServedHost } from '../../src/host/served-host';
 import { galleryTiles } from '../../src/pipeline/gallery';
 import { runTextPipeline, type TextPipelineResult } from '../../src/pipeline/live-pipeline';
 import { ProjectModelCache } from '../../src/project/project-model';
@@ -69,7 +70,7 @@ function run(choice: FrameChoice | undefined, extra: Readonly<Record<string, str
 // Run's availability for a run, with the gallery shown or not.
 function availability(result: TextPipelineResult, gallery = false): ReturnType<TestRunController['availability']['get']> {
   const target = {
-    session: { origin: 'http://127.0.0.1:1', token: 't'.repeat(64) },
+    host: new ServedHost({ origin: 'http://127.0.0.1:1', token: 't'.repeat(64) }),
     wasmStatus: new Observable<WasmStatus>({ kind: 'current', hash: 'h' }),
     module: new Observable<EditorModule | undefined>(undefined),
     lastRun: new Observable<CompletedRun | undefined>({ result, assets: NO_ASSETS } as unknown as CompletedRun),

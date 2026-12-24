@@ -12,13 +12,13 @@
  *          has to be copied in by hand and its path typed.
  * Description: `FileChooser` is inline, as the font and display pickers are.
  *              The list is the project listing the session already follows
- *              (`documents.files`), filtered by extension; `/api/files`
+ *              (`documents.files`), filtered by extension; a listing
  *              carries no sizes, so none are shown. "Import from your
  *              computer…" opens the browser's own file dialog, limited to the
  *              kind's extensions; the file is proposed at `fonts/<file>` or
  *              `images/<file>`, the author may change the path, and the write
- *              goes through the project file system's `writeBytes` — the
- *              design server's existing `PUT /api/file` — with "must not
+ *              goes through the project file system's `writeBytes` — on the
+ *              design server, its existing file route — with "must not
  *              exist", so an import never replaces a file. A path that exists
  *              is refused before the write and, should one appear meanwhile,
  *              by the server. An import is a file write, not a document edit,

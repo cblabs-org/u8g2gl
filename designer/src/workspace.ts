@@ -13,17 +13,19 @@
  * Description: Observables per concern, so each panel subscribes to only what
  *              it shows. Opening a file, and showing Output, are requests the
  *              layout fulfils, since only the layout knows where panels go.
- *              The connection state follows the served file system's: when it
- *              comes back, the documents catch up with whatever changed on
- *              disk in the gap.
+ *              Everything beyond the project's files is asked of the host it
+ *              was given (host/designer-host.ts), never of a server directly.
+ *              The connection state follows the host's, where it has one (the
+ *              design server): when it comes back, the documents catch up with
+ *              whatever changed on disk in the gap.
  *
  * Exports:
  * - OpenRequest:     A file to show, and optionally where
  * - Workspace:       The session
  *
  *     State:
- *     - session:        The server and token, for requests beyond the file system
- *     - connection:     Whether the design server can be reached
+ *     - host:           What serves the designer: its services and capabilities
+ *     - connection:     Whether the design server can be reached (always, for a host with no server)
  *     - documents, activeFile, selection, problems, output, projectName
  *     - canvasFile:     The file the canvas draws: a screen, or a widget manifest in widget context
  *     - elementTrees:   Each screen's and widget's element rows, for the Explorer
@@ -43,9 +45,10 @@
  *     - formReveal:     The form section the Explorer last asked to show
  *     - displayPickerRequest: The target whose display picker the canvas asked to open
  *     - fontBrowse:     A font field's "Browse fonts…", while the Fonts view serves it
+ *     - handOff:        The hand-off to the local designer, while it is open (hosting_design §4)
  *
  *     Lifecycle:
- *     - start():        Start the loop and the Wasm, once loaded
+ *     - start():        Start the loop and the Wasm, once loaded; hand a C++ project off on a host that cannot build it
  *     - refreshElementTrees(): Rebuild the element and section rows from the text (each run)
  *
  *     Requests:
@@ -61,7 +64,9 @@
  *     - log():          Append a line to Output
  */
 
-import type { ConnectionState, ServedProjectFileSystem } from '@u8g2gl/core/project-fs/served-project-file-system.js';
+import type { ConnectionState } from '@u8g2gl/core/project-fs/served-project-file-system.js';
+import type { ProjectFileSystem } from '@u8g2gl/core/project-fs/project-file-system.js';
+import type { DesignerHost } from './host/designer-host';
 import { DesignHiddenModel } from './canvas/design-hidden';
 import { ActiveTarget } from './project/active-target';
 import { ActiveSampleSet } from './samples/active-sample-set';
@@ -77,7 +82,6 @@ import type { ProblemRow } from './pipeline/diagnostics';
 import { EditLoop } from './pipeline/edit-loop';
 import { MemberGuard } from './editing/member-guard';
 import { classifyProjectFile } from './project/project-model';
-import type { DesignSession } from './session';
 import { SelectionModel } from './selection/selection-model';
 import { Observable } from './state/observable';
 import { TestRunController } from './test-run/test-run-controller';
@@ -85,7 +89,7 @@ import { saveTarget } from './ui/save-status';
 import { EditorWasmController } from './wasm/editor-wasm-controller';
 import { ToolchainInstaller, wantsToolchain } from './toolchain/toolchain-installer';
 import type { FontBrowseRequest } from './fonts/font-browse';
-import { EXPECTED_VERSION_HEADER } from '@u8g2gl/core/project-fs/served-project-file-system.js';
+import { projectNeedsLocalBuild, type HandOffReason } from './ui/hand-off';
 
 /** A file to show, and optionally the position to put the caret at. */
 export interface OpenRequest {
@@ -99,8 +103,8 @@ const OUTPUT_LIMIT = 500;
 
 /** The designer session. */
 export class Workspace {
-  /** The server this page belongs to, and its token: for the routes that are not file I/O. */
-  readonly session: DesignSession;
+  /** What serves the designer: every request that is not file I/O goes through it. */
+  readonly host: DesignerHost;
   /** The project's documents. */
   readonly documents: ProjectDocuments;
   /** The project file the editor shows, if any; the canvas shows its screen, or its widget. */
@@ -178,6 +182,12 @@ export class Workspace {
    */
   readonly fontBrowse = new Observable<FontBrowseRequest | undefined>(undefined);
   /**
+   * Why the hand-off to the local designer is open, while it is: a project
+   * with C++ widgets on a host that cannot build them, or Run on one that
+   * cannot run (hosting_design §4). Closing it sets it back to undefined.
+   */
+  readonly handOff = new Observable<HandOffReason | undefined>(undefined);
+  /**
    * The form section the Explorer last asked to show, with a count so the
    * same section asked for twice is shown twice.
    */
@@ -212,18 +222,18 @@ export class Workspace {
   readonly memberGuard: MemberGuard;
 
   /**
-   * @param fs      The served project file system, connected.
-   * @param session The server and token: for builds, the Wasm route, and the
-   *                Explorer's open and reveal requests, through `session`.
+   * @param fs   The project's files, connected.
+   * @param host What serves the designer: fonts, the editor Wasm, builds,
+   *             Run, the toolchain, and the Explorer's open and reveal.
    */
-  constructor(fs: ServedProjectFileSystem, session: DesignSession) {
-    this.session = session;
-    this.documents = new ProjectDocuments(fs, (line) => this.log(line), (path, version) => removeFile(session, path, version));
+  constructor(fs: ProjectFileSystem, host: DesignerHost) {
+    this.host = host;
+    this.documents = new ProjectDocuments(fs, (line) => this.log(line), host.removeSampleSet);
     // The server going and coming back. Events sent in the gap were lost, so
     // a return re-lists the project, as ServedProjectFileSystem.connect asks.
     // The workspace lives as long as the page, so this is never unsubscribed.
-    this.connection = new Observable<ConnectionState>(fs.connection);
-    fs.onConnectionChange((state) => {
+    this.connection = new Observable<ConnectionState>(host.connection?.get() ?? 'connected');
+    host.connection?.onChange((state) => {
       this.connection.set(state);
       if (state === 'lost') {
         this.log('the design server has stopped: saving is not possible until a new session is open');
@@ -243,10 +253,10 @@ export class Workspace {
       const selection = this.selection.current.get();
       if (selection.origin !== 'text' && selection.file !== undefined) this.openFile({ path: selection.file });
     });
-    this.wasm = new EditorWasmController(session, (line) => this.log(line));
+    this.wasm = new EditorWasmController(host, (line) => this.log(line));
     // The offer is asked for when the editor Wasm reports no Emscripten, and
     // an install that succeeds rebuilds it, which is what makes Run available.
-    this.toolchain = new ToolchainInstaller(session, (line) => this.log(line), () => this.wasm.rebuild(), () => this.showOutput());
+    this.toolchain = new ToolchainInstaller(host.toolchain, (line) => this.log(line), () => this.wasm.rebuild(), () => this.showOutput());
     this.wasm.status.subscribe(() => {
       const status = this.wasm.status.get();
       if (wantsToolchain(status)) void this.toolchain.refresh();
@@ -264,7 +274,7 @@ export class Workspace {
     // on every run; `canvasFile` notifies only when the file itself moves.
     this.loop.hitTargets.subscribe(() => this.canvasFile.set(this.loop.hitTargets.get().file));
     this.testRun = new TestRunController({
-      session,
+      host,
       wasmStatus: this.wasm.status,
       module: this.wasm.module,
       lastRun: this.loop.lastRun,
@@ -302,9 +312,12 @@ export class Workspace {
 
   /**
    * @brief Starts the session once the documents are loaded: the edit loop,
-   *        the editor Wasm and its rebuilds on source changes.
+   *        the editor Wasm and its rebuilds on source changes. On a host
+   *        that cannot build a project Wasm, a project with C++ widgets
+   *        opens the hand-off to the local designer, once.
    */
   start(): void {
+    if (!this.host.capabilities.projectWasm && projectNeedsLocalBuild(this.documents.files.get())) this.handOff.set('cpp-widgets');
     this.designHidden.load(this.projectName.get());
     this.activeTarget.load(this.projectName.get());
     this.activeSampleSet.load(this.projectName.get());
@@ -448,25 +461,5 @@ export class Workspace {
   log(line: string): void {
     const stamp = new Date().toTimeString().slice(0, 8);
     this.output.set([...this.output.get(), `${stamp}  ${line}`].slice(-OUTPUT_LIMIT));
-  }
-}
-
-// removeFile
-// The design server's conditional removal (`DELETE /api/file`, sample sets
-// only), with the session's token and the version last read.
-//   session — the server and token
-//   path    — project-relative
-//   version — the version the documents last read
-async function removeFile(session: DesignSession, path: string, version: string): Promise<{ readonly ok: boolean; readonly message?: string }> {
-  try {
-    const response = await fetch(`${session.origin}/api/file?path=${encodeURIComponent(path)}`, {
-      method: 'DELETE',
-      headers: { Authorization: `Bearer ${session.token}`, [EXPECTED_VERSION_HEADER]: version },
-    });
-    if (response.ok) return { ok: true };
-    const answer = (await response.json().catch(() => ({}))) as { readonly message?: unknown };
-    return { ok: false, message: typeof answer.message === 'string' ? answer.message : `HTTP ${response.status}` };
-  } catch (cause) {
-    return { ok: false, message: cause instanceof Error ? cause.message : String(cause) };
   }
 }

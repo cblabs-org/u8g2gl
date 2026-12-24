@@ -262,7 +262,7 @@ export async function loadEditorModule(
   // Evaluating fetched source is acceptable here because of where it comes
   // from: this session's own token-gated server, which serves either the
   // framework build bundled with the designer or its own build of the user's
-  // project (`/api/editor-wasm/<build id>/`). It is the user's code on the
+  // project (the host's build queue). It is the user's code on the
   // user's machine; nothing from a third party is ever evaluated.
   const factory = new Function(`${source}\n;return ${EXPORT_NAME};`)() as ModuleFactory;
   const module = await factory({ wasmBinary: bytes });

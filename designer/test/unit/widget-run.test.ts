@@ -19,6 +19,7 @@
  */
 
 import { expect, test } from '@playwright/test';
+import { ServedHost } from '../../src/host/served-host';
 import { runTextPipeline, type TextPipelineResult } from '../../src/pipeline/live-pipeline';
 import { ProjectModelCache } from '../../src/project/project-model';
 import type { FrameChoice } from '../../src/project/widget-frames';
@@ -93,7 +94,7 @@ function harness(result: TextPipelineResult, options: { gallery?: boolean; extra
   const logs: string[] = [];
   const restored: number[] = [];
   const target: TestRunTarget = {
-    session: { origin: 'http://127.0.0.1:1', token: 't'.repeat(64) },
+    host: new ServedHost({ origin: 'http://127.0.0.1:1', token: 't'.repeat(64) }),
     wasmStatus: new Observable<WasmStatus>({ kind: 'current', hash: 'h' }),
     module: new Observable<EditorModule | undefined>(module),
     lastRun: new Observable<CompletedRun | undefined>({ result, assets: NO_ASSETS } as unknown as CompletedRun),
