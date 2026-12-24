@@ -9,7 +9,7 @@
 
 // Reaching the runtime library as well as the generated units (§16).
 //
-// The binding pool is sized inside src/core/u8g2gl_obj.cpp, which is compiled as
+// The binding pool is sized inside src/u8g2gl_obj.cpp, which is compiled as
 // part of the library and never includes this header. A project that included
 // it only from generated code would leave the library built with the defaults
 // in u8g2gl_config.h, so the capacities below would silently not take effect
@@ -27,11 +27,11 @@
 //         -D U8G2GL_GENERATED_CONFIG=\"u8g2gl_generated_config.h\"
 //
 // Not a forced -include of this header: that reaches every unit in the build,
-// and fails in the first library that cannot find core/u8g2gl_version.h.
+// and fails in the first library that cannot find u8g2gl/u8g2gl_version.h.
 // Not a second file of -D capacities: that would spell these four numbers a
 // second time, and two spellings of one number is how they come to disagree.
 
-#include "core/u8g2gl_version.h"
+#include "u8g2gl/u8g2gl_version.h"
 
 // --- Version guard (§16) ---
 // Refuses to compile against a runtime implementing a different schema. The
