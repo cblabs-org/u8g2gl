@@ -107,5 +107,36 @@ generated headers and tells you whether to commit.
 
 # Completion Report
 
-Append the template's Completion Report here when done: status, changes, decisions, anything
-Terraform couldn't do, dead ends, out-of-scope findings, blockers.
+**Status:** Built and verified offline. **Uncommitted**, awaiting the owner's review through the Principal Architect. Branch `u8g2gl-h1/h2-workload`. Nothing applied, planned against a real provider, deployed or pushed.
+
+**Changes:**
+- New `infra/workload/`: `versions.tf` (google and **google-beta** ~> 6.0, empty `gcs` backend), `variables.tf`, `firebase.tf`, `archive.tf`, `monitoring.tf`, `dns_handover.tf`, `outputs.tf`, `backend-dev.hcl`, `backend-prod.hcl`, `dev.tfvars`, `prod.tfvars` (public domain names only), `local.tfvars.example`, `.gitignore`, `.tflint.hcl`, `.terraform.lock.hcl` (google and google-beta 6.50.0; linux_amd64 and darwin_arm64), `README.md`, and `tests/` (5 `.tftest.hcl` files, 15 mock-provider runs, plus `no-grants.test.mjs`).
+- New `scripts/hosting/generate-firebase-json.mjs` and its test (8 cases).
+- `infra/README.md`: the workload row and a short workload section.
+- `.github/workflows/ci.yml`, `infra-checks`: one new step ("Workload root"), plus the change-filter regex now also matches `scripts/hosting/` and `docs/hosting_design.md`.
+
+**Verification (local, Terraform 1.15.3):** `fmt -check`, `validate`, `tflint` 0.66.0 with the Google ruleset 0.41.0, `terraform test` (15 passed), `node --test` on the generator and no-grants tests (12 passed), `init -lockfile=readonly` from a clean directory, `check-home-paths`. A mutation (adding a delete lifecycle rule to the archive) is caught by the tests. `actionlint` not run (not installed); the workflow edit is one `run` step.
+
+**Decisions:**
+- **google-beta is required.** The Firebase project, web app, Hosting site and custom domain resources exist only there. It does not affect bootstrap.
+- **Site IDs are `<project_id>-landing` and `<project_id>-designer`**, not bare `landing`/`designer`: Hosting site IDs are unique across all of Firebase. `project_id` is validated to at most 22 characters for the 30-character limit. H5 reads them from the `hosting_site_ids` output.
+- **`wait_dns_verification = false`**, because the records are published by another root and waiting would deadlock the first apply.
+- **DNS hand-over:** one output, `bootstrap_dns_inputs`, shaped as bootstrap's `hosting_a_records` (dev keys `dev_landing`/`dev_designer`, prod `landing`/`designer`) and `additional_records` (TXT quoted, CNAME dot-terminated, zone and relative name worked out). Records Firebase marks `REMOVE` are dropped; those marked `NONE` are kept, so a re-apply of bootstrap never deletes a verified record. An A record at a `www` name is left out on purpose: bootstrap publishes `www` as a CNAME to the apex, and a name cannot hold both.
+- **Sign-in handler alert is off by default** (`alert_on_auth_handler = false`). The check always runs, but I could not confirm `/__/auth/handler` answers on a project with no Identity Platform configured, so its alert condition waits for H6. `alerts_enabled` defaults true; the README's first apply passes `false` until DNS and the first deploy exist.
+- The uptime check path is `/__/auth/handler`, not `/__/auth/`.
+- No `prevent_destroy` on the archive (it breaks `terraform test` teardown); `force_destroy = false` refuses to delete a non-empty bucket instead.
+- Cache rules by path, none overlapping: `**/assets/**` immutable; `/`, `**/`, `**/*.html` and `**/framework-wasm/**` `no-cache`. The landing site's CSP is a marked placeholder.
+- Designer CSP for the demo is 11.1's with every `https://` source removed, so `frame-src` stays `'self'`. The test parses 11.1 itself, so any later change to the doc fails it until the generator follows.
+
+**Deploy-role list for this root** (so bootstrap's `deploy_roles` can be narrowed; this root grants no role, so `deploy_grantable_roles` needs no change):
+`roles/firebase.admin`, `roles/storage.admin`, `roles/monitoring.editor`, `roles/browser`; possibly `roles/monitoring.dashboardEditor` and `roles/serviceusage.serviceUsageConsumer` if the first two lack them. Not needed here: `bigquery.admin`, `datastore.owner`, `identityplatform.admin`, run, functions, Pub/Sub, Secret Manager. Whether a narrower Firebase set (`firebasehosting.admin` plus the management role) suffices is unverified.
+
+**Not verified (only Google can tell):**
+- Provider schemas and mocks only: nothing exercised against Google. The shape of `required_dns_updates` is taken from the schema; the handover test uses overridden values.
+- Hosting header `source` globs for `/` and `**/` (trailing-slash paths) and non-overlap behaviour.
+- The Hosting metric `firebasehosting.googleapis.com/network/total_sent_bytes_count` and its `domain` label in the dashboard.
+- That a `www` redirect domain verifies through the bootstrap's CNAME alone.
+- That `google_firebase_project` covers the Firebase terms (13.5 still lists it as an owner step).
+- The alert condition (a documented multi-region pattern) not exercised.
+
+**Out of scope / for others:** no change to `infra/bootstrap/` was needed. The `infra-checks` filter line and the end of the job are where H1b's edits may collide; both are small. `actionlint` and the `check-source-headers` scope (runtime only) do not cover the new files.
