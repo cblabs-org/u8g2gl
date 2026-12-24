@@ -39,7 +39,7 @@ void ui_screen_main_init() {
     // No styles to apply.
 
     // --- Step 3: Set properties ---
-    ui_obj_label_1.set_coords(10, 10, 108, 8);
+    ui_obj_label_1.set_coords(10, 10, 108, 10);
     ui_obj_label_1.set_font(ui_font_u8g2_font_6x10_tr);
 
     // --- Step 4: Register bindings, last, so no observer fires against a

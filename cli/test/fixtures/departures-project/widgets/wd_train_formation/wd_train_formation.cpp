@@ -229,7 +229,7 @@ void wd_train_formation::render(U8G2& display) {
         const int16_t inner_x = static_cast<int16_t>(box_x + 1);
         const int16_t inner_y = static_cast<int16_t>(box_y + 1);
 
-        // 5a. Carriage number label above the box (setFontPosTop ensures y is top of glyph box)
+        // 5a. Carriage number label above the box (the framework makes y the top of the glyph box)
         if (carriage.number > 0) {
             char num_buf[8];
             std::snprintf(num_buf, sizeof(num_buf), "%u", carriage.number);

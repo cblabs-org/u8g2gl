@@ -234,7 +234,8 @@ frame_t render_reference(real_display& real, const uint8_t* font, const std::str
     display.setDrawColor(1);
     display.setFontMode(0);
     u8g2gl_apply_clip(display, box);
-    display.drawUTF8(static_cast<u8g2_uint_t>(x), static_cast<u8g2_uint_t>(top), text.c_str());
+    // U8G2's top position puts the glyph box's first row one below its y.
+    display.drawUTF8(static_cast<u8g2_uint_t>(x), static_cast<u8g2_uint_t>(top - 1), text.c_str());
     display.setMaxClipWindow();
     return real.snapshot();
 }

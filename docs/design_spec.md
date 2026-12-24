@@ -805,7 +805,7 @@ arriving from LVGL will try it, so the omission is documented rather than
 silent. `truncate` is deleted; `long_mode="clip"` is its replacement and says
 what it does.
 
-**One tag, two classes** (*M-2 WO1, 2026-12-24; runtime 0.29.3, CLI 0.47.5*).
+**One tag, two classes** (*M-2 WO1, 2026-12-24; runtime 0.29.4, CLI 0.47.6*).
 `<u8g2gl_label>` compiles to `u8g2gl_label`, which clips and shortens, or to
 `u8g2gl_scroll_label`, which derives from it and adds the two marquees, its own
 16 bytes of state and `SCROLL_CYCLE`. They share their measuring and drawing,
@@ -904,7 +904,8 @@ column; centred, a `00:00` sits centred. Left alignment is unchanged.
 0.7*) places a label's text vertically, default `center`. The text's box is
 the glyph box the label measures, ascent to descent, under the reference height
 the framework establishes (every glyph of the font, §11.3), so the placement
-does not move as the text changes:
+does not move as the text changes. A label exactly as tall as the glyph box shows
+every row of every glyph:
 
 | `valign` | The glyph box |
 |---|---|
@@ -1526,7 +1527,7 @@ Two custom elements exist as reference implementations, written against this
 section and rendered through the Wasm harness during G-PROBE-2 (2026-10-18).
 They are the answer to "how do I actually write one", and they are the shortest
 route to the four things a widget author currently has to discover for
-themselves — font positioning under `setFontPosTop()`, declaring columns as
+themselves — text positioned by its glyph box's top row (§11.3), declaring columns as
 `<column>` static children (§6.5, schema 0.7 onwards; before it, they had to be
 configured in C++), XOR for contrast, and rebuilding the Wasm target. The
 departures fixture's copies (`cli/test/fixtures/departures-project/widgets/`)
@@ -2317,7 +2318,8 @@ uint32_t tick(now_ms)          → ms until this widget next needs a tick
 
 render(display)
 ├── Framework constructs u8g2gl_state_saver (RAII: saves the caller's state,
-│   establishes setFontPosTop(), setFontRefHeightAll() and direction 0)
+│   establishes the glyph box's top as the font position,
+│   setFontRefHeightAll() and direction 0)
 ├── Framework calls setClipWindow(x, y, x+w, y+h) — far corner excluded
 ├── Widget draws
 └── StateSaver destructor restores the caller's state
@@ -2331,7 +2333,7 @@ Two phases, not three. Widgets do not clear their own background — `clearBuffe
 
 `tick()` returns its own next deadline, and `ui_handler()` returns the minimum across all widgets ([D-15]). A widget knows this cheaply: a clock blinking at 500 ms returns the remainder to the next toggle (the blink is locked to changes in the clock's time value, and those per-second changes come from the wall clock's timer (§11.1), not from the clock's own `tick()`), a scrolling label returns the time left until its next step is due (never 0, and measured from the previous due time rather than from when the step ran, so the scroll holds its configured rate), a static label returns `UINT32_MAX`. Widget authors who do not care may return `UINT32_MAX` and lose nothing but the sleep hint.
 
-**The clip window's far corner is excluded.** `u8g2.h:352/354` document `clip_x1`/`clip_y1` as "(excluded)", so an element occupying `x .. x+w-1` is clipped with `setClipWindow(x, y, x+w, y+h)`; the `x+w-1` form of earlier drafts lost the last column and row. **The state saver is the boundary between the application's U8G2 state and the framework's: U8G2GL's state inside each object's render, the caller's at every other moment.** On entry it captures draw colour, font, font mode, bitmap mode, font position, reference-height mode and (where U8G2 is built with font rotation) font direction — each readable from U8G2's state struct (`u8g2.h`) though U8G2 offers getters for few of them — and establishes the framework's text baseline, which every text widget assumes: `setFontPosTop()`, `setFontRefHeightAll()` and direction 0. The reference height is all, not U8G2's default text mode, because every text widget centres on `getAscent() - getDescent()` and clips to its own box, so the height it centres on must cover every glyph the font can draw rather than `A` and `g`. Font, colour and the font and bitmap modes are not established: widgets set them from their style. Each item is compared before it is set, on entry and on exit, so a caller already in the framework's state pays a load per item. On exit it restores everything it captured, the font before the reference-height mode: each height-mode setter recomputes the reference ascent and descent from the current font (`u8g2_UpdateRefHeight()`), so the last computation is the caller's font in the caller's mode. A null font (a display that has had `begin()` but no `setFont()`) is written back directly, because `u8g2_SetFont()` would read a font header at address 0; the height-mode setters read nothing on a null font. Nothing allocates. It does not save the clip window, which has owners of its own: the render wrapper sets the clip before a widget draws and resets it afterwards (`u8g2gl_clip_scope`), and a widget that clips part of its own drawing narrows it and restores it with `u8g2gl_nested_clip` (below). A widget's blocked-loop repaint ([D-5]) runs inside the same guard, through `u8g2gl_repaint_object()`, clipped to the widget's own bounds.
+**The clip window's far corner is excluded.** `u8g2.h:352/354` document `clip_x1`/`clip_y1` as "(excluded)", so an element occupying `x .. x+w-1` is clipped with `setClipWindow(x, y, x+w, y+h)`; the `x+w-1` form of earlier drafts lost the last column and row. **The state saver is the boundary between the application's U8G2 state and the framework's: U8G2GL's state inside each object's render, the caller's at every other moment.** On entry it captures draw colour, font, font mode, bitmap mode, font position, reference-height mode and (where U8G2 is built with font rotation) font direction — each readable from U8G2's state struct (`u8g2.h`) though U8G2 offers getters for few of them — and establishes the framework's text baseline, which every text widget assumes: the font position is the glyph box's first row (`u8g2gl_font_calc_vref_box_top()`), `setFontRefHeightAll()` and direction 0. The position is the framework's own function, not `setFontPosTop()`: U8G2's top is one pixel above the reference glyph's upper edge, so text drawn with it starts a row below its y, and until runtime 0.29.3 a label exactly as tall as its font lost its last row. The reference height is all, not U8G2's default text mode, because every text widget centres on `getAscent() - getDescent()` and clips to its own box, so the height it centres on must cover every glyph the font can draw rather than `A` and `g`. Font, colour and the font and bitmap modes are not established: widgets set them from their style. Each item is compared before it is set, on entry and on exit, so a caller already in the framework's state pays a load per item; the font position alone is stored on entry without comparing. On exit it restores everything it captured, the font before the reference-height mode: each height-mode setter recomputes the reference ascent and descent from the current font (`u8g2_UpdateRefHeight()`), so the last computation is the caller's font in the caller's mode. A null font (a display that has had `begin()` but no `setFont()`) is written back directly, because `u8g2_SetFont()` would read a font header at address 0; the height-mode setters read nothing on a null font. Nothing allocates. It does not save the clip window, which has owners of its own: the render wrapper sets the clip before a widget draws and resets it afterwards (`u8g2gl_clip_scope`), and a widget that clips part of its own drawing narrows it and restores it with `u8g2gl_nested_clip` (below). A widget's blocked-loop repaint ([D-5]) runs inside the same guard, through `u8g2gl_repaint_object()`, clipped to the widget's own bounds.
 
 The clip window is set by the framework, not the widget. It is containment insurance: a widget that miscalculates a text width cannot corrupt its neighbours. It costs two comparisons per drawn pixel and is worth it.
 
@@ -3746,7 +3748,7 @@ Every visual element compiles to calls from this API. The full audit is in [docs
 
 **Bitmaps** — `drawXBMP` (PROGMEM, preferred), `drawXBM` (RAM)
 
-**State** — `setDrawColor`, `setFont`, `setFontMode`, `setBitmapMode`, `setClipWindow`, `setMaxClipWindow`, `setFontPosTop`, `setFontRefHeightAll`
+**State** — `setDrawColor`, `setFont`, `setFontMode`, `setBitmapMode`, `setClipWindow`, `setMaxClipWindow`, `setFontRefHeightAll`
 
 **Metrics** — `getStrWidth`, `getUTF8Width`, `getMaxCharWidth`, `getMaxCharHeight`, `getAscent`, `getDescent`
 
@@ -3754,7 +3756,7 @@ Every visual element compiles to calls from this API. The full audit is in [docs
 
 ### Key Implementation Notes
 
-- **`setFontPosTop()`** is the framework's text baseline — widget `y` is top-left, not baseline. The render guard, `u8g2gl_state_saver`, establishes it around every object's render and restores the caller's position afterwards (§11.3); nothing else needs to set it.
+- **The glyph box's top is the framework's font position** (`u8g2gl_font_calc_vref_box_top()`) — widget `y` is top-left, not baseline. It is not `setFontPosTop()`, whose y is one pixel above the glyph box. The render guard, `u8g2gl_state_saver`, establishes it around every object's render and restores the caller's position afterwards (§11.3); nothing else needs to set it.
 - **`setFontRefHeightAll()`** completes that baseline: `getAscent()`, `getDescent()` and top positioning measure the font's whole bounding box, not `A` and `g`, so a text widget's centring covers every glyph its box can hold. The same guard establishes it and restores the caller's mode (§11.3).
 - **`setDrawColor(2)` (XOR)** enables selection highlighting and blink without a second render path. Exposed as `draw_color="xor"` / `invert="true"`.
 - **`drawArc`** takes its angles as 0–255 per turn, anticlockwise from 3 o'clock; `u8g2gl_draw_arc` converts from the schema's clockwise degrees (§6.2), and draws `arc_width` by concentric calls. It needs U8G2 2.35.30 or newer, which the declared `^2.36.18` covers.

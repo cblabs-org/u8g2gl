@@ -98,7 +98,7 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-24	runtime v0.29.xx	U8G2GL
-  * 0.29.3: BREAKING for hand-written code that scrolls a u8g2gl_label:
+  * 0.29.4: BREAKING for hand-written code that scrolls a u8g2gl_label:
     it declares a u8g2gl_scroll_label instead, and includes
     widgets/label/u8g2gl_scroll_label.h (or u8g2gl.h). u8g2gl_label now
     only clips and shortens. The scroll label derives from it, in its
@@ -112,6 +112,16 @@ Unreleased	tests only, no component version	U8G2GL
     with both kinds of label carries both classes: its flash can rise,
     by at most 116 bytes in the reference builds, and its RAM falls
     there by 112 to 208.
+    Built and tested against U8G2 2.36.18.
+  * 0.29.3: Text is drawn where its box says, one row higher than before.
+    A label exactly as tall as its font now shows every row; it used to
+    lose the last one, the tails of g, j, p, q, y and the comma, because
+    U8G2's top position (setFontPosTop()) starts text a pixel below its
+    y. The render guard sets the framework's own position,
+    u8g2gl_font_calc_vref_box_top(), so the label, button, clock, glyph,
+    progress bar and log are all put right, and so is the text a custom
+    widget draws at a y it worked out from the font's height. Any text
+    placed by eye to allow for the old row is now a pixel high.
     Built and tested against U8G2 2.36.18.
   * 0.29.2: BREAKING for code that binds by hand: the built-in binding
     pool is gone, so such code must set a pool before its first bind.
@@ -244,9 +254,9 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-24	cli v0.47.xx	U8G2GL
-  * 0.47.5: <u8g2gl_label> compiles to u8g2gl_label unless its long_mode
+  * 0.47.6: <u8g2gl_label> compiles to u8g2gl_label unless its long_mode
     is scroll or scroll_circular, or is passed through a widget's prop:
-    then it compiles to u8g2gl_scroll_label (runtime 0.29.3). Handles,
+    then it compiles to u8g2gl_scroll_label (runtime 0.29.4). Handles,
     includes, the members and base of a layout + C++ widget and the
     budget name the class chosen. On a label that does not scroll,
     scroll_px_per_sec, initial_delay_ms and static_dwell_ms are unused
@@ -254,7 +264,9 @@ Unreleased	tests only, no component version	U8G2GL
     class with a <variant>, which only a framework manifest may have; no
     schema change. The editor registry always builds the scroll label,
     so long_mode still changes live. Every generated file's runtime
-    floor is 0.29.3.
+    floor is 0.29.4.
+  * 0.47.5: Every generated file's runtime floor is 0.29.3, whose text
+    sits one row higher. The designer's canvas draws with that runtime.
   * 0.47.4: Demo mode in the static designer (H-1 H4). The editor Wasm
     is an ES module (EXPORT_ES6), imported rather than evaluated, so it
     runs under the hosted designer's policy (hosting_design §11.1, no

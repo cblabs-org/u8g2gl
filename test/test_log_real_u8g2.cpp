@@ -121,8 +121,9 @@ std::vector<uint8_t> reference(real_display& screen, const std::vector<std::stri
     display.setFontDirection(0);
     display.setDrawColor(1);
     const int line_height = display.getAscent() - display.getDescent();
+    // The box's top is row 1; U8G2's top position draws one row below its y.
     for (size_t i = 0; i < lines.size(); ++i) {
-        display.drawStr(2, static_cast<u8g2_uint_t>(1 + static_cast<int>(i) * line_height), lines[i].c_str());
+        display.drawStr(2, static_cast<u8g2_uint_t>(static_cast<int>(i) * line_height), lines[i].c_str());
     }
     return screen.frame();
 }

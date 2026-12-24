@@ -689,9 +689,9 @@ TEST(StateSaver, SavesAndRestores) {
     {
         u8g2gl_state_saver saver(display);
 
-        // Established on construction: top positioning, reference height over
+        // Established on construction: box-top positioning, reference height over
         // every glyph, direction 0.
-        EXPECT_TRUE(display.getU8g2()->font_calc_vref == u8g2_font_calc_vref_top);
+        EXPECT_TRUE(display.getU8g2()->font_calc_vref == u8g2gl_font_calc_vref_box_top);
         EXPECT_EQ(display.getU8g2()->font_height_mode, U8G2_FONT_HEIGHT_MODE_ALL);
         EXPECT_EQ(display.getU8g2()->font_decode.dir, 0);
         // Captured but not established: the widget's style sets these.

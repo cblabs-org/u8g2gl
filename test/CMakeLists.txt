@@ -2321,7 +2321,7 @@ set_tests_properties(FillGuard.MismatchedFieldsFailNamingTheWidgetAndData PROPER
 #
 # The golden hash lives here as a compile definition so it's in one place
 # for the native side; the Wasm test asserts the same string literal.
-set(U8G2GL_PARITY_SHA256 "1c0c7bb2019c564510e4f124ab8355cf44bde019b34c12d6044dc8d07d22c2e0" CACHE STRING "D-9 parity golden SHA-256" FORCE)
+set(U8G2GL_PARITY_SHA256 "6e3673ea23c173f11930571756401ecbdcced8070204d0a44184bd850a3087ac" CACHE STRING "D-9 parity golden SHA-256" FORCE)
 
 # Real U8G2 C sources needed by the bridge (same list as wasm/CMakeLists.txt)
 set(PARITY_U8G2_C_SOURCES

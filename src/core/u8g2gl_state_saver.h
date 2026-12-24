@@ -13,7 +13,8 @@
  *
  *          On construction it captures every piece of ambient U8G2 state that
  *          can be read back, then establishes the framework's text baseline:
- *          top font positioning (setFontPosTop()), reference height over every
+ *          text positioned by the top row of its glyph box
+ *          (u8g2gl_font_calc_vref_box_top()), reference height over every
  *          glyph (setFontRefHeightAll()) and, where U8G2 is built with font
  *          rotation, direction 0. Every text widget computes its glyph box
  *          from the top edge and centres on the font's reference height, so it
@@ -50,9 +51,9 @@
  * Exported Classes:
  * - u8g2gl_state_saver: RAII guard — save, establish, restore
  *
- * Declared (U8G2's, not defined here):
- * - u8g2_font_calc_vref_top(): U8G2's own top-position function, which u8g2.h
- *                              defines but does not declare
+ * Exported Functions:
+ * - u8g2gl_font_calc_vref_box_top(): the framework's font-position function: y
+ *                                    is the glyph box's first row
  */
 #ifndef U8G2GL_STATE_SAVER_H
 #define U8G2GL_STATE_SAVER_H
@@ -72,11 +73,26 @@
 class U8G2;
 #endif
 
-// U8G2's top-position function (u8g2_font.c). setFontPosTop() stores it in
-// font_calc_vref, and comparing against it is the only way to tell whether top
-// positioning is already in force; u8g2.h defines it with external linkage but
-// does not declare it. The host stub defines it under the same name.
-extern "C" u8g2_uint_t u8g2_font_calc_vref_top(u8g2_t* u8g2);
+/**
+ * @brief The framework's font position: the y a text is drawn at is the first
+ *        row of its glyph box.
+ *
+ * U8G2 adds what its position function returns to the y it is given, to reach
+ * the baseline, and a glyph's rows end on the one above the baseline. The box
+ * starts font_ref_ascent rows above the baseline, so that is the distance.
+ *
+ * Not setFontPosTop(): U8G2's top is "one pixel above the upper edge of the
+ * reference glyph" (u8g2_font_calc_vref_top(), u8g2_font.c), so it returns one
+ * more. A box measured as ascent less descent and drawn with it hangs a row
+ * below where it was placed, and a label exactly as tall as its font loses the
+ * last row of every g, p and y.
+ *
+ * @param u8g2 U8G2's state, its reference heights current for its font.
+ * @return The rows from the glyph box's first row to the baseline.
+ */
+inline u8g2_uint_t u8g2gl_font_calc_vref_box_top(u8g2_t* u8g2) {
+    return static_cast<u8g2_uint_t>(u8g2->font_ref_ascent);
+}
 
 /**
  * @brief Saves the caller's U8G2 state, establishes the framework's, and
@@ -91,7 +107,7 @@ extern "C" u8g2_uint_t u8g2_font_calc_vref_top(u8g2_t* u8g2);
  * | Font           | `font`                         | no — style       |
  * | Font mode      | `font_decode.is_transparent`   | no — style       |
  * | Bitmap mode    | `bitmap_transparency`          | no — style       |
- * | Font position  | `font_calc_vref`               | yes — top        |
+ * | Font position  | `font_calc_vref`               | yes — box top    |
  * | Height mode    | `font_height_mode`             | yes — all        |
  * | Font direction | `font_decode.dir`              | yes — 0          |
  *
@@ -100,8 +116,8 @@ extern "C" u8g2_uint_t u8g2_font_calc_vref_top(u8g2_t* u8g2);
  *
  * The height mode decides which glyphs U8G2's reference ascent and descent
  * cover (u8g2_UpdateRefHeight(), u8g2_font.c): `A` and `g` under text, the
- * font's whole bounding box under all. getAscent(), getDescent() and the top,
- * centre and bottom font positions all read those reference heights. A label
+ * font's whole bounding box under all. getAscent(), getDescent() and every font
+ * position but the baseline read those reference heights. A label
  * clips to its own box, so the framework establishes all: the height it centres
  * on covers every glyph the font can draw.
  *
@@ -109,7 +125,8 @@ extern "C" u8g2_uint_t u8g2_font_calc_vref_top(u8g2_t* u8g2);
  * responsible instead.
  *
  * Cost: it compares before it sets, both when establishing the baseline and
- * when restoring, and calls a setter only for an item that differs. Each U8G2
+ * when restoring, and calls a setter only for an item that differs. The
+ * exception is the font position, established by one plain store. Each U8G2
  * setter is a single field assignment, but an out-of-line call into U8G2's C
  * library, where a comparison is one load. Measured against real U8G2 2.36.18
  * on a 64-bit arm host (-O2, 10^7 iterations, caller in baseline position),
@@ -144,11 +161,10 @@ public:
           saved_direction_(display.getU8g2()->font_decode.dir)
 #endif
     {
-        // Every text widget positions glyphs by their top edge (§11.3).
-        // Compare first: see the class doc for the measured cost.
-        if (saved_font_position_ != u8g2_font_calc_vref_top) {
-            display_.setFontPosTop();
-        }
+        // Every text widget positions its text by the glyph box's first row
+        // (§11.3). No U8G2 setter takes a position function, so it is stored
+        // where the setters store theirs.
+        display_.getU8g2()->font_calc_vref = u8g2gl_font_calc_vref_box_top;
         // Every text widget centres on the reference height, which must cover
         // every glyph its box holds. The setter recomputes the reference
         // heights from the current font, which is still the caller's; the

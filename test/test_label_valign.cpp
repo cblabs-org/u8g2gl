@@ -157,7 +157,8 @@ frame_t render_reference(real_display& real, const uint8_t* font, const char* te
     display.setFontMode(0);
     const u8g2gl_rect box = {kX, kY, kW, kH};
     u8g2gl_apply_clip(display, box);
-    display.drawUTF8(static_cast<u8g2_uint_t>(x), static_cast<u8g2_uint_t>(top), text);
+    // U8G2's top position puts the glyph box's first row one below its y.
+    display.drawUTF8(static_cast<u8g2_uint_t>(x), static_cast<u8g2_uint_t>(top - 1), text);
     display.setMaxClipWindow();
     return real.snapshot();
 }
@@ -186,6 +187,34 @@ TEST(LabelValignPixels, ClipDrawsAtThePromisedRowForEveryValueAndFont) {
             const frame_t reference = render_reference(real, font, "Hgjy", kX, expected_top(valign, font_height));
             EXPECT_GT(lit_count(drawn), 0);
             EXPECT_EQ(drawn, reference) << "valign " << static_cast<int>(valign);
+        }
+    }
+}
+
+// A label exactly as tall as its font holds every row the font draws. The
+// ink is found by drawing the same label unclipped, so a row the box cuts off
+// shows as a difference; the box's own first and last rows bound it. U8G2's
+// top position starts a pixel below y, which lost the last row of g, j, p, q,
+// y and the comma in every such label (runtime 0.29.3).
+TEST(LabelValignPixels, ALabelAsTallAsItsFontLosesNoRow) {
+    real_display real;
+    // Wide enough for the text in every font, so only the height can cut it.
+    constexpr int16_t kWide = 110;
+    const uint8_t* const fonts[] = {u8g2_font_6x10_tf, u8g2_font_helvR08_tr, u8g2_font_5x7_tr, u8g2_font_helvB12_tr};
+    for (const uint8_t* font : fonts) {
+        const int font_height = glyph_box_height(real.display(), font);
+        for (u8g2gl_valign_t valign : kValues) {
+            u8g2gl_label label;
+            label.set_coords(kX, kY, kWide, static_cast<int16_t>(font_height));
+            label.set_font(font);
+            label.set_text("{gjpqy|},");
+            label.set_valign(valign);
+            const frame_t clipped = render_label(real, label);
+            label.set_overflow(U8G2GL_OVERFLOW_VISIBLE);
+            const frame_t whole = render_label(real, label);
+
+            EXPECT_GT(lit_count(clipped), 0);
+            EXPECT_EQ(clipped, whole) << "font height " << font_height << ", valign " << static_cast<int>(valign);
         }
     }
 }

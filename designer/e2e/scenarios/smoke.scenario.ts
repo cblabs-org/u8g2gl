@@ -12,7 +12,7 @@
  *          parity (test/scenarios/smoke/).
  * Description: `u8g2gl init` with no display; the display chosen from the
  *              canvas; a label dropped from the Palette, selected from the
- *              Explorer and widened; a string subject declared from its text
+ *              Explorer, widened and made as tall as its font; a string subject declared from its text
  *              binding; saved, a milestone; a sample set giving the subject an
  *              invented value; saved, a milestone; the end-state checks.
  *              The display is saved as soon as it is chosen, and the canvas
@@ -69,10 +69,12 @@ test('smoke: init, a display, a label bound to a declared subject, a sample set,
   await setZoom(page, '3×');
   await tutorialShot(scenario, 'choose-display', { region: 'canvas' });
 
-  // --- A label, widened, its text bound to a subject declared where it is bound ---
+  // --- A label, sized to its text, its text bound to a subject declared where it is bound ---
   const label = await drop(page, 'u8g2gl_label', 10, 10);
   await select(page, label);
   await setField(page, 'width', '108');
+  // The font's height: a dropped label is 8 pixels tall, its font 10.
+  await setField(page, 'height', '10');
   await tutorialShot(scenario, 'add-label');
   // The binding outgrows the build the display's save started, so the canvas
   // asks for a save to rebuild (ui_spec §8): the shot waits for the rebuild.

@@ -240,11 +240,11 @@ pixels belong to the wordmark and to screens.
   for the mock-up and must not ship. `readme-board.png` is the board at 6× in its
   bezel, for GitHub, where `pixelated` isn't available.)
 - **No clipped letters.** Check the tails of *g*, *j*, *p*, *q*, *y* and the comma.
-  Today a label must be **at least 1 pixel taller than its font**, because the
-  runtime draws text 1 pixel low: at exactly the font's height the last row is
-  lost. The tutorials' own screenshots show this, so `screens/` has the same
-  content laid out again with room for it. Once the runtime is fixed and the
-  tutorials are captured again, use their frames.
+  A label must be **at least as tall as its font**; a label dropped in the
+  designer starts at 8 pixels, too short for the default 10-pixel font.
+  Runtimes before 0.29.3 drew text 1 pixel low and lost the last row even then.
+  `screens/` was laid out with room to spare for that; the tutorials' frames
+  have since been captured again and are safe to use.
 - **Scale by whole numbers only** (1×, 2×, 3×), with `image-rendering:
   pixelated`. At 2.3× some pixels come out fatter than others, and this audience
   will notice. Step the width at breakpoints, as the mock-up does with container
@@ -342,7 +342,5 @@ Sparing: a display may come to life once, and controls respond to the pointer.
 ## 11. Still open
 
 - **Photos of real hardware**, from the owner (§7).
-- **The clipped letters** in the tutorials' screenshots (§7), which need the
-  runtime fixed first.
 - **The designer** keeps its own look for now. Giving it the wordmark and icon
   would be a separate piece of work.
