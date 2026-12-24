@@ -146,3 +146,5 @@ some other way and passed.
 4. **Feed the scenarios.** Any path the walk-through took that no scenario
    covers is added to one (or a new scenario is proposed). A blocker goes to the
    owner before it is fixed.
+
+<!-- C-3 docs-only CI probe: never merged. -->
