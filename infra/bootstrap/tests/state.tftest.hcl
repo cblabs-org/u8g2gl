@@ -8,6 +8,8 @@ mock_provider "github" {
 }
 
 # The mock's random values are not valid account names, so name the accounts.
+mock_provider "archive" {}
+
 override_resource {
   target = google_service_account.deploy["prod"]
   values = {
@@ -30,6 +32,31 @@ override_resource {
   }
 }
 
+override_resource {
+  target = google_service_account.kill_switch
+  values = {
+    id    = "projects/u8g2gl-ops/serviceAccounts/kill-switch@u8g2gl-ops.iam.gserviceaccount.com"
+    name  = "projects/u8g2gl-ops/serviceAccounts/kill-switch@u8g2gl-ops.iam.gserviceaccount.com"
+    email = "kill-switch@u8g2gl-ops.iam.gserviceaccount.com"
+  }
+}
+override_resource {
+  target = google_service_account.kill_switch_trigger
+  values = {
+    id    = "projects/u8g2gl-ops/serviceAccounts/kill-switch-trigger@u8g2gl-ops.iam.gserviceaccount.com"
+    name  = "projects/u8g2gl-ops/serviceAccounts/kill-switch-trigger@u8g2gl-ops.iam.gserviceaccount.com"
+    email = "kill-switch-trigger@u8g2gl-ops.iam.gserviceaccount.com"
+  }
+}
+override_resource {
+  target = google_service_account.kill_switch_build
+  values = {
+    id    = "projects/u8g2gl-ops/serviceAccounts/kill-switch-build@u8g2gl-ops.iam.gserviceaccount.com"
+    name  = "projects/u8g2gl-ops/serviceAccounts/kill-switch-build@u8g2gl-ops.iam.gserviceaccount.com"
+    email = "kill-switch-build@u8g2gl-ops.iam.gserviceaccount.com"
+  }
+}
+
 variables {
   organization_id       = "123456789012"
   billing_account_id    = "ABCDEF-123456-ABCDEF"
@@ -38,6 +65,7 @@ variables {
   github_repository_id  = "111111"
   github_owner_id       = "222222"
   github_reviewer_login = "example-reviewer"
+  owner_alert_email     = "owner@example.invalid"
 }
 
 run "the_state_bucket_is_versioned_and_not_public" {
@@ -94,7 +122,10 @@ run "the_deploy_accounts_cannot_enable_apis_so_the_workload_ones_are_on" {
     error_message = "The workload projects need Firebase Hosting enabled."
   }
   assert {
-    condition     = !contains([for s in values(google_project_service.ops) : s.service], "firebasehosting.googleapis.com")
+    # firebasehosting is the one exception: the kill-switch function calls it as
+    # an ops account, and a call needs the API enabled in the caller's project
+    # (H1b, kill_switch.tf). Enabling an API creates nothing.
+    condition     = length(setintersection(toset([for s in values(google_project_service.ops) : s.service]), toset(["firebaserules.googleapis.com", "firebaseappcheck.googleapis.com", "identitytoolkit.googleapis.com", "firestore.googleapis.com", "firebase.googleapis.com"]))) == 0
     error_message = "Ops must not get workload APIs."
   }
 }

@@ -29,7 +29,19 @@ locals {
     "sts.googleapis.com",
     "dns.googleapis.com",
     "storage.googleapis.com",
-    # H1b: add pubsub, cloudfunctions/run, cloudscheduler and billingbudgets here.
+    # H1b: cost control (budgets, the topic, alerts, the kill-switch function).
+    # firebasehosting and cloudbilling are the APIs the function calls, and a
+    # call is billed to and needs the API enabled in the caller's own project.
+    "billingbudgets.googleapis.com",
+    "pubsub.googleapis.com",
+    "monitoring.googleapis.com",
+    "cloudfunctions.googleapis.com",
+    "run.googleapis.com",
+    "cloudbuild.googleapis.com",
+    "artifactregistry.googleapis.com",
+    "eventarc.googleapis.com",
+    "firebasehosting.googleapis.com",
+    "logging.googleapis.com",
   ]
 
   # The workload layer (H2, H4b, H6, H7) turns these on in the two workload

@@ -1,0 +1,275 @@
+# Kill-switch drill (dev)
+
+The owner's rehearsal of the cost kill switch (`docs/hosting_design.md` §14), run **against
+dev only**, by publishing test messages to the kill-switch topic. It proves, in order:
+
+1. the topic reaches the function and a message below step 2 does nothing;
+2. step 2 and step 3 in **dry-run** log what they would do and change nothing;
+3. a usage message does step 2;
+4. step 2 for real: the **designer** site goes dark, the landing site stays up, a repeat does
+   nothing, and you can restore it;
+5. step 3 for real: dev's billing is unlinked, and you can re-link it;
+6. the real alert path: the Monitoring channel delivers to the topic.
+
+**Run this drill on dev before prod's first deploy.** Prod's kill switch is live by default
+(dev starts in dry-run), so the function must be proven here first. Nothing here touches prod. Do the real steps (4 and 5) in one sitting, on a dev project you
+are happy to see go dark for a few minutes, and **put dry-run back on at the end** (step 8).
+
+An agent wrote this; it has not been run. Every command below is yours to run. If one does not
+behave as written, stop and tell the Principal Architect: that is exactly what the drill is for.
+
+## Before you start
+
+You need: the bootstrap applied with cost control (`infra/bootstrap/README.md`, "Cost
+control"); `gcloud` signed in as you; `jq`; and the dev designer's address (`design.dev.u8g2gl.com`
+once H2 and H5 have run; until then step 4's site checks have nothing to look at, so do
+steps 1 to 3 and 6 only, and come back).
+
+```bash
+cd infra/bootstrap
+export OPS=$(terraform output -json project_ids | jq -r .ops)
+export DEV=$(terraform output -json project_ids | jq -r .dev)
+export TOPIC=$(terraform output -raw kill_switch_topic)
+export DEV_BUDGET=$(terraform output -json kill_switch_budget_names | jq -r .dev)
+export SITE="${DEV}-designer"          # or your designer_site_ids override
+export BILLING_ACCOUNT=...             # your billing account ID, as in owner.auto.tfvars
+echo "$OPS $DEV $TOPIC '$DEV_BUDGET' $SITE"
+```
+
+The dev budget is **$10**, so 50% is `5`, 120% is `12` and 200% is `20`. This helper publishes a
+budget message at a given cost, and another prints the function's recent log:
+
+```bash
+publish_cost () {   # publish_cost 12  -> a message saying dev has spent $12 of its $10
+  gcloud pubsub topics publish "$TOPIC" --project "$OPS" --message \
+    "{\"budgetDisplayName\":\"$DEV_BUDGET\",\"costAmount\":$1,\"budgetAmount\":10,\"currencyCode\":\"USD\"}"
+}
+kslog () {          # the function's last ten minutes, newest first
+  gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="kill-switch"' \
+    --project "$OPS" --freshness=10m --limit=20 \
+    --format='table(timestamp.date("%H:%M:%S"),severity,jsonPayload.message,jsonPayload.step,jsonPayload.reason,jsonPayload.error)'
+}
+```
+
+Logs take up to a minute to appear. The first message after a quiet period also waits for a
+cold start.
+
+## 1. A message below step 2 does nothing
+
+```bash
+publish_cost 5      # 50%
+sleep 45; kslog
+```
+
+**Expect:** one INFO line, `below the first action threshold`, with a reason of
+`budget at 50% of its limit`. No `DRY RUN` and no `ACTED` line.
+
+## 2. Step 2 and step 3, dry-run
+
+Dev starts with `kill_switch_dry_run = { dev = true }`. Confirm it:
+
+```bash
+gcloud run services describe kill-switch --project "$OPS" --region europe-west2 \
+  --format='value(spec.template.spec.containers[0].env)' | tr ',' '\n' | grep -o '"dryRun":[a-z]*'
+```
+
+**Expect:** `"dryRun":true` for dev (the other is prod's setting).
+
+```bash
+publish_cost 12     # 120%: step 2
+sleep 45; kslog
+publish_cost 20     # 200%: steps 2 and 3
+sleep 45; kslog
+```
+
+**Expect:** for 120%, one WARNING `DRY RUN: would act` with `step` = `disable-site`. For 200%,
+two: `disable-site` then `unlink-billing`. Nothing says `ACTED`. Check nothing moved:
+
+```bash
+gcloud billing projects describe "$DEV" --format='value(billingEnabled)'     # True
+curl -s -o /dev/null -w '%{http_code}\n' https://design.dev.u8g2gl.com/       # 200 (once deployed)
+```
+
+## 3. A usage message is step 2
+
+The Monitoring incident shape, with the policy label the function reads:
+
+```bash
+gcloud pubsub topics publish "$TOPIC" --project "$OPS" --message \
+  "{\"version\":\"1.2\",\"incident\":{\"state\":\"open\",\"policy_name\":\"Drill\",\"condition_name\":\"Drill\",\"policy_user_labels\":{\"u8g2gl_project\":\"$DEV\"}}}"
+sleep 45; kslog
+```
+
+**Expect:** `DRY RUN: would act`, `step` = `disable-site`, reason `usage alert Drill (Drill)`.
+
+Then three refusals, which must **not** act. Publish each and check the log:
+
+```bash
+# The ops project, named as a usage alert would.
+gcloud pubsub topics publish "$TOPIC" --project "$OPS" --message \
+  "{\"incident\":{\"state\":\"open\",\"policy_user_labels\":{\"u8g2gl_project\":\"$OPS\"}}}"
+# A project that is not on the list.
+gcloud pubsub topics publish "$TOPIC" --project "$OPS" --message \
+  '{"incident":{"state":"open","policy_user_labels":{"u8g2gl_project":"not-one-of-ours"}}}'
+# Garbage.
+gcloud pubsub topics publish "$TOPIC" --project "$OPS" --message 'not json at all'
+sleep 45; kslog
+```
+
+**Expect:** three WARNINGs: `message refused` (ops), `message refused` (unknown),
+`message dropped` (garbage). No retries: the function does not repeat them.
+
+## 4. Step 2 for real
+
+Turn dry-run off for dev. In `infra/bootstrap/owner.auto.tfvars` add (or change):
+
+```hcl
+kill_switch_dry_run = { prod = false, dev = false }
+```
+
+```bash
+cd infra/bootstrap && terraform apply     # read the plan: only the function's environment changes
+```
+
+Look at the live site first, so you know what you are about to break:
+
+```bash
+curl -s -o /dev/null -w 'designer %{http_code}\n' https://design.dev.u8g2gl.com/
+curl -s -o /dev/null -w 'landing  %{http_code}\n' https://dev.u8g2gl.com/
+```
+
+Now fire step 2:
+
+```bash
+publish_cost 12
+sleep 45; kslog
+```
+
+**Expect:** a WARNING `ACTED` with `step` = `disable-site`. Then, within a minute:
+
+```bash
+curl -s -o /dev/null -w 'designer %{http_code}\n' https://design.dev.u8g2gl.com/    # 404: as if it never existed
+curl -s -o /dev/null -w 'landing  %{http_code}\n' https://dev.u8g2gl.com/            # 200: the landing page stays up
+TOKEN=$(gcloud auth print-access-token)
+curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://firebasehosting.googleapis.com/v1beta1/projects/$DEV/sites/$SITE/releases?pageSize=2" \
+  | jq '.releases[] | {type, releaseTime, version: .version.name}'
+```
+
+**Expect:** the newest release is `"type": "SITE_DISABLE"`.
+
+Repeat it, to see idempotence:
+
+```bash
+publish_cost 13
+sleep 45; kslog
+```
+
+**Expect:** `already done, nothing to do` for `disable-site`, and no second release in the list above.
+
+### Restore the site
+
+The previous release is the second in that list. Put it back (the `version` of the entry that is
+**not** `SITE_DISABLE`):
+
+```bash
+PREV=$(curl -s -H "Authorization: Bearer $TOKEN" \
+  "https://firebasehosting.googleapis.com/v1beta1/projects/$DEV/sites/$SITE/releases?pageSize=5" \
+  | jq -r '[.releases[] | select(.type != "SITE_DISABLE")][0].version.name')
+echo "$PREV"        # sites/<site>/versions/<id>
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  "https://firebasehosting.googleapis.com/v1beta1/projects/$DEV/sites/$SITE/releases?versionName=$PREV" -d '{}' | jq .type
+curl -s -o /dev/null -w 'designer %{http_code}\n' https://design.dev.u8g2gl.com/    # 200 again
+```
+
+Or simply run the dev deploy workflow (H5), which publishes a fresh release. Either restores it.
+After a **real** event, restore only once the cause is understood: a site back up while the
+traffic is still arriving will be disabled again by the next message.
+
+## 5. Step 3 for real
+
+This unlinks dev's billing. Dev's resources stop. **Google may delete resources of a project
+whose billing stays off [verify the timing, §14], so re-link within the minutes of this
+drill.** Dev's state is rebuilt by Terraform and the deploy workflow, but do not leave it.
+
+```bash
+publish_cost 20
+sleep 60; kslog
+gcloud billing projects describe "$DEV" --format='value(billingEnabled,billingAccountName)'
+```
+
+**Expect:** `ACTED` for `unlink-billing` (and `already done` for `disable-site` if you did
+not restore it), then `False` and no account name. Prod and ops are untouched; check:
+
+```bash
+gcloud billing projects describe "$OPS" --format='value(billingEnabled)'                # True
+gcloud billing projects describe "$(cd infra/bootstrap && terraform output -json project_ids | jq -r .prod)" --format='value(billingEnabled)'   # True
+```
+
+Repeat it, to see idempotence:
+
+```bash
+publish_cost 21; sleep 45; kslog      # already done, for both steps
+```
+
+### Re-link billing
+
+```bash
+gcloud billing projects link "$DEV" --billing-account "$BILLING_ACCOUNT"
+gcloud billing projects describe "$DEV" --format='value(billingEnabled)'     # True
+```
+
+Services take a few minutes to resume. Then restore the site as in step 4 if it is still
+disabled, and run `terraform plan` in `infra/bootstrap`: it must show **no changes** (the
+project's billing is in Terraform, and you have put it back).
+
+## 6. The real alert path
+
+The budgets and the Monitoring policies publish to the same topic. Check the Monitoring half is
+wired, without causing real traffic:
+
+1. Cloud console, Monitoring, Alerting, **Edit notification channels**, `Kill-switch topic`,
+   **Send test notification**.
+2. `kslog` a minute later.
+
+**Expect:** a WARNING `message dropped`, reason `incident has no u8g2gl_project policy label`.
+That proves the channel reaches the topic and the function (a test notification names no policy).
+The owner-email channel's test notification should arrive in your inbox too.
+
+The labelled path, from a real policy, is proved when a policy actually fires. To force one in
+dev without traffic, lower a threshold for ten minutes:
+
+```bash
+cd infra/bootstrap
+terraform apply -var 'usage_thresholds={prod={hosting_bytes_per_hour=26843545600,storage_bytes=107374182400,function_requests_per_hour=100000},dev={hosting_bytes_per_hour=5368709120,storage_bytes=10737418240,function_requests_per_hour=1}}'
+```
+
+Then call any dev function a few times (or open the designer, once H2 is applied). **Expect**,
+within the metric's delay (minutes for function requests; see the README on Hosting), an email
+and a `usage alert ... Function requests, dev` line in the log. Then `terraform apply` again
+without `-var` to put the threshold back.
+
+If the label is missing from a real incident, the function drops it with the reason above and
+**the usage path does nothing**: tell the Principal Architect, because the payload field's name
+was taken from documentation, not observed.
+
+## 7. Also check once
+
+- A budget email arrived at the owner's address when the budgets were created, or by the first
+  50% crossing. Budget emails need no drill: they come from Cloud Billing, not from this code.
+- Cloud console, Billing, Budgets: both budgets exist, filtered to one project each, with
+  thresholds 50, 90, 100, 120 and 200%.
+
+## 8. Put dry-run back
+
+```hcl
+kill_switch_dry_run = { prod = false, dev = true }
+```
+
+`terraform apply`, then repeat step 2's `publish_cost 12` and see `DRY RUN` again.
+
+## Record it
+
+When it has run, add a dated line to the project's status log (the Principal Architect does
+this): which steps passed, and anything that did not behave as written. The beta gate (H8)
+repeats this drill with the storage lock (H7) in it.
