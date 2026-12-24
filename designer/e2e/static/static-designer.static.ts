@@ -5,7 +5,8 @@
  *
  * File: designer/e2e/static/static-designer.static.ts
  * Purpose: The static designer (H-1 H3) as a visitor meets it, in all three
- *          engines: every bundled sample opens and redraws on an edit; what
+ *          engines: every bundled sample opens and redraws on an edit; a label
+ *          dropped from the Palette is as tall as its font; what
  *          the static host cannot do is not on screen; a project with C++
  *          widgets is handed off to the local designer (hosting_design §4);
  *          and nothing the page loads leaves its own origin (§11.1).
@@ -25,7 +26,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
-import { canvasPixels } from '../support/shell';
+import { canvasPixels, dropTag } from '../support/shell';
 import { openScreen, select, setField } from '../support/scenario-steps';
 
 /** The repository root. */
@@ -98,6 +99,18 @@ test('every bundled sample opens, takes an edit, and the canvas redraws @cross-b
       await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
     });
   }
+});
+
+test('a label dropped from the Palette is as tall as its font @cross-browser', async ({ page }) => {
+  await openStatic(page, 'smoke');
+  await openScreen(page, 'main');
+  await page.getByRole('button', { name: 'Palette' }).click();
+  // The drop selects what it inserted, so the panel shows the new label.
+  await dropTag(page, 'u8g2gl_label', 10, 40);
+  // The sample's one font, u8g2_font_6x10_tr, is 10 pixels tall.
+  const properties = page.getByRole('complementary', { name: 'Properties' });
+  await expect(properties.getByText('label_2', { exact: true })).toBeVisible();
+  await expect(properties.getByRole('textbox', { name: 'height', exact: true })).toHaveValue('10');
 });
 
 test('the arc in the settings sample is drawn by the framework Wasm and redraws when its sweep is edited @cross-browser', async ({ page }) => {

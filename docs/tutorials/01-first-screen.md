@@ -161,10 +161,10 @@ terminal ([CLI reference](../reference/cli.md#u8g2gl-find)).
 <!-- step: smoke/add-label -->
 ## 3. Add a label
 
-![A label dropped on the canvas, selected, its width set to 108 and its height to 10](img/smoke/03-add-label.png)
+![A label dropped on the canvas, selected, its width set to 108](img/smoke/03-add-label.png)
 
 **What:** put a label on the screen, near the top left, and make it 108 pixels
-wide and 10 tall, the height of its font.
+wide.
 
 **How:**
 
@@ -176,13 +176,12 @@ wide and 10 tall, the height of its font.
 3. If it isn't selected, click `label_1` under `screen_main.xml` in the
    Explorer.
 4. In **Properties**, set **width** to `108` and press Enter.
-5. Set **height** to `10` and press Enter.
 
 <p>
 <a href="img/smoke/add-label.v1.png"><img src="img/smoke/add-label.v1.png" width="240" alt="1. The Palette button in the activity bar, outlined"></a>
 <a href="img/smoke/add-label.v2.png"><img src="img/smoke/add-label.v2.png" width="240" alt="2. The Label item in the Palette, outlined"></a>
+<a href="img/smoke/add-label.v4.png"><img src="img/smoke/add-label.v4.png" width="240" alt="3. label_1 in the Explorer, outlined"></a>
 <a href="img/smoke/add-label.v5.png"><img src="img/smoke/add-label.v5.png" width="240" alt="4. The width field, 108 typed, outlined"></a>
-<a href="img/smoke/add-label.v6.png"><img src="img/smoke/add-label.v6.png" width="240" alt="5. The height field, 10 typed, outlined"></a>
 </p>
 
 The canvas shows the label's box, with a badge reading `10, 10, 108×10`: its
@@ -210,10 +209,10 @@ what every element takes, such as `x`, `y`, `width` and `height`.
   `globals.xml`.** The dropped label took the project's font,
   `u8g2_font_6x10_tr`, which `init` declared. Choosing a font the project
   doesn't declare is a validation error.
-- **A dropped label is 8 pixels tall, but this font is 10.** That is why you
-  set **height**. A label draws nothing outside its box, so one shorter than
-  its font cuts the tails off commas and letters like *g*, *p* and *y*. Make
-  a label at least as tall as its font.
+- **Keep a label at least as tall as its font.** A dropped label starts at its
+  font's height, 10 here. A label draws nothing outside its box, so if you
+  make it shorter, or choose a bigger font, set **height** to match, or it
+  cuts the tails off commas and letters like *g*, *p* and *y*.
 
 <!-- step: smoke/declare-subject -->
 ## 4. Declare a subject from the binding

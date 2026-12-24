@@ -133,7 +133,7 @@ import { flagConditionEdits, flagConditions, type FlagCondition, type FlagCondit
 import { focusRingEdits, focusRingOf, type FocusRingEdit, type FocusRingView } from './focus-ring';
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { TextEdit } from '@u8g2gl/core/cst/index.js';
-import FONT_HEIGHTS from '@u8g2gl/data/u8g2-font-heights.json' with { type: 'json' };
+import { fontHeight } from '../fonts/font-height';
 import type { WidgetProp } from './from-prop';
 import { groupFiles } from '../ui/explorer-groups';
 import { isCppSource } from '../ui/file-actions';
@@ -160,9 +160,6 @@ import {
   type ElementArgRow,
   type ElementRow,
 } from './widget-collections';
-
-/** Each bundled U8G2 font's pixel height, by symbol, as the catalogue build read it. */
-const BUILTIN_FONT_HEIGHTS: Readonly<Record<string, number | undefined>> = FONT_HEIGHTS;
 
 /** The header: what is selected, and anything said about it as a whole. */
 export interface PanelSummary {
@@ -1169,17 +1166,13 @@ function suppliesOf(run: CompletedRun, cst: CstDocument, facts: readonly Element
 
 // optionsOf
 // The editors' choices from a run's globals, drawn screen and compiled assets.
-// A compiled `<bdf>` font's height is its glyph box's (byte 10 of a U8G2 font
-// header, max_char_height). A `<builtin>` font's glyphs are in the editor Wasm,
-// not in the page, so its height is the same byte read from U8G2's own font
-// data when the catalogue was built (`u8g2-font-heights.json`).
 function optionsOf(run: CompletedRun): PanelOptions {
   const { globals, screens } = run.result.model;
   const screen = screens.find((s) => s.name === run.result.screen);
   return {
     fonts: globals.fonts.map((font) => ({
       name: font.name,
-      height: font.kind === 'builtin' ? BUILTIN_FONT_HEIGHTS[font.name] : run.assets?.fonts.get(font.name)?.bytes[10],
+      height: fontHeight(font.name, globals.fonts, run.assets),
     })),
     subjects: globals.subjects.map((subject) => ({ name: subject.name, type: subject.type, ...(subject.values === undefined ? {} : { values: subject.values }) })),
     styles: [...globals.styles.map((style) => style.name), ...(screen?.styles ?? []).map((style) => style.name)],
