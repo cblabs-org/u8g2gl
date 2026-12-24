@@ -98,6 +98,17 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-24	runtime v0.29.xx	U8G2GL
+  * 0.29.3: BREAKING for hand-written code that scrolls a u8g2gl_label:
+    it declares a u8g2gl_scroll_label instead, and includes
+    widgets/label/u8g2gl_scroll_label.h (or u8g2gl.h). u8g2gl_label now
+    only clips and shortens. The scroll label derives from it, in its
+    own unit, and has the two marquees, their three setters and
+    SCROLL_CYCLE, so a program with no scroll label links no scrolling
+    code. The scrolling modes are their own type, u8g2gl_scroll_mode_t:
+    set_long_mode(U8G2GL_LONG_SCROLL) on a plain label does not compile,
+    and the message names the fix. A label is 52 bytes on 32-bit, from
+    68; a scroll label is 68. Every pixel and time is as it was.
+    Built and tested against U8G2 2.36.18.
   * 0.29.2: BREAKING for code that binds by hand: the built-in binding
     pool is gone, so such code must set a pool before its first bind.
     One line does it: U8G2GL_SET_BINDING_POOL(n), new in
@@ -229,6 +240,17 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-24	cli v0.47.xx	U8G2GL
+  * 0.47.5: <u8g2gl_label> compiles to u8g2gl_label unless its long_mode
+    is scroll or scroll_circular, or is passed through a widget's prop:
+    then it compiles to u8g2gl_scroll_label (runtime 0.29.3). Handles,
+    includes, the members and base of a layout + C++ widget and the
+    budget name the class chosen. On a label that does not scroll,
+    scroll_px_per_sec, initial_delay_ms and static_dwell_ms are unused
+    and no longer generated. The label's manifest declares the second
+    class with a <variant>, which only a framework manifest may have; no
+    schema change. The editor registry always builds the scroll label,
+    so long_mode still changes live. Every generated file's runtime
+    floor is 0.29.3.
   * 0.47.3: The budget report no longer counts the runtime's built-in
     binding pool, which runtime 0.29.2 removed: the binding pool line is
     the slots ui.cpp declares, and none for a document with no bindings.

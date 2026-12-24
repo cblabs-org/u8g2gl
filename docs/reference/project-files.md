@@ -325,6 +325,9 @@ A class of your own, `widgets/wd_meter/wd_meter.hpp`, extending a built-in
 element; its manifest declares what the XML may set. `extends` must name an
 element with a manifest and a class: `u8g2gl_obj`, another class-backed
 built-in, or another widget. A drawing element has no class to extend.
+A widget extending `u8g2gl_label` derives from `u8g2gl_label`, or from
+`u8g2gl_scroll_label` if it may scroll
+([the label's classes](elements/u8g2gl_label.md#c-classes)).
 
 <!-- check: widget -->
 ```xml

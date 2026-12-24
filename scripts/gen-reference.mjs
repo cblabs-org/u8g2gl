@@ -469,6 +469,45 @@ function kindRows(element, cli) {
   return rows;
 }
 
+// classSection
+// The classes an element with a <variant> compiles to, which one when, and how
+// C++ reaches the other; nothing for an element with one class.
+function classSection(element, cli) {
+  const { effective } = element;
+  const variants = effective.declared.api.variants ?? [];
+  if (variants.length === 0) {
+    return [];
+  }
+  const lines = ['## C++ classes', ''];
+  const headerOf = (cls) => {
+    const header = cli.manifest.frameworkHeader(effective.declared, cls);
+    return `[${code(`src/${header}`)}](../../../src/${header})`;
+  };
+  for (const variant of variants) {
+    const prop = effective.api.props.find((candidate) => candidate.name === variant.when);
+    const plain = (prop?.values ?? '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter((value) => !variant.values.includes(value));
+    lines.push(
+      `One element, two classes, so a design links only the code it uses ([§6.3](${SPEC}#63-framework-elements-with-state)). The generator picks each instance's from its ${code(variant.when)}:`,
+      '',
+      `| ${code(variant.when)} | Class | Header |`,
+      '|---|---|---|',
+      `| ${list(plain)}, or not written | ${code(effective.name)} | ${headerOf(effective.name)} |`,
+      `| ${list(variant.values)}, or passed through a widget's prop (${code(`${variant.when}="$name"`)}) | ${code(variant.className)}, derived from it | ${headerOf(variant.className)} |`,
+      '',
+      `${list(variant.props)} are ${code(variant.className)}'s alone: on an instance that compiles to ${code(effective.name)} they are unused, and nothing is generated for them.`,
+      '',
+      `**From C++**, ${code(`set_${variant.when}()`)} on a ${code(effective.name)} takes ${list(plain)} only; any other value does not compile. To switch between them all while the firmware runs, write one of ${list(variant.values)} in the XML, or declare a ${code(variant.className)} in hand-written code, and call ${code(`set_${variant.when}()`)} on that.`,
+      '',
+      `**A widget extending it**: with a ${code('<view>')}, the generated base is the class its instances need. Without one, derive from ${code(variant.className)} if it may take ${list(variant.values)}, and from ${code(effective.name)} if not; ${list(variant.props)} are then always generated when written.`,
+      '',
+    );
+  }
+  return lines;
+}
+
 // commonAttributesOf
 // The common attributes one element takes, and the sentence saying so. Which
 // apply is read from the manifest, as the validator reads it: anchors need a
@@ -702,6 +741,7 @@ function renderElement(element, cli) {
     '',
     ...propertySection(element, cli),
     '',
+    ...classSection(element, cli),
     ...bindingSection(element, cli),
     '',
     ...eventSection(element, cli),

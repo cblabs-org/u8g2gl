@@ -30,3 +30,4 @@ This approves the decomposition in PLAN-M-2.md: WO1 to WO4.
 | Date | Entry |
 |---|---|
 | 2026-12-24 | M-2 approved (above). WO1 issued: [WORKORDERS-M-2-WO1.md](WORKORDERS-M-2-WO1.md). |
+| 2026-12-24 | WO1 implemented on `u8g2gl-m2/wo1-label-classes` and **stopped at a stop condition**: flash rises by 24 to 116 bytes in 7 of the 12 scenario builds, all of which link both label classes. It falls 1,624 to 1,868 in smoke, which scrolls nothing, and RAM falls in all 12. `RESULTS.md` and `footprint.json` still hold the figures from before, pending a decision. |
