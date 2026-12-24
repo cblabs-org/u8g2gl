@@ -33,6 +33,7 @@
  * - FileOpener:          Open in editor, Reveal in Finder
  * - SampleSetRemover:    Delete a sample set at the version last read
  * - HostConnection:      Whether the host can be reached, and its changes
+ * - UsageRecorder:       Records an anonymous usage event
  * - HostServices:        The optional services a host has
  * - DesignerHost:        A host: its services, its capabilities, fonts and the framework Wasm
  * - BUNDLED_FRAMEWORK_WASM: The framework editor Wasm bundled beside the application
@@ -40,6 +41,7 @@
  */
 
 import type { ConnectionState } from '@u8g2gl/core/project-fs/served-project-file-system.js';
+import type { UsageEvent } from '../../../services/events/src/event-list';
 
 /**
  * Which of the host's services exist. The UI hides what is absent (hosting
@@ -150,6 +152,15 @@ export interface HostConnection {
 }
 
 /**
+ * Records that something notable happened, from a fixed list (hosting_design
+ * §9). Only the hosted demo has one: the local designer records nothing.
+ */
+export interface UsageRecorder {
+  /** @brief Records one event. Never throws, never waits, and says nothing if it is lost. */
+  record(event: UsageEvent): void;
+}
+
+/**
  * The framework editor Wasm as `vite.config.ts` bundles it, beside the page:
  * fixed names, relative to it, needing no header. Every build has it.
  */
@@ -167,6 +178,7 @@ export interface HostServices {
   readonly files: FileOpener | undefined;
   readonly removeSampleSet: SampleSetRemover | undefined;
   readonly connection: HostConnection | undefined;
+  readonly usage: UsageRecorder | undefined;
 }
 
 /** What serves the designer: its services and capabilities, its fonts, and the framework editor Wasm. */

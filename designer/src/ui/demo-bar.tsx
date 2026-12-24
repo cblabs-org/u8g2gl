@@ -29,6 +29,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { DemoSession, DownloadOutcome } from '../static/demo-session';
+import { CHOSEN } from '../static/demo-usage';
 import { EMPTY_PROJECT } from '../static/static-start';
 import { DOWNLOAD_GENERATED, EMPTY_PROJECT_LABEL, JOIN_BETA_SOON, KEEP_PROJECT, NOTHING_IS_KEPT } from './demo-text';
 import { useObservable } from './use-observable';
@@ -60,8 +61,16 @@ export function saveDownload(fileName: string, bytes: Uint8Array): void {
 
 /** @brief "Join the beta" (§8.3). Disabled, saying so, until the beta opens. */
 export function JoinBeta({ open = false }: { readonly open?: boolean }): React.JSX.Element {
+  const usage = useWorkspace().host.usage;
   return (
-    <button type="button" className="action" data-action="join-beta" disabled={!open} title={open ? 'Join the beta' : 'The beta is not open yet'}>
+    <button
+      type="button"
+      className="action"
+      data-action="join-beta"
+      disabled={!open}
+      title={open ? 'Join the beta' : 'The beta is not open yet'}
+      onClick={() => usage?.record({ event: 'join_beta_clicked' })}
+    >
       {open ? 'Join the beta' : JOIN_BETA_SOON}
     </button>
   );
@@ -119,6 +128,8 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
   const choose = (id: string): void => {
     const url = new URL(location.href);
     url.searchParams.set('sample', id);
+    // Tells a choice from an arrival (demo-usage.ts), where anything records it.
+    if (workspace.host.usage !== undefined) url.hash = CHOSEN;
     location.assign(url.href);
   };
 

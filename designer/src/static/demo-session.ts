@@ -25,6 +25,7 @@
  * - DemoSession:       The demo's state and downloads
  *
  *     - edited:            Changed since it was opened or last downloaded
+ *     - lastDownload:      How the last download asked for went
  *     - projectFiles():    The project's files, unsaved edits included
  *     - downloadWithGenerated(): The project and its generated code, as a zip
  *     - downloadProject(): The project's own files, as a zip
@@ -70,6 +71,8 @@ export class DemoSession {
   readonly samples: readonly DemoSample[];
   /** True once the project changed since it was opened or last downloaded. */
   readonly edited = new Observable<boolean>(false);
+  /** Whether the last download asked for was made or refused: a new object each time, so each one notifies. */
+  readonly lastDownload = new Observable<{ readonly ok: boolean } | undefined>(undefined);
 
   private readonly fs: ProjectFileSystem;
   private readonly documents: ProjectDocuments;
@@ -137,6 +140,7 @@ export class DemoSession {
     const files = await this.projectFiles();
     const generated = await generateProject(files);
     if (!generated.ok) {
+      this.lastDownload.set({ ok: false });
       return {
         ok: false,
         message: `Generation refused: ${generated.errors} error(s). Nothing was downloaded; see Problems.`,
@@ -163,7 +167,9 @@ export class DemoSession {
     const entries: ZipEntry[] = [...files]
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([path, bytes]) => ({ path: `${top}/${path}`, bytes }));
+    const bytes = writeZip(entries);
     this.edited.set(false);
-    return { ok: true, fileName: `${top}${suffix}.zip`, bytes: writeZip(entries) };
+    this.lastDownload.set({ ok: true });
+    return { ok: true, fileName: `${top}${suffix}.zip`, bytes };
   }
 }
