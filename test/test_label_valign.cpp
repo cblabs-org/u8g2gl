@@ -42,6 +42,7 @@
 
 #include "core/u8g2gl_core.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 #include "style/u8g2gl_style.h"
 #include "core/u8g2gl_tree.h"
 
@@ -348,7 +349,7 @@ TEST(LabelValignPixels, ScrollingLabelDrawsAtThePromisedRow) {
     for (const uint8_t* font : kFonts) {
         const int font_height = glyph_box_height(real.display(), font);
         for (u8g2gl_valign_t valign : kValues) {
-            u8g2gl_label label;
+            u8g2gl_scroll_label label;
             label.set_coords(kX, kY, kW, kH);
             label.set_font(font);
             label.set_text(text);

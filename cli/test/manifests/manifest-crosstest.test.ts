@@ -55,11 +55,13 @@ const subjectTypes = subjectTypesOf(headerFor('u8g2gl_subject') ?? '');
 
 /**
  * Public methods of every class along an element's effective `extends` chain,
- * nearest first. A chain member with no header (a classless drawing element)
+ * nearest first, after those of its own variants: a prop only a variant has a
+ * setter for is set on that class alone. A chain member with no header (a classless drawing element)
  * contributes nothing.
  */
 function methodsAlongChain(manifest: EffectiveManifest): CppFunction[] {
-  return manifest.chain.flatMap((tag) => publicMethodsOf(headerFor(tag) ?? '', tag) ?? []);
+  const variants = (manifest.declared.api.variants ?? []).map((variant) => variant.className);
+  return [...variants, ...manifest.chain].flatMap((cls) => publicMethodsOf(headerFor(cls) ?? '', cls) ?? []);
 }
 
 /** The `draw=` props of a prop list, in list order. */
@@ -131,7 +133,7 @@ describe('Widget Manifests', () => {
   // --- Per file, as declared ---
   for (const { path: file, xml } of texts) {
     describe(file, () => {
-      const result = parseWidgetManifestFile(xml, file);
+      const result = parseWidgetManifestFile(xml, file, { mayDeclareVariants: () => true });
 
       it('should parse with zero error diagnostics', () => {
         const errors = result.diagnostics.filter((d) => d.severity === 'error');
@@ -210,6 +212,23 @@ describe('Widget Manifests', () => {
             .filter((p) => p.setter !== undefined && !methods.has(p.setter))
             .map((p) => `${p.name} -> ${p.setter}()`);
           expect(missing).toEqual([]);
+        });
+
+        // The class choice is only as good as this declaration: a scrolling
+        // value it omitted would put a mode on a class that cannot compile it.
+        it('every <variant> names a class derived from the element, a prop with its values, and exactly the props it alone sets', () => {
+          const own = new Set(manifest.chain.flatMap((cls) => publicMethodsOf(headerFor(cls) ?? '', cls) ?? []).map((m) => m.name));
+          for (const variant of manifest.declared.api.variants ?? []) {
+            const header = headerFor(variant.className) ?? '';
+            expect(header).toMatch(new RegExp(`class ${variant.className}[^{;]*: public ${tag}\\b`));
+            const chooser = manifest.api.props.find((p) => p.name === variant.when);
+            expect(chooser?.type).toBe('enum');
+            const values = (chooser?.values ?? '').split(',');
+            expect(variant.values.filter((value) => !values.includes(value))).toEqual([]);
+            expect(variant.values).not.toContain(chooser?.default);
+            const added = manifest.api.props.filter((p) => p.setter !== undefined && !own.has(p.setter)).map((p) => p.name);
+            expect(variant.props).toEqual(added);
+          }
         });
 
         // A drawing element has no class ([D-18]), so its bindings cannot name

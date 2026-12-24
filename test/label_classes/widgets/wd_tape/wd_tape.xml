@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A C++ widget extending the label. Only its class says which label it
+     derives from: u8g2gl_scroll_label. -->
+<widget name="wd_tape" extends="u8g2gl_label">
+    <api label="Tape" category="Text" description="A label with a class of its own." />
+</widget>

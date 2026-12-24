@@ -57,6 +57,7 @@
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/glyph/u8g2gl_glyph.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 #include "widgets/log/u8g2gl_log.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
 #include "widgets/switch/u8g2gl_switch.h"

@@ -14,9 +14,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>U8G2GL: declarative UI for U8g2 monochrome displays</title>
-  <meta name="description" content="Describe monochrome display screens in XML, design them pixel-exact in your browser, and generate readable, heap-free C++ for your microcontroller.">
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <title>U8G2GL: a visual designer for monochrome displays</title>
+  <meta name="description" content="U8G2GL is a visual designer for monochrome displays. Lay out your screens in the browser, pixel for pixel, and generate readable, heap-free C++ that draws them with U8g2.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://u8g2gl.com/">
+  <meta property="og:title" content="U8G2GL: design the screen, ship the C++">
+  <meta property="og:description" content="U8G2GL is a visual designer for monochrome displays. Lay out your screens in the browser, pixel for pixel, and generate readable, heap-free C++ that draws them with U8g2.">
+  <meta property="og:image" content="https://u8g2gl.com/img/link-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The U8G2GL wordmark over a departures board drawn on a monochrome display">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="logo/u8g2gl-icon-small.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -34,65 +44,166 @@
     </div>
   </section>
 
-  <header class="wrap">
-    <p class="brand">U8G2GL</p>
+  <header class="wrap head">
+    <div class="brand">
+      <a class="home" href="./" aria-label="U8G2GL home">
+        <picture><source srcset="logo/u8g2gl-wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="logo/u8g2gl-wordmark-light.svg" width="110" height="22" alt="U8G2GL"></picture>
+      </a>
+      <a class="credit" href="https://github.com/cblabs-org" aria-label="by CB Labs">by <img src="logo/cblabs-mark-small.svg" width="21" height="20" alt="CB Labs leaf mark"> CB Labs</a>
+    </div>
+    <nav aria-label="Main">
+      <a href="#learn">Tutorials</a>
+      <a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/README.md">Reference</a>
+      <a href="https://github.com/cblabs-org/u8g2gl">GitHub</a>
+    </nav>
   </header>
 
-  <main id="main" class="wrap">
-    <section class="hero" aria-labelledby="title">
-      <h1 id="title">Declarative UI for U8g2 monochrome displays</h1>
-      <p class="lead">U8G2GL lets you describe an embedded display's screens in XML, design them in your browser, and generate readable, heap-free C++ that draws them with U8g2.</p>
+  <main id="main">
+    <section class="wrap hero" aria-labelledby="title">
+      <div>
+        <h1 id="title"><span>Design the screen.</span> <span>Ship the C++.</span></h1>
+        <p class="lead">U8G2GL is a visual designer for monochrome displays. Lay out your screens in the browser, pixel for pixel, and generate readable, heap-free C++ that draws them with U8g2.</p>
+        <div class="row">
+          <a class="button primary" data-designer href="https://design.u8g2gl.com/?utm_source=u8g2gl.com&amp;utm_medium=landing&amp;utm_campaign=try-it-now&amp;utm_content=hero">Try it now</a>
+          <a class="button" href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/01-first-screen.md">Build your first screen</a>
+        </div>
+        <p class="note">No account and nothing to install. Your project stays in the tab.</p>
+        <p class="built-on">Built on <a href="https://github.com/olikraus/u8g2">U8g2</a> by <a href="https://github.com/olikraus">Oli Kraus</a></p>
+      </div>
       <figure>
-        <img class="pixels" src="img/screen-hello.png" width="417" height="226" alt="A 128 by 64 OLED screen showing the text Hello, Fernbrook">
-        <figcaption>A 128×64 screen as the U8G2GL designer draws it, using the same runtime your firmware runs.</figcaption>
+        <a class="bezel" href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/02-departures-board.md"><img src="img/departures-board.png" width="256" height="64" alt="A departures board for Fernbrook Junction at 07:42: three trains with their platforms and status, over the message Platform 3 is closed this morning"></a>
+        <figcaption>A 256×64 departures board, exactly as the runtime draws it. You build it in tutorial 2.</figcaption>
       </figure>
     </section>
 
-    <section aria-labelledby="start">
-      <h2 id="start">Get started</h2>
-      <div class="cards">
-        <article class="card">
-          <h3>Try it now</h3>
-          <p>Open the designer in your browser. No account, nothing to install, and your project stays in the tab.</p>
-          <p><a class="button primary" data-designer href="https://design.u8g2gl.com/?utm_source=u8g2gl.com&amp;utm_medium=landing&amp;utm_campaign=try-it-now">Try it now</a></p>
-        </article>
-        <article class="card">
-          <h3>Join the beta</h3>
-          <p>Accounts and saved projects. Arduino IDE support is coming with the beta.</p>
-          <p><button type="button" class="button" disabled>Join the beta: coming soon</button></p>
-        </article>
-        <article class="card">
-          <h3>Use it locally</h3>
-          <p>Keep your projects as files on your own machine.</p>
-          <div class="command">
-            <pre tabindex="0" role="group" aria-label="Command"><code id="command">npx u8g2gl design</code></pre>
-            <button type="button" class="button" data-copy="command" hidden>Copy<span class="visually-hidden"> the command</span></button>
+    <section class="band" aria-labelledby="how">
+      <div class="wrap">
+        <h2 id="how">From markup to pixels to firmware</h2>
+        <div class="how">
+          <div>
+            <pre tabindex="0" role="group" aria-label="XML sample"><code><span class="tag">&lt;screen</span> name=<span class="str">"main"</span><span class="tag">&gt;</span>
+  <span class="tag">&lt;view&gt;</span>
+    <span class="tag">&lt;u8g2gl_label</span> name=<span class="str">"label_1"</span>
+      x=<span class="str">"10"</span> y=<span class="str">"10"</span> …
+      bind_text=<span class="str">"greeting"</span> <span class="tag">/&gt;</span>
+  <span class="tag">&lt;/view&gt;</span>
+<span class="tag">&lt;/screen&gt;</span></code></pre>
+            <h3>Describe it</h3>
+            <p>Screens are plain XML files in your project, easy to read, compare and review.</p>
           </div>
-          <p id="copy-status" class="status" role="status"></p>
-          <p class="note">Run it in a project folder. To start a new project, first run <code>npx u8g2gl init my-display</code>.</p>
-          <p class="note">U8G2GL is not on npm yet. Until its first release, <a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/quickstart.md">build it from the repository</a>.</p>
-          <p><a href="https://github.com/cblabs-org/u8g2gl/blob/main/cli/README.md">Read the README</a></p>
-        </article>
+          <div>
+            <div class="bezel"><img src="img/first-screen.png" width="128" height="64" loading="lazy" alt="A 128 by 64 display reading Hello, Fernbrook"></div>
+            <h3>See it</h3>
+            <p>Drag, nudge and align on a canvas drawn by the same runtime your firmware uses.</p>
+          </div>
+          <div>
+            <pre tabindex="0" role="group" aria-label="C++ sample"><code><span class="comment">// in setup()</span>
+<span class="tag">ui_init</span>();
+<span class="tag">u8g2gl_set_active_screen</span>(
+  &amp;ui_screen_main);
+<span class="tag">ui_set_greeting</span>(
+  <span class="str">"Hello, Fernbrook"</span>);
+
+<span class="comment">// in loop()</span>
+<span class="tag">ui_handler</span>(display);</code></pre>
+            <h3>Ship it</h3>
+            <p>Generated C++ you can read and commit. Your firmware sets values, and the screen follows.</p>
+          </div>
+        </div>
+        <figure class="shot">
+          <a href="img/designer.png"><img src="img/designer.png" width="1400" height="820" loading="lazy" alt="The designer with the departures board on its canvas and the message line selected, that label’s XML beside it, its properties on the right and no problems listed"></a>
+          <figcaption>Edit the XML or drag on the canvas: the two stay in step. Select the picture to see it full size.</figcaption>
+        </figure>
+        <p class="note">For 32-bit boards with room for a framebuffer, such as the ESP32, RP2040 and STM32 families.</p>
       </div>
     </section>
 
-    <section aria-labelledby="designer">
-      <h2 id="designer">Design on the screen you'll ship</h2>
-      <figure>
-        <a href="img/designer.png"><img src="img/designer.png" width="1400" height="820" loading="lazy" alt="The designer: a file explorer, the display canvas with a label selected, the XML editor and the properties panel"></a>
-        <figcaption>Edit the XML or drag on the canvas: the two stay in step. Select the picture to see it full size.</figcaption>
-      </figure>
-      <p>For 32-bit boards with room for a framebuffer, such as the ESP32, RP2040 and STM32 families.</p>
+    <section class="band" aria-labelledby="start">
+      <div class="wrap">
+        <h2 id="start">Three ways in</h2>
+        <div class="cards">
+          <article class="card">
+            <h3>Try it now</h3>
+            <p>Open the designer in your browser. No account, nothing to install.</p>
+            <div class="action"><a class="button primary" data-designer href="https://design.u8g2gl.com/?utm_source=u8g2gl.com&amp;utm_medium=landing&amp;utm_campaign=try-it-now&amp;utm_content=ways-in">Try it now</a></div>
+          </article>
+          <article class="card">
+            <h3>Use it locally</h3>
+            <p>Keep your projects as files on your own machine.</p>
+            <div class="action">
+              <div class="command">
+                <pre tabindex="0" role="group" aria-label="Command"><code id="command">npx u8g2gl design</code></pre>
+                <button type="button" class="button" data-copy="command" hidden>Copy<span class="visually-hidden"> the command</span></button>
+              </div>
+              <p id="copy-status" class="note status" role="status"></p>
+              <p class="note">U8G2GL is not on npm yet. Until its first release, <a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/quickstart.md">build it from the repository</a>.</p>
+            </div>
+          </article>
+          <article class="card">
+            <h3>Join the beta</h3>
+            <p>Accounts and saved projects.</p>
+            <div class="action"><button type="button" class="button" disabled>Coming soon</button></div>
+          </article>
+        </div>
+      </div>
     </section>
 
-    <section aria-labelledby="learn">
-      <h2 id="learn">Learn</h2>
-      <ul>
-        <li><a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/01-first-screen.md">Tutorial 1: your first screen</a>. One label, bound to a value your firmware sets. About 30 minutes.</li>
-        <li><a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/quickstart.md">Quickstart</a>. The same steps without the explanations.</li>
-        <li><a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/README.md">Reference</a>. Every command, file, element and attribute.</li>
-      </ul>
-      <p>More tutorials are being written.</p>
+    <section class="band" aria-labelledby="learn">
+      <div class="wrap">
+        <h2 id="learn">Learn by building something real</h2>
+        <div class="tutorials">
+          <a class="tut" href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/01-first-screen.md" aria-labelledby="tut-1" aria-describedby="tut-1-about">
+            <span class="bezel"><img src="img/first-screen.png" width="128" height="64" loading="lazy" alt="A screen reading Hello, Fernbrook"></span>
+            <h3 id="tut-1">1. Your first screen</h3>
+            <p id="tut-1-about">One label, bound to a value your firmware sets. About 30 minutes.</p>
+          </a>
+          <a class="tut" href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/02-departures-board.md" aria-labelledby="tut-2" aria-describedby="tut-2-about">
+            <span class="bezel"><img src="img/departures-board.png" width="256" height="64" loading="lazy" alt="A departures board listing three trains, under the name Fernbrook Junction and a clock"></span>
+            <h3 id="tut-2">2. A departures board</h3>
+            <p id="tut-2-about">A clock, a scrolling message and a widget of your own. About 45 minutes.</p>
+          </a>
+          <a class="tut" href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/03-settings-menu.md" aria-labelledby="tut-3" aria-describedby="tut-3-about">
+            <span class="bezel"><img src="img/settings-menu.png" width="128" height="64" loading="lazy" alt="A menu headed Brightwater with three buttons, Brightness, Units and About, and deg C beside Units"></span>
+            <h3 id="tut-3">3. A settings menu</h3>
+            <p id="tut-3-about">Screens, buttons and a focus ring. About 45 minutes.</p>
+          </a>
+          <a class="tut" href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/04-layout-cpp-widget.md" aria-labelledby="tut-4" aria-describedby="tut-4-about">
+            <span class="bezel"><img src="img/greenhouse-panel.png" width="128" height="64" loading="lazy" alt="A greenhouse panel headed Larkspur, listing the temperatures of three zones"></span>
+            <h3 id="tut-4">4. A layout + C++ widget</h3>
+            <p id="tut-4-about">A list your own C++ class fills. About an hour, on your own machine.</p>
+          </a>
+        </div>
+        <ul class="more">
+          <li><a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/quickstart.md">Quickstart</a></li>
+          <li><a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/README.md">Reference</a></li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="u8g2">
+      <div class="wrap thanks">
+        <h2 id="u8g2">Built on U8g2, by Oli Kraus</h2>
+        <div>
+          <p>Every pixel U8G2GL draws goes through U8g2, the monochrome graphics library that Oli Kraus has published since 2015. The drivers for all those displays, and the drawing underneath your screens, are his work and that of U8g2's contributors.</p>
+          <p>U8G2GL adds the layer on top. Without U8g2 there would be nothing to add it to. <strong>Thank you, Oli.</strong></p>
+          <div class="row">
+            <a class="button" href="https://github.com/olikraus/u8g2">Visit U8g2 on GitHub</a>
+            <a class="button" href="https://github.com/olikraus/u8g2/wiki">Read its manual</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="proof">
+      <div class="wrap">
+        <h2 id="proof">Built to be trusted with your firmware</h2>
+        <dl class="proof">
+          <div><dt>The canvas is the runtime</dt><dd>The designer runs the real library, compiled to WebAssembly. It doesn't imitate it.</dd></div>
+          <div><dt>1,637 display setups</dt><dd>U8g2's own catalogue, across 81 controllers, in a picker you can search.</dd></div>
+          <div><dt>No heap</dt><dd>The generated C++ allocates nothing at run time, and tells you what it costs.</dd></div>
+          <div><dt>Open source</dt><dd>MIT licensed, with every tutorial step tested on each change to the code.</dd></div>
+        </dl>
+      </div>
     </section>
   </main>
 
@@ -105,7 +216,8 @@
         <li><a href="https://github.com/cblabs-org/u8g2gl/blob/main/LICENSE">MIT licence</a></li>
         <li><a href="https://github.com/cblabs-org/u8g2gl">Source on GitHub</a></li>
       </ul>
-      <p>© 2026 Matt McNeill (CB Labs). U8g2 is a separate library by its own authors.</p>
+      <p><a class="made-by" href="https://github.com/cblabs-org">Made by <picture><source srcset="logo/cblabs-dark.svg" media="(prefers-color-scheme: dark)"><img src="logo/cblabs.svg" width="98" height="32" loading="lazy" alt="CB Labs"></picture></a></p>
+      <p class="note">© 2026 Matt McNeill, trading as CB Labs. Built on <a href="https://github.com/olikraus/u8g2">U8g2</a> by <a href="https://github.com/olikraus">Oli Kraus</a>. U8G2GL is a separate project and is not affiliated with U8g2.</p>
     </div>
   </footer>
 

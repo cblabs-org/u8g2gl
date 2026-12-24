@@ -35,7 +35,7 @@
  * Exports:
  * - isHybrid():          Whether a manifest is a layout + C++ widget
  * - hasOwnClass():       Whether a manifest has a C++ class of its own
- * - ViewMember:          One member: the element's name, tag and where it is written
+ * - ViewMember:          One member: the element's name, tag, attributes and where it is written
  * - viewMembers():       A hybrid's members, in document order
  * - viewBaseClassName(): The generated base class a hybrid's class derives from
  */
@@ -80,6 +80,8 @@ export interface ViewMember {
   readonly name: string;
   /** Its tag, whose class is the member's pointee. */
   readonly tag: string;
+  /** Its attributes as written, which may choose the class (class-variant.ts). */
+  readonly written: WidgetNode['attributes'];
   /** Where it is written, for a comment and a diagnostic. */
   readonly loc?: SourceLocation;
 }
@@ -101,7 +103,7 @@ export function viewMembers(declared: WidgetManifest, manifests: ManifestRegistr
       const name = typeof node.attributes.name === 'string' ? node.attributes.name : '';
       const manifest = manifests.get(node.tag);
       if (name !== '' && manifest !== undefined && !isDrawingElement(manifest.declared)) {
-        members.push({ name, tag: node.tag, ...(node.loc !== undefined ? { loc: node.loc } : {}) });
+        members.push({ name, tag: node.tag, written: node.attributes, ...(node.loc !== undefined ? { loc: node.loc } : {}) });
       }
       visit(node.children.filter(isElementNode));
     }

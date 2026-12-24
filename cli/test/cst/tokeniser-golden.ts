@@ -110,6 +110,12 @@
  *              record exactly from its committed text; it is neither the CST
  *              nor the tokeniser, so the record stays independent of both.
  *
+ *              `u8g2gl_label.xml`'s `<variant>` is one more: the three scroll
+ *              props' `help` values change, `initial_delay_ms`'s onto one more
+ *              line, so every location after it moves down a line; and a
+ *              comment and a two-line `<variant>` are inserted before
+ *              `</api>`, their locations worked out from their text.
+ *
  * Exports:
  *   Golden shapes:
  *   - FrozenDiagnostic:       One diagnostic as recorded

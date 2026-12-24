@@ -61,7 +61,7 @@ export function parseFrameworkManifests(texts: readonly ManifestText[]): {
   const manifests: WidgetManifest[] = [];
   const diagnostics: Diagnostic[] = [];
   for (const text of texts) {
-    const result = parseWidgetManifestFile(text.xml, `${FRAMEWORK_MANIFEST_PATH}/${text.path}`);
+    const result = parseWidgetManifestFile(text.xml, `${FRAMEWORK_MANIFEST_PATH}/${text.path}`, { mayDeclareVariants: () => true });
     diagnostics.push(...result.diagnostics);
     if (result.value) {
       manifests.push(result.value);
@@ -81,13 +81,15 @@ export function parseFrameworkManifests(texts: readonly ManifestText[]): {
  * ([D-18]) is a free function in draw/u8g2gl_draw.h and has no header of its
  * own, so callers must not ask for one.
  *
- * @param manifest A framework element's manifest, as parsed from the bundle.
+ * @param manifest  A framework element's manifest, as parsed from the bundle.
+ * @param className The class, when it is not the element's own: a `<variant>`'s,
+ *                  whose header sits in the same folder.
  * @return For example "widgets/label/u8g2gl_label.h".
  * @throws Error when the manifest was not parsed from the bundle, so it has no
  *         place to read. That is a defect in whoever built the manifest, and
  *         guessing a path would only move the failure to the C++ compiler.
  */
-export function frameworkHeader(manifest: WidgetManifest): string {
+export function frameworkHeader(manifest: WidgetManifest, className: string = manifest.name): string {
   const file = manifest.loc?.file;
   const prefix = `${FRAMEWORK_MANIFEST_PATH}/`;
   if (file === undefined || !file.startsWith(prefix)) {
@@ -96,5 +98,5 @@ export function frameworkHeader(manifest: WidgetManifest): string {
     );
   }
   const folder = file.slice(prefix.length).split('/').slice(0, -1);
-  return [...folder, `${manifest.name}.h`].join('/');
+  return [...folder, `${className}.h`].join('/');
 }

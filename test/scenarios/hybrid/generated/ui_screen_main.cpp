@@ -9,11 +9,12 @@
 #include "../widgets/wd_zone_list/wd_zone_list.hpp"
 #include "binding/u8g2gl_rows.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static u8g2gl_label ui_obj_label_8;  // 0
 static wd_zone_list ui_obj_zone_list_1;  // 1  layout + C++ widget
-static u8g2gl_label ui_obj_zone_list_1_label_1;  // 2  child of ui_obj_zone_list_1
+static u8g2gl_scroll_label ui_obj_zone_list_1_label_1;  // 2  child of ui_obj_zone_list_1
 static u8g2gl_label ui_obj_zone_list_1_label_2;  // 3  child of ui_obj_zone_list_1
 static u8g2gl_label ui_obj_zone_list_1_label_3;  // 4  child of ui_obj_zone_list_1
 static u8g2gl_label ui_obj_zone_list_1_label_4;  // 5  child of ui_obj_zone_list_1

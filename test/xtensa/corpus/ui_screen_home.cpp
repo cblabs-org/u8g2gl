@@ -10,6 +10,7 @@
 #include "core/u8g2gl_coord.h"
 #include "draw/u8g2gl_draw.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 #include "core/u8g2gl_obj.h"
 #include "widgets/xbm/u8g2gl_xbm.h"
 
@@ -22,7 +23,7 @@ static u8g2gl_label ui_obj_lvl_b;  // 4
 static u8g2gl_label ui_obj_lvl_c;  // 5
 static u8g2gl_clock ui_obj_clock;  // 6
 static u8g2gl_xbm ui_obj_wifi;  // 7
-static u8g2gl_label ui_obj_scroller;  // 8
+static u8g2gl_scroll_label ui_obj_scroller;  // 8
 // "rule" is not here: no object required (§13.5)
 // "level_bar" is not here: no object required (§13.5)
 

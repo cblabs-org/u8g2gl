@@ -8,29 +8,25 @@
  *
  * File: src/widgets/label/u8g2gl_label.h
  *
- * Purpose: The single text widget. Displays string literals and bound text
- *          subjects, with overflow behaviour selected by `long_mode`
- *          ([D-19], design_spec.md §6.3) rather than by choosing between two
- *          widget classes. PR-3R WO2 absorbed the former
- *          u8g2gl_scrolling_label here as `long_mode="scroll_circular"`'s
- *          continuous-wrap marquee. PR-3R WO2b corrected `long_mode="scroll"`
- *          itself to reverse at each end, per design_spec.md §6 and [D-19] —
- *          it had inherited the wrap mechanic by mistake; see
- *          set_long_mode() for the full account.
+ * Purpose: The framework's text widget: one line of text, literal or bound, in
+ *          its box. Text wider than the box is clipped or shortened with "...",
+ *          as `long_mode` says ([D-19], design_spec.md §6.3).
  *
- *          Designed without internal string buffers to eliminate RAM
- *          duplication on constrained microcontrollers; text is referenced by
- *          pointer from code flash or subject storage. A bound subject
- *          (bind_text(), inherited) is read when the label renders and wins
- *          over the literal text; an int subject is formatted into a buffer on
- *          render()'s stack, never into the object (PR-04 WO10b). The scroll-state
- *          members below are the accepted cost of the merge — every label now
- *          carries them, whether it scrolls or not — see [D-19]'s cost
- *          analysis for why that is cheap in practice.
+ *          It does not scroll. `long_mode="scroll"` and `"scroll_circular"` need
+ *          u8g2gl_scroll_label, which derives from this class and lives in its
+ *          own unit, so a design whose labels all stay still links no scrolling
+ *          code and pays no RAM for it. In a design the generator picks the
+ *          class; hand-written code names the one it wants.
+ *
+ *          No internal string buffer ([D-1]): text is referenced by pointer
+ *          from code flash or subject storage. A bound subject (bind_text(),
+ *          inherited) is read when the label renders and wins over the literal
+ *          text; an int subject is formatted into a buffer on render()'s stack,
+ *          never into the object.
  *
  * Description: Declarations for the u8g2gl_label widget class: text and
- *              overflow-mode accessors, marquee scroll configuration, and the
- *              style-driven rendering and tick lifecycles.
+ *              overflow-mode accessors, style-driven rendering, and the hooks
+ *              u8g2gl_scroll_label shares its measuring and drawing through.
  *
  * Exported Functions:
  * - u8g2gl_text_drawn_width(): A text's drawn width, origin to last lit column, which the label measures by
@@ -51,27 +47,13 @@
  *     - get_valign():            Query the resolved vertical alignment
  *
  *     Overflow:
- *     - set_long_mode():         Select clip / dots / scroll / scroll_circular
+ *     - set_long_mode():         Select clip or dots; a scrolling mode does not compile
  *     - get_long_mode():         Query the current overflow mode
  *
- *     Scroll configuration (meaningful only under a scrolling long_mode):
- *     - set_scroll_px_per_sec(): Set scroll speed in pixels per second
- *     - get_scroll_px_per_sec(): Query the scroll speed
- *     - set_initial_delay_ms():  Set delay before scrolling starts
- *     - get_initial_delay_ms():  Query that delay
- *     - set_static_dwell_ms():   Set dwell duration for text that fits
- *     - get_static_dwell_ms():   Query that dwell
- *     - is_scroll_finished():    Whether a scroll cycle or dwell has elapsed
- *     - reset_scroll():          Rewind scroll offset and reset timers
- *
  *     Lifecycle (overrides):
- *     - tick():                  Advance marquee state; idle outside scroll modes [u8g2gl_obj]
  *     - render():                Draw text per the resolved long_mode [u8g2gl_obj]
- *     - render_animation_update(): Targeted partial refresh during blocked loop [u8g2gl_obj]
  *
  *     Child events it raises (u8g2gl_obj::on_child_event()):
- *     - SCROLL_CYCLE:            A scrolling mode's cycle, or a fitting text's
- *                                dwell, completed (from tick())
  *     - OVERFLOW_CHANGED:        Its text started or stopped being wider than
  *                                its box (from the measurement in render())
  *
@@ -82,6 +64,7 @@
 #define U8G2GL_LABEL_H
 
 #include <cstdint>
+#include <type_traits>
 #include "core/u8g2gl_obj.h"
 #include "core/u8g2gl_types.h"
 
@@ -104,7 +87,7 @@ static constexpr uint8_t U8G2GL_LABEL_DOTS_PREFIX_MAX = 64;
  * @brief A text's drawn width: from the text's origin to its last lit column,
  *        plus one, in the display's current font.
  *
- * Every width a label measures is this one: overflow, the marquee's extent,
+ * Every width a label measures is this one: overflow, a marquee's extent,
  * alignment and dots' shortened text. It is the advances of every glyph but
  * the last, plus the last glyph's x offset and bitmap width; a last glyph
  * with no bitmap (a space) counts by its advance. It is decoded by the decoder
@@ -169,17 +152,15 @@ inline int u8g2gl_text_centred_offset(int box_width, int width, int bearing) {
  * memory footprint. Styling (font, draw color, font mode, alignment and
  * vertical alignment) is inherited from the base `u8g2gl_obj` style
  * definition; overflow behaviour is this class's own `long_mode` property
- * ([D-19]).
+ * ([D-19]). To scroll text, use u8g2gl_scroll_label.
  */
 class u8g2gl_label : public u8g2gl_obj {
 public:
     /**
      * @brief Default constructor.
      *
-     * Constructs a label with null text, `long_mode="clip"`, default object
-     * coordinates and flags, and the marquee defaults documented on
-     * set_scroll_px_per_sec() / set_initial_delay_ms() / set_static_dwell_ms().
-     * Required by the §13.7 declarative instantiation contract.
+     * Constructs a label with null text, `long_mode="clip"`, and default object
+     * coordinates and flags. Required by the §13.7 declarative instantiation contract.
      */
     u8g2gl_label() = default;
 
@@ -190,10 +171,9 @@ public:
      *
      * Stores the pointer directly without copying or allocating memory. The
      * caller (or owning subject) must ensure the buffer remains valid while in
-     * use. A pointer that actually changes invalidates measured layout (so
-     * `dots` and the scrolling modes remeasure on the next render), resets
-     * scroll-finished state, and marks the object dirty; re-setting the same
-     * pointer is a no-op.
+     * use. A pointer that actually changes invalidates measured layout, so the
+     * text is measured again on the next render, and marks the object dirty;
+     * re-setting the same pointer is a no-op.
      *
      * @param text Pointer to null-terminated UTF-8 string, or nullptr to clear.
      */
@@ -211,17 +191,16 @@ public:
 
     /**
      * @brief The text this label points at has changed in place: re-measure
-     *        it, restart a finished dwell, and mark the label dirty.
+     *        it, and mark the label dirty.
      *
      * A label holds a pointer, never a copy ([D-1]), so a class that rewrites
      * the buffer it handed to set_text() changes what is drawn without the
      * label knowing; and set_text() with the same pointer is a no-op by
-     * design, so it cannot be used to say so. This is how to say so: `dots`
-     * and the scrolling modes re-measure on the next render (which rewinds
-     * the marquee, and offers OVERFLOW_CHANGED if the text started or stopped
-     * overflowing), a finished cycle or dwell starts over, and a frame is
-     * scheduled. A bound subject needs no call: its own notification does
-     * the same.
+     * design, so it cannot be used to say so. This is how to say so: the
+     * text is measured again on the next render (which offers OVERFLOW_CHANGED
+     * if it started or stopped overflowing, and rewinds a u8g2gl_scroll_label),
+     * and a frame is scheduled. A bound subject needs no call: its own
+     * notification does the same.
      */
     void refresh_text();
 
@@ -258,12 +237,10 @@ public:
     /**
      * @brief Select how text wider than the widget is handled.
      *
-     * | Value               | Behaviour                                        |
+     * | Value               | Behaviour                                         |
      * |---------------------|---------------------------------------------------|
-     * | U8G2GL_LONG_CLIP    | Hard clip at the widget bounds. **Default.**       |
-     * | U8G2GL_LONG_DOTS    | Whole glyphs and an ellipsis, aligned; see below.  |
-     * | U8G2GL_LONG_SCROLL  | Marquee; see below.                                |
-     * | U8G2GL_LONG_SCROLL_CIRCULAR | Marquee that never signals completion.     |
+     * | U8G2GL_LONG_CLIP    | Hard clip at the widget bounds. **Default.**      |
+     * | U8G2GL_LONG_DOTS    | Whole glyphs and an ellipsis, aligned; see below. |
      *
      * `U8G2GL_LONG_DOTS`, when the text is wider than the widget, draws the
      * longest prefix of **whole UTF-8 glyphs** whose drawn width with "..."
@@ -280,139 +257,40 @@ public:
      * user arriving from LVGL Pro, where `long_mode` includes `LV_LABEL_LONG_WRAP`,
      * will meet this omission. It is deliberate, not an oversight.
      *
-     * `U8G2GL_LONG_SCROLL` and `U8G2GL_LONG_SCROLL_CIRCULAR` share the same
-     * marquee mechanics but diverge in what happens once the text reaches an
-     * end — matching LVGL exactly (`LV_LABEL_LONG_SCROLL` bounces,
-     * `LV_LABEL_LONG_SCROLL_CIRCULAR` wraps continuously), because §1.4 makes
-     * that familiarity a goal:
-     *
-     * - `U8G2GL_LONG_SCROLL` **reverses**: it scrolls left until the text's
-     *   far edge reaches the widget's opposite bound, dwells there for
-     *   `static_dwell_ms` (the same property that governs the static-fit
-     *   dwell — one timing concept, not two), then scrolls back to the
-     *   origin, dwells again, and repeats indefinitely. Because it never
-     *   terminates, is_scroll_finished() always reports `false` for it — the
-     *   same answer as `U8G2GL_LONG_SCROLL_CIRCULAR`, for the same reason:
-     *   there is nothing for a message-rotation controller to wait on when a
-     *   mode is designed to run forever. (PR-3R WO2 originally moved
-     *   `u8g2gl_scrolling_label`'s continuous-wrap behaviour onto this value
-     *   and latched completion on the first wrap; WO2b corrected both — the
-     *   design spec's semantics table always specified reversing, and only
-     *   the old widget's wrap survives under `scroll_circular` below.)
-     * - `U8G2GL_LONG_SCROLL_CIRCULAR` **wraps**: it scrolls left continuously,
-     *   re-entering smoothly from the right edge once the text has fully
-     *   exited, and never signals completion — it is meant to loop forever
-     *   with no external controller watching it.
-     *
      * Changing the mode marks the frame dirty and invalidates measured layout
-     * if the value actually changes.
+     * if the value actually changes. Called through a u8g2gl_label reference to
+     * a u8g2gl_scroll_label, it stops the scrolling.
      *
-     * @param mode One of the U8G2GL_LONG_* values above.
+     * @param mode U8G2GL_LONG_CLIP or U8G2GL_LONG_DOTS.
      */
     void set_long_mode(u8g2gl_long_mode_t mode);
 
     /**
+     * @brief Refuses a scrolling mode at compile time: this class has no
+     *        scrolling code, and doing nothing would hide that.
+     *
+     * A template, so the message appears only where a call is written. A label
+     * from a design gets the scrolling class by setting `long_mode="scroll"`
+     * (or `"scroll_circular"`) on it there, after which C++ may turn scrolling
+     * off and on; hand-written code declares a u8g2gl_scroll_label.
+     */
+    template <typename Mode, typename = std::enable_if_t<std::is_same_v<Mode, u8g2gl_scroll_mode_t>>>
+    void set_long_mode(Mode) {
+        static_assert(!std::is_same_v<Mode, u8g2gl_scroll_mode_t>,
+                      "U8G2GL: a u8g2gl_label cannot scroll. Set long_mode=\"scroll\" on this label in the "
+                      "design, or declare a u8g2gl_scroll_label");
+    }
+
+    /**
      * @brief Query the current overflow mode.
-     * @return The value last passed to set_long_mode(), or U8G2GL_LONG_CLIP.
+     * @return The value last passed to set_long_mode(), or U8G2GL_LONG_CLIP. On
+     *         a u8g2gl_scroll_label call that class's own, which also names the
+     *         scrolling modes: through this one a scrolling label's value is
+     *         neither enumerator.
      */
     u8g2gl_long_mode_t get_long_mode() const;
 
-    // --- Scroll configuration ---
-    // Meaningful only when long_mode is U8G2GL_LONG_SCROLL or
-    // U8G2GL_LONG_SCROLL_CIRCULAR; stored unconditionally so switching modes
-    // at runtime does not lose a previously configured speed or timing.
-
-    /**
-     * @brief Set scroll speed in pixels per second.
-     * @param px Speed in pixels per second (default: 25).
-     */
-    void set_scroll_px_per_sec(uint8_t px);
-
-    /**
-     * @brief Query configured scroll speed.
-     * @return Speed in pixels per second.
-     */
-    uint8_t get_scroll_px_per_sec() const;
-
-    /**
-     * @brief Set initial pause delay before scrolling animation begins.
-     * @param ms Delay in milliseconds (default: 3000).
-     */
-    void set_initial_delay_ms(uint16_t ms);
-
-    /**
-     * @brief Query initial pause delay.
-     * @return Initial delay in milliseconds.
-     */
-    uint16_t get_initial_delay_ms() const;
-
-    /**
-     * @brief Set dwell timeout for text that fits (no scrolling needed) before
-     *        signaling completion.
-     *
-     * Under a scrolling long_mode a fitting text completes a cycle every
-     * dwell, each one offering SCROLL_CYCLE to the label's ancestors; a dwell
-     * of 0 completes once, then the label idles until its text, mode or size
-     * changes.
-     *
-     * @param ms Dwell timeout in milliseconds past initial delay (default: 5000).
-     */
-    void set_static_dwell_ms(uint16_t ms);
-
-    /**
-     * @brief Query static dwell timeout.
-     * @return Dwell timeout in milliseconds.
-     */
-    uint16_t get_static_dwell_ms() const;
-
-    // --- Query ---
-
-    /**
-     * @brief Query whether a scroll cycle or static dwell has completed.
-     *
-     * Under U8G2GL_LONG_SCROLL and U8G2GL_LONG_SCROLL_CIRCULAR alike: always
-     * false — both modes run their marquee indefinitely (one reversing, one
-     * wrapping; see set_long_mode()), so neither has a cycle to signal as
-     * finished. For text that fits (no scroll needed), true once the first
-     * dwell has expired, and it stays true while later dwells repeat (each
-     * offering SCROLL_CYCLE, which is how a C++ extension hears every cycle of
-     * either mode). Meaningless outside a scrolling long_mode.
-     *
-     * @return true if the cycle or dwell has finished, false otherwise.
-     */
-    bool is_scroll_finished() const;
-
-    /**
-     * @brief Rewind scroll offset to origin and restart timing delays.
-     */
-    void reset_scroll();
-
     // --- Lifecycle ---
-
-    /**
-     * @brief Advance marquee animation state and report next deadline.
-     *
-     * Outside U8G2GL_LONG_SCROLL / U8G2GL_LONG_SCROLL_CIRCULAR this always
-     * returns U8G2GL_IDLE — clip and dots are static text and never animate.
-     *
-     * Scrolling is scheduled by due time: a step happens when
-     * `now_ms` has reached the due time, the next due time follows the previous
-     * one by exactly 1000 / speed ms (remainder carried, so the rate is exact),
-     * and a call more than one interval late takes a single step and restarts
-     * the schedule rather than bursting. The returned deadline is the time to
-     * the next due time and is never 0. Clock arithmetic is wrap-safe.
-     *
-     * Offers SCROLL_CYCLE to the label's ancestors (u8g2gl_obj::on_child_event())
-     * once per cycle: when `scroll_circular` text wraps round, when `scroll`
-     * text arrives back at its start, and when a fitting text completes a
-     * dwell, every `static_dwell_ms`. The count restarts, from the initial
-     * delay, when the text, mode or size changes. A fitting text therefore
-     * keeps waking the loop once per dwell rather than going idle.
-     *
-     * @param now_ms Current timestamp in milliseconds.
-     * @return Milliseconds until next tick deadline (>= 1), or U8G2GL_IDLE.
-     */
-    uint32_t tick(uint32_t now_ms) override;
 
     /**
      * @brief Render the label into the U8G2 display buffer.
@@ -421,9 +299,9 @@ public:
      * vertically per set_valign(), and draws per the resolved
      * `long_mode` — see set_long_mode() for what each value does.
      *
-     * Sets no clip window in any mode, including the marquee: every mode relies
-     * on the clip u8g2gl_render_object() has already set (§11.3), which bounds
-     * the label by its ancestors as well as itself. Called directly, outside
+     * Sets no clip window in any mode: every mode relies on the clip
+     * u8g2gl_render_object() has already set (§11.3), which bounds the label by
+     * its ancestors as well as itself. Called directly, outside
      * that wrapper, it draws unclipped.
      *
      * Measures the text once per change of text, font, mode or size, in every
@@ -434,23 +312,6 @@ public:
      * @param display U8G2 display context to draw into.
      */
     void render(U8G2& display) override;
-
-    /**
-     * @brief Targeted redraw for marquee animation while the main loop is blocked.
-     *
-     * No-op outside U8G2GL_LONG_SCROLL / U8G2GL_LONG_SCROLL_CIRCULAR. Advances
-     * tick state, clears own bounding box, re-renders, and pushes updated
-     * pixels via u8g2gl_partial_refresh().
-     *
-     * Runs outside u8g2gl_render_object(), so it clips the re-render to the
-     * label's **own** bounds (through u8g2gl_apply_clip()) and resets the clip
-     * to the full display afterwards. It cannot intersect with ancestors — it
-     * has no access to the screen's arrays.
-     *
-     * @param display U8G2 display context to draw into.
-     * @param now_ms  Current timestamp in milliseconds.
-     */
-    void render_animation_update(U8G2& display, uint32_t now_ms) override;
 
 protected:
     /**
@@ -466,42 +327,58 @@ protected:
     /**
      * @brief The label was resized: its cached overflow decision is stale.
      *
-     * Marks the layout for re-measurement and rewinds the marquee, so a label
-     * that now overflows starts scrolling and one that now fits stops.
+     * Marks the layout for re-measurement and the frame dirty.
      */
     void on_size_changed() override;
 
-private:
-    // u8g2gl_label::current_text
-    // The text drawn now: the bound subject's when bind_text() is active,
-    // otherwise the literal. The one place that decision is made.
-    //   buffer — stack scratch for a formatted int subject
+    // --- Shared with u8g2gl_scroll_label ---
+    // What a label that moves its text does differently from one that does not:
+    // three virtuals, so this class's code and vtable reach none of the
+    // scrolling class and a plain label links none of it.
+
+    /** @brief The drawn text changed: its measured width is stale, so measure
+     *         it again on the next render, and schedule a frame. */
+    virtual void invalidate_text();
+
+    /**
+     * @brief Takes the text's width once per change, and with it every decision
+     *        that depends on it: overflow, and the dots fit.
+     *
+     * The one measurement site, called when needs_layout_ is set, and it clears
+     * that. The label's font must be the display's current one.
+     *
+     * @param display The display.
+     * @param text    The text; nullptr or "" measures as 0 px wide.
+     * @return true when overflow_ changed, for OVERFLOW_CHANGED.
+     */
+    virtual bool measure(U8G2& display, const char* text);
+
+    /**
+     * @brief Draws the text, its styles applied and its measurement current.
+     * @param display The display.
+     * @param text    The text, resolved by render(); not empty.
+     * @param draw_y  The glyph box's top y, placed per style_.valign.
+     */
+    virtual void draw_text(U8G2& display, const char* text, int16_t draw_y);
+
+    /**
+     * @brief The text drawn now: the bound subject's when bind_text() is
+     *        active, otherwise the literal. The one place that is decided.
+     * @param buffer Stack scratch for a formatted int subject.
+     */
     const char* current_text(char (&buffer)[U8G2GL_BOUND_TEXT_BUFFER_SIZE]) const;
 
-    // u8g2gl_label::invalidate_text
-    // Mark the measured width stale, restart a finished dwell, mark dirty.
-    void invalidate_text();
+    /** @brief Where a text starts so that its lit span, `bearing` to `width`,
+     *         is centred in the widget (u8g2gl_text_centred_offset()). */
+    int16_t centred_x(int width, int bearing) const;
 
-    // u8g2gl_label::render_scroll
-    // Marquee render path for U8G2GL_LONG_SCROLL / U8G2GL_LONG_SCROLL_CIRCULAR,
-    // extracted so render()'s per-mode dispatch stays a single switch rather
-    // than one long function mixing three unrelated drawing strategies.
-    //   display — U8G2 display driver instance
-    //   text    — the text to draw, resolved by render()
-    //   draw_y  — the glyph box's top y, placed per style_.valign, already computed
-    void render_scroll(U8G2& display, const char* text, int16_t draw_y);
+    /**
+     * @brief Changes the mode byte, of either kind: when it differs, the text
+     *        is measured again and a frame scheduled.
+     */
+    void change_long_mode(uint8_t mode);
 
-    // u8g2gl_label::render_static
-    // Non-marquee render path shared by clip and dots: draws once, aligned
-    // per style_.align, relying on the framework's ambient clip window (§11.3)
-    // to hard-clip at the bounds. A dots text that overflows draws its
-    // shortened text instead, through render_dots().
-    //   display — U8G2 display driver instance
-    //   text    — the text to draw, resolved by render()
-    //   draw_y  — the glyph box's top y, placed per style_.valign, already computed
-    //   dots    — true under U8G2GL_LONG_DOTS
-    void render_static(U8G2& display, const char* text, int16_t draw_y, bool dots);
-
+private:
     // u8g2gl_label::render_dots
     // Draws an overflowing dots text: the cached whole-glyph prefix and "...",
     // composed on the stack and aligned by dots_width_.
@@ -513,65 +390,32 @@ private:
     // u8g2gl_label::fit_dots
     // Measures, once per change, the longest whole-glyph prefix of `text` that
     // fits the widget's width with "..." after it, into dots_bytes_ and
-    // dots_width_. Called from render()'s measurement, the label's font set.
+    // dots_width_. Called from measure(), the label's font set.
     //   display — U8G2 display driver instance, for measuring
     //   text    — the overflowing text
     void fit_dots(U8G2& display, const char* text);
-
-    // u8g2gl_label::measure
-    // Takes the text's width once per change, and with it every decision that
-    // depends on it: overflow, whether a scrolling mode scrolls, the dots fit.
-    // The one measurement site, shared by render() and the escape hatch.
-    //   display — U8G2 display driver instance, its font already the label's
-    //   text    — the text, resolved by the caller; nullptr or "" measures 0
-    // Returns true when overflow_ changed, for OVERFLOW_CHANGED.
-    bool measure(U8G2& display, const char* text);
 
     // u8g2gl_label::aligned_x
     // Where a text `width` px wide (drawn width) starts in the widget, per
     // style_.align; centred, its lit span from `bearing` to `width`.
     int16_t aligned_x(int width, int bearing) const;
 
-    // u8g2gl_label::centred_x
-    // Where a text starts so that its lit span, `bearing` to `width`, is
-    // centred in the widget (u8g2gl_text_centred_offset()).
-    int16_t centred_x(int width, int bearing) const;
-
-    // u8g2gl_label::schedule
-    // Stores the next due time and returns the delay to report: always >= 1,
-    // wrap-safe. See the .cpp for why this is the single exit for deadlines.
-    //   now_ms — the time passed to tick()
-    //   due_ms — when the next step or dwell end should happen
-    uint32_t schedule(uint32_t now_ms, uint32_t due_ms);
-
     // Members ordered largest-alignment-first to prevent struct padding holes:
-    // pointer (8B) -> uint32_t (4B) -> int16_t/uint16_t (2B) -> uint8_t/bool (1B).
-    // Measured, not estimated (§1.3): sizeof(u8g2gl_label) is 80 bytes on a
-    // 64-bit host, verified PR-3R WO9 — the ordering claim above is a
-    // rationale, not a substitute for checking it against a real build (see
-    // docs/decisions/d19-label-long-mode.md's cost correction, where an
-    // arithmetic-only +16-byte estimate had missed 8 of the actual +24).
-    // next_due_ms_ through scroll_finished_ are the former
-    // u8g2gl_scrolling_label's members, moved unchanged (PR-3R WO2, [D-19]).
+    // pointer, then int16_t, then bytes. Twelve bytes over the base on a 32-bit
+    // target: 52 in all, measured by test_sizeof_report.cpp.
     const char* text_ = nullptr;          ///< Zero-copy literal string pointer; a binding overrides it
-    uint32_t next_due_ms_ = 0;            ///< When the next step, or the end of the dwell, is due
-    int16_t scroll_x_ = 0;                ///< Current marquee horizontal pixel offset
+
+protected:
     int16_t message_width_ = 0;           ///< The text's drawn width under the active font (u8g2gl_text_drawn_width())
+
+private:
     int16_t dots_width_ = 0;              ///< dots, overflowing: width of the shortened text, prefix and "..."
-    uint16_t initial_delay_ms_ = 3000;    ///< Milliseconds before scroll begins
-    uint16_t static_dwell_ms_ = 5000;     ///< Milliseconds before static text finishes
-    uint8_t scroll_px_per_sec_ = 25;      ///< Marquee speed in pixels per second
-    uint8_t step_rem_ = 0;                ///< Carried remainder of 1000 / speed, so the rate is exact
     uint8_t dots_bytes_ = 0;              ///< dots, overflowing: bytes of the whole-glyph prefix before "..."
-    u8g2gl_long_mode_t long_mode_ = U8G2GL_LONG_CLIP;  ///< Overflow behaviour ([D-19])
-    bool needs_scroll_ = false;           ///< True if a scrolling mode's text width > widget width
+
+protected:
+    uint8_t long_mode_ = U8G2GL_LONG_CLIP;  ///< A u8g2gl_long_mode_t, or in a scroll label a u8g2gl_scroll_mode_t
     bool needs_layout_ = true;            ///< True if text measurement is required
-    bool scroll_finished_ = false;        ///< True when cycle or dwell completes
-    bool timing_started_ = false;         ///< False until the first tick after a reset sets next_due_ms_
     bool overflow_ = false;               ///< True if measured text is wider than the widget
-    bool scroll_forward_ = true;          ///< U8G2GL_LONG_SCROLL only: true while advancing away
-                                           ///< from the origin, false while reversing back to it
-                                           ///< (WO2b, [D-19]); unused by scroll_circular's wrap.
 };
 
 #endif // U8G2GL_LABEL_H

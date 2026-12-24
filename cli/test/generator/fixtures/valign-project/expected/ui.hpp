@@ -76,6 +76,7 @@ extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
 // Declared, not included: a handle is a reference, which needs no complete
 // type. To call through one, include the class's own header.
 class u8g2gl_label;
+class u8g2gl_scroll_label;
 
 // --- Screens (§13.7) ---
 
@@ -91,7 +92,7 @@ extern u8g2gl_label& ui_valign_top;
 extern u8g2gl_label& ui_valign_middle;
 extern u8g2gl_label& ui_valign_bottom;
 extern u8g2gl_label& ui_valign_unset;
-extern u8g2gl_label& ui_valign_marquee;
+extern u8g2gl_scroll_label& ui_valign_marquee;
 extern u8g2gl_label& ui_valign_styled;
 extern u8g2gl_label& ui_valign_own;
 extern u8g2gl_label& ui_valign_overridden;

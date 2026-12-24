@@ -240,8 +240,8 @@ pixels belong to the wordmark and to screens.
   for the mock-up and must not ship. `readme-board.png` is the board at 6× in its
   bezel, for GitHub, where `pixelated` isn't available.)
 - **No clipped letters.** Check the tails of *g*, *j*, *p*, *q*, *y* and the comma.
-  A label must be **at least as tall as its font**; a label dropped in the
-  designer starts at 8 pixels, too short for the default 10-pixel font.
+  A label must be **at least as tall as its font**, as one dropped in the
+  designer is. Check again after choosing a bigger font.
   Runtimes before 0.29.3 drew text 1 pixel low and lost the last row even then.
   `screens/` was laid out with room to spare for that; the tutorials' frames
   have since been captured again and are safe to use.

@@ -1,0 +1,37 @@
+# M-2: pay only for what you use
+
+**Parent:** M-1 (memory evidence) and issue #114. **Base:** `main` @ `6d7dfd4a`.
+**Worktree:** `../U8G2GL-m2`. **Plan:** [PLAN-M-2.md](PLAN-M-2.md). Four work orders, one PR each
+to main, in order, merge commits.
+
+## Owner approval
+
+The owner asked, 2026-12-24:
+
+> "ok - we shoudl add issue https://github.com/cblabs-org/u8g2gl/issues/114 and assess the impact
+> on the label.  Label's are almost guaranteed to be in any design - so basic, and rarely will it
+> use the advanced functionality, so a way to pare out functions that are not used when generating
+> is a good idea.  Are there occasions when a user may reach into generated code and want to force
+> inclusion even when not used in the design?"
+
+The PA answered and asked "Plan this as a project covering the label and all of issue 114?":
+
+> "Yes, plan it"
+
+The PA put PLAN-M-2.md to the owner with its four PRs and asked "Do you approve M-2 as planned,
+all four PRs?":
+
+> "approved"
+
+This approves the decomposition in PLAN-M-2.md: WO1 to WO4.
+
+## Status log
+
+| Date | Entry |
+|---|---|
+| 2026-12-24 | M-2 approved (above). WO1 issued: [WORKORDERS-M-2-WO1.md](WORKORDERS-M-2-WO1.md). |
+| 2026-12-24 | WO1 implemented on `u8g2gl-m2/wo1-label-classes` and **stopped at a stop condition**: flash rises by 24 to 116 bytes in 7 of the 12 scenario builds, all of which link both label classes. It falls 1,624 to 1,868 in smoke, which scrolls nothing, and RAM falls in all 12. `RESULTS.md` and `footprint.json` still hold the figures from before, pending a decision. |
+| 2026-12-24 | **WO1 reviewed by the PA** at `a79048af`; it had stopped at "a scenario's flash rises" (+24 to +116 bytes in 7 of 12 builds; RAM 112 to 208 lower in the same builds, and flash 1,624 to 1,868 lower where nothing scrolls). The PA accepts the rise: Amendment 1. Main (#148) merged in. |
+| 2026-12-24 | Amendment 1 carried out: `footprint-attribute` counts a manifest's `<variant>` classes as element classes, the 18 envs are rebuilt on the merged tree and `RESULTS.md` and `footprint.json` regenerated, with the figures of the first build. |
+| 2026-12-24 | Footprint measured again after main (#151, #152) was merged in, as runtime 0.29.4 and CLI 0.47.6. Against 0.29.3 built the same day, the split's own effect is RAM 112 to 208 bytes lower and flash -62 to +120 where both label classes are used, and RAM 16 and flash 1,612 to 1,852 lower where nothing scrolls. |
+| 2026-12-24 | **WO1 verified by the PA.** Main merged again (#151 to #153); #153 took CLI 0.47.6, so WO1 ships as runtime 0.29.4, CLI 0.47.7. #153 changes only the designer, so the generator, its goldens and the footprint builds are unaffected; the footprint's CLI stamp was moved to 0.47.7 without rebuilding. |

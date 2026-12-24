@@ -263,7 +263,9 @@ Each widget class ships an `<api>` manifest the generator reads at build time; g
 
 *Rationale:* the two manifests were identical but for three properties, so six declarations were maintained in two places. Overflow was already expressed twice and inconsistently — as a boolean on one widget, and as an entire second widget for the third behaviour. LVGL's single `lv_label` with a `long_mode` enum is both the familiar model (§1.4) and the correct one.
 
-*Cost:* roughly 16 bytes per label instance, since every label now carries scroll state. **`<u8g2gl_glyph>`** (*DB-2; runtime 0.22, CLI 0.36*) draws one glyph of
+*Amended 2026-12-24 (M-2 WO1): one tag, two classes.* The element and its one manifest stay as decided. In C++ a label that scrolls is a `u8g2gl_scroll_label`, derived from `u8g2gl_label`, and the generator picks the class from a declaration in the label's manifest (§6.3), so a design with no scrolling label links no scrolling code.
+
+*Cost:* 16 bytes for each label that scrolls, on top of `u8g2gl_label`'s 52 on a 32-bit target, and none for one that does not. **`<u8g2gl_glyph>`** (*DB-2; runtime 0.22, CLI 0.36*) draws one glyph of
 its font: either `glyph`, a 16-bit codepoint, or one character of `glyphs`,
 a table written as the characters themselves, chosen by `index` (default 0),
 which `bind_index` drives from an int or enum subject (§8.1):
@@ -803,6 +805,41 @@ arriving from LVGL will try it, so the omission is documented rather than
 silent. `truncate` is deleted; `long_mode="clip"` is its replacement and says
 what it does.
 
+**One tag, two classes** (*M-2 WO1, 2026-12-24; runtime 0.29.4, CLI 0.47.7*).
+`<u8g2gl_label>` compiles to `u8g2gl_label`, which clips and shortens, or to
+`u8g2gl_scroll_label`, which derives from it and adds the two marquees, its own
+16 bytes of state and `SCROLL_CYCLE`. They share their measuring and drawing,
+and are separate units, so a design whose labels all stay still links no
+scrolling code. The generator chooses, per label:
+
+| The label's `long_mode` | Its class |
+|---|---|
+| `clip`, `dots`, or not written | `u8g2gl_label` |
+| `scroll`, `scroll_circular` | `u8g2gl_scroll_label` |
+| Not known when generating: passed through a widget's prop, `long_mode="$mode"` | `u8g2gl_scroll_label` |
+
+- **Every place the class is named agrees**: the object, its handle in `ui.hpp`,
+  the include, a layout + C++ widget's member, the budget.
+- **A widget extending the label follows the same rule for its base.** With a
+  `<view>`, its generated base derives from `u8g2gl_scroll_label` when any
+  instance of it, or of a widget extending it, needs that. Without one, its
+  author derives from the class wanted.
+- **The scroll properties are unused on a label that does not scroll**, and are
+  not generated for it: `u8g2gl_label` has no setter for them. For a C++ widget
+  without a `<view>` they are always generated, because only its C++ says which
+  class it derives from.
+- **A scrolling mode on a plain label does not compile.** The scrolling modes are
+  a type of their own, `u8g2gl_scroll_mode_t`, and the message names the fix. To
+  turn scrolling on and off from C++, give the label a scrolling `long_mode` in
+  the design, or declare a `u8g2gl_scroll_label` by hand, and call
+  `set_long_mode()` with any of the four.
+- **The editor build always uses `u8g2gl_scroll_label`**, so `long_mode` changes
+  live. A scroll label that is not scrolling draws and ticks exactly as a plain
+  one (`test_label_classes.cpp`, `test_label_fixture_editor.cpp`).
+
+The choice is data ([D-17]): the label's manifest declares the second class
+(§13.1, `<variant>`).
+
 **`dots`** (*DB-2, 2026-12-11; runtime 0.21.0*). A text that fits draws as
 under `clip`. A text wider than the label draws as its longest prefix of
 **whole UTF-8 glyphs** whose width with `"..."` after it fits the label's
@@ -1292,7 +1329,8 @@ the bridge is dead weight.
 
 The `extends` attribute is real C++ inheritance, which is what makes
 `wd_scrolling_message_pool extends u8g2gl_label` work without reimplementing
-marquee rendering.
+marquee rendering. Its class derives from `u8g2gl_scroll_label`, the label's
+class that scrolls (§6.3).
 
 **`extends` must name an element that has a manifest** — a built-in such as
 `u8g2gl_obj` or `u8g2gl_label`, or another custom element. This matters
@@ -2151,7 +2189,7 @@ Inline overrides use the `style_` prefix: `style_invert="true"`. Inline override
 - **Several named styles on a ring member with a `focus_style`** are merged, in order, into one base the generator emits for it, because an object remembers one base. The resolved style is the same either way.
 - **Cost:** one pointer per object; the mask fills padding that was already there. Measured: `sizeof(u8g2gl_obj)` 48 → 56 bytes on a 64-bit host, 32 → 36 on 32-bit (Wasm). An element with no `focus_style` never has its style touched by focus.
 
-**`valign` costs every object four bytes on a 32-bit target** (*DB-2 WO1e*). It is one more one-byte field in `u8g2gl_style`, which every object embeds, and on a 32-bit target the style had no spare padding byte. Measured: `sizeof(u8g2gl_style)` 16 → 20 and `sizeof(u8g2gl_obj)` 36 → 40 on xtensa (ESP32) and Wasm alike, `u8g2gl_label` 64 → 68; on a 64-bit host the byte fills padding and nothing grows (24, 56, 88). The label's own `valign` field went, but its byte sat in padding, so the label saves nothing to offset it.
+**`valign` costs every object four bytes on a 32-bit target** (*DB-2 WO1e*). It is one more one-byte field in `u8g2gl_style`, which every object embeds, and on a 32-bit target the style had no spare padding byte. Measured: `sizeof(u8g2gl_style)` 16 → 20 and `sizeof(u8g2gl_obj)` 36 → 40 on xtensa (ESP32) and Wasm alike, `u8g2gl_label` 64 → 68; on a 64-bit host the byte fills padding and nothing grows (24, 56, 88). The label's own `valign` field went, but its byte sat in padding, so the label saves nothing to offset it. (*Since M-2 WO1 a label that does not scroll is 52 bytes on a 32-bit target and 72 on a 64-bit one; one that scrolls keeps the 68 and 88, §6.3.*)
 
 **Omitted from LVGL Pro** (no monochrome meaning): `bg_color`, `bg_opa`, `bg_grad_*`, `shadow_*`, `transform_scale`, `text_color`, `<bind_style>`.
 
@@ -2516,6 +2554,15 @@ The editor target exists because the designer must render arbitrary XML without 
 `emit` gives the enumerator spelling. `required` drives a §15 diagnostic rather than a silent default. A `<bind>` takes `help`, as a `<prop>` does: what the binding does, in plain words, which the generated reference and the designer show. Every built-in binding has one. `<event>` declares a child event the class fires (§6.5): `name`, a `u8g2gl_trigger_t` value without its prefix, and `help`; it is inherited down `extends` as props are, and emits nothing.
 
 `bind_text` is declared by `u8g2gl_label.xml` and `u8g2gl_button.xml`, not by `u8g2gl_obj.xml` (§8.4), so an element extending `u8g2gl_obj` inherits only the geometry bindings.
+
+**`<variant>`: an element with more than one class** (*M-2 WO1*). A **framework** manifest may declare a second class that an instance compiles to for some values of one prop. The label's is the only one:
+
+```xml
+<variant class="u8g2gl_scroll_label" when="long_mode" values="scroll,scroll_circular"
+         props="scroll_px_per_sec,initial_delay_ms,static_dwell_ms" />
+```
+
+`class` derives from the element's own class, and its header sits beside the manifest, as every framework class's does ([D-23]). `when` is the enum prop that chooses and `values` those of its values only this class takes; a value not known when generating chooses it too. `props` are the props only this class has setters for. A test holds all four to the headers. **It is not part of the schema**: a project's manifest that declares one is refused, as for any unknown element, because a project's class is its tag ([D-12]).
 
 **`animated` is gone.** It existed solely to license static demotion, which §13.5 now replaces with the realisation rule ([D-18]). A manifest no longer declares whether its element animates; the generator determines per instance whether an object is needed.
 
@@ -2897,7 +2944,7 @@ uint32_t ui_screen_home_tick(uint32_t ms);   // returns next deadline ([D-15])
 void ui_screen_home_render(U8G2& d);         // draw, document order
 ```
 
-**Each framework class's header is found from its manifest, never built from its name** ([D-23]). A screen unit includes the header of every class it constructs, and nothing more; the path is the folder under the runtime's `src/` that the class's manifest was read from, as the CLI's manifest bundle records it, with the class name as the file (`widgets/label/u8g2gl_label.h`). A project's own class is included as `<tag>.hpp`. Includes are sorted, so the set and order depend only on which classes are constructed (§13.9).
+**Each framework class's header is found from its manifest, never built from its name** ([D-23]). A screen unit includes the header of every class it constructs, and nothing more; the path is the folder under the runtime's `src/` that the class's manifest was read from, as the CLI's manifest bundle records it, with the class name as the file (`widgets/label/u8g2gl_label.h`, or `widgets/label/u8g2gl_scroll_label.h` for a label that scrolls, §6.3). A project's own class is included as `<tag>.hpp`. Includes are sorted, so the set and order depend only on which classes are constructed (§13.9).
 
 **Handles, storage and facades** (§9.2, PR-08). `ui.hpp` declares, beside each screen's functions, a typed reference `extern <class>& ui_<screen>_<element>;` to every named object written in the screen (its class forward-declared, so `ui.hpp` includes no widget header), and for each `<data>` on each instance a facade type `ui_<screen>_<element>_<data>_t` and its `const` object. The screen's unit binds each handle to its `static` object, declares each collection's storage — a `constexpr u8g2gl_rows_field` table, a `constexpr u8g2gl_rows_layout` and an `alignas(4) static uint8_t ui_rows_<element>_<data>[capacity × row bytes]` (§6.5's encoding), a block of no bytes having no buffer — and defines each facade's methods, which forward to the widget's `begin()`, access method and `commit()`. In the "set properties" step, after an object's setters and static children, it calls `attach_rows(<data index>, u8g2gl_rows(buffer, capacity, &layout))` once per sized block. Every composed name — handle, facade object and type, storage buffer, layout and field table — is checked against §13.4's table and each other (`U8G2GL_GENERATED_NAME_COLLISION`).
 
@@ -2994,7 +3041,7 @@ XML → parse → validate → resolve → flatten → compile assets → emit �
 #include "ui.hpp"
 
 static u8g2gl_obj      ui_obj_bar;              // 0  composite container
-static u8g2gl_label    ui_obj_bar_location;     // 1  child of ui_obj_bar
+static u8g2gl_scroll_label ui_obj_bar_location; // 1  child of ui_obj_bar
 static u8g2gl_xbm      ui_obj_bar_wifi_icon;    // 2  child of ui_obj_bar
 static u8g2gl_clock    ui_obj_bar_clock;        // 3  child of ui_obj_bar
 static u8g2gl_label    ui_obj_msg;              // 4
@@ -3572,7 +3619,7 @@ This is settled now rather than after release, because the prefix appears in eve
 | `ui_` | Generated | Screens, subjects, setters, fonts, images, collection accessors — `ui_screen_home_init()`, `ui_set_temperature()`, `ui_subject_temperature`, `ui_font_small_9` | Yes, via `<output prefix="...">` |
 | `wd_` | User | Custom widget classes — `wd_service_list` | By the user |
 
-**Runtime class names match their XML tags exactly.** `<u8g2gl_label>` instantiates `u8g2gl_label`; `<wd_service_list>` instantiates `wd_service_list`. This costs a lowercase_snake class name, which is unconventional C++, and buys a generator with no name-mapping table and generated code a user can read against their own XML line by line. The trade is worth it.
+**Runtime class names match their XML tags exactly.** `<u8g2gl_label>` instantiates `u8g2gl_label`; `<wd_service_list>` instantiates `wd_service_list`. This costs a lowercase_snake class name, which is unconventional C++, and buys a generator with no name-mapping table and generated code a user can read against their own XML line by line. The trade is worth it. The one exception is a label that scrolls, whose class is `u8g2gl_scroll_label` (§6.3), declared in the label's manifest rather than known to the generator.
 
 ---
 
@@ -3601,7 +3648,7 @@ Re-scoped from v0.1. The largest change: the Wasm renderer moves from Phase 3 to
 
 - Composite elements: `<widget>` with a `<view>`, `<api>`, `<prop>`, expansion ([D-18])
 - Custom widget system: `<widget>` + C++ inheritance
-- Animated built-ins: `u8g2gl_clock`, `u8g2gl_progress_bar`. Scrolling text is `long_mode` on `u8g2gl_label`, not a separate widget ([D-19])
+- Animated built-ins: `u8g2gl_clock`, `u8g2gl_progress_bar`. Scrolling text is `long_mode` on `<u8g2gl_label>`, not a separate widget ([D-19])
 - Collection API (§9)
 - `<row>` / `<col>` stacking sugar
 - Image pipeline: XBM and PNG→XBM

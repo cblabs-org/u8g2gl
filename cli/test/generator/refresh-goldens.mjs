@@ -12,7 +12,7 @@
  *          and `arc-project` fixtures', the compile-layer fixture's
  *          `generated/` directory, which the C++ test suite builds, the
  *          large-font guard fixture's, whose fonts unit it compiles, and the
- *          static-children, collection-data, buffer-data and fill-guard fixtures', firmware
+ *          static-children, label-classes, collection-data, buffer-data and fill-guard fixtures', firmware
  *          and editor.
  *          A golden is
  *          only worth having if refreshing it is deliberate, so this is a script
@@ -178,6 +178,13 @@ const FIXTURES = [
     project: resolve(here, '../../../test/static_children'),
     expected: resolve(here, '../../../test/static_children/generated'),
     editor: resolve(here, '../../../test/static_children/generated_editor'),
+  },
+  // A label for each way its class is chosen (§6.3), compiled as firmware and
+  // beside the editor target (label-classes.test.ts).
+  {
+    project: resolve(here, '../../../test/label_classes'),
+    expected: resolve(here, '../../../test/label_classes/generated'),
+    editor: resolve(here, '../../../test/label_classes/generated_editor'),
   },
   // A train formation and a service list filled by name (§9.2), built into
   // the collection-data Wasm parity test.

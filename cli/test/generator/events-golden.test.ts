@@ -44,7 +44,7 @@ describe('child events: the events-project fixture', () => {
 
   it("gives the class the nested label as a member and puts it under its container in the parent table", () => {
     const base = generated.files.find((f) => f.path === 'wd_ticker_view.hpp')!.content;
-    expect(base).toContain('u8g2gl_label* message = nullptr;');
+    expect(base).toContain('u8g2gl_scroll_label* message = nullptr;');
     const screen = generated.files.find((f) => f.path === 'ui_screen_home.cpp')!.content;
     expect(screen).toContain('1,  // ui_obj_ticker_message');
     expect(screen).toContain('0,  // ui_obj_ticker_frame');

@@ -11,11 +11,12 @@
 #include "draw/u8g2gl_draw.h"
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 #include "widgets/xbm/u8g2gl_xbm.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static u8g2gl_obj ui_obj_bar;  // 0  composite container
-static u8g2gl_label ui_obj_bar_location;  // 1  child of ui_obj_bar
+static u8g2gl_scroll_label ui_obj_bar_location;  // 1  child of ui_obj_bar
 static u8g2gl_xbm ui_obj_bar_wifi_icon;  // 2  child of ui_obj_bar
 static u8g2gl_clock ui_obj_bar_clock;  // 3  child of ui_obj_bar
 static u8g2gl_label ui_obj_msg;  // 4
