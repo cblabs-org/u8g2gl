@@ -1,6 +1,6 @@
 # W-1: `<u8g2gl_arc>` — the arc as a drawing primitive
 
-**Status: APPROVED 2026-12-17 — in progress.**
+**Status: COMPLETE 2026-12-24** (approved 2026-12-17). Merged as cblabs-org/u8g2gl#135.
 **Base:** `main` @ `10d604bd` (S-1 merged): runtime 0.26.0, CLI 0.45.0, schema 0.7.
 **Worktree:** `../U8G2GL-w1`, branch `u8g2gl-w1/wo1-draw-arc`.
 
@@ -150,3 +150,8 @@ the PA checks that by diff. A `ChangeLog` entry names U8G2 2.36.18. Schema: unch
 | 2026-12-17 | S-1 merged (#106, #107; `main` @ `10d604bd`). Owner, verbatim: "Wait for S-1", then "proceed". No `runtime-v*`/`cli-v*` tag on `origin`, so schema 0.7 is still unreleased and no bump stands. PA created worktree `../U8G2GL-w1` from `10d604bd` with `extern/u8g2` at 2.36.18; these records are its first commit. Worker spawned on WO1–WO4. |
 | 2026-12-23 | PA moved this plan's paths to the [D-23] layout after L-1b (cblabs-org/u8g2gl#120) merged, as L-1's Q3 ruling directs, and rebased its branch onto `main` @ `6b818075` (after #122 and #123). No design change. |
 | 2026-12-23 | Worker stopped in WO1: the order's "0 → 360 sets the same pixels as `drawCircle`" is false in U8G2 2.36.18. PA ruling 9: keep `drawArc` for full sweeps and test against its own ring. A correction to an acceptance test; behaviour as rulings 2–3 already specify. No design change. |
+| 2026-12-23 | Worker stopped in WO3: the designer's browser tests need Playwright 1.64.0's browsers, which were not installed. Owner, verbatim: "proceed", answering "Shall I download the four Playwright browser builds from cdn.playwright.dev into ~/Library/Caches/ms-playwright, then resume both workers?" PA installed them (about 1.2 GB on disk). |
+| 2026-12-24 | Worker finished WO1–WO4 (completion report: WORKORDERS.md). PA reran C++, CLI, lint, type check and the header check, and generated the arc fixture through the built CLI: all as reported. |
+| 2026-12-24 | Owner, verbatim: "Yes, proceed", answering "Shall I fix the positive control, then push the W-1 and W-3 branches and open those three PRs against main in that order?" |
+| 2026-12-24 | PA merged `main` into the branch twice (A-1 WO2/WO3, then D-1 WO5c). Conflicts were version lines only, and 0.29.0 and 0.47.0 stayed the next MINOR; refreshes after each left an empty diff. PA added the arc's reference page: `gen-reference` requires one validated example per built-in, and the worker had not run that check. PA then reran every suite, designer and ESP32 included, all passing. |
+| 2026-12-24 | Merged as cblabs-org/u8g2gl#135 (merge commit `11a4336f`), after #133. Runtime 0.29.0, CLI 0.47.0. **W-1 complete.** |

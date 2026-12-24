@@ -1,6 +1,6 @@
 # L-1: A modular source layout, and standards that are enforced
 
-**Status: APPROVED 2026-12-23 ("Approved, proceed").** Open questions settled at the recommendations (below).
+**Status: COMPLETE 2026-12-23** (approved 2026-12-23, "Approved, proceed"; all three PRs merged). Open questions settled at the recommendations (below).
 **Base:** `origin/main` @ `14dbccab` (runtime 0.27.1, CLI 0.45.5, schema 0.7).
 **Worktrees (proposed):** `../U8G2GL-l1`, one branch per PR (below).
 
@@ -130,3 +130,14 @@ Details are in [WORKORDERS.md](WORKORDERS.md).
 - 2026-12-23: Owner: "#120 is merged, proceed with L-1c". L-1c built on `main` at
   `4bb612f9`: 156 findings closed in 35 files, comment-only (proof: WORKORDERS.md, WO7), and the CI
   step now fails on any finding.
+- 2026-12-23: L-1c merged as cblabs-org/u8g2gl#123 (merge commit `da57f5ee`). The header
+  check finds nothing in the 45 runtime files of merged `main`. **L-1 complete.**
+- 2026-12-24: A fault L-1b left, found by the W-1 and W-3 workers. It rewrote the include
+  lines of `test/xtensa/ctl_corpus`, a frozen copy of generated code paired with the frozen
+  runtime in `test/xtensa_control`. CI's positive control then failed on a missing header
+  before reaching the overload ambiguity it exists to catch, and stayed green because the step
+  only asked for a failure. Fixed in cblabs-org/u8g2gl#133 (merge commit `1e883b02`):
+  - every corpus file restored to its frozen state at `e492f996`, which also undid stamps from
+    the schema 0.5–0.7 sweeps that had tripped its schema guard first;
+  - the CI step now requires the ambiguity error by name;
+  - a README beside the corpus says it is frozen, and why sweeps must skip it.
