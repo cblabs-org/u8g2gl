@@ -166,7 +166,7 @@ dev first, then prod. **The order matters:** step 1 must come first, or a flood 
 disable the designer.
 
 1. **Apply the bootstrap** (`infra/bootstrap`). It takes the service out of the alert that disables
-   the designer, and adds one that only emails.
+   the designer, adds one that only emails, and lets the deploy accounts look the service up.
 2. **Apply the workload** (`infra/workload`). It builds the service, so allow several minutes. If it
    fails on `events_public`, see "If the public grant is refused" in `infra/workload/README.md`.
 3. **Set the spend cap** in the console: `infra/workload/README.md`, "Owner step: the spend cap".
@@ -181,10 +181,7 @@ disable the designer.
 
    A 403 means the public grant is missing. A 204 with no row in `usage.events` a minute later
    means it could not write: its log gives the reason.
-5. **Give the deploy account `roles/run.viewer`**, which Firebase needs to deploy a route to a Cloud
-   Run service: a change to `deploy_roles` in `infra/bootstrap/identity.tf`, through the Principal
-   Architect. Then apply the bootstrap again.
-6. **Turn the route on, and deploy:**
+5. **Turn the route on, and deploy:**
 
    ```bash
    gh variable set HOSTING_EVENTS_REWRITE --env dev --body true      # prod: --env production
@@ -193,9 +190,9 @@ disable the designer.
 
    With `true` set and no service, the deploy is refused and the sites stay as they were. To
    turn the route off, set it to `false` and deploy.
-7. **Use the demo once** at `https://design.dev.u8g2gl.com` (the `web.app` address sends nothing),
+6. **Use the demo once** at `https://design.dev.u8g2gl.com` (the `web.app` address sends nothing),
    then run the queries in `infra/workload/README.md`, "Check it on dev".
-8. **Look for your own IP address.** Google's console is the only place this can be checked:
+7. **Look for your own IP address.** Google's console is the only place this can be checked:
    - Logs Explorer: `resource.labels.service_name="events" AND log_id("run.googleapis.com/requests")`
      must find nothing. Any other entry from the service must be only about its starting, stopping
      or failing.

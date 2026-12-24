@@ -18,11 +18,11 @@ variable "owner_alert_email" {
 }
 
 variable "monthly_budget_usd" {
-  description = "Monthly budget for each workload project (Q4: prod $50, dev $10)."
+  description = "Monthly budget for each workload project (Q4: prod $50, dev $15)."
   type        = map(number)
   default = {
     prod = 50
-    dev  = 10
+    dev  = 15
   }
   validation {
     condition     = alltrue([for env in ["prod", "dev"] : try(var.monthly_budget_usd[env] > 0, false)])

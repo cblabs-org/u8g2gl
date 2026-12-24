@@ -75,8 +75,8 @@ run "each_workload_project_has_a_budget_at_q4s_figures" {
   command = apply
 
   assert {
-    condition     = google_billing_budget.workload["prod"].amount[0].specified_amount[0].units == "50" && google_billing_budget.workload["dev"].amount[0].specified_amount[0].units == "10"
-    error_message = "Q4: prod $50 a month, dev $10."
+    condition     = google_billing_budget.workload["prod"].amount[0].specified_amount[0].units == "50" && google_billing_budget.workload["dev"].amount[0].specified_amount[0].units == "15"
+    error_message = "Q4: prod $50 a month, dev $15."
   }
   assert {
     condition     = google_billing_budget.workload["prod"].display_name == "u8g2gl-prod monthly budget" && google_billing_budget.workload["dev"].display_name == "u8g2gl-dev monthly budget"
@@ -212,7 +212,7 @@ run "figures_follow_the_variables" {
   command = apply
 
   variables {
-    monthly_budget_usd = { prod = 80, dev = 15 }
+    monthly_budget_usd = { prod = 80, dev = 25 }
     step_two_ratio     = 1.5
   }
 

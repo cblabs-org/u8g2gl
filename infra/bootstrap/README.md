@@ -54,6 +54,7 @@ workflow needs a role (Identity Platform, Firestore, BigQuery, functions) adds i
 | Role | Account | Why |
 |---|---|---|
 | `roles/firebasehosting.admin` | dev and prod | Release to the two Hosting sites, and read the newest release to see that the kill switch has not disabled a site |
+| `roles/run.viewer` | dev and prod | Look up the usage-events service, so Hosting can route `/api/events` to it. Read only. Google's pages don't state the exact need **[verify at the first deploy with the route on; remove it if the deploy works without]** |
 | `roles/storage.objectCreator` **(conditioned)** | prod | Add a build to the release archive bucket. It cannot replace or delete an object |
 | `roles/storage.objectViewer` **(conditioned)** | prod | Read the whole archive back, to assemble the site |
 
@@ -76,7 +77,7 @@ figure is a variable), `cost_control.tf` (budgets, topic, channels, usage alerts
 
 | Resource | What |
 |---|---|
-| `google_billing_budget.workload["prod"/"dev"]` | One budget per workload project, filtered to that project: **$50** and **$10** (Q4). Rules at 50%, 90%, 100% (emails) and 120% and 200% (the function's steps). Each publishes every update to the topic, and emails the owner |
+| `google_billing_budget.workload["prod"/"dev"]` | One budget per workload project, filtered to that project: **$50** and **$15** (Q4). Rules at 50%, 90%, 100% (emails) and 120% and 200% (the function's steps). Each publishes every update to the topic, and emails the owner |
 | `google_pubsub_topic.kill_switch` | The one topic, in ops |
 | `google_monitoring_notification_channel.owner_email` | Email to `owner_alert_email`, which has **no default** and is never committed |
 | `google_monitoring_notification_channel.kill_switch_topic` | A Pub/Sub channel to the topic; only Monitoring's service agent may publish to the topic |
@@ -162,7 +163,7 @@ field, move it into this root.
 | Variable | Default | |
 |---|---|---|
 | `owner_alert_email` | none | Required. In `owner.auto.tfvars`, never committed |
-| `monthly_budget_usd` | prod 50, dev 10 | Q4 |
+| `monthly_budget_usd` | prod 50, dev 15 | Q4 |
 | `budget_alert_thresholds`, `step_two_ratio`, `step_three_ratio` | 50/90/100%, 1.2, 2.0 | Q4 |
 | `budget_currency` | `USD` | Must match the billing account's currency |
 | `usage_thresholds` | prod 25 GiB/h Hosting, 100 GiB Storage, 100k requests/h; dev 5 GiB, 10 GiB, 10k | **Starting figures, not decided**: Q4 fixes only the budgets. Tune after a month of data |

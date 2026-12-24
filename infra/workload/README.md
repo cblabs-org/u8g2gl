@@ -158,8 +158,8 @@ they are the higher of its two price bands, and were not confirmed. In the lower
 is about $18. The rest of a flood is refused by Cloud Run before the service starts, which is not
 billed. While one lasts, genuine events are mostly lost; the designer itself is unaffected.
 
-$23 is under prod's $50 budget but **over dev's $10**, and this spending counts towards the budget
-that disables the designer. So set the spend cap, below, in both.
+$23 is under prod's $50 budget but **over dev's $15**, and this spending counts towards the budget
+that disables the designer at 120% ($60 and $18). The spend cap, below, stops the events first.
 
 ### Owner step: the spend cap
 
@@ -169,7 +169,8 @@ console, once per environment: **Billing, Budgets & alerts, Create budget**, fol
 
 - project: this environment's; service: **Cloud Run functions** (or Cloud Run, if that is how the
   report by service lists it);
-- amount: **$10 for prod, $3 for dev**; turn on the cap.
+- amount: **the whole monthly budget, $50 for prod and $15 for dev** (owner, 2026-12-24: the limits
+  are there to prevent a catastrophe, not to trim ordinary spending); turn on the cap.
 
 Ordinary use should stay inside the free tier. At the cap Google pauses Cloud Run in that project
 until the month ends or you raise it: events stop, and the designer carries on. Billing data runs
