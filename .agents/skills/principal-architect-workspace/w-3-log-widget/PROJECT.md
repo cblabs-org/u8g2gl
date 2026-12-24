@@ -1,6 +1,6 @@
 # W-3: `<u8g2gl_log>` — a scrolling text console
 
-**Status: APPROVED 2026-12-17 — in progress.** Runs beside W-1.
+**Status: COMPLETE 2026-12-24** (approved 2026-12-17; `<buffer>` approved 2026-12-23). Merged as cblabs-org/u8g2gl#134. Runs beside W-1.
 **Base:** `main` @ `10d604bd` (S-1 merged): runtime 0.26.0, CLI 0.45.0, schema 0.7.
 **Worktree:** `../U8G2GL-w3`, branch `u8g2gl-w3/wo1-log`.
 
@@ -185,3 +185,6 @@ Schema: unchanged (owner).
 | 2026-12-23 | PA moved this plan's paths to the [D-23] layout after L-1b (cblabs-org/u8g2gl#120) merged, as L-1's Q3 ruling directs, and rebased its branch onto `main` @ `6b818075` (after #122 and #123). No design change. |
 | 2026-12-23 | The worker stopped before WO1: ruling 3 named no mechanism for the buffer, and none existed. PA asked: "Do you approve adding a general `<buffer>` manifest declaration, and widening W-3's scope to the manifest parser, generator, editor host and `wasm/bridge.cpp` to build it?" **Owner, verbatim: "Yes, approve".** PA revised ruling 3, added rulings 8–10 and WO0, and widened the Boundary. Schema unchanged: the project XML does not change. |
 | 2026-12-23 | The worker held WO3's scenario step: ruling 6's "three values" cannot be entered (one value per subject, single-line field). PA ruling 11, a test correction with no design change: one three-line value through the JSON tab. |
+| 2026-12-24 | Worker finished WO0–WO4 (completion report: WORKORDERS.md). PA reran C++, CLI, lint, type check and the header check, and generated the log fixture through the built CLI: all as reported. Opened as a draft (#134) under the owner's "Yes, proceed", to be renumbered after W-1. |
+| 2026-12-24 | After #135 merged, PA merged `main` and renumbered W-3 to the next PATCH, **runtime 0.29.1, CLI 0.47.1**, as the plan says the second to merge does. Beyond version lines: (1) both projects added an element, so the counts became 9 classes and 9 drawings in the editor registry, 18 framework manifests and 20 reference pages; (2) `test/buffer_data` joined `refresh-goldens.mjs`, where it was missing, so its generated code takes A-1 WO3's relative includes, and the buffers Wasm target no longer puts the fixture's folders on the include path; (3) A-1's two host compiles over the stub `Print` (the sketch compile test, the Arduino library ZIP's check) now define `U8G2GL_HOST_TEST`, as ruling 8 requires; (4) the ChangeLog was rebuilt on `main`'s. Every suite reran clean, designer and ESP32 included. |
+| 2026-12-24 | Merged as cblabs-org/u8g2gl#134 (merge commit `ad8adb16`). **W-3 complete.** One gap left open: CI's Wasm job builds a named list of targets and runs a named list of tests, and neither includes `u8g2gl_editor_buffers` or `wasm/test/buffer.test.mjs`, so the `<buffer>` Wasm test runs only locally. The spec gap the worker noted is not one: §15.3 names each diagnostic code beside its rule, and both new codes are named there. |
