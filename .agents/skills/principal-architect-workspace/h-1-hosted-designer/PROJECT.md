@@ -35,14 +35,14 @@ demo-first launch.
 
 | WO | Topic | Status |
 |---|---|---|
-| H1 | Bootstrap layer | In progress, worker in `../U8G2GL-h1wo1` ([WORKORDERS-H-1-H1.md](WORKORDERS-H-1-H1.md)) |
-| H1b | Cost control and the kill switch | Approved; work order written ([WORKORDERS-H-1-H1b.md](WORKORDERS-H-1-H1b.md)); starts after H1 merges |
-| H2 | Workload layer | Approved; work order written ([WORKORDERS-H-1-H2.md](WORKORDERS-H-1-H2.md)); starts after H1 merges |
-| H3 | Static designer build | In progress, worker in `../U8G2GL-h1wo3` ([WORKORDERS-H-1-H3.md](WORKORDERS-H-1-H3.md)) |
-| H4 | Demo mode | Approved |
+| H1 | Bootstrap layer | **Done**, PR #131 ([WORKORDERS-H-1-H1.md](WORKORDERS-H-1-H1.md)) |
+| H1b | Cost control and the kill switch | **Done**, PR #138 ([WORKORDERS-H-1-H1b.md](WORKORDERS-H-1-H1b.md)) |
+| H2 | Workload layer | **Done**, PR #137 ([WORKORDERS-H-1-H2.md](WORKORDERS-H-1-H2.md)) |
+| H3 | Static designer build | **Done**, PR #136, CLI 0.47.1 ([WORKORDERS-H-1-H3.md](WORKORDERS-H-1-H3.md)) |
+| H4 | Demo mode | Work order written ([WORKORDERS-H-1-H4.md](WORKORDERS-H-1-H4.md)) |
 | H4b | Events, demo half | Approved |
-| H5 | Releases and deploy workflows | Approved |
-| H9a | Landing page and its privacy and cookie notice | Approved |
+| H5 | Releases and deploy workflows | Work order written ([WORKORDERS-H-1-H5.md](WORKORDERS-H-1-H5.md)) |
+| H9a | Landing page and its privacy and cookie notice | Work order written ([WORKORDERS-H-1-H9a.md](WORKORDERS-H-1-H9a.md)) |
 | H6 | Identity | Approved |
 | H7 | Project storage | Approved |
 | H10 | Download as an Arduino sketch | Approved; waits for A-1 WO2 and WO3 |
@@ -56,3 +56,4 @@ demo-first launch.
 | 2026-12-23 | Plan drafted after the owner's "Yes, draft H-1". The design's references to work orders updated to the plan's numbers (notice to H9a, tutorials to H9b), and two stale lines fixed (§8.4's Q17 row, §13.6's project names). |
 | 2026-12-23 | **Owner approved the decomposition.** Asked "Do you approve the H-1 plan as drafted, including the CI downloads, deploy workflows, new folders and demo-first launch?", the owner replied, verbatim: "approved". |
 | 2026-12-24 | H1 and H3 workers started from main @ `164d35fb`. Work orders H1b and H2 written; both start after H1 merges and can then run side by side (H1b in `infra/bootstrap/` and `services/`, H2 in `infra/workload/`). |
+| 2026-12-24 | H1 (#131), H3 (#136), H2 (#137) and H1b (#138) merged. The owner merged the batch before CI finished and asked that conflicts be fixed fast and the full suite run once on the final set. Findings carried forward: H3's Wasm loader needs `'unsafe-eval'` (fix in H4); the first visit measures 1.2 MB, not 3 MB (§15 updated); the native spend cap is a console step (§13.5); the deploy roles are narrowed in H5; the backup bucket moves to H7. Work orders H4, H5 and H9a written; they touch disjoint files and can run side by side. |

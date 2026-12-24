@@ -49,7 +49,8 @@ The local designer stays the way to use **C++ widgets** and **Run**, which need 
 | R7 | **Open sign-up** for the beta to begin with |
 
 **Running cost:** about **$3–6 a month** at launch, mostly the domains and DNS. It rises with use
-to roughly **$7–10 a month** at 10,000 first visits and **$50–60** at 100,000 (§15). Each paid resource sits
+to roughly **$4–7 a month** at 10,000 first visits and **$22–35** at 100,000 (§15), using the
+measured 1.2 MB first visit. Each paid resource sits
 behind a three-step kill switch (§14).
 
 ---
@@ -717,6 +718,7 @@ anything changed outside code. The bootstrap plan runs with a read-only identity
 | The Google OAuth client, if Identity Platform needs one beyond its default | **[verify]** | As for the GitHub OAuth app |
 | The owner's Folder Creator and Project Creator roles on the organisation (Q18) | Granting the bootstrap's own runner its rights can't be done by the bootstrap | Bootstrap README, as a one-time step with the exact `gcloud` commands |
 | `u8g2gl.com` as a domain alias in the owner's Google Workspace | Added in the Workspace admin console | Bootstrap README. Its verification TXT, MX, SPF and DMARC records are in Cloud DNS, managed by the bootstrap root like every other record |
+| The native spend cap on the kill-switch and events functions (§14) | The pinned Google provider (6.50.0) has no `spendCap` field (found in H1b) | Bootstrap README, as a console step. Set it generously: a cap the kill switch reaches would pause the kill switch. Move it into Terraform when the provider supports it |
 | The Firebase Terms of Service acceptance for a new project | **[verify whether Terraform's `google_firebase_project` covers it]** | Bootstrap README |
 
 ### 13.6 Environments
@@ -742,12 +744,15 @@ workload project has its own budget.
 | **3. Last resort** | Budget at 200% | **Unlink billing from that workload project only.** Everything in it stops, but the ops project, the backups and the other environment don't | Mostly. Re-link billing. Google may delete resources if billing stays off **[verify the timing]**, which is why backups are kept in the ops project |
 
 Budget data can arrive hours late, which is why step 2 also listens to near-real-time usage
-metrics. Whether Firebase Hosting sends its traffic to Cloud Monitoring quickly enough is to be
-checked; if not, step 2 for Hosting is triggered by the budget only **[verify]**.
+metrics. **H1b found** that Firebase Hosting's `network/sent_bytes_count` does reach Cloud
+Monitoring, but Google doesn't document its delay. The Hosting usage alert is on by default
+(`enable_hosting_usage_alert`), and the dev drill measures it; if it proves no faster than the
+budget, the switch turns it off and step 2 for Hosting is budget-driven only **[measure in the
+drill]**.
 
 **Native spend caps** (generally available from October 2026) cover only Cloud Run, Cloud Run
 functions, the Gemini API and Vertex AI. They're used for the events function now and the compile
-service later. Firebase Hosting, Firestore and Storage are not covered, hence the functions above.
+service later. Firebase Hosting, Firestore and Storage are not covered, hence the functions above. The cap itself is a console step for now (§13.5).
 
 **Thresholds (decided 2026-12-23, owner, Q4):**
 
@@ -766,19 +771,21 @@ figure. Revisit the figures after the first month of real data.
 ## 15. Cost estimate
 
 Monthly, in US dollars, before taxes. All figures are **[verify]** against the pricing pages
-before money is spent. A first visit is assumed to be about 3 MB, which is an estimate, not a
-measurement; H3 measures it.
+before money is spent. **A first visit is about 1.2 MB, measured by H3** (1,202,350 bytes Brotli,
+2026-12-24; the design first guessed 3 MB). A repeat visit is about 62 KB at most, and fonts load
+only when a project uses them. CI fails the build above 1,250,000 bytes, so this figure can only
+grow by a deliberate decision.
 
 | Item | Launch (≈1,000 visits) | 10,000 first visits | 100,000 first visits |
 |---|---|---|---|
 | Domains (two, spread monthly) | $2–4 | $2–4 | $2–4 |
 | Cloud DNS (two zones, queries) | ~$0.50 | ~$0.60 | ~$1 |
-| Firebase Hosting transfer (10 GB free, then $0.15/GB) | $0 | ~$3 | ~$44 |
+| Firebase Hosting transfer (10 GB free, then $0.15/GB) | $0 | ~$0.30 | ~$17 |
 | Identity Platform (free up to ~50,000 active users) | $0 | $0 | $0 |
 | Firestore and Storage (free tiers, then small) | $0 | <$1 | $1–5 |
 | Functions and BigQuery (events, blocking, kill switch) | $0 | <$1 | $1–5 |
 | Email sending | $0 | $0 | **[verify]** |
-| **Total** | **≈$3–6** | **≈$7–10** | **≈$50–60** |
+| **Total** | **≈$3–6** | **≈$4–7** | **≈$22–35** |
 
 The free tiers are per billing account. If the owner's other projects share the billing account
 and already use the free tier, costs come earlier.
