@@ -30,3 +30,4 @@ All given 2026-12-24.
 | Date | Entry |
 |---|---|
 | 2026-12-24 | Owner approved C-3 as planned (above), test PR included. WO1 issued. |
+| 2026-12-24 | WO1 done: `604b904b` (ci.yml `changes` job, gates, 4 e2e shards + `designer-e2e` summary; `scripts/ci-changes.mjs` and its test; docs/testing.md). Shard counts 72 / 63 / 63 / 65 = 263 (the suite now has 263, not 259), each test once (diffed against the unsharded `--list`); cross-browser tests in shard 4. Checks: ci-changes tests 18/18, `ci-changes --base origin/main` → true, check-home-paths (+self-test), check-source-headers (+tests), check-tutorial-anchors (+tests), workflow parsed with js-yaml. Not checked: a real Actions run. |
