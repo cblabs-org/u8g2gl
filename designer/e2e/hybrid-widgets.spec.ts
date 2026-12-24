@@ -204,7 +204,7 @@ test('a panel edit of a layout + C++ widget’s setter prop reaches its class, c
   await openFile(page, SCREEN);
   // The Wi-Fi icon's top arc, drawn only while connected; the title, slid
   // into the icon's place offline, leaves this pixel clear.
-  const arc = { x: 1, y: 2, width: 1, height: 1 };
+  const arc = { x: 1, y: 1, width: 1, height: 1 };
 
   // --- Offline as written: the class hid the icon ---
   await expect.poll(() => litIn(page, arc)).toBe(0);
