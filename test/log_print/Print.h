@@ -11,7 +11,7 @@
  * Purpose: An Arduino-shaped Print for test_log_print: the overloads a real
  *          Arduino core's Print has (print/println of text, characters and
  *          numbers, write of a string), each ending in the subclass's
- *          write(), so u8g2gl_log's real-Arduino path (W-3 ruling 8) is
+ *          write(), so u8g2gl_log's real-Arduino path is
  *          compiled and run on the host. test/real_u8g2/Print.h has write()
  *          only, which is all U8G2 needs; this one is what a sketch calls.
  *
@@ -19,6 +19,13 @@
  *              base argument is not modelled, because nothing here uses it.
  *              printf() is Arduino ESP32's, which u8g2gl_log hides with its
  *              own; it is declared here so the hiding is real.
+ *
+ * Exported Classes:
+ * - Print: Arduino's output base, as a sketch sees it
+ *     Write:   write() of a byte, a buffer or a string; the byte one is pure
+ *     Print:   print() of text, a character and the four integer types
+ *     Println: println() of the same, each ending "\r\n"
+ *     Printf:  printf(), as Arduino ESP32 declares it
  */
 #ifndef U8G2GL_LOG_PRINT_PRINT_H
 #define U8G2GL_LOG_PRINT_PRINT_H
@@ -50,6 +57,7 @@ public:
         return text == nullptr ? 0 : write(reinterpret_cast<const uint8_t*>(text), strlen(text));
     }
 
+    // print(): the value as text, through write(); integers in decimal.
     size_t print(const char* text) { return write(text); }
     size_t print(char c) { return write(static_cast<uint8_t>(c)); }
     size_t print(int value) { return print(static_cast<long>(value)); }

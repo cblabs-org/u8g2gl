@@ -114,7 +114,7 @@ TEST(SizeOfReport, AllWidgets) {
     EXPECT_LE(sizeof(u8g2gl_clock), 96u);
     EXPECT_LE(sizeof(u8g2gl_switch), 72u);
     EXPECT_LE(sizeof(u8g2gl_button), 80u);
-    // The base, U8G2's u8log_t (three pointers and a callback) and five
+    // The base, U8G2's u8log_t (40 bytes here, 24 on wasm32) and five
     // bytes. Its columns × rows cells are the generated buffer's (§9.7),
     // reported by §18, not part of the widget.
     EXPECT_LE(sizeof(u8g2gl_log), 112u);
@@ -190,7 +190,7 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_EQ(sizeof(u8g2gl_clock), 56u);
     EXPECT_EQ(sizeof(u8g2gl_switch), 44u);
     EXPECT_EQ(sizeof(u8g2gl_button), 48u);
-    // The log's 24-byte u8log_t is U8G2's own at this width (W-3 WO1).
+    // The log's 24-byte u8log_t is U8G2's own at this width.
     EXPECT_EQ(sizeof(u8g2gl_log), 72u);
     // One binding pool slot (§16): 28 bytes, also measured with the
     // xtensa-esp32 and arm-none-eabi compilers. A generated pool costs this

@@ -59,7 +59,7 @@
  *                 not bounds-checked — a scroll speed has no container — so they
  *                 are checked apart from the geometry, in `checkProperties`.
  *                 One that resolves is held to its prop's own `min` / `max`, when
- *                 the manifest declares them (W-3): outside is
+ *                 the manifest declares them: outside is
  *                 `U8G2GL_OUT_OF_BOUNDS`, at the attribute.
  *              With no catalogue record for the target the display has no size:
  *              `#screen_*` and anchors against it stay unresolved without a
@@ -845,7 +845,7 @@ function checkProperties(
   for (const property of element.properties) {
     const { deferred } = property;
     if (deferred === undefined) {
-      // A resolved value must fall within its prop's own bounds (W-3): an
+      // A resolved value must fall within its prop's own bounds: an
       // instance of u8g2gl_log with columns="0" would lay out no grid.
       const prop = manifest?.api.props.find((candidate) => candidate.name === property.attribute);
       const value = property.value?.value;

@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/e2e/scenarios/console.scenario.ts
- * Purpose: A boot console (W-3 WO3): a `<u8g2gl_log>` built from nothing
+ * Purpose: A boot console: a `<u8g2gl_log>` built from nothing
  *          through the designer alone, its lines from a string subject on
  *          `bind_line`, previewed from a sample set and pinned at the end by
  *          its committed fixture, its final frame and the CLI's validate and
@@ -13,11 +13,11 @@
  * Description: `u8g2gl init` with no display; a 128×64 SSD1306 chosen from
  *              the canvas; a log dropped from the Palette and given the whole
  *              panel; the project's font swapped for a fixed-width one, which
- *              the log asks for (W-3 ruling 5: the proportional font it was
- *              given is a warning in Problems until then); a string subject
+ *              the log asks for (the proportional font it was given is a
+ *              warning in Problems until then); a string subject
  *              declared from `bind_line`; a sample set whose one value is
  *              `"one\ntwo\nthree"`, entered in the set's own tab, because a
- *              sample field is a single line (W-3 ruling 11). The log logs
+ *              sample field is a single line. The log logs
  *              each change of its subject, so the one value is three lines,
  *              and the frame shows three text rows and nothing below them.
  *              Needs the toolchain (the project's editor build) and skips

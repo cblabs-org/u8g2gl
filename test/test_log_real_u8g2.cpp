@@ -8,9 +8,9 @@
  *
  * File: test/test_log_real_u8g2.cpp
  *
- * Purpose: u8g2gl_log's frames on real U8G2 (W-3 WO1): scrolling past `rows`,
+ * Purpose: u8g2gl_log's frames on real U8G2: scrolling past `rows`,
  *          `\r` rewriting a line, `\f` clearing, wrapping at `columns`, and
- *          bind_line appending so a log of N rows shows N lines. And ruling 2:
+ *          bind_line appending so a log of N rows shows N lines. And [D-2]:
  *          a write sends nothing to the panel and leaves the frame buffer as
  *          it was, so no firstPage()/nextPage() ran; only the frame gate
  *          updates the panel.

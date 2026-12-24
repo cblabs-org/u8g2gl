@@ -355,7 +355,7 @@ struct u8g2gl_editor_data {
 struct u8g2gl_editor_buffer {
     const char* name;                      ///< e.g. "cells", for messages
     const u8g2gl_editor_count* factors;    ///< Multiplied; each a literal or an instance prop
-    uint8_t factor_count;
+    uint8_t factor_count;                  ///< How many entries factors[] holds
 };
 
 /** @brief Construct-by-name for one classed element (tag == class, [D-12]). */
@@ -384,7 +384,7 @@ struct u8g2gl_editor_class {
     // --- Its <buffer>s (§9.7) ---
     // Last and defaulted for the same reason: a class with none leaves them out.
     const u8g2gl_editor_buffer* buffers = nullptr;  ///< In declaration order: attach_buffer()'s index
-    uint8_t buffer_count = 0;
+    uint8_t buffer_count = 0;                       ///< How many entries buffers[] holds
 };
 
 /** @brief Draw-by-name for one drawing element — a `draw=`-only manifest ([D-18]). */

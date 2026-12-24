@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: test/generator/log-golden.test.ts
- * Purpose: `<u8g2gl_log>` from the XML to the generated C++ (W-3 WO2): its
+ * Purpose: `<u8g2gl_log>` from the XML to the generated C++: its
  *          cells come from the generic `<buffer>`, `columns × rows` bytes per
  *          instance, attached after its setters and stated in §18; its lines
  *          come from `bind_line`; and the validator holds an instance to its

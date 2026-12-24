@@ -8,7 +8,7 @@
  *
  * File: test/test_log_print.cpp
  *
- * Purpose: u8g2gl_log's real-Arduino path (W-3 ruling 8): with ARDUINO
+ * Purpose: u8g2gl_log's real-Arduino path: with ARDUINO
  *          defined and neither U8G2GL_EDITOR nor U8G2GL_HOST_TEST, the log
  *          derives from Print, so Print's own overloads (println(42)) and
  *          any code taking a Print& write to it, and its printf() is its own,

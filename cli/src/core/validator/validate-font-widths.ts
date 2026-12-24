@@ -7,7 +7,7 @@
  * Purpose: Pass 10b, the fixed-width font warning: a manifest's `font` prop
  *          may say `fixed_width="true"`, because its element lays text out in
  *          columns and steps each glyph by its own width, so a proportional
- *          font misaligns them (a console's grid, W-3 ruling 5). An instance
+ *          font misaligns them (a console's grid). An instance
  *          whose font for that prop is a U8G2 built-in whose name does not
  *          mark it fixed-width is warned. Nothing here names an element: the
  *          manifest says which prop asks ([D-17]).

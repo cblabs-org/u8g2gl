@@ -882,7 +882,7 @@ A time of `U8G2GL_TIME_UNKNOWN` renders as `--:--` (`--:--:--` in `hh_mm_ss`,
 the seconds' dashes in the secondary font), in the same digit columns as a real
 time so the layout does not jump when the time arrives, with a steady colon.
 
-**The log is U8G2's log engine, drawn on demand** (*W-3, runtime 0.29.0*).
+**The log is U8G2's log engine, drawn on demand** (*runtime 0.29.0*).
 `<u8g2gl_log>` wraps U8G2's C `u8log_t`, not the `U8G2LOG` class, and never sets
 its redraw callback: a write marks the element dirty, and the next render calls
 `u8g2_DrawLog()` at the box's origin, in the element's font, inside its clip.
@@ -1991,8 +1991,8 @@ set's widest text (ui_spec §11.3) and its fit checks agree with the device.
 allocate it: its manifest declares a `<buffer>`, and the framework sizes,
 allocates and reports it per instance.** `<data>` (§9.2) is for rows a
 controller fills; a `<buffer>` is raw bytes the widget lays itself out over,
-such as a console's `columns × rows` characters. Added for W-3 (ruling 3) and
-generic: nothing in the CLI or the editor host names a widget that uses one.
+such as a console's `columns × rows` characters. It is generic: nothing in
+the CLI or the editor host names a widget that uses one.
 
 ```xml
 <api>
@@ -3408,7 +3408,7 @@ buffer cannot disagree; a host test (`test/test_storage_sizeof.cpp`) holds one
 fixture's figure to `sizeof` of its generated buffer. It is the buffer's size, not
 the widget's: a widget instance's own `sizeof` stays unmeasured (§13.7).
 
-**Instance buffers are reported the same way** (§9.7, *W-3*). Each `<buffer>` of
+**Instance buffers are reported the same way** (§9.7). Each `<buffer>` of
 each instance is one `instance buffer` line named `screen.element.buffer`, its
 figure the bytes of the array the generator declares, with the derivation from
 its factors. A `<u8g2gl_log>`'s cells are its one buffer, one byte a cell:

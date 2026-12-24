@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: test/validator/prop-bounds.test.ts
- * Purpose: Two pieces of `<prop>` vocabulary W-3 added for `<u8g2gl_log>`,
+ * Purpose: Two pieces of `<prop>` vocabulary added for `<u8g2gl_log>`,
  *          each generic ([D-17]): `min` / `max` bound an int prop, and
  *          `fixed_width="true"` asks for a fixed-width font. The parser keeps
  *          them as written; the schema pass holds each declaration to its

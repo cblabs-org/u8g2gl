@@ -7,7 +7,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: test/scenarios/console/parity.cpp
- * Purpose: The console scenario's C++ pin (W-3 WO3): its committed generated
+ * Purpose: The console scenario's C++ pin: its committed generated
  *          output, the project the designer built in
  *          designer/e2e/scenarios/console.scenario.ts, compiled for the host,
  *          and its one screen rendered by firmware and by the editor host
@@ -15,8 +15,8 @@
  *          sample set's one value (project/samples/boot.json).
  * Description: The value is set after the screen is built on both targets,
  *              as the designer applies a sample set after the scene, because
- *              a log does not log the value its subject holds when bound (W-3
- *              ruling 9). The stub logs a draw of the log with the bytes
+ *              a log does not log the value its subject holds when bound.
+ *              The stub logs a draw of the log with the bytes
  *              written to it as the call's text, so the two call logs agree
  *              only if both targets logged the same lines.
  */

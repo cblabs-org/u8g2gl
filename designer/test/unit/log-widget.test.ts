@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/test/unit/log-widget.test.ts
- * Purpose: `<u8g2gl_log>` reaches the designer from its manifest alone (W-3
- *          WO3, ruling 6, [D-17]): its Palette tile, and the Properties
+ * Purpose: `<u8g2gl_log>` reaches the designer from its manifest alone
+ *          ([D-17]): its Palette tile, and the Properties
  *          panel's fields, defaults, help and binding, are what
  *          `src/widgets/log/u8g2gl_log.xml` says. No designer source names it.
  * Description: Builds the framework registry the designer builds, then reads

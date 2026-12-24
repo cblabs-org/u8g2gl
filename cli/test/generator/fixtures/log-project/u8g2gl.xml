@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- A boot screen: a u8g2gl_log whose lines come from a string subject through
-     bind_line (W-3 WO2). Its committed expected/ and expected_editor/ are what
+     bind_line. Its committed expected/ and expected_editor/ are what
      the generator writes; log-golden.test.ts fails if regenerating this
      project changes a committed byte. Refresh deliberately with
      test/generator/refresh-goldens.mjs. -->

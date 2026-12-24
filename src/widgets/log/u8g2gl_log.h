@@ -10,21 +10,20 @@
  *
  * Purpose: A scrolling text console: text written to it appends, wraps at
  *          `columns`, and scrolls old lines away once `rows` are full. A label
- *          replaces its text; a log keeps a history, for a boot screen
- *          (`WiFi… ok`), on-device diagnostics, or an activity feed
- *          (design_spec §6.3).
+ *          replaces its text; a log keeps a history, for a boot screen,
+ *          on-device diagnostics or an activity feed (design_spec §6.3). It is
+ *          U8G2's own log engine in its disconnected mode, drawn when the
+ *          frame gate says, never through the engine's redraw callback
+ *          ([D-2], [D-15]).
  *
- *          It wraps U8G2's own log engine, the C `u8log_t` inside U8G2's
- *          `U8G2LOG` class, not the class itself, so it behaves the same in
- *          every build (W-3 ruling 1). It uses only the engine's disconnected
- *          mode: a write updates the character grid and marks the widget
- *          dirty, and render() draws the grid with u8g2_DrawLog() inside the
- *          widget's clip. The engine's redraw callback, which redraws the
- *          whole panel through firstPage()/nextPage() on every write, is
- *          never installed (ruling 2, [D-2]); the frame gate decides when the
- *          panel updates ([D-15]).
+ * Description: It wraps the C `u8log_t` inside U8G2's `U8G2LOG` class, not the
+ *              class, so it behaves the same in every build: a write updates
+ *              the character grid and marks the widget dirty, and render()
+ *              draws the grid with u8g2_DrawLog() inside the widget's clip.
+ *              The callback, which redraws the whole panel through
+ *              firstPage()/nextPage() on every write, is never installed.
  *
- * Description: The grid is `columns × rows` bytes, one per character cell. The
+ *              The grid is `columns × rows` bytes, one per character cell. The
  *              widget owns none of it: its manifest declares
  *              `<buffer name="cells" bytes="columns*rows">` (§9.7), the
  *              generator emits that array for each instance and hands it over
@@ -34,7 +33,7 @@
  *
  *              One byte is one cell and one glyph, so only ASCII and Latin-1
  *              render; a UTF-8 multi-byte character shows as one junk glyph
- *              per byte (ruling 5). u8g2_DrawLog() steps each glyph by its own
+ *              per byte. u8g2_DrawLog() steps each glyph by its own
  *              width, so a fixed-width font keeps the columns aligned. Control
  *              bytes are the engine's: `\n` starts the next line (on the last
  *              row it scrolls at once), `\r` returns to the line's start, `\t`
@@ -43,7 +42,7 @@
  *              bind_line() appends each new value of a string subject as a
  *              line, its newline written *before* the text, except for the
  *              first line since the buffer was attached or the log cleared, so
- *              a log of N rows shows N lines (ruling 9). The value the subject
+ *              a log of N rows shows N lines. The value the subject
  *              holds when bound is not logged. A subject notifies only when
  *              its value changes, so an identical value logs nothing; call the
  *              subject's notify() to log a repeat. A line printed with
@@ -53,7 +52,7 @@
  *              On a real Arduino build the log derives from Arduino's `Print`,
  *              so `log.println(42)` and any library taking a `Print&` work:
  *              that is, when `ARDUINO` is defined and neither `U8G2GL_EDITOR`
- *              nor `U8G2GL_HOST_TEST` is (ruling 8). The editor Wasm and the
+ *              nor `U8G2GL_HOST_TEST` is. The editor Wasm and the
  *              host tests define `ARDUINO` against a stub `Print` that has
  *              only write(); the test build defines `U8G2GL_HOST_TEST` to say
  *              so (test/CMakeLists.txt). Elsewhere the log has its own
@@ -111,7 +110,7 @@
 #include "U8g2lib.h"
 #endif
 
-// --- Whether this build is a real Arduino one (ruling 8) ---
+// --- Whether this build is a real Arduino one ---
 #if defined(ARDUINO) && !defined(U8G2GL_EDITOR) && !defined(U8G2GL_HOST_TEST)
 /** @brief Defined to 1 where u8g2gl_log derives from Arduino's Print. */
 #define U8G2GL_LOG_IS_PRINT 1
@@ -138,6 +137,7 @@ using u8g2gl_log_print_base = Print;
 #else
 /** @brief The log's second base elsewhere: empty, and laid out in no bytes. */
 struct u8g2gl_log_print_base {};
+/** @brief Empty: there is no Print to override. */
 #define U8G2GL_LOG_PRINT_OVERRIDE
 #endif
 
@@ -252,8 +252,7 @@ public:
     // --- Binding ---
 
     /**
-     * @brief Append each new value of a string subject as a line (W-3
-     *        rulings 4 and 9).
+     * @brief Append each new value of a string subject as a line.
      *
      * The newline goes before the text, except when nothing has been written
      * since the buffer was attached or the log cleared, so N rows show N lines. The

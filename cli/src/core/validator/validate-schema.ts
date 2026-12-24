@@ -274,7 +274,7 @@ function checkRequiredWithDefault(prop: PropDef, owner: string): Diagnostic | un
 }
 
 // checkPropBounds
-// An `int` prop's `min` / `max` (W-3): each an integer literal within int32,
+// An `int` prop's `min` / `max`: each an integer literal within int32,
 // only on an int prop, the lower no greater than the upper, and the default,
 // when there is one, inside them; and `fixed_width` only on a font prop. Each
 // is wrong in one way an author can fix, so each is its own diagnostic at the

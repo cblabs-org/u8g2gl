@@ -8,7 +8,7 @@
  *
  * File: test/test_log.cpp
  *
- * Purpose: u8g2gl_log against the stub (W-3 WO1): what reaches U8G2's log
+ * Purpose: u8g2gl_log against the stub: what reaches U8G2's log
  *          engine, byte for byte, and when the widget asks for a frame. The
  *          stub's engine writes each byte to the block in turn, as a tape, so
  *          a case reads back exactly what the widget wrote; the real engine's
@@ -19,7 +19,7 @@
  *              dropped writes before it, print/println/printf, clear(),
  *              bind_line's newline-before rule and its first value (ruling
  *              9), the dirty flag, and render()'s one drawLog call at the box
- *              origin in the widget's font, with no page-mode call (ruling 2).
+ *              origin in the widget's font, with no page-mode call ([D-2]).
  */
 #include <gtest/gtest.h>
 
@@ -271,7 +271,7 @@ TEST(Log, BindLineRefusesNoSubject) {
     EXPECT_FALSE(log.bind_line(nullptr));
 }
 
-// --- render (ruling 2) ---
+// --- render ---
 
 TEST(Log, RenderDrawsTheGridOnceAtTheBoxOriginInItsFont) {
     uint8_t cells[32];

@@ -11,7 +11,7 @@
  * Purpose: Implements the scrolling text console on U8G2's log engine, in its
  *          disconnected mode only: writes go to the character grid and mark
  *          the widget dirty, and render() draws the grid inside the clip
- *          (W-3 rulings 1–3, 9).
+ *          ([D-2]).
  *
  * Implements:
  * - u8g2gl_log: the console
@@ -202,7 +202,7 @@ bool u8g2gl_log::is_attached() const {
 // u8g2gl_log::bind_line
 // add_value_binding() calls the observer once at once, with the value the
 // subject holds; that value is not a change, so the flag makes the observer
-// skip it (ruling 9). The flag is cleared whatever happens, so a failed bind
+// skip it. The flag is cleared whatever happens, so a failed bind
 // cannot swallow a later line.
 //   subject — string subject to observe; must outlive this log
 bool u8g2gl_log::bind_line(u8g2gl_subject_string_base* subject) {
@@ -229,7 +229,7 @@ void u8g2gl_log::on_line_changed(void* binding) {
 }
 
 // u8g2gl_log::append_line
-// The newline goes first (ruling 9): since U8G2 2.36 a '\n' on the last row
+// The newline goes first: since U8G2 2.36 a '\n' on the last row
 // scrolls at once, so "text\n" would leave the last row empty and show one
 // line fewer than the log has rows. The first line since attach or clear has
 // nothing above it to end. An empty value is still a line: it marks the log
@@ -267,6 +267,8 @@ void u8g2gl_log::attach_buffer(uint8_t buffer_index, uint8_t* bytes, size_t size
     if (static_cast<size_t>(columns_) * rows > size) {
         rows = size / columns_;
     }
+    // The framework never passes nullptr; hand-written code might, and a
+    // detached log drops writes rather than writing through it.
     if (bytes == nullptr || rows == 0) {
         attached_ = false;
         return;
