@@ -762,6 +762,7 @@ C++.
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
 | `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border_width`, `focus_style` |
+| `<u8g2gl_log>` | Scrolling text console on U8G2's log engine | `font`, `columns`, `rows`, `bind_line` |
 
 **`<u8g2gl_scrolling_label>` is removed** ([D-19]). Overflow is a property of
 the label, not a second widget:
@@ -880,6 +881,34 @@ returns no deadline at all — the wall clock's timer supplies the per-second on
 A time of `U8G2GL_TIME_UNKNOWN` renders as `--:--` (`--:--:--` in `hh_mm_ss`,
 the seconds' dashes in the secondary font), in the same digit columns as a real
 time so the layout does not jump when the time arrives, with a steady colon.
+
+**The log is U8G2's log engine, drawn on demand** (*W-3, runtime 0.29.0*).
+`<u8g2gl_log>` wraps U8G2's C `u8log_t`, not the `U8G2LOG` class, and never sets
+its redraw callback: a write marks the element dirty, and the next render calls
+`u8g2_DrawLog()` at the box's origin, in the element's font, inside its clip.
+Lines append, wrap at `columns` and scroll the oldest away past `rows`; rows the
+box is too short for are kept but not drawn, which the CLI cannot check without
+font metrics. Its cells are `columns × rows` bytes, the generic instance buffer
+of §9.7, so no log costs RAM the firmware cannot see in §18.
+
+- **One byte is one cell.** U8G2 draws each byte as one glyph, so only ASCII and
+  Latin-1 show; UTF-8 text, which a label draws, shows one wrong glyph per byte.
+- **Use a fixed-width font.** `u8g2_DrawLog()` steps each glyph by its own
+  width, so a proportional font misaligns the columns. The manifest marks `font`
+  `fixed_width="true"`, and the validator warns
+  (`U8G2GL_PROPORTIONAL_FONT`) for a U8G2 built-in whose name does not mark it
+  fixed-width: a mode letter `m` or `8` (`_mf`, `_mr`, `_8f`). A `<bdf>` font
+  is never warned, since its name says nothing of its widths.
+- **`bind_line`** appends each new value of a string subject as a line. The
+  value it holds when bound is not logged, and a repeat adds none, because a
+  string subject notifies only on a change (call `notify()` to log a repeat).
+  The newline is written before each line but the first: since U8G2 2.36 a
+  newline on the last row scrolls at once, so writing it after would show at
+  most `rows − 1` lines.
+- **From C++**, `write()`, `print()`, `println()` and a bounded `printf()` with
+  no heap (`U8G2GL_LOG_PRINTF_MAX`, 64 bytes). On a real Arduino the log is a
+  `Print`, so every `Print` overload works; in the editor and host builds it has
+  its own overloads.
 
 **All time-valued properties carry a `_ms` suffix and are milliseconds. All rate
 properties name their unit.** v0.1 had `scroll_speed="25"` documented as
@@ -3378,6 +3407,15 @@ same capacities the screen unit sizes the buffer from, so the report and the
 buffer cannot disagree; a host test (`test/test_storage_sizeof.cpp`) holds one
 fixture's figure to `sizeof` of its generated buffer. It is the buffer's size, not
 the widget's: a widget instance's own `sizeof` stays unmeasured (§13.7).
+
+**Instance buffers are reported the same way** (§9.7, *W-3*). Each `<buffer>` of
+each instance is one `instance buffer` line named `screen.element.buffer`, its
+figure the bytes of the array the generator declares, with the derivation from
+its factors. A `<u8g2gl_log>`'s cells are its one buffer, one byte a cell:
+`boot.console.cells`, `columns 25 × rows 8 = 200 bytes`. The log object itself
+is a widget instance like any other (104 bytes on a 64-bit host, 72 on wasm32,
+target, held by `test/test_sizeof_report.cpp`), so a log costs its object and its
+cells, and nothing else.
 
 **`fonts (builtin)` carries no figure, and that is deliberate.** A `<builtin>` declaration emits a reference to a symbol U8G2 already provides (§22.1); whether it adds a single byte depends on whether the firmware links that font anyway, and the linker decides. Attributing a number to it would be exactly the kind of claim §1.3 forbids, so the line is reported as present-but-unmeasured rather than guessed at or silently omitted. `fonts (compiled bdf)` and `image data (bitmap arrays)` are measured, because U8G2GL emits those arrays itself and knows their size.
 

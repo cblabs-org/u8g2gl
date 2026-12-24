@@ -940,6 +940,8 @@ Per [design_spec.md §1.5](design_spec.md), omission is the default.
 
 *Status, 2026-12-04 (DB1-GAPS Q1a).* A screen's top-level element past the display's far edge, right or bottom, is now a warning, `U8G2GL_OFF_PANEL`, and no longer a reason for the generator to reject the screen (design_spec [D-20]). It changes no schema surface: the canvas shows the off-panel part hatched as a warning (§8), and the element keeps its declared size.
 
+*Status, 2026-12-24 (W-3).* Schema 0.7, still unreleased, gains three pieces of manifest vocabulary without a version change: `<buffer>` on `<api>` (bytes the framework owns per instance, design_spec §9.7), `min` and `max` on an int `<prop>`, and `fixed_width` on a font `<prop>`. None needs designer code: `<u8g2gl_log>`'s Palette tile, its panel fields, defaults and help, and its `bind_line` binding all come from its manifest, and the canvas previews it from the active sample set through `bind_line`, sizing its cells from the registry's buffer factors. A sample value is one line in the Sample data view's field, so a value of several lines is typed in the set's own tab (`\n` in the JSON); a multi-line field for string samples is a possible later change.
+
 **This section has a deadline.** PR-02 freezes schema 0.3. The schema must be an editor's document model first and a compiler input second ([design_spec.md §1.2](design_spec.md)): a compiler can ignore what it does not need, but an editor cannot invent what was never stored. Risk R-8 tracks this.
 
 | Requirement | Detail | Status |
