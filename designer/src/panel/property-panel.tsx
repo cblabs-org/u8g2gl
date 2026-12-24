@@ -537,7 +537,7 @@ function RowProblems({ problems }: { readonly problems: readonly { readonly seve
 /** The help shown for the Input and Focus ring controls (ui_spec §9.2), with a facts line. */
 const INPUT_HELP = {
   focus_style: {
-    help: 'The named style applied while this element has focus, and removed when it loses focus. A property the element sets itself still wins over it (§10).',
+    help: 'The named style applied while this element has focus, and removed when it loses focus. It decides the focused look alone: with none, the focused element draws inverted; a style that sets invert inverts it; one that does not (only a border, or a font) shows that style without inverting. A property the element sets itself still wins over it (§10).',
     facts: 'named style · optional',
   },
   trigger: {

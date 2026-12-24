@@ -121,7 +121,7 @@ export const COMMON_ATTRIBUTE_HELP = {
   },
   focus_style: {
     values: 'A style name',
-    help: 'A named style applied while the element has focus, and removed when it loses it. Only a member of the screen\'s focus ring ever has focus, so on any other element, or on a drawing element, it is a warning (`U8G2GL_INERT_FOCUS_STYLE`).',
+    help: 'A named style applied while the element has focus, and removed when it loses it. It decides the focused look alone: with none, a focused element draws inverted; a style that sets `invert` inverts it; one that does not (only a `border`, or a `font`) shows that style without inverting. Only a member of the screen\'s focus ring ever has focus, so on any other element, or on a drawing element, it is a warning (`U8G2GL_INERT_FOCUS_STYLE`).',
     spec: '#122-focus-ring',
   },
 };

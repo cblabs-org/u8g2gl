@@ -8,23 +8,27 @@
  *
  * File: test/test_invert_pixels.cpp
  *
- * Purpose: Proves, on real U8G2 pixels, that every built-in the focus ring can
- *          stop on shows focus (§12.2) by the button's rule: inverted when the
- *          ring has focused it with a `focus_style` that sets `invert` (the
- *          usual `selected` style), and, for the button and the switch, when
- *          it is focused at all; never while disabled. Before runtime 0.28.1
- *          only the button honoured `invert`: a focused switch, label, glyph,
- *          bitmap, clock or progress bar drew exactly as an unfocused one.
+ * Purpose: Proves, on real U8G2 pixels, the one focus rule every built-in
+ *          follows (§12.2, runtime 0.28.3): focused with no `focus_style`, it
+ *          draws inverted; focused with a `focus_style` that sets `invert`, it
+ *          draws inverted; focused with a `focus_style` that does not (only a
+ *          `border`), it draws that style alone, not inverted; disabled, never
+ *          inverted; unfocused, its normal look. Before runtime 0.28.3 only
+ *          the button and the switch inverted on focus alone, and they also
+ *          inverted under a focus style without `invert`.
  *
  * Description: Each frame holds one object, drawn as the framework draws it
  *              (u8g2gl_render_object: the state guard and the object's clip).
- *              For an element drawn in one colour over an empty, square box,
- *              the inverted look is checked to be the normal look with every
- *              pixel of the box swapped and nothing outside it touched. The
- *              switch, whose track is a pill, is checked for what its inverted
- *              look promises instead: a filled track, the handle cut out of it
- *              on the side its state puts it, and the corners outside the pill
- *              left dark.
+ *              The five claims are checked for the label, glyph, bitmap,
+ *              clock, progress bar, button and switch by one routine
+ *              (check_focus_rule). The inverted look is the element drawn
+ *              with `invert` set and no focus; for an element drawn in one
+ *              colour over an empty, square box it is also checked to be the
+ *              normal look with every pixel of the box swapped and nothing
+ *              outside it touched. The switch, whose track is a pill, is
+ *              checked separately for what its inverted look promises: a
+ *              filled track, the handle cut out of it on the side its state
+ *              puts it, and the corners outside the pill left dark.
  */
 #include <gtest/gtest.h>
 
@@ -123,14 +127,22 @@ frame_t render(real_display& real, u8g2gl_obj& obj) {
     return real.snapshot();
 }
 
+// box_t
+// Where an element is drawn, for the claims about its box.
+struct box_t {
+    int16_t x, y, w, h;
+};
+
+constexpr box_t kBox = {kX, kY, kW, kH};
+
 // expect_box_swapped
-// Asserts that `inverted` is `normal` with every pixel of the box swapped and
+// Asserts that `inverted` is `normal` with every pixel of `box` swapped and
 // every pixel outside it unchanged: what `invert` promises for a square box.
-void expect_box_swapped(const frame_t& normal, const frame_t& inverted) {
+void expect_box_swapped(const frame_t& normal, const frame_t& inverted, box_t box) {
     int mismatches = 0;
     for (int y = 0; y < kDisplayHeight; ++y) {
         for (int x = 0; x < kDisplayWidth; ++x) {
-            const bool inside = x >= kX && x < kX + kW && y >= kY && y < kY + kH;
+            const bool inside = x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h;
             const bool expected = inside ? !pixel(normal, x, y) : pixel(normal, x, y);
             if (pixel(inverted, x, y) != expected) {
                 ++mismatches;
@@ -138,6 +150,29 @@ void expect_box_swapped(const frame_t& normal, const frame_t& inverted) {
         }
     }
     EXPECT_EQ(mismatches, 0);
+}
+
+// expect_framed_not_inverted
+// Asserts that `framed` is `normal` everywhere but the box's one-pixel edge,
+// and that the middle of the box's top and bottom edges is lit: a `border`
+// frame drawn, the content not inverted. The corners are not checked, so a
+// rounded track (the switch) passes too.
+void expect_framed_not_inverted(const frame_t& normal, const frame_t& framed, box_t box) {
+    int mismatches = 0;
+    for (int y = 0; y < kDisplayHeight; ++y) {
+        for (int x = 0; x < kDisplayWidth; ++x) {
+            const bool on_edge = (x == box.x || x == box.x + box.w - 1 || y == box.y ||
+                                  y == box.y + box.h - 1) &&
+                                 x >= box.x && x < box.x + box.w && y >= box.y &&
+                                 y < box.y + box.h;
+            if (!on_edge && pixel(framed, x, y) != pixel(normal, x, y)) {
+                ++mismatches;
+            }
+        }
+    }
+    EXPECT_EQ(mismatches, 0);
+    EXPECT_TRUE(pixel(framed, box.x + box.w / 2, box.y));
+    EXPECT_TRUE(pixel(framed, box.x + box.w / 2, box.y + box.h - 1));
 }
 
 // selected_style
@@ -148,34 +183,116 @@ u8g2gl_style selected_style() {
     return style;
 }
 
-// check_focus_inverts
-// The three claims for one element whose content draws over a square box:
-// focused with the selected style, its box is inverted exactly; focused and
-// disabled, it draws as unfocused; focus lost, it draws as it did before.
-//   obj — the element, set up and unfocused
+// framed_style
+// A focus style that cues focus without inverting: `<style border="true" />`.
+u8g2gl_style framed_style() {
+    u8g2gl_style style;
+    style.set_border(true);
+    return style;
+}
+
+// check_focus_rule
+// The five claims of the focus rule (§12.2) for one element: focused with no
+// focus style, inverted; with a `border`-only focus style, framed and not
+// inverted; with an `invert` focus style, inverted; focused and disabled,
+// never inverted; unfocused (and after losing focus), the normal look.
+//   setup      — configures a fresh element: coordinates, content
+//   box        — where setup puts it
+//   square_box — whether its inverted look is its box swapped pixel for pixel
 template <typename T>
-void check_focus_inverts(T& obj) {
+void check_focus_rule(void (*setup)(T&), box_t box, bool square_box) {
     real_display real;
     const u8g2gl_style selected = selected_style();
+    const u8g2gl_style framed = framed_style();
 
-    // --- Step 1: Unfocused, the normal look ---
+    // --- Step 1: The normal look, and the inverted look by `invert` alone ---
+    T obj;
+    setup(obj);
     const frame_t normal = render(real, obj);
     ASSERT_GT(lit_count(normal), 0);
+    T by_invert;
+    setup(by_invert);
+    by_invert.set_invert(true);
+    const frame_t inverted = render(real, by_invert);
+    ASSERT_NE(inverted, normal);
+    if (square_box) {
+        expect_box_swapped(normal, inverted, box);
+    }
 
-    // --- Step 2: Focused with `selected`, the box inverted ---
-    obj.set_focused(true, &selected);
-    const frame_t focused = render(real, obj);
-    EXPECT_NE(focused, normal);
-    expect_box_swapped(normal, focused);
+    // --- Step 2: Focused with no focus style, inverted ---
+    obj.set_focused(true, nullptr);
+    EXPECT_EQ(render(real, obj), inverted) << "focused, no focus style";
 
-    // --- Step 3: Disabled while focused, no highlight ---
+    // --- Step 3: Focused and disabled, the normal look ---
     obj.set_disabled(true);
-    EXPECT_EQ(render(real, obj), normal);
+    EXPECT_EQ(render(real, obj), normal) << "focused and disabled";
     obj.set_disabled(false);
+    obj.set_focused(false, nullptr);
+    EXPECT_EQ(render(real, obj), normal) << "focus lost, no focus style";
 
-    // --- Step 4: Focus lost, the normal look again ---
+    // --- Step 4: Focused with a `border`-only focus style, framed, not inverted ---
+    obj.set_focused(true, &framed);
+    const frame_t framed_frame = render(real, obj);
+    EXPECT_NE(framed_frame, inverted) << "focused, border-only focus style";
+    expect_framed_not_inverted(normal, framed_frame, box);
+    obj.set_focused(false, &framed);
+    EXPECT_EQ(render(real, obj), normal) << "focus lost, border-only focus style";
+
+    // --- Step 5: Focused with an `invert` focus style, inverted ---
+    obj.set_focused(true, &selected);
+    EXPECT_EQ(render(real, obj), inverted) << "focused, invert focus style";
+    obj.set_disabled(true);
+    EXPECT_EQ(render(real, obj), normal) << "focused with invert style, disabled";
+    obj.set_disabled(false);
     obj.set_focused(false, &selected);
-    EXPECT_EQ(render(real, obj), normal);
+    EXPECT_EQ(render(real, obj), normal) << "focus lost, invert focus style";
+}
+
+void setup_label(u8g2gl_label& label) {
+    label.set_coords(kX, kY, kW, kH);
+    label.set_font(u8g2_font_6x10_tf);
+    label.set_text("Wi-Fi");
+}
+
+void setup_glyph(u8g2gl_glyph& glyph) {
+    glyph.set_coords(kX, kY, kW, kH);
+    glyph.set_font(u8g2_font_6x10_tf);
+    glyph.set_glyph('A');
+}
+
+// The bitmap's own size is its box: 8x8 at kX, kY.
+constexpr box_t kXbmBox = {kX, kY, 8, 8};
+
+void setup_xbm(u8g2gl_xbm& xbm) {
+    xbm.set_coords(kXbmBox.x, kXbmBox.y, kXbmBox.w, kXbmBox.h);
+    xbm.set_src(kChecker);
+}
+
+void setup_clock(u8g2gl_clock& clock) {
+    clock.set_coords(kX, kY, kW, kH);
+    clock.set_font(u8g2_font_6x10_tf);
+    clock.set_time(12 * 3600 + 34 * 60);
+}
+
+void setup_progress_bar(u8g2gl_progress_bar& bar) {
+    bar.set_coords(kX, kY, kW, kH);
+    bar.set_value(50);
+}
+
+void setup_button(u8g2gl_button& btn) {
+    btn.set_coords(kX, kY, kW, kH);
+    btn.set_font(u8g2_font_6x10_tf);
+    btn.set_text("OK");
+}
+
+void setup_switch_on(u8g2gl_switch& sw) {
+    sw.set_coords(kX, kY, kW, kH);
+    sw.set_value(true);
+}
+
+void setup_switch_off(u8g2gl_switch& sw) {
+    sw.set_coords(kX, kY, kW, kH);
+    sw.set_value(false);
 }
 
 // make_switch
@@ -187,70 +304,76 @@ void make_switch(u8g2gl_switch& sw, bool on) {
 
 }  // namespace
 
-// --- The switch: focus alone inverts it, as it does the button ---
+// --- The rule, for every built-in the ring can stop on ---
 
-// The bug WO5b fixes: a focused switch drew exactly as an unfocused one.
-TEST(SwitchFocus, FocusedDiffersFromUnfocused) {
+TEST(FocusRule, Label) {
+    check_focus_rule<u8g2gl_label>(setup_label, kBox, true);
+}
+
+TEST(FocusRule, Glyph) {
+    check_focus_rule<u8g2gl_glyph>(setup_glyph, kBox, true);
+}
+
+TEST(FocusRule, Xbm) {
+    check_focus_rule<u8g2gl_xbm>(setup_xbm, kXbmBox, true);
+}
+
+TEST(FocusRule, Clock) {
+    check_focus_rule<u8g2gl_clock>(setup_clock, kBox, true);
+}
+
+TEST(FocusRule, ProgressBar) {
+    check_focus_rule<u8g2gl_progress_bar>(setup_progress_bar, kBox, true);
+}
+
+TEST(FocusRule, Button) {
+    check_focus_rule<u8g2gl_button>(setup_button, kBox, false);
+}
+
+TEST(FocusRule, SwitchOn) {
+    check_focus_rule<u8g2gl_switch>(setup_switch_on, kBox, false);
+}
+
+TEST(FocusRule, SwitchOff) {
+    check_focus_rule<u8g2gl_switch>(setup_switch_off, kBox, false);
+}
+
+// The behaviour change of 0.28.3: a button whose focus style does not set
+// `invert` no longer inverts when focused; the focus style alone is its cue.
+TEST(FocusRule, ButtonWithFontOnlyFocusStyleIsNotInverted) {
     real_display real;
-    for (bool on : {false, true}) {
-        u8g2gl_switch sw;
-        make_switch(sw, on);
-        const frame_t normal = render(real, sw);
-        sw.set_focused(true, nullptr);
-        EXPECT_NE(render(real, sw), normal) << "on=" << on;
+    u8g2gl_style bold;
+    bold.set_font(u8g2_font_6x10_tf);
+    u8g2gl_button btn;
+    btn.set_coords(kX, kY, kW, kH);
+    btn.set_font(u8g2_font_5x7_tf);
+    btn.set_text("OK");
+    btn.apply_style(bold);  // own font wins; the style changes nothing drawn
+    const frame_t normal = render(real, btn);
+    btn.set_focused(true, &bold);
+    EXPECT_EQ(render(real, btn), normal);
+}
+
+// An empty row in a menu still shows the highlight.
+TEST(LabelFocus, EmptyTextStillShowsHighlight) {
+    real_display real;
+    for (const bool with_style : {false, true}) {
+        const u8g2gl_style selected = selected_style();
+        u8g2gl_label label;
+        label.set_coords(kX, kY, kW, kH);
+        label.set_font(u8g2_font_6x10_tf);
+        label.set_text("");
+        const frame_t normal = render(real, label);
+        EXPECT_EQ(lit_count(normal), 0);
+        label.set_focused(true, with_style ? &selected : nullptr);
+        EXPECT_EQ(lit_count(render(real, label)), kW * kH) << "with_style=" << with_style;
     }
 }
 
-// The usual focus style inverts it too, and so does `invert` set directly.
-TEST(SwitchFocus, SelectedStyleAndInvertBothInvert) {
-    real_display real;
-    const u8g2gl_style selected = selected_style();
+// --- The switch's inverted look keeps its state readable ---
 
-    u8g2gl_switch by_ring;
-    make_switch(by_ring, true);
-    by_ring.set_focused(true, &selected);
-    const frame_t ring_frame = render(real, by_ring);
-
-    u8g2gl_switch by_style;
-    make_switch(by_style, true);
-    by_style.set_invert(true);
-    const frame_t style_frame = render(real, by_style);
-
-    u8g2gl_switch plain;
-    make_switch(plain, true);
-    const frame_t normal = render(real, plain);
-
-    EXPECT_NE(ring_frame, normal);
-    EXPECT_EQ(ring_frame, style_frame);
-}
-
-// Disabled, neither focus nor `invert` highlights it.
-TEST(SwitchFocus, DisabledAndFocusedDrawsUnfocused) {
-    real_display real;
-    u8g2gl_switch sw;
-    make_switch(sw, true);
-    const frame_t normal = render(real, sw);
-
-    sw.set_focused(true, nullptr);
-    sw.set_invert(true);
-    sw.set_disabled(true);
-    EXPECT_EQ(render(real, sw), normal);
-}
-
-// Losing focus restores the normal look.
-TEST(SwitchFocus, FocusLostRestoresNormalLook) {
-    real_display real;
-    u8g2gl_switch sw;
-    make_switch(sw, false);
-    const frame_t normal = render(real, sw);
-    sw.set_focused(true, nullptr);
-    (void)render(real, sw);
-    sw.set_focused(false, nullptr);
-    EXPECT_EQ(render(real, sw), normal);
-}
-
-// The inverted look keeps the state readable: a filled pill with the handle
-// cut out on the side its state puts it, and the corners outside the pill dark.
+// A filled pill with the handle cut out on the side its state puts it, and the
+// corners outside the pill dark.
 TEST(SwitchFocus, InvertedShowsTrackHandleAndState) {
     real_display real;
     // Rows and columns well inside the handle and the track, either side.
@@ -283,108 +406,4 @@ TEST(SwitchFocus, InvertedShowsTrackHandleAndState) {
     }
     // On and off still differ when focused.
     EXPECT_NE(frames[0], frames[1]);
-}
-
-// --- The button: the rule the others follow, unchanged ---
-
-TEST(ButtonFocus, FocusedInvertsAndDisabledDoesNot) {
-    real_display real;
-    u8g2gl_button btn;
-    btn.set_coords(kX, kY, kW, kH);
-    btn.set_font(u8g2_font_6x10_tf);
-    btn.set_text("OK");
-    const frame_t normal = render(real, btn);
-
-    btn.set_focused(true, nullptr);
-    EXPECT_NE(render(real, btn), normal);
-
-    btn.set_disabled(true);
-    EXPECT_EQ(render(real, btn), normal);
-}
-
-// --- The other built-ins: `invert` from the focus style inverts their box ---
-
-TEST(LabelFocus, SelectedStyleInvertsBox) {
-    u8g2gl_label label;
-    label.set_coords(kX, kY, kW, kH);
-    label.set_font(u8g2_font_6x10_tf);
-    label.set_text("Wi-Fi");
-    check_focus_inverts(label);
-}
-
-// An empty row in a menu still shows the highlight.
-TEST(LabelFocus, EmptyTextStillShowsHighlight) {
-    real_display real;
-    const u8g2gl_style selected = selected_style();
-    u8g2gl_label label;
-    label.set_coords(kX, kY, kW, kH);
-    label.set_font(u8g2_font_6x10_tf);
-    label.set_text("");
-    const frame_t normal = render(real, label);
-    EXPECT_EQ(lit_count(normal), 0);
-    label.set_focused(true, &selected);
-    EXPECT_EQ(lit_count(render(real, label)), kW * kH);
-}
-
-TEST(GlyphFocus, SelectedStyleInvertsBox) {
-    u8g2gl_glyph glyph;
-    glyph.set_coords(kX, kY, kW, kH);
-    glyph.set_font(u8g2_font_6x10_tf);
-    glyph.set_glyph('A');
-    check_focus_inverts(glyph);
-}
-
-TEST(XbmFocus, SelectedStyleInvertsBox) {
-    u8g2gl_xbm xbm;
-    // The bitmap's own size is its box here, so the box is 8x8 at the origin
-    // of kX, kY; check the claims directly rather than against the 40x16 box.
-    xbm.set_coords(kX, kY, 8, 8);
-    xbm.set_src(kChecker);
-
-    real_display real;
-    const u8g2gl_style selected = selected_style();
-    const frame_t normal = render(real, xbm);
-    ASSERT_GT(lit_count(normal), 0);
-
-    xbm.set_focused(true, &selected);
-    const frame_t focused = render(real, xbm);
-    for (int y = 0; y < kDisplayHeight; ++y) {
-        for (int x = 0; x < kDisplayWidth; ++x) {
-            const bool inside = x >= kX && x < kX + 8 && y >= kY && y < kY + 8;
-            ASSERT_EQ(pixel(focused, x, y), inside ? !pixel(normal, x, y) : pixel(normal, x, y))
-                << x << "," << y;
-        }
-    }
-
-    xbm.set_disabled(true);
-    EXPECT_EQ(render(real, xbm), normal);
-}
-
-TEST(ProgressBarFocus, SelectedStyleInvertsBox) {
-    u8g2gl_progress_bar bar;
-    bar.set_coords(kX, kY, kW, kH);
-    bar.set_value(50);
-    check_focus_inverts(bar);
-}
-
-TEST(ClockFocus, SelectedStyleInvertsBox) {
-    u8g2gl_clock clock;
-    clock.set_coords(kX, kY, kW, kH);
-    clock.set_font(u8g2_font_6x10_tf);
-    clock.set_time(12 * 3600 + 34 * 60);
-    check_focus_inverts(clock);
-}
-
-// Only the button and the switch invert on focus alone: a label focused with
-// no focus style keeps its look, as the reference says ("any element shows its
-// focus_style").
-TEST(LabelFocus, FocusWithoutStyleKeepsLook) {
-    real_display real;
-    u8g2gl_label label;
-    label.set_coords(kX, kY, kW, kH);
-    label.set_font(u8g2_font_6x10_tf);
-    label.set_text("Wi-Fi");
-    const frame_t normal = render(real, label);
-    label.set_focused(true, nullptr);
-    EXPECT_EQ(render(real, label), normal);
 }

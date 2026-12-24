@@ -374,8 +374,9 @@ void u8g2gl_obj::apply_style(const u8g2gl_style& style) {
 // u8g2gl_obj::set_focused
 // Takes or loses focus for the focus ring. The flag changes either way; the
 // resolved style changes only when there is a focus style, so an element with
-// none keeps its style untouched. The mark is unconditional because the flag
-// alone changes what a button draws. FOCUS_GAINED or FOCUS_LOST is offered to
+// none keeps its style untouched. U8G2GL_FLAG_FOCUS_STYLED records whether
+// there was one, which decides whether focus alone inverts (draws_inverted()).
+// The mark is unconditional because the flag alone changes what is drawn. FOCUS_GAINED or FOCUS_LOST is offered to
 // the ancestors last, once the object's look is settled, and only when the
 // flag actually changed: the ring never re-focuses the member it is on, and a
 // repeated call is not a transition.
@@ -386,10 +387,14 @@ void u8g2gl_obj::set_focused(bool focused, const u8g2gl_style* focus_style) {
     if (focused) {
         set_flag(U8G2GL_FLAG_FOCUSED);
         if (focus_style != nullptr) {
+            set_flag(U8G2GL_FLAG_FOCUS_STYLED);
             style_.merge_from(*focus_style, own_style_mask_);
+        } else {
+            clear_flag(U8G2GL_FLAG_FOCUS_STYLED);
         }
     } else {
         clear_flag(U8G2GL_FLAG_FOCUSED);
+        clear_flag(U8G2GL_FLAG_FOCUS_STYLED);
         // Rebuild rather than subtract: the focus style may have overwritten
         // a base-style value, which only the base style still holds. Own
         // properties are kept as they stand, so a setter called while focused
@@ -412,15 +417,20 @@ bool u8g2gl_obj::is_focused() const {
 }
 
 // u8g2gl_obj::draws_inverted
-// The button's focus rule (§12.2), for every built-in: `invert` in the
-// resolved style, or focus itself for an element that shows it unasked;
-// never while disabled, so one disabled while focused drops the highlight.
-//   on_focus — true when focus alone inverts (the button and the switch)
-bool u8g2gl_obj::draws_inverted(bool on_focus) const {
+// The focus look (§12.2), one rule for every built-in. Never while disabled,
+// so one disabled while focused drops the highlight. Otherwise inverted when
+// the resolved style sets `invert` (its own, or merged in from a focus style),
+// or when it is focused and its ring entry has no focus style: focus inverts
+// by default, and a focus style that does not set `invert` (a frame, a bold
+// face) is the cue on its own, with no inversion forced on top.
+bool u8g2gl_obj::draws_inverted() const {
     if (has_flag(U8G2GL_FLAG_DISABLED)) {
         return false;
     }
-    return style_.invert || (on_focus && has_flag(U8G2GL_FLAG_FOCUSED));
+    if (style_.invert) {
+        return true;
+    }
+    return has_flag(U8G2GL_FLAG_FOCUSED) && !has_flag(U8G2GL_FLAG_FOCUS_STYLED);
 }
 
 // u8g2gl_obj::begin_inverted_box
@@ -434,7 +444,7 @@ bool u8g2gl_obj::draws_inverted(bool on_focus) const {
 //   display — the U8G2 instance render() was given
 uint8_t u8g2gl_obj::begin_inverted_box(U8G2& display) const {
     const uint8_t color = static_cast<uint8_t>(style_.draw_color);
-    if (!draws_inverted(false)) {
+    if (!draws_inverted()) {
         return color;
     }
     display.setDrawColor(color);
