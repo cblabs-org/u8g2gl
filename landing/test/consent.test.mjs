@@ -198,18 +198,19 @@ test('the banner covers neither the footer nor the focused element', async () =>
   }
 });
 
-test('the designer link carries campaign tags, and passes a visitor’s own on', async () => {
-  const href = (page) => page.getByRole('link', { name: 'Try it now' }).getAttribute('href');
+test('the designer links carry campaign tags, and pass a visitor’s own on', async () => {
+  const hrefs = (page) => page.getByRole('link', { name: 'Try it now' }).evaluateAll((all) => all.map((a) => a.getAttribute('href')));
+  const designer = (source, content) => `https://design.u8g2gl.com/?utm_source=${source}&utm_medium=landing&utm_campaign=try-it-now&utm_content=${content}`;
   const plain = await open();
-  assert.equal(await href(plain.page), 'https://design.u8g2gl.com/?utm_source=u8g2gl.com&utm_medium=landing&utm_campaign=try-it-now');
+  assert.deepEqual(await hrefs(plain.page), [designer('u8g2gl.com', 'hero'), designer('u8g2gl.com', 'ways-in')]);
   await plain.context.close();
 
-  const tagged = await open(`${server.origin}/?utm_source=forum&utm_campaign=%3Cscript%3E&email=a%40b.c`);
-  assert.equal(await href(tagged.page), 'https://design.u8g2gl.com/?utm_source=forum&utm_medium=landing&utm_campaign=try-it-now');
+  const tagged = await open(`${server.origin}/?utm_source=forum&utm_campaign=%3Cscript%3E&utm_content=theirs&email=a%40b.c`);
+  assert.deepEqual(await hrefs(tagged.page), [designer('forum', 'hero'), designer('forum', 'ways-in')]);
   await tagged.context.close();
 });
 
-test('on the dev domain the link points at the dev designer', async () => {
+test('on the dev domain the links point at the dev designer', async () => {
   const context = await browser.newContext();
   await context.route('**/*', (route) => {
     const found = readSiteFile(new URL(route.request().url()).pathname);
@@ -218,8 +219,8 @@ test('on the dev domain the link points at the dev designer', async () => {
   });
   const page = await context.newPage();
   await page.goto('https://dev.u8g2gl.com/');
-  const link = await page.getByRole('link', { name: 'Try it now' }).getAttribute('href');
-  assert.equal(new URL(link).hostname, 'design.dev.u8g2gl.com');
+  const hosts = await page.getByRole('link', { name: 'Try it now' }).evaluateAll((all) => all.map((a) => new URL(a.href).hostname));
+  assert.deepEqual(hosts, ['design.dev.u8g2gl.com', 'design.dev.u8g2gl.com']);
   await context.close();
 });
 

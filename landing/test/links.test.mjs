@@ -29,16 +29,20 @@ const REPO_URL = 'https://github.com/cblabs-org/u8g2gl';
 /** Outside links that cannot be checked from the checkout. */
 const EXTERNAL = [
   'https://firebase.google.com/support/privacy',
+  'https://github.com/cblabs-org',
+  'https://github.com/olikraus',
+  'https://github.com/olikraus/u8g2',
+  'https://github.com/olikraus/u8g2/wiki',
   'https://ico.org.uk/make-a-complaint/',
 ];
 
 const pages = readdirSync(LANDING).filter((name) => name.endsWith('.html'));
 
 // linksOf
-// Every href and src on a page.
+// Every href, src and srcset on a page.
 function linksOf(page) {
   const html = readFileSync(join(LANDING, page), 'utf8');
-  return [...html.matchAll(/\s(?:href|src)="([^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
+  return [...html.matchAll(/\s(?:href|src|srcset)="([^"]*)"/g)].map((m) => m[1].replace(/&amp;/g, '&'));
 }
 
 // hasAnchor
@@ -81,8 +85,10 @@ test('privacy.html is the current build of docs/hosting/privacy-notice.md', () =
 test('the pages load nothing from another origin', () => {
   for (const page of pages) {
     const html = readFileSync(join(LANDING, page), 'utf8');
-    assert.doesNotMatch(html, /<(script|img|iframe)[^>]+src="(https?:)?\/\//);
+    assert.doesNotMatch(html, /<(script|img|iframe|source)[^>]+(src|srcset)="(https?:)?\/\//);
     assert.doesNotMatch(html, /<link[^>]+href="(https?:)?\/\//);
   }
-  assert.doesNotMatch(readFileSync(join(LANDING, 'style.css'), 'utf8'), /@import|url\(/);
+  for (const sheet of ['style.css', 'tokens.css']) {
+    assert.doesNotMatch(readFileSync(join(LANDING, sheet), 'utf8'), /@import|url\(/);
+  }
 });

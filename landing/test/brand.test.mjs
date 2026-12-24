@@ -1,0 +1,133 @@
+/**
+ * U8G2GL — declarative UI for U8G2 monochrome displays
+ * Copyright (c) 2026 Matt McNeill (CB Labs)
+ * SPDX-License-Identifier: MIT
+ *
+ * File: landing/test/brand.test.mjs
+ *
+ * Purpose: Holds the landing site to the brand (docs/brand/): its values and
+ *          logo files are the brand's own, displays are scaled by whole
+ *          numbers, the page stays readable without light-dark(), nothing moves
+ *          for someone who asks for that, and links into the designer are
+ *          tagged with the button used.
+ *
+ * Description: Run: node --test landing/test/*.test.mjs
+ *              BROWSER=firefox or webkit picks another engine.
+ */
+
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { after, before, test } from 'node:test';
+import { LANDING, REPO, loadPlaywright, startServer } from './server.mjs';
+
+const { [process.env.BROWSER ?? 'chromium']: engine } = loadPlaywright();
+
+const read = (...path) => readFileSync(join(...path), 'utf8');
+
+let browser;
+let server;
+
+before(async () => {
+  server = await startServer();
+  browser = await engine.launch();
+});
+
+after(async () => {
+  await browser?.close();
+  await server?.close();
+});
+
+// declarations
+// Every custom property in a stylesheet, in order, with its value.
+function declarations(css) {
+  return [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/(--[\w-]+)\s*:\s*([^;]+);/g)].map((m) => [m[1], m[2].trim()]);
+}
+
+test('tokens.css has the values of docs/brand/tokens.css', () => {
+  assert.deepEqual(declarations(read(LANDING, 'tokens.css')), declarations(read(REPO, 'docs', 'brand', 'tokens.css')));
+});
+
+test('the fallback colours are the light and dark values of tokens.css', () => {
+  const pairs = declarations(read(LANDING, 'tokens.css'))
+    .map(([name, value]) => [name, value.match(/^light-dark\((#\w+), (#\w+)\)$/)])
+    .filter(([, match]) => match);
+  const style = read(LANDING, 'style.css');
+  const fallback = declarations(style).filter(([, value]) => value.startsWith('#'));
+  assert.deepEqual(fallback, [
+    ...pairs.map(([name, match]) => [name, match[1]]),
+    ...pairs.map(([name, match]) => [name, match[2]]),
+  ]);
+});
+
+test('the logo files are copies of the brand’s', () => {
+  for (const name of readdirSync(join(LANDING, 'logo')).filter((file) => file.endsWith('.svg'))) {
+    assert.equal(read(LANDING, 'logo', name), read(REPO, 'docs', 'brand', 'logo', name), name);
+  }
+});
+
+test('every display is drawn at a whole-number scale, in its bezel', async () => {
+  const page = await browser.newPage();
+  for (const width of [320, 390, 768, 960, 1024, 1180, 1280, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${server.origin}/`);
+    // Lazy pictures have a size from their attributes before they load.
+    const wrong = await page.evaluate(() => [...document.querySelectorAll('.bezel img')].flatMap((image) => {
+      const box = image.getBoundingClientRect();
+      const bezel = image.parentElement.getBoundingClientRect();
+      const scale = box.width / Number(image.getAttribute('width'));
+      const whole = Math.abs(scale - Math.round(scale)) < 0.001 && scale >= 1;
+      const inside = box.left >= bezel.left && box.right <= bezel.right && box.top >= bezel.top && box.bottom <= bezel.bottom;
+      return whole && inside ? [] : [`${image.getAttribute('src')}: ${scale}${inside ? '' : ', outside its bezel'}`];
+    }));
+    assert.deepEqual(wrong, [], `at ${width}px`);
+  }
+  await page.close();
+});
+
+test('without light-dark() the banner and the page keep their colours', async () => {
+  for (const colorScheme of ['light', 'dark']) {
+    const context = await browser.newContext();
+    // A browser that lacks the function: every use of it becomes one nobody has.
+    await context.route('**/*.css', async (route) => {
+      const response = await route.fetch();
+      await route.fulfill({ response, body: (await response.text()).replaceAll('light-dark(', 'no-such(') });
+    });
+    const page = await context.newPage();
+    await page.goto(`${server.origin}/`);
+    // Set after the load, as in accessibility.test.mjs.
+    await page.emulateMedia({ colorScheme });
+    const colours = await page.evaluate(() => [
+      getComputedStyle(document.body).backgroundColor,
+      getComputedStyle(document.getElementById('consent')).backgroundColor,
+    ]);
+    assert.deepEqual(colours, colorScheme === 'light'
+      ? ['rgb(245, 243, 238)', 'rgb(255, 255, 255)']
+      : ['rgb(17, 18, 20)', 'rgb(26, 28, 32)']);
+    await context.close();
+  }
+});
+
+test('with reduced motion nothing animates or eases', async () => {
+  const context = await browser.newContext({ reducedMotion: 'reduce' });
+  const page = await context.newPage();
+  await page.goto(`${server.origin}/`);
+  const moving = await page.evaluate(() => [...document.querySelectorAll('*')].filter((element) => {
+    const style = getComputedStyle(element);
+    return style.animationName !== 'none' || style.transitionDuration.split(', ').some((d) => d !== '0s');
+  }).length);
+  assert.equal(moving, 0);
+  await context.close();
+});
+
+test('each link into the designer says which button it is', () => {
+  const tags = [...read(LANDING, 'index.html').matchAll(/https:\/\/design\.u8g2gl\.com\/\?[^"]*/g)]
+    .map((match) => new URL(match[0].replace(/&amp;/g, '&')).searchParams.get('utm_content'));
+  assert.deepEqual(tags, ['hero', 'ways-in']);
+});
+
+test('the link-preview image is 1200 by 630 and in the site', () => {
+  const tag = read(LANDING, 'index.html').match(/property="og:image" content="https:\/\/u8g2gl\.com\/([^"]+)"/);
+  const image = readFileSync(join(LANDING, tag[1]));
+  assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [1200, 630]);
+});

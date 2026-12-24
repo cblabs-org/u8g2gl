@@ -43,9 +43,14 @@ after(async () => {
 // A page at a width and colour scheme; the consent banner shows on the landing
 // page, so it is checked with the rest.
 async function visit(path, { scheme = 'light', width = 1280 } = {}) {
-  const context = await browser.newContext({ colorScheme: scheme, viewport: { width, height: 800 } });
+  // Reduced motion, so that no colour is read part-way through its easing.
+  const context = await browser.newContext({ viewport: { width, height: 800 }, reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto(`${server.origin}/${path}`);
+  // Set after the load: Firefox drops a context's colour scheme when the
+  // page's Cross-Origin-Opener-Policy moves it to a new process.
+  await page.emulateMedia({ colorScheme: scheme });
+  assert.equal(await page.evaluate(() => matchMedia('(prefers-color-scheme: dark)').matches), scheme === 'dark');
   return { context, page };
 }
 

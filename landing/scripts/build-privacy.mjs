@@ -9,7 +9,8 @@
  *          the reviewed text and the published page cannot differ. The page is
  *          committed; deploying needs no build.
  *
- * Description: A converter for exactly the Markdown the notice uses: headings,
+ * Description: The header and footer are the landing page's, without its
+ *              script-driven button. A converter for exactly the Markdown the notice uses: headings,
  *              paragraphs, one-level lists, tables, block quotes, links, bold
  *              and code. No dependency. `--check` writes nothing and exits 1
  *              when the committed page is out of date.
@@ -92,25 +93,43 @@ export function render(markdown) {
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy and cookie notice: U8G2GL</title>
-  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="logo/u8g2gl-icon-small.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <a class="skip" href="#main">Skip to the content</a>
-  <header class="wrap">
-    <p class="brand"><a href="index.html">U8G2GL</a></p>
+  <header class="wrap head">
+    <div class="brand">
+      <a class="home" href="index.html" aria-label="U8G2GL home">
+        <picture><source srcset="logo/u8g2gl-wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="logo/u8g2gl-wordmark-light.svg" width="110" height="22" alt="U8G2GL"></picture>
+      </a>
+      <a class="credit" href="https://github.com/cblabs-org" aria-label="by CB Labs">by <img src="logo/cblabs-mark-small.svg" width="21" height="20" alt="CB Labs leaf mark"> CB Labs</a>
+    </div>
+    <nav aria-label="Main">
+      <a href="index.html#learn">Tutorials</a>
+      <a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/README.md">Reference</a>
+      <a href="https://github.com/cblabs-org/u8g2gl">GitHub</a>
+    </nav>
   </header>
+
   <main id="main" class="wrap notice">
 ${body}
   </main>
   <footer>
     <div class="wrap">
       <ul>
+        <li><a href="privacy.html" aria-current="page">Privacy and cookie notice</a></li>
         <li><a href="index.html">Back to the home page</a></li>
         <li><a href="mailto:privacy@u8g2gl.com">privacy@u8g2gl.com</a></li>
+        <li><a href="https://github.com/cblabs-org/u8g2gl/blob/main/LICENSE">MIT licence</a></li>
+        <li><a href="https://github.com/cblabs-org/u8g2gl">Source on GitHub</a></li>
       </ul>
+      <p><a class="made-by" href="https://github.com/cblabs-org">Made by <picture><source srcset="logo/cblabs-dark.svg" media="(prefers-color-scheme: dark)"><img src="logo/cblabs.svg" width="98" height="32" loading="lazy" alt="CB Labs"></picture></a></p>
+      <p class="note">© 2026 Matt McNeill, trading as CB Labs. Built on <a href="https://github.com/olikraus/u8g2">U8g2</a> by <a href="https://github.com/olikraus">Oli Kraus</a>. U8G2GL is a separate project and is not affiliated with U8g2.</p>
     </div>
   </footer>
+
 </body>
 </html>
 `;

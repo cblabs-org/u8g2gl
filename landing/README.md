@@ -9,15 +9,33 @@ and leaves this file, `test/` and `scripts/` out of the upload.
 |---|---|
 | `index.html` | The landing page |
 | `privacy.html` | **Generated** from [`docs/hosting/privacy-notice.md`](../docs/hosting/privacy-notice.md) |
+| `tokens.css` | The brand's values, copied from [`docs/brand/tokens.css`](../docs/brand/tokens.css) |
+| `style.css` | The styles, built on the tokens |
+| `logo/` | Copies of the brand's logo files. **Read [`logo/README.md`](logo/README.md) before forking** |
+| `img/` | The tutorials' finished screens, a designer screenshot and the link-preview image |
 | `settings.js` | The one settings place: the base domain and the Analytics measurement ID, chosen by host name |
 | `consent.js` | The consent banner; Google Analytics loads only after Accept |
 | `site.js` | The "Try it now" campaign tags and the copy button |
-| `img/` | Designer screenshots, standing in for photos (below) |
+
+How the page looks and what it says: [`docs/brand/`](../docs/brand/brand-guidelines.md).
 
 ## Changing it
 
 - **The notice:** edit the Markdown, then `node landing/scripts/build-privacy.mjs` and commit
   both files. Only the owner removes the "Draft. Not reviewed by a lawyer." line.
+- **The header and footer** are written twice: in `index.html`, and in
+  `scripts/build-privacy.mjs` for the privacy page.
+- **The pictures:** `node landing/scripts/build-images.mjs` draws the screens from the tutorials'
+  final frames (`test/scenarios/`) and the link-preview image. Run it when a frame changes, and
+  commit the result.
+- **The departures board and `img/designer.png`** come from the designer itself. Copy
+  `test/scenarios/departures/project`, cut the `message` sample to "Platform 3 is closed this
+  morning", give `label_6` `align="left"`, and run `u8g2gl design` on the copy. In a 1400×820
+  window: freeze the canvas, choose zoom 2×, widen the canvas to fit it, select `label_6`, and
+  take the screenshot (then cut it to a 256-colour palette to keep it small, if a tool is to
+  hand). `scripts/departures-board.pbm` is the canvas's own 256×64 frame.
+- **The brand's values or logos:** edit them in `docs/brand/`, then copy them here; a test fails
+  while they differ.
 - **The measurement ID:** replace the `G-XXXXXXXXXX` placeholder for `u8g2gl.com` in
   `settings.js`. Give `dev.u8g2gl.com` its own property or leave the placeholder, so that test
   visits are never counted as real ones.
@@ -52,16 +70,15 @@ Open the browser's console on the dev site, press Accept, and look for policy vi
 
 ## Photos the owner should supply
 
-There are no hardware photos in the repository, so the page uses designer screenshots. Please
-supply, straight-on, in focus, the screen lit and readable, with no personal items or location
-data in the file (strip EXIF):
+There are no hardware photos in the repository, so the page shows screens as the runtime draws
+them. Please supply, straight-on, in focus, the screen lit and readable, with no personal items or
+location data in the file (strip EXIF):
 
 | Photo | Size | Replaces |
 |---|---|---|
-| A 128×64 OLED on an ESP32 board, showing a U8G2GL screen | 1600×1200 (4:3), JPEG or WebP, under 300 KB | `img/screen-hello.png` at the top |
-| A wide panel (256×64) showing a departures board | 1920×800 (12:5), under 300 KB | a new picture beside the designer screenshot |
-| Optional: a 5 to 10 second loop of a scrolling message or an animation | 1280×960 MP4 or WebM, muted, under 2 MB | the top picture |
-| Optional: a link-preview card for shared links | 1200×630 | `og:image`, not yet set |
+| A wide panel (256×64) showing the departures board | 1920×800 (12:5), under 300 KB | `img/departures-board.png` at the top |
+| Optional: a 5 to 10 second loop of that board's scrolling message | 1920×800 MP4 or WebM, muted, under 2 MB | the same |
+| A 128×64 OLED on an ESP32 board, showing a U8G2GL screen | 1600×1200 (4:3), JPEG or WebP, under 300 KB | a new picture in the proof section |
 
-A photo of a screen should not use the `pixels` class, which is for drawn pixels. A video would
-need `media-src 'self'` added to the landing policy.
+A photo of a screen is never drawn with `image-rendering: pixelated`. A video would need
+`media-src 'self'` added to the landing policy.

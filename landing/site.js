@@ -17,6 +17,8 @@
   // The designer attributes a visit from these (hosting_design.md §9). Tags
   // the visitor arrived with replace ours, so a campaign survives the hop. The
   // shape check keeps anything that is not a plain tag out of the link.
+  // utm_content is never replaced: it says which button on this page was used,
+  // and the designer accepts only the page's own values.
   var incoming = new URLSearchParams(location.search);
   document.querySelectorAll('a[data-designer]').forEach(function (link) {
     var url = new URL(link.getAttribute('href'));
@@ -39,12 +41,23 @@
       status.textContent = 'Selected. Press Ctrl+C or Command+C to copy.';
     }
 
+    // The visible word only: the rest of the button's name is a hidden span.
+    var label = button.firstChild;
+    var revert;
+
+    function showCopied() {
+      status.textContent = 'Copied.';
+      label.textContent = 'Copied';
+      clearTimeout(revert);
+      revert = setTimeout(function () {
+        label.textContent = 'Copy';
+      }, 1600);
+    }
+
     button.hidden = false;
     button.addEventListener('click', function () {
       if (!navigator.clipboard) return selectSource();
-      navigator.clipboard.writeText(source.textContent).then(function () {
-        status.textContent = 'Copied.';
-      }, selectSource);
+      navigator.clipboard.writeText(source.textContent).then(showCopied, selectSource);
     });
   });
 })();

@@ -103,3 +103,78 @@ tells you whether to commit.
 
 Append the template's Completion Report here when done: status, changes, decisions, dead ends,
 out-of-scope findings, blockers.
+
+**Status (2026-12-24):** complete and verified locally; **not committed**, waiting for the owner's
+view through the PA. Not pushed. The go-ahead for H9c was checked in PROJECT.md's status log
+(`7f348215`) and PR #151 is on main; main had not moved.
+
+**Changes** (all in `landing/`)
+- `tokens.css` (copy of the brand's), `style.css` rebuilt on it, `logo/` with the CB Labs terms.
+- `index.html`: the plan's page. `privacy.html` regenerated with the same header and footer;
+  its wording is unchanged.
+- `img/`: four finished screens at one pixel per display pixel, `link-preview.png`, and
+  `designer.png` retaken (below). `favicon.svg` and `screen-hello.png` removed.
+- `scripts/build-images.mjs` draws the screens and the link preview again, reading
+  `scripts/departures-board.pbm` and the scenarios' final frames, nothing in `docs/brand/`.
+- `site.js`: the copy button reads "Copied"; `utm_content` is the page's own.
+- `test/`: `brand.test.mjs` new; the other three updated (below).
+- No new dependency, build step, version bump or CI change. The landing policy is unchanged.
+
+**Verification**
+- `node --test landing/test/*.test.mjs`: 34 pass in Chromium, Firefox and WebKit.
+  `generate-firebase-json.test.mjs`: 9 pass. `check-home-paths.mjs`: clean (tracked files;
+  the new ones were grepped by hand).
+- First view at 1280×800: 107 KB uncompressed, about 72 KB with text gzipped. 54 KB of it is
+  `designer.png`, which is lazy but close enough to the fold to be fetched.
+- Proof points, at this commit: 1,637 setups and 81 controllers (`u8g2gl catalogue`, CLI
+  0.47.5, U8g2 2.36.18); canvas is the runtime (tutorial 1, "Why Emscripten?"); no heap (no
+  `malloc` or `std::` container in `src/`, only placement `new`; none in the scenarios'
+  generated code); MIT (`LICENSE`); tutorial steps tested (`check-tutorial-anchors.mjs` and the
+  `designer-scenarios` job, which documentation-only changes skip). "Since 2015": U8g2's first
+  commit is 2015-11-06.
+
+**Decisions and departures from the plan and mock-up**
+- "tested on each change **to the code**": CI skips the scenarios on documentation-only changes.
+- The C++ sample adds `u8g2gl_set_active_screen`, without which nothing is drawn.
+- Screens 1, 3 and 4 are the tutorials' own final frames; `docs/brand/screens/` lays 3 and 4 out
+  differently.
+- **The departures board** (after the PA's review: the brand's copy predates #151) was read from
+  the designer's canvas at this commit, from a scratch copy of the tutorial's scenario project
+  with two changes: the `message` sample cut to "Platform 3 is closed this morning", and
+  `align="left"` on `label_6`. It differs from the tutorial's final frame in 97 pixels, all in the
+  message row (y 55 to 63) from x 199 on: the cut tail. Without `align="left"` the short message
+  would be centred, 29 pixels to the right.
+- **The designer picture** is that project at 1400×820: frozen, zoom 2×, the canvas widened,
+  `label_6` selected. The scratch XML is indented by 2 with that tag's attributes on their own
+  lines, so they can be read in the narrower XML pane. Re-encoded to a 248-colour palette (no
+  channel off by more than 8 of 255): 53.5 KB, against 111.9 KB for the old picture.
+- Tutorial cards are two across only from 75rem, where the 256-pixel board fits at 2×; below
+  that, one column. "Three ways in" is three across or one. Card actions share a top line.
+- Today's "Read the README" link and `init my-display` note are gone, as in the mock-up. The
+  "32-bit boards" sentence is kept. The footer keeps the privacy email, as the plan lists it.
+- The privacy page's footer has "Back to the home page" where the home page has "Change your
+  analytics choice": it runs no scripts.
+- A colour fallback for browsers without `light-dark()`; without container queries, panels stay
+  at 1×.
+
+**Test changes**
+- Campaign and dev-domain tests: two "Try it now" links now, so they check both, and the
+  expected address gains `utm_content`. No consent assertion changed.
+- The accessibility test never ran dark mode in Firefox: the page's
+  `Cross-Origin-Opener-Policy` makes Playwright's Firefox drop the context's colour scheme. It
+  now sets the scheme after loading and asserts it took.
+- `links.test.mjs` also checks `srcset` and `tokens.css`, with four reviewed outside links added.
+
+**Out of scope findings**
+- `docs/brand/mock-up.html`'s C++ sample omits `u8g2gl_set_active_screen`.
+- `docs/brand/screens/` differs from the tutorials' final frames (all four boards), and
+  `departures-board.png` there predates #151.
+- A `scroll` or `scroll_circular` label whose text fits is drawn centred unless `align="left"`
+  is written, while Properties shows `left` as the default. Kept on purpose in
+  `u8g2gl_label.cpp` (`render_scroll`), but the designer and `u8g2gl_label.md` don't say so.
+- The designer's Properties panel shows internal references to authors (`§8.4`, `[Q-19]`).
+- `generate-firebase-json.test.mjs` shares `tmp/hosting-test`, so parallel runs can fail it.
+- `ignore` in the hosting config leaves only the root `README.md` out, so `logo/README.md` is
+  deployed. It holds only the logo terms.
+
+**Blockers:** none.
