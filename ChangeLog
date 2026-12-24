@@ -110,7 +110,7 @@ Unreleased	tests only, no component version	U8G2GL
     68; a scroll label is 68. Every pixel and time is as it was.
     Flash falls by 1.6 to 1.9 KB in a design that scrolls nothing. One
     with both kinds of label carries both classes: its flash can rise,
-    by at most 116 bytes in the reference builds, and its RAM falls
+    by at most 120 bytes in the reference builds, and its RAM falls
     there by 112 to 208.
     Built and tested against U8G2 2.36.18.
   * 0.29.3: Text is drawn where its box says, one row higher than before.
