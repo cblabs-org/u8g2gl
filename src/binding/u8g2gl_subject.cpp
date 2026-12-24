@@ -36,7 +36,8 @@
  *     - get_max_len(), get_capacity()
  */
 #include "binding/u8g2gl_subject.h"
-#include <cassert>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 // Shared observer-pool logic used by all subject `_base` classes. Operates on
@@ -78,9 +79,14 @@ static bool u8g2gl_add_observer_internal(u8g2gl_observer* pool, uint8_t capacity
     }
     // §13: the generator sizes each subject's observer pool to the exact
     // number of objects that bind to it, so reaching capacity here means a
-    // sizing bug, not a load spike to tolerate silently. Fail loudly in
-    // debug; still degrade gracefully (return false) in release.
-    assert(false && "u8g2gl: observer pool overflow (increase subject's observer capacity)");
+    // sizing bug, not a load spike to tolerate silently. U8G2GL_DEBUG stops
+    // and says so; without it the refusal is the only sign. Not an assert():
+    // no Arduino core defines NDEBUG, so every firmware would carry its text.
+#ifdef U8G2GL_DEBUG
+    std::fputs("u8g2gl: observer pool overflow; give the subject more observer slots "
+               "(u8g2gl_subject_*_n<N>, or U8G2GL_DEFAULT_OBSERVERS)\n", stderr);
+    std::abort();
+#endif
     return false;
 }
 

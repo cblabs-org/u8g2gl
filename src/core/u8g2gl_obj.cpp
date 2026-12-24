@@ -62,6 +62,10 @@
  *     - add_flag_binding():    Behind every bind_flag_if_*()
  *     - bind_flag_if_eq(), bind_flag_if_not_eq(), bind_flag_if_gt(), bind_flag_if_lt()
  *     - bind_text(), bound_text(), on_text_bound(), on_text_binding_changed()
+ *     - bind_int_text():       Behind both int forms of bind_text()
+ *     - format_plain(), format_printf(): An int binding's two formatters; only
+ *                              the second refers to snprintf()
+ *     - remove_binding_observer(): Unregister a slot from its subject
  *     - get_bound_text_subject(), get_bound_text_fmt(), get_bound_text_type()
  *     - add_value_binding(), bound_value_subject()
  *     - binding_object(), binding_subject(): Undo a handle's type erasure
@@ -82,7 +86,6 @@
  * - u8g2gl_on_binding_flag_change():   The flag bindings' observer callback
  * - u8g2gl_find_text_binding():        The object's text binding, if any
  * - u8g2gl_allocate_binding():         Claim a slot, within the per-object cap
- * - u8g2gl_remove_binding_observer():  Unregister a slot from its subject
  * - u8g2gl_register_value_binding():   Claim a slot and an observer without calling back;
  *                                      nullptr, nothing consumed, on failure
  * - u8g2gl_bind_position():            A value binding carrying its container origin
@@ -94,6 +97,7 @@
 #include "core/u8g2gl_obj.h"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_core.h"
+#include "core/u8g2gl_format_private.h"
 #include "core/u8g2gl_private.h"
 
 #include <cstdio>
@@ -681,9 +685,15 @@ struct u8g2gl_binding_desc {
     union {
         int32_t ref_value = 0;   ///< Flag bindings only
         int16_t coord_origin;    ///< bind_x / bind_y only; set before the first read
-        const char* fmt;         ///< Text bindings only; set by both bind_text() overloads
+        const char* fmt;         ///< Text bindings only; set by every bind_text() overload
     };
-    u8g2gl_observer_cb cb = nullptr;
+    // Every text binding registers the same callback, on_text_bound, so storing
+    // it would say nothing. The field holds the one thing that does vary: how an
+    // int subject is formatted. Read through `is_text`, never one for the other.
+    union {
+        u8g2gl_observer_cb cb = nullptr;  ///< Flag and value bindings: the registered callback
+        u8g2gl_obj::text_format_fn format; ///< Text bindings: the formatter; nullptr for a string subject
+    };
     u8g2gl_subject_type_t subject_type = U8G2GL_SUBJECT_INT;
     u8g2gl_binding_op_t op = U8G2GL_BIND_OP_EQ;
     uint8_t flag = 0;
@@ -840,7 +850,7 @@ void u8g2gl_obj::on_text_bound(void* binding) {
 }
 
 // u8g2gl_find_text_binding
-// The object's active text binding, or nullptr. An object has at most one: both
+// The object's active text binding, or nullptr. An object has at most one: all
 // bind_text() overloads reuse an existing text slot rather than claim a second.
 //   obj — the object whose text binding is wanted
 static u8g2gl_binding_desc* u8g2gl_find_text_binding(const u8g2gl_obj* obj) {
@@ -859,7 +869,7 @@ static u8g2gl_binding_desc* u8g2gl_find_text_binding(const u8g2gl_obj* obj) {
 void* u8g2gl_obj::bound_value_subject(u8g2gl_observer_cb cb) const {
     for (size_t i = 0; i < s_pool_count; ++i) {
         const u8g2gl_binding_desc& b = s_pool[i];
-        if (b.obj == this && b.cb == cb) {
+        if (b.obj == this && !b.is_text && b.cb == cb) {
             return b.subject;
         }
     }
@@ -919,27 +929,32 @@ static u8g2gl_binding_desc* u8g2gl_allocate_binding(u8g2gl_obj* obj) {
     return nullptr;
 }
 
-// u8g2gl_remove_binding_observer
+// u8g2gl_obj::remove_binding_observer
 // Unregisters a binding slot's observer from its subject, casting back via
 // subject_type. Idempotent: clears the subject's observer slot without altering
-// the binding pool slot itself.
-//   slot — the binding slot to detach from its subject
-static void u8g2gl_remove_binding_observer(u8g2gl_binding_desc* slot) {
-    if (!slot || !slot->subject || !slot->cb) {
+// the binding pool slot itself. A text binding's callback is not in its slot,
+// which holds the formatter there, but it is always on_text_bound.
+//   binding — the u8g2gl_binding_desc to detach from its subject
+void u8g2gl_obj::remove_binding_observer(void* binding) {
+    auto* slot = static_cast<u8g2gl_binding_desc*>(binding);
+    if (!slot || !slot->subject) {
         return;
     }
+    // A null callback, in a slot whose registration never completed, matches
+    // nothing in remove_observer().
+    const u8g2gl_observer_cb cb = slot->is_text ? &u8g2gl_obj::on_text_bound : slot->cb;
     switch (slot->subject_type) {
         case U8G2GL_SUBJECT_INT:
-            static_cast<u8g2gl_subject_int_base*>(slot->subject)->remove_observer(slot, slot->cb);
+            static_cast<u8g2gl_subject_int_base*>(slot->subject)->remove_observer(slot, cb);
             break;
         case U8G2GL_SUBJECT_STRING:
-            static_cast<u8g2gl_subject_string_base*>(slot->subject)->remove_observer(slot, slot->cb);
+            static_cast<u8g2gl_subject_string_base*>(slot->subject)->remove_observer(slot, cb);
             break;
         case U8G2GL_SUBJECT_BOOL:
-            static_cast<u8g2gl_subject_bool_base*>(slot->subject)->remove_observer(slot, slot->cb);
+            static_cast<u8g2gl_subject_bool_base*>(slot->subject)->remove_observer(slot, cb);
             break;
         case U8G2GL_SUBJECT_TIME:
-            static_cast<u8g2gl_subject_time_base*>(slot->subject)->remove_observer(slot, slot->cb);
+            static_cast<u8g2gl_subject_time_base*>(slot->subject)->remove_observer(slot, cb);
             break;
     }
 }
@@ -956,7 +971,7 @@ static void u8g2gl_remove_binding_observer(u8g2gl_binding_desc* slot) {
 u8g2gl_obj::~u8g2gl_obj() {
     for (size_t i = 0; i < s_pool_count; ++i) {
         if (s_pool[i].obj == this) {
-            u8g2gl_remove_binding_observer(&s_pool[i]);
+            remove_binding_observer(&s_pool[i]);
             s_pool[i].obj = nullptr;
             s_pool[i].subject = nullptr;
             s_pool[i].cb = nullptr;
@@ -1051,21 +1066,47 @@ bool u8g2gl_obj::bind_flag_if_not_eq(u8g2gl_subject_bool_base* subject, bool ref
     return add_flag_binding(subject, U8G2GL_SUBJECT_BOOL, U8G2GL_BIND_OP_NOT_EQ, ref_value ? 1 : 0, flag);
 }
 
-// u8g2gl_obj::bind_text (int subject)
-// Binds display text to an integer subject, optionally formatted. Stores the
+// u8g2gl_obj::format_plain
+// Formats a bound value as "%d" would, without snprintf(). What an int binding
+// made with no format uses.
+//   buffer, capacity — where to write; cut to fit
+//   value            — the subject's value
+void u8g2gl_obj::format_plain(char* buffer, size_t capacity, const char* /*fmt*/, int32_t value) {
+    u8g2gl_format_signed(buffer, capacity, value);
+}
+
+// u8g2gl_obj::format_printf
+// Formats a bound value through its printf format. The one place a binding
+// refers to snprintf(), and only bind_text() with a format refers to this.
+//   buffer, capacity — where to write; snprintf() cuts to fit and terminates
+//   fmt              — the binding's format, or nullptr for "%d"
+//   value            — the subject's value
+void u8g2gl_obj::format_printf(char* buffer, size_t capacity, const char* fmt, int32_t value) {
+    // Passed as int because a format is written for one — "%d°C" (§8.4) — and
+    // passing an int32_t where "%d" expects int is undefined on a toolchain
+    // whose int32_t is long. Every target this runtime supports has a 32-bit
+    // int (cpp.md §7), so nothing is lost.
+    std::snprintf(buffer, capacity, fmt != nullptr ? fmt : "%d", static_cast<int>(value));
+}
+
+// u8g2gl_obj::bind_int_text
+// Binds display text to an integer subject, for both forms of bind_text(). The
+// caller, inline in the header, names the formatter, so this file links neither
+// on its own account. Stores the
 // subject in the pool rather than evaluating anything: the widget reads and
 // formats the value at render time (bound_text()), so this only has to arrange
 // for on_text_binding_changed() to run when the value changes — and once now,
 // so a widget that measured a literal text re-measures the bound one.
 //   subject — subject to observe; must outlive this object
-//   fmt     — printf format applied at render time, or nullptr for "%d"
-bool u8g2gl_obj::bind_text(u8g2gl_subject_int_base* subject, const char* fmt) {
+//   fmt     — printf format handed to `format`, or nullptr
+//   format  — formats the value at render time
+bool u8g2gl_obj::bind_int_text(u8g2gl_subject_int_base* subject, const char* fmt, text_format_fn format) {
     if (!subject) {
         return false;
     }
     u8g2gl_binding_desc* slot = u8g2gl_find_text_binding(this);
     if (slot) {
-        u8g2gl_remove_binding_observer(slot);
+        remove_binding_observer(slot);
     } else {
         slot = u8g2gl_allocate_binding(this);
     }
@@ -1076,14 +1117,14 @@ bool u8g2gl_obj::bind_text(u8g2gl_subject_int_base* subject, const char* fmt) {
     slot->obj = this;
     slot->subject = subject;
     slot->fmt = fmt;
-    slot->cb = &u8g2gl_obj::on_text_bound;
+    slot->format = format;
     slot->subject_type = U8G2GL_SUBJECT_INT;
     slot->is_text = true;
 
     if (!subject->add_observer(slot, &u8g2gl_obj::on_text_bound)) {
         slot->obj = nullptr;
         slot->subject = nullptr;
-        slot->cb = nullptr;
+        slot->format = nullptr;
         return false;
     }
     on_text_binding_changed();
@@ -1091,7 +1132,7 @@ bool u8g2gl_obj::bind_text(u8g2gl_subject_int_base* subject, const char* fmt) {
 }
 
 // u8g2gl_obj::bind_text (string subject)
-// As the int overload, without formatting. The two are mutually exclusive per
+// As the int overloads, without formatting. They are mutually exclusive per
 // object — binding one replaces the other, because an object has a single text
 // source.
 //   subject — subject to observe; must outlive this object
@@ -1101,7 +1142,7 @@ bool u8g2gl_obj::bind_text(u8g2gl_subject_string_base* subject) {
     }
     u8g2gl_binding_desc* slot = u8g2gl_find_text_binding(this);
     if (slot) {
-        u8g2gl_remove_binding_observer(slot);
+        remove_binding_observer(slot);
     } else {
         slot = u8g2gl_allocate_binding(this);
     }
@@ -1112,14 +1153,14 @@ bool u8g2gl_obj::bind_text(u8g2gl_subject_string_base* subject) {
     slot->obj = this;
     slot->subject = subject;
     slot->fmt = nullptr;
-    slot->cb = &u8g2gl_obj::on_text_bound;
+    slot->format = nullptr;
     slot->subject_type = U8G2GL_SUBJECT_STRING;
     slot->is_text = true;
 
     if (!subject->add_observer(slot, &u8g2gl_obj::on_text_bound)) {
         slot->obj = nullptr;
         slot->subject = nullptr;
-        slot->cb = nullptr;
+        slot->format = nullptr;
         return false;
     }
     on_text_binding_changed();
@@ -1142,13 +1183,7 @@ const char* u8g2gl_obj::bound_text(char* buffer, size_t capacity) const {
     if (buffer == nullptr || capacity == 0) {
         return "";
     }
-    // The value is passed as int because a format is written for one — "%d°C"
-    // (§8.4) — and passing an int32_t where "%d" expects int is undefined on a
-    // toolchain whose int32_t is long. Every target this runtime supports has a
-    // 32-bit int (cpp.md §7), so nothing is lost. snprintf() truncates to
-    // `capacity` and always terminates.
-    const int value = static_cast<int>(static_cast<const u8g2gl_subject_int_base*>(b->subject)->get());
-    std::snprintf(buffer, capacity, b->fmt != nullptr ? b->fmt : "%d", value);
+    b->format(buffer, capacity, b->fmt, static_cast<const u8g2gl_subject_int_base*>(b->subject)->get());
     return buffer;
 }
 
@@ -1385,7 +1420,7 @@ static bool u8g2gl_descends_from(u8g2gl_obj* const* objs, const uint8_t* parents
 void u8g2gl_obj::shift_position_origins(const u8g2gl_obj* obj, int32_t dx, int32_t dy) {
     for (size_t i = 0; i < s_pool_count; ++i) {
         u8g2gl_binding_desc& b = s_pool[i];
-        if (b.obj != obj) {
+        if (b.obj != obj || b.is_text) {
             continue;
         }
         if (b.cb == &u8g2gl_obj::on_x_bound) {

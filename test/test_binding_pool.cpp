@@ -25,10 +25,11 @@
  *              destroys its objects and returns to having none before it ends
  *              (leave_no_pool()).
  *
- *              Built twice, so every run of ctest checks both behaviours: by
- *              default a bind with no pool returns false, a plain check; in
- *              test_binding_pool_debug, whose runtime is compiled with
- *              U8G2GL_DEBUG, it stops with a message, a death test.
+ *              Built twice, so every run of ctest checks both behaviours: in
+ *              test_binding_pool_release a bind with no pool returns false, a
+ *              plain check; in test_binding_pool_debug, whose runtime is
+ *              compiled with U8G2GL_DEBUG, it stops with a message, a death
+ *              test.
  */
 #include <gtest/gtest.h>
 
