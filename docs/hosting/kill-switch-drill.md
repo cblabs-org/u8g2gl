@@ -182,7 +182,10 @@ curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/
 curl -s -o /dev/null -w 'designer %{http_code}\n' https://design.dev.u8g2gl.com/    # 200 again
 ```
 
-Or simply run the dev deploy workflow (H5), which publishes a fresh release. Either restores it.
+Or run the dev deploy workflow, which publishes a fresh release. It **refuses to deploy over a
+`SITE_DISABLE` release** unless you say so: `gh workflow run hosting-dev.yml --ref main -f restore=true`
+(a push to `main` never does). The release workflow always refuses, so restore prod with the
+commands above.
 After a **real** event, restore only once the cause is understood: a site back up while the
 traffic is still arriving will be disabled again by the next message.
 

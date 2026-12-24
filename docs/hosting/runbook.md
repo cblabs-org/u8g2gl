@@ -1,0 +1,196 @@
+# Hosted designer: runbook
+
+What the owner does to deploy, roll back and restore the hosted designer
+(`docs/hosting_design.md` §12, §14, §16.3). An agent wrote this; **nothing here has been run
+against real Google or GitHub.** If a command does not behave as written, stop and tell the
+Principal Architect.
+
+## What deploys what
+
+| Workflow | When | As | Deploys |
+|---|---|---|---|
+| `hosting-dev.yml` | every push to `main`, or by hand | dev deploy account | both dev sites, built from `main` |
+| `hosting-release.yml` | a `cli-v*` tag (not `dev`) | prod deploy account, **after you approve** | both prod sites; the designer assembled from the release archive |
+| `infra-drift.yml` | daily, or by hand | read-only drift identity | nothing: it runs `terraform plan` |
+
+You apply both Terraform roots yourself. No workflow applies anything.
+
+Two limits to know:
+
+- **A release is not deployed to dev first.** The dev account trusts only `hosting-dev.yml` on
+  `main`. The release run serves the new build in the Firebase Hosting emulator and smoke-tests
+  it instead, before it asks for your approval.
+- **The prod landing page deploys with a release**, from the tagged commit. A merge to `main`
+  updates only the dev one.
+
+## The first dev deploy
+
+Before you start:
+
+1. The bootstrap is applied (`infra/bootstrap/README.md`). If it was applied before the deploy
+   roles were narrowed, apply it again.
+2. The dev workload is applied (`infra/workload/README.md`, "The first dev plan and apply").
+   DNS does not have to be ready: the smoke test uses the `web.app` addresses.
+3. `gh` is signed in as you, in a clone of the repository.
+
+Then:
+
+```bash
+cd infra/bootstrap
+PROVIDER=$(terraform output -raw workload_identity_provider)
+DEV_SA=$(terraform output -json deploy_service_accounts | jq -r .dev)
+DEV=$(terraform output -json project_ids | jq -r .dev)
+cd ../..
+
+gh variable set GCP_WORKLOAD_IDENTITY_PROVIDER --body "$PROVIDER"
+gh variable set GCP_DEPLOY_SERVICE_ACCOUNT --env dev --body "$DEV_SA"
+gh variable set GCP_PROJECT_ID --env dev --body "$DEV"
+gh variable set HOSTING_DEV_ENABLED --body true     # until this, the workflow does nothing
+
+gh workflow run hosting-dev.yml --ref main
+gh run watch
+```
+
+The run is good when its smoke test passes. Then look yourself:
+
+- `https://<dev project>-landing.web.app` shows the landing page (a bare placeholder until
+  `landing/` is merged);
+- `https://<dev project>-designer.web.app` and `.../v<version>/` show the designer.
+
+**The canvas stays blank until the Wasm loader is fixed** (H4): the designer's policy does not
+allow the current loader. The smoke test cannot see this, because it runs no script.
+
+Record the date and the run's link in the project's status log (ask the Principal Architect).
+
+If the deploy step is refused with HTTP 403, note the permission it names. The two likely
+missing roles are `roles/serviceusage.serviceUsageConsumer` and `roles/browser`; add the one it
+needs to `deploy_roles` in `infra/bootstrap/identity.tf` through the Principal Architect, not by
+hand.
+
+## The first release
+
+Set the production variables once:
+
+```bash
+cd infra/bootstrap
+PROD_SA=$(terraform output -json deploy_service_accounts | jq -r .prod)
+PROD=$(terraform output -json project_ids | jq -r .prod)
+cd ../..
+gh variable set GCP_DEPLOY_SERVICE_ACCOUNT --env production --body "$PROD_SA"
+gh variable set GCP_PROJECT_ID --env production --body "$PROD"
+```
+
+The prod workload must be applied, and the kill-switch drill run on dev. Creating the tag is
+yours (`docs/RELEASING.md`). When the run reaches **production**, GitHub asks for your approval:
+read the `build` and `rehearsal` jobs first.
+
+Push release tags one at a time, and let each run finish. GitHub keeps only one production job
+waiting; a third cancels the second. A cancelled build is not in the archive: run it again.
+
+Re-running an **older** tag's release is safe for the designer (the site is assembled by version
+order, not by which run came last), but it deploys that tag's landing page.
+
+## What a failed deploy leaves behind
+
+| Failed at | Left behind | What to do |
+|---|---|---|
+| `build` or `rehearsal` | Nothing | Fix on `main`, release the next PATCH or pre-release |
+| The kill-switch check | Nothing | [After the kill switch](#after-the-kill-switch) |
+| Archiving | Some files under `builds/<version>/`, no marker: never served | Re-run the job |
+| `firebase deploy` | The build in the archive; the sites as they were, or one of the two updated | Re-run the job |
+| The smoke test | The new release is **live** | Re-run if it was a slow edge; otherwise roll back |
+
+### A half-archived build
+
+`... is already in the archive with other content` means an earlier upload stopped halfway and
+this run's build differs from it. The version has no `complete/` marker, so nothing serves it.
+As the project's owner, remove the partial files and re-run:
+
+```bash
+gcloud storage rm -r "gs://<prod project>-release-archive/builds/<version>"
+```
+
+Never do this for a version that has a marker.
+
+## Roll back a release
+
+**Fastest:** Firebase console, the prod project, Hosting, the site, release history, **Rollback**
+on the previous release. It is instant and needs no build. The next release deploys over it.
+
+**To withdraw a bad build for good**, remove its marker and redeploy the rest from the archive,
+with your own credentials, from a clone of the repository (Node 22.18 or later):
+
+```bash
+PROD=<prod project>; BUCKET="$PROD-release-archive"; GOOD=<the version to treat as current>
+gcloud storage rm "gs://$BUCKET/complete/<bad version>"       # /v<bad version>/ goes too
+
+rm -rf build/archive build/hosting
+ACCESS_TOKEN=$(gcloud auth print-access-token) \
+  node scripts/hosting/release-archive.mjs fetch --bucket "$BUCKET" --out build/archive
+node scripts/hosting/assemble-designer-site.mjs --builds build/archive --current "$GOOD" \
+  --out build/hosting/designer --landing landing --landing-out build/hosting/landing
+node scripts/hosting/generate-firebase-json.mjs \
+  --landing-site "$PROD-landing" --designer-site "$PROD-designer" \
+  --designer-origin https://design.u8g2gl.com \
+  --landing-public landing --designer-public designer --out build/hosting/firebase.json
+(cd scripts/hosting/deploy-tools && npm ci --ignore-scripts)
+scripts/hosting/deploy-tools/node_modules/.bin/firebase deploy --only hosting \
+  --project "$PROD" --config build/hosting/firebase.json
+```
+
+The bucket is versioned, so a removed marker can be recovered. Check out the commit whose
+landing page you want first.
+
+## After the kill switch
+
+The steps, how to see which fired, and what to check are in
+`infra/bootstrap/README.md`, "After a step fires". The rehearsal is
+[the drill](kill-switch-drill.md). **Find the cause first:** a site restored while the traffic is
+still arriving is disabled again.
+
+| Step | What happened | Restore |
+|---|---|---|
+| 1 | An email only | Nothing to restore |
+| 2 | The designer site is disabled | Dev: `gh workflow run hosting-dev.yml --ref main -f restore=true`. Prod: publish the previous release again, as in the drill, "Restore the site" |
+| 3 | The project's billing is unlinked | `gcloud billing projects link <project> --billing-account <account>`, then step 2's restore, then `terraform plan` in `infra/bootstrap` (no changes) |
+| Storage lock | Not built yet | H7 writes it |
+
+The deploy workflows **refuse** to deploy over a disabled site: a push to dev and a release both
+stop. So restore prod first, then re-run a release that stopped.
+
+## Drift check
+
+Once, after both workloads are applied and `infra/bootstrap/backend.tf` is committed.
+
+The bootstrap gives the drift identity what it needs, including viewer on the billing account.
+If the bootstrap was applied before that, apply it again (you need Billing Account
+Administrator).
+
+Then the variables and secrets, from `infra/bootstrap`:
+
+```bash
+cd infra/bootstrap
+DRIFT=$(terraform output -raw drift_service_account)
+gh variable set GCP_DRIFT_SERVICE_ACCOUNT --body "$DRIFT"
+gh variable set GCP_STATE_BUCKET --body "$(terraform output -raw state_bucket)"
+for env in ops dev prod; do
+  gh variable set "GCP_$(echo $env | tr a-z A-Z)_PROJECT_ID" \
+    --body "$(terraform output -json project_ids | jq -r .$env)"
+done
+gh secret set BOOTSTRAP_TFVARS < owner.auto.tfvars
+gh secret set BOOTSTRAP_DNS_TFVARS_JSON < hosting-dns.auto.tfvars.json
+gh secret set ALERT_EMAIL          # the workload's alert_email
+gh variable set HOSTING_DRIFT_ENABLED --body true
+gh workflow run infra-drift.yml --ref main
+```
+
+**Set the secrets again whenever you change those files**, or the job reports your own change as
+drift. If the GitHub provider is refused reading the environments, add a fine-grained token with
+read access to this repository's administration as the secret `DRIFT_GITHUB_TOKEN`.
+
+The repository is public, so the plan in a failed run's log is public. Secrets are masked;
+resource names and settings are not.
+
+## Rotate the GitHub OAuth secret
+
+Nothing to rotate yet: sign-in arrives with H6, which writes this section.

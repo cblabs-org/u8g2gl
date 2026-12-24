@@ -36,9 +36,9 @@ computed in the provider's attribute mapping from the run's claims:
 
 So a branch cannot reach prod, a tag cannot reach dev, and a different workflow file
 (including one added in a pull request that gets merged to `main`) cannot reach either
-account without an edit here. **Those two workflow files do not exist yet: H5 writes
-them.** Until then no run can become a deploy account, which is the safe state. Their
-paths are the variables `release_workflow_path` and `dev_workflow_path`.
+account without an edit here. The two files' paths are the variables
+`release_workflow_path` and `dev_workflow_path`. What the workflows need from you is in
+`docs/hosting/runbook.md`.
 
 The `production` environment adds the owner's approval and a `cli-v*` tag rule on top, in
 GitHub itself. The drift identity is bound to one workflow file (`infra-drift.yml`) on
@@ -46,38 +46,24 @@ GitHub itself. The drift identity is bound to one workflow file (`infra-drift.ym
 
 ### Roles
 
-Each deploy account holds these **on its own workload project only**: never the folder,
-the organisation or ops (§11.2). They are predefined roles, narrower than Editor, and none
-is Editor or Owner.
+Each deploy account holds only what its workflow uses, **on its own workload project only**:
+never the folder, the organisation or ops (§11.2). The workload root is applied by the owner
+with their own credentials, so the accounts hold nothing for it. A later work order whose
+workflow needs a role (Identity Platform, Firestore, BigQuery, functions) adds it then.
 
-| Role | Why |
-|---|---|
-| `roles/browser` | Read the project itself, which Terraform does on every run |
-| `roles/firebase.admin` | Create the Firebase project resources, Hosting sites and custom domains, and deploy to Hosting |
-| `roles/identityplatform.admin` | Configure Identity Platform and its sign-in providers (H6) |
-| `roles/datastore.owner` | Create the Firestore database and its indexes (H7) |
-| `roles/storage.admin` | Create buckets (the release archive, project storage) and their IAM |
-| `roles/run.admin` | Deploy the Cloud Run functions (second-generation functions are Cloud Run services) |
-| `roles/cloudfunctions.developer` | Deploy functions through the Cloud Functions API |
-| `roles/cloudscheduler.admin` | The scheduled jobs: BigQuery stripping (§9.2), revision thinning (§7.1) |
-| `roles/pubsub.editor` | Topics the functions and schedules use |
-| `roles/bigquery.admin` | The events dataset, tables and views (§9) |
-| `roles/secretmanager.admin` | Secret containers for the OAuth secrets (H6); the secret values are the owner's |
-| `roles/monitoring.editor` | Uptime checks, the dashboard and alert policies (§16.1) |
-| `roles/logging.configWriter` | Log sinks and metrics |
-| `roles/artifactregistry.writer` | The images functions are built into |
-| `roles/iam.serviceAccountAdmin` | Create the functions' own service accounts |
-| `roles/iam.serviceAccountUser` | Run functions as those accounts |
-| `roles/resourcemanager.projectIamAdmin` **(conditioned)** | Bind roles to the functions' accounts. **This is the one role that cannot be avoided,** because the workload root must grant roles. It carries an IAM condition allowing it to grant only the roles in `deploy_grantable_roles` (`variables.tf`), so it cannot grant Owner or Editor, or itself anything wider |
+| Role | Account | Why |
+|---|---|---|
+| `roles/firebasehosting.admin` | dev and prod | Release to the two Hosting sites, and read the newest release to see that the kill switch has not disabled a site |
+| `roles/storage.objectCreator` **(conditioned)** | prod | Add a build to the release archive bucket. It cannot replace or delete an object |
+| `roles/storage.objectViewer` **(conditioned)** | prod | Read the whole archive back, to assemble the site |
 
-Several of these (`firebase.admin`, `storage.admin`, `bigquery.admin`, `datastore.owner`)
-are broad within their product. Narrower predefined roles do not cover creating the
-resources H2 and later work orders will create, and custom roles would have to be
-guessed before those resources exist. If a role proves unneeded when H2 is written, H2
-removes it here.
+The two archive roles are limited by an IAM condition to `<prod project>-release-archive`.
+No deploy account can grant roles, so none can widen its own access.
 
 The **drift identity** holds `roles/viewer` and `roles/iam.securityReviewer` on the folder
-(Viewer cannot read IAM policies, which a plan must) and `roles/storage.objectViewer` on
+(Viewer cannot read IAM policies, which a plan must), `roles/serviceusage.serviceUsageConsumer`
+there too (the plans name a quota project), `roles/billing.viewer` on the **billing account**
+(budgets live there, outside the folder) and `roles/storage.objectViewer` on
 the state bucket. It reads state without writing it, so the drift job runs
 `terraform plan -detailed-exitcode -lock=false`.
 
@@ -98,10 +84,9 @@ figure is a variable), `cost_control.tf` (budgets, topic, channels, usage alerts
 | `google_monitoring_monitored_project.workload` | Puts the workload projects in **ops's** metrics scope, so the policies can live in ops |
 | `google_cloudfunctions2_function.kill_switch` | The function: Node 22, built from `services/kill-switch/`, **one instance at most**, internal ingress, triggered by the topic |
 
-**Why the alert policies are in ops.** The deploy accounts hold `roles/monitoring.editor` on
-their own workload projects (they must, for H2's uptime checks), so a policy there could be
-deleted by a compromised pipeline, silently removing step 2's usage path (§11.2). In ops it is
-out of their reach. The same goes for the budgets, topic, function and accounts: the deploy
+**Why the alert policies are in ops.** A policy in a workload project is within reach of
+whatever holds monitoring rights there (a later pipeline that applies that project might), and
+deleting it would silently remove step 2's usage path (§11.2). In ops it is out of reach. The same goes for the budgets, topic, function and accounts: the deploy
 accounts hold **no role on ops**, which `tests/kill_switch.tftest.hcl` asserts.
 
 ### The function's identity
@@ -215,7 +200,7 @@ You will have an email (steps 1 and 2: the budget or usage alert) and a log line
 
 | What happened | How to see it | What to check | How to undo |
 |---|---|---|---|
-| **Step 2**: the designer site is disabled | `gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="kill-switch"' --project OPS --freshness=1d`: an `ACTED` line, `step: disable-site`, with the reason. The site returns 404; the landing page is up | **Why** the spend rose: Billing, Reports, by service, for that project, and Hosting's usage page. Do not restore while the traffic is still arriving: the next message disables it again | Publish the previous release back: `docs/hosting/kill-switch-drill.md`, "Restore the site", or run the dev or release deploy workflow (H5) |
+| **Step 2**: the designer site is disabled | `gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="kill-switch"' --project OPS --freshness=1d`: an `ACTED` line, `step: disable-site`, with the reason. The site returns 404; the landing page is up | **Why** the spend rose: Billing, Reports, by service, for that project, and Hosting's usage page. Do not restore while the traffic is still arriving: the next message disables it again | Publish the previous release back: `docs/hosting/kill-switch-drill.md`, "Restore the site", or, in dev, run `hosting-dev.yml` with `restore` (`docs/hosting/runbook.md`) |
 | **Step 3**: the project's billing is unlinked | `ACTED`, `step: unlink-billing`; `gcloud billing projects describe PROJECT` shows `billingEnabled: false`. Everything in that project has stopped; ops, backups and the other environment have not | The cause, as above. **Act within the hours Google allows before resources may be deleted [verify the timing, §14]** | `gcloud billing projects link PROJECT --billing-account ACCOUNT`; services resume in minutes; then restore the site as above and run `terraform plan` (it must be clean) |
 | The function itself failed | An `ERROR` `step failed` line, with the HTTP status. Pub/Sub redelivers, so a transient fault clears itself | If it repeats, the function's roles or the API enablement (ops needs `firebasehosting` and `cloudbilling` enabled) | Fix and let the redelivery land, or publish the message again by hand (it is idempotent) |
 
@@ -254,9 +239,10 @@ gcloud organizations add-iam-policy-binding "$ORG" \
 gcloud organizations add-iam-policy-binding "$ORG" \
   --member="user:YOUR_GOOGLE_ACCOUNT" --role=roles/resourcemanager.projectCreator
 
-# Linking projects to billing needs the billing user role on the account.
+# Linking projects, creating budgets and granting the drift identity its
+# read access all act on the billing account.
 gcloud billing accounts add-iam-policy-binding BILLING_ACCOUNT_ID \
-  --member="user:YOUR_GOOGLE_ACCOUNT" --role=roles/billing.user
+  --member="user:YOUR_GOOGLE_ACCOUNT" --role=roles/billing.admin
 ```
 
 The creator of a folder or project becomes its admin, which covers the IAM bindings
@@ -296,7 +282,7 @@ terraform apply
 ```
 
 Run it after: a Workspace verification value arrives (step 8), H2 supplies Firebase's
-addresses (step 11), cost control lands (its first-apply notes are above), or `deploy_grantable_roles` is amended. The
+addresses (step 11), or cost control lands (its first-apply notes are above). The
 `terraform output` command prints `name_servers`, `ds_records`, `project_ids`,
 `state_bucket`, `workload_identity_provider` and the service account emails the workflows
 need.
@@ -325,7 +311,7 @@ terraform test                     # mock providers
 | The billing account | Terraform cannot create one | Step 2, a variable |
 | Domain registration | The registrar | Step 1 |
 | The registrar's name servers and DS record | The registrar | Step 9 |
-| The owner's Folder Creator, Project Creator and Billing User grants | The bootstrap cannot grant its own runner its rights | Step 4 |
+| The owner's Folder Creator, Project Creator and Billing Account Administrator grants | The bootstrap cannot grant its own runner its rights | Step 4 |
 | The GitHub token that applies this root | It is the owner's credential and is never stored | Step 5 |
 | `u8g2gl.com` as a Workspace domain alias | The Workspace admin console | Step 8 (its DNS records are managed here) |
 | The Firebase terms of service for a new project | **Unverified** whether `google_firebase_project` covers it | Step 10, resolved in H2 |

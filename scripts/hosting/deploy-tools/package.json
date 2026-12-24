@@ -1,0 +1,12 @@
+{
+  "name": "u8g2gl-deploy-tools",
+  "private": true,
+  "description": "The pinned Firebase CLI the hosting workflows deploy with (npm ci, from the lockfile).",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "firebase-tools": "16.0.1"
+  }
+}

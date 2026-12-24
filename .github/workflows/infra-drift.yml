@@ -1,0 +1,99 @@
+# U8G2GL — declarative UI for U8G2 monochrome displays
+# Copyright (c) 2026 Matt McNeill (CB Labs)
+# SPDX-License-Identifier: MIT
+#
+# File: .github/workflows/infra-drift.yml
+# Purpose: Once a day, shows whether the cloud still matches the Terraform in
+#          the repository (hosting_design.md 13.3). It plans and never applies,
+#          as the read-only drift identity, which trusts only this file on main
+#          (infra/bootstrap/identity.tf).
+# Description: Triggers: daily, and by hand. Does nothing until the repository
+#              variable HOSTING_DRIFT_ENABLED is `true`. One job per root:
+#              bootstrap, workload/dev and workload/prod. A job fails on a
+#              difference and its log holds the plan. The repository is public,
+#              so identifiers come from secrets, which the log masks.
+#              The variables and secrets, and the two grants the drift identity
+#              needs besides the bootstrap's, are in docs/hosting/runbook.md.
+
+name: Infrastructure drift
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-drift
+  cancel-in-progress: false
+
+jobs:
+  bootstrap:
+    if: vars.HOSTING_DRIFT_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+      # The GitHub provider reads the environments.
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: '1.15.3'
+          terraform_wrapper: false
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DRIFT_SERVICE_ACCOUNT }}
+      - name: Plan the bootstrap root
+        env:
+          GITHUB_TOKEN: ${{ secrets.DRIFT_GITHUB_TOKEN || github.token }}
+          # The owner's git-ignored variables, kept as secrets.
+          OWNER_TFVARS: ${{ secrets.BOOTSTRAP_TFVARS }}
+          DNS_TFVARS_JSON: ${{ secrets.BOOTSTRAP_DNS_TFVARS_JSON }}
+          # The Budgets API wants a quota project (infra/bootstrap/README.md).
+          GOOGLE_BILLING_PROJECT: ${{ vars.GCP_OPS_PROJECT_ID }}
+          USER_PROJECT_OVERRIDE: 'true'
+        working-directory: infra/bootstrap
+        run: |
+          test -f backend.tf || { echo "::error::infra/bootstrap/backend.tf is not committed: without it there is no state to compare with"; exit 1; }
+          printf '%s\n' "$OWNER_TFVARS" > owner.auto.tfvars
+          if [ -n "$DNS_TFVARS_JSON" ]; then printf '%s\n' "$DNS_TFVARS_JSON" > hosting-dns.auto.tfvars.json; fi
+          # Mask the values, which a multi-line secret does not do by itself.
+          sed -nE 's/^ *(organization_id|billing_account_id|owner_alert_email|workspace_verification_txt) *= *"([^"]+)".*/::add-mask::\2/p' owner.auto.tfvars
+          terraform init -input=false -lockfile=readonly
+          terraform plan -detailed-exitcode -input=false -lock=false
+
+  workload:
+    if: vars.HOSTING_DRIFT_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        env: [dev, prod]
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: '1.15.3'
+          terraform_wrapper: false
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DRIFT_SERVICE_ACCOUNT }}
+      - name: Plan the ${{ matrix.env }} workload
+        env:
+          TF_VAR_project_id: ${{ matrix.env == 'prod' && vars.GCP_PROD_PROJECT_ID || vars.GCP_DEV_PROJECT_ID }}
+          TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+          STATE_BUCKET: ${{ vars.GCP_STATE_BUCKET }}
+          ENVIRONMENT: ${{ matrix.env }}
+        working-directory: infra/workload
+        run: |
+          terraform init -input=false -lockfile=readonly \
+            -backend-config="backend-$ENVIRONMENT.hcl" -backend-config="bucket=$STATE_BUCKET"
+          terraform plan -detailed-exitcode -input=false -lock=false -var-file="$ENVIRONMENT.tfvars"

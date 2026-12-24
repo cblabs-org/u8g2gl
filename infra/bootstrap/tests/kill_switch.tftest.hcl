@@ -117,7 +117,7 @@ run "the_deploy_accounts_cannot_touch_the_budgets_topic_function_or_identity" {
   # Every deploy-account role is bound in a workload project, never in ops, where
   # the budgets, topic, function, its archive and its accounts all live.
   assert {
-    condition     = alltrue([for m in values(google_project_iam_member.deploy) : m.project != "u8g2gl-ops"]) && alltrue([for m in values(google_project_iam_member.deploy_grant) : m.project != "u8g2gl-ops"])
+    condition     = alltrue([for m in values(google_project_iam_member.deploy) : m.project != "u8g2gl-ops"])
     error_message = "A deploy account must hold no role on the ops project."
   }
   # Nothing of H1b's grants anything to a deploy account.

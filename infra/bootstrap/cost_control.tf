@@ -8,11 +8,11 @@
 #          publish to, and the email channel to the owner. Step 3 and the
 #          action itself are kill_switch.tf and services/kill-switch/.
 #
-# Why everything lives in the ops project: the deploy accounts hold
-# roles/monitoring.editor on their own workload projects (identity.tf). An alert
-# policy there could be edited or deleted by a compromised pipeline (11.2), so
-# the policies live in ops and read the workload projects' metrics through ops's
-# metrics scope. The deploy accounts have no role on ops at all.
+# Why everything lives in the ops project: an alert policy in a workload project
+# is within reach of whatever holds monitoring rights there, such as a pipeline
+# that applies it (11.2). So the policies live in ops and read the workload
+# projects' metrics through ops's metrics scope. The deploy accounts have no
+# role on ops at all.
 
 locals {
   budget_names = { for env in local.workload_envs : env => "${local.project_ids[env]} monthly budget" }
