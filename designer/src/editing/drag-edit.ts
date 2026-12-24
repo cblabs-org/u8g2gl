@@ -37,9 +37,12 @@
  *              hline or a vline (`line-ends.ts`): a resize by that edge of its
  *              own axis alone, snapped and clamped as a resize is, and never
  *              given Shift's ratio, since a line has no other axis to keep.
+ *              An angle drag moves one end of an arc around its circle
+ *              (`arc-angles.ts`): the pointer's position, unsnapped, sets the
+ *              end's angle in whole degrees, written only when it changes.
  *
  * Exports:
- * - DragKind:       A move of the selection, a resize by one handle, one vertex, or one end
+ * - DragKind:       A move of the selection, a resize by one handle, one vertex, one end, or an arc's angle
  * - DragFrame:      What one pointer position shows: guides and refusals
  * - DragStart:      What a drag reads when it begins
  * - DragEdit:       One drag
@@ -55,6 +58,7 @@ import type { GuideLine } from '../canvas/canvas-view';
 import type { Rect } from '../pipeline/live-pipeline';
 import type { CanvasEditor, EditGesture } from './canvas-editor';
 import { moveEdits, planMove, refusals, type MovePlan } from './placement-rules';
+import { arcAngleEdits, arcEndPoints, planArcAngle, type ArcAnglePlan, type ArcEnd } from './arc-angles';
 import { lineShape, planLineEnd } from './line-ends';
 import { clampResize, type Edge, type Handle } from './resize-rules';
 import { planHandleResize, planVertex, resizeEdits, resizeRefusals, vertexPoints, type ResizePlan } from './shape-resize-rules';
@@ -64,15 +68,17 @@ import { duplicateEdits } from './structure-edits';
 /**
  * What is dragged: the selection; a copy of it (an Alt-drag), given the names
  * the project already uses; one element's handle; one vertex of a line or
- * triangle, by its index in `vertexPoints()` order; or one end of a span (an
- * hline or vline), `start` or `end` along its axis.
+ * triangle, by its index in `vertexPoints()` order; one end of a span (an
+ * hline or vline), `start` or `end` along its axis; or one end of an arc's
+ * sweep, its start or end angle.
  */
 export type DragKind =
   | { readonly kind: 'move' }
   | { readonly kind: 'duplicate'; readonly taken: () => ReadonlySet<string> }
   | { readonly kind: 'resize'; readonly name: string; readonly handle: Handle }
   | { readonly kind: 'vertex'; readonly name: string; readonly index: number }
-  | { readonly kind: 'end'; readonly name: string; readonly end: 'start' | 'end' };
+  | { readonly kind: 'end'; readonly name: string; readonly end: 'start' | 'end' }
+  | { readonly kind: 'angle'; readonly name: string; readonly end: ArcEnd };
 
 /** What one pointer position shows besides the text: the guides it lies on and why an axis does not follow. */
 export interface DragFrame {
@@ -139,6 +145,12 @@ export class DragEdit {
   private plans: readonly MovePlan[] | undefined;
   /** A resize's plan, once its first write made it. */
   private resize: ResizePlan | undefined;
+  /** An angle drag's plan, once its first write made it. */
+  private angle: ArcAnglePlan | undefined;
+  /** An angle drag's handle, where the press began, in device pixels. */
+  private readonly anchor: { readonly x: number; readonly y: number } | undefined;
+  /** The last edit list an angle drag wrote, serialised; an identical list is not written again. */
+  private writtenAngle: string | undefined;
   /** A duplicate's copies by original name, once its first write made them. */
   private copied: ReadonlyMap<string, string> | undefined;
   private written: { dx: number; dy: number } | undefined;
@@ -153,7 +165,10 @@ export class DragEdit {
     this.editor = editor;
     this.start = start;
     this.kind = kind;
-    const dragged = kind.kind === 'resize' || kind.kind === 'vertex' || kind.kind === 'end' ? [kind.name] : start.names;
+    const dragged = kind.kind === 'resize' || kind.kind === 'vertex' || kind.kind === 'end' || kind.kind === 'angle' ? [kind.name] : start.names;
+    const handle = kind.kind === 'angle' ? arcEndPoints(start.placements.get(kind.name))[kind.end === 'start' ? 0 : 1] : undefined;
+    // A handle is drawn on its pixel's middle; the drag measures from there.
+    this.anchor = handle === undefined ? undefined : { x: handle.x + 0.5, y: handle.y + 0.5 };
     if (kind.kind === 'vertex') {
       // A vertex snaps as a move of a one-pixel box at the vertex.
       const vertex = vertexPoints(start.placements.get(kind.name))[kind.index];
@@ -173,6 +188,8 @@ export class DragEdit {
    * @return The guides and refusals to show for this position.
    */
   to(rawX: number, rawY: number, zoom: number, shift: boolean): DragFrame {
+    if (this.kind.kind === 'angle') return this.toAngle(this.kind, rawX, rawY);
+
     // --- Step 1: Integer deltas, snapped, and the guides they lie on ---
     const { dx, dy, guides } = this.deltas(rawX, rawY, zoom, shift);
     if (this.written !== undefined && this.written.dx === dx && this.written.dy === dy) return this.frame;
@@ -208,6 +225,31 @@ export class DragEdit {
     // --- Step 3: What the canvas shows beside the text ---
     const reasons = this.resize !== undefined ? resizeRefusals(this.resize, dx, dy) : refusals(this.plans ?? [], dx, dy);
     this.frame = { guides, refusals: reasons };
+    return this.frame;
+  }
+
+  // toAngle
+  // An angle drag at a pointer delta: the pointer's position about the arc's
+  // centre sets the end's angle; nothing snaps, and a position that gives the
+  // degree already written writes nothing.
+  //   kind       — the angle drag
+  //   rawX, rawY — the pointer's delta since the press, in device pixels
+  private toAngle(kind: Extract<DragKind, { kind: 'angle' }>, rawX: number, rawY: number): DragFrame {
+    const anchor = this.anchor;
+    if (anchor === undefined) return NOTHING;
+    const pointer = { x: anchor.x + rawX, y: anchor.y + rawY };
+    this.gesture ??= this.editor.begin(this.start.file);
+    let key: string | undefined;
+    this.gesture?.update((text) => {
+      const cst = parseCst(text, this.start.file).cst;
+      this.angle ??= planArcAngle(cst, kind.name, kind.end, this.start.placements.get(kind.name));
+      const edits = this.angle === undefined ? [] : arcAngleEdits(cst, this.angle, pointer);
+      key = JSON.stringify(edits);
+      // Unchanged since the last write: the same text, so nothing to apply.
+      return key === this.writtenAngle ? [] : edits;
+    });
+    this.writtenAngle = key;
+    this.frame = { guides: [], refusals: this.angle?.kind === 'refused' ? [this.angle.reason] : [] };
     return this.frame;
   }
 

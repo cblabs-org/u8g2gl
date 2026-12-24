@@ -44,6 +44,7 @@ import type { CstDocument } from '@u8g2gl/core/cst/index.js';
 import type { Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
 import { AXIS_ATTRIBUTES, refusals, type Axis, type MovePlan } from './placement-rules';
 import { planResize } from './resize-rules';
+import { arcAngleRefusals } from './arc-angles';
 import { planVertex, resizeRefusalReasons, vertexPoints, type Point } from './shape-resize-rules';
 
 /**
@@ -126,7 +127,8 @@ export function planLineEnd(cst: CstDocument, name: string, end: 'start' | 'end'
  * @brief Every reason the handles a single selected element shows could not
  *        edit it: what the property panel says before any drag. A line-shaped
  *        element is asked only about its ends, so an axis it has no handle on
- *        is never reported; any other element about its box's handles.
+ *        is never reported; any other element about its box's handles, and
+ *        an arc about its two end handles too (`arcAngleRefusals()`).
  *
  * @param cst       The current text.
  * @param name      The element's name.
@@ -135,7 +137,12 @@ export function planLineEnd(cst: CstDocument, name: string, end: 'start' | 'end'
  */
 export function handleRefusalReasons(cst: CstDocument, name: string, placement: Placement | undefined): string[] {
   const shape = lineShape(placement);
-  if (shape === undefined) return resizeRefusalReasons(cst, name, placement);
+  if (shape === undefined) {
+    // A box's handles, and an arc's end handles if it is one.
+    const reasons = resizeRefusalReasons(cst, name, placement);
+    for (const reason of arcAngleRefusals(cst, name, placement)) if (!reasons.includes(reason)) reasons.push(reason);
+    return reasons;
+  }
 
   // --- Step 1: Each end's plan: a vertex of a two-point line, or an end of a span ---
   const plans: MovePlan[] = [];

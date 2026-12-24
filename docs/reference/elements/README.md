@@ -16,6 +16,7 @@ Every element U8G2GL ships, one page each, generated from its manifest. The attr
 
 | Element | What it is |
 |---|---|
+| [`<u8g2gl_arc>`](u8g2gl_arc.md) | An arc of a circle, drawn clockwise from a start angle to an end angle, optionally thick. |
 | [`<u8g2gl_box>`](u8g2gl_box.md) | A filled or outlined rectangle, optionally with rounded corners. |
 | [`<u8g2gl_circle>`](u8g2gl_circle.md) | A circle or filled disc, whole or in quarters. |
 | [`<u8g2gl_ellipse>`](u8g2gl_ellipse.md) | An ellipse, outlined or filled, whole or in quarters. |

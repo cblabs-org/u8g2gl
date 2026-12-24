@@ -16,6 +16,9 @@
  *                that **vertex** alone;
  *              - on an end of a single selected hline or vline: a drag of that
  *                **end** alone, along the line's axis;
+ *              - on an end of a single selected arc: a drag of that end's
+ *                **angle** around the arc (`arc-angles.ts`); an arc keeps its
+ *                box handles too, which resize its centre and radius;
  *              round handles (vertices or ends) are hit before a box's, and a
  *              single selected line-shaped element (`line-ends.ts`) has no box
  *              handles at all, only its two ends;
@@ -58,8 +61,8 @@
  *
  *              The round handles follow the frame: after every run and every
  *              selection change, the single selected element's vertices or
- *              ends (`endPoints()`) are handed to the overlay, which redraws
- *              only when they moved.
+ *              ends (`endPoints()`), or an arc's two ends (`arcEndPoints()`),
+ *              are handed to the overlay, which redraws only when they moved.
  *
  * Exports:
  * - MARQUEE_THRESHOLD:   Screen pixels a press must move to become a drag
@@ -82,6 +85,7 @@ import { deleteEdits } from '../editing/structure-edits';
 import { signalDragMove } from '../perf/drag-stamp';
 import { moveEdits, planMove, refusals, type MovePlan } from '../editing/placement-rules';
 import type { Handle } from '../editing/resize-rules';
+import { arcEndPoints, type ArcEnd } from '../editing/arc-angles';
 import { endPoints, lineShape } from '../editing/line-ends';
 import { vertexPoints, type Point } from '../editing/shape-resize-rules';
 import type { DrawnTargets } from '../pipeline/edit-loop';
@@ -156,13 +160,15 @@ type Owner =
   | { readonly kind: 'marquee' }
   | { readonly kind: 'resize'; readonly name: string; readonly handle: Handle }
   | { readonly kind: 'vertex'; readonly name: string; readonly index: number }
-  | { readonly kind: 'end'; readonly name: string; readonly end: 'start' | 'end' };
+  | { readonly kind: 'end'; readonly name: string; readonly end: 'start' | 'end' }
+  | { readonly kind: 'angle'; readonly name: string; readonly end: ArcEnd };
 
-/** A handle under the pointer: a box handle, a vertex by its index, or a span's end; and the cursor it shows. */
+/** A handle under the pointer: a box handle, a vertex by its index, a span's end, or an arc's end; and the cursor it shows. */
 type HandleHit =
   | { readonly kind: 'resize'; readonly name: string; readonly handle: Handle; readonly cursor: string }
   | { readonly kind: 'vertex'; readonly name: string; readonly index: number; readonly cursor: string }
-  | { readonly kind: 'end'; readonly name: string; readonly end: 'start' | 'end'; readonly cursor: string };
+  | { readonly kind: 'end'; readonly name: string; readonly end: 'start' | 'end'; readonly cursor: string }
+  | { readonly kind: 'angle'; readonly name: string; readonly end: ArcEnd; readonly cursor: string };
 
 /** A press in progress. */
 interface Press {
@@ -271,7 +277,9 @@ export class CanvasGestures {
           ? { kind: 'vertex', name: handle.name, index: handle.index }
           : handle.kind === 'end'
             ? { kind: 'end', name: handle.name, end: handle.end }
-            : { kind: 'resize', name: handle.name, handle: handle.handle };
+            : handle.kind === 'angle'
+              ? { kind: 'angle', name: handle.name, end: handle.end }
+              : { kind: 'resize', name: handle.name, handle: handle.handle };
       clickOnRelease = false;
     } else if (!event.shiftKey && file !== undefined) {
       // --- Step 2: An element moves; an unselected one is selected first ---
@@ -348,7 +356,7 @@ export class CanvasGestures {
       press.drag = new DragEdit(
         this.host.editor,
         { file, names: this.current(file), bounds: this.host.bounds.get(), placements: this.host.placements(), display: this.host.display() },
-        owner.kind === 'resize' || owner.kind === 'vertex' || owner.kind === 'end'
+        owner.kind === 'resize' || owner.kind === 'vertex' || owner.kind === 'end' || owner.kind === 'angle'
           ? owner
           : owner.kind === 'move' && owner.duplicate
             ? { kind: 'duplicate', taken: this.host.takenNames }
@@ -585,13 +593,16 @@ export class CanvasGestures {
 
   // vertices
   // The round handles to show: the vertices or ends of the one selected
-  // element, if it is a line, triangle, hline or vline on the drawn screen;
-  // none for several, or for anything else.
+  // element, if it is a line, triangle, hline or vline on the drawn screen, or
+  // an arc's two ends; none for several, or for anything else.
   private vertices(): Point[] {
     const { file } = this.host.targets.get();
     const names = file === undefined ? [] : this.current(file);
     const [name] = names;
-    return names.length === 1 && name !== undefined ? endPoints(this.host.placements().get(name)) : [];
+    if (names.length !== 1 || name === undefined) return [];
+    const placement = this.host.placements().get(name);
+    const arc = arcEndPoints(placement);
+    return arc.length > 0 ? arc : endPoints(placement);
   }
 
   // handleAt
@@ -614,6 +625,14 @@ export class CanvasGestures {
     if (names.length === 1 && only !== undefined) {
       const reach = VERTEX_SIZE / 2 + HANDLE_SLOP;
       const placement = this.host.placements().get(only);
+      // An arc's ends, before its box's handles: the end is the later handle,
+      // so where the two coincide (a whole ring) a press takes the end.
+      const ends = arcEndPoints(placement);
+      for (let index = ends.length - 1; index >= 0; index--) {
+        const point = ends[index];
+        if (point === undefined || Math.hypot(px - (point.x + 0.5) * scale.x, py - (point.y + 0.5) * scale.y) > reach) continue;
+        return { kind: 'angle', name: only, end: index === 0 ? 'start' : 'end', cursor: 'crosshair' };
+      }
       const shape = lineShape(placement);
       const points = shape?.kind === 'span' ? endPoints(placement) : vertexPoints(placement);
       for (const [index, point] of points.entries()) {

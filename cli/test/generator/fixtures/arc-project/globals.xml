@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <fonts>
+        <builtin name="u8g2_font_6x10_mr" />
+    </fonts>
+    <subjects>
+        <!-- The gauge's end angle, in degrees. -->
+        <int name="level_angle" value="135" />
+    </subjects>
+</globals>
