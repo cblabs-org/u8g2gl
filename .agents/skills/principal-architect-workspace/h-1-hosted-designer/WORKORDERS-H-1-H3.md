@@ -111,9 +111,10 @@ assumes a server), blockers.
 
 ## Status
 
-**Complete, pending the owner's review.** Branch `u8g2gl-h1/h3-static-designer`, one commit on
-`origin/main` @ 11f84aa2 (rebased after #129 to #131 landed; not pushed). Every suite passes
-locally, run one at a time. CI has not run, because nothing was pushed.
+**Complete; the owner approved pushing.** Branch `u8g2gl-h1/h3-static-designer`, two commits
+on `origin/main` @ 1e883b02. It was rebased twice, after #129 to #131 and after #132 and #133,
+and is not pushed by this worker. Every suite passes locally, run one at a time, on that base.
+The framework Wasm was rebuilt for runtime 0.28.3 before the size was measured. CI has not run.
 
 ## The shape of `DesignerHost` (`designer/src/host/designer-host.ts`)
 
@@ -201,15 +202,16 @@ HostCapabilities = { projectWasm, testRun, toolchain, openInEditor, reveal, remo
   3. `build:static`, then a grep that the build has no test hooks and no `/api/`;
   4. the three browsers, then `npm run test:static`;
   5. upload of the results.
-- **Version.** CLI **0.46.5**, with a ChangeLog line. Main took 0.46.4 for A-1 WO3 (#129) while
-  this was in flight, so the rebase moved this PR to the next PATCH. There is no generator change.
+- **Version.** CLI **0.46.6**, with a ChangeLog line. While this was in flight, main took 0.46.4
+  for A-1 WO3 (#129) and 0.46.5 for D-1 WO5c (#132), so each rebase moved this PR to the next
+  PATCH. There is no generator change.
 
 ## Size (Brotli q11 / gzip 9, from the dist-static bytes)
 
 | | Files | Raw | Brotli | gzip |
 |---|---|---|---|---|
-| First visit (default sample, Monaco included) | 11 | 6,842,749 | **1,199,734** | 1,509,833 |
-| Repeat visit (non-hashed files only) | 6 | 204,690 | **61,742** | 76,925 |
+| First visit (default sample, Monaco included) | 11 | 6,842,981 | **1,199,664** | 1,509,920 |
+| Repeat visit (non-hashed files only) | 6 | 204,722 | **61,789** | 76,933 |
 
 - The first visit is **about 1.2 MB Brotli (1.5 MB gzip), against the 3 MB guess**, so about
   40% of it.
@@ -262,13 +264,13 @@ HostCapabilities = { projectWasm, testRun, toolchain, openInEditor, reveal, remo
 
 None. The owner still has to review: the hand-off screenshot, the sizes and the limit.
 
-## Test results (local, run one at a time, on the rebased tree unless stated)
+## Test results (local, run one at a time, on 1e883b02)
 
 - `npm run test:unit`: 510 passed.
 - `npm run test:static`: 19 passed, 2 skipped (the size test runs in Chromium only), across
   Chromium, Firefox and WebKit.
 - `npm run test:scenarios`: 4 passed.
-- `npm run test:e2e`: 259 passed, before and after the rebase.
+- `npm run test:e2e`: 259 passed, on each base.
 - `npm run test:e2e:production`: 3 passed, and the production build has no test hooks.
 - `check-host-seam` passes, normal and self-test; so do `check-source-headers` and
   `check-home-paths`.
