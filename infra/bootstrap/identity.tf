@@ -192,5 +192,5 @@ resource "google_storage_bucket_iam_member" "drift_state_reader" {
   member = "serviceAccount:${google_service_account.drift.email}"
 }
 
-# H1b: the kill-switch function's identity, with only its two permissions.
+# H1b: the kill-switch function's identity is in kill_switch.tf.
 # H2: nothing here; the workload root is applied by the deploy accounts above.

@@ -9,6 +9,9 @@ github_repository_id  = "000000000"
 github_owner_id       = "00000000"
 github_reviewer_login = "your-github-login"
 
+# Where budget and usage alerts are emailed (cost control, H1b). Required.
+owner_alert_email = "you@example.com"
+
 # Add a few letters if a project ID is already taken (IDs are global).
 # project_id_suffix = "x7k2"
 
@@ -22,3 +25,7 @@ github_reviewer_login = "your-github-login"
 #   dev_landing  = ["..."]
 #   dev_designer = ["..."]
 # }
+
+# Cost control (H1b). The figures are Q4's; these are the knobs the owner turns.
+# kill_switch_dry_run = { prod = false, dev = false }   # dev starts true; see docs/hosting/kill-switch-drill.md
+# designer_site_ids   = { prod = "...", dev = "..." }   # must match H2's site IDs
