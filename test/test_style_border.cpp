@@ -508,6 +508,32 @@ TEST(StyleBorder, ButtonFrameAppearsExactlyOnceAtEveryBorderWidthAndColour) {
     }
 }
 
+// --- Square frames in xor leave their corners alone ---
+
+// A square frame is U8G2's drawRFrame at radius 0, which plots each corner
+// twice, so xor cancels it (test_square_frame.cpp proves it for every size).
+// Pinned because drawFrame, the cheaper call, would invert the corners.
+TEST(StyleBorder, SquareFramesInXorSkipTheirCorners) {
+    real_display real;
+    u8g2gl_button button;  // its border is 1 pixel wide by default
+    u8g2gl_obj outlined;
+    outlined.set_border(true);
+    u8g2gl_obj* const drawn[] = {&button, &outlined};
+    for (u8g2gl_obj* obj : drawn) {
+        SCOPED_TRACE(obj == &button ? "button" : "style border");
+        obj->set_coords(kX, kY, kW, kH);
+        obj->set_draw_color(U8G2GL_COLOR_XOR);
+        const frame_t frame = render_one(real, *obj, false);
+        for (const int x : {kX + 0, kX + kW - 1}) {
+            for (const int y : {kY + 0, kY + kH - 1}) {
+                EXPECT_FALSE(pixel(frame, x, y)) << "corner (" << x << ", " << y << ")";
+            }
+        }
+        EXPECT_TRUE(pixel(frame, kX + 1, kY));
+        EXPECT_TRUE(pixel(frame, kX, kY + 1));
+    }
+}
+
 // --- The progress bar and the switch: their own track stands in for it ---
 
 TEST(StyleBorder, ProgressBarAndSwitchFrameTheirOwnBoxAtEveryColourAndRadius) {
