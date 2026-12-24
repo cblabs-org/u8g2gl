@@ -3271,9 +3271,19 @@ The runtime library ships as a **PlatformIO library** (`library.json`, pinned by
 
 **The generated capacities need not reach the runtime's own compilation.** Every capacity is read either in headers, which generated code includes after `u8g2gl_generated_config.h` (through `ui.hpp`), or in storage the generated code declares itself. The one store the library used to size from a capacity, the binding pool, is now **owned by the generated code**: `ui.cpp` declares `static u8g2gl_binding_slot ui_binding_pool[U8G2GL_MAX_TOTAL_BINDINGS]` and `ui_init()` hands it to the runtime first, with `u8g2gl_set_binding_pool(pool, count, per_obj_max)`. So a library compiled on its own, with no build flag, binds into a pool of exactly the document's size, on every toolchain: the Arduino IDE, which compiles each library alone and cannot pass a project-wide define, as much as PlatformIO and CMake. The C++ suite builds a generated project that way (`test_generated_no_flag`).
 
-- `u8g2gl_binding_slot` is public, opaque storage, its size and alignment `static_assert`ed against the runtime's private descriptor (28 bytes on 32-bit targets: measured with the xtensa-esp32, arm-none-eabi and wasm32 compilers).
-- **Call it before any binding.** A binding is registered with its subject by the slot's address, so a pool is never swapped under a live one: the call is refused, changing nothing, when the built-in pool already holds a binding, when a pool has already been set (the first pool set is kept, so an application that sets a larger pool before `ui_init()` keeps it, and calling again with the same pool succeeds, so re-running `ui_init()` is harmless), or for a count of 0. `nullptr` returns to the built-in pool while nothing is bound.
-- **Until a pool is set, a built-in pool of 16 slots is used** (`U8G2GL_BUILTIN_BINDING_SLOTS`), with the per-object cap `U8G2GL_MAX_BINDINGS_PER_OBJ`, so hand-written code binds out of the box. It is linked into every firmware: 448 bytes on 32-bit.
+- `u8g2gl_binding_slot` is public, opaque storage, its size and alignment `static_assert`ed against the runtime's private descriptor (20 bytes on 32-bit targets, which the runtime `static_assert`s wherever it is compiled for one).
+- **Call it before any binding.** A binding is registered with its subject by the slot's address, so a pool is never swapped under a live one: the call is refused, changing nothing, when a pool has already been set (the first pool set is kept, so an application that sets a larger pool before `ui_init()` keeps it, and calling again with the same pool succeeds, so re-running `ui_init()` is harmless), or for a count of 0. `nullptr` returns to having no pool while nothing is bound.
+- **There is no pool until one is set** (*runtime 0.29.2*). The runtime reserves none of its own: a fallback for hand-written code would cost every firmware its RAM, generated ones included, which never use it. Until a pool is set every `bind_*()` returns `false` and changes nothing, during static initialisation too. In a debug build (one without `NDEBUG`, which is how the Arduino cores build) it stops with a message naming the missing line, by `assert`, as a subject whose observers overflow does; a build with `NDEBUG` compiles neither the check nor the text.
+- **Code that binds by hand sets one first**, in one line, with room for as many bindings as it makes and the per-object cap `U8G2GL_MAX_BINDINGS_PER_OBJ`:
+
+  ```cpp
+  void setup() {
+      U8G2GL_SET_BINDING_POOL(4);          // room for four bindings
+      label.bind_text(&temperature, "%d C");
+  }
+  ```
+
+  A project whose `ui_init()` makes every binding needs nothing. One that also binds by hand sets a pool for both before `ui_init()`, which keeps it.
 - Exhaustion still returns `false` from the `bind_*()` call, and nothing is allocated ([D-1]).
 
 **Naming the generated header in `U8G2GL_GENERATED_CONFIG` is optional.** A project may still define it project-wide, and `u8g2gl_config.h` includes the named header ahead of its defaults. It is harmless: it no longer sizes anything the runtime allocates, and a project integrated before the change keeps building unchanged.
@@ -3505,14 +3515,11 @@ project can see itself approaching a limit rather than meeting one.
 **The binding pool is the one the generated code declares.** The budget's
 `binding pool slots` line states the slots `ui.cpp` declares
 (`U8G2GL_MAX_TOTAL_BINDINGS`) and hands to the runtime in `ui_init()` (§16), on
-every toolchain and with no build flag, and names the runtime's built-in pool of
-16 slots (`U8G2GL_BUILTIN_BINDING_SLOTS`), used only before `ui_init()` and
-linked into every firmware beside it. For the departures scenario's 15 bindings
-on a 32-bit target that is 15 x 28 = 420 B plus the built-in 448 B: 868 B of slots,
-where a library built without the generated header used to keep a default
-pool of 256 slots, 7168 B. The size of a slot stays unmeasured by the
-generator (§13.7), and is held at 28 bytes on 32-bit by the C++ suite's size
-report.
+every toolchain and with no build flag. The runtime has no pool of its own, so
+those are all the slots a firmware reserves, and a document with no bindings
+reserves none. For the departures scenario's 15 bindings on a 32-bit target that
+is 15 x 20 = 300 B. The size of a slot stays unmeasured by the generator
+(§13.7), and is held at 20 bytes on 32-bit by a `static_assert` in the runtime.
 
 ## 19. Naming Conventions
 

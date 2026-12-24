@@ -31,7 +31,7 @@
  *          compiled into the library, is now declared by the generated `ui.cpp`, sized
  *          from the document, and handed to the runtime by `ui_init()`
  *          (`u8g2gl_set_binding_pool()`, §16). So a library compiled on its
- *          own, as the Arduino IDE compiles it, links no oversized pool, and
+ *          own, as the Arduino IDE compiles it, links no pool at all, and
  *          the generated values reach every unit that reads them through
  *          `ui.hpp`, which includes the generated header first.
  *
@@ -59,8 +59,6 @@
  * - U8G2GL_MAX_STRING_LEN: Maximum length of a bound string
  * - U8G2GL_MAX_BINDINGS_PER_OBJ: Maximum bindings on one object
  * - U8G2GL_MAX_TOTAL_BINDINGS: Slots in a binding pool sized for a whole project
- * - U8G2GL_BUILTIN_BINDING_SLOTS: Slots in the runtime's built-in binding pool,
- *   used until a pool is set
  * - U8G2GL_SCREEN_STACK_DEPTH: Screens `<screen_back_event>` can return through (§12.3)
  * - U8G2GL_DEFAULT_OBSERVERS: Observer slots in a subject that names no capacity
  *
@@ -109,7 +107,8 @@
 // `hidden` — four geometry bindings are ordinary, not a worst case. Raised
 // from 4 to 8 (PR-3R WO7, [D-21]) so a hand-written element does not exhaust
 // its budget on geometry alone. The generator emits an exact per-project
-// value once it exists (PR-04); this default only covers hand-written use.
+// value once it exists (PR-04); this default only covers hand-written use,
+// where it is the cap U8G2GL_SET_BINDING_POOL() gives its pool. At most 255.
 // Override at compile time via -D flag.
 #ifndef U8G2GL_MAX_BINDINGS_PER_OBJ
 #define U8G2GL_MAX_BINDINGS_PER_OBJ 8
@@ -122,16 +121,6 @@
 // Override at compile time via -D flag
 #ifndef U8G2GL_MAX_TOTAL_BINDINGS
 #define U8G2GL_MAX_TOTAL_BINDINGS (U8G2GL_MAX_OBJECTS_PER_SCREEN * U8G2GL_MAX_BINDINGS_PER_OBJ)
-#endif
-
-// The runtime's built-in binding pool: used until u8g2gl_set_binding_pool()
-// is called, so hand-written code binds out of the box (§16). Small, because
-// it is linked into every firmware, generated or not, and generated code
-// replaces it at init with a pool of exactly its own size. Its per-object cap
-// is U8G2GL_MAX_BINDINGS_PER_OBJ. Must be at least 1.
-// Override at compile time via -D flag
-#ifndef U8G2GL_BUILTIN_BINDING_SLOTS
-#define U8G2GL_BUILTIN_BINDING_SLOTS 16
 #endif
 
 // How many screens `<screen_back_event>` can return through (§12.3). Each

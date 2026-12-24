@@ -20,8 +20,8 @@
  * Description: Links test/generated_fixture/generated/ (the compile layer's
  *              committed output) with `u8g2gl` and a fonts unit compiled
  *              without the define. Runs ui_init() once, then checks the pool is
- *              the generated one (exactly full, where the 16-slot built-in pool
- *              would have room left) and that a bound label draws its subject.
+ *              the generated one (there is no other) and exactly full, and that
+ *              a bound label draws its subject.
  */
 #include <gtest/gtest.h>
 
@@ -41,11 +41,7 @@
 #error "this program proves a build without U8G2GL_GENERATED_CONFIG; it must not be defined"
 #endif
 
-// The fixture counts 7 bindings; the built-in pool holds 16. The test below
-// tells the two apart only while the generated pool is the smaller.
 static_assert(U8G2GL_MAX_TOTAL_BINDINGS == 7, "the fixture's counted total");
-static_assert(U8G2GL_MAX_TOTAL_BINDINGS < U8G2GL_BUILTIN_BINDING_SLOTS,
-              "the generated pool must be smaller than the built-in one to be told apart");
 
 namespace {
 
@@ -74,10 +70,10 @@ std::vector<std::string> drawn_texts(const U8G2& display) {
 
 }  // namespace
 
-TEST(GeneratedNoFlag, UiInitBindsInThePoolItDeclaresNotTheBuiltInOne) {
+TEST(GeneratedNoFlag, UiInitBindsInThePoolItDeclares) {
     // After ui_init() the document's 7 bindings fill its 7-slot pool, so one
-    // more, on a fresh object with a subject that has room, is refused. Had the
-    // bindings landed in the 16-slot built-in pool, it would succeed.
+    // more, on a fresh object with a subject that has room, is refused. That
+    // they bound at all shows in the next test: the runtime has no other pool.
     ensure_ui_initialised();
     u8g2gl_subject_int_n<1> spare(0);
     u8g2gl_obj probe;

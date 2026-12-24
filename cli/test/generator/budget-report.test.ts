@@ -16,13 +16,11 @@
  *              generated header actually defines; the author's names rather than
  *              the emitted `ui_obj_` ones; the exact derived RAM figure against
  *              `max_len + 1`; that the binding pool's line names the pool
- *              ui.cpp declares and the runtime's built-in pool beside it, read
- *              from u8g2gl_config.h; that [D-18]'s demotion statement is
- *              present whatever the project contains; and the `Figure` union's
- *              shape.
+ *              ui.cpp declares and no other; that [D-18]'s demotion statement
+ *              is present whatever the project contains; and the `Figure`
+ *              union's shape.
  */
 
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compileProjectAssets } from '../../src/core/assets/index.js';
@@ -233,12 +231,13 @@ describe('the derivable RAM figures are exact', () => {
 
   it('says the pool is the one ui.cpp declares and ui_init() hands over (§16)', () => {
     // No build flag decides the pool any more, so the line states it without
-    // a condition, and names the built-in pool every firmware links beside it.
+    // a condition. It is the firmware's only pool: the runtime has none.
     const pool = line(report.budget.ram, 'binding pool slots');
     expect(pool.figure.kind).toBe(UNMEASURED_KIND);
     expect(pool.note).toContain('ui.cpp declares 6 slots (U8G2GL_MAX_TOTAL_BINDINGS)');
     expect(pool.note).toContain('ui_init() hands them to the runtime (§16), on every toolchain with no build flag');
     expect(pool.note).not.toContain('U8G2GL_GENERATED_CONFIG');
+    expect(pool.note).not.toContain('built-in');
     expect(formatBudgetReport(report)).toContain('note — binding pool slots:');
   });
 
@@ -252,15 +251,13 @@ describe('the derivable RAM figures are exact', () => {
     expect(emittedBindingPoolSlots(6)).toBe(6);
   });
 
-  it("names the runtime's built-in pool size, read from u8g2gl_config.h", () => {
-    // Drift guard: the budget spells the built-in pool's size once; this reads
-    // the runtime's default and fails if that spelling goes stale.
-    const config = readFileSync(resolve(__dirname, '../../../src/core/u8g2gl_config.h'), 'utf8');
-    const match = /^#define U8G2GL_BUILTIN_BINDING_SLOTS (\d+)$/m.exec(config);
-    expect(match, 'U8G2GL_BUILTIN_BINDING_SLOTS has no numeric default in u8g2gl_config.h').not.toBeNull();
-    expect(line(report.budget.ram, 'binding pool slots').note).toContain(
-      `the runtime's built-in pool of ${match?.[1]} slots (U8G2GL_BUILTIN_BINDING_SLOTS)`,
-    );
+  it('says a document with no bindings reserves no slot at all', () => {
+    // The macro's floor of 1 is not a pool: ui.cpp declares none, and the
+    // runtime has none of its own to fall back on.
+    const unbound = buildGenerateReport({ ...reportInput, capacities: { ...reportInput.capacities, totalBindings: 0 } });
+    const pool = line(unbound.budget.ram, 'binding pool slots');
+    expect(pool.count).toBe(0);
+    expect(pool.note).toBe('the document makes no binding, so ui.cpp declares no pool and none is reserved');
   });
 
   it("reports an <xbm>'s bytes exactly, from the asset the build compiled in", () => {

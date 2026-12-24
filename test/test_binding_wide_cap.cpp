@@ -8,26 +8,26 @@
  *
  * File: test/test_binding_wide_cap.cpp
  *
- * Purpose: Pins that the per-object binding cap is enforced when it is 256 or
- *          more. The count once lived in a uint8_t, which wrapped at 256, so a
- *          wide cap was silently never reached.
+ * Purpose: Pins that the per-object binding cap is enforced at its widest, 255
+ *          (u8g2gl_set_binding_pool() takes a uint8_t). The count it is compared
+ *          with once wrapped at 256, so a wide cap was silently never reached;
+ *          this holds the widest one that can be asked for now.
  *
- * Description: Built against a runtime compiled with
- *              U8G2GL_MAX_BINDINGS_PER_OBJ=300 and a built-in pool of 320
- *              slots, the pool these bindings are made in, since nothing sets
- *              one (§16). A subject holds at most 255
- *              observers, so the bindings are spread over two subjects. One
- *              object binds until the runtime refuses; exactly the cap must
- *              succeed.
+ * Description: Sets a pool of 320 slots with a cap of 255, so the cap, not the
+ *              pool, is what is reached. A subject holds at most 255 observers,
+ *              so the bindings are spread over two subjects. One object binds
+ *              until the runtime refuses; exactly the cap must succeed.
  */
 #include <gtest/gtest.h>
-#include "core/u8g2gl_config.h"
 #include "core/u8g2gl_obj.h"
 
-static_assert(U8G2GL_MAX_BINDINGS_PER_OBJ == 300, "built for a cap of 300");
-static_assert(U8G2GL_BUILTIN_BINDING_SLOTS > U8G2GL_MAX_BINDINGS_PER_OBJ, "the pool must outlast the cap");
-
 namespace {
+
+constexpr int kWidestCap = 255;
+constexpr size_t kSlots = 320;
+static_assert(kSlots > kWidestCap, "the pool must outlast the cap");
+
+u8g2gl_binding_slot s_pool[kSlots];
 
 // Two subjects of 200 observers each: room for more bindings than the cap, so
 // the cap, not a subject, is what stops the loop.
@@ -36,15 +36,16 @@ u8g2gl_subject_int_n<200> second;
 
 }  // namespace
 
-TEST(BindingWideCap, TheCapIsEnforcedAbove255) {
+TEST(BindingWideCap, TheWidestCapIsEnforced) {
+    ASSERT_TRUE(u8g2gl_set_binding_pool(s_pool, kSlots, kWidestCap));
     u8g2gl_obj obj;
     int granted = 0;
-    while (granted <= U8G2GL_MAX_BINDINGS_PER_OBJ) {
+    while (granted <= kWidestCap) {
         auto& subject = (granted % 2 == 0) ? first : second;
         if (!obj.bind_flag_if_eq(&subject, 0, U8G2GL_FLAG_HIDDEN)) {
             break;
         }
         ++granted;
     }
-    EXPECT_EQ(granted, U8G2GL_MAX_BINDINGS_PER_OBJ);
+    EXPECT_EQ(granted, kWidestCap);
 }

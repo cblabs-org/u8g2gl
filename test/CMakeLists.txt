@@ -431,8 +431,8 @@ target_compile_options(test_binding PRIVATE
 u8g2gl_discover_tests(test_binding)
 
 # --- Who owns the binding pool (§16) ---
-# The built-in pool, a pool set with u8g2gl_set_binding_pool(), and every
-# refusal, against the default runtime.
+# Binding with no pool, a pool set with u8g2gl_set_binding_pool() or
+# U8G2GL_SET_BINDING_POOL(), and every refusal, against the default runtime.
 add_executable(test_binding_pool
     test_binding_pool.cpp
 )
@@ -452,34 +452,49 @@ target_compile_options(test_binding_pool PRIVATE
 
 u8g2gl_discover_tests(test_binding_pool)
 
-# --- The per-object binding cap, above 255 ---
-# The per-object count once lived in a uint8_t, so a cap of 256 or more wrapped
-# it and the cap was never enforced (GCC reported it as -Wtype-limits). This
-# checks the cap against a runtime built with a cap of 300, so any narrowing of
-# the count fails here. A second runtime build is needed because the cap is a
-# compile-time setting of the runtime itself: the built-in pool's, which this
-# build also widens to 320 slots so the cap, not the pool, is what is reached
-# (u8g2gl_set_binding_pool() takes a uint8_t cap, so only the built-in pool can
-# carry one this wide).
-add_library(u8g2gl_wide_cap STATIC ${U8G2GL_RUNTIME_SOURCES})
-target_include_directories(u8g2gl_wide_cap PUBLIC
+# The same tests against a runtime compiled with NDEBUG. In a debug build a
+# bind with no pool stops with a message, so only a release build can show that
+# it returns false and changes nothing; this one shows it in every run.
+add_library(u8g2gl_ndebug STATIC ${U8G2GL_RUNTIME_SOURCES})
+target_include_directories(u8g2gl_ndebug PUBLIC
     ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs
 )
-target_compile_definitions(u8g2gl_wide_cap PUBLIC
-    U8G2GL_MAX_BINDINGS_PER_OBJ=300
-    U8G2GL_BUILTIN_BINDING_SLOTS=320
-)
-target_compile_options(u8g2gl_wide_cap PRIVATE
+target_compile_definitions(u8g2gl_ndebug PUBLIC NDEBUG)
+target_compile_options(u8g2gl_ndebug PRIVATE
     -Wall -Wextra -Wpedantic
 )
 
+add_executable(test_binding_pool_release
+    test_binding_pool.cpp
+)
+
+target_link_libraries(test_binding_pool_release PRIVATE
+    u8g2gl_ndebug
+    GTest::gtest_main
+)
+
+target_compile_options(test_binding_pool_release PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+
+# ctest names tests by suite, so the two programs' tests need telling apart.
+gtest_discover_tests(test_binding_pool_release
+    TEST_SUFFIX .release
+    DISCOVERY_TIMEOUT ${U8G2GL_GTEST_DISCOVERY_TIMEOUT}
+)
+
+# --- The per-object binding cap, at its widest ---
 add_executable(test_binding_wide_cap
     test_binding_wide_cap.cpp
 )
 
+target_include_directories(test_binding_wide_cap PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+)
+
 target_link_libraries(test_binding_wide_cap PRIVATE
-    u8g2gl_wide_cap
+    u8g2gl
     GTest::gtest_main
 )
 

@@ -98,6 +98,18 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-24	runtime v0.29.xx	U8G2GL
+  * 0.29.2: BREAKING for code that binds by hand: the built-in binding
+    pool is gone, so such code must set a pool before its first bind.
+    One line does it: U8G2GL_SET_BINDING_POOL(n), new in
+    core/u8g2gl_obj.h, declares a static pool of n slots and sets it with
+    the per-object cap U8G2GL_MAX_BINDINGS_PER_OBJ. Generated projects
+    need no change: ui_init() sets theirs. With no pool every bind_*()
+    returns false and changes nothing; without NDEBUG it stops with an
+    assert naming the macro. U8G2GL_BUILTIN_BINDING_SLOTS is removed, and
+    u8g2gl_set_binding_pool(nullptr, 0, 0) returns to having no pool.
+    Every firmware gets back the 448 bytes of RAM the pool took (32-bit).
+    A binding slot (u8g2gl_binding_slot) is 20 bytes on 32-bit, from 28.
+    Built and tested against U8G2 2.36.18.
   * 0.29.1: u8g2gl_log (src/widgets/log/), a scrolling text console on
     U8G2's own log engine: lines append, wrap at its columns and scroll
     the oldest away, drawn with u8g2_DrawLog at the box's origin in the
@@ -215,6 +227,11 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-24	cli v0.47.xx	U8G2GL
+  * 0.47.3: The budget report no longer counts the runtime's built-in
+    binding pool, which runtime 0.29.2 removed: the binding pool line is
+    the slots ui.cpp declares, and none for a document with no bindings.
+    ui.cpp's comments say the same; its code is unchanged. Every
+    generated file's runtime floor is 0.29.2.
   * 0.47.2: <buffer name bytes help> on a widget's <api> (schema 0.7,
     design_spec §9.7): bytes the framework owns per instance, sized as
     the product of int literals and the widget's own int props

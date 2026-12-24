@@ -142,15 +142,6 @@ const FLASH_REASON =
   'any runtime class size or layout';
 
 /**
- * `u8g2gl_config.h`'s `U8G2GL_BUILTIN_BINDING_SLOTS`: the runtime's built-in
- * binding pool, used until ui_init() hands over the generated one (§16) and
- * linked into every firmware, so the budget names it beside the counted pool.
- * test/generator/budget-report.test.ts reads the runtime header and fails if the
- * two drift.
- */
-const RUNTIME_BUILTIN_BINDING_SLOTS = 16;
-
-/**
  * `u8g2gl_config.h`'s default `U8G2GL_SCREEN_STACK_DEPTH` (§12.3). The
  * generator does not emit it, so the application's build decides; the budget
  * names the default beside the line.
@@ -530,23 +521,19 @@ function ramLines(input: ReportInput): readonly BudgetLine[] {
 // bindingPoolLine
 // The pool ui.cpp declares, sized from the document and handed to the runtime
 // first thing in ui_init() (§16), so the count holds on every toolchain with no
-// build flag. The runtime's small built-in pool is linked as well, used only
-// before ui_init(), and the line says so: it is RAM the firmware reserves. The
-// size of a slot stays unmeasured (§13.7).
+// build flag. The runtime has no pool of its own, so these are all the slots the
+// firmware reserves. The size of a slot stays unmeasured (§13.7).
 //   capacities — [D-21]'s figures, as emitted
 function bindingPoolLine(capacities: Capacities): BudgetLine {
-  const builtin =
-    `the runtime's built-in pool of ${RUNTIME_BUILTIN_BINDING_SLOTS} slots (U8G2GL_BUILTIN_BINDING_SLOTS), ` +
-    'used only before ui_init(), is linked into every firmware as well';
   return {
     item: 'binding pool slots',
     count: capacities.totalBindings,
     figure: unmeasured(SIZEOF_REASON),
     note:
       capacities.totalBindings === 0
-        ? `the document makes no binding, so ${UI_INIT_UNIT} declares no pool; ${builtin}`
+        ? `the document makes no binding, so ${UI_INIT_UNIT} declares no pool and none is reserved`
         : `${UI_INIT_UNIT} declares ${capacities.totalBindings} slots (U8G2GL_MAX_TOTAL_BINDINGS) and ` +
-          `ui_init() hands them to the runtime (§16), on every toolchain with no build flag; ${builtin}`,
+          'ui_init() hands them to the runtime (§16), on every toolchain with no build flag',
   };
 }
 

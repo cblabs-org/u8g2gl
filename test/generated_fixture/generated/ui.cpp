@@ -21,8 +21,7 @@ static u8g2gl_binding_slot ui_binding_pool[U8G2GL_MAX_TOTAL_BINDINGS];
 void ui_init() {
     // --- Step 1: The binding pool, before anything binds (§16) ---
     // The result is not checked. It is refused only when the application set
-    // a pool of its own first, which then serves these bindings too, or bound
-    // something before ui_init(), which §13.7 rules out.
+    // a pool of its own first, which then serves these bindings too.
     u8g2gl_set_binding_pool(ui_binding_pool, U8G2GL_MAX_TOTAL_BINDINGS, U8G2GL_MAX_BINDINGS_PER_OBJ);
 
     // --- Step 2: Subjects take their initial values, before anything binds ---

@@ -134,7 +134,8 @@ public:
      * @brief Drive the index from an int subject (an enum subject is one).
      *
      * @param subject The subject; its value is applied now and on each change.
-     * @return false only when the binding pool is full.
+     * @return false only when no binding pool is set
+     *         (U8G2GL_SET_BINDING_POOL()) or the pool is full.
      */
     bool bind_index(u8g2gl_subject_int_base* subject);
 
