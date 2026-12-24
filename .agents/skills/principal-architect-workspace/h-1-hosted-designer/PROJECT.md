@@ -39,10 +39,11 @@ demo-first launch.
 | H1b | Cost control and the kill switch | **Done**, PR #138 ([WORKORDERS-H-1-H1b.md](WORKORDERS-H-1-H1b.md)) |
 | H2 | Workload layer | **Done**, PR #137 ([WORKORDERS-H-1-H2.md](WORKORDERS-H-1-H2.md)) |
 | H3 | Static designer build | **Done**, PR #136, CLI 0.47.1 ([WORKORDERS-H-1-H3.md](WORKORDERS-H-1-H3.md)) |
-| H4 | Demo mode | Work order written ([WORKORDERS-H-1-H4.md](WORKORDERS-H-1-H4.md)) |
-| H4b | Events, demo half | Approved |
-| H5 | Releases and deploy workflows | Work order written ([WORKORDERS-H-1-H5.md](WORKORDERS-H-1-H5.md)) |
-| H9a | Landing page and its privacy and cookie notice | Work order written ([WORKORDERS-H-1-H9a.md](WORKORDERS-H-1-H9a.md)) |
+| H4 | Demo mode | **Done**, PR #148, CLI 0.47.4 ([WORKORDERS-H-1-H4.md](WORKORDERS-H-1-H4.md)) |
+| H4b | Events, demo half | Work order written ([WORKORDERS-H-1-H4b.md](WORKORDERS-H-1-H4b.md)) |
+| H5 | Releases and deploy workflows | **Done**, PR #145 ([WORKORDERS-H-1-H5.md](WORKORDERS-H-1-H5.md)) |
+| H9a | Landing page and its privacy and cookie notice | **Done**, PR #144 ([WORKORDERS-H-1-H9a.md](WORKORDERS-H-1-H9a.md)) |
+| H9c | The landing page's brand | Work order written; waits for the owner's go-ahead and #151 ([WORKORDERS-H-1-H9c.md](WORKORDERS-H-1-H9c.md)) |
 | H6 | Identity | Approved |
 | H7 | Project storage | Approved |
 | H10 | Download as an Arduino sketch | Approved; waits for A-1 WO2 and WO3 |
@@ -57,3 +58,4 @@ demo-first launch.
 | 2026-12-23 | **Owner approved the decomposition.** Asked "Do you approve the H-1 plan as drafted, including the CI downloads, deploy workflows, new folders and demo-first launch?", the owner replied, verbatim: "approved". |
 | 2026-12-24 | H1 and H3 workers started from main @ `164d35fb`. Work orders H1b and H2 written; both start after H1 merges and can then run side by side (H1b in `infra/bootstrap/` and `services/`, H2 in `infra/workload/`). |
 | 2026-12-24 | H1 (#131), H3 (#136), H2 (#137) and H1b (#138) merged. The owner merged the batch before CI finished and asked that conflicts be fixed fast and the full suite run once on the final set. Findings carried forward: H3's Wasm loader needs `'unsafe-eval'` (fix in H4); the first visit measures 1.2 MB, not 3 MB (§15 updated); the native spend cap is a console step (§13.5); the deploy roles are narrowed in H5; the backup bucket moves to H7. Work orders H4, H5 and H9a written; they touch disjoint files and can run side by side. |
+| 2026-12-24 | H9a (#144), H5 (#145) and H4 (#148) merged. The brand guidelines the owner asked for merged as #149. Asked "Shall I write the work orders for the landing page restyle and H4b?", the owner replied "yes to both" (and, on a separate question, "dropped labels should match their font", which the branding session is doing). Work orders H4b and H9c written. **H9c is new to the plan:** the owner has approved writing it, not yet starting it, and its worker waits for a go-ahead recorded here. |
