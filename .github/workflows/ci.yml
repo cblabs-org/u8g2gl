@@ -6,8 +6,34 @@ on:
     branches: [main]
 
 jobs:
+  changes:
+    # Decides whether this change can touch what the heavy jobs test, so a
+    # documentation-only PR skips them (scripts/ci-changes.mjs). Fail-safe:
+    # it outputs code=false only when every changed file is documentation;
+    # a push to main (no base), an unusable base, or any other file gives
+    # code=true. The heavy jobs run unless the output is exactly 'false', so
+    # if this job fails or is cancelled they run anyway.
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Classify the changed files
+        id: classify
+        # Pull requests diff against their base; a push passes no base, so it
+        # always runs everything.
+        run: node scripts/ci-changes.mjs --base "${{ github.event.pull_request.base.sha }}"
+
   cpp-tests:
-    # Build and run the C++ test suite
+    # Build and run the C++ test suite. Skipped when `changes` finds a
+    # documentation-only change.
+    needs: changes
+    if: always() && needs.changes.outputs.code != 'false'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -24,7 +50,8 @@ jobs:
         run: cd build && ctest --output-on-failure
 
   cli-tests:
-    # Build and run the CLI test suite
+    # Build and run the CLI test suite, and the documentation checks. Always
+    # runs, documentation-only changes included.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -50,6 +77,17 @@ jobs:
         run: |
           node --test scripts/check-source-headers.test.mjs
           node scripts/check-source-headers.mjs
+      - name: Docs-only change detection (ci-changes)
+        # The rule that lets a documentation-only PR skip the heavy jobs. Its
+        # tests run here, in a job that always runs, so a rule that has
+        # started calling code documentation fails every PR.
+        run: node --test scripts/ci-changes.test.mjs
+      - name: Tutorial markers match their scenarios' anchors
+        # Docs-facing and cheap, so it runs here, on documentation-only PRs
+        # too. The tests first, as for the checks above.
+        run: |
+          node --test scripts/check-tutorial-anchors.test.mjs
+          node scripts/check-tutorial-anchors.mjs
       - name: Install
         run: cd cli && npm ci
       - name: Test
@@ -71,7 +109,10 @@ jobs:
     # The editor Wasm, built and run in CI. Emscripten is U8G2GL's own managed
     # install, put in place by `u8g2gl toolchain install --yes` exactly as a
     # user's is, cached on the pin, and reached through
-    # scripts/with-toolchain.mjs. No third-party setup action.
+    # scripts/with-toolchain.mjs. No third-party setup action. Skipped when
+    # `changes` finds a documentation-only change.
+    needs: changes
+    if: always() && needs.changes.outputs.code != 'false'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -157,7 +198,7 @@ jobs:
             exit 1
           fi
 
-  designer-e2e:
+  designer-e2e-shard:
     # The designer end to end: the built CLI's `u8g2gl design` serving the
     # built designer, driven by Playwright in Chromium, Firefox and WebKit,
     # headless. It checks editing reaches the canvas, Problems rows, saving
@@ -174,6 +215,20 @@ jobs:
     # The suite runs against the end-to-end test build, which carries test
     # hooks. The production build is then built, checked by grep to contain no
     # hook, and its own editing test run in all three engines.
+    #
+    # Split into four shards run side by side (Playwright's --shard, across
+    # all three projects), because the suite runs serially within a shard
+    # (workers: 1, for the latency gates). Each shard pays the setup; the unit
+    # tests and the production build checks run in shard 1 only. The
+    # `designer-e2e` job below is the one check name for all four. Skipped
+    # when `changes` finds a documentation-only change.
+    name: designer-e2e (shard ${{ matrix.shard }}/4)
+    needs: changes
+    if: always() && needs.changes.outputs.code != 'false'
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -230,15 +285,18 @@ jobs:
       - name: Install Playwright's browsers
         run: cd designer && npx playwright install --with-deps chromium firefox webkit
       - name: Designer unit tests
+        if: matrix.shard == 1
         run: cd designer && npm run test:unit
-      - name: Designer end-to-end tests
+      - name: Designer end-to-end tests (shard ${{ matrix.shard }}/4)
         # Through with-toolchain, as every job that needs Emscripten runs. It
         # adds no Node of emsdk's to PATH, so the suite runs on the runner's
-        # Node 22, as every other job does.
+        # Node 22, as every other job does. The -- passes --shard on to
+        # Playwright beside the script's three --project flags.
         run: |
           node --version
-          cd designer && node ../scripts/with-toolchain.mjs npm run test:e2e
+          cd designer && node ../scripts/with-toolchain.mjs npm run test:e2e -- --shard=${{ matrix.shard }}/4
       - name: Build the designer (production) and check it carries no test hook
+        if: matrix.shard == 1
         run: |
           cd designer && npm run build
           if grep -rlE '__u8g2gl|installTestHooks|u8g2gl:key-to-blit|u8g2gl:drag-to-blit|u8g2gl:flip-harness-pixel|E2E-TEST-BUILD' dist; then
@@ -246,14 +304,38 @@ jobs:
             exit 1
           fi
       - name: Designer editing test against the production build
+        if: matrix.shard == 1
         run: cd designer && npm run test:e2e:production
       - name: Upload the end-to-end results (keystroke timings included)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: designer-e2e-results
+          name: designer-e2e-results-${{ matrix.shard }}
           path: designer/test-results/
           if-no-files-found: ignore
+
+  designer-e2e:
+    # One result for the four designer-e2e shards, under one stable check
+    # name. Passes when every shard passed, or when all were skipped because
+    # `changes` found a documentation-only change. Any other skip (such as a
+    # failed `changes` job and no shard run) or any failure fails it.
+    needs: [changes, designer-e2e-shard]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every shard passed, or the change is documentation only
+        env:
+          SHARDS: ${{ needs.designer-e2e-shard.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+        run: |
+          echo "designer-e2e shards: $SHARDS; changes code: '$CODE'"
+          if [ "$SHARDS" = "success" ]; then exit 0; fi
+          if [ "$SHARDS" = "skipped" ] && [ "$CODE" = "false" ]; then
+            echo "Skipped: documentation-only change."
+            exit 0
+          fi
+          echo "::error::designer-e2e shards ended '$SHARDS'"
+          exit 1
 
   designer-scenarios:
     # The scenario tests (S-1, designer/e2e/scenarios/): real projects built
@@ -263,7 +345,10 @@ jobs:
     # Same setup as designer-e2e: the built CLI, the managed Emscripten from
     # the cache, the framework editor Wasm and the end-to-end test build. The
     # UI-only check runs first, with its self-test, then the suite, Chromium
-    # only, headless. Each scenario builds its project's editor Wasm.
+    # only, headless. Each scenario builds its project's editor Wasm. Skipped
+    # when `changes` finds a documentation-only change.
+    needs: changes
+    if: always() && needs.changes.outputs.code != 'false'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -351,7 +436,10 @@ jobs:
     # design, building the project editor Wasm and a test run through the
     # design server. It also holds the tarball to its allowlist and checks it
     # for home-folder paths. The tarball and unpacked sizes are in the log.
-    # Emscripten is the managed install, as in wasm-tests.
+    # Emscripten is the managed install, as in wasm-tests. Skipped when
+    # `changes` finds a documentation-only change.
+    needs: changes
+    if: always() && needs.changes.outputs.code != 'false'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -420,7 +508,11 @@ jobs:
     #   "::error::Generator output changed without an input change and without a CLI version bump (§13.9)."
     #   "Generator output changed without an input change and without a CLI version bump (§13.9)."
     #   Exit code: 1
-    needs: cli-tests
+    #
+    # Skipped when `changes` finds a documentation-only change, and never run
+    # when cli-tests did not pass.
+    needs: [changes, cli-tests]
+    if: always() && needs.cli-tests.result == 'success' && needs.changes.outputs.code != 'false'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -538,7 +630,10 @@ jobs:
           exit 0
 
   xtensa-cross-compile:
-    # Cross-compile generated fixtures against the xtensa target
+    # Cross-compile generated fixtures against the xtensa target. Skipped when
+    # `changes` finds a documentation-only change.
+    needs: changes
+    if: always() && needs.changes.outputs.code != 'false'
     runs-on: ubuntu-latest
     strategy:
       matrix:
