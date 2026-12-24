@@ -18,7 +18,9 @@
  *                served host;
  *              - static (`npm run build:static`): opens a bundled sample, or
  *                an empty project, in memory, on the static host
- *                (`static/static-start.ts`).
+ *                (`static/static-start.ts`), in demo mode: its chooser,
+ *                its downloads and "Nothing is kept" (`static/demo-session.ts`,
+ *                `ui/demo-bar.tsx`).
  *              Then it loads the documents and renders; Monaco is loaded once the
  *              canvas has drawn its first frame (`monaco/monaco.ts`). The
  *              end-to-end test build also installs its hooks
@@ -37,7 +39,8 @@ import { loadMonaco } from './monaco/monaco';
 import type { DesignerHost } from './host/designer-host';
 import { ServedHost } from './host/served-host';
 import { readSession } from './session';
-import { openStaticProject } from './static/static-start';
+import { DemoSession } from './static/demo-session';
+import { openStaticProject, type StaticProject } from './static/static-start';
 import { App } from './ui/app';
 import { Workspace } from './workspace';
 
@@ -69,7 +72,7 @@ async function openServed(): Promise<{ readonly fs: ProjectFileSystem; readonly 
 // openStatic
 // A bundled sample, or an empty project, in memory on the static host;
 // undefined, with the page's sentence shown, when it cannot be had.
-async function openStatic(): Promise<{ readonly fs: ProjectFileSystem; readonly host: DesignerHost } | undefined> {
+async function openStatic(): Promise<StaticProject | undefined> {
   const opened = await openStaticProject(location.href);
   if ('error' in opened) {
     fail(opened.error);
@@ -82,19 +85,25 @@ async function openStatic(): Promise<{ readonly fs: ProjectFileSystem; readonly 
 // Connects, loads and mounts.
 async function start(): Promise<void> {
   // --- Step 1 and 2: The project and its host, served or static ---
-  const opened = __U8G2GL_STATIC__ ? await openStatic() : await openServed();
+  const staticProject = __U8G2GL_STATIC__ ? await openStatic() : undefined;
+  const opened = __U8G2GL_STATIC__ ? staticProject : await openServed();
   if (opened === undefined) return;
   const workspace = new Workspace(opened.fs, opened.host);
   await workspace.documents.load();
   const projectText = workspace.documents.texts().get('u8g2gl.xml');
   const projectName = projectText === undefined ? '' : (parseProjectFile(projectText, 'u8g2gl.xml').value?.name ?? '');
   workspace.projectName.set(projectName);
+  // Demo mode (H4): the static start's sample, its chooser and downloads.
+  const demo =
+    staticProject === undefined
+      ? undefined
+      : new DemoSession(staticProject.fs, workspace.documents, staticProject.id, staticProject.samples, () => workspace.projectName.get());
   document.title = projectName === '' ? 'u8g2gl design' : `${projectName} · u8g2gl design`;
 
   // --- Step 3: The shell ---
   const root = document.getElementById('root');
   if (root === null) throw new Error('index.html has no #root');
-  createRoot(root).render(<App workspace={workspace} />);
+  createRoot(root).render(<App workspace={workspace} demo={demo} />);
   // The test build's hooks (test-hooks.ts). A production build defines the
   // flag as false, so this branch and the module it imports are removed. They
   // go in before start(), so the probe sees the first frame and the first key.

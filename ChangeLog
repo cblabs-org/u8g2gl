@@ -229,6 +229,19 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-24	cli v0.47.xx	U8G2GL
+  * 0.47.4: Demo mode in the static designer (H-1 H4). The editor Wasm
+    is an ES module (EXPORT_ES6), imported rather than evaluated, so it
+    runs under the hosted designer's policy (hosting_design §11.1, no
+    'unsafe-eval'); a served project build is imported from a revoked
+    blob: URL, so the session token is in no URL, and wasm/
+    u8g2gl_editor.mjs imports it too. The demo has a sample chooser
+    (?sample=), says "Nothing is kept", warns before leaving with
+    changes not downloaded, and downloads a zip of the project and the
+    generated/ that u8g2gl generate writes for it, byte for byte: the
+    generator and bdfconv run in the page. "Keep this project" offers
+    the zip beside a disabled "Join the beta (coming soon)", and the
+    hand-off's Download project downloads the project's own files. No
+    generator change.
   * 0.47.3: The budget report no longer counts the runtime's built-in
     binding pool, which runtime 0.29.2 removed: the binding pool line is
     the slots ui.cpp declares, and none for a document with no bindings.

@@ -105,9 +105,16 @@ target_link_libraries(u8g2gl_editor PRIVATE
     u8g2_wasm_csrc
 )
 
+# An ES module (EXPORT_ES6), whose default export is the factory: the designer
+# loads it with import(), so it runs under the hosted designer's policy
+# (docs/hosting_design.md §11.1, 'wasm-unsafe-eval' but no 'unsafe-eval'), and
+# the factory is never a page global. Node loads it with import() too
+# (wasm/u8g2gl_editor.mjs). The design server's project build reads this list
+# (cli/src/node/design/build/framework-sources.ts), so both builds are modules.
 set(EMSCRIPTEN_LINK_FLAGS
     "-O3"
     "-sMODULARIZE=1"
+    "-sEXPORT_ES6=1"
     "-sEXPORT_NAME='createU8g2glEditor'"
     "-sEXPORTED_RUNTIME_METHODS=['ccall','cwrap','stringToUTF8','UTF8ToString','HEAPU8','lengthBytesUTF8']"
     "-sEXPORTED_FUNCTIONS=['_malloc','_free','_applyScene','_applySampleData','_applyCollectionData','_renderFrame','_getDisplayWidth','_getDisplayHeight','_getBufferPtr','_getBufferSize','_teardown','_selectScreen','_getLastError','_getPlaceholders','_setDesignHidden','_getRuntimeHidden','_setPreview','_dispatchEvent','_previewBack','_getInputState']"

@@ -142,7 +142,7 @@ test('a project with C++ widgets opens with the hand-off to the local designer @
   await expect(handOff).toBeVisible({ timeout: 20_000 });
   await expect(handOff).toContainText('hybrid has widgets drawn by C++');
   await expect(handOff.locator('.hand-off-command code')).toHaveText('npx u8g2gl design');
-  await expect(handOff.getByRole('button', { name: 'Download project' })).toBeDisabled();
+  await expect(handOff.getByRole('button', { name: 'Download project' })).toBeEnabled(); // demo mode's download (H4)
   await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });
   const shot = test.info().outputPath(`hand-off-${browserName}.png`);
   await page.screenshot({ path: shot });

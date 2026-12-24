@@ -1,0 +1,45 @@
+/**
+ * U8G2GL — declarative UI for U8G2 monochrome displays
+ * Copyright (c) 2026 Matt McNeill (CB Labs)
+ * SPDX-License-Identifier: MIT
+ *
+ * File: designer/src/ui/demo-text.ts
+ * Purpose: What demo mode says (H-1 H4), in one place, so the promise a
+ *          visitor reads in the designer is the one the privacy notice makes
+ *          (hosting_design §10), and a test can hold both to it.
+ * Description: Plain constants: the always-visible note, the chooser's empty
+ *              project, the "Keep this project" dialog's words, and the
+ *              disabled "Join the beta" until the beta opens (§8.3).
+ *
+ * Exports:
+ * - NOTHING_IS_KEPT:     The note on screen for the whole visit
+ * - EMPTY_PROJECT_LABEL: The chooser's name for the empty project
+ * - DOWNLOAD_GENERATED:  The download of the project and its generated code
+ * - DOWNLOAD_PROJECT:    The download of the project's own files
+ * - KEEP_PROJECT:        The "Keep this project" dialog's words
+ * - JOIN_BETA_SOON:      "Join the beta" while the beta is not open
+ */
+
+/** The promise of §10, shown for the whole visit. */
+export const NOTHING_IS_KEPT = 'Nothing is kept. This project lives only in this tab.';
+
+/** The chooser's name for `u8g2gl init`'s empty project. */
+export const EMPTY_PROJECT_LABEL = 'Empty project';
+
+/** The download that runs the generator. */
+export const DOWNLOAD_GENERATED = 'Download .zip with generated code';
+
+/** The download of the project's own files, as the hand-off offers it. */
+export const DOWNLOAD_PROJECT = 'Download project';
+
+/** "Keep this project" (§8.3): what it offers, and why it is needed. */
+export const KEEP_PROJECT = {
+  title: 'Keep this project',
+  body:
+    'This demo keeps nothing: closing or reloading the tab loses the project. Download it as a zip, ' +
+    'with the C++ that u8g2gl generate writes, to carry on in the local designer or build it in your firmware.',
+  local: 'In the local designer: unzip, then run npx u8g2gl design in the folder.',
+} as const;
+
+/** "Join the beta" until it opens: shown, disabled, saying so. */
+export const JOIN_BETA_SOON = 'Join the beta (coming soon)';
