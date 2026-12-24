@@ -8,7 +8,8 @@
  *          `dist-static/`, served as plain files with no design server, in
  *          all three engines, as the hosted demo will be.
  * Description: Playwright starts `vite preview` on that directory, on port
- *              5440 of the loopback interface, and stops it afterwards. The
+ *              5440 of the loopback interface (U8G2GL_STATIC_PORT overrides it,
+ *              for a worktree given another range), and stops it afterwards. The
  *              specs are `e2e/static/*.static.ts`, a suffix of their own so
  *              the served suite's `*.spec.ts` never picks them up. Build first:
  *              `npm run build:static`.
@@ -20,7 +21,7 @@
 import { defineConfig, devices } from '@playwright/test';
 
 /** Where the static build is served: loopback only, on a fixed port. */
-const PORT = 5440;
+const PORT = Number(process.env.U8G2GL_STATIC_PORT ?? 5440);
 
 export default defineConfig({
   testDir: './e2e/static',

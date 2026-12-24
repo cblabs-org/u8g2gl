@@ -226,10 +226,11 @@ export async function buildEditorWasm(options: EditorWasmBuildOptions): Promise<
   if (link.code !== 0) {
     return { status: 'failed', diagnostics: [compileFailure(projectRoot, 'link', link.stderr || link.stdout, LINKING)] };
   }
-  // Emscripten's MODULARIZE output is a CommonJS script. Without this, a
-  // cache directory beneath a `"type": "module"` package (a project inside a
-  // Node package, say) would make Node load it as ESM, and it would export nothing.
-  writeFileSync(join(wasmDir, 'package.json'), '{ "type": "commonjs" }\n');
+  // The loader is an ES module (EXPORT_ES6, wasm/CMakeLists.txt's flags).
+  // Saying so here means Node never guesses from whatever package.json sits
+  // above the cache directory: under a `"type": "commonjs"` package (a project
+  // inside a Node package, say) it would otherwise fail to load.
+  writeFileSync(join(wasmDir, 'package.json'), '{ "type": "module" }\n');
   writeFileSync(stampFile, prepared.buildHash);
 
   return {

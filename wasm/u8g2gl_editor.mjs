@@ -10,11 +10,9 @@
  */
 
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { createRequire } from 'node:module';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const require = createRequire(import.meta.url);
 
 /**
  * Load and initialise the U8G2GL editor Wasm module.
@@ -27,7 +25,9 @@ export async function createEditor(wasmDir) {
     ? join(wasmDir, 'u8g2gl_editor.js')
     : join(__dirname, '..', 'build-wasm', 'wasm', 'u8g2gl_editor.js');
 
-  const createModule = require(modulePath);
+  // The loader is an ES module (EXPORT_ES6, wasm/CMakeLists.txt) whose
+  // default export is the factory, so it is imported, never required.
+  const { default: createModule } = await import(pathToFileURL(modulePath).href);
   const Module = await createModule();
 
   function callWithString(fnName, str) {
