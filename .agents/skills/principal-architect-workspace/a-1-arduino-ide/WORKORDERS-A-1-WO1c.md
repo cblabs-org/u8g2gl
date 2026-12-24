@@ -56,3 +56,23 @@ Temporary files never in `/tmp`.
 
 Report: commits; the slot's size before and after; RAM and flash for all 18 envs before and after;
 every check's result; the debug facility chosen; anything unchecked or found outside the box.
+
+## Amendment 1 (PA, 2026-12-24), after reviewing `77bdac0c`
+
+The pool removal and the 20-byte slot are accepted. Two changes:
+
+1. **The no-pool message must be opt-in.** Task 2 asked for zero cost outside a debug build, and
+   the owner was told normal builds would not grow. `assert` is on in every Arduino build, which
+   is where the +76 to +140 B comes from. Add `U8G2GL_DEBUG`, off by default and documented in
+   `u8g2gl_config.h`: defined, a bind with no pool stops with the message; undefined, nothing is
+   compiled and the bind returns `false`. The host tests cover both. The docs (the header,
+   design_spec §16) say plainly that by default the only sign is the `false`, so check it. Leave
+   the subject's existing `assert` alone: that is M-2's.
+2. **Boundary widened: `scripts/footprint-attribute.mjs` and its tests.** Fix the header path A-1
+   WO3 moved, and the pool's name (`ui_binding_pool`), so it runs on a fresh checkout with no
+   copying. Remove the workaround from `RESULTS.md`.
+
+Then rebuild the 18 envs through the MCP and regenerate `RESULTS.md` and `footprint.json`. Expect no
+env's flash to be above its "before" figure; explain any that is. Update the ChangeLog line, re-run
+the suites the change touches (ctest both ways, the scripts' tests, host compile, the static checks)
+and the **whole** CLI suite, since it was not re-run after the lint fix.
