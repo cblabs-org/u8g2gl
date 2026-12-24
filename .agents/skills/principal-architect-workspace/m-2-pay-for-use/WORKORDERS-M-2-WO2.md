@@ -77,3 +77,26 @@ features, and that each feature's scenario still does.
 
 House rules: load `u8g2gl-standards` before writing code. Never push, merge, make other branches, flash
 a board or run `pio` in a shell. Commit on this branch only, checking it first. Delete your build output.
+
+## Amendment 1 (PA, 2026-12-24), after `e82c6a20`
+
+1. **Square frames: `drawFrame` everywhere at radius 0.** The owner accepted the visible change: a
+   square border in `draw_color="xor"` now has its four corner pixels. Colours 0 and 1 stay identical.
+   Update the xor tests to pin complete corners, and the five tests that name `drawRFrame`. ChangeLog
+   line. No other pixel may change.
+2. **Timers: keep the hook** (`tmp/wo2-timers.patch`). It saves 168 to 194 bytes of flash, under the
+   plan's 200-byte line, but also 4 to 8 bytes of RAM in every app without timers, and the owner ranks
+   RAM first. The PA waives the line for this hook only.
+3. **The whole screen descriptor goes to flash** (added by the owner). Everything that never changes
+   moves to a const descriptor: `objs`, `parents`, `obj_count`, the lifecycle functions, and the ring
+   and events with their enter and leave functions, in one table or two, whichever costs less. The
+   `u8g2gl_screen` in RAM keeps a pointer to it, `dirty` and `focus_pos`: 8 bytes on 32-bit, asserted
+   at compile time. Confirm in the map file that the descriptors really sit in flash on all three
+   boards. The Wasm bridge edits its screens live, so it keeps its own writable descriptor. Design item
+   1 otherwise stands: only a screen with a ring links the focus code.
+4. **The boundary widens** to every file that builds or reads a screen: tests, `test/xtensa`,
+   `examples`, and the docs that show one. ChangeLog: say what hand-written screens must change.
+5. The RAM stop condition is judged on the finished PR against `origin/main`: no build may rise. The
+   60-byte flash condition stands; if the descriptor alone breaks it, report the figures first.
+
+Order: timers, screen descriptor with focus, shapes, then footprint, versions, docs and every check.
