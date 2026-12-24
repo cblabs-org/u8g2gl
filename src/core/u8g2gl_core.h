@@ -112,8 +112,8 @@ void u8g2gl_set_resume_cb(u8g2gl_resume_cb_t cb, void* user_data);
 
 // --- Screen structure ---
 /**
- * @brief Everything about a screen that never changes: its arrays, its
- *        lifecycle functions and, when it has a focus ring, its input tables.
+ * @brief Everything about a screen that does not change as it runs: its arrays,
+ *        its lifecycle functions and, when it has a focus ring, its input tables.
  *
  * Generated code emits one per screen as a constant (§13.12), so it sits in
  * flash and the screen's RAM is only its u8g2gl_screen. A host that rebuilds a
@@ -148,6 +148,26 @@ struct u8g2gl_screen_desc {
  * };
  * u8g2gl_screen my_screen(my_screen_desc);
  * @endcode
+ *
+ * To change a screen's constant part at run time, point @ref desc at a copy in
+ * your own RAM. The runtime reads the description through this pointer each time
+ * and never assumes it is in flash. The copy must outlive its use.
+ *
+ * Do it only while the screen is not active: leaving a screen takes focus away
+ * and runs its deactivate_fn through the description it has then, so swapping
+ * under an active screen would leave the old one's focus and activation behind.
+ *
+ * @code
+ * static u8g2gl_screen_desc edited = *ui_screen_home.desc;
+ * edited.activate_fn = my_activate;
+ * u8g2gl_set_active_screen(nullptr);          // only if the screen is active
+ * ui_screen_home.desc = &edited;
+ * u8g2gl_set_active_screen(&ui_screen_home);
+ * @endcode
+ *
+ * The ring and events are one level further, in a copy of `*desc->input`.
+ * Changing objs alone does not make an object draw or tick: a generated
+ * tick_fn and render_fn name the generated arrays, so replace those too.
  */
 struct u8g2gl_screen {
     /**
@@ -159,7 +179,7 @@ struct u8g2gl_screen {
     /** @brief Refused: a temporary description would leave @ref desc dangling. */
     explicit u8g2gl_screen(const u8g2gl_screen_desc&& description) = delete;
 
-    const u8g2gl_screen_desc* desc;  ///< The constant part; never nullptr
+    const u8g2gl_screen_desc* desc;  ///< The constant part; never nullptr. Writable: see above
     bool dirty = false;              ///< Set when anything changed; gates the sendBuffer, not individual objects
     uint8_t focus_pos = U8G2GL_NO_FOCUS;  ///< Ring position holding focus, or U8G2GL_NO_FOCUS
 };

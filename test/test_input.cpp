@@ -31,6 +31,8 @@
  *              - focus_style applied on focus and undone pixel for pixel on
  *                losing it, with a property the element set itself surviving
  *                both; the §10 precedence fix for apply_style();
+ *              - a screen pointed at an edited copy of its constant
+ *                description, which itself cannot be written;
  *              - the button: inverted while focused, and an `invert`-styled
  *                button drawing what it drew before focus existed.
  */
@@ -40,6 +42,8 @@
 
 #include <array>
 #include <cstring>
+#include <type_traits>
+#include <utility>
 
 #include "widgets/button/u8g2gl_button.h"
 #include "core/u8g2gl_core.h"
@@ -204,6 +208,77 @@ struct three_buttons {
 };
 
 }  // namespace
+
+// --- A screen's constant part, replaced at run time ---
+
+namespace {
+
+// One screen as generated code declares it, every table a constant.
+u8g2gl_button s_first, s_second;
+u8g2gl_obj* const s_const_objs[] = {&s_first, &s_second};
+const uint8_t s_const_parents[] = {U8G2GL_NO_PARENT, U8G2GL_NO_PARENT};
+const u8g2gl_focus_stop s_const_ring[] = {{nullptr, 0}, {nullptr, 1}};
+int s_generated_activations = 0;
+int s_generated_deactivations = 0;
+int s_own_activations = 0;
+
+void generated_activate() { ++s_generated_activations; }
+void generated_deactivate() { ++s_generated_deactivations; }
+void own_activate() { ++s_own_activations; }
+
+constexpr u8g2gl_screen_input s_const_input(s_const_ring, 2, false);
+constexpr u8g2gl_screen_desc s_const_desc = {
+    s_const_objs, s_const_parents, 2, nullptr, generated_activate, generated_deactivate, nullptr, nullptr, &s_const_input,
+};
+u8g2gl_screen s_const_screen(s_const_desc);
+
+// Writing through the pointer does not compile; replacing the pointer does.
+using screen_ref = u8g2gl_screen&;
+static_assert(!std::is_assignable_v<decltype((std::declval<screen_ref>().desc->activate_fn)), void (*)()>);
+static_assert(!std::is_assignable_v<decltype((std::declval<screen_ref>().desc->input->ring)), const u8g2gl_focus_stop*>);
+static_assert(std::is_assignable_v<decltype((std::declval<screen_ref>().desc)), const u8g2gl_screen_desc*>);
+
+}  // namespace
+
+TEST_F(Input, AScreenPointedAtAnEditedCopyFollowsItsRingAndActivation) {
+    s_generated_activations = s_generated_deactivations = s_own_activations = 0;
+    u8g2gl_set_active_screen(&s_const_screen);
+    ASSERT_EQ(u8g2gl_get_focused(), &s_first);
+    ASSERT_EQ(s_generated_activations, 1);
+
+    // --- Step 1: Copy both levels into writable memory and edit them ---
+    const u8g2gl_focus_stop reversed[] = {{nullptr, 1}, {nullptr, 0}};
+    u8g2gl_screen_input input = *s_const_screen.desc->input;
+    input.ring = reversed;
+    input.ring_wrap = true;
+    u8g2gl_screen_desc desc = *s_const_screen.desc;
+    desc.input = &input;
+    desc.activate_fn = own_activate;
+
+    // --- Step 2: Swap while inactive; the old description is left properly ---
+    u8g2gl_set_active_screen(nullptr);
+    EXPECT_EQ(s_generated_deactivations, 1);
+    EXPECT_FALSE(s_first.is_focused());
+    s_const_screen.desc = &desc;
+    u8g2gl_set_active_screen(&s_const_screen);
+
+    // --- Step 3: Activation, order and wrap are the copy's ---
+    EXPECT_EQ(s_own_activations, 1);
+    EXPECT_EQ(s_generated_activations, 1);
+    EXPECT_EQ(u8g2gl_get_focused(), &s_second);
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_ENCODER_CW));
+    EXPECT_EQ(u8g2gl_get_focused(), &s_first);
+    EXPECT_TRUE(u8g2gl_dispatch(U8G2GL_EVENT_ENCODER_CW));  // unwrapped, this would stay
+    EXPECT_EQ(u8g2gl_get_focused(), &s_second);
+
+    // --- Step 4: The generated description is untouched, and can come back ---
+    u8g2gl_set_active_screen(nullptr);
+    s_const_screen.desc = &s_const_desc;
+    u8g2gl_set_active_screen(&s_const_screen);
+    EXPECT_EQ(u8g2gl_get_focused(), &s_first);
+    EXPECT_EQ(s_generated_activations, 2);
+    u8g2gl_set_active_screen(nullptr);
+}
 
 // --- Focus movement ---
 
