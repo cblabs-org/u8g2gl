@@ -13,6 +13,8 @@
  * - buildManifestRegistry, ManifestRegistry, ManifestRegistryInput,
  *   EffectiveManifest, ManifestOrigin (manifest-registry.ts)
  * - parseFrameworkManifests, ManifestText, FRAMEWORK_MANIFEST_PATH, frameworkHeader (framework-manifests.ts)
+ * - variantOf, widestVariantOf, variantSourceOf, handWrittenVariantOf,
+ *   baseVariantOf, unusedPropsOf, VariantHome, VariantInstance, WrittenAttributes (class-variant.ts)
  * - isHybrid, hasOwnClass, viewMembers, ViewMember, viewBaseClassName (hybrid.ts)
  */
 
@@ -33,4 +35,15 @@ export {
   frameworkHeader,
   type ManifestText,
 } from './framework-manifests.js';
+export {
+  variantOf,
+  widestVariantOf,
+  variantSourceOf,
+  handWrittenVariantOf,
+  baseVariantOf,
+  unusedPropsOf,
+  type VariantHome,
+  type VariantInstance,
+  type WrittenAttributes,
+} from './class-variant.js';
 export { isHybrid, hasOwnClass, viewMembers, viewBaseClassName, type ViewMember } from './hybrid.js';

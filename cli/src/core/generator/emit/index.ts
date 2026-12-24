@@ -240,7 +240,7 @@ export function emitProjectFiles(input: ProjectEmissionInput): ProjectEmission {
   // --- Step 2: Each layout + C++ widget's base class, in declaration order (§6.5) ---
   // Its author's header includes it, so it is written whether or not a screen
   // uses the widget.
-  const bases = emitViewBaseHeaders(input.manifests, stampFor, outputDirOf(input.project));
+  const bases = emitViewBaseHeaders(input.manifests, stampFor, outputDirOf(input.project), input.realised);
   diagnostics.push(...bases.diagnostics);
   files.push(...bases.files.map((file) => ({ path: file.path, content: file.content })));
 

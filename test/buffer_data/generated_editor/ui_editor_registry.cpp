@@ -19,7 +19,7 @@
 #include "widgets/button/u8g2gl_button.h"
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/glyph/u8g2gl_glyph.h"
-#include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 #include "widgets/log/u8g2gl_log.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
 #include "widgets/switch/u8g2gl_switch.h"
@@ -555,7 +555,7 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
     // overflow (enum)
     {"overflow",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            u8g2gl_label* self = static_cast<u8g2gl_label*>(obj);
+            u8g2gl_scroll_label* self = static_cast<u8g2gl_scroll_label*>(obj);
             if (u8g2gl_editor_is(value, "clip")) { self->set_overflow(U8G2GL_OVERFLOW_CLIP); return true; }
             if (u8g2gl_editor_is(value, "visible")) { self->set_overflow(U8G2GL_OVERFLOW_VISIBLE); return true; }
             return false;
@@ -564,28 +564,28 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
     // hidden (bool)
     {"hidden",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_label*>(obj)->set_hidden(value.boolean);
+            static_cast<u8g2gl_scroll_label*>(obj)->set_hidden(value.boolean);
             return true;
         },
         U8G2GL_EDITOR_BOOL},
     // disabled (bool)
     {"disabled",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_label*>(obj)->set_disabled(value.boolean);
+            static_cast<u8g2gl_scroll_label*>(obj)->set_disabled(value.boolean);
             return true;
         },
         U8G2GL_EDITOR_BOOL},
     // font (font)
     {"font",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_label*>(obj)->set_font(static_cast<const uint8_t*>(value.pointer));
+            static_cast<u8g2gl_scroll_label*>(obj)->set_font(static_cast<const uint8_t*>(value.pointer));
             return true;
         },
         U8G2GL_EDITOR_FONT},
     // draw_color (color)
     {"draw_color",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            u8g2gl_label* self = static_cast<u8g2gl_label*>(obj);
+            u8g2gl_scroll_label* self = static_cast<u8g2gl_scroll_label*>(obj);
             if (u8g2gl_editor_is(value, "0")) { self->set_draw_color(U8G2GL_COLOR_0); return true; }
             if (u8g2gl_editor_is(value, "1")) { self->set_draw_color(U8G2GL_COLOR_1); return true; }
             if (u8g2gl_editor_is(value, "xor")) { self->set_draw_color(U8G2GL_COLOR_XOR); return true; }
@@ -595,35 +595,35 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
     // invert (bool)
     {"invert",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_label*>(obj)->set_invert(value.boolean);
+            static_cast<u8g2gl_scroll_label*>(obj)->set_invert(value.boolean);
             return true;
         },
         U8G2GL_EDITOR_BOOL},
     // padding (int)
     {"padding",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_label*>(obj)->set_padding(value.integer);
+            static_cast<u8g2gl_scroll_label*>(obj)->set_padding(value.integer);
             return true;
         },
         U8G2GL_EDITOR_INT},
     // border (bool)
     {"border",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_label*>(obj)->set_border(value.boolean);
+            static_cast<u8g2gl_scroll_label*>(obj)->set_border(value.boolean);
             return true;
         },
         U8G2GL_EDITOR_BOOL},
     // radius (int)
     {"radius",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_label*>(obj)->set_radius(value.integer);
+            static_cast<u8g2gl_scroll_label*>(obj)->set_radius(value.integer);
             return true;
         },
         U8G2GL_EDITOR_INT},
     // align (enum)
     {"align",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            u8g2gl_label* self = static_cast<u8g2gl_label*>(obj);
+            u8g2gl_scroll_label* self = static_cast<u8g2gl_scroll_label*>(obj);
             if (u8g2gl_editor_is(value, "left")) { self->set_align(U8G2GL_ALIGN_LEFT); return true; }
             if (u8g2gl_editor_is(value, "center")) { self->set_align(U8G2GL_ALIGN_CENTER); return true; }
             if (u8g2gl_editor_is(value, "right")) { self->set_align(U8G2GL_ALIGN_RIGHT); return true; }
@@ -633,7 +633,7 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
     // valign (enum)
     {"valign",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            u8g2gl_label* self = static_cast<u8g2gl_label*>(obj);
+            u8g2gl_scroll_label* self = static_cast<u8g2gl_scroll_label*>(obj);
             if (u8g2gl_editor_is(value, "top")) { self->set_valign(U8G2GL_VALIGN_TOP); return true; }
             if (u8g2gl_editor_is(value, "center")) { self->set_valign(U8G2GL_VALIGN_CENTER); return true; }
             if (u8g2gl_editor_is(value, "bottom")) { self->set_valign(U8G2GL_VALIGN_BOTTOM); return true; }
@@ -643,7 +643,7 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
     // font_mode (enum)
     {"font_mode",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            u8g2gl_label* self = static_cast<u8g2gl_label*>(obj);
+            u8g2gl_scroll_label* self = static_cast<u8g2gl_scroll_label*>(obj);
             if (u8g2gl_editor_is(value, "solid")) { self->set_font_mode(U8G2GL_FONT_MODE_SOLID); return true; }
             if (u8g2gl_editor_is(value, "transparent")) { self->set_font_mode(U8G2GL_FONT_MODE_TRANSPARENT); return true; }
             return false;
@@ -652,7 +652,7 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
     // bitmap_mode (enum)
     {"bitmap_mode",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            u8g2gl_label* self = static_cast<u8g2gl_label*>(obj);
+            u8g2gl_scroll_label* self = static_cast<u8g2gl_scroll_label*>(obj);
             if (u8g2gl_editor_is(value, "solid")) { self->set_bitmap_mode(U8G2GL_BITMAP_MODE_SOLID); return true; }
             if (u8g2gl_editor_is(value, "transparent")) { self->set_bitmap_mode(U8G2GL_BITMAP_MODE_TRANSPARENT); return true; }
             return false;
@@ -661,14 +661,14 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
     // text (string)
     {"text",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_label*>(obj)->set_text(value.text);
+            static_cast<u8g2gl_scroll_label*>(obj)->set_text(value.text);
             return true;
         },
         U8G2GL_EDITOR_STRING},
     // long_mode (enum)
     {"long_mode",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            u8g2gl_label* self = static_cast<u8g2gl_label*>(obj);
+            u8g2gl_scroll_label* self = static_cast<u8g2gl_scroll_label*>(obj);
             if (u8g2gl_editor_is(value, "clip")) { self->set_long_mode(U8G2GL_LONG_CLIP); return true; }
             if (u8g2gl_editor_is(value, "dots")) { self->set_long_mode(U8G2GL_LONG_DOTS); return true; }
             if (u8g2gl_editor_is(value, "scroll")) { self->set_long_mode(U8G2GL_LONG_SCROLL); return true; }
@@ -679,21 +679,21 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
     // scroll_px_per_sec (int)
     {"scroll_px_per_sec",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_label*>(obj)->set_scroll_px_per_sec(value.integer);
+            static_cast<u8g2gl_scroll_label*>(obj)->set_scroll_px_per_sec(value.integer);
             return true;
         },
         U8G2GL_EDITOR_INT},
     // initial_delay_ms (int)
     {"initial_delay_ms",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_label*>(obj)->set_initial_delay_ms(value.integer);
+            static_cast<u8g2gl_scroll_label*>(obj)->set_initial_delay_ms(value.integer);
             return true;
         },
         U8G2GL_EDITOR_INT},
     // static_dwell_ms (int)
     {"static_dwell_ms",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_label*>(obj)->set_static_dwell_ms(value.integer);
+            static_cast<u8g2gl_scroll_label*>(obj)->set_static_dwell_ms(value.integer);
             return true;
         },
         U8G2GL_EDITOR_INT},
@@ -703,14 +703,14 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_label_bindings[] = {
     {"bind_x",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
             if (fmt != nullptr) { return false; }
-            return static_cast<u8g2gl_label*>(obj)->bind_x(static_cast<u8g2gl_subject_int_base*>(subject), origin);
+            return static_cast<u8g2gl_scroll_label*>(obj)->bind_x(static_cast<u8g2gl_subject_int_base*>(subject), origin);
         },
         U8G2GL_SUBJECT_INT},
     // bind_y (int subject)
     {"bind_y",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
             if (fmt != nullptr) { return false; }
-            return static_cast<u8g2gl_label*>(obj)->bind_y(static_cast<u8g2gl_subject_int_base*>(subject), origin);
+            return static_cast<u8g2gl_scroll_label*>(obj)->bind_y(static_cast<u8g2gl_subject_int_base*>(subject), origin);
         },
         U8G2GL_SUBJECT_INT},
     // bind_width (int subject)
@@ -718,7 +718,7 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_label_bindings[] = {
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
             if (origin != 0) { return false; }
             if (fmt != nullptr) { return false; }
-            return static_cast<u8g2gl_label*>(obj)->bind_width(static_cast<u8g2gl_subject_int_base*>(subject));
+            return static_cast<u8g2gl_scroll_label*>(obj)->bind_width(static_cast<u8g2gl_subject_int_base*>(subject));
         },
         U8G2GL_SUBJECT_INT},
     // bind_height (int subject)
@@ -726,14 +726,14 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_label_bindings[] = {
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
             if (origin != 0) { return false; }
             if (fmt != nullptr) { return false; }
-            return static_cast<u8g2gl_label*>(obj)->bind_height(static_cast<u8g2gl_subject_int_base*>(subject));
+            return static_cast<u8g2gl_scroll_label*>(obj)->bind_height(static_cast<u8g2gl_subject_int_base*>(subject));
         },
         U8G2GL_SUBJECT_INT},
     // bind_text (string subject)
     {"bind_text",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
             if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_label*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
+            return u8g2gl_editor_bind_call(static_cast<u8g2gl_scroll_label*>(obj), static_cast<u8g2gl_subject_string_base*>(subject), fmt,
                 [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
                 [](auto* s, auto* sub) { return s->bind_text(sub); });
         },
@@ -742,7 +742,7 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_label_bindings[] = {
     {"bind_text",
         [](u8g2gl_obj* obj, void* subject, const char* fmt, int16_t origin) -> bool {
             if (origin != 0) { return false; }
-            return u8g2gl_editor_bind_call(static_cast<u8g2gl_label*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
+            return u8g2gl_editor_bind_call(static_cast<u8g2gl_scroll_label*>(obj), static_cast<u8g2gl_subject_int_base*>(subject), fmt,
                 [](auto* s, auto* sub, const char* f) -> decltype(s->bind_text(sub, f)) { return s->bind_text(sub, f); },
                 [](auto* s, auto* sub) { return s->bind_text(sub); });
         },
@@ -1835,13 +1835,13 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         sizeof(u8g2gl_glyph), alignof(u8g2gl_glyph), 16, 5, 0, 0},
     // u8g2gl_label
     {"u8g2gl_label",
-        [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_label(); },
-        [](u8g2gl_obj* obj, int16_t x, int16_t y, int16_t w, int16_t h) { static_cast<u8g2gl_label*>(obj)->set_coords(x, y, w, h); },
+        [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_scroll_label(); },
+        [](u8g2gl_obj* obj, int16_t x, int16_t y, int16_t w, int16_t h) { static_cast<u8g2gl_scroll_label*>(obj)->set_coords(x, y, w, h); },
         ui_editor_u8g2gl_label_properties,
         ui_editor_u8g2gl_label_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_label), alignof(u8g2gl_label), 18, 6, 0, 0},
+        sizeof(u8g2gl_scroll_label), alignof(u8g2gl_scroll_label), 18, 6, 0, 0},
     // u8g2gl_log
     {"u8g2gl_log",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_log(); },

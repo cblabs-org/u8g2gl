@@ -136,7 +136,7 @@ import {
   staticChildCalls,
   styleOverridesOf,
   typed,
-  writtenProperties,
+  usedProperties,
   type FlagComparison,
   type InitStep,
   type Placement,
@@ -332,7 +332,7 @@ function geometryLine(object: RealisedElement, placement: Placement): string | u
 // (§13.7 "set properties"), then each static child as its access call; which
 // props and calls those are is screen-model.ts's answer.
 function propertyLines(object: RealisedElement, placement: Placement): string[] {
-  const setters = writtenProperties(placement).map(
+  const setters = usedProperties(placement).map(
     ({ prop, literal }) => `    ${cpp(object)}.${prop.setter ?? ''}(${cppValue(prop, literal)});`,
   );
   // Static children (§6.5) after the setters, one access call each in
@@ -726,7 +726,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
   const hasObjects = objects.length > 0;
 
   // --- Step 2: The includes this unit needs, sorted (§13.9) ---
-  const includes = objects.map((object) => classInclude(placed(object).manifest, input.outputDir));
+  const includes = objects.map((object) => classInclude(placed(object).manifest, input.outputDir, placed(object).variant));
   if (realised.drawOrder.some((step) => step.kind === 'draw_calls')) {
     includes.push(DRAW_HEADER, COORD_HEADER);
   }
@@ -738,7 +738,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
   // --- Step 3: Each part of the unit, in §13.12's order ---
   const declarations = objects.map((object) => {
     const placement = placed(object);
-    return `static ${classOf(placement.manifest).name} ${cpp(object)};  // ${describeObject(object, objects, placement)}`;
+    return `static ${classOf(placement.manifest, placement.variant).name} ${cpp(object)};  // ${describeObject(object, objects, placement)}`;
   });
   const drawnOnly = realised.drawOrder
     .filter((step) => step.kind === 'draw_calls')

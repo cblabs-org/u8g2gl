@@ -51,7 +51,19 @@
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../schema/diagnostic.js';
 import type { BindDef, PropDef, WidgetManifest } from '../../schema/widget-manifest.js';
-import { isHybrid, viewBaseClassName, viewMembers, type ManifestRegistry, type ViewMember } from '../../manifest/index.js';
+import {
+  baseVariantOf,
+  isHybrid,
+  variantOf,
+  variantSourceOf,
+  viewBaseClassName,
+  viewMembers,
+  widestVariantOf,
+  type ManifestRegistry,
+  type VariantInstance,
+  type ViewMember,
+} from '../../manifest/index.js';
+import { walkRealised, type RealisedScreen } from '../../realise/index.js';
 import { classInclude, classOf } from './screen-model.js';
 import { includeBlock, section } from './unit.js';
 
@@ -83,7 +95,8 @@ function memberClass(
   if (manifest === undefined) {
     throw new Error(`<${member.tag}> '${member.name}' has no manifest; viewMembers() lists only known tags.`);
   }
-  return { name: classOf(manifest).name, include: classInclude(manifest, outputDir) };
+  const variant = variantOf(manifest, member.written);
+  return { name: classOf(manifest, variant).name, include: classInclude(manifest, outputDir, variant) };
 }
 
 /** One `<bind prop="x">`, with the prop whose setter its observer calls. */
@@ -177,14 +190,33 @@ function collision(manifest: WidgetManifest, base: string): Diagnostic {
 //   manifests — the registry, for each member's class and the base's header
 //   stamp     — the header stamp, already rendered for the manifest's file
 //   outputDir — the directory the header is written to, for its includes
-function headerFor(manifest: WidgetManifest, manifests: ManifestRegistry, stamp: string, outputDir: string): string {
+//   instances — every element the screens use, which decide the base's variant
+function headerFor(
+  manifest: WidgetManifest,
+  manifests: ManifestRegistry,
+  stamp: string,
+  outputDir: string,
+  instances: readonly VariantInstance[],
+): string {
   // --- Step 1: The class it extends, and each member's class ---
   const base = viewBaseClassName(manifest.name);
   const extended = manifests.get(manifest.extends ?? '');
   if (extended === undefined) {
     throw new Error(`<${manifest.name}> extends '${manifest.extends ?? ''}', which the registry refuses.`);
   }
-  const baseClass = { name: classOf(extended).name, include: classInclude(extended, outputDir) };
+  // Only a base that is itself the framework element takes a variant: a base
+  // that is another widget is that widget's class, and its own header chose.
+  const effective = manifests.get(manifest.name);
+  const direct = effective !== undefined && variantSourceOf(effective, manifests) === extended;
+  const variant = direct ? baseVariantOf(effective, manifests, instances) : undefined;
+  const baseClass = { name: classOf(extended, variant).name, include: classInclude(extended, outputDir, variant) };
+  // The editor compiles this same header, and there the base must be able to
+  // take any value; the firmware's base stays the one its screens need.
+  const widest = direct ? widestVariantOf(extended) : undefined;
+  const editorBase =
+    widest === undefined || widest === variant
+      ? undefined
+      : { name: classOf(extended, widest).name, include: classInclude(extended, outputDir, widest) };
   const members = viewMembers(manifest, manifests).map((member) => ({ member, cls: memberClass(member, manifests, outputDir) }));
   const bound = propBindings(manifest);
   const guard = `${base.toUpperCase()}_HPP`;
@@ -194,6 +226,9 @@ function headerFor(manifest: WidgetManifest, manifests: ManifestRegistry, stamp:
   const lines: string[] = [stamp.trimEnd(), '', `#ifndef ${guard}`, `#define ${guard}`, ''];
   const subjectInclude = bound.length > 0 ? ['#include "binding/u8g2gl_subject.h"'] : [];
   lines.push(includeBlock([baseClass.include, ...members.map(({ cls }) => cls.include), ...subjectInclude]), '');
+  if (editorBase !== undefined) {
+    lines.push('#ifdef U8G2GL_EDITOR', editorBase.include, '#endif', '');
+  }
   if (bound.length > 0) {
     lines.push(
       `class ${manifest.name};  // The class its bindings call; it derives from ${base}`,
@@ -208,7 +243,16 @@ function headerFor(manifest: WidgetManifest, manifests: ManifestRegistry, stamp:
     '// through the member of the same name, never by a lookup ([D-6]). Rewritten on',
     '// every build: an element added to the <view> is a member at once, and one',
     '// renamed or removed fails the C++ build where the class uses it.',
-    `class ${base} : public ${baseClass.name} {`,
+    ...(editorBase === undefined
+      ? [`class ${base} : public ${baseClass.name} {`]
+      : [
+          '#ifdef U8G2GL_EDITOR',
+          '// The designer sets any value while it runs, so its base has every setter.',
+          `class ${base} : public ${editorBase.name} {`,
+          '#else',
+          `class ${base} : public ${baseClass.name} {`,
+          '#endif',
+        ]),
     'public:',
     '    /**',
     "     * @brief Hand the widget its <view>'s elements. Generated init calls this",
@@ -267,6 +311,9 @@ function headerFor(manifest: WidgetManifest, manifests: ManifestRegistry, stamp:
  * @param outputDir The project's output directory, which the headers are
  *                  written to: a project class a header names is included
  *                  by its path relative to it (A-1 WO3).
+ * @param realised  The project's realised screens: a widget extending an
+ *                  element with more than one class has the base its instances
+ *                  need (class-variant.ts).
  * @return One header per hybrid, in declaration order, and a
  *         `U8G2GL_GENERATED_NAME_COLLISION` for each whose base class name is
  *         another element's tag (that hybrid then gets no header).
@@ -275,9 +322,14 @@ export function emitViewBaseHeaders(
   manifests: ManifestRegistry,
   stampFor: (source: string) => string,
   outputDir: string,
+  realised: readonly RealisedScreen[],
 ): { readonly files: readonly ViewBaseFile[]; readonly diagnostics: readonly Diagnostic[] } {
   const files: ViewBaseFile[] = [];
   const diagnostics: Diagnostic[] = [];
+  const instances: VariantInstance[] = [];
+  for (const screen of realised) {
+    walkRealised(screen.elements, ({ element }) => instances.push({ tag: element.node.tag, written: element.source.attributes }));
+  }
   for (const manifest of manifests.declaredComposites) {
     // Only the project's own: a framework element's C++ ships with the runtime.
     if (!isHybrid(manifest) || manifests.get(manifest.name)?.origin !== 'project') continue;
@@ -287,7 +339,7 @@ export function emitViewBaseHeaders(
       continue;
     }
     const source = manifest.loc?.file ?? `widgets/${manifest.name}/${manifest.name}.xml`;
-    files.push({ path: viewBasePath(manifest.name), content: headerFor(manifest, manifests, stampFor(source), outputDir) });
+    files.push({ path: viewBasePath(manifest.name), content: headerFor(manifest, manifests, stampFor(source), outputDir, instances) });
   }
   return { files, diagnostics };
 }

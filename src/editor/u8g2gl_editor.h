@@ -93,6 +93,7 @@
  *
  *     For generated code:
  *     - u8g2gl_editor_bind_call():     Pass a format only where the runtime takes one
+ *     - u8g2gl_editor_call_if_a():     Call a setter only a derived class has, where the object is one
  *     - u8g2gl_editor_row_call():      Call a data access method, reading a bool return
  *     - ui_editor_registry():          Defined by the generated registry unit
  */
@@ -641,6 +642,31 @@ bool u8g2gl_editor_bind_call(Self* self, Subject* subject, const char* fmt, With
             return false;
         }
         return without_fmt(self, subject);
+    }
+}
+
+/**
+ * @brief Call a setter only some classes of an element have, where this one is
+ *        such a class.
+ *
+ * A hand-written widget extending `u8g2gl_label` derives from the plain label
+ * or the scrolling one, and its manifest does not say which, so the generated
+ * thunk asks the compiler. A widget on the plain label refuses the value.
+ *
+ * @tparam Needs The class declaring the setter, e.g. `u8g2gl_scroll_label`.
+ * @param self   The object.
+ * @param call   Generic callable `(self)` making the setter call.
+ * @return Whether the call was made.
+ */
+template <typename Needs, typename Self, typename Call>
+bool u8g2gl_editor_call_if_a(Self* self, Call call) {
+    if constexpr (std::is_base_of_v<Needs, Self>) {
+        call(self);
+        return true;
+    } else {
+        (void)self;
+        (void)call;
+        return false;
     }
 }
 

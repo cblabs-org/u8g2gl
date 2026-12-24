@@ -7,13 +7,14 @@
 #include "ui.hpp"
 
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static u8g2gl_label ui_obj_top;  // 0
 static u8g2gl_label ui_obj_middle;  // 1
 static u8g2gl_label ui_obj_bottom;  // 2
 static u8g2gl_label ui_obj_unset;  // 3
-static u8g2gl_label ui_obj_marquee;  // 4
+static u8g2gl_scroll_label ui_obj_marquee;  // 4
 static u8g2gl_label ui_obj_styled;  // 5
 static u8g2gl_label ui_obj_own;  // 6
 static u8g2gl_label ui_obj_overridden;  // 7
@@ -23,7 +24,7 @@ u8g2gl_label& ui_valign_top = ui_obj_top;
 u8g2gl_label& ui_valign_middle = ui_obj_middle;
 u8g2gl_label& ui_valign_bottom = ui_obj_bottom;
 u8g2gl_label& ui_valign_unset = ui_obj_unset;
-u8g2gl_label& ui_valign_marquee = ui_obj_marquee;
+u8g2gl_scroll_label& ui_valign_marquee = ui_obj_marquee;
 u8g2gl_label& ui_valign_styled = ui_obj_styled;
 u8g2gl_label& ui_valign_own = ui_obj_own;
 u8g2gl_label& ui_valign_overridden = ui_obj_overridden;

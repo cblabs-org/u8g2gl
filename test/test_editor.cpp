@@ -37,6 +37,7 @@
 #include "draw/u8g2gl_draw.h"
 #include "editor/u8g2gl_editor.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 #include "binding/u8g2gl_subject.h"
 
 namespace {
@@ -321,9 +322,10 @@ TEST(EditorRegistry, CoversEveryClassedAndDrawingManifestAndNoComposite) {
     EXPECT_EQ(log->buffers[0].factors[0].value, 21);
     EXPECT_STREQ(log->buffers[0].factors[1].prop, "rows");
     EXPECT_EQ(log->buffers[0].factors[1].value, 8);
-    // Every class's storage needs are the class's own.
-    EXPECT_EQ(u8g2gl_editor_find_class(registry, "u8g2gl_label")->size, sizeof(u8g2gl_label));
-    EXPECT_EQ(u8g2gl_editor_find_class(registry, "u8g2gl_label")->align, alignof(u8g2gl_label));
+    // Every class's storage needs are the class's own; a label's are the
+    // scrolling class's, which the editor always builds.
+    EXPECT_EQ(u8g2gl_editor_find_class(registry, "u8g2gl_label")->size, sizeof(u8g2gl_scroll_label));
+    EXPECT_EQ(u8g2gl_editor_find_class(registry, "u8g2gl_label")->align, alignof(u8g2gl_scroll_label));
 }
 
 // --- Refusals: a host mistake is false, never a wild cast ---

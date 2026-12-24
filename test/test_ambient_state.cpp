@@ -41,6 +41,7 @@
 #include "widgets/clock/u8g2gl_clock.h"
 #include "core/u8g2gl_core.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 #include "widgets/xbm/u8g2gl_xbm.h"
 
 namespace {
@@ -348,7 +349,7 @@ TEST(AmbientState, CallerStateComesBackAfterRender) {
 
 // --- The marquee's blocked-loop repaint: caller's state kept, same pixels ---
 TEST(AmbientState, MarqueeRepaintKeepsCallerStateAndMatchesRender) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_coords(4, 4, 30, 16);
     label.set_font(u8g2_font_6x10_tf);
     label.set_text("A marquee wider than its label");

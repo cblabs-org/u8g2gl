@@ -43,7 +43,13 @@
  *              instance (§9.7) — are read the same way, `bytes` kept as
  *              written for the schema pass to resolve.
  *
+ *              A framework manifest may also declare a `<variant>`: a second
+ *              class the element compiles to. It is read only for the names the
+ *              caller says are the framework's; in a project's widget it is
+ *              an unknown element, so it is no part of the schema.
+ *
  * Exports:
+ * - ManifestParseOptions: ParseOptions, and which manifests may declare a `<variant>`
  * - parseWidgetManifest: Transform a parsed RawXmlElement into a WidgetManifest model
  * - parseWidgetManifestFile: Parse a raw XML string into a ParseResult<WidgetManifest>
  */
@@ -52,6 +58,7 @@ import {
   PALETTE_METADATA_KEYS,
   type ApiBlock,
   type BindDef,
+  type ClassVariant,
   type ElementArgDef,
   type ElementDef,
   type EventDef,
@@ -106,7 +113,7 @@ export function parseWidgetManifest(
   root: RawXmlElement,
   filename: string,
   diagnostics: Diagnostic[],
-  options?: ParseOptions,
+  options?: ManifestParseOptions,
 ): WidgetManifest | undefined {
   if (root.name === 'component') {
     // Named hard error, not a generic "unexpected root" — §15.4 requires the
@@ -153,6 +160,7 @@ export function parseWidgetManifest(
   const events: EventDef[] = [];
   const data: WidgetData[] = [];
   const buffers: WidgetBuffer[] = [];
+  const variants: ClassVariant[] = [];
 
   // A composite's own `<api>` props are template parameters (§6.4, §13.6):
   // expansion substitutes them into the `<view>`, and the container is a plain
@@ -299,6 +307,8 @@ export function parseWidgetManifest(
         data.push(parseData(child, filename, diagnostics));
       } else if (child.name === 'buffer') {
         buffers.push(parseBuffer(child, filename, diagnostics));
+      } else if (child.name === 'variant' && options?.mayDeclareVariants?.(name) === true) {
+        variants.push(parseVariant(child, filename, diagnostics));
       } else {
         diagnostics.push({
           code: DIAGNOSTIC_CODES.MALFORMED_XML,
@@ -320,6 +330,7 @@ export function parseWidgetManifest(
     events,
     data,
     buffers,
+    ...(variants.length > 0 ? { variants } : {}),
     ...(apiEl ? parsePaletteMetadata(apiEl) : {}),
     ...(apiEl ? parseIcon(apiEl) : {}),
     loc: apiEl?.loc,
@@ -372,6 +383,42 @@ export function parseWidgetManifest(
     api: apiBlock,
     view,
     loc: root.loc,
+  };
+}
+
+/** What parsing a widget manifest may be told. */
+export interface ManifestParseOptions extends ParseOptions {
+  /**
+   * Whether a manifest of this name may declare `<variant>`: the framework's
+   * own may. A loader answers yes for a framework name in a project too, so a
+   * copied framework manifest is refused for shadowing the real one, which is
+   * what is wrong with it. Absent, none may, and `<variant>` is an unknown
+   * element, as in every project manifest that can load.
+   */
+  readonly mayDeclareVariants?: (name: string) => boolean;
+}
+
+/** The attributes a `<variant>` reads. */
+const VARIANT_ATTRIBUTES = ['class', 'when', 'values', 'props'] as const;
+
+// parseVariant
+// One `<variant>` of a framework manifest: the class, the prop and values that
+// choose it, and the props only it has.
+//   el          — the `<variant>` element
+//   filename    — for diagnostics
+//   diagnostics — collector
+function parseVariant(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): ClassVariant {
+  unknownAttributes(el, VARIANT_ATTRIBUTES, filename, diagnostics);
+  const names = (text: string | undefined): string[] =>
+    (text ?? '')
+      .split(',')
+      .map((name) => name.trim())
+      .filter((name) => name !== '');
+  return {
+    className: requireAttribute(el, 'class', filename, diagnostics)?.value ?? '',
+    when: requireAttribute(el, 'when', filename, diagnostics)?.value ?? '',
+    values: names(requireAttribute(el, 'values', filename, diagnostics)?.value),
+    props: names(getAttributeValue(el, 'props')),
   };
 }
 
@@ -571,7 +618,7 @@ function parseIcon(apiEl: RawXmlElement): Pick<ApiBlock, 'icon' | 'iconLoc'> {
 export function parseWidgetManifestFile(
   xml: string,
   filename: string,
-  options?: ParseOptions,
+  options?: ManifestParseOptions,
 ): ParseResult<WidgetManifest> {
   const rawDoc = tokenizeXml(xml, filename);
   const diagnostics = [...rawDoc.diagnostics];

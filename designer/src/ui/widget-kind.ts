@@ -25,7 +25,7 @@
  * - memberDeclarations(): A layout + C++ widget's members, as its class declares them
  */
 
-import { isHybrid, viewMembers, type ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
+import { isHybrid, variantOf, viewMembers, type ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
 import type { WidgetManifest } from '@u8g2gl/core/schema/widget-manifest.js';
 import { classOf } from '@u8g2gl/core/generator/emit/screen-model.js';
 
@@ -89,7 +89,7 @@ export function memberDeclarations(declared: WidgetManifest | undefined, manifes
   if (declared === undefined || manifests === undefined || !isHybrid(declared)) return declarations;
   for (const member of viewMembers(declared, manifests)) {
     const manifest = manifests.get(member.tag);
-    if (manifest !== undefined) declarations.set(member.name, `${classOf(manifest).name}* ${member.name}`);
+    if (manifest !== undefined) declarations.set(member.name, `${classOf(manifest, variantOf(manifest, member.written)).name}* ${member.name}`);
   }
   return declarations;
 }

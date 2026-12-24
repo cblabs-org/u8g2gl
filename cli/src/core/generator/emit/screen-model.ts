@@ -45,6 +45,7 @@
  * - rectangleSetterOf():  The setter a manifest's four rectangle axes share
  * - rectangleOf():        The one rectangle-setter call an object makes
  * - writtenProperties():  The setter props the author wrote, in manifest order
+ * - usedProperties():     Those of them the object's class has a setter for
  * - styleOverridesOf():   An element's `style_*` overrides, resolved to props
  * - flagComparison():     A directive's method, comparison, ref and flag
  * - StaticCall, staticChildCalls(): An object's static children (§6.5), as access calls
@@ -62,7 +63,7 @@
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../schema/diagnostic.js';
 import type { SourceLocation } from '../../schema/source-location.js';
-import type { ElementArgDef, PropDef } from '../../schema/widget-manifest.js';
+import type { ClassVariant, ElementArgDef, PropDef } from '../../schema/widget-manifest.js';
 import { isStyleAttribute } from '../../schema/globals.js';
 import { FLAG_COMPARISONS, namedStyles, staticChildrenOf, type EventChild, type WidgetNode } from '../../schema/widget-node.js';
 import { eventsOf } from '../../schema/input-model.js';
@@ -71,6 +72,8 @@ import {
   frameworkHeader,
   isHybrid,
   ROOT_CLASS_MANIFEST,
+  unusedPropsOf,
+  variantOf,
   viewMembers,
   type EffectiveManifest,
   type ManifestRegistry,
@@ -99,6 +102,10 @@ import { absoluteElement, childOrigin, DISPLAY_ORIGIN, POSITION_BINDINGS, type O
 /** One element, placed: its manifest and its resolved model in device coordinates. */
 export interface Placement {
   readonly manifest: EffectiveManifest;
+  /** The variant the firmware's object is, when its manifest's own class is not enough (class-variant.ts). */
+  readonly variant: ClassVariant | undefined;
+  /** The props it may write that its firmware class has no setter for. */
+  readonly unused: ReadonlySet<string>;
   readonly absolute: ResolvedElement;
   /**
    * The absolute corner of the element's container — the display's for a
@@ -278,7 +285,16 @@ function placeAll(
       );
     }
     const absolute = absoluteElement(resolved, origin);
-    placements.set(element, { manifest, absolute, origin });
+    // Chosen from the element as written: a `$prop` is a value the member type
+    // in a widget's generated base cannot know.
+    const written = element.element.source.attributes;
+    placements.set(element, {
+      manifest,
+      variant: variantOf(manifest, written),
+      unused: unusedPropsOf(manifest, manifests, written),
+      absolute,
+      origin,
+    });
     placeAll(element.children, childOrigin(absolute), byNode, manifests, placements);
   }
 }
@@ -358,14 +374,19 @@ export function originContainer(
  * which derives from the generated `<tag>_view` (§6.5). The header that
  * declares it is {@link classInclude}'s.
  *
+ * A framework element with more than one class is the variant given: an
+ * object's {@link Placement} has the firmware's. Without one the answer is the
+ * tag, which is also how a scene names any of its classes.
+ *
  * @param manifest The element's effective manifest.
+ * @param variant  The variant chosen for it, if any (class-variant.ts).
  * @return The class name.
  */
-export function classOf(manifest: EffectiveManifest): { readonly name: string } {
+export function classOf(manifest: EffectiveManifest, variant?: ClassVariant): { readonly name: string } {
   if (manifest.declared.view !== undefined && !isHybrid(manifest.declared)) {
     return { name: ROOT_CLASS_MANIFEST };
   }
-  return { name: manifest.name };
+  return { name: variant?.className ?? manifest.name };
 }
 
 /**
@@ -383,14 +404,15 @@ export function classOf(manifest: EffectiveManifest): { readonly name: string } 
  * @param manifest The element's effective manifest.
  * @param fromDir  The project-relative directory the generated file is
  *                 written to: the output directory, or the editor target's.
+ * @param variant  The variant chosen for it, if any, as for {@link classOf}.
  * @return The include line.
  */
-export function classInclude(manifest: EffectiveManifest, fromDir: string): string {
+export function classInclude(manifest: EffectiveManifest, fromDir: string, variant?: ClassVariant): string {
   if (manifest.declared.view !== undefined && !isHybrid(manifest.declared)) {
     return `#include "${ROOT_CLASS_HEADER}"`;
   }
   return manifest.origin === 'framework'
-    ? `#include "${frameworkHeader(manifest.declared)}"`
+    ? `#include "${frameworkHeader(manifest.declared, variant?.className)}"`
     : `#include "${relativePath(fromDir, classHeaderPath(manifest.name, manifest.declared.loc?.file))}"`;
 }
 
@@ -497,6 +519,19 @@ export function writtenProperties(placement: Placement): readonly WrittenPropert
     }
   }
   return written;
+}
+
+/**
+ * @brief The written properties the firmware sets: {@link writtenProperties}
+ *        less those the object's class has no setter for, such as a scroll
+ *        speed on a label that does not scroll. The scene keeps them all, so
+ *        turning scrolling on in the designer finds the speed already set.
+ *
+ * @param placement The object's manifest and device-space model.
+ * @return Each property to set, in manifest order.
+ */
+export function usedProperties(placement: Placement): readonly WrittenProperty[] {
+  return writtenProperties(placement).filter(({ prop }) => !placement.unused.has(prop.name));
 }
 
 /**
@@ -688,7 +723,7 @@ export function elementHandles(screen: RealisedScreen, manifests: ManifestRegist
     }
     return {
       identifier: elementHandleIdentifier(screen.screen.name, element.identifier),
-      className: classOf(manifest).name,
+      className: classOf(manifest, variantOf(manifest, element.element.source.attributes)).name,
       object: objectIdentifier(element.identifier),
       element,
     };

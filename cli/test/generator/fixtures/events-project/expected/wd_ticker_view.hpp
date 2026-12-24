@@ -9,6 +9,7 @@
 
 #include "core/u8g2gl_obj.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 
 // --- <wd_ticker>'s <view>, as members (design_spec §6.5) ---
 // The base class of the layout + C++ widget <wd_ticker>: its class,
@@ -27,7 +28,7 @@ public:
      */
     void u8g2gl_attach_view(
         u8g2gl_obj* frame,
-        u8g2gl_label* message,
+        u8g2gl_scroll_label* message,
         u8g2gl_label* marker) {
         this->frame = frame;
         this->message = message;
@@ -39,7 +40,7 @@ protected:
     // before any setter is called; on_view_ready() is the first hook at which
     // every element is also configured.
     u8g2gl_obj* frame = nullptr;  // <u8g2gl_obj name="frame">, line 10
-    u8g2gl_label* message = nullptr;  // <u8g2gl_label name="message">, line 11
+    u8g2gl_scroll_label* message = nullptr;  // <u8g2gl_label name="message">, line 11
     u8g2gl_label* marker = nullptr;  // <u8g2gl_label name="marker">, line 15
 };
 

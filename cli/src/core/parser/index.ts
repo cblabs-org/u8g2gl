@@ -18,6 +18,7 @@
  * - parseProjectFile: Parse u8g2gl.xml files into U8g2glProject
  * - parseGlobalsFile: Parse globals.xml files into Globals
  * - parseScreenFile: Parse screen_*.xml files into Screen
+ * - ManifestParseOptions: What parsing a widget manifest may be told
  * - parseWidgetManifestFile: Parse widget manifest XML files into WidgetManifest
  *   (plain widget or composite, per [D-18])
  * - tokenizeXml: Read XML text into the raw element tree (built from the CST)
@@ -75,4 +76,5 @@ export {
   parseWidgetManifest,
   parseWidgetManifestFile,
   COMPONENT_REMOVED_MIGRATION,
+  type ManifestParseOptions,
 } from './parse-widget-manifest.js';

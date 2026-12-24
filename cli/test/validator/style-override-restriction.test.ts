@@ -240,7 +240,13 @@ describe('styleOverridesOf applies the same rule (§10)', () => {
       'screens/screen_home.xml',
     ).value!;
     const node = { ...screen.view.children[0]!, styleOverrides };
-    return { manifest: LABEL_MANIFEST, absolute: { node } as unknown as ResolvedElement, origin: { x: 0, y: 0 } };
+    return {
+      manifest: LABEL_MANIFEST,
+      variant: undefined,
+      unused: new Set<string>(),
+      absolute: { node } as unknown as ResolvedElement,
+      origin: { x: 0, y: 0 },
+    };
   }
 
   it('puts a non-§10 key in unknown and never in applied, even with a setter', () => {

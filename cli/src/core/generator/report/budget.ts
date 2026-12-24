@@ -56,7 +56,7 @@
 
 import type { DisplayRecord } from '../../schema/display-record.js';
 import type { Globals } from '../../schema/globals.js';
-import type { ManifestRegistry } from '../../manifest/index.js';
+import { variantOf, type ManifestRegistry } from '../../manifest/index.js';
 import type { Target } from '../../schema/project.js';
 import type { CompiledFont } from '../../fonts/index.js';
 import { classOf, screenInputOf } from '../emit/screen-model.js';
@@ -172,7 +172,9 @@ function elementClassesByOrigin(input: ReportInput): {
       if (manifest === undefined) {
         continue; // An unknown tag is Pass 2's error; no build reaches here with one.
       }
-      (manifest.origin === 'framework' ? framework : project).add(classOf(manifest).name);
+      (manifest.origin === 'framework' ? framework : project).add(
+        classOf(manifest, variantOf(manifest, object.element.source.attributes)).name,
+      );
     }
   }
   // Sorted through core/order.ts's compareCodeUnits, never by insertion or

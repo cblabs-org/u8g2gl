@@ -11,6 +11,7 @@
 #include "draw/u8g2gl_draw.h"
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 #include "widgets/xbm/u8g2gl_xbm.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
@@ -22,7 +23,7 @@ static u8g2gl_label ui_obj_lvl_b;  // 4
 static u8g2gl_label ui_obj_lvl_c;  // 5
 static u8g2gl_clock ui_obj_clock;  // 6
 static u8g2gl_xbm ui_obj_wifi;  // 7
-static u8g2gl_label ui_obj_scroller;  // 8
+static u8g2gl_scroll_label ui_obj_scroller;  // 8
 // "rule" is not here: no object required (§13.5)
 // "level_bar" is not here: no object required (§13.5)
 
@@ -34,7 +35,7 @@ u8g2gl_label& ui_home_lvl_b = ui_obj_lvl_b;
 u8g2gl_label& ui_home_lvl_c = ui_obj_lvl_c;
 u8g2gl_clock& ui_home_clock = ui_obj_clock;
 u8g2gl_xbm& ui_home_wifi = ui_obj_wifi;
-u8g2gl_label& ui_home_scroller = ui_obj_scroller;
+u8g2gl_scroll_label& ui_home_scroller = ui_obj_scroller;
 
 // --- Object and parent tables (§13.3) ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],

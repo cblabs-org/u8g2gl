@@ -42,6 +42,7 @@
  * - WidgetData: A `<data>` block — the rows a widget takes at run time (schema 0.7)
  * - WidgetDataField: One `<field>` of a `<data>` row
  * - WidgetBuffer: A `<buffer>` — bytes the framework owns for each instance (schema 0.7)
+ * - ClassVariant: A `<variant>` — a second class a framework element compiles to
  * - BufferFactor: One factor of a `<buffer>`'s `bytes`, understood
  * - bufferFactorsOf(): Split and resolve a `bytes` against its widget's props
  * - propBoundsOf():   An int prop's `min` / `max` as numbers
@@ -91,6 +92,22 @@ export interface WidgetManifest {
 }
 
 /**
+ * A `<variant>` of a framework element: a class derived from the element's own,
+ * which an instance compiles to when `when` has one of `values` ([D-19]). Its
+ * header sits beside the manifest, as every framework class's does ([D-23]).
+ */
+export interface ClassVariant {
+  /** The C++ class, e.g. `u8g2gl_scroll_label`. */
+  readonly className: string;
+  /** The enum prop that chooses it, e.g. `long_mode`. */
+  readonly when: string;
+  /** The values of that prop only this class has. */
+  readonly values: readonly string[];
+  /** The props whose setters only this class has. */
+  readonly props: readonly string[];
+}
+
+/**
  * Public API definition block inside a widget manifest (§13.1).
  */
 export interface ApiBlock {
@@ -129,6 +146,15 @@ export interface ApiBlock {
    * list; the parser always sets it. Read it as `api.buffers ?? []`.
    */
   readonly buffers?: readonly WidgetBuffer[];
+  /**
+   * The other classes the element compiles to (`<variant>`), each for some
+   * values of one prop, so a design links only the code it uses. A framework
+   * manifest's only: a project's is refused `<variant>` by the parser, so it is
+   * no part of the schema. The element's own list, not inherited through
+   * `extends`: an extending widget has a class of its own.
+   * Read through `manifest/class-variant.ts`, never directly.
+   */
+  readonly variants?: readonly ClassVariant[];
   /**
    * The element's display name in the designer's Palette, e.g. "Label"
    * (schema 0.5). Trimmed as parsed; at most 32 characters.

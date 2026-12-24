@@ -29,6 +29,7 @@
  */
 #include <gtest/gtest.h>
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_core.h"
 #include "core/u8g2gl_obj.h"
@@ -53,7 +54,7 @@ static const uint8_t s_mock_font[4] = { 0x01, 0x02, 0x03, 0x04 };
 // =====================================================================
 
 TEST(Label, DefaultConstruction) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
 
     // Default label holds nullptr text, defaults to long_mode="clip", and
     // returns idle on tick (clip never animates).
@@ -328,7 +329,7 @@ TEST(LabelValign, DotsEllipsisFollowsTheRow) {
 TEST(LabelValign, ChangingItDoesNotRewindTheMarquee) {
     U8G2 display;
     display.utf8_width_val = 200;
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_coords(0, 0, 60, 16);
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_text("A long marquee line that needs scrolling");
@@ -358,7 +359,7 @@ TEST(Label, LongModeDefaultIsClip) {
 }
 
 TEST(Label, SetLongModeMarksDirty) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.clear_dirty();
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     EXPECT_TRUE(label.is_dirty());
@@ -546,7 +547,7 @@ TEST(Label, DotsDoesNotDrawEllipsisWhenTextFits) {
 // =====================================================================
 
 TEST(LabelScroll, DefaultsBeforeUse) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
 
     EXPECT_EQ(label.get_text(), nullptr);
@@ -555,7 +556,7 @@ TEST(LabelScroll, DefaultsBeforeUse) {
 }
 
 TEST(LabelScroll, SetTextInvalidatesLayoutAndMarksDirty) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     const char* literal = "Platform 2 — 07:42 Departure to London Waterloo";
 
@@ -570,7 +571,7 @@ TEST(LabelScroll, SetTextInvalidatesLayoutAndMarksDirty) {
 }
 
 TEST(LabelScroll, TickReturnsDeadlineNotIdle) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(0, 0, 60, 16);
     label.set_text("Calling at all stations");
@@ -589,7 +590,7 @@ TEST(LabelScroll, TickReturnsDeadlineNotIdle) {
 }
 
 TEST(LabelScroll, InitialDelayBeforeScroll) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(0, 0, 50, 16);
     label.set_text("Delayed train notice");
@@ -627,7 +628,7 @@ TEST(LabelScroll, InitialDelayBeforeScroll) {
 }
 
 TEST(LabelScroll, ResetScroll) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(0, 0, 50, 16);
     label.set_text("Reset test text");
@@ -657,7 +658,7 @@ TEST(LabelScroll, ResetScroll) {
 }
 
 TEST(LabelScroll, ConfigurableScrollSpeed) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(0, 0, 40, 16);
     label.set_text("High speed text");
@@ -692,7 +693,7 @@ TEST(LabelScroll, ConfigurableScrollSpeed) {
 // WrapAroundSignalsFinished, which asserted exactly the wrapping behaviour
 // this work order corrects.
 TEST(LabelScroll, ReversesAtFarEdgeAndReturnsToOrigin) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(10, 5, 50, 16);
     label.set_text("Short text");
@@ -746,7 +747,7 @@ TEST(LabelScroll, ReversesAtFarEdgeAndReturnsToOrigin) {
 
 // WO2b: dwell at both ends uses static_dwell_ms — no second timing property.
 TEST(LabelScroll, DwellsAtFarEndForStaticDwellMs) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(10, 5, 50, 16);
     label.set_text("Short text");
@@ -785,13 +786,13 @@ TEST(Label, ScrollAndScrollCircularAreObservablyDifferent) {
     U8G2 display;
     display.utf8_width_val = 60; // message_width = 60
 
-    u8g2gl_label scroll_label;
+    u8g2gl_scroll_label scroll_label;
     scroll_label.set_long_mode(U8G2GL_LONG_SCROLL);
     scroll_label.set_coords(10, 5, 50, 16);
     scroll_label.set_text("Short text");
     scroll_label.render(display);
 
-    u8g2gl_label circular_label;
+    u8g2gl_scroll_label circular_label;
     circular_label.set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR);
     circular_label.set_coords(10, 5, 50, 16);
     circular_label.set_text("Short text");
@@ -831,8 +832,8 @@ TEST(Label, ShortTextDoesNotScrollInEitherMode) {
     U8G2 display;
     display.utf8_width_val = 20; // fits well within w=50
 
-    for (u8g2gl_long_mode_t mode : {U8G2GL_LONG_SCROLL, U8G2GL_LONG_SCROLL_CIRCULAR}) {
-        u8g2gl_label label;
+    for (u8g2gl_scroll_mode_t mode : {U8G2GL_LONG_SCROLL, U8G2GL_LONG_SCROLL_CIRCULAR}) {
+        u8g2gl_scroll_label label;
         label.set_long_mode(mode);
         label.set_coords(10, 5, 50, 16);
         label.set_text("Fits");
@@ -855,7 +856,7 @@ TEST(Label, ShortTextDoesNotScrollInEitherMode) {
 }
 
 TEST(LabelScroll, StaticTextDwell) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(0, 0, 80, 16);
     label.set_text("Fits fine");
@@ -890,7 +891,7 @@ TEST(LabelScroll, StaticTextDwell) {
 // a scrolling label escape its container. The framework clip (§11.3) now bounds
 // it, so render() must set and reset nothing.
 TEST(LabelScroll, RenderSetsNoClipWindow) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(10, 20, 60, 16);
     label.set_text("Clipped marquee text");
@@ -907,14 +908,14 @@ TEST(LabelScroll, RenderSetsNoClipWindow) {
 
 // Snapshots the clip state immediately after the label has drawn, while still
 // inside u8g2gl_render_object(), so the test sees what the label left in force.
-class clip_probe_label : public u8g2gl_label {
+class clip_probe_label : public u8g2gl_scroll_label {
 public:
     int set_clip_count_after_draw = -1;
     int max_clip_count_after_draw = -1;
     int clip_x1_after_draw = -1;
 
     void render(U8G2& display) override {
-        u8g2gl_label::render(display);
+        u8g2gl_scroll_label::render(display);
         set_clip_count_after_draw = display.set_clip_window_count;
         max_clip_count_after_draw = display.max_clip_window_count;
         clip_x1_after_draw = display.last_clip_x1;
@@ -952,7 +953,7 @@ TEST(LabelScroll, InsideNarrowerContainerNeverWidensClip) {
 TEST(LabelScroll, RenderAnimationUpdateClipsToOwnBounds) {
     // Outside the render wrapper no framework clip exists, so the blocked-loop
     // redraw bounds itself — through u8g2gl_apply_clip(), not its own arithmetic.
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(10, 20, 60, 16);
     label.set_text("Blocked loop scrolling");
@@ -973,7 +974,7 @@ TEST(LabelScroll, RenderAnimationUpdateClipsToOwnBounds) {
 }
 
 TEST(LabelScroll, RenderAnimationUpdate) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(0, 0, 50, 16);
     label.set_text("Blocked loop scrolling");
@@ -1012,7 +1013,7 @@ TEST(LabelScroll, RenderAnimationUpdateNoOpOutsideScrollModes) {
 }
 
 TEST(LabelScroll, InheritsFromObj) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(5, 10, 40, 12);
     label.set_font(s_mock_font);
@@ -1040,7 +1041,7 @@ TEST(LabelScroll, InheritsFromObj) {
 // =====================================================================
 
 TEST(LabelScrollCircular, WrapsWithoutSignalingFinished) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR);
     label.set_coords(10, 5, 50, 16);
     label.set_text("Short text");
@@ -1065,7 +1066,7 @@ TEST(LabelScrollCircular, WrapsWithoutSignalingFinished) {
 }
 
 TEST(LabelScrollCircular, StillMarquees) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR);
     label.set_coords(0, 0, 50, 16);
     label.set_text("Circular marquee text");
@@ -1266,7 +1267,7 @@ TEST(LabelBoundText, DotsOnALongBoundStringTruncatesAndReMeasuresOnChange) {
 TEST(LabelBoundText, ScrollModeMarqueesABoundTextWithNoLiteral) {
     u8g2gl_subject_string_n<32> message;
     message.set("A message far wider than this label");
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_coords(0, 0, 60, 10);
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     ASSERT_TRUE(label.bind_text(&message));
@@ -1342,7 +1343,7 @@ void timing_render(U8G2& display) { s_timing_label->render(display); }
 
 // Builds a scrolling label that needs the marquee: 200 px of text in a 60 px
 // widget, so scroll_max is 140 and the bounce never turns inside a 20 s run.
-void configure_marquee(u8g2gl_label& label, u8g2gl_long_mode_t mode,
+void configure_marquee(u8g2gl_scroll_label& label, u8g2gl_scroll_mode_t mode,
                        uint8_t px_per_sec, uint16_t initial_delay_ms) {
     label.set_long_mode(mode);
     label.set_coords(0, 0, 60, 16);
@@ -1358,7 +1359,7 @@ void configure_marquee(u8g2gl_label& label, u8g2gl_long_mode_t mode,
 // An uncapped loop calls ui_handler() every millisecond; inside the delay the
 // only frames that may be sent are the first paint, so any more is the defect.
 TEST(LabelScrollTiming, NoRedundantFramesInsideInitialDelay) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     configure_marquee(label, U8G2GL_LONG_SCROLL, 40, 1000);
 
     u8g2gl_obj* objs[] = { &label };
@@ -1397,10 +1398,10 @@ namespace {
 // A label that scrolls for the whole run: 2000 px of text in a 60 px widget, so
 // neither the bounce nor the circular wrap occurs inside a 20 s test.
 struct TimingRig {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     U8G2 display;
 
-    TimingRig(u8g2gl_long_mode_t mode, uint8_t px_per_sec, uint16_t initial_delay_ms,
+    TimingRig(u8g2gl_scroll_mode_t mode, uint8_t px_per_sec, uint16_t initial_delay_ms,
               int16_t text_width = 2000, int16_t widget_w = 60) {
         configure_marquee(label, mode, px_per_sec, initial_delay_ms);
         label.set_coords(0, 0, widget_w, 16);   // before the first render measures
@@ -1457,7 +1458,7 @@ RateResult run_at_deadlines(TimingRig& rig, uint32_t start, uint32_t first_step_
 }  // namespace
 
 TEST(LabelScrollTiming, RateIsExactAt40PxPerSecond) {
-    for (u8g2gl_long_mode_t mode : {U8G2GL_LONG_SCROLL, U8G2GL_LONG_SCROLL_CIRCULAR}) {
+    for (u8g2gl_scroll_mode_t mode : {U8G2GL_LONG_SCROLL, U8G2GL_LONG_SCROLL_CIRCULAR}) {
         TimingRig rig(mode, 40, 1000);
         RateResult r = run_at_deadlines(rig, 5000, 1000, 20000);
         EXPECT_NEAR(r.steps, 800, 1);
@@ -1468,7 +1469,7 @@ TEST(LabelScrollTiming, RateIsExactAt40PxPerSecond) {
 
 TEST(LabelScrollTiming, RateIsExactAt30PxPerSecond) {
     // 1000 / 30 truncates to 33 ms, which is 30.3 px/s: 606 steps in 20 s.
-    for (u8g2gl_long_mode_t mode : {U8G2GL_LONG_SCROLL, U8G2GL_LONG_SCROLL_CIRCULAR}) {
+    for (u8g2gl_scroll_mode_t mode : {U8G2GL_LONG_SCROLL, U8G2GL_LONG_SCROLL_CIRCULAR}) {
         TimingRig rig(mode, 30, 1000);
         RateResult r = run_at_deadlines(rig, 5000, 1000, 20000);
         EXPECT_NEAR(r.steps, 600, 1);
@@ -1633,7 +1634,7 @@ bool marquee_moved(u8g2gl_label& label, U8G2& display, uint32_t t0) {
 }  // namespace
 
 TEST(LabelResize, NarrowingALabelThatFitStartsItScrolling) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(0, 0, 60, 16);
     label.set_text("sixty px of text");
@@ -1647,7 +1648,7 @@ TEST(LabelResize, NarrowingALabelThatFitStartsItScrolling) {
 }
 
 TEST(LabelResize, WideningAScrollingLabelEnoughToFitStopsIt) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(0, 0, 50, 16);
     label.set_text("sixty px of text");
@@ -1669,7 +1670,7 @@ TEST(LabelResize, WideningAScrollingLabelEnoughToFitStopsIt) {
 }
 
 TEST(LabelResize, APureMoveDoesNotResetTheScroll) {
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(0, 0, 50, 16);
     label.set_text("sixty px of text");
@@ -1693,7 +1694,7 @@ TEST(LabelResize, ASizeChangeMarksTheLabelDirty) {
 TEST(LabelResize, ABoundWidthChangeRemeasures) {
     u8g2gl_subject_int width;
     width.set(60);
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(0, 0, 60, 16);
     label.set_text("sixty px of text");

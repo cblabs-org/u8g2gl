@@ -182,6 +182,71 @@ target_compile_options(test_label PRIVATE
 
 u8g2gl_discover_tests(test_label)
 
+# --- The two label classes (design_spec §6.3) ---
+add_executable(test_label_classes
+    test_label_classes.cpp
+)
+
+target_include_directories(test_label_classes PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+)
+
+target_link_libraries(test_label_classes PRIVATE
+    u8g2gl
+    GTest::gtest_main
+)
+
+target_compile_options(test_label_classes PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+
+u8g2gl_discover_tests(test_label_classes)
+
+# A plain label refuses a scrolling mode at compile time, naming the fix. Built
+# by CTest as the version guard's cases are (below): plain_scroll must fail with
+# that message, scroll_label, the fix, must compile.
+foreach(_guard_case plain_scroll scroll_label)
+    add_library(label_guard_${_guard_case} OBJECT EXCLUDE_FROM_ALL
+        label_guard/${_guard_case}.cpp
+    )
+    target_include_directories(label_guard_${_guard_case} PRIVATE
+        ${PROJECT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+    )
+    target_compile_options(label_guard_${_guard_case} PRIVATE
+        -Wall -Wextra -Wpedantic
+    )
+endforeach()
+
+add_test(NAME LabelGuard.ScrollingAPlainLabelFailsNamingTheFix
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target label_guard_plain_scroll
+)
+set_tests_properties(LabelGuard.ScrollingAPlainLabelFailsNamingTheFix PROPERTIES
+    PASS_REGULAR_EXPRESSION "a u8g2gl_label cannot scroll\\. Set long_mode=.*on this label in the design, or declare a u8g2gl_scroll_label"
+)
+add_test(NAME LabelGuard.ScrollingAScrollLabelCompiles
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target label_guard_scroll_label
+)
+
+# A program with only a plain label links no scrolling code; one with a
+# scrolling label does, which proves the check can see it.
+foreach(_link_case plain scroll)
+    add_executable(label_link_${_link_case} label_guard/link_label.cpp)
+    target_include_directories(label_link_${_link_case} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stubs)
+    target_link_libraries(label_link_${_link_case} PRIVATE u8g2gl)
+    target_compile_options(label_link_${_link_case} PRIVATE -Wall -Wextra -Wpedantic)
+endforeach()
+target_compile_definitions(label_link_plain PRIVATE LABEL_CLASS=u8g2gl_label)
+target_compile_definitions(label_link_scroll PRIVATE LABEL_CLASS=u8g2gl_scroll_label)
+add_test(NAME LabelLink.APlainLabelLinksNoScrollingCode
+    COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DPROGRAM=$<TARGET_FILE:label_link_plain> -DEXPECT=ABSENT
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/label_guard/check_symbols.cmake
+)
+add_test(NAME LabelLink.AScrollLabelLinksIt
+    COMMAND ${CMAKE_COMMAND} -DNM=${CMAKE_NM} -DPROGRAM=$<TARGET_FILE:label_link_scroll> -DEXPECT=PRESENT
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/label_guard/check_symbols.cmake
+)
+
 add_executable(test_xbm
     test_xbm.cpp
 )
@@ -1798,6 +1863,67 @@ target_compile_options(test_static_children PRIVATE
     -Wall -Wextra -Wpedantic
 )
 u8g2gl_discover_tests(test_static_children)
+
+# --- Which class a label is (design_spec §6.3) ---
+# test/label_classes/ has a label for each way the class is chosen. Its committed
+# units are compiled twice: as firmware alone, where each class and widget base
+# is the smallest that will do, and with U8G2GL_EDITOR beside the registry, where
+# the editor host's labels are all the scrolling class. cli/test/generator/
+# label-classes.test.ts fails if regenerating the fixture changes a committed byte.
+set(U8G2GL_LABEL_CLASSES_DIR ${CMAKE_CURRENT_SOURCE_DIR}/label_classes)
+set(U8G2GL_LABEL_CLASSES_WIDGETS wd_news wd_plate wd_still wd_tape)
+set(_widget_dirs)
+foreach(_widget IN LISTS U8G2GL_LABEL_CLASSES_WIDGETS)
+    list(APPEND _widget_dirs ${U8G2GL_LABEL_CLASSES_DIR}/widgets/${_widget})
+endforeach()
+u8g2gl_stage_project(label_classes
+    GENERATED ${U8G2GL_LABEL_CLASSES_DIR}/generated
+    EDITOR ${U8G2GL_LABEL_CLASSES_DIR}/generated_editor
+    WIDGETS ${_widget_dirs}
+)
+add_library(u8g2gl_label_classes_fonts OBJECT ${label_classes_STAGED}/generated/ui_fonts.cpp)
+target_include_directories(u8g2gl_label_classes_fonts PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+    ${PROJECT_SOURCE_DIR}/src
+)
+target_compile_options(u8g2gl_label_classes_fonts PRIVATE
+    "SHELL:-include ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/support/scenario_u8g2_fonts.h"
+    -Wall -Wextra -Wpedantic
+)
+set(U8G2GL_LABEL_CLASSES_UNITS
+    ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/support/scenario_u8g2_fonts.cpp
+    ${label_classes_STAGED}/generated/ui.cpp
+    ${label_classes_STAGED}/generated/ui_images.cpp
+    ${label_classes_STAGED}/generated/ui_screen_labels.cpp
+    ${label_classes_STAGED}/generated/ui_styles.cpp
+    ${label_classes_STAGED}/generated/ui_subjects.cpp
+)
+
+add_executable(test_label_fixture test_label_fixture.cpp ${U8G2GL_LABEL_CLASSES_UNITS})
+u8g2gl_driver_includes(test_label_fixture.cpp ${label_classes_STAGED} ${U8G2GL_LABEL_CLASSES_WIDGETS})
+target_include_directories(test_label_fixture PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/stubs)
+target_link_libraries(test_label_fixture PRIVATE u8g2gl_label_classes_fonts u8g2gl GTest::gtest_main)
+target_compile_options(test_label_fixture PRIVATE -Wall -Wextra -Wpedantic)
+u8g2gl_discover_tests(test_label_fixture)
+
+add_executable(test_label_fixture_editor
+    test_label_fixture_editor.cpp
+    editor_host/editor_host.cpp
+    editor_host/scene_json.cpp
+    ${label_classes_STAGED}/generated_editor/ui_editor_registry.cpp
+    ${U8G2GL_LABEL_CLASSES_UNITS}
+)
+u8g2gl_driver_includes(test_label_fixture_editor.cpp ${label_classes_STAGED} ${U8G2GL_LABEL_CLASSES_WIDGETS})
+target_include_directories(test_label_fixture_editor PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/scenarios/support
+    ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
+)
+target_compile_definitions(test_label_fixture_editor PRIVATE
+    U8G2GL_LABEL_CLASSES_SCENE_PATH="${U8G2GL_LABEL_CLASSES_DIR}/generated_editor/ui_scene.json"
+)
+target_link_libraries(test_label_fixture_editor PRIVATE u8g2gl_label_classes_fonts u8g2gl_editor_runtime GTest::gtest_main)
+target_compile_options(test_label_fixture_editor PRIVATE -Wall -Wextra -Wpedantic)
+u8g2gl_discover_tests(test_label_fixture_editor)
 
 # --- §18's collection-storage figure against sizeof (design_spec §9.2) ---
 # The fixture's generated screen unit is #included by the test, which makes its

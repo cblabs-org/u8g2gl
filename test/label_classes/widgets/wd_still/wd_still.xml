@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A layout + C++ widget extending the label. Its one instance never scrolls, so
+     its generated base is a u8g2gl_label. -->
+<widget name="wd_still" extends="u8g2gl_label">
+    <api label="Still" category="Text" description="A headline that never scrolls, over a rule." />
+    <view>
+        <u8g2gl_hline name="rule" x="0" y="9" width="60" />
+    </view>
+</widget>
