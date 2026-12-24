@@ -23,6 +23,9 @@
 .panel-note { margin: 4px 0 0; color: var(--text-dim); font-style: italic; }
 .panel-note.resize-refusal { color: var(--warning); font-style: normal; }
 
+/* Only there to disable every control at once, so it adds no box. */
+.panel-fields { display: contents; }
+
 .panel-section { padding: 6px 12px; border-bottom: 1px solid var(--border); }
 .panel-section h3,
 .panel-section > summary { margin: 0 0 4px; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-dim); cursor: default; }

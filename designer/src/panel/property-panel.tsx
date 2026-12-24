@@ -82,6 +82,7 @@
  * - PropertyPanel:  The region
  */
 
+import { monacoReady } from '../monaco/monaco';
 import { KIND_LABEL, KIND_TITLE } from '../ui/widget-kind';
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Icon } from '../icons/icon';
@@ -117,6 +118,9 @@ export function PropertyPanel(): React.JSX.Element {
     return () => controller.dispose();
   }, [controller]);
   const view = useObservable(controller.view);
+  // Until Monaco has loaded no document can take an edit (monaco/monaco.ts),
+  // so one made here would be lost: the controls wait for it, disabled.
+  const editable = useObservable(monacoReady) !== undefined;
 
   return (
     <aside className="property-panel" aria-label="Properties">
@@ -126,16 +130,18 @@ export function PropertyPanel(): React.JSX.Element {
       ) : (
         <>
           <PanelHeader summary={view.summary} />
-          <WidgetCppNote controller={controller} />
-          <WidgetApiSection controller={controller} />
-          {view.layout.sections.map((section) => (
-            <Section key={`${view.file}:${view.names.join(',')}:${section.id}`} section={section} fields={view.fields} controller={controller} />
-          ))}
-          <StaticChildren controller={controller} />
-          <FlagConditionsSection controller={controller} />
-          <ElementInputSection controller={controller} />
-          <ChildEventsSection events={view.layout.events} />
-          <FocusRingSection controller={controller} />
+          <fieldset className="panel-fields" role="none" disabled={!editable}>
+            <WidgetCppNote controller={controller} />
+            <WidgetApiSection controller={controller} />
+            {view.layout.sections.map((section) => (
+              <Section key={`${view.file}:${view.names.join(',')}:${section.id}`} section={section} fields={view.fields} controller={controller} />
+            ))}
+            <StaticChildren controller={controller} />
+            <FlagConditionsSection controller={controller} />
+            <ElementInputSection controller={controller} />
+            <ChildEventsSection events={view.layout.events} />
+            <FocusRingSection controller={controller} />
+          </fieldset>
         </>
       )}
     </aside>
