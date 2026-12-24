@@ -36,6 +36,7 @@
  * - parseMap():        GNU ld map text -> output-section sizes and input sections
  * - sectionSymbol():   The symbol an input section's name carries, if any
  * - isMergeable():     Whether the linker merges an input section (strings, constants)
+ * - manifestClasses(): A manifest -> the classes its element compiles to
  * - classifyInput():   One input section -> a category
  * - flashLine():       A category, in a flash section -> its §18 flash line
  * - ramLine():         A category -> its §18 RAM line
@@ -235,6 +236,22 @@ export function sectionSymbol(name) {
 }
 
 /**
+ * @brief The classes one framework manifest's element compiles to: its own, and
+ *        each its `<variant>`s declare (a label that scrolls, design_spec §6.3).
+ *
+ * Without the variants, their code would match no element and be counted as
+ * runtime core. Comments are removed first, so an example in one declares nothing.
+ *
+ * @param {string} name  The manifest's file name without `.xml`: the element's class.
+ * @param {string} xml   The manifest's text.
+ * @return {string[]} The element's class, then its variants' in document order.
+ */
+export function manifestClasses(name, xml) {
+  const text = xml.replace(/<!--[\s\S]*?-->/g, '');
+  return [name, ...[...text.matchAll(/<variant\b[^>]*?\sclass\s*=\s*["']([^"']+)["']/g)].map((m) => m[1])];
+}
+
+/**
  * @brief Classify one input section.
  *
  * The object file decides first, because it is unambiguous; the demangled
@@ -285,8 +302,8 @@ export function classifyInput(input, symbol, elements) {
     if (base === 'u8g2gl_draw') return { category: 'draw_functions' };
     // A section naming no symbol can only go by its file. A named free
     // function is runtime core wherever it lives: u8g2gl_partial_refresh()
-    // is in u8g2gl_clock.cpp but the core calls it, so a project with no
-    // clock links it too.
+    // is in u8g2gl_clock.cpp but a progress bar and a scrolling label call
+    // it too, so a project with no clock can link it.
     if (symbol === null && elements.has(base)) return { category: 'element_class', cls: base };
     return { category: 'runtime_core' };
   }
@@ -570,10 +587,11 @@ function versions() {
   return { runtime: `${v.MAJOR}.${v.MINOR}.${v.PATCH}`, cli, u8g2 };
 }
 
-/** The framework element classes: one per manifest, the base object aside. */
+/** The framework element classes, from every manifest, the base object aside. */
 function elementClasses() {
-  return new Set(manifestPaths()
-    .map((path) => path.split('/').pop().replace(/\.xml$/, '')).filter((n) => n !== 'u8g2gl_obj'));
+  const classes = manifestPaths().flatMap((path) =>
+    manifestClasses(path.split('/').pop().replace(/\.xml$/, ''), readFileSync(join(REPO_ROOT, 'src', path), 'utf8')));
+  return new Set(classes.filter((n) => n !== 'u8g2gl_obj'));
 }
 
 /** Subject layouts and capacity macros for one scenario's generated code. */

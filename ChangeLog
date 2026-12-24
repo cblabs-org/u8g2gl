@@ -108,6 +108,10 @@ Unreleased	tests only, no component version	U8G2GL
     set_long_mode(U8G2GL_LONG_SCROLL) on a plain label does not compile,
     and the message names the fix. A label is 52 bytes on 32-bit, from
     68; a scroll label is 68. Every pixel and time is as it was.
+    Flash falls by 1.6 to 1.9 KB in a design that scrolls nothing. One
+    with both kinds of label carries both classes: its flash can rise,
+    by at most 116 bytes in the reference builds, and its RAM falls
+    there by 112 to 208.
     Built and tested against U8G2 2.36.18.
   * 0.29.2: BREAKING for code that binds by hand: the built-in binding
     pool is gone, so such code must set a pool before its first bind.
