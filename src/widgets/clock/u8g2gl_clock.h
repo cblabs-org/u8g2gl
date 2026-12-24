@@ -40,9 +40,9 @@
  *     - is_colon_visible():   Query current colon visibility state
  *
  *     Lifecycle (overrides):
- *     - tick():               Drift-free blink, locked to time changes; never 0
- *     - render():             Draw formatted time with dual-font baseline alignment
- *     - render_animation_update(): Targeted partial refresh during blocked loop
+ *     - tick():               Drift-free blink, locked to time changes; never 0 [u8g2gl_obj]
+ *     - render():             Draw formatted time with dual-font baseline alignment [u8g2gl_obj]
+ *     - render_animation_update(): Targeted partial refresh during blocked loop [u8g2gl_obj]
  *
  *     Child events it raises (u8g2gl_obj::on_child_event()), from tick():
  *     - MINUTE_CHANGED:       The minute it shows changed, or first became known

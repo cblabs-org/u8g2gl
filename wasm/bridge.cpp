@@ -49,6 +49,16 @@
  *              binds exactly as it did when the runtime sized the pool from the
  *              same configuration.
  *
+ *              Each object's instance buffers (`<buffer>`, §9.7) are sized
+ *              from its class's registry entry, each factor the int property
+ *              the object was set to or the manifest's literal or default,
+ *              and attached after its properties, as generated init attaches
+ *              its arrays. A later property change that a factor names
+ *              re-sizes that buffer: the new block is attached before the
+ *              old one is freed, so an object never holds a freed pointer.
+ *              They are heap blocks, not arena bytes, because they can be
+ *              re-sized after the arena is laid out.
+ *
  *              A layout + C++ widget (design_spec §6.5) is handed its members,
  *              the objects its scene element's `view` names, between
  *              construction and the first init step, and its on_view_ready()
@@ -399,6 +409,22 @@ struct collection_storage {
 };
 std::vector<std::unique_ptr<collection_storage>> s_storage;
 
+/**
+ * One object's instance buffers (§9.7): the block each `<buffer>` of its class
+ * is attached, at that buffer's index, and the int properties the object has
+ * been set to, which a factor naming a prop reads. Heap-held, not in the
+ * arena, because a property change re-sizes a block after the arena is laid
+ * out; this is editor-host code, where the heap is allowed. Indexed by object,
+ * and freed after the objects, which point into the blocks.
+ */
+struct object_buffers {
+    std::vector<std::unique_ptr<uint8_t[]>> blocks;  // one per <buffer>; null until attached
+    std::vector<size_t> sizes;                       // each block's bytes
+    std::unordered_map<std::string, int32_t> ints;   // int properties as last set
+    bool attached = false;                           // set after the properties step's first attach
+};
+std::vector<object_buffers> s_buffers;
+
 // --- Input (§12) ---
 // One runtime screen descriptor per scene screen, so the runtime's dispatch,
 // focus ring and screen stack run here exactly as on the device: each points
@@ -701,8 +727,10 @@ void destroy_objects() {
     s_objects.clear();
     s_classes.clear();
     s_parents.clear();
-    // After the objects: their views point into these layouts and the arena.
+    // After the objects: their views point into these layouts and the arena,
+    // and their buffers into these blocks.
     s_storage.clear();
+    s_buffers.clear();
     s_placeholders.clear();
     s_runtime_hidden.clear();
     s_arena.clear();
@@ -748,6 +776,7 @@ bool build_object(const scene_json& element, const u8g2gl_editor_class* cls) {
     }
     s_objects.push_back(obj);
     s_classes.push_back(cls);
+    s_buffers.emplace_back();
     const scene_json& parent = element.get("parent");
     s_parents.push_back(parent.is_null() ? U8G2GL_NO_PARENT : static_cast<uint8_t>(parent.as_int()));
     if (element.get("object").as_int() != static_cast<int32_t>(s_objects.size() - 1)) {
@@ -852,10 +881,95 @@ bool attach_storage(size_t index, const scene_json& element) {
     return true;
 }
 
+// attach_buffers
+// Sizes each of an object's <buffer>s from its factors (§9.7), each the int
+// property the object was last set to when it names one, else the manifest's
+// literal or the prop's default, and hands the object each block through
+// attach_buffer() at its index. With `only_prop`, re-sizes only the buffers a
+// factor of which names that prop: a property change. A new block is attached
+// before the old is freed, so the object never holds a freed pointer, and a
+// buffer whose size is unchanged keeps its block. A buffer of no bytes is
+// attached nothing, as firmware attaches nothing.
+//   index     — the object's index in s_objects
+//   only_prop — the property that changed, or nullptr for every buffer
+bool attach_buffers(size_t index, const char* only_prop) {
+    const u8g2gl_editor_class* cls = s_classes[index];
+    if (cls == nullptr || cls->buffer_count == 0) {
+        return true;
+    }
+    object_buffers& state = s_buffers[index];
+    state.blocks.resize(cls->buffer_count);
+    state.sizes.resize(cls->buffer_count, 0);
+    for (uint8_t b = 0; b < cls->buffer_count; ++b) {
+        const u8g2gl_editor_buffer& buffer = cls->buffers[b];
+
+        // --- Step 1: Whether this change concerns it ---
+        if (only_prop != nullptr) {
+            bool named = false;
+            for (uint8_t f = 0; f < buffer.factor_count; ++f) {
+                named = named || (buffer.factors[f].prop != nullptr && std::strcmp(buffer.factors[f].prop, only_prop) == 0);
+            }
+            if (!named) {
+                continue;
+            }
+        }
+
+        // --- Step 2: Its size, the product of its factors for this object ---
+        uint64_t bytes = 1;
+        for (uint8_t f = 0; f < buffer.factor_count; ++f) {
+            const u8g2gl_editor_count& factor = buffer.factors[f];
+            int32_t value = factor.value;
+            if (factor.prop != nullptr) {
+                const auto written = state.ints.find(factor.prop);
+                if (written != state.ints.end()) {
+                    value = written->second;
+                }
+            }
+            if (value < 0) {
+                return fail(std::string(cls->tag) + " <buffer " + buffer.name + ">: factor " +
+                            (factor.prop != nullptr ? factor.prop : "?") + " has no value to size it by");
+            }
+            bytes *= static_cast<uint64_t>(value);
+            if (bytes > std::numeric_limits<uint32_t>::max()) {
+                return fail(std::string(cls->tag) + " <buffer " + buffer.name + ">: too large to allocate");
+            }
+        }
+
+        // --- Step 3: Attach a new block, then free the old ---
+        if (state.blocks[b] != nullptr && state.sizes[b] == bytes) {
+            continue;
+        }
+        std::unique_ptr<uint8_t[]> block;
+        if (bytes > 0) {
+            block.reset(new uint8_t[static_cast<size_t>(bytes)]());
+            s_objects[index]->attach_buffer(b, block.get(), static_cast<size_t>(bytes));
+        }
+        state.blocks[b] = std::move(block);  // the old block goes only now
+        state.sizes[b] = static_cast<size_t>(bytes);
+    }
+    return true;
+}
+
+// note_property
+// Records an int property the object was just set to, for its buffers'
+// factors, and re-sizes the buffers that name it once the first attach has
+// happened (§9.7). Before that, the first attach reads the recorded value.
+//   index — the object's index in s_objects
+//   prop  — the property's name
+//   value — the value it was set to
+bool note_property(size_t index, const std::string& prop, const u8g2gl_editor_value& value) {
+    if (value.type != U8G2GL_EDITOR_INT) {
+        return true;
+    }
+    object_buffers& state = s_buffers[index];
+    state.ints[prop] = value.integer;
+    return !state.attached || attach_buffers(index, prop.c_str());
+}
+
 // configure_object
 // The "properties" init step: the rectangle, then each property through its
-// registry thunk, then each static child, then each collection's storage. A
-// placeholder takes only the rectangle.
+// registry thunk, then each static child, then each collection's storage,
+// then each instance buffer. A placeholder takes only the rectangle.
 //   index   — the object's index in s_objects
 //   element — its scene element
 bool configure_object(size_t index, const scene_json& element) {
@@ -892,8 +1006,18 @@ bool configure_object(size_t index, const scene_json& element) {
             !u8g2gl_editor_set_property(cls, s_objects[index], prop.c_str(), value)) {
             return fail(name + "." + prop + ": property set refused");
         }
+        if (!note_property(index, prop, value)) {
+            return false;
+        }
     }
-    return add_static_children(cls, s_objects[index], element) && attach_storage(index, element);
+    // The buffers last, so the object sees its final properties, the ones
+    // their sizes follow from, as generated init attaches them (§9.7).
+    if (!add_static_children(cls, s_objects[index], element) || !attach_storage(index, element) ||
+        !attach_buffers(index, nullptr)) {
+        return false;
+    }
+    s_buffers[index].attached = true;
+    return true;
 }
 
 // style_text
@@ -994,7 +1118,7 @@ bool apply_styles(size_t index, const scene_json& element) {
             !u8g2gl_editor_set_property(cls, s_objects[index], prop.c_str(), value)) {
             return fail(where + ": property set refused");
         }
-        return true;
+        return note_property(index, prop, value);
     };
     const auto& styles = element.get("styles").items();
     if (!styles.empty()) {

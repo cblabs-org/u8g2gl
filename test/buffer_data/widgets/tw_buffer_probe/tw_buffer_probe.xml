@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="tw_buffer_probe" extends="u8g2gl_obj">
+    <api label="Buffer probe" category="Test" description="Draws the size of each buffer it is handed, as a line of that many pixels." icon="ruler">
+        <prop name="cols" type="int" default="4" help="One factor of the cells buffer's size." />
+        <prop name="lines" type="int" default="2" help="The other factor of the cells buffer's size." />
+        <buffer name="cells" bytes="cols*lines" help="cols × lines bytes, drawn on the first row." />
+        <buffer name="scratch" bytes="8" help="A literal 8 bytes, drawn on the second row." />
+    </api>
+</widget>

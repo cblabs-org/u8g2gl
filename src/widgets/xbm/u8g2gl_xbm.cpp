@@ -16,6 +16,10 @@
  *
  * Description: Implementation of set_src, get_src, tick, and render methods
  *              for the u8g2gl_xbm widget.
+ *
+ * Implements:
+ * - u8g2gl_xbm: set_src(), get_src()
+ * - u8g2gl_xbm: tick(), render() [u8g2gl_obj]
  */
 #include "widgets/xbm/u8g2gl_xbm.h"
 #include "core/u8g2gl_coord.h"
@@ -60,13 +64,17 @@ uint32_t u8g2gl_xbm::tick(uint32_t now_ms) {
 //   display — U8G2 display driver instance
 void u8g2gl_xbm::render(U8G2& display) {
     // --- Step 1: Early exit if bitmap source is null ---
+    // The inverted look fills the box first, as the label's does, so a
+    // highlighted bitmap with no bits still shows its box.
+    const uint8_t content_color = begin_inverted_box(display);
     if (bits_ == nullptr) {
         return;
     }
 
     // --- Step 2: Apply resolved styles ---
     // U8G2 state is scoped and restored by the framework state saver (§11.3).
-    display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
+    // Inverted, the bitmap's set bits clear pixels of the filled box.
+    display.setDrawColor(content_color);
     display.setBitmapMode(static_cast<uint8_t>(style_.bitmap_mode));
 
     // --- Step 3: Draw XBM bitmap ---

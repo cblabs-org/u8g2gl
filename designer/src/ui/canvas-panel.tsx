@@ -78,6 +78,7 @@ import { AlignToolbar } from './align-toolbar';
 import { CanvasSaveButton } from './canvas-save-button';
 import { DesignHiddenBadge } from './design-hidden-badge';
 import { TestRunControls, TestRunDiffInfo } from './test-run-controls';
+import { RunHandOff } from './hand-off-screen';
 import { InputPreviewControls } from './input-preview-controls';
 import { FrameResizeHandle, WidgetFramePicker } from './widget-frame-picker';
 import { GalleryToggle, WidgetGallery } from './widget-gallery';
@@ -202,7 +203,7 @@ export function CanvasPanel(): React.JSX.Element {
         )}
         <CanvasSaveButton />
         <AlignToolbar editor={editor} />
-        <TestRunControls />
+        {workspace.host.capabilities.testRun ? <TestRunControls /> : <RunHandOff />}
         <InputPreviewControls />
         <span className="spacer" />
         <DesignHiddenBadge />

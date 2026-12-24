@@ -122,6 +122,16 @@ test('each kind writes, C++ first, exactly the files the generator, C++ and edit
   }
 });
 
+test("a Layout + C++ class includes its generated base by its path to the project's output directory (A-1 WO3)", () => {
+  const header = (outputDir?: string): string => {
+    const plan = planNewWidget('wd_gauge', model().manifests, [...TEXTS.keys()], 'hybrid', outputDir);
+    if (!plan.ok) throw new Error(plan.reason);
+    return plan.files[0]!.text;
+  };
+  expect(header()).toContain('#include "../../generated/wd_gauge_view.hpp"');
+  expect(header('out/gen')).toContain('#include "../../out/gen/wd_gauge_view.hpp"');
+});
+
 test("a stub's header names its file and purpose only, and each hook says in one line when it runs", () => {
   const plan = planNewWidget('wd_bar', model().manifests, [...TEXTS.keys()], 'hybrid');
   if (!plan.ok) throw new Error(plan.reason);

@@ -24,8 +24,13 @@
 #              project has widgets with a class of their own names them under
 #              WIDGETS: each widget's <name>.cpp, from the committed project,
 #              is compiled into the program (both targets build the same
-#              class, as the designer's editor build and the firmware do), and
-#              its folder is on the include path for its header.
+#              class, as the designer's editor build and the firmware do).
+#              The generated output and the widgets are staged in the build
+#              tree as the project lays them out (u8g2gl_stage_project(),
+#              test/CMakeLists.txt) and compiled from there with no include
+#              path of the project's, since they include each other by
+#              relative paths (A-1 WO3); only parity.cpp gets one, to name
+#              ui.hpp and the classes.
 #
 #   u8g2gl_add_scenario(<name> UNITS <generated unit> ... [WIDGETS <widget> ...])
 
@@ -34,13 +39,22 @@ set(U8G2GL_SCENARIOS_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 function(u8g2gl_add_scenario name)
   cmake_parse_arguments(SCENARIO "" "" "UNITS;WIDGETS" ${ARGN})
   set(dir ${U8G2GL_SCENARIOS_DIR}/${name})
-  set(generated ${dir}/generated)
+  set(widget_sources)
+  foreach(widget IN LISTS SCENARIO_WIDGETS)
+    list(APPEND widget_sources ${dir}/project/widgets/${widget})
+  endforeach()
+  u8g2gl_stage_project(scenario_${name}
+      GENERATED ${dir}/generated
+      EDITOR ${dir}/generated_editor
+      WIDGETS ${widget_sources}
+  )
+  set(staged ${scenario_${name}_STAGED})
+  set(generated ${staged}/generated)
 
   # --- The fonts unit, with the stand-in U8G2 font tables declared ---
   add_library(u8g2gl_scenario_${name}_fonts OBJECT ${generated}/ui_fonts.cpp)
   target_include_directories(u8g2gl_scenario_${name}_fonts PRIVATE
       ${U8G2GL_TEST_DIR}/stubs
-      ${generated}
       ${PROJECT_SOURCE_DIR}/src
   )
   target_compile_options(u8g2gl_scenario_${name}_fonts PRIVATE
@@ -53,22 +67,19 @@ function(u8g2gl_add_scenario name)
   foreach(unit IN LISTS SCENARIO_UNITS)
     list(APPEND units ${generated}/${unit})
   endforeach()
-  set(widget_dirs)
   foreach(widget IN LISTS SCENARIO_WIDGETS)
-    list(APPEND units ${dir}/project/widgets/${widget}/${widget}.cpp)
-    list(APPEND widget_dirs ${dir}/project/widgets/${widget})
+    list(APPEND units ${staged}/widgets/${widget}/${widget}.cpp)
   endforeach()
+  u8g2gl_driver_includes(${dir}/parity.cpp ${staged} ${SCENARIO_WIDGETS})
   add_executable(test_scenario_${name}
       ${dir}/parity.cpp
       ${U8G2GL_TEST_DIR}/editor_host/editor_host.cpp
       ${U8G2GL_TEST_DIR}/editor_host/scene_json.cpp
       ${U8G2GL_SCENARIOS_DIR}/support/scenario_u8g2_fonts.cpp
-      ${dir}/generated_editor/ui_editor_registry.cpp
+      ${staged}/generated_editor/ui_editor_registry.cpp
       ${units}
   )
   target_include_directories(test_scenario_${name} PRIVATE
-      ${generated}
-      ${widget_dirs}
       ${U8G2GL_SCENARIOS_DIR}/support
       ${U8G2GL_TEST_DIR}/editor_host
   )
@@ -106,6 +117,13 @@ u8g2gl_add_scenario(settings UNITS
     ui_images.cpp
     ui_screen_about.cpp
     ui_screen_brightness.cpp
+    ui_screen_main.cpp
+    ui_styles.cpp
+    ui_subjects.cpp
+)
+u8g2gl_add_scenario(console UNITS
+    ui.cpp
+    ui_images.cpp
     ui_screen_main.cpp
     ui_styles.cpp
     ui_subjects.cpp

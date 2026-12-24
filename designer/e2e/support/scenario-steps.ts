@@ -31,6 +31,7 @@
  * - chooseDisplay():   The canvas's "Choose a display…", searched and chosen
  * - openScreen():      Show a screen on the canvas, from the Explorer
  * - drop():            Drag a Palette tile onto a device pixel of the canvas
+ * - dragOnCanvas():    Drag on the canvas from one device pixel to another: a handle, or what is under it
  * - select():          Select an element by name, from the Explorer's element tree
  * - setField():        Set a property in the Properties panel
  * - declareSubject():  "Declare a subject…" from a binding's control
@@ -44,6 +45,7 @@
  * - addStyle():        + Style in globals.xml's form, named and set
  * - addConstant():     + Int constant in globals.xml's form, named and valued
  * - addEnumSubject():  + Enum subject in globals.xml's subjects table, named, its values and initial value set
+ * - changeBuiltinFont(): A <builtin>'s Change font…, chosen in the picker and renamed everywhere
  * - selectNothing():   A click on the canvas, then Esc: nothing selected
  * - addToFocusRing():  An element added to the shown screen's focus ring
  * - addEvent():        An event added to the selection from its Input section
@@ -52,6 +54,7 @@
  * - previewStep():     One input preview button, and the screen and focus it leads to
  * - stopInputPreview(): The input preview, stopped
  * - addSampleSet():    A new sample set in the Sample data view, with values (text, number, enum or bool)
+ * - replaceInSetText(): Text replaced in a sample set's own tab, with the editor's Find and Replace
  * - DataField, DataBlock: A `<data>` block as Add data… declares it
  * - addData():         Add data… in widget context: a `<data>` block, its capacity prop and fields
  * - StaticChildArg:    A static child's argument
@@ -264,6 +267,40 @@ export async function drop(page: Page, tag: string, x: number, y: number): Promi
   const name = (await properties.locator('.panel-subtitle').textContent()) ?? '';
   expect(name, 'the dropped element is selected').not.toBe('');
   return name;
+}
+
+/**
+ * @brief Drags on the canvas from one device pixel to another, as a hand
+ *        does: a handle of the selection, or the element under the press.
+ *
+ * The press and the release are at the pixels' middles, so the drag moves by
+ * whole device pixels exactly, whatever the zoom: an arc's end handle measures
+ * its angle from where the pointer ends, and a fraction of a pixel there is a
+ * degree or more on a small arc.
+ *
+ * @param from The device pixel pressed, e.g. a handle's.
+ * @param to   The device pixel released on.
+ */
+export async function dragOnCanvas(page: Page, from: readonly [number, number], to: readonly [number, number]): Promise<void> {
+  // --- Step 1: Where the two pixels' middles are on the page ---
+  const path = shownFile((await page.locator('.canvas-toolbar .screen-name').textContent()) ?? '');
+  const before = await documentText(page, path);
+  const canvas = await canvasGeometry(page);
+  const at = ([x, y]: readonly [number, number]): [number, number] => [
+    canvas.x + ((x + 0.5) * canvas.width) / canvas.deviceWidth,
+    canvas.y + ((y + 0.5) * canvas.height) / canvas.deviceHeight,
+  ];
+
+  // --- Step 2: Down, across in steps, up ---
+  const [fromX, fromY] = at(from);
+  const [toX, toY] = at(to);
+  await page.mouse.move(fromX, fromY);
+  await page.mouse.down();
+  await page.mouse.move(toX, toY, { steps: 8 });
+  await page.mouse.up();
+
+  // --- Step 3: It took: the shown document changed ---
+  await expect.poll(() => documentText(page, path)).not.toBe(before);
 }
 
 /** @brief Selects an element by name: its row clicked in the Explorer's element tree. */
@@ -604,6 +641,74 @@ export async function addEnumSubject(page: Page, name: string, values: readonly 
     await expect(choice).toHaveValue(initial);
     await vignette(choice, form);
   }
+}
+
+/**
+ * @brief Swaps a declared `<builtin>` for another U8G2 font: its name field's
+ *        Change font…, the font searched and chosen in the picker, then
+ *        Rename everywhere, so every element that used it uses the new one.
+ *
+ * @param from The font declared now.
+ * @param to   The U8G2 font to declare instead.
+ */
+export async function changeBuiltinFont(page: Page, from: string, to: string): Promise<void> {
+  // --- Step 1: The <builtin> whose name is `from`, and its picker ---
+  const form = await globalsForm(page);
+  const fields = form.locator('.form-field[data-field="font-builtin/name"]');
+  const count = await fields.count();
+  let field: Locator | undefined;
+  for (let i = 0; i < count; i += 1) {
+    if ((await fields.nth(i).getByRole('textbox', { name: 'name', exact: true }).inputValue()) === from) field = fields.nth(i);
+  }
+  if (field === undefined) throw new Error(`globals.xml declares no <builtin> ${from}`);
+  await field.getByRole('button', { name: 'Change font…' }).click();
+  const picker = field.getByRole('group', { name: 'Change font' });
+
+  // --- Step 2: Searched, chosen, and renamed in every file that uses it ---
+  await picker.getByRole('textbox', { name: 'Search fonts' }).fill(to.replace(/^u8g2_font_/, ''));
+  await picker.locator(`.font-option[data-font="${to}"]`).click();
+  const question = page.getByRole('dialog', { name: `You're renaming ${from}. Rename it in the files that reference it too?` });
+  await question.getByRole('button', { name: 'Rename everywhere' }).click();
+  await expect(question).toHaveCount(0);
+  await expect(field.getByRole('textbox', { name: 'name', exact: true })).toHaveValue(to);
+}
+
+/**
+ * @brief Replaces text in a sample set's own tab, as an author edits the
+ *        set's JSON: the set's file opened from the Explorer, then the text
+ *        editor's Find and Replace (Ctrl+F, then its replace row), the
+ *        text found, its replacement typed, and Replace All. The find row
+ *        takes the text literally, so a `\n` typed there stays the two
+ *        characters JSON reads as a newline.
+ *
+ * @param set     The set's name: `samples/<set>.json`.
+ * @param find    The text to find, exactly once in the file.
+ * @param replace What to put in its place.
+ */
+export async function replaceInSetText(page: Page, set: string, find: string, replace: string): Promise<void> {
+  // --- Step 1: The set's file, in its tab ---
+  const path = `samples/${set}.json`;
+  await showView(page, 'Explorer');
+  await page.locator(`.sidebar .file[data-path="${path}"]`).click();
+  const editor = page.locator(`.editor-host[data-editor-path="${path}"] .monaco-editor`);
+  await expect(editor).toBeVisible();
+  await expect.poll(() => documentText(page, path)).toContain(find);
+
+  // --- Step 2: Find, then its replace row, from the keyboard and the widget ---
+  // Ctrl+F, not ⌘F, on every host: Monaco keys its bindings to the browser's
+  // platform, and the scenarios' browser is Desktop Chrome, a Windows one.
+  await editor.locator('.view-lines').click();
+  await page.keyboard.press('Control+f');
+  const widget = editor.locator('.find-widget');
+  const findField = widget.getByRole('textbox', { name: 'Find', exact: true });
+  await expect(findField).toBeVisible();
+  const replaceField = widget.getByRole('textbox', { name: 'Replace', exact: true });
+  if (!(await replaceField.isVisible())) await widget.getByRole('button', { name: 'Toggle Replace' }).click();
+  await findField.fill(find);
+  await replaceField.fill(replace);
+  await widget.getByRole('button', { name: /^Replace All/ }).click();
+  await expect.poll(() => documentText(page, path)).toContain(replace);
+  await page.keyboard.press('Escape');
 }
 
 // properties

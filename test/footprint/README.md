@@ -47,14 +47,17 @@ in the baseline, not against U8G2GL.
 - **`src_dir` is the repository root**, so every source an env compiles is
   under it and its objects land in that env's own `.pio/build/<env>/`. A source
   above `src_dir` would be compiled into a `.pio/<path>` that every env shares.
-- **The generated config reaches the runtime** through
-  `-D U8G2GL_GENERATED_CONFIG=\"u8g2gl_generated_config.h\"` and
-  `-I generated/<scenario>`, as design_spec §16 says. Without it the runtime
-  would be built with `u8g2gl_config.h`'s default capacities.
+- **Nothing of a scenario's is on the include path.** Each `main.cpp`
+  includes `../../generated/<scenario>/generated/ui.hpp` by its path, and the
+  generated code and widget classes include each other relatively, as the
+  Arduino IDE needs (design_spec §16). Only the runtime's `src/` and U8G2 are
+  `-I` paths. The generated config is not named on the command line: it is
+  optional, and `ui.cpp` sizes what the runtime allocates.
 - **Each env keeps a linker map** at `.pio/build/<env>/firmware.map`.
 - **Generated code is not committed here.** `scripts/footprint-generate.mjs`
-  writes it to `generated/<scenario>/`, which is git-ignored, using the CLI
-  built in this tree.
+  writes it to `generated/<scenario>/generated/`, beside a copy of the
+  scenario's `widgets/`, which is git-ignored, using the CLI built in this
+  tree.
 
 ## Running it
 

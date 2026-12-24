@@ -59,6 +59,7 @@ import {
 } from '../build/compile-units.js';
 import { readFrameworkSources } from '../build/framework-sources.js';
 import { prepareBuild } from '../build/prepare-build.js';
+import { relativePath } from '../../../core/schema/project-layout.js';
 import { readSceneLayout, SCREEN_TABLE_UNIT, screenTableUnit, type SceneLayout } from './screen-table.js';
 import { readSampleStage, SAMPLE_SET_EXPORTS, SAMPLE_SET_UNIT, sampleSetUnit, type TestRunSampleSet } from './sample-set-unit.js';
 
@@ -148,13 +149,14 @@ export async function buildTestRunHarness(options: TestRunBuildOptions): Promise
   const tableDir = join(prepared.dir, 'test-run');
   mkdirSync(tableDir, { recursive: true });
   const tableUnit = join(tableDir, SCREEN_TABLE_UNIT);
-  const tableSource = screenTableUnit(layout);
+  const uiInclude = relativePath('test-run', `${prepared.outputDir}/ui.hpp`);
+  const tableSource = screenTableUnit(layout, uiInclude);
   if (readText(tableUnit) !== tableSource) {
     writeFileSync(tableUnit, tableSource);
   }
 
   // --- Step 2b: The sample sets, each filled through the generated collection facades ---
-  const samples = sampleSetUnit(options.sets ?? [], readSampleStage(projectRoot, readText(sceneFile) ?? ''));
+  const samples = sampleSetUnit(options.sets ?? [], readSampleStage(projectRoot, readText(sceneFile) ?? ''), uiInclude);
   if (!samples.ok) {
     return { status: 'failed', diagnostics: [{ code: 'U8G2GL_TEST_RUN_SAMPLES', severity: 'error', file: '', line: 1, column: 1, message: samples.message }] };
   }
@@ -166,7 +168,7 @@ export async function buildTestRunHarness(options: TestRunBuildOptions): Promise
   // --- Step 3: Compile what has no object for its key, in parallel ---
   const framework = readFrameworkSources(options.frameworkRoot);
   const setup = frameworkBuildSetup(framework, toolchain, cacheRoot, join(prepared.generatedDir, 'u8g2gl_generated_config.h'));
-  const firmwareFlags = setup.projectFlags(false, [prepared.generatedDir, ...prepared.widgetDirs]);
+  const firmwareFlags = setup.projectFlags(false);
   // Every generated firmware unit: writeGenerated() deletes a unit the
   // project no longer generates, so the directory is the current set.
   const firmwareUnits = readdirSync(prepared.generatedDir)

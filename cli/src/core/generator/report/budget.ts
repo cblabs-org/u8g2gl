@@ -34,7 +34,8 @@
  *              What *is* derivable is derived exactly: a string subject's storage
  *              from its declared `max_len + 1` (§8.2), each instance's
  *              collection storage from the row layout the capacities carry
- *              (capacity × row bytes, §9.2), an image's bytes (`<xbm>`
+ *              (capacity × row bytes, §9.2), each instance `<buffer>` from
+ *              its factors (§9.7), an image's bytes (`<xbm>`
  *              or `<convert>`) from the image the build emitted, the framebuffer from the
  *              catalogue's tile dimensions for the target's setup ([D-14], §18),
  *              and every count and capacity [D-21] emitted.
@@ -50,6 +51,7 @@
  * - ReportInput:            What building the report needs
  * - buildGenerateReport():  The three reports for one successful build
  * - COLLECTION_STORAGE_ITEM: The item each collection's storage line carries
+ * - BUFFER_STORAGE_ITEM:    The item each instance buffer's line carries
  */
 
 import type { DisplayRecord } from '../../schema/display-record.js';
@@ -64,6 +66,7 @@ import type { XbmImage } from '../../images/index.js';
 import { compareCodeUnits } from '../../order.js';
 import {
   MAX_OBJECTS_PER_SCREEN,
+  bufferDerivation,
   storageDerivation,
   walkRealised,
   type Capacities,
@@ -431,6 +434,29 @@ function collectionStorageLines(capacities: Capacities): readonly BudgetLine[] {
   }));
 }
 
+/**
+ * The item of each instance buffer's line, one per instance per `<buffer>`
+ * (§9.7), named for the same reason as {@link COLLECTION_STORAGE_ITEM}.
+ */
+export const BUFFER_STORAGE_ITEM = 'instance buffer';
+
+// bufferStorageLines
+// One line per instance per <buffer>: the array generated code allocates for
+// it (§9.7), exactly, with the factors its bytes follow from. Read from the
+// capacities, the sizes the screen units declare their arrays with, so the
+// report and the array cannot disagree.
+//   capacities — [D-21]'s figures, as emitted
+function bufferStorageLines(capacities: Capacities): readonly BudgetLine[] {
+  return capacities.buffers.map((storage) => ({
+    item: BUFFER_STORAGE_ITEM,
+    names: [`${storage.screen}.${storage.element.identifier}.${storage.buffer.name}`],
+    figure: measured(
+      storage.bytes,
+      `${bufferDerivation(storage)} = ${storage.bytes} bytes, generated per instance (§9.7)`,
+    ),
+  }));
+}
+
 // ramLines
 // §18's static-RAM table: derived where the document or the catalogue settles the
 // figure, and unmeasured — with the reason — everywhere the size belongs to the
@@ -449,6 +475,7 @@ function ramLines(input: ReportInput): readonly BudgetLine[] {
       figure: unmeasured(SIZEOF_REASON),
     },
     ...collectionStorageLines(capacities),
+    ...bufferStorageLines(capacities),
     {
       item: 'string subject storage',
       count: strings.declared.length,

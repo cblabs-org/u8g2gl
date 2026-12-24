@@ -121,7 +121,7 @@ export const COMMON_ATTRIBUTE_HELP = {
   },
   focus_style: {
     values: 'A style name',
-    help: 'A named style applied while the element has focus, and removed when it loses it. Only a member of the screen\'s focus ring ever has focus, so on any other element, or on a drawing element, it is a warning (`U8G2GL_INERT_FOCUS_STYLE`).',
+    help: 'A named style applied while the element has focus, and removed when it loses it. It decides the focused look alone: with none, a focused element draws inverted; a style that sets `invert` inverts it; one that does not (only a `border`, or a `font`) shows that style without inverting. Only a member of the screen\'s focus ring ever has focus, so on any other element, or on a drawing element, it is a warning (`U8G2GL_INERT_FOCUS_STYLE`).',
     spec: '#122-focus-ring',
   },
 };
@@ -150,6 +150,12 @@ function commonAttributes(cli) {
  * page's example is known to pass `validate` with no diagnostics.
  */
 export const ELEMENT_EXAMPLES = {
+  u8g2gl_arc: {
+    view: [
+      '<u8g2gl_arc name="ring" x="12" y="12" radius="10" />',
+      '<u8g2gl_arc name="dial" x="44" y="14" radius="12" start_angle="135" end_angle="45" arc_width="3" />',
+    ],
+  },
   u8g2gl_box: {
     globals: ['<subjects>', '    <int name="level" value="40" />', '</subjects>'],
     view: [
@@ -231,6 +237,20 @@ export const ELEMENT_EXAMPLES = {
   },
   u8g2gl_line: {
     view: ['<u8g2gl_line name="slash" x1="0" y1="20" x2="30" y2="0" />'],
+  },
+  u8g2gl_log: {
+    globals: [
+      '<subjects>',
+      '    <string name="boot_status" max_len="24" default="" />',
+      '</subjects>',
+      '<fonts>',
+      '    <builtin name="u8g2_font_5x7_mf" />',
+      '</fonts>',
+    ],
+    view: [
+      '<u8g2gl_log name="console" x="0" y="0" width="#screen_width" height="#screen_height"',
+      '            font="u8g2_font_5x7_mf" columns="25" rows="8" bind_line="boot_status" />',
+    ],
   },
   u8g2gl_obj: {
     globals: ['<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
@@ -377,7 +397,11 @@ function valuesOf(prop, cli) {
     case 'color':
       return list(cli.globals.COLOR_VALUES);
     case 'font':
-      return 'a font name';
+      return prop.fixedWidth === true ? 'a fixed-width font name' : 'a font name';
+    case 'int':
+      if (prop.min !== undefined && prop.max !== undefined) return `${prop.min} to ${prop.max}`;
+      if (prop.min !== undefined) return `at least ${prop.min}`;
+      return prop.max !== undefined ? `at most ${prop.max}` : '';
     case 'image':
       return 'an image name';
     default:
@@ -601,7 +625,8 @@ function eventSection(element, cli) {
 }
 
 // staticChildSection
-// The children the manifest declares with <element>, and any <data> it takes.
+// The children the manifest declares with <element>, any <data> it takes, and
+// any <buffer> the framework sizes for each instance (§9.7).
 function staticChildSection(element) {
   const api = element.effective.declared.api;
   const lines = ['## Static children', ''];
@@ -620,6 +645,21 @@ function staticChildSection(element) {
     lines.push('', `## Run-time data: \`${data.name}\``, '', oneLine(data.help), '', '| Field | Type | Description |', '|---|---|---|');
     for (const field of data.fields) {
       lines.push(`| ${code(field.name)} | ${field.type} | ${oneLine(field.help)} |`);
+    }
+  }
+  const buffers = api.buffers ?? [];
+  if (buffers.length > 0) {
+    lines.push(
+      '',
+      '## Instance buffers',
+      '',
+      `Generated for each instance, sized from its attributes, and reported by \`u8g2gl generate\` ([§9.7](${SPEC}#97-instance-buffers-buffer-schema-07)).`,
+      '',
+      '| Buffer | Bytes | Description |',
+      '|---|---|---|',
+    );
+    for (const buffer of buffers) {
+      lines.push(`| ${code(buffer.name)} | ${code(buffer.bytes.split('*').map((factor) => factor.trim()).join(' × '))} | ${oneLine(buffer.help ?? '')} |`);
     }
   }
   return lines;

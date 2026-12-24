@@ -89,7 +89,7 @@ test('a project widget’s icon goes from its manifest to its entry; one with no
 });
 
 test('every framework manifest declares an icon, a canonical name in the vendored set, and its tile shows it', () => {
-  expect(FRAMEWORK).toHaveLength(16);
+  expect(FRAMEWORK).toHaveLength(18);
   const entries = entriesWith([]);
   for (const manifest of FRAMEWORK) {
     const icon = manifest.api.icon;

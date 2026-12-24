@@ -19,6 +19,23 @@
  *              few UTF-8 characters costs less than the RAM a cache would
  *              hold for every glyph widget, and there is nothing to keep in
  *              step with the pointer.
+ *
+ * Implements:
+ * File scope:
+ * - kMalformed:                        decode_utf8()'s result for a bad sequence
+ * - decode_utf8():                     One UTF-8 character's codepoint
+ * - encode_utf8():                     A codepoint as terminated UTF-8
+ *
+ * - u8g2gl_glyph: one font glyph
+ *
+ *     Content:
+ *     - set_glyph(), get_glyph(), set_glyphs(), get_glyphs()
+ *     - set_index(), get_index(), bind_index()
+ *     - on_index_changed():    The binding's observer callback
+ *     - drawn_glyph():         The codepoint render() draws
+ *
+ *     Lifecycle:
+ *     - tick(), render() [u8g2gl_obj]
  */
 #include "widgets/glyph/u8g2gl_glyph.h"
 #include "core/u8g2gl_coord.h"
@@ -211,6 +228,9 @@ uint32_t u8g2gl_glyph::tick(uint32_t now_ms) {
 //   display — U8G2 display driver instance
 void u8g2gl_glyph::render(U8G2& display) {
     // --- Step 1: Early exit if nothing is drawn ---
+    // The inverted look fills the box first, as the label's does, so a
+    // highlighted glyph with nothing to show still shows its box.
+    const uint8_t content_color = begin_inverted_box(display);
     const uint16_t codepoint = drawn_glyph();
     if (codepoint == 0) {
         return;
@@ -220,7 +240,7 @@ void u8g2gl_glyph::render(U8G2& display) {
     if (style_.font != nullptr) {
         display.setFont(style_.font);
     }
-    display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
+    display.setDrawColor(content_color);
     display.setFontMode(static_cast<uint8_t>(style_.font_mode));
 
     // --- Step 3: Place it as a one-character label is ---

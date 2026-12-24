@@ -8,11 +8,11 @@
  *          from the `emit-project` fixture, the `overflow-project`, `valign-project`,
  *          `progress-frame-project` and
  *          `hybrid-project`, `events-project`, `new-widget-project`, `enum-project`, `hybrid-data-project` and
- *          `hybrid-static-project`, `container-move-project` and `bound-container-project`
- *          fixtures', the compile-layer fixture's
+ *          `hybrid-static-project`, `container-move-project`, `bound-container-project`
+ *          and `arc-project` fixtures', the compile-layer fixture's
  *          `generated/` directory, which the C++ test suite builds, the
  *          large-font guard fixture's, whose fonts unit it compiles, and the
- *          static-children, collection-data and fill-guard fixtures', firmware
+ *          static-children, collection-data, buffer-data and fill-guard fixtures', firmware
  *          and editor.
  *          A golden is
  *          only worth having if refreshing it is deliberate, so this is a script
@@ -145,6 +145,21 @@ const FIXTURES = [
     expected: resolve(here, 'fixtures/bound-container-project/expected'),
     editor: resolve(here, 'fixtures/bound-container-project/expected_editor'),
   },
+  // A boot console: a u8g2gl_log on bind_line, its cells from the
+  // generic <buffer> (log-golden.test.ts checks the goldens).
+  {
+    project: resolve(here, 'fixtures/log-project'),
+    expected: resolve(here, 'fixtures/log-project/expected'),
+    editor: resolve(here, 'fixtures/log-project/expected_editor'),
+  },
+  // <u8g2gl_arc>: literal, thick, bound and corner arcs, one draw call each
+  // (arc-golden.test.ts), and the editor target whose draw-by-name entry the
+  // canvas calls.
+  {
+    project: resolve(here, 'fixtures/arc-project'),
+    expected: resolve(here, 'fixtures/arc-project/expected'),
+    editor: resolve(here, 'fixtures/arc-project/expected_editor'),
+  },
   {
     project: resolve(here, '../../../test/generated_fixture'),
     expected: resolve(here, '../../../test/generated_fixture/generated'),
@@ -170,6 +185,20 @@ const FIXTURES = [
     project: resolve(here, '../../../test/collection_data'),
     expected: resolve(here, '../../../test/collection_data/generated'),
     editor: resolve(here, '../../../test/collection_data/generated_editor'),
+  },
+  // A test widget declaring a <buffer> (§9.7), built into the instance-buffer
+  // Wasm test (wasm/test/buffer.test.mjs).
+  {
+    project: resolve(here, '../../../test/buffer_data'),
+    expected: resolve(here, '../../../test/buffer_data/generated'),
+    editor: resolve(here, '../../../test/buffer_data/generated_editor'),
+  },
+  // A test widget with two <buffer>s (§9.7), compiled with its class by the
+  // C++ suite (test_buffer_fixture.cpp) and built into the buffer Wasm test.
+  {
+    project: resolve(here, '../../../test/buffer_data'),
+    expected: resolve(here, '../../../test/buffer_data/generated'),
+    editor: resolve(here, '../../../test/buffer_data/generated_editor'),
   },
   // A settings menu on two screens (§12), built into the input parity Wasm test.
   {

@@ -21,7 +21,7 @@
 #include <Arduino.h>
 #include <U8g2lib.h>
 
-#include "ui.hpp"
+#include "../../generated/departures/generated/ui.hpp"  // by its path: no -I (A-1 WO3)
 
 // --- The target's panel, with the rotation the layout was resolved for ---
 static U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI display(U8G2GL_TARGET_ROTATION, 5, 4, U8X8_PIN_NONE);

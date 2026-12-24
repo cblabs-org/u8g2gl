@@ -12,9 +12,10 @@
  *          on the framework Wasm, with no toolchain at all.
  * Description: The bytes are exactly the firmware's. A `<bdf>` and every image
  *              are what `compileProjectAssets()` produced in the page (the
- *              edit loop's `ProjectAssets`); a `<builtin>` is fetched once per
- *              session from the design server's `/api/font/builtin`, which
- *              reads the packaged `u8g2_fonts.c`, and kept by name. A fetch
+ *              edit loop's `ProjectAssets`); a `<builtin>` is asked of the
+ *              host once per session (the design server reads the packaged
+ *              `u8g2_fonts.c`; a static build serves the same bytes as files
+ *              generated from it), and kept by name. A fetch
  *              that fails is remembered too, so a name U8G2 lacks is asked for
  *              once: the bridge then draws it in its fallback and says so.
  *
@@ -41,7 +42,7 @@
 
 import type { Globals } from '@u8g2gl/core/schema/globals.js';
 import type { CompiledAssets } from '../pipeline/live-pipeline';
-import type { DesignSession } from '../session';
+import type { DesignerHost } from '../host/designer-host';
 import type { EditorModule } from './editor-module';
 
 /**
@@ -53,15 +54,12 @@ import type { EditorModule } from './editor-module';
  */
 export type InjectionState = 'ready' | 'waiting' | 'own-table';
 
-/** The built-in font route (`cli/src/node/design/design-server.ts`). */
-const BUILTIN_FONT_ROUTE = '/api/font/builtin';
-
 /** Injects the project's fonts and images into editor modules. */
 export class AssetInjector {
-  private readonly session: DesignSession;
+  private readonly host: Pick<DesignerHost, 'builtinFont'>;
   private readonly onArrived: () => void;
   private readonly log: (line: string) => void;
-  /** Built-in fonts by name: bytes, `null` for one the server refused, or the fetch in flight. */
+  /** Built-in fonts by name: bytes, `null` for one the host refused, or the fetch in flight. */
   private readonly builtins = new Map<string, Uint8Array | null | Promise<void>>();
   /**
    * What each module was last given: the declarations and compile it was
@@ -77,12 +75,12 @@ export class AssetInjector {
   private nextIdentity = 1;
 
   /**
-   * @param session   The design server and its token, for the built-in route.
+   * @param host      Where built-in fonts come from.
    * @param onArrived Called when a built-in font's fetch finishes, to book a run.
    * @param log       Where a refused font is reported (the Output panel).
    */
-  constructor(session: DesignSession, onArrived: () => void, log: (line: string) => void) {
-    this.session = session;
+  constructor(host: Pick<DesignerHost, 'builtinFont'>, onArrived: () => void, log: (line: string) => void) {
+    this.host = host;
     this.onArrived = onArrived;
     this.log = log;
   }
@@ -158,7 +156,7 @@ export class AssetInjector {
 
   /**
    * @brief One font's bytes, as `prepare()` would inject them: a built-in's
-   *        from the server (fetched once, kept), a `<bdf>`'s from the compile.
+   *        from the host (fetched once, kept), a `<bdf>`'s from the compile.
    *
    * @param kind     `builtin` or `bdf`.
    * @param name     The font's name.
@@ -174,7 +172,7 @@ export class AssetInjector {
   }
 
   // builtin
-  // A built-in font's bytes, null if the server refused it, or the fetch in
+  // A built-in font's bytes, null if the host refused it, or the fetch in
   // flight, which this starts on the first ask.
   //   name — the U8G2 font name
   private builtin(name: string): Uint8Array | null | Promise<void> {
@@ -189,23 +187,13 @@ export class AssetInjector {
   }
 
   // fetchBuiltin
-  // One font from the server; null, logged, when it is refused or unreachable.
+  // One font from the host; null, logged, when it is refused or unreachable.
   //   name — the U8G2 font name
   private async fetchBuiltin(name: string): Promise<Uint8Array | null> {
-    try {
-      const response = await fetch(`${this.session.origin}${BUILTIN_FONT_ROUTE}?name=${encodeURIComponent(name)}`, {
-        headers: { Authorization: `Bearer ${this.session.token}` },
-      });
-      if (!response.ok) {
-        const reason = ((await response.json().catch(() => ({}))) as { message?: string }).message ?? `answered ${response.status}`;
-        this.log(`fonts: '${name}' is not available: ${reason}`);
-        return null;
-      }
-      return new Uint8Array(await response.arrayBuffer());
-    } catch (error) {
-      this.log(`fonts: '${name}' could not be fetched: ${error instanceof Error ? error.message : String(error)}`);
-      return null;
-    }
+    const answer = await this.host.builtinFont(name);
+    if (answer.ok) return answer.bytes;
+    this.log(answer.kind === 'refused' ? `fonts: '${name}' is not available: ${answer.reason}` : `fonts: '${name}' could not be fetched: ${answer.reason}`);
+    return null;
   }
 
   // bytesOf

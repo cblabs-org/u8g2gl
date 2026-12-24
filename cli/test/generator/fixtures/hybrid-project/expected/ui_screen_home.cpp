@@ -6,11 +6,11 @@
 
 #include "ui.hpp"
 
+#include "../widgets/wd_meter/wd_meter.hpp"
+#include "../widgets/wd_pair/wd_pair.hpp"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_obj.h"
 #include "draw/u8g2gl_draw.h"
-#include "wd_meter.hpp"
-#include "wd_pair.hpp"
 #include "widgets/label/u8g2gl_label.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---

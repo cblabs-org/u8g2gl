@@ -458,7 +458,9 @@ export const DIAGNOSTIC_CODES = {
    * `<element>` with no class (held to the same test as a `<data>`), a
    * non-identifier `access`, or an `<arg>` whose type no literal can be or an
    * enum with no values, and for an `<event>` on a manifest with no class
-   * (D-1 WO2b). Located at the attribute
+   * (D-1 WO2b), and for a `<buffer>` (§9.7) on a manifest with no class, with
+   * a name that is not a C++ identifier, or with a `bytes` factor that is
+   * empty, unknown, or names a prop that is not int. Located at the attribute
    * at fault. An unknown field or arg type is `U8G2GL_INVALID_ENUM_VALUE`, and
    * a repeated name `U8G2GL_DUPLICATE_NAME`, as for a `<prop>`.
    */
@@ -477,6 +479,17 @@ export const DIAGNOSTIC_CODES = {
    * Reported by `validate`, `generate` and the designer's editor build alike.
    */
   WIDGET_ASSET_SYMBOL: 'U8G2GL_WIDGET_ASSET_SYMBOL',
+  /**
+   * A layout + C++ widget's class header (`<name>.hpp`, beside its manifest)
+   * does not include its generated base `<name>_view.hpp` by a path that
+   * resolves from the header's own folder (A-1 WO3). Generated code and the
+   * class include each other by relative paths, because the Arduino IDE has no
+   * per-sketch `-I`, and no build passes one. An error, located at the
+   * include line found (line 1 when there is none); the message names the line
+   * found and the exact line to write, which is also the one suggestion.
+   * Reported by `validate`, `generate` and the designer's editor build alike.
+   */
+  VIEW_BASE_INCLUDE: 'U8G2GL_VIEW_BASE_INCLUDE',
   /**
    * Static text — a string prop's literal value, or the literal part of a
    * binding's format — uses a character its element's font does not hold,
@@ -510,10 +523,21 @@ export const DIAGNOSTIC_CODES = {
    * naming a prop this instance leaves unset with no default, or sets to
    * something that is not a non-negative integer (at the instance). The
    * message names the widget, the `<data>` and, where one is at fault, the
-   * field. At the refusal policy, as Pass 9 reports realisation's other
+   * field. The same code for an instance buffer (`<buffer>`, §9.7) whose
+   * `bytes` names a prop this instance leaves unset with no default (at the
+   * instance). At the refusal policy, as Pass 9 reports realisation's other
    * refusals: an error in `generate`, a warning in `validate`.
    */
   UNSIZED_DATA: 'U8G2GL_UNSIZED_DATA',
+  /**
+   * A warning: an instance's font for a prop its manifest marks
+   * `fixed_width="true"` is a U8G2 built-in whose name does not mark it
+   * fixed-width (a mode letter other than `m` or `8`). The element steps each
+   * glyph by its own width, so a proportional font misaligns its columns. Not
+   * raised for a `<bdf>` font, whose name says nothing of its widths. Located
+   * at the attribute, or the element when a style supplies the font.
+   */
+  PROPORTIONAL_FONT: 'U8G2GL_PROPORTIONAL_FONT',
   /**
    * One `<focus_ring>` names the same element twice (§12.2). A ring is an
    * ordered list of distinct stops; a repeat would make one element two stops,

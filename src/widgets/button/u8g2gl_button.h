@@ -28,12 +28,12 @@
  *     Appearance:
  *     - set_border_width(): Configure border stroke width in pixels
  *     - get_border_width(): Retrieve active border stroke width
- *     - draws_own_outline(): True while border_width > 0, so the framework's
+ *     - draws_own_outline(): True while border_width > 0, so the framework's [u8g2gl_obj]
  *                            style `border` outline is not drawn twice
  *
  *     Lifecycle (overrides):
- *     - tick():   Advance animation state; always returns U8G2GL_IDLE
- *     - render(): Draw button frame, inverted background, and centered text
+ *     - tick():   Advance animation state; always returns U8G2GL_IDLE [u8g2gl_obj]
+ *     - render(): Draw button frame, inverted background, and centered text [u8g2gl_obj]
  */
 #ifndef U8G2GL_BUTTON_H
 #define U8G2GL_BUTTON_H
@@ -136,9 +136,9 @@ public:
      *
      * Applies resolved styling (font, color). Drawn inverted — the background
      * filled with drawBox/drawRBox and the text in draw color 0 — when the
-     * button is not disabled and either holds focus (U8G2GL_FLAG_FOCUSED) or
-     * its style sets `invert` (§12.2). Renders border frame(s) and centers UTF-8 text within
-     * the button bounds.
+     * button is not disabled and either its style sets `invert` or it holds
+     * focus with no focus style (draws_inverted(), §12.2). Renders border
+     * frame(s) and centers UTF-8 text within the button bounds.
      *
      * @param display U8G2 display context to draw into.
      */

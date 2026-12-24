@@ -44,10 +44,10 @@
  *     - get_frame():               Retrieve whether the track frame is drawn
  *
  *     Lifecycle (overrides):
- *     - tick():                    Advance animation; return ~60 FPS or U8G2GL_IDLE
- *     - render():                  Draw track frame, fill pattern, and optional label
- *     - render_animation_update(): Targeted partial refresh during blocked loop
- *     - draws_own_outline():       True while the track frame is drawn, so the
+ *     - tick():                    Advance animation; return ~60 FPS or U8G2GL_IDLE [u8g2gl_obj]
+ *     - render():                  Draw track frame, fill pattern, and optional label [u8g2gl_obj]
+ *     - render_animation_update(): Targeted partial refresh during blocked loop [u8g2gl_obj]
+ *     - draws_own_outline():       True while the track frame is drawn, so the [u8g2gl_obj]
  *                                  framework's style `border` outline is skipped
  *
  *     Child events it raises (u8g2gl_obj::on_child_event()):

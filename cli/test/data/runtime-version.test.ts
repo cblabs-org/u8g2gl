@@ -72,7 +72,7 @@ describe('runtime version stamp', () => {
     });
 
     it('refuses a header that lacks a version macro', () => {
-      expect(() => parseRuntimeVersion(headerText.replace('U8G2GL_VERSION_PATCH', 'X'))).toThrow(
+      expect(() => parseRuntimeVersion(headerText.replace('#define U8G2GL_VERSION_PATCH', '#define X'))).toThrow(
         'does not define U8G2GL_VERSION_PATCH',
       );
     });

@@ -1,0 +1,116 @@
+/**
+ * U8G2GL — declarative UI for U8G2 monochrome displays
+ * Copyright (c) 2026 Matt McNeill (CB Labs)
+ * SPDX-License-Identifier: MIT
+ *
+ * File: designer/src/static/static-start.ts
+ * Purpose: Where the static designer gets its project from, with no server
+ *          and no session: a bundled sample, or an empty project, held in
+ *          memory. This is the one place the static designer starts, kept
+ *          minimal on purpose: demo mode (H4) builds its choices, its
+ *          download and its "Nothing is kept" on top of it.
+ * Description: The static build writes the samples beside the page
+ *              (`designer/scripts/static-assets.ts`): `samples/index.json`
+ *              lists them, and `samples/<id>.json` holds one project's files,
+ *              path to text. The empty project is `samples/empty.json`, what
+ *              `u8g2gl init` writes. The page's `?sample=<id>` chooses one;
+ *              without it, the first sample opens. An id is checked before it
+ *              is fetched, so a request can only name a file of `samples/`.
+ *              A sample that cannot be had is said in a sentence, as the served
+ *              designer says a lost session, never a blank page.
+ *
+ * Exports:
+ * - SAMPLE_INDEX:          The sample list, relative to the page
+ * - EMPTY_PROJECT:         The empty project's id
+ * - SampleEntry:           One listed sample
+ * - SampleIndex:           The list
+ * - SampleProject:         One project's files
+ * - StaticProject:         An opened project: its file system, host and id
+ * - chosenSample():        The sample a page URL asks for, if any
+ * - openStaticProject():   Fetch and open the chosen project
+ */
+
+import { InMemoryProjectFileSystem } from '@u8g2gl/core/project-fs/in-memory-project-file-system.js';
+import { StaticHost } from '../host/static-host';
+
+/** The sample list the static build writes, relative to the page. */
+export const SAMPLE_INDEX = './samples/index.json';
+
+/** The id of the empty project (`u8g2gl init`'s files), which the index does not list. */
+export const EMPTY_PROJECT = 'empty';
+
+/** A sample id: what `samples/<id>.json` may be named. */
+const SAMPLE_ID = /^[a-z0-9][a-z0-9-]*$/;
+
+/** One sample as the index lists it. */
+export interface SampleEntry {
+  readonly id: string;
+  /** The project's name, from its `u8g2gl.xml`. */
+  readonly name: string;
+  /** One line on what it shows. */
+  readonly description: string;
+}
+
+/** `samples/index.json`. */
+export interface SampleIndex {
+  readonly samples: readonly SampleEntry[];
+}
+
+/** `samples/<id>.json`: every file of one project, by project-relative path. */
+export interface SampleProject {
+  readonly files: Readonly<Record<string, string>>;
+}
+
+/** A project opened in memory. */
+export interface StaticProject {
+  readonly fs: InMemoryProjectFileSystem;
+  readonly host: StaticHost;
+  /** The sample it was opened from, or `empty`. */
+  readonly id: string;
+}
+
+/**
+ * @brief The sample a page URL asks for.
+ *
+ * @param href The page URL, `location.href` in the application.
+ * @return The id in `?sample=`, or undefined when there is none.
+ */
+export function chosenSample(href: string): string | undefined {
+  const id = new URL(href).searchParams.get('sample');
+  return id === null || id === '' ? undefined : id;
+}
+
+/**
+ * @brief Fetches the chosen project and opens it in memory.
+ *
+ * @param href The page URL, for `?sample=`.
+ * @return The project, or the sentence to show instead of the designer.
+ */
+export async function openStaticProject(href: string): Promise<StaticProject | { readonly error: string }> {
+  // --- Step 1: Which project: the one asked for, else the first sample ---
+  let id = chosenSample(href);
+  if (id === undefined) {
+    const index = await fetchJson<SampleIndex>(SAMPLE_INDEX);
+    id = index?.samples[0]?.id ?? EMPTY_PROJECT;
+  }
+  if (!SAMPLE_ID.test(id)) return { error: `There is no sample called '${id}'.` };
+
+  // --- Step 2: Its files, into memory ---
+  const project = await fetchJson<SampleProject>(`./samples/${id}.json`);
+  if (project === undefined || typeof project.files !== 'object') return { error: `There is no sample called '${id}'.` };
+  const fs = new InMemoryProjectFileSystem(project.files);
+  return { fs, host: new StaticHost(fs), id };
+}
+
+// fetchJson
+// One JSON file beside the page; undefined when it is missing or not JSON.
+//   path — relative to the page
+async function fetchJson<T>(path: string): Promise<T | undefined> {
+  try {
+    const response = await fetch(path);
+    if (!response.ok) return undefined;
+    return (await response.json()) as T;
+  } catch {
+    return undefined;
+  }
+}

@@ -24,13 +24,89 @@
  *              binding pool with its observer callbacks: the built-in pool,
  *              and u8g2gl_set_binding_pool(), which replaces it with one the
  *              generated code sizes (§16)
+ *
+ * Implements:
+ * - u8g2gl_obj: the base object
+ *
+ *     Geometry:
+ *     - set_coords(), set_x(), set_y(), set_w(), set_h()
+ *     - get_x(), get_y(), get_w(), get_h()
+ *     - on_size_changed():     Default no-op hook
+ *
+ *     Flags, visibility and hierarchy:
+ *     - set_flag(), clear_flag(), has_flag()
+ *     - set_hidden(), is_hidden(), set_disabled(), is_disabled()
+ *     - set_overflow(), get_overflow()
+ *     - set_parent_index(), get_parent_index()
+ *     - mark_dirty(), is_dirty(), clear_dirty()
+ *
+ *     Lifecycle defaults:
+ *     - tick(), render(), render_animation_update(), draws_own_outline()
+ *     - attach_rows(), attach_buffer(), on_view_ready()
+ *
+ *     Style and focus:
+ *     - apply_style():         Merge a named style beneath the object's own properties
+ *     - set_focused(), is_focused()
+ *     - draws_inverted():      Whether render() draws the inverted look now
+ *     - begin_inverted_box():  Fill the box for the inverted look; the content colour
+ *     - get_resolved_style()
+ *     - set_font(), set_draw_color(), set_invert(), set_padding(), set_border(),
+ *       set_radius(), set_align(), set_valign(), set_font_mode(), set_bitmap_mode()
+ *
+ *     Input and child events:
+ *     - on_press_input(), on_child_event():  Defaults that handle nothing
+ *     - offer_child_event():   Deliver an event up the tree in scope
+ *
+ *     Bindings:
+ *     - add_flag_binding():    Behind every bind_flag_if_*()
+ *     - bind_flag_if_eq(), bind_flag_if_not_eq(), bind_flag_if_gt(), bind_flag_if_lt()
+ *     - bind_text(), bound_text(), on_text_bound(), on_text_binding_changed()
+ *     - get_bound_text_subject(), get_bound_text_fmt(), get_bound_text_type()
+ *     - add_value_binding(), bound_value_subject()
+ *     - binding_object(), binding_subject(): Undo a handle's type erasure
+ *     - bind_x(), bind_y(), bind_width(), bind_height()
+ *     - on_x_bound(), on_y_bound(), on_width_bound(), on_height_bound()
+ *     - carry_descendants():   Move every descendant by this object's move
+ *     - shift_position_origins(): Move a carried object's bind_x() and bind_y()
+ *                              origins by the same amount
+ *
+ * - u8g2gl_set_binding_pool():         Install the caller's pool before any binding exists;
+ *                                      nullptr restores the built-in one
+ *
+ * File scope:
+ * - s_builtin_pool, s_pool, s_pool_count, s_per_obj_max: The binding pool and its caps
+ * - u8g2gl_style_fields_equal():       apply_style()'s change guard
+ * - u8g2gl_pool_in_use():              Whether any slot holds a binding
+ * - u8g2gl_evaluate_binding():         Apply one flag binding
+ * - u8g2gl_on_binding_flag_change():   The flag bindings' observer callback
+ * - u8g2gl_find_text_binding():        The object's text binding, if any
+ * - u8g2gl_allocate_binding():         Claim a slot, within the per-object cap
+ * - u8g2gl_remove_binding_observer():  Unregister a slot from its subject
+ * - u8g2gl_register_value_binding():   Claim a slot and an observer without calling back;
+ *                                      nullptr, nothing consumed, on failure
+ * - u8g2gl_bind_position():            A value binding carrying its container origin
+ * - u8g2gl_bound_coord():              A subject's value plus an origin, clamped
+ * - u8g2gl_position_origin():          A position binding's origin
+ * - u8g2gl_tree_parent():              A parent index, from the table when there is one
+ * - u8g2gl_descends_from():            Whether one index lies inside another
  */
 #include "core/u8g2gl_obj.h"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_core.h"
+#include "draw/u8g2gl_draw.h"
 
 #include <cstdio>
 #include <new>
+
+// U8G2's header is `U8g2lib.h` in every distribution — the Arduino library, the
+// pinned submodule (extern/u8g2/cppsrc/, checked by the root CMakeLists.txt) and
+// the host test stub (test/stubs/) all spell it that way. The quoted fallback
+// covers a build that puts U8G2 only on the quoted search path.
+#if __has_include(<U8g2lib.h>)
+#include <U8g2lib.h>
+#elif __has_include("U8g2lib.h")
+#include "U8g2lib.h"
+#endif
 
 // Geometry setters — set_coords() and the four per-axis setters below all
 // guard mark_dirty() on the value actually changing. Without the guard, a
@@ -243,6 +319,12 @@ bool u8g2gl_obj::draws_own_outline() const {
 void u8g2gl_obj::attach_rows(uint8_t /*data_index*/, const u8g2gl_rows& /*rows*/) {
 }
 
+// u8g2gl_obj::attach_buffer
+// Default: an element with no <buffer> keeps no bytes, so a block handed to it
+// is ignored. A widget declaring one overrides this and keeps it (§9.7).
+void u8g2gl_obj::attach_buffer(uint8_t /*buffer_index*/, uint8_t* /*bytes*/, size_t /*size*/) {
+}
+
 // u8g2gl_obj::on_view_ready
 // Default: an element with no <view> of its own has nothing to prepare. A
 // layout + C++ widget overrides it to adjust its elements once they exist.
@@ -298,8 +380,9 @@ void u8g2gl_obj::apply_style(const u8g2gl_style& style) {
 // u8g2gl_obj::set_focused
 // Takes or loses focus for the focus ring. The flag changes either way; the
 // resolved style changes only when there is a focus style, so an element with
-// none keeps its style untouched. The mark is unconditional because the flag
-// alone changes what a button draws. FOCUS_GAINED or FOCUS_LOST is offered to
+// none keeps its style untouched. U8G2GL_FLAG_FOCUS_STYLED records whether
+// there was one, which decides whether focus alone inverts (draws_inverted()).
+// The mark is unconditional because the flag alone changes what is drawn. FOCUS_GAINED or FOCUS_LOST is offered to
 // the ancestors last, once the object's look is settled, and only when the
 // flag actually changed: the ring never re-focuses the member it is on, and a
 // repeated call is not a transition.
@@ -310,10 +393,14 @@ void u8g2gl_obj::set_focused(bool focused, const u8g2gl_style* focus_style) {
     if (focused) {
         set_flag(U8G2GL_FLAG_FOCUSED);
         if (focus_style != nullptr) {
+            set_flag(U8G2GL_FLAG_FOCUS_STYLED);
             style_.merge_from(*focus_style, own_style_mask_);
+        } else {
+            clear_flag(U8G2GL_FLAG_FOCUS_STYLED);
         }
     } else {
         clear_flag(U8G2GL_FLAG_FOCUSED);
+        clear_flag(U8G2GL_FLAG_FOCUS_STYLED);
         // Rebuild rather than subtract: the focus style may have overwritten
         // a base-style value, which only the base style still holds. Own
         // properties are kept as they stand, so a setter called while focused
@@ -333,6 +420,42 @@ void u8g2gl_obj::set_focused(bool focused, const u8g2gl_style* focus_style) {
 
 bool u8g2gl_obj::is_focused() const {
     return has_flag(U8G2GL_FLAG_FOCUSED);
+}
+
+// u8g2gl_obj::draws_inverted
+// The focus look (§12.2), one rule for every built-in. Never while disabled,
+// so one disabled while focused drops the highlight. Otherwise inverted when
+// the resolved style sets `invert` (its own, or merged in from a focus style),
+// or when it is focused and its ring entry has no focus style: focus inverts
+// by default, and a focus style that does not set `invert` (a frame, a bold
+// face) is the cue on its own, with no inversion forced on top.
+bool u8g2gl_obj::draws_inverted() const {
+    if (has_flag(U8G2GL_FLAG_DISABLED)) {
+        return false;
+    }
+    if (style_.invert) {
+        return true;
+    }
+    return has_flag(U8G2GL_FLAG_FOCUSED) && !has_flag(U8G2GL_FLAG_FOCUS_STYLED);
+}
+
+// u8g2gl_obj::begin_inverted_box
+// The inverted look of an element whose content is drawn in one colour over
+// an empty box (a label, a glyph, a bitmap, a clock, a progress bar): fill the
+// box, then draw the content in 0. That is the normal look with every pixel
+// of the box swapped, which is what `invert` promises ("inverts the element's
+// whole box"), and it is how the button has always drawn its highlight. Not
+// an xor pass over the finished drawing, which would also flip whatever lies
+// beneath the element and the corners outside a rounded box.
+//   display — the U8G2 instance render() was given
+uint8_t u8g2gl_obj::begin_inverted_box(U8G2& display) const {
+    const uint8_t color = static_cast<uint8_t>(style_.draw_color);
+    if (!draws_inverted()) {
+        return color;
+    }
+    display.setDrawColor(color);
+    u8g2gl_draw_box(display, x_, y_, w_, h_, true, style_.radius);
+    return 0;
 }
 
 // u8g2gl_obj::on_press_input

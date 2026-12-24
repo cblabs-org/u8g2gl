@@ -85,11 +85,15 @@ describe('the caches and flags the harness shares with the editor Wasm', () => {
     if (!prepared.ok) throw new Error('departures did not prepare');
     const setup = frameworkBuildSetup(readFrameworkSources(FRAMEWORK_ROOT), TOOLCHAIN, cache, join(prepared.generatedDir, 'u8g2gl_generated_config.h'));
     expect(setup.runtimeFlags).toContain('-DU8G2GL_EDITOR');
-    expect(setup.projectFlags(true, [])).toContain('-DU8G2GL_EDITOR');
-    const firmware = setup.projectFlags(false, [prepared.generatedDir]);
+    expect(setup.projectFlags(true)).toContain('-DU8G2GL_EDITOR');
+    const firmware = setup.projectFlags(false);
     expect(firmware).not.toContain('-DU8G2GL_EDITOR');
     // Otherwise identical to an editor unit's: same optimisation, warnings and includes.
-    expect(firmware).toEqual(setup.projectFlags(true, [prepared.generatedDir]).filter((flag) => flag !== '-DU8G2GL_EDITOR'));
+    expect(firmware).toEqual(setup.projectFlags(true).filter((flag) => flag !== '-DU8G2GL_EDITOR'));
+    // No include directory of the project's, generated or widget (A-1 WO3): the
+    // two include each other by relative paths, as a sketch must.
+    const includes = firmware.flatMap((flag, index) => (flag === '-I' ? [firmware[index + 1] ?? ''] : []));
+    expect(includes.some((dir) => dir.startsWith(prepared.dir) || dir.startsWith(DEPARTURES_PROJECT))).toBe(false);
   });
 
   it('a different configuration gets its own runtime, editor-host and harness caches', async () => {

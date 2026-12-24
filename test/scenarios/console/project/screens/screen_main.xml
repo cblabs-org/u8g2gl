@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_log name="log_1" x="0" y="0" width="128" height="64" font="u8g2_font_5x7_mf" columns="25" bind_line="boot_status" />
+    </view>
+</screen>

@@ -25,8 +25,8 @@
  *              bytes: §18's example rounds to `3.2 KB`, but every figure this
  *              report can substantiate is small and exact, and rounding an exact
  *              number is a loss of information for no gain. Each collection's
- *              storage line carries its name, and its derivation follows the
- *              RAM table, as `--json` gives both.
+ *              storage line and each instance buffer's carries its name, and
+ *              its derivation follows the RAM table, as `--json` gives both.
  *
  * Exports:
  * - FormatBudgetOptions:    Colour option, as the other formatters take it
@@ -34,6 +34,7 @@
  */
 
 import {
+  BUFFER_STORAGE_ITEM,
   COLLECTION_STORAGE_ITEM,
   MEASURED_KIND,
   type BudgetLine,
@@ -71,7 +72,10 @@ function label(line: BudgetLine): string {
   const count = line.count === undefined ? '' : ` (${line.count})`;
   // A storage line is one of several alike, one per instance per <data>, so
   // its name is what tells it from the next (§9.2).
-  const named = line.item === COLLECTION_STORAGE_ITEM && line.names !== undefined ? ` ${line.names.join(', ')}` : '';
+  const named =
+    (line.item === COLLECTION_STORAGE_ITEM || line.item === BUFFER_STORAGE_ITEM) && line.names !== undefined
+      ? ` ${line.names.join(', ')}`
+      : '';
   return `${line.item}${count}${named}`;
 }
 
@@ -130,6 +134,13 @@ function costTable(title: string, lines: readonly BudgetLine[], useColor: boolea
       continue;
     }
     out.push(...wrapReason(`storage — ${(line.names ?? []).join(', ')}: ${line.figure.derivation}`, '    '));
+  }
+  // The same for each instance buffer (§9.7): its factors are how it is checked.
+  for (const line of lines) {
+    if (line.item !== BUFFER_STORAGE_ITEM || line.figure.kind !== MEASURED_KIND) {
+      continue;
+    }
+    out.push(...wrapReason(`buffer — ${(line.names ?? []).join(', ')}: ${line.figure.derivation}`, '    '));
   }
   return out;
 }

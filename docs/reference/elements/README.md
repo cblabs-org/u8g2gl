@@ -16,6 +16,7 @@ Every element U8G2GL ships, one page each, generated from its manifest. The attr
 
 | Element | What it is |
 |---|---|
+| [`<u8g2gl_arc>`](u8g2gl_arc.md) | An arc of a circle, drawn clockwise from a start angle to an end angle, optionally thick. |
 | [`<u8g2gl_box>`](u8g2gl_box.md) | A filled or outlined rectangle, optionally with rounded corners. |
 | [`<u8g2gl_circle>`](u8g2gl_circle.md) | A circle or filled disc, whole or in quarters. |
 | [`<u8g2gl_ellipse>`](u8g2gl_ellipse.md) | An ellipse, outlined or filled, whole or in quarters. |
@@ -50,3 +51,4 @@ Every element U8G2GL ships, one page each, generated from its manifest. The attr
 |---|---|
 | [`<u8g2gl_clock>`](u8g2gl_clock.md) | A time of day shown as text in a chosen format, with an optional blinking colon. |
 | [`<u8g2gl_label>`](u8g2gl_label.md) | One line of text, clipped, cut short with dots, or scrolled when it is too long. |
+| [`<u8g2gl_log>`](u8g2gl_log.md) | A scrolling text console: lines append, wrap and scroll the oldest away, like a boot log. |

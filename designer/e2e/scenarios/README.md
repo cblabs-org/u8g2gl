@@ -131,6 +131,15 @@ the diff, rebuild, and run ctest.
   sets. It then walks the menu with the canvas's input preview (Press, Next,
   into a screen and back) before its end state, which pins a frame per screen.
   Its parity compares every screen under both sample sets.
+- `console`: a 128×64 SSD1306 boot console: a `u8g2gl_log` dropped from the
+  Palette over the whole panel, the project's font swapped for a fixed-width
+  one with Change font… (a proportional font is a warning on a log), a
+  string subject declared from `bind_line`, and a sample set whose one value,
+  `"one\ntwo\nthree"`, is typed in the set's own tab with the editor's Find
+  and Replace, because a sample field is a single line. The frame shows three
+  text rows. Its parity sets the value after the screen is built on both
+  targets, as the designer does, since a log does not log the value its
+  subject holds when bound.
 - `hybrid`: a 128×64 SSD1306 greenhouse controller for an invented
   "Larkspur", around a layout + C++ widget `wd_zone_list` made with
   New widget…: a header and three row slots laid out from the Palette, a

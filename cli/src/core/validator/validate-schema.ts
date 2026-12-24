@@ -20,7 +20,8 @@
  *              project is told it may not use until it says 0.6. 0.7 adds
  *              the `MIRROR` and `MIRROR_VERTICAL` rotations, which a 0.4–0.6
  *              project is told it may not use until it says 0.7, and
- *              `<data>` in `<api>` (`data-rules.ts`), on the same terms. (0.7
+ *              `<data>` in `<api>` (`data-rules.ts`) and `<buffer>`
+ *              (`buffer-rules.ts`), on the same terms. (0.7
  *              also removes the pin attributes and `<bus>`; the parser refuses
  *              those at every version, so nothing here sees them.)
  *
@@ -35,7 +36,9 @@
  *              Declarations are checked where they are declared (PR-04 WO7b): an
  *              `<int>` constant's value must be an integer literal within int32,
  *              the four built-in constant names are reserved (§7.2), and a prop
- *              may not be both `required` and defaulted. A subject's initial
+ *              may not be both `required` and defaulted, an int prop's `min` /
+ *              `max` must be int32 literals in order with its default between
+ *              them, and `fixed_width` belongs only on a font prop. A subject's initial
  *              value must fit its type, and a string's its `max_len` (PR-04
  *              WO11b). An `<enum>` subject's `values` must be two or more
  *              distinct C identifiers and its `value` one of them (§8.1). Every `<style>` property is held to the `u8g2gl_obj` prop
@@ -61,6 +64,7 @@ import type { SourceLocation } from '../schema/source-location.js';
 import type { ValidateInput } from './validate.js';
 import {
   PALETTE_METADATA_KEYS,
+  propBoundsText,
   type BindDef,
   type PaletteMetadataKey,
   type PropDef,
@@ -83,50 +87,32 @@ import {
 import { convertDeclProblems } from '../images/convert-decl.js';
 import { findClosest } from '../catalogue/edit-distance.js';
 import { booleanValueError, enumValueError } from './value-rules.js';
-import { CURRENT_SCHEMA_VERSION } from '../schema/schema-version.js';
+import { ACCEPTED_SCHEMA_VERSIONS, CURRENT_SCHEMA_VERSION, acceptedSchemasBefore } from '../schema/schema-version.js';
 import { MIRROR_ROTATIONS, ROTATION_VALUES } from '../schema/project-vocabulary.js';
 import { iconValueProblem } from './icon-rules.js';
 import { BEFORE_DATA, checkDataDeclarations } from './data-rules.js';
 import { checkElementDeclarations } from './static-child-rules.js';
 import { checkEventDeclarations } from './event-rules.js';
+import { checkBufferDeclarations } from './buffer-rules.js';
 
-
-/**
- * Every schema version this CLI accepts. Each only adds to the one before it
- * (§15.4), so a 0.4, 0.5 or 0.6 project means exactly what it meant before and
- * still validates; what it may not do is use a later version's additions,
- * which sections 7 and 8 report.
- */
-const ACCEPTED_SCHEMA_VERSIONS: ReadonlySet<string> = new Set(['0.4', '0.5', '0.6', CURRENT_SCHEMA_VERSION]);
 
 /** The first schema version whose `<api>` may carry palette metadata. */
 const PALETTE_METADATA_SINCE = '0.5';
 
-/**
- * The accepted schema versions that predate palette metadata. Kept with
- * PALETTE_METADATA_SINCE: every accepted version below it belongs here, so a
- * schema bump that accepts another older version must add it, or that
- * version's projects would use the metadata unchecked.
- */
-const BEFORE_PALETTE_METADATA: ReadonlySet<string> = new Set(['0.4']);
+/** The accepted schema versions that predate palette metadata. */
+const BEFORE_PALETTE_METADATA: ReadonlySet<string> = acceptedSchemasBefore(PALETTE_METADATA_SINCE);
 
 /** The first schema version whose `<api>` may carry an `icon`. */
 const ICON_SINCE = '0.6';
 
-/**
- * The accepted schema versions that predate `icon`, kept with ICON_SINCE on
- * the same rule as BEFORE_PALETTE_METADATA.
- */
-const BEFORE_ICON: ReadonlySet<string> = new Set(['0.4', '0.5']);
+/** The accepted schema versions that predate `icon`. */
+const BEFORE_ICON: ReadonlySet<string> = acceptedSchemasBefore(ICON_SINCE);
 
 /** The first schema version whose `rotation` may be `MIRROR` or `MIRROR_VERTICAL`. */
 const MIRROR_SINCE = '0.7';
 
-/**
- * The accepted schema versions that predate the mirrors, kept with
- * MIRROR_SINCE on the same rule as BEFORE_PALETTE_METADATA.
- */
-const BEFORE_MIRROR: ReadonlySet<string> = new Set(['0.4', '0.5', '0.6']);
+/** The accepted schema versions that predate the mirrors. */
+const BEFORE_MIRROR: ReadonlySet<string> = acceptedSchemasBefore(MIRROR_SINCE);
 
 /**
  * The palette metadata rules (schema 0.5): each attribute's length limit in
@@ -285,6 +271,87 @@ function checkRequiredWithDefault(prop: PropDef, owner: string): Diagnostic | un
     prop.loc,
     'required, default',
   );
+}
+
+// checkPropBounds
+// An `int` prop's `min` / `max`: each an integer literal within int32,
+// only on an int prop, the lower no greater than the upper, and the default,
+// when there is one, inside them; and `fixed_width` only on a font prop. Each
+// is wrong in one way an author can fix, so each is its own diagnostic at the
+// declaration.
+//   prop  — the declared prop
+//   owner — prose naming its manifest: "widget 'u8g2gl_log'"
+function checkPropBounds(prop: PropDef, owner: string): Diagnostic[] {
+  // `fixed_width` asks for a fixed-width font; it means nothing on another type.
+  const fixedWidth =
+    prop.fixedWidth !== undefined && prop.type !== 'font'
+      ? [
+          createDiagnostic(
+            DIAGNOSTIC_CODES.TYPE_MISMATCH,
+            `fixed_width= asks for a fixed-width font; prop '${prop.name}' in ${owner} is type="${prop.type}".`,
+            prop.loc,
+            'fixed_width',
+          ),
+        ]
+      : [];
+  if (prop.min === undefined && prop.max === undefined) {
+    return fixedWidth;
+  }
+  const where = `prop '${prop.name}' in ${owner}`;
+  if (prop.type !== 'int') {
+    return [
+      ...fixedWidth,
+      createDiagnostic(
+        DIAGNOSTIC_CODES.TYPE_MISMATCH,
+        `min= and max= bound an int prop's value; ${where} is type="${prop.type}".`,
+        prop.loc,
+        'min, max',
+      ),
+    ];
+  }
+  const out: Diagnostic[] = [...fixedWidth];
+  const bound = (attr: 'min' | 'max'): number | undefined => {
+    const text = prop[attr];
+    if (text === undefined) return undefined;
+    const value = /^-?\d+$/.test(text.trim()) ? Number(text.trim()) : NaN;
+    if (!Number.isInteger(value) || value < INT32_MIN || value > INT32_MAX) {
+      out.push(
+        createDiagnostic(
+          DIAGNOSTIC_CODES.TYPE_MISMATCH,
+          `${attr}="${text}" on ${where} is not an integer literal within int32_t.`,
+          prop.loc,
+          text,
+        ),
+      );
+      return undefined;
+    }
+    return value;
+  };
+  const min = bound('min');
+  const max = bound('max');
+  if (min !== undefined && max !== undefined && min > max) {
+    out.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.OVERCONSTRAINED,
+        `${where} declares min="${prop.min}" above max="${prop.max}", so no value fits.`,
+        prop.loc,
+        'min, max',
+      ),
+    );
+    return out;
+  }
+  const fallback = prop.default !== undefined && /^-?\d+$/.test(prop.default.trim()) ? Number(prop.default.trim()) : undefined;
+  if (fallback !== undefined && ((min !== undefined && fallback < min) || (max !== undefined && fallback > max))) {
+    out.push(
+      createDiagnostic(
+        DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
+        `default="${prop.default}" on ${where} is outside its bounds, ${propBoundsText(prop)}.`,
+        prop.loc,
+        prop.default!,
+      ),
+    );
+  }
+  return out;
 }
 
 // unknownStyleAttributes
@@ -1268,6 +1335,7 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
       if (contradiction) {
         diagnostics.push(contradiction);
       }
+      diagnostics.push(...checkPropBounds(prop, `composite '${component.name}'`));
     }
   }
 
@@ -1372,6 +1440,7 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
       if (contradiction) {
         diagnostics.push(contradiction);
       }
+      diagnostics.push(...checkPropBounds(prop, `widget '${manifest.name}'`));
       // A property reaches the display through exactly one of two emission
       // targets ([D-18], §13.1): `setter` for a method on the element's own
       // class, or `draw` for a free `u8g2gl_draw_*` function on a drawing
@@ -1450,6 +1519,14 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
   for (const manifest of [...manifests.declaredWidgets, ...manifests.declaredComposites]) {
     const tooOld = preDataSchema !== undefined && !isFrameworkDeclaration(manifest, manifests);
     diagnostics.push(...checkEventDeclarations(manifest, tooOld ? preDataSchema : undefined));
+  }
+
+  // --- 12. `<buffer>` declarations: bytes the framework owns per instance (§9.7) ---
+  // Gated as `<data>` is: new in the unreleased 0.7, so a project manifest on
+  // an older schema is told to declare 0.7. The framework's are always judged.
+  for (const manifest of [...manifests.declaredWidgets, ...manifests.declaredComposites]) {
+    const tooOld = preDataSchema !== undefined && !isFrameworkDeclaration(manifest, manifests);
+    diagnostics.push(...checkBufferDeclarations(manifest, tooOld ? preDataSchema : undefined));
   }
 
   return diagnostics;

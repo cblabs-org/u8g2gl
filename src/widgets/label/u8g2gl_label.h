@@ -44,7 +44,7 @@
  *     - set_text():              Set pointer to text string (zero-copy)
  *     - get_text():              Retrieve the literal text pointer
  *     - refresh_text():          The text pointed at changed in place; re-measure
- *     - on_text_binding_changed(): (override) re-measure when a bound subject changes
+ *     - on_text_binding_changed(): Re-measure when a bound subject changes [u8g2gl_obj]
  *
  *     Vertical alignment:
  *     - set_valign():            (inherited style setter) top, centre or bottom of the box
@@ -56,21 +56,27 @@
  *
  *     Scroll configuration (meaningful only under a scrolling long_mode):
  *     - set_scroll_px_per_sec(): Set scroll speed in pixels per second
+ *     - get_scroll_px_per_sec(): Query the scroll speed
  *     - set_initial_delay_ms():  Set delay before scrolling starts
+ *     - get_initial_delay_ms():  Query that delay
  *     - set_static_dwell_ms():   Set dwell duration for text that fits
+ *     - get_static_dwell_ms():   Query that dwell
  *     - is_scroll_finished():    Whether a scroll cycle or dwell has elapsed
  *     - reset_scroll():          Rewind scroll offset and reset timers
  *
  *     Lifecycle (overrides):
- *     - tick():                  Advance marquee state; idle outside scroll modes
- *     - render():                Draw text per the resolved long_mode
- *     - render_animation_update(): Targeted partial refresh during blocked loop
+ *     - tick():                  Advance marquee state; idle outside scroll modes [u8g2gl_obj]
+ *     - render():                Draw text per the resolved long_mode [u8g2gl_obj]
+ *     - render_animation_update(): Targeted partial refresh during blocked loop [u8g2gl_obj]
  *
  *     Child events it raises (u8g2gl_obj::on_child_event()):
  *     - SCROLL_CYCLE:            A scrolling mode's cycle, or a fitting text's
  *                                dwell, completed (from tick())
  *     - OVERFLOW_CHANGED:        Its text started or stopped being wider than
  *                                its box (from the measurement in render())
+ *
+ * Exported Constants:
+ * - U8G2GL_LABEL_DOTS_PREFIX_MAX: The longest prefix dots keeps before "...", in bytes
  */
 #ifndef U8G2GL_LABEL_H
 #define U8G2GL_LABEL_H

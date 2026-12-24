@@ -24,12 +24,18 @@
  *              the build warns and the designer reports that it has no
  *              framework renderer.
  *
- *              Two builds, by Vite mode:
+ *              Three builds, by Vite mode:
  *              - `vite build` (production): `__U8G2GL_TEST_HOOKS__` is `false`,
  *                so the test hooks and the input probes are removed.
  *              - `vite build --mode e2e` (the end-to-end test build): it is
  *                `true`, and the build writes `E2E-TEST-BUILD` beside the page,
  *                so the tests can refuse to run against the wrong build.
+ *              - `vite build --mode static` (the static designer, hosting
+ *                design §3): `__U8G2GL_STATIC__` is `true`, so the page starts
+ *                on the static host with no session or server, and the build
+ *                writes `dist-static/`, with the built-in fonts and the
+ *                bundled samples beside the page (scripts/static-assets.ts).
+ *                No test hooks.
  *
  * Exports:
  * - default: The Vite configuration
@@ -40,6 +46,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { staticAssets } from './scripts/static-assets.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -88,16 +95,23 @@ function e2eMarker(): Plugin {
   };
 }
 
+/** The static designer's mode, and the directory it is built into. */
+const STATIC_MODE = 'static';
+const STATIC_OUT_DIR = 'dist-static';
+
 export default defineConfig(({ mode }) => ({
-  // Relative, so the bundle works under /app/<token>/ (see the file header).
+  // Relative, so the bundle works under /app/<token>/ (see the file header),
+  // and the static build under any path a site gives it (/beta/, /vX.Y.Z/).
   base: './',
   define: {
     __U8G2GL_TEST_HOOKS__: JSON.stringify(mode === 'e2e'),
+    __U8G2GL_STATIC__: JSON.stringify(mode === STATIC_MODE),
   },
   plugins: [
     react(),
     frameworkWasm(resolve(process.env.U8G2GL_FRAMEWORK_WASM_DIR ?? join(here, '..', 'build-wasm', 'wasm'))),
     ...(mode === 'e2e' ? [e2eMarker()] : []),
+    ...(mode === STATIC_MODE ? [staticAssets(resolve(here, '..'))] : []),
   ],
   resolve: {
     alias: {
@@ -106,7 +120,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
-    outDir: 'dist',
+    outDir: mode === STATIC_MODE ? STATIC_OUT_DIR : 'dist',
     emptyOutDir: true,
     // Monaco alone is several megabytes; the warning would fire on every build
     // and say nothing about this application.

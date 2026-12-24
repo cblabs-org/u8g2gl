@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <string name="boot_status" />
+    </subjects>
+    <fonts>
+        <builtin name="u8g2_font_5x7_mf" />
+    </fonts>
+</globals>

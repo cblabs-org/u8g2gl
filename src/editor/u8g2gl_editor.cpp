@@ -22,6 +22,39 @@
  *              operations. The whole file is
  *              under `U8G2GL_EDITOR`: a firmware build compiles it to nothing,
  *              which is how firmware pays nothing for the editor.
+ *
+ * Implements:
+ * File scope:
+ * - cell_fits():                       Whether one cell is what its field declares
+ *
+ * Values:
+ * - u8g2gl_editor_int(), u8g2gl_editor_bool(), u8g2gl_editor_text(),
+ *   u8g2gl_editor_pointer():           Construct a typed value
+ * - u8g2gl_editor_is():                Whether a value is a given enum word
+ * - u8g2gl_editor_read_subject():      A subject's value, as a draw call reads it
+ *
+ * Lookups (linear, by name):
+ * - u8g2gl_editor_find_class(), u8g2gl_editor_find_drawing(),
+ *   u8g2gl_editor_find_directive(), u8g2gl_editor_find_flag()
+ * - u8g2gl_editor_find_property(), u8g2gl_editor_find_binding(),
+ *   u8g2gl_editor_find_element(), u8g2gl_editor_find_data()
+ * - u8g2gl_editor_find_element_arg(), u8g2gl_editor_find_field(),
+ *   u8g2gl_editor_find_param():        An argument's, field's or param's index
+ *
+ * Lifetime:
+ * - u8g2gl_editor_construct():         Placement into host storage, checked; nullptr if it cannot
+ * - u8g2gl_editor_destroy():           Destroy through the virtual destructor
+ *
+ * Checked operations (false rather than a wrong cast):
+ * - u8g2gl_editor_set_rect(), u8g2gl_editor_attach_view()
+ * - u8g2gl_editor_set_property(), u8g2gl_editor_add_element()
+ * - u8g2gl_editor_fill():              One <data> block's rows, every cell checked first
+ * - u8g2gl_editor_bind(), u8g2gl_editor_bind_flag(), u8g2gl_editor_flag_clear()
+ * - u8g2gl_editor_draw():              A drawing element, its arguments checked
+ *
+ * Rows:
+ * - u8g2gl_editor_field_type():        A scene's field type name, looked up
+ * - u8g2gl_editor_rows_fit():          Every field's last repeat ends inside the row
  */
 #include "editor/u8g2gl_editor.h"
 

@@ -408,7 +408,7 @@ function FromProp({
 function WidgetCppNote({ controller }: { readonly controller: PanelController }): React.JSX.Element | null {
   const workspace = useWorkspace();
   const note = useObservable(controller.widgetNote);
-  const [actions] = useState(() => new FileActions(workspace.session, (line) => workspace.log(line)));
+  const [actions] = useState(() => new FileActions(workspace.host.files, (line) => workspace.log(line)));
   if (note === undefined || note.cpp.length === 0) return null;
   return (
     <section className="panel-section widget-cpp" data-section="widget-cpp">
@@ -423,9 +423,11 @@ function WidgetCppNote({ controller }: { readonly controller: PanelController })
           <button type="button" className="action" onClick={() => workspace.openFile({ path })}>
             View source
           </button>
-          <button type="button" className="action" onClick={() => void actions.openInEditor(path)}>
-            Open in editor
-          </button>
+          {workspace.host.capabilities.openInEditor && (
+            <button type="button" className="action" onClick={() => void actions.openInEditor(path)}>
+              Open in editor
+            </button>
+          )}
         </div>
       ))}
     </section>
@@ -537,7 +539,7 @@ function RowProblems({ problems }: { readonly problems: readonly { readonly seve
 /** The help shown for the Input and Focus ring controls (ui_spec §9.2), with a facts line. */
 const INPUT_HELP = {
   focus_style: {
-    help: 'The named style applied while this element has focus, and removed when it loses focus. A property the element sets itself still wins over it (§10).',
+    help: 'The named style applied while this element has focus, and removed when it loses focus. It decides the focused look alone: with none, the focused element draws inverted; a style that sets invert inverts it; one that does not (only a border, or a font) shows that style without inverting. A property the element sets itself still wins over it (§10).',
     facts: 'named style · optional',
   },
   trigger: {

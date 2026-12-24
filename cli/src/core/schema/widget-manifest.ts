@@ -41,6 +41,11 @@
  * - ElementArgDef: Parameter definition for a collection element
  * - WidgetData: A `<data>` block — the rows a widget takes at run time (schema 0.7)
  * - WidgetDataField: One `<field>` of a `<data>` row
+ * - WidgetBuffer: A `<buffer>` — bytes the framework owns for each instance (schema 0.7)
+ * - BufferFactor: One factor of a `<buffer>`'s `bytes`, understood
+ * - bufferFactorsOf(): Split and resolve a `bytes` against its widget's props
+ * - propBoundsOf():   An int prop's `min` / `max` as numbers
+ * - propBoundsText(): Those bounds in prose, for a message
  * - DATA_FIELD_TYPES: The types a `<field>` may declare
  * - DataCount: A `capacity`, `repeat` or `max_len`, understood
  * - dataCountOf(): Resolve one against its widget's props
@@ -115,6 +120,15 @@ export interface ApiBlock {
    * list; the parser always sets it. Read it as `api.data ?? []`.
    */
   readonly data?: readonly WidgetData[];
+  /**
+   * The bytes the framework owns for each instance (`<buffer>`, schema 0.7,
+   * §9.7), in declaration order: the index `attach_buffer()` is keyed by. Like
+   * `data`, the element's own list only, not inherited through `extends`.
+   *
+   * Optional on the type so a hand-built `ApiBlock` need not spell an empty
+   * list; the parser always sets it. Read it as `api.buffers ?? []`.
+   */
+  readonly buffers?: readonly WidgetBuffer[];
   /**
    * The element's display name in the designer's Palette, e.g. "Label"
    * (schema 0.5). Trimmed as parsed; at most 32 characters.
@@ -221,6 +235,21 @@ export interface PropDef {
   readonly values?: string;
   /** Human-readable explanation of the property's role or RAM cost. */
   readonly help?: string;
+  /**
+   * An `int` prop's inclusive bounds, as written (`min="1" max="255"`): every
+   * instance's resolved value, and the default, must fall within them, or it
+   * is `U8G2GL_OUT_OF_BOUNDS`. Either may be written alone.
+   */
+  readonly min?: string;
+  /** @see min */
+  readonly max?: string;
+  /**
+   * On a `font` prop: the element lays text out in columns, so the font
+   * should be fixed-width (`fixed_width="true"`). An instance given a U8G2
+   * built-in whose name does not mark it fixed-width is
+   * `U8G2GL_PROPORTIONAL_FONT`, a warning.
+   */
+  readonly fixedWidth?: boolean;
   /** Source location where this property was declared. */
   readonly loc?: SourceLocation;
 }
@@ -444,4 +473,84 @@ export function dataCountOf(text: string, props: readonly PropDef[]): DataCount 
   return fallback !== undefined && /^\d+$/.test(fallback)
     ? { kind: 'prop', prop, value: Number(fallback) }
     : { kind: 'prop', prop };
+}
+
+/**
+ * A `<buffer>` (schema 0.7, design_spec §9.7): a block of bytes the framework
+ * allocates for each instance and hands to the widget's class through
+ * `u8g2gl_obj::attach_buffer()`, sized from that instance's own props. It is
+ * how a widget gets working memory whose size its XML declares — a console's
+ * character grid — with no heap and an honest §18 figure.
+ *
+ * `bytes` is kept as written, so the validator can say what is wrong with it;
+ * {@link bufferFactorsOf} reads it.
+ */
+export interface WidgetBuffer {
+  /** The buffer name, e.g. "cells". Unique within the widget. */
+  readonly name: string;
+  /**
+   * Its size: one or more `*`-separated factors, each a non-negative int
+   * literal or the name of an int `<prop>` of the same widget
+   * (`columns*rows`). Empty when the manifest does not write it.
+   */
+  readonly bytes: string;
+  /** Plain-words description, for the element reference. */
+  readonly help?: string;
+  /** Where `<buffer>` was written. */
+  readonly loc?: SourceLocation;
+  /** Where each attribute was written, for those that were, by attribute name. */
+  readonly attributeLocs?: Readonly<Record<string, AttributeLocation>>;
+}
+
+/** One factor of a `<buffer>`'s `bytes`: a literal, or a prop as a {@link DataCount} names one. */
+export type BufferFactor = DataCount & { readonly text: string };
+
+/**
+ * @brief Splits a `<buffer>`'s `bytes` into its factors and resolves each
+ *        against the widget's props, as {@link dataCountOf} resolves a count.
+ *
+ * @param bytes The attribute as written, e.g. "columns*rows".
+ * @param props The widget's own props.
+ * @return Every factor, in order, or the first factor's text that is neither a
+ *         non-negative int literal nor an int prop (`''` for an empty factor,
+ *         as in `columns**rows`).
+ */
+export function bufferFactorsOf(
+  bytes: string,
+  props: readonly PropDef[],
+): { readonly factors: readonly BufferFactor[] } | { readonly bad: string } {
+  const factors: BufferFactor[] = [];
+  for (const part of bytes.split('*')) {
+    const text = part.trim();
+    const count = text === '' ? undefined : dataCountOf(text, props);
+    if (count === undefined) {
+      return { bad: text };
+    }
+    factors.push({ ...count, text });
+  }
+  return { factors };
+}
+
+/**
+ * @brief An int prop's bounds as numbers, each absent when not written or not
+ *        an integer literal (Pass 1 refuses the latter).
+ * @param prop The prop.
+ * @return Its inclusive lower and upper bounds.
+ */
+export function propBoundsOf(prop: Pick<PropDef, 'min' | 'max'>): { readonly min?: number; readonly max?: number } {
+  const read = (text: string | undefined): number | undefined =>
+    text !== undefined && /^-?\d+$/.test(text.trim()) ? Number(text.trim()) : undefined;
+  const min = read(prop.min);
+  const max = read(prop.max);
+  return { ...(min !== undefined ? { min } : {}), ...(max !== undefined ? { max } : {}) };
+}
+
+/**
+ * @brief An int prop's bounds in prose: "1 to 255", "at least 1", "at most 9".
+ * @param prop A prop declaring `min`, `max` or both.
+ * @return The text.
+ */
+export function propBoundsText(prop: Pick<PropDef, 'min' | 'max'>): string {
+  if (prop.min !== undefined && prop.max !== undefined) return `${prop.min} to ${prop.max}`;
+  return prop.min !== undefined ? `at least ${prop.min}` : `at most ${prop.max}`;
 }

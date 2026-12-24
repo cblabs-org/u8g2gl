@@ -54,6 +54,8 @@
  * - CollectionStorageInput, CollectionStorageResult
  * - collectionStorage():    Size every collection of a document
  * - storageDerivation():    How a block's bytes follow, as §18 prints it
+ * - CountOutcome, countFor(): A count for one instance (shared with buffer-storage.ts)
+ * - resolvedByNode():       Resolved elements by expanded node (shared likewise)
  */
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
@@ -189,14 +191,16 @@ export interface CollectionStorageResult {
 }
 
 /** A count resolved for one instance, or why it cannot be. */
-type CountOutcome = { readonly value: number } | { readonly problem: string };
+export type CountOutcome = { readonly value: number } | { readonly problem: string };
 
-// resolvedByNode
-// Every resolved element keyed by the expanded node it was resolved from: the
-// join key between realisation and resolution, which are two views of one
-// expanded tree.
-//   elements — one screen's resolved elements
-function resolvedByNode(elements: readonly ResolvedElement[]): Map<WidgetNode, ResolvedElement> {
+/**
+ * @brief Every resolved element keyed by the expanded node it was resolved
+ *        from: the join key between realisation and resolution, which are two
+ *        views of one expanded tree. Shared with buffer-storage.ts.
+ *
+ * @param elements One screen's resolved elements.
+ */
+export function resolvedByNode(elements: readonly ResolvedElement[]): Map<WidgetNode, ResolvedElement> {
   const byNode = new Map<WidgetNode, ResolvedElement>();
   const visit = (nodes: readonly ResolvedElement[]): void => {
     for (const node of nodes) {
@@ -208,13 +212,17 @@ function resolvedByNode(elements: readonly ResolvedElement[]): Map<WidgetNode, R
   return byNode;
 }
 
-// countFor
-// A `capacity`, `repeat` or `max_len` for one instance: a literal is itself; a
-// prop is what the instance resolved it to, else the prop's default.
-//   text     — the attribute as the manifest writes it
-//   props    — the widget's own props
-//   resolved — the instance, resolved
-function countFor(text: string, props: readonly PropDef[], resolved: ResolvedElement | undefined): CountOutcome {
+/**
+ * @brief A `capacity`, `repeat`, `max_len` or buffer factor for one instance:
+ *        a literal is itself; a prop is what the instance resolved it to, else
+ *        the prop's default. Shared with buffer-storage.ts.
+ *
+ * @param text     The count as the manifest writes it.
+ * @param props    The widget's own props.
+ * @param resolved The instance, resolved.
+ * @return The value, or why the instance has none.
+ */
+export function countFor(text: string, props: readonly PropDef[], resolved: ResolvedElement | undefined): CountOutcome {
   const count = dataCountOf(text, props);
   if (count === undefined) {
     // Pass 1's U8G2GL_INVALID_DATA_DECLARATION: no build gets this far with one.

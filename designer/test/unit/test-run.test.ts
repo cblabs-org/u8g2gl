@@ -18,6 +18,7 @@
  */
 
 import { expect, test } from '@playwright/test';
+import { ServedHost } from '../../src/host/served-host';
 import { AFTER_PAUSE_KEY, PAUSE_MS, TestRunController, type TestRunTarget } from '../../src/test-run/test-run-controller';
 import {
   compareFrames,
@@ -153,7 +154,7 @@ function harness(
   const logs: string[] = [];
   let release: (() => void) | undefined;
   const target: TestRunTarget = {
-    session: { origin: 'http://127.0.0.1:1', token: 't'.repeat(64) },
+    host: new ServedHost({ origin: 'http://127.0.0.1:1', token: 't'.repeat(64) }),
     wasmStatus: status,
     module: new Observable<EditorModule | undefined>(module),
     lastRun: new Observable<CompletedRun | undefined>({

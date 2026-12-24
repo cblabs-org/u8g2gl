@@ -24,7 +24,28 @@
  *              through u8g2gl_coord_size() (refused when <= 0); see
  *              u8g2gl_coord.h for why each rule is what it is. Lines are the
  *              exception: u8g2gl_clip_line_to_display() clips them to the
- *              display first, because U8G2's drawLine does not clip.
+ *              display first, because U8G2's drawLine does not clip. Arcs
+ *              convert their angles to U8G2's, which run the other way.
+ *
+ * Implements:
+ * File scope:
+ * - arc_normalise_degrees():           Any angle into [0, 360)
+ * - arc_degrees_to_u8g2():             Clockwise degrees to U8G2's anticlockwise 0–255
+ * - line_clip_outcode():               Which display edges a point lies beyond
+ * - line_clip_div_round():             Integer division rounded half away from zero
+ * - u8g2gl_clip_line_to_display():     Clip a segment to the display's pixel grid
+ *
+ * Primitives (each a guarded U8G2 dispatch):
+ * - u8g2gl_draw_arc():                 Angles converted for drawArc; empty sweeps
+ *                                      refused, thickness as concentric arcs
+ * - u8g2gl_draw_box():                 Filled or outline, square or rounded
+ * - u8g2gl_draw_frame():               One frame, always via drawRFrame (radius 0 included);
+ *                                      a button's layers and a style border share it
+ * - u8g2gl_draw_circle(), u8g2gl_draw_ellipse()
+ * - u8g2gl_draw_hline(), u8g2gl_draw_vline()
+ * - u8g2gl_draw_line():                Clipped first: U8G2's drawLine does not clip
+ * - u8g2gl_draw_pixel()
+ * - u8g2gl_draw_triangle():            Filled, or an outline of three lines
  */
 #include "draw/u8g2gl_draw.h"
 #include "core/u8g2gl_coord.h"
@@ -38,6 +59,71 @@
 #elif __has_include("U8g2lib.h")
 #include "U8g2lib.h"
 #endif
+
+// arc_normalise_degrees
+// Any angle, positive or negative, into [0, 360). A bound angle reaches here
+// unchecked, so this is what makes -90 and 270 the same angle.
+static int32_t arc_normalise_degrees(int32_t degrees) {
+    return ((degrees % 360) + 360) % 360;
+}
+
+// arc_degrees_to_u8g2
+// Converts a normalised angle in clockwise degrees to U8G2's arc angle: 256
+// steps per turn, 0 at 3 o'clock like ours, but anticlockwise. So the step
+// count is negated mod 256 after rounding:
+//   u(d) = (256 - round(d * 256 / 360)) mod 256
+// in integers, rounding half up, which for d >= 0 is round-half-away-from-zero.
+//   degrees — in [0, 360), from arc_normalise_degrees()
+static uint8_t arc_degrees_to_u8g2(int32_t degrees) {
+    const int32_t steps = (degrees * 256 + 180) / 360;  // 0..255 for d < 360
+    return static_cast<uint8_t>((256 - steps) & 0xFF);
+}
+
+// u8g2gl_draw_arc
+// Converts the clockwise sweep to U8G2's anticlockwise one and draws it once
+// per pixel of thickness, after refusing every sweep U8G2 would misread.
+//   radius      — outer radius; each further pass is one pixel further in
+//   start_angle — clockwise degrees; any value, normalised here
+//   end_angle   — clockwise degrees; any value, normalised here
+//   arc_width   — passes to draw, clamped to radius so the innermost is r = 1
+void u8g2gl_draw_arc(U8G2& display, int16_t x, int16_t y, int16_t radius,
+                      int16_t start_angle, int16_t end_angle, int16_t arc_width) {
+    // --- Step 1: Refuse a radius or thickness that draws nothing ---
+    u8g2_uint_t ur = 0;
+    if (!u8g2gl_coord_size(radius, ur) || arc_width <= 0) {
+        return;
+    }
+    const int32_t passes = (arc_width < radius) ? arc_width : radius;
+
+    // --- Step 2: Convert the sweep to U8G2's two angles, or draw nothing ---
+    // WHY THE EMPTY CASES ARE REFUSED HERE: u8g2_draw_arc() (u8g2_arc.c) draws
+    // a FULL circle when its two angles are equal. Passing an empty sweep
+    // through would draw a ring where the author asked for nothing — a
+    // value-driven arc at 0% would show 100%.
+    uint8_t u_start = 0;
+    uint8_t u_end = 0;
+    const int32_t sweep = static_cast<int32_t>(end_angle) - start_angle;
+    if (sweep < 360) {
+        // Our clockwise sweep start -> end is U8G2's anticlockwise sweep from
+        // u(end) to u(start): reversing the direction swaps the two ends.
+        u_start = arc_degrees_to_u8g2(arc_normalise_degrees(end_angle));
+        u_end = arc_degrees_to_u8g2(arc_normalise_degrees(start_angle));
+        // Equal U8G2 angles mean either equal angles in degrees (a sweep of 0
+        // after normalising) or a non-zero sweep smaller than U8G2's 1.4°
+        // step. Both draw nothing, not U8G2's full circle.
+        if (u_start == u_end) {
+            return;
+        }
+    }
+    // A sweep of 360 or more keeps u_start == u_end == 0: U8G2's full circle.
+
+    // --- Step 3: Draw one arc per pixel of thickness, outermost first ---
+    const u8g2_uint_t ux = u8g2gl_coord_pos(x);
+    const u8g2_uint_t uy = u8g2gl_coord_pos(y);
+    for (int32_t pass = 0; pass < passes; ++pass) {
+        display.drawArc(ux, uy, static_cast<u8g2_uint_t>(ur - pass), u_start, u_end);
+    }
+}
 
 // u8g2gl_draw_box
 // Dispatches to whichever of U8G2's four box primitives matches (filled x

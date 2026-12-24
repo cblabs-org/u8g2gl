@@ -28,6 +28,24 @@
  *              get_secondary_font, is_blink_enabled, get_time, is_colon_visible,
  *              tick and the time report it makes (MINUTE_CHANGED and
  *              TIME_UNKNOWN), render, and render_animation_update.
+ *
+ * Implements:
+ * File scope:
+ * - U8G2GL_CLOCK_BLINK_HALF_MS:        Half the colon's blink cycle
+ *
+ * - u8g2gl_clock: the digital clock
+ *
+ *     Configuration:
+ *     - set_format(), get_format(), set_secondary_font(), get_secondary_font()
+ *     - set_blink(), is_blink_enabled(), is_colon_visible()
+ *
+ *     Time:
+ *     - set_time(), get_time(), bind_time()
+ *     - on_time_changed():     The binding's observer callback
+ *     - report_time():         Raise MINUTE_CHANGED or TIME_UNKNOWN
+ *
+ *     Lifecycle:
+ *     - tick(), render(), render_animation_update() [u8g2gl_obj]
  */
 #include "widgets/clock/u8g2gl_clock.h"
 #include "core/u8g2gl_coord.h"
@@ -252,7 +270,8 @@ void u8g2gl_clock::render(U8G2& display) {
     if (style_.font != nullptr) {
         display.setFont(style_.font);
     }
-    display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
+    // Inverted, the box is filled and the digits clear it (begin_inverted_box()).
+    display.setDrawColor(begin_inverted_box(display));
     display.setFontMode(static_cast<uint8_t>(style_.font_mode));
 
     // --- Step 2: Decompose epoch seconds using integer arithmetic ---

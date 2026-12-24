@@ -11,15 +11,24 @@
 #          and C++ bridge into u8g2gl_editor.js and u8g2gl_editor.wasm.
 #          This is the framework editor Wasm, built from the test fixture's
 #          registry, fonts, images and generated capacities (editor_config.h
-#          includes the fixture's u8g2gl_generated_config.h). A project's own
-#          editor Wasm is built by the design server's build job instead.
+#          holds the editor's capacities). A project's own editor Wasm is
+#          built by the design server's build job instead.
+#
+#          No target puts a fixture's generated/, generated_editor/ or widget
+#          folders on the include path (A-1 WO3): generated code and widget
+#          classes include each other by relative paths, as the Arduino IDE
+#          needs. A fixture whose classes live elsewhere is staged in the
+#          project's layout first (cmake/U8g2glStaging.cmake); only a
+#          hand-written test driver gets an include path to it.
 enable_language(C)
+include(${PROJECT_SOURCE_DIR}/cmake/U8g2glStaging.cmake)
 
 set(U8G2GL_U8G2_DIR ${PROJECT_SOURCE_DIR}/extern/u8g2)
 set(U8G2GL_FIXTURE_DIR ${PROJECT_SOURCE_DIR}/test/generated_fixture)
 
 # U8G2 C sources compiled with -w to isolate upstream third-party warnings
 set(WASM_U8G2_C_SOURCES
+    ${U8G2GL_U8G2_DIR}/csrc/u8g2_arc.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_box.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_buffer.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_circle.c
@@ -40,6 +49,10 @@ set(WASM_U8G2_C_SOURCES
     ${U8G2GL_U8G2_DIR}/csrc/u8x8_gpio.c
     ${U8G2GL_U8G2_DIR}/csrc/u8x8_setup.c
     ${U8G2GL_U8G2_DIR}/csrc/u8x8_u16toa.c
+    # The log engine (u8g2gl_log); u8log.c calls u8x8_u8toa().
+    ${U8G2GL_U8G2_DIR}/csrc/u8log.c
+    ${U8G2GL_U8G2_DIR}/csrc/u8log_u8g2.c
+    ${U8G2GL_U8G2_DIR}/csrc/u8x8_u8toa.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_bitmap.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_line.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_polygon.c
@@ -71,7 +84,6 @@ target_include_directories(u8g2gl_editor PRIVATE
     ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/test/real_u8g2
     ${PROJECT_SOURCE_DIR}/test/editor_host
-    ${U8G2GL_FIXTURE_DIR}/generated
 )
 
 target_include_directories(u8g2gl_editor SYSTEM PRIVATE
@@ -117,29 +129,36 @@ set_target_properties(u8g2gl_editor PROPERTIES
 # compares the two frames, so the editor's fill path is proved against a
 # controller's calls. Test-only: its own output directory, never the framework
 # editor Wasm the designer ships.
+# The fixture's classes are the departures project's, so it is staged with
+# them under widgets/, where its generated code's relative includes look.
 set(U8G2GL_COLLECTION_DIR ${PROJECT_SOURCE_DIR}/test/collection_data)
 set(U8G2GL_DEPARTURES_WIDGETS ${PROJECT_SOURCE_DIR}/cli/test/fixtures/departures-project/widgets)
+u8g2gl_stage_project(wasm_collection_data
+    GENERATED ${U8G2GL_COLLECTION_DIR}/generated
+    EDITOR ${U8G2GL_COLLECTION_DIR}/generated_editor
+    WIDGETS ${U8G2GL_DEPARTURES_WIDGETS}/wd_service_list ${U8G2GL_DEPARTURES_WIDGETS}/wd_train_formation
+)
+set(U8G2GL_COLLECTION_STAGED ${wasm_collection_data_STAGED})
 
 add_executable(u8g2gl_editor_collections
     ${U8G2GL_RUNTIME_SOURCES}
     ${PROJECT_SOURCE_DIR}/test/editor_host/scene_json.cpp
-    ${U8G2GL_COLLECTION_DIR}/generated_editor/ui_editor_registry.cpp
-    ${U8G2GL_COLLECTION_DIR}/generated/ui_fonts.cpp
-    ${U8G2GL_COLLECTION_DIR}/generated/ui_images.cpp
-    ${U8G2GL_DEPARTURES_WIDGETS}/wd_service_list/wd_service_list.cpp
-    ${U8G2GL_DEPARTURES_WIDGETS}/wd_train_formation/wd_train_formation.cpp
+    ${U8G2GL_COLLECTION_STAGED}/generated_editor/ui_editor_registry.cpp
+    ${U8G2GL_COLLECTION_STAGED}/generated/ui_fonts.cpp
+    ${U8G2GL_COLLECTION_STAGED}/generated/ui_images.cpp
+    ${U8G2GL_COLLECTION_STAGED}/widgets/wd_service_list/wd_service_list.cpp
+    ${U8G2GL_COLLECTION_STAGED}/widgets/wd_train_formation/wd_train_formation.cpp
     memory_display.cpp
     bridge.cpp
     test/collection_reference.cpp
 )
+# The hand-written reference names the classes by file name.
+u8g2gl_driver_includes(test/collection_reference.cpp ${U8G2GL_COLLECTION_STAGED} wd_service_list wd_train_formation)
 target_include_directories(u8g2gl_editor_collections PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/test/real_u8g2
     ${PROJECT_SOURCE_DIR}/test/editor_host
-    ${U8G2GL_COLLECTION_DIR}/generated
-    ${U8G2GL_DEPARTURES_WIDGETS}/wd_service_list
-    ${U8G2GL_DEPARTURES_WIDGETS}/wd_train_formation
 )
 target_include_directories(u8g2gl_editor_collections SYSTEM PRIVATE
     ${U8G2GL_U8G2_DIR}/cppsrc
@@ -165,6 +184,56 @@ set_target_properties(u8g2gl_editor_collections PROPERTIES
     LINK_FLAGS "${U8G2GL_COLLECTION_LINK_FLAGS_STR}"
 )
 
+# --- The instance-buffer test Wasm (schema 0.7 <buffer>, design_spec §9.7) ---
+# The same bridge, built from test/buffer_data/'s registry with its test
+# widget, tw_buffer_probe, which draws the size of each block it is handed.
+# wasm/test/buffer.test.mjs applies the scene, changes a factor prop and sees
+# the new size, so the host's allocation follows the instance's props as
+# generated init's arrays do. Test-only: its own output directory, never the
+# framework editor Wasm the designer ships.
+set(U8G2GL_BUFFER_DIR ${PROJECT_SOURCE_DIR}/test/buffer_data)
+
+add_executable(u8g2gl_editor_buffers
+    ${U8G2GL_RUNTIME_SOURCES}
+    ${PROJECT_SOURCE_DIR}/test/editor_host/scene_json.cpp
+    ${U8G2GL_BUFFER_DIR}/generated_editor/ui_editor_registry.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui_fonts.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui_images.cpp
+    ${U8G2GL_BUFFER_DIR}/widgets/tw_buffer_probe/tw_buffer_probe.cpp
+    memory_display.cpp
+    bridge.cpp
+)
+target_include_directories(u8g2gl_editor_buffers PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}
+    ${PROJECT_SOURCE_DIR}/src
+    ${PROJECT_SOURCE_DIR}/test/real_u8g2
+    ${PROJECT_SOURCE_DIR}/test/editor_host
+    # No fixture folder: its generated code and its widget include each
+    # other by relative paths (A-1 WO3), and the fixture is laid out as a
+    # project already, so nothing needs staging.
+)
+target_include_directories(u8g2gl_editor_buffers SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+    ${U8G2GL_U8G2_DIR}/csrc
+)
+target_compile_definitions(u8g2gl_editor_buffers PRIVATE
+    ARDUINO=10819
+    U8G2GL_EDITOR
+    U8G2GL_GENERATED_CONFIG="editor_config.h"
+)
+target_compile_options(u8g2gl_editor_buffers PRIVATE
+    -Wall -Wextra -Wpedantic -Wno-macro-redefined
+)
+target_link_libraries(u8g2gl_editor_buffers PRIVATE
+    u8g2_wasm_csrc
+)
+set_target_properties(u8g2gl_editor_buffers PROPERTIES
+    OUTPUT_NAME "u8g2gl_editor"
+    SUFFIX ".js"
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/buffers"
+    LINK_FLAGS "${EMSCRIPTEN_LINK_FLAGS_STR}"
+)
+
 # --- The asset-injection reference Wasm (design_spec §9) ---
 # The framework editor Wasm compiles in no project font or image: the designer
 # injects them. This one is the same bridge over the same fixture, with the
@@ -187,9 +256,10 @@ target_include_directories(u8g2gl_editor_compiled_assets PRIVATE
     ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/test/real_u8g2
     ${PROJECT_SOURCE_DIR}/test/editor_host
-    ${U8G2GL_FIXTURE_DIR}/generated
-    ${U8G2GL_FIXTURE_DIR}/generated_editor
 )
+# The hand-written lookup includes the fixture's registry unit by file name.
+set_property(SOURCE test/compiled_assets_registry.cpp APPEND PROPERTY
+    INCLUDE_DIRECTORIES ${U8G2GL_FIXTURE_DIR}/generated_editor)
 target_include_directories(u8g2gl_editor_compiled_assets SYSTEM PRIVATE
     ${U8G2GL_U8G2_DIR}/cppsrc
     ${U8G2GL_U8G2_DIR}/csrc
@@ -233,7 +303,6 @@ target_include_directories(u8g2gl_editor_input PRIVATE
     ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/test/real_u8g2
     ${PROJECT_SOURCE_DIR}/test/editor_host
-    ${U8G2GL_INPUT_DIR}/generated
 )
 target_include_directories(u8g2gl_editor_input SYSTEM PRIVATE
     ${U8G2GL_U8G2_DIR}/cppsrc
@@ -277,7 +346,6 @@ target_include_directories(u8g2gl_harness_input PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
     ${PROJECT_SOURCE_DIR}/src
     ${PROJECT_SOURCE_DIR}/test/real_u8g2
-    ${U8G2GL_INPUT_DIR}/generated
 )
 target_include_directories(u8g2gl_harness_input SYSTEM PRIVATE
     ${U8G2GL_U8G2_DIR}/cppsrc
@@ -285,7 +353,10 @@ target_include_directories(u8g2gl_harness_input SYSTEM PRIVATE
 )
 target_compile_definitions(u8g2gl_harness_input PRIVATE
     ARDUINO=10819
-    U8G2GL_GENERATED_CONFIG="u8g2gl_generated_config.h"
+    # A test harness over the stub Print, not a real Arduino build.
+    U8G2GL_HOST_TEST
+    # By its path: the runtime units compiled here find it with no -I.
+    U8G2GL_GENERATED_CONFIG="${U8G2GL_INPUT_DIR}/generated/u8g2gl_generated_config.h"
 )
 target_compile_options(u8g2gl_harness_input PRIVATE
     -Wall -Wextra -Wpedantic -Wno-macro-redefined

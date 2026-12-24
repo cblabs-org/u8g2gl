@@ -9,7 +9,8 @@
  *          alone: three screens, a focus ring of buttons with a focus style,
  *          screen loads and backs, an enum subject shown through flag
  *          conditions, a progress bar and a switch bound to subjects declared
- *          from their own controls, a condition on the switch's subject, a
+ *          from their own controls, an arc dial opened by dragging its two
+ *          end handles, a condition on the switch's subject, a
  *          scrolling credit line, styles, a constant and two sample sets; then
  *          walked with the canvas's input preview. Pinned at the end by its
  *          committed fixture, a final frame per screen and the CLI's validate
@@ -23,9 +24,9 @@
  *              Units calling back); the `units` enum, made in globals.xml's
  *              subjects table (Declare a subject… never offers an enum), and
  *              a label for each of its values, shown by a condition; the
- *              brightness screen; the about screen; the sample sets. Every
- *              name and value is invented. The canvas is zoomed to 3×, and
- *              each step tutorial 3 shows is anchored (`tutorialShot`), and
+ *              brightness screen, with its dial; the about screen; the sample
+ *              sets. Every name and value is invented. The canvas is zoomed to
+ *              3×, and each step tutorial 3 shows is anchored (`tutorialShot`), and
  *              under U8G2GL_TUTORIAL_SHOTS=1 saves its shot, and the vignettes
  *              the tutorial shows, to docs/tutorials/img/settings/
  *              (docs/tutorials/README.md). Needs the toolchain (the project's
@@ -45,6 +46,7 @@ import {
   addToFocusRing,
   chooseDisplay,
   declareSubject,
+  dragOnCanvas,
   drop,
   initProject,
   milestone,
@@ -176,7 +178,7 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
   await milestone(page);
   await tutorialShot(scenario, 'conditions', { region: ['sidebar', 'editor', 'properties'] });
 
-  // --- 6. Brightness: a bar and a switch, each bound to a subject declared from it ---
+  // --- 6. Brightness: a bar and a switch, each bound to a subject declared from it, and a dial ---
   await openScreen(page, 'brightness');
   await placeTitle(page, 'Brightness');
   const bar = await drop(page, 'u8g2gl_progress_bar', 4, 14);
@@ -202,6 +204,25 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
   await saveAll(page);
   await milestone(page);
   await tutorialShot(scenario, 'brightness', { region: ['sidebar', 'editor', 'properties'] });
+
+  // A dial beside the labels: an arc dropped as a whole ring and saved, so the
+  // canvas draws it from a current build; then opened by its two end handles,
+  // which sit together at 3 o'clock. The end (on top) goes round to 6 o'clock,
+  // then the start back to 9: a three-quarter dial.
+  const dial = await drop(page, 'u8g2gl_arc', 116, 36);
+  await setField(page, 'x', '116');
+  await setField(page, 'y', '36');
+  await setField(page, 'radius', '8');
+  await saveAll(page);
+  await milestone(page);
+  await dragOnCanvas(page, [124, 36], [116, 44]);
+  await dragOnCanvas(page, [124, 36], [108, 36]);
+  const properties = page.getByRole('complementary', { name: 'Properties' });
+  await expect(properties.locator('.panel-subtitle')).toHaveText(dial);
+  await expect(properties.getByRole('textbox', { name: 'end_angle', exact: true })).toHaveValue('90');
+  await expect(properties.getByRole('textbox', { name: 'start_angle', exact: true })).toHaveValue('180');
+  await saveAll(page);
+  await milestone(page);
 
   // --- 7. About: a version, a credit line scrolling round, and back ---
   await openScreen(page, 'about');

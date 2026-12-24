@@ -1,5 +1,14 @@
 include(GoogleTest)
 
+# Every target here is a host test. Many define ARDUINO, because a firmware
+# build does and it changes U8G2's class, but against test/real_u8g2/'s stub
+# Print, which has write() only. U8G2GL_HOST_TEST says so, so code that would
+# use Arduino's full Print on a real Arduino build does not here: u8g2gl_log
+# derives from Print only when ARDUINO is defined and neither this nor
+# U8G2GL_EDITOR is. test_log_print takes it away again, to
+# compile that Arduino path against a fuller Print.
+add_compile_definitions(U8G2GL_HOST_TEST)
+
 # gtest_discover_tests runs each test binary at build time to list its tests,
 # and fails the build if that takes longer than its default 5 s. A cold,
 # unbounded `cmake --build -j` links every test binary at once, and freshly
@@ -16,6 +25,11 @@ set(U8G2GL_GTEST_DISCOVERY_TIMEOUT 60 CACHE STRING
 function(u8g2gl_discover_tests target)
   gtest_discover_tests(${target} DISCOVERY_TIMEOUT ${U8G2GL_GTEST_DISCOVERY_TIMEOUT})
 endfunction()
+
+# --- Generated code with no project include path (A-1 WO3) ---
+# u8g2gl_stage_project() and u8g2gl_driver_includes(): see the module. Shared
+# with wasm/, which compiles fixtures the same way.
+include(${PROJECT_SOURCE_DIR}/cmake/U8g2glStaging.cmake)
 
 add_executable(test_smoke
     test_smoke.cpp
@@ -725,7 +739,6 @@ foreach(_guard_case without with)
         ${_large_font_generated_dir}/ui_fonts.cpp
     )
     target_include_directories(large_font_guard_${_guard_case} PRIVATE
-        ${_large_font_generated_dir}
         ${PROJECT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
     )
@@ -769,11 +782,13 @@ add_test(NAME LargeFontGuard.WithMacroCompiles
 #     to -Wall -Wextra -Wpedantic.
 enable_language(C)
 set(U8G2GL_U8G2_BOUND_SOURCES
-    u8g2_box.c u8g2_buffer.c u8g2_circle.c u8g2_d_memory.c u8g2_font.c
+    u8g2_arc.c u8g2_box.c u8g2_buffer.c u8g2_circle.c u8g2_d_memory.c u8g2_font.c
     u8g2_hvline.c u8g2_intersection.c u8g2_kerning.c u8g2_ll_hvline.c
     u8g2_setup.c u8x8_8x8.c u8x8_byte.c u8x8_cad.c u8x8_capture.c
     u8x8_d_ssd1306_128x64_noname.c u8x8_display.c u8x8_gpio.c u8x8_setup.c
     u8x8_u16toa.c
+    # The log engine (u8g2gl_log); u8log.c calls u8x8_u8toa().
+    u8log.c u8log_u8g2.c u8x8_u8toa.c
 )
 list(TRANSFORM U8G2GL_U8G2_BOUND_SOURCES PREPEND ${U8G2GL_U8G2_DIR}/csrc/)
 add_library(u8g2gl_u8g2_csrc STATIC ${U8G2GL_U8G2_BOUND_SOURCES})
@@ -843,6 +858,59 @@ target_compile_options(test_bound_child_clip PRIVATE
     -Wall -Wextra -Wpedantic
 )
 u8g2gl_discover_tests(test_bound_child_clip)
+
+# --- Real U8G2: the arc's angles, empty sweeps and thickness ---
+# u8g2gl_draw_arc() converts clockwise degrees to U8G2's anticlockwise 0–255
+# and refuses the sweeps U8G2 would draw as a full circle; whether the pixels
+# then land where the convention says, and whether a thick arc has holes, is
+# U8G2's to decide, so it is measured against the real C sources.
+add_executable(test_arc_pixels
+    test_arc_pixels.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_arc_pixels PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_arc_pixels SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_arc_pixels PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    GTest::gtest_main
+)
+target_compile_options(test_arc_pixels PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_arc_pixels)
+
+# --- Real U8G2: the arc's pixel boxes, the table the CLI's port is held to ---
+# The validator measures an arc by an integer port of u8g2_draw_arc
+# (cli/src/core/resolver/arc-extent.ts). This writes the real boxes for a grid
+# of sweeps in the committed table's text and fails if they differ; the CLI's
+# arc-extent test compares the port with the same table.
+add_executable(test_arc_boxes
+    test_arc_boxes.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_arc_boxes PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_arc_boxes SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_compile_definitions(test_arc_boxes PRIVATE
+    U8G2GL_ARC_BOXES_PATH="${PROJECT_SOURCE_DIR}/cli/test/fixtures/u8g2-arc-boxes.json"
+)
+target_link_libraries(test_arc_boxes PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    GTest::gtest_main
+)
+target_compile_options(test_arc_boxes PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_arc_boxes)
 
 # --- Real U8G2: container-edge pixel tests (§11.3, [D-18]) ---
 # Guards the exclusive far-corner convention of u8g2gl_apply_clip(), wrapped
@@ -937,6 +1005,75 @@ target_compile_options(test_ambient_state PRIVATE
 )
 u8g2gl_discover_tests(test_ambient_state)
 
+# --- The log widget (u8g2gl_log) ---
+# test_log: what reaches U8G2's log engine, byte for byte, against the stub,
+# whose engine keeps the bytes as a tape. test_log_real_u8g2: the frames, on
+# real U8G2 with its fonts, as test_ambient_state is built. test_log_print: the
+# real-Arduino path, where the log derives from Print, compiled
+# against a fuller Print than test/real_u8g2/'s and with U8G2GL_HOST_TEST taken
+# away again, so that path is built and run here too.
+add_executable(test_log
+    test_log.cpp
+)
+target_include_directories(test_log PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+)
+target_link_libraries(test_log PRIVATE
+    u8g2gl
+    GTest::gtest_main
+)
+target_compile_options(test_log PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_log)
+
+add_executable(test_log_real_u8g2
+    test_log_real_u8g2.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_log_real_u8g2 PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_log_real_u8g2 SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_log_real_u8g2 PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_log_real_u8g2 PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_log_real_u8g2)
+
+add_executable(test_log_print
+    test_log_print.cpp
+    ${U8G2GL_RUNTIME_SOURCES}
+)
+# log_print/ first, so its Print.h is the one U8G2 and the log include.
+target_include_directories(test_log_print PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/log_print
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_log_print SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_compile_definitions(test_log_print PRIVATE ARDUINO=10819)
+target_link_libraries(test_log_print PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+# -U after the directory's -D: flags follow definitions on the command line.
+target_compile_options(test_log_print PRIVATE
+    -UU8G2GL_HOST_TEST
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_log_print)
+
 # --- Real U8G2: a label's vertical alignment ---
 # Where `valign` puts the text is a matter of glyph metrics, which only real
 # U8G2 has: each case is compared with a reference U8G2 draws at the promised
@@ -986,6 +1123,32 @@ target_compile_options(test_glyph_pixels PRIVATE
     -Wall -Wextra -Wpedantic
 )
 u8g2gl_discover_tests(test_glyph_pixels)
+
+# --- The focused look (§12.2), on real pixels ---
+# Every built-in the focus ring can stop on shows focus by the button's rule:
+# `invert` (as the `selected` focus style sets it) inverts its box, focus
+# alone inverts the button and the switch, and never while disabled. Real
+# U8G2, because the claim is about which pixels are swapped.
+add_executable(test_invert_pixels
+    test_invert_pixels.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_invert_pixels PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_invert_pixels SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_invert_pixels PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_invert_pixels PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_invert_pixels)
 
 # --- Child events for C++ extensions ---
 # The bubbling hook, the scope that lets an element find its ancestors, and
@@ -1250,6 +1413,11 @@ u8g2gl_discover_tests(test_clock_baseline)
 #     which no constructor reaches, are left out to keep the build quick.
 #   - U8G2's Arduino transports (cppsrc/U8x8lib.cpp) need the Arduino core, so
 #     the three callbacks the snippets reach are stubbed in the test directory.
+#   - The snippets are complete sketches since A-1 WO3: they include the
+#     runtime's <u8g2gl.h>, set the tick callback, make the first screen
+#     active and call ui_handler() in loop(). So the runtime compiled against
+#     real U8G2 is linked, and the test directory's Arduino.h adds the
+#     millis() their clock reads.
 #   - Built, not run: a build failure is the failure. Registered with CTest as
 #     RealU8g2.RuntimeCompilesAgainstRealHeaders is, so it shows in every run.
 file(GLOB U8G2GL_U8G2_ALL_CSRC ${U8G2GL_U8G2_DIR}/csrc/*.c)
@@ -1266,6 +1434,7 @@ target_compile_options(u8g2gl_u8g2_csrc_all_arduino PRIVATE -w)
 set(U8G2GL_SNIPPET_DIR ${CMAKE_CURRENT_SOURCE_DIR}/snippet_compile)
 add_executable(test_snippet_compile
     ${U8G2GL_SNIPPET_DIR}/main.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
     ${U8G2GL_SNIPPET_DIR}/snippet_4w_hw_spi.cpp
     ${U8G2GL_SNIPPET_DIR}/snippet_4w_sw_spi.cpp
     ${U8G2GL_SNIPPET_DIR}/snippet_hw_i2c.cpp
@@ -1275,6 +1444,7 @@ add_executable(test_snippet_compile
 target_include_directories(test_snippet_compile PRIVATE
     ${U8G2GL_SNIPPET_DIR}
     ${PROJECT_SOURCE_DIR}/cli/test/catalogue/snippets
+    ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
 target_include_directories(test_snippet_compile SYSTEM PRIVATE
@@ -1340,9 +1510,8 @@ add_executable(test_generated_fixture
     ${U8G2GL_FIXTURE_GENERATED}/ui_styles.cpp
     ${U8G2GL_FIXTURE_GENERATED}/ui_subjects.cpp
 )
-target_include_directories(test_generated_fixture PRIVATE
-    ${U8G2GL_FIXTURE_GENERATED}
-)
+# The driver names ui.hpp by file name; the generated units need no -I.
+set_property(SOURCE test_generated_fixture.cpp APPEND PROPERTY INCLUDE_DIRECTORIES ${U8G2GL_FIXTURE_GENERATED})
 
 # The fonts unit is the one generated unit that includes U8G2 by name, and it
 # spells it as real U8G2 does, <U8g2lib.h> — which is also how the host stub is
@@ -1565,13 +1734,19 @@ u8g2gl_discover_tests(test_editor)
 # .test.ts fails if regenerating the fixture changes a committed byte.
 set(U8G2GL_STATIC_CHILDREN_DIR ${CMAKE_CURRENT_SOURCE_DIR}/static_children)
 set(U8G2GL_DEPARTURES_WIDGETS ${PROJECT_SOURCE_DIR}/cli/test/fixtures/departures-project/widgets)
+# Staged as a sketch would hold it, with the departures class it borrows.
+u8g2gl_stage_project(static_children
+    GENERATED ${U8G2GL_STATIC_CHILDREN_DIR}/generated
+    EDITOR ${U8G2GL_STATIC_CHILDREN_DIR}/generated_editor
+    WIDGETS ${U8G2GL_DEPARTURES_WIDGETS}/wd_service_list
+)
+set(U8G2GL_STATIC_CHILDREN_STAGED ${static_children_STAGED})
 
 add_library(u8g2gl_static_children_fonts OBJECT
-    ${U8G2GL_STATIC_CHILDREN_DIR}/generated/ui_fonts.cpp
+    ${U8G2GL_STATIC_CHILDREN_STAGED}/generated/ui_fonts.cpp
 )
 target_include_directories(u8g2gl_static_children_fonts PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs
-    ${U8G2GL_STATIC_CHILDREN_DIR}/generated
     ${PROJECT_SOURCE_DIR}/src
 )
 target_compile_options(u8g2gl_static_children_fonts PRIVATE
@@ -1584,20 +1759,19 @@ add_executable(test_static_children
     editor_host/editor_host.cpp
     editor_host/scene_json.cpp
     ${U8G2GL_FIXTURE_DIR}/support/fixture_u8g2_fonts.cpp
-    ${U8G2GL_DEPARTURES_WIDGETS}/wd_service_list/wd_service_list.cpp
-    ${U8G2GL_STATIC_CHILDREN_DIR}/generated_editor/ui_editor_registry.cpp
-    ${U8G2GL_STATIC_CHILDREN_DIR}/generated/ui.cpp
-    ${U8G2GL_STATIC_CHILDREN_DIR}/generated/ui_images.cpp
-    ${U8G2GL_STATIC_CHILDREN_DIR}/generated/ui_screen_board.cpp
-    ${U8G2GL_STATIC_CHILDREN_DIR}/generated/ui_styles.cpp
-    ${U8G2GL_STATIC_CHILDREN_DIR}/generated/ui_subjects.cpp
+    ${U8G2GL_STATIC_CHILDREN_STAGED}/widgets/wd_service_list/wd_service_list.cpp
+    ${U8G2GL_STATIC_CHILDREN_STAGED}/generated_editor/ui_editor_registry.cpp
+    ${U8G2GL_STATIC_CHILDREN_STAGED}/generated/ui.cpp
+    ${U8G2GL_STATIC_CHILDREN_STAGED}/generated/ui_images.cpp
+    ${U8G2GL_STATIC_CHILDREN_STAGED}/generated/ui_screen_board.cpp
+    ${U8G2GL_STATIC_CHILDREN_STAGED}/generated/ui_styles.cpp
+    ${U8G2GL_STATIC_CHILDREN_STAGED}/generated/ui_subjects.cpp
 )
 target_include_directories(test_static_children PRIVATE
-    ${U8G2GL_STATIC_CHILDREN_DIR}/generated
     ${U8G2GL_FIXTURE_DIR}/support
-    ${U8G2GL_DEPARTURES_WIDGETS}/wd_service_list
     ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
 )
+u8g2gl_driver_includes(test_static_children.cpp ${U8G2GL_STATIC_CHILDREN_STAGED} wd_service_list)
 target_compile_definitions(test_static_children PRIVATE
     U8G2GL_STATIC_CHILDREN_SCENE_PATH="${U8G2GL_STATIC_CHILDREN_DIR}/generated_editor/ui_scene.json"
 )
@@ -1617,17 +1791,18 @@ u8g2gl_discover_tests(test_static_children)
 add_executable(test_storage_sizeof
     test_storage_sizeof.cpp
     ${U8G2GL_FIXTURE_DIR}/support/fixture_u8g2_fonts.cpp
-    ${U8G2GL_DEPARTURES_WIDGETS}/wd_service_list/wd_service_list.cpp
-    ${U8G2GL_STATIC_CHILDREN_DIR}/generated/ui.cpp
-    ${U8G2GL_STATIC_CHILDREN_DIR}/generated/ui_images.cpp
-    ${U8G2GL_STATIC_CHILDREN_DIR}/generated/ui_styles.cpp
-    ${U8G2GL_STATIC_CHILDREN_DIR}/generated/ui_subjects.cpp
+    ${U8G2GL_STATIC_CHILDREN_STAGED}/widgets/wd_service_list/wd_service_list.cpp
+    ${U8G2GL_STATIC_CHILDREN_STAGED}/generated/ui.cpp
+    ${U8G2GL_STATIC_CHILDREN_STAGED}/generated/ui_images.cpp
+    ${U8G2GL_STATIC_CHILDREN_STAGED}/generated/ui_styles.cpp
+    ${U8G2GL_STATIC_CHILDREN_STAGED}/generated/ui_subjects.cpp
 )
 target_include_directories(test_storage_sizeof PRIVATE
-    ${U8G2GL_STATIC_CHILDREN_DIR}/generated
     ${U8G2GL_FIXTURE_DIR}/support
-    ${U8G2GL_DEPARTURES_WIDGETS}/wd_service_list
 )
+# The driver #includes the staged screen unit itself, whose relative include
+# of the class then resolves from the staged generated/.
+u8g2gl_driver_includes(test_storage_sizeof.cpp ${U8G2GL_STATIC_CHILDREN_STAGED} wd_service_list)
 target_link_libraries(test_storage_sizeof PRIVATE
     u8g2gl_static_children_fonts
     u8g2gl_editor_runtime
@@ -1637,6 +1812,37 @@ target_compile_options(test_storage_sizeof PRIVATE
     -Wall -Wextra -Wpedantic
 )
 u8g2gl_discover_tests(test_storage_sizeof)
+
+# --- Instance buffers (design_spec §9.7) ---
+# test/buffer_data/'s committed firmware units, built with its test widget's
+# class: each instance is handed its own generated array, the product of its
+# props, and the array is the size §18 states. The screen unit is #included by
+# the test, as test_storage_sizeof's is, so its static arrays are visible to
+# sizeof. cli/test/generator/buffer-fixture.test.ts fails if regenerating the
+# fixture changes a committed byte.
+set(U8G2GL_BUFFER_DIR ${CMAKE_CURRENT_SOURCE_DIR}/buffer_data)
+
+add_executable(test_buffer_fixture
+    test_buffer_fixture.cpp
+    ${U8G2GL_BUFFER_DIR}/widgets/tw_buffer_probe/tw_buffer_probe.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui_fonts.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui_images.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui_styles.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui_subjects.cpp
+)
+target_include_directories(test_buffer_fixture PRIVATE
+    ${U8G2GL_BUFFER_DIR}/generated
+    ${U8G2GL_BUFFER_DIR}/widgets/tw_buffer_probe
+)
+target_link_libraries(test_buffer_fixture PRIVATE
+    u8g2gl_editor_runtime
+    GTest::gtest_main
+)
+target_compile_options(test_buffer_fixture PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_buffer_fixture)
 
 # --- Layout + C++ widgets (design_spec §6.5) ---
 # The CLI's hybrid-project fixture: its committed generated units, with each
@@ -1648,23 +1854,27 @@ u8g2gl_discover_tests(test_storage_sizeof)
 # cli/test/generator/hybrid-golden.test.ts fails if regenerating the fixture
 # changes a committed byte.
 set(U8G2GL_HYBRID_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/hybrid-project)
+u8g2gl_stage_project(hybrid
+    GENERATED ${U8G2GL_HYBRID_DIR}/expected
+    EDITOR ${U8G2GL_HYBRID_DIR}/expected_editor
+    WIDGETS ${U8G2GL_HYBRID_DIR}/widgets/wd_meter ${U8G2GL_HYBRID_DIR}/widgets/wd_pair
+)
+set(U8G2GL_HYBRID_DIR_STAGED ${hybrid_STAGED})
 
 add_executable(test_hybrid_widgets
     test_hybrid_widgets.cpp
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
-    ${U8G2GL_HYBRID_DIR}/expected/ui.cpp
-    ${U8G2GL_HYBRID_DIR}/expected/ui_fonts.cpp
-    ${U8G2GL_HYBRID_DIR}/expected/ui_images.cpp
-    ${U8G2GL_HYBRID_DIR}/expected/ui_screen_home.cpp
-    ${U8G2GL_HYBRID_DIR}/expected/ui_styles.cpp
-    ${U8G2GL_HYBRID_DIR}/expected/ui_subjects.cpp
-    ${U8G2GL_HYBRID_DIR}/widgets/wd_meter/wd_meter.cpp
-    ${U8G2GL_HYBRID_DIR}/widgets/wd_pair/wd_pair.cpp
+    ${U8G2GL_HYBRID_DIR_STAGED}/generated/ui.cpp
+    ${U8G2GL_HYBRID_DIR_STAGED}/generated/ui_fonts.cpp
+    ${U8G2GL_HYBRID_DIR_STAGED}/generated/ui_images.cpp
+    ${U8G2GL_HYBRID_DIR_STAGED}/generated/ui_screen_home.cpp
+    ${U8G2GL_HYBRID_DIR_STAGED}/generated/ui_styles.cpp
+    ${U8G2GL_HYBRID_DIR_STAGED}/generated/ui_subjects.cpp
+    ${U8G2GL_HYBRID_DIR_STAGED}/widgets/wd_meter/wd_meter.cpp
+    ${U8G2GL_HYBRID_DIR_STAGED}/widgets/wd_pair/wd_pair.cpp
 )
+u8g2gl_driver_includes(test_hybrid_widgets.cpp ${U8G2GL_HYBRID_DIR_STAGED} wd_meter wd_pair)
 target_include_directories(test_hybrid_widgets PRIVATE
-    ${U8G2GL_HYBRID_DIR}/expected
-    ${U8G2GL_HYBRID_DIR}/widgets/wd_meter
-    ${U8G2GL_HYBRID_DIR}/widgets/wd_pair
     ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
@@ -1688,21 +1898,26 @@ u8g2gl_discover_tests(test_hybrid_widgets)
 # reaction is checked in U8G2's own pixels. events-golden.test.ts fails if
 # regenerating the fixture changes a committed byte.
 set(U8G2GL_EVENTS_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/events-project)
+u8g2gl_stage_project(events
+    GENERATED ${U8G2GL_EVENTS_DIR}/expected
+    EDITOR ${U8G2GL_EVENTS_DIR}/expected_editor
+    WIDGETS ${U8G2GL_EVENTS_DIR}/widgets/wd_ticker
+)
+set(U8G2GL_EVENTS_DIR_STAGED ${events_STAGED})
 
 add_executable(test_child_event_fixture
     test_child_event_fixture.cpp
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
-    ${U8G2GL_EVENTS_DIR}/expected/ui.cpp
-    ${U8G2GL_EVENTS_DIR}/expected/ui_fonts.cpp
-    ${U8G2GL_EVENTS_DIR}/expected/ui_images.cpp
-    ${U8G2GL_EVENTS_DIR}/expected/ui_screen_home.cpp
-    ${U8G2GL_EVENTS_DIR}/expected/ui_styles.cpp
-    ${U8G2GL_EVENTS_DIR}/expected/ui_subjects.cpp
-    ${U8G2GL_EVENTS_DIR}/widgets/wd_ticker/wd_ticker.cpp
+    ${U8G2GL_EVENTS_DIR_STAGED}/generated/ui.cpp
+    ${U8G2GL_EVENTS_DIR_STAGED}/generated/ui_fonts.cpp
+    ${U8G2GL_EVENTS_DIR_STAGED}/generated/ui_images.cpp
+    ${U8G2GL_EVENTS_DIR_STAGED}/generated/ui_screen_home.cpp
+    ${U8G2GL_EVENTS_DIR_STAGED}/generated/ui_styles.cpp
+    ${U8G2GL_EVENTS_DIR_STAGED}/generated/ui_subjects.cpp
+    ${U8G2GL_EVENTS_DIR_STAGED}/widgets/wd_ticker/wd_ticker.cpp
 )
+u8g2gl_driver_includes(test_child_event_fixture.cpp ${U8G2GL_EVENTS_DIR_STAGED} wd_ticker)
 target_include_directories(test_child_event_fixture PRIVATE
-    ${U8G2GL_EVENTS_DIR}/expected
-    ${U8G2GL_EVENTS_DIR}/widgets/wd_ticker
     ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
@@ -1726,21 +1941,26 @@ u8g2gl_discover_tests(test_child_event_fixture)
 # a row in its view. hybrid-data-golden.test.ts fails if regenerating the
 # fixture changes a committed byte.
 set(U8G2GL_HYBRID_DATA_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/hybrid-data-project)
+u8g2gl_stage_project(hybrid_data
+    GENERATED ${U8G2GL_HYBRID_DATA_DIR}/expected
+    EDITOR ${U8G2GL_HYBRID_DATA_DIR}/expected_editor
+    WIDGETS ${U8G2GL_HYBRID_DATA_DIR}/widgets/wd_headlines
+)
+set(U8G2GL_HYBRID_DATA_DIR_STAGED ${hybrid_data_STAGED})
 
 add_executable(test_hybrid_data
     test_hybrid_data.cpp
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
-    ${U8G2GL_HYBRID_DATA_DIR}/expected/ui.cpp
-    ${U8G2GL_HYBRID_DATA_DIR}/expected/ui_fonts.cpp
-    ${U8G2GL_HYBRID_DATA_DIR}/expected/ui_images.cpp
-    ${U8G2GL_HYBRID_DATA_DIR}/expected/ui_screen_home.cpp
-    ${U8G2GL_HYBRID_DATA_DIR}/expected/ui_styles.cpp
-    ${U8G2GL_HYBRID_DATA_DIR}/expected/ui_subjects.cpp
-    ${U8G2GL_HYBRID_DATA_DIR}/widgets/wd_headlines/wd_headlines.cpp
+    ${U8G2GL_HYBRID_DATA_DIR_STAGED}/generated/ui.cpp
+    ${U8G2GL_HYBRID_DATA_DIR_STAGED}/generated/ui_fonts.cpp
+    ${U8G2GL_HYBRID_DATA_DIR_STAGED}/generated/ui_images.cpp
+    ${U8G2GL_HYBRID_DATA_DIR_STAGED}/generated/ui_screen_home.cpp
+    ${U8G2GL_HYBRID_DATA_DIR_STAGED}/generated/ui_styles.cpp
+    ${U8G2GL_HYBRID_DATA_DIR_STAGED}/generated/ui_subjects.cpp
+    ${U8G2GL_HYBRID_DATA_DIR_STAGED}/widgets/wd_headlines/wd_headlines.cpp
 )
+u8g2gl_driver_includes(test_hybrid_data.cpp ${U8G2GL_HYBRID_DATA_DIR_STAGED} wd_headlines)
 target_include_directories(test_hybrid_data PRIVATE
-    ${U8G2GL_HYBRID_DATA_DIR}/expected
-    ${U8G2GL_HYBRID_DATA_DIR}/widgets/wd_headlines
     ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
@@ -1764,21 +1984,26 @@ u8g2gl_discover_tests(test_hybrid_data)
 # the view out from them. hybrid-static-golden.test.ts fails if regenerating
 # the fixture changes a committed byte.
 set(U8G2GL_HYBRID_STATIC_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/hybrid-static-project)
+u8g2gl_stage_project(hybrid_static
+    GENERATED ${U8G2GL_HYBRID_STATIC_DIR}/expected
+    EDITOR ${U8G2GL_HYBRID_STATIC_DIR}/expected_editor
+    WIDGETS ${U8G2GL_HYBRID_STATIC_DIR}/widgets/wd_columns
+)
+set(U8G2GL_HYBRID_STATIC_DIR_STAGED ${hybrid_static_STAGED})
 
 add_executable(test_hybrid_static
     test_hybrid_static.cpp
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
-    ${U8G2GL_HYBRID_STATIC_DIR}/expected/ui.cpp
-    ${U8G2GL_HYBRID_STATIC_DIR}/expected/ui_fonts.cpp
-    ${U8G2GL_HYBRID_STATIC_DIR}/expected/ui_images.cpp
-    ${U8G2GL_HYBRID_STATIC_DIR}/expected/ui_screen_home.cpp
-    ${U8G2GL_HYBRID_STATIC_DIR}/expected/ui_styles.cpp
-    ${U8G2GL_HYBRID_STATIC_DIR}/expected/ui_subjects.cpp
-    ${U8G2GL_HYBRID_STATIC_DIR}/widgets/wd_columns/wd_columns.cpp
+    ${U8G2GL_HYBRID_STATIC_DIR_STAGED}/generated/ui.cpp
+    ${U8G2GL_HYBRID_STATIC_DIR_STAGED}/generated/ui_fonts.cpp
+    ${U8G2GL_HYBRID_STATIC_DIR_STAGED}/generated/ui_images.cpp
+    ${U8G2GL_HYBRID_STATIC_DIR_STAGED}/generated/ui_screen_home.cpp
+    ${U8G2GL_HYBRID_STATIC_DIR_STAGED}/generated/ui_styles.cpp
+    ${U8G2GL_HYBRID_STATIC_DIR_STAGED}/generated/ui_subjects.cpp
+    ${U8G2GL_HYBRID_STATIC_DIR_STAGED}/widgets/wd_columns/wd_columns.cpp
 )
+u8g2gl_driver_includes(test_hybrid_static.cpp ${U8G2GL_HYBRID_STATIC_DIR_STAGED} wd_columns)
 target_include_directories(test_hybrid_static PRIVATE
-    ${U8G2GL_HYBRID_STATIC_DIR}/expected
-    ${U8G2GL_HYBRID_STATIC_DIR}/widgets/wd_columns
     ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
@@ -1803,14 +2028,12 @@ add_executable(test_hybrid_editor
     editor_host/editor_host.cpp
     editor_host/scene_json.cpp
     ${U8G2GL_FIXTURE_DIR}/support/fixture_u8g2_fonts.cpp
-    ${U8G2GL_HYBRID_DIR}/expected_editor/ui_editor_registry.cpp
-    ${U8G2GL_HYBRID_DIR}/widgets/wd_meter/wd_meter.cpp
-    ${U8G2GL_HYBRID_DIR}/widgets/wd_pair/wd_pair.cpp
+    ${U8G2GL_HYBRID_DIR_STAGED}/generated_editor/ui_editor_registry.cpp
+    ${U8G2GL_HYBRID_DIR_STAGED}/widgets/wd_meter/wd_meter.cpp
+    ${U8G2GL_HYBRID_DIR_STAGED}/widgets/wd_pair/wd_pair.cpp
 )
+u8g2gl_driver_includes(test_hybrid_editor.cpp ${U8G2GL_HYBRID_DIR_STAGED} wd_meter wd_pair)
 target_include_directories(test_hybrid_editor PRIVATE
-    ${U8G2GL_HYBRID_DIR}/expected
-    ${U8G2GL_HYBRID_DIR}/widgets/wd_meter
-    ${U8G2GL_HYBRID_DIR}/widgets/wd_pair
     ${U8G2GL_FIXTURE_DIR}/support
     ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
 )
@@ -1845,8 +2068,9 @@ add_executable(test_enum_subjects
     ${U8G2GL_ENUM_DIR}/expected/ui_styles.cpp
     ${U8G2GL_ENUM_DIR}/expected/ui_subjects.cpp
 )
+# The driver names ui.hpp by file name; the generated units need no -I.
+set_property(SOURCE test_enum_subjects.cpp APPEND PROPERTY INCLUDE_DIRECTORIES ${U8G2GL_ENUM_DIR}/expected)
 target_include_directories(test_enum_subjects PRIVATE
-    ${U8G2GL_ENUM_DIR}/expected
     ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
@@ -1870,23 +2094,27 @@ u8g2gl_discover_tests(test_enum_subjects)
 # fails if regenerating the fixture changes a committed byte, and the
 # designer's unit suite if New widget… would write different stubs.
 set(U8G2GL_NEW_WIDGET_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/new-widget-project)
+u8g2gl_stage_project(new_widget
+    GENERATED ${U8G2GL_NEW_WIDGET_DIR}/expected
+    EDITOR ${U8G2GL_NEW_WIDGET_DIR}/expected_editor
+    WIDGETS ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_hybrid ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_cpp
+)
+set(U8G2GL_NEW_WIDGET_DIR_STAGED ${new_widget_STAGED})
 
 add_executable(test_new_widget_stubs
     test_new_widget_stubs.cpp
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
-    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui.cpp
-    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_fonts.cpp
-    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_images.cpp
-    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_screen_home.cpp
-    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_styles.cpp
-    ${U8G2GL_NEW_WIDGET_DIR}/expected/ui_subjects.cpp
-    ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_hybrid/wd_new_hybrid.cpp
-    ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_cpp/wd_new_cpp.cpp
+    ${U8G2GL_NEW_WIDGET_DIR_STAGED}/generated/ui.cpp
+    ${U8G2GL_NEW_WIDGET_DIR_STAGED}/generated/ui_fonts.cpp
+    ${U8G2GL_NEW_WIDGET_DIR_STAGED}/generated/ui_images.cpp
+    ${U8G2GL_NEW_WIDGET_DIR_STAGED}/generated/ui_screen_home.cpp
+    ${U8G2GL_NEW_WIDGET_DIR_STAGED}/generated/ui_styles.cpp
+    ${U8G2GL_NEW_WIDGET_DIR_STAGED}/generated/ui_subjects.cpp
+    ${U8G2GL_NEW_WIDGET_DIR_STAGED}/widgets/wd_new_hybrid/wd_new_hybrid.cpp
+    ${U8G2GL_NEW_WIDGET_DIR_STAGED}/widgets/wd_new_cpp/wd_new_cpp.cpp
 )
+u8g2gl_driver_includes(test_new_widget_stubs.cpp ${U8G2GL_NEW_WIDGET_DIR_STAGED} wd_new_hybrid wd_new_cpp)
 target_include_directories(test_new_widget_stubs PRIVATE
-    ${U8G2GL_NEW_WIDGET_DIR}/expected
-    ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_hybrid
-    ${U8G2GL_NEW_WIDGET_DIR}/widgets/wd_new_cpp
     ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
@@ -1918,13 +2146,19 @@ u8g2gl_discover_tests(test_new_widget_stubs)
 # Compiled against the host stubs and the runtime headers only, so the result
 # depends on no platform's U8G2 configuration; compile-only OBJECT libraries.
 foreach(_fill_case match mismatch)
+    # Both cases share one class, held in fill_guard/include/, staged as each
+    # project's widgets/wd_tally/.
+    u8g2gl_stage_project(fill_guard_${_fill_case}
+        GENERATED ${CMAKE_CURRENT_SOURCE_DIR}/fill_guard/${_fill_case}/generated
+        EDITOR ${CMAKE_CURRENT_SOURCE_DIR}/fill_guard/${_fill_case}/generated_editor
+        WIDGETS wd_tally=${CMAKE_CURRENT_SOURCE_DIR}/fill_guard/include
+    )
     add_library(fill_guard_${_fill_case} OBJECT EXCLUDE_FROM_ALL
-        ${CMAKE_CURRENT_SOURCE_DIR}/fill_guard/${_fill_case}/generated_editor/ui_editor_registry.cpp
+        ${fill_guard_${_fill_case}_STAGED}/generated_editor/ui_editor_registry.cpp
     )
     target_include_directories(fill_guard_${_fill_case} PRIVATE
         ${PROJECT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/stubs
-        ${CMAKE_CURRENT_SOURCE_DIR}/fill_guard/include
     )
     target_compile_definitions(fill_guard_${_fill_case} PRIVATE U8G2GL_EDITOR)
     target_compile_options(fill_guard_${_fill_case} PRIVATE -Wall -Wextra -Wpedantic)
@@ -1951,6 +2185,7 @@ set(U8G2GL_PARITY_SHA256 "1c0c7bb2019c564510e4f124ab8355cf44bde019b34c12d6044dc8
 
 # Real U8G2 C sources needed by the bridge (same list as wasm/CMakeLists.txt)
 set(PARITY_U8G2_C_SOURCES
+    ${U8G2GL_U8G2_DIR}/csrc/u8g2_arc.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_box.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_buffer.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_circle.c
@@ -1971,6 +2206,10 @@ set(PARITY_U8G2_C_SOURCES
     ${U8G2GL_U8G2_DIR}/csrc/u8x8_gpio.c
     ${U8G2GL_U8G2_DIR}/csrc/u8x8_setup.c
     ${U8G2GL_U8G2_DIR}/csrc/u8x8_u16toa.c
+    # The log engine (u8g2gl_log); u8log.c calls u8x8_u8toa().
+    ${U8G2GL_U8G2_DIR}/csrc/u8log.c
+    ${U8G2GL_U8G2_DIR}/csrc/u8log_u8g2.c
+    ${U8G2GL_U8G2_DIR}/csrc/u8x8_u8toa.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_bitmap.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_line.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_polygon.c
@@ -1997,8 +2236,8 @@ target_include_directories(test_wasm_parity PRIVATE
     ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
     ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
-    ${U8G2GL_FIXTURE_DIR}/generated
 )
+set_property(SOURCE test_wasm_parity.cpp APPEND PROPERTY INCLUDE_DIRECTORIES ${U8G2GL_FIXTURE_DIR}/generated)
 target_include_directories(test_wasm_parity SYSTEM PRIVATE
     ${U8G2GL_U8G2_DIR}/cppsrc
     ${U8G2GL_U8G2_DIR}/csrc
@@ -2018,6 +2257,49 @@ target_compile_options(test_wasm_parity PRIVATE
     -Wall -Wextra -Wpedantic -Wno-macro-redefined
 )
 u8g2gl_discover_tests(test_wasm_parity)
+
+# --- Instance buffers through the editor bridge (design_spec §9.7) ---
+# The bridge compiled natively, as above, over test/buffer_data's registry and
+# its test widget: the host sizes each instance's buffers from the props it set,
+# as generated init's arrays are sized (test_buffer_fixture), and a changed
+# factor prop gives the new size. wasm/test/buffer.test.mjs is the Wasm twin.
+add_executable(test_buffer_bridge
+    test_buffer_bridge.cpp
+    ${PROJECT_SOURCE_DIR}/wasm/memory_display.cpp
+    ${PROJECT_SOURCE_DIR}/wasm/bridge.cpp
+    ${U8G2GL_RUNTIME_SOURCES}
+    ${CMAKE_CURRENT_SOURCE_DIR}/editor_host/scene_json.cpp
+    ${U8G2GL_BUFFER_DIR}/generated_editor/ui_editor_registry.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui_fonts.cpp
+    ${U8G2GL_BUFFER_DIR}/generated/ui_images.cpp
+    ${U8G2GL_BUFFER_DIR}/widgets/tw_buffer_probe/tw_buffer_probe.cpp
+)
+target_include_directories(test_buffer_bridge PRIVATE
+    ${PROJECT_SOURCE_DIR}/wasm
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+    ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
+    ${U8G2GL_BUFFER_DIR}/generated
+    ${U8G2GL_BUFFER_DIR}/widgets/tw_buffer_probe
+)
+target_include_directories(test_buffer_bridge SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+    ${U8G2GL_U8G2_DIR}/csrc
+)
+target_compile_definitions(test_buffer_bridge PRIVATE
+    ARDUINO=10819
+    U8G2GL_EDITOR
+    U8G2GL_GENERATED_CONFIG="editor_config.h"
+    U8G2GL_BUFFER_SCENE_PATH="${U8G2GL_BUFFER_DIR}/generated_editor/ui_scene.json"
+)
+target_link_libraries(test_buffer_bridge PRIVATE
+    u8g2gl_parity_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_buffer_bridge PRIVATE
+    -Wall -Wextra -Wpedantic -Wno-macro-redefined
+)
+u8g2gl_discover_tests(test_buffer_bridge)
 
 # --- Input parity (§12, ruling 7): firmware and editor, one scripted sequence ---
 # test/input_menu/'s committed firmware units and its scene, both driven
@@ -2048,8 +2330,8 @@ target_include_directories(test_input_parity PRIVATE
     ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
     ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
-    ${U8G2GL_INPUT_DIR}/generated
 )
+set_property(SOURCE test_input_parity.cpp APPEND PROPERTY INCLUDE_DIRECTORIES ${U8G2GL_INPUT_DIR}/generated)
 target_include_directories(test_input_parity SYSTEM PRIVATE
     ${U8G2GL_U8G2_DIR}/cppsrc
     ${U8G2GL_U8G2_DIR}/csrc
@@ -2076,26 +2358,28 @@ u8g2gl_discover_tests(test_input_parity)
 # draw on, so a fill through the facades is checked in lit pixels. The
 # runtime is compiled here with the fixture's generated capacities.
 set(U8G2GL_COLLECTION_DATA_DIR ${CMAKE_CURRENT_SOURCE_DIR}/collection_data)
+u8g2gl_stage_project(collection_data
+    GENERATED ${U8G2GL_COLLECTION_DATA_DIR}/generated
+    WIDGETS ${U8G2GL_DEPARTURES_WIDGETS}/wd_service_list ${U8G2GL_DEPARTURES_WIDGETS}/wd_train_formation
+)
 add_executable(test_collection_facade
     test_collection_facade.cpp
     ${PROJECT_SOURCE_DIR}/wasm/memory_display.cpp
     ${U8G2GL_RUNTIME_SOURCES}
-    ${U8G2GL_DEPARTURES_WIDGETS}/wd_service_list/wd_service_list.cpp
-    ${U8G2GL_DEPARTURES_WIDGETS}/wd_train_formation/wd_train_formation.cpp
-    ${U8G2GL_COLLECTION_DATA_DIR}/generated/ui.cpp
-    ${U8G2GL_COLLECTION_DATA_DIR}/generated/ui_fonts.cpp
-    ${U8G2GL_COLLECTION_DATA_DIR}/generated/ui_images.cpp
-    ${U8G2GL_COLLECTION_DATA_DIR}/generated/ui_screen_board.cpp
-    ${U8G2GL_COLLECTION_DATA_DIR}/generated/ui_styles.cpp
-    ${U8G2GL_COLLECTION_DATA_DIR}/generated/ui_subjects.cpp
+    ${collection_data_STAGED}/widgets/wd_service_list/wd_service_list.cpp
+    ${collection_data_STAGED}/widgets/wd_train_formation/wd_train_formation.cpp
+    ${collection_data_STAGED}/generated/ui.cpp
+    ${collection_data_STAGED}/generated/ui_fonts.cpp
+    ${collection_data_STAGED}/generated/ui_images.cpp
+    ${collection_data_STAGED}/generated/ui_screen_board.cpp
+    ${collection_data_STAGED}/generated/ui_styles.cpp
+    ${collection_data_STAGED}/generated/ui_subjects.cpp
 )
+u8g2gl_driver_includes(test_collection_facade.cpp ${collection_data_STAGED})
 target_include_directories(test_collection_facade PRIVATE
     ${PROJECT_SOURCE_DIR}/wasm
     ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
-    ${U8G2GL_COLLECTION_DATA_DIR}/generated
-    ${U8G2GL_DEPARTURES_WIDGETS}/wd_service_list
-    ${U8G2GL_DEPARTURES_WIDGETS}/wd_train_formation
 )
 target_include_directories(test_collection_facade SYSTEM PRIVATE
     ${U8G2GL_U8G2_DIR}/cppsrc
@@ -2103,7 +2387,8 @@ target_include_directories(test_collection_facade SYSTEM PRIVATE
 )
 target_compile_definitions(test_collection_facade PRIVATE
     ARDUINO=10819
-    U8G2GL_GENERATED_CONFIG="u8g2gl_generated_config.h"
+    # By its path: the runtime units compiled here find it with no -I.
+    U8G2GL_GENERATED_CONFIG="${collection_data_STAGED}/generated/u8g2gl_generated_config.h"
 )
 target_link_libraries(test_collection_facade PRIVATE
     u8g2gl_parity_csrc
@@ -2166,22 +2451,27 @@ set_tests_properties(
 # container-move-golden.test.ts fails if regenerating the fixture changes a
 # committed byte.
 set(U8G2GL_CONTAINER_MOVE_DIR ${PROJECT_SOURCE_DIR}/cli/test/generator/fixtures/container-move-project)
+u8g2gl_stage_project(container_move
+    GENERATED ${U8G2GL_CONTAINER_MOVE_DIR}/expected
+    EDITOR ${U8G2GL_CONTAINER_MOVE_DIR}/expected_editor
+    WIDGETS ${U8G2GL_CONTAINER_MOVE_DIR}/widgets/wd_slider
+)
+set(U8G2GL_CONTAINER_MOVE_DIR_STAGED ${container_move_STAGED})
 
 add_executable(test_container_move_fixture
     test_container_move_fixture.cpp
     $<TARGET_OBJECTS:u8g2gl_real_u8g2>
-    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui.cpp
-    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_fonts.cpp
-    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_images.cpp
-    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_screen_away.cpp
-    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_screen_home.cpp
-    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_styles.cpp
-    ${U8G2GL_CONTAINER_MOVE_DIR}/expected/ui_subjects.cpp
-    ${U8G2GL_CONTAINER_MOVE_DIR}/widgets/wd_slider/wd_slider.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR_STAGED}/generated/ui.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR_STAGED}/generated/ui_fonts.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR_STAGED}/generated/ui_images.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR_STAGED}/generated/ui_screen_away.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR_STAGED}/generated/ui_screen_home.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR_STAGED}/generated/ui_styles.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR_STAGED}/generated/ui_subjects.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR_STAGED}/widgets/wd_slider/wd_slider.cpp
 )
+u8g2gl_driver_includes(test_container_move_fixture.cpp ${U8G2GL_CONTAINER_MOVE_DIR_STAGED} wd_slider)
 target_include_directories(test_container_move_fixture PRIVATE
-    ${U8G2GL_CONTAINER_MOVE_DIR}/expected
-    ${U8G2GL_CONTAINER_MOVE_DIR}/widgets/wd_slider
     ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )
@@ -2203,12 +2493,11 @@ add_executable(test_container_move_editor
     editor_host/editor_host.cpp
     editor_host/scene_json.cpp
     ${U8G2GL_FIXTURE_DIR}/support/fixture_u8g2_fonts.cpp
-    ${U8G2GL_CONTAINER_MOVE_DIR}/expected_editor/ui_editor_registry.cpp
-    ${U8G2GL_CONTAINER_MOVE_DIR}/widgets/wd_slider/wd_slider.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR_STAGED}/generated_editor/ui_editor_registry.cpp
+    ${U8G2GL_CONTAINER_MOVE_DIR_STAGED}/widgets/wd_slider/wd_slider.cpp
 )
+u8g2gl_driver_includes(test_container_move_editor.cpp ${U8G2GL_CONTAINER_MOVE_DIR_STAGED} wd_slider)
 target_include_directories(test_container_move_editor PRIVATE
-    ${U8G2GL_CONTAINER_MOVE_DIR}/expected
-    ${U8G2GL_CONTAINER_MOVE_DIR}/widgets/wd_slider
     ${U8G2GL_FIXTURE_DIR}/support
     ${CMAKE_CURRENT_SOURCE_DIR}/editor_host
 )
@@ -2248,8 +2537,9 @@ add_executable(test_bound_container_fixture
     ${U8G2GL_BOUND_CONTAINER_DIR}/expected/ui_styles.cpp
     ${U8G2GL_BOUND_CONTAINER_DIR}/expected/ui_subjects.cpp
 )
+# The driver names ui.hpp by file name; the generated units need no -I.
+set_property(SOURCE test_bound_container_fixture.cpp APPEND PROPERTY INCLUDE_DIRECTORIES ${U8G2GL_BOUND_CONTAINER_DIR}/expected)
 target_include_directories(test_bound_container_fixture PRIVATE
-    ${U8G2GL_BOUND_CONTAINER_DIR}/expected
     ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
 )

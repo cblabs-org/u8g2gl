@@ -46,11 +46,15 @@
  * - u8g2_t:      U8G2's state struct, reduced to the members the runtime reads
  * - u8x8_utf8_init/next, u8g2_GetGlyphWidth, u8g2_GetU8x8: U8G2's glyph-by-glyph
  *                measurement, a glyph's advance telescoping the stub's text width
+ * - u8log_t:     U8G2's log engine state (u8x8.h), its members in U8G2's order
+ * - u8log_Init, u8log_WriteChar, u8log_WriteString, u8g2_DrawLog: the log
+ *                engine's calls; a write goes on a tape in the block, in
+ *                order, and a draw is logged as "drawLog", the tape its text
  * - u8g2_stub_call: One entry of the ordered call log
  * - U8G2:        Recording test double for U8G2's C++ class
  *
  *     Drawing:    drawBox/Frame/RBox/RFrame, drawH/VLine, drawLine, drawPixel,
- *                 drawCircle/Disc, drawEllipse/FilledEllipse, drawTriangle,
+ *                 drawArc, drawCircle/Disc, drawEllipse/FilledEllipse, drawTriangle,
  *                 drawXBMP, drawGlyph, drawStr, drawUTF8, drawButtonUTF8
  *     State:      set/getDrawColor, setFont, getU8g2, setFontMode, setBitmapMode,
  *                 setFontPosTop/Baseline/Bottom/Center, setFontDirection,
@@ -59,11 +63,13 @@
  *     Metrics:    getUTF8Width, getStrWidth, getAscent, getDescent, text_width,
  *                 getMaxCharWidth/Height, getDisplayWidth/Height
  *     Frame:      clearBuffer, sendBuffer, updateDisplayArea
+ *     Log:        u8g2_DrawLog() (a C function, as in U8G2), counted in draw_log_count
  *     Call log:   call_log[], call_log_count, call_log_overflowed()
  */
 #ifndef U8G2LIB_H
 #define U8G2LIB_H
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -263,6 +269,63 @@ struct u8g2_stub_call {
     char text[32] = {};              ///< A text argument, truncated; empty if none
 };
 
+/**
+ * @brief U8G2's log engine state (u8x8.h), with real U8G2's members in its
+ *        order, so sizeof(u8g2gl_log) here is the device's. The stub lays no
+ *        text out: it writes each byte to the grid's block in turn, as a
+ *        tape, so a test reads back exactly the bytes written, in order. The
+ *        real engine's wrapping and scrolling are checked against real U8G2
+ *        (test_log_real_u8g2.cpp).
+ */
+struct u8log_t {
+    void* aux_data = nullptr;                 ///< Unused: the redraw callback's display
+    uint8_t width = 0;                        ///< Columns, as u8log_Init() was given
+    uint8_t height = 0;                       ///< Rows
+    uint16_t written_count = 0;               ///< Stub only, in padding: bytes on the tape
+    void (*cb)(u8log_t*) = nullptr;           ///< Never set by the runtime ([D-2])
+    uint8_t* screen_buffer = nullptr;         ///< The block, width × height bytes: here the tape
+    uint8_t is_redraw_line_for_each_char = 0;
+    int8_t line_height_offset = 0;
+    uint8_t cursor_x = 0, cursor_y = 0;
+    uint8_t redraw_line = 0, is_redraw_line = 0, is_redraw_all = 0, is_redraw_all_required_for_next_nl = 0;
+};
+
+/** @brief U8G2's u8log_Init() (u8log.c): the grid on @p buf, every cell a space. */
+inline void u8log_Init(u8log_t* u8log, uint8_t width, uint8_t height, uint8_t* buf) {
+    *u8log = u8log_t{};
+    u8log->width = width;
+    u8log->height = height;
+    u8log->screen_buffer = buf;
+    for (size_t i = 0; i < static_cast<size_t>(width) * height; ++i) {
+        buf[i] = ' ';
+    }
+}
+
+/** @brief U8G2's u8log_WriteChar(): here the byte goes on the tape, in order. */
+inline void u8log_WriteChar(u8log_t* u8log, uint8_t c) {
+    const size_t cells = static_cast<size_t>(u8log->width) * u8log->height;
+    if (u8log->written_count >= cells) {
+        std::fprintf(stderr, "U8G2 stub: more bytes written to a log than its %zu cells hold\n", cells);
+        std::abort();
+    }
+    u8log->screen_buffer[u8log->written_count++] = c;
+}
+
+/** @brief U8G2's u8log_WriteString(): each byte through u8log_WriteChar(). */
+inline void u8log_WriteString(u8log_t* u8log, const char* s) {
+    while (*s != '\0') {
+        u8log_WriteChar(u8log, static_cast<uint8_t>(*s++));
+    }
+}
+
+/**
+ * @brief U8G2's u8g2_DrawLog() (u8log_u8g2.c), logged as "drawLog" with x, y
+ *        and the grid's width and height, and the tape's bytes as its text
+ *        (truncated as every text is). Defined after U8G2, whose log it
+ *        appends to.
+ */
+inline void u8g2_DrawLog(u8g2_t* u8g2, u8g2_uint_t x, u8g2_uint_t y, u8log_t* u8log);
+
 class U8G2 {
 public:
     // --- Ordered call log (PR-04 WO11) ---
@@ -349,6 +412,7 @@ public:
     int last_draw_pixel_y = 0;
 
     int draw_hline_count = 0;
+    int draw_log_count = 0;    ///< u8g2_DrawLog() calls, a C function as in U8G2
     int last_draw_hline_x = 0;
     int last_draw_hline_y = 0;
     int last_draw_hline_w = 0;
@@ -509,6 +573,11 @@ public:
         draw_pixel_count++;
         last_draw_pixel_x = x;
         last_draw_pixel_y = y;
+    }
+    // Recorded in the call log only: an arc's arguments are read from there,
+    // so it needs no counter or last-argument fields of its own.
+    void drawArc(u8g2_uint_t x, u8g2_uint_t y, u8g2_uint_t rad, uint8_t start, uint8_t end) {
+        log_call("drawArc", {x, y, rad, start, end});
     }
     void drawCircle(u8g2_uint_t x, u8g2_uint_t y, u8g2_uint_t r, uint8_t option = 0x0F) {
         log_call("drawCircle", {x, y, r, option});
@@ -723,6 +792,10 @@ public:
     }
 
 private:
+    // u8g2_DrawLog() is a C function in U8G2, not a method: a friend here, so
+    // it can append to the log without the stub offering a method U8G2 lacks.
+    friend void u8g2_DrawLog(u8g2_t* u8g2, u8g2_uint_t x, u8g2_uint_t y, u8log_t* u8log);
+
     // log_call
     // Appends one call to the ordered log; past capacity it only counts, so
     // call_log_overflowed() can report that the log is incomplete.
@@ -763,6 +836,21 @@ inline int u8g2_GetGlyphWidth(u8g2_t* u8g2, uint16_t /*requested_encoding*/) {
     const int advance = width - u8x8.measured_width;
     u8x8.measured_width = width;
     return advance;
+}
+
+inline void u8g2_DrawLog(u8g2_t* u8g2, u8g2_uint_t x, u8g2_uint_t y, u8log_t* u8log) {
+    if (u8g2->owner == nullptr) {
+        return;
+    }
+    u8g2->owner->draw_log_count++;
+    // The tape, as the call's text, so two targets that wrote different bytes
+    // log different calls: the call log is how parity sees a log's content.
+    char tape[sizeof(u8g2_stub_call::text)] = {};
+    const size_t length = u8log->written_count < sizeof(tape) - 1 ? u8log->written_count : sizeof(tape) - 1;
+    for (size_t i = 0; i < length; ++i) {
+        tape[i] = static_cast<char>(u8log->screen_buffer[i]);
+    }
+    u8g2->owner->log_call("drawLog", {x, y, u8log->width, u8log->height}, nullptr, tape);
 }
 
 #endif // U8G2LIB_H

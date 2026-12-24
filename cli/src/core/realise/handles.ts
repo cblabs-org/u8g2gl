@@ -34,6 +34,9 @@
  *              `ui_rows_<element>_<data>`, with its layout and field table
  *              beside it. Those are `static` in their screen's unit, so they
  *              are checked against the globals and that screen's names only.
+ *              An instance `<buffer>`'s array (§9.7),
+ *              `ui_buffer_<element>_<buffer>`, is scoped and checked the same
+ *              way.
  *
  *              Each `<event_cb>`'s callback is declared in `ui.hpp` too
  *              (§12.3), by the name the author wrote. It is global, checked as
@@ -49,6 +52,7 @@
  * - elementHandleIdentifier(): `ui_<screen>_<element>`
  * - collectionFacadeIdentifiers(): A collection's facade object and its type
  * - storageIdentifiers():      A collection's buffer, layout and field table
+ * - bufferIdentifier():        An instance buffer's array (§9.7)
  * - handledElements():         The objects of a screen that get a handle
  * - GeneratedName:             One composed identifier, with its source
  * - generatedNames():          Every composed identifier of a project
@@ -119,6 +123,17 @@ export function storageIdentifiers(
 }
 
 /**
+ * @brief The `static` array one instance buffer is emitted as, in its screen's
+ *        unit (§9.7): `ui_buffer_<element>_<buffer>`.
+ *
+ * @param element The object's name (§13.4's joined name).
+ * @param buffer  The `<buffer>`'s name.
+ */
+export function bufferIdentifier(element: string, buffer: string): string {
+  return `ui_buffer_${element}_${buffer}`;
+}
+
+/**
  * @brief The objects of one screen that get a handle, in object order.
  *
  * An object the author named and wrote in the screen itself. A drawing element
@@ -159,7 +174,8 @@ function elementLoc(element: RealisedElement): SourceLocation | undefined {
 /**
  * @brief Every identifier the generator composes for a project, in document
  *        order: per screen, each callback not yet seen, each handled object's
- *        handle, then each collection's facade and storage.
+ *        handle, then each collection's facade and storage, then each
+ *        instance buffer.
  *
  * Storage names are composed for every `<data>` of every object, whether or
  * not the block can be sized: the names do not depend on its size, and a
@@ -229,6 +245,14 @@ export function generatedNames(realised: readonly RealisedScreen[], manifests: M
             ...(loc !== undefined ? { loc } : {}),
           });
         }
+      }
+      for (const buffer of manifests.get(element.element.node.tag)?.api.buffers ?? []) {
+        names.push({
+          identifier: bufferIdentifier(element.identifier, buffer.name),
+          scope: { kind: 'screen', screen: screenName },
+          description: `the buffer of <${element.element.node.tag}> '${element.identifier}' <buffer name="${buffer.name}">`,
+          ...(loc !== undefined ? { loc } : {}),
+        });
       }
     }
   }

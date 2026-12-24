@@ -107,7 +107,7 @@ const HPP = `// wd_zone_list.hpp: the class of <wd_zone_list>, Larkspur's greenh
 #include <cstdint>
 
 #include "binding/u8g2gl_rows.h"
-#include "wd_zone_list_view.hpp"
+#include "../../generated/wd_zone_list_view.hpp"
 
 class wd_zone_list : public wd_zone_list_view {
 public:

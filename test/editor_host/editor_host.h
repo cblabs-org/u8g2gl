@@ -35,7 +35,9 @@
  *              silently vanishing from both sides.
  *
  *              Each collection's storage (§9.2) comes from the same arena, with
- *              the row layout the scene carries.
+ *              the row layout the scene carries, and so does each instance
+ *              buffer (§9.7), sized as the registry's factors multiply out with
+ *              the element's written props, as wasm/bridge.cpp sizes it.
  *
  *              Test-only: standard containers hold the host's own bookkeeping.
  *              Objects themselves live in the host's own aligned arena and are
@@ -148,6 +150,7 @@ private:
     bool configure_object(size_t index, const scene_json& element);
     bool attach_view(size_t index, const scene_json& element);
     bool attach_storage(size_t index, const scene_json& element);
+    bool attach_buffers(size_t index, const scene_json& element);
     bool apply_styles(size_t index, const scene_json& element);
     bool bind_object(size_t index, const scene_json& element);
     bool draw_call(U8G2& display, const scene_json& element);

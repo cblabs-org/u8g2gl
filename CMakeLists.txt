@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(u8g2gl VERSION 0.28.0 LANGUAGES CXX)
+project(u8g2gl VERSION 0.29.1 LANGUAGES CXX)
 
 # --- Runtime version agreement (§16, .agents/rules/03-versioning.md) ---
 # The runtime version is stated three times: here, for CMake packaging; in
@@ -63,6 +63,7 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/clock/u8g2gl_clock.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/switch/u8g2gl_switch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/button/u8g2gl_button.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/log/u8g2gl_log.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_tree.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/binding/u8g2gl_subject.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/style/u8g2gl_style.cpp

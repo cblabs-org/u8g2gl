@@ -5,7 +5,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "ui.hpp"
+#include "../generated/ui.hpp"
 #include "harness.h"
 
 namespace {

@@ -297,20 +297,30 @@ TEST(EditorRegistry, AnOriginOnABindingThatTakesNoneIsRefusedNotDropped) {
 TEST(EditorRegistry, CoversEveryClassedAndDrawingManifestAndNoComposite) {
     const u8g2gl_editor_registry& registry = ui_editor_registry();
     for (const char* tag : {"u8g2gl_obj", "u8g2gl_label", "u8g2gl_xbm", "u8g2gl_glyph", "u8g2gl_progress_bar",
-                            "u8g2gl_clock", "u8g2gl_switch", "u8g2gl_button"}) {
+                            "u8g2gl_clock", "u8g2gl_switch", "u8g2gl_button", "u8g2gl_log"}) {
         EXPECT_NE(u8g2gl_editor_find_class(registry, tag), nullptr) << tag;
         EXPECT_EQ(u8g2gl_editor_find_drawing(registry, tag), nullptr) << tag;
     }
-    for (const char* tag : {"u8g2gl_box", "u8g2gl_circle", "u8g2gl_ellipse", "u8g2gl_hline", "u8g2gl_line",
-                            "u8g2gl_pixel", "u8g2gl_triangle", "u8g2gl_vline"}) {
+    for (const char* tag : {"u8g2gl_arc", "u8g2gl_box", "u8g2gl_circle", "u8g2gl_ellipse", "u8g2gl_hline",
+                            "u8g2gl_line", "u8g2gl_pixel", "u8g2gl_triangle", "u8g2gl_vline"}) {
         EXPECT_NE(u8g2gl_editor_find_drawing(registry, tag), nullptr) << tag;
         EXPECT_EQ(u8g2gl_editor_find_class(registry, tag), nullptr) << tag;
     }
     // The fixture's composites are expanded before the editor sees them.
     EXPECT_EQ(u8g2gl_editor_find_class(registry, "status_bar"), nullptr);
     EXPECT_EQ(u8g2gl_editor_find_class(registry, "panel"), nullptr);
-    EXPECT_EQ(registry.class_count, 8);
-    EXPECT_EQ(registry.drawing_count, 8);
+    EXPECT_EQ(registry.class_count, 9);
+    EXPECT_EQ(registry.drawing_count, 9);
+    // The log's cells are its one <buffer>, columns × rows, sized by the host.
+    const u8g2gl_editor_class* log = u8g2gl_editor_find_class(registry, "u8g2gl_log");
+    ASSERT_NE(log, nullptr);
+    ASSERT_EQ(log->buffer_count, 1);
+    EXPECT_STREQ(log->buffers[0].name, "cells");
+    ASSERT_EQ(log->buffers[0].factor_count, 2);
+    EXPECT_STREQ(log->buffers[0].factors[0].prop, "columns");
+    EXPECT_EQ(log->buffers[0].factors[0].value, 21);
+    EXPECT_STREQ(log->buffers[0].factors[1].prop, "rows");
+    EXPECT_EQ(log->buffers[0].factors[1].value, 8);
     // Every class's storage needs are the class's own.
     EXPECT_EQ(u8g2gl_editor_find_class(registry, "u8g2gl_label")->size, sizeof(u8g2gl_label));
     EXPECT_EQ(u8g2gl_editor_find_class(registry, "u8g2gl_label")->align, alignof(u8g2gl_label));

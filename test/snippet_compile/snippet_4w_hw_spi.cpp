@@ -11,15 +11,18 @@
  *          against U8G2's real headers, with its pin placeholder given a stub
  *          value. See main.cpp for why.
  *
- * Description: U8g2lib.h and the stub ui.hpp are included first, so the
- *              snippet's own includes of them are no-ops; the snippet is then
+ * Description: Arduino.h, U8g2lib.h, u8g2gl.h and the stub ui.hpp are
+ *              included first, so the snippet's own includes of them are
+ *              no-ops; the snippet is then
  *              included inside a namespace, so its global display and setup()
  *              do not collide with the other snippets' in one link.
  *
  * Exported:
  * - snippet_4w_hw_spi::setup(): The snippet's boot sequence
  */
+#include <Arduino.h>
 #include <U8g2lib.h>
+#include <u8g2gl.h>
 
 #include "ui.hpp"
 

@@ -6,6 +6,8 @@
 
 #include "ui.hpp"
 
+#include "core/u8g2gl_coord.h"
+#include "draw/u8g2gl_draw.h"
 #include "widgets/button/u8g2gl_button.h"
 #include "widgets/label/u8g2gl_label.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
@@ -18,6 +20,7 @@ static u8g2gl_switch ui_obj_switch_1;  // 2
 static u8g2gl_label ui_obj_label_5;  // 3
 static u8g2gl_label ui_obj_label_6;  // 4
 static u8g2gl_button ui_obj_button_4;  // 5
+// "arc_1" is not here: no object required (§13.5)
 
 // --- Handles: the named objects ui.hpp declares (§9.2) ---
 u8g2gl_label& ui_brightness_label_4 = ui_obj_label_4;
@@ -140,6 +143,7 @@ void ui_screen_brightness_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_brightness_objs, ui_screen_brightness_parents, 3);  // ui_obj_label_5
     u8g2gl_render_object(display, ui_screen_brightness_objs, ui_screen_brightness_parents, 4);  // ui_obj_label_6
     u8g2gl_render_object(display, ui_screen_brightness_objs, ui_screen_brightness_parents, 5);  // ui_obj_button_4
+    u8g2gl_draw_arc(display, 116, 36, 8, 180, 90, 1);  // arc_1: no object (§13.5)
 }
 
 // --- The screen descriptor ui_handler() drives (§12.4) ---

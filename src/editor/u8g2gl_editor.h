@@ -44,27 +44,39 @@
  * - u8g2gl_editor_field:     One `<field>` of a `<data>` row, with its declared rules
  * - u8g2gl_editor_cell:      One field's value(s) in one row, as the host parsed it
  * - u8g2gl_editor_data:      Fill-by-name entry for one `<data>` (§9.2)
- * - u8g2gl_editor_element_fn, u8g2gl_editor_fill_fn: The add and fill thunk types
+ * - u8g2gl_editor_buffer:    One `<buffer>`: its factors, which the host sizes it by (§9.7)
  * - u8g2gl_editor_param:     One argument of a draw-by-name entry
  * - u8g2gl_editor_drawing:   Draw-by-name entry for one drawing element
  * - u8g2gl_editor_directive: A `bind_flag_if_*` directive, per subject type (§8.4)
  * - u8g2gl_editor_flag:      A flag name and its U8G2GL_FLAG_* bit
  * - u8g2gl_editor_registry:  The generated tables together
  *
+ * Exported Types:
+ * - u8g2gl_editor_type_t:    A value's §13.2 type tag
+ * - u8g2gl_editor_set_fn, u8g2gl_editor_rect_fn, u8g2gl_editor_bind_fn,
+ *   u8g2gl_editor_construct_fn, u8g2gl_editor_attach_fn, u8g2gl_editor_element_fn,
+ *   u8g2gl_editor_fill_fn, u8g2gl_editor_draw_fn, u8g2gl_editor_flag_bind_fn,
+ *   u8g2gl_editor_flag_clear_fn: The generated thunks' signatures, one per table
+ *
+ * Exported Functions:
+ *
  *     Values:
- *     - u8g2gl_editor_int() / _bool() / _text() / _pointer(): Make a value
+ *     - u8g2gl_editor_int(), u8g2gl_editor_bool(), u8g2gl_editor_text(),
+ *       u8g2gl_editor_pointer():       Make a value
  *     - u8g2gl_editor_is():            Whether a text value is exactly a word
  *     - u8g2gl_editor_read_subject():  A subject's current value, as a value
  *
  *     Lookup:
- *     - u8g2gl_editor_find_class() / _find_drawing() / _find_property()
- *     - u8g2gl_editor_find_element() / _find_element_arg()
- *     - u8g2gl_editor_find_data() / _find_field()
+ *     - u8g2gl_editor_find_class(), u8g2gl_editor_find_drawing(),
+ *       u8g2gl_editor_find_property()
+ *     - u8g2gl_editor_find_element(), u8g2gl_editor_find_element_arg()
+ *     - u8g2gl_editor_find_data(), u8g2gl_editor_find_field()
+ *     - u8g2gl_editor_find_param():    A drawing's argument index by name
  *     - u8g2gl_editor_find_binding():  Dispatches on the subject's type
- *     - u8g2gl_editor_find_directive() / _find_flag()
+ *     - u8g2gl_editor_find_directive(), u8g2gl_editor_find_flag()
  *
  *     By name:
- *     - u8g2gl_editor_construct() / _destroy(): Placement into host storage
+ *     - u8g2gl_editor_construct(), u8g2gl_editor_destroy(): Placement into host storage
  *     - u8g2gl_editor_set_rect():      The rectangle setter
  *     - u8g2gl_editor_attach_view():   A layout + C++ widget's members, class-checked
  *     - u8g2gl_editor_set_property():  Set-by-name, type-checked
@@ -329,6 +341,23 @@ struct u8g2gl_editor_data {
     uint8_t field_count;
 };
 
+/**
+ * @brief One `<buffer>` of a class (schema 0.7, §9.7): the factors its bytes
+ *        are the product of, each resolved against the instance as a
+ *        `<data>`'s capacity is.
+ *
+ * The editor host sizes the block from these, allocates it and hands it to
+ * the object through u8g2gl_obj::attach_buffer() at this entry's index,
+ * after the properties, as generated init does with its static array. It
+ * sizes it again, and attaches the new block, when a property a factor names
+ * changes. Editor target only: firmware's arrays are sized by the generator.
+ */
+struct u8g2gl_editor_buffer {
+    const char* name;                      ///< e.g. "cells", for messages
+    const u8g2gl_editor_count* factors;    ///< Multiplied; each a literal or an instance prop
+    uint8_t factor_count;                  ///< How many entries factors[] holds
+};
+
 /** @brief Construct-by-name for one classed element (tag == class, [D-12]). */
 struct u8g2gl_editor_class {
     const char* tag;
@@ -351,6 +380,11 @@ struct u8g2gl_editor_class {
     u8g2gl_editor_attach_fn attach_view = nullptr;  ///< nullptr unless it is a layout + C++ widget
     const char* const* view_members = nullptr;      ///< Each member's class, in parameter order
     uint8_t view_member_count = 0;
+
+    // --- Its <buffer>s (§9.7) ---
+    // Last and defaulted for the same reason: a class with none leaves them out.
+    const u8g2gl_editor_buffer* buffers = nullptr;  ///< In declaration order: attach_buffer()'s index
+    uint8_t buffer_count = 0;                       ///< How many entries buffers[] holds
 };
 
 /** @brief Draw-by-name for one drawing element — a `draw=`-only manifest ([D-18]). */
