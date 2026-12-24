@@ -563,14 +563,23 @@ jobs:
         run: pip install platformio
       - name: "Build xtensa (${{ matrix.std_label }})"
         run: cd test/xtensa && pio run -e ${{ matrix.env_name }}
-      - name: "Positive control must FAIL"
+      - name: "Positive control must FAIL, on the overload ambiguity"
+        # Failing is not enough: the frozen corpus also trips its schema guard, and a
+        # broken include once made it fail before reaching the defect at all. Require
+        # the ambiguity error itself, so a control that fails for another reason fails CI.
         run: |
           cd test/xtensa
-          if pio run -e ctl_${{ matrix.env_name }} 2>&1; then
+          if pio run -e ctl_${{ matrix.env_name }} > ctl.log 2>&1; then
+            cat ctl.log
             echo "::error::Positive control passed — the check no longer detects the defect class"
             exit 1
-          else
+          fi
+          cat ctl.log
+          if grep -q "call of overloaded 'bind_flag_if_eq(.*)' is ambiguous" ctl.log; then
             echo "Positive control failed as expected (xtensa overload ambiguity detected)"
+          else
+            echo "::error::Positive control failed, but not on the overload ambiguity it exists to catch"
+            exit 1
           fi
 
   infra-checks:
