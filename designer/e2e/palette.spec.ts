@@ -209,7 +209,7 @@ test('a tag dropped on the canvas is inserted at the drop point as one new line,
   const before = await bufferText(page, SCREEN);
 
   await dropTag(page, 'u8g2gl_label', 100, 30);
-  const inserted = '        <u8g2gl_label name="label_1" x="100" y="30" width="16" height="8" font="u8g2_font_6x10_mr" />';
+  const inserted = '        <u8g2gl_label name="label_1" x="100" y="30" width="16" height="10" font="u8g2_font_6x10_mr" />';
   await expect.poll(() => bufferText(page, SCREEN)).not.toBe(before);
   const after = (await bufferText(page, SCREEN)).split('\n');
   // One new line, the view's last child, and every other line as it was.

@@ -198,7 +198,11 @@ export async function dropTag(page: Page, tag: string, x: number, y: number): Pr
   };
   await page.mouse.move(source.x + source.width / 2, source.y + source.height / 2);
   await page.mouse.down();
-  await page.mouse.move(inside(box.x, box.width / size.width, x), inside(box.y, box.height / size.height, y), { steps: 5 });
+  const target = [inside(box.x, box.width / size.width, x), inside(box.y, box.height / size.height, y)] as const;
+  await page.mouse.move(...target, { steps: 5 });
+  // Once more on the spot: WebKit sends only dragenter for the move that
+  // reaches the canvas, and the canvas accepts a drop in its dragover.
+  await page.mouse.move(...target);
   await page.mouse.up();
 }
 
