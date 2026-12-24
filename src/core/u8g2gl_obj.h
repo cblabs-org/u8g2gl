@@ -108,6 +108,10 @@
  * - u8g2gl_set_binding_pool(): Hand the runtime the pool every binding is made
  *                              in (§16); generated ui_init() calls it first
  *
+ * Exported Macros:
+ * - U8G2GL_SET_BINDING_POOL(): Declare a pool of N slots and set it, in one
+ *                              line, for code that binds by hand (§16)
+ *
  * Exported Constants:
  * - U8G2GL_BOUND_TEXT_BUFFER_SIZE: The buffer an int text binding formats into
  */
@@ -154,15 +158,18 @@ class u8g2gl_rows;
  * The layout below mirrors the runtime's private descriptor member for member,
  * so its size and alignment match it on every target; src/core/u8g2gl_obj.cpp
  * static_asserts both, so a change to one that is not made to the other fails
- * to compile rather than corrupting memory.
+ * to compile rather than corrupting memory. It is 20 bytes on a 32-bit target.
  */
 struct u8g2gl_binding_slot {
     /// The private descriptor's members, type for type and in order.
     struct layout {
-        void* pointers[3];
-        int32_t value;
+        void* pointers[2];
+        union {
+            const char* text;
+            int32_t value;
+        } operand;
         u8g2gl_observer_cb cb;
-        uint8_t bytes[5];
+        uint8_t bytes[4];
     };
     /// Not for use outside the runtime.
     alignas(layout) unsigned char storage_[sizeof(layout)];
@@ -173,15 +180,18 @@ struct u8g2gl_binding_slot {
  *
  * Generated code calls this first in ui_init(), with a pool declared in
  * `ui.cpp` and sized from the document, so the firmware reserves exactly the
- * bindings it makes, on every toolchain, without a build flag. Until it is
- * called a built-in pool of U8G2GL_BUILTIN_BINDING_SLOTS slots is used, with a
- * per-object cap of U8G2GL_MAX_BINDINGS_PER_OBJ, so hand-written code binds out
- * of the box.
+ * bindings it makes, on every toolchain, without a build flag.
+ *
+ * **There is no pool until one is set.** The runtime reserves none of its own,
+ * so until this is called every bind_*() returns false and changes nothing.
+ * **By default that false is the only sign, so check it.** Building the library
+ * with U8G2GL_DEBUG defined (u8g2gl_config.h) makes such a bind stop with a
+ * message instead. Code that binds by hand, with no ui_init(), sets a pool
+ * first; U8G2GL_SET_BINDING_POOL() does it in one line.
  *
  * **Call it before any binding.** A binding's slot is registered with its
  * subject by address, so a pool cannot be swapped under a live binding. A call
  * is refused, changing nothing, when:
- * - the built-in pool already holds a binding (something bound first);
  * - a pool has already been set: the first pool set is kept, so an application
  *   that sets a larger pool before ui_init() keeps it for its own bindings too.
  *   Calling again with the same pool, count and cap changes nothing and
@@ -192,14 +202,49 @@ struct u8g2gl_binding_slot {
  * and two counts: it allocates nothing ([D-1]).
  *
  * @param slots       The pool, with static storage: it must outlive every
- *                    object bound in it. nullptr returns to the built-in pool,
+ *                    object bound in it. nullptr returns to having no pool,
  *                    refused while the active pool holds a binding.
  * @param count       Slots at @p slots. Binding past it returns false.
  * @param per_obj_max Most bindings one object may hold; one more returns false.
- * @return true when @p slots (or the built-in pool, for nullptr) is the active
- *         pool on return; false when the call was refused.
+ * @return true when @p slots is the active pool on return (or, for nullptr,
+ *         when there is none); false when the call was refused.
  */
 bool u8g2gl_set_binding_pool(u8g2gl_binding_slot* slots, size_t count, uint8_t per_obj_max);
+
+/**
+ * @brief Declare a static binding pool of @p slot_count slots and set it (§16).
+ *
+ * The one line that code binding by hand needs, before its first bind_*():
+ *
+ * @code
+ * void setup() {
+ *     U8G2GL_SET_BINDING_POOL(4);          // room for four bindings
+ *     label.bind_text(&temperature, "%d C");
+ * }
+ * @endcode
+ *
+ * One slot serves one binding, and costs 20 bytes of RAM on a 32-bit target.
+ * One object may hold up to U8G2GL_MAX_BINDINGS_PER_OBJ of them; call
+ * u8g2gl_set_binding_pool() directly for another cap. A project whose
+ * generated ui_init() makes every binding does not need this. One that also
+ * binds by hand uses it before ui_init(), with slots for both
+ * (U8G2GL_MAX_TOTAL_BINDINGS plus its own) and needs the generated cap to
+ * cover its own objects.
+ *
+ * An expression, so its result can be checked, or initialise a file-scope
+ * constant. Each use in the source declares a pool of its own, and only the
+ * first one set is taken, so use it once.
+ *
+ * @param slot_count Slots to reserve: a compile-time constant, at least 1.
+ * @return As u8g2gl_set_binding_pool(): true when this pool is the active one.
+ */
+#define U8G2GL_SET_BINDING_POOL(slot_count)                                                   \
+    ([]() -> bool {                                                                           \
+        static_assert(U8G2GL_MAX_BINDINGS_PER_OBJ <= 255,                                     \
+                      "u8g2gl_set_binding_pool() takes a uint8_t cap");                       \
+        static u8g2gl_binding_slot pool[(slot_count)];                                        \
+        return u8g2gl_set_binding_pool(pool, (slot_count), U8G2GL_MAX_BINDINGS_PER_OBJ);      \
+    }())
 
 class u8g2gl_obj {
 public:
@@ -413,7 +458,8 @@ public:
     // Binding capacity contract (PR-04 WO2): a successful first binding call
     // consumes exactly one slot of the shared binding pool and exactly one
     // observer slot on the subject, and a call that cannot have both consumes
-    // neither and returns false. The generator counts capacities against this
+    // neither and returns false. No pool set is the same refusal: every method
+    // below needs one first (U8G2GL_SET_BINDING_POOL()). The generator counts capacities against this
     // invariant ([D-21]), so a method that consumed two of either would make
     // generated capacities silently too small.
 
@@ -427,6 +473,13 @@ public:
      * bind_text is active"). The two bind_text() overloads are mutually
      * exclusive per object: binding one replaces the other.
      *
+     * @code
+     * U8G2GL_SET_BINDING_POOL(1);          // once, before the first binding
+     * label.bind_text(&temperature, "%d C");
+     * @endcode
+     *
+     * @pre A binding pool is set: generated ui_init() sets one, and hand-written
+     *      code calls U8G2GL_SET_BINDING_POOL(n) first.
      * @param subject Subject to observe. Must outlive this object — subjects are
      *                statically allocated by generated code, so this holds by
      *                construction for generated screens.
@@ -434,8 +487,9 @@ public:
      *                (e.g. "%d°C"); must outlive this object. nullptr means "%d".
      *                The result is truncated to U8G2GL_BOUND_TEXT_BUFFER_SIZE - 1
      *                bytes.
-     * @return false if @p subject is null, or the binding pool or the subject's
-     *         observer capacity is exhausted; no binding is registered.
+     * @return false if @p subject is null, no binding pool is set, or the pool
+     *         or the subject's observer capacity is exhausted; no binding is
+     *         registered.
      */
     bool bind_text(u8g2gl_subject_int_base* subject, const char* fmt = nullptr);
 
@@ -446,9 +500,12 @@ public:
      * subject's own buffer, so nothing is copied. An active binding wins over a
      * literal text whichever was set first.
      *
+     * @pre A binding pool is set: generated ui_init() sets one, and hand-written
+     *      code calls U8G2GL_SET_BINDING_POOL(n) first.
      * @param subject Subject to observe. Must outlive this object.
-     * @return false if @p subject is null, or the binding pool or the subject's
-     *         observer capacity is exhausted; no binding is registered.
+     * @return false if @p subject is null, no binding pool is set, or the pool
+     *         or the subject's observer capacity is exhausted; no binding is
+     *         registered.
      */
     bool bind_text(u8g2gl_subject_string_base* subject);
 
@@ -477,10 +534,13 @@ public:
      * a large origin plus a large value pins the element at the edge of the
      * coordinate space instead of wrapping.
      *
+     * @pre A binding pool is set: generated ui_init() sets one, and hand-written
+     *      code calls U8G2GL_SET_BINDING_POOL(n) first.
      * @param subject Subject to observe. Must outlive this object.
      * @param origin  The container's absolute left edge; 0 at screen level.
-     * @return false if @p subject is null, or the binding pool or the subject's
-     *         observer capacity is exhausted; no binding is registered.
+     * @return false if @p subject is null, no binding pool is set, or the pool
+     *         or the subject's observer capacity is exhausted; no binding is
+     *         registered.
      */
     bool bind_x(u8g2gl_subject_int_base* subject, int16_t origin);
 
@@ -492,6 +552,9 @@ public:
      *
      * A size is a length, not a position, so it takes no origin. Each change
      * calls set_w(); values outside the int16_t range are clamped to it.
+     *
+     * @pre A binding pool is set: generated ui_init() sets one, and hand-written
+     *      code calls U8G2GL_SET_BINDING_POOL(n) first.
      */
     bool bind_width(u8g2gl_subject_int_base* subject);
 
@@ -503,11 +566,14 @@ public:
      *
      * Evaluated once immediately, so the flag is correct before the first frame.
      *
+     * @pre A binding pool is set: generated ui_init() sets one, and hand-written
+     *      code calls U8G2GL_SET_BINDING_POOL(n) first.
      * @param subject   Subject to observe. Must outlive this object.
      * @param ref_value Value to compare against.
      * @param flag      Flag to set/clear (e.g., U8G2GL_FLAG_HIDDEN).
-     * @return false if @p subject is null, or the binding pool or the subject's
-     *         observer capacity is exhausted; no binding is registered.
+     * @return false if @p subject is null, no binding pool is set, or the pool
+     *         or the subject's observer capacity is exhausted; no binding is
+     *         registered.
      */
     bool bind_flag_if_eq(u8g2gl_subject_int_base* subject, int32_t ref_value, uint8_t flag);
     bool bind_flag_if_not_eq(u8g2gl_subject_int_base* subject, int32_t ref_value, uint8_t flag);
@@ -522,6 +588,9 @@ public:
      * wherever int32_t is not int — on xtensa (ESP32) it is long, and a
      * literal 0 converts to long and to bool at the same rank. An integer
      * argument now converts to bool: 0 is false, any other value true.
+     *
+     * @pre A binding pool is set: generated ui_init() sets one, and hand-written
+     *      code calls U8G2GL_SET_BINDING_POOL(n) first.
      */
     bool bind_flag_if_eq(u8g2gl_subject_bool_base* subject, bool ref_value, uint8_t flag);
     bool bind_flag_if_not_eq(u8g2gl_subject_bool_base* subject, bool ref_value, uint8_t flag);
@@ -881,14 +950,15 @@ protected:
      * change.
      *
      * The handle, not the widget, is what the subject holds: the destructor
-     * deactivates the pool slot, so a subject notifying after the widget is
-     * destroyed reaches an inactive slot instead of freed memory.
+     * frees the pool slot, so a subject notifying after the widget is destroyed
+     * reaches a free slot instead of freed memory.
      *
      * @param subject Subject to observe, type-erased. Must outlive this object.
      * @param type    Which subject type @p subject actually points to.
      * @param cb      Observer callback; called with the binding handle.
-     * @return false if @p subject or @p cb is null, or the binding pool or the
-     *         subject's observer capacity is exhausted. Nothing is consumed then.
+     * @return false if @p subject or @p cb is null, no binding pool is set, or
+     *         the pool or the subject's observer capacity is exhausted. Nothing
+     *         is consumed then.
      */
     bool add_value_binding(void* subject, u8g2gl_subject_type_t type, u8g2gl_observer_cb cb);
 
@@ -982,8 +1052,9 @@ private:
      * @param op        Comparison to apply against @p ref_value.
      * @param ref_value Value compared against the subject's current value.
      * @param flag      Flag set when the comparison holds, cleared when it does not.
-     * @return false if the binding pool or the subject's observer capacity is
-     *         exhausted, in which case no binding is registered.
+     * @return false if no binding pool is set, or the pool or the subject's
+     *         observer capacity is exhausted, in which case no binding is
+     *         registered.
      */
     bool add_flag_binding(void* subject, u8g2gl_subject_type_t type, u8g2gl_binding_op_t op, int32_t ref_value, uint8_t flag);
 

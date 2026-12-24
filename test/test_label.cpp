@@ -41,6 +41,10 @@
 #include <string>
 #include <vector>
 
+// These tests bind by hand, so the program supplies the pool, before any test
+// runs; the runtime has none (§16).
+[[maybe_unused]] static const bool s_binding_pool_set = U8G2GL_SET_BINDING_POOL(16);
+
 // Test dummy font array
 static const uint8_t s_mock_font[4] = { 0x01, 0x02, 0x03, 0x04 };
 
