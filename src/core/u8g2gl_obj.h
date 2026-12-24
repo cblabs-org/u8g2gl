@@ -79,8 +79,8 @@
  *     - on_press_input():    (virtual) a press reached this focused object; the
  *                            switch toggles
  *     - draws_inverted():    (protected) whether render() draws the inverted
- *                            look now: `invert`, or focus where it inverts
- *                            unasked; never while disabled
+ *                            look now: `invert`, or focus with no focus
+ *                            style; never while disabled
  *     - begin_inverted_box(): (protected) fill the box for the inverted look;
  *                            returns the colour content draws in
  *
@@ -564,12 +564,14 @@ public:
      *        only; an application moves focus by dispatching events.
      *
      * Taking focus sets U8G2GL_FLAG_FOCUSED and merges @p focus_style, below
-     * the object's own properties as apply_style() does. Losing it clears the
+     * the object's own properties as apply_style() does; it also records in
+     * U8G2GL_FLAG_FOCUS_STYLED whether there was a focus style, which decides
+     * whether focus alone inverts (draws_inverted()). Losing it clears the
      * flag and, when there is a focus style to undo, rebuilds the resolved
      * style: every property the object did not set itself is cleared, and the
      * base style is merged in again. The result is exactly the style the
      * object had before it took focus. Either way the frame is marked dirty,
-     * because the focused look changes even with no focus style (a button
+     * because the focused look changes even with no focus style (the element
      * inverts).
      *
      * @param focused     true to take focus, false to lose it.
@@ -785,21 +787,24 @@ protected:
     /**
      * @brief Whether render() draws this element inverted now.
      *
-     * Inverted when the resolved style sets `invert` (as `focus_style` does
-     * while the element has focus), and, for an element that shows focus by
-     * itself, when the focus ring has focused it. Never while disabled: the
-     * ring skips a disabled element, and one disabled while focused must not
-     * keep the highlight. The button's rule, stated once for every built-in.
+     * The focus look (§12.2), stated once for every built-in. Never while
+     * disabled: the ring skips a disabled element, and one disabled while
+     * focused must not keep the highlight. Otherwise inverted when either
+     *  - the resolved style sets `invert`: the element's own or named style,
+     *    or its `focus_style` merged in while it is focused; or
+     *  - the focus ring has focused it and its ring entry has no
+     *    `focus_style` (U8G2GL_FLAG_FOCUS_STYLED clear): inversion is the
+     *    default focus cue.
      *
-     * @param on_focus true for an element that inverts whenever it is focused,
-     *                 with or without a focus style: the button and the switch.
+     * So a focus style that does not set `invert` (only a `border`, or only a
+     * `font`) is the focused look on its own, with no inversion forced on top.
      */
-    bool draws_inverted(bool on_focus) const;
+    bool draws_inverted() const;
 
     /**
      * @brief Begin an element's draw in its normal or inverted look.
      *
-     * When draws_inverted(false), fills the element's box in its draw colour,
+     * When draws_inverted(), fills the element's box in its draw colour,
      * rounded by its radius, and returns 0, the colour its content then draws
      * in, so the whole box reads light on dark. Otherwise draws nothing and
      * returns the draw colour. The caller passes the result to setDrawColor().

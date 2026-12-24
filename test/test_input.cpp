@@ -699,8 +699,10 @@ TEST_F(Input, FocusStyleIsAppliedOnFocusAndUndonePixelForPixel) {
     EXPECT_EQ(after.padding, 2);
     EXPECT_EQ(after.radius, 1);
     EXPECT_FALSE(after.border);
-    EXPECT_EQ(real.render(t.screen), never_focused);
+    // `other` now holds focus with no focus style, so it inverts (§12.2,
+    // runtime 0.28.3); the item's pixels are compared once nothing is focused.
     u8g2gl_set_active_screen(nullptr);
+    EXPECT_EQ(real.render(t.screen), never_focused);
 }
 
 TEST_F(Input, ASetterCalledWhileFocusedSurvivesTheRestore) {
