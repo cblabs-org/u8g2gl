@@ -47,8 +47,9 @@ needs ([the hand-over](#the-dns-hand-over-between-the-two-roots)).
 
    `project_id` is this environment's entry in the bootstrap output
    `project_ids` (`terraform output project_ids`). `alert_email` is the address
-   alerts go to. It is never committed. In CI (H5) the same two values come from
-   the GitHub environment's variables, which the bootstrap sets.
+   alerts go to. It is never committed. You apply this root yourself: no workflow does.
+   The drift check reads the same two values from GitHub variables and secrets that
+   you set (`docs/hosting/runbook.md`, "Drift check").
 
 ## The first dev plan and apply
 
@@ -132,24 +133,11 @@ CNAME alone, tell the Principal Architect: it is a bootstrap change.
     --designer-origin https://design.u8g2gl.com
   ```
 
-## Roles the deploy account needs for this root
+## Who applies this root
 
-For the bootstrap to narrow its list afterwards (`deploy_roles` in
-`infra/bootstrap/identity.tf`). This root grants no role, so nothing is needed
-from `deploy_grantable_roles`.
-
-| Role | For |
-|---|---|
-| `roles/firebase.admin` (or `roles/firebase.managementServiceAgent` plus `roles/firebasehosting.admin`, unverified) | `google_firebase_project`, the web app, the Hosting sites and custom domains |
-| `roles/storage.admin` | creating and configuring the archive bucket (`storage.buckets.create`, `.update`, `.getIamPolicy`) |
-| `roles/monitoring.editor` | uptime checks, the notification channel, the alert policy |
-| `roles/monitoring.dashboardEditor` (if `monitoring.editor` lacks dashboards: unverified) | the dashboard |
-| `roles/browser` | reading the project during refresh (already held) |
-| `roles/serviceusage.serviceUsageConsumer` (if `firebase.admin` lacks it: unverified) | `user_project_override` makes the APIs bill the project |
-
-Not needed by this root, left broad for H4b, H6 and H7 to decide:
-`bigquery.admin`, `datastore.owner`, `identityplatform.admin` and the function
-and Pub/Sub roles.
+You do, with your own credentials. The deploy accounts hold no role for it and cannot grant
+roles (`infra/bootstrap/README.md`, "Roles"); their workflows release site content only. A
+work order that has CI apply this root must add the roles it needs to `deploy_roles` then.
 
 ## Checks (offline, no credentials)
 

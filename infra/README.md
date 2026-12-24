@@ -6,12 +6,12 @@ runners. Neither is applied by an agent.
 | Folder | Layer | Who runs it | What it holds | State |
 |---|---|---|---|---|
 | [`bootstrap/`](bootstrap/README.md) | Bootstrap | **The owner**, with their own Google and GitHub credentials | The `u8g2gl` folder, the ops, prod and dev projects, the state bucket, Workload Identity Federation, the deploy accounts, Cloud DNS, the GitHub environments. H1b adds budgets, the kill switch and backups | A bucket in the ops project, after a first local run |
-| [`workload/`](workload/README.md) | Workload | **CI**, through Workload Identity Federation: dev on every merge to `main`, prod after the owner approves. The owner runs the first dev apply | Firebase, both Hosting sites and their domains, the release archive, monitoring. Identity Platform, Firestore, Storage rules and functions arrive with H4b, H6 and H7 | One state per environment, `workload/dev` and `workload/prod` in the state bucket |
+| [`workload/`](workload/README.md) | Workload | **The owner**, with their own Google credentials. No workflow applies it; `infra-drift.yml` only plans it | Firebase, both Hosting sites and their domains, the release archive, monitoring. Identity Platform, Firestore, Storage rules and functions arrive with H4b, H6 and H7 | One state per environment, `workload/dev` and `workload/prod` in the state bucket |
 
-The split is the security boundary. The workload layer is applied by the deploy
-accounts the bootstrap creates, and those accounts have roles on **their own project
-only**, so a bad deploy cannot reach DNS, the state, the budgets or the kill switch
-(`hosting_design.md` §11.2, §13.1).
+The split is the security boundary. The deploy accounts the bootstrap creates release
+site content only, with roles on **their own project only**, so a bad deploy cannot
+reach DNS, the state, the budgets or the kill switch (`hosting_design.md` §11.2,
+§13.1). The workflows are described in `docs/hosting/runbook.md`.
 
 Both layers are checked offline in CI by the `infra-checks` job: `terraform fmt`,
 `validate`, `tflint` and `terraform test` with mock providers. No check touches a real
