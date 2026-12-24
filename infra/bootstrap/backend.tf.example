@@ -1,0 +1,9 @@
+# Copy this to backend.tf after the first apply, filling in the state bucket
+# that apply printed (output state_bucket), then run:
+#   terraform init -migrate-state
+terraform {
+  backend "gcs" {
+    bucket = "REPLACE-WITH-THE-state_bucket-OUTPUT"
+    prefix = "bootstrap"
+  }
+}

@@ -27,7 +27,7 @@
 #ifndef WD_METER_HPP
 #define WD_METER_HPP
 
-#include "wd_meter_view.hpp"
+#include "../../generated/wd_meter_view.hpp"
 
 /**
  * @brief A caption over a bordered panel holding a value, driven from C++.

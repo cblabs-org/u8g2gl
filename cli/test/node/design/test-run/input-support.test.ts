@@ -22,17 +22,19 @@ import { readSceneLayout, screenTableUnit } from '../../../../src/node/design/te
 import { readSampleStage, sampleSetUnit } from '../../../../src/node/design/test-run/sample-set-unit.js';
 
 const FIXTURE = resolve(__dirname, '../../../../../test/input_menu');
+/** support/ is a sibling of generated/, so its units include ui.hpp by that path, as a test run's do (A-1 WO3). */
+const SUPPORT_UI_INCLUDE = '../generated/ui.hpp';
 const scene = readFileSync(join(FIXTURE, 'generated_editor', 'ui_scene.json'), 'utf-8');
 
 describe("the input fixture's harness units", () => {
   it('are the screen table, with each callback, a test run generates', () => {
     const layout = readSceneLayout(scene);
     expect(layout?.callbacks).toEqual(['on_wifi_changed', 'on_reset', 'on_factory_reset']);
-    expect(readFileSync(join(FIXTURE, 'support', 'u8g2gl_harness_screens.cpp'), 'utf-8')).toBe(screenTableUnit(layout!));
+    expect(readFileSync(join(FIXTURE, 'support', 'u8g2gl_harness_screens.cpp'), 'utf-8')).toBe(screenTableUnit(layout!, SUPPORT_UI_INCLUDE));
   });
 
   it('are the sample-set unit a run with no sets generates', () => {
-    const unit = sampleSetUnit([], readSampleStage(FIXTURE, scene));
+    const unit = sampleSetUnit([], readSampleStage(FIXTURE, scene), SUPPORT_UI_INCLUDE);
     expect(unit.ok).toBe(true);
     expect(readFileSync(join(FIXTURE, 'support', 'u8g2gl_harness_samples.cpp'), 'utf-8')).toBe(unit.ok ? unit.source : '');
   });

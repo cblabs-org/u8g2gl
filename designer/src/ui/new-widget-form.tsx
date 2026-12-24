@@ -26,6 +26,7 @@
 
 import { useState } from 'react';
 import { previewFrameCap } from '@u8g2gl/core/preview/index.js';
+import { outputDirOf } from '@u8g2gl/core/schema/project-layout.js';
 import { DEFAULT_NEW_WIDGET_KIND, NEW_WIDGET_KINDS, planNewWidget, type NewWidgetKind } from './new-widget';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
@@ -55,7 +56,7 @@ export function NewWidgetButton(): React.JSX.Element {
       </button>
     );
   }
-  const plan = planNewWidget(name, model.manifests, files, kind);
+  const plan = planNewWidget(name, model.manifests, files, kind, outputDirOf(model.project));
   const close = (): void => {
     setOpen(false);
     setName('');

@@ -17,7 +17,10 @@
  *              - **Layout + C++** (the default): the same, `extends` its
  *                class's base, and `<name>.hpp` and `<name>.cpp` with a class
  *                deriving from the generated `<name>_view`, with empty
- *                `on_view_ready()` and `tick()`;
+ *                `on_view_ready()` and `tick()`. The header includes the base
+ *                by its path from the widget's folder to the project's output
+ *                directory (`../../generated/<name>_view.hpp`), so it builds
+ *                with no `-I`, as a sketch in the Arduino IDE must (A-1 WO3);
  *              - **C++**: an `<api>` and no `<view>`, `extends` `u8g2gl_obj`,
  *                and a class deriving from `u8g2gl_obj` with empty `tick()`
  *                and `render()`.
@@ -47,6 +50,7 @@
 
 import type { ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
 import { checkNameRule } from '@u8g2gl/core/validator/validate-identifiers.js';
+import { DEFAULT_OUTPUT_DIR, viewBaseIncludeFromClass } from '@u8g2gl/core/schema/project-layout.js';
 
 /** How the widget is built: its `<view>`, its `<view>` and a class, or a class. */
 export type NewWidgetKind = 'layout' | 'hybrid' | 'cpp';
@@ -82,8 +86,17 @@ export type NewWidgetPlan =
  * @param manifests Every element the project knows, framework and project.
  * @param files     Every file the project lists.
  * @param kind      How it is built; Layout + C++ by default.
+ * @param outputDir The project's output directory (`outputDirOf()`), which a
+ *                  Layout + C++ class's include of its generated base is
+ *                  relative to; `generated` by default.
  */
-export function planNewWidget(name: string, manifests: ManifestRegistry, files: readonly string[], kind: NewWidgetKind = DEFAULT_NEW_WIDGET_KIND): NewWidgetPlan {
+export function planNewWidget(
+  name: string,
+  manifests: ManifestRegistry,
+  files: readonly string[],
+  kind: NewWidgetKind = DEFAULT_NEW_WIDGET_KIND,
+  outputDir: string = DEFAULT_OUTPUT_DIR,
+): NewWidgetPlan {
   // --- Step 1: The name: §13.4's rule, free as a tag ---
   const tag = name.trim();
   if (tag === '') return { ok: false, reason: 'A widget needs a name.' };
@@ -95,7 +108,7 @@ export function planNewWidget(name: string, manifests: ManifestRegistry, files: 
   const directory = `widgets/${tag}/`;
   const path = `${directory}${tag}.xml`;
   const planned: NewWidgetFile[] = kind === 'layout' ? [] : [
-    { path: `${directory}${tag}.hpp`, text: headerStub(tag, kind) },
+    { path: `${directory}${tag}.hpp`, text: headerStub(tag, kind, viewBaseIncludeFromClass(outputDir, tag, path)) },
     { path: `${directory}${tag}.cpp`, text: sourceStub(tag, kind) },
   ];
   planned.push({ path, text: manifest(tag, kind) });
@@ -122,9 +135,10 @@ function manifest(tag: string, kind: NewWidgetKind): string {
 
 // headerStub
 // The class's header: the base it derives from and its empty hooks.
-//   tag  — the widget's name, which is its class's
-//   kind — 'hybrid' or 'cpp'
-function headerStub(tag: string, kind: NewWidgetKind): string {
+//   tag      — the widget's name, which is its class's
+//   kind     — 'hybrid' or 'cpp'
+//   viewBase — the generated base's path from the widget's folder
+function headerStub(tag: string, kind: NewWidgetKind, viewBase: string): string {
   const guard = `${tag.toUpperCase()}_HPP`;
   const hybrid = kind === 'hybrid';
   return [
@@ -138,7 +152,7 @@ function headerStub(tag: string, kind: NewWidgetKind): string {
     `#ifndef ${guard}`,
     `#define ${guard}`,
     '',
-    hybrid ? `#include "${tag}_view.hpp"` : '#include "core/u8g2gl_obj.h"',
+    hybrid ? `#include "${viewBase}"` : '#include "core/u8g2gl_obj.h"',
     '',
     `class ${tag} : public ${hybrid ? `${tag}_view` : 'u8g2gl_obj'} {`,
     'public:',

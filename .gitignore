@@ -76,3 +76,16 @@ Thumbs.db
 # ─── Scratch ───────────────────────────────────────────────────────────────
 tmp/
 *.log
+
+# ─── Terraform (infra/) ─────────────────────────────────────────────────
+# .terraform.lock.hcl is committed; the rest of Terraform's local files are not.
+# *.auto.tfvars holds the owner's real IDs.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+*.auto.tfvars
+*.auto.tfvars.json
+terraform.tfvars

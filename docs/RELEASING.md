@@ -9,7 +9,7 @@ procedure.
 
 | Component | What it is | Released by | Consumers get it from |
 |---|---|---|---|
-| **runtime** | The PlatformIO library: `src/`, `library.json` | A `runtime-v*` tag | PlatformIO, pinned to the tag |
+| **runtime** | The PlatformIO library: `src/`, `library.json`; and the same sources as an Arduino IDE library ZIP | A `runtime-v*` tag | PlatformIO, pinned to the tag; the Arduino IDE, from the ZIP attached to the release |
 | **cli** | The npm package `u8g2gl`: the generator, the designer, the editor Wasm and the staged framework sources | A `cli-v*` tag, then `npm publish` | npm (`npx u8g2gl`) |
 
 Each has its own version. The **core**, `MAJOR.MINOR.PATCH`, is committed in
@@ -50,6 +50,7 @@ node scripts/release-version.mjs next <runtime|cli> <dev|beta|rc|stable>
 # Check a tag at HEAD: its shape, that it is at HEAD, that its core equals the
 # files, that the runtime's three files agree, that the CLI's runtime stamp
 # matches the header, that a runtime's U8G2 is inside library.json's range,
+# that the Arduino library.properties built at it would state the tag's core,
 # and that a dev tag is not in a superseded PATCH.
 node scripts/release-version.mjs check <tag>
 
@@ -122,6 +123,85 @@ git submodule update --init --checkout extern/u8g2
    PlatformIO fetches the library without its tags. That is why the core is
    in `library.json`: the consumer's build sees `X.Y.Z`, and the channel is
    only in the ref they pinned.
+
+4. **Build the Arduino library ZIP at the tag, and attach it** (see "The
+   Arduino library ZIP" below):
+
+   ```bash
+   node scripts/build-arduino-library.mjs --host-compile
+   #   build/arduino-library/u8g2gl-runtime-X.Y.Z.zip: … entries, … bytes (runtime X.Y.Z)
+   #   host compile: N/N units compiled
+   gh release create runtime-vX.Y.Z-beta.N --prerelease --verify-tag \
+       --title "runtime X.Y.Z-beta.N" --notes-file <notes> \
+       build/arduino-library/u8g2gl-runtime-X.Y.Z.zip
+   ```
+
+   For a stable release, leave out `--prerelease`. To add the ZIP to a release
+   that already exists, `gh release upload <tag> <zip>`.
+
+## The Arduino library ZIP
+
+The Arduino IDE does not read `library.json`. It installs a ZIP holding one
+folder in Arduino's 1.5 library format, and compiles that folder's `src/`
+recursively with only `src/` on the include path.
+`scripts/build-arduino-library.mjs` writes that ZIP from the working tree:
+
+- `library.properties`, **generated, never committed**: `name=U8G2GL`, the
+  runtime's core as `version=` (read from the three version files, refused if
+  they disagree), the author names and URL from `library.json`,
+  `architectures=esp32,rp2040,mbed_rp2040`, `depends=U8g2` and
+  `includes=u8g2gl.h`. `release-version.mjs check` writes it the same way from
+  the tagged commit, and refuses a runtime tag whose `library.properties`
+  would state another version, or could not be written.
+- `src/`: the runtime's `src/` as it is, since its includes are already
+  written from `src/`, less the element manifests (`*.xml`, read only by the
+  CLI and designer) and `src/editor/` (the designer's Wasm build only).
+- `examples/` when the repository has one, `LICENSE`,
+  `THIRD-PARTY-NOTICES.md` and a short `README.md`.
+
+The ZIP is named `u8g2gl-runtime-X.Y.Z.zip`, by the core, as the CLI tarball
+is: the channel is in the tag and the release, not in the file. It is
+deterministic (fixed order, timestamps and modes), so two builds of one
+commit give identical bytes.
+
+`--host-compile` then compiles every library `.cpp` and the test sketch
+`test/arduino_library/HostSketch/` in C++17 with only the built library's
+`src/`, U8g2's headers in its Arduino layout and a stub core
+(`test/arduino_library/stub/`, `test/real_u8g2/`) on the include path, so a
+header the copy misses fails here. It needs `extern/u8g2` checked out. Its
+tests, including the two deliberately broken copies that must fail, are
+`node --test scripts/build-arduino-library.test.mjs`.
+
+### Check list: arduino-cli, on a good connection
+
+The host compile follows the IDE's include rule; it is not the IDE. Before
+the first runtime release that carries a ZIP, and when the library's layout
+changes, compile the sketch with `arduino-cli` against the installed ZIP. The
+first run downloads the ESP32 core (about 1 GB). The directories are kept
+under `tmp/`, away from any Arduino IDE installation:
+
+```bash
+export ARDUINO_DIRECTORIES_DATA="$PWD/tmp/arduino-cli/data"
+export ARDUINO_DIRECTORIES_DOWNLOADS="$PWD/tmp/arduino-cli/downloads"
+export ARDUINO_DIRECTORIES_USER="$PWD/tmp/arduino-cli/user"
+export ARDUINO_LIBRARY_ENABLE_UNSAFE_INSTALL=true   # allows --zip-path
+
+arduino-cli core update-index
+arduino-cli core install esp32:esp32
+arduino-cli lib install U8g2@2.36.18
+
+node scripts/build-arduino-library.mjs
+arduino-cli lib install --zip-path build/arduino-library/u8g2gl-runtime-X.Y.Z.zip
+arduino-cli lib list U8G2GL                          # U8G2GL X.Y.Z
+arduino-cli compile --fqbn esp32:esp32:esp32 --warnings all test/arduino_library/HostSketch
+```
+
+The compile must succeed, and print no warning from a file under
+`libraries/U8G2GL/`. Optionally, with the AVR core installed
+(`arduino-cli core install arduino:avr`), `arduino-cli compile --fqbn
+arduino:avr:uno test/arduino_library/HostSketch` must print the "claims to
+run on esp32, rp2040, mbed_rp2040 architecture(s)" warning before it fails,
+as `docs/reference/arduino-library.md` says.
 
 ## Releasing the CLI
 
@@ -266,7 +346,8 @@ Each release's notes, wherever they are published, state:
   (`cli/src/data/runtime-version.json`);
 - the `ChangeLog` lines for the PATCH.
 
-A GitHub Release is not part of this procedure yet.
+A GitHub Release is made for a runtime tag only to carry the Arduino library
+ZIP ("Releasing the runtime", step 4); the CLI has none yet.
 
 ## Worked example: the first pre-releases
 

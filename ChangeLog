@@ -106,6 +106,32 @@ Unreleased	tests only, no component version	U8G2GL
     tested against U8G2 2.36.18.
 
 2026-12-23	runtime v0.28.xx	U8G2GL
+  * 0.28.2: An Arduino IDE library. scripts/build-arduino-library.mjs
+    writes u8g2gl-runtime-0.28.2.zip, one U8G2GL/ folder in Arduino's 1.5
+    format: a generated library.properties (version from the runtime's
+    files, depends=U8g2, architectures=esp32,rp2040,mbed_rp2040,
+    includes=u8g2gl.h), src/ as the runtime's tree less the element
+    manifests and src/editor/, LICENSE, THIRD-PARTY-NOTICES.md and a
+    README. The ZIP is deterministic. --host-compile compiles the copy and
+    a sketch with only the IDE's include path. release-version.mjs check
+    refuses a runtime tag whose library.properties would state another
+    version. AVR is not supported (C++17 and the C++ standard library);
+    the IDE warns. docs/reference/arduino-library.md. No C++ changes.
+  * 0.28.1: Every built-in shows focus (§12.2) by the button's rule:
+    `invert` in the resolved style, as a focus_style such as
+    `selected` sets it while the element has focus, inverts the
+    element's whole box, and never while it is disabled. The switch,
+    like the button, also inverts whenever the ring has focused it:
+    its track is drawn filled, with the handle cut out of it on the side
+    its state puts it. Before, only the button honoured `invert`, so a
+    focused switch, and a label, glyph, bitmap, clock or progress bar
+    focused with an inverting focus_style, looked exactly as unfocused
+    (issue found by tutorial 3). The label, glyph, bitmap, clock and
+    progress bar fill their box and draw their content in colour 0, the
+    normal look with every pixel of the box swapped; an empty label
+    still shows its highlight. New protected u8g2gl_obj::draws_inverted()
+    and begin_inverted_box() state the rule once; no per-object bytes.
+    Built and tested against U8G2 2.36.18.
   * 0.28.0: The runtime is laid out by module ([D-23]): src/core,
     src/style, src/binding, src/timing, src/input, src/draw, src/editor,
     and one folder per widget, src/widgets/<name>/, holding its header,
@@ -174,6 +200,32 @@ Unreleased	tests only, no component version	U8G2GL
     the arc.
 
 2026-12-23	cli v0.46.xx	U8G2GL
+  * 0.46.4: Projects build in the Arduino IDE (A-1 WO3). Generated code
+    and widget classes include each other by relative paths, with no -I:
+    a generated unit includes a project class as
+    "../widgets/<name>/<name>.hpp", and a layout + C++ widget's class
+    includes its base as "../../generated/<name>_view.hpp" (New widget...
+    writes it; every committed class is moved, no shim). The new
+    U8G2GL_VIEW_BASE_INCLUDE error names a class header whose base
+    include does not resolve, with the line to write. The designer's
+    editor build stages widget copies beside its generated code and
+    compiles with no project include path. u8g2gl init --arduino writes
+    <dir>/<dir>.ino and the project in src/u8g2gl/; --platformio writes
+    platformio.ini (pioarduino 55.03.313, esp32dev, U8G2GL in lib_deps),
+    src/main.cpp and the project in src/u8g2gl/; plain init is unchanged.
+    design, validate and generate with no path use src/u8g2gl/ when the
+    folder has no u8g2gl.xml, saying so in one line. display --snippet,
+    the designer's target snippet and init's starter are one complete
+    sketch: <Arduino.h>, <U8g2lib.h>, <u8g2gl.h> (so the IDE finds the
+    library), ui.hpp, a millis() tick, setup() through
+    u8g2gl_set_active_screen() (display --screen, default main) and
+    loop() calling ui_handler(). Every golden that includes a project
+    class moves, and every snippet golden.
+  * 0.46.3: Generated code's runtime floor is 0.28.2, because the
+    runtime moved (the Arduino library ZIP). No generator change.
+  * 0.46.2: Generated code's runtime floor is 0.28.1, the runtime that
+    shows focus on every built-in. No generator change: every golden
+    moves by its floor alone.
   * 0.46.1: One version module, src/core/version/semver.ts, exported from
     core: strict parsing and formatting of versions, release tags and
     schema versions, SemVer precedence, the schema and runtime

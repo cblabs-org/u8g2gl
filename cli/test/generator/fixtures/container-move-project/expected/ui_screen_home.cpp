@@ -6,11 +6,11 @@
 
 #include "ui.hpp"
 
+#include "../widgets/wd_slider/wd_slider.hpp"
 #include "binding/u8g2gl_rows.h"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_obj.h"
 #include "draw/u8g2gl_draw.h"
-#include "wd_slider.hpp"
 #include "widgets/label/u8g2gl_label.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---

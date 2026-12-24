@@ -69,12 +69,15 @@ export interface FrameworkBuildSetup {
   /**
    * @brief A project unit's flags.
    *
+   * No include directory of the project's: generated code and widget classes
+   * include each other by relative paths (A-1 WO3), as a sketch must, so the
+   * editor build compiles them as the Arduino IDE would.
+   *
    * @param editor Whether the unit is the editor target's: `U8G2GL_EDITOR` is
    *               defined for those only, so a firmware unit compiles exactly
    *               as the device's build compiles it.
-   * @param includes The generated directory and each widget's.
    */
-  projectFlags(editor: boolean, includes: readonly string[]): string[];
+  projectFlags(editor: boolean): string[];
 }
 
 /**
@@ -129,7 +132,7 @@ export function frameworkBuildSetup(
   // declarations and src/editor/u8g2gl_editor.cpp's definitions and changes nothing
   // else: no other runtime header tests it, so the runtime objects the editor
   // links are the ones a firmware build would compile, plus that unit.
-  const cxxBase = (config: string, editor: boolean, extraIncludes: readonly string[]): string[] => [
+  const cxxBase = (config: string, editor: boolean): string[] => [
     '-std=c++17',
     '-O3',
     '-DARDUINO=10819',
@@ -139,7 +142,7 @@ export function frameworkBuildSetup(
     '-Wextra',
     '-Wpedantic',
     '-Wno-macro-redefined',
-    ...[...framework.includes, ...extraIncludes].flatMap((dir) => ['-I', dir]),
+    ...framework.includes.flatMap((dir) => ['-I', dir]),
     ...framework.systemIncludes.flatMap((dir) => ['-isystem', dir]),
   ];
   // U8G2's C sources compile with -w: their warnings are upstream's, not ours,
@@ -159,8 +162,8 @@ export function frameworkBuildSetup(
     editorHostDir: join(cacheRoot, 'editor-host', configKey),
     harnessDir: join(cacheRoot, 'harness', configKey),
     cFlags,
-    runtimeFlags: cxxBase(runtimeConfig, true, []),
-    projectFlags: (editor, includes) => cxxBase(configFile, editor, includes),
+    runtimeFlags: cxxBase(runtimeConfig, true),
+    projectFlags: (editor) => cxxBase(configFile, editor),
   };
 }
 

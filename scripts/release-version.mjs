@@ -25,6 +25,9 @@
  *              - a runtime whose three version files disagree;
  *              - a runtime whose U8G2 (extern/u8g2's tag) is outside
  *                library.json's `olikraus/U8g2` range;
+ *              - a runtime whose Arduino library.properties, as
+ *                scripts/build-arduino-library.mjs writes it, would state
+ *                another version, or could not be written;
  *              - a CLI whose stamped runtime version differs from the header;
  *              - a `dev` tag in a PATCH that already has a beta, rc or stable.
  *
@@ -48,6 +51,7 @@
  *     Repository queries:
  *     - releaseTagsAtHead():    A component's release tags at HEAD, lowest precedence first
  *     - readComponentCore():    A component's committed core at a commit, or why it has none
+ *     - runtimeCoreFrom():      The runtime's core and library.json through any file reader
  *     - checkTag():             Every refusal for one tag at HEAD
  *     - nextTag():              The tag to create next, or why there is none
  */
@@ -56,6 +60,11 @@ import { execFileSync } from 'node:child_process';
 import { realpathSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+// A deliberate import cycle: the build script reads the runtime's version
+// through runtimeCoreFrom() here, and the tag check writes library.properties
+// through libraryProperties() there. Both modules only call each other's
+// functions, never at load time, so ES module evaluation order is irrelevant.
+import { libraryProperties } from './build-arduino-library.mjs';
 
 /** The released components, as tag prefixes (rule 03). */
 export const COMPONENTS = ['runtime', 'cli'];
@@ -79,6 +88,8 @@ const VERSION_HEADER = 'src/core/u8g2gl_version.h';
 const CLI_PACKAGE = 'cli/package.json';
 const RUNTIME_STAMP = 'cli/src/data/runtime-version.json';
 const U8G2_PATH = 'extern/u8g2';
+/** The Arduino library's manifest, as the ZIP carries it; generated, never committed. */
+const LIBRARY_PROPERTIES = 'library.properties';
 const U8G2_DEPENDENCY = 'olikraus/U8g2';
 /** How many hex digits of a commit a message shows. */
 const SHORT_SHA = 12;
@@ -239,12 +250,17 @@ function tagsInPatch(repo, component, core) {
 
 // ─── Reading each component's committed version ─────────────────────────────
 
-/** The runtime's version as each of its three files states it, at a commit. */
-function runtimeVersionFiles(repo, commit) {
+/**
+ * The runtime's version as each of its three files states it.
+ * @param {(path: string) => string | null} read  a file's text by repository
+ *        path, or null when there is no such file: a commit's (fileAt()) for a
+ *        tag check, the working tree's for a build
+ */
+function runtimeVersionFiles(read) {
   const sources = [];
 
   // --- Step 1: library.json, which PlatformIO reads ---
-  const libraryText = fileAt(repo, commit, LIBRARY_JSON);
+  const libraryText = read(LIBRARY_JSON);
   let library = null;
   try {
     library = libraryText === null ? null : JSON.parse(libraryText);
@@ -254,12 +270,12 @@ function runtimeVersionFiles(repo, commit) {
   sources.push({ file: LIBRARY_JSON, version: library ? parseCore(library.version ?? '') : null });
 
   // --- Step 2: CMakeLists.txt's project(... VERSION) ---
-  const cmake = fileAt(repo, commit, CMAKE_LISTS) ?? '';
+  const cmake = read(CMAKE_LISTS) ?? '';
   const project = /project\(\s*u8g2gl\s+VERSION\s+(\d+\.\d+\.\d+)/.exec(cmake);
   sources.push({ file: CMAKE_LISTS, version: project ? parseCore(project[1]) : null });
 
   // --- Step 3: the header's three macros, which generated code compiles against ---
-  sources.push({ file: VERSION_HEADER, version: headerVersion(fileAt(repo, commit, VERSION_HEADER)) });
+  sources.push({ file: VERSION_HEADER, version: headerVersion(read(VERSION_HEADER)) });
 
   return { sources, library };
 }
@@ -296,11 +312,28 @@ export function readComponentCore(repo, component, commit = 'HEAD') {
       : { core: null, problems: [`${CLI_PACKAGE} has no X.Y.Z "version"`] };
   }
 
-  const { sources } = runtimeVersionFiles(repo, commit);
+  const { core, problems } = runtimeCoreFrom((path) => fileAt(repo, commit, path));
+  return { core, problems };
+}
+
+/**
+ * The runtime's core from its three version files, read through `read`, with
+ * its parsed library.json. The Arduino library build reads the working tree
+ * through this and a tag check reads a commit, so the two cannot disagree
+ * about what the runtime's version is, or about when its files conflict.
+ * @param {(path: string) => string | null} read  a file's text by repository
+ *        path, or null when there is no such file
+ * @returns {{ core: number[] | null, library: object | null, problems: string[] }}
+ *          core is null, with the reason in problems, when a file is missing
+ *          or the three disagree; library is null when library.json is
+ *          missing or not JSON
+ */
+export function runtimeCoreFrom(read) {
+  const { sources, library } = runtimeVersionFiles(read);
   const problems = sources
     .filter((s) => s.version === null)
     .map((s) => `${s.file} does not state the runtime version`);
-  if (problems.length > 0) return { core: null, problems };
+  if (problems.length > 0) return { core: null, library, problems };
 
   // The three must agree: CMake checks the same at configure time, but a tag
   // check must not depend on someone having configured.
@@ -309,6 +342,7 @@ export function readComponentCore(repo, component, commit = 'HEAD') {
   if (disagreeing.length > 0) {
     return {
       core: null,
+      library,
       problems: disagreeing.map(
         (s) =>
           `the runtime's files disagree: ${first.file} says ${first.version.join('.')}, ` +
@@ -316,7 +350,7 @@ export function readComponentCore(repo, component, commit = 'HEAD') {
       ),
     };
   }
-  return { core: first.version, problems: [] };
+  return { core: first.version, library, problems: [] };
 }
 
 /**
@@ -413,6 +447,7 @@ export function checkTag(tag, { cwd = process.cwd() } = {}) {
   let u8g2 = null;
   if (release.component === 'runtime') {
     u8g2 = checkU8g2Range(repo, refusals);
+    checkLibraryProperties(repo, release.core, refusals);
   } else {
     checkRuntimeStamp(repo, refusals);
   }
@@ -441,7 +476,7 @@ export function checkTag(tag, { cwd = process.cwd() } = {}) {
 
 /** Refuse a runtime whose U8G2 is outside library.json's range; the U8G2 version, or null. */
 function checkU8g2Range(repo, refusals) {
-  const { library } = runtimeVersionFiles(repo, 'HEAD');
+  const { library } = runtimeVersionFiles((path) => fileAt(repo, 'HEAD', path));
   const range = library?.dependencies?.[U8G2_DEPENDENCY];
   if (typeof range !== 'string') {
     refusals.push(`${LIBRARY_JSON} declares no "${U8G2_DEPENDENCY}" dependency`);
@@ -461,6 +496,33 @@ function checkU8g2Range(repo, refusals) {
     );
   }
   return version;
+}
+
+/**
+ * Refuse a runtime whose Arduino library.properties, as
+ * scripts/build-arduino-library.mjs would write it from this commit's files,
+ * does not state the tag's core, or could not be written at all. The ZIP
+ * attached to the release carries that file, and the Arduino IDE shows its
+ * version, so it is part of what the tag promises.
+ */
+function checkLibraryProperties(repo, tagCore, refusals) {
+  const { core, library } = runtimeCoreFrom((path) => fileAt(repo, 'HEAD', path));
+  if (core === null) {
+    // Already refused in Step 3, naming the files; nothing more to say here.
+    return;
+  }
+  const written = libraryProperties({ core, library });
+  if (written.problems.length > 0) {
+    refusals.push(...written.problems.map((p) => `${LIBRARY_PROPERTIES} cannot be written: ${p}`));
+    return;
+  }
+  const stated = /^version=(.*)$/m.exec(written.text)?.[1] ?? '';
+  const statedCore = parseCore(stated);
+  if (statedCore === null || compareCores(statedCore, tagCore) !== 0) {
+    refusals.push(
+      `${LIBRARY_PROPERTIES} would say version=${stated}, but the tag's core is ${tagCore.join('.')}`,
+    );
+  }
 }
 
 /** Refuse a CLI whose stamped runtime version differs from the header. */

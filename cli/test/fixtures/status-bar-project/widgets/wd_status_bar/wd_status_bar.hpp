@@ -19,7 +19,7 @@
 #ifndef WD_STATUS_BAR_HPP
 #define WD_STATUS_BAR_HPP
 
-#include "wd_status_bar_view.hpp"
+#include "../../generated/wd_status_bar_view.hpp"
 
 class wd_status_bar : public wd_status_bar_view {
 public:
