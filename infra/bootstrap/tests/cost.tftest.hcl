@@ -155,6 +155,37 @@ run "each_environment_has_all_three_usage_alerts_publishing_to_the_topic" {
   }
 }
 
+run "a_flood_of_usage_events_emails_and_never_reaches_the_kill_switch" {
+  command = apply
+
+  assert {
+    condition     = alltrue([for env in ["prod", "dev"] : strcontains(google_monitoring_alert_policy.usage["${env}/functions"].conditions[0].condition_threshold[0].filter, " AND resource.label.\"service_name\"!=\"events\"")])
+    error_message = "The alert that can disable the designer must leave out the usage-events service."
+  }
+  assert {
+    condition     = toset(keys(google_monitoring_alert_policy.events)) == toset(["prod", "dev"]) && alltrue([for p in google_monitoring_alert_policy.events : p.notification_channels == tolist([google_monitoring_notification_channel.owner_email.id])])
+    error_message = "The usage-events alert emails the owner and does nothing else."
+  }
+  assert {
+    condition     = google_monitoring_notification_channel.owner_email.id != google_monitoring_notification_channel.kill_switch_topic.id
+    error_message = "The check above means nothing if the mock gave both channels one id."
+  }
+  assert {
+    condition     = alltrue([for p in google_monitoring_alert_policy.events : !contains(keys(coalesce(p.user_labels, {})), "u8g2gl_project")])
+    error_message = "Without the project label the kill switch could not act on it even if it were told."
+  }
+  assert {
+    condition     = alltrue([for env, p in google_monitoring_alert_policy.events : strcontains(p.conditions[0].condition_threshold[0].filter, "resource.label.\"service_name\"=\"events\"") && strcontains(p.conditions[0].condition_threshold[0].filter, "resource.label.\"project_id\"=\"u8g2gl-${env}\"")])
+    error_message = "Each alert counts that one service, in its own project."
+  }
+  # What the service can answer in an hour (infra/workload/README.md): a
+  # threshold above it could never fire.
+  assert {
+    condition     = alltrue([for p in google_monitoring_alert_policy.events : p.conditions[0].condition_threshold[0].threshold_value < 14400])
+    error_message = "The threshold must be below what the service can answer."
+  }
+}
+
 run "the_ops_metrics_scope_reads_both_workload_projects" {
   command = apply
 

@@ -53,7 +53,12 @@ output "release_archive_bucket" {
   value       = google_storage_bucket.release_archive.name
 }
 
+output "events_url" {
+  description = "The usage-events service's own address, for testing it before the Hosting rewrite is on (docs/hosting/runbook.md, \"Turn on usage events\")."
+  value       = google_cloudfunctions2_function.events.url
+}
+
 output "alert_notification_channel" {
-  description = "The notification channel uptime alerts use. H4b, H6 and H7 attach their own policies to it."
+  description = "The notification channel uptime alerts use. H6 and H7 attach their own policies to it."
   value       = google_monitoring_notification_channel.owner.name
 }

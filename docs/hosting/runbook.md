@@ -132,7 +132,8 @@ node scripts/hosting/assemble-designer-site.mjs --builds build/archive --current
 node scripts/hosting/generate-firebase-json.mjs \
   --landing-site "$PROD-landing" --designer-site "$PROD-designer" \
   --designer-origin https://design.u8g2gl.com \
-  --landing-public landing --designer-public designer --out build/hosting/firebase.json
+  --landing-public landing --designer-public designer --out build/hosting/firebase.json \
+  --events-rewrite "$(gh variable get HOSTING_EVENTS_REWRITE --env production 2>/dev/null || echo false)"
 (cd scripts/hosting/deploy-tools && npm ci --ignore-scripts)
 scripts/hosting/deploy-tools/node_modules/.bin/firebase deploy --only hosting \
   --project "$PROD" --config build/hosting/firebase.json
@@ -157,6 +158,80 @@ still arriving is disabled again.
 
 The deploy workflows **refuse** to deploy over a disabled site: a push to dev and a release both
 stop. So restore prod first, then re-run a release that stopped.
+
+## Turn on usage events
+
+The hosted demo already sends its events; until this is done they get a 404, which it ignores. Do
+dev first, then prod. **The order matters:** step 1 must come first, or a flood of events could
+disable the designer.
+
+1. **Apply the bootstrap** (`infra/bootstrap`). It takes the service out of the alert that disables
+   the designer, and adds one that only emails.
+2. **Apply the workload** (`infra/workload`). It builds the service, so allow several minutes. If it
+   fails on `events_public`, see "If the public grant is refused" in `infra/workload/README.md`.
+3. **Set the spend cap** in the console: `infra/workload/README.md`, "Owner step: the spend cap".
+4. **Test the service directly.** The first must answer 204, the second 400:
+
+   ```bash
+   URL=$(terraform -chdir=infra/workload output -raw events_url)
+   BODY='{"event":"first_edit","version":"0.0.0","browser":"other","screen":"large"}'
+   curl -si "$URL" -H 'Content-Type: application/json' -d "$BODY" | head -1
+   curl -si "$URL" -H 'Content-Type: application/json' -d '{"event":"made_up"}' | head -1
+   ```
+
+   A 403 means the public grant is missing. A 204 with no row in `usage.events` a minute later
+   means it could not write: its log gives the reason.
+5. **Give the deploy account `roles/run.viewer`**, which Firebase needs to deploy a route to a Cloud
+   Run service: a change to `deploy_roles` in `infra/bootstrap/identity.tf`, through the Principal
+   Architect. Then apply the bootstrap again.
+6. **Turn the route on, and deploy:**
+
+   ```bash
+   gh variable set HOSTING_EVENTS_REWRITE --env dev --body true      # prod: --env production
+   gh workflow run hosting-dev.yml --ref main                        # prod: the next release
+   ```
+
+   With `true` set and no service, the deploy is refused and the sites stay as they were. To
+   turn the route off, set it to `false` and deploy.
+7. **Use the demo once** at `https://design.dev.u8g2gl.com` (the `web.app` address sends nothing),
+   then run the queries in `infra/workload/README.md`, "Check it on dev".
+8. **Look for your own IP address.** Google's console is the only place this can be checked:
+   - Logs Explorer: `resource.labels.service_name="events" AND log_id("run.googleapis.com/requests")`
+     must find nothing. Any other entry from the service must be only about its starting, stopping
+     or failing.
+   - Trace Explorer, service `events`: Cloud Run samples some requests, which cannot be turned off.
+     If a trace shows an IP address or a browser's user agent, tell the Principal Architect before
+     doing prod: the privacy notice would be wrong.
+
+**Never link Hosting to Cloud Logging** (Firebase console, Project settings, Integrations). It is off
+by default. On, it would record the IP address of every visitor to both sites, events included,
+and the privacy notice would be wrong.
+
+### Add a campaign
+
+The service keeps a campaign tag only if it is on a list, and stores anything else as `other`,
+because a stranger can put anything in an address. To add one:
+
+1. Add its values to `CAMPAIGN_TAGS` in `services/events/src/event-list.ts`, by pull request. Never
+   a value that could stand for one person.
+2. Apply the workload root, which rebuilds the service. Do this **before** the links go out: an
+   event already stored as `other` cannot be mended.
+3. Link to `https://design.u8g2gl.com/?utm_source=...&utm_medium=...&utm_campaign=...`.
+
+The designer itself needs no release: it passes the tags on as they are.
+
+### Usage events are being flooded
+
+The email is "Usage events requests, (environment) (email only)". Nothing needs doing: the designer
+is safe, and the cost is capped. Genuine events are being lost, so that day's counts mean little.
+To stop it answering at all, which also stops the cost:
+
+```bash
+gcloud run services remove-iam-policy-binding events --region europe-west2 --project <project> \
+  --member=allUsers --role=roles/run.invoker
+```
+
+`terraform apply` in `infra/workload` puts it back.
 
 ## Drift check
 

@@ -70,14 +70,15 @@ The designer sets no cookies, and it never loads Google Analytics.
 
 **View settings.** The designer may remember how you have set up your view, such as the sample set, target and canvas overlays you chose, in your browser's local storage. These stay on your device and are not sent to us.
 
-**Usage events.** The designer sends us a small record when something notable happens, such as opening the demo, choosing a sample or generating a project. A record holds:
+**Usage events.** The designer sends us a small record when something notable happens, such as opening the demo, choosing a sample, making your first edit, downloading a project, being shown that something needs the local designer, or copying its command. A record holds:
 
-- the name of the event, from a fixed list;
-- the site that sent you, and campaign tags;
+- the name of the event, from a fixed list, and for some events one detail, also from a fixed list: which of our samples you opened, whether a download worked, or why the local designer was suggested;
+- the designer's version;
+- the name of the site that sent you (such as github.com, never the page), and campaign tags in the address, if they are ones we use;
 - your browser family and screen size, in broad groups;
 - the time, no finer than the hour.
 
-It holds no identifier, no IP address, no browser identification string, no free text and no project names. Recording events stores nothing on your device. We cannot tell who sent a record, or link two records to the same person, and we keep them indefinitely. As with any web request, your IP address reaches Google's servers that host the designer and receive the events; we do not save it with the record. Our lawful basis is our legitimate interest in learning which parts of the designer are used and where people get stuck.
+It holds no identifier, no IP address, no browser identification string, no free text and no project names. Recording events stores nothing on your device. We cannot tell who sent a record, or link two records to the same person, and we keep them indefinitely. As with any web request, your IP address reaches Google's servers that host the designer and receive the events; we do not save it with the record, and we have turned off the request log that would otherwise keep it where the events are received. Our lawful basis is our legitimate interest in learning which parts of the designer are used and where people get stuck.
 
 The demo itself does not contact Google's analytics, sign-in or advertising services.
 
