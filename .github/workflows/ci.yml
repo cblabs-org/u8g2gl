@@ -33,7 +33,7 @@ jobs:
     # Build and run the C++ test suite. Skipped when `changes` finds a
     # documentation-only change.
     needs: changes
-    if: always() && needs.changes.outputs.code != 'false'
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -112,7 +112,7 @@ jobs:
     # scripts/with-toolchain.mjs. No third-party setup action. Skipped when
     # `changes` finds a documentation-only change.
     needs: changes
-    if: always() && needs.changes.outputs.code != 'false'
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -224,7 +224,7 @@ jobs:
     # when `changes` finds a documentation-only change.
     name: designer-e2e (shard ${{ matrix.shard }}/4)
     needs: changes
-    if: always() && needs.changes.outputs.code != 'false'
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     strategy:
       fail-fast: false
       matrix:
@@ -320,7 +320,7 @@ jobs:
     # `changes` found a documentation-only change. Any other skip (such as a
     # failed `changes` job and no shard run) or any failure fails it.
     needs: [changes, designer-e2e-shard]
-    if: always()
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
       - name: Every shard passed, or the change is documentation only
@@ -348,7 +348,7 @@ jobs:
     # only, headless. Each scenario builds its project's editor Wasm. Skipped
     # when `changes` finds a documentation-only change.
     needs: changes
-    if: always() && needs.changes.outputs.code != 'false'
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -439,7 +439,7 @@ jobs:
     # Emscripten is the managed install, as in wasm-tests. Skipped when
     # `changes` finds a documentation-only change.
     needs: changes
-    if: always() && needs.changes.outputs.code != 'false'
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -512,7 +512,7 @@ jobs:
     # Skipped when `changes` finds a documentation-only change, and never run
     # when cli-tests did not pass.
     needs: [changes, cli-tests]
-    if: always() && needs.cli-tests.result == 'success' && needs.changes.outputs.code != 'false'
+    if: ${{ !cancelled() && needs.cli-tests.result == 'success' && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -633,7 +633,7 @@ jobs:
     # Cross-compile generated fixtures against the xtensa target. Skipped when
     # `changes` finds a documentation-only change.
     needs: changes
-    if: always() && needs.changes.outputs.code != 'false'
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     strategy:
       matrix:
