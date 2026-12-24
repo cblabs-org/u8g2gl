@@ -1,0 +1,65 @@
+<!--
+  U8G2GL — declarative UI for U8G2 monochrome displays
+  Copyright (c) 2026 Matt McNeill (CB Labs)
+  SPDX-License-Identifier: MIT
+
+  File: docs/brand/logo/u8g2gl-wordmark-light.svg
+  Purpose: The wordmark for light grounds: U8G2 in ink, GL in bronze.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 350 70" role="img" aria-label="U8G2GL">
+  <title>U8G2GL</title>
+  <g fill="#16171a">
+    <rect x="0.8" y="0.8" width="8.4" height="8.4" rx="1.4"/><rect x="40.8" y="0.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="0.8" y="10.8" width="8.4" height="8.4" rx="1.4"/><rect x="40.8" y="10.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="0.8" y="20.8" width="8.4" height="8.4" rx="1.4"/><rect x="40.8" y="20.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="0.8" y="30.8" width="8.4" height="8.4" rx="1.4"/><rect x="40.8" y="30.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="0.8" y="40.8" width="8.4" height="8.4" rx="1.4"/><rect x="40.8" y="40.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="0.8" y="50.8" width="8.4" height="8.4" rx="1.4"/><rect x="40.8" y="50.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="10.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="20.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="30.8" y="60.8" width="8.4" height="8.4" rx="1.4"/>
+  </g>
+  <g fill="#16171a">
+    <rect x="70.8" y="0.8" width="8.4" height="8.4" rx="1.4"/><rect x="80.8" y="0.8" width="8.4" height="8.4" rx="1.4"/><rect x="90.8" y="0.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="60.8" y="10.8" width="8.4" height="8.4" rx="1.4"/><rect x="100.8" y="10.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="60.8" y="20.8" width="8.4" height="8.4" rx="1.4"/><rect x="100.8" y="20.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="70.8" y="30.8" width="8.4" height="8.4" rx="1.4"/><rect x="80.8" y="30.8" width="8.4" height="8.4" rx="1.4"/><rect x="90.8" y="30.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="60.8" y="40.8" width="8.4" height="8.4" rx="1.4"/><rect x="100.8" y="40.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="60.8" y="50.8" width="8.4" height="8.4" rx="1.4"/><rect x="100.8" y="50.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="70.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="80.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="90.8" y="60.8" width="8.4" height="8.4" rx="1.4"/>
+  </g>
+  <g fill="#16171a">
+    <rect x="130.8" y="0.8" width="8.4" height="8.4" rx="1.4"/><rect x="140.8" y="0.8" width="8.4" height="8.4" rx="1.4"/><rect x="150.8" y="0.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="120.8" y="10.8" width="8.4" height="8.4" rx="1.4"/><rect x="160.8" y="10.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="120.8" y="20.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="120.8" y="30.8" width="8.4" height="8.4" rx="1.4"/><rect x="140.8" y="30.8" width="8.4" height="8.4" rx="1.4"/><rect x="150.8" y="30.8" width="8.4" height="8.4" rx="1.4"/><rect x="160.8" y="30.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="120.8" y="40.8" width="8.4" height="8.4" rx="1.4"/><rect x="160.8" y="40.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="120.8" y="50.8" width="8.4" height="8.4" rx="1.4"/><rect x="160.8" y="50.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="130.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="140.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="150.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="160.8" y="60.8" width="8.4" height="8.4" rx="1.4"/>
+  </g>
+  <g fill="#16171a">
+    <rect x="190.8" y="0.8" width="8.4" height="8.4" rx="1.4"/><rect x="200.8" y="0.8" width="8.4" height="8.4" rx="1.4"/><rect x="210.8" y="0.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="180.8" y="10.8" width="8.4" height="8.4" rx="1.4"/><rect x="220.8" y="10.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="220.8" y="20.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="210.8" y="30.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="200.8" y="40.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="190.8" y="50.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="180.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="190.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="200.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="210.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="220.8" y="60.8" width="8.4" height="8.4" rx="1.4"/>
+  </g>
+  <g fill="#a87200">
+    <rect x="250.8" y="0.8" width="8.4" height="8.4" rx="1.4"/><rect x="260.8" y="0.8" width="8.4" height="8.4" rx="1.4"/><rect x="270.8" y="0.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="240.8" y="10.8" width="8.4" height="8.4" rx="1.4"/><rect x="280.8" y="10.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="240.8" y="20.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="240.8" y="30.8" width="8.4" height="8.4" rx="1.4"/><rect x="260.8" y="30.8" width="8.4" height="8.4" rx="1.4"/><rect x="270.8" y="30.8" width="8.4" height="8.4" rx="1.4"/><rect x="280.8" y="30.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="240.8" y="40.8" width="8.4" height="8.4" rx="1.4"/><rect x="280.8" y="40.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="240.8" y="50.8" width="8.4" height="8.4" rx="1.4"/><rect x="280.8" y="50.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="250.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="260.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="270.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="280.8" y="60.8" width="8.4" height="8.4" rx="1.4"/>
+  </g>
+  <g fill="#a87200">
+    <rect x="300.8" y="0.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="300.8" y="10.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="300.8" y="20.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="300.8" y="30.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="300.8" y="40.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="300.8" y="50.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="300.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="310.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="320.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="330.8" y="60.8" width="8.4" height="8.4" rx="1.4"/><rect x="340.8" y="60.8" width="8.4" height="8.4" rx="1.4"/>
+  </g>
+</svg>
