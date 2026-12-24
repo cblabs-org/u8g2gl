@@ -90,3 +90,28 @@ anchors), and `check-package.mjs` if it runs offline. The guard should add under
 
 House rules: load `u8g2gl-standards` before writing code. Never push, merge, make other branches, flash
 a board or run `pio` in a shell. Commit on this branch only, checking it first. Delete your build output.
+
+## Amendment 1 (PA, 2026-12-24): square boxes link the rounded drawing on ESP32
+
+The worker stopped correctly. The PA reproduced it with ESP32's GCC at `-Os`: three calls to
+`u8g2gl_draw_box()` with a literal radius of 0, or two to `u8g2gl_draw_frame()`, refer to
+`u8g2gl_draw_rounded_box`. With inlining forced, 2, 3 and 40 calls of either do not, and the object is no
+larger. This is a defect in WO2's approved outcome, so its fix is within the approved project.
+
+1. **Fix it with option A.** Force the inlining of `u8g2gl_draw_box()` and `u8g2gl_draw_frame()`, with a
+   comment saying why a hint is not enough. The boundary widens to `src/draw/u8g2gl_draw.h` for this.
+   No pixel may change; the generated code does not change apart from its stamps.
+   **Then look for the same trap elsewhere:** any other link-by-use choice in WO1 to WO3 that depends on
+   the compiler choosing to inline, `bind_text()`'s two overloads included. Show that each holds on the
+   ESP32 compiler with many calls, or fix it the same way if the fix is as small. Stop if it is larger.
+2. **Check it where it broke.** Add to `test/xtensa` and its existing CI job: a source with many square
+   boxes and frames, failing if its object refers to the rounded drawing. No new job or download. Show it
+   fails without the fix. `ci.yml` may change for this step only.
+3. **The switch:** a small class-to-feature table in the report module is accepted, because no generator
+   data says it and a manifest key would be a schema change. The guard must test it against one linked
+   program per built-in class, so that a missing or stale row fails.
+4. **Causes** are to be read from where the worker proposed. A `radius="0"` that still emits
+   `set_radius()` counts as a cause, since it does link the code.
+5. **Include the `console` scenario:** five, not four.
+6. **Versions:** runtime 0.29.7, CLI 0.47.11. The ChangeLog says which designs were affected and by how
+   much. The fix is its own commit, before the rest. Compare footprints with 0.29.6 and explain any change.
