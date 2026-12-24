@@ -40,8 +40,10 @@
  *              3b. What is drawn (§7.2, the Chief Architect's ruling 6): along an
  *                 axis the element has no size on, the pixels it draws must lie
  *                 inside the container — a pixel as 1×1, a line or triangle by
- *                 its points, a circle or ellipse by the segments it draws. The
- *                 box is the resolver's `drawnExtent()`, the one derivation.
+ *                 its points, a circle or ellipse by the segments it draws, an
+ *                 arc by the pixels its literal sweep plots (a bound angle: the
+ *                 whole circle). The box is the resolver's `drawnExtent()`, the
+ *                 one derivation.
  *                 Past the display's far edge it is `U8G2GL_OFF_PANEL`, as in 3.
  *              3c. A radius fits its element's own size: `2*r` within its
  *                 literal width and height, whether it is written as an attribute,
@@ -52,6 +54,11 @@
  *                 including the capsule `2*r == min`, nothing is drawn outside.
  *                 The runtime clamps to the same bound at draw time
  *                 (`u8g2gl_coord_corner_radius()`).
+ *              3d. An arc's sweep (§6.2), for any element declaring
+ *                 `start_angle` / `end_angle`: a literal angle lies in 0–360
+ *                 (a bound one is normalised at run time), and a literal
+ *                 `arc_width` is at least 1 and at most the radius. Both are
+ *                 `U8G2GL_OUT_OF_BOUNDS`.
  *              4. Every **non-coordinate `int` property** resolved too (§13.2,
  *                 PR-04 WO9): `scroll_px_per_sec="#speed"` used never to be
  *                 evaluated at all and reached emission as text (WO8a finding
@@ -96,6 +103,9 @@ import type { SourceLocation } from '../schema/source-location.js';
 import type { WidgetNode } from '../schema/widget-node.js';
 import { propBoundsOf, propBoundsText } from '../schema/widget-manifest.js';
 import {
+  ARC_ANGLE_MAX,
+  ARC_ANGLE_MIN,
+  ARC_SWEEP_ATTRIBUTES,
   boundGeometryOf,
   drawnExtent,
   geometryBindingFor,
@@ -656,12 +666,24 @@ function checkExtras(
 // ---------------------------------------------------------------------------
 
 // describeEdge
-// How an edge was reached, for a message: `has x2=140`, or
-// `draws to x=-3 (x - radius, segments 'all')`.
+// How an edge was reached, for a message: `has x2=140`,
+// `draws to x=-3 (x - radius, segments 'all')`, or for an arc whose sweep
+// stops short of the radius, `draws to y=64 (y + 17 of radius 20, start_angle 0)`.
 function describeEdge(edge: ExtentEdge, element: ResolvedElement, axis: GeometryAxis, before: boolean): string {
   const [first, second] = edge.from.map((coordinate) => coordinate.provenance.attribute);
   if (second === undefined) {
     return `has ${first ?? axis.start}=${edge.value}`;
+  }
+  const [centre, length] = edge.from;
+  const reach = Math.abs(edge.value - (centre?.value ?? 0));
+  if (length !== undefined && reach !== length.value) {
+    // An arc reaches only as far as its sweep's pixels, not the whole radius.
+    const attributes = element.node.attributes;
+    const sweep = [ARC_SWEEP_ATTRIBUTES.start, ARC_SWEEP_ATTRIBUTES.end, ARC_SWEEP_ATTRIBUTES.width]
+      .filter((name) => typeof attributes[name] === 'string')
+      .map((name) => `${name} ${String(attributes[name])}`)
+      .join(', ');
+    return `draws to ${axis.start}=${edge.value} (${first} ${before ? '-' : '+'} ${reach} of ${second} ${length.value}${sweep === '' ? '' : `, ${sweep}`})`;
   }
   const segments = element.node.attributes.segments;
   const which = typeof segments === 'string' ? `, segments '${segments}'` : '';
@@ -792,6 +814,73 @@ function checkCornerRadius(
       ),
     );
   }
+}
+
+// checkArcSweep
+// Check 3d, for any element whose manifest declares the arc sweep
+// (`start_angle` and `end_angle`), never by tag ([D-17]). A literal angle is held
+// to 0–360: anything outside names the same direction as one inside it, so it is
+// almost certainly a slip, and the designer's handles write 0–360 too. A bound
+// angle is not judged: the runtime normalises it, as LVGL's arc does. A literal
+// `arc_width` is at least 1, since 0 draws nothing, and at most the radius, past
+// which the runtime clamps it silently (u8g2gl_draw_arc()).
+//   element — the resolved element
+//   context — resolution context, for the manifest
+//   emit    — receives each diagnostic
+function checkArcSweep(element: ResolvedElement, context: ResolverContext, emit: ElementDiagnosticSink): void {
+  const { node } = element;
+  const props = context.manifests.get(node.tag)?.api.props ?? [];
+  const declares = (name: string): boolean => props.some((prop) => prop.name === name);
+  if (!declares(ARC_SWEEP_ATTRIBUTES.start) || !declares(ARC_SWEEP_ATTRIBUTES.end)) {
+    return;
+  }
+  const literal = (name: string): ResolvedCoordinate | undefined =>
+    element.properties.find((property) => property.attribute === name)?.value;
+
+  // --- Step 1: Each literal angle within 0–360 ---
+  for (const name of [ARC_SWEEP_ATTRIBUTES.start, ARC_SWEEP_ATTRIBUTES.end]) {
+    const angle = literal(name);
+    if (angle === undefined || (angle.value >= ARC_ANGLE_MIN && angle.value <= ARC_ANGLE_MAX)) {
+      continue;
+    }
+    emit(
+      node,
+      createGeomDiagnostic(
+        DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
+        `${describeNode(node)} has ${name}=${angle.value}, outside ${ARC_ANGLE_MIN}..${ARC_ANGLE_MAX}: ` +
+          `angles are degrees, 0 at 3 o'clock and increasing clockwise (§6.2). ` +
+          `Use ${((angle.value % ARC_ANGLE_MAX) + ARC_ANGLE_MAX) % ARC_ANGLE_MAX}, the same direction.`,
+        angle.provenance.loc ?? node.loc,
+        sourceText(angle),
+      ),
+    );
+  }
+
+  // --- Step 2: A literal thickness from 1 to the radius ---
+  const width = literal(ARC_SWEEP_ATTRIBUTES.width);
+  if (width === undefined) {
+    return;
+  }
+  const radius = element.extras.find((extra) => extra.attribute === 'radius')?.coordinate;
+  const tooThin = width.value < 1;
+  const tooThick = radius !== undefined && radius.value >= 1 && width.value > radius.value;
+  if (!tooThin && !tooThick) {
+    return;
+  }
+  emit(
+    node,
+    createGeomDiagnostic(
+      DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
+      tooThin
+        ? `${describeNode(node)} has ${ARC_SWEEP_ATTRIBUTES.width}=${width.value}: an arc is at least 1 pixel thick, ` +
+            'and a thickness below that draws nothing (§6.2).'
+        : `${describeNode(node)} has ${ARC_SWEEP_ATTRIBUTES.width}=${width.value}, thicker than its radius=` +
+            `${radius?.value}: the thickness is drawn inwards from the radius, so it may not exceed it, or the ` +
+            `runtime silently clamps it (u8g2gl_draw_arc()). Use ${ARC_SWEEP_ATTRIBUTES.width} <= ${radius?.value}.`,
+      width.provenance.loc ?? node.loc,
+      sourceText(width),
+    ),
+  );
 }
 
 // representableAlong
@@ -935,6 +1024,7 @@ function checkElements(
     }
     checkExtras(element, context, rules.templateSourced(element), emit);
     checkCornerRadius(element, context, rules.styles(element), emit);
+    checkArcSweep(element, context, emit);
     checkProperties(element, context, rules.templateSourced(element), emit);
     checkElements(element.children, rules, context, emit);
   }

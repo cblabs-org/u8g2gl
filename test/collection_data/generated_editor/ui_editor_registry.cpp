@@ -12,11 +12,11 @@
 
 #include <new>
 
+#include "../widgets/wd_service_list/wd_service_list.hpp"
+#include "../widgets/wd_train_formation/wd_train_formation.hpp"
 #include "core/u8g2gl_obj.h"
 #include "draw/u8g2gl_draw.h"
 #include "editor/u8g2gl_editor.h"
-#include "wd_service_list.hpp"
-#include "wd_train_formation.hpp"
 #include "widgets/button/u8g2gl_button.h"
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/glyph/u8g2gl_glyph.h"
@@ -1963,6 +1963,16 @@ static const u8g2gl_editor_data ui_editor_wd_train_formation_data[] = {
         ui_editor_wd_train_formation_carriages_fields, {"max_carriages", 12}, 5},
 };
 
+// --- u8g2gl_arc: drawing element, u8g2gl_draw_arc() ([D-18]) ---
+static const u8g2gl_editor_param ui_editor_u8g2gl_arc_params[] = {
+    {"x", U8G2GL_EDITOR_INT},
+    {"y", U8G2GL_EDITOR_INT},
+    {"radius", U8G2GL_EDITOR_INT},
+    {"start_angle", U8G2GL_EDITOR_INT},
+    {"end_angle", U8G2GL_EDITOR_INT},
+    {"arc_width", U8G2GL_EDITOR_INT},
+};
+
 // --- u8g2gl_box: drawing element, u8g2gl_draw_box() ([D-18]) ---
 static const u8g2gl_editor_param ui_editor_u8g2gl_box_params[] = {
     {"x", U8G2GL_EDITOR_INT},
@@ -2146,6 +2156,28 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
 };
 
 static const u8g2gl_editor_drawing ui_editor_drawings[] = {
+    // u8g2gl_arc
+    {"u8g2gl_arc",
+        [](U8G2& display, const u8g2gl_editor_value* args) -> bool {
+            // x (int)
+            if (args[0].type == U8G2GL_EDITOR_NONE) { return false; }
+            const int32_t a0 = args[0].integer;
+            // y (int)
+            if (args[1].type == U8G2GL_EDITOR_NONE) { return false; }
+            const int32_t a1 = args[1].integer;
+            // radius (int)
+            if (args[2].type == U8G2GL_EDITOR_NONE) { return false; }
+            const int32_t a2 = args[2].integer;
+            // start_angle (int)
+            const int32_t a3 = args[3].type == U8G2GL_EDITOR_NONE ? 0 : args[3].integer;
+            // end_angle (int)
+            const int32_t a4 = args[4].type == U8G2GL_EDITOR_NONE ? 360 : args[4].integer;
+            // arc_width (int)
+            const int32_t a5 = args[5].type == U8G2GL_EDITOR_NONE ? 1 : args[5].integer;
+            u8g2gl_draw_arc(display, a0, a1, a2, a3, a4, a5);
+            return true;
+        },
+        ui_editor_u8g2gl_arc_params, 6},
     // u8g2gl_box
     {"u8g2gl_box",
         [](U8G2& display, const u8g2gl_editor_value* args) -> bool {
@@ -2404,7 +2436,7 @@ const u8g2gl_editor_registry& ui_editor_registry() {
         ui_editor_directives,
         ui_editor_flags,
         11,
-        8,
+        9,
         6,
         2,
     };

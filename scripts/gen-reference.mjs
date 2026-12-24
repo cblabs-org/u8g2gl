@@ -121,7 +121,7 @@ export const COMMON_ATTRIBUTE_HELP = {
   },
   focus_style: {
     values: 'A style name',
-    help: 'A named style applied while the element has focus, and removed when it loses it. Only a member of the screen\'s focus ring ever has focus, so on any other element, or on a drawing element, it is a warning (`U8G2GL_INERT_FOCUS_STYLE`).',
+    help: 'A named style applied while the element has focus, and removed when it loses it. It decides the focused look alone: with none, a focused element draws inverted; a style that sets `invert` inverts it; one that does not (only a `border`, or a `font`) shows that style without inverting. Only a member of the screen\'s focus ring ever has focus, so on any other element, or on a drawing element, it is a warning (`U8G2GL_INERT_FOCUS_STYLE`).',
     spec: '#122-focus-ring',
   },
 };
@@ -150,6 +150,12 @@ function commonAttributes(cli) {
  * page's example is known to pass `validate` with no diagnostics.
  */
 export const ELEMENT_EXAMPLES = {
+  u8g2gl_arc: {
+    view: [
+      '<u8g2gl_arc name="ring" x="12" y="12" radius="10" />',
+      '<u8g2gl_arc name="dial" x="44" y="14" radius="12" start_angle="135" end_angle="45" arc_width="3" />',
+    ],
+  },
   u8g2gl_box: {
     globals: ['<subjects>', '    <int name="level" value="40" />', '</subjects>'],
     view: [

@@ -711,6 +711,7 @@ and, in the ordinary case, no object.
 | `<u8g2gl_box>` | `x`, `y`, `width`, `height`, `filled`, `radius` | `u8g2gl_draw_box` |
 | `<u8g2gl_circle>` | `x`, `y`, `radius`, `filled`, `segments` | `u8g2gl_draw_circle` |
 | `<u8g2gl_ellipse>` | `x`, `y`, `rx`, `ry`, `filled`, `segments` | `u8g2gl_draw_ellipse` |
+| `<u8g2gl_arc>` | `x`, `y`, `radius`, `start_angle`, `end_angle`, `arc_width` | `u8g2gl_draw_arc` |
 | `<u8g2gl_triangle>` | `x0`,`y0`,`x1`,`y1`,`x2`,`y2`, `filled` | `u8g2gl_draw_triangle` |
 | `<u8g2gl_pixel>` | `x`, `y` | `u8g2gl_draw_pixel` |
 
@@ -740,6 +741,29 @@ display was off by one and mixed two coordinate conventions in one schema;
 splitting axis-aligned lines into `<u8g2gl_hline>`/`<u8g2gl_vline>` fixes both,
 and matches the U8G2 API those cases actually compile to. Only genuinely
 diagonal lines use the two-point form.
+
+**The arc's angle convention.** `start_angle` and `end_angle` are whole
+degrees, **0 at 3 o'clock, increasing clockwise**, as in LVGL and SVG, so 90 is
+straight down (the display's y grows downwards). The arc is drawn clockwise from
+`start_angle` to `end_angle`; both default to a whole ring (0 → 360). Each must
+be within 0–360 when written as a literal (`U8G2GL_OUT_OF_BOUNDS` otherwise).
+A sweep of 360 or more draws the whole ring; otherwise both angles are taken
+modulo 360, so 135 → 45 sweeps over the top, and equal angles draw nothing.
+U8G2's own `drawArc` counts 0–255 per turn anticlockwise; the runtime converts,
+rounding each angle to U8G2's nearest step, so a sweep shorter than one step
+(about 1.4°) draws nothing. `arc_width` (default 1) is the thickness inward from
+`radius`, drawn as concentric rings of radius, radius − 1, …, which U8G2's
+Andres circle tiles without holes; it must be at least 1 and at most the radius.
+A whole ring is U8G2's full `drawArc`, not `drawCircle`: the two rasterise
+differently at most radii. The angles are bindable (`bind_start_angle`,
+`bind_end_angle`), which makes a gauge with no widget:
+
+```xml
+<u8g2gl_arc name="gauge" x="64" y="40" radius="20" arc_width="3"
+            start_angle="135" end_angle="45" />
+<u8g2gl_arc name="level" x="64" y="40" radius="16" start_angle="135"
+            bind_end_angle="level_angle" />
+```
 
 **`<u8g2gl_text>` does not exist.** It duplicated `<u8g2gl_label>` with a
 literal `text` attribute. A label that nothing refers to compiles to `setFont` +
@@ -882,7 +906,7 @@ A time of `U8G2GL_TIME_UNKNOWN` renders as `--:--` (`--:--:--` in `hh_mm_ss`,
 the seconds' dashes in the secondary font), in the same digit columns as a real
 time so the layout does not jump when the time arrives, with a steady colon.
 
-**The log is U8G2's log engine, drawn on demand** (*runtime 0.29.0*).
+**The log is U8G2's log engine, drawn on demand** (*runtime 0.29.1*).
 `<u8g2gl_log>` wraps U8G2's C `u8log_t`, not the `U8G2LOG` class, and never sets
 its redraw callback: a write marks the element dirty, and the next render calls
 `u8g2_DrawLog()` at the box's origin, in the element's font, inside its clip.
@@ -1520,7 +1544,7 @@ Per **[D-7]**, these resolve to literal integers during generation. Nothing ship
 Supplying two of `{x, width, right}` determines the third. Supplying all three is a validation error.
 
 **Anchors apply only to rectangular elements** — those whose manifest declares
-`x`, `y`, `width` and `height`. A line, pixel, circle or ellipse has no box for
+`x`, `y`, `width` and `height`. A line, pixel, circle, ellipse or arc has no box for
 `right`, `bottom`, `hcenter` or `vcenter` to measure against, so using an anchor
 on one is a validation error. The rule reads the manifest rather than a list of
 element names ([D-17]), so a custom element becomes anchorable just by declaring
@@ -1550,10 +1574,21 @@ edge is still `U8G2GL_OUT_OF_BOUNDS`, an error.
 
 **Elements that aren't rectangles are bounds-checked by what they actually
 draw**: a pixel by its 1×1 box, a line by the box around its endpoints, a
-triangle by the box around its vertices, and a circle or ellipse by the box
-around the segments it draws. Checking a partial arc against its whole circle
-would reject valid designs, such as a quarter-circle corner at the edge of the
-display, where every pixel drawn is inside it.
+triangle by the box around its vertices, a circle or ellipse by the box
+around the segments it draws, and an arc by the box around the pixels its sweep
+draws. Checking a partial arc against its whole circle would reject valid
+designs, such as a quarter-circle corner at the edge of the display, where every
+pixel drawn is inside it.
+
+**An arc's box is U8G2's, pixel for pixel.** The resolver ports U8G2's
+`u8g2_draw_arc` to integers (the arctan approximation's unsigned arithmetic
+included) and takes the union of the rings `arc_width` draws, so the box is
+exactly what the panel lights; a committed table of real-U8G2 boxes over a grid
+of radii, widths and angles holds the port to it. The rule is keyed by the
+manifest's `start_angle` and `end_angle` attributes, not by the tag ([D-17]). An
+angle or a thickness that is bound, or not a resolved literal, is measured as
+the whole circle, because any sweep may be drawn at run time; an empty sweep
+draws nothing and has no box.
 
 **Bound coordinates are container-relative, like literal ones.** `bind_x="offset"`
 on a child of a container at x=40 puts the child at 40 + offset. The origin is
@@ -2364,7 +2399,16 @@ A screen declares an explicit, ordered focus ring.
 - **Membership is opt-in and author-curated** (Q1a). The ring is exactly the `<focus name>` entries written, in their order; nothing joins it on its own, an element left out never takes focus, and **a screen with no `<focus_ring>` ignores input**. Any named element written in the screen may be a member, and being one makes it an object (§13.5). An element inside a composite's template is not written in the screen, so it cannot be one; a composite's own `<focus_ring>` is refused until a later PR.
 - **On activation**, focus goes to the ring's first visible, enabled member (`U8G2GL_FLAG_FOCUSED`, set and cleared only by the runtime). With none, nothing is focused, and the next move takes the first that has become focusable.
 - **Moving** skips a member hidden by itself or by an ancestor, or disabled. With `wrap="false"` moving past either end does nothing; `wrap` is `true` when absent. A focus change marks both objects dirty.
-- **What focus looks like.** A button draws inverted while focused, as it does when its style sets `invert`, so no existing button changed (Q3a); never while disabled. Any element shows its `focus_style` while focused (§10).
+- **What focus looks like.** One rule for every built-in. While an element is not disabled, it draws inverted when either its resolved style sets `invert` (its own or named style, or its `focus_style` merged in while focused, §10), or it is focused and its ring entry has no `focus_style`. Inversion is the default focus cue; a `focus_style` that does not set `invert` (a `border` frame, a bold `font`) is the cue on its own, with no inversion forced on top. A disabled element never draws inverted. The runtime records whether focus came with a style in `U8G2GL_FLAG_FOCUS_STYLED`, set and cleared with `U8G2GL_FLAG_FOCUSED`, so the rule costs no byte per object.
+
+  | Focused element | Looks like |
+  |---|---|
+  | no `focus_style` | inverted (every built-in) |
+  | `focus_style` that sets `invert` | inverted, plus whatever else the style sets |
+  | `focus_style` that does not set `invert` (e.g. only `border`, or only `font`) | that style alone, **not** inverted |
+  | disabled | never inverted |
+
+  *2026-12-24, D-1 WO5c (owner's decision, runtime 0.28.3):* focus alone inverts every built-in, not only the button and the switch, and a `focus_style` decides the focused look alone. It replaces the rule of Q3a, under which only a button or switch inverted on focus, with or without a `focus_style`: a button or switch whose `focus_style` does not set `invert` now stops inverting when focused.
 - **The checks** (Pass 11), each naming the element: the same element twice in one ring is an error (`U8G2GL_DUPLICATE_FOCUS_ENTRY`), as is a `<focus>` naming no element written in the screen (`U8G2GL_UNKNOWN_WIDGET`). **A ring member with no events that is not a switch is a warning** (`U8G2GL_INERT_FOCUS_STOP`): focus stops on it and a press does nothing, which is right for a highlight-only stop shown by its `focus_style` and wrong otherwise. **A `focus_style` that can never apply is a warning** (`U8G2GL_INERT_FOCUS_STYLE`, at the attribute): only a ring member is ever focused, so it does nothing on an element no ring lists, which includes every element inside a composite's `<view>`, nor on a drawing element, which has no object to focus (D-1 WO2a).
 
 *Rationale for an explicit ring rather than inferred tab order:* with absolute positioning there is no reliable reading order to infer from, and an explicit list is both readable and diffable.
@@ -3164,6 +3208,7 @@ Two properties make this useful rather than decorative:
 
    | Code | When |
    |---|---|
+   | `U8G2GL_VIEW_BASE_INCLUDE` | A layout + C++ widget's class header (`<name>.hpp` beside its manifest) does not include its generated base by a quoted relative path that resolves to `<output dir>/<name>_view.hpp`, such as `"../../generated/<name>_view.hpp"` from `widgets/<name>/`. Error, at the first include naming `<name>_view.hpp` (or line 1 when there is none), giving the line to write as its suggestion: no build has `-I generated` (§16), so the class would compile nowhere. Reported by `validate`, `generate` and the designer's editor build alike |
    | `U8G2GL_WIDGET_ASSET_SYMBOL` | A widget's own C++ (a `.cpp`, `.cc`, `.h` or `.hpp` in its directory) names a generated font or image symbol (`ui_font_…`, `ui_fontdata_…`, `ui_image_…`). Error, at the symbol, telling the author to take it through a `type="font"` or `type="image"` prop. Comments and string literals are not read; application code is never scanned. Reported by `validate`, `generate` and the designer's editor build alike |
    | `U8G2GL_GLYPH_OUTSIDE_RANGE` | Static text (a string prop's literal, or a binding format's literal part) uses a character its `<bdf>` font's `range` leaves out, naming the characters. Warning, at the attribute; no generated output changes. Built-in fonts and unranged `<bdf>` fonts are not checked |
    And the one `prop=` on a manifest's `<bind>` adds (§13.1, CLI 0.36):
@@ -3236,10 +3281,14 @@ The runtime library ships as a **PlatformIO library** (`library.json`, pinned by
 | Environment | Definition (optional) |
 |---|---|
 | **CMake / ESP-IDF** | `target_compile_definitions(u8g2gl PUBLIC U8G2GL_GENERATED_CONFIG="${CMAKE_CURRENT_LIST_DIR}/generated/u8g2gl_generated_config.h")` |
-| **PlatformIO** | `build_flags =` `-I generated` and `-D U8G2GL_GENERATED_CONFIG=\"u8g2gl_generated_config.h\"` |
+| **PlatformIO** | None: `u8g2gl init --platformio` writes no `build_flags`, and none is needed |
 | **Arduino IDE** | None: a sketch cannot pass one, and needs none |
 
-Where a project does define it, the forms above are the ones built. In PlatformIO the quotes must be escaped, and the macro names the file, not a project-relative path. Only runtime sources and generated code include `u8g2gl_config.h`, so the definition is inert in every other unit. **A project-wide forced `-include` of the header is not a substitute**: it reaches every unit in the build, and on an `esp32dev` build stopped in the first unrelated library — Arduino `SPI` and `Wire` — with `u8g2gl/u8g2gl_version.h: No such file or directory` (the header's path before [D-23]).
+Where a project does define it, the CMake form above is the one built: it names the file by an absolute path, because the runtime's sources, which include `u8g2gl_config.h`, have no include path into the project.
+
+**No build sets an include path into the project** (A-1 WO3). The Arduino IDE compiles a sketch's root and its `src/`, recursively, with no per-sketch `-I`, and resolves a quoted include beside the including file. So generated code and widget classes include each other by relative paths: a generated unit includes a project class as `"../widgets/<name>/<name>.hpp"` (from `<output dir>` to the header beside the class's manifest), and a layout + C++ widget's class includes its generated base as `"../../generated/<name>_view.hpp"` (from the class's folder to `<output dir>`), which `U8G2GL_VIEW_BASE_INCLUDE` checks (§15.2). The editor build (`<output dir>_editor`, a sibling at the same depth) uses the same includes. The PlatformIO, CMake and Arduino IDE builds, the designer's editor Wasm and the C++ suite all compile the project with no `-I generated` or `-I widgets/<name>`; only the runtime's `src/` and U8G2 are on the include path. `generate --out` to a folder that is not a sibling of `widgets/` breaks the relative includes, and is for inspection only.
+
+**`init --arduino` and `--platformio` put the project in `src/u8g2gl/`** (A-1 decision L1), where both builds compile it, and write a starter (`<folder>.ino`, or `src/main.cpp` beside `platformio.ini`) that is the constructor snippet below with `ui.hpp` included by its path. `design`, `validate` and `generate`, given no path in a folder without `u8g2gl.xml`, use `src/u8g2gl/` and say so in one line. Only runtime sources and generated code include `u8g2gl_config.h`, so the definition is inert in every other unit. **A project-wide forced `-include` of the header is not a substitute**: it reaches every unit in the build, and on an `esp32dev` build stopped in the first unrelated library — Arduino `SPI` and `Wire` — with `u8g2gl/u8g2gl_version.h: No such file or directory` (the header's path before [D-23]).
 
 **A native PlatformIO environment builds the runtime** (`library.json` declares `"frameworks": "*"`): a `platform = native` environment with no framework finds and compiles it. The consumer still supplies what U8G2 needs off Arduino. U8G2 is an Arduino-format library, which the finder treats as framework-incompatible there and ignores as the runtime's dependency, so the consumer adds its `src/` and `src/clib/` to the include path and compiles `src/clib/` itself (for example `build_src_filter = +<../.pio/libdeps/native/U8g2/src/clib/>`). `U8g2lib.h` includes `Arduino.h` and `Print.h`, so the consumer supplies those too: a minimal `Arduino.h` with `<stdint.h>` and `<stddef.h>`, and a `Print` class with the two `write()` virtuals, as the C++ suite's `test/real_u8g2/` does. Nothing else was needed on a macOS host build that linked and ran the generated UI. An Arduino build is unaffected.
 
@@ -3271,7 +3320,7 @@ if (!ui_display_matches(display)) { /* the firmware's call: report it, refuse to
 ui_init();
 ```
 
-**The constructor snippet is the board-side reference.** `u8g2gl display <setup> --snippet [--rotation <r>] [--target <name>]` prints the whole of that code for a catalogued display, and the designer's target section shows the same text, byte for byte, with Copy: both come from one core function, `constructorSnippet()`. It has the two includes (`<U8g2lib.h>` and the generated `ui.hpp`); a `#define DISPLAY_<NAME>` for every pin the wiring takes, each set to `FILL_IN_PIN`, an identifier nothing declares, so an unfilled sample fails to compile by name rather than building against an invented pin (an optional pin says `U8X8_PIN_NONE` is allowed); the constructor with `U8G2GL_TARGET_ROTATION` and the pins in U8G2's own parameter order (from the catalogue's `bus.pins`, §5.2); and `setup()` with `begin()`, the `ui_display_matches()` check naming the target, then `ui_init()`. An I²C wiring adds a commented `setI2CAddress()`, because U8G2 cannot know the panel's address. The rotation appears only as the macro, so the code stays right when the project's rotation changes; the comment beside it names what the macro expands to. **It is never written to `generated/`**: generated code is compiled and committed, and a sample there would go stale or be compiled a second time beside the board's real constructor. The C++ suite compiles and links three of its goldens (HW SPI, SW SPI, HW I²C) against the pinned U8G2 (`test/snippet_compile/`).
+**The constructor snippet is the board-side reference.** `u8g2gl display <setup> --snippet [--rotation <r>] [--target <name>] [--screen <name>]` prints the whole of that code for a catalogued display, and the designer's target section shows the same text, byte for byte, with Copy: both come from one core function, `constructorSnippet()`. It has the includes: `<Arduino.h>`, `<U8g2lib.h>`, the runtime's root header `<u8g2gl.h>`, then the generated `ui.hpp` (`<u8g2gl.h>` comes first because the Arduino IDE picks a sketch's libraries from the sketch's own includes, matched against the headers at the root of each library's `src/`, and it is U8G2GL's only one); a `#define DISPLAY_<NAME>` for every pin the wiring takes, each set to `FILL_IN_PIN`, an identifier nothing declares, so an unfilled sample fails to compile by name rather than building against an invented pin (an optional pin says `U8X8_PIN_NONE` is allowed); the constructor with `U8G2GL_TARGET_ROTATION` and the pins in U8G2's own parameter order (from the catalogue's `bus.pins`, §5.2); a tick callback returning `millis()`; `setup()` with `begin()`, the `ui_display_matches()` check naming the target, `u8g2gl_set_tick_cb()`, `ui_init()` and the first screen made active (`--screen`, default `main`); and `loop()` calling `ui_handler()`. It is complete, so it compiles as a sketch as it stands once the pins are filled in, and `init --arduino` writes it as the starter. An I²C wiring adds a commented `setI2CAddress()`, because U8G2 cannot know the panel's address. The rotation appears only as the macro, so the code stays right when the project's rotation changes; the comment beside it names what the macro expands to. **It is never written to `generated/`**: generated code is compiled and committed, and a sample there would go stale or be compiled a second time beside the board's real constructor. The C++ suite compiles and links three of its goldens (HW SPI, SW SPI, HW I²C) against the pinned U8G2 (`test/snippet_compile/`).
 
 A target whose `setup` has no catalogue record is refused by validation before emission (`U8G2GL_UNKNOWN_DISPLAY`), and `generate` refuses one with no `setup` (`U8G2GL_TARGET_NO_DISPLAY`, §5.1), so the contract is never emitted without values.
 
@@ -3637,7 +3686,7 @@ Summarised in the shipped `LICENSE`:
 
 Every visual element compiles to calls from this API. The full audit is in [docs/research/u8g2_primitives_audit.md](research/u8g2_primitives_audit.md).
 
-**Geometry** — `drawBox`, `drawFrame`, `drawRBox`, `drawRFrame`, `drawLine`, `drawHLine`, `drawVLine`, `drawCircle`, `drawDisc`, `drawEllipse`, `drawFilledEllipse`, `drawTriangle`, `drawPixel`
+**Geometry** — `drawBox`, `drawFrame`, `drawRBox`, `drawRFrame`, `drawLine`, `drawHLine`, `drawVLine`, `drawCircle`, `drawDisc`, `drawEllipse`, `drawFilledEllipse`, `drawArc`, `drawTriangle`, `drawPixel`
 
 **Text** — `drawStr`, `drawUTF8`, `drawGlyph`, `drawButtonUTF8`
 
@@ -3654,6 +3703,7 @@ Every visual element compiles to calls from this API. The full audit is in [docs
 - **`setFontPosTop()`** is the framework's text baseline — widget `y` is top-left, not baseline. The render guard, `u8g2gl_state_saver`, establishes it around every object's render and restores the caller's position afterwards (§11.3); nothing else needs to set it.
 - **`setFontRefHeightAll()`** completes that baseline: `getAscent()`, `getDescent()` and top positioning measure the font's whole bounding box, not `A` and `g`, so a text widget's centring covers every glyph its box can hold. The same guard establishes it and restores the caller's mode (§11.3).
 - **`setDrawColor(2)` (XOR)** enables selection highlighting and blink without a second render path. Exposed as `draw_color="xor"` / `invert="true"`.
+- **`drawArc`** takes its angles as 0–255 per turn, anticlockwise from 3 o'clock; `u8g2gl_draw_arc` converts from the schema's clockwise degrees (§6.2), and draws `arc_width` by concentric calls. It needs U8G2 2.35.30 or newer, which the declared `^2.36.18` covers.
 - **`drawXBMP`** always; the generator emits `PROGMEM` arrays.
 - **`drawButtonUTF8`** handles border, padding, centring, and inversion in one call — the intended implementation of `u8g2gl_button`.
 - **`updateDisplayArea`** uses 8-pixel tiles; use `u8g2gl_partial_refresh` (§11.4), never hand-rolled tile maths.

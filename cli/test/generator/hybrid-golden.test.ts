@@ -124,9 +124,10 @@ describe('layout + C++ widgets: the generated base class and init (design_spec Â
       'u8g2gl_label* title = nullptr;  // <u8g2gl_label name="title">, line 9',
       'wd_meter* inner = nullptr;  // <wd_meter name="inner">, line 11',
     ]);
+    // A project class by its path from the output directory (A-1 WO3).
     expect(lines('wd_pair_view.hpp', '#include')).toEqual([
+      '#include "../widgets/wd_meter/wd_meter.hpp"',
       '#include "core/u8g2gl_obj.h"',
-      '#include "wd_meter.hpp"',
       '#include "widgets/label/u8g2gl_label.h"',
     ]);
   });

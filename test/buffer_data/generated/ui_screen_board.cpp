@@ -6,7 +6,7 @@
 
 #include "ui.hpp"
 
-#include "tw_buffer_probe.hpp"
+#include "../widgets/tw_buffer_probe/tw_buffer_probe.hpp"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static tw_buffer_probe ui_obj_wide;  // 0

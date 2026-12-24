@@ -16,7 +16,7 @@
 #ifndef WD_TICKER_HPP
 #define WD_TICKER_HPP
 
-#include "wd_ticker_view.hpp"
+#include "../../generated/wd_ticker_view.hpp"
 
 /**
  * @brief A message in a frame, and a marker its class shows once the message

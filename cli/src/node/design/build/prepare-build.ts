@@ -11,6 +11,17 @@
  *          user's firmware build), collect the widget sources, apply the
  *          platform-header rule and the widget asset rule, and compute the
  *          build hash.
+ *
+ *          The cache is laid out as the project is (A-1 WO3): the firmware
+ *          target in `<output dir>`, the editor target beside it in
+ *          `<output dir>_editor`, and a copy of every widget directory in
+ *          `widgets/`, so the relative includes between generated code and
+ *          widget classes resolve exactly as they do in the project, with no
+ *          `-I`. The classes are compiled from the copy: compiled from the
+ *          project, a class's `../../generated/<name>_view.hpp` would reach
+ *          the project's own `generated/`, which may be stale or absent. The
+ *          copy keeps the project's paths, so a compiler diagnostic in it is
+ *          named as the project's file.
  * Description: The **build hash** is a SHA-256 over exactly what the build
  *              compiles from the project: every file in each widget's
  *              directory (sources, headers, manifest), the generated
@@ -44,8 +55,8 @@
  */
 
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, resolve, sep } from 'node:path';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { compileProjectAssets } from '../../../core/assets/index.js';
 import { emitEditorFiles, viewBasePath } from '../../../core/generator/emit/index.js';
 import { isHybrid } from '../../../core/manifest/index.js';
@@ -56,15 +67,19 @@ import { frameworkFiles, locateFrameworkRoot, readFrameworkSources } from './fra
 import { loadProject } from '../../load-project.js';
 import { writeGenerated } from '../../write-generated.js';
 import { checkPlatformHeaders } from './platform-headers.js';
-import { checkWidgetAssetSymbols } from '../../../core/validator/index.js';
+import { checkViewBaseIncludes, checkWidgetAssetSymbols } from '../../../core/validator/index.js';
+import { editorOutputDirOf, outputDirOf } from '../../../core/schema/project-layout.js';
 
 /** A widget source file's extensions: compiled units, and headers. */
 const UNIT_EXTENSIONS = ['.cpp', '.cc'];
 const HEADER_EXTENSIONS = ['.h', '.hpp'];
 
 /** The generated files a build compiles from, and so hashes: not the fonts or images units (see the file header). */
-const HASHED_GENERATED = ['generated/u8g2gl_generated_config.h'];
-const HASHED_EDITOR = ['generated_editor/ui_editor_registry.cpp'];
+const HASHED_GENERATED = ['u8g2gl_generated_config.h'];
+const HASHED_EDITOR = ['ui_editor_registry.cpp'];
+
+/** The cache's copy of the project's widget directories (see the file header). */
+const STAGED_WIDGETS = 'widgets';
 
 /** What prepareBuild() produced. */
 export type PreparedBuild =
@@ -72,15 +87,15 @@ export type PreparedBuild =
       readonly ok: true;
       /** The project's directory in the build cache. */
       readonly dir: string;
-      /** The firmware target (`ui.hpp`, the config, fonts, images). */
+      /** The firmware target (`ui.hpp`, the config, fonts, images): `<dir>/<output dir>`. */
       readonly generatedDir: string;
-      /** The editor target (registry and scene). */
+      /** The editor target (registry and scene): `<dir>/<output dir>_editor`. */
       readonly editorDir: string;
-      /** Each widget's directory, for the include path. */
-      readonly widgetDirs: readonly string[];
-      /** Every widget unit to compile, absolute. */
+      /** The firmware target's project-relative directory, `<output dir>`. */
+      readonly outputDir: string;
+      /** Every widget unit to compile, absolute, in the cache's copy. */
       readonly widgetUnits: readonly string[];
-      /** Every widget header, absolute: a change to one recompiles the project's units. */
+      /** Every widget header, absolute, in the cache's copy: a change to one recompiles the project's units. */
       readonly widgetHeaders: readonly string[];
       /**
        * Each layout + C++ widget's generated base class header, absolute
@@ -124,11 +139,14 @@ export function projectCacheDir(cacheRoot: string, projectRoot: string): string 
  */
 export async function prepareBuild(projectRoot: string, cacheRoot: string, frameworkRoot?: string | null): Promise<PreparedBuild> {
   const dir = projectCacheDir(cacheRoot, projectRoot);
-  const generatedDir = join(dir, 'generated');
-  const editorDir = join(dir, 'generated_editor');
 
   // --- Step 1: Generate both targets into the cache, as `generate` would ---
+  // Into the output directory's own place in the cache, so generated code's
+  // relative includes of widget classes resolve against the staged copy.
   const loaded = loadProject(projectRoot);
+  const outputDir = outputDirOf(loaded.model.project);
+  const generatedDir = join(dir, ...outputDir.split('/'));
+  const editorDir = join(dir, ...editorOutputDirOf(outputDir).split('/'));
   const compiledAssets = await compileProjectAssets({ globals: loaded.model.globals, assets: loaded.assets });
   const result = generate({
     ...loaded.model,
@@ -162,14 +180,19 @@ export async function prepareBuild(projectRoot: string, cacheRoot: string, frame
   });
   writeGenerated(editorDir, { ...result, files: editor.files });
 
-  // --- Step 2: The widgets' own files, the platform-header rule and the asset rule ---
+  // --- Step 2: The widgets' own files and the widget rules, then their copy in the cache ---
   const widgetDirs = listWidgetDirs(projectRoot);
   const widgetFiles = widgetDirs.flatMap((widgetDir) => listFiles(widgetDir));
   const sources = readWidgetSources(projectRoot);
-  const widgetErrors = [...checkPlatformHeaders(sources), ...checkWidgetAssetSymbols(sources)];
+  const widgetErrors = [
+    ...checkPlatformHeaders(sources),
+    ...checkWidgetAssetSymbols(sources),
+    ...checkViewBaseIncludes(sources, loaded.model.manifests, outputDir),
+  ];
   if (widgetErrors.length > 0) {
     return { ok: false, diagnostics: widgetErrors };
   }
+  const staged = stageWidgets(projectRoot, widgetFiles, join(dir, STAGED_WIDGETS));
 
   // --- Step 3: The build hash, over every compiled input in a fixed order ---
   const hash = createHash('sha256');
@@ -179,8 +202,10 @@ export async function prepareBuild(projectRoot: string, cacheRoot: string, frame
   const framework = root === undefined ? [] : frameworkFiles(readFrameworkSources(root));
   const hashed: Array<[string, string]> = [
     ...widgetFiles.map((file): [string, string] => [projectRelative(projectRoot, file), file]),
-    ...HASHED_GENERATED.map((name): [string, string] => [name, join(dir, name)]),
-    ...HASHED_EDITOR.map((name): [string, string] => [name, join(dir, name)]),
+    // Labelled as before the cache followed <output dir>, so a project's hash
+    // is the same whatever its output directory is called.
+    ...HASHED_GENERATED.map((name): [string, string] => [`generated/${name}`, join(generatedDir, name)]),
+    ...HASHED_EDITOR.map((name): [string, string] => [`generated_editor/${name}`, join(editorDir, name)]),
     ...framework.map((file): [string, string] => [`framework/${projectRelative(root as string, file)}`, file]),
   ];
   for (const [label, file] of hashed.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
@@ -195,9 +220,9 @@ export async function prepareBuild(projectRoot: string, cacheRoot: string, frame
     dir,
     generatedDir,
     editorDir,
-    widgetDirs,
-    widgetUnits: widgetFiles.filter((file) => UNIT_EXTENSIONS.some((ext) => file.endsWith(ext))),
-    widgetHeaders: widgetFiles.filter((file) => HEADER_EXTENSIONS.some((ext) => file.endsWith(ext))),
+    outputDir,
+    widgetUnits: staged.filter((file) => UNIT_EXTENSIONS.some((ext) => file.endsWith(ext))),
+    widgetHeaders: staged.filter((file) => HEADER_EXTENSIONS.some((ext) => file.endsWith(ext))),
     viewHeaders: loaded.model.manifests.declaredComposites
       .filter((manifest) => isHybrid(manifest) && loaded.model.manifests.get(manifest.name)?.origin === 'project')
       .map((manifest) => join(generatedDir, viewBasePath(manifest.name))),
@@ -238,6 +263,37 @@ function listWidgetDirs(projectRoot: string): string[] {
     .sort()
     .map((name) => join(widgets, name))
     .filter((path) => statSync(path).isDirectory());
+}
+
+// stageWidgets
+// Copies every widget file into the cache's `widgets/`, at its project path,
+// writing only what changed (an object's key is its source's path and text, so
+// an unchanged copy reuses its object), and removes every file the project no
+// longer has, so the copy is exactly the project's widgets. Returns the
+// copies, in the order given.
+//   projectRoot — the project directory
+//   files       — every file under its widget directories, absolute
+//   stagedRoot  — the cache's `widgets/`
+function stageWidgets(projectRoot: string, files: readonly string[], stagedRoot: string): string[] {
+  const projectWidgets = join(projectRoot, 'widgets');
+  const copies = files.map((file) => join(stagedRoot, relative(projectWidgets, file)));
+  // --- Step 1: Each file, written where it differs ---
+  for (const [index, file] of files.entries()) {
+    const copy = copies[index] as string;
+    const bytes = readFileSync(file);
+    if (!existsSync(copy) || !readFileSync(copy).equals(bytes)) {
+      mkdirSync(dirname(copy), { recursive: true });
+      writeFileSync(copy, bytes);
+    }
+  }
+  // --- Step 2: Anything the project no longer has ---
+  const wanted = new Set(copies);
+  if (existsSync(stagedRoot)) {
+    for (const stale of listFiles(stagedRoot).filter((file) => !wanted.has(file))) {
+      rmSync(stale, { force: true });
+    }
+  }
+  return copies;
 }
 
 // listFiles

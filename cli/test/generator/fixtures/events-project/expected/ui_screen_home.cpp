@@ -6,8 +6,8 @@
 
 #include "ui.hpp"
 
+#include "../widgets/wd_ticker/wd_ticker.hpp"
 #include "core/u8g2gl_obj.h"
-#include "wd_ticker.hpp"
 #include "widgets/label/u8g2gl_label.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---

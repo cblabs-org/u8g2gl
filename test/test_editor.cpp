@@ -301,8 +301,8 @@ TEST(EditorRegistry, CoversEveryClassedAndDrawingManifestAndNoComposite) {
         EXPECT_NE(u8g2gl_editor_find_class(registry, tag), nullptr) << tag;
         EXPECT_EQ(u8g2gl_editor_find_drawing(registry, tag), nullptr) << tag;
     }
-    for (const char* tag : {"u8g2gl_box", "u8g2gl_circle", "u8g2gl_ellipse", "u8g2gl_hline", "u8g2gl_line",
-                            "u8g2gl_pixel", "u8g2gl_triangle", "u8g2gl_vline"}) {
+    for (const char* tag : {"u8g2gl_arc", "u8g2gl_box", "u8g2gl_circle", "u8g2gl_ellipse", "u8g2gl_hline",
+                            "u8g2gl_line", "u8g2gl_pixel", "u8g2gl_triangle", "u8g2gl_vline"}) {
         EXPECT_NE(u8g2gl_editor_find_drawing(registry, tag), nullptr) << tag;
         EXPECT_EQ(u8g2gl_editor_find_class(registry, tag), nullptr) << tag;
     }
@@ -310,7 +310,7 @@ TEST(EditorRegistry, CoversEveryClassedAndDrawingManifestAndNoComposite) {
     EXPECT_EQ(u8g2gl_editor_find_class(registry, "status_bar"), nullptr);
     EXPECT_EQ(u8g2gl_editor_find_class(registry, "panel"), nullptr);
     EXPECT_EQ(registry.class_count, 9);
-    EXPECT_EQ(registry.drawing_count, 8);
+    EXPECT_EQ(registry.drawing_count, 9);
     // The log's cells are its one <buffer>, columns × rows, sized by the host.
     const u8g2gl_editor_class* log = u8g2gl_editor_find_class(registry, "u8g2gl_log");
     ASSERT_NE(log, nullptr);

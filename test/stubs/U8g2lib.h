@@ -54,7 +54,7 @@
  * - U8G2:        Recording test double for U8G2's C++ class
  *
  *     Drawing:    drawBox/Frame/RBox/RFrame, drawH/VLine, drawLine, drawPixel,
- *                 drawCircle/Disc, drawEllipse/FilledEllipse, drawTriangle,
+ *                 drawArc, drawCircle/Disc, drawEllipse/FilledEllipse, drawTriangle,
  *                 drawXBMP, drawGlyph, drawStr, drawUTF8, drawButtonUTF8
  *     State:      set/getDrawColor, setFont, getU8g2, setFontMode, setBitmapMode,
  *                 setFontPosTop/Baseline/Bottom/Center, setFontDirection,
@@ -573,6 +573,11 @@ public:
         draw_pixel_count++;
         last_draw_pixel_x = x;
         last_draw_pixel_y = y;
+    }
+    // Recorded in the call log only: an arc's arguments are read from there,
+    // so it needs no counter or last-argument fields of its own.
+    void drawArc(u8g2_uint_t x, u8g2_uint_t y, u8g2_uint_t rad, uint8_t start, uint8_t end) {
+        log_call("drawArc", {x, y, rad, start, end});
     }
     void drawCircle(u8g2_uint_t x, u8g2_uint_t y, u8g2_uint_t r, uint8_t option = 0x0F) {
         log_call("drawCircle", {x, y, r, option});

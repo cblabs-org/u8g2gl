@@ -517,11 +517,14 @@ The most important surface.
 
 **Selection.** Click selects; repeated clicks cycle down through overlaps; marquee selects many; Esc clears. Selected elements show handles and a live `x, y, w, h` badge. A single selected line-shaped element shows end handles instead of box handles (below).
 
-**Resizing.** Every element is selected by its drawn box: its own rectangle, the box around a line's or triangle's points, or, for a circle, an ellipse, an hline or a vline, the pixels it draws (one pixel thick across a line). A handle moves one edge of that box (two at a corner) and leaves the opposite edge where it is, written in the attributes that place the element:
+**Resizing.** Every element is selected by its drawn box: its own rectangle, the box around a line's or triangle's points, or, for a circle, an ellipse, an arc, an hline or a vline, the pixels it draws (one pixel thick across a line). A handle moves one edge of that box (two at a corner) and leaves the opposite edge where it is, written in the attributes that place the element:
 
 - **A box** (`x`, `width`, or a far anchor) rewrites those attributes, as a move does.
 - **A line or triangle** is placed by its points. Every point is scaled about the opposite edge of the box around them, rounded to a whole pixel; a line's box handles are shown only with several elements selected (below). Points that all share one `x` (or `y`) have no width (or height) to scale on that axis. A single selected triangle also shows a round handle on each vertex; dragging one moves that vertex alone, snapped as a move is. Vertex handles take precedence over the box's where they overlap, and are not shown with more than one element selected.
 - **A circle or ellipse** is placed by a centre and radii. A circle's handles change `radius`, a side by its own axis and a corner by the larger of the two; an ellipse's change `rx` or `ry`, a corner both. The centre moves too where it must, so the opposite edge stays put: a whole circle reaches a radius on both sides of its centre, a quadrant (`segments`) on one.
+- **An arc** is placed by a centre and a radius too, but its box reaches whatever fraction of the radius its sweep draws on each side (*W-1, 2026-12-24*). The **partial-reach rule** covers all three: where the box reaches `before` pixels before the centre and `after` after it, at radius *r*, an edge moved by *d* sets the radius to round(*r* + *d* × *r* / (`before` + `after`)), and the centre moves so the opposite edge stays on its pixel, measured from the arc drawn at the new radius. For a whole circle or a quadrant this is the rule above.
+
+**Arcs have angle handles as well.** A single selected arc (an element whose manifest declares `start_angle` and `end_angle`) keeps its box handles, which change its centre and radius, and also shows a round handle on the arc at each end of its sweep. Dragging one moves that end around the circle: the pointer's angle about the centre, in whole degrees, clockwise from 3 o'clock (design_spec §6.2), is written to `start_angle` or `end_angle`, unsnapped, as one undo step. The end is written in 1–360 and the start in 0–359, so dragging the end of an arc that starts at 0 round to 3 o'clock gives the whole ring rather than an empty sweep. Where the two handles coincide, as on a whole ring, the end is on top. A bound or computed angle refuses its handle with its reason, in the property panel too; an unwritten angle is written by the drag.
 
 **Lines have end handles, not a box's.** A line's box is redundant, and a horizontal or vertical one is flat, so its box handles would stack on the ends and win the grab. A **single** selected line-shaped element therefore shows one round handle at each end and **no box handles**; its outline and badge stay. Line-shaped is what the element is, never whether its box happens to be flat: an element placed by exactly two points (`u8g2gl_line`, diagonal or not), or one placed by `x`, `y` and a size on one axis only (`u8g2gl_hline`'s `width`, `u8g2gl_vline`'s `height`).
 
@@ -543,6 +546,7 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 | Drag handle | Resize; Shift constrains ratio |
 | Drag vertex | Move one vertex of a line or triangle |
 | Drag end | Move one end of a line, hline or vline |
+| Drag angle | Move one end of an arc's sweep round its circle, in whole degrees |
 | Property field | Exact value; steppers ±1 |
 
 **Alignment.** Edge and centre guides against siblings and display bounds appear during drag, with a snap threshold of 3 *screen* pixels — not device pixels, so it stays usable at 1×. Snapping is to integers only; there is no sub-pixel position. An align toolbar (left/centre/right, top/middle/bottom, distribute) acts on multi-selection.

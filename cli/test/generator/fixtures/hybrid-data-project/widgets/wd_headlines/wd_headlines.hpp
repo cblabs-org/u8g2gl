@@ -43,7 +43,7 @@
 #include <cstdint>
 
 #include "binding/u8g2gl_rows.h"
-#include "wd_headlines_view.hpp"
+#include "../../generated/wd_headlines_view.hpp"
 
 /**
  * @brief One headline at a time, from rows the application fills.

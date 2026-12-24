@@ -34,7 +34,7 @@ afterAll(removeTempDirs);
 function run(args: Partial<InitArgs>, cwd: string, json = false): { code: number; out: string; err: string } {
   const out: string[] = [];
   const err: string[] = [];
-  const code = runInitCommand({ dir: '.', name: undefined, display: undefined, ...args }, json, { out: (l) => out.push(l), err: (l) => err.push(l) }, cwd);
+  const code = runInitCommand({ dir: '.', name: undefined, display: undefined, layout: 'plain', ...args }, json, { out: (l) => out.push(l), err: (l) => err.push(l) }, cwd);
   return { code, out: out.join('\n'), err: err.join('\n') };
 }
 
@@ -50,9 +50,12 @@ function listing(root: string): string[] {
 
 describe('parseInitArgs()', () => {
   it.each([
-    [[], { dir: '.', name: undefined, display: undefined }],
-    [['proj'], { dir: 'proj', name: undefined, display: undefined }],
-    [['--name', 'board', 'proj', '--display', SETUP], { dir: 'proj', name: 'board', display: SETUP }],
+    [[], { dir: '.', name: undefined, display: undefined, layout: 'plain' }],
+    [['proj'], { dir: 'proj', name: undefined, display: undefined, layout: 'plain' }],
+    [['--name', 'board', 'proj', '--display', SETUP], { dir: 'proj', name: 'board', display: SETUP, layout: 'plain' }],
+    [['Board', '--arduino'], { dir: 'Board', name: undefined, display: undefined, layout: 'arduino' }],
+    [['--platformio', 'board'], { dir: 'board', name: undefined, display: undefined, layout: 'platformio' }],
+    [['b', '--arduino', '--arduino'], { dir: 'b', name: undefined, display: undefined, layout: 'arduino' }],
   ])('parses %j', (args, expected) => {
     expect(parseInitArgs(args)).toEqual(expected);
   });
@@ -62,6 +65,11 @@ describe('parseInitArgs()', () => {
     [['--display', '--name', 'x'], '--display needs a value.'],
     [['--force'], "Unknown option '--force' for init."],
     [['a', 'b'], "init takes one folder; got 'a' and 'b'."],
+    [
+      ['b', '--arduino', '--platformio'],
+      '--arduino and --platformio cannot be used together: --arduino writes a sketch for the Arduino IDE, ' +
+        '--platformio a PlatformIO project. Choose one.',
+    ],
   ])('refuses %j', (args, error) => {
     expect(parseInitArgs(args)).toEqual({ error });
   });
@@ -216,7 +224,7 @@ describe('runInitCommand()', () => {
       diagnostics: [],
       errors: 0,
       warnings: 0,
-      project: { dir: 'p', name: 'p', display: SETUP },
+      project: { dir: 'p', name: 'p', display: SETUP, layout: 'plain' },
       next: 'u8g2gl design p',
     });
     const none = run({ dir: 'q' }, cwd, true);
@@ -248,5 +256,71 @@ describe('what init writes validates', () => {
     const result = generate({ ...loaded.model, generatorVersion: '1.0.0', compiledAssets, bdfLicenceFiles: loaded.bdfLicenceFiles });
     expect(result.files).toEqual([]);
     expect(result.diagnostics.map((d) => [d.code, d.severity])).toEqual([[DIAGNOSTIC_CODES.TARGET_NO_DISPLAY, 'error']]);
+  });
+});
+
+describe('init --arduino and --platformio: the project in src/u8g2gl/ (A-1 WO3)', () => {
+  const PROJECT = ['src/u8g2gl/globals.xml', 'src/u8g2gl/screens/screen_main.xml', 'src/u8g2gl/u8g2gl.xml'];
+
+  it('--arduino writes <folder>/<folder>.ino and the project under src/u8g2gl/', () => {
+    const cwd = makeTempDir('init');
+    const result = run({ dir: 'Board', layout: 'arduino', display: SETUP }, cwd);
+    expect(result.code).toBe(0);
+    expect(listing(join(cwd, 'Board'))).toEqual(['Board.ino', ...PROJECT]);
+    const ino = readFileSync(join(cwd, 'Board', 'Board.ino'), 'utf8');
+    // The runtime's root header first, so the IDE finds the library; then the UI by its path.
+    expect(ino.indexOf('#include <u8g2gl.h>')).toBeLessThan(ino.indexOf('#include "src/u8g2gl/generated/ui.hpp"'));
+    for (const call of ['u8g2gl_set_tick_cb(now_ms);', 'ui_init();', 'u8g2gl_set_active_screen(&ui_screen_main);', 'ui_handler(display);']) {
+      expect(ino).toContain(call);
+    }
+    expect(ino).toContain(`${SETUP} display(U8G2GL_TARGET_ROTATION`);
+    expect(result.out).toContain('Next: u8g2gl design Board/src/u8g2gl');
+  });
+
+  it('--arduino with no display yet constructs a placeholder that stops the build by name', () => {
+    const cwd = makeTempDir('init');
+    expect(run({ dir: 'Board', layout: 'arduino' }, cwd).code).toBe(0);
+    const ino = readFileSync(join(cwd, 'Board', 'Board.ino'), 'utf8');
+    expect(ino).toContain('FILL_IN_DISPLAY display(U8G2GL_TARGET_ROTATION);');
+    expect(ino).toContain("u8g2gl display <setup> --snippet");
+  });
+
+  it('--platformio writes platformio.ini, src/main.cpp and the project under src/u8g2gl/', () => {
+    const cwd = makeTempDir('init');
+    expect(run({ dir: 'board', layout: 'platformio', display: SETUP }, cwd).code).toBe(0);
+    expect(listing(join(cwd, 'board'))).toEqual(['platformio.ini', 'src/main.cpp', ...PROJECT]);
+    const ini = readFileSync(join(cwd, 'board', 'platformio.ini'), 'utf8');
+    expect(ini).toContain('platform = https://github.com/pioarduino/platform-espressif32/releases/download/55.03.313/platform-espressif32.zip');
+    expect(ini).toContain('board = esp32dev');
+    expect(ini).toContain('    https://github.com/cblabs-org/u8g2gl.git');
+    expect(ini).not.toMatch(/build_flags|build_src_filter|-I/);
+    const main = readFileSync(join(cwd, 'board', 'src', 'main.cpp'), 'utf8');
+    expect(main).toContain('#include "u8g2gl/generated/ui.hpp"');
+    expect(main).toContain('#include <Arduino.h>');
+  });
+
+  it('the project files are the plain layout\'s, byte for byte', () => {
+    const cwd = makeTempDir('init');
+    run({ dir: 'plain', name: 'board', display: SETUP }, cwd);
+    run({ dir: 'sketch', name: 'board', layout: 'arduino', display: SETUP }, cwd);
+    for (const file of ['u8g2gl.xml', 'globals.xml', 'screens/screen_main.xml']) {
+      expect(readFileSync(join(cwd, 'sketch', 'src', 'u8g2gl', file), 'utf8')).toBe(readFileSync(join(cwd, 'plain', file), 'utf8'));
+    }
+  });
+
+  it('refuses a folder the Arduino IDE would not open as a sketch, writing nothing', () => {
+    const cwd = makeTempDir('init');
+    const result = run({ dir: 'my board', layout: 'arduino' }, cwd, true);
+    expect(result.code).toBe(1);
+    expect((JSON.parse(result.out) as { diagnostics: { code: string }[] }).diagnostics[0]?.code).toBe('U8G2GL_INVALID_SKETCH_NAME');
+    expect(existsSync(join(cwd, 'my board'))).toBe(false);
+  });
+
+  it('refuses a folder that already holds src/u8g2gl/u8g2gl.xml', () => {
+    const cwd = makeTempDir('init');
+    run({ dir: 'b', layout: 'platformio' }, cwd);
+    const again = run({ dir: 'b', layout: 'arduino' }, cwd);
+    expect(again.code).toBe(1);
+    expect(again.err).toContain('src/u8g2gl/u8g2gl.xml');
   });
 });

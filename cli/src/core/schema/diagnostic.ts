@@ -480,6 +480,17 @@ export const DIAGNOSTIC_CODES = {
    */
   WIDGET_ASSET_SYMBOL: 'U8G2GL_WIDGET_ASSET_SYMBOL',
   /**
+   * A layout + C++ widget's class header (`<name>.hpp`, beside its manifest)
+   * does not include its generated base `<name>_view.hpp` by a path that
+   * resolves from the header's own folder (A-1 WO3). Generated code and the
+   * class include each other by relative paths, because the Arduino IDE has no
+   * per-sketch `-I`, and no build passes one. An error, located at the
+   * include line found (line 1 when there is none); the message names the line
+   * found and the exact line to write, which is also the one suggestion.
+   * Reported by `validate`, `generate` and the designer's editor build alike.
+   */
+  VIEW_BASE_INCLUDE: 'U8G2GL_VIEW_BASE_INCLUDE',
+  /**
    * Static text — a string prop's literal value, or the literal part of a
    * binding's format — uses a character its element's font does not hold,
    * because that font is a `<bdf>` whose `range` leaves the character out

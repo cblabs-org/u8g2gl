@@ -27,6 +27,7 @@
  * - chooseDisplay():   The canvas's "Choose a display…", searched and chosen
  * - openScreen():      Show a screen on the canvas, from the Explorer
  * - drop():            Drag a Palette tile onto a device pixel of the canvas
+ * - dragOnCanvas():    Drag on the canvas from one device pixel to another: a handle, or what is under it
  * - select():          Select an element by name, from the Explorer's element tree
  * - setField():        Set a property in the Properties panel
  * - declareSubject():  "Declare a subject…" from a binding's control
@@ -257,6 +258,40 @@ export async function drop(page: Page, tag: string, x: number, y: number): Promi
   const name = (await properties.locator('.panel-subtitle').textContent()) ?? '';
   expect(name, 'the dropped element is selected').not.toBe('');
   return name;
+}
+
+/**
+ * @brief Drags on the canvas from one device pixel to another, as a hand
+ *        does: a handle of the selection, or the element under the press.
+ *
+ * The press and the release are at the pixels' middles, so the drag moves by
+ * whole device pixels exactly, whatever the zoom: an arc's end handle measures
+ * its angle from where the pointer ends, and a fraction of a pixel there is a
+ * degree or more on a small arc.
+ *
+ * @param from The device pixel pressed, e.g. a handle's.
+ * @param to   The device pixel released on.
+ */
+export async function dragOnCanvas(page: Page, from: readonly [number, number], to: readonly [number, number]): Promise<void> {
+  // --- Step 1: Where the two pixels' middles are on the page ---
+  const path = shownFile((await page.locator('.canvas-toolbar .screen-name').textContent()) ?? '');
+  const before = await documentText(page, path);
+  const canvas = await canvasGeometry(page);
+  const at = ([x, y]: readonly [number, number]): [number, number] => [
+    canvas.x + ((x + 0.5) * canvas.width) / canvas.deviceWidth,
+    canvas.y + ((y + 0.5) * canvas.height) / canvas.deviceHeight,
+  ];
+
+  // --- Step 2: Down, across in steps, up ---
+  const [fromX, fromY] = at(from);
+  const [toX, toY] = at(to);
+  await page.mouse.move(fromX, fromY);
+  await page.mouse.down();
+  await page.mouse.move(toX, toY, { steps: 8 });
+  await page.mouse.up();
+
+  // --- Step 3: It took: the shown document changed ---
+  await expect.poll(() => documentText(page, path)).not.toBe(before);
 }
 
 /** @brief Selects an element by name: its row clicked in the Explorer's element tree. */

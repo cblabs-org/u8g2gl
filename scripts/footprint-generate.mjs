@@ -11,10 +11,15 @@
  *          drift. This script is the one step between the two: it runs the
  *          CLI built in this tree over every scenario and writes the output
  *          where the PlatformIO project looks for it.
- * Description: For each scenario (smoke, departures, settings, hybrid) runs
+ * Description: For each scenario (smoke, departures, settings, hybrid) copies
+ *              the project's `widgets/` (if any) to
+ *              test/footprint/generated/<s>/widgets/ and runs
  *              `cli/dist/node/cli.js generate test/scenarios/<s>/project
- *              --out test/footprint/generated/<s> --json` and fails (exit 1)
- *              on any refusal or error diagnostic, naming the scenario. The
+ *              --out test/footprint/generated/<s>/generated --json`, so the
+ *              output is laid out as the project is: generated code and widget
+ *              classes include each other by relative paths, with no -I
+ *              (A-1 WO3). Fails (exit 1) on any refusal or error diagnostic,
+ *              naming the scenario. The
  *              output folder is git-ignored (test/footprint/.gitignore); the
  *              scenarios' own committed goldens are never written. The CLI
  *              must be built first (`cd cli && npm ci && npm run build`).
@@ -22,7 +27,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { cpSync, existsSync, rmSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,7 +49,15 @@ if (!existsSync(CLI)) {
 let failed = 0;
 for (const scenario of SCENARIOS) {
   const project = join(REPO_ROOT, 'test', 'scenarios', scenario, 'project');
-  const out = join(OUT_ROOT, scenario);
+  const mirror = join(OUT_ROOT, scenario);
+  const out = join(mirror, 'generated');
+  // A project-shaped mirror: <generated>/ beside widgets/, as in the project,
+  // so "../widgets/<name>/<name>.hpp" and "../../generated/<name>_view.hpp"
+  // resolve. Cleared first, so a widget removed from the scenario goes too.
+  rmSync(mirror, { recursive: true, force: true });
+  if (existsSync(join(project, 'widgets'))) {
+    cpSync(join(project, 'widgets'), join(mirror, 'widgets'), { recursive: true });
+  }
   let report;
   try {
     const stdout = execFileSync(process.execPath, [CLI, 'generate', project, '--out', out, '--json'], {

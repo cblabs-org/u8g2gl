@@ -63,7 +63,7 @@ function registryWithProject(): ManifestRegistry {
 }
 
 function registryUnit(manifests: ManifestRegistry = registryWithProject()): string {
-  return emitEditorRegistryUnit({ manifests, stamp: '// stamp\n' }).content;
+  return emitEditorRegistryUnit({ manifests, stamp: '// stamp\n', outputDir: 'generated_editor' }).content;
 }
 
 /** The text of one generated table, `static const <type> <name>[] = { … };`. */
@@ -95,7 +95,10 @@ describe('the editor registry unit (WO11, [UD-4])', () => {
   });
 
   it('includes a project class by its own header, as the firmware screen unit does (§6.5)', () => {
-    expect(unit).toContain('#include "gauge_dial.hpp"');
+    // By its path from the editor target's directory to the header beside its
+    // manifest; that directory sits beside the output
+    // directory, so no build needs -I for it (A-1 WO3).
+    expect(unit).toContain('#include "../widgets/w0/gauge_dial.hpp"');
     expect(unit).toContain('static_cast<gauge_dial*>(obj)->set_needle(value.integer);');
   });
 
@@ -460,8 +463,8 @@ describe('the asset lookup (ui_editor_asset)', () => {
   it('compiles in no project font or image: the lookup is emitted, and finds nothing', async () => {
     const { result } = await fixtureScene();
     const manifests = registryWithProject();
-    const without = emitEditorRegistryUnit({ manifests, stamp: '// stamp\n' }).content;
-    const withLookup = emitEditorRegistryUnit({ manifests, stamp: '// stamp\n', assetLookup: true }).content;
+    const without = emitEditorRegistryUnit({ manifests, stamp: '// stamp\n', outputDir: 'generated_editor' }).content;
+    const withLookup = emitEditorRegistryUnit({ manifests, stamp: '// stamp\n', outputDir: 'generated_editor', assetLookup: true }).content;
     expect(without).not.toContain(EDITOR_ASSET_FUNCTION);
     expect(withLookup).toContain(
       `const void* ${EDITOR_ASSET_FUNCTION}(u8g2gl_editor_type_t type, const char* name) {\n    (void)type;\n    (void)name;\n    return nullptr;\n}`,

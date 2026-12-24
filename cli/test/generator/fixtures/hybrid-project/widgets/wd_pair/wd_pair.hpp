@@ -18,7 +18,7 @@
 #ifndef WD_PAIR_HPP
 #define WD_PAIR_HPP
 
-#include "wd_pair_view.hpp"
+#include "../../generated/wd_pair_view.hpp"
 
 /**
  * @brief A title over a <wd_meter>, driven from C++.

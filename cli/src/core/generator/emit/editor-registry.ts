@@ -96,7 +96,7 @@ import { EDITOR_REGISTRY_FUNCTION } from '../../resolver/index.js';
 import { drawFunctionOf } from './draw-args.js';
 import { FIELD_ARGUMENT_TYPES, REPEATED_ARGUMENT_TYPES } from './field-types.js';
 import { POSITION_BINDINGS } from './placement.js';
-import { argPropOf, classOf, FLAG_ENUMERATOR_PATTERN, RECTANGLE, rectangleSetterOf } from './screen-model.js';
+import { argPropOf, classInclude, classOf, FLAG_ENUMERATOR_PATTERN, RECTANGLE, rectangleSetterOf } from './screen-model.js';
 import { includeBlock, section, type EmittedUnit } from './unit.js';
 import { cppEnumerator, cppStringLiteral, cppValue } from './value.js';
 
@@ -117,6 +117,12 @@ export interface EditorRegistryInput {
   readonly manifests: ManifestRegistry;
   /** This file's header stamp, already rendered. */
   readonly stamp: string;
+  /**
+   * The project-relative directory this unit is written to, the editor
+   * target's output directory (`editorOutputDirOf()`): a project class's
+   * header is included by its path relative to it (A-1 WO3).
+   */
+  readonly outputDir: string;
   /**
    * Whether to emit `ui_editor_asset()`, which an editor host links against.
    * Absent or false, it is not emitted (a test of the tables alone).
@@ -507,9 +513,12 @@ interface ClassEntry {
 
 // classEntry
 // A classed element's tables and its entry in `ui_editor_classes[]`.
-//   manifest — its effective manifest
-function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry): ClassEntry {
-  const { name: cls, include } = classOf(manifest);
+//   manifest  — its effective manifest
+//   manifests — the registry, for its members' classes
+//   outputDir — the directory the unit is written to, for its include
+function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry, outputDir: string): ClassEntry {
+  const cls = classOf(manifest).name;
+  const include = classInclude(manifest, outputDir);
   const tag = manifest.name;
   const lines: string[] = [section(`${tag}: class (${manifest.origin}${manifest.chain.length > 1 ? `, extends ${manifest.chain.slice(1).join(' → ')}` : ''})`)];
 
@@ -867,7 +876,7 @@ export function emitEditorRegistryUnit(input: EditorRegistryInput): EmittedUnit 
     } else {
       // A layout + C++ widget is a class like any other, with its view's
       // members besides (design_spec §6.5).
-      classes.push(classEntry(manifest, manifests));
+      classes.push(classEntry(manifest, manifests, input.outputDir));
     }
   }
 

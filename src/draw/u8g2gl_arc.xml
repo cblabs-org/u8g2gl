@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="u8g2gl_arc">
+  <api label="Arc" category="Drawing" description="An arc of a circle, drawn clockwise from a start angle to an end angle, optionally thick." icon="loader-circle">
+    <prop name="x" type="int" draw="u8g2gl_draw_arc" help="Centre, in pixels from its container's left edge." />
+    <prop name="y" type="int" draw="u8g2gl_draw_arc" help="Centre, in pixels from its container's top edge." />
+    <prop name="radius" type="int" draw="u8g2gl_draw_arc" required="true" help="Outer radius in pixels." />
+    <prop name="start_angle" type="int" draw="u8g2gl_draw_arc" default="0" help="Where the arc starts, in degrees from 0 to 360: 0 is 3 o'clock and angles increase clockwise, so 90 is straight down." />
+    <prop name="end_angle" type="int" draw="u8g2gl_draw_arc" default="360" help="Where the arc ends, in degrees from 0 to 360, reached clockwise from the start. Equal to the start draws nothing; 0 to 360 draws the whole circle." />
+    <prop name="arc_width" type="int" draw="u8g2gl_draw_arc" default="1" help="Thickness in pixels, drawn inwards from the radius; at least 1 and at most the radius." />
+    <bind name="bind_x" type="int" setter="x" help="Moves it horizontally: the subject is its centre x." />
+    <bind name="bind_y" type="int" setter="y" help="Moves it vertically: the subject is its centre y." />
+    <bind name="bind_start_angle" type="int" setter="start_angle" help="Moves where the arc starts: the subject is its start angle in degrees, taken mod 360." />
+    <bind name="bind_end_angle" type="int" setter="end_angle" help="Moves where the arc ends, as a value-driven gauge does: the subject is its end angle in degrees, taken mod 360 unless it is a whole turn past the start." />
+  </api>
+</widget>
