@@ -16,5 +16,6 @@
             <focus name="switch_1" />
             <focus name="button_4" />
         </focus_ring>
+        <u8g2gl_arc name="arc_1" x="116" y="36" radius="8" end_angle="90" start_angle="180" />
     </view>
 </screen>
