@@ -22,6 +22,7 @@
 #include "core/u8g2gl_tree.h"
 #include "core/u8g2gl_types.h"
 #include "core/u8g2gl_obj.h"
+#include "core/u8g2gl_state_saver.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
 #include "style/u8g2gl_style.h"
 #include "binding/u8g2gl_subject.h"
@@ -568,7 +569,7 @@ TEST_F(Core, RenderObjectEstablishesTopPositionAndDirectionZero) {
 
     // The framework's baseline was in force inside render()...
     EXPECT_EQ(widget.render_count, 1);
-    EXPECT_TRUE(widget.position_during_render == u8g2_font_calc_vref_top);
+    EXPECT_TRUE(widget.position_during_render == u8g2gl_font_calc_vref_box_top);
     EXPECT_EQ(widget.direction_during_render, 0);
     // ...and the caller's is back afterwards, though the widget changed both.
     EXPECT_TRUE(display.getU8g2()->font_calc_vref == u8g2_font_calc_vref_font);
@@ -630,7 +631,7 @@ TEST_F(Core, RepaintObjectClearsAndRendersInsideOwnBoundsUnderTheGuard) {
     EXPECT_EQ(display.last_draw_box_y, 3);
     EXPECT_EQ(display.last_draw_box_w, 10);
     EXPECT_EQ(display.last_draw_box_h, 8);
-    EXPECT_TRUE(widget.position_during_render == u8g2_font_calc_vref_top);
+    EXPECT_TRUE(widget.position_during_render == u8g2gl_font_calc_vref_box_top);
     EXPECT_EQ(widget.direction_during_render, 0);
 
     // The clear's draw colour 0 is set before the box is drawn.

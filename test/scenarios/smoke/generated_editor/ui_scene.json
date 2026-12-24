@@ -45,7 +45,7 @@
             "line": 4,
             "column": 9,
             "start": 79,
-            "end": 193
+            "end": 194
           },
           "class": "u8g2gl_label",
           "object": 0,
@@ -54,7 +54,7 @@
             10,
             10,
             108,
-            8
+            10
           ],
           "properties": [
             {

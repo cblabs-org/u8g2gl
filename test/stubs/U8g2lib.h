@@ -163,6 +163,7 @@ struct u8g2_t {
     uint8_t bitmap_transparency = 0;             ///< Bitmap mode, as set by setBitmapMode()
     uint8_t draw_color = 1;                      ///< Draw colour, as set by setDrawColor()
     uint8_t font_height_mode = U8G2_FONT_HEIGHT_MODE_TEXT;  ///< As set by setFontRefHeight*()
+    int8_t font_ref_ascent = 0;                  ///< Always 0: the stub has no font metrics
     // The clip window, far corner excluded, as setClipWindow() stores it; the
     // largest coordinate on both far edges means no clip, as
     // u8g2_SetMaxClipWindow() (u8g2_setup.c) records it and the stub starts.
