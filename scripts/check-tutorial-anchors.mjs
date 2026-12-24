@@ -27,7 +27,16 @@
  *              3. Both ways: once any tutorial marks a step of a scenario,
  *                 every anchor in that scenario must be marked.
  *              4. In the images: a file in a scenario's image folder that is
- *                 no anchor's shot, left behind by a renamed or removed one.
+ *                 no anchor's shot or vignette, left behind by a renamed or
+ *                 removed anchor; or a vignette no tutorial shows, which a
+ *                 shot run keeps only under `U8G2GL_TUTORIAL_VIGNETTES=all`.
+ *              5. Vignettes (D-1 WO5): a tutorial's reference to
+ *                 `img/<scenario>/<anchor>.v<N>.png` must name a vignette the
+ *                 scenario's run wrote, of an anchor it has, and sit in that
+ *                 anchor's step (after its marker, before the next).
+ *                 Which vignettes a run takes depends on the steps it takes,
+ *                 so the folder is the record: the run removes an anchor's
+ *                 old ones and writes those the tutorials reference.
  *              With no tutorials and no images, as before D-1 WO4, it passes.
  *              `nn` is an anchor's place in its scenario from 01, read in the
  *              file's order, which is the run's: anchors are literal calls in
@@ -38,6 +47,7 @@
  * - anchorsOf():       A scenario file's anchors, in order, and its own findings
  * - markersOf():       A tutorial's step markers, and its malformed ones
  * - shotFile():        The image file an anchor's shot is saved as
+ * - vignettesOf():     A tutorial's references to step vignettes
  * - checkAnchors():    Every finding, given the scenarios, tutorials and images
  * - readTree():        The scenarios, tutorials and images in the working tree
  */
@@ -67,6 +77,10 @@ const INIT_NAME = /\binitProject\s*\(\s*[^,()]+,\s*(['"])([^'"\n]*)\1/;
 const MARKER_START = /<!--\s*step\b/g;
 /** A well-formed step marker, at the start of a text. */
 const MARKER = /^<!--\s*step:\s*([a-z0-9-]+)\/([a-z0-9-]+)\s*-->/;
+/** A reference to a step vignette in a tutorial: `img/<scenario>/<anchor>.v<N>.png`. */
+const VIGNETTE_REF = /img\/([a-z0-9-]+)\/([a-z0-9]+(?:-[a-z0-9]+)*)\.v([1-9][0-9]*)\.png/g;
+/** A vignette's file in a scenario's image folder: `<anchor>.v<N>.png`. */
+const VIGNETTE_FILE = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.v[1-9][0-9]*\.png$/;
 
 // lineOf
 // The 1-based line of an offset in a text.
@@ -125,6 +139,23 @@ export function markersOf(text) {
     else markers.push({ scenario: marker[1], anchor: marker[2], line });
   }
   return { markers, findings };
+}
+
+/**
+ * @brief A tutorial's references to step vignettes, in order.
+ *
+ * @param text The tutorial's Markdown.
+ * @return Each `{ scenario, anchor, file, line }`, once per line; `file` as it is in the image folder.
+ */
+export function vignettesOf(text) {
+  // A vignette is shown as an image wrapped in a link to itself, so a line
+  // names its file twice: it is one reference.
+  const refs = [];
+  for (const match of text.matchAll(VIGNETTE_REF)) {
+    const ref = { scenario: match[1], anchor: match[2], file: `${match[2]}.v${match[3]}.png`, line: lineOf(text, match.index ?? 0) };
+    if (!refs.some((r) => r.line === ref.line && r.scenario === ref.scenario && r.file === ref.file)) refs.push(ref);
+  }
+  return refs;
 }
 
 /**
@@ -197,11 +228,40 @@ export function checkAnchors(scenarios, tutorials, images = new Map(), paths = D
     }
   }
 
-  // --- Step 4: Every image is some anchor's shot ---
+  // --- Step 4: Every image is some anchor's shot, or a vignette a tutorial shows ---
+  const shown = new Set([...tutorials.values()].flatMap((text) => vignettesOf(text).map((ref) => `${ref.scenario}/${ref.file}`)));
   for (const [scenario, files] of [...images].sort(([a], [b]) => a.localeCompare(b))) {
-    const expected = new Set((anchors.get(scenario) ?? []).map((a, index) => shotFile(index, a.id)));
+    const ids = (anchors.get(scenario) ?? []).map((a) => a.id);
+    const expected = new Set(ids.map((id, index) => shotFile(index, id)));
     for (const file of [...files].sort()) {
-      if (!expected.has(file)) out.push(`${paths.images(scenario)}/${file}: no anchor of the ${scenario} scenario saves this file: remove it, or regenerate the shots`);
+      const vignette = VIGNETTE_FILE.exec(file);
+      if (expected.has(file)) continue;
+      if (vignette === null || !ids.includes(vignette[1])) {
+        out.push(`${paths.images(scenario)}/${file}: no anchor of the ${scenario} scenario saves this file: remove it, or regenerate the shots`);
+      } else if (!shown.has(`${scenario}/${file}`)) {
+        out.push(`${paths.images(scenario)}/${file}: no tutorial shows this vignette: regenerate the shots without U8G2GL_TUTORIAL_VIGNETTES=all, which keeps only the ones shown`);
+      }
+    }
+  }
+
+  // --- Step 5: Every vignette a tutorial shows is one its run wrote, in its anchor's step ---
+  for (const [file, text] of [...tutorials].sort(([a], [b]) => a.localeCompare(b))) {
+    const steps = markersOf(text).markers;
+    for (const ref of vignettesOf(text)) {
+      const shown = `${paths.images(ref.scenario)}/${ref.file}`;
+      if (!(anchors.get(ref.scenario) ?? []).some((a) => a.id === ref.anchor)) {
+        out.push(`${file}:${ref.line}: ${shown}: the ${ref.scenario} scenario has no anchor '${ref.anchor}'`);
+        continue;
+      }
+      if (!(images.get(ref.scenario) ?? []).includes(ref.file)) {
+        out.push(`${file}:${ref.line}: ${shown} is not a vignette the ${ref.scenario} scenario's run wrote (docs/tutorials/README.md, "Regenerating the shots")`);
+        continue;
+      }
+      const step = steps.filter((m) => m.line <= ref.line).at(-1);
+      if (step === undefined || step.scenario !== ref.scenario || step.anchor !== ref.anchor) {
+        const where = step === undefined ? 'before any step' : `in step ${step.scenario}/${step.anchor}`;
+        out.push(`${file}:${ref.line}: ${shown} is ${where}: a vignette belongs to the step of its anchor, ${ref.scenario}/${ref.anchor}`);
+      }
     }
   }
   return out;
