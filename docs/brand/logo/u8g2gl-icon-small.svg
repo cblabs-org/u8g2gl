@@ -1,0 +1,13 @@
+<!--
+  U8G2GL — declarative UI for U8G2 monochrome displays
+  Copyright (c) 2026 Matt McNeill (CB Labs)
+  SPDX-License-Identifier: MIT
+
+  File: docs/brand/logo/u8g2gl-icon-small.svg
+  Purpose: The icon below 48 px and the favicon: GL drawn on a 16-pixel grid.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" role="img" aria-label="U8G2GL">
+  <title>U8G2GL</title>
+  <rect width="16" height="16" rx="3" fill="#111214"/>
+  <path fill="#ffd84f" shape-rendering="crispEdges" d="M2 3h5v1h-5zM9 3h2v1h-2zM1 4h7v1h-7zM9 4h2v1h-2zM1 5h2v1h-2zM9 5h2v1h-2zM1 6h2v1h-2zM9 6h2v1h-2zM1 7h2v1h-2zM5 7h3v1h-3zM9 7h2v1h-2zM1 8h2v1h-2zM5 8h3v1h-3zM9 8h2v1h-2zM1 9h2v1h-2zM6 9h2v1h-2zM9 9h2v1h-2zM1 10h2v1h-2zM6 10h2v1h-2zM9 10h2v1h-2zM1 11h7v1h-7zM9 11h6v1h-6zM2 12h5v1h-5zM9 12h6v1h-6z"/>
+</svg>

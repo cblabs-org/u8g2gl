@@ -1,0 +1,30 @@
+<!--
+  U8G2GL — declarative UI for U8G2 monochrome displays
+  Copyright (c) 2026 Matt McNeill (CB Labs)
+  SPDX-License-Identifier: MIT
+
+  File: docs/brand/logo/u8g2gl-icon.svg
+  Purpose: The icon at 48 px and above: a lit GL in display pixels.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 134 134" role="img" aria-label="U8G2GL">
+  <title>U8G2GL</title>
+  <rect width="134" height="134" rx="24" fill="#111214"/>
+  <g fill="#ffd84f">
+    <rect x="22.8" y="32.8" width="8.4" height="8.4" rx="1.4"/><rect x="32.8" y="32.8" width="8.4" height="8.4" rx="1.4"/><rect x="42.8" y="32.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="12.8" y="42.8" width="8.4" height="8.4" rx="1.4"/><rect x="52.8" y="42.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="12.8" y="52.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="12.8" y="62.8" width="8.4" height="8.4" rx="1.4"/><rect x="32.8" y="62.8" width="8.4" height="8.4" rx="1.4"/><rect x="42.8" y="62.8" width="8.4" height="8.4" rx="1.4"/><rect x="52.8" y="62.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="12.8" y="72.8" width="8.4" height="8.4" rx="1.4"/><rect x="52.8" y="72.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="12.8" y="82.8" width="8.4" height="8.4" rx="1.4"/><rect x="52.8" y="82.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="22.8" y="92.8" width="8.4" height="8.4" rx="1.4"/><rect x="32.8" y="92.8" width="8.4" height="8.4" rx="1.4"/><rect x="42.8" y="92.8" width="8.4" height="8.4" rx="1.4"/><rect x="52.8" y="92.8" width="8.4" height="8.4" rx="1.4"/>
+  </g>
+  <g fill="#ffd84f">
+    <rect x="72.8" y="32.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="72.8" y="42.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="72.8" y="52.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="72.8" y="62.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="72.8" y="72.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="72.8" y="82.8" width="8.4" height="8.4" rx="1.4"/>
+    <rect x="72.8" y="92.8" width="8.4" height="8.4" rx="1.4"/><rect x="82.8" y="92.8" width="8.4" height="8.4" rx="1.4"/><rect x="92.8" y="92.8" width="8.4" height="8.4" rx="1.4"/><rect x="102.8" y="92.8" width="8.4" height="8.4" rx="1.4"/><rect x="112.8" y="92.8" width="8.4" height="8.4" rx="1.4"/>
+  </g>
+</svg>
