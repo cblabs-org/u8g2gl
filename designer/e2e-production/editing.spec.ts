@@ -9,13 +9,13 @@
  *          hook in the page. It also checks the hooks really are absent.
  * Description: Only what a user can do and see: the explorer, the Monaco
  *              editor's own text, keys, and the canvas's pixels and frame
- *              attributes. The caret is placed by double-clicking the value's
- *              token on row0's line, which selects the number. Without a
- *              toolchain row0 is a placeholder drawn at its rectangle, so
- *              moving it moves pixels.
+ *              attributes. Double-clicking the value's token on row0's line
+ *              selects the number; the test types only once it is selected.
+ *              Without a toolchain row0 is a placeholder drawn at its
+ *              rectangle, so moving it moves pixels.
  */
 
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { startDesign, type DesignSession } from '../e2e/support/design-session';
 import { canvasPixels, frameInfo, nextFrames, openFile } from '../e2e/support/shell';
 
@@ -26,6 +26,30 @@ test.afterEach(async () => {
   await session?.stop();
   session = undefined;
 });
+
+// selectValue
+// Double-clicks a quoted value's token and returns once its text is really
+// selected, so a key pressed next replaces it. Monaco decides for itself what
+// a double click is: two presses it handles within 400 ms. On a busy runner
+// the second can arrive later, which leaves a caret inside the number and
+// nothing selected, however long one waits. So this double-clicks again, after
+// a wait that outlasts those 400 ms: sooner, Monaco would count a third click
+// and select the whole line.
+//   token — the token, quotes included; the selection must be narrower than it
+async function selectValue(page: Page, token: Locator): Promise<void> {
+  const width = (await token.boundingBox())?.width ?? 0;
+  const selected = () =>
+    page.locator('.selected-text').evaluateAll((parts) => parts.reduce((sum, part) => sum + part.getBoundingClientRect().width, 0));
+  await expect(async () => {
+    await token.dblclick();
+    await expect
+      .poll(async () => {
+        const w = await selected();
+        return w > 0 && w < width;
+      }, { timeout: 1_000 })
+      .toBe(true);
+  }).toPass({ timeout: 15_000 });
+}
 
 test('the production build: editing x on row0 moves it on the canvas in the next frame, with no test hooks', async ({ page }) => {
   session = await startDesign({ build: 'production' });
@@ -39,7 +63,7 @@ test('the production build: editing x on row0 moves it on the canvas in the next
 
   // Select row0's x value, "32", by double-clicking its token in the editor.
   const line = page.locator('.view-line', { hasText: 'name="row0"' });
-  await line.locator('span', { hasText: /^"32"$/ }).first().dblclick();
+  await selectValue(page, line.locator('span', { hasText: /^"32"$/ }).first());
   await nextFrames(page, 2);
   const before = await frameInfo(page);
   const pixelsBefore = await canvasPixels(page);
