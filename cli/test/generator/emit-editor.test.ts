@@ -34,7 +34,7 @@ import { EDITOR_ASSET_FUNCTION } from '../../src/core/generator/emit/editor-regi
 import { INIT_STEPS } from '../../src/core/generator/emit/screen-model.js';
 import { FLAG_COMPARISONS } from '../../src/core/schema/widget-node.js';
 import { cppValue } from '../../src/core/generator/emit/value.js';
-import { isDrawingElement, type ManifestRegistry } from '../../src/core/manifest/index.js';
+import { isDrawingElement, widestVariantOf, type ManifestRegistry } from '../../src/core/manifest/index.js';
 import { parseWidgetManifestFile } from '../../src/core/parser/index.js';
 import { loadProject } from '../../src/node/load-project.js';
 import { frameworkRegistry } from '../helpers/manifest-registry.js';
@@ -88,8 +88,10 @@ describe('the editor registry unit (WO11, [UD-4])', () => {
       } else if (manifest.declared.view !== undefined) {
         expect(unit, tag).not.toContain(`{"${tag}",`);
       } else {
-        expect(unit, tag).toContain(`::new (storage) ${tag}()`);
-        expect(unit, tag).toContain(`sizeof(${tag}), alignof(${tag})`);
+        // The editor builds the class with every setter, whatever the values.
+        const cls = widestVariantOf(manifest)?.className ?? tag;
+        expect(unit, tag).toContain(`::new (storage) ${cls}()`);
+        expect(unit, tag).toContain(`sizeof(${cls}), alignof(${cls})`);
       }
     }
   });

@@ -9,6 +9,7 @@
 
 #include "core/u8g2gl_obj.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 
 // --- <wd_zone_list>'s <view>, as members (design_spec §6.5) ---
 // The base class of the layout + C++ widget <wd_zone_list>: its class,
@@ -26,7 +27,7 @@ public:
      *        call it yourself.
      */
     void u8g2gl_attach_view(
-        u8g2gl_label* label_1,
+        u8g2gl_scroll_label* label_1,
         u8g2gl_label* label_2,
         u8g2gl_label* label_3,
         u8g2gl_label* label_4,
@@ -46,7 +47,7 @@ protected:
     // Null while the widget's constructor runs: never touch them there. Set
     // before any setter is called; on_view_ready() is the first hook at which
     // every element is also configured.
-    u8g2gl_label* label_1 = nullptr;  // <u8g2gl_label name="label_1">, line 15
+    u8g2gl_scroll_label* label_1 = nullptr;  // <u8g2gl_label name="label_1">, line 15
     u8g2gl_label* label_2 = nullptr;  // <u8g2gl_label name="label_2">, line 16
     u8g2gl_label* label_3 = nullptr;  // <u8g2gl_label name="label_3">, line 17
     u8g2gl_label* label_4 = nullptr;  // <u8g2gl_label name="label_4">, line 18

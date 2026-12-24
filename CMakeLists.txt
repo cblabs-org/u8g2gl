@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(u8g2gl VERSION 0.29.3 LANGUAGES CXX)
+project(u8g2gl VERSION 0.29.4 LANGUAGES CXX)
 
 # --- Runtime version agreement (§16, .agents/rules/03-versioning.md) ---
 # The runtime version is stated three times: here, for CMake packaging; in
@@ -57,6 +57,7 @@ set(U8G2GL_RUNTIME_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/u8g2gl_obj.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/binding/u8g2gl_rows.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/label/u8g2gl_label.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/label/u8g2gl_scroll_label.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/xbm/u8g2gl_xbm.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/glyph/u8g2gl_glyph.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/src/widgets/progress_bar/u8g2gl_progress_bar.cpp

@@ -9,11 +9,12 @@
 #include "../widgets/wd_ticker/wd_ticker.hpp"
 #include "core/u8g2gl_obj.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static wd_ticker ui_obj_ticker;  // 0  layout + C++ widget
 static u8g2gl_obj ui_obj_ticker_frame;  // 1  child of ui_obj_ticker
-static u8g2gl_label ui_obj_ticker_message;  // 2  child of ui_obj_ticker_frame
+static u8g2gl_scroll_label ui_obj_ticker_message;  // 2  child of ui_obj_ticker_frame
 static u8g2gl_label ui_obj_ticker_marker;  // 3  child of ui_obj_ticker
 
 // --- Handles: the named objects ui.hpp declares (§9.2) ---

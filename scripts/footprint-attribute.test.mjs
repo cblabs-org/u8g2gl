@@ -10,22 +10,25 @@
  *          map or a byte on the wrong line would mislead quietly; every rule
  *          that decides a line has a case here.
  * Description: Pure-function cases over planted map text and planted input
- *              sections: no toolchain, no build, no files. Covers the three
+ *              sections: no toolchain and no build; the one file read is the
+ *              label's manifest, for its second class. Covers the three
  *              shapes of a map entry (one line, wrapped, *fill*), the lines
  *              that carry no bytes, symbol extraction from section names,
- *              merged sections, classification by file and by symbol, the
- *              subject split, a whole build summing to its sections, and
- *              sorted JSON.
+ *              merged sections, a manifest's classes, classification by file
+ *              and by symbol, the subject split, a whole build summing to
+ *              its sections, and sorted JSON.
  *              Usage: node --test scripts/footprint-attribute.test.mjs
  */
 
 import { describe, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   attributeBuild,
   classifyInput,
   flashLine,
   isMergeable,
+  manifestClasses,
   parseMap,
   ramLine,
   sectionSymbol,
@@ -116,6 +119,28 @@ describe('isMergeable', () => {
     assert.ok(isMergeable('.srodata.cst8'));
     assert.ok(!isMergeable('.rodata._ZTV12u8g2gl_label'));
     assert.ok(!isMergeable('.text.strlen'));
+  });
+});
+
+describe('manifestClasses', () => {
+  const VARIANT = '<variant class="u8g2gl_scroll_label" when="long_mode" values="scroll" props="speed" />';
+
+  test('an element with one class is that class', () => {
+    assert.deepEqual(manifestClasses('u8g2gl_clock', '<widget name="u8g2gl_clock"><api /></widget>'), ['u8g2gl_clock']);
+  });
+
+  test('a <variant> adds its class, over any lines and in either quotes, but not from a comment', () => {
+    assert.deepEqual(manifestClasses('u8g2gl_label', `<api>${VARIANT}</api>`), ['u8g2gl_label', 'u8g2gl_scroll_label']);
+    assert.deepEqual(manifestClasses('a', "<variant when='m'\n         class='b' />"), ['a', 'b']);
+    assert.deepEqual(manifestClasses('u8g2gl_label', `<!-- ${VARIANT} -->`), ['u8g2gl_label']);
+  });
+
+  test("the scrolling label's code is on an element class line, not runtime core", () => {
+    const manifest = readFileSync(new URL('../src/widgets/label/u8g2gl_label.xml', import.meta.url), 'utf8');
+    const elements = new Set(manifestClasses('u8g2gl_label', manifest));
+    const input = { name: '.text.x', file: obj('src/widgets/label/u8g2gl_scroll_label.cpp') };
+    const { category, cls } = classifyInput(input, 'u8g2gl_scroll_label::tick(unsigned long)', elements);
+    assert.equal(flashLine(category, cls, false), 'element class: u8g2gl_scroll_label');
   });
 });
 

@@ -109,7 +109,7 @@ describe('the editor registry carries each buffer for the host to size', () => {
   it('leaves a class with no buffer ending at its counts, as before', async () => {
     const { editor } = await generated;
     const text = editor.find((file) => file.path === 'ui_editor_registry.cpp')!.content;
-    expect(text).toMatch(/sizeof\(u8g2gl_label\), alignof\(u8g2gl_label\), \d+, \d+, 0, 0\},/);
+    expect(text).toMatch(/sizeof\(u8g2gl_clock\), alignof\(u8g2gl_clock\), \d+, \d+, 0, 0\},/);
   });
 });
 

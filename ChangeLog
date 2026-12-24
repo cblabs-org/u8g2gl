@@ -98,6 +98,21 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-24	runtime v0.29.xx	U8G2GL
+  * 0.29.4: BREAKING for hand-written code that scrolls a u8g2gl_label:
+    it declares a u8g2gl_scroll_label instead, and includes
+    widgets/label/u8g2gl_scroll_label.h (or u8g2gl.h). u8g2gl_label now
+    only clips and shortens. The scroll label derives from it, in its
+    own unit, and has the two marquees, their three setters and
+    SCROLL_CYCLE, so a program with no scroll label links no scrolling
+    code. The scrolling modes are their own type, u8g2gl_scroll_mode_t:
+    set_long_mode(U8G2GL_LONG_SCROLL) on a plain label does not compile,
+    and the message names the fix. A label is 52 bytes on 32-bit, from
+    68; a scroll label is 68. Every pixel and time is as it was.
+    Flash falls by 1.6 to 1.9 KB in a design that scrolls nothing. One
+    with both kinds of label carries both classes: its flash can rise,
+    by at most 120 bytes in the reference builds, and its RAM falls
+    there by 112 to 208.
+    Built and tested against U8G2 2.36.18.
   * 0.29.3: Text is drawn where its box says, one row higher than before.
     A label exactly as tall as its font now shows every row; it used to
     lose the last one, the tails of g, j, p, q, y and the comma, because
@@ -239,6 +254,17 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-24	cli v0.47.xx	U8G2GL
+  * 0.47.7: <u8g2gl_label> compiles to u8g2gl_label unless its long_mode
+    is scroll or scroll_circular, or is passed through a widget's prop:
+    then it compiles to u8g2gl_scroll_label (runtime 0.29.4). Handles,
+    includes, the members and base of a layout + C++ widget and the
+    budget name the class chosen. On a label that does not scroll,
+    scroll_px_per_sec, initial_delay_ms and static_dwell_ms are unused
+    and no longer generated. The label's manifest declares the second
+    class with a <variant>, which only a framework manifest may have; no
+    schema change. The editor registry always builds the scroll label,
+    so long_mode still changes live. Every generated file's runtime
+    floor is 0.29.4.
   * 0.47.6: In the designer, a label dropped from the Palette is as tall
     as its font, not 8 pixels, so the default 10-pixel font shows whole.
     So is every framework element dropped with a font: the button, clock,

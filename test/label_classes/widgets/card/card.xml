@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Its label's long_mode is each instance's to say, so the label is written
+     without knowing it and must be the class that takes any. -->
+<widget name="card">
+    <api label="Card" category="Text" description="A label whose overflow each instance chooses.">
+        <prop name="mode" type="enum" values="clip,dots,scroll,scroll_circular" default="clip" help="The label's long_mode." />
+    </api>
+    <view>
+        <u8g2gl_label name="line" x="0" y="0" width="60" height="10" font="u8g2_font_6x10_tr"
+                      text="A card's only line" long_mode="$mode" />
+    </view>
+</widget>

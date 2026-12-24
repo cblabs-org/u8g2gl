@@ -11,6 +11,7 @@
 #include "draw/u8g2gl_draw.h"
 #include "widgets/clock/u8g2gl_clock.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static u8g2gl_label ui_obj_label_1;  // 0
@@ -30,7 +31,7 @@ static u8g2gl_label ui_obj_service_row_3_label_2;  // 13  child of ui_obj_servic
 static u8g2gl_label ui_obj_service_row_3_label_3;  // 14  child of ui_obj_service_row_3
 static u8g2gl_label ui_obj_service_row_3_label_4;  // 15  child of ui_obj_service_row_3
 static u8g2gl_label ui_obj_service_row_3_label_5;  // 16  child of ui_obj_service_row_3
-static u8g2gl_label ui_obj_label_6;  // 17
+static u8g2gl_scroll_label ui_obj_label_6;  // 17
 // "hline_1" is not here: no object required (§13.5)
 
 // --- Handles: the named objects ui.hpp declares (§9.2) ---
@@ -39,7 +40,7 @@ u8g2gl_clock& ui_main_clock_1 = ui_obj_clock_1;
 u8g2gl_obj& ui_main_service_row_1 = ui_obj_service_row_1;
 u8g2gl_obj& ui_main_service_row_2 = ui_obj_service_row_2;
 u8g2gl_obj& ui_main_service_row_3 = ui_obj_service_row_3;
-u8g2gl_label& ui_main_label_6 = ui_obj_label_6;
+u8g2gl_scroll_label& ui_main_label_6 = ui_obj_label_6;
 
 // --- Object and parent tables (§13.3) ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],

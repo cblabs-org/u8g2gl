@@ -94,6 +94,7 @@ extern const uint8_t* const ui_font_u8g2_font_6x10_tr;
 class u8g2gl_button;
 class u8g2gl_label;
 class u8g2gl_progress_bar;
+class u8g2gl_scroll_label;
 class u8g2gl_switch;
 
 // --- Screens (§13.7) ---
@@ -108,7 +109,7 @@ extern u8g2gl_screen ui_screen_about;
 // Its named objects (§9.2), each bound to its static in ui_screen_about.cpp:
 extern u8g2gl_label& ui_about_label_7;
 extern u8g2gl_label& ui_about_label_8;
-extern u8g2gl_label& ui_about_label_9;
+extern u8g2gl_scroll_label& ui_about_label_9;
 extern u8g2gl_button& ui_about_button_5;
 
 // screen 'brightness'

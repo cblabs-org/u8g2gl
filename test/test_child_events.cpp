@@ -48,6 +48,8 @@
 #include "core/u8g2gl_core.h"
 #include "input/u8g2gl_input.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
+#include "label_modes.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
 #include "widgets/switch/u8g2gl_switch.h"
 
@@ -398,7 +400,7 @@ TEST_F(ChildEvents, LeavingAScreenOffersFocusLost) {
 // A listener with a label inside it, in scope for the whole test.
 struct label_tree {
     listener root;
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     std::array<u8g2gl_obj*, 2> objs{{&root, &label}};
     std::array<uint8_t, 2> parents{{U8G2GL_NO_PARENT, 0}};
     u8g2gl_event_scope scope{objs.data(), parents.data(), 2};
@@ -524,7 +526,7 @@ TEST_F(ChildEvents, NewTextRestartsTheCountFromTheInitialDelay) {
 }
 
 TEST_F(ChildEvents, AHandlerThatSetsTheNextTextRestartsTheLabel) {
-    static u8g2gl_label* s_label = nullptr;
+    static u8g2gl_scroll_label* s_label = nullptr;
     label_tree t;
     s_label = &t.label;
     t.root.on_heard = [](u8g2gl_obj* /*source*/, u8g2gl_trigger_t event) {
@@ -564,12 +566,11 @@ TEST_F(ChildEvents, ClipAndDotsNeverOfferScrollCycle) {
 // --- The label: OVERFLOW_CHANGED ---
 
 TEST_F(ChildEvents, OverflowChangedInEveryLongModeWhenTheTextStartsAndStopsOverflowing) {
-    for (u8g2gl_long_mode_t mode :
-         {U8G2GL_LONG_CLIP, U8G2GL_LONG_DOTS, U8G2GL_LONG_SCROLL, U8G2GL_LONG_SCROLL_CIRCULAR}) {
+    for (const int mode : kEveryLongMode) {
         label_tree t;
         U8G2 display;
         t.label.set_coords(0, 0, 50, 10);
-        t.label.set_long_mode(mode);
+        set_any_long_mode(t.label, mode);
 
         display.utf8_width_val = 20;
         t.label.set_text("fits");
@@ -607,13 +608,12 @@ TEST_F(ChildEvents, EmptyingAnOverflowingTextOffersOverflowChanged) {
 // --- The label: refresh_text() on a buffer rewritten in place ---
 
 TEST_F(ChildEvents, RefreshTextOffersOverflowChangedWhenARewrittenBufferFlipsOverflow) {
-    for (u8g2gl_long_mode_t mode :
-         {U8G2GL_LONG_CLIP, U8G2GL_LONG_DOTS, U8G2GL_LONG_SCROLL, U8G2GL_LONG_SCROLL_CIRCULAR}) {
+    for (const int mode : kEveryLongMode) {
         label_tree t;
         U8G2 display;
         char buffer[32] = "fits";
         t.label.set_coords(0, 0, 50, 10);
-        t.label.set_long_mode(mode);
+        set_any_long_mode(t.label, mode);
         display.utf8_width_val = 20;
         t.label.set_text(buffer);
         t.label.render(display);
@@ -882,7 +882,7 @@ void render_label(U8G2& display) { g_tick_label->render(display); }
 
 TEST_F(ChildEvents, UiHandlerDeliversEventsFromTheTickAndTheRender) {
     listener root;
-    u8g2gl_label label;
+    u8g2gl_scroll_label label;
     std::array<u8g2gl_obj*, 2> objs{{&root, &label}};
     std::array<uint8_t, 2> parents{{U8G2GL_NO_PARENT, 0}};
     u8g2gl_screen screen{};

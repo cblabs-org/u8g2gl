@@ -8,17 +8,18 @@
 
 #include "widgets/button/u8g2gl_button.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---
 static u8g2gl_label ui_obj_label_7;  // 0
 static u8g2gl_label ui_obj_label_8;  // 1
-static u8g2gl_label ui_obj_label_9;  // 2
+static u8g2gl_scroll_label ui_obj_label_9;  // 2
 static u8g2gl_button ui_obj_button_5;  // 3
 
 // --- Handles: the named objects ui.hpp declares (§9.2) ---
 u8g2gl_label& ui_about_label_7 = ui_obj_label_7;
 u8g2gl_label& ui_about_label_8 = ui_obj_label_8;
-u8g2gl_label& ui_about_label_9 = ui_obj_label_9;
+u8g2gl_scroll_label& ui_about_label_9 = ui_obj_label_9;
 u8g2gl_button& ui_about_button_5 = ui_obj_button_5;
 
 // --- Object and parent tables (§13.3) ---

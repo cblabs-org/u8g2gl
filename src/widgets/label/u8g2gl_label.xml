@@ -21,20 +21,25 @@
                 as fit, then an ellipsis, aligned as fitting text is; scroll and
                 scroll_circular marquee the text. Labels are single-line, so there is no wrap." />
     <prop name="scroll_px_per_sec" type="int" setter="set_scroll_px_per_sec" default="25"
-          help="Marquee scroll speed in pixels per second. Used only when
-                long_mode is scroll or scroll_circular." />
+          help="Marquee scroll speed in pixels per second. Unused, and not
+                generated, unless long_mode is scroll or scroll_circular." />
     <prop name="initial_delay_ms" type="int" setter="set_initial_delay_ms" default="3000"
           help="Initial pause delay in milliseconds before scrolling starts.
-                Used only when long_mode is scroll or scroll_circular." />
+                Unused, and not generated, unless long_mode is scroll or
+                scroll_circular." />
     <prop name="static_dwell_ms" type="int" setter="set_static_dwell_ms" default="5000"
           help="Dwell duration in milliseconds for text that fits within
-                bounds before signalling completion. Used only when
-                long_mode is scroll or scroll_circular." />
+                bounds before signalling completion. Unused, and not generated,
+                unless long_mode is scroll or scroll_circular." />
     <bind name="bind_text" type="string" setter="bind_text"
           fmt="bind_text_fmt" help="Sets the text shown to a string subject's value, as it is." />
     <bind name="bind_text" type="int" setter="bind_text"
           fmt="bind_text_fmt" help="Sets the text shown to an int subject's value, formatted by bind_text_fmt, or %d without one." />
     <event name="scroll_cycle" help="A scroll completed a cycle: scroll_circular text wrapped round, scroll text is back at its start, or text that fits ended a static_dwell_ms." />
     <event name="overflow_changed" help="Its text started or stopped being wider than its box, in any long_mode." />
+    <!-- The class a label compiles to when it scrolls, so a design with none
+         links no scrolling code. Its header is beside this file. -->
+    <variant class="u8g2gl_scroll_label" when="long_mode" values="scroll,scroll_circular"
+             props="scroll_px_per_sec,initial_delay_ms,static_dwell_ms" />
   </api>
 </widget>

@@ -94,6 +94,7 @@ extern const uint8_t ui_image_icon_wifi[];
 class u8g2gl_clock;
 class u8g2gl_label;
 class u8g2gl_obj;
+class u8g2gl_scroll_label;
 class u8g2gl_xbm;
 
 // --- Screens (§13.7) ---
@@ -113,7 +114,7 @@ extern u8g2gl_label& ui_home_lvl_b;
 extern u8g2gl_label& ui_home_lvl_c;
 extern u8g2gl_clock& ui_home_clock;
 extern u8g2gl_xbm& ui_home_wifi;
-extern u8g2gl_label& ui_home_scroller;
+extern u8g2gl_scroll_label& ui_home_scroller;
 
 // --- Project (§13.7) ---
 // init is ordered: construct, set properties, apply styles, then register

@@ -137,6 +137,7 @@ extern const uint8_t* const ui_font_u8g2_font_6x10_tr;
 class u8g2gl_clock;
 class u8g2gl_label;
 class u8g2gl_obj;
+class u8g2gl_scroll_label;
 
 // --- Screens (§13.7) ---
 
@@ -153,7 +154,7 @@ extern u8g2gl_clock& ui_main_clock_1;
 extern u8g2gl_obj& ui_main_service_row_1;
 extern u8g2gl_obj& ui_main_service_row_2;
 extern u8g2gl_obj& ui_main_service_row_3;
-extern u8g2gl_label& ui_main_label_6;
+extern u8g2gl_scroll_label& ui_main_label_6;
 
 // --- Project (§13.7) ---
 // init is ordered: construct, set properties, apply styles, then register

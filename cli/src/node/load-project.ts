@@ -54,6 +54,7 @@ import {
   parseWidgetManifestFile,
   staticChildNamesOf,
   tokenizeXml,
+  type ManifestParseOptions,
   type RawXmlElement,
 } from '../core/parser/index.js';
 import type { ProjectModel } from '../core/generator/index.js';
@@ -199,6 +200,8 @@ export function loadProject(targetPath: string, options?: LoadProjectOptions): L
   // The framework manifests are parsed first: a screen's parse needs every
   // manifest's `<element>` names (Step 1), and the registry needs them (Step 3).
   const framework = parseFrameworkManifests(bundle);
+  const frameworkNames = new Set(framework.manifests.map((manifest) => manifest.name));
+  const widgetOptions: ManifestParseOptions = { mayDeclareVariants: (name) => frameworkNames.has(name) };
 
   if (statSync(targetPath).isDirectory()) {
     // --- Step 1a: A directory — the standard project layout ---
@@ -227,7 +230,7 @@ export function loadProject(targetPath: string, options?: LoadProjectOptions): L
     // element (§6.5). Their diagnostics still follow the screens', as before.
     const widgetDiagnostics: Diagnostic[] = [];
     for (const widget of files.widgetManifestXmls) {
-      const widRes = parseWidgetManifestFile(widget.content, widget.filename);
+      const widRes = parseWidgetManifestFile(widget.content, widget.filename, widgetOptions);
       widgetDiagnostics.push(...widRes.diagnostics);
       if (widRes.value) {
         projectManifests.push(widRes.value);
@@ -273,7 +276,7 @@ export function loadProject(targetPath: string, options?: LoadProjectOptions): L
       // here (rather than silently matching nothing) lets
       // parseWidgetManifestFile raise its named [D-18] migration diagnostic
       // the same way the directory-mode path does.
-      const res = parseWidgetManifestFile(xml, label);
+      const res = parseWidgetManifestFile(xml, label, widgetOptions);
       loadDiagnostics.push(...res.diagnostics);
       const frameworkPath = bundledFrameworkPath(targetPath, bundle);
       if (res.value && frameworkPath !== undefined) {

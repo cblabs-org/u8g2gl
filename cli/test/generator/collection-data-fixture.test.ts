@@ -95,7 +95,7 @@ describe('the fill entry in the editor registry (§9.2)', () => {
   it('points a class at its fill entries, and a class with none at nullptr', async () => {
     const text = await registry();
     expect(text).toMatch(/ui_editor_wd_train_formation_data,\n\s+sizeof\(wd_train_formation\), alignof\(wd_train_formation\), \d+, \d+, 0, 1\},/);
-    expect(text).toMatch(/nullptr,\n\s+nullptr,\n\s+sizeof\(u8g2gl_label\), alignof\(u8g2gl_label\), \d+, \d+, 0, 0\},/);
+    expect(text).toMatch(/nullptr,\n\s+nullptr,\n\s+sizeof\(u8g2gl_clock\), alignof\(u8g2gl_clock\), \d+, \d+, 0, 0\},/);
   });
 
   it('reads no asset type when a project declares no fonts or images, so the unit builds warning-free', async () => {

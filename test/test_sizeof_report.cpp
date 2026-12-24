@@ -15,15 +15,15 @@
  *          reader assume the two are the same. §1.3 forbids a figure the
  *          measurement cannot substantiate.
  *
- * Description: Prints sizeof for u8g2gl_obj, the 8 concrete widgets (label,
- *              xbm, glyph, progress_bar, clock, switch, button, log), and the two
- *              host-declared timing objects (u8g2gl_timer, u8g2gl_wall_clock,
+ * Description: Prints sizeof for u8g2gl_obj, the 9 concrete widget classes
+ *              (label, scroll_label, xbm, glyph, progress_bar, clock, switch,
+ *              button, log), and the two host-declared timing objects
+ *              (u8g2gl_timer, u8g2gl_wall_clock,
  *              §11.1), and u8g2gl_rows, the view a collection widget holds per
  *              `<data>` (§9.2), and asserts upper bounds that hold on any
  *              supported pointer width.
- *              u8g2gl_scrolling_label was absorbed into u8g2gl_label as
- *              long_mode="scroll" (PR-3R WO2, [D-19]) and no longer exists as
- *              a separate type.
+ *              u8g2gl_label and u8g2gl_scroll_label are one element, two
+ *              classes: the still one is what most designs pay for.
  *              A second test measures the 32-bit target width; it runs only in a
  *              build whose pointers are 4 bytes, and skips with an explanation
  *              otherwise, so an unmeasured width is visible as a skip rather than
@@ -41,6 +41,7 @@
 
 #include "core/u8g2gl_obj.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
 #include "widgets/log/u8g2gl_log.h"
 #include "widgets/xbm/u8g2gl_xbm.h"
 #include "widgets/glyph/u8g2gl_glyph.h"
@@ -80,6 +81,7 @@ void report_all_sizes() {
 
     U8G2GL_REPORT_SIZE(u8g2gl_obj);
     U8G2GL_REPORT_SIZE(u8g2gl_label);
+    U8G2GL_REPORT_SIZE(u8g2gl_scroll_label);
     U8G2GL_REPORT_SIZE(u8g2gl_xbm);
     U8G2GL_REPORT_SIZE(u8g2gl_glyph);
     U8G2GL_REPORT_SIZE(u8g2gl_progress_bar);
@@ -103,11 +105,10 @@ TEST(SizeOfReport, AllWidgets) {
     report_all_sizes();
 
     // --- Ceilings for the widest supported pointer width (64-bit) ---
-    // The label's rose from 80 with focus (§10, §12): the base object gained
-    // one pointer, its base style, and every element inherits it. The other
-    // ceilings already had the room.
+    // A scrolling label costs 16 bytes over a still one.
     EXPECT_LE(sizeof(u8g2gl_obj), 64u);
-    EXPECT_LE(sizeof(u8g2gl_label), 88u);
+    EXPECT_LE(sizeof(u8g2gl_label), 72u);
+    EXPECT_LE(sizeof(u8g2gl_scroll_label), 88u);
     EXPECT_LE(sizeof(u8g2gl_xbm), 80u);
     EXPECT_LE(sizeof(u8g2gl_glyph), 72u);
     EXPECT_LE(sizeof(u8g2gl_progress_bar), 88u);
@@ -133,7 +134,8 @@ TEST(SizeOfReport, AllWidgets) {
     // byte added later is caught here rather than hidden under a ceiling.
     if (kPointerBits == 64) {
         EXPECT_EQ(sizeof(u8g2gl_obj), 56u);
-        EXPECT_EQ(sizeof(u8g2gl_label), 88u);
+        EXPECT_EQ(sizeof(u8g2gl_label), 72u);
+        EXPECT_EQ(sizeof(u8g2gl_scroll_label), 88u);
         EXPECT_EQ(sizeof(u8g2gl_xbm), 64u);
         EXPECT_EQ(sizeof(u8g2gl_glyph), 72u);
         EXPECT_EQ(sizeof(u8g2gl_progress_bar), 72u);
@@ -168,7 +170,8 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     // from the first real 32-bit run; the printed table above is that run's
     // evidence.
     EXPECT_LE(sizeof(u8g2gl_obj), 64u);
-    EXPECT_LE(sizeof(u8g2gl_label), 88u);
+    EXPECT_LE(sizeof(u8g2gl_label), 72u);
+    EXPECT_LE(sizeof(u8g2gl_scroll_label), 88u);
     EXPECT_LE(sizeof(u8g2gl_xbm), 80u);
     EXPECT_LE(sizeof(u8g2gl_glyph), 72u);
     EXPECT_LE(sizeof(u8g2gl_progress_bar), 88u);
@@ -184,7 +187,8 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     // whose 56 bytes had no padding to spare and whose report state lives in
     // its repacked flag word.
     EXPECT_EQ(sizeof(u8g2gl_obj), 40u);
-    EXPECT_EQ(sizeof(u8g2gl_label), 68u);
+    EXPECT_EQ(sizeof(u8g2gl_label), 52u);
+    EXPECT_EQ(sizeof(u8g2gl_scroll_label), 68u);
     EXPECT_EQ(sizeof(u8g2gl_xbm), 44u);
     EXPECT_EQ(sizeof(u8g2gl_glyph), 52u);
     EXPECT_EQ(sizeof(u8g2gl_progress_bar), 56u);

@@ -197,7 +197,7 @@ describe('§13.12 — the worked example generates as the spec prints it', () =>
     const declarations = unit.split('\n').filter((line) => line.startsWith('static u8g2gl_') && line.includes(';'));
     expect(declarations.map((line) => line.replace(/;.*$/, ';'))).toEqual([
       'static u8g2gl_obj ui_obj_bar;',
-      'static u8g2gl_label ui_obj_bar_location;',
+      'static u8g2gl_scroll_label ui_obj_bar_location;',
       'static u8g2gl_xbm ui_obj_bar_wifi_icon;',
       'static u8g2gl_clock ui_obj_bar_clock;',
       'static u8g2gl_label ui_obj_msg;',

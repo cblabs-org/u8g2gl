@@ -126,3 +126,31 @@ through `bind_text`; `bind_text_int` was manifest vocabulary the spec never had.
 
 The text above is left as written: it records what was true when the decision was
 taken.
+
+## Amendment — 2026-12-24, M-2 WO1: one tag, two classes
+
+**The element is unchanged; its C++ is now two classes.** `<u8g2gl_label>`
+compiles to `u8g2gl_label`, or to `u8g2gl_scroll_label`, derived from it, when
+it scrolls or when its `long_mode` is not known at generation. The owner
+approved this with M-2, "pay for use", whose measurements showed what this
+record had not costed: the scrolling code is linked into every firmware with a
+label, whether or not one scrolls, on top of the 16 bytes per label.
+
+It is what "Rejected: one tag, two classes" above turned down. Each reason, and
+what answers it now:
+
+1. *It relocates the duplication into C++.* The scrolling class derives from the
+   plain one and shares its measuring and drawing through three virtual hooks.
+   Nothing is copied.
+2. *`extends` stops being determinate.* It is determinate by the same rule as a
+   label: a layout + C++ widget's generated base is the scrolling class when any
+   instance needs it. A C++-only widget's author names the class it derives from,
+   as before.
+3. *[D-17] cannot express it.* It can: the label's manifest declares the class,
+   the values that need it and the props only it has, in a `<variant>`, and the
+   generator reads that and knows no element by name. A project manifest may not
+   declare one, so no schema changes.
+
+A label that does not scroll is 52 bytes on a 32-bit target, from 68; one that
+does is still 68. The text above is left as written: it records what was true
+when the decision was taken.

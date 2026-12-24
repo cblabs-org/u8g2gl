@@ -127,6 +127,9 @@ export function projectStaticChildNames(texts: ReadonlyMap<string, string>): Sta
 /** The framework manifests never change during a session: parsed once. */
 const FRAMEWORK = parseFrameworkManifests(FRAMEWORK_MANIFESTS);
 
+/** Their names, which a project manifest may not take. */
+const FRAMEWORK_NAMES: ReadonlySet<string> = new Set(FRAMEWORK.manifests.map((manifest) => manifest.name));
+
 /** The parses, keyed by path and text, and the model they last made. */
 export class ProjectModelCache {
   private readonly parses = new Map<string, CachedParse<unknown>>();
@@ -178,7 +181,11 @@ export class ProjectModelCache {
       } else if (kind === 'screen') {
         screenPaths.push(path);
       } else {
-        const result = this.parse(path, text, () => parseWidgetManifestFile(text, path, { missingNamePolicy: 'generate' }));
+        const result = this.parse(path, text, () => parseWidgetManifestFile(text, path, {
+          missingNamePolicy: 'generate',
+          // A copy of a framework manifest is refused for shadowing it, not for its <variant>.
+          mayDeclareVariants: (name) => FRAMEWORK_NAMES.has(name),
+        }));
         diagnosticsByPath.set(path, result.diagnostics);
         if (result.value !== undefined) manifests.push(result.value);
       }

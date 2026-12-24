@@ -78,9 +78,20 @@
  * - emitEditorRegistryUnit(): Emit `ui_editor_registry.cpp`
  */
 
-import { BINDING_FLAGS, isDrawingElement, isHybrid, viewMembers, type EffectiveManifest, type ManifestRegistry } from '../../manifest/index.js';
+import {
+  BINDING_FLAGS,
+  handWrittenVariantOf,
+  isDrawingElement,
+  isHybrid,
+  variantOf,
+  viewMembers,
+  widestVariantOf,
+  type EffectiveManifest,
+  type ManifestRegistry,
+} from '../../manifest/index.js';
 import { COLOR_VALUES } from '../../schema/globals.js';
 import {
+  type ClassVariant,
   bufferFactorsOf,
   dataCountOf,
   type BindDef,
@@ -213,21 +224,32 @@ function indent(lines: readonly string[], depth: number): string[] {
 // `obj.<setter>(<cppValue>)` line makes, with the argument read from the host's
 // value — or, for an enum or colour, one branch per value, each spelled by
 // cppValue() exactly as the firmware spells that value.
-//   cls  — the C++ class the object is
-//   prop — the setter prop
-function setterThunk(cls: string, prop: PropDef): string[] {
+//   cls     — the C++ class the object is
+//   prop    — the setter prop
+//   perhaps — a variant the class may or may not derive from, its author having
+//             chosen the base in C++. A value or prop only that variant has is
+//             set through u8g2gl_editor_call_if_a(), which refuses it for a
+//             class derived from the plain one instead of failing the build.
+function setterThunk(cls: string, prop: PropDef, perhaps?: ClassVariant): string[] {
   const setter = prop.setter ?? '';
   const head = '[](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {';
   if (isMatched(prop)) {
-    const branches = valuesOf(prop).map(
-      (value) =>
-        `if (u8g2gl_editor_is(value, ${cppStringLiteral(value)})) { self->${setter}(${cppValue(prop, value)}); return true; }`,
-    );
+    const branches = valuesOf(prop).map((value) => {
+      const call =
+        perhaps?.when === prop.name && perhaps.values.includes(value)
+          ? `return u8g2gl_editor_call_if_a<${perhaps.className}>(self, [](auto* s) { s->${setter}(${cppValue(prop, value)}); });`
+          : `self->${setter}(${cppValue(prop, value)}); return true;`;
+      return `if (u8g2gl_editor_is(value, ${cppStringLiteral(value)})) { ${call} }`;
+    });
     return [head, ...indent([`${cls}* self = static_cast<${cls}*>(obj);`, ...branches, 'return false;'], 1), '}'];
   }
   const read = RUNTIME_READS[prop.type];
   if (read === undefined) {
     throw new Error(`No run-time read for prop type '${prop.type}'; the caller must skip it.`);
+  }
+  if (perhaps?.props.includes(prop.name) === true) {
+    const call = `[&value](auto* s) { s->${setter}(${read.read('value')}); }`;
+    return [head, ...indent([`return u8g2gl_editor_call_if_a<${perhaps.className}>(static_cast<${cls}*>(obj), ${call});`], 1), '}'];
   }
   return [head, ...indent([`static_cast<${cls}*>(obj)->${setter}(${read.read('value')});`, 'return true;'], 1), '}'];
 }
@@ -508,7 +530,7 @@ function dataTables(tag: string, cls: string, blocks: readonly WidgetData[], pro
 interface ClassEntry {
   readonly lines: string[];
   readonly initialiser: string[];
-  readonly include: string;
+  readonly includes: readonly string[];
 }
 
 // classEntry
@@ -517,8 +539,14 @@ interface ClassEntry {
 //   manifests — the registry, for its members' classes
 //   outputDir — the directory the unit is written to, for its include
 function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry, outputDir: string): ClassEntry {
-  const cls = classOf(manifest).name;
-  const include = classInclude(manifest, outputDir);
+  // An element with more than one class is always built as the one with every
+  // setter, so the designer can set any value without a rebuild; its entry
+  // keeps the tag, which is what a scene names.
+  const variant = widestVariantOf(manifest);
+  const cls = classOf(manifest, variant).name;
+  const include = classInclude(manifest, outputDir, variant);
+  const perhaps = handWrittenVariantOf(manifest, manifests);
+  const includes = [include, ...(perhaps === undefined ? [] : [classInclude(perhaps.source, outputDir, perhaps.variant)])];
   const tag = manifest.name;
   const lines: string[] = [section(`${tag}: class (${manifest.origin}${manifest.chain.length > 1 ? `, extends ${manifest.chain.slice(1).join(' → ')}` : ''})`)];
 
@@ -537,7 +565,7 @@ function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry, ou
       continue;
     }
     properties.push(`// ${prop.name} (${prop.type})`, `{${cppStringLiteral(prop.name)},`);
-    properties.push(...indent([...setterThunk(cls, prop).map((line, i, all) => (i === all.length - 1 ? `${line},` : line))], 1));
+    properties.push(...indent([...setterThunk(cls, prop, perhaps?.variant).map((line, i, all) => (i === all.length - 1 ? `${line},` : line))], 1));
     properties.push(`    ${editorTypeEnumerator(prop.type)}},`);
   }
   const propertyTable = `ui_editor_${tag}_properties`;
@@ -599,7 +627,7 @@ function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry, ou
     `    ${data.length > 0 ? `ui_editor_${tag}_data` : 'nullptr'},`,
     ...classTail(counts, view?.initialiser, buffers.length > 0 ? `ui_editor_${tag}_buffers` : undefined, buffers.length),
   ];
-  return { lines, initialiser, include };
+  return { lines, initialiser, includes };
 }
 
 // classTail
@@ -674,7 +702,12 @@ function viewEntry(manifest: EffectiveManifest, cls: string, manifests: Manifest
     if (memberManifest === undefined) {
       throw new Error(`<${member.tag}> '${member.name}' has no manifest; viewMembers() lists only known tags.`);
     }
-    return { name: member.name, cls: classOf(memberManifest).name };
+    // The entry's name for the class, and the generated base's parameter type.
+    return {
+      name: member.name,
+      entry: classOf(memberManifest).name,
+      cls: classOf(memberManifest, variantOf(memberManifest, member.written)).name,
+    };
   });
   const table = `ui_editor_${tag}_view_members`;
   const lines =
@@ -683,7 +716,7 @@ function viewEntry(manifest: EffectiveManifest, cls: string, manifests: Manifest
       : [
           `// <${tag}>'s <view>, as members: the class of each, in u8g2gl_attach_view()'s order.`,
           `static const char* const ${table}[] = {`,
-          ...members.map((member) => `    ${cppStringLiteral(member.cls)},  // ${member.name}`),
+          ...members.map((member) => `    ${cppStringLiteral(member.entry)},  // ${member.name}`),
           '};',
         ];
   const args = members.map((member, index) => `static_cast<${member.cls}*>(members[${index}])`);
@@ -910,7 +943,7 @@ export function emitEditorRegistryUnit(input: EditorRegistryInput): EmittedUnit 
   // --- Step 3: Lay the unit out ---
   const includes = [
     '#include "editor/u8g2gl_editor.h"',
-    ...classes.map((entry) => entry.include),
+    ...classes.flatMap((entry) => entry.includes),
     ...(drawings.length > 0 ? ['#include "draw/u8g2gl_draw.h"'] : []),
   ];
   const lines: string[] = [

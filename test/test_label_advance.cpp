@@ -33,6 +33,8 @@
 
 #include "core/u8g2gl_core.h"
 #include "widgets/label/u8g2gl_label.h"
+#include "widgets/label/u8g2gl_scroll_label.h"
+#include "label_modes.h"
 #include "core/u8g2gl_tree.h"
 
 namespace {
@@ -312,18 +314,19 @@ TEST(LabelAdvancePixels, ACentredTextsLitPixelsAreCentredWhateverItsFirstGlyphsB
     ASSERT_GT(ink_start(real, "1"), 0) << "'1' must have a left bearing";
     for (int16_t box_w : {int16_t{16}, int16_t{17}, int16_t{30}, int16_t{31}}) {
         for (const char* text : {"1", "11", "1 min", "min", "1..."}) {
-            for (u8g2gl_long_mode_t mode : {U8G2GL_LONG_CLIP, U8G2GL_LONG_DOTS, U8G2GL_LONG_SCROLL}) {
+            for (const int mode : {int{U8G2GL_LONG_CLIP}, int{U8G2GL_LONG_DOTS}, int{U8G2GL_LONG_SCROLL}}) {
                 if (drawn_width(real, text) > box_w) {
                     continue;
                 }
-                u8g2gl_label label;
-                a_label(label, text, box_w, U8G2GL_ALIGN_CENTER, mode);
+                u8g2gl_scroll_label label;
+                a_label(label, text, box_w, U8G2GL_ALIGN_CENTER, U8G2GL_LONG_CLIP);
+                set_any_long_mode(label, mode);
                 const frame_t drawn = render_label(real, label);
                 const int left = first_lit_column(drawn) - kX;
                 const int right = (kX + box_w - 1) - last_lit_column(drawn);
                 EXPECT_GE(left, 0) << text << " in " << box_w;
                 EXPECT_TRUE(right == left || right == left + 1)
-                    << text << " in " << box_w << ", mode " << static_cast<int>(mode) << ": left margin " << left
+                    << text << " in " << box_w << ", mode " << mode << ": left margin " << left
                     << ", right " << right;
             }
         }

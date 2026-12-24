@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A layout + C++ widget extending the label. Its one instance scrolls, so
+     its generated base is a u8g2gl_scroll_label. -->
+<widget name="wd_news" extends="u8g2gl_label">
+    <api label="News" category="Text" description="A headline that scrolls, over a rule." />
+    <view>
+        <u8g2gl_hline name="rule" x="0" y="9" width="60" />
+    </view>
+</widget>

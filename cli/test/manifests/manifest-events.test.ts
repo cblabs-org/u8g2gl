@@ -100,6 +100,13 @@ describe('manifest <event> declarations against the runtime (§6.5)', () => {
       const own = (registry.get(tag)?.declared.api.events ?? []).map((event) => event.name).sort();
       declared.set(tag, own);
     }
+    // An element's events are those of every class it compiles to.
+    for (const tag of registry.tags) {
+      for (const { className } of registry.get(tag)?.declared.api.variants ?? []) {
+        fired.set(tag, new Set([...(fired.get(tag) ?? []), ...(fired.get(className) ?? [])]));
+        fired.delete(className);
+      }
+    }
     for (const [tag, own] of declared) {
       expect(own, `<${tag}>'s manifest`).toEqual([...(fired.get(tag) ?? [])].sort());
     }
