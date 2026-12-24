@@ -183,10 +183,11 @@ struct u8g2gl_binding_slot {
  * bindings it makes, on every toolchain, without a build flag.
  *
  * **There is no pool until one is set.** The runtime reserves none of its own,
- * so until this is called every bind_*() returns false and changes nothing (in
- * a debug build, one without NDEBUG, it stops with a message instead). Code
- * that binds by hand, with no ui_init(), sets one first;
- * U8G2GL_SET_BINDING_POOL() does it in one line.
+ * so until this is called every bind_*() returns false and changes nothing.
+ * **By default that false is the only sign, so check it.** Building the library
+ * with U8G2GL_DEBUG defined (u8g2gl_config.h) makes such a bind stop with a
+ * message instead. Code that binds by hand, with no ui_init(), sets a pool
+ * first; U8G2GL_SET_BINDING_POOL() does it in one line.
  *
  * **Call it before any binding.** A binding's slot is registered with its
  * subject by address, so a pool cannot be swapped under a live binding. A call

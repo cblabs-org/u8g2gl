@@ -452,35 +452,34 @@ target_compile_options(test_binding_pool PRIVATE
 
 u8g2gl_discover_tests(test_binding_pool)
 
-# The same tests against a runtime compiled with NDEBUG. In a debug build a
-# bind with no pool stops with a message, so only a release build can show that
-# it returns false and changes nothing; this one shows it in every run.
-add_library(u8g2gl_ndebug STATIC ${U8G2GL_RUNTIME_SOURCES})
-target_include_directories(u8g2gl_ndebug PUBLIC
+# The same tests against a runtime compiled with U8G2GL_DEBUG, where a bind with
+# no pool stops with a message instead of returning false.
+add_library(u8g2gl_debug STATIC ${U8G2GL_RUNTIME_SOURCES})
+target_include_directories(u8g2gl_debug PUBLIC
     ${PROJECT_SOURCE_DIR}/src
     ${CMAKE_CURRENT_SOURCE_DIR}/stubs
 )
-target_compile_definitions(u8g2gl_ndebug PUBLIC NDEBUG)
-target_compile_options(u8g2gl_ndebug PRIVATE
+target_compile_definitions(u8g2gl_debug PUBLIC U8G2GL_DEBUG)
+target_compile_options(u8g2gl_debug PRIVATE
     -Wall -Wextra -Wpedantic
 )
 
-add_executable(test_binding_pool_release
+add_executable(test_binding_pool_debug
     test_binding_pool.cpp
 )
 
-target_link_libraries(test_binding_pool_release PRIVATE
-    u8g2gl_ndebug
+target_link_libraries(test_binding_pool_debug PRIVATE
+    u8g2gl_debug
     GTest::gtest_main
 )
 
-target_compile_options(test_binding_pool_release PRIVATE
+target_compile_options(test_binding_pool_debug PRIVATE
     -Wall -Wextra -Wpedantic
 )
 
 # ctest names tests by suite, so the two programs' tests need telling apart.
-gtest_discover_tests(test_binding_pool_release
-    TEST_SUFFIX .release
+gtest_discover_tests(test_binding_pool_debug
+    TEST_SUFFIX .debug
     DISCOVERY_TIMEOUT ${U8G2GL_GTEST_DISCOVERY_TIMEOUT}
 )
 

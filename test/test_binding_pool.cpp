@@ -13,7 +13,7 @@
  *          with u8g2gl_set_binding_pool(), and code that binds by hand does it
  *          in a line with U8G2GL_SET_BINDING_POOL(). These tests hold the
  *          runtime to that contract: a bind with no pool is refused and changes
- *          nothing, says why in a debug build, and is safe during static
+ *          nothing, says why under U8G2GL_DEBUG, and is safe during static
  *          initialisation; a set pool grants its count and per-object cap; and
  *          every refusal the header documents holds, each of which would
  *          otherwise let a binding land in a pool that can be swapped out from
@@ -25,11 +25,10 @@
  *              destroys its objects and returns to having none before it ends
  *              (leave_no_pool()).
  *
- *              The message for a bind with no pool is an assert, as a subject's
- *              observer overflow is, so a bind with no pool is a death test in a
- *              debug build and a plain return-value check under NDEBUG. ctest
- *              runs whichever the build is; test_binding_pool_release compiles
- *              the runtime with NDEBUG, so the refusal is checked in every run.
+ *              Built twice, so every run of ctest checks both behaviours: by
+ *              default a bind with no pool returns false, a plain check; in
+ *              test_binding_pool_debug, whose runtime is compiled with
+ *              U8G2GL_DEBUG, it stops with a message, a death test.
  */
 #include <gtest/gtest.h>
 
@@ -67,11 +66,12 @@ void leave_no_pool() {
 }
 
 // expect_bind_refused_without_a_pool
-// One bind with no pool set: refused, by a message in a debug build.
+// One bind with no pool set: refused, or stopped with a message under
+// U8G2GL_DEBUG.
 //   bind — callable () -> bool performing the bind
 template <typename Bind>
 void expect_bind_refused_without_a_pool(Bind bind) {
-#ifdef NDEBUG
+#ifndef U8G2GL_DEBUG
     EXPECT_FALSE(bind());
 #else
     EXPECT_DEATH(bind(), "no binding pool; call U8G2GL_SET_BINDING_POOL");
@@ -86,7 +86,7 @@ struct static_object {
         // Every scan of the pool runs over none, and so does the destructor's.
         u8g2gl_obj temporary;
         unbound = temporary.get_bound_text_subject() == nullptr;
-#ifdef NDEBUG
+#ifndef U8G2GL_DEBUG
         refused = !obj.bind_flag_if_eq(&subject, 0, U8G2GL_FLAG_HIDDEN);
 #endif
         returned_to_none = u8g2gl_set_binding_pool(nullptr, 0, 0);
@@ -122,7 +122,7 @@ TEST(BindingPool, EveryBindIsRefusedWithNoPool) {
     expect_bind_refused_without_a_pool([&] { return obj.bind_flag_if_eq(&flag, false, U8G2GL_FLAG_HIDDEN); });
 }
 
-#ifdef NDEBUG
+#ifndef U8G2GL_DEBUG
 TEST(BindingPool, ABindWithNoPoolChangesNeitherObjectNorSubject) {
     // One observer slot: had a refused bind taken it, the add below would fail.
     u8g2gl_subject_int_n<1> subject(7);

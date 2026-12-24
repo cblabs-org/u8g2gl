@@ -96,8 +96,8 @@
 #include "core/u8g2gl_core.h"
 #include "draw/u8g2gl_draw.h"
 
-#include <cassert>
 #include <cstdio>
+#include <cstdlib>
 #include <new>
 
 // U8G2's header is `U8g2lib.h` in every distribution — the Arduino library, the
@@ -877,10 +877,16 @@ static u8g2gl_binding_desc* u8g2gl_allocate_binding(u8g2gl_obj* obj) {
         return nullptr;
     }
     // A bind with no pool can never succeed, whatever its size: the application
-    // left out a line, rather than running out of anything. Say which line in a
-    // debug build, as the subject does for an observer overflow. A release build
-    // pays nothing for it: with no pool the cap is 0, so step 1 refuses.
-    assert(s_pool != nullptr && "u8g2gl: no binding pool; call U8G2GL_SET_BINDING_POOL(n) before binding");
+    // left out a line, rather than running out of anything. U8G2GL_DEBUG says
+    // which line. Without it nothing is compiled here, and none is needed to
+    // refuse: with no pool the cap is 0, so step 1 does. Not an assert(), which
+    // Arduino builds would all compile in, as no core defines NDEBUG.
+#ifdef U8G2GL_DEBUG
+    if (s_pool == nullptr) {
+        std::fputs("u8g2gl: no binding pool; call U8G2GL_SET_BINDING_POOL(n) before binding\n", stderr);
+        std::abort();
+    }
+#endif
 
     // --- Step 1: Enforce the per-object cap ---
     // The pool is shared, so without this one object could consume every slot

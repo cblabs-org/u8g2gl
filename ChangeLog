@@ -104,8 +104,10 @@ Unreleased	tests only, no component version	U8G2GL
     core/u8g2gl_obj.h, declares a static pool of n slots and sets it with
     the per-object cap U8G2GL_MAX_BINDINGS_PER_OBJ. Generated projects
     need no change: ui_init() sets theirs. With no pool every bind_*()
-    returns false and changes nothing; without NDEBUG it stops with an
-    assert naming the macro. U8G2GL_BUILTIN_BINDING_SLOTS is removed, and
+    returns false and changes nothing, so check it: by default that is
+    the only sign. New U8G2GL_DEBUG, off by default (u8g2gl_config.h),
+    makes such a bind stop with a message naming the macro.
+    U8G2GL_BUILTIN_BINDING_SLOTS is removed, and
     u8g2gl_set_binding_pool(nullptr, 0, 0) returns to having no pool.
     Every firmware gets back the 448 bytes of RAM the pool took (32-bit).
     A binding slot (u8g2gl_binding_slot) is 20 bytes on 32-bit, from 28.

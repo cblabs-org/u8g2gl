@@ -63,6 +63,8 @@
  * - U8G2GL_DEFAULT_OBSERVERS: Observer slots in a subject that names no capacity
  *
  * Consumed Macros:
+ * - U8G2GL_DEBUG: Off by default. Defined, a bind with no pool set stops with a
+ *   message instead of only returning false
  * - U8G2GL_GENERATED_CONFIG: Quoted name of the project's generated capacity header
  */
 #ifndef U8G2GL_CONFIG_H
@@ -73,6 +75,16 @@
 #ifdef U8G2GL_GENERATED_CONFIG
 #include U8G2GL_GENERATED_CONFIG
 #endif
+
+// U8G2GL_DEBUG, off by default: defined, a bind_*() made with no binding pool
+// set prints what is missing to stderr and aborts (§16). Not defined, none of
+// that is compiled, the text included, and the only sign is the false the bind
+// returns, so check it. Separate from NDEBUG, which no Arduino core defines: a
+// message under NDEBUG's rule would cost every Arduino firmware its flash.
+// The runtime library's own compilation reads it, so define it project-wide
+// (PlatformIO: build_flags = -DU8G2GL_DEBUG), not in a sketch. The Arduino IDE
+// passes no flags: there, uncomment this line in the installed library.
+// #define U8G2GL_DEBUG
 
 // Default observer-pool capacity for a subject that does not specify its own
 // (WO6 Finding B). Per §13 the generator knows exactly how many objects bind
