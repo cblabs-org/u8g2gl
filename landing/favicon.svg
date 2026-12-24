@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- U8G2GL favicon. SPDX-License-Identifier: MIT. File: landing/favicon.svg -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16">
+  <rect width="16" height="16" rx="3" fill="#101113"/>
+  <path fill="#ffd23f" d="M4 4h2v6H4zM10 4h2v6h-2zM6 10h4v2H6z"/>
+</svg>

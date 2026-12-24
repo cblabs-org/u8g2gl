@@ -167,7 +167,7 @@ jobs:
         run: |
           node scripts/with-toolchain.mjs emcc --version | head -1
           node scripts/with-toolchain.mjs emcmake cmake -B build-wasm -DCMAKE_BUILD_TYPE=Release
-          node scripts/with-toolchain.mjs cmake --build build-wasm -j$(nproc) --target u8g2gl_editor u8g2gl_editor_collections u8g2gl_editor_compiled_assets u8g2gl_editor_input u8g2gl_harness_input
+          node scripts/with-toolchain.mjs cmake --build build-wasm -j$(nproc) --target u8g2gl_editor u8g2gl_editor_collections u8g2gl_editor_buffers u8g2gl_editor_compiled_assets u8g2gl_editor_input u8g2gl_harness_input
       - name: Wasm snapshot test (D-9 parity golden)
         run: node wasm/test/snapshot.test.mjs
       - name: Wasm placeholder test
@@ -180,6 +180,8 @@ jobs:
         run: node wasm/test/collection-data.test.mjs
       - name: Wasm measureText test (string widths from the real renderer)
         run: node wasm/test/measure-text.test.mjs
+      - name: Wasm buffer test (the host sizes a <buffer> from the instance's props)
+        run: node wasm/test/buffer.test.mjs
       - name: Wasm asset-injection test (injected fonts and images match compiled in)
         run: node wasm/test/asset-injection.test.mjs
       - name: Wasm input parity test (canvas and device agree after every scripted event)
@@ -780,6 +782,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: actionlint (every workflow file; pinned version and checksum)
+        # Always, so a change to any workflow is checked. shellcheck and
+        # pyflakes are off: the runner's own versions are not pinned.
+        run: |
+          curl -sSfLo actionlint.tar.gz "https://github.com/rhysd/actionlint/releases/download/v1.7.12/actionlint_1.7.12_linux_amd64.tar.gz"
+          echo "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8  actionlint.tar.gz" | sha256sum -c -
+          tar -xzf actionlint.tar.gz -C "$RUNNER_TEMP" actionlint
+          rm actionlint.tar.gz
+          "$RUNNER_TEMP/actionlint" -color -shellcheck= -pyflakes=
       - name: Did infra/ or this job change?
         id: changed
         # Everything below is skipped, cheaply, when neither did. A push to a
@@ -831,10 +842,15 @@ jobs:
         run: |
           cd infra/bootstrap
           terraform test
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.changed.outputs.run == 'true'
+        with:
+          node-version: '22'
       - name: Workload root (validate, lint, test)
         if: steps.changed.outputs.run == 'true'
         # H2: same checks as the bootstrap root, plus the no-grants scan and
-        # the firebase.json generator's test (11.1 headers).
+        # the tests of the hosting scripts (11.1 headers, site assembly,
+        # archive; they import TypeScript, so Node 22 is set up first).
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
@@ -845,11 +861,7 @@ jobs:
           tflint -f compact
           terraform test
           cd ../..
-          node --test infra/workload/tests/no-grants.test.mjs scripts/hosting/generate-firebase-json.test.mjs
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: steps.changed.outputs.run == 'true'
-        with:
-          node-version: '22'
+          node --test infra/workload/tests/no-grants.test.mjs scripts/hosting/*.test.mjs
       - name: Kill switch (lint, type-check, tests)
         # The function the bootstrap deploys; every Google API is faked.
         if: steps.changed.outputs.run == 'true'
@@ -859,3 +871,21 @@ jobs:
           npm run lint
           npm run build
           npm test
+
+  landing:
+    # The landing page (H-1 H9a, docs/hosting_design.md §5.3): consent before
+    # any outside request, under the policy Hosting will send; accessibility;
+    # links; and privacy.html matching docs/hosting/privacy-notice.md. It runs
+    # on every change, documentation included, because a renamed tutorial or an
+    # edited notice breaks it. Google is never contacted: the tests stand in
+    # for gtag.js. Playwright is the designer's; landing/ has no dependencies.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Install Playwright and Chromium (from the designer's lock file)
+        run: cd designer && npm ci && npx playwright install --with-deps chromium
+      - name: Landing page tests
+        run: node --test landing/test/*.test.mjs scripts/hosting/generate-firebase-json.test.mjs

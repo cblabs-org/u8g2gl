@@ -118,3 +118,121 @@ results. The PA shows the owner and tells you whether to commit.
 
 Append the template's Completion Report here when done: status, changes, decisions, anything
 that can't be checked until a real run, dead ends, out-of-scope findings, blockers.
+
+## Status
+
+**Built, verified offline, approved by the owner ("Yes, go ahead", relayed by the Principal
+Architect) and committed, not pushed.** Branch `u8g2gl-h1/h5-releases` (main had not moved when
+last fetched). The sections below describe the first build; "After the owner's answer" at the
+end supersedes them where they differ.
+Nothing was deployed, run, tagged, pushed or planned against a real provider.
+
+## Where the work order could not be followed
+
+1. **A release cannot be deployed to dev first** (step 3; design §12 step 5). H1's trust rules
+   give the dev account only to `hosting-dev.yml` at `main`, and the GitHub `dev` environment
+   accepts only `main`. Changing them is outside this boundary. Instead a `rehearsal` job serves
+   the new build in the Firebase Hosting emulator with the real headers and smoke-tests it, before
+   the approval. A real dev stage needs a change to `identity.tf`'s channel and to `github.tf`.
+2. **The designer's JavaScript cannot come from the packed artefact** (step 3; §12 step 2). The
+   package holds the served build; H3 compiles the static build separately. The framework Wasm and
+   its loader are taken from the installed package and compared byte for byte; the JavaScript is
+   built from the same tagged commit.
+3. **"The previous assembled tree from the archive"** (step 5): the archive holds builds, not
+   trees. The tree is recomputed from them; the runbook rolls back by Firebase's release history,
+   or by removing a build's marker and reassembling.
+
+## Changes
+
+- `scripts/hosting/`: `assemble-designer-site.mjs`, `release-archive.mjs`,
+  `check-live-release.mjs`, `smoke-test.mjs`, two test files, `deploy-tools/` (firebase-tools
+  16.0.1 with its lockfile). `generate-firebase-json.mjs` is unchanged.
+- `.github/workflows/`: `hosting-dev.yml`, `hosting-release.yml`, `infra-drift.yml`; one
+  `actionlint` 1.7.12 step in `ci.yml`'s `infra-checks`.
+- `infra/bootstrap/`: `identity.tf`, `tests/identity.tftest.hcl`, `README.md` (role table).
+- `docs/hosting/runbook.md`.
+
+## Decisions
+
+- **Deploy roles.** Both accounts: `firebasehosting.admin`. Prod also: `storage.objectCreator` and
+  `storage.objectViewer`, limited to the archive bucket, so it cannot delete or replace a build.
+  The conditioned `projectIamAdmin` stays because the work order says to keep the condition, **but
+  no workflow uses it** and its grantable list includes `storage.objectAdmin`, with which the prod
+  account could give itself delete rights. Removing it is recommended.
+- The archive is used through the Storage JSON API: `ifGenerationMatch=0` on every upload, a
+  marker with SHA-256 per file written last.
+- The beta banner is added by the assembly to the page at `/` only; no designer change.
+- Pre-stable, `/` serves the newest beta (the newest rc only if there is no beta), and `/beta/`
+  the newest beta or rc. So with an rc and no stable, the two differ.
+- Dev runs are also `workflow_dispatch`, with a `restore` input; both workflows otherwise refuse
+  to deploy over `SITE_DISABLE`.
+- Dev and drift do nothing until `HOSTING_DEV_ENABLED` / `HOSTING_DRIFT_ENABLED` are `true`, so
+  merges do not fail before the owner has applied anything.
+- The prod landing site deploys with a release: no trust rule lets a `main` run reach prod.
+
+## Verification (local)
+
+- `node --test scripts/hosting/*.test.mjs infra/workload/tests/no-grants.test.mjs`: 27 passed.
+- `actionlint` 1.7.12 (checksum-verified): clean on all workflows, shellcheck and pyflakes off.
+- `terraform fmt`, `validate`, `test` (39 passed), `tflint` 0.66.0: clean.
+- A real static build with the framework Wasm, assembled, served by the Hosting emulator with the
+  generated `firebase.json`: the smoke test passed; `/beta` and `/v0.47` redirect to the slash
+  form; the banner fits without scrolling. **The canvas was blank** (H3's `'unsafe-eval'` finding).
+- `check-home-paths` passes. The full suites were left to CI.
+
+## Only a real run can show
+
+- That `firebasehosting.admin` alone is enough for `firebase deploy` with Workload Identity.
+- The IAM condition on the archive roles, and the Storage and Hosting REST calls (faked here).
+- The environment variables, the approval, and `gcloud auth print-access-token` after the auth
+  action.
+- The emulator's ports (5000 and 5005) on a GitHub runner; locally 5000 was taken.
+- Whether the drift identity can plan both roots even with the two extra grants, and whether
+  `github.token` can read the environments.
+- Hosting's limits and deploy time as the archive grows: one build is about 1,650 files and 21 MB,
+  and the site holds a copy per path.
+
+## Out-of-scope findings
+
+1. The drift identity lacks `billing.viewer` and `serviceusage.serviceUsageConsumer`; the runbook
+   has the owner grant them. They belong in bootstrap.
+2. The new script tests run in the hosting workflows, not in pull-request CI (the boundary allowed
+   one `ci.yml` step). Widening `infra-checks`' `node --test` line would fix it.
+3. Stale text outside the boundary: `infra/README.md` and design §13.1 say CI applies the workload
+   root; `infra/workload/README.md` says bootstrap sets the GitHub variables;
+   `kill-switch-drill.md` says a deploy workflow restores a site (dev now needs `restore`, and a
+   release refuses).
+4. H9a: `landing/` is copied as it is (without tests, README and package files) and the same copy
+   goes to dev and prod, so a per-environment domain setting cannot differ by build.
+5. `npm audit` reports 7 moderate findings in firebase-tools' dependencies.
+
+## After the owner's answer
+
+**Decisions:** (1) the rehearsal replaces a dev stage and the trust rules stay; the Principal
+Architect records it in design §12. (2) The JavaScript built from the tagged commit, with the
+Wasm from the packed artefact, is accepted. (3) The conditioned `projectIamAdmin` grant is
+removed from both accounts, with `deploy_grantable_roles`.
+
+**Deploy roles now:** `firebasehosting.admin` (dev and prod); `storage.objectCreator` and
+`storage.objectViewer` on the archive bucket (prod). No account can grant roles. Decision 3
+replaces the work order's "keep the `deploy_grantable_roles` condition".
+
+**Extended boundary, done:**
+- Drift account: `serviceusage.serviceUsageConsumer` on the folder and `billing.viewer` on the
+  billing account (`google_billing_account_iam_member`; budgets belong to the account, so a
+  folder or project grant cannot reach them). The runbook's manual grants are gone. The owner
+  now needs Billing Account Administrator to apply bootstrap (README step 4).
+- `infra-checks` runs `scripts/hosting/*.test.mjs`, with `setup-node` moved before that step
+  (the tests import TypeScript).
+- Stale text fixed in `infra/README.md`, `infra/workload/README.md`, the drill, the bootstrap
+  README and a comment in `cost_control.tf`.
+
+This resolves out-of-scope findings 1, 2 and 3, except design §13.1.
+
+**Verification:** `terraform fmt`, `validate`, `test` (40 passed) and `tflint` clean; script and
+no-grants tests 27 passed; `actionlint` clean; `check-home-paths` passes. The workload root and
+kill-switch code were not changed, and their suites were left to CI.
+
+**Also unverified until a real apply:** that `billing.viewer` lets a plan read the account's own
+IAM binding.
+

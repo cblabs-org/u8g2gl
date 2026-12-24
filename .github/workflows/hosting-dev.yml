@@ -1,0 +1,173 @@
+# U8G2GL — declarative UI for U8G2 monochrome displays
+# Copyright (c) 2026 Matt McNeill (CB Labs)
+# SPDX-License-Identifier: MIT
+#
+# File: .github/workflows/hosting-dev.yml
+# Purpose: Every merge to main deploys both sites to dev (hosting_design.md 12,
+#          Q6). Only this file, on main, may become the dev deploy account
+#          (infra/bootstrap/identity.tf), so it keeps this exact name.
+# Description: Triggers: a push to main, and a run started by hand from main
+#              (the first deploy, and restoring a disabled dev site). Does
+#              nothing until the repository variable HOSTING_DEV_ENABLED is
+#              `true` (docs/hosting/runbook.md). Two jobs, so that the build,
+#              which runs the npm dependencies, holds no credentials:
+#              - `build`: the static designer from source, with the framework
+#                Wasm, and the landing site;
+#              - `deploy` (environment `dev`): the designer at `/`, `/beta/`,
+#                `/vX.Y.Z/` and `/vX.Y/` of the committed version, the landing
+#                site, then a smoke test. A push never deploys over a site the
+#                kill switch disabled.
+
+name: Hosting (dev)
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      restore:
+        description: Deploy even though the kill switch disabled the site (after finding the cause)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+# One dev deploy at a time; a newer merge replaces an older one.
+concurrency:
+  group: hosting-dev
+  cancel-in-progress: true
+
+jobs:
+  build:
+    if: vars.HOSTING_DEV_ENABLED == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Init U8G2 submodule
+        # .gitmodules sets update = none; override with --checkout
+        run: git submodule update --init --checkout extern/u8g2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Install and build the CLI
+        # First: the toolchain is installed by the built CLI, and the pin is read from it.
+        run: cd cli && npm ci && npm run build
+      - name: Read the Emscripten pin
+        # As in ci.yml: from the built CLI, so the pin lives in one place.
+        id: pin
+        run: |
+          node --input-type=module -e "
+            import { homedir } from 'node:os';
+            const p = await import('./cli/dist/node/toolchain/toolchain-paths.js');
+            const root = p.managedLayout(p.toolchainCacheRoot(process.platform, process.env, homedir()), process.platform).root;
+            console.log('version=' + p.EMSCRIPTEN_VERSION);
+            console.log('commit=' + p.EMSDK_COMMIT);
+            console.log('root=' + root);
+          " >> "$GITHUB_OUTPUT"
+      - name: Cache Emscripten
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pin.outputs.root }}
+          key: emsdk-${{ runner.os }}-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.commit }}
+      - name: Install Emscripten (u8g2gl toolchain install)
+        run: |
+          node cli/dist/node/cli.js toolchain install --yes
+          node cli/dist/node/cli.js toolchain status
+      - name: Verify the managed install is the pinned commit
+        env:
+          ROOT: ${{ steps.pin.outputs.root }}
+          COMMIT: ${{ steps.pin.outputs.commit }}
+        run: |
+          HEAD_COMMIT=$(git -C "$ROOT" rev-parse HEAD)
+          if [ "$HEAD_COMMIT" != "$COMMIT" ]; then
+            echo "::error::emsdk is at $HEAD_COMMIT, not the pinned $COMMIT"
+            exit 1
+          fi
+      - name: The deploy scripts' own tests
+        run: node --test scripts/hosting/*.test.mjs
+      - name: Build the framework editor Wasm
+        run: |
+          node scripts/with-toolchain.mjs emcmake cmake -B build-wasm -DCMAKE_BUILD_TYPE=Release
+          node scripts/with-toolchain.mjs cmake --build build-wasm -j$(nproc) --target u8g2gl_editor
+      - name: Build the static designer
+        run: |
+          cd designer
+          npm ci
+          npm run build:static
+          test -f dist-static/framework-wasm/u8g2gl_editor.wasm
+          if grep -rlE '__u8g2gl|installTestHooks|u8g2gl:key-to-blit|E2E-TEST-BUILD' dist-static; then
+            echo "::error::the static build contains a test hook"
+            exit 1
+          fi
+      - name: Gather the build and the landing site
+        run: |
+          VERSION=$(node -p "require('./cli/package.json').version")
+          mkdir -p build/inputs/builds
+          cp -r designer/dist-static "build/inputs/builds/$VERSION"
+          if [ -d landing ]; then cp -r landing build/inputs/landing; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hosting-inputs
+          path: build/inputs
+          retention-days: 3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: hosting-inputs
+          path: build/inputs
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Install the pinned Firebase CLI
+        # From the lockfile, and no install scripts: this job holds credentials.
+        run: cd scripts/hosting/deploy-tools && npm ci --ignore-scripts --no-audit --no-fund
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - name: Access token for the checks and the archive
+        run: |
+          TOKEN=$(gcloud auth print-access-token)
+          echo "::add-mask::$TOKEN"
+          echo "ACCESS_TOKEN=$TOKEN" >> "$GITHUB_ENV"
+      - name: Never deploy over the kill switch
+        if: ${{ !inputs.restore }}
+        run: >
+          node scripts/hosting/check-live-release.mjs --project "$PROJECT_ID"
+          "$PROJECT_ID-designer" "$PROJECT_ID-landing"
+      - name: Assemble the sites
+        run: |
+          VERSION=$(node -p "require('./cli/package.json').version")
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          node scripts/hosting/assemble-designer-site.mjs \
+            --builds build/inputs/builds --current "$VERSION" --out build/hosting/designer \
+            --landing build/inputs/landing --landing-out build/hosting/landing
+      - name: Generate firebase.json
+        run: >
+          node scripts/hosting/generate-firebase-json.mjs
+          --landing-site "$PROJECT_ID-landing" --designer-site "$PROJECT_ID-designer"
+          --designer-origin https://design.dev.u8g2gl.com
+          --landing-public landing --designer-public designer
+          --out build/hosting/firebase.json
+      - name: Deploy both sites
+        run: >
+          scripts/hosting/deploy-tools/node_modules/.bin/firebase deploy --only hosting
+          --project "$PROJECT_ID" --config build/hosting/firebase.json --non-interactive
+      - name: Smoke test
+        # On the sites' own web.app addresses, which do not depend on DNS.
+        run: >
+          node scripts/hosting/smoke-test.mjs
+          --landing "https://$PROJECT_ID-landing.web.app"
+          --designer "https://$PROJECT_ID-designer.web.app"
+          --path "/v$VERSION/"

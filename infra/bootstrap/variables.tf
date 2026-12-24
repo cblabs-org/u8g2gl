@@ -173,23 +173,3 @@ variable "dmarc_record" {
   type        = string
   default     = "v=DMARC1; p=none"
 }
-
-# ─── Deploy accounts ───────────────────────────────────────────────────────
-
-variable "deploy_grantable_roles" {
-  description = "The only roles a deploy account may grant inside its own project. H2 amends this list when a new resource needs another role."
-  type        = list(string)
-  default = [
-    "roles/run.invoker",
-    "roles/cloudfunctions.invoker",
-    "roles/datastore.user",
-    "roles/secretmanager.secretAccessor",
-    "roles/storage.objectAdmin",
-    "roles/storage.objectViewer",
-    "roles/bigquery.dataEditor",
-    "roles/bigquery.jobUser",
-    "roles/pubsub.publisher",
-    "roles/logging.logWriter",
-    "roles/monitoring.metricWriter",
-  ]
-}

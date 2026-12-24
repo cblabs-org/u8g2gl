@@ -1,0 +1,116 @@
+<!doctype html>
+<!--
+  U8G2GL — declarative UI for U8G2 monochrome displays
+  Copyright (c) 2026 Matt McNeill (CB Labs)
+  SPDX-License-Identifier: MIT
+
+  File: landing/index.html
+
+  Purpose: The landing page at u8g2gl.com (docs/hosting_design.md §5.3): what
+           U8G2GL is, the ways in, the tutorials and the consent banner. No
+           designer is embedded, and nothing here loads from another origin.
+-->
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>U8G2GL: declarative UI for U8g2 monochrome displays</title>
+  <meta name="description" content="Describe monochrome display screens in XML, design them pixel-exact in your browser, and generate readable, heap-free C++ for your microcontroller.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <section id="consent" class="consent" aria-labelledby="consent-title" tabindex="-1" hidden>
+    <div class="wrap">
+      <h2 id="consent-title">Analytics cookies</h2>
+      <p>May we use Google Analytics to see how people find this page? It sets cookies, and only if you accept. <a href="privacy.html">Privacy and cookie notice</a>.</p>
+      <p id="consent-current" class="consent-current"></p>
+      <div class="consent-buttons">
+        <button type="button" class="button" id="consent-accept">Accept</button>
+        <button type="button" class="button" id="consent-reject">Reject</button>
+      </div>
+    </div>
+  </section>
+
+  <header class="wrap">
+    <p class="brand">U8G2GL</p>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="hero" aria-labelledby="title">
+      <h1 id="title">Declarative UI for U8g2 monochrome displays</h1>
+      <p class="lead">U8G2GL lets you describe an embedded display's screens in XML, design them in your browser, and generate readable, heap-free C++ that draws them with U8g2.</p>
+      <figure>
+        <img class="pixels" src="img/screen-hello.png" width="417" height="226" alt="A 128 by 64 OLED screen showing the text Hello, Fernbrook">
+        <figcaption>A 128×64 screen as the U8G2GL designer draws it, using the same runtime your firmware runs.</figcaption>
+      </figure>
+    </section>
+
+    <section aria-labelledby="start">
+      <h2 id="start">Get started</h2>
+      <div class="cards">
+        <article class="card">
+          <h3>Try it now</h3>
+          <p>Open the designer in your browser. No account, nothing to install, and your project stays in the tab.</p>
+          <p><a class="button primary" data-designer href="https://design.u8g2gl.com/?utm_source=u8g2gl.com&amp;utm_medium=landing&amp;utm_campaign=try-it-now">Try it now</a></p>
+        </article>
+        <article class="card">
+          <h3>Join the beta</h3>
+          <p>Accounts and saved projects. Arduino IDE support is coming with the beta.</p>
+          <p><button type="button" class="button" disabled>Join the beta: coming soon</button></p>
+        </article>
+        <article class="card">
+          <h3>Use it locally</h3>
+          <p>Keep your projects as files on your own machine.</p>
+          <div class="command">
+            <pre tabindex="0" role="group" aria-label="Command"><code id="command">npx u8g2gl design</code></pre>
+            <button type="button" class="button" data-copy="command" hidden>Copy<span class="visually-hidden"> the command</span></button>
+          </div>
+          <p id="copy-status" class="status" role="status"></p>
+          <p class="note">Run it in a project folder. To start a new project, first run <code>npx u8g2gl init my-display</code>.</p>
+          <p class="note">U8G2GL is not on npm yet. Until its first release, <a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/quickstart.md">build it from the repository</a>.</p>
+          <p><a href="https://github.com/cblabs-org/u8g2gl/blob/main/cli/README.md">Read the README</a></p>
+        </article>
+      </div>
+    </section>
+
+    <section aria-labelledby="designer">
+      <h2 id="designer">Design on the screen you'll ship</h2>
+      <figure>
+        <a href="img/designer.png"><img src="img/designer.png" width="1400" height="820" loading="lazy" alt="The designer: a file explorer, the display canvas with a label selected, the XML editor and the properties panel"></a>
+        <figcaption>Edit the XML or drag on the canvas: the two stay in step. Select the picture to see it full size.</figcaption>
+      </figure>
+      <p>For 32-bit boards with room for a framebuffer, such as the ESP32, RP2040 and STM32 families.</p>
+    </section>
+
+    <section aria-labelledby="learn">
+      <h2 id="learn">Learn</h2>
+      <ul>
+        <li><a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/01-first-screen.md">Tutorial 1: your first screen</a>. One label, bound to a value your firmware sets. About 30 minutes.</li>
+        <li><a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/quickstart.md">Quickstart</a>. The same steps without the explanations.</li>
+        <li><a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/README.md">Reference</a>. Every command, file, element and attribute.</li>
+      </ul>
+      <p>More tutorials are being written.</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <ul>
+        <li><a href="privacy.html">Privacy and cookie notice</a></li>
+        <li><button type="button" class="linklike" id="consent-change" hidden>Change your analytics choice</button></li>
+        <li><a href="mailto:privacy@u8g2gl.com">privacy@u8g2gl.com</a></li>
+        <li><a href="https://github.com/cblabs-org/u8g2gl/blob/main/LICENSE">MIT licence</a></li>
+        <li><a href="https://github.com/cblabs-org/u8g2gl">Source on GitHub</a></li>
+      </ul>
+      <p>© 2026 Matt McNeill (CB Labs). U8g2 is a separate library by its own authors.</p>
+    </div>
+  </footer>
+
+  <script src="settings.js"></script>
+  <script src="site.js"></script>
+  <script src="consent.js"></script>
+</body>
+</html>

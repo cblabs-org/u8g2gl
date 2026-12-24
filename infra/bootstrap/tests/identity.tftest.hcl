@@ -209,10 +209,6 @@ run "no_deploy_account_holds_a_role_above_its_own_project" {
     condition     = alltrue([for k, b in google_project_iam_member.deploy : b.project == google_project.workload[split("/", k)[0]].project_id])
     error_message = "A deploy role was bound outside its own workload project."
   }
-  assert {
-    condition     = alltrue([for k, b in google_project_iam_member.deploy_grant : b.project == google_project.workload[k].project_id])
-    error_message = "The grant role was bound outside its own workload project."
-  }
   # ...never on ops...
   assert {
     condition     = alltrue([for b in values(google_project_iam_member.deploy) : b.project != google_project.ops.project_id])
@@ -229,7 +225,7 @@ run "no_deploy_account_holds_a_role_above_its_own_project" {
     error_message = "A folder role is held by an account other than the drift identity."
   }
   assert {
-    condition     = alltrue([for b in values(google_folder_iam_member.drift) : contains(["roles/viewer", "roles/iam.securityReviewer"], b.role)])
+    condition     = alltrue([for b in values(google_folder_iam_member.drift) : contains(["roles/viewer", "roles/iam.securityReviewer", "roles/serviceusage.serviceUsageConsumer"], b.role)])
     error_message = "The drift identity must stay read-only."
   }
 }
@@ -243,16 +239,29 @@ run "no_deploy_role_is_editor_or_owner" {
   }
 }
 
-run "the_grant_role_is_conditioned_and_cannot_grant_owner" {
+run "no_deploy_account_can_grant_roles" {
+  command = apply
+
+  # Nothing a deploy account holds lets it change IAM, so it cannot widen
+  # its own access, such as to delete from the release archive.
+  assert {
+    condition = alltrue([for b in concat(values(google_project_iam_member.deploy), values(google_project_iam_member.deploy_archive)) :
+      !strcontains(lower(b.role), "iam") && !strcontains(lower(b.role), "admin") || b.role == "roles/firebasehosting.admin"
+    ])
+    error_message = "A deploy account holds a role that can grant roles, or an admin role beyond Hosting."
+  }
+}
+
+run "the_drift_account_can_plan_and_change_nothing" {
   command = apply
 
   assert {
-    condition     = alltrue([for b in values(google_project_iam_member.deploy_grant) : strcontains(b.condition[0].expression, "hasOnly(")])
-    error_message = "The grant role must carry the hasOnly condition."
+    condition     = toset(keys(google_folder_iam_member.drift)) == toset(["roles/viewer", "roles/iam.securityReviewer", "roles/serviceusage.serviceUsageConsumer"])
+    error_message = "The drift identity's folder roles changed."
   }
   assert {
-    condition     = alltrue([for b in values(google_project_iam_member.deploy_grant) : !strcontains(b.condition[0].expression, "roles/owner") && !strcontains(b.condition[0].expression, "roles/editor")])
-    error_message = "The grant condition must not allow owner or editor."
+    condition     = google_billing_account_iam_member.drift.role == "roles/billing.viewer" && google_billing_account_iam_member.drift.billing_account_id == "ABCDEF-123456-ABCDEF" && google_billing_account_iam_member.drift.member == "serviceAccount:${google_service_account.drift.email}"
+    error_message = "The drift identity must read the billing account's budgets, as a viewer only."
   }
 }
 
@@ -262,5 +271,35 @@ run "the_drift_account_is_reachable_only_from_its_own_workflow" {
   assert {
     condition     = strcontains(google_service_account_iam_member.drift_impersonation.member, "attribute.job_workflow_ref/example-owner/example-repo/.github/workflows/infra-drift.yml@refs/heads/main")
     error_message = "The drift account must be bound to its one workflow on main."
+  }
+}
+
+# H5: the roles are what the workflows use, exactly. Adding one means changing
+# this list, on purpose.
+run "each_deploy_account_holds_only_what_its_workflow_uses" {
+  command = apply
+
+  assert {
+    condition = toset(keys(google_project_iam_member.deploy)) == toset([
+      "dev/roles/firebasehosting.admin",
+      "prod/roles/firebasehosting.admin",
+    ])
+    error_message = "A deploy account's project roles changed: each holds Hosting admin and nothing else."
+  }
+  assert {
+    condition     = toset([for b in values(google_project_iam_member.deploy_archive) : b.role]) == toset(["roles/storage.objectCreator", "roles/storage.objectViewer"])
+    error_message = "prod may create and read archive objects, and nothing that replaces or deletes them."
+  }
+  assert {
+    condition = alltrue([for b in values(google_project_iam_member.deploy_archive) :
+      b.project == google_project.workload["prod"].project_id && b.member == "serviceAccount:${google_service_account.deploy["prod"].email}"
+    ])
+    error_message = "Only the prod account, in the prod project, reaches the release archive."
+  }
+  assert {
+    condition = alltrue([for b in values(google_project_iam_member.deploy_archive) :
+      b.condition[0].expression == "resource.name == 'projects/_/buckets/u8g2gl-prod-release-archive' || resource.name.startsWith('projects/_/buckets/u8g2gl-prod-release-archive/')"
+    ])
+    error_message = "The archive roles must be limited to the release archive bucket."
   }
 }

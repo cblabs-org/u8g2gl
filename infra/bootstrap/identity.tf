@@ -16,7 +16,7 @@
 #   dev   hosting-dev.yml at refs/heads/main
 #   none  anything else, which no account trusts
 #
-# Both workflow files are written by H5 and do not exist yet.
+# Both are in .github/workflows/.
 #
 # The environment is read from the OIDC subject, which for a job that names an
 # environment is repo:OWNER/REPO:environment:NAME. A tag run without the
@@ -38,35 +38,27 @@ locals {
     " && assertion.ref == 'refs/heads/main') ? 'dev' : 'none')",
   ])
 
-  # Predefined roles, narrower than Editor. Each deploy account holds them on
-  # its own project only. README.md says why each is there.
-  deploy_roles = [
-    "roles/browser",
-    "roles/firebase.admin",
-    "roles/identityplatform.admin",
-    "roles/datastore.owner",
-    "roles/storage.admin",
-    "roles/run.admin",
-    "roles/cloudfunctions.developer",
-    "roles/cloudscheduler.admin",
-    "roles/pubsub.editor",
-    "roles/bigquery.admin",
-    "roles/secretmanager.admin",
-    "roles/monitoring.editor",
-    "roles/logging.configWriter",
-    "roles/artifactregistry.writer",
-    "roles/iam.serviceAccountAdmin",
-    "roles/iam.serviceAccountUser",
-  ]
+  # What the deploy workflows use and nothing more (H5): each account releases
+  # to Hosting, and prod also keeps the release archive. The workload root is
+  # applied by the owner with their own credentials, so no role for it is
+  # here; a later work order whose workflow needs one adds it. Each account
+  # holds them on its own project only. README.md says why each is there.
+  deploy_roles = {
+    dev  = ["roles/firebasehosting.admin"]
+    prod = ["roles/firebasehosting.admin"]
+  }
 
-  # The one role that cannot be narrowed by choosing another: a workload root
-  # must bind roles to the function accounts it creates. It is limited by an
-  # IAM condition to var.deploy_grantable_roles.
-  grant_role = "roles/resourcemanager.projectIamAdmin"
+  # The release archive (infra/workload/archive.tf): prod may add and read
+  # objects in that one bucket, and neither replace nor delete them.
+  archive_roles  = ["roles/storage.objectCreator", "roles/storage.objectViewer"]
+  archive_bucket = "projects/_/buckets/${local.project_ids.prod}-release-archive"
 
   drift_folder_roles = [
     "roles/viewer",
     "roles/iam.securityReviewer",
+    # The plans name a quota project (user_project_override), and using one
+    # needs serviceusage.services.use, which Viewer lacks. It changes nothing.
+    "roles/serviceusage.serviceUsageConsumer",
   ]
 }
 
@@ -134,30 +126,29 @@ resource "google_service_account_iam_member" "deploy_impersonation" {
 }
 
 resource "google_project_iam_member" "deploy" {
-  for_each = {
-    for pair in setproduct(tolist(local.workload_envs), local.deploy_roles) :
-    "${pair[0]}/${pair[1]}" => { env = pair[0], role = pair[1] }
-  }
+  for_each = merge([
+    for env, roles in local.deploy_roles :
+    { for role in roles : "${env}/${role}" => { env = env, role = role } }
+  ]...)
 
   project = google_project.workload[each.value.env].project_id
   role    = each.value.role
   member  = "serviceAccount:${google_service_account.deploy[each.value.env].email}"
 }
 
-resource "google_project_iam_member" "deploy_grant" {
-  for_each = local.workload_envs
+resource "google_project_iam_member" "deploy_archive" {
+  for_each = toset(local.archive_roles)
 
-  project = google_project.workload[each.key].project_id
-  role    = local.grant_role
-  member  = "serviceAccount:${google_service_account.deploy[each.key].email}"
+  project = google_project.workload["prod"].project_id
+  role    = each.value
+  member  = "serviceAccount:${google_service_account.deploy["prod"].email}"
 
   condition {
-    title       = "grant only the roles the workload needs"
-    description = "Stops a deploy account from granting itself Owner."
-    expression = format(
-      "api.getAttribute('iam.googleapis.com/modifiedGrantsByRole', []).hasOnly([%s])",
-      join(", ", [for r in var.deploy_grantable_roles : "'${r}'"]),
-    )
+    title       = "release archive only"
+    description = "The one bucket hosting-release.yml writes to and reads."
+    # Listing is checked against the bucket, reading and creating against the
+    # object's name beneath it.
+    expression = "resource.name == '${local.archive_bucket}' || resource.name.startsWith('${local.archive_bucket}/')"
   }
 }
 
@@ -185,6 +176,15 @@ resource "google_folder_iam_member" "drift" {
   member = "serviceAccount:${google_service_account.drift.email}"
 }
 
+# Budgets belong to the billing account, not to any project or folder, so a
+# plan cannot read them without this. Viewer on the account reads and changes
+# nothing. Granting it needs Billing Account Administrator (README.md).
+resource "google_billing_account_iam_member" "drift" {
+  billing_account_id = var.billing_account_id
+  role               = "roles/billing.viewer"
+  member             = "serviceAccount:${google_service_account.drift.email}"
+}
+
 # It reads state but never writes it, so it runs plan with -lock=false.
 resource "google_storage_bucket_iam_member" "drift_state_reader" {
   bucket = google_storage_bucket.state.name
@@ -193,4 +193,4 @@ resource "google_storage_bucket_iam_member" "drift_state_reader" {
 }
 
 # H1b: the kill-switch function's identity is in kill_switch.tf.
-# H2: nothing here; the workload root is applied by the deploy accounts above.
+# H2: nothing here; the owner applies the workload root.
