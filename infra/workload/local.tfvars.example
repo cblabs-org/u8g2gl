@@ -1,0 +1,4 @@
+# Copy to dev.local.tfvars or prod.local.tfvars (both git-ignored) and fill in.
+# project_id: this environment's entry in the bootstrap output project_ids.
+project_id  = "REPLACE-WITH-THE-project_ids-OUTPUT"
+alert_email = "REPLACE-WITH-YOUR-ALERT-ADDRESS"

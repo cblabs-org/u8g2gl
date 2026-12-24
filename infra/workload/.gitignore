@@ -1,0 +1,4 @@
+# The owner's real project IDs and alert address.
+*.local.tfvars
+# One data directory per environment (README.md), so switching needs no -reconfigure.
+.terraform-*/
