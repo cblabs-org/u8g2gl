@@ -43,7 +43,7 @@
 #include <cstddef>
 #include <cstdint>
 
-#include "wd_columns_view.hpp"
+#include "../../generated/wd_columns_view.hpp"
 
 /**
  * @brief Three cells side by side, laid out from the instance's columns.

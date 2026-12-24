@@ -113,6 +113,7 @@ import {
 import { drawArgumentSources, drawCallFor, drawClipObject, SUBJECT_READ_SUFFIX } from './draw-args.js';
 import { boundPositionOrigin, POSITION_BINDINGS } from './placement.js';
 import {
+  classInclude,
   classOf,
   emissionError,
   FLAG_ENUMERATOR_PATTERN,
@@ -155,6 +156,11 @@ export interface ScreenEmitInput {
   readonly collections: readonly CollectionStorage[];
   /** This file's header stamp, already rendered. */
   readonly stamp: string;
+  /**
+   * The project's output directory, project-relative (`outputDirOf()`): a
+   * project class's header is included by its path relative to it (A-1 WO3).
+   */
+  readonly outputDir: string;
 }
 
 /** The runtime header declaring `u8g2gl_rows`, which a unit with collection storage needs. */
@@ -680,7 +686,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
   const hasObjects = objects.length > 0;
 
   // --- Step 2: The includes this unit needs, sorted (§13.9) ---
-  const includes = objects.map((object) => classOf(placed(object).manifest).include);
+  const includes = objects.map((object) => classInclude(placed(object).manifest, input.outputDir));
   if (realised.drawOrder.some((step) => step.kind === 'draw_calls')) {
     includes.push(DRAW_HEADER, COORD_HEADER);
   }

@@ -158,6 +158,27 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-23	cli v0.46.xx	U8G2GL
+  * 0.46.4: Projects build in the Arduino IDE (A-1 WO3). Generated code
+    and widget classes include each other by relative paths, with no -I:
+    a generated unit includes a project class as
+    "../widgets/<name>/<name>.hpp", and a layout + C++ widget's class
+    includes its base as "../../generated/<name>_view.hpp" (New widget...
+    writes it; every committed class is moved, no shim). The new
+    U8G2GL_VIEW_BASE_INCLUDE error names a class header whose base
+    include does not resolve, with the line to write. The designer's
+    editor build stages widget copies beside its generated code and
+    compiles with no project include path. u8g2gl init --arduino writes
+    <dir>/<dir>.ino and the project in src/u8g2gl/; --platformio writes
+    platformio.ini (pioarduino 55.03.313, esp32dev, U8G2GL in lib_deps),
+    src/main.cpp and the project in src/u8g2gl/; plain init is unchanged.
+    design, validate and generate with no path use src/u8g2gl/ when the
+    folder has no u8g2gl.xml, saying so in one line. display --snippet,
+    the designer's target snippet and init's starter are one complete
+    sketch: <Arduino.h>, <U8g2lib.h>, <u8g2gl.h> (so the IDE finds the
+    library), ui.hpp, a millis() tick, setup() through
+    u8g2gl_set_active_screen() (display --screen, default main) and
+    loop() calling ui_handler(). Every golden that includes a project
+    class moves, and every snippet golden.
   * 0.46.3: Generated code's runtime floor is 0.28.2, because the
     runtime moved (the Arduino library ZIP). No generator change.
   * 0.46.2: Generated code's runtime floor is 0.28.1, the runtime that

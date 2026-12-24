@@ -37,6 +37,7 @@
 
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { findProject } from '../find-project.js';
 import { registerEditorWasmJob } from './build/editor-wasm-job.js';
 import { registerTestRun } from './test-run/register-test-run.js';
 import { registerToolchainInstall } from './toolchain-install.js';
@@ -49,8 +50,10 @@ import { locateDesignerDist } from './static-files.js';
 
 /** The parsed `design` command line. */
 export interface DesignArgs {
-  /** The project directory, as given (relative to the working directory). */
+  /** The project directory, as given (relative to the working directory), or found (`findProject()`). */
   readonly projectDir: string;
+  /** The line saying where the project was found, when no path was given and it is `src/u8g2gl/`. */
+  readonly projectNote?: string;
   /** Port to bind; 0 picks a free one. */
   readonly port: number;
   /** Whether to open the browser. */
@@ -118,7 +121,16 @@ export function parseDesignArgs(
   if ('error' in toolchain) {
     return toolchain;
   }
-  return { projectDir: projectDir ?? '.', port, open, ...(editor !== undefined ? { editor } : {}), toolchain };
+  // No path: the current folder, or a sketch's src/u8g2gl/ (A-1 WO3).
+  const found = findProject(projectDir, process.cwd());
+  return {
+    projectDir: found.path,
+    ...(found.note !== undefined ? { projectNote: found.note } : {}),
+    port,
+    open,
+    ...(editor !== undefined ? { editor } : {}),
+    toolchain,
+  };
 }
 
 /**
@@ -214,6 +226,9 @@ export async function startOrAttach(
  */
 export async function runDesignCommand(args: DesignArgs, json: boolean): Promise<void> {
   // --- Step 1: Refuse a directory that is not a project ---
+  if (args.projectNote !== undefined) {
+    console.error(args.projectNote);
+  }
   const projectRoot = resolve(args.projectDir);
   if (!existsSync(join(projectRoot, 'u8g2gl.xml'))) {
     // The refusal names the next step, so an author who ran `design` on an

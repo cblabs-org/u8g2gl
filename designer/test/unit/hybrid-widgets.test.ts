@@ -263,7 +263,7 @@ test('a cancelled question drops the edit; a second question answers the first n
 test('a member the C++ never names is let through without a question', async () => {
   const files = projectFiles();
   files.set('widgets/wd_pair/wd_pair.cpp', '#include "wd_pair.hpp"\n');
-  files.set('widgets/wd_pair/wd_pair.hpp', '#include "wd_pair_view.hpp"\nclass wd_pair : public wd_pair_view {};\n');
+  files.set('widgets/wd_pair/wd_pair.hpp', '#include "../../generated/wd_pair_view.hpp"\nclass wd_pair : public wd_pair_view {};\n');
   const { guard, reads } = guardOver(files);
   expect(await guard.check(PAIR, ['inner'], 'delete')).toBe(true);
   expect(guard.question.get()).toBeUndefined();

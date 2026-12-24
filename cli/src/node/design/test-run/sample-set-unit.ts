@@ -172,11 +172,13 @@ export function readSampleStage(projectRoot: string, sceneJson: string): SampleS
  *
  * @param sets  The sets, in the order the harness numbers them.
  * @param stage The project they are applied to.
+ * @param uiInclude The generated `ui.hpp` as the unit includes it: by its
+ *                  path from the unit's directory (A-1 WO3).
  * @return The text, or the reason a set cannot be staged: a subject, screen,
  *         element or data name the project does not have, or a value of the
  *         wrong type.
  */
-export function sampleSetUnit(sets: readonly TestRunSampleSet[], stage: SampleStage): { readonly ok: true; readonly source: string } | { readonly ok: false; readonly message: string } {
+export function sampleSetUnit(sets: readonly TestRunSampleSet[], stage: SampleStage, uiInclude = 'ui.hpp'): { readonly ok: true; readonly source: string } | { readonly ok: false; readonly message: string } {
   const functions: string[] = [];
   for (const [index, set] of sets.entries()) {
     const body: string[] = [];
@@ -256,7 +258,7 @@ export function sampleSetUnit(sets: readonly TestRunSampleSet[], stage: SampleSt
       '#include <cstddef>',
       '#include <cstdint>',
       '',
-      '#include "ui.hpp"',
+      `#include "${uiInclude}"`,
       '#include "harness.h"',
       '',
       'namespace {',

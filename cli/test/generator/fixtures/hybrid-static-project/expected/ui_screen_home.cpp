@@ -6,7 +6,7 @@
 
 #include "ui.hpp"
 
-#include "wd_columns.hpp"
+#include "../widgets/wd_columns/wd_columns.hpp"
 #include "widgets/label/u8g2gl_label.h"
 
 // --- Objects, in document order: index is draw order (§13.3) ---

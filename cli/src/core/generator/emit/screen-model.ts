@@ -38,7 +38,8 @@
  * - RectangleAxis, Rectangle, WrittenProperty, StyleOverrides
  * - typed():              A synthetic declaration for a fixed §13.2 type
  * - emissionError():      A located diagnostic for a defect only emission sees
- * - classOf():            An object's C++ class and the header declaring it
+ * - classOf():            An object's C++ class
+ * - classInclude():       The include for the header declaring it, relative to a generated file
  * - placeScreen():        Place every element of a screen in device coordinates
  * - originContainer():    The container a position binding reads its origin from at run time
  * - rectangleSetterOf():  The setter a manifest's four rectangle axes share
@@ -65,6 +66,7 @@ import type { ElementArgDef, PropDef } from '../../schema/widget-manifest.js';
 import { isStyleAttribute } from '../../schema/globals.js';
 import { FLAG_COMPARISONS, namedStyles, staticChildrenOf, type EventChild, type WidgetNode } from '../../schema/widget-node.js';
 import { eventsOf } from '../../schema/input-model.js';
+import { classHeaderPath, relativePath } from '../../schema/project-layout.js';
 import {
   frameworkHeader,
   isHybrid,
@@ -348,26 +350,48 @@ export function originContainer(
 }
 
 /**
- * @brief The C++ class of an object, and the header that declares it.
+ * @brief The C++ class of an object.
  *
  * By [D-12] an element's tag *is* its class — except a composite, whose
  * container is a plain `u8g2gl_obj` (§13.12, corrected): a composite has no C++
  * of its own (§6.4). A layout + C++ widget does: its tag is its author's class,
- * which derives from the generated `<tag>_view` (§6.5). Every class's header
- * sits beside its manifest: a framework class's is wherever its manifest is in
- * the runtime's src/ (frameworkHeader(), [D-23]), and a project class's is
- * `<tag>.hpp`, as §6.5 lays a custom element out.
+ * which derives from the generated `<tag>_view` (§6.5). The header that
+ * declares it is {@link classInclude}'s.
  *
  * @param manifest The element's effective manifest.
- * @return The class name and its `#include` line.
+ * @return The class name.
  */
-export function classOf(manifest: EffectiveManifest): { readonly name: string; readonly include: string } {
+export function classOf(manifest: EffectiveManifest): { readonly name: string } {
   if (manifest.declared.view !== undefined && !isHybrid(manifest.declared)) {
-    return { name: ROOT_CLASS_MANIFEST, include: `#include "${ROOT_CLASS_HEADER}"` };
+    return { name: ROOT_CLASS_MANIFEST };
+  }
+  return { name: manifest.name };
+}
+
+/**
+ * @brief The `#include` line for the header that declares an object's class,
+ *        as a generated file in `fromDir` must write it.
+ *
+ * A framework class's header is wherever its manifest is in the runtime's
+ * src/ (frameworkHeader(), [D-23]), found through the library's include path.
+ * A project class's is `<tag>.hpp` beside its manifest, as §6.5 lays a custom
+ * element out, and is named by its path **relative to the generated file**
+ * (A-1 WO3): the Arduino IDE has no per-sketch `-I`, and a quoted include is
+ * found beside the file that names it, so no build needs an include flag for
+ * it (`../widgets/<tag>/<tag>.hpp` from the default `generated/`).
+ *
+ * @param manifest The element's effective manifest.
+ * @param fromDir  The project-relative directory the generated file is
+ *                 written to: the output directory, or the editor target's.
+ * @return The include line.
+ */
+export function classInclude(manifest: EffectiveManifest, fromDir: string): string {
+  if (manifest.declared.view !== undefined && !isHybrid(manifest.declared)) {
+    return `#include "${ROOT_CLASS_HEADER}"`;
   }
   return manifest.origin === 'framework'
-    ? { name: manifest.name, include: `#include "${frameworkHeader(manifest.declared)}"` }
-    : { name: manifest.name, include: `#include "${manifest.name}.hpp"` };
+    ? `#include "${frameworkHeader(manifest.declared)}"`
+    : `#include "${relativePath(fromDir, classHeaderPath(manifest.name, manifest.declared.loc?.file))}"`;
 }
 
 /**

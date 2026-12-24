@@ -121,7 +121,7 @@ export function useProjectEditor(workspace: Workspace, schema: string | undefine
         return undefined;
       },
       // --- Each target ends with the board-side code for its display ---
-      nodeExtra: (node) => <SnippetPanel node={node} />,
+      nodeExtra: (node) => <SnippetPanel node={node} workspace={workspace} />,
       fieldNote: (field, node) => {
         if (field.elementId === 'target' && field.attribute.name === 'ram_budget') {
           const display = node.parts.find((part) => part.element.id === 'display');
@@ -157,8 +157,9 @@ const COPIED_MS = 1500;
  * does not have (the setup field already says why). The text is selectable as
  * well as copied, and is never written to the project.
  */
-function SnippetPanel({ node }: { readonly node: FormNode }): React.JSX.Element | null {
-  const snippet = targetSnippet(node);
+function SnippetPanel({ node, workspace }: { readonly node: FormNode; readonly workspace: Workspace }): React.JSX.Element | null {
+  // setup() activates the project's first screen, as init's starter does.
+  const snippet = targetSnippet(node, workspace.loop.lastRun.get()?.result.model.screens[0]?.name);
   const [copied, setCopied] = useState<'copied' | 'refused' | undefined>(undefined);
   // The confirmation is for the text that was copied: a new snippet clears it.
   const text = snippet?.text;

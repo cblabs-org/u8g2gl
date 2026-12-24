@@ -106,15 +106,29 @@ describe('constructorSnippet() properties', () => {
     expect(spi).not.toContain('setI2CAddress');
   });
 
-  it('boots in order: begin(), the contract check naming the target, then ui_init()', () => {
+  it('boots in order: begin(), the contract check naming the target, the clock, ui_init(), the first screen', () => {
     const text = constructorSnippet(record('U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI'), 'R0', 'portrait');
-    const begin = text.indexOf('display.begin();');
-    const check = text.indexOf('if (!ui_display_matches(display)) {');
-    const init = text.indexOf('ui_init();');
-    expect(begin).toBeGreaterThan(0);
-    expect(check).toBeGreaterThan(begin);
-    expect(init).toBeGreaterThan(check);
+    const order = [
+      'display.begin();',
+      'if (!ui_display_matches(display)) {',
+      'u8g2gl_set_tick_cb(now_ms);',
+      'ui_init();',
+      'u8g2gl_set_active_screen(&ui_screen_main);',
+      'void loop() {\n    ui_handler(display);\n}',
+    ].map((line) => text.indexOf(line));
+    expect(order[0]).toBeGreaterThan(0);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(text).toContain("/* the panel or rotation differs from target 'portrait' */");
-    expect(text).toContain('#include <U8g2lib.h>\n#include "ui.hpp"');
+  });
+
+  it("includes the runtime's root header before ui.hpp, so the Arduino IDE finds the library (A-1 WO3)", () => {
+    const text = constructorSnippet(record('U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI'), 'R0', 'main');
+    expect(text).toMatch(/#include <U8g2lib\.h>\n#include <u8g2gl\.h>[^\n]*\n#include "ui\.hpp"/);
+  });
+
+  it('activates the screen it is told to', () => {
+    expect(constructorSnippet(record('U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI'), 'R0', 'main', 'home')).toContain(
+      'u8g2gl_set_active_screen(&ui_screen_home);',
+    );
   });
 });
