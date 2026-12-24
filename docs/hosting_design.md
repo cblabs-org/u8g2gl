@@ -627,21 +627,27 @@ and there is no new tag prefix.
 | `cli-vX.Y.Z` (stable) | `design.u8g2gl.com/` and `/vX.Y.Z/` | The owner, in the GitHub `production` environment |
 | `cli-vX.Y.Z-beta.N`, `-rc.N` | `/beta/` and `/vX.Y.Z-beta.N/` | The owner |
 | `cli-vX.Y.Z-dev.N` | **Not deployed.** `dev` tags stay downstream pins (`03-versioning.md`) | — |
-| Any merge to `main` | **Dev:** both sites, automatically. **Prod:** the landing site | Dev: none. Prod: the owner (Q6) |
+| Any merge to `main` | **Dev:** both sites, automatically. **Prod:** nothing. The prod landing site deploys with each `cli-v*` release, because the prod deploy account trusts only release tags (H1) | Dev: none (Q6) |
 
 **How a release is built:**
 
 1. CI checks out the tag and runs `release-version.mjs check <tag>`.
-2. It builds the packed CLI artefact for that tag, as `npm pack` would. The designer bundle and
-   the framework editor Wasm are taken **from that artefact**, so the hosted designer is provably
-   what npm users get.
+2. It builds the packed CLI artefact for that tag, as `npm pack` would. The framework editor Wasm
+   and its loader are taken **from that artefact** and compared byte for byte. The static
+   designer's JavaScript is built from the same tagged commit, because the npm package carries the
+   local designer, not the static build, and adding the static build would enlarge every
+   install (decided at H5, 2026-12-24).
 3. It adds the generated static fonts, the samples and the headers, and **uploads the bundle to
    the release archive bucket** under its version.
 4. It assembles the site from the archive: every kept version under `/vX.Y.Z/`, the current stable
    at `/` and the current beta at `/beta/`. Firebase Hosting deploys are whole-site snapshots and
    upload only changed files, so earlier versions cost almost nothing to redeploy.
-5. It deploys to the `designer` site in the development project, runs smoke tests, then waits for
-   the owner's approval to deploy to production.
+5. It **rehearses** the release: the assembled site is served by the Firebase Hosting emulator
+   with the real generated headers and smoke-tested. Then it waits for the owner's approval to
+   deploy to production, and smoke-tests prod. There is no separate dev deploy of a release: the
+   dev account trusts only `main`, which has already deployed the tagged commit's code to dev, and
+   loosening that trust rule would let a tag reach dev with a prod-shaped identity (decided at H5,
+   2026-12-24).
 
 **Rollback:** redeploy an earlier release from the archive. Firebase Hosting's own release
 history gives an instant rollback as well.
@@ -669,7 +675,7 @@ still get that minor's fixes. The aliases are extra paths in the site assembly a
 | Layer | Terraform root | Run by | Holds |
 |---|---|---|---|
 | **Bootstrap** | `infra/bootstrap/` | The owner, with their own credentials | The **U8G2GL folder**; the **ops project**; the Terraform **state bucket**; the **workload projects** (dev, prod) and their billing link; the **Workload Identity pool** and provider for GitHub; the **deploy service account** for each workload project; **Cloud DNS** zones and records for both domains; **budgets, Pub/Sub topics and the kill-switch functions**; the **backup bucket**; **GitHub** settings (the `production` environment, its required reviewer, the rule that only release tags may deploy) through the GitHub provider |
-| **Workload** | `infra/workload/` (one root, one state per environment) | CI, through Workload Identity Federation, with the owner's approval for prod | Firebase project and both Hosting sites, with custom domains; Identity Platform configuration and providers; blocking functions; App Check; Firestore, Storage and their rules; the events function and BigQuery dataset; the release archive bucket; monitoring and uptime checks |
+| **Workload** | `infra/workload/` (one root, one state per environment) | **The owner, with their own credentials** (decided at H5, 2026-12-24). CI deploys only Hosting releases and never applies Terraform, so the deploy accounts hold no Terraform roles | Firebase project and both Hosting sites, with custom domains; Identity Platform configuration and providers; blocking functions; App Check; Firestore, Storage and their rules; the events function and BigQuery dataset; the release archive bucket; monitoring and uptime checks |
 
 **Where it lives (Q18, decided):** a `u8g2gl` folder under the Google Cloud organisation that
 comes with the owner's Google Workspace, holding three projects: `u8g2gl-ops` (state, budgets,
