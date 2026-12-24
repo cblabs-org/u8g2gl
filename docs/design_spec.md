@@ -711,6 +711,7 @@ and, in the ordinary case, no object.
 | `<u8g2gl_box>` | `x`, `y`, `width`, `height`, `filled`, `radius` | `u8g2gl_draw_box` |
 | `<u8g2gl_circle>` | `x`, `y`, `radius`, `filled`, `segments` | `u8g2gl_draw_circle` |
 | `<u8g2gl_ellipse>` | `x`, `y`, `rx`, `ry`, `filled`, `segments` | `u8g2gl_draw_ellipse` |
+| `<u8g2gl_arc>` | `x`, `y`, `radius`, `start_angle`, `end_angle`, `arc_width` | `u8g2gl_draw_arc` |
 | `<u8g2gl_triangle>` | `x0`,`y0`,`x1`,`y1`,`x2`,`y2`, `filled` | `u8g2gl_draw_triangle` |
 | `<u8g2gl_pixel>` | `x`, `y` | `u8g2gl_draw_pixel` |
 
@@ -740,6 +741,29 @@ display was off by one and mixed two coordinate conventions in one schema;
 splitting axis-aligned lines into `<u8g2gl_hline>`/`<u8g2gl_vline>` fixes both,
 and matches the U8G2 API those cases actually compile to. Only genuinely
 diagonal lines use the two-point form.
+
+**The arc's angle convention.** `start_angle` and `end_angle` are whole
+degrees, **0 at 3 o'clock, increasing clockwise**, as in LVGL and SVG, so 90 is
+straight down (the display's y grows downwards). The arc is drawn clockwise from
+`start_angle` to `end_angle`; both default to a whole ring (0 → 360). Each must
+be within 0–360 when written as a literal (`U8G2GL_OUT_OF_BOUNDS` otherwise).
+A sweep of 360 or more draws the whole ring; otherwise both angles are taken
+modulo 360, so 135 → 45 sweeps over the top, and equal angles draw nothing.
+U8G2's own `drawArc` counts 0–255 per turn anticlockwise; the runtime converts,
+rounding each angle to U8G2's nearest step, so a sweep shorter than one step
+(about 1.4°) draws nothing. `arc_width` (default 1) is the thickness inward from
+`radius`, drawn as concentric rings of radius, radius − 1, …, which U8G2's
+Andres circle tiles without holes; it must be at least 1 and at most the radius.
+A whole ring is U8G2's full `drawArc`, not `drawCircle`: the two rasterise
+differently at most radii. The angles are bindable (`bind_start_angle`,
+`bind_end_angle`), which makes a gauge with no widget:
+
+```xml
+<u8g2gl_arc name="gauge" x="64" y="40" radius="20" arc_width="3"
+            start_angle="135" end_angle="45" />
+<u8g2gl_arc name="level" x="64" y="40" radius="16" start_angle="135"
+            bind_end_angle="level_angle" />
+```
 
 **`<u8g2gl_text>` does not exist.** It duplicated `<u8g2gl_label>` with a
 literal `text` attribute. A label that nothing refers to compiles to `setFont` +
@@ -1491,7 +1515,7 @@ Per **[D-7]**, these resolve to literal integers during generation. Nothing ship
 Supplying two of `{x, width, right}` determines the third. Supplying all three is a validation error.
 
 **Anchors apply only to rectangular elements** — those whose manifest declares
-`x`, `y`, `width` and `height`. A line, pixel, circle or ellipse has no box for
+`x`, `y`, `width` and `height`. A line, pixel, circle, ellipse or arc has no box for
 `right`, `bottom`, `hcenter` or `vcenter` to measure against, so using an anchor
 on one is a validation error. The rule reads the manifest rather than a list of
 element names ([D-17]), so a custom element becomes anchorable just by declaring
@@ -1521,10 +1545,21 @@ edge is still `U8G2GL_OUT_OF_BOUNDS`, an error.
 
 **Elements that aren't rectangles are bounds-checked by what they actually
 draw**: a pixel by its 1×1 box, a line by the box around its endpoints, a
-triangle by the box around its vertices, and a circle or ellipse by the box
-around the segments it draws. Checking a partial arc against its whole circle
-would reject valid designs, such as a quarter-circle corner at the edge of the
-display, where every pixel drawn is inside it.
+triangle by the box around its vertices, a circle or ellipse by the box
+around the segments it draws, and an arc by the box around the pixels its sweep
+draws. Checking a partial arc against its whole circle would reject valid
+designs, such as a quarter-circle corner at the edge of the display, where every
+pixel drawn is inside it.
+
+**An arc's box is U8G2's, pixel for pixel.** The resolver ports U8G2's
+`u8g2_draw_arc` to integers (the arctan approximation's unsigned arithmetic
+included) and takes the union of the rings `arc_width` draws, so the box is
+exactly what the panel lights; a committed table of real-U8G2 boxes over a grid
+of radii, widths and angles holds the port to it. The rule is keyed by the
+manifest's `start_angle` and `end_angle` attributes, not by the tag ([D-17]). An
+angle or a thickness that is bound, or not a resolved literal, is measured as
+the whole circle, because any sweep may be drawn at run time; an empty sweep
+draws nothing and has no box.
 
 **Bound coordinates are container-relative, like literal ones.** `bind_x="offset"`
 on a child of a container at x=40 puts the child at 40 + offset. The origin is
@@ -3530,7 +3565,7 @@ Summarised in the shipped `LICENSE`:
 
 Every visual element compiles to calls from this API. The full audit is in [docs/research/u8g2_primitives_audit.md](research/u8g2_primitives_audit.md).
 
-**Geometry** — `drawBox`, `drawFrame`, `drawRBox`, `drawRFrame`, `drawLine`, `drawHLine`, `drawVLine`, `drawCircle`, `drawDisc`, `drawEllipse`, `drawFilledEllipse`, `drawTriangle`, `drawPixel`
+**Geometry** — `drawBox`, `drawFrame`, `drawRBox`, `drawRFrame`, `drawLine`, `drawHLine`, `drawVLine`, `drawCircle`, `drawDisc`, `drawEllipse`, `drawFilledEllipse`, `drawArc`, `drawTriangle`, `drawPixel`
 
 **Text** — `drawStr`, `drawUTF8`, `drawGlyph`, `drawButtonUTF8`
 
@@ -3547,6 +3582,7 @@ Every visual element compiles to calls from this API. The full audit is in [docs
 - **`setFontPosTop()`** is the framework's text baseline — widget `y` is top-left, not baseline. The render guard, `u8g2gl_state_saver`, establishes it around every object's render and restores the caller's position afterwards (§11.3); nothing else needs to set it.
 - **`setFontRefHeightAll()`** completes that baseline: `getAscent()`, `getDescent()` and top positioning measure the font's whole bounding box, not `A` and `g`, so a text widget's centring covers every glyph its box can hold. The same guard establishes it and restores the caller's mode (§11.3).
 - **`setDrawColor(2)` (XOR)** enables selection highlighting and blink without a second render path. Exposed as `draw_color="xor"` / `invert="true"`.
+- **`drawArc`** takes its angles as 0–255 per turn, anticlockwise from 3 o'clock; `u8g2gl_draw_arc` converts from the schema's clockwise degrees (§6.2), and draws `arc_width` by concentric calls. It needs U8G2 2.35 or newer, which the declared `^2.36.18` covers.
 - **`drawXBMP`** always; the generator emits `PROGMEM` arrays.
 - **`drawButtonUTF8`** handles border, padding, centring, and inversion in one call — the intended implementation of `u8g2gl_button`.
 - **`updateDisplayArea`** uses 8-pixel tiles; use `u8g2gl_partial_refresh` (§11.4), never hand-rolled tile maths.
