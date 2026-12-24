@@ -86,8 +86,9 @@
  * - u8g2gl_draw_arc():      Arc of a circle, clockwise from start to end angle,
  *                           optionally thick
  * - u8g2gl_draw_box():      Filled or outline rectangle, optionally rounded
- * - u8g2gl_draw_frame():    One-pixel frame, always through drawRFrame: the
- *                           button's border and a style's `border` outline
+ * - u8g2gl_draw_square_box():  What u8g2gl_draw_box() calls at radius 0
+ * - u8g2gl_draw_rounded_box(): What it calls above 0; links U8G2's circle code
+ * - u8g2gl_draw_frame():    One-pixel frame, optionally rounded
  * - u8g2gl_draw_circle():   Circle outline or filled disc
  * - u8g2gl_draw_ellipse():  Ellipse outline or filled
  * - u8g2gl_draw_hline():    Horizontal line

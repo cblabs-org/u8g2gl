@@ -19,10 +19,9 @@
  *
  * Description: One function body per primitive, a box having two (square and
  *              rounded) that u8g2gl_draw_box() picks between, plus the box the
- *              framework draws with a style's radius. Positions reach
- *              U8G2 through u8g2gl_coord_pos() (an explicit wrap U8G2 clips)
- *              and sizes
- *              through u8g2gl_coord_size() (refused when <= 0); see
+ *              framework draws with a style's radius. Positions reach U8G2
+ *              through u8g2gl_coord_pos() (an explicit wrap U8G2 clips) and
+ *              sizes through u8g2gl_coord_size() (refused when <= 0); see
  *              u8g2gl_coord.h for why each rule is what it is. Lines are the
  *              exception: u8g2gl_clip_line_to_display() clips them to the
  *              display first, because U8G2's drawLine does not clip. Arcs
