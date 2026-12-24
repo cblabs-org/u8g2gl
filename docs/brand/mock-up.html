@@ -104,13 +104,19 @@ pre{margin:0;padding:var(--s3);background:var(--sunken);border:1px solid var(--l
 .card p{font-size:.9375rem;color:var(--muted)}
 .cmd{display:flex;align-items:center;gap:var(--s2);border:1px solid var(--line);border-radius:var(--radius);background:var(--sunken);padding:4px 4px 4px .75rem}
 .cmd code{flex:1;overflow-x:auto;white-space:nowrap}.cmd code{font-size:.8125rem}.cmd .btn{padding-inline:.75rem}
-.tuts{display:grid;gap:var(--s5) var(--s4);grid-template-columns:repeat(auto-fit,minmax(min(22rem,100%),1fr));margin-top:var(--s5)}
+.tuts{display:grid;gap:var(--s5) var(--s4);margin-top:var(--s5)}
+@media(min-width:48rem){.tuts{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .tut{color:inherit;text-decoration:none;display:grid;gap:.75rem;align-content:start}
 .tut .bezel{height:11rem;transition:box-shadow var(--quick)}
 .tut:hover .bezel{box-shadow:0 0 0 2px var(--link)}.tut:hover h3{text-decoration:underline;text-underline-offset:.2em}
 .proof{display:grid;gap:var(--s4) var(--s5);grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr));margin:var(--s5) 0 0}
 @media(min-width:75rem){.proof{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .proof div{border-top:1px solid var(--control);padding-top:.75rem}.proof dt{font-weight:600}.proof dd{margin:var(--s1) 0 0;color:var(--muted);font-size:.9375rem}
+
+.built{font-size:1.0625rem}
+.hero .stack .built{margin-top:var(--s4);padding-top:var(--s3);border-top:1px solid var(--line);max-width:36rem}
+.thanks{display:grid;gap:var(--s4) var(--s6)}.thanks strong{color:var(--text);font-weight:600}.thanks .row{margin-top:var(--s4)}
+@media(min-width:60rem){.thanks{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
 
 /* tutorial */
 .tpage{display:grid;gap:var(--s6);padding-block:var(--s6)}
@@ -167,8 +173,9 @@ pre{margin:0;padding:var(--s3);background:var(--sunken);border:1px solid var(--l
     <p class="lead">U8G2GL is a visual designer for monochrome displays. Lay out your screens in the browser, pixel for pixel, and generate readable, heap-free C++ that draws them with U8g2.</p>
     <div class="row"><a class="btn primary" href="#landing">Try it now</a><a class="btn" href="#tutorial">Build your first screen</a></div>
     <p class="small">No account and nothing to install. Your project stays in the tab.</p>
+    <p class="built">Built on <a href="https://github.com/olikraus/u8g2">U8g2</a> by <a href="https://github.com/olikraus">Oli Kraus</a></p>
   </div>
-  <figure class="panel"><div class="bezel boot"><img src="screens/departures-board.png" width="256" height="64" alt="A departures board for Fernbrook Junction at 07:42: three trains with their platforms and status, over a message about platform 3"><img class="first" src="screens/mock-boot.png" width="256" height="64" alt=""></div>
+  <figure class="panel"><div class="bezel boot"><img src="screens/departures-board.png" width="256" height="64" alt="A departures board for Fernbrook Junction at 07:42: three trains with their platforms and status, over the message Platform 3 is closed this morning"><img class="first" src="screens/mock-boot.png" width="256" height="64" alt=""></div>
   <figcaption>A 256×64 departures board, exactly as the runtime draws it. You build it in tutorial 2.</figcaption></figure>
 </div>
 
@@ -209,6 +216,15 @@ pre{margin:0;padding:var(--s3);background:var(--sunken);border:1px solid var(--l
   </div>
 </div></div>
 
+<div class="band"><div class="wrap thanks">
+  <h2>Built on U8g2, by Oli Kraus</h2>
+  <div class="stack">
+    <p class="lead">Every pixel U8G2GL draws goes through U8g2, the monochrome graphics library that Oli Kraus has published since 2015. The drivers for all those displays, and the drawing underneath your screens, are his work and that of U8g2's contributors.</p>
+    <p class="lead">U8G2GL adds the layer on top. Without U8g2 there would be nothing to add it to. <strong>Thank you, Oli.</strong></p>
+    <div class="row"><a class="btn" href="https://github.com/olikraus/u8g2">Visit U8g2 on GitHub</a><a class="btn" href="https://github.com/olikraus/u8g2/wiki">Read its manual</a></div>
+  </div>
+</div></div>
+
 <div class="band"><div class="wrap">
   <h2>Built to be trusted with your firmware</h2>
   <dl class="proof">
@@ -222,7 +238,7 @@ pre{margin:0;padding:var(--s3);background:var(--sunken);border:1px solid var(--l
 <div class="foot"><div class="wrap">
   <ul><li><a href="#landing">Privacy and cookie notice</a></li><li><a href="#landing">Change your analytics choice</a></li><li><a href="#landing">MIT licence</a></li><li><a href="#landing">Source on GitHub</a></li></ul>
   <div><a class="made" href="https://github.com/cblabs-org">Made by <img class="on-dark" src="logo/cblabs-dark.svg" alt="CB Labs"><img class="on-light" src="logo/cblabs.svg" alt="CB Labs"></a></div>
-  <p class="small">© 2026 Matt McNeill, trading as CB Labs. U8G2GL is built on U8g2, a separate library by its own authors, and is not affiliated with it.</p>
+  <p class="small">© 2026 Matt McNeill, trading as CB Labs. Built on <a href="https://github.com/olikraus/u8g2">U8g2</a> by <a href="https://github.com/olikraus">Oli Kraus</a>. U8G2GL is a separate project and is not affiliated with U8g2.</p>
 </div></div>
 </section>
 
@@ -231,7 +247,7 @@ pre{margin:0;padding:var(--s3);background:var(--sunken);border:1px solid var(--l
   <ol><li><a href="#tutorial">1. Start a project</a></li><li><a href="#tutorial">2. Choose the display</a></li><li><a href="#tutorial">3. Add a label</a></li><li><a href="#step4" aria-current="step">4. Declare a subject</a></li><li><a href="#tutorial">5. Look at the bound label</a></li><li><a href="#tutorial">6. Give it a sample value</a></li><li><a href="#tutorial">7. See it on the canvas</a></li><li><a href="#tutorial">8. Check the project</a></li><li><a href="#tutorial">9. Generate the C++</a></li></ol></nav>
   <article class="article">
     <h1>Your first screen</h1>
-    <p class="lead">Build one screen for a 128×64 OLED: a label whose text your firmware sets at run time.</p>
+    <p class="lead">Build one screen for a 128×64 OLED: a label whose text your firmware sets at run time. U8G2GL draws with <a href="https://github.com/olikraus/u8g2">U8g2</a>, the display library by <a href="https://github.com/olikraus">Oli Kraus</a>.</p>
     <p class="small">About 30 minutes · 9 steps · No board needed until the end</p>
     <figure class="panel"><div class="bezel"><img class="big" src="screens/first-screen.png" width="128" height="64" alt="The finished screen: Hello, Fernbrook on a 128 by 64 panel"></div><figcaption>What you'll have at the end.</figcaption></figure>
     <div class="start">
@@ -243,7 +259,7 @@ pre{margin:0;padding:var(--s3);background:var(--sunken);border:1px solid var(--l
       <p>Make the label's text come from a value your firmware sets: a string <b>subject</b> called <code>greeting</code>.</p>
       <div><h3>How</h3><ol class="do"><li>With <code>label_1</code> selected, find <b>bind_text</b> in <b>Properties</b> and press <b>Declare a subject…</b></li><li>Type <code>greeting</code> as the <b>Name</b>.</li><li>Press <b>Declare</b>, then save.</li></ol></div>
       <figure class="shot"><img src="../tutorials/img/smoke/04-declare-subject.png" alt="The label's Properties, with bind_text set to greeting"><figcaption>bind_text now reads greeting · string.</figcaption></figure>
-      <div class="file"><header><span>screens/screen_main.xml</span><button class="btn" type="button" data-copy>Copy</button></header><pre tabindex="0" role="group" aria-label="XML for the label"><span class="t">&lt;u8g2gl_label</span> name=<span class="s">"label_1"</span> x=<span class="s">"10"</span> y=<span class="s">"10"</span> width=<span class="s">"108"</span> height=<span class="s">"8"</span>
+      <div class="file"><header><span>screens/screen_main.xml</span><button class="btn" type="button" data-copy>Copy</button></header><pre tabindex="0" role="group" aria-label="XML for the label"><span class="t">&lt;u8g2gl_label</span> name=<span class="s">"label_1"</span> x=<span class="s">"10"</span> y=<span class="s">"10"</span> width=<span class="s">"108"</span> height=<span class="s">"12"</span>
   font=<span class="s">"u8g2_font_6x10_tr"</span> bind_text=<span class="s">"greeting"</span> <span class="t">/&gt;</span></pre></div>
       <div class="note"><b>Why</b>A binding redraws the label whenever its subject changes, so your firmware never touches the drawing code.</div>
       <div class="note warn"><b>Gotcha</b>Nothing is saved until you save. A ● after a file's name means it has changes.</div>
@@ -259,7 +275,7 @@ pre{margin:0;padding:var(--s3);background:var(--sunken);border:1px solid var(--l
     <div class="stack"><p style="font-size:var(--size-hero);line-height:1.04;font-weight:600;letter-spacing:-.025em">Hero, 34 to 52 px</p><p style="font-size:var(--size-h1);line-height:1.15;font-weight:600">Page title, 30 to 42 px</p><h2>Section, 24 to 30 px</h2><h3>Card or sub-heading, 19 px</h3><p class="lead">Lead text, 18 px, muted.</p><p>Body text, 16 px on a 1.6 line, up to 42 rem wide. <a href="#sheet">A link</a> is underlined, always.</p><p class="small">Captions and notes, 14 px.</p></div>
     <div class="stack"><div class="row"><button class="btn primary" type="button">Primary</button><button class="btn" type="button">Secondary</button><button class="btn" type="button" disabled>Coming soon</button></div>
       <div class="cmd"><code>npx u8g2gl init my-display</code><button class="btn" type="button" data-copy>Copy</button></div>
-      <div class="note win"><b>Result</b>The canvas shows the label's text.</div><div class="note warn"><b>Gotcha</b>A dropped label is 8 pixels tall, but this font is 10.</div>
+      <div class="note win"><b>Result</b>The canvas shows the label's text.</div><div class="note warn"><b>Gotcha</b>Letters like g and y need room below the line. Make the label taller than its font.</div>
       <div class="consent"><h3>Analytics cookies</h3><p class="small">May we use Google Analytics to see how people find this page? It sets cookies, and only if you accept. <a href="#sheet">Privacy and cookie notice</a>.</p><div class="row"><button class="btn" type="button">Accept</button><button class="btn" type="button">Reject</button></div></div></div>
   </div>
   <div class="logos"><div class="d"><img src="logo/u8g2gl-wordmark-dark.svg" alt="U8G2GL wordmark for dark grounds" width="200" height="40"></div><div class="l"><img src="logo/u8g2gl-wordmark-light.svg" alt="U8G2GL wordmark for light grounds" width="200" height="40"></div><div class="d"><img src="logo/u8g2gl-icon-small.svg" alt="Icon at 16 px" width="16" height="16"><img src="logo/u8g2gl-icon-small.svg" alt="Icon at 32 px" width="32" height="32"><img src="logo/u8g2gl-icon.svg" alt="Icon at 64 px" width="64" height="64"></div><div class="d"><img src="logo/cblabs-dark.svg" alt="CB Labs logo for dark grounds" width="182" height="60"></div><div class="l"><img src="logo/cblabs.svg" alt="CB Labs logo for light grounds" width="182" height="60"></div></div>

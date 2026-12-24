@@ -35,10 +35,12 @@ Wordmark, "by CB Labs", then Tutorials, Reference and GitHub. It isn't sticky.
 > **[Try it now]** [Build your first screen]
 >
 > No account and nothing to install. Your project stays in the tab.
+>
+> Built on **U8g2** by **Oli Kraus**. *(both are links)*
 
 **The picture is the departures board from tutorial 2**, 256×64, as large as a
 whole-number scale allows. It is the best answer to "is it good enough?": columns,
-a clock, clipping and a scrolling message, on a display people really buy. The
+a clock, a long name shortened with dots and a message line, on a display people really buy. The
 caption says it is drawn by the runtime and that you build it in tutorial 2, so
 the picture is also an invitation.
 
@@ -91,7 +93,30 @@ The whole card links to the tutorial, on GitHub for the beta. Once the demo
 exists, cards 1 to 3 gain a second link, "Start in your browser" (Q20). Under the
 cards, two plain links: Quickstart and Reference.
 
-### 6. Proof
+### 6. Built on U8g2
+
+A section of its own, with the same heading size and space as the others.
+
+> **Built on U8g2, by Oli Kraus**
+>
+> Every pixel U8G2GL draws goes through U8g2, the monochrome graphics library that
+> Oli Kraus has published since 2015. The drivers for all those displays, and the
+> drawing underneath your screens, are his work and that of U8g2's contributors.
+> U8G2GL adds the layer on top. Without U8g2 there would be nothing to add it to.
+>
+> Thank you, Oli.
+>
+> **[Visit U8g2 on GitHub]** [Read its manual]
+
+The button goes to `https://github.com/olikraus/u8g2`, the manual to
+`https://github.com/olikraus/u8g2/wiki`. Both are secondary buttons. It comes
+straight before the proof points because the first of them, the display
+catalogue, is U8g2's.
+
+**Worth doing before launch:** the owner writes to Oli Kraus, shows him the page
+and asks whether he is happy with the wording and how his name is written.
+
+### 7. Proof
 
 > **Built to be trusted with your firmware**
 
@@ -113,11 +138,12 @@ as a proof point for the beta.
 - numbers of users, stars or downloads;
 - any endorsement by U8g2 or its author.
 
-### 7. Footer
+### 8. Footer
 
 Privacy notice, "Change your analytics choice", `privacy@u8g2gl.com`, the
 licence, the source. Then "Made by CB Labs" with its logo, the copyright line,
-and the statement that U8G2GL isn't affiliated with U8g2.
+and "Built on U8g2 by Oli Kraus", with links, saying that U8G2GL isn't
+affiliated with it.
 
 ## How the page pulls people in
 
@@ -148,5 +174,7 @@ For the restyling work order:
 3. **Learn lists tutorials 2 to 4.** Today it lists only the first and says more
    are being written, but all four are now on `main`.
 4. The proof section is new.
-5. The footer names CB Labs and says U8G2GL isn't affiliated with U8g2.
+5. **The credit to Oli Kraus is new**, in the hero, in its own section and in the
+   footer. Today's footer says only "a separate library by its own authors". The
+   footer also names CB Labs.
 6. A link-preview image (1200×630): the wordmark over the board, on `#111214`.

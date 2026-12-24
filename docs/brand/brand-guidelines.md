@@ -14,7 +14,8 @@ build from this page.
 | [`logo/`](logo/), [`screens/`](screens/) | The logo files, and real display frames |
 
 **Approved by the owner on 2026-12-24:** the Night panel direction, the pixel
-wordmark with GL lit, the CB Labs vector logo, and the CB Labs link.
+wordmark with GL lit, the CB Labs vector logo, the CB Labs link, a prominent
+credit to Oli Kraus and U8g2, and who may use the names (§3).
 
 ## 1. The idea: Night panel
 
@@ -69,6 +70,27 @@ marks, no emoji. Never invent users, testimonials or figures.
 - U8g2 has its own logo: an orange serif "U∞g²" with an arrow under it. Never
   show it, and never bring ours near it: no orange, no serif, no raised 2, no ∞.
 
+### Credit to Oli Kraus and U8g2
+
+U8G2GL exists because U8g2 does. Its author, **Oli Kraus**, is thanked by name and
+where people will see it, not in small print.
+
+| Where | What it says |
+|---|---|
+| Landing hero, under the buttons | "Built on **U8g2** by **Oli Kraus**" |
+| Landing page, a section of its own | The full credit and a button to U8g2 ([the wording](landing-page-plan.md#6-built-on-u8g2)) |
+| Every footer | "Built on U8g2 by Oli Kraus" |
+| Tutorial 1, in its introduction | One sentence with the link |
+
+- "U8g2" links to `https://github.com/olikraus/u8g2`, "Oli Kraus" to
+  `https://github.com/olikraus`.
+- Say what is his: the display drivers and the drawing underneath, made with the
+  library's contributors. Not every font is, as they come from many sources.
+- Thank him; don't speak for him. Nothing may suggest that he made, reviewed or
+  endorses U8G2GL.
+- The credit is set in ordinary text and link colours. Name him in words, and
+  don't use his logo or picture unless he agrees.
+
 ### The wordmark
 
 The name in 5×7 display pixels. **"U8G2" is in the text colour and "GL" is lit**:
@@ -86,6 +108,12 @@ the library, plus what this project adds.
 - Clear space: two of its pixels (2/7 of its height) on every side.
 - Don't retype it in a pixel font, recolour it, outline it, tilt it or add a
   glow. Don't light other letters.
+
+### Who may use the names
+
+Decided by the owner on 2026-12-24. **Forks may use the U8G2GL name. They may not
+use the CB Labs name or logo**, which are the owner's own brand and outside the
+MIT licence. [`logo/README.md`](logo/README.md) has the terms.
 
 ### CB Labs, the maker
 
@@ -205,11 +233,16 @@ pixels belong to the wordmark and to screens.
 
 **Drawn screens**
 
-- Use a real frame from the runtime: the designer's canvas, or a tutorial's
-  screenshot. Never mock one up in an image editor or set it in a pixel font.
-  `screens/` holds the four tutorials' finished screens at one image pixel per
-  display pixel. (`mock-boot.png` is the exception: it was drawn for the mock-up
-  and must not ship.)
+- Use a real frame from the runtime. Never mock one up in an image editor or set
+  it in a pixel font. `screens/` holds four at one image pixel per display pixel,
+  drawn by the runtime with U8g2. (`mock-boot.png` is the exception: it was drawn
+  for the mock-up and must not ship.)
+- **No clipped letters.** Check the tails of *g*, *j*, *p*, *q*, *y* and the comma.
+  Today a label must be **at least 1 pixel taller than its font**, because the
+  runtime draws text 1 pixel low: at exactly the font's height the last row is
+  lost. The tutorials' own screenshots show this, so `screens/` has the same
+  content laid out again with room for it. Once the runtime is fixed and the
+  tutorials are captured again, use their frames.
 - **Scale by whole numbers only** (1×, 2×, 3×), with `image-rendering:
   pixelated`. At 2.3× some pixels come out fatter than others, and this audience
   will notice. Step the width at breakpoints, as the mock-up does with container
@@ -307,8 +340,7 @@ Sparing: a display may come to life once, and controls respond to the pointer.
 ## 11. Still open
 
 - **Photos of real hardware**, from the owner (§7).
-- **Use of the logos by others.** The files sit in an MIT-licensed repository.
-  Whether a fork may use the names and logos is the owner's decision, and
-  nothing says so yet.
+- **The clipped letters** in the tutorials' screenshots (§7), which need the
+  runtime fixed first.
 - **The designer** keeps its own look for now. Giving it the wordmark and icon
   would be a separate piece of work.

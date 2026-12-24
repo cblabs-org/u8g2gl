@@ -20,6 +20,8 @@ at the end.
 **Tutorial 2 of 4** · About 45 minutes · 11 steps
 
 One paragraph: what you build, on which display, and the ideas you meet.
+(Tutorial 1 also says: "U8G2GL draws with [U8g2](https://github.com/olikraus/u8g2),
+the display library by [Oli Kraus](https://github.com/olikraus).")
 
 ![The finished board: what it shows, in words](img/departures/11-generate.png)
 
@@ -101,6 +103,8 @@ differs, say so in one line: "In your browser, use **Download**."
 - The alt text says what the reader should see: "bind_text set to greeting", not
   "Properties panel".
 - Never the only source of a value to type: the text says it too.
+- No clipped letters (guidelines §7). The finished screen is the example people
+  copy, so give every label room for its font.
 
 ## The page design
 
@@ -145,4 +149,10 @@ For a later work order; nothing here is urgent:
 3. Tutorial 1 starts its project in step 1, where 2 to 4 have a "Start the
    project" section. H9b needs a place for the browser route there too, and
    `smoke/init` is anchored to that step.
-4. Write "U8g2" in running text.
+4. Write "U8g2" in running text, and credit Oli Kraus in tutorial 1.
+5. **Clipped letters.** The finished screens of all four lose the bottom row of
+   *g*, *p*, *y* or the comma. Tutorial 1's label is 8 high for a 10-pixel font.
+   Its gotcha advises 10, which still loses a row because the runtime draws text
+   1 pixel low. In tutorial 3 the *g* of "Brightness" runs into its button's
+   border. Fix the runtime, then the layouts and that gotcha, and capture the
+   pictures again.
