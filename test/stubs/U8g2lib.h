@@ -49,7 +49,7 @@
  * - u8log_t:     U8G2's log engine state (u8x8.h), its members in U8G2's order
  * - u8log_Init, u8log_WriteChar, u8log_WriteString, u8g2_DrawLog: the log
  *                engine's calls; a write goes on a tape in the block, in
- *                order, and a draw is logged as "drawLog"
+ *                order, and a draw is logged as "drawLog", the tape its text
  * - u8g2_stub_call: One entry of the ordered call log
  * - U8G2:        Recording test double for U8G2's C++ class
  *
@@ -320,7 +320,8 @@ inline void u8log_WriteString(u8log_t* u8log, const char* s) {
 
 /**
  * @brief U8G2's u8g2_DrawLog() (u8log_u8g2.c), logged as "drawLog" with x, y
- *        and the grid's width and height. Defined after U8G2, whose log it
+ *        and the grid's width and height, and the tape's bytes as its text
+ *        (truncated as every text is). Defined after U8G2, whose log it
  *        appends to.
  */
 inline void u8g2_DrawLog(u8g2_t* u8g2, u8g2_uint_t x, u8g2_uint_t y, u8log_t* u8log);
@@ -837,7 +838,14 @@ inline void u8g2_DrawLog(u8g2_t* u8g2, u8g2_uint_t x, u8g2_uint_t y, u8log_t* u8
         return;
     }
     u8g2->owner->draw_log_count++;
-    u8g2->owner->log_call("drawLog", {x, y, u8log->width, u8log->height});
+    // The tape, as the call's text, so two targets that wrote different bytes
+    // log different calls: the call log is how parity sees a log's content.
+    char tape[sizeof(u8g2_stub_call::text)] = {};
+    const size_t length = u8log->written_count < sizeof(tape) - 1 ? u8log->written_count : sizeof(tape) - 1;
+    for (size_t i = 0; i < length; ++i) {
+        tape[i] = static_cast<char>(u8log->screen_buffer[i]);
+    }
+    u8g2->owner->log_call("drawLog", {x, y, u8log->width, u8log->height}, nullptr, tape);
 }
 
 #endif // U8G2LIB_H

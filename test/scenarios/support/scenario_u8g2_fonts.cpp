@@ -15,3 +15,4 @@
 #include "scenario_u8g2_fonts.h"
 
 const uint8_t u8g2_font_6x10_tr[] = {0x06};
+const uint8_t u8g2_font_5x7_mf[] = {0x05};
