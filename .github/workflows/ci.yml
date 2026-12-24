@@ -604,11 +604,11 @@ jobs:
           base="${{ github.event.pull_request.base.sha || github.event.before }}"
           if [ -z "$base" ] || [ "${base//0/}" = "" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$base" HEAD | grep -qE '^(infra/|\.github/workflows/ci\.yml$)'; then
+          elif git diff --name-only "$base" HEAD | grep -qE '^(infra/|services/kill-switch/|\.github/workflows/ci\.yml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "No change under infra/; skipping."
+            echo "No change under infra/ or services/kill-switch/; skipping."
           fi
       - name: Install Terraform (pinned version and checksum)
         if: steps.changed.outputs.run == 'true'
@@ -647,3 +647,16 @@ jobs:
         run: |
           cd infra/bootstrap
           terraform test
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.changed.outputs.run == 'true'
+        with:
+          node-version: '22'
+      - name: Kill switch (lint, type-check, tests)
+        # The function the bootstrap deploys; every Google API is faked.
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          cd services/kill-switch
+          npm ci
+          npm run lint
+          npm run build
+          npm test
