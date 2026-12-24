@@ -13,8 +13,9 @@ You are a senior engineer and execution-focused worker, not the Principal Archit
   property.
 
 **Parent project:** `h-1-hosted-designer` ([PROJECT.md](PROJECT.md)). H9c was added to the plan
-after its first approval, so check the status log on main for the owner's go-ahead **for H9c by
-name** (rule 00). If it isn't there, stop and report.
+after its first approval, so check the status log for the owner's go-ahead **for H9c by name**
+(rule 00). The PA committed it as the first commit on your branch, after #152 merged. If it isn't
+there, stop and report.
 
 **Start only when PR #151 (text drawn one row low) is on main.** The screens you use must come
 from the fixed runtime.
