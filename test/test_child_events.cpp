@@ -266,16 +266,15 @@ struct input_screen {
         {nullptr, record_callback, 3, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_CALLBACK},
         {nullptr, record_callback, 3, U8G2GL_TRIGGER_LONG_PRESS, U8G2GL_ACTION_CALLBACK},
     }};
-    u8g2gl_screen screen{};
+    u8g2gl_screen_input input{ring.data(), 2, false, events.data(), 5};
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
 
     input_screen() {
-        screen.objs = objs.data();
-        screen.parents = parents.data();
-        screen.obj_count = static_cast<uint8_t>(objs.size());
-        screen.ring = ring.data();
-        screen.ring_count = static_cast<uint8_t>(ring.size());
-        screen.events = events.data();
-        screen.event_count = static_cast<uint8_t>(events.size());
+        screen_desc.objs = objs.data();
+        screen_desc.parents = parents.data();
+        screen_desc.obj_count = static_cast<uint8_t>(objs.size());
+        screen_desc.input = &input;
     }
     ~input_screen() {
         if (u8g2gl_get_active_screen() == &screen) {
@@ -336,14 +335,13 @@ TEST_F(ChildEvents, APressWhoseEventLoadsAnotherScreenIsNotOffered) {
     std::array<uint8_t, 2> parents{{U8G2GL_NO_PARENT, 0}};
     std::array<u8g2gl_focus_stop, 1> ring{{{nullptr, 1}}};
     std::array<u8g2gl_obj_event, 1> events{{{&other.screen, nullptr, 1, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_LOAD}}};
-    u8g2gl_screen screen{};
-    screen.objs = objs.data();
-    screen.parents = parents.data();
-    screen.obj_count = 2;
-    screen.ring = ring.data();
-    screen.ring_count = 1;
-    screen.events = events.data();
-    screen.event_count = 1;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.objs = objs.data();
+    screen_desc.parents = parents.data();
+    screen_desc.obj_count = 2;
+    const u8g2gl_screen_input input{ring.data(), 1, false, events.data(), 1};
+    screen_desc.input = &input;
 
     u8g2gl_set_active_screen(&screen);
     root.heard.clear();
@@ -696,11 +694,12 @@ TEST_F(ChildEvents, AHandlerDuringTheRenderTakesEffectOnTheNextFrame) {
     u8g2gl_label sibling;
     std::array<u8g2gl_obj*, 3> objs{{&root, &label, &sibling}};
     std::array<uint8_t, 3> parents{{U8G2GL_NO_PARENT, 0, 0}};
-    u8g2gl_screen screen{};
-    screen.objs = objs.data();
-    screen.parents = parents.data();
-    screen.obj_count = 3;
-    screen.render_fn = render_screen;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.objs = objs.data();
+    screen_desc.parents = parents.data();
+    screen_desc.obj_count = 3;
+    screen_desc.render_fn = render_screen;
     g_render_label = &label;
     g_render_sibling = &sibling;
 
@@ -885,12 +884,13 @@ TEST_F(ChildEvents, UiHandlerDeliversEventsFromTheTickAndTheRender) {
     u8g2gl_scroll_label label;
     std::array<u8g2gl_obj*, 2> objs{{&root, &label}};
     std::array<uint8_t, 2> parents{{U8G2GL_NO_PARENT, 0}};
-    u8g2gl_screen screen{};
-    screen.objs = objs.data();
-    screen.parents = parents.data();
-    screen.obj_count = 2;
-    screen.tick_fn = tick_screen;
-    screen.render_fn = render_label;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.objs = objs.data();
+    screen_desc.parents = parents.data();
+    screen_desc.obj_count = 2;
+    screen_desc.tick_fn = tick_screen;
+    screen_desc.render_fn = render_label;
     g_tick_label = &label;
     u8g2gl_set_tick_cb(now_ms);
 
@@ -919,10 +919,11 @@ TEST_F(ChildEvents, TheEscapeHatchDeliversThroughTheActiveScreen) {
     u8g2gl_progress_bar bar;
     std::array<u8g2gl_obj*, 2> objs{{&root, &bar}};
     std::array<uint8_t, 2> parents{{U8G2GL_NO_PARENT, 0}};
-    u8g2gl_screen screen{};
-    screen.objs = objs.data();
-    screen.parents = parents.data();
-    screen.obj_count = 2;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.objs = objs.data();
+    screen_desc.parents = parents.data();
+    screen_desc.obj_count = 2;
     u8g2gl_set_active_screen(&screen);
 
     U8G2 display;

@@ -197,8 +197,8 @@ void keep_frame() {
 void u8g2gl_harness_record_callback(const char* callback, u8g2gl_obj& target, u8g2gl_trigger_t trigger) {
     const u8g2gl_screen* active = u8g2gl_get_active_screen();
     int object = -1;
-    for (uint8_t i = 0; active != nullptr && i < active->obj_count; ++i) {
-        if (active->objs[i] == &target) {
+    for (uint8_t i = 0; active != nullptr && i < active->desc->obj_count; ++i) {
+        if (active->desc->objs[i] == &target) {
             object = i;
         }
     }

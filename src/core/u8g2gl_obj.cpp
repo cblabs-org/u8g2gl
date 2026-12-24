@@ -1412,9 +1412,9 @@ void u8g2gl_obj::carry_descendants(int32_t dx, int32_t dy) {
         parents = scope->parents();
         count = scope->count();
     } else if (const u8g2gl_screen* screen = u8g2gl_get_active_screen()) {
-        objs = screen->objs;
-        parents = screen->parents;
-        count = screen->obj_count;
+        objs = screen->desc->objs;
+        parents = screen->desc->parents;
+        count = screen->desc->obj_count;
     }
     if (objs == nullptr) {
         return;

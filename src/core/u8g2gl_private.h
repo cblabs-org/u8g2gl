@@ -22,8 +22,6 @@
  * - u8g2gl_resume_notify():   Fire the registered resume callback
  * - u8g2gl_set_timer_handler(): Give the frame the timers' handler to run
  * - u8g2gl_activate_screen(): Switch screens, entering focus at a given position
- * - u8g2gl_focus_enter():     Give an activated screen its focus
- * - u8g2gl_focus_leave():     Take focus from a screen being left
  */
 #ifndef U8G2GL_PRIVATE_H
 #define U8G2GL_PRIVATE_H
@@ -67,17 +65,5 @@ struct u8g2gl_screen;
  * @param focus_pos Ring position to restore, or U8G2GL_NO_FOCUS for the first.
  */
 void u8g2gl_activate_screen(u8g2gl_screen* screen, uint8_t focus_pos);
-
-/**
- * @brief Library-internal: focus @p screen's ring at @p focus_pos if that member
- *        is focusable, else at its first focusable member, else nowhere.
- */
-void u8g2gl_focus_enter(u8g2gl_screen& screen, uint8_t focus_pos);
-
-/**
- * @brief Library-internal: the focused member of @p screen loses focus, and the
- *        screen is left with nothing focused.
- */
-void u8g2gl_focus_leave(u8g2gl_screen& screen);
 
 #endif // U8G2GL_PRIVATE_H

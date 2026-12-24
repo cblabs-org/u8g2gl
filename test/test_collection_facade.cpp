@@ -62,7 +62,7 @@ void boot() {
 // Draws the board through its generated render function and returns its pixels.
 std::vector<uint8_t> frame() {
     U8G2& display = s_display.u8g2();
-    ui_screen_board.render_fn(display);
+    ui_screen_board.desc->render_fn(display);
     return std::vector<uint8_t>(s_display.buffer(), s_display.buffer() + s_display.buffer_size());
 }
 

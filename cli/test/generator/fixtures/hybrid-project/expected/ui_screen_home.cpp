@@ -223,8 +223,8 @@ void ui_screen_home_render(U8G2& display) {
     }
 }
 
-// --- The screen descriptor ui_handler() drives (§12.4) ---
-u8g2gl_screen ui_screen_home = {
+// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+static constexpr u8g2gl_screen_desc ui_screen_home_desc = {
     ui_screen_home_objs,
     ui_screen_home_parents,
     14,
@@ -233,5 +233,5 @@ u8g2gl_screen ui_screen_home = {
     ui_screen_home_deactivate,
     ui_screen_home_tick,
     ui_screen_home_render,
-    false,
 };
+u8g2gl_screen ui_screen_home(ui_screen_home_desc);

@@ -39,7 +39,8 @@ void count_resume(void* user_data) {
 }
 
 u8g2gl_subject_int s_level;
-u8g2gl_screen s_screen;
+u8g2gl_screen_desc s_screen_desc;
+u8g2gl_screen s_screen(s_screen_desc);
 int s_render_writes = 0;
 
 /// Render path that writes a subject bound to the frame (see §11.2 ordering).
@@ -72,8 +73,9 @@ protected:
             s_observer_added = true;
         }
         s_level.set(0);
-        s_screen = u8g2gl_screen{};
-        s_screen.render_fn = render_writes_subject;
+        s_screen_desc = u8g2gl_screen_desc{};
+        s_screen = u8g2gl_screen(s_screen_desc);
+        s_screen_desc.render_fn = render_writes_subject;
         u8g2gl_set_tick_cb(fake_tick);
         u8g2gl_set_resume_cb(nullptr, nullptr);
         u8g2gl_set_active_screen(&s_screen);
@@ -118,7 +120,8 @@ TEST_F(Resume, FiresOnMarkDirtyAndOnActivation) {
     EXPECT_EQ(s_resume_count, 1);
 
     ui_handler(display_);
-    u8g2gl_screen other{};
+    u8g2gl_screen_desc other_desc{};
+    u8g2gl_screen other{other_desc};
     u8g2gl_set_active_screen(&other);   // activation forces the first frame
     EXPECT_EQ(s_resume_count, 2);
     u8g2gl_set_active_screen(&s_screen);

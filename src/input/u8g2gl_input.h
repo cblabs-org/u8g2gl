@@ -17,10 +17,10 @@
  *
  *          Everything it reads is data the generator emits beside each screen:
  *          the screen's focus ring and its elements' events, as const tables
- *          the u8g2gl_screen descriptor points at. Nothing is registered at run
- *          time and nothing allocates ([D-1]); the only mutable state is the
- *          focus position in each descriptor and the fixed-depth screen stack
- *          here.
+ *          the screen's u8g2gl_screen_desc points at. Nothing is registered at
+ *          run time and nothing allocates ([D-1]); the only mutable state is the
+ *          focus position in each u8g2gl_screen and the fixed-depth screen
+ *          stack here.
  *
  * Description: The ring and event table types the generator emits, the
  *              `<event_cb>` callback signature, dispatch, and the screen stack
@@ -31,12 +31,17 @@
  * - u8g2gl_action_t:    What an element's event does
  * - u8g2gl_focus_stop:  One focus-ring entry: an object index and its focus style
  * - u8g2gl_obj_event:   One element event: object, trigger and action
+ * - u8g2gl_screen_input: A screen's ring and events, and the functions that focus it
  * - U8G2GL_NO_FOCUS:    The ring position meaning nothing is focused
  *
  * Exported Functions:
  *     Input:
  *     - u8g2gl_dispatch():          Apply one event to the active screen
  *     - u8g2gl_get_focused():       The object holding focus, if any
+ *
+ *     Framework-internal, reached through u8g2gl_screen_input:
+ *     - u8g2gl_focus_enter():       Give an activated screen its focus
+ *     - u8g2gl_focus_leave():       Take focus from a screen being left
  *
  *     Navigation:
  *     - u8g2gl_screen_load():       Push the active screen, then activate another
@@ -102,6 +107,53 @@ struct u8g2gl_obj_event {
     uint8_t index;                    ///< The element's index in the screen's object array
     u8g2gl_trigger_t trigger;         ///< What fires it
     u8g2gl_action_t action;           ///< What it does
+};
+
+/**
+ * @brief Give an activated screen its focus: ring position @p focus_pos if that
+ *        member is focusable, else the first focusable member, else nothing.
+ *
+ * Framework-internal, as is u8g2gl_focus_leave(): the frame calls both through
+ * the screen's u8g2gl_screen_input, never by name.
+ */
+void u8g2gl_focus_enter(u8g2gl_screen& screen, uint8_t focus_pos);
+
+/** @brief Take focus from a screen being left. Framework-internal, as above. */
+void u8g2gl_focus_leave(u8g2gl_screen& screen);
+
+/**
+ * @brief A screen's constant input tables (§12.3): its focus ring and events.
+ *
+ * Declare one as `static constexpr` and point the screen's
+ * u8g2gl_screen_desc::input at it. The constructor also fills in the two
+ * functions that move focus as the screen comes and goes, so a hand-written
+ * screen cannot leave them out, and a firmware whose screens have no ring never
+ * names, and so never links, the focus code.
+ *
+ * @code
+ * static const u8g2gl_focus_stop my_ring[] = {{nullptr, 0}, {nullptr, 1}};
+ * static constexpr u8g2gl_screen_input my_input(my_ring, 2, true);
+ * @endcode
+ */
+struct u8g2gl_screen_input {
+    /**
+     * @param stops  The ring, in the author's order. Must outlive this.
+     * @param count  Entries in @p stops.
+     * @param wraps  Whether moving past an end of the ring wraps to the other.
+     * @param table  Element events, grouped by object, or nullptr for none.
+     * @param entries Entries in @p table.
+     */
+    constexpr u8g2gl_screen_input(const u8g2gl_focus_stop* stops, uint8_t count, bool wraps,
+                                  const u8g2gl_obj_event* table = nullptr, uint8_t entries = 0)
+        : ring(stops), events(table), ring_count(count), ring_wrap(wraps), event_count(entries) {}
+
+    const u8g2gl_focus_stop* ring;   ///< Focus ring in the author's order
+    const u8g2gl_obj_event* events;  ///< Element events, grouped by object, or nullptr
+    void (*enter_fn)(u8g2gl_screen& screen, uint8_t focus_pos) = u8g2gl_focus_enter;  ///< On activation
+    void (*leave_fn)(u8g2gl_screen& screen) = u8g2gl_focus_leave;                     ///< On being left
+    uint8_t ring_count;              ///< Entries in @ref ring
+    bool ring_wrap;                  ///< Whether moving past an end wraps to the other
+    uint8_t event_count;             ///< Entries in @ref events
 };
 
 /**

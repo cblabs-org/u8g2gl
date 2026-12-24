@@ -84,8 +84,8 @@ public:
     // copies the frame out: u8g2_m_16_8_f() returns one shared static buffer.
     frame_t render(const u8g2gl_screen& screen) {
         display_.clearBuffer();
-        for (uint8_t i = 0; i < screen.obj_count; ++i) {
-            u8g2gl_render_object(display_, screen.objs, screen.parents, i);
+        for (uint8_t i = 0; i < screen.desc->obj_count; ++i) {
+            u8g2gl_render_object(display_, screen.desc->objs, screen.desc->parents, i);
         }
         frame_t out{};
         std::memcpy(out.data(), display_.getBufferPtr(), kBufferBytes);
@@ -114,13 +114,15 @@ template <size_t N>
 struct test_screen {
     std::array<u8g2gl_obj*, N> objs{};
     std::array<uint8_t, N> parents{};
-    u8g2gl_screen screen{};
+    u8g2gl_screen_input input{nullptr, 0, false};  // the screen's once set_ring() is called
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
 
     test_screen() {
         parents.fill(U8G2GL_NO_PARENT);
-        screen.objs = objs.data();
-        screen.parents = parents.data();
-        screen.obj_count = static_cast<uint8_t>(N);
+        screen_desc.objs = objs.data();
+        screen_desc.parents = parents.data();
+        screen_desc.obj_count = static_cast<uint8_t>(N);
     }
 
     // Deactivates the screen if it is still active, while its objects (declared
@@ -135,14 +137,15 @@ struct test_screen {
     test_screen& operator=(const test_screen&) = delete;
 
     void set_ring(const u8g2gl_focus_stop* ring, uint8_t count, bool wrap) {
-        screen.ring = ring;
-        screen.ring_count = count;
-        screen.ring_wrap = wrap;
+        input.ring = ring;
+        input.ring_count = count;
+        input.ring_wrap = wrap;
+        screen_desc.input = &input;
     }
 
     void set_events(const u8g2gl_obj_event* events, uint8_t count) {
-        screen.events = events;
-        screen.event_count = count;
+        input.events = events;
+        input.event_count = count;
     }
 };
 

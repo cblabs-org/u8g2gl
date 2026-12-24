@@ -52,18 +52,20 @@
  *              each collection's buffer is handed to its widget in the
  *              properties step, after the setters and static children, and
  *              each instance buffer after that, through attach_buffer()); `activate`/`deactivate`; `tick`, the minimum deadline
- *              across every object ([D-15]); `render`; and the `u8g2gl_screen`
- *              descriptor `ui_handler()` drives.
+ *              across every object ([D-15]); `render`; and the screen itself:
+ *              its constant `u8g2gl_screen_desc`, which stays in flash, and the
+ *              `u8g2gl_screen` in RAM that `ui_handler()` drives.
  *
- *              A screen with input (§12.3) also gets, after the object
- *              tables, its focus ring and its event table as `const` arrays,
- *              which its descriptor points at: object indices, each stop's
- *              focus style, each event's trigger, action, target screen
- *              descriptor and callback. Nothing is registered at run time and
- *              nothing allocates. A ring member with a focus style and more
+ *              A screen whose focus ring lists an object (§12.3) also gets,
+ *              after the object tables, its ring, its event table and the
+ *              `u8g2gl_screen_input` its descriptor points at, all constants:
+ *              object indices, each stop's focus style, each event's trigger,
+ *              action, target screen and callback. Nothing is registered at run
+ *              time and nothing allocates. A ring member with a focus style and more
  *              than one named style applies them merged into one base
  *              (`needsComposedBaseStyle()`), because losing focus rebuilds
- *              from one. A screen without input emits none of this.
+ *              from one. Any other screen ignores input (§12.2) and emits none
+ *              of this, so it links no focus code.
  *
  *              Coordinates are converted from the resolver's container-relative
  *              space into the runtime's absolute one through `placement.ts`, by
@@ -94,7 +96,9 @@ import { namedStyles } from '../../schema/widget-node.js';
 import { isHybrid, type ManifestRegistry } from '../../manifest/index.js';
 import { ATTACH_VIEW_METHOD } from './view-base.js';
 import {
+  DESC_TABLE,
   EVENTS_TABLE,
+  INPUT_TABLE,
   RING_TABLE,
   screenFunctionIdentifier,
   screenTableIdentifier,
@@ -635,33 +639,35 @@ function renderBody(steps: readonly RenderStep[]): string[] {
 }
 
 // inputTableLines
-// The ring and the event table (§12.3), each row commented with the
-// object it names so a reviewer can read it against the declarations. A ring
-// with no stops, or a screen with no events, emits no array: the descriptor
-// holds nullptr instead, because a C++ array cannot be empty.
+// The ring, the event table and the constant that joins them (§12.3), each row
+// commented with the object it names so a reviewer can read it against the
+// declarations. A screen with no events emits no event array, because a C++
+// array cannot be empty. A screen whose ring lists nothing ignores input
+// (§12.2), so it emits a comment saying so and no table at all.
 //   input       — the screen's ring and events
 //   ringTable   — the ring's identifier
 //   eventsTable — the event table's identifier
-function inputTableLines(input: ScreenInput, ringTable: string, eventsTable: string): string[] {
-  const lines: string[] = [section('Focus ring and events (§12): const tables the descriptor points at')];
+//   inputTable  — the `u8g2gl_screen_input`'s identifier
+function inputTableLines(input: ScreenInput, ringTable: string, eventsTable: string, inputTable: string): string[] {
+  const lines: string[] = [section('Focus ring and events (§12): constants the descriptor points at')];
   const stops = input.ring?.stops ?? [];
-  if (stops.length > 0) {
-    lines.push(
-      "// The ring in the author's order: each stop's object index and focus style.",
-      `static const u8g2gl_focus_stop ${ringTable}[] = {`,
-      ...stops.map(
-        (stop) =>
-          `    {${stop.focusStyle === undefined ? 'nullptr' : `&${cppValue(typed('style', 'style'), stop.focusStyle)}`}, ` +
-          `${stop.object.objectIndex ?? 0}},  // ${cpp(stop.object)}`,
-      ),
-      '};',
-    );
-  } else if (input.ring !== undefined) {
-    lines.push('// The ring lists no object, so the screen ignores input (§12.2).');
+  if (stops.length === 0) {
+    lines.push('// No focus ring lists an object, so the screen ignores input (§12.2).');
+    return lines;
   }
+  lines.push(
+    "// The ring in the author's order: each stop's object index and focus style.",
+    `static const u8g2gl_focus_stop ${ringTable}[] = {`,
+    ...stops.map(
+      (stop) =>
+        `    {${stop.focusStyle === undefined ? 'nullptr' : `&${cppValue(typed('style', 'style'), stop.focusStyle)}`}, ` +
+        `${stop.object.objectIndex ?? 0}},  // ${cpp(stop.object)}`,
+    ),
+    '};',
+  );
   if (input.events.length > 0) {
     lines.push(
-      ...(stops.length > 0 ? [''] : []),
+      '',
       '// Each element event: { target screen, callback, object, trigger, action }.',
       `static const u8g2gl_obj_event ${eventsTable}[] = {`,
       ...input.events.map(({ object, event }) => {
@@ -678,6 +684,12 @@ function inputTableLines(input: ScreenInput, ringTable: string, eventsTable: str
       '};',
     );
   }
+  const events = input.events.length > 0 ? `${eventsTable}, ${input.events.length}` : 'nullptr, 0';
+  lines.push(
+    '',
+    '// { ring, its entries, wrap, events, their entries }.',
+    `static constexpr u8g2gl_screen_input ${inputTable}(${ringTable}, ${stops.length}, ${input.ring?.wrap === true}, ${events});`,
+  );
   return lines;
 }
 
@@ -703,6 +715,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
   const name = realised.screen.name;
   const objs = screenTableIdentifier(name, 'objs');
   const parents = screenTableIdentifier(name, 'parents');
+  const desc = screenTableIdentifier(name, DESC_TABLE);
   const fn = (which: string): string => screenFunctionIdentifier(name, which);
 
   // --- Step 1: Place every element in device coordinates ---
@@ -860,13 +873,14 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     );
   }
 
-  // The ring and the event table (§12.3): const data the descriptor
+  // The ring and the event table (§12.3): constants the descriptor
   // points at, so nothing is registered at run time and nothing allocates.
   const ringTable = screenTableIdentifier(name, RING_TABLE);
   const eventsTable = screenTableIdentifier(name, EVENTS_TABLE);
+  const inputTable = screenTableIdentifier(name, INPUT_TABLE);
   const hasInput = screenInput.ring !== undefined || screenInput.events.length > 0;
   if (hasInput) {
-    lines.push('', ...inputTableLines(screenInput, ringTable, eventsTable));
+    lines.push('', ...inputTableLines(screenInput, ringTable, eventsTable, inputTable));
   }
 
   // The configuring steps in the one order screen-model.ts states (§13.7).
@@ -988,8 +1002,8 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     ...(renderSteps.length === 0 ? ['    (void)display;'] : renderBody(renderSteps)),
     '}',
     '',
-    section('The screen descriptor ui_handler() drives (§12.4)'),
-    `u8g2gl_screen ${screenDescriptorIdentifier(name)} = {`,
+    section('The screen ui_handler() drives (§12.4): its constant part, in flash, then its state'),
+    `static constexpr u8g2gl_screen_desc ${desc} = {`,
     `    ${hasObjects ? objs : 'nullptr'},`,
     `    ${hasObjects ? parents : 'nullptr'},`,
     `    ${objects.length},`,
@@ -998,17 +1012,9 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     `    ${fn('deactivate')},`,
     `    ${fn('tick')},`,
     `    ${fn('render')},`,
-    '    false,',
-    ...(hasInput
-      ? [
-          `    ${screenInput.ring !== undefined && screenInput.ring.stops.length > 0 ? ringTable : 'nullptr'},`,
-          `    ${screenInput.events.length > 0 ? eventsTable : 'nullptr'},`,
-          `    ${screenInput.ring?.stops.length ?? 0},  // ring entries`,
-          `    ${screenInput.ring?.wrap === true ? 'true' : 'false'},  // wrap`,
-          `    ${screenInput.events.length},  // events`,
-        ]
-      : []),
+    ...((screenInput.ring?.stops.length ?? 0) > 0 ? [`    &${inputTable},`] : []),
     '};',
+    `u8g2gl_screen ${screenDescriptorIdentifier(name)}(${desc});`,
     '',
   );
 

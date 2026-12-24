@@ -25,7 +25,7 @@ static const uint8_t ui_screen_launch_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_go
 };
 
-// --- Focus ring and events (§12): const tables the descriptor points at ---
+// --- Focus ring and events (§12): constants the descriptor points at ---
 // The ring in the author's order: each stop's object index and focus style.
 static const u8g2gl_focus_stop ui_screen_launch_ring[] = {
     {nullptr, 0},  // ui_obj_go
@@ -35,6 +35,9 @@ static const u8g2gl_focus_stop ui_screen_launch_ring[] = {
 static const u8g2gl_obj_event ui_screen_launch_events[] = {
     {&ui_screen_nested, nullptr, 0, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_LOAD},  // ui_obj_go
 };
+
+// { ring, its entries, wrap, events, their entries }.
+static constexpr u8g2gl_screen_input ui_screen_launch_input(ui_screen_launch_ring, 1, false, ui_screen_launch_events, 1);
 
 // --- init: construct, apply styles, set properties, register bindings (§13.7) ---
 void ui_screen_launch_init() {
@@ -89,8 +92,8 @@ void ui_screen_launch_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_launch_objs, ui_screen_launch_parents, 0);  // ui_obj_go
 }
 
-// --- The screen descriptor ui_handler() drives (§12.4) ---
-u8g2gl_screen ui_screen_launch = {
+// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+static constexpr u8g2gl_screen_desc ui_screen_launch_desc = {
     ui_screen_launch_objs,
     ui_screen_launch_parents,
     1,
@@ -99,10 +102,6 @@ u8g2gl_screen ui_screen_launch = {
     ui_screen_launch_deactivate,
     ui_screen_launch_tick,
     ui_screen_launch_render,
-    false,
-    ui_screen_launch_ring,
-    ui_screen_launch_events,
-    1,  // ring entries
-    false,  // wrap
-    1,  // events
+    &ui_screen_launch_input,
 };
+u8g2gl_screen ui_screen_launch(ui_screen_launch_desc);

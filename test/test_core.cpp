@@ -137,7 +137,8 @@ TEST_F(Core, NoActiveScreen) {
 }
 
 TEST_F(Core, SetActiveScreen) {
-    u8g2gl_screen screen{};
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
     u8g2gl_set_active_screen(&screen);
     EXPECT_EQ(u8g2gl_get_active_screen(), &screen);
     // Deactivate while the local screen is still alive; the runtime
@@ -146,8 +147,9 @@ TEST_F(Core, SetActiveScreen) {
 }
 
 TEST_F(Core, ScreenActivateCalledOnSet) {
-    u8g2gl_screen screen{};
-    screen.activate_fn = cb_activate;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.activate_fn = cb_activate;
     EXPECT_EQ(s_activate_count, 0);
 
     u8g2gl_set_active_screen(&screen);
@@ -159,11 +161,13 @@ TEST_F(Core, ScreenActivateCalledOnSet) {
 }
 
 TEST_F(Core, ScreenDeactivateOnSwitch) {
-    u8g2gl_screen screen_a{};
-    screen_a.deactivate_fn = cb_deactivate;
+    u8g2gl_screen_desc screen_a_desc{};
+    u8g2gl_screen screen_a{screen_a_desc};
+    screen_a_desc.deactivate_fn = cb_deactivate;
 
-    u8g2gl_screen screen_b{};
-    screen_b.activate_fn = cb_activate_b;
+    u8g2gl_screen_desc screen_b_desc{};
+    u8g2gl_screen screen_b{screen_b_desc};
+    screen_b_desc.activate_fn = cb_activate_b;
 
     u8g2gl_set_active_screen(&screen_a);
     EXPECT_EQ(s_deactivate_count, 0);
@@ -181,8 +185,9 @@ TEST_F(Core, ScreenDeactivateOnSwitch) {
 
 TEST_F(Core, DirtyRendersAndClears) {
     U8G2 display;
-    u8g2gl_screen screen{};
-    screen.render_fn = cb_render;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.render_fn = cb_render;
 
     u8g2gl_set_active_screen(&screen);
     EXPECT_TRUE(screen.dirty);
@@ -200,8 +205,9 @@ TEST_F(Core, DirtyRendersAndClears) {
 
 TEST_F(Core, NotDirtyDoesNotRender) {
     U8G2 display;
-    u8g2gl_screen screen{};
-    screen.render_fn = cb_render;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.render_fn = cb_render;
 
     u8g2gl_set_active_screen(&screen);
     ui_handler(display); // Clears dirty from activation
@@ -223,8 +229,9 @@ TEST_F(Core, NotDirtyDoesNotRender) {
 
 TEST_F(Core, MarkDirtyCausesRender) {
     U8G2 display;
-    u8g2gl_screen screen{};
-    screen.render_fn = cb_render;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.render_fn = cb_render;
 
     u8g2gl_set_active_screen(&screen);
     ui_handler(display); // Clears dirty
@@ -251,8 +258,9 @@ TEST_F(Core, SingleWidgetDeadline) {
     s_mock_time = 0;
     s_widget1.next_deadline = 500;
 
-    u8g2gl_screen screen{};
-    screen.tick_fn = cb_tick_single;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.tick_fn = cb_tick_single;
     u8g2gl_set_active_screen(&screen);
 
     U8G2 display;
@@ -271,8 +279,9 @@ TEST_F(Core, TwoWidgetMinimumDeadline) {
     s_widget1.next_deadline = 1000;
     s_widget2.next_deadline = 300;
 
-    u8g2gl_screen screen{};
-    screen.tick_fn = cb_tick_two;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.tick_fn = cb_tick_two;
     u8g2gl_set_active_screen(&screen);
 
     U8G2 display;
@@ -289,8 +298,9 @@ TEST_F(Core, AllIdleReturnsIdle) {
     s_widget1.next_deadline = U8G2GL_IDLE;
     s_widget2.next_deadline = U8G2GL_IDLE;
 
-    u8g2gl_screen screen{};
-    screen.tick_fn = cb_tick_two;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.tick_fn = cb_tick_two;
     u8g2gl_set_active_screen(&screen);
 
     U8G2 display;
@@ -307,8 +317,9 @@ TEST_F(Core, MixedIdleAndDeadline) {
     s_widget1.next_deadline = U8G2GL_IDLE;
     s_widget2.next_deadline = 200;
 
-    u8g2gl_screen screen{};
-    screen.tick_fn = cb_tick_two;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.tick_fn = cb_tick_two;
     u8g2gl_set_active_screen(&screen);
 
     U8G2 display;
@@ -324,9 +335,9 @@ TEST_F(Core, MixedIdleAndDeadline) {
 static void cb_render_with_visibility(U8G2& display) {
     u8g2gl_screen* scr = u8g2gl_get_active_screen();
     if (!scr) return;
-    for (uint8_t i = 0; i < scr->obj_count; ++i) {
-        if (u8g2gl_is_effectively_visible(scr->objs, scr->parents, i)) {
-            scr->objs[i]->render(display);
+    for (uint8_t i = 0; i < scr->desc->obj_count; ++i) {
+        if (u8g2gl_is_effectively_visible(scr->desc->objs, scr->desc->parents, i)) {
+            scr->desc->objs[i]->render(display);
         }
     }
 }
@@ -339,11 +350,12 @@ TEST_F(Core, HiddenWidgetNotRendered) {
     u8g2gl_obj* const objs[] = { &s_widget1, &s_widget2 };
     const uint8_t parents[] = { U8G2GL_NO_PARENT, U8G2GL_NO_PARENT };
 
-    u8g2gl_screen screen{};
-    screen.objs = objs;
-    screen.parents = parents;
-    screen.obj_count = 2;
-    screen.render_fn = cb_render_with_visibility;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.objs = objs;
+    screen_desc.parents = parents;
+    screen_desc.obj_count = 2;
+    screen_desc.render_fn = cb_render_with_visibility;
 
     u8g2gl_set_active_screen(&screen);
 
@@ -362,8 +374,9 @@ TEST_F(Core, HiddenWidgetNotRendered) {
 TEST_F(Core, ObjMarkDirtyGatesFrame) {
     U8G2 display;
     mock_widget w;
-    u8g2gl_screen screen{};
-    screen.render_fn = cb_render;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.render_fn = cb_render;
     u8g2gl_set_active_screen(&screen);
 
     ui_handler(display); // Clears dirty from activation
@@ -390,8 +403,9 @@ TEST_F(Core, ObjMarkDirtyGatesFrame) {
 TEST_F(Core, ObjSetHiddenGatesFrame) {
     U8G2 display;
     mock_widget w;
-    u8g2gl_screen screen{};
-    screen.render_fn = cb_render;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.render_fn = cb_render;
     u8g2gl_set_active_screen(&screen);
 
     ui_handler(display); // Clears dirty from activation
@@ -454,8 +468,8 @@ static const uint8_t s_font_widget[1] = {0xB0};
 // object, in document order, fed straight from the u8g2gl_screen arrays.
 static void cb_render_via_wrapper(U8G2& display) {
     u8g2gl_screen* scr = u8g2gl_get_active_screen();
-    for (uint8_t i = 0; i < scr->obj_count; ++i) {
-        u8g2gl_render_object(display, scr->objs, scr->parents, i);
+    for (uint8_t i = 0; i < scr->desc->obj_count; ++i) {
+        u8g2gl_render_object(display, scr->desc->objs, scr->desc->parents, i);
     }
 }
 
@@ -469,11 +483,12 @@ TEST_F(Core, RenderObjectHiddenAncestorSuppressesChild) {
     u8g2gl_obj* const objs[] = { &container, &child };
     const uint8_t parents[] = { U8G2GL_NO_PARENT, 0 };
 
-    u8g2gl_screen screen{};
-    screen.objs = objs;
-    screen.parents = parents;
-    screen.obj_count = 2;
-    screen.render_fn = cb_render_via_wrapper;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.objs = objs;
+    screen_desc.parents = parents;
+    screen_desc.obj_count = 2;
+    screen_desc.render_fn = cb_render_via_wrapper;
     u8g2gl_set_active_screen(&screen);
 
     U8G2 display;
@@ -912,8 +927,9 @@ TEST_F(Core, RenderObjectPartlyOffLeftAndTopWrapsOriginsAndClampsClip) {
 
 TEST_F(Core, FrameDirtyObserverMarksActiveScreenDirty) {
     U8G2 display;
-    u8g2gl_screen screen{};
-    screen.render_fn = cb_render;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.render_fn = cb_render;
     u8g2gl_set_active_screen(&screen);
 
     // Registered exactly as generated code will: no user data, one per subject.
@@ -951,8 +967,9 @@ TEST_F(Core, ElapsedSubtractedFromDeadline) {
         return s_widget1.tick(now_ms);
     };
 
-    u8g2gl_screen screen{};
-    screen.tick_fn = tick_advances;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.tick_fn = tick_advances;
     u8g2gl_set_active_screen(&screen);
 
     U8G2 display;
@@ -973,8 +990,9 @@ TEST_F(Core, ElapsedExceedsDeadlineReturnsZero) {
         return s_widget1.tick(now_ms);
     };
 
-    u8g2gl_screen screen{};
-    screen.tick_fn = tick_advances;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.tick_fn = tick_advances;
     u8g2gl_set_active_screen(&screen);
 
     U8G2 display;
@@ -989,8 +1007,9 @@ TEST_F(Core, RunInPeriod) {
     u8g2gl_set_tick_cb(mock_millis);
     s_mock_time = 0;
     U8G2 display;
-    u8g2gl_screen screen{};
-    screen.render_fn = cb_render;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.render_fn = cb_render;
     u8g2gl_set_active_screen(&screen);
 
     // Initial run
@@ -1029,8 +1048,9 @@ TEST_F(Core, HandlerReturnsEarlierOfTimerAndWidgetDeadlines) {
     u8g2gl_timer timer;
     u8g2gl_timer_init(&timer, count_timer_run, 100, nullptr);   // due at 100
 
-    u8g2gl_screen screen{};
-    screen.tick_fn = cb_tick_single;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.tick_fn = cb_tick_single;
     u8g2gl_set_active_screen(&screen);
     U8G2 display;
 
@@ -1071,8 +1091,9 @@ TEST_F(Core, TimerWritingBoundSubjectRedrawsInSameCall) {
         subj->set(subj->get() + 1);
     }, 1000, &subject);
 
-    u8g2gl_screen screen{};
-    screen.render_fn = cb_render;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.render_fn = cb_render;
     u8g2gl_set_active_screen(&screen);
     U8G2 display;
 
@@ -1132,8 +1153,9 @@ protected:
 }  // namespace
 
 TEST_F(DirtyOrdering, SubjectWrittenDuringRenderIsDrawnByTheNextCall) {
-    u8g2gl_screen screen{};
-    screen.render_fn = cb_render_writes_subject;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.render_fn = cb_render_writes_subject;
     u8g2gl_set_active_screen(&screen);
     U8G2 display;
 
@@ -1153,9 +1175,10 @@ TEST_F(DirtyOrdering, SubjectWrittenDuringRenderIsDrawnByTheNextCall) {
 
 TEST_F(DirtyOrdering, PendingWorkReturnsZeroAndPlainFrameReturnsTheDeadline) {
     s_widget1.next_deadline = 500;
-    u8g2gl_screen screen{};
-    screen.tick_fn = cb_tick_single;
-    screen.render_fn = cb_render_writes_subject;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.tick_fn = cb_tick_single;
+    screen_desc.render_fn = cb_render_writes_subject;
     u8g2gl_set_active_screen(&screen);
     U8G2 display;
 

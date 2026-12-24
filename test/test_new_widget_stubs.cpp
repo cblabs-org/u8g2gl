@@ -73,7 +73,7 @@ private:
 
 TEST(NewWidgetStubs, EachInstanceIsItsOwnClassAndAFrameDrawsAndTicksAsWritten) {
     ui_init();
-    u8g2gl_obj* const* objs = ui_screen_home.objs;
+    u8g2gl_obj* const* objs = ui_screen_home.desc->objs;
     EXPECT_EQ(objs[kHybrid], static_cast<u8g2gl_obj*>(&ui_home_hybrid_1));
     EXPECT_EQ(objs[kCpp], static_cast<u8g2gl_obj*>(&ui_home_cpp_1));
 
@@ -81,6 +81,6 @@ TEST(NewWidgetStubs, EachInstanceIsItsOwnClassAndAFrameDrawsAndTicksAsWritten) {
     EXPECT_EQ(ui_home_hybrid_1.tick(0), U8G2GL_IDLE);
     EXPECT_EQ(ui_home_cpp_1.tick(0), U8G2GL_IDLE);
     real_display real;
-    ui_screen_home.render_fn(real.display());
+    ui_screen_home.desc->render_fn(real.display());
     EXPECT_EQ(real.lit(), 0);
 }

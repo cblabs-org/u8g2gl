@@ -426,18 +426,20 @@ struct object_buffers {
 std::vector<object_buffers> s_buffers;
 
 // --- Input (§12) ---
-// One runtime screen descriptor per scene screen, so the runtime's dispatch,
-// focus ring and screen stack run here exactly as on the device: each points
-// at its screen's ring and event tables, built from the scene at apply, and
-// the built screen's descriptor at the objects. Only the built screen has
-// objects; a descriptor whose screen is not built has none, so nothing on it
-// is focusable. Activating one (a load or a back) rebuilds its screen through
+// One runtime screen and descriptor per scene screen, so the runtime's dispatch,
+// focus ring and screen stack run here exactly as on the device. A descriptor
+// is a constant in firmware; here it is writable, because the scene decides its
+// input tables and the built screen's objects come and go. Only the built
+// screen has objects; a descriptor whose screen is not built has none, so
+// nothing on it is focusable. Activating one (a load or a back) rebuilds its screen through
 // on_screen_activated(), which the runtime calls before it gives focus.
 struct screen_input {
     std::vector<u8g2gl_focus_stop> ring;
     std::vector<u8g2gl_obj_event> events;
+    std::unique_ptr<u8g2gl_screen_input> tables;  // null for a screen with no ring
 };
-std::vector<u8g2gl_screen> s_descriptors;
+std::vector<u8g2gl_screen_desc> s_descriptors;
+std::vector<u8g2gl_screen> s_screens;  // parallel to s_descriptors, each on its own
 std::vector<screen_input> s_screen_inputs;
 
 // The scene's named styles as runtime styles, by name, so an object applies
@@ -738,7 +740,7 @@ void destroy_objects() {
     s_active_screen = nullptr;
     s_object_styles.clear();
     // The descriptors outlive the objects, so none may keep pointing at them.
-    for (u8g2gl_screen& descriptor : s_descriptors) {
+    for (u8g2gl_screen_desc& descriptor : s_descriptors) {
         descriptor.objs = nullptr;
         descriptor.parents = nullptr;
         descriptor.obj_count = 0;
@@ -1317,7 +1319,7 @@ bool build_screen(const std::string& screen_name) {
     // --- Step 6: Point the screen's runtime descriptor at its objects ---
     const size_t screen_index = screen_index_of(screen_name);
     if (screen_index < s_descriptors.size()) {
-        u8g2gl_screen& descriptor = s_descriptors[screen_index];
+        u8g2gl_screen_desc& descriptor = s_descriptors[screen_index];
         descriptor.objs = s_objects.data();
         descriptor.parents = s_parents.data();
         descriptor.obj_count = static_cast<uint8_t>(s_objects.size());
@@ -1395,11 +1397,11 @@ void record_callback(u8g2gl_obj& target, u8g2gl_trigger_t trigger) {
 // objects, so the runtime gives focus on objects that exist, then returns.
 void on_screen_activated() {
     u8g2gl_screen* active = u8g2gl_get_active_screen();
-    if (active == nullptr || s_descriptors.empty() || active < s_descriptors.data() ||
-        active >= s_descriptors.data() + s_descriptors.size()) {
+    if (active == nullptr || s_screens.empty() || active < s_screens.data() ||
+        active >= s_screens.data() + s_screens.size()) {
         return;
     }
-    const size_t index = static_cast<size_t>(active - s_descriptors.data());
+    const size_t index = static_cast<size_t>(active - s_screens.data());
     const std::string& name = s_scene.get("screens").items()[index].get("name").as_string();
     if (s_active_screen != nullptr && s_active_screen->get("name").as_string() == name) {
         return;  // already built: the preview started on it
@@ -1416,8 +1418,17 @@ void on_screen_activated() {
 // by the scene, so they are built once per scene; only the objects change.
 bool build_descriptors() {
     const auto& screens = s_scene.get("screens").items();
-    s_descriptors.assign(screens.size(), u8g2gl_screen{});
-    s_screen_inputs.assign(screens.size(), screen_input{});
+    // Every vector is sized before anything points into it, and not resized
+    // until the next scene: a screen holds its descriptor's address, and an
+    // event its target screen's.
+    s_screens.clear();
+    s_screen_inputs.clear();
+    s_descriptors.assign(screens.size(), u8g2gl_screen_desc{});
+    s_screen_inputs.resize(screens.size());
+    s_screens.reserve(screens.size());
+    for (const u8g2gl_screen_desc& descriptor : s_descriptors) {
+        s_screens.emplace_back(descriptor);
+    }
     for (size_t i = 0; i < screens.size(); ++i) {
         const scene_json& screen = screens[i];
         screen_input& input = s_screen_inputs[i];
@@ -1453,7 +1464,7 @@ bool build_descriptors() {
                         return fail("event loads unknown screen '" + event.get("screen").as_string() + "'");
                     }
                     entry.action = U8G2GL_ACTION_SCREEN_LOAD;
-                    entry.screen = &s_descriptors[target];
+                    entry.screen = &s_screens[target];
                 } else if (action == "screen_back") {
                     entry.action = U8G2GL_ACTION_SCREEN_BACK;
                 } else {
@@ -1463,13 +1474,14 @@ bool build_descriptors() {
             }
         }
         // --- Step 3: The descriptor, as the generator emits one ---
-        u8g2gl_screen& descriptor = s_descriptors[i];
+        u8g2gl_screen_desc& descriptor = s_descriptors[i];
         descriptor.activate_fn = on_screen_activated;
-        descriptor.ring = input.ring.empty() ? nullptr : input.ring.data();
-        descriptor.ring_count = static_cast<uint8_t>(input.ring.size());
-        descriptor.ring_wrap = screen.has("ring") && screen.get("ring").get("wrap").as_bool();
-        descriptor.events = input.events.empty() ? nullptr : input.events.data();
-        descriptor.event_count = static_cast<uint8_t>(input.events.size());
+        if (!input.ring.empty()) {
+            input.tables = std::make_unique<u8g2gl_screen_input>(
+                input.ring.data(), static_cast<uint8_t>(input.ring.size()), screen.get("ring").get("wrap").as_bool(),
+                input.events.empty() ? nullptr : input.events.data(), static_cast<uint8_t>(input.events.size()));
+            descriptor.input = input.tables.get();
+        }
     }
     return true;
 }
@@ -1850,6 +1862,7 @@ void teardown() {
     // Objects next: placeholders point into s_scene, and bound objects
     // unregister from subjects as they are destroyed.
     destroy_objects();
+    s_screens.clear();
     s_descriptors.clear();
     s_screen_inputs.clear();
     s_named_styles.clear();
@@ -2274,14 +2287,14 @@ int setPreview(int on) {
         return 0;
     }
     const size_t index = screen_index_of(s_active_screen->get("name").as_string());
-    if (index >= s_descriptors.size()) {
+    if (index >= s_screens.size()) {
         set_error("cannot preview input: the screen has no descriptor");
         return 0;
     }
     end_preview();
     s_preview = true;
     s_callbacks.clear();
-    u8g2gl_set_active_screen(&s_descriptors[index]);
+    u8g2gl_set_active_screen(&s_screens[index]);
     return 1;
 }
 

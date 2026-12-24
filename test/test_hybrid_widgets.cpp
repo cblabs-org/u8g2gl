@@ -125,7 +125,7 @@ void ensure_ui_initialised() {
 // Draws the screen into a fresh buffer through its generated render function.
 void frame(real_display& real) {
     ensure_ui_initialised();
-    ui_screen_home.render_fn(real.display());
+    ui_screen_home.desc->render_fn(real.display());
 }
 
 // The left meter's value, caption and panel, in device pixels.
@@ -142,7 +142,7 @@ constexpr rect kPairInnerCaptionRect = {0, 38, 30, 10};
 
 TEST(HybridWidget, EachInstancePointsAtItsOwnElements) {
     ensure_ui_initialised();
-    u8g2gl_obj* const* objs = ui_screen_home.objs;
+    u8g2gl_obj* const* objs = ui_screen_home.desc->objs;
 
     EXPECT_EQ(ui_home_left.caption_element(), objs[kLeftCaption]);
     EXPECT_EQ(ui_home_left.panel_element(), objs[kLeftPanel]);
@@ -187,7 +187,7 @@ TEST(HybridWidget, ASetterPropIsCalledBeforeOnViewReadyWhichSeesItsValue) {
 
 TEST(HybridWidget, ANestedWidgetIsAMemberOfItsOwnClassAndReadyFirst) {
     ensure_ui_initialised();
-    u8g2gl_obj* const* objs = ui_screen_home.objs;
+    u8g2gl_obj* const* objs = ui_screen_home.desc->objs;
 
     EXPECT_EQ(ui_home_pair.title_element(), objs[kPairTitle]);
     wd_meter* inner = ui_home_pair.inner_element();

@@ -49,7 +49,8 @@
  * - RESERVED_IDENTIFIER_PREFIXES:     §13.4's reserved prefixes
  * - CPP_KEYWORDS:                     §13.4's reserved keywords (re-exported from schema/cpp-keywords.ts)
  * - SCREEN_FUNCTIONS, SCREEN_TABLES:  Suffixes of each screen's generated symbols
- * - RING_TABLE, EVENTS_TABLE, inputTablesOf(): The input tables a screen with
+ * - DESC_TABLE:                       The suffix of a screen's constant descriptor
+ * - RING_TABLE, EVENTS_TABLE, INPUT_TABLE, inputTablesOf(): The input tables a screen with
  *                                     a ring or events emits (§12)
  * - IdentifierKind, IdentifierSource, MangledIdentifier, ScreenIdentifiers,
  *   IdentifierTable, MangleInput:     The table's model
@@ -96,16 +97,24 @@ export { CPP_KEYWORDS };
 /** The five functions §13.7 emits per screen: `ui_screen_<name>_<suffix>`. */
 export const SCREEN_FUNCTIONS: readonly string[] = ['init', 'activate', 'deactivate', 'tick', 'render'];
 
-/** The object and parent tables §13.3 emits per screen: `ui_screen_<name>_<suffix>`. */
-export const SCREEN_TABLES: readonly string[] = ['objs', 'parents'];
+/** The screen's constant descriptor, `u8g2gl_screen_desc` (§13.12). */
+export const DESC_TABLE = 'desc';
 
 /**
- * The input tables §12 emits for a screen that has them: its focus ring when
- * it declares one, its event table when any element on it carries an event.
+ * The constants §13.3 and §13.12 emit per screen, its object and parent tables
+ * and its descriptor: `ui_screen_<name>_<suffix>`.
+ */
+export const SCREEN_TABLES: readonly string[] = ['objs', 'parents', DESC_TABLE];
+
+/**
+ * The input tables §12 emits for a screen that has them: its focus ring and
+ * the constant that joins ring and events when it declares a ring, its event
+ * table when any element on it carries an event.
  * Registered only for such a screen, because only such a screen emits them.
  */
 export const RING_TABLE = 'ring';
 export const EVENTS_TABLE = 'events';
+export const INPUT_TABLE = 'input';
 
 // hasEvents
 // Whether any element of an expanded tree carries an event.
@@ -126,6 +135,7 @@ export function inputTablesOf(expanded: ExpandedScreen): readonly string[] {
   return [
     ...(expanded.screen.view?.focusRing !== undefined ? [RING_TABLE] : []),
     ...(hasEvents(expanded.elements) ? [EVENTS_TABLE] : []),
+    ...(expanded.screen.view?.focusRing !== undefined ? [INPUT_TABLE] : []),
   ];
 }
 
@@ -205,11 +215,11 @@ export function screenFunctionIdentifier(screen: string, fn: string): string {
 }
 
 /**
- * @brief A screen's `u8g2gl_screen` descriptor: `ui_screen_home` — what an
+ * @brief A screen's `u8g2gl_screen`: `ui_screen_home` — what an
  *        application hands to `u8g2gl_set_active_screen()` (§12.4).
  *
  * Spelled here, beside §13.4's other screen identifiers, and registered in the
- * collision table (PR-04 WO11b, WO10 finding 5): screen `a_objs`'s descriptor
+ * collision table (PR-04 WO11b, WO10 finding 5): screen `a_objs`'s own name
  * is `ui_screen_a_objs`, which is screen `a`'s object table. `ui.hpp` declares
  * it and the screen's unit defines it through this one function.
  */

@@ -152,8 +152,8 @@ void ui_screen_board_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_board_objs, ui_screen_board_parents, 1);  // ui_obj_services
 }
 
-// --- The screen descriptor ui_handler() drives (§12.4) ---
-u8g2gl_screen ui_screen_board = {
+// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+static constexpr u8g2gl_screen_desc ui_screen_board_desc = {
     ui_screen_board_objs,
     ui_screen_board_parents,
     2,
@@ -162,5 +162,5 @@ u8g2gl_screen ui_screen_board = {
     ui_screen_board_deactivate,
     ui_screen_board_tick,
     ui_screen_board_render,
-    false,
 };
+u8g2gl_screen ui_screen_board(ui_screen_board_desc);

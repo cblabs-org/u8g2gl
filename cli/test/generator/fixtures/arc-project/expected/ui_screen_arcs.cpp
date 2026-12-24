@@ -60,8 +60,8 @@ void ui_screen_arcs_render(U8G2& display) {
     u8g2gl_draw_arc(display, 0, 0, 16, 0, 90, 1);  // corner: no object (§13.5)
 }
 
-// --- The screen descriptor ui_handler() drives (§12.4) ---
-u8g2gl_screen ui_screen_arcs = {
+// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+static constexpr u8g2gl_screen_desc ui_screen_arcs_desc = {
     nullptr,
     nullptr,
     0,
@@ -70,5 +70,5 @@ u8g2gl_screen ui_screen_arcs = {
     ui_screen_arcs_deactivate,
     ui_screen_arcs_tick,
     ui_screen_arcs_render,
-    false,
 };
+u8g2gl_screen ui_screen_arcs(ui_screen_arcs_desc);

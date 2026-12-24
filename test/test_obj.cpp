@@ -212,7 +212,8 @@ TEST(Obj, PerAxisSettersMarkDirty) {
 // force a frame, so the binding itself has to gate it via the frame dirty flag
 // (§11.2). This is the failure mode set_coords() had before PR-3R WO1.
 TEST(Obj, BindWidthUpdatesGeometryAndGatesStaticFrame) {
-    u8g2gl_screen screen{};
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
     u8g2gl_set_active_screen(&screen);
 
     u8g2gl_subject_int level;

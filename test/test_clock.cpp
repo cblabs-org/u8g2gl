@@ -494,9 +494,10 @@ void run_clock_end_to_end(bool blink) {
     u8g2gl_wall_clock wall_clock;
     u8g2gl_wall_clock_init(&wall_clock, &subject, e2e_host_time);
 
-    u8g2gl_screen screen{};
-    screen.tick_fn = e2e_screen_tick;
-    screen.render_fn = e2e_screen_render;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.tick_fn = e2e_screen_tick;
+    screen_desc.render_fn = e2e_screen_render;
     u8g2gl_set_active_screen(&screen);
 
     // --- Act and assert: the loop is ui_handler() and a sleep, nothing else ---
@@ -576,9 +577,10 @@ TEST(ClockEndToEnd, UnknownTimeIsDrawnAsDashesUntilSynced) {
     s_e2e_clock = &clock;
     u8g2gl_wall_clock wall_clock;
     u8g2gl_wall_clock_init(&wall_clock, &subject, e2e_host_time);
-    u8g2gl_screen screen{};
-    screen.tick_fn = e2e_screen_tick;
-    screen.render_fn = e2e_screen_render;
+    u8g2gl_screen_desc screen_desc{};
+    u8g2gl_screen screen{screen_desc};
+    screen_desc.tick_fn = e2e_screen_tick;
+    screen_desc.render_fn = e2e_screen_render;
     u8g2gl_set_active_screen(&screen);
 
     U8G2 display;

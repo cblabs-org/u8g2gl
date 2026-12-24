@@ -128,8 +128,8 @@ void ui_screen_nested_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_nested_objs, ui_screen_nested_parents, 5);  // ui_obj_deep
 }
 
-// --- The screen descriptor ui_handler() drives (§12.4) ---
-u8g2gl_screen ui_screen_nested = {
+// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+static constexpr u8g2gl_screen_desc ui_screen_nested_desc = {
     ui_screen_nested_objs,
     ui_screen_nested_parents,
     6,
@@ -138,5 +138,5 @@ u8g2gl_screen ui_screen_nested = {
     ui_screen_nested_deactivate,
     ui_screen_nested_tick,
     ui_screen_nested_render,
-    false,
 };
+u8g2gl_screen ui_screen_nested(ui_screen_nested_desc);

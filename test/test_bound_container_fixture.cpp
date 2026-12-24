@@ -98,13 +98,13 @@ void boot() {
 // One frame, whatever the dirty flag says, so the buffer shows the state now.
 void draw(real_display& real) {
     real.display().clearBuffer();
-    ui_screen_home.render_fn(real.display());
+    ui_screen_home.desc->render_fn(real.display());
 }
 
 // caption
 // The badge's caption label, from the screen's object table.
 const u8g2gl_obj& caption() {
-    return *ui_screen_home.objs[kCaptionIndex];
+    return *ui_screen_home.desc->objs[kCaptionIndex];
 }
 
 // expect_panel_at

@@ -135,8 +135,8 @@ void hand_written(wd_service_list& list, hand_storage& storage, const u8g2gl_row
 
 TEST(StaticChildren, GeneratedFirmwareLaysOutAsTheHandWrittenCalls) {
     ui_init();
-    ASSERT_EQ(ui_screen_board.obj_count, 1);
-    auto* generated = static_cast<wd_service_list*>(ui_screen_board.objs[0]);
+    ASSERT_EQ(ui_screen_board.desc->obj_count, 1);
+    auto* generated = static_cast<wd_service_list*>(ui_screen_board.desc->objs[0]);
     fill(*generated);
 
     wd_service_list by_hand;
@@ -229,7 +229,7 @@ TEST(StaticChildren, TheGeneratedInitHandsTheListStorageOfItsDeclaredCapacity) {
     // max_rows="4" in screen_board.xml: the generated buffer holds four rows,
     // and the handle names the same object the screen's table does.
     ui_init();
-    auto* generated = static_cast<wd_service_list*>(ui_screen_board.objs[0]);
+    auto* generated = static_cast<wd_service_list*>(ui_screen_board.desc->objs[0]);
     EXPECT_EQ(generated->capacity(), 4u);
     EXPECT_EQ(&ui_board_board, generated);
 }

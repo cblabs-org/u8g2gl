@@ -51,7 +51,7 @@ static const uint8_t ui_screen_brightness_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_button_4
 };
 
-// --- Focus ring and events (§12): const tables the descriptor points at ---
+// --- Focus ring and events (§12): constants the descriptor points at ---
 // The ring in the author's order: each stop's object index and focus style.
 static const u8g2gl_focus_stop ui_screen_brightness_ring[] = {
     {&ui_style_selected, 2},  // ui_obj_switch_1
@@ -62,6 +62,9 @@ static const u8g2gl_focus_stop ui_screen_brightness_ring[] = {
 static const u8g2gl_obj_event ui_screen_brightness_events[] = {
     {nullptr, nullptr, 5, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_BACK},  // ui_obj_button_4
 };
+
+// { ring, its entries, wrap, events, their entries }.
+static constexpr u8g2gl_screen_input ui_screen_brightness_input(ui_screen_brightness_ring, 2, true, ui_screen_brightness_events, 1);
 
 // --- init: construct, apply styles, set properties, register bindings (§13.7) ---
 void ui_screen_brightness_init() {
@@ -146,8 +149,8 @@ void ui_screen_brightness_render(U8G2& display) {
     u8g2gl_draw_arc(display, 116, 36, 8, 180, 90, 1);  // arc_1: no object (§13.5)
 }
 
-// --- The screen descriptor ui_handler() drives (§12.4) ---
-u8g2gl_screen ui_screen_brightness = {
+// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+static constexpr u8g2gl_screen_desc ui_screen_brightness_desc = {
     ui_screen_brightness_objs,
     ui_screen_brightness_parents,
     6,
@@ -156,10 +159,6 @@ u8g2gl_screen ui_screen_brightness = {
     ui_screen_brightness_deactivate,
     ui_screen_brightness_tick,
     ui_screen_brightness_render,
-    false,
-    ui_screen_brightness_ring,
-    ui_screen_brightness_events,
-    2,  // ring entries
-    true,  // wrap
-    1,  // events
+    &ui_screen_brightness_input,
 };
+u8g2gl_screen ui_screen_brightness(ui_screen_brightness_desc);

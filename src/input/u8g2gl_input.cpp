@@ -13,9 +13,11 @@
  *          them, so focus cannot move one way on the device and another on the
  *          designer canvas.
  *
- *          The screen descriptor carries everything per screen — the generated
- *          ring and event tables, and the focus position — so this module's
- *          own state is the screen stack alone.
+ *          Each screen carries everything of its own — the generated ring and
+ *          event tables through its constant description, and the focus position
+ *          — so this module's own state is the screen stack alone. The helpers
+ *          here run only for a screen that has input tables: activation reaches
+ *          them through those tables, and dispatch checks for them first.
  *
  * Description: Focusability, focus movement with and without wrap, the press
  *              path (an element's own response, then its events, then its
@@ -69,15 +71,17 @@ uint8_t s_stack_depth = 0;
 //   screen — the screen whose ring is read
 //   pos    — ring position; out of range is not focusable
 bool focusable(const u8g2gl_screen& screen, uint8_t pos) {
-    if (screen.ring == nullptr || pos >= screen.ring_count) {
+    const u8g2gl_screen_desc& desc = *screen.desc;
+    const u8g2gl_screen_input& input = *desc.input;
+    if (input.ring == nullptr || pos >= input.ring_count) {
         return false;
     }
-    const uint8_t index = screen.ring[pos].index;
-    if (screen.objs == nullptr || index >= screen.obj_count || screen.objs[index] == nullptr) {
+    const uint8_t index = input.ring[pos].index;
+    if (desc.objs == nullptr || index >= desc.obj_count || desc.objs[index] == nullptr) {
         return false;
     }
-    return u8g2gl_is_effectively_visible(screen.objs, screen.parents, index) &&
-           !screen.objs[index]->is_disabled();
+    return u8g2gl_is_effectively_visible(desc.objs, desc.parents, index) &&
+           !desc.objs[index]->is_disabled();
 }
 
 // focus_at
@@ -89,16 +93,18 @@ void focus_at(u8g2gl_screen& screen, uint8_t pos) {
     if (screen.focus_pos == pos) {
         return;
     }
-    if (screen.focus_pos < screen.ring_count) {
-        const u8g2gl_focus_stop& old_stop = screen.ring[screen.focus_pos];
-        if (old_stop.index < screen.obj_count && screen.objs[old_stop.index] != nullptr) {
-            screen.objs[old_stop.index]->set_focused(false, old_stop.focus_style);
+    const u8g2gl_screen_desc& desc = *screen.desc;
+    const u8g2gl_screen_input& input = *desc.input;
+    if (screen.focus_pos < input.ring_count) {
+        const u8g2gl_focus_stop& old_stop = input.ring[screen.focus_pos];
+        if (old_stop.index < desc.obj_count && desc.objs[old_stop.index] != nullptr) {
+            desc.objs[old_stop.index]->set_focused(false, old_stop.focus_style);
         }
     }
     screen.focus_pos = pos;
-    if (pos < screen.ring_count) {
-        const u8g2gl_focus_stop& stop = screen.ring[pos];
-        screen.objs[stop.index]->set_focused(true, stop.focus_style);
+    if (pos < input.ring_count) {
+        const u8g2gl_focus_stop& stop = input.ring[pos];
+        desc.objs[stop.index]->set_focused(true, stop.focus_style);
     }
 }
 
@@ -107,8 +113,9 @@ void focus_at(u8g2gl_screen& screen, uint8_t pos) {
 //   screen  — the screen whose ring is searched
 //   forward — true searches from the first entry, false from the last
 uint8_t first_focusable(const u8g2gl_screen& screen, bool forward) {
-    for (uint8_t k = 0; k < screen.ring_count; ++k) {
-        const uint8_t pos = forward ? k : static_cast<uint8_t>(screen.ring_count - 1 - k);
+    const uint8_t ring_count = screen.desc->input->ring_count;
+    for (uint8_t k = 0; k < ring_count; ++k) {
+        const uint8_t pos = forward ? k : static_cast<uint8_t>(ring_count - 1 - k);
         if (focusable(screen, pos)) {
             return pos;
         }
@@ -127,7 +134,8 @@ uint8_t first_focusable(const u8g2gl_screen& screen, bool forward) {
 // Returns true when focus moved.
 bool move_focus(u8g2gl_screen& screen, bool forward) {
     // --- Step 1: Nothing focused yet: enter the ring from its near end ---
-    if (screen.focus_pos >= screen.ring_count) {
+    const u8g2gl_screen_input& input = *screen.desc->input;
+    if (screen.focus_pos >= input.ring_count) {
         const uint8_t pos = first_focusable(screen, forward);
         if (pos == U8G2GL_NO_FOCUS) {
             return false;
@@ -140,13 +148,13 @@ bool move_focus(u8g2gl_screen& screen, bool forward) {
     // ring_count - 1 steps at most: the last would bring a wrapped search back
     // to the start, which is not a move.
     int16_t pos = screen.focus_pos;
-    for (uint8_t step = 1; step < screen.ring_count; ++step) {
+    for (uint8_t step = 1; step < input.ring_count; ++step) {
         pos = static_cast<int16_t>(pos + (forward ? 1 : -1));
-        if (pos < 0 || pos >= screen.ring_count) {
-            if (!screen.ring_wrap) {
+        if (pos < 0 || pos >= input.ring_count) {
+            if (!input.ring_wrap) {
                 return false;
             }
-            pos = forward ? 0 : static_cast<int16_t>(screen.ring_count - 1);
+            pos = forward ? 0 : static_cast<int16_t>(input.ring_count - 1);
         }
         if (focusable(screen, static_cast<uint8_t>(pos))) {
             focus_at(screen, static_cast<uint8_t>(pos));
@@ -166,11 +174,12 @@ bool move_focus(u8g2gl_screen& screen, bool forward) {
 //   index   — the object's index in the screen's array
 //   trigger — what fired
 void run_events(u8g2gl_screen& screen, u8g2gl_obj& target, uint8_t index, u8g2gl_trigger_t trigger) {
-    for (uint8_t i = 0; i < screen.event_count; ++i) {
+    const u8g2gl_screen_input& input = *screen.desc->input;
+    for (uint8_t i = 0; i < input.event_count; ++i) {
         if (u8g2gl_get_active_screen() != &screen) {
             return;
         }
-        const u8g2gl_obj_event& event = screen.events[i];
+        const u8g2gl_obj_event& event = input.events[i];
         if (event.index != index || event.trigger != trigger) {
             continue;
         }
@@ -208,8 +217,8 @@ bool press_focused(u8g2gl_screen& screen, u8g2gl_trigger_t trigger, u8g2gl_obj**
     if (!focusable(screen, screen.focus_pos)) {
         return false;
     }
-    const uint8_t index = screen.ring[screen.focus_pos].index;
-    u8g2gl_obj& target = *screen.objs[index];
+    const uint8_t index = screen.desc->input->ring[screen.focus_pos].index;
+    u8g2gl_obj& target = *screen.desc->objs[index];
 
     // --- Step 2: The element's own response, before any event runs ---
     *pressed = &target;
@@ -253,7 +262,8 @@ void u8g2gl_focus_leave(u8g2gl_screen& screen) {
 //   event — the event the application read from its hardware
 bool u8g2gl_dispatch(u8g2gl_event_t event) {
     u8g2gl_screen* screen = u8g2gl_get_active_screen();
-    if (screen == nullptr || screen->ring == nullptr || screen->ring_count == 0) {
+    const u8g2gl_screen_input* input = screen != nullptr ? screen->desc->input : nullptr;
+    if (input == nullptr || input->ring == nullptr || input->ring_count == 0) {
         return false;  // §12.2: a screen with no ring ignores input
     }
     // Input is one of the places child events fire (focus moves, presses), so
@@ -304,10 +314,11 @@ bool u8g2gl_dispatch(u8g2gl_event_t event) {
 // with no screen or nothing focused.
 u8g2gl_obj* u8g2gl_get_focused() {
     u8g2gl_screen* screen = u8g2gl_get_active_screen();
-    if (screen == nullptr || screen->focus_pos >= screen->ring_count) {
+    const u8g2gl_screen_input* input = screen != nullptr ? screen->desc->input : nullptr;
+    if (input == nullptr || screen->focus_pos >= input->ring_count) {
         return nullptr;
     }
-    return screen->objs[screen->ring[screen->focus_pos].index];
+    return screen->desc->objs[input->ring[screen->focus_pos].index];
 }
 
 // u8g2gl_screen_load

@@ -109,8 +109,8 @@ void ui_screen_overflow_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_overflow_objs, ui_screen_overflow_parents, 3);  // ui_obj_loose
 }
 
-// --- The screen descriptor ui_handler() drives (§12.4) ---
-u8g2gl_screen ui_screen_overflow = {
+// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+static constexpr u8g2gl_screen_desc ui_screen_overflow_desc = {
     ui_screen_overflow_objs,
     ui_screen_overflow_parents,
     4,
@@ -119,5 +119,5 @@ u8g2gl_screen ui_screen_overflow = {
     ui_screen_overflow_deactivate,
     ui_screen_overflow_tick,
     ui_screen_overflow_render,
-    false,
 };
+u8g2gl_screen ui_screen_overflow(ui_screen_overflow_desc);

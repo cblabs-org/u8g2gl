@@ -39,7 +39,7 @@ static const uint8_t ui_screen_display_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_btn_back
 };
 
-// --- Focus ring and events (§12): const tables the descriptor points at ---
+// --- Focus ring and events (§12): constants the descriptor points at ---
 // The ring in the author's order: each stop's object index and focus style.
 static const u8g2gl_focus_stop ui_screen_display_ring[] = {
     {nullptr, 3},  // ui_obj_btn_back
@@ -49,6 +49,9 @@ static const u8g2gl_focus_stop ui_screen_display_ring[] = {
 static const u8g2gl_obj_event ui_screen_display_events[] = {
     {nullptr, nullptr, 3, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_BACK},  // ui_obj_btn_back
 };
+
+// { ring, its entries, wrap, events, their entries }.
+static constexpr u8g2gl_screen_input ui_screen_display_input(ui_screen_display_ring, 1, false, ui_screen_display_events, 1);
 
 // --- init: construct, apply styles, set properties, register bindings (§13.7) ---
 void ui_screen_display_init() {
@@ -121,8 +124,8 @@ void ui_screen_display_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_display_objs, ui_screen_display_parents, 3);  // ui_obj_btn_back
 }
 
-// --- The screen descriptor ui_handler() drives (§12.4) ---
-u8g2gl_screen ui_screen_display = {
+// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+static constexpr u8g2gl_screen_desc ui_screen_display_desc = {
     ui_screen_display_objs,
     ui_screen_display_parents,
     4,
@@ -131,10 +134,6 @@ u8g2gl_screen ui_screen_display = {
     ui_screen_display_deactivate,
     ui_screen_display_tick,
     ui_screen_display_render,
-    false,
-    ui_screen_display_ring,
-    ui_screen_display_events,
-    1,  // ring entries
-    false,  // wrap
-    1,  // events
+    &ui_screen_display_input,
 };
+u8g2gl_screen ui_screen_display(ui_screen_display_desc);

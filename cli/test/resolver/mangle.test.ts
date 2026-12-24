@@ -96,6 +96,7 @@ describe('mangleIdentifiers (PR-04 WO7)', () => {
       ['ui_screen_home_render', 'screen_function'],
       ['ui_screen_home_objs', 'screen_table'],
       ['ui_screen_home_parents', 'screen_table'],
+      ['ui_screen_home_desc', 'screen_table'],
       // PR-04 WO11b: the descriptor and the editor registry make the table total.
       ['ui_screen_home', 'screen_descriptor'],
       // ...and every fixed name in the ui_ namespace (WO11b follow-up).
