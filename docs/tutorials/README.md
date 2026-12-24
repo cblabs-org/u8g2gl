@@ -62,6 +62,16 @@ Each tutorial step is marked with the anchor it shows, directly before the step:
 The marker names `<scenario>/<anchor>`. The scenario name is its file's name
 without `.scenario.ts`.
 
+## Board sections
+
+Each tutorial ends with *Run it on your board*. No scenario covers it, so
+compile it by hand whenever it, the starter sketch or the generated code
+changes: follow the text from an empty folder, for the Arduino IDE and for
+PlatformIO. In tutorials 2 to 4 a comment such as `<!-- board: display -->`
+marks each block of code with where it goes in the starter: `display`,
+`above-setup`, `end-of-setup` or `loop`. Tutorial 1 gives the whole file,
+marked `sketch`.
+
 ## Images
 
 A shot is saved as `docs/tutorials/img/<scenario>/<nn>-<anchor>.png`. `nn` is the
@@ -76,11 +86,13 @@ bytes:
 - the light colour scheme, pinned (the designer is dark throughout, ui_spec §8);
 - CSS animations finished, transitions cut, no text caret and Monaco's cursor
   hidden;
+- the mouse parked in the window's bottom right corner, so no control shows its
+  tooltip or its hover look;
 - taken only once the designer has settled: no editor build in flight, and the
   canvas not stale.
 
-Waiting to settle only reads the page, so a run with shots on takes the same
-steps as a run without. The shot is kept only when two screenshots in a row
+Parking the mouse presses nothing, and waiting to settle only reads the page, so
+a run with shots on makes the same edits as a run without. The shot is kept only when two screenshots in a row
 agree.
 
 Chromium's default rasteriser can shift a few anti-aliased pixels from run to
@@ -102,7 +114,8 @@ control outlined.
 The steps take them, not the scenario. With shots on, each step in
 `designer/e2e/support/scenario-steps.ts` photographs the control it is about to
 use, just before using it. For a field, that is after the value is typed or
-chosen, so the vignette shows it. The outline is CSS applied to that one
+chosen, so the vignette shows it. For a drag on the canvas it is the point
+pressed, such as an arc's handle. The outline is CSS applied to that one
 screenshot only, so nothing a later shot sees is touched, and a step takes
 exactly the same actions with shots on or off. The vignettes taken between one
 anchor and the next belong to the next anchor. They are saved beside its shot as

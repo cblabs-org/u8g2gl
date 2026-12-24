@@ -294,6 +294,7 @@ export async function dragOnCanvas(page: Page, from: readonly [number, number], 
   // --- Step 2: Down, across in steps, up ---
   const [fromX, fromY] = at(from);
   const [toX, toY] = at(to);
+  await vignette({ page, x: fromX, y: fromY }, page.locator('.canvas-stage'));
   await page.mouse.move(fromX, fromY);
   await page.mouse.down();
   await page.mouse.move(toX, toY, { steps: 8 });
@@ -1334,6 +1335,22 @@ const VIGNETTE_WIDTH = 240;
 /** How far a vignette reaches above and below its control: enough to show the neighbours that place it. */
 const VIGNETTE_MARGIN = 40;
 
+/** A point on the page, in CSS pixels: what a vignette outlines when a step presses the canvas. */
+interface PagePoint {
+  readonly page: Page;
+  readonly x: number;
+  readonly y: number;
+}
+
+/** How far a point's outline reaches from it: round a handle on the canvas, with a little room. */
+const POINT_REACH = 7;
+
+/**
+ * Where the mouse is parked for a shot: the window's bottom right corner, the
+ * end of the status bar, where there is no control to hover.
+ */
+const PARKED = { x: SHOT_VIEWPORT.width - 1, y: SHOT_VIEWPORT.height - 1 } as const;
+
 /** How long a vignette may take to settle: it waits on nothing but its own two screenshots agreeing. */
 const VIGNETTE_TIMEOUT = 30_000;
 
@@ -1372,11 +1389,13 @@ const VIGNETTE_FILE = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.v([1-9][0-9]*)\.png$/;
 // shot sees is touched. The crop is VIGNETTE_WIDTH wide, wider only for a
 // control that is wider itself, and is kept inside `context`, the panel or
 // toolbar the control sits in, so it never shows what lies past it.
-//   target  — the control, after any value has been typed or chosen into it
+//   target  — the control, after any value has been typed or chosen into it; or
+//             the point about to be pressed, for what the canvas draws itself,
+//             such as a handle, which is no element of the page
 //   context — what the crop stays inside; the window if omitted
-async function vignette(target: Locator, context?: Locator): Promise<void> {
+async function vignette(target: Locator | PagePoint, context?: Locator): Promise<void> {
   if (process.env[TUTORIAL_SHOTS_FLAG] !== '1') return;
-  const page = target.page();
+  const page = 'x' in target ? target.page : target.page();
 
   // --- Step 1: The fixed conditions, as a shot's ---
   expect(page.viewportSize(), 'tutorial vignettes are taken at the suite’s 1400×820 viewport').toEqual(SHOT_VIEWPORT);
@@ -1388,7 +1407,7 @@ async function vignette(target: Locator, context?: Locator): Promise<void> {
   // panel for every later shot (D-1 WO5 saw three heroes change), so such a
   // control gets no vignette; a clicked one was scrolled in by clickShown(),
   // as the click itself scrolls it.
-  const box = await target.boundingBox();
+  const box = 'x' in target ? { x: target.x - POINT_REACH, y: target.y - POINT_REACH, width: 2 * POINT_REACH, height: 2 * POINT_REACH } : await target.boundingBox();
   if (box === null) throw new Error('vignette: the control is not on the page');
   if (box.y < Math.max(0, bounds.y) || box.y + box.height > Math.min(SHOT_VIEWPORT.height, bounds.y + bounds.height)) return;
 
@@ -1459,8 +1478,9 @@ async function vignette(target: Locator, context?: Locator): Promise<void> {
  * of one; and the shot is kept only once two taken in a row agree.
  * (Byte-identical shots across runs also need Chromium's rasteriser made
  * deterministic at launch, which is the Playwright configuration's to do:
- * docs/tutorials/README.md.) Settling is a read of the page and acts on nothing, so a run with
- * shots takes the same steps as one without.
+ * docs/tutorials/README.md.) The mouse is parked in the window's corner first, so no
+ * tooltip or hover look is caught. Parking presses nothing and settling only
+ * reads the page, so a run with shots edits exactly as one without.
  *
  * @param scenario The scenario, as `initProject` returned it.
  * @param anchor   The anchor's id, as a tutorial's marker names it.
@@ -1481,6 +1501,9 @@ export async function tutorialShot(scenario: Scenario, anchor: string, options: 
   // later step sees; it is pinned so no runner's own setting can reach a shot.
   // (The designer itself is dark throughout, ui_spec §8, and ignores it.)
   await page.emulateMedia({ colorScheme: 'light' });
+  // The mouse is still where the last step left it, and a control that has
+  // appeared under it would show its tooltip or hover look in the shot.
+  await page.mouse.move(PARKED.x, PARKED.y);
 
   // --- Step 3: The designer settled: no build in flight, the canvas not stale ---
   await expect

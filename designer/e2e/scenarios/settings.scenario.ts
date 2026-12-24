@@ -223,6 +223,7 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
   await expect(properties.getByRole('textbox', { name: 'start_angle', exact: true })).toHaveValue('180');
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'dial', { region: ['editor', 'properties'] });
 
   // --- 7. About: a version, a credit line scrolling round, and back ---
   await openScreen(page, 'about');
