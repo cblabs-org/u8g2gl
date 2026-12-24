@@ -67,12 +67,14 @@ describe('the generated binding pool (§16)', () => {
 
   it('declares no pool and makes no call for a document with no bindings', () => {
     // Its config still floors U8G2GL_MAX_TOTAL_BINDINGS at 1, for the editor
-    // build that sizes a pool by it; ui.cpp declares nothing, so the runtime's
-    // built-in pool stays, and no slot is spent on a pool nothing uses.
+    // build that sizes a pool by it; ui.cpp declares nothing and the runtime has
+    // no pool of its own, so no slot is reserved.
     expect(withoutBindings.get('u8g2gl_generated_config.h')).toMatch(/^#define U8G2GL_MAX_TOTAL_BINDINGS 1$/m);
     const unit = withoutBindings.get('ui.cpp') ?? '';
     expect(unit).not.toContain('u8g2gl_binding_slot');
     expect(unit).not.toContain('u8g2gl_set_binding_pool');
+    // The comment tells an application that binds by hand what to do instead.
+    expect(unit).toContain('U8G2GL_SET_BINDING_POOL()');
     expect(unit).toContain('    // None: the document makes no binding.');
   });
 });

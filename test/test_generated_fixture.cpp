@@ -140,8 +140,8 @@ TEST(GeneratedFixture, GeneratedUnitsSeeTheSameCapacitiesAsTheLibrary) {
 TEST(GeneratedFixture, UiInitFillsTheBindingPoolExactly) {
     // Behavioural proof, through the pool ui_init() hands the runtime (§16):
     // after it every slot the document counted is taken, so one more binding —
-    // on a fresh object, with a subject that has room — is refused. In the
-    // runtime's 16-slot built-in pool this bind would succeed.
+    // on a fresh object, with a subject that has room — is refused. A
+    // pool of any larger size would grant it.
     ensure_ui_initialised();
     u8g2gl_subject_int_n<1> spare(0);
     u8g2gl_obj probe;

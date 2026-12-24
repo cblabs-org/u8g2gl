@@ -95,8 +95,9 @@ public:
      * Consumes one binding-pool slot and one observer slot on @p subject.
      *
      * @param subject Bool subject. Must outlive this object.
-     * @return false if @p subject is null, or the binding pool or the subject's
-     *         observer capacity is exhausted; no binding is registered.
+     * @return false if @p subject is null, no binding pool is set
+     *         (U8G2GL_SET_BINDING_POOL()), or the pool or the subject's observer
+     *         capacity is exhausted; no binding is registered.
      */
     bool bind_value(u8g2gl_subject_bool_base* subject);
 

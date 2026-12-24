@@ -261,7 +261,8 @@ public:
      * notify() to log a repeat.
      *
      * @param subject String subject to observe; must outlive this log.
-     * @return false if @p subject is null or the binding pool is full.
+     * @return false if @p subject is null, no binding pool is set
+     *         (U8G2GL_SET_BINDING_POOL()), or the pool is full.
      */
     bool bind_line(u8g2gl_subject_string_base* subject);
 

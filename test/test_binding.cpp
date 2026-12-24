@@ -36,6 +36,10 @@
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
 #include "widgets/switch/u8g2gl_switch.h"
 
+// These tests bind by hand, so the program supplies the pool, before any test
+// runs; the runtime has none (§16).
+[[maybe_unused]] static const bool s_binding_pool_set = U8G2GL_SET_BINDING_POOL(16);
+
 namespace {
 
 // Observer capacity of every subject under test. Two, not one: with a capacity

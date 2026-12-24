@@ -24,8 +24,12 @@
  *              Units calling back); the `units` enum, made in globals.xml's
  *              subjects table (Declare a subject… never offers an enum), and
  *              a label for each of its values, shown by a condition; the
- *              brightness screen, with its dial; the about screen; the sample sets. Every
- *              name and value is invented. Needs the toolchain (the project's
+ *              brightness screen, with its dial; the about screen; the sample
+ *              sets. Every name and value is invented. The canvas is zoomed to
+ *              3×, and each step tutorial 3 shows is anchored (`tutorialShot`), and
+ *              under U8G2GL_TUTORIAL_SHOTS=1 saves its shot, and the vignettes
+ *              the tutorial shows, to docs/tutorials/img/settings/
+ *              (docs/tutorials/README.md). Needs the toolchain (the project's
  *              editor build) and skips without it. Headless, port 0.
  */
 
@@ -53,8 +57,10 @@ import {
   saveAll,
   select,
   setField,
+  setZoom,
   startInputPreview,
   stopInputPreview,
+  tutorialShot,
   type Scenario,
 } from '../support/scenario-steps';
 
@@ -117,6 +123,10 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
   await openScreen(page, 'main');
   await saveAll(page);
   await milestone(page);
+  // Zoomed so the 128×64 panel is legible in tutorial 3's shots (a view
+  // choice: it writes nothing).
+  await setZoom(page, '3×');
+  await tutorialShot(scenario, 'display', { region: 'canvas' });
 
   // --- 2. Styles and a constant: a centred title, an inverted focus, a common margin ---
   await addStyle(page, 'title', { font: FONT, align: 'center' });
@@ -124,12 +134,14 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
   await addConstant(page, 'margin', '4');
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'styles', { region: ['sidebar', 'editor', 'properties'] });
 
   // --- 3. Screens: main is the menu; New screen… for the other two ---
   await newScreen(page, 'brightness');
   await newScreen(page, 'about');
   // New screen… writes each screen's file as it creates it: nothing to save.
   await milestone(page);
+  await tutorialShot(scenario, 'screens', { region: 'sidebar' });
 
   // --- 4. The menu: a title and three items in a ring, each focused in `selected` ---
   await openScreen(page, 'main');
@@ -148,12 +160,15 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
   await addEvent(page, 'Callback', UNITS_CALLBACK);
   await select(page, aboutItem);
   await addEvent(page, 'Load screen', 'about');
+  await tutorialShot(scenario, 'events', { region: 'properties' });
   for (const item of items) await addToFocusRing(page, item);
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'focus-ring', { region: ['sidebar', 'editor', 'properties'] });
 
   // --- 5. Units: an enum, and a label for each value, shown only while it holds ---
   await addEnumSubject(page, 'units', ['metric', 'imperial'], 'metric');
+  await tutorialShot(scenario, 'enum', { region: ['sidebar', 'editor', 'properties'] });
   await openScreen(page, 'main');
   for (const [unit, text] of [['metric', 'deg C'], ['imperial', 'deg F']] as const) {
     await placeText(page, 'u8g2gl_label', 90, 28, 36, 10, text);
@@ -161,6 +176,7 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
   }
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'conditions', { region: ['sidebar', 'editor', 'properties'] });
 
   // --- 6. Brightness: a bar and a switch, each bound to a subject declared from it, and a dial ---
   await openScreen(page, 'brightness');
@@ -187,6 +203,7 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
   await addToFocusRing(page, brightnessBack);
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'brightness', { region: ['sidebar', 'editor', 'properties'] });
 
   // A dial beside the labels: an arc dropped as a whole ring and saved, so the
   // canvas draws it from a current build; then opened by its two end handles,
@@ -206,6 +223,7 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
   await expect(properties.getByRole('textbox', { name: 'start_angle', exact: true })).toHaveValue('180');
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'dial', { region: ['editor', 'properties'] });
 
   // --- 7. About: a version, a credit line scrolling round, and back ---
   await openScreen(page, 'about');
@@ -213,6 +231,7 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
   await placeText(page, 'u8g2gl_label', 0, 14, 128, 10, 'Version 1.4.2');
   await placeText(page, 'u8g2gl_label', 0, 28, 128, 10, 'Brightwater WS-2, made by an invented team of weather watchers');
   await setField(page, 'long_mode', 'scroll_circular');
+  await tutorialShot(scenario, 'about', { region: 'properties' });
   const aboutBack = await placeBack(page);
   await addToFocusRing(page, aboutBack);
   await saveAll(page);
@@ -223,11 +242,14 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
   await addSampleSet(page, 'night', { units: 'imperial', brightness: '20', auto_brightness: 'true' });
   await saveAll(page);
   await milestone(page);
+  await tutorialShot(scenario, 'sample-sets', { region: 'sidebar' });
 
   // --- 9. Run it as the device does: step the ring, press, go to a screen and back ---
   await openScreen(page, 'main');
   expect(await startInputPreview(page)).toEqual({ screen: 'main', focused: brightnessItem });
+  await tutorialShot(scenario, 'preview', { region: 'canvas' });
   await previewStep(page, 'Press', { screen: 'brightness', focused: toggle });
+  await tutorialShot(scenario, 'preview-press', { region: 'canvas' });
   await previewStep(page, 'Next', { screen: 'brightness', focused: brightnessBack });
   await previewStep(page, 'Press', { screen: 'main', focused: brightnessItem });
   await previewStep(page, 'Next', { screen: 'main', focused: unitsItem });
@@ -238,4 +260,7 @@ test('settings: a three-screen menu with a focus ring, an enum shown by conditio
 
   // --- 10. Pinned: the fixture, a final frame per screen, validate and generate ---
   await endState(scenario, 'settings', { screens: SCREENS });
+  // The menu again, frozen at t = 0 as the end state left the canvas.
+  await openScreen(page, 'main');
+  await tutorialShot(scenario, 'generate', { region: 'canvas' });
 });

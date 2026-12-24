@@ -93,7 +93,7 @@ describe('sectionSymbol', () => {
   test('strips the function- and data-section prefixes', () => {
     assert.equal(sectionSymbol('.text._ZN12u8g2gl_label4tickEm'), '_ZN12u8g2gl_label4tickEm');
     assert.equal(sectionSymbol('.literal._Z10ui_handlerR4U8G2'), '_Z10ui_handlerR4U8G2');
-    assert.equal(sectionSymbol('.bss._ZL14s_binding_pool'), '_ZL14s_binding_pool');
+    assert.equal(sectionSymbol('.bss._ZL15ui_binding_pool'), '_ZL15ui_binding_pool');
     assert.equal(sectionSymbol('.sdata.ui_style_title'), 'ui_style_title');
     assert.equal(sectionSymbol('.text.unlikely.foo'), 'foo');
   });
@@ -149,13 +149,13 @@ describe('classifyInput', () => {
     assert.equal(at('.text.x', 'src/draw/u8g2gl_draw.cpp', 'u8g2gl_draw_box(U8G2&)').category, 'draw_functions');
   });
 
-  test('runtime data: the binding pool, and other state', () => {
-    assert.equal(at('.bss._ZL14s_binding_pool', 'src/core/u8g2gl_obj.cpp', 's_binding_pool').category, 'binding_pool');
+  test('runtime data is runtime state', () => {
     assert.equal(at('.bss.s_active', 'src/core/u8g2gl_core.cpp', 's_active').category, 'runtime_state');
   });
 
   test('generated data by name, generated functions as generated code', () => {
     const gen = (name, symbol) => at(name, 'test/footprint/generated/settings/ui_screen_main.cpp', symbol).category;
+    assert.equal(gen('.bss._ZL15ui_binding_pool', 'ui_binding_pool'), 'binding_pool');
     assert.equal(gen('.data._ZL14ui_obj_label_1', 'ui_obj_label_1'), 'element_objects');
     assert.equal(gen('.bss.ui_subject_units', 'ui_subject_units'), 'subject');
     assert.equal(gen('.data.ui_style_title', 'ui_style_title'), 'styles');

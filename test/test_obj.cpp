@@ -43,6 +43,10 @@
 #include "core/u8g2gl_helpers.h"
 #include "U8g2lib.h"
 
+// These tests bind by hand, so the program supplies the pool, before any test
+// runs; the runtime has none (§16).
+[[maybe_unused]] static const bool s_binding_pool_set = U8G2GL_SET_BINDING_POOL(16);
+
 TEST(Obj, DefaultConstruction) {
     u8g2gl_obj obj;
     EXPECT_EQ(obj.get_x(), 0);

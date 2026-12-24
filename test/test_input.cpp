@@ -49,6 +49,10 @@
 #include "binding/u8g2gl_subject.h"
 #include "widgets/switch/u8g2gl_switch.h"
 
+// These tests bind by hand, so the program supplies the pool, before any test
+// runs; the runtime has none (§16).
+[[maybe_unused]] static const bool s_binding_pool_set = U8G2GL_SET_BINDING_POOL(16);
+
 namespace {
 
 constexpr int kDisplayWidth = 128;

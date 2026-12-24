@@ -26,8 +26,8 @@
  *              of the number, in `u8g2gl_generated_config.h`), and handed over
  *              with `u8g2gl_set_binding_pool()` before anything binds. A document
  *              with no bindings declares no pool and makes no call: the
- *              runtime's built-in pool is linked anyway, and a pool of one slot
- *              nothing uses would only cost RAM.
+ *              runtime has none of its own, so such a project reserves no RAM
+ *              for bindings at all.
  *
  *              `ui_display_matches()` is defined here too, beside the other
  *              project-level function `ui.hpp` declares, and, for a project
@@ -77,16 +77,16 @@ const MAX_PER_OBJECT_CAP = 255;
 // bindingPoolLines
 // The pool's declaration, at file scope before ui_init(), and the call that
 // hands it over, as ui_init()'s first step. Empty of code for a document with
-// no bindings, which keeps the runtime's built-in pool (see the header).
+// no bindings, which needs no pool (see the header).
 //   totalBindings — Capacities.totalBindings, the counted sum
 function bindingPoolLines(totalBindings: number): { readonly declaration: string[]; readonly call: string[] } {
   if (totalBindings === 0) {
     return {
       declaration: [
         section('The binding pool (§16)'),
-        '// The document makes no binding, so it declares no pool: the runtime\'s',
-        '// built-in pool, linked into every firmware, serves any binding the',
-        '// application makes by hand.',
+        '// The document makes no binding, so it declares no pool and reserves no RAM',
+        '// for one. An application that binds by hand sets a pool of its own first,',
+        '// with U8G2GL_SET_BINDING_POOL() (core/u8g2gl_obj.h).',
         '',
       ],
       call: [
@@ -110,8 +110,7 @@ function bindingPoolLines(totalBindings: number): { readonly declaration: string
     call: [
       '    // --- Step 1: The binding pool, before anything binds (§16) ---',
       '    // The result is not checked. It is refused only when the application set',
-      '    // a pool of its own first, which then serves these bindings too, or bound',
-      '    // something before ui_init(), which §13.7 rules out.',
+      '    // a pool of its own first, which then serves these bindings too.',
       `    u8g2gl_set_binding_pool(${UI_BINDING_POOL}, U8G2GL_MAX_TOTAL_BINDINGS, U8G2GL_MAX_BINDINGS_PER_OBJ);`,
     ],
   };

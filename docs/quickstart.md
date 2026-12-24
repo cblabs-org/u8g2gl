@@ -82,6 +82,11 @@ Target 'main' has no display yet: choose one in the designer's display picker.
 Next: u8g2gl design smoke
 ```
 
+To build for a board at the end, you can start with a sketch instead:
+`u8g2gl init smoke --arduino`, or `--platformio`. The same project is then in
+`smoke/src/u8g2gl/`. Run `design`, `validate` and `generate` from inside the
+`smoke` folder, with no path.
+
 ## 3. Design the screen
 
 ```bash
@@ -142,12 +147,16 @@ A report of the memory it costs follows. Your firmware includes
 `generated/ui.hpp`, calls `ui_init()` once and `ui_handler(display)` in its
 loop, and sets the text with `ui_set_greeting("…")`.
 [Run it on your board](tutorials/01-first-screen.md#run-it-on-your-board)
-has a `platformio.ini` and `main.cpp` that build for an ESP32.
+shows the rest, for the Arduino IDE and for PlatformIO.
 
 ## Next
 
 - [Tutorial 1](tutorials/01-first-screen.md): the same screen, with what each
-  step is for and what trips people up.
+  step is for and what trips people up. Then
+  [tutorial 2](tutorials/02-departures-board.md), a departures board with a
+  widget of your own; [tutorial 3](tutorials/03-settings-menu.md), a menu of
+  screens driven by buttons; and [tutorial 4](tutorials/04-layout-cpp-widget.md),
+  a widget with a C++ class of your own.
 - [The CLI reference](reference/cli.md): every command and option.
 - [The project files](reference/project-files.md) and
   [the label](reference/elements/u8g2gl_label.md) you just placed.

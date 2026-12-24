@@ -9,9 +9,9 @@
 #include <U8g2lib.h>
 
 // --- The binding pool (§16) ---
-// The document makes no binding, so it declares no pool: the runtime's
-// built-in pool, linked into every firmware, serves any binding the
-// application makes by hand.
+// The document makes no binding, so it declares no pool and reserves no RAM
+// for one. An application that binds by hand sets a pool of its own first,
+// with U8G2GL_SET_BINDING_POOL() (core/u8g2gl_obj.h).
 
 // --- ui_init: the one call an application makes at boot (§13.7) ---
 void ui_init() {

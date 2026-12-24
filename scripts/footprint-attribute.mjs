@@ -281,7 +281,6 @@ export function classifyInput(input, symbol, elements) {
   const name = symbol ?? '';
   if (isWidget) return { category: isData(input) ? 'custom_state' : 'custom_class', cls: base };
   if (isRuntime) {
-    if (name === 's_binding_pool') return { category: 'binding_pool' };
     if (isData(input)) return { category: 'runtime_state' };
     if (base === 'u8g2gl_draw') return { category: 'draw_functions' };
     // A section naming no symbol can only go by its file. A named free
@@ -297,6 +296,7 @@ export function classifyInput(input, symbol, elements) {
   if (base === 'ui_images') return { category: 'image_data' };
   if (base === 'ui_fonts' && !name.startsWith('ui_font_')) return { category: 'fonts_compiled' };
   if (isData(input)) {
+    if (name === 'ui_binding_pool') return { category: 'binding_pool' };
     if (name.startsWith('ui_obj_')) return { category: 'element_objects' };
     if (name.startsWith('ui_subject_')) return { category: 'subject', subject: name };
     if (name.startsWith('ui_style_')) return { category: 'styles' };
@@ -578,7 +578,8 @@ function elementClasses() {
 
 /** Subject layouts and capacity macros for one scenario's generated code. */
 function scenarioLayouts(scenario) {
-  const dir = join(FOOTPRINT_DIR, 'generated', scenario);
+  // <scenario>/generated/, beside its widgets/, as footprint-generate.mjs lays it out.
+  const dir = join(FOOTPRINT_DIR, 'generated', scenario, 'generated');
   const macros = {};
   for (const file of [join(REPO_ROOT, 'src', 'core', 'u8g2gl_config.h'), join(dir, 'u8g2gl_generated_config.h')]) {
     for (const m of readFileSync(file, 'utf8').matchAll(/#define\s+(U8G2GL_\w+)\s+(\d+)/g)) macros[m[1]] = Number(m[2]);

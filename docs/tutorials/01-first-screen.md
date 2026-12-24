@@ -22,7 +22,8 @@ display will draw it:
 
 Every step here is a step the designer's own end-to-end test takes on every
 change (`designer/e2e/scenarios/smoke.scenario.ts`), and every screenshot was
-taken by that test. If you want the steps without the explanations, the
+taken by that test. Under some steps, small pictures show the controls the
+step uses, outlined; click one to see it full size. If you want the steps without the explanations, the
 [quickstart](../quickstart.md) has them.
 
 ## Before you start: install the CLI
@@ -75,6 +76,14 @@ u8g2gl design smoke
 `design` serves the designer on your own machine (`127.0.0.1` only) and opens
 it in your browser. Leave it running while you work; Ctrl-C stops it.
 
+**For a board, the folder can be a sketch from the start.** Run
+`u8g2gl init smoke --arduino` for an Arduino IDE sketch, or
+`u8g2gl init smoke --platformio` for a PlatformIO project. Each puts this same
+U8G2GL project in `smoke/src/u8g2gl/`. Then run `u8g2gl design`, `validate` and
+`generate` from inside the `smoke` folder, with no path: they find it there.
+Every step below is the same. With plain `init`, the project moves into a
+sketch at the end, in [Run it on your board](#run-it-on-your-board).
+
 **Why:** a project is a folder of plain XML files, and the designer is an
 editor for them, not a separate format:
 
@@ -116,6 +125,13 @@ I²C, and save.
 5. Save everything with **⌘⌥S** (Ctrl-Alt-S on Windows and Linux).
 6. Set the canvas toolbar's **Zoom** to **3×**, so the panel is big enough to
    read.
+
+<p>
+<a href="img/smoke/choose-display.v1.png"><img src="img/smoke/choose-display.v1.png" width="240" alt="1. The Choose a display… button on the canvas, outlined"></a>
+<a href="img/smoke/choose-display.v2.png"><img src="img/smoke/choose-display.v2.png" width="240" alt="2. Search displays, with ssd1306 128x64 noname hw_i2c typed, outlined"></a>
+<a href="img/smoke/choose-display.v3.png"><img src="img/smoke/choose-display.v3.png" width="240" alt="3. The U8G2_SSD1306_128X64_NONAME_F_HW_I2C result, outlined"></a>
+<a href="img/smoke/choose-display.v6.png"><img src="img/smoke/choose-display.v6.png" width="240" alt="4. The canvas toolbar's Zoom, 3× chosen, outlined"></a>
+</p>
 
 **Why:** U8G2GL lays every screen out against the display's real size, and
 the display name is U8G2's own constructor name. That name says the
@@ -160,6 +176,13 @@ wide.
 3. If it isn't selected, click `label_1` under `screen_main.xml` in the
    Explorer.
 4. In **Properties**, set **width** to `108` and press Enter.
+
+<p>
+<a href="img/smoke/add-label.v1.png"><img src="img/smoke/add-label.v1.png" width="240" alt="1. The Palette button in the activity bar, outlined"></a>
+<a href="img/smoke/add-label.v2.png"><img src="img/smoke/add-label.v2.png" width="240" alt="2. The Label item in the Palette, outlined"></a>
+<a href="img/smoke/add-label.v4.png"><img src="img/smoke/add-label.v4.png" width="240" alt="3. label_1 in the Explorer, outlined"></a>
+<a href="img/smoke/add-label.v5.png"><img src="img/smoke/add-label.v5.png" width="240" alt="4. The width field, 108 typed, outlined"></a>
+</p>
 
 The canvas shows the label's box, with a badge reading `10, 10, 108×8`: its
 `x`, `y`, `width` and `height`. The XML editor opens beside the canvas with
@@ -209,6 +232,12 @@ string **subject** called `greeting`.
    the **Type** as `string`, and leave **max_len** at `32`.
 3. Press **Declare**. **bind_text** now reads `greeting · string`.
 4. Save with **⌘⌥S**.
+
+<p>
+<a href="img/smoke/declare-subject.v1.png"><img src="img/smoke/declare-subject.v1.png" width="240" alt="1. bind_text's Declare a subject… button, outlined"></a>
+<a href="img/smoke/declare-subject.v2.png"><img src="img/smoke/declare-subject.v2.png" width="240" alt="2. The subject name field, greeting typed, outlined"></a>
+<a href="img/smoke/declare-subject.v3.png"><img src="img/smoke/declare-subject.v3.png" width="240" alt="3. The Declare button, outlined"></a>
+</p>
 
 The form wrote two edits, one in each file:
 
@@ -288,6 +317,13 @@ value `Hello, Fernbrook`.
 3. In the **Values** table, in the `greeting` row, type `Hello, Fernbrook` in
    the **typical** column and press Enter.
 4. Save with **⌘⌥S**.
+
+<p>
+<a href="img/smoke/sample-set.v1.png"><img src="img/smoke/sample-set.v1.png" width="240" alt="1. The Sample data button in the activity bar, outlined"></a>
+<a href="img/smoke/sample-set.v2.png"><img src="img/smoke/sample-set.v2.png" width="240" alt="2. The New… button, outlined"></a>
+<a href="img/smoke/sample-set.v3.png"><img src="img/smoke/sample-set.v3.png" width="240" alt="3. The new set name field, typical typed, outlined"></a>
+<a href="img/smoke/sample-set.v5.png"><img src="img/smoke/sample-set.v5.png" width="240" alt="4. greeting's typical value, Hello, Fernbrook typed, outlined"></a>
+</p>
 
 **Why:** a sample set is **design-time data**: values for your subjects that
 the designer shows so you can judge the layout. It lives in
@@ -468,52 +504,78 @@ a 128×64 framebuffer alone is 1 KB. See
 [Supported hardware](../design_spec.md#21-supported-hardware) in the design
 spec for why.
 
-> **Arduino IDE.** The Arduino IDE track arrives with project A-1, which makes
-> U8G2GL an installable Arduino library. Everything up to this section is the
-> same for Arduino users: the designer, the project and `generated/` don't
-> change. Only the build around them does.
+The Arduino IDE comes first, then PlatformIO. The UI is the same in both; only
+the build around it differs.
 
-### PlatformIO
+**What has been checked:** the code in this section was compiled for an ESP32,
+with the Arduino IDE's own command-line builder (Espressif's ESP32 core 3.3.8)
+and with PlatformIO. It has not been run on a board.
 
-Turn the project folder into a PlatformIO project by adding two files beside
-`u8g2gl.xml`.
+### Arduino IDE
 
-`smoke/platformio.ini`:
+**1. Install what the IDE needs, once.** The U8g2 and U8G2GL libraries, as
+[Installing the Arduino library](../reference/arduino-library.md#install-it)
+shows, and support for your board: for an ESP32, open **Tools › Board › Boards
+Manager…** and install **esp32** by Espressif Systems.
 
-```ini
-[env:esp32dev]
-platform = espressif32
-board = esp32dev
-framework = arduino
-build_flags = -I generated
-build_src_filter = +<*> +<../generated/>
-lib_deps =
-    https://github.com/cblabs-org/u8g2gl.git
+**2. Have the project in a sketch.** If you started with `init --arduino`, it
+already is: go to step 3. If you started with plain `init`, stop the designer
+with Ctrl-C, then make a sketch beside `smoke` and put your project in place of
+its empty one:
+
+```bash
+u8g2gl init smoke_board --arduino
+rm -r smoke_board/src/u8g2gl
+cp -R smoke smoke_board/src/u8g2gl
 ```
 
-- `lib_deps` fetches the runtime library from the repository, and with it
-  U8G2 (`olikraus/U8g2`), which the runtime depends on. The runtime has no
-  release tag yet, so this follows `main`. Once releases are tagged, pin one,
-  such as `…/u8g2gl.git#runtime-v0.27.1`.
-- `build_flags` and `build_src_filter` compile `generated/` alongside your
-  own `src/`. No other flag is needed: the generated code carries its own
-  capacities.
-- The runtime is C++17. This file was compiled with pioarduino's
-  `platform-espressif32` 55.03.313 (Arduino core 3.3), which is what
-  `espressif32` named on the machine that checked it. On a machine that has
-  never installed an ESP32 platform, `espressif32` may resolve to Espressif's
-  older platform instead, which this tutorial has not been checked against.
+From here on, `smoke_board` is the project to work in, and `smoke` a copy you
+can delete.
 
-`smoke/src/main.cpp`:
+**3. Generate, from inside the sketch folder:**
 
+```bash
+cd smoke_board
+u8g2gl generate
+```
+
+**4. Open the `.ino` in the Arduino IDE.** `init` wrote it as a complete sketch
+with one gap, the display:
+
+```cpp
+// No display chosen yet. Choose one in the designer, generate, then replace
+// this line with the constructor 'u8g2gl display <setup> --snippet' prints.
+// The build stops at FILL_IN_DISPLAY until you do.
+FILL_IN_DISPLAY display(U8G2GL_TARGET_ROTATION);
+```
+
+This prints the code that fills it, for the display you chose:
+
+```bash
+u8g2gl display U8G2_SSD1306_128X64_NONAME_F_HW_I2C --snippet
+```
+
+The snippet is a whole sketch. You need only its three `#define DISPLAY_…`
+lines and the constructor under them. Put them in place of the gap, and
+replace each `FILL_IN_PIN` with a pin. `U8X8_PIN_NONE` leaves a pin to its
+default: no reset pin, and the board's own I²C pins, which on most ESP32 boards
+are GPIO 22 for the clock (SCL) and GPIO 21 for the data (SDA).
+
+**5. Set the text.** Add `ui_set_greeting("Hello, Fernbrook");` at the end of
+`setup()`. The whole sketch is now:
+
+<!-- board: sketch -->
 ```cpp
 #include <Arduino.h>
 #include <U8g2lib.h>
+#include <u8g2gl.h>  // the U8G2GL runtime; first, so the Arduino IDE finds the library
+#include "src/u8g2gl/generated/ui.hpp"  // generated by u8g2gl
 
-#include "ui.hpp"
+#define DISPLAY_RESET U8X8_PIN_NONE
+#define DISPLAY_CLOCK U8X8_PIN_NONE
+#define DISPLAY_DATA  U8X8_PIN_NONE
 
-// The panel the target names: an SSD1306 128x64 on hardware I2C, no reset pin.
-U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2GL_TARGET_ROTATION, U8X8_PIN_NONE);
+U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2GL_TARGET_ROTATION, DISPLAY_RESET, DISPLAY_CLOCK, DISPLAY_DATA);
 
 // The runtime asks for the time through this; on Arduino it is millis().
 static uint32_t now_ms() {
@@ -523,7 +585,7 @@ static uint32_t now_ms() {
 void setup() {
     display.begin();
     if (!ui_display_matches(display)) {
-        // The panel or rotation differs from target 'main': your call what to do.
+        /* the panel or rotation differs from target 'main' */
     }
     u8g2gl_set_tick_cb(now_ms);
     ui_init();
@@ -531,21 +593,23 @@ void setup() {
     ui_set_greeting("Hello, Fernbrook");
 }
 
+// ui_handler() redraws only what changed, and returns the ms it can wait.
 void loop() {
     ui_handler(display);
 }
 ```
 
+**6. Choose your board** under **Tools › Board** (**ESP32 Dev Module** is what
+this was compiled for) and press **Verify**. Then connect the board, choose its
+port under **Tools › Port**, and press **Upload**.
+
 What each call does:
 
 - **The constructor** is U8G2's own, for the display the target names, with
-  the rotation from `ui.hpp`. Your board's wiring goes here: this panel on the
-  ESP32's default I²C pins needs no pin arguments beyond the reset pin.
-  `u8g2gl display U8G2_SSD1306_128X64_NONAME_F_HW_I2C --snippet` prints a
-  starting point for any display, with a placeholder for each pin
-  ([CLI reference](../reference/cli.md#u8g2gl-display)).
+  the rotation from `ui.hpp`. Your board's wiring goes here.
 - **`ui_display_matches()`** checks that the panel you constructed is the size
-  and rotation the screens were laid out for.
+  and rotation the screens were laid out for. What to do when it isn't is your
+  call: print a message, for example.
 - **`u8g2gl_set_tick_cb()`** gives the runtime a clock, for anything that
   moves, such as a scrolling label.
 - **`ui_init()`** sets up everything `generate` wrote. Call it once, before
@@ -553,16 +617,71 @@ What each call does:
 - **`u8g2gl_set_active_screen()`** shows a screen. Nothing is drawn until one
   is active.
 - **`ui_set_greeting()`** is the setter `generate` made for your subject. Call
-  it whenever the value changes, from anywhere in your firmware's loop; the
-  label redraws on the next `ui_handler()`.
+  it whenever the value changes, from your firmware's loop; the label redraws
+  on the next `ui_handler()`.
 - **`ui_handler(display)`** runs the UI: it redraws only when something
   changed. It returns how many milliseconds it can wait before it needs
   calling again, if your loop wants to sleep.
 
-Build it:
+**Gotchas:**
+
+- **After a change in the designer, run `u8g2gl generate`, then Verify.** The
+  IDE can't run it for you. Nothing in the `.ino` needs changing unless the
+  display does.
+- **`FILL_IN_DISPLAY` or `FILL_IN_PIN` in an error** means one is still in the
+  sketch. They stop the build on purpose.
+
+### PlatformIO
+
+The same steps with `--platformio`. If you started with plain `init`, move the
+project across in the same way, with the designer stopped:
+
+```bash
+u8g2gl init smoke_pio --platformio
+rm -r smoke_pio/src/u8g2gl
+cp -R smoke smoke_pio/src/u8g2gl
+cd smoke_pio
+u8g2gl generate
+```
+
+The starter is `src/main.cpp`. It is the same code as the `.ino` but for one
+line, the path to `ui.hpp`:
+
+```cpp
+#include "u8g2gl/generated/ui.hpp"  // generated by u8g2gl
+```
+
+Fill in its display and add `ui_set_greeting()` exactly as in steps 4 and 5
+above. There are no libraries to install: `init` also wrote `platformio.ini`,
+which names them.
+
+```ini
+[env:esp32dev]
+platform = https://github.com/pioarduino/platform-espressif32/releases/download/55.03.313/platform-espressif32.zip
+board = esp32dev
+framework = arduino
+lib_deps =
+    https://github.com/cblabs-org/u8g2gl.git
+```
+
+- **`platform`** is pinned to one version. A bare `espressif32` means whichever
+  version is on your machine, and different versions need different packages.
+- **`lib_deps`** fetches U8G2GL from its repository, and U8g2 with it. The
+  runtime has no release yet, so this follows `main`.
+- **No build flags.** PlatformIO compiles everything under `src/`, and the
+  generated code carries its own capacities.
+
+**Gotcha: four warnings that are safe to ignore.** Building `main.cpp` prints
+`"U8G2GL_MAX_OBJECTS_PER_SCREEN" redefined`, and the same for three more names
+that start with `U8G2GL_MAX_`. The library's defaults are being replaced by
+your project's own capacities, as intended. The Arduino IDE does the same but
+hides the warnings unless you turn them on.
+
+Build it, then connect the board and upload:
 
 ```bash
 pio run
+pio run --target upload
 ```
 
 ## What you learned
@@ -581,9 +700,10 @@ pio run
 
 ## Next
 
-Tutorial 2 builds a departures board for an invented station: several labels,
-a clock, a widget of your own placed three times, and a scrolling message. It
-isn't written yet; the [tutorials table](README.md#a-tutorial-is-a-scenario)
-lists it with the others as they arrive. Meanwhile, the
-[reference](../reference/README.md) covers every command, file, element and
-attribute.
+[Tutorial 2](02-departures-board.md) builds a departures board for an
+invented station: several labels, a clock, a widget of your own placed three
+times, and a scrolling message. After it, [tutorial 3](03-settings-menu.md)
+builds a menu of screens driven by buttons, and
+[tutorial 4](04-layout-cpp-widget.md) a widget with a C++ class of your own.
+The [reference](../reference/README.md) covers every command, file, element
+and attribute.

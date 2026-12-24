@@ -120,8 +120,9 @@ TEST(SizeOfReport, AllWidgets) {
     EXPECT_LE(sizeof(u8g2gl_log), 112u);
     EXPECT_LE(sizeof(u8g2gl_timer), 40u);
     EXPECT_LE(sizeof(u8g2gl_wall_clock), 56u);
-    // Four pointers, an int32_t and five bytes: 48 with 8-byte pointers.
-    EXPECT_LE(sizeof(u8g2gl_binding_slot), 48u);
+    // Three pointers, a pointer-sized union and four bytes: 40 with 8-byte
+    // pointers.
+    EXPECT_LE(sizeof(u8g2gl_binding_slot), 40u);
     // Three words: buffer, layout and capacity. The rows themselves are the
     // generated buffer's, reported by §18, not part of any widget.
     EXPECT_LE(sizeof(u8g2gl_rows), 3u * sizeof(void*));
@@ -192,10 +193,10 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_EQ(sizeof(u8g2gl_button), 48u);
     // The log's 24-byte u8log_t is U8G2's own at this width.
     EXPECT_EQ(sizeof(u8g2gl_log), 72u);
-    // One binding pool slot (§16): 28 bytes, also measured with the
-    // xtensa-esp32 and arm-none-eabi compilers. A generated pool costs this
-    // per counted binding, and the built-in pool 16 of them.
-    EXPECT_EQ(sizeof(u8g2gl_binding_slot), 28u);
+    // One binding pool slot (§16): 20 bytes, which u8g2gl_obj.cpp also asserts
+    // whenever a 32-bit target compiles it. A generated pool costs this per
+    // counted binding.
+    EXPECT_EQ(sizeof(u8g2gl_binding_slot), 20u);
 }
 
 // Reports the RAM cost of PR-3R WO7's default change: raising

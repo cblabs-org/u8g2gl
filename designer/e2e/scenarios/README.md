@@ -59,14 +59,19 @@ step (D-1). A step a tutorial illustrates is marked with
 `tutorialShot(scenario, '<anchor>')` once its result is visible. With
 `U8G2GL_TUTORIAL_SHOTS=1` the anchor saves
 `docs/tutorials/img/<scenario>/<nn>-<anchor>.png`; otherwise it only checks
-that its id is well formed and unique, and writes nothing. It is the one
-screenshot a scenario takes, and the UI-only check holds it to that (rule 5
-there). `scripts/check-tutorial-anchors.mjs` pairs anchors with the
-tutorials' markers both ways. The convention, the regions a shot can be
-cropped to, and how to regenerate the shots: [`docs/tutorials/README.md`](../../../docs/tutorials/README.md).
+that its id is well formed and unique, and writes nothing. With shots on, the
+steps also take **vignettes**, a small outlined crop of each control they use,
+which the next anchor saves as `<anchor>.v<N>.png`, keeping only those a
+tutorial references (D-1 WO5). The anchor and the steps' vignettes are the
+only screenshots a scenario takes, and the UI-only check holds them to that
+(rule 5 there). `scripts/check-tutorial-anchors.mjs` pairs anchors with the
+tutorials' markers both ways, and checks the vignettes they reference. The
+convention, the regions a shot can be cropped to, choosing vignettes, and how
+to regenerate the shots: [`docs/tutorials/README.md`](../../../docs/tutorials/README.md).
 
-`smoke` is anchored throughout, as tutorial 1's base. `departures` has a
-single anchor so far; the other scenarios' anchors come with their tutorials.
+Each of the four scenarios is anchored throughout, as one tutorial's base:
+`smoke` for tutorial 1, `departures` for tutorial 2, `settings` for tutorial 3
+and `hybrid` for tutorial 4.
 
 ## The end state
 

@@ -8,32 +8,38 @@
  *
  * File: test/test_binding_pool.cpp
  *
- * Purpose: Pins who owns the binding pool (§16). The runtime no longer sizes it
- *          from a build flag: code that knows the size, generated ui_init()
- *          above all, hands it one with u8g2gl_set_binding_pool(), and until
- *          then a 16-slot built-in pool serves hand-written code. These tests
- *          hold the runtime to that contract: the built-in pool's size and
- *          cap, a set pool's count and per-object cap, and every refusal the
- *          header documents, each of which would otherwise let a binding land
- *          in a pool that can be swapped out from under it.
+ * Purpose: Pins who owns the binding pool (§16). The runtime has none: code
+ *          that knows the size, generated ui_init() above all, hands it one
+ *          with u8g2gl_set_binding_pool(), and code that binds by hand does it
+ *          in a line with U8G2GL_SET_BINDING_POOL(). These tests hold the
+ *          runtime to that contract: a bind with no pool is refused and changes
+ *          nothing, says why under U8G2GL_DEBUG, and is safe during static
+ *          initialisation; a set pool grants its count and per-object cap; and
+ *          every refusal the header documents holds, each of which would
+ *          otherwise let a binding land in a pool that can be swapped out from
+ *          under it.
  *
  * Description: Linked against the default runtime, which nothing else in this
  *              program configures. Tests run in one process and share the
  *              runtime's one active pool, so each test that sets a pool
- *              destroys its objects and returns to the built-in pool before it
- *              ends (restore_builtin()), and the built-in pool's test runs on
- *              the pool as the program found it.
+ *              destroys its objects and returns to having none before it ends
+ *              (leave_no_pool()).
+ *
+ *              Built twice, so every run of ctest checks both behaviours: by
+ *              default a bind with no pool returns false, a plain check; in
+ *              test_binding_pool_debug, whose runtime is compiled with
+ *              U8G2GL_DEBUG, it stops with a message, a death test.
  */
 #include <gtest/gtest.h>
 
 #include "core/u8g2gl_config.h"
 #include "core/u8g2gl_obj.h"
 #include "binding/u8g2gl_subject.h"
+#include "widgets/label/u8g2gl_label.h"
 
 #include <cstring>
 
-static_assert(U8G2GL_BUILTIN_BINDING_SLOTS == 16, "the built-in pool is 16 slots (§16)");
-static_assert(U8G2GL_MAX_BINDINGS_PER_OBJ == 8, "the built-in pool's per-object cap is the default 8");
+static_assert(U8G2GL_MAX_BINDINGS_PER_OBJ == 8, "the macro's per-object cap is the default 8");
 
 namespace {
 
@@ -52,28 +58,113 @@ int bind_up_to(u8g2gl_obj& obj, roomy_int& subject, int limit) {
     return granted;
 }
 
-// restore_builtin
-// Returns the runtime to the built-in pool, as the next test expects to find
-// it. The objects bound in the set pool must already be destroyed.
-void restore_builtin() {
+// leave_no_pool
+// Returns the runtime to having no pool, as the next test expects to find it.
+// The objects bound in the set pool must already be destroyed.
+void leave_no_pool() {
     ASSERT_TRUE(u8g2gl_set_binding_pool(nullptr, 0, 0));
 }
 
+// expect_bind_refused_without_a_pool
+// One bind with no pool set: refused, or stopped with a message under
+// U8G2GL_DEBUG.
+//   bind — callable () -> bool performing the bind
+template <typename Bind>
+void expect_bind_refused_without_a_pool(Bind bind) {
+#ifndef U8G2GL_DEBUG
+    EXPECT_FALSE(bind());
+#else
+    EXPECT_DEATH(bind(), "no binding pool; call U8G2GL_SET_BINDING_POOL");
+#endif
+}
+
+// static_object
+// An object used during static initialisation, before main() and before any
+// pool can have been set: one built by hand at file scope.
+struct static_object {
+    static_object() {
+        // Every scan of the pool runs over none, and so does the destructor's.
+        u8g2gl_obj temporary;
+        unbound = temporary.get_bound_text_subject() == nullptr;
+#ifndef U8G2GL_DEBUG
+        refused = !obj.bind_flag_if_eq(&subject, 0, U8G2GL_FLAG_HIDDEN);
+#endif
+        returned_to_none = u8g2gl_set_binding_pool(nullptr, 0, 0);
+    }
+    u8g2gl_subject_int subject;
+    u8g2gl_obj obj;
+    bool unbound = false;
+    bool refused = true;
+    bool returned_to_none = false;
+};
+static_object s_during_static_init;
+
 }  // namespace
 
-// --- The built-in pool, before any pool is set ---
+// --- No pool: what every program starts with ---
 
-TEST(BindingPool, TheBuiltInPoolServesSixteenBindingsBeforeAnyPoolIsSet) {
-    // Runs on the pool the program started with: no test leaves another set.
-    roomy_int subject;
-    u8g2gl_obj a;
-    u8g2gl_obj b;
-    u8g2gl_obj c;
-    // Two objects at the default cap of 8 fill the 16 slots exactly...
-    EXPECT_EQ(bind_up_to(a, subject, 100), 8);
-    EXPECT_EQ(bind_up_to(b, subject, 100), 8);
-    // ...and a third object, under its own cap, finds no slot.
-    EXPECT_EQ(bind_up_to(c, subject, 100), 0);
+TEST(BindingPool, StaticInitialisationWithNoPoolIsSafe) {
+    EXPECT_TRUE(s_during_static_init.unbound);
+    EXPECT_TRUE(s_during_static_init.refused);
+    EXPECT_TRUE(s_during_static_init.returned_to_none);
+}
+
+TEST(BindingPool, EveryBindIsRefusedWithNoPool) {
+    u8g2gl_subject_int number;
+    u8g2gl_subject_bool flag;
+    u8g2gl_subject_string_n<8> text;
+    u8g2gl_label obj;
+    expect_bind_refused_without_a_pool([&] { return obj.bind_text(&number, "%d"); });
+    expect_bind_refused_without_a_pool([&] { return obj.bind_text(&text); });
+    expect_bind_refused_without_a_pool([&] { return obj.bind_x(&number, 0); });
+    expect_bind_refused_without_a_pool([&] { return obj.bind_width(&number); });
+    expect_bind_refused_without_a_pool([&] { return obj.bind_flag_if_eq(&number, 0, U8G2GL_FLAG_HIDDEN); });
+    expect_bind_refused_without_a_pool([&] { return obj.bind_flag_if_eq(&flag, false, U8G2GL_FLAG_HIDDEN); });
+}
+
+#ifndef U8G2GL_DEBUG
+TEST(BindingPool, ABindWithNoPoolChangesNeitherObjectNorSubject) {
+    // One observer slot: had a refused bind taken it, the add below would fail.
+    u8g2gl_subject_int_n<1> subject(7);
+    u8g2gl_obj obj;
+    obj.set_coords(3, 4, 5, 6);
+    obj.clear_dirty();
+
+    EXPECT_FALSE(obj.bind_x(&subject, 0));
+    EXPECT_FALSE(obj.bind_text(&subject, "%d"));
+    EXPECT_FALSE(obj.bind_flag_if_eq(&subject, 7, U8G2GL_FLAG_HIDDEN));
+    subject.set(8);
+
+    EXPECT_EQ(obj.get_x(), 3);
+    EXPECT_FALSE(obj.is_hidden());
+    EXPECT_FALSE(obj.is_dirty());
+    EXPECT_EQ(obj.get_bound_text_subject(), nullptr);
+    EXPECT_TRUE(subject.add_observer(nullptr, [](void*) {}));
+}
+#endif
+
+// --- The one-line helper ---
+
+TEST(BindingPool, TheMacroSetsAPoolOfItsSlotsWithTheDefaultCap) {
+    EXPECT_TRUE(U8G2GL_SET_BINDING_POOL(10));
+    {
+        roomy_int subject;
+        u8g2gl_obj a;
+        u8g2gl_obj b;
+        EXPECT_EQ(bind_up_to(a, subject, 100), U8G2GL_MAX_BINDINGS_PER_OBJ);
+        EXPECT_EQ(bind_up_to(b, subject, 100), 10 - U8G2GL_MAX_BINDINGS_PER_OBJ);
+    }
+    // A second use is a second pool, and the first one set is kept.
+    EXPECT_FALSE(U8G2GL_SET_BINDING_POOL(20));
+    leave_no_pool();
+}
+
+TEST(BindingPool, TheMacroRunAgainFindsItsOwnPool) {
+    // As a setup() called twice would: the same line names the same storage.
+    for (int run = 0; run < 2; ++run) {
+        EXPECT_TRUE(U8G2GL_SET_BINDING_POOL(2));
+    }
+    leave_no_pool();
 }
 
 // --- A pool the caller sets ---
@@ -90,11 +181,11 @@ TEST(BindingPool, ASetPoolGrantsExactlyItsCountAndNoMore) {
         u8g2gl_obj c;
         EXPECT_EQ(bind_up_to(c, subject, 100), 0);  // the pool is full
     }
-    restore_builtin();
+    leave_no_pool();
 }
 
-TEST(BindingPool, TheCapIsThePoolsNotTheBuiltInDefault) {
-    // A cap below the built-in default of 8 is enforced...
+TEST(BindingPool, TheCapIsThePoolsNotTheDefault) {
+    // A cap below the default of 8 is enforced...
     static u8g2gl_binding_slot small_cap[20];
     ASSERT_TRUE(u8g2gl_set_binding_pool(small_cap, 20, 2));
     {
@@ -102,7 +193,7 @@ TEST(BindingPool, TheCapIsThePoolsNotTheBuiltInDefault) {
         u8g2gl_obj obj;
         EXPECT_EQ(bind_up_to(obj, subject, 100), 2);
     }
-    restore_builtin();
+    leave_no_pool();
 
     // ...and so is one above it.
     static u8g2gl_binding_slot wide_cap[40];
@@ -112,7 +203,7 @@ TEST(BindingPool, TheCapIsThePoolsNotTheBuiltInDefault) {
         u8g2gl_obj obj;
         EXPECT_EQ(bind_up_to(obj, subject, 100), 30);
     }
-    restore_builtin();
+    leave_no_pool();
 }
 
 TEST(BindingPool, ACapOfZeroRefusesEveryBinding) {
@@ -124,7 +215,7 @@ TEST(BindingPool, ACapOfZeroRefusesEveryBinding) {
         u8g2gl_obj obj;
         EXPECT_EQ(bind_up_to(obj, subject, 100), 0);
     }
-    restore_builtin();
+    leave_no_pool();
 }
 
 TEST(BindingPool, BindingsInASetPoolNotifyAndReleaseTheirSlots) {
@@ -147,13 +238,13 @@ TEST(BindingPool, BindingsInASetPoolNotifyAndReleaseTheirSlots) {
         u8g2gl_obj next;
         EXPECT_EQ(bind_up_to(next, subject, 100), 1);
     }
-    restore_builtin();
+    leave_no_pool();
 }
 
 TEST(BindingPool, TakingAPoolResetsEverySlot) {
     // Storage that is not zero: a pool reused, or one declared without static
-    // storage. Every slot must start inactive, or a stale "active" byte would
-    // be counted against an object or never handed out.
+    // storage. Every slot must start free, or a stale object pointer would be
+    // counted against an object, or its slot never handed out.
     static u8g2gl_binding_slot pool[4];
     std::memset(pool, 0xFF, sizeof(pool));
     ASSERT_TRUE(u8g2gl_set_binding_pool(pool, 4, 4));
@@ -162,25 +253,24 @@ TEST(BindingPool, TakingAPoolResetsEverySlot) {
         u8g2gl_obj obj;
         EXPECT_EQ(bind_up_to(obj, subject, 100), 4);
     }
-    restore_builtin();
+    leave_no_pool();
 }
 
 // --- Refusals: a pool is never swapped under a live binding ---
 
-TEST(BindingPool, SettingAPoolAfterABindingIsRefused) {
-    static u8g2gl_binding_slot pool[8];
-    roomy_int subject;
+TEST(BindingPool, SettingAnotherPoolWhileABindingIsLiveIsRefused) {
+    static u8g2gl_binding_slot first[8];
+    static u8g2gl_binding_slot second[8];
+    ASSERT_TRUE(u8g2gl_set_binding_pool(first, 8, 8));
     {
+        roomy_int subject;
         u8g2gl_obj early;
-        ASSERT_TRUE(early.bind_flag_if_eq(&subject, 0, U8G2GL_FLAG_HIDDEN));  // in the built-in pool
-        // The built-in pool holds a binding, so it cannot be left.
-        EXPECT_FALSE(u8g2gl_set_binding_pool(pool, 8, 8));
+        ASSERT_TRUE(early.bind_flag_if_eq(&subject, 0, U8G2GL_FLAG_HIDDEN));
+        EXPECT_FALSE(u8g2gl_set_binding_pool(second, 8, 8));
         // The refusal changed nothing: the binding still works where it is.
         EXPECT_EQ(bind_up_to(early, subject, 100), 7);
     }
-    // Once nothing is bound, the same call succeeds.
-    EXPECT_TRUE(u8g2gl_set_binding_pool(pool, 8, 8));
-    restore_builtin();
+    leave_no_pool();
 }
 
 TEST(BindingPool, TheFirstPoolSetIsKept) {
@@ -200,14 +290,14 @@ TEST(BindingPool, TheFirstPoolSetIsKept) {
         u8g2gl_obj obj;
         EXPECT_EQ(bind_up_to(obj, subject, 100), 6);  // still `first`, count and cap
     }
-    restore_builtin();
+    leave_no_pool();
 
-    // Back on the built-in pool, another pool may be set.
+    // With no pool again, another may be set.
     EXPECT_TRUE(u8g2gl_set_binding_pool(second, 50, 8));
-    restore_builtin();
+    leave_no_pool();
 }
 
-TEST(BindingPool, ReturningToTheBuiltInPoolIsRefusedWhileABindingIsLive) {
+TEST(BindingPool, ReturningToNoPoolIsRefusedWhileABindingIsLive) {
     static u8g2gl_binding_slot pool[2];
     ASSERT_TRUE(u8g2gl_set_binding_pool(pool, 2, 2));
     {
@@ -216,15 +306,15 @@ TEST(BindingPool, ReturningToTheBuiltInPoolIsRefusedWhileABindingIsLive) {
         ASSERT_TRUE(obj.bind_flag_if_eq(&subject, 0, U8G2GL_FLAG_HIDDEN));
         EXPECT_FALSE(u8g2gl_set_binding_pool(nullptr, 0, 0));
     }
-    restore_builtin();
-    // Already on the built-in pool: returning to it again changes nothing.
+    leave_no_pool();
+    // Already without a pool: returning to that again changes nothing.
     EXPECT_TRUE(u8g2gl_set_binding_pool(nullptr, 0, 0));
 }
 
 TEST(BindingPool, AnEmptyPoolIsRefused) {
     static u8g2gl_binding_slot pool[1];
     EXPECT_FALSE(u8g2gl_set_binding_pool(pool, 0, 1));
-    // Still the built-in pool: a further set succeeds.
+    // Still no pool: a further set succeeds.
     EXPECT_TRUE(u8g2gl_set_binding_pool(pool, 1, 1));
-    restore_builtin();
+    leave_no_pool();
 }

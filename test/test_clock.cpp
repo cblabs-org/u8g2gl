@@ -32,6 +32,10 @@
 #include <iostream>
 #include <string>
 
+// These tests bind by hand, so the program supplies the pool, before any test
+// runs; the runtime has none (§16).
+[[maybe_unused]] static const bool s_binding_pool_set = U8G2GL_SET_BINDING_POOL(16);
+
 static const uint8_t s_primary_font[4] = { 0x01, 0x02, 0x03, 0x04 };
 static const uint8_t s_secondary_font[4] = { 0x05, 0x06, 0x07, 0x08 };
 
