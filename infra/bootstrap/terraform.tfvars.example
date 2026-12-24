@@ -1,0 +1,24 @@
+# Copy to owner.auto.tfvars (git-ignored) and fill in. Never commit the copy.
+
+organization_id       = "000000000000"
+billing_account_id    = "000000-000000-000000"
+github_owner          = "your-github-owner"
+github_repository     = "U8G2GL"
+# Immutable IDs: gh api repos/OWNER/REPO --jq '.id, .owner.id'
+github_repository_id  = "000000000"
+github_owner_id       = "00000000"
+github_reviewer_login = "your-github-login"
+
+# Add a few letters if a project ID is already taken (IDs are global).
+# project_id_suffix = "x7k2"
+
+# Workspace alias values, once the Workspace admin console has issued them.
+# workspace_verification_txt = "google-site-verification=..."
+
+# Arrive with H2 (Firebase Hosting). Empty until then.
+# hosting_a_records = {
+#   landing      = ["..."]
+#   designer     = ["..."]
+#   dev_landing  = ["..."]
+#   dev_designer = ["..."]
+# }

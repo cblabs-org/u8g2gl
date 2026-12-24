@@ -109,5 +109,31 @@ before committing.
 
 # Completion Report
 
-Append the template's Completion Report here when done: status, changes, decisions (especially
-any role you couldn't narrow), dead ends, out-of-scope findings, blockers.
+**Status:** Built and verified offline and committed locally (not pushed) after the owner reviewed it ("Yes, make both fixes and commit", relayed by the coordinator).
+
+**Changes** (branch `u8g2gl-h1/h1-bootstrap`, uncommitted):
+- New `infra/bootstrap/`: `versions.tf`, `variables.tf`, `projects.tf`, `state.tf`, `identity.tf`, `dns.tf`, `github.tf`, `outputs.tf`, `backend.tf.example`, `terraform.tfvars.example`, `.tflint.hcl`, `.terraform.lock.hcl` (google 6.50.0, github 6.13.0; linux_amd64 and darwin_arm64), `README.md`, and `tests/` (4 files, 24 mock-provider runs).
+- New `infra/README.md`.
+- `.github/workflows/ci.yml`: one new `infra-checks` job (Terraform 1.15.3 and tflint 0.66.0, each pinned by version and sha256; skips itself when nothing under `infra/` changed).
+- `.gitignore`: Terraform local files and `*.auto.tfvars`; the lock file is committed.
+
+**Verification:** `terraform fmt -check`, `validate`, `tflint` (Google ruleset 0.41.0) and `terraform test` (24 passed) all pass locally on Terraform 1.15.3. A mutation (letting a branch reach prod) is caught by the tests. `check-home-paths` passes. No real identifier is committed.
+
+**Decisions:**
+- One pool and provider, as specified. Which run may become which account is decided by one computed attribute, `attribute.channel` (prod: `refs/tags/cli-v*` AND the production environment, read from the OIDC subject; dev: `refs/heads/main`; otherwise none). The drift account is bound to its one workflow file on main.
+- Role that could not be narrowed: `roles/resourcemanager.projectIamAdmin`, because the workload root must grant roles to function accounts. It carries an IAM condition (`hasOnly` the roles in `deploy_grantable_roles`), so it cannot grant Owner or Editor. Several others (`firebase.admin`, `storage.admin`, `bigquery.admin`, `datastore.owner`) are broad within their product. H2 should prune.
+- The workload projects' APIs are enabled here, because the deploy accounts cannot enable them.
+- Drift account: folder `roles/viewer` plus `roles/iam.securityReviewer`, and `objectViewer` on the state bucket; it must plan with `-lock=false`.
+- Cloud DNS apex TXT values merge into one record set, so Firebase's TXT can't collide with SPF.
+
+**Not verified / limits:**
+- Nothing was applied or planned against real providers. The first-run sequence, the IAM condition syntax, the CEL channel expression and the `tag_pattern` environment policy are validated by the providers' schemas and mocks only. They are not exercised against Google or GitHub.
+- The Firebase terms question (§13.5) and the Google OAuth client are left as owner steps, flagged unverified.
+- `tflint` and `actionlint` are not installed locally. I ran tflint from a checksum-verified release unpacked in the session scratchpad (nothing installed system-wide). `actionlint` was not run; the workflow was only YAML-parsed.
+
+**Dead ends / out of scope:** none beyond the above. H1b and H2 places are marked by comments only.
+
+**Owner review fixes:**
+1. The Workload Identity provider is pinned to the repository's immutable IDs: `attribute_condition` checks `assertion.repository_id` and `assertion.repository_owner_id` (new variables `github_repository_id`, `github_owner_id`, no defaults, numeric-validated) as well as the name; both IDs are mapped into attributes. The README says how the owner finds them.
+2. Each deploy account is bound to its own workflow file through `job_workflow_ref`: prod only for `hosting-release.yml` at a `cli-v*` tag in the production environment, dev only for `hosting-dev.yml` at `refs/heads/main`. Paths are variables. Those workflow files do not exist until H5; the README says so.
+New mock tests cover: wrong IDs refused, prod from another workflow on a tag refused, dev from another workflow on main refused, dev workflow on a tag matches neither. As before, the CEL is tested as exact text (only Google can evaluate it), not executed.
