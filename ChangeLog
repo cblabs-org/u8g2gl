@@ -242,6 +242,10 @@ Unreleased	tests only, no component version	U8G2GL
   * 0.47.7: The hosted demo records anonymous usage events (H-1 H4b),
     only when served from its own domain and once its service exists.
     `u8g2gl design` sends nothing. Generated output is unchanged.
+  * 0.47.6: In the designer, a label dropped from the Palette is as tall
+    as its font, not 8 pixels, so the default 10-pixel font shows whole.
+    So is every framework element dropped with a font: the button, clock,
+    glyph and log.
   * 0.47.5: Every generated file's runtime floor is 0.29.3, whose text
     sits one row higher. The designer's canvas draws with that runtime.
   * 0.47.4: Demo mode in the static designer (H-1 H4). The editor Wasm

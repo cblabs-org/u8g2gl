@@ -100,6 +100,12 @@ function litPixels(page: Page): Promise<number> {
   });
 }
 
+// A test can end while the page is still fetching (Monaco's chunk, say). Its
+// route is taken down here, or that fetch's failure lands on the next test.
+test.afterEach(async ({ page }) => {
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
 test('the policy is the shipped one, and it forbids eval', () => {
   const policy = POLICY_HEADERS['Content-Security-Policy'] ?? '';
   expect(policy).toContain("script-src 'self' 'wasm-unsafe-eval'");
