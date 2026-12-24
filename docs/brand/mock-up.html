@@ -1,0 +1,286 @@
+<!doctype html>
+<!--
+  U8G2GL — declarative UI for U8G2 monochrome displays
+  Copyright (c) 2026 Matt McNeill (CB Labs)
+  SPDX-License-Identifier: MIT
+
+  File: docs/brand/mock-up.html
+  Purpose: A picture of the brand guidelines applied: the landing page, a
+           tutorial page and the components. Open it in a browser. It loads
+           only its own folder. It is not the landing page's source: its inline
+           <style> and <script> would be refused by that site's policy.
+-->
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>U8G2GL brand mock-up</title>
+<meta name="claude:search" content="Brand mock-up for U8G2GL: a dark graphite landing page with an amber pixel display showing a departures board, a tutorial page template with numbered steps and code samples, and a sheet of colours, type, buttons, callouts and logos. A style guide preview with light and dark modes.">
+<link rel="icon" href="logo/u8g2gl-icon-small.svg" type="image/svg+xml">
+<link rel="stylesheet" href="tokens.css">
+<style>
+*,*::before,*::after{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:4.5rem}
+body{margin:0;background:var(--bg);color:var(--text);font:var(--size-body)/1.6 var(--sans);overflow-wrap:break-word}
+img{max-width:100%;display:block}
+h1,h2,h3{font-weight:600;line-height:1.15;letter-spacing:-.015em;margin:0;text-wrap:balance}
+h1{font-size:var(--size-h1)}h2{font-size:var(--size-h2)}h3{font-size:var(--size-h3);letter-spacing:-.005em;line-height:1.3}
+p{margin:0;max-width:var(--prose)}
+a{color:var(--link);text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--link);outline-offset:3px;border-radius:2px}
+.wrap{max-width:calc(var(--page) + 2*var(--gutter));margin:0 auto;padding-inline:var(--gutter)}
+.band{padding-block:var(--s7)}.band+.band{border-top:1px solid var(--line)}
+.lead{font-size:var(--size-lead);color:var(--muted)}
+.small{font-size:var(--size-small);color:var(--muted)}
+.stack>*+*{margin-top:var(--s3)}
+code,pre{font-family:var(--mono);font-size:.9em}
+
+/* mock-up chrome, not part of the brand */
+.mock{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line);font-size:var(--size-small)}
+.mock .wrap{display:flex;align-items:center;gap:var(--s3);min-height:3.5rem;flex-wrap:wrap}
+.mock a{color:var(--text)}.mock button{margin-left:auto}
+
+/* logos follow the theme */
+.on-light{display:none}
+:root[data-theme=light] .on-light{display:block}:root[data-theme=light] .on-dark{display:none}
+@media(prefers-color-scheme:light){:root:not([data-theme]) .on-light{display:block}:root:not([data-theme]) .on-dark{display:none}}
+
+/* header, footer */
+.head{display:flex;align-items:center;justify-content:space-between;gap:var(--s3) var(--s4);flex-wrap:wrap;padding-block:var(--s3)}
+.brand{display:flex;align-items:center;gap:var(--s3)}
+.brand .wm{height:22px;width:110px}
+.credit{display:inline-flex;align-items:center;gap:6px;font-size:var(--size-small);color:var(--muted);text-decoration:none;border-left:1px solid var(--line);padding-left:var(--s3);min-height:24px}
+.credit:hover{color:var(--text)}.credit img{height:20px;width:auto}
+.head nav{display:flex;gap:var(--s4)}.head nav a{color:var(--muted);text-decoration:none;font-size:.9375rem;padding-block:var(--s2)}.head nav a:hover,.head nav a[aria-current]{color:var(--text)}
+.foot{border-top:1px solid var(--line);padding-block:var(--s5) var(--s6)}
+.foot .wrap{display:grid;gap:var(--s4)}
+.foot ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:var(--s2) var(--s4);font-size:.9375rem}
+.foot ul a{color:var(--text)}
+.made{display:inline-flex;align-items:center;gap:var(--s3);color:var(--muted);text-decoration:none;font-size:var(--size-small)}
+.made img{height:32px;width:auto}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:var(--s2) 1.125rem;border-radius:var(--radius);border:1px solid var(--control);background:transparent;color:var(--text);font:600 .9375rem/1.2 var(--sans);text-decoration:none;cursor:pointer;transition:background var(--quick),border-color var(--quick)}
+.btn:hover{border-color:var(--text);background:var(--surface)}
+.btn.primary{background:var(--action);border-color:var(--action);color:var(--on-action)}
+.btn.primary:hover{background:color-mix(in srgb,var(--action) 88%,var(--text))}
+.btn:disabled{border-style:dashed;color:var(--muted);cursor:default;background:transparent}
+.row{display:flex;flex-wrap:wrap;gap:var(--s2) .75rem;align-items:center}
+
+/* the display */
+.panel{margin:0}
+.bezel{background:var(--bezel);border-radius:var(--radius-card);padding:clamp(10px,2.2vw,20px);box-shadow:0 0 0 1px #ffffff14}
+.bezel{container-type:inline-size;display:grid;justify-items:center;align-items:center}
+/* Whole-number scales only: 256-pixel panels at 1, 2 or 3 times, 128-pixel ones at 1 to 4 */
+.bezel img{image-rendering:pixelated;width:256px;height:auto}
+.bezel img[width="128"]{width:128px}
+@container (min-width:256px){.bezel img[width="128"]{width:256px}}
+@container (min-width:384px){.bezel .big[width="128"]{width:384px}}
+@container (min-width:512px){.bezel img[width="256"]{width:512px}.bezel .big[width="128"]{width:512px}}
+@container (min-width:768px){.bezel img[width="256"]{width:768px}}
+.panel figcaption{margin-top:.75rem;font-size:var(--size-small);color:var(--muted)}
+.boot{display:grid}.boot img{grid-area:1/1}
+.boot .first{opacity:0;animation:boot 1.6s steps(1) 1}
+@keyframes boot{0%{opacity:1}100%{opacity:0}}
+.boot img:not(.first){animation:board 1.6s steps(1) 1}
+@keyframes board{0%{opacity:0}100%{opacity:1}}
+
+/* landing */
+.hero{padding-block:clamp(2rem,6vw,var(--s7));display:grid;gap:var(--s6)}
+.hero h1{font-size:var(--size-hero);line-height:1.04;letter-spacing:-.025em}
+.hero h1 span{display:block}
+.hero .lead{max-width:36rem}
+.hero .row{margin-top:var(--s4)}
+@media(min-width:75rem){.hero{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center}}
+.how{display:grid;gap:var(--s4);margin-top:var(--s5)}
+@media(min-width:60rem){.how{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.how>div{display:grid;gap:.75rem;align-content:start}
+.how .bezel,.how pre{height:10.5rem}
+pre{margin:0;padding:var(--s3);background:var(--sunken);border:1px solid var(--line);border-radius:var(--radius);overflow-x:auto;line-height:1.6;font-size:.8125rem}
+.t{color:var(--code-tag)}.s{color:var(--code-string)}.c{color:var(--muted)}
+.cards{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr));margin-top:var(--s5)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-card);padding:var(--s4);display:flex;flex-direction:column;gap:.75rem}
+.card>:last-child{margin-top:auto}
+.card p{font-size:.9375rem;color:var(--muted)}
+.cmd{display:flex;align-items:center;gap:var(--s2);border:1px solid var(--line);border-radius:var(--radius);background:var(--sunken);padding:4px 4px 4px .75rem}
+.cmd code{flex:1;overflow-x:auto;white-space:nowrap}.cmd code{font-size:.8125rem}.cmd .btn{padding-inline:.75rem}
+.tuts{display:grid;gap:var(--s5) var(--s4);grid-template-columns:repeat(auto-fit,minmax(min(22rem,100%),1fr));margin-top:var(--s5)}
+.tut{color:inherit;text-decoration:none;display:grid;gap:.75rem;align-content:start}
+.tut .bezel{height:11rem;transition:box-shadow var(--quick)}
+.tut:hover .bezel{box-shadow:0 0 0 2px var(--link)}.tut:hover h3{text-decoration:underline;text-underline-offset:.2em}
+.proof{display:grid;gap:var(--s4) var(--s5);grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr));margin:var(--s5) 0 0}
+@media(min-width:75rem){.proof{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.proof div{border-top:1px solid var(--control);padding-top:.75rem}.proof dt{font-weight:600}.proof dd{margin:var(--s1) 0 0;color:var(--muted);font-size:.9375rem}
+
+/* tutorial */
+.tpage{display:grid;gap:var(--s6);padding-block:var(--s6)}
+@media(min-width:64rem){.tpage{grid-template-columns:14rem minmax(0,var(--prose));justify-content:center}.tnav{position:sticky;top:5rem;align-self:start}}
+.tnav ol{list-style:none;margin:var(--s3) 0 0;padding:0;font-size:.9375rem;border-left:1px solid var(--line)}
+.tnav a{display:block;padding:6px 0 6px var(--s3);color:var(--muted);text-decoration:none;border-left:2px solid transparent;margin-left:-1px}
+.tnav a:hover{color:var(--text)}.tnav a[aria-current]{color:var(--text);border-color:var(--link);font-weight:600}
+@media(max-width:63.99rem){.tnav ol{display:none}}
+.series{display:flex;gap:6px;list-style:none;margin:0;padding:0}
+.series li{width:12px;height:12px;border-radius:2px;border:1px solid var(--control)}
+.series li.now{background:var(--lit);border-color:var(--link)}.series li.done{background:var(--control)}
+.article>*+*{margin-top:var(--s4)}
+.start{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fit,minmax(min(17rem,100%),1fr))}
+.step{border-top:1px solid var(--line);padding-top:var(--s5)}
+.step h2{font-size:var(--size-h2)}
+.step .n{font:600 var(--size-small)/1 var(--mono);color:var(--muted);display:block;margin-bottom:.6rem;letter-spacing:0}
+.article .shot{margin-inline:0;margin-bottom:0}.shot img{border:1px solid var(--line);border-radius:var(--radius)}
+.shot figcaption{font-size:var(--size-small);color:var(--muted);margin-top:.5rem}
+.article ol.do{padding-left:1.4rem;margin-block:.5rem 0}.article ol.do li+li{margin-top:.4rem}
+.file{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.file header{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border-bottom:1px solid var(--line);padding:2px 2px 2px var(--s3);font:var(--size-small) var(--mono);color:var(--muted)}
+.file header .btn{border-color:transparent;min-height:44px}
+.file pre{border:0;border-radius:0}
+.note{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:var(--s3)}
+.note b{display:block}.note.warn b{color:var(--danger)}.note.win b{color:var(--ok)}
+.next{display:flex;justify-content:space-between;gap:var(--s3);flex-wrap:wrap;border-top:1px solid var(--line);padding-top:var(--s4)}
+
+/* sheet */
+.sw{display:grid;gap:.75rem;grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr));margin-top:var(--s4)}
+.sw div{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:var(--size-small);background:var(--surface)}
+.sw i{display:block;height:3.5rem;border-bottom:1px solid var(--line)}.sw span{display:block;padding:.5rem .6rem}
+.two{display:grid;gap:var(--s5);grid-template-columns:repeat(auto-fit,minmax(min(22rem,100%),1fr));margin-top:var(--s5)}
+.consent{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--text);padding:var(--s3) var(--s4)}
+.consent .row{display:grid;grid-template-columns:1fr 1fr;max-width:24rem;margin-top:.75rem}
+.logos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(14rem,100%),1fr));gap:var(--s3);margin-top:var(--s4)}
+.logos div{display:flex;align-items:center;justify-content:center;gap:var(--s3);min-height:8rem;padding:var(--s4);border-radius:var(--radius-card)}
+.d{background:#111214;border:1px solid #2e3136}.l{background:#f5f3ee;border:1px solid #dcd8cf}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="mock"><div class="wrap"><b>Brand mock-up</b><a href="#landing">Landing page</a><a href="#tutorial">Tutorial page</a><a href="#sheet">Components</a><button class="btn" type="button" id="theme">Change mode</button></div></div>
+
+<section id="landing" aria-label="Landing page">
+<div class="wrap head">
+  <div class="brand"><a href="#landing" aria-label="U8G2GL home"><img class="wm on-dark" src="logo/u8g2gl-wordmark-dark.svg" alt=""><img class="wm on-light" src="logo/u8g2gl-wordmark-light.svg" alt=""></a>
+  <a class="credit" href="https://github.com/cblabs-org">by <img src="logo/cblabs-mark-small.svg" alt=""> CB Labs</a></div>
+  <nav aria-label="Main, sample"><a href="#learn">Tutorials</a><a href="#landing">Reference</a><a href="#landing">GitHub</a></nav>
+</div>
+
+<div class="wrap hero">
+  <div class="stack">
+    <h1><span>Design the screen.</span> <span>Ship the C++.</span></h1>
+    <p class="lead">U8G2GL is a visual designer for monochrome displays. Lay out your screens in the browser, pixel for pixel, and generate readable, heap-free C++ that draws them with U8g2.</p>
+    <div class="row"><a class="btn primary" href="#landing">Try it now</a><a class="btn" href="#tutorial">Build your first screen</a></div>
+    <p class="small">No account and nothing to install. Your project stays in the tab.</p>
+  </div>
+  <figure class="panel"><div class="bezel boot"><img src="screens/departures-board.png" width="256" height="64" alt="A departures board for Fernbrook Junction at 07:42: three trains with their platforms and status, over a message about platform 3"><img class="first" src="screens/mock-boot.png" width="256" height="64" alt=""></div>
+  <figcaption>A 256×64 departures board, exactly as the runtime draws it. You build it in tutorial 2.</figcaption></figure>
+</div>
+
+<div class="band"><div class="wrap">
+  <h2>From markup to pixels to firmware</h2>
+  <div class="how">
+    <div><pre tabindex="0" role="group" aria-label="XML sample"><span class="t">&lt;screen</span> name=<span class="s">"main"</span><span class="t">&gt;</span>
+  <span class="t">&lt;view&gt;</span>
+    <span class="t">&lt;u8g2gl_label</span> name=<span class="s">"label_1"</span>
+      x=<span class="s">"10"</span> y=<span class="s">"10"</span>
+      bind_text=<span class="s">"greeting"</span> … <span class="t">/&gt;</span></pre><h3>Describe it</h3><p class="lead">Screens are plain XML files in your project, easy to read, compare and review.</p></div>
+    <div><div class="bezel"><img src="screens/first-screen.png" width="128" height="64" alt="A 128 by 64 display reading Hello, Fernbrook"></div><h3>See it</h3><p class="lead">Drag, nudge and align on a canvas drawn by the same runtime your firmware uses.</p></div>
+    <div><pre tabindex="0" role="group" aria-label="C++ sample"><span class="t">ui_init</span>();
+<span class="t">ui_set_greeting</span>(
+  <span class="s">"Hello, Fernbrook"</span>);
+
+<span class="c">// in loop()</span>
+<span class="t">ui_handler</span>(display);</pre><h3>Ship it</h3><p class="lead">Generated C++ you can read and commit. Your firmware sets values, and the screen follows.</p></div>
+  </div>
+</div></div>
+
+<div class="band"><div class="wrap">
+  <h2>Three ways in</h2>
+  <div class="cards">
+    <article class="card"><h3>Try it now</h3><p>Open the designer in your browser. No account, nothing to install.</p><div><a class="btn primary" href="#landing">Try it now</a></div></article>
+    <article class="card"><h3>Use it locally</h3><p>Keep your projects as files on your own machine.</p><div class="cmd"><code>npx u8g2gl design</code><button class="btn" type="button" data-copy>Copy</button></div></article>
+    <article class="card"><h3>Join the beta</h3><p>Accounts and saved projects.</p><div><button class="btn" type="button" disabled>Coming soon</button></div></article>
+  </div>
+</div></div>
+
+<div class="band" id="learn"><div class="wrap">
+  <h2>Learn by building something real</h2>
+  <div class="tuts">
+    <a class="tut" href="#tutorial"><div class="bezel"><img src="screens/first-screen.png" width="128" height="64" alt=""></div><h3>1. Your first screen</h3><p class="small">One label, bound to a value your firmware sets. About 30 minutes.</p></a>
+    <a class="tut" href="#tutorial"><div class="bezel"><img src="screens/departures-board.png" width="256" height="64" alt=""></div><h3>2. A departures board</h3><p class="small">A clock, a scrolling message and a widget of your own. About 45 minutes.</p></a>
+    <a class="tut" href="#tutorial"><div class="bezel"><img src="screens/settings-menu.png" width="128" height="64" alt=""></div><h3>3. A settings menu</h3><p class="small">Screens, buttons and a focus ring. About 45 minutes.</p></a>
+    <a class="tut" href="#tutorial"><div class="bezel"><img src="screens/greenhouse-panel.png" width="128" height="64" alt=""></div><h3>4. A layout + C++ widget</h3><p class="small">A list your own C++ class fills. About an hour, on your own machine.</p></a>
+  </div>
+</div></div>
+
+<div class="band"><div class="wrap">
+  <h2>Built to be trusted with your firmware</h2>
+  <dl class="proof">
+    <div><dt>The canvas is the runtime</dt><dd>The designer runs the real library, compiled to WebAssembly. It doesn't imitate it.</dd></div>
+    <div><dt>1,637 display setups</dt><dd>U8g2's own catalogue, across 81 controllers, in a picker you can search.</dd></div>
+    <div><dt>No heap</dt><dd>The generated C++ allocates nothing at run time, and tells you what it costs.</dd></div>
+    <div><dt>Open source</dt><dd>MIT licensed, with every tutorial step tested on each change.</dd></div>
+  </dl>
+</div></div>
+
+<div class="foot"><div class="wrap">
+  <ul><li><a href="#landing">Privacy and cookie notice</a></li><li><a href="#landing">Change your analytics choice</a></li><li><a href="#landing">MIT licence</a></li><li><a href="#landing">Source on GitHub</a></li></ul>
+  <div><a class="made" href="https://github.com/cblabs-org">Made by <img class="on-dark" src="logo/cblabs-dark.svg" alt="CB Labs"><img class="on-light" src="logo/cblabs.svg" alt="CB Labs"></a></div>
+  <p class="small">© 2026 Matt McNeill, trading as CB Labs. U8G2GL is built on U8g2, a separate library by its own authors, and is not affiliated with it.</p>
+</div></div>
+</section>
+
+<section id="tutorial" class="band" aria-label="Tutorial page"><div class="wrap tpage">
+  <nav class="tnav" aria-label="Steps, sample"><p class="small">Tutorial 1 of 4</p><ul class="series" aria-hidden="true"><li class="now"></li><li></li><li></li><li></li></ul>
+  <ol><li><a href="#tutorial">1. Start a project</a></li><li><a href="#tutorial">2. Choose the display</a></li><li><a href="#tutorial">3. Add a label</a></li><li><a href="#step4" aria-current="step">4. Declare a subject</a></li><li><a href="#tutorial">5. Look at the bound label</a></li><li><a href="#tutorial">6. Give it a sample value</a></li><li><a href="#tutorial">7. See it on the canvas</a></li><li><a href="#tutorial">8. Check the project</a></li><li><a href="#tutorial">9. Generate the C++</a></li></ol></nav>
+  <article class="article">
+    <h1>Your first screen</h1>
+    <p class="lead">Build one screen for a 128×64 OLED: a label whose text your firmware sets at run time.</p>
+    <p class="small">About 30 minutes · 9 steps · No board needed until the end</p>
+    <figure class="panel"><div class="bezel"><img class="big" src="screens/first-screen.png" width="128" height="64" alt="The finished screen: Hello, Fernbrook on a 128 by 64 panel"></div><figcaption>What you'll have at the end.</figcaption></figure>
+    <div class="start">
+      <div class="card"><h3>Start in your browser</h3><p>Opens the designer with a new project. Nothing is kept unless you download it.</p><div><a class="btn primary" href="#tutorial">Start in your browser</a></div></div>
+      <div class="card"><h3>Use it locally</h3><p>Creates the project as files in a folder.</p><div class="cmd"><code>npx u8g2gl init smoke</code><button class="btn" type="button" data-copy>Copy</button></div></div>
+    </div>
+    <section class="step stack" id="step4">
+      <h2><span class="n">Step 4 of 9</span>Declare a subject from the binding</h2>
+      <p>Make the label's text come from a value your firmware sets: a string <b>subject</b> called <code>greeting</code>.</p>
+      <div><h3>How</h3><ol class="do"><li>With <code>label_1</code> selected, find <b>bind_text</b> in <b>Properties</b> and press <b>Declare a subject…</b></li><li>Type <code>greeting</code> as the <b>Name</b>.</li><li>Press <b>Declare</b>, then save.</li></ol></div>
+      <figure class="shot"><img src="../tutorials/img/smoke/04-declare-subject.png" alt="The label's Properties, with bind_text set to greeting"><figcaption>bind_text now reads greeting · string.</figcaption></figure>
+      <div class="file"><header><span>screens/screen_main.xml</span><button class="btn" type="button" data-copy>Copy</button></header><pre tabindex="0" role="group" aria-label="XML for the label"><span class="t">&lt;u8g2gl_label</span> name=<span class="s">"label_1"</span> x=<span class="s">"10"</span> y=<span class="s">"10"</span> width=<span class="s">"108"</span> height=<span class="s">"8"</span>
+  font=<span class="s">"u8g2_font_6x10_tr"</span> bind_text=<span class="s">"greeting"</span> <span class="t">/&gt;</span></pre></div>
+      <div class="note"><b>Why</b>A binding redraws the label whenever its subject changes, so your firmware never touches the drawing code.</div>
+      <div class="note warn"><b>Gotcha</b>Nothing is saved until you save. A ● after a file's name means it has changes.</div>
+    </section>
+    <div class="next"><span class="small">Next in the series</span><a href="#tutorial">2. A departures board</a></div>
+  </article>
+</div></section>
+
+<section id="sheet" class="band" aria-label="Components"><div class="wrap">
+  <h2>Colours, type and components</h2>
+  <div class="sw" id="sw"></div>
+  <div class="two">
+    <div class="stack"><p style="font-size:var(--size-hero);line-height:1.04;font-weight:600;letter-spacing:-.025em">Hero, 34 to 52 px</p><p style="font-size:var(--size-h1);line-height:1.15;font-weight:600">Page title, 30 to 42 px</p><h2>Section, 24 to 30 px</h2><h3>Card or sub-heading, 19 px</h3><p class="lead">Lead text, 18 px, muted.</p><p>Body text, 16 px on a 1.6 line, up to 42 rem wide. <a href="#sheet">A link</a> is underlined, always.</p><p class="small">Captions and notes, 14 px.</p></div>
+    <div class="stack"><div class="row"><button class="btn primary" type="button">Primary</button><button class="btn" type="button">Secondary</button><button class="btn" type="button" disabled>Coming soon</button></div>
+      <div class="cmd"><code>npx u8g2gl init my-display</code><button class="btn" type="button" data-copy>Copy</button></div>
+      <div class="note win"><b>Result</b>The canvas shows the label's text.</div><div class="note warn"><b>Gotcha</b>A dropped label is 8 pixels tall, but this font is 10.</div>
+      <div class="consent"><h3>Analytics cookies</h3><p class="small">May we use Google Analytics to see how people find this page? It sets cookies, and only if you accept. <a href="#sheet">Privacy and cookie notice</a>.</p><div class="row"><button class="btn" type="button">Accept</button><button class="btn" type="button">Reject</button></div></div></div>
+  </div>
+  <div class="logos"><div class="d"><img src="logo/u8g2gl-wordmark-dark.svg" alt="U8G2GL wordmark for dark grounds" width="200" height="40"></div><div class="l"><img src="logo/u8g2gl-wordmark-light.svg" alt="U8G2GL wordmark for light grounds" width="200" height="40"></div><div class="d"><img src="logo/u8g2gl-icon-small.svg" alt="Icon at 16 px" width="16" height="16"><img src="logo/u8g2gl-icon-small.svg" alt="Icon at 32 px" width="32" height="32"><img src="logo/u8g2gl-icon.svg" alt="Icon at 64 px" width="64" height="64"></div><div class="d"><img src="logo/cblabs-dark.svg" alt="CB Labs logo for dark grounds" width="182" height="60"></div><div class="l"><img src="logo/cblabs.svg" alt="CB Labs logo for light grounds" width="182" height="60"></div></div>
+</div></section>
+
+<script>
+{
+  const root = document.documentElement;
+  document.getElementById('sw').innerHTML = ['bg','surface','sunken','line','control','text','muted','link','action','danger','ok','lit','unlit']
+    .map(n => `<div><i style="background:var(--${n})"></i><span>${n}</span></div>`).join('');
+  document.getElementById('theme').addEventListener('click', () => {
+    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+  });
+  document.addEventListener('click', async e => {
+    const b = e.target.closest('[data-copy]'); if (!b) return;
+    const code = b.closest('.cmd,.file').querySelector('code,pre').textContent;
+    try { await navigator.clipboard.writeText(code); b.textContent = 'Copied'; } catch { b.textContent = 'Select it'; }
+    setTimeout(() => { b.textContent = 'Copy'; }, 1600);
+  });
+}
+</script>
+</body>
+</html>
