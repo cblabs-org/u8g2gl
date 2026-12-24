@@ -150,6 +150,12 @@ function commonAttributes(cli) {
  * page's example is known to pass `validate` with no diagnostics.
  */
 export const ELEMENT_EXAMPLES = {
+  u8g2gl_arc: {
+    view: [
+      '<u8g2gl_arc name="ring" x="12" y="12" radius="10" />',
+      '<u8g2gl_arc name="dial" x="44" y="14" radius="12" start_angle="135" end_angle="45" arc_width="3" />',
+    ],
+  },
   u8g2gl_box: {
     globals: ['<subjects>', '    <int name="level" value="40" />', '</subjects>'],
     view: [
