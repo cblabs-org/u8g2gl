@@ -37,6 +37,14 @@ u8g2gl design departures
 `design` serves the designer on your own machine and opens it in your
 browser. Leave it running while you work.
 
+**For a board, the folder can be a sketch from the start.** Run
+`u8g2gl init departures --arduino` for an Arduino IDE sketch, or
+`u8g2gl init departures --platformio` for a PlatformIO project. Each puts this same
+U8G2GL project in `departures/src/u8g2gl/`. Then run `u8g2gl design`, `validate` and
+`generate` from inside the `departures` folder, with no path: they find it there.
+Every step below is the same. With plain `init`, the project moves into a
+sketch at the end, in [Run it on your board](#run-it-on-your-board).
+
 <!-- step: departures/display -->
 ## 1. Choose the display
 
@@ -510,7 +518,7 @@ talks to the board only through the subjects' setters:
 
 ```cpp
 ui_set_station_name("Fernbrook Junction");
-ui_set_clock_time(now_unix_seconds);       // uint32_t, Unix seconds
+ui_set_clock_time(local_unix_seconds);     // uint32_t, Unix seconds in local time
 
 ui_set_service_1_time("07:48");
 ui_set_service_1_destination("Hollin Cross");
@@ -523,12 +531,125 @@ ui_set_message("Platform 3 is closed this morning: please use the footbridge.");
 
 - There is one setter per subject, and none for the widget: each row's labels
   are bound to that row's subjects.
-- `ui_set_clock_time()` takes Unix seconds, as a `uint32_t`.
+- `ui_set_clock_time()` takes Unix seconds, as a `uint32_t`. The clock applies
+  no time zone, so give it your local time. The board below has a helper keep
+  it up to date.
 - The SSD1322 is an SPI panel, so its U8G2 constructor takes chip-select,
   data/command and reset pins:
   `u8g2gl display U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI --snippet` prints a
   starting point with a placeholder for each
   ([CLI reference](../reference/cli.md#u8g2gl-display)).
+
+## Run it on your board
+
+[Tutorial 1](01-first-screen.md#run-it-on-your-board) shows how to install the
+libraries, what the starter sketch holds and what each of its calls does. This
+section shows only what is new here. The code was compiled for an ESP32, in
+both builds below. It has not been run on a board.
+
+### Arduino IDE
+
+If you started with plain `init`, move the project into a sketch, with the
+designer stopped (Ctrl-C):
+
+```bash
+u8g2gl init departures_board --arduino
+rm -r departures_board/src/u8g2gl
+cp -R departures departures_board/src/u8g2gl
+cd departures_board
+u8g2gl generate
+```
+
+If you started with `init --arduino`, only run `u8g2gl generate` in the sketch
+folder.
+
+Open the `.ino` and make three changes.
+
+**1. The display.** In place of the `FILL_IN_DISPLAY` line and the comment over
+it, put the `#define` lines and the constructor that
+`u8g2gl display U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI --snippet` prints, with
+your pins:
+
+<!-- board: display -->
+```cpp
+#define DISPLAY_CS    5
+#define DISPLAY_DC    16
+#define DISPLAY_RESET 17
+
+U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI display(U8G2GL_TARGET_ROTATION, DISPLAY_CS, DISPLAY_DC, DISPLAY_RESET);
+```
+
+These three are an example: use the pins you wired. The panel's clock and data
+go to the board's own SPI pins, on most ESP32 boards GPIO 18 (SCK) and GPIO 23
+(MOSI).
+
+**2. The time.** Above `setup()`, add a function that reads the time, and a
+**wall clock**, the runtime's helper that sets a time subject every second:
+
+<!-- board: above-setup -->
+```cpp
+// Starts at 07:42 and counts on. A real board returns the local time here,
+// from a clock chip or the network, and false until it knows it.
+static bool read_time(uint32_t* seconds, uint16_t* millis_into_second) {
+    const uint32_t now = millis();
+    *seconds = 27720 + now / 1000;
+    *millis_into_second = now % 1000;
+    return true;
+}
+
+static u8g2gl_wall_clock wall_clock;
+```
+
+**3. The values.** At the end of `setup()`, start the wall clock and set the
+other fourteen subjects:
+
+<!-- board: end-of-setup -->
+```cpp
+    u8g2gl_wall_clock_init(&wall_clock, &ui_subject_clock_time, read_time);
+    ui_set_station_name("Fernbrook Junction");
+
+    ui_set_service_1_time("07:48");
+    ui_set_service_1_destination("Hollin Cross");
+    ui_set_service_1_platform("2");
+    ui_set_service_1_expected("On time");
+
+    ui_set_service_2_time("07:55");
+    ui_set_service_2_destination("Ashcombe Parkway via Tidmarsh");
+    ui_set_service_2_platform("4");
+    ui_set_service_2_expected("08:01");
+
+    ui_set_service_3_time("08:03");
+    ui_set_service_3_destination("Wrenmoor");
+    ui_set_service_3_platform("1");
+    ui_set_service_3_expected("Cancelled");
+
+    ui_set_message("Platform 3 is closed this morning: please use the footbridge.");
+```
+
+Your firmware calls the same setters again whenever a departure changes.
+`loop()` stays as it is: `ui_handler()` also runs the wall clock and scrolls
+the message. Press **Verify**, then **Upload**.
+
+**Gotchas:**
+
+- **Nothing on the board comes from `morning_peak`.** Sample sets never reach
+  the firmware, so a subject you don't set shows its initial value, here an
+  empty label.
+
+### PlatformIO
+
+The same, with `--platformio` in place of `--arduino`:
+
+```bash
+u8g2gl init departures_pio --platformio
+rm -r departures_pio/src/u8g2gl
+cp -R departures departures_pio/src/u8g2gl
+cd departures_pio
+u8g2gl generate
+```
+
+Make the same three changes in `src/main.cpp`. Then build with `pio run`, and upload with
+`pio run --target upload`.
 
 ## What you learned
 

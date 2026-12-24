@@ -82,6 +82,11 @@ Target 'main' has no display yet: choose one in the designer's display picker.
 Next: u8g2gl design smoke
 ```
 
+To build for a board at the end, you can start with a sketch instead:
+`u8g2gl init smoke --arduino`, or `--platformio`. The same project is then in
+`smoke/src/u8g2gl/`. Run `design`, `validate` and `generate` from inside the
+`smoke` folder, with no path.
+
 ## 3. Design the screen
 
 ```bash
@@ -142,7 +147,7 @@ A report of the memory it costs follows. Your firmware includes
 `generated/ui.hpp`, calls `ui_init()` once and `ui_handler(display)` in its
 loop, and sets the text with `ui_set_greeting("…")`.
 [Run it on your board](tutorials/01-first-screen.md#run-it-on-your-board)
-has a `platformio.ini` and `main.cpp` that build for an ESP32.
+shows the rest, for the Arduino IDE and for PlatformIO.
 
 ## Next
 

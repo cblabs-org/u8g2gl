@@ -41,6 +41,14 @@ u8g2gl design hybrid
 `design` serves the designer on your own machine and opens it in your
 browser. Leave it running while you work.
 
+**For a board, the folder can be a sketch from the start.** Run
+`u8g2gl init hybrid --arduino` for an Arduino IDE sketch, or
+`u8g2gl init hybrid --platformio` for a PlatformIO project. Each puts this same
+U8G2GL project in `hybrid/src/u8g2gl/`. Then run `u8g2gl design`, `validate` and
+`generate` from inside the `hybrid` folder, with no path: they find it there.
+Every step below is the same. With plain `init`, the project moves into a
+sketch at the end, in [Run it on your board](#run-it-on-your-board).
+
 **This tutorial is local-only.** A layout + C++ widget's class is compiled
 into the designer's renderer, so the designer needs the CLI and its
 Emscripten toolchain on your own machine (tutorial 1's
@@ -246,7 +254,7 @@ empties.
 #include <cstdint>
 
 #include "binding/u8g2gl_rows.h"
-#include "wd_zone_list_view.hpp"
+#include "../../generated/wd_zone_list_view.hpp"
 
 class wd_zone_list : public wd_zone_list_view {
 public:
@@ -416,8 +424,9 @@ void wd_zone_list::show() {
 ```
 
 **Why:** the class derives from **`wd_zone_list_view`**, which `generate`
-writes from the view: one member per named element, `label_1` to `label_7`.
-The rest is the class's own:
+writes from the view: one member per named element, `label_1` to `label_7`. The
+header includes it by its path from the widget's folder, as the stub did, so no
+build needs an include path. The rest is the class's own:
 
 - **`begin()`, `add_zone()`, `commit()`** are the data's calls. `attach_rows()`
   hands the class the rows' storage before any is added.
@@ -587,8 +596,89 @@ ui_main_zone_list_1_zones.commit();
   never drawn.
 - `ui_main_zone_list_1` is the instance itself, a `wd_zone_list&`, for
   anything else your class offers, such as `first_shown()`.
-- Your firmware's build compiles `widgets/wd_zone_list/wd_zone_list.cpp` and
-  has `widgets/wd_zone_list/` on its include path, beside `generated/`.
+- Your firmware's build compiles `widgets/wd_zone_list/wd_zone_list.cpp` beside
+  `generated/`. The two include each other by relative paths, so there is no
+  include path to set.
+
+## Run it on your board
+
+[Tutorial 1](01-first-screen.md#run-it-on-your-board) shows how to install the
+libraries, what the starter sketch holds and what each of its calls does. This
+section shows only what is new here. The code was compiled for an ESP32, in
+both builds below. It has not been run on a board.
+
+### Arduino IDE
+
+If you started with plain `init`, move the project into a sketch, with the
+designer stopped (Ctrl-C):
+
+```bash
+u8g2gl init hybrid_board --arduino
+rm -r hybrid_board/src/u8g2gl
+cp -R hybrid hybrid_board/src/u8g2gl
+cd hybrid_board
+u8g2gl generate
+```
+
+If you started with `init --arduino`, only run `u8g2gl generate` in the sketch
+folder.
+
+Your class moves with the project: it is in
+`src/u8g2gl/widgets/wd_zone_list/`, and the IDE compiles everything under
+`src/`. There is nothing to add for it.
+
+Open the `.ino` and make two changes.
+
+**1. The display.** This is tutorial 1's panel, so the lines are the same. Put
+them in place of the `FILL_IN_DISPLAY` line and the comment over it:
+
+<!-- board: display -->
+```cpp
+#define DISPLAY_RESET U8X8_PIN_NONE
+#define DISPLAY_CLOCK U8X8_PIN_NONE
+#define DISPLAY_DATA  U8X8_PIN_NONE
+
+U8G2_SSD1306_128X64_NONAME_F_HW_I2C display(U8G2GL_TARGET_ROTATION, DISPLAY_RESET, DISPLAY_CLOCK, DISPLAY_DATA);
+```
+
+**2. The rows.** At the end of `setup()`, fill the list:
+
+<!-- board: end-of-setup -->
+```cpp
+    ui_main_zone_list_1_zones.begin();
+    ui_main_zone_list_1_zones.add_row("Seedlings", "21.5C");
+    ui_main_zone_list_1_zones.add_row("Tomatoes", "24.0C");
+    ui_main_zone_list_1_zones.add_row("Orchids", "19.5C");
+    ui_main_zone_list_1_zones.add_row("Herbs", "22.0C");
+    ui_main_zone_list_1_zones.add_row("Ferns", "18.0C");
+    ui_main_zone_list_1_zones.commit();
+```
+
+When the readings change, send the whole list again: `begin()`, every row,
+`commit()`. `loop()` stays as it is: `ui_handler()` runs the header's timer, and
+your class turns the page. Press **Verify**, then **Upload**.
+
+**Gotchas:**
+
+- **A new batch starts at the first page.** `commit()` in this class sets
+  `first_` to 0, so sending rows more often than the page turns would keep the
+  list on its first three zones.
+
+### PlatformIO
+
+The same, with `--platformio` in place of `--arduino`:
+
+```bash
+u8g2gl init hybrid_pio --platformio
+rm -r hybrid_pio/src/u8g2gl
+cp -R hybrid hybrid_pio/src/u8g2gl
+cd hybrid_pio
+u8g2gl generate
+```
+
+Make the same two changes in `src/main.cpp`. PlatformIO also compiles
+everything under `src/`, your class included. Then build with `pio run`, and upload with
+`pio run --target upload`.
 
 ## What you learned
 
