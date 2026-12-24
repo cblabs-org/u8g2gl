@@ -167,7 +167,7 @@ jobs:
         run: |
           node scripts/with-toolchain.mjs emcc --version | head -1
           node scripts/with-toolchain.mjs emcmake cmake -B build-wasm -DCMAKE_BUILD_TYPE=Release
-          node scripts/with-toolchain.mjs cmake --build build-wasm -j$(nproc) --target u8g2gl_editor u8g2gl_editor_collections u8g2gl_editor_compiled_assets u8g2gl_editor_input u8g2gl_harness_input
+          node scripts/with-toolchain.mjs cmake --build build-wasm -j$(nproc) --target u8g2gl_editor u8g2gl_editor_collections u8g2gl_editor_buffers u8g2gl_editor_compiled_assets u8g2gl_editor_input u8g2gl_harness_input
       - name: Wasm snapshot test (D-9 parity golden)
         run: node wasm/test/snapshot.test.mjs
       - name: Wasm placeholder test
@@ -180,6 +180,8 @@ jobs:
         run: node wasm/test/collection-data.test.mjs
       - name: Wasm measureText test (string widths from the real renderer)
         run: node wasm/test/measure-text.test.mjs
+      - name: Wasm buffer test (the host sizes a <buffer> from the instance's props)
+        run: node wasm/test/buffer.test.mjs
       - name: Wasm asset-injection test (injected fonts and images match compiled in)
         run: node wasm/test/asset-injection.test.mjs
       - name: Wasm input parity test (canvas and device agree after every scripted event)
