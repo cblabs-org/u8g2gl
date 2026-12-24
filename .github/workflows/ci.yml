@@ -854,3 +854,21 @@ jobs:
           npm run lint
           npm run build
           npm test
+
+  landing:
+    # The landing page (H-1 H9a, docs/hosting_design.md §5.3): consent before
+    # any outside request, under the policy Hosting will send; accessibility;
+    # links; and privacy.html matching docs/hosting/privacy-notice.md. It runs
+    # on every change, documentation included, because a renamed tutorial or an
+    # edited notice breaks it. Google is never contacted: the tests stand in
+    # for gtag.js. Playwright is the designer's; landing/ has no dependencies.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Install Playwright and Chromium (from the designer's lock file)
+        run: cd designer && npm ci && npx playwright install --with-deps chromium
+      - name: Landing page tests
+        run: node --test landing/test/*.test.mjs scripts/hosting/generate-firebase-json.test.mjs

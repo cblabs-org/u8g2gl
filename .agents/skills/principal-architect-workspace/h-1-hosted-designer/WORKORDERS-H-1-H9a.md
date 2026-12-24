@@ -115,3 +115,59 @@ the notice draft. The PA shows the owner and tells you whether to commit.
 
 Append the template's Completion Report here when done: status, changes, decisions, dead ends,
 out-of-scope findings, blockers.
+
+**Status (2026-12-24):** complete and verified, committed after the owner approved it, as relayed by
+the PA. Not pushed. The decomposition approval was checked in PROJECT.md on main before starting.
+
+**Changes**
+- `landing/`: `index.html`, `privacy.html` (generated), `style.css`, `settings.js`, `consent.js`,
+  `site.js`, `favicon.svg`, `img/` (two designer screenshots from tutorial 1), `README.md`,
+  `scripts/build-privacy.mjs`, `test/` (server, consent, accessibility and link tests).
+- `docs/hosting/privacy-notice.md`: the notice draft, marked "Draft. Not reviewed by a lawyer."
+- `scripts/hosting/generate-firebase-json.mjs` and its test: the landing entry only (the policy,
+  and `README.md`, `test/**`, `scripts/**` added to its `ignore`).
+- `.github/workflows/ci.yml`: one `landing` job. It runs on every change, documentation too.
+- No new dependencies. No version bump. No deploy, cloud resource or Analytics property.
+
+**Verification**
+- `node --test landing/test/*.test.mjs scripts/hosting/generate-firebase-json.test.mjs`:
+  35 pass. The 26 landing tests also pass with `BROWSER=firefox` and `BROWSER=webkit`.
+- Mutation check: loading Analytics before a choice makes three consent tests fail.
+- `node scripts/check-home-paths.mjs`: clean. `actionlint` is not installed here, so the new CI
+  job has not been linted or run; CI will be its first run.
+- Real `gtag.js` run by hand under the policy with the placeholder ID (this sent a few hits to
+  Google under an ID that belongs to no property). Results in `landing/README.md`.
+
+**Decisions**
+- Consent Mode "basic": `gtag.js` is not loaded before Accept.
+- `cookie_domain: 'none'`: Analytics' default would set cookies on `.u8g2gl.com`, which the
+  browser would send to the designer's origin.
+- Advertising features off. Google's sampled tag-diagnostics image
+  (`www.googletagmanager.com/td`) is left blocked by the policy.
+- `connect-src https://*.google-analytics.com`: only `region1` could be measured; the regional
+  host follows the visitor's location.
+- Dev and prod are told apart by host name in `settings.js`, because the same files deploy to both.
+- `privacy.html` is committed output of a small script, checked by a test, so it cannot differ
+  from the reviewed Markdown.
+- A visitor's own `utm_*` tags replace the page's on the "Try it now" link.
+
+**Dead ends:** none of note.
+
+**For the owner or PA to settle**
+- **The work order says the designer stores nothing on the device. The code does:** view settings
+  (active target, sample set, outlines, layout-only, design-hidden, run after a pause) go to
+  `localStorage`. The notice says so. Recording events still stores nothing.
+- **The notice describes H4b's events before they exist.** Check it against H4b's event fields.
+- **Owner to confirm in the notice:** Firebase Hosting's IP retention, the lawful bases, the
+  Analytics cookie lifetime (default, up to 2 years), how long emails to `privacy@` are kept,
+  and that the BigQuery export dataset will be created in London.
+- **`npx u8g2gl` does not work until a stable npm release** (a `beta` publish does not reach it).
+  The page says it is not on npm yet and links the quickstart; remove that line at the release.
+- **There is no root `README.md`.** "Read the README" links `cli/README.md`.
+
+**Out of scope findings**
+- §9 says the designer's events carry the referrer "passed on from the landing page". Only
+  campaign tags are passed; the designer will see the landing page's origin as referrer. H4b to
+  decide whether it needs more.
+
+**Blockers:** none.

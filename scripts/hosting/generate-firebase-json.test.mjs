@@ -15,7 +15,7 @@
  *              compares the result directive by directive. Every other header
  *              must match the document's text exactly. Also checked: caching
  *              (immutable for hashed files, revalidate for pages, and no path
- *              under both), the landing site's `/designer` redirect, and the
+ *              under both), the landing site's policy and `/designer` redirect, and the
  *              command line, run as a real process in tmp/hosting-test/.
  *              Run: node --test scripts/hosting/generate-firebase-json.test.mjs
  */
@@ -125,15 +125,28 @@ test('no cache rule overlaps another, and security rules carry no cache header',
   assert.ok(cacheRules.every((r) => r.source === '**/assets/**' || !r.source.includes('assets')));
 });
 
-test('the landing site has its own placeholder policy and redirects /designer', () => {
-  const policy = headerValue(landing, '**', 'Content-Security-Policy');
-  assert.notEqual(policy, DESIGNER_CSP);
-  assert.doesNotMatch(policy, /https?:|\*/);
+test('the landing policy allows Google Analytics and no other outside source', () => {
+  const sent = headerValue(landing, '**', 'Content-Security-Policy');
+  assert.notEqual(sent, DESIGNER_CSP);
+  const policy = directives(sent);
+  const outside = Object.entries(policy).flatMap(([name, sources]) =>
+    sources.filter((source) => !source.startsWith("'")).map((source) => `${name} ${source}`));
+  assert.deepEqual(outside.sort(), [
+    'connect-src https://*.google-analytics.com',
+    'script-src https://www.googletagmanager.com',
+  ]);
+  assert.doesNotMatch(sent, /unsafe-/);
+  assert.deepEqual(policy['default-src'], ["'none'"]);
+  assert.deepEqual(policy['frame-ancestors'], ["'none'"]);
+});
+
+test('the landing site redirects /designer, sends the common headers and uploads no tests', () => {
   assert.ok(landing.redirects.some((r) => r.source === '/designer' && r.destination === 'https://design.example.com' && r.type === 301));
   assert.ok(landing.redirects.some((r) => r.source === '/designer/**' && r.destination === 'https://design.example.com'));
   for (const key of ['Strict-Transport-Security', 'X-Content-Type-Options', 'Referrer-Policy', 'Permissions-Policy']) {
     assert.equal(headerValue(landing, '**', key), designSection()[key], key);
   }
+  for (const pattern of ['README.md', 'test/**', 'scripts/**']) assert.ok(landing.ignore.includes(pattern), pattern);
 });
 
 test('bad inputs are refused', () => {
