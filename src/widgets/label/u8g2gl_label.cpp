@@ -558,7 +558,7 @@ void u8g2gl_label::render(U8G2& display) {
 
     // --- Step 4: Place the glyph box vertically, per the resolved valign ---
     // The y coordinate is the top of the glyph box: the framework's state
-    // guard, u8g2gl_state_saver, establishes setFontPosTop() around every
+    // guard, u8g2gl_state_saver, establishes that position around every
     // render (§11.3). getAscent() is positive, getDescent() negative, so
     // (ascent - descent) gives total glyph box height. A label with no height
     // has no box to place the text in, so every value draws at its y, as

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <screen name="main">
     <view>
-        <u8g2gl_label name="label_1" x="10" y="10" width="108" height="8" font="u8g2_font_6x10_tr" bind_text="greeting" />
+        <u8g2gl_label name="label_1" x="10" y="10" width="108" height="10" font="u8g2_font_6x10_tr" bind_text="greeting" />
     </view>
 </screen>

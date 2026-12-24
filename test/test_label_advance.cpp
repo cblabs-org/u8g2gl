@@ -201,7 +201,8 @@ frame_t render_reference(real_display& real, const char* text, int x, int top, c
     if (box != nullptr) {
         u8g2gl_apply_clip(display, *box);
     }
-    display.drawUTF8(static_cast<u8g2_uint_t>(x), static_cast<u8g2_uint_t>(top), text);
+    // U8G2's top position puts the glyph box's first row one below its y.
+    display.drawUTF8(static_cast<u8g2_uint_t>(x), static_cast<u8g2_uint_t>(top - 1), text);
     display.setMaxClipWindow();
     return real.snapshot();
 }

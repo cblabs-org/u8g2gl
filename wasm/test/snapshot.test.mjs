@@ -90,7 +90,7 @@ async function main() {
   // golden in test/CMakeLists.txt). If they differ, the Wasm renderer has
   // diverged from the host — the failure [D-9] names as the one that
   // discredits a design tool.
-  const GOLDEN_SHA256 = '1c0c7bb2019c564510e4f124ab8355cf44bde019b34c12d6044dc8d07d22c2e0';
+  const GOLDEN_SHA256 = '6e3673ea23c173f11930571756401ecbdcced8070204d0a44184bd850a3087ac';
 
   console.log('=== D-9 Parity Check ===');
   if (hash === GOLDEN_SHA256) {

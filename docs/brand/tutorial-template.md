@@ -150,9 +150,3 @@ For a later work order; nothing here is urgent:
    project" section. H9b needs a place for the browser route there too, and
    `smoke/init` is anchored to that step.
 4. Write "U8g2" in running text, and credit Oli Kraus in tutorial 1.
-5. **Clipped letters.** The finished screens of all four lose the bottom row of
-   *g*, *p*, *y* or the comma. Tutorial 1's label is 8 high for a 10-pixel font.
-   Its gotcha advises 10, which still loses a row because the runtime draws text
-   1 pixel low. In tutorial 3 the *g* of "Brightness" runs into its button's
-   border. Fix the runtime, then the layouts and that gotcha, and capture the
-   pictures again.

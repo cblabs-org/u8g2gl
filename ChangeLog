@@ -98,6 +98,16 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-24	runtime v0.29.xx	U8G2GL
+  * 0.29.3: Text is drawn where its box says, one row higher than before.
+    A label exactly as tall as its font now shows every row; it used to
+    lose the last one, the tails of g, j, p, q, y and the comma, because
+    U8G2's top position (setFontPosTop()) starts text a pixel below its
+    y. The render guard sets the framework's own position,
+    u8g2gl_font_calc_vref_box_top(), so the label, button, clock, glyph,
+    progress bar and log are all put right, and so is the text a custom
+    widget draws at a y it worked out from the font's height. Any text
+    placed by eye to allow for the old row is now a pixel high.
+    Built and tested against U8G2 2.36.18.
   * 0.29.2: BREAKING for code that binds by hand: the built-in binding
     pool is gone, so such code must set a pool before its first bind.
     One line does it: U8G2GL_SET_BINDING_POOL(n), new in
@@ -229,6 +239,8 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-24	cli v0.47.xx	U8G2GL
+  * 0.47.5: Every generated file's runtime floor is 0.29.3, whose text
+    sits one row higher. The designer's canvas draws with that runtime.
   * 0.47.4: Demo mode in the static designer (H-1 H4). The editor Wasm
     is an ES module (EXPORT_ES6), imported rather than evaluated, so it
     runs under the hosted designer's policy (hosting_design §11.1, no

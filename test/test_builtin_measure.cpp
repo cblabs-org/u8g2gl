@@ -187,9 +187,11 @@ frame_t clock_reference(real_display& real, int start, int top, const char* hour
     display.setFontMode(0);
     display.setMaxClipWindow();
     const auto at = [](int x) { return static_cast<u8g2_uint_t>(x); };
-    display.drawUTF8(at(start + column_w - hour_w), at(top), hours);
-    display.drawUTF8(at(start + column_w + 1), at(top), ":");
-    display.drawUTF8(at(start + column_w + 1 + colon_w + 1 + column_w - minute_w), at(top), minutes);
+    // U8G2's top position puts the glyph box's first row one below its y.
+    const int y = top - 1;
+    display.drawUTF8(at(start + column_w - hour_w), at(y), hours);
+    display.drawUTF8(at(start + column_w + 1), at(y), ":");
+    display.drawUTF8(at(start + column_w + 1 + colon_w + 1 + column_w - minute_w), at(y), minutes);
     return real.snapshot();
 }
 

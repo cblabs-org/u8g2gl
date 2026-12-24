@@ -281,8 +281,9 @@ void u8g2gl_log::attach_buffer(uint8_t buffer_index, uint8_t* bytes, size_t size
 
 // u8g2gl_log::render
 // The grid's top-left cell at the box's top-left corner: the framework's state
-// guard sets setFontPosTop() and setFontRefHeightAll() around every render
-// (§11.3), so u8g2_DrawLog()'s y is the top of the first line and each line is
+// guard sets the glyph box's top as the font position and
+// setFontRefHeightAll() around every render (§11.3), so u8g2_DrawLog()'s y is
+// the top of the first line and each line is
 // the font's full height. Its setFontDirection(0) is the guard's direction
 // too. The clip is the framework's; rows below the box are clipped, not
 // skipped.

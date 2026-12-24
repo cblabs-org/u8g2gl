@@ -349,7 +349,7 @@ void u8g2gl_clock::render(U8G2& display) {
 
     // --- Step 5: Compute vertical centering and baseline alignment ---
     // The y coordinate is the top of the glyph box: the framework's state guard,
-    // u8g2gl_state_saver, establishes setFontPosTop() around every render
+    // u8g2gl_state_saver, establishes that position around every render
     // (§11.3). (ascent - descent) gives total glyph box height.
     int font_height = static_cast<int>(display.getAscent()) - static_cast<int>(display.getDescent());
     int16_t draw_y = static_cast<int16_t>(y_ + ((h_ > font_height) ? (h_ - font_height) / 2 : 0));
@@ -357,7 +357,7 @@ void u8g2gl_clock::render(U8G2& display) {
     // Digits sit on the baseline, and fonts differ in how far their descenders
     // hang below it (helvB12 4 px, helvR08 2 px). Lining up the bottoms of the
     // two descender boxes therefore leaves the smaller font's digits low by the
-    // difference. In top position a glyph's baseline is y + ascent, so aligning
+    // difference. In that position a glyph's baseline is y + ascent, so aligning
     // the ascents puts both fonts' digits on one baseline. The main digits'
     // centring above is untouched; only the seconds origin moves.
     int16_t sec_draw_y = draw_y;
