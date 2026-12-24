@@ -234,7 +234,7 @@ interface EmscriptenModule {
 }
 
 /** The factory a MODULARIZE loader defines. */
-type ModuleFactory = (options: { wasmBinary: ArrayBuffer }) => Promise<EmscriptenModule>;
+type ModuleFactory = (options: { wasmBinary: ArrayBuffer; locateFile(path: string): string }) => Promise<EmscriptenModule>;
 
 /** The factory's name (`wasm/CMakeLists.txt`'s EXPORT_NAME), for messages only: it is imported as the default export. */
 const EXPORT_NAME = 'createU8g2glEditor';
@@ -290,7 +290,12 @@ export async function loadEditorModule(
   }
 
   // --- Step 2: Start the module from the fetched bytes ---
-  const module = await factory({ wasmBinary: await response.arrayBuffer() });
+  // locateFile, though the bytes are given: the EXPORT_ES6 glue still names
+  // its binary, as `new URL('u8g2gl_editor.wasm', import.meta.url)` unless
+  // told, and a `blob:` module's URL cannot resolve a relative one. It is
+  // only a name; nothing is fetched from it.
+  const absoluteWasm = new URL(wasmUrl, globalThis.document?.baseURI).href;
+  const module = await factory({ wasmBinary: await response.arrayBuffer(), locateFile: () => absoluteWasm });
   return wrap(module);
 }
 

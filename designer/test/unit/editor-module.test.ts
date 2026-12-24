@@ -38,6 +38,10 @@ function fakeLoader(hash: string | undefined): string {
   const buildHash = hash === undefined ? '' : `_getBuildHash: () => 1,`;
   return [
     'async function createU8g2glEditor(options) {',
+    // As Emscripten's EXPORT_ES6 glue names its binary: relative to the
+    // module's own URL unless locateFile is given, which a data: or blob:
+    // module's URL cannot resolve.
+    "  void (options.locateFile ? options.locateFile('u8g2gl_editor.wasm') : new URL('u8g2gl_editor.wasm', import.meta.url).href);",
     `  return { wasmBinary: options.wasmBinary, ${buildHash} UTF8ToString: () => ${JSON.stringify(hash ?? '')} };`,
     '}',
     'export default createU8g2glEditor;',
@@ -117,6 +121,18 @@ test('loading a project build never replaces the framework factory, and neither 
   expect(project.buildHash()).toBe('project-hash');
   expect(again.buildHash()).toBeUndefined();
   expect('createU8g2glEditor' in globalThis).toBe(false);
+});
+
+test('the module is told where its binary is, so a blob: module can name it', async () => {
+  const { importer, urls } = fakePlatform();
+  let located: string | undefined;
+  const spying: ModuleImporter = async (url) => {
+    const loaded = (await importer(url)) as { default: (options: { locateFile(path: string): string }) => Promise<unknown> };
+    return { default: (options: { locateFile(path: string): string }) => ((located = options.locateFile('u8g2gl_editor.wasm')), loaded.default(options)) };
+  };
+  const wasm = PROJECT_LOADER.replace(/\.js$/, '.wasm');
+  await loadEditorModule(PROJECT_LOADER, wasm, { Authorization: `Bearer ${TOKEN}` }, { importer: spying, urls });
+  expect(located).toBe(wasm);
 });
 
 test('a loader that exports no factory is refused with a sentence', async () => {
