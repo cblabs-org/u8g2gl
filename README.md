@@ -1,0 +1,105 @@
+<div align="center">
+
+<a href="https://u8g2gl.com"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo/u8g2gl-wordmark-dark.svg"><img src="docs/brand/logo/u8g2gl-wordmark-light.svg" alt="U8G2GL" width="300"></picture></a>
+
+### Design the screen. Ship the C++.
+
+**[u8g2gl.com](https://u8g2gl.com)** · [Quickstart](docs/quickstart.md) · [Tutorials](#learn) · [Reference](docs/reference/README.md)
+
+<img src="docs/brand/screens/readme-board.png" alt="A departures board on a 256 by 64 display: Fernbrook Junction at 07:42, three trains with their platforms and status, and the message Platform 3 is closed this morning" width="832">
+
+Built on **[U8g2](https://github.com/olikraus/u8g2)** by **[Oli Kraus](https://github.com/olikraus)**
+
+</div>
+
+U8G2GL is a visual designer for monochrome displays. Lay out your screens in the
+browser, pixel for pixel, and generate readable, heap-free C++ that draws them
+with U8g2 on an ESP32, RP2040, STM32 or another board U8g2 supports.
+
+- **The canvas is the runtime.** The designer runs the same library your firmware
+  does, compiled to WebAssembly.
+- **Screens are XML files** in your project, easy to read, compare and review.
+  Edit the XML or drag on the canvas, and the two stay in step.
+- **Your firmware sets values, and the screen follows.** Bind a label to a value,
+  then call `ui_set_greeting("Hello, Fernbrook")`.
+- **Every display in U8g2's catalogue** is there to pick from, searchable by
+  controller and size.
+
+## Get started
+
+**U8G2GL is in development and not on npm yet.** Until its first release you build
+it from this repository. The **[quickstart](docs/quickstart.md)** takes you from
+there to C++ for your first screen.
+
+Once it is released, this will be all you need:
+
+```bash
+npx u8g2gl init my-display
+```
+
+```bash
+npx u8g2gl design my-display
+```
+
+## Learn
+
+| Tutorial | You build |
+|---|---|
+| [1. Your first screen](docs/tutorials/01-first-screen.md) | One label, bound to a value your firmware sets. **Start here** |
+| [2. A departures board](docs/tutorials/02-departures-board.md) | A clock, a scrolling message and a widget of your own |
+| [3. A settings menu](docs/tutorials/03-settings-menu.md) | Screens, buttons and a focus ring |
+| [4. A layout + C++ widget](docs/tutorials/04-layout-cpp-widget.md) | A list your own C++ class fills |
+
+## Find your way around
+
+**I want to use U8G2GL**
+
+| | |
+|---|---|
+| [Quickstart](docs/quickstart.md) | The short way to a first screen |
+| [Elements](docs/reference/elements/README.md) | Every label, button, clock and shape, and what each can do |
+| [Project files](docs/reference/project-files.md) | What goes in each XML file |
+| [Bindings, styles and events](docs/reference/attributes.md) | Making a screen live |
+| [Command line](docs/reference/cli.md) | Every `u8g2gl` command |
+| [Arduino library](docs/reference/arduino-library.md) | Using the runtime from the Arduino IDE |
+
+**I want to work on U8G2GL**
+
+| Folder | What is in it |
+|---|---|
+| [`src/`](src) | The runtime: the C++ library your firmware links |
+| [`cli/`](cli/README.md) | The `u8g2gl` command: checks a project, generates the C++, serves the designer |
+| [`designer/`](designer) | The designer, a browser application |
+| [`wasm/`](wasm) | The runtime's WebAssembly build, which draws the designer's canvas |
+| [`test/`](test) | The runtime's tests. [Testing](docs/testing.md) covers every kind, and how to run them |
+| [`docs/`](docs) | Everything written down. Start with the [concept](docs/concept.md) for why, and the [design spec](docs/design_spec.md) for how |
+| [`docs/brand/`](docs/brand/brand-guidelines.md) | How U8G2GL looks and sounds |
+| [`landing/`](landing), [`infra/`](infra/README.md), [`services/`](services) | The website, and what hosts it |
+| [`extern/u8g2`](https://github.com/olikraus/u8g2) | U8g2 itself, as a git submodule |
+
+Found a bug, or have an idea? [Open an issue](https://github.com/cblabs-org/u8g2gl/issues).
+
+## Thank you, Oli Kraus
+
+Every pixel U8G2GL draws goes through
+**[U8g2](https://github.com/olikraus/u8g2)**, the monochrome graphics library that
+[Oli Kraus](https://github.com/olikraus) has published since 2015. The drivers for
+all those displays, and the drawing underneath your screens, are his work and that
+of U8g2's contributors. U8G2GL adds the layer on top. Without U8g2 there would be
+nothing to add it to.
+
+If U8G2GL is useful to you, please
+[give U8g2 a star](https://github.com/olikraus/u8g2) as well.
+
+U8G2GL is a separate project and is not affiliated with U8g2.
+
+## Licence
+
+[MIT](LICENSE). U8g2 and the other components have
+[licences of their own](THIRD-PARTY-NOTICES.md), and U8g2's fonts have separate
+terms for each group. Forks may use the U8G2GL name, but
+[not the CB Labs name or logo](docs/brand/logo/README.md).
+
+---
+
+<a href="https://github.com/cblabs-org"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo/cblabs-dark.svg"><img src="docs/brand/logo/cblabs.svg" alt="Made by CB Labs" height="40"></picture></a>
