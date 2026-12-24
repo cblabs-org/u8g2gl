@@ -176,7 +176,10 @@ describe.skipIf(!HAS_CXX)('a sketch compiles as the Arduino IDE compiles it: no 
       'src/u8g2gl/generated/ui_screen_main.cpp',
       'src/u8g2gl/widgets/wd_new_hybrid/wd_new_hybrid.cpp',
     ]);
-    expect(failures.get('src/u8g2gl/widgets/wd_new_hybrid/wd_new_hybrid.cpp')).toContain("'wd_new_hybrid_view.hpp' file not found");
+    // Clang says "'x' file not found" and GCC "x: No such file or directory".
+    expect(failures.get('src/u8g2gl/widgets/wd_new_hybrid/wd_new_hybrid.cpp')).toMatch(
+      /'?wd_new_hybrid_view\.hpp'?(?: file not found|: No such file or directory)/,
+    );
     // validate says it first, naming the line to write.
     const validate = cli(['validate', '--json'], sketch);
     const diagnostics = (JSON.parse(validate.stdout) as { diagnostics: { code: string; file: string; line: number; suggestions?: string[] }[] }).diagnostics;
