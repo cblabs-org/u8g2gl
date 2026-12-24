@@ -303,8 +303,8 @@ static void draw_style_outline(U8G2& display, const u8g2gl_obj& obj) {
         return;
     }
     display.setDrawColor(static_cast<uint8_t>(style.draw_color));
-    u8g2gl_draw_frame(display, obj.get_x(), obj.get_y(), obj.get_w(), obj.get_h(),
-                      style.radius);
+    u8g2gl_draw_styled_box(display, obj.get_x(), obj.get_y(), obj.get_w(), obj.get_h(), false,
+                           style.get_radius());
 }
 
 // u8g2gl_render_object

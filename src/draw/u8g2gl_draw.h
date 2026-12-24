@@ -34,9 +34,8 @@
  * Description: One free function per primitive manifest — arc, box, circle,
  *              ellipse, hline, line, pixel, triangle, vline — plus the shared
  *              segment enum used by circle and ellipse's `segments` property,
- *              and one function no manifest names: u8g2gl_draw_frame(), the
- *              one-pixel frame the button's border and the framework's style
- *              `border` outline share (§10).
+ *              and three functions no manifest names: u8g2gl_draw_frame(), a
+ *              one-pixel frame, and the square and rounded halves of a box.
  *              Degenerate geometry (zero width/height/radius) is a no-op, not
  *              a crash: these run inside the render loop, where a bad value
  *              is a reboot rather than an exception.
@@ -160,6 +159,40 @@ void u8g2gl_draw_arc(U8G2& display, int16_t x, int16_t y, int16_t radius,
                       int16_t start_angle, int16_t end_angle, int16_t arc_width = 1);
 
 /**
+ * @brief Draw a box with square corners: U8G2's `drawBox` or `drawFrame`.
+ *
+ * What u8g2gl_draw_box() calls for a radius of 0, with the same coordinate
+ * rules. Prefer u8g2gl_draw_box(), which is this when the radius is a literal 0.
+ *
+ * @param display U8G2 display context to draw into.
+ * @param x       Left edge, in device pixels.
+ * @param y       Top edge, in device pixels.
+ * @param width   Width in pixels. `<= 0` draws nothing.
+ * @param height  Height in pixels. `<= 0` draws nothing.
+ * @param filled  Whether the box is filled or an outline frame.
+ */
+void u8g2gl_draw_square_box(U8G2& display, int16_t x, int16_t y, int16_t width,
+                            int16_t height, bool filled);
+
+/**
+ * @brief Draw a box with rounded corners: U8G2's `drawRBox` or `drawRFrame`.
+ *
+ * What u8g2gl_draw_box() calls for a radius above 0. Naming it links U8G2's
+ * circle code.
+ *
+ * @param display U8G2 display context to draw into.
+ * @param x       Left edge, in device pixels.
+ * @param y       Top edge, in device pixels.
+ * @param width   Width in pixels. `<= 0` draws nothing.
+ * @param height  Height in pixels. `<= 0` draws nothing.
+ * @param filled  Whether the box is filled or an outline frame.
+ * @param radius  Corner radius, clamped as for u8g2gl_draw_box(); one that
+ *                clamps to 0 draws square corners.
+ */
+void u8g2gl_draw_rounded_box(U8G2& display, int16_t x, int16_t y, int16_t width,
+                             int16_t height, bool filled, int16_t radius);
+
+/**
  * @brief Draw a box (filled or outline rectangle), optionally with rounded
  * corners, its radius clamped to the box (a literal over-bound radius is
  * refused at build time, §10).
@@ -181,22 +214,24 @@ void u8g2gl_draw_arc(U8G2& display, int16_t x, int16_t y, int16_t radius,
  *                bound, not refused, and one that clamps to 0 (a 1-pixel side)
  *                draws square corners; see u8g2gl_coord_corner_radius().
  */
-void u8g2gl_draw_box(U8G2& display, int16_t x, int16_t y, int16_t width,
-                      int16_t height, bool filled = true, int16_t radius = 0);
+inline void u8g2gl_draw_box(U8G2& display, int16_t x, int16_t y, int16_t width,
+                            int16_t height, bool filled = true, int16_t radius = 0) {
+    // Inline so that a literal radius of 0 leaves only the square call: the
+    // rounded one links U8G2's circle code, which a square design never needs.
+    if (radius > 0) {
+        u8g2gl_draw_rounded_box(display, x, y, width, height, filled, radius);
+    } else {
+        u8g2gl_draw_square_box(display, x, y, width, height, filled);
+    }
+}
 
 /**
- * @brief Draw a one-pixel frame on a box, always through U8G2's `drawRFrame`.
+ * @brief Draw a one-pixel frame on a box: u8g2gl_draw_box() with
+ *        `filled = false`.
  *
- * Not an element of its own: it is the frame the framework draws for a style's
- * `border` (§10) and the one each layer of a button's border draws, so the two
- * cannot drift apart. It differs from `u8g2gl_draw_box(..., false, r)` in one
- * way only, and deliberately: it calls `drawRFrame` even at radius 0, where
- * u8g2gl_draw_box() picks `drawFrame`. The button has always drawn its border
- * that way, and its pixels are pinned by its tests.
- *
- * The coordinate rules are u8g2gl_draw_box()'s: the origin wraps through
- * u8g2gl_coord_pos(), so a frame partly off the left or top edge draws its
- * visible part, and the clip window in force trims the rest.
+ * Its corners are rounded when @p radius is above 0 after clamping, and square
+ * otherwise, complete in every draw colour. A C++ widget may call it with any
+ * radius; nothing has to be set up first.
  *
  * @param display U8G2 display context to draw into, in its current draw colour.
  * @param x       Left edge, in device pixels. May be negative.
@@ -206,8 +241,10 @@ void u8g2gl_draw_box(U8G2& display, int16_t x, int16_t y, int16_t width,
  * @param radius  Corner radius in pixels, clamped to `2r <= min(width, height)`
  *                by u8g2gl_coord_corner_radius(); `<= 0` means square corners.
  */
-void u8g2gl_draw_frame(U8G2& display, int16_t x, int16_t y, int16_t width,
-                        int16_t height, int16_t radius = 0);
+inline void u8g2gl_draw_frame(U8G2& display, int16_t x, int16_t y, int16_t width,
+                              int16_t height, int16_t radius = 0) {
+    u8g2gl_draw_box(display, x, y, width, height, false, radius);
+}
 
 /**
  * @brief Draw a circle outline or filled disc.

@@ -94,7 +94,7 @@
 #include "core/u8g2gl_obj.h"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_core.h"
-#include "draw/u8g2gl_draw.h"
+#include "core/u8g2gl_private.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -350,7 +350,7 @@ void u8g2gl_obj::render_animation_update(U8G2& /*display*/, uint32_t /*now_ms*/)
 static bool u8g2gl_style_fields_equal(const u8g2gl_style& a, const u8g2gl_style& b) {
     return a.font == b.font &&
            a.padding == b.padding &&
-           a.radius == b.radius &&
+           a.get_radius() == b.get_radius() &&
            a.set_mask == b.set_mask &&
            a.draw_color == b.draw_color &&
            a.align == b.align &&
@@ -456,7 +456,7 @@ uint8_t u8g2gl_obj::begin_inverted_box(U8G2& display) const {
         return color;
     }
     display.setDrawColor(color);
-    u8g2gl_draw_box(display, x_, y_, w_, h_, true, style_.radius);
+    u8g2gl_draw_styled_box(display, x_, y_, w_, h_, true, style_.get_radius());
     return 0;
 }
 
@@ -590,7 +590,7 @@ void u8g2gl_obj::set_border(bool b) {
 
 void u8g2gl_obj::set_radius(int16_t r) {
     own_style_mask_ |= U8G2GL_STYLE_RADIUS;
-    if (style_.has(U8G2GL_STYLE_RADIUS) && r == style_.radius) {
+    if (style_.has(U8G2GL_STYLE_RADIUS) && r == style_.get_radius()) {
         return;
     }
     style_.set_radius(r);

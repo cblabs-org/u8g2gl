@@ -29,6 +29,7 @@
  *     - clear_except(), clear(): Forget set properties, all or all but a mask
  */
 #include "style/u8g2gl_style.h"
+#include "core/u8g2gl_private.h"
 
 // Every setter below follows one pattern: store the value, then record the
 // property's bit in set_mask.
@@ -68,8 +69,10 @@ void u8g2gl_style::set_border(bool b) {
 }
 
 void u8g2gl_style::set_radius(int16_t r) {
-    radius = r;
+    radius_ = r;
     set_mask |= U8G2GL_STYLE_RADIUS;
+    // merge_from() needs no such call: it copies only what another style set here.
+    u8g2gl_enable_rounded_boxes();
 }
 
 void u8g2gl_style::set_align(u8g2gl_align_t a) {
@@ -126,7 +129,7 @@ void u8g2gl_style::merge_from(const u8g2gl_style& other, uint16_t keep_mask) {
         border = other.border;
     }
     if (take & U8G2GL_STYLE_RADIUS) {
-        radius = other.radius;
+        radius_ = other.radius_;
     }
     if (take & U8G2GL_STYLE_ALIGN) {
         align = other.align;
@@ -167,7 +170,7 @@ void u8g2gl_style::clear_except(uint16_t keep_mask) {
         border = defaults.border;
     }
     if (drop & U8G2GL_STYLE_RADIUS) {
-        radius = defaults.radius;
+        radius_ = defaults.radius_;
     }
     if (drop & U8G2GL_STYLE_ALIGN) {
         align = defaults.align;
@@ -190,7 +193,7 @@ void u8g2gl_style::clear() {
     invert = false;
     padding = 0;
     border = false;
-    radius = 0;
+    radius_ = 0;
     align = U8G2GL_ALIGN_LEFT;
     valign = U8G2GL_VALIGN_CENTER;
     font_mode = U8G2GL_FONT_MODE_SOLID;

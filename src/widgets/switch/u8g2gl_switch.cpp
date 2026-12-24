@@ -141,7 +141,7 @@ void u8g2gl_switch::render(U8G2& display) {
     // switch is held to w / 2, as before. Switch.DefaultCallArgumentsPinned
     // holds the arguments to the pre-helper values.
     const int16_t requested_r =
-        (style_.radius > 0) ? style_.radius : static_cast<int16_t>(h_ / 2);
+        (style_.get_radius() > 0) ? style_.get_radius() : static_cast<int16_t>(h_ / 2);
     const u8g2_uint_t r = u8g2gl_coord_corner_radius(requested_r, w_, h_);
 
     // --- Step 4: Draw switch track ---

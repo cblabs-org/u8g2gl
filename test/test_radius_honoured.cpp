@@ -20,7 +20,8 @@
  *              sizes test_rbox_bound.cpp measures against the real U8G2, over
  *              every radius from 0 to min(w, h) / 2 + 2, and reads the radius
  *              of the recorded U8G2 call from the host test double:
- *              - button: border layer 0 (drawRFrame) and the focused fill
+ *              - button: border layer 0 (drawRFrame, or drawFrame when the
+ *                radius comes to 0) and the focused fill
  *                (drawRBox);
  *              - switch: the track (drawRFrame).
  *              Inner border layers and the switch handle derive their radius
@@ -59,9 +60,15 @@ TEST(RadiusHonoured, ButtonBorderLayerZeroIsHonouredExactlyWithinTheBound) {
             btn.set_radius(static_cast<int16_t>(r));
             U8G2 display;
             btn.render(display);
+            const int honoured = r < smaller / 2 ? r : smaller / 2;
+            if (honoured == 0) {  // square corners: the plain frame, with no radius
+                ASSERT_EQ(display.draw_frame_count, 1);
+                EXPECT_EQ(display.draw_rframe_count, 0);
+                continue;
+            }
             ASSERT_EQ(display.draw_rframe_count, 1);
             EXPECT_EQ(display.last_draw_rframe_r == r, 2 * r <= smaller);
-            EXPECT_EQ(display.last_draw_rframe_r, r < smaller / 2 ? r : smaller / 2);
+            EXPECT_EQ(display.last_draw_rframe_r, honoured);
         }
     }
 }

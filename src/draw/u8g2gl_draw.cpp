@@ -17,8 +17,9 @@
  *          size passed through unguarded would wrap to a very large unsigned
  *          value rather than draw nothing.
  *
- * Description: One function body per primitive, plus u8g2gl_draw_frame(), the
- *              frame the button and a style's border share. Positions reach
+ * Description: One function body per primitive, a box having two (square and
+ *              rounded) that u8g2gl_draw_box() picks between, plus the box the
+ *              framework draws with a style's radius. Positions reach
  *              U8G2 through u8g2gl_coord_pos() (an explicit wrap U8G2 clips)
  *              and sizes
  *              through u8g2gl_coord_size() (refused when <= 0); see
@@ -38,17 +39,22 @@
  * Primitives (each a guarded U8G2 dispatch):
  * - u8g2gl_draw_arc():                 Angles converted for drawArc; empty sweeps
  *                                      refused, thickness as concentric arcs
- * - u8g2gl_draw_box():                 Filled or outline, square or rounded
- * - u8g2gl_draw_frame():               One frame, always via drawRFrame (radius 0 included);
- *                                      a button's layers and a style border share it
+ * - u8g2gl_draw_square_box():          Filled or outline, square corners
+ * - u8g2gl_draw_rounded_box():         Filled or outline, rounded corners
  * - u8g2gl_draw_circle(), u8g2gl_draw_ellipse()
  * - u8g2gl_draw_hline(), u8g2gl_draw_vline()
  * - u8g2gl_draw_line():                Clipped first: U8G2's drawLine does not clip
  * - u8g2gl_draw_pixel()
  * - u8g2gl_draw_triangle():            Filled, or an outline of three lines
+ *
+ * The framework's own boxes, whose radius is a style's:
+ * - s_rounded_box:                     Rounded drawing; null until a style has a radius
+ * - u8g2gl_enable_rounded_boxes():     Install it
+ * - u8g2gl_draw_styled_box():          Rounded through it, or square
  */
 #include "draw/u8g2gl_draw.h"
 #include "core/u8g2gl_coord.h"
+#include "core/u8g2gl_private.h"
 
 // U8G2's header is `U8g2lib.h` in every distribution — the Arduino library, the
 // pinned submodule (extern/u8g2/cppsrc/, checked by the root CMakeLists.txt) and
@@ -125,62 +131,87 @@ void u8g2gl_draw_arc(U8G2& display, int16_t x, int16_t y, int16_t radius,
     }
 }
 
-// u8g2gl_draw_box
-// Dispatches to whichever of U8G2's four box primitives matches (filled x
-// rounded), after refusing a size that is non-positive or unrepresentable.
-//   display — U8G2 display driver instance
-//   filled  — drawBox/drawRBox vs drawFrame/drawRFrame
-//   radius  — clamped to 2r <= min(width, height); > 0 after clamping selects
-//             the rounded variant
-void u8g2gl_draw_box(U8G2& display, int16_t x, int16_t y, int16_t width,
-                      int16_t height, bool filled, int16_t radius) {
-    // --- Step 1: Convert the size, or draw nothing ---
+// u8g2gl_draw_square_box
+// Dispatches to drawBox or drawFrame, after refusing a size that is
+// non-positive or unrepresentable.
+//   display — U8G2 display driver instance, in the caller's draw colour
+//   x, y    — origin; may be negative, wrapped for U8G2 to clip
+//   filled  — drawBox vs drawFrame
+void u8g2gl_draw_square_box(U8G2& display, int16_t x, int16_t y, int16_t width,
+                            int16_t height, bool filled) {
     u8g2_uint_t uw = 0;
     u8g2_uint_t uh = 0;
     if (!u8g2gl_coord_size(width, uw) || !u8g2gl_coord_size(height, uh)) {
         return;
     }
-    const u8g2_uint_t ux = u8g2gl_coord_pos(x);
-    const u8g2_uint_t uy = u8g2gl_coord_pos(y);
-
-    // --- Step 2: Clamp the corner radius to this box ---
-    // Before choosing square or rounded: a radius that clamps to 0 (a 1-pixel
-    // side) must select drawBox/drawFrame exactly as a literal 0 does. A size
-    // that is bound, or a radius from a style, reaches here unchecked by the
-    // validator; see u8g2gl_coord_corner_radius() for the bound.
-    const u8g2_uint_t ur = u8g2gl_coord_corner_radius(radius, width, height);
-
-    // --- Step 3: Dispatch to the matching U8G2 primitive ---
-    if (ur > 0) {
-        if (filled) {
-            display.drawRBox(ux, uy, uw, uh, ur);
-        } else {
-            display.drawRFrame(ux, uy, uw, uh, ur);
-        }
-    } else if (filled) {
-        display.drawBox(ux, uy, uw, uh);
+    if (filled) {
+        display.drawBox(u8g2gl_coord_pos(x), u8g2gl_coord_pos(y), uw, uh);
     } else {
-        display.drawFrame(ux, uy, uw, uh);
+        display.drawFrame(u8g2gl_coord_pos(x), u8g2gl_coord_pos(y), uw, uh);
     }
 }
 
-// u8g2gl_draw_frame
-// Draws one frame with drawRFrame at every radius, 0 included, after refusing a
-// size that is non-positive or unrepresentable. Clamping here, per call, is
-// what keeps each inner layer of a thick button border, which is smaller than
-// the button, inside its own box.
+// u8g2gl_draw_rounded_box
+// Dispatches to drawRBox or drawRFrame, after refusing a size that is
+// non-positive or unrepresentable. Clamping here, per call, is what keeps each
+// inner layer of a thick button border, which is smaller than the button,
+// inside its own box.
 //   display — U8G2 display driver instance, in the caller's draw colour
-//   x, y    — frame origin; may be negative, wrapped for U8G2 to clip
-//   radius  — requested corner radius; clamped to this frame
-void u8g2gl_draw_frame(U8G2& display, int16_t x, int16_t y, int16_t width,
-                        int16_t height, int16_t radius) {
+//   x, y    — origin; may be negative, wrapped for U8G2 to clip
+//   filled  — drawRBox vs drawRFrame
+//   radius  — clamped to 2r <= min(width, height)
+void u8g2gl_draw_rounded_box(U8G2& display, int16_t x, int16_t y, int16_t width,
+                             int16_t height, bool filled, int16_t radius) {
+    // --- Step 1: A radius that clamps to 0 (a 1-pixel side) is a square box ---
+    // Exactly as a literal 0 is, and U8G2's rounded calls are not: under xor
+    // they plot each radius-0 corner twice, which cancels it. A size that is
+    // bound, or a radius from a style, reaches here unchecked by the
+    // validator; see u8g2gl_coord_corner_radius() for the bound.
+    const u8g2_uint_t ur = u8g2gl_coord_corner_radius(radius, width, height);
+    if (ur == 0) {
+        u8g2gl_draw_square_box(display, x, y, width, height, filled);
+        return;
+    }
+
+    // --- Step 2: Convert the size, or draw nothing ---
     u8g2_uint_t uw = 0;
     u8g2_uint_t uh = 0;
     if (!u8g2gl_coord_size(width, uw) || !u8g2gl_coord_size(height, uh)) {
         return;
     }
-    display.drawRFrame(u8g2gl_coord_pos(x), u8g2gl_coord_pos(y), uw, uh,
-                       u8g2gl_coord_corner_radius(radius, width, height));
+
+    // --- Step 3: Dispatch to the matching U8G2 primitive ---
+    if (filled) {
+        display.drawRBox(u8g2gl_coord_pos(x), u8g2gl_coord_pos(y), uw, uh, ur);
+    } else {
+        display.drawRFrame(u8g2gl_coord_pos(x), u8g2gl_coord_pos(y), uw, uh, ur);
+    }
+}
+
+// The rounded drawing a style's radius uses; null until one is set. A pointer
+// rather than a call by name, so that setting a radius is what links U8G2's
+// circle code.
+static void (*s_rounded_box)(U8G2&, int16_t, int16_t, int16_t, int16_t, bool, int16_t) = nullptr;
+
+// u8g2gl_enable_rounded_boxes
+// Installs the rounded drawing. Called by u8g2gl_style::set_radius(), the only
+// way a style gets a radius.
+void u8g2gl_enable_rounded_boxes() {
+    s_rounded_box = u8g2gl_draw_rounded_box;
+}
+
+// u8g2gl_draw_styled_box
+// A box whose radius comes from a style, so is above 0 only once a radius has
+// been set and the rounded drawing installed.
+//   filled — fill it, or draw its one-pixel outline
+//   radius — the style's radius, or one derived from it
+void u8g2gl_draw_styled_box(U8G2& display, int16_t x, int16_t y, int16_t width,
+                            int16_t height, bool filled, int16_t radius) {
+    if (radius > 0 && s_rounded_box != nullptr) {
+        s_rounded_box(display, x, y, width, height, filled, radius);
+    } else {
+        u8g2gl_draw_square_box(display, x, y, width, height, filled);
+    }
 }
 
 // u8g2gl_draw_circle

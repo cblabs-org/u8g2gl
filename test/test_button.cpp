@@ -96,11 +96,11 @@ TEST(Button, RenderDefaultBorderAndText) {
     btn.render(display);
 
     // Single border frame
-    EXPECT_EQ(display.draw_rframe_count, 1);
-    EXPECT_EQ(display.last_draw_rframe_x, 10);
-    EXPECT_EQ(display.last_draw_rframe_y, 20);
-    EXPECT_EQ(display.last_draw_rframe_w, 60);
-    EXPECT_EQ(display.last_draw_rframe_h, 20);
+    EXPECT_EQ(display.draw_frame_count, 1);
+    EXPECT_EQ(display.last_draw_frame_x, 10);
+    EXPECT_EQ(display.last_draw_frame_y, 20);
+    EXPECT_EQ(display.last_draw_frame_w, 60);
+    EXPECT_EQ(display.last_draw_frame_h, 20);
 
     // Text rendered
     EXPECT_EQ(display.draw_utf8_count, 1);
@@ -119,11 +119,11 @@ TEST(Button, RenderNestedBorders) {
     btn.render(display);
 
     // Three nested frames drawn
-    EXPECT_EQ(display.draw_rframe_count, 3);
-    EXPECT_EQ(display.last_draw_rframe_x, 2);
-    EXPECT_EQ(display.last_draw_rframe_y, 2);
-    EXPECT_EQ(display.last_draw_rframe_w, 36);
-    EXPECT_EQ(display.last_draw_rframe_h, 16);
+    EXPECT_EQ(display.draw_frame_count, 3);
+    EXPECT_EQ(display.last_draw_frame_x, 2);
+    EXPECT_EQ(display.last_draw_frame_y, 2);
+    EXPECT_EQ(display.last_draw_frame_w, 36);
+    EXPECT_EQ(display.last_draw_frame_h, 16);
 }
 
 TEST(Button, RenderNoBorder) {
@@ -136,6 +136,7 @@ TEST(Button, RenderNoBorder) {
     btn.render(display);
 
     EXPECT_EQ(display.draw_rframe_count, 0);
+    EXPECT_EQ(display.draw_frame_count, 0);
     EXPECT_EQ(display.draw_utf8_count, 1);
 }
 
@@ -200,6 +201,7 @@ TEST(Button, RenderDegenerateGeometry) {
     btn.render(display);
 
     EXPECT_EQ(display.draw_rframe_count, 0);
+    EXPECT_EQ(display.draw_frame_count, 0);
     EXPECT_EQ(display.draw_utf8_count, 0);
     EXPECT_EQ(display.draw_box_count, 0);
 }
@@ -213,11 +215,11 @@ TEST(Button, BorderPartlyOffEdgeDrawsWithWrappedOrigin) {
     U8G2 display;
     btn.render(display);
 
-    ASSERT_EQ(display.draw_rframe_count, 1);
-    EXPECT_EQ(display.last_draw_rframe_x, 65531);
-    EXPECT_EQ(display.last_draw_rframe_y, 65534);
-    EXPECT_EQ(display.last_draw_rframe_w, 40);
-    EXPECT_EQ(display.last_draw_rframe_h, 16);
+    ASSERT_EQ(display.draw_frame_count, 1);
+    EXPECT_EQ(display.last_draw_frame_x, 65531);
+    EXPECT_EQ(display.last_draw_frame_y, 65534);
+    EXPECT_EQ(display.last_draw_frame_w, 40);
+    EXPECT_EQ(display.last_draw_frame_h, 16);
 
     // Nested borders: every layer is drawn, the outer one wrapped.
     u8g2gl_button nested;
@@ -225,9 +227,9 @@ TEST(Button, BorderPartlyOffEdgeDrawsWithWrappedOrigin) {
     nested.set_border_width(2);
     U8G2 display2;
     nested.render(display2);
-    EXPECT_EQ(display2.draw_rframe_count, 2);
-    EXPECT_EQ(display2.last_draw_rframe_x, 0);   // inner layer at (-1 + 1, 0 + 1)
-    EXPECT_EQ(display2.last_draw_rframe_y, 1);
+    EXPECT_EQ(display2.draw_frame_count, 2);
+    EXPECT_EQ(display2.last_draw_frame_x, 0);   // inner layer at (-1 + 1, 0 + 1)
+    EXPECT_EQ(display2.last_draw_frame_y, 1);
 }
 
 // PR-04 WO10b: the button's manifest declares bind_text, and its render()
@@ -394,7 +396,7 @@ TEST(Button, InheritsFromObj) {
 
     U8G2 display;
     obj->render(display);
-    EXPECT_EQ(display.draw_rframe_count, 1);
+    EXPECT_EQ(display.draw_frame_count, 1);
     EXPECT_EQ(display.draw_utf8_count, 1);
 }
 

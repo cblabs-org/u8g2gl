@@ -133,7 +133,7 @@ bool pixel(const frame_t& f, int x, int y) {
 
 // on_square_frame
 // Whether (x, y) lies on the one-pixel square frame of box (bx, by, bw, bh):
-// the pixels drawRFrame lights at radius 0, worked out independently of it.
+// the pixels drawFrame lights, worked out independently of it.
 bool on_square_frame(int x, int y, int bx, int by, int bw, int bh) {
     const bool in_box = x >= bx && x < bx + bw && y >= by && y < by + bh;
     const bool on_edge = x == bx || x == bx + bw - 1 || y == by || y == by + bh - 1;
@@ -508,30 +508,39 @@ TEST(StyleBorder, ButtonFrameAppearsExactlyOnceAtEveryBorderWidthAndColour) {
     }
 }
 
-// --- Square frames in xor leave their corners alone ---
+// --- Square frames in xor are complete, corners included ---
 
-// A square frame is U8G2's drawRFrame at radius 0, which plots each corner
-// twice, so xor cancels it (test_square_frame.cpp proves it for every size).
-// Pinned because drawFrame, the cheaper call, would invert the corners.
-TEST(StyleBorder, SquareFramesInXorSkipTheirCorners) {
+// U8G2's drawRFrame at radius 0 plots each corner twice, which xor cancels, so
+// a square frame has to be a drawFrame (test_square_frame.cpp). A radius that
+// clamps to 0 is a square frame too.
+TEST(StyleBorder, SquareFramesInXorHaveTheirCorners) {
     real_display real;
     u8g2gl_button button;  // its border is 1 pixel wide by default
     u8g2gl_obj outlined;
     outlined.set_border(true);
-    u8g2gl_obj* const drawn[] = {&button, &outlined};
-    for (u8g2gl_obj* obj : drawn) {
-        SCOPED_TRACE(obj == &button ? "button" : "style border");
-        obj->set_coords(kX, kY, kW, kH);
-        obj->set_draw_color(U8G2GL_COLOR_XOR);
-        const frame_t frame = render_one(real, *obj, false);
-        for (const int x : {kX + 0, kX + kW - 1}) {
-            for (const int y : {kY + 0, kY + kH - 1}) {
-                EXPECT_FALSE(pixel(frame, x, y)) << "corner (" << x << ", " << y << ")";
+    u8g2gl_obj negative_radius;
+    negative_radius.set_border(true);
+    negative_radius.set_radius(-1);
+    u8g2gl_obj* const drawn[] = {&button, &outlined, &negative_radius};
+    for (size_t i = 0; i < 3; ++i) {
+        SCOPED_TRACE(testing::Message() << "object " << i);
+        drawn[i]->set_coords(kX, kY, kW, kH);
+        drawn[i]->set_draw_color(U8G2GL_COLOR_XOR);
+        const frame_t frame = render_one(real, *drawn[i], false);
+        for (int y = 0; y < kDisplayHeight; ++y) {
+            for (int x = 0; x < kDisplayWidth; ++x) {
+                ASSERT_EQ(pixel(frame, x, y), on_square_frame(x, y, kX, kY, kW, kH)) << "(" << x << ", " << y << ")";
             }
         }
-        EXPECT_TRUE(pixel(frame, kX + 1, kY));
-        EXPECT_TRUE(pixel(frame, kX, kY + 1));
     }
+
+    // A 1-pixel-high box clamps any radius to 0. Its corners are its ends.
+    outlined.set_coords(kX, kY, kW, 1);
+    outlined.set_draw_color(U8G2GL_COLOR_XOR);
+    outlined.set_radius(4);
+    const frame_t line = render_one(real, outlined, false);
+    EXPECT_TRUE(pixel(line, kX, kY));
+    EXPECT_TRUE(pixel(line, kX + kW - 1, kY));
 }
 
 // --- The progress bar and the switch: their own track stands in for it ---

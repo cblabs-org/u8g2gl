@@ -8,10 +8,10 @@
  *
  * File: test/test_square_frame.cpp
  *
- * Purpose: Settles whether U8G2's plain drawFrame can stand in for drawRFrame
- *          at radius 0, which a button's border and a style's `border` have
- *          always used. drawRFrame links U8G2's circle code, so a design with
- *          no radius pays for it. The answer depends on the draw colour:
+ * Purpose: Records why a square frame is U8G2's drawFrame and never its
+ *          drawRFrame at radius 0. drawRFrame links U8G2's circle code, which
+ *          a design with no radius should not pay for, and the two do not draw
+ *          the same thing in every draw colour:
  *          - in 0 and 1 the two set the same pixels;
  *          - in xor they do not. drawRFrame draws each corner as a circle of
  *            radius 0, which plots its one pixel twice, so xor cancels it and
@@ -38,7 +38,7 @@ constexpr int kLargestSide = 40;
 
 // The ways of drawing a square frame compared here.
 enum class frame_call : uint8_t {
-    rounded,     // drawRFrame at radius 0: what the runtime calls
+    rounded,     // drawRFrame at radius 0
     plain,       // drawFrame
     edges_only,  // four lines that leave the corners alone
 };

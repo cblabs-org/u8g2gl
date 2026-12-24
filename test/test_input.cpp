@@ -631,14 +631,14 @@ TEST_F(Input, ApplyStyleDoesNotOverwriteAPropertyTheElementSetItself) {
     u8g2gl_label label;
     label.set_radius(1);
     label.apply_style(style);
-    EXPECT_EQ(label.get_resolved_style().radius, 1);
+    EXPECT_EQ(label.get_resolved_style().get_radius(), 1);
     EXPECT_EQ(label.get_resolved_style().padding, 3);
 
     // At init styles come first (§13.7), so the element's setter wins anyway.
     u8g2gl_label at_init;
     at_init.apply_style(style);
     at_init.set_radius(1);
-    EXPECT_EQ(at_init.get_resolved_style().radius, 1);
+    EXPECT_EQ(at_init.get_resolved_style().get_radius(), 1);
     EXPECT_EQ(at_init.get_resolved_style().padding, 3);
 }
 
@@ -677,7 +677,7 @@ TEST_F(Input, FocusStyleIsAppliedOnFocusAndUndonePixelForPixel) {
     ASSERT_EQ(u8g2gl_get_focused(), &item);
     EXPECT_TRUE(item.get_resolved_style().border);
     EXPECT_EQ(item.get_resolved_style().padding, 6);
-    EXPECT_EQ(item.get_resolved_style().radius, 1);
+    EXPECT_EQ(item.get_resolved_style().get_radius(), 1);
     const frame_t focused = real.render(t.screen);
     EXPECT_NE(focused, never_focused);
 
@@ -704,7 +704,7 @@ TEST_F(Input, FocusStyleIsAppliedOnFocusAndUndonePixelForPixel) {
     EXPECT_EQ(after.set_mask, style_before.set_mask);
     EXPECT_EQ(after.font, style_before.font);
     EXPECT_EQ(after.padding, 2);
-    EXPECT_EQ(after.radius, 1);
+    EXPECT_EQ(after.get_radius(), 1);
     EXPECT_FALSE(after.border);
     // `other` now holds focus with no focus style, so it inverts (§12.2,
     // runtime 0.28.3); the item's pixels are compared once nothing is focused.

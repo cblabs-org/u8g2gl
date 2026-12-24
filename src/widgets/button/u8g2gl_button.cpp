@@ -31,7 +31,7 @@
  */
 #include "widgets/button/u8g2gl_button.h"
 #include "core/u8g2gl_coord.h"
-#include "draw/u8g2gl_draw.h"
+#include "core/u8g2gl_private.h"
 #include "widgets/label/u8g2gl_label.h"
 
 // U8G2's header is `U8g2lib.h` in every distribution — the Arduino library, the
@@ -119,24 +119,24 @@ void u8g2gl_button::render(U8G2& display) {
     const bool is_focused = draws_inverted();
 
     // --- Step 4: Draw background inversion if focused ---
-    // u8g2gl_draw_box() issues exactly the call this did — drawRBox when
-    // rounded, drawBox otherwise — and owns the coordinate conversion for both.
+    // u8g2gl_draw_styled_box() draws rounded corners when the style has a
+    // radius, and owns the coordinate conversion.
     if (is_focused) {
         display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
-        u8g2gl_draw_box(display, x_, y_, w_, h_, true, style_.radius);
+        u8g2gl_draw_styled_box(display, x_, y_, w_, h_, true, style_.get_radius());
     }
 
     // --- Step 5: Draw border frame(s) ---
     // For border_width == 1, draw a single rounded frame matching style radius.
     // For border_width > 1, draw concentric nested frames inset by 1px per layer.
-    // Each layer goes through u8g2gl_draw_frame(), which always calls
-    // drawRFrame, as this border always has, and clamps the radius per layer.
+    // Each layer goes through u8g2gl_draw_styled_box(), which clamps the
+    // radius per layer.
     // Layer 0 lies on exactly the pixels of a style's `border` outline, which
     // is why draws_own_outline() tells the framework to leave that outline out.
     if (border_width_ > 0) {
         display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
         if (border_width_ == 1) {
-            u8g2gl_draw_frame(display, x_, y_, w_, h_, style_.radius);
+            u8g2gl_draw_styled_box(display, x_, y_, w_, h_, false, style_.get_radius());
         } else {
             for (uint8_t i = 0; i < border_width_; ++i) {
                 int16_t bx = static_cast<int16_t>(x_ + i);
@@ -146,8 +146,8 @@ void u8g2gl_button::render(U8G2& display) {
                 if (bw <= 0 || bh <= 0) {
                     break;
                 }
-                int16_t br = (style_.radius > i) ? static_cast<int16_t>(style_.radius - i) : 0;
-                u8g2gl_draw_frame(display, bx, by, bw, bh, br);
+                int16_t br = (style_.get_radius() > i) ? static_cast<int16_t>(style_.get_radius() - i) : 0;
+                u8g2gl_draw_styled_box(display, bx, by, bw, bh, false, br);
             }
         }
     }
