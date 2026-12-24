@@ -10,10 +10,11 @@
  *          (ui_spec §14), so these are how a widget's source is reached for
  *          editing. Kept out of the component so the menu's contents are a
  *          pure function of an entry, and the server calls are said once.
- * Description: "Open in editor" and "Reveal" are requests to the design
- *              server (`POST /api/open`, `POST /api/reveal`), which validates
- *              the path and starts the program; the browser cannot start one.
- *              "Copy path" needs no server. The reveal label follows the
+ * Description: "Open in editor" and "Reveal" are requests to the host's file
+ *              opener (the design server validates the path and starts the
+ *              program; the browser cannot start one). A host without one
+ *              (the static designer) never shows them, and a call made anyway
+ *              is logged as refused. "Copy path" needs no server. The reveal label follows the
  *              platform, which the browser and the loopback-only server share.
  *
  * Exports:
@@ -23,12 +24,12 @@
  * - hostPlatform():         The browser's platform string
  * - FileActions:            The server-backed actions
  *
- *     - openInEditor():     `POST /api/open`
- *     - reveal():           `POST /api/reveal`
+ *     - openInEditor():     Open a file in the author's editor
+ *     - reveal():           Show a file in the file manager
  *     - copyPath():         The project-relative path to the clipboard
  */
 
-import type { DesignSession } from '../session';
+import type { FileOpener, HostOutcome } from '../host/designer-host';
 
 /** C++ source extensions, as the Explorer's widget entries carry them. */
 const CPP_EXTENSIONS: readonly string[] = ['.cpp', '.cc', '.hpp', '.h'];
@@ -68,15 +69,15 @@ export function hostPlatform(): string {
 
 /** The context menu's server-backed actions on one session. */
 export class FileActions {
-  private readonly session: DesignSession;
+  private readonly opener: FileOpener | undefined;
   private readonly log: (line: string) => void;
 
   /**
-   * @param session The server and token.
-   * @param log     Where a failure is reported (the Output panel).
+   * @param opener The host's file opener; none refuses both server actions.
+   * @param log    Where a failure is reported (the Output panel).
    */
-  constructor(session: DesignSession, log: (line: string) => void) {
-    this.session = session;
+  constructor(opener: FileOpener | undefined, log: (line: string) => void) {
+    this.opener = opener;
     this.log = log;
   }
 
@@ -88,7 +89,7 @@ export class FileActions {
    * @return Whether the server started the editor; a refusal is logged.
    */
   openInEditor(path: string, line?: number): Promise<boolean> {
-    return this.post('/api/open', line === undefined ? { path } : { path, line }, `Open in editor: ${path}`);
+    return this.report(this.opener?.openInEditor(path, line), `Open in editor: ${path}`);
   }
 
   /**
@@ -98,7 +99,7 @@ export class FileActions {
    * @return Whether the server started it; a refusal is logged.
    */
   reveal(path: string): Promise<boolean> {
-    return this.post('/api/reveal', { path }, `Reveal: ${path}`);
+    return this.report(this.opener?.reveal(path), `Reveal: ${path}`);
   }
 
   /**
@@ -118,25 +119,14 @@ export class FileActions {
     }
   }
 
-  // post
-  // A token-carrying JSON POST; a non-2xx answer or a network failure is
-  // logged with the server's own message.
-  //   route — the server route
-  //   body  — the JSON body
-  //   what  — the action, for the log line
-  private async post(route: string, body: unknown, what: string): Promise<boolean> {
-    try {
-      const response = await fetch(`${this.session.origin}${route}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${this.session.token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (response.ok) return true;
-      const answer = (await response.json().catch(() => ({}))) as { readonly message?: unknown };
-      this.log(`${what} — ${typeof answer.message === 'string' ? answer.message : `HTTP ${response.status}`}`);
-    } catch (cause) {
-      this.log(`${what} — ${cause instanceof Error ? cause.message : String(cause)}`);
-    }
+  // report
+  // The host's answer, a refusal logged with its own message.
+  //   pending — the host's request, undefined when it has no opener
+  //   what    — the action, for the log line
+  private async report(pending: Promise<HostOutcome> | undefined, what: string): Promise<boolean> {
+    const outcome = (await pending) ?? { ok: false, message: 'this designer cannot open files on your computer' };
+    if (outcome.ok) return true;
+    this.log(`${what} — ${outcome.message}`);
     return false;
   }
 }

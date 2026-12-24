@@ -8,6 +8,8 @@ mock_provider "github" {
 }
 
 # The mock's random values are not valid account names, so name the accounts.
+mock_provider "archive" {}
+
 override_resource {
   target = google_service_account.deploy["prod"]
   values = {
@@ -30,6 +32,31 @@ override_resource {
   }
 }
 
+override_resource {
+  target = google_service_account.kill_switch
+  values = {
+    id    = "projects/u8g2gl-ops/serviceAccounts/kill-switch@u8g2gl-ops.iam.gserviceaccount.com"
+    name  = "projects/u8g2gl-ops/serviceAccounts/kill-switch@u8g2gl-ops.iam.gserviceaccount.com"
+    email = "kill-switch@u8g2gl-ops.iam.gserviceaccount.com"
+  }
+}
+override_resource {
+  target = google_service_account.kill_switch_trigger
+  values = {
+    id    = "projects/u8g2gl-ops/serviceAccounts/kill-switch-trigger@u8g2gl-ops.iam.gserviceaccount.com"
+    name  = "projects/u8g2gl-ops/serviceAccounts/kill-switch-trigger@u8g2gl-ops.iam.gserviceaccount.com"
+    email = "kill-switch-trigger@u8g2gl-ops.iam.gserviceaccount.com"
+  }
+}
+override_resource {
+  target = google_service_account.kill_switch_build
+  values = {
+    id    = "projects/u8g2gl-ops/serviceAccounts/kill-switch-build@u8g2gl-ops.iam.gserviceaccount.com"
+    name  = "projects/u8g2gl-ops/serviceAccounts/kill-switch-build@u8g2gl-ops.iam.gserviceaccount.com"
+    email = "kill-switch-build@u8g2gl-ops.iam.gserviceaccount.com"
+  }
+}
+
 variables {
   organization_id       = "123456789012"
   billing_account_id    = "ABCDEF-123456-ABCDEF"
@@ -38,6 +65,7 @@ variables {
   github_repository_id  = "111111"
   github_owner_id       = "222222"
   github_reviewer_login = "example-reviewer"
+  owner_alert_email     = "owner@example.invalid"
 }
 
 run "no_suffix" {

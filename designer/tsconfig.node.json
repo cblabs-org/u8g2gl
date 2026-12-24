@@ -36,6 +36,7 @@
     "e2e",
     "test",
     "playwright.production.config.ts",
+    "playwright.static.config.ts",
     "e2e-production"
   ]
 }

@@ -22,6 +22,8 @@ Testing/
 # ─── Node / TypeScript (CLI + designer, PR-02/PR-04, Phase 3) ─────────────
 node_modules/
 dist/
+# The static designer (npm run build:static, H-1 H3).
+designer/dist-static/
 cli/node_modules/
 cli/dist/
 # Staged into the CLI package by cli/scripts/stage-package.mjs (prepack) and

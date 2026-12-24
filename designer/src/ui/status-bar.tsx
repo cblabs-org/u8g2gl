@@ -37,7 +37,7 @@
  * - TargetSwitcher:     The active target, and the switch between targets
  */
 
-import type { WasmStatus } from '../wasm/editor-wasm-controller';
+import { NO_PROJECT_BUILD_CODE, type WasmStatus } from '../wasm/editor-wasm-controller';
 import { useSyncExternalStore } from 'react';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
@@ -47,6 +47,7 @@ import { describeUnsaved } from './save-status';
 import { orientedNote } from '../forms/display-picker-model';
 import { wantsToolchain } from '../toolchain/toolchain-installer';
 import { InstallToolchainButton } from './toolchain-install';
+import { HandOffStatus } from './hand-off-screen';
 import type { DisplayRecord } from '@u8g2gl/core/schema/display-record.js';
 
 /**
@@ -69,6 +70,7 @@ export function describeWasm(status: WasmStatus, placeholders: number, offered =
     case 'stale':
       return `◐ editor Wasm: stale ${status.hash.slice(0, 8)}, rebuilding${shown}`;
     case 'none':
+      if (status.code === NO_PROJECT_BUILD_CODE) return `○ editor Wasm: built-in renderer, C++ widgets are placeholders${shown}`;
       return offered
         ? '○ editor Wasm: no toolchain, project widgets are placeholders'
         : `○ editor Wasm: no toolchain, project widgets are placeholders. Run 'u8g2gl toolchain install'`;
@@ -97,6 +99,7 @@ export function StatusBar({ onShowOutput }: { readonly onShowOutput: () => void 
         {describeWasm(status, frame.placeholders.length, offered)}
       </button>
       <InstallToolchainButton place="status" />
+      <HandOffStatus />
       <span className="status-item problems-count">
         ⛔ {errors} ⚠ {warnings}
       </span>

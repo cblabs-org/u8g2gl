@@ -1,0 +1,83 @@
+# U8G2GL — declarative UI for U8G2 monochrome displays
+# Copyright (c) 2026 Matt McNeill (CB Labs)
+# SPDX-License-Identifier: MIT
+#
+# File: infra/workload/variables.tf
+# Purpose: Everything the root takes as input. Nothing is read from the
+#          bootstrap state (hosting_design.md 11.2 forbids the deploy account
+#          that): the owner copies bootstrap's outputs here (README.md).
+
+variable "environment" {
+  description = "dev or prod. Decides which bootstrap DNS input names the outputs use."
+  type        = string
+  validation {
+    condition     = contains(["dev", "prod"], var.environment)
+    error_message = "environment must be dev or prod."
+  }
+}
+
+variable "project_id" {
+  description = "This environment's workload project ID, with its suffix: bootstrap output project_ids."
+  type        = string
+  validation {
+    # Hosting site IDs are at most 30 characters and get a -designer suffix.
+    condition     = can(regex("^[a-z][a-z0-9-]{4,20}[a-z0-9]$", var.project_id))
+    error_message = "project_id must be 6 to 22 lower-case letters, digits or hyphens, because the Hosting site IDs built from it are limited to 30 characters."
+  }
+}
+
+variable "region" {
+  description = "Region for everything that has one (Q10)."
+  type        = string
+  default     = "europe-west2"
+}
+
+variable "landing_domain" {
+  description = "The landing site's own address: u8g2gl.com in prod, dev.u8g2gl.com in dev."
+  type        = string
+}
+
+variable "landing_redirect_domains" {
+  description = "Further names on the landing site that redirect to landing_domain: www and the .org pair in prod, none in dev (5)."
+  type        = list(string)
+  default     = []
+}
+
+variable "designer_domain" {
+  description = "The designer's address: design.u8g2gl.com in prod, design.dev.u8g2gl.com in dev."
+  type        = string
+}
+
+variable "primary_domain" {
+  description = "Bootstrap's primary Cloud DNS zone, used to place the records Firebase asks for. Must equal the bootstrap value."
+  type        = string
+  default     = "u8g2gl.com"
+}
+
+variable "secondary_domain" {
+  description = "Bootstrap's secondary Cloud DNS zone. Must equal the bootstrap value."
+  type        = string
+  default     = "u8g2gl.org"
+}
+
+variable "alert_email" {
+  description = "Where uptime alerts go. The owner's own address: never committed (README.md says where it lives)."
+  type        = string
+  sensitive   = true
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.alert_email))
+    error_message = "alert_email must be an email address."
+  }
+}
+
+variable "alerts_enabled" {
+  description = "Whether the uptime alert policy is on. Turn it off until DNS points at Hosting and the first site has been deployed, or it fires on the default 404 page."
+  type        = bool
+  default     = true
+}
+
+variable "alert_on_auth_handler" {
+  description = "Whether a failing sign-in handler check raises the alert. Off until H6 configures Identity Platform: until then Hosting has no handler to answer."
+  type        = bool
+  default     = false
+}

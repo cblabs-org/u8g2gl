@@ -363,7 +363,7 @@ export class EditLoop {
     this.frames = frames;
     this.scheduler = new FrameScheduler((time) => this.run(time), frames);
     this.assets = new ProjectAssets(workspace.documents.fileSystem, () => this.scheduler.request());
-    this.injector = new AssetInjector(workspace.session, () => this.scheduler.request(), (line) => workspace.log(line));
+    this.injector = new AssetInjector(workspace.host, () => this.scheduler.request(), (line) => workspace.log(line));
   }
 
   /** @brief Subscribes to everything that changes the frame, and runs once. */

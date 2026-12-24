@@ -408,7 +408,7 @@ function FromProp({
 function WidgetCppNote({ controller }: { readonly controller: PanelController }): React.JSX.Element | null {
   const workspace = useWorkspace();
   const note = useObservable(controller.widgetNote);
-  const [actions] = useState(() => new FileActions(workspace.session, (line) => workspace.log(line)));
+  const [actions] = useState(() => new FileActions(workspace.host.files, (line) => workspace.log(line)));
   if (note === undefined || note.cpp.length === 0) return null;
   return (
     <section className="panel-section widget-cpp" data-section="widget-cpp">
@@ -423,9 +423,11 @@ function WidgetCppNote({ controller }: { readonly controller: PanelController })
           <button type="button" className="action" onClick={() => workspace.openFile({ path })}>
             View source
           </button>
-          <button type="button" className="action" onClick={() => void actions.openInEditor(path)}>
-            Open in editor
-          </button>
+          {workspace.host.capabilities.openInEditor && (
+            <button type="button" className="action" onClick={() => void actions.openInEditor(path)}>
+              Open in editor
+            </button>
+          )}
         </div>
       ))}
     </section>

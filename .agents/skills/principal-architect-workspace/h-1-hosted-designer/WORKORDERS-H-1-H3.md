@@ -108,3 +108,171 @@ and ask whether they're happy with the changes before committing.
 Append the template's Completion Report here when done: status, changes, decisions (the shape of
 `DesignerHost` especially), dead ends, out-of-scope findings (for example, any core module that
 assumes a server), blockers.
+
+## Status
+
+**Complete; the owner approved pushing (PR #136).** Branch `u8g2gl-h1/h3-static-designer`.
+It was rebased twice, after #129 to #131 and after #132 and #133, and was then pushed. After
+that, `origin/main` @ 11a4336f (W-1's arc, CLI 0.47.0, runtime 0.29.0) was **merged** into it,
+so the pushed history stands. Every suite passes locally on that merge, run one at a time. The
+framework Wasm was rebuilt for runtime 0.29 (the arc) before the size was measured.
+
+## The shape of `DesignerHost` (`designer/src/host/designer-host.ts`)
+
+```ts
+interface DesignerHost extends HostServices {
+  readonly capabilities: HostCapabilities;   // derived from which services exist (capabilitiesOf)
+  readonly frameworkWasm: WasmLocation;      // ./framework-wasm/u8g2gl_editor.{js,wasm}, both hosts
+  builtinFont(name: string): Promise<BuiltinFontAnswer>;   // {ok,bytes} | {ok:false, kind:'refused'|'unreachable', reason}
+}
+interface HostServices {                     // each one is undefined on a host that lacks it
+  readonly builds: BuildService | undefined;            // submit(job, params?), record(id), editorWasm(id)
+  readonly testRunReports: TestRunReports | undefined;  // save(report)
+  readonly toolchain: ToolchainService | undefined;     // status({since?}), install()
+  readonly files: FileOpener | undefined;               // openInEditor(path, line?), reveal(path)
+  readonly removeSampleSet: SampleSetRemover | undefined;
+  readonly connection: HostConnection | undefined;      // get(), onChange()
+}
+HostCapabilities = { projectWasm, testRun, toolchain, openInEditor, reveal, removeSampleSet }
+```
+
+- **`ServedHost(session, fs?)`** (`served-host.ts`) is the only module that names `/api/`. Every
+  request was moved there unchanged: the same routes, headers, bodies and error sentences. It has
+  every capability.
+- **`StaticHost(fs: InMemoryProjectFileSystem)`** (`static-host.ts`) has no builds, reports,
+  toolchain, file opener or connection. It removes a sample set in memory, checking the version
+  first, and reads fonts from `./fonts/builtin/<name>.bin`. Names are checked before any request.
+- The project's files stay on `ProjectFileSystem`. The host is everything else the designer asks
+  of whatever serves it, which is the seam H4 plugs into. `Workspace(fs, host)` replaces
+  `Workspace(fs, session)`. Each controller takes only the slice it uses, as a
+  `Pick<DesignerHost, …>` or one service.
+- A capability is never a separate flag: `capabilitiesOf` derives it from whether the service
+  exists, so a host cannot claim a capability it does not implement.
+
+## Changes
+
+- **The seam.** `src/host/` contains `designer-host.ts`, `served-host.ts` and `static-host.ts`.
+  The served start in `main.tsx` is `openServed()`, which behaves as before. The asset injector,
+  the editor Wasm controller, the test-run controller, the toolchain installer, file actions,
+  project documents and the workspace all go through the host.
+- **The static start.** `src/static/static-start.ts` is the one place H4 builds on.
+  `openStaticProject(href)` reads `?sample=<id>`. Without one it opens the first indexed sample,
+  and falls back to the empty project. An unknown id is a sentence on `#root.fatal`. The compile-time
+  flag `__U8G2GL_STATIC__` removes the other mode's start-up from each build.
+- **The build.** `npm run build:static` runs both type-checks, then `vite build --mode static`,
+  and writes `designer/dist-static/`.
+  - The Vite plugin `scripts/static-assets.ts` writes every built-in font and the samples. It
+    decodes the fonts with the server's own parser (`parseU8g2Fonts`, from the CLI build), so the
+    bytes are the server's bytes.
+  - There are **2039 fonts, 13,983,461 bytes uncompressed** (about 9.97 MB if each were stored
+    Brotli-compressed). Each font is fetched only when a project uses it.
+- **Bundled samples.** `smoke`, `settings` and `departures` come from
+  `test/scenarios/<id>/project/`, plus `empty` (from `initFiles('my_project')`). `hybrid` is left
+  out, because it has C++ widgets. The plugin refuses a sample containing C++, so one cannot be
+  bundled by accident.
+- **What is hidden.**
+  - The Explorer menu drops Open in editor and Reveal; on `u8g2gl.xml` only Copy path remains.
+  - The property panel hides Open in editor.
+  - The toolchain status and Install toolchain do not appear.
+  - The session banner does not appear, because there is no connection.
+  - The Wasm status reads "built-in renderer, C++ widgets are placeholders".
+- **The hand-off** (`src/ui/hand-off.ts` holds the wording, `hand-off-screen.tsx` the component).
+  It is one dialog with two reasons.
+  - **cpp-widgets** opens by itself when a project has C++ widget source. After it is closed, a
+    status-bar button reopens it.
+  - **run**: "▶ Run…" sits where Run's controls are, and opens it.
+  - The dialog shows the §4 text, the `npx u8g2gl design` command with Copy, "Download project"
+    (disabled; its tooltip says downloading comes with the demo) and "Continue in the browser".
+    Escape closes it.
+- **Tests.**
+  - `test/unit/designer-host.test.ts` has 8 tests: capabilities, fonts, sample-set removal, the
+    Wasm controller with no builds, Run's availability, `projectNeedsLocalBuild`, the hand-off
+    text and `chosenSample`.
+  - `e2e/static/` holds the static suite, in its own config (`playwright.static.config.ts`, port
+    5440):
+    - `static-designer.static.ts`: each sample opens, takes an edit and redraws; the absent
+      capabilities are absent; the C++ hand-off, with a screenshot; a built-in font is drawn from
+      its file; the `settings` sample's `<u8g2gl_arc>` (runtime 0.29) is drawn and redraws on a
+      sweep edit; an unknown sample shows a sentence; a test that opens the XML editor, every view
+      and the hand-off.
+    - In every test, `beforeEach`/`afterEach` fail on any request off the page origin.
+    - `bundle-size.static.ts` runs in Chromium only.
+  - The served unit tests changed only to construct `ServedHost`.
+- **The CI job** `designer-static` (`.github/workflows/ci.yml`, and nothing else in that file):
+  1. `check-host-seam.mjs --self-test`, then the check itself;
+  2. the CLI, the managed Emscripten and the framework Wasm, as in `designer-e2e`;
+  3. `build:static`, then a grep that the build has no test hooks and no `/api/`;
+  4. the three browsers, then `npm run test:static`;
+  5. upload of the results.
+- **Version.** CLI **0.47.1**, with its ChangeLog line in the `cli v0.47.xx` entry. While this
+  was in flight, main took 0.46.4 (#129), 0.46.5 (#132) and 0.47.0 (W-1's arc), so each update
+  moved this PR to the next PATCH. There is no generator change.
+
+## Size (Brotli q11 / gzip 9, from the dist-static bytes)
+
+| | Files | Raw | Brotli | gzip |
+|---|---|---|---|---|
+| First visit (default sample, Monaco included) | 11 | 6,853,173 | **1,202,350** | 1,512,676 |
+| Repeat visit (non-hashed files only) | 6 | 206,099 | **62,299** | 77,553 |
+
+- The first visit is **about 1.2 MB Brotli (1.5 MB gzip), against the 3 MB guess**, so about
+  40% of it.
+- The repeat visit is an upper bound: it counts the page, the framework Wasm, the sample index,
+  the sample and its font, as if none were revalidated with a 304.
+- The biggest files are `monaco-runtime` JS (648 KB Brotli) and the designer's `index` JS
+  (385 KB). Neither is new: they are the served designer's own.
+- Fetched later and not counted: the font-preview chunk (235 KB Brotli, when the Fonts view
+  opens), the editor worker (73 KB) and any other fonts.
+- **The limit is 1,250,000 B Brotli on the first visit** (`FIRST_VISIT_LIMIT_BYTES`).
+
+## Decisions
+
+- **Run is a hand-off trigger, not hidden.** The WO asks for a hand-off on Run, so "▶ Run…"
+  stays on screen and opens it. Open, Reveal and the toolchain are hidden.
+- **Sample-set removal stays in the static designer**, in memory. That keeps the Sample data
+  view whole, which follows the UI-complete principle.
+- **The static Wasm status is `none`, with code `no-project-build`.** The framework module still
+  draws every built-in, and Run's verdict maps that code to "unavailable" with a sentence.
+- **The static suite uses the `*.static.ts` suffix**, so the served e2e config cannot pick it up.
+  The served suites are untouched.
+- **`hybrid` is only a test fixture.** The C++ hand-off test serves it with `page.route`.
+
+## Dead ends
+
+- Screenshots written straight into `test-results/static` were wiped by the next run, so they now
+  go through `test.info().outputPath` and an attachment.
+- Extensionless imports in the Vite plugin triggered a native-config warning; they now use `.js`.
+
+## Out-of-scope findings
+
+1. **The framework editor Wasm does not load under hosting_design §11.1's CSP.** The Emscripten
+   loader is evaluated with `new Function` (`src/wasm/editor-module.ts`), which needs
+   `'unsafe-eval'`, not just `'wasm-unsafe-eval'`.
+   - I checked this with a scratch script (not committed): the static build served with §11.1's
+     CSP header in Chromium.
+   - The canvas stayed stale, and no frame was drawn.
+   - Without the header, it draws. H4 or H5 needs a fix before the CSP is turned on, such as
+     loading the loader as a module script.
+2. **`ConnectionState` is imported from `ServedProjectFileSystem`** (cli core) for the
+   `HostConnection` type. It is only a type, but a hosted file system would want it in a neutral
+   module.
+3. **Files edited outside the strict boundary, both small:** the root `.gitignore` gained
+   `designer/dist-static/`, and `designer/tsconfig.node.json` includes the static Playwright
+   config.
+4. **Existing e2e suites start `u8g2gl design` on port 0** (ephemeral) outside 5440–5449. That is
+   unchanged; only the static suite (5440) is new.
+
+## Blockers
+
+None. The owner still has to review: the hand-off screenshot, the sizes and the limit.
+
+## Test results (local, run one at a time, on the merge with 11a4336f)
+
+- `npm run test:unit`: 523 passed.
+- `npm run test:static`: 22 passed, 2 skipped (the size test runs in Chromium only), across
+  Chromium, Firefox and WebKit.
+- `npm run test:scenarios`: 4 passed.
+- `npm run test:e2e`: 259 passed, on each base.
+- `npm run test:e2e:production`: 3 passed, and the production build has no test hooks.
+- `check-host-seam` passes, normal and self-test; so do `check-source-headers` and
+  `check-home-paths`.

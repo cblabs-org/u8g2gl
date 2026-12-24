@@ -17,9 +17,9 @@ Nothing here has been applied: it is written and tested offline.
 | `google_dns_managed_zone.zone`, `google_dns_record_set.record` (`dns.tf`) | A public zone per domain in ops, DNSSEC on, with every record the design names |
 | `github_repository_environment.production`, `.dev` (`github.tf`) | The environments, §13.5 and Q6 |
 
-**Not here yet:** budgets, Pub/Sub topics, the kill-switch function and the backup bucket
-(§13.1) are H1b's, and the resources the workload layer owns are H2's. `projects.tf`,
-`state.tf` and `identity.tf` carry marked places for them.
+Cost control (budgets, the topic, usage alerts and the kill-switch function) is
+[described below](#cost-control-h1b). **Not here yet:** the backup bucket (§13.1, `state.tf`
+marks its place) and the resources the workload layer owns, which are H2's.
 
 ### Who can become which account
 
@@ -80,6 +80,147 @@ The **drift identity** holds `roles/viewer` and `roles/iam.securityReviewer` on 
 (Viewer cannot read IAM policies, which a plan must) and `roles/storage.objectViewer` on
 the state bucket. It reads state without writing it, so the drift job runs
 `terraform plan -detailed-exitcode -lock=false`.
+
+## Cost control (H1b)
+
+The ladder of `docs/hosting_design.md` §14, written offline. Files: `variables_cost.tf` (every
+figure is a variable), `cost_control.tf` (budgets, topic, channels, usage alerts) and
+`kill_switch.tf` (the function and its accounts). The function's code is
+`services/kill-switch/`. The drill that proves it is `docs/hosting/kill-switch-drill.md`.
+
+| Resource | What |
+|---|---|
+| `google_billing_budget.workload["prod"/"dev"]` | One budget per workload project, filtered to that project: **$50** and **$10** (Q4). Rules at 50%, 90%, 100% (emails) and 120% and 200% (the function's steps). Each publishes every update to the topic, and emails the owner |
+| `google_pubsub_topic.kill_switch` | The one topic, in ops |
+| `google_monitoring_notification_channel.owner_email` | Email to `owner_alert_email`, which has **no default** and is never committed |
+| `google_monitoring_notification_channel.kill_switch_topic` | A Pub/Sub channel to the topic; only Monitoring's service agent may publish to the topic |
+| `google_monitoring_alert_policy.usage["env/kind"]` | Hosting bytes sent, Storage bytes and Cloud Run function requests, per environment, each to the topic and to the owner |
+| `google_monitoring_monitored_project.workload` | Puts the workload projects in **ops's** metrics scope, so the policies can live in ops |
+| `google_cloudfunctions2_function.kill_switch` | The function: Node 22, built from `services/kill-switch/`, **one instance at most**, internal ingress, triggered by the topic |
+
+**Why the alert policies are in ops.** The deploy accounts hold `roles/monitoring.editor` on
+their own workload projects (they must, for H2's uptime checks), so a policy there could be
+deleted by a compromised pipeline, silently removing step 2's usage path (§11.2). In ops it is
+out of their reach. The same goes for the budgets, topic, function and accounts: the deploy
+accounts hold **no role on ops**, which `tests/kill_switch.tftest.hcl` asserts.
+
+### The function's identity
+
+Three service accounts in ops. Only the first does anything:
+
+| Account | Holds | Why |
+|---|---|---|
+| `kill-switch` (the function runs as it) | On **each workload project**: the custom role `u8g2glKillSwitchHosting` (`firebasehosting.releases.create`, `firebasehosting.releases.list`, `firebasehosting.sites.get`, `resourcemanager.projects.get`) and the predefined `roles/billing.projectManager`. **Nothing on ops, and nothing on the topic** | Publish a `SITE_DISABLE` release and read the newest release (so a repeat is a no-op); read the project's billing info and unlink it (`resourcemanager.projects.deleteBillingAssignment`). It needs no read on the topic: Eventarc delivers the message to it |
+| `kill-switch-trigger` | `roles/eventarc.eventReceiver` on ops; `roles/run.invoker` on the function | A Cloud Run function cannot be triggered by Pub/Sub without an account that may invoke it |
+| `kill-switch-build` | `roles/cloudbuild.builds.builder` on ops | Cloud Build builds the function (`npm install`, `tsc`) as this account, so it need not use a default account that holds broad roles |
+
+**The custom role** exists because the only predefined role with `firebasehosting.releases.create`
+is `roles/firebasehosting.admin`, which also creates and deletes sites. **Its permission names
+are the least-verified thing in this root:** Google's IAM reference lists only
+`firebasehosting.sites.*`; the `releases` names come from the REST reference and are not in
+that table. A wrong name is refused loudly at `apply`, not silently; if it is, fix the name
+in `kill_switch.tf` (`kill_switch_hosting_permissions`). `roles/billing.projectManager` also
+carries the permission to *re-link* billing; no predefined role is narrower, and a custom role
+holding `deleteBillingAssignment` alone would be a second thing to verify.
+
+### Where each step's data comes from
+
+| Step | Fires on | The function sees |
+|---|---|---|
+| 1 | Budget at 50, 90, 100% | Emails only (no action) |
+| 2 | Budget at 120%, **or** an open usage-alert incident | A budget message `{budgetDisplayName, costAmount, budgetAmount}`, or a Monitoring incident whose policy label `u8g2gl_project` names the project |
+| 3 | Budget at 200% | The same budget message; it disables the site first, then unlinks billing |
+
+A budget message names no project, only the budget's display name, so the function maps
+budget to project from its configuration (`KILL_SWITCH_CONFIG`, written by Terraform from these
+same names). The cost ratio is `costAmount / budgetAmount`, so any message past 120% acts, not
+just the one that crossed it. The function acts only on projects in that configuration; it
+rejects the ops project even if someone put it there.
+
+### Does Firebase Hosting's traffic metric reach Cloud Monitoring?
+
+**Yes, and the metric is GA, but how fast is not documented, and that is the open point.**
+Google's metrics list for `firebasehosting.googleapis.com` has `network/sent_bytes_count`
+(DELTA, bytes, resource `firebase_domain`, launch stage GA), with **no** "sampled every ...
+visible after ..." note. Its siblings that do carry one are slow: `network/monthly_sent`
+is "sampled every 28800 seconds" and "not visible for up to 4200 seconds", i.e. up to about
+9 hours late, no better than the budget. Source:
+<https://docs.cloud.google.com/monitoring/api/metrics_gcp_d_h> (section `firebasehosting`).
+
+What was done: the Hosting usage alert **is** built, on `sent_bytes_count`, summed over an
+hour. It is harmless if slow (it then fires no sooner than the budget would). It cannot be
+measured offline, so the drill's step 6 and the first real week tell. If it proves no
+faster than the budget, set `enable_hosting_usage_alert = false`: step 2 for Hosting is then
+budget-driven only, which §14 already allows, and §14's **[verify]** can be closed with the
+measured delay. Until measured, treat the budget as Hosting's only trusted trigger and the
+alert as a bonus. The Storage metric (`storage/total_bytes`) is sampled about daily, and the
+function-request metric is Cloud Run's (typically a few minutes); neither is a fast trigger
+for a flood, only for a build-up.
+
+### Native spend caps are NOT in Terraform, so one owner step remains
+
+§14 says the events function now, and the compile service later, carry a native spend cap. A
+spend cap is a **budget with a `spendCap` field** (Cloud Billing Budget API), limited to one
+project and one service, with exactly three rules (50, 80, 100%) and no Pub/Sub. The
+`google_billing_budget` resource in the Google provider (6.50.0, pinned) has **no field for it**,
+so it cannot be written here without a local script, which §13.4 rules out. What *is* set in
+Terraform is the maximum instance count (`kill_switch_max_instances`, default 1). The owner
+adds the cap once, in the console, per Google's page
+<https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps>:
+**project `u8g2gl-ops`, service Cloud Run functions, a generous amount** (a few dollars: **a
+cap this function reaches would pause the kill switch itself**, so set it far above any
+plausible use of a function that runs a few times a month). When the provider gains the
+field, move it into this root.
+
+### Inputs
+
+| Variable | Default | |
+|---|---|---|
+| `owner_alert_email` | none | Required. In `owner.auto.tfvars`, never committed |
+| `monthly_budget_usd` | prod 50, dev 10 | Q4 |
+| `budget_alert_thresholds`, `step_two_ratio`, `step_three_ratio` | 50/90/100%, 1.2, 2.0 | Q4 |
+| `budget_currency` | `USD` | Must match the billing account's currency |
+| `usage_thresholds` | prod 25 GiB/h Hosting, 100 GiB Storage, 100k requests/h; dev 5 GiB, 10 GiB, 10k | **Starting figures, not decided**: Q4 fixes only the budgets. Tune after a month of data |
+| `enable_hosting_usage_alert` | `true` | See above |
+| `kill_switch_dry_run` | prod `false`, dev `true` | Dev is dry-run until the owner turns it off (the drill). Prod live from the first apply |
+| `designer_site_ids` | `<project>-designer` | H2 creates the sites; its IDs must match |
+| `kill_switch_max_instances` | 1 | |
+
+### Run the drill on dev before prod's first deploy
+
+Prod's kill switch is **live** by default (`kill_switch_dry_run`: prod `false`, dev `true`), by the
+owner's decision. Run `docs/hosting/kill-switch-drill.md` on dev **before prod's first
+deploy**, so the function is proven before it can act on real money.
+
+### First apply of cost control
+
+On an existing bootstrap, `terraform apply` adds all of this. Three things to know:
+
+1. **Budgets need a quota project.** The Budgets API rejects a call without one when you run
+   as a user. Before `apply`: `export GOOGLE_BILLING_PROJECT=<the ops project ID>` and
+   `export USER_PROJECT_OVERRIDE=true`. The ops project's `billingbudgets` API is enabled by
+   this same root, so on a **brand-new** bootstrap run
+   `terraform apply -target=google_project_service.ops` first, then the full `apply`.
+2. **Monitoring's service agent** (`service-<ops project number>@gcp-sa-monitoring-notification`)
+   may not exist until the first Pub/Sub channel is made, and Terraform grants it
+   `pubsub.publisher` on the topic. If the first apply refuses that grant, apply again.
+   **[verify]**
+3. **Billing publishes to the topic as Cloud Billing itself.** Google's documentation says the
+   budget's creator needs rights on the topic and Billing needs no grant. If budget messages
+   never arrive in the drill, this is the first suspect. **[verify]**
+
+### After a step fires
+
+You will have an email (steps 1 and 2: the budget or usage alert) and a log line.
+
+| What happened | How to see it | What to check | How to undo |
+|---|---|---|---|
+| **Step 2**: the designer site is disabled | `gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="kill-switch"' --project OPS --freshness=1d`: an `ACTED` line, `step: disable-site`, with the reason. The site returns 404; the landing page is up | **Why** the spend rose: Billing, Reports, by service, for that project, and Hosting's usage page. Do not restore while the traffic is still arriving: the next message disables it again | Publish the previous release back: `docs/hosting/kill-switch-drill.md`, "Restore the site", or run the dev or release deploy workflow (H5) |
+| **Step 3**: the project's billing is unlinked | `ACTED`, `step: unlink-billing`; `gcloud billing projects describe PROJECT` shows `billingEnabled: false`. Everything in that project has stopped; ops, backups and the other environment have not | The cause, as above. **Act within the hours Google allows before resources may be deleted [verify the timing, §14]** | `gcloud billing projects link PROJECT --billing-account ACCOUNT`; services resume in minutes; then restore the site as above and run `terraform plan` (it must be clean) |
+| The function itself failed | An `ERROR` `step failed` line, with the HTTP status. Pub/Sub redelivers, so a transient fault clears itself | If it repeats, the function's roles or the API enablement (ops needs `firebasehosting` and `cloudbilling` enabled) | Fix and let the redelivery land, or publish the message again by hand (it is idempotent) |
+
+A budget's spend resets at the start of the month, but nothing re-enables a disabled site or an
+unlinked project for you. That is deliberate.
 
 ## Owner steps
 
@@ -155,7 +296,7 @@ terraform apply
 ```
 
 Run it after: a Workspace verification value arrives (step 8), H2 supplies Firebase's
-addresses (step 11), H1b lands, or `deploy_grantable_roles` is amended. The
+addresses (step 11), cost control lands (its first-apply notes are above), or `deploy_grantable_roles` is amended. The
 `terraform output` command prints `name_servers`, `ds_records`, `project_ids`,
 `state_bucket`, `workload_identity_provider` and the service account emails the workflows
 need.
@@ -201,6 +342,6 @@ terraform test                     # mock providers
 | The Workload Identity pool and GitHub provider | `google_iam_workload_identity_pool[_provider].github` |
 | A deploy account per workload project | `google_service_account.deploy` and `google_project_iam_member.deploy*` |
 | Cloud DNS zones and records for both domains | `google_dns_managed_zone.zone`, `google_dns_record_set.record` |
-| Budgets, Pub/Sub topics, kill-switch functions | **H1b** (placeholder in `projects.tf` and `identity.tf`) |
-| The backup bucket | **H1b** (placeholder in `state.tf`) |
+| Budgets, Pub/Sub topics, kill-switch functions | **H1b**: `cost_control.tf`, `kill_switch.tf`, `services/kill-switch/` |
+| The backup bucket | **Not built**: H1b's work order does not include it (placeholder in `state.tf`) |
 | GitHub settings: the `production` environment, its reviewer, release-tag-only deploys | `github_repository_environment.production` and `github_repository_environment_deployment_policy.production_tags` |

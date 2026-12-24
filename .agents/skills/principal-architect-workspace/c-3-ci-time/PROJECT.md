@@ -1,0 +1,34 @@
+# C-3: CI time (selective heavy jobs, sharded e2e)
+
+**Parent:** none; raised by the owner while #132 was in CI. **Base:** `main` @ `11a4336f`.
+**Worktree:** `../U8G2GL-c3`. **Branch:** `u8g2gl-c3/wo1-selective-ci`. One work order (WO1),
+one PR to main, merge commit. CI only: no runtime or CLI file changes, so no version bump.
+
+## Owner approval
+
+The owner asked, 2026-12-24:
+
+> "One of the CI tests (e2e one) takes about 40 mins now.  Yet it triggers when we update docs.
+> Should we be thinking about running that more selectively? and of ao, how do we beat do that?"
+
+The PA proposed skipping the heavy jobs on docs-only changes, fail-safe, and splitting the e2e
+job. The owner answered:
+
+> "Yes, plan it with both parts"
+
+The PA measured #132's run (Chromium 255 tests, 17.3 min; Firefox and WebKit 2 tests each), so
+the split became 4 Chromium shards, and put the plan (`PLAN-C-3.md`) to the owner, including a
+throwaway draft PR on cblabs-org/u8g2gl to prove the docs-only skip, closed unmerged. The owner
+answered:
+
+> "approved as plans"
+
+All given 2026-12-24.
+
+## Status log
+
+| Date | Entry |
+|---|---|
+| 2026-12-24 | Owner approved C-3 as planned (above), test PR included. WO1 issued. |
+| 2026-12-24 | WO1 done: `604b904b` (ci.yml `changes` job, gates, 4 e2e shards + `designer-e2e` summary; `scripts/ci-changes.mjs` and its test; docs/testing.md). Shard counts 72 / 63 / 63 / 65 = 263 (the suite now has 263, not 259), each test once (diffed against the unsharded `--list`); cross-browser tests in shard 4. Checks: ci-changes tests 18/18, `ci-changes --base origin/main` → true, check-home-paths (+self-test), check-source-headers (+tests), check-tutorial-anchors (+tests), workflow parsed with js-yaml. Not checked: a real Actions run. |
+| 2026-12-24 | PA verified WO1 (ci-changes 18/18, decisions spot-checked, home paths and headers clean, shard lists cover all 263 tests once). PA fix: job gates use `${{ !cancelled() && … }}` instead of `always()`, so a cancelled run stops the heavy jobs; a bare `!` would be a YAML tag, hence the expression wrapper. The suite is 263 tests now, not the plan's 259. |

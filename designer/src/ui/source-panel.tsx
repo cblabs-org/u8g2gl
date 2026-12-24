@@ -10,8 +10,8 @@
  *          The designer does not edit C++ (ui_spec §14): the tab says
  *          read-only in its title and refuses keystrokes, and "Open in editor"
  *          is where editing happens.
- * Description: The text is read through the project file system, which is the
- *              server's existing `GET /api/file`, and read again whenever the
+ * Description: The text is read through the project file system (the design
+ *              server's file route, or the static designer's memory), and read again whenever the
  *              file changes on disk, so the tab never shows stale code. The
  *              model is the tab's own — not a project document, so nothing
  *              here can be saved — with C++ highlighting for C++ files. A later
@@ -75,7 +75,11 @@ export function SourcePanel(props: IDockviewPanelProps<SourcePanelParams>): Reac
       model,
       theme: THEME,
       readOnly: true,
-      readOnlyMessage: { value: 'The designer does not edit C++. Use Open in editor from the Explorer.' },
+      readOnlyMessage: {
+        value: workspace.host.capabilities.openInEditor
+          ? 'The designer does not edit C++. Use Open in editor from the Explorer.'
+          : 'The designer does not edit C++.',
+      },
       automaticLayout: true,
       minimap: { enabled: false },
       fontSize: 13,
@@ -97,7 +101,7 @@ export function SourcePanel(props: IDockviewPanelProps<SourcePanelParams>): Reac
       else reveal(request);
     });
 
-    // --- Step 3: The text, through GET /api/file, now and on every change on disk ---
+    // --- Step 3: The text, through the project file system, now and on every change on disk ---
     let disposed = false;
     const load = async (): Promise<void> => {
       const result = await fs.read(path);

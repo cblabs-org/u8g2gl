@@ -80,8 +80,9 @@
  *     - onDidChangeOnDisk():  Subscribe to files changing on disk
  */
 
-import type { ServedProjectFileSystem } from '@u8g2gl/core/project-fs/served-project-file-system.js';
+import type { ProjectFileSystem } from '@u8g2gl/core/project-fs/project-file-system.js';
 import type * as monaco from 'monaco-editor/editor/editor.api';
+import type { SampleSetRemover } from '../host/designer-host';
 import { loadedMonaco } from '../monaco/monaco';
 import { classifyProjectFile, projectStaticChildNames } from '../project/project-model';
 import { Observable } from '../state/observable';
@@ -101,11 +102,11 @@ export interface DiskText {
 export type SaveOutcome = 'saved' | 'unchanged' | 'conflict' | 'failed';
 
 /**
- * Deletes a project file on the server at the version last read: the design
- * server's `DELETE /api/file`, which takes sample sets only. The served file
- * system has no removal, so the documents are handed this.
+ * Deletes a project file at the version last read: the host's sample-set
+ * removal (designer-host.ts). The project file system has no removal, so the
+ * documents are handed this.
  */
-export type FileRemover = (path: string, version: string) => Promise<{ readonly ok: boolean; readonly message?: string }>;
+export type FileRemover = SampleSetRemover;
 
 /** An open document: its model and the undo position it was last saved at. */
 interface OpenDocument {
@@ -128,7 +129,7 @@ export class ProjectDocuments {
    */
   readonly notSaved = new Observable<ReadonlySet<string>>(new Set());
 
-  private readonly fs: ServedProjectFileSystem;
+  private readonly fs: ProjectFileSystem;
   private readonly log: (line: string) => void;
   private readonly remover: FileRemover | undefined;
   private readonly disk = new Map<string, DiskText>();
@@ -142,14 +143,14 @@ export class ProjectDocuments {
    * @param log Where saves and reloads are reported (the Output panel).
    * @param remover How a sample set is deleted; none means `remove()` fails.
    */
-  constructor(fs: ServedProjectFileSystem, log: (line: string) => void = () => undefined, remover?: FileRemover) {
+  constructor(fs: ProjectFileSystem, log: (line: string) => void = () => undefined, remover?: FileRemover) {
     this.fs = fs;
     this.log = log;
     this.remover = remover;
   }
 
   /** The file system the documents are read from and saved to. */
-  get fileSystem(): ServedProjectFileSystem {
+  get fileSystem(): ProjectFileSystem {
     return this.fs;
   }
 

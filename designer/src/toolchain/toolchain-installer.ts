@@ -11,15 +11,18 @@
  *          nothing is requested of the server until the author has read the
  *          size, the source and the destination in the designer's own
  *          confirmation and pressed Install.
- * Description: The design server does the install (`POST /api/toolchain/install`,
- *              with the CLI's own installer); this controller asks it what an
- *              install would be (`POST /api/toolchain`), holds the confirmation
+ * Description: The design server does the install, with the CLI's own
+ *              installer, through the host's toolchain service; this
+ *              controller asks it what an install would be, holds the confirmation
  *              open, starts the install with `{ confirmed: true }`, and polls,
  *              writing each new progress line to Output. On success it asks
  *              for the editor Wasm to be rebuilt, which is what makes Run
  *              available; on failure Output has the reason and the offer
  *              stands again. Cancel only closes the confirmation: it sends
  *              nothing.
+ *
+ *              A host with no toolchain service (the static designer) offers
+ *              nothing: the phase goes straight to `none`.
  *
  *              The phases:
  *              - `unknown`     not asked yet, or the server could not say
@@ -31,7 +34,6 @@
  *                              not change
  *
  * Exports:
- * - TOOLCHAIN_ROUTE, TOOLCHAIN_INSTALL_ROUTE: The server's routes
  * - ToolchainOffer:      What an install would be, as the server describes it
  * - InstallerPhase:      Where the offer stands
  * - wantsToolchain():    Whether the editor Wasm lacks only a toolchain
@@ -44,15 +46,9 @@
  *     - install():        Start the install and follow it to the end
  */
 
-import type { DesignSession } from '../session';
+import type { ToolchainService } from '../host/designer-host';
 import { Observable } from '../state/observable';
 import type { WasmStatus } from '../wasm/editor-wasm-controller';
-
-/** What an install would be and whether to offer it. */
-export const TOOLCHAIN_ROUTE = '/api/toolchain';
-
-/** Starts the install; refused unless the body says it was confirmed. */
-export const TOOLCHAIN_INSTALL_ROUTE = '/api/toolchain/install';
 
 /** How often a running install is polled. */
 const POLL_MS = 500;
@@ -100,19 +96,19 @@ export class ToolchainInstaller {
   /** What an install would be, once the server has said. */
   readonly offer = new Observable<ToolchainOffer | undefined>(undefined);
 
-  private readonly session: DesignSession;
+  private readonly service: ToolchainService | undefined;
   private readonly log: (line: string) => void;
   private readonly onInstalled: () => void;
   private readonly showOutput: () => void;
 
   /**
-   * @param session     The server and its token.
+   * @param service     The host's toolchain service; none means nothing is ever offered.
    * @param log         Output: each progress line, and the outcome.
    * @param onInstalled Called once an install succeeds: rebuild the editor Wasm.
    * @param showOutput  Brings Output to the front when an install starts.
    */
-  constructor(session: DesignSession, log: (line: string) => void, onInstalled: () => void, showOutput: () => void) {
-    this.session = session;
+  constructor(service: ToolchainService | undefined, log: (line: string) => void, onInstalled: () => void, showOutput: () => void) {
+    this.service = service;
     this.log = log;
     this.onInstalled = onInstalled;
     this.showOutput = showOutput;
@@ -123,8 +119,12 @@ export class ToolchainInstaller {
    *        Leaves an open confirmation or a running install alone.
    */
   async refresh(): Promise<void> {
+    if (this.service === undefined) {
+      this.phase.set('none');
+      return;
+    }
     try {
-      const status = await this.post<StatusBody>(TOOLCHAIN_ROUTE, {});
+      const status = (await this.service.status({})) as StatusBody;
       this.offer.set(offerOf(status));
       const phase = this.phase.get();
       if (phase !== 'confirming' && phase !== 'installing') {
@@ -164,7 +164,8 @@ export class ToolchainInstaller {
 
     // --- Step 2: Start it; a refusal is reported and the offer stands ---
     try {
-      await this.post(TOOLCHAIN_INSTALL_ROUTE, { confirmed: true });
+      if (this.service === undefined) throw new Error('this designer cannot install a toolchain');
+      await this.service.install();
     } catch (error) {
       this.log(`toolchain: the install did not start: ${describe(error)}`);
       this.phase.set('offer');
@@ -185,7 +186,8 @@ export class ToolchainInstaller {
     for (;;) {
       let status: StatusBody;
       try {
-        status = await this.post<StatusBody>(TOOLCHAIN_ROUTE, { since: seen });
+        if (this.service === undefined) throw new Error('this designer cannot install a toolchain');
+        status = (await this.service.status({ since: seen })) as StatusBody;
       } catch (error) {
         this.log(`toolchain: lost track of the install: ${describe(error)}`);
         this.phase.set('unknown');
@@ -206,21 +208,6 @@ export class ToolchainInstaller {
       }
       await new Promise((resolve) => setTimeout(resolve, POLL_MS));
     }
-  }
-
-  // post
-  // An authorised JSON POST to the design server.
-  private async post<T>(path: string, body: unknown): Promise<T> {
-    const response = await fetch(`${this.session.origin}${path}`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${this.session.token}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const answer = (await response.json()) as T & { readonly message?: string };
-    if (!response.ok) {
-      throw new Error(answer.message ?? `the design server answered ${response.status} to ${path}`);
-    }
-    return answer;
   }
 }
 

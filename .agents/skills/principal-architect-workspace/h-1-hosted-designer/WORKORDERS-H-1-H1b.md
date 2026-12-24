@@ -113,5 +113,31 @@ drill and tells you whether to commit.
 
 # Completion Report
 
-Append the template's Completion Report here when done: status, changes, decisions (the custom
-role, if any; the Cloud Monitoring answer), dead ends, out-of-scope findings, blockers.
+**Status:** Built and verified offline; owner approved ("yes, all three") with prod live by default and dev dry-run; committed locally, not pushed. Nothing applied, planned or published.
+
+**Owner-approved notes:** (1) the native spend cap is a console step because provider 6.50.0 has no `spendCap` field: an exception to R4 for section 13.5. (2) The backup bucket is unassigned and will move to H7. The README and drill both say to run the drill on dev before prod's first deploy.
+
+**Changes**
+- New `services/kill-switch/`: `src/{config,messages,google-api,handler,index}.ts`, four Vitest suites (42 tests), `package.json` + lockfile (runtime: `@google-cloud/functions-framework` 5.0.5 and `google-auth-library` 11.4.1, exact; dev: the CLI's TypeScript, Vitest, ESLint set, pinned to the CLI's locked versions), `tsconfig*.json`, `eslint.config.js`.
+- New in `infra/bootstrap/`: `variables_cost.tf`, `cost_control.tf`, `kill_switch.tf`, `tests/cost.tftest.hcl`, `tests/kill_switch.tftest.hcl`; README "Cost control (H1b)" section, including "After a step fires".
+- New `docs/hosting/kill-switch-drill.md`.
+- Changed outside the above (wiring, each necessary): `infra/bootstrap/projects.tf` (ops APIs for pubsub, monitoring, billingbudgets, functions, run, build, artifact registry, eventarc, firebasehosting, logging); `versions.tf` (+ `hashicorp/archive` provider, to zip the source) and `.terraform.lock.hcl` (both platforms); `identity.tf` and `README.md` (placeholder comment/rows only); `terraform.tfvars.example` (owner_alert_email); the four existing `tests/*.tftest.hcl` (new required variable, an archive mock, overrides for the three new accounts); `tests/state.tftest.hcl` (one assertion relaxed, see Decisions); `.github/workflows/ci.yml` (`infra-checks`: path filter now includes `services/kill-switch/`, plus setup-node and an `npm ci / lint / build / test` step appended at the end).
+
+**Verification:** `terraform fmt -check`, `validate`, `tflint` (0.66.0, Google ruleset 0.41.0, from H1's checksum-verified scratchpad binary) clean; `terraform test` 38 passed (24 H1 + 14 new); a mutation (binding the billing role on ops) is caught. Kill switch: `npm run lint` (eslint + tsc), `npm run build`, `npm test` (42) pass. `check-home-paths` and `check-source-headers` pass.
+
+**Decisions**
+- Function identity `kill-switch` (ops): on each workload project only, custom role `u8g2glKillSwitchHosting` (`firebasehosting.releases.create` to publish the SITE_DISABLE release; `firebasehosting.releases.list` to read the newest release so a repeat does nothing; `firebasehosting.sites.get`; `resourcemanager.projects.get` to read billing info) and predefined `roles/billing.projectManager` (carries `deleteBillingAssignment`, the unlink permission). Nothing on ops, nothing on the topic (Eventarc delivers; no read is needed). Custom role because only `roles/firebasehosting.admin` has `releases.create`, and it also creates/deletes sites. **The `releases` permission names are not in Google's IAM reference table (only `sites.*` are); unverified, a wrong one fails loudly at apply.**
+- Two further accounts the spec did not list, because a Cloud Run function cannot be built or triggered without them: `kill-switch-trigger` (`eventarc.eventReceiver`; `run.invoker` on the function) and `kill-switch-build` (`cloudbuild.builds.builder`). Both on ops only. Flagged for the owner.
+- Alert policies live in **ops** (metrics scope over both workload projects), not in the workload projects: the deploy accounts hold `monitoring.editor` there and could delete them (section 11.2).
+- Dry-run defaults: dev true, prod false (per the work order's "on by default in dev"). The owner may prefer prod true until the drill.
+- Cloud Monitoring answer: `firebasehosting.googleapis.com/network/sent_bytes_count` (GA, DELTA, `firebase_domain`) reaches Monitoring, but Google's list gives **no sampling or visibility note** for it; the only Hosting metric with one, `monthly_sent`, is sampled every 8 hours with up to 70 minutes more delay. Source: https://docs.cloud.google.com/monitoring/api/metrics_gcp_d_h. Speed cannot be learned offline, so the alert is built behind `enable_hosting_usage_alert` (default true) and the drill measures it; the design's section 14 [verify] stays open until then.
+- Native spend cap: it is a budget with a `spendCap` field (one project, one service, fixed 50/80/100% rules); the pinned Google provider (6.50.0) has no such field. Only the max instance count (1) is in Terraform; the cap is an owner console step (README). A cap the function reaches would pause the kill switch itself, so it must be generous.
+- Usage thresholds are starting figures of mine (Q4 gives only budgets); variables, to tune.
+- `tests/state.tftest.hcl` asserted ops has no `firebasehosting` API; the function must call that API as an ops account (a call needs the API enabled in the caller's project), so the assertion now forbids the other Firebase APIs. Alternative if the owner prefers ops stay Firebase-free: send `X-Goog-User-Project` and add `serviceusage.services.use` to the custom role (but then step 2 fails once billing is unlinked).
+- A step that fails against Google throws so Pub/Sub redelivers (retry policy RETRY); malformed, unknown and ops-targeting messages are logged and dropped, never thrown. At 200% the function disables the site first, then unlinks.
+
+**Not verified / limits (all unverifiable offline):** the `releases` permission names; the Monitoring incident field `policy_user_labels` (taken from documentation; if absent, the usage path does nothing and says so in the log); that the budget's Pub/Sub publish needs no IAM grant; Monitoring's notification service agent existing at first apply (README: apply twice if refused); `ALLOW_INTERNAL_ONLY` ingress with an Eventarc trigger; the Hosting REST SITE_DISABLE call (shape from the discovery document) and the Billing unlink body (from the REST reference); the 404 behaviour of a disabled site and Google's billing-off deletion timing (design [verify]). The drill is the check for all of these.
+
+**Dead ends / out of scope:** the backup bucket (section 13.1) is not in H1b's work order; its marker stays in `state.tf` and the README says "Not built". The drift identity (folder Viewer) may not be able to read budgets in `terraform plan`; not examined. The storage-lock step is H7's.
+
+**Merge note:** H2 also appends to `infra-checks` in `ci.yml`; expect a trivial conflict at the end of that job.
