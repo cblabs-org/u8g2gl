@@ -438,7 +438,12 @@ jobs:
     # toolchain and Run are not on screen, a C++ project is handed off, no
     # request leaves the page origin (§11.1), and the first visit's Brotli
     # size is within its limit (e2e/static/bundle-size.static.ts), which the
-    # job's log prints with the repeat-visit figure.
+    # job's log prints with the repeat-visit figure. Demo mode (H-1 H4): the
+    # build is served with the shipped §11.1 headers and every sample draws
+    # (policy.static.ts); each sample is changed, downloaded and unzipped,
+    # and its generated/ is compared byte for byte with the built CLI's
+    # u8g2gl generate on the zip's own files (demo-download.static.ts),
+    # which is why the CLI is built first; unzip is the runner's own.
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

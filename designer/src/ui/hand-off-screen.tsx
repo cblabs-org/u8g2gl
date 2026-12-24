@@ -11,9 +11,9 @@
  *          of them.
  * Description: The screen is a dialog over the shell, shown while the
  *              workspace's `handOff` holds a reason: the words of `hand-off.ts`,
- *              the command with a Copy button, a Download project button (a
- *              placeholder until demo mode's download, H4: disabled, saying
- *              so), and Continue in the browser, which closes it, as Escape
+ *              the command with a Copy button, Download project (the
+ *              project's own files as a zip, no generated code, from demo
+ *              mode's session, H4), and Continue in the browser, which closes it, as Escape
  *              does. The workspace opens it once by itself, when a project
  *              with C++ widgets is opened here.
  *
@@ -24,6 +24,8 @@
  */
 
 import { useEffect, useState } from 'react';
+import { saveDownload, useDemo } from './demo-bar';
+import { DOWNLOAD_PROJECT } from './demo-text';
 import { handOffText, LOCAL_DESIGN_COMMAND, projectNeedsLocalBuild, type HandOffReason } from './hand-off';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
@@ -40,6 +42,7 @@ export function HandOffScreen(): React.JSX.Element | null {
 function Screen({ reason }: { readonly reason: HandOffReason }): React.JSX.Element {
   const workspace = useWorkspace();
   const project = useObservable(workspace.projectName);
+  const demo = useDemo();
   const [copied, setCopied] = useState(false);
   const close = (): void => workspace.handOff.set(undefined);
   useEffect(() => {
@@ -70,8 +73,22 @@ function Screen({ reason }: { readonly reason: HandOffReason }): React.JSX.Eleme
           </button>
         </div>
         <div className="hand-off-actions">
-          <button type="button" className="action" data-action="download" disabled title="Downloading a project comes with the demo">
-            Download project
+          <button
+            type="button"
+            className="action"
+            data-action="download"
+            disabled={demo === undefined}
+            title="The project's own files, as a zip"
+            onClick={() => {
+              void demo?.downloadProject().then(
+                (outcome) => {
+                  if (outcome.ok) saveDownload(outcome.fileName, outcome.bytes);
+                },
+                (error: unknown) => workspace.log(`Download project: ${error instanceof Error ? error.message : String(error)}`),
+              );
+            }}
+          >
+            {DOWNLOAD_PROJECT}
           </button>
           <button type="button" className="action primary" autoFocus onClick={close}>
             Continue in the browser

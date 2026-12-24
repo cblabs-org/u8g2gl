@@ -280,11 +280,11 @@ export async function loadEditorModule(
   platform: { readonly importer: ModuleImporter; readonly urls: ObjectUrls } = { importer: importModule, urls: URL },
 ): Promise<EditorModule> {
   // --- Step 1: Fetch the module's bytes, and import its loader ---
-  const binary = fetch(wasmUrl, { headers });
   // Absolute, against the page: import() would resolve a relative URL against
-  // this bundle chunk's own URL under assets/, not the page's.
-  const loader = importLoader(new URL(loaderUrl, globalThis.document?.baseURI).href, headers, platform);
-  const [response, factory] = await Promise.all([binary, loader]);
+  // this bundle chunk's own URL under assets/, not the page's. Resolved first,
+  // so a URL that cannot be leaves no request behind with nobody awaiting it.
+  const absoluteLoader = new URL(loaderUrl, globalThis.document?.baseURI).href;
+  const [response, factory] = await Promise.all([fetch(wasmUrl, { headers }), importLoader(absoluteLoader, headers, platform)]);
   if (!response.ok) {
     throw new Error(`could not fetch the editor Wasm (${response.status})`);
   }
@@ -301,8 +301,8 @@ export async function loadEditorModule(
 //   `/app/<token>/` when served): `import()` of its same-origin URL. This is
 //   the only path the static designer takes, and it runs under §11.1's
 //   `script-src 'self'`.
-// - headers (a served project build, `/api/editor-wasm/<id>/`): `import()`
-//   cannot send a header, and the session token must never be put in a URL.
+// - headers (a served project build, from the design server's build
+//   route): `import()` cannot send a header, and the session token must never be put in a URL.
 //   So the source is fetched with the header and imported from a `blob:` URL,
 //   revoked once the import settles. Only the served designer takes this
 //   path, and it sends no policy; the static designer never loads a project

@@ -18,12 +18,14 @@
  *              pixels off the canvas, and opens the demo's paths that load
  *              more code: the Fonts view, the XML editor (Monaco and its
  *              worker), and generate-and-download, which runs the generator
- *              and bdfconv's Wasm in the page.
+ *              in the page, and on a project with a `<bdf>` font, bdfconv's
+ *              Wasm too.
  *
  * Exports: none; Playwright tests.
  */
 
-import { dirname, join, resolve } from 'node:path';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { openScreen } from '../support/scenario-steps';
@@ -138,8 +140,30 @@ test('under the §11.1 policy the Fonts view, the XML editor and generate-and-do
   // --- The generator and bdfconv, in the page ---
   await page.getByRole('button', { name: 'Keep this project' }).click();
   const download = page.waitForEvent('download');
-  await page.getByRole('dialog', { name: 'Keep this project' }).getByRole('button', { name: /Download with generated code/ }).click();
+  await page.getByRole('dialog', { name: 'Keep this project' }).getByRole('button', { name: 'Download .zip with generated code' }).click();
   expect((await download).suggestedFilename()).toMatch(/\.zip$/);
 
+  expect(await page.evaluate(() => window.__policyViolations)).toEqual([]);
+});
+
+test('under the §11.1 policy bdfconv compiles a <bdf> font in the page, and the download goes ahead @cross-browser', async ({ page, baseURL, browserName }) => {
+  // The CLI's project with <bdf> fonts and an <xbm> image, served as a sample.
+  const root = join(dirname(FIREBASE_JSON_SCRIPT), '..', '..', 'cli', 'test', 'integration', 'fixtures', 'valid-project');
+  const files: Record<string, string> = {};
+  const walk = (dir: string): void => {
+    for (const name of readdirSync(dir)) {
+      const path = join(dir, name);
+      if (statSync(path).isDirectory()) walk(path);
+      else files[relative(root, path).split(sep).join('/')] = readFileSync(path, 'utf8');
+    }
+  };
+  walk(root);
+  await servedUnderPolicy(page, baseURL ?? '', browserName);
+  await page.route('**/samples/assets.json', (route) => route.fulfill({ json: { files }, headers: { ...POLICY_HEADERS } }));
+  await page.goto('./?sample=assets');
+  await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });
+  const download = page.waitForEvent('download');
+  await page.getByRole('region', { name: 'Demo' }).getByRole('button', { name: 'Download .zip with generated code' }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.zip$/);
   expect(await page.evaluate(() => window.__policyViolations)).toEqual([]);
 });
