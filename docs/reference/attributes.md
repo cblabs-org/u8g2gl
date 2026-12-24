@@ -359,7 +359,9 @@ A screen that takes input declares an explicit, ordered focus ring
 
 On activation, focus goes to the first visible, enabled stop. Moving skips a
 stop that is hidden (by itself or an ancestor) or disabled. A focused button
-draws inverted; any element shows its `focus_style`.
+or switch draws inverted, with or without a `focus_style`; any element shows
+its `focus_style`, and one that sets `invert` (as `selected` does) inverts the
+element's whole box. A disabled element never draws inverted.
 
 <!-- check: view -->
 ```xml
