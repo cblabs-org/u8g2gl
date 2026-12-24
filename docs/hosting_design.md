@@ -483,7 +483,10 @@ A small Cloud Run function behind the designer's own domain (a Hosting rewrite a
 
 - accepts a **fixed list of event names** with a validated, size-limited payload;
 - keeps **no IP address** and no user agent string. The browser family and screen size are sent
-  as coarse values;
+  as coarse values. Cloud Run's automatic request logs record both, so this service's are excluded
+  from storage (added 2026-12-24, H4b);
+- stores campaign tags only from an **allow-list**, and anything else as `other`, because a tag is
+  text a stranger controls (added 2026-12-24, H4b);
 - is **rate-limited**, with a capped instance count and a native spend cap;
 - requires an **App Check token only from signed-in users**. App Check's reCAPTCHA contacts
   Google, so demo events rely on rate limits and validation instead;
@@ -759,6 +762,11 @@ drill]**.
 **Native spend caps** (generally available from October 2026) cover only Cloud Run, Cloud Run
 functions, the Gemini API and Vertex AI. They're used for the events function now and the compile
 service later. Firebase Hosting, Firestore and Storage are not covered, hence the functions above. The cap itself is a console step for now (§13.5).
+
+**The events endpoint is left out of the function-request usage alert** (added 2026-12-24, H4b). It
+is public, so a cheap flood of requests to it could otherwise trigger step 2 and take the designer
+offline. Its cost is bounded by its instance limit, its rate limit and the spend cap instead, and
+its own alert only sends email.
 
 **Thresholds (decided 2026-12-23, owner, Q4):**
 
