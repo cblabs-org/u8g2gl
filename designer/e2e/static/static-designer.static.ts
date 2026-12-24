@@ -100,6 +100,20 @@ test('every bundled sample opens, takes an edit, and the canvas redraws @cross-b
   }
 });
 
+test('the arc in the settings sample is drawn by the framework Wasm and redraws when its sweep is edited @cross-browser', async ({ page }) => {
+  // <u8g2gl_arc> is a runtime 0.29 primitive: this shows the bundled
+  // framework module is the one that draws it, with no server behind it.
+  await openStatic(page, 'settings');
+  await openScreen(page, 'brightness');
+  await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
+  await expect(page.locator('.output, .problems').getByText(/u8g2gl_arc/)).toHaveCount(0);
+  const before = await canvasPixels(page);
+  await select(page, 'arc_1');
+  await setField(page, 'end_angle', '0');
+  await expect.poll(() => canvasPixels(page), { message: 'the arc redraws after its end angle moves' }).not.toBe(before);
+  await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
+});
+
 test('what the static host cannot do is not on screen: Open, Reveal, the toolchain, Run @cross-browser', async ({ page }) => {
   await openStatic(page);
   // --- The Explorer's menu: no Open in editor, no Reveal; Copy path stays ---

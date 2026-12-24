@@ -773,7 +773,7 @@ add_test(NAME LargeFontGuard.WithMacroCompiles
 #     to -Wall -Wextra -Wpedantic.
 enable_language(C)
 set(U8G2GL_U8G2_BOUND_SOURCES
-    u8g2_box.c u8g2_buffer.c u8g2_circle.c u8g2_d_memory.c u8g2_font.c
+    u8g2_arc.c u8g2_box.c u8g2_buffer.c u8g2_circle.c u8g2_d_memory.c u8g2_font.c
     u8g2_hvline.c u8g2_intersection.c u8g2_kerning.c u8g2_ll_hvline.c
     u8g2_setup.c u8x8_8x8.c u8x8_byte.c u8x8_cad.c u8x8_capture.c
     u8x8_d_ssd1306_128x64_noname.c u8x8_display.c u8x8_gpio.c u8x8_setup.c
@@ -847,6 +847,59 @@ target_compile_options(test_bound_child_clip PRIVATE
     -Wall -Wextra -Wpedantic
 )
 u8g2gl_discover_tests(test_bound_child_clip)
+
+# --- Real U8G2: the arc's angles, empty sweeps and thickness ---
+# u8g2gl_draw_arc() converts clockwise degrees to U8G2's anticlockwise 0–255
+# and refuses the sweeps U8G2 would draw as a full circle; whether the pixels
+# then land where the convention says, and whether a thick arc has holes, is
+# U8G2's to decide, so it is measured against the real C sources.
+add_executable(test_arc_pixels
+    test_arc_pixels.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_arc_pixels PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_arc_pixels SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_arc_pixels PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    GTest::gtest_main
+)
+target_compile_options(test_arc_pixels PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_arc_pixels)
+
+# --- Real U8G2: the arc's pixel boxes, the table the CLI's port is held to ---
+# The validator measures an arc by an integer port of u8g2_draw_arc
+# (cli/src/core/resolver/arc-extent.ts). This writes the real boxes for a grid
+# of sweeps in the committed table's text and fails if they differ; the CLI's
+# arc-extent test compares the port with the same table.
+add_executable(test_arc_boxes
+    test_arc_boxes.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_arc_boxes PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_arc_boxes SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_compile_definitions(test_arc_boxes PRIVATE
+    U8G2GL_ARC_BOXES_PATH="${PROJECT_SOURCE_DIR}/cli/test/fixtures/u8g2-arc-boxes.json"
+)
+target_link_libraries(test_arc_boxes PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    GTest::gtest_main
+)
+target_compile_options(test_arc_boxes PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_arc_boxes)
 
 # --- Real U8G2: container-edge pixel tests (§11.3, [D-18]) ---
 # Guards the exclusive far-corner convention of u8g2gl_apply_clip(), wrapped
@@ -2021,6 +2074,7 @@ set(U8G2GL_PARITY_SHA256 "1c0c7bb2019c564510e4f124ab8355cf44bde019b34c12d6044dc8
 
 # Real U8G2 C sources needed by the bridge (same list as wasm/CMakeLists.txt)
 set(PARITY_U8G2_C_SOURCES
+    ${U8G2GL_U8G2_DIR}/csrc/u8g2_arc.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_box.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_buffer.c
     ${U8G2GL_U8G2_DIR}/csrc/u8g2_circle.c

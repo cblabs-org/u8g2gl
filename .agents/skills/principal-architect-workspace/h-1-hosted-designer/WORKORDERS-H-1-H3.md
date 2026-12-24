@@ -111,10 +111,11 @@ assumes a server), blockers.
 
 ## Status
 
-**Complete; the owner approved pushing.** Branch `u8g2gl-h1/h3-static-designer`, two commits
-on `origin/main` @ 1e883b02. It was rebased twice, after #129 to #131 and after #132 and #133,
-and is not pushed by this worker. Every suite passes locally, run one at a time, on that base.
-The framework Wasm was rebuilt for runtime 0.28.3 before the size was measured. CI has not run.
+**Complete; the owner approved pushing (PR #136).** Branch `u8g2gl-h1/h3-static-designer`.
+It was rebased twice, after #129 to #131 and after #132 and #133, and was then pushed. After
+that, `origin/main` @ 11a4336f (W-1's arc, CLI 0.47.0, runtime 0.29.0) was **merged** into it,
+so the pushed history stands. Every suite passes locally on that merge, run one at a time. The
+framework Wasm was rebuilt for runtime 0.29 (the arc) before the size was measured.
 
 ## The shape of `DesignerHost` (`designer/src/host/designer-host.ts`)
 
@@ -191,7 +192,8 @@ HostCapabilities = { projectWasm, testRun, toolchain, openInEditor, reveal, remo
     5440):
     - `static-designer.static.ts`: each sample opens, takes an edit and redraws; the absent
       capabilities are absent; the C++ hand-off, with a screenshot; a built-in font is drawn from
-      its file; an unknown sample shows a sentence; a test that opens the XML editor, every view
+      its file; the `settings` sample's `<u8g2gl_arc>` (runtime 0.29) is drawn and redraws on a
+      sweep edit; an unknown sample shows a sentence; a test that opens the XML editor, every view
       and the hand-off.
     - In every test, `beforeEach`/`afterEach` fail on any request off the page origin.
     - `bundle-size.static.ts` runs in Chromium only.
@@ -202,16 +204,16 @@ HostCapabilities = { projectWasm, testRun, toolchain, openInEditor, reveal, remo
   3. `build:static`, then a grep that the build has no test hooks and no `/api/`;
   4. the three browsers, then `npm run test:static`;
   5. upload of the results.
-- **Version.** CLI **0.46.6**, with a ChangeLog line. While this was in flight, main took 0.46.4
-  for A-1 WO3 (#129) and 0.46.5 for D-1 WO5c (#132), so each rebase moved this PR to the next
-  PATCH. There is no generator change.
+- **Version.** CLI **0.47.1**, with its ChangeLog line in the `cli v0.47.xx` entry. While this
+  was in flight, main took 0.46.4 (#129), 0.46.5 (#132) and 0.47.0 (W-1's arc), so each update
+  moved this PR to the next PATCH. There is no generator change.
 
 ## Size (Brotli q11 / gzip 9, from the dist-static bytes)
 
 | | Files | Raw | Brotli | gzip |
 |---|---|---|---|---|
-| First visit (default sample, Monaco included) | 11 | 6,842,981 | **1,199,664** | 1,509,920 |
-| Repeat visit (non-hashed files only) | 6 | 204,722 | **61,789** | 76,933 |
+| First visit (default sample, Monaco included) | 11 | 6,853,173 | **1,202,350** | 1,512,676 |
+| Repeat visit (non-hashed files only) | 6 | 206,099 | **62,299** | 77,553 |
 
 - The first visit is **about 1.2 MB Brotli (1.5 MB gzip), against the 3 MB guess**, so about
   40% of it.
@@ -264,10 +266,10 @@ HostCapabilities = { projectWasm, testRun, toolchain, openInEditor, reveal, remo
 
 None. The owner still has to review: the hand-off screenshot, the sizes and the limit.
 
-## Test results (local, run one at a time, on 1e883b02)
+## Test results (local, run one at a time, on the merge with 11a4336f)
 
-- `npm run test:unit`: 510 passed.
-- `npm run test:static`: 19 passed, 2 skipped (the size test runs in Chromium only), across
+- `npm run test:unit`: 523 passed.
+- `npm run test:static`: 22 passed, 2 skipped (the size test runs in Chromium only), across
   Chromium, Firefox and WebKit.
 - `npm run test:scenarios`: 4 passed.
 - `npm run test:e2e`: 259 passed, on each base.

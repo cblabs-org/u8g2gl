@@ -6,8 +6,8 @@
  * File: designer/src/editing/shape-resize-rules.ts
  * Purpose: What dragging a handle writes on an element that is not placed by
  *          a box (ui_spec §8): a line or triangle, placed
- *          by its points, and a circle or ellipse, placed by a centre and a
- *          radius. `resize-rules.ts` rewrites `x`/`width`-style axes, which
+ *          by its points, and a circle, ellipse or arc, placed by a centre
+ *          and a radius. `resize-rules.ts` rewrites `x`/`width`-style axes, which
  *          these elements do not have, so on its own it refused them all; this
  *          module gives them the same gesture with the same promise — the
  *          box's opposite edge stays where it is — written in the attributes
@@ -25,14 +25,28 @@
  *              rounded to a whole pixel. An axis whose points all share one
  *              coordinate has no extent to scale, and refuses.
  *
- *              Centre and radii. Whether `x`/`y` is the centre or a corner is
- *              read from the resolver's drawn extent: an edge that reaches
- *              past the centre by the radius was derived from it, and the
- *              `segments` an arc draws decide which edges those are. Moving
- *              one edge changes the radius by the edge's delta over the number
- *              of edges the radius reaches (two for a whole circle, one for a
- *              quadrant), and moves the centre so the opposite edge stays put.
- *              An ellipse's `rx` and `ry` follow their own axes; a circle's one
+ *              Centre and radii. How far each edge of the box lies from the
+ *              centre is read from the resolver's drawn extent, never from the
+ *              tag: a whole circle reaches the radius on both sides, a quadrant
+ *              (`segments`) the radius on one side and nothing on the other,
+ *              and an arc (`start_angle`/`end_angle`) whatever part of the
+ *              radius its sweep's pixels reach, which may be any fraction.
+ *
+ *              THE PARTIAL-REACH RULE, which covers all three. Let the box
+ *              reach `before` pixels before the centre and `after` after it,
+ *              at radius r. Each edge is then a fixed fraction of the radius,
+ *              so the box spans (before + after) / r pixels per pixel of
+ *              radius, and moving one edge by d sets the radius to
+ *                r' = max(1, round(r + d * r / (before + after))).
+ *              The centre then moves so the opposite edge is exactly where it
+ *              was, measured by the drawn extent at r' (the same function the
+ *              canvas draws the box with), not by the fraction: rasterising
+ *              an arc at r' rounds its edges, and only measuring keeps the
+ *              opposite edge on its pixel. For a whole circle or a quadrant
+ *              the fractions are 1 and 0 and this is the rule it always was:
+ *              the delta over the radii the box reaches, two or one. An axis
+ *              the box does not reach along at all refuses. An ellipse's `rx`
+ *              and `ry` follow their own axes; a circle's or arc's one
  *              `radius` follows the larger of the two its axes ask for.
  *
  *              Refusals follow the move rule: every attribute written must be
@@ -48,6 +62,7 @@
  *
  * Exports:
  * - Point:               A device pixel
+ * - ReachAt:             How far a centred shape's box reaches either side, at a radius
  * - ShapeAxis:           One axis of a shape's resize: its terms, or why it refuses
  * - ShapePlan:           One element's shape resize
  * - ResizePlan:          A box's plan or a shape's
@@ -78,10 +93,17 @@ interface PlacedTerm {
 }
 
 /**
+ * How far the drawn box reaches before and after the centre along one axis,
+ * in pixels, at a given radius; undefined when it draws nothing there.
+ */
+export type ReachAt = (radius: number) => readonly [before: number, after: number] | undefined;
+
+/**
  * One axis of a shape's resize:
  * - `scale`: the points on the axis, scaled about the edge opposite `edge`;
- * - `length`: a centre and a radius, with how many radii the box reaches on
- *   each side of the centre (`reach`, before and after, 0 or 1);
+ * - `length`: a centre and a radius, with how far the box reaches on each
+ *   side of the centre at the start radius (`reach`, pixels) and at any other
+ *   (`reachAt`), by the drawn extent;
  * - `still`: the handle does not move this axis;
  * - `refused`: it would, and cannot, for `reason`.
  */
@@ -91,6 +113,7 @@ export type ShapeAxis =
       readonly kind: 'length';
       readonly edge: 'start' | 'end';
       readonly reach: readonly [before: number, after: number];
+      readonly reachAt: ReachAt;
       readonly centre: AxisTerm;
       readonly length: AxisTerm;
     }
@@ -171,11 +194,30 @@ function planPointAxis(element: CstElement, axis: Axis, edge: 'start' | 'end', p
   return { kind: 'scale', edge, min, max, points };
 }
 
+// reachAlong
+// How far the drawn box reaches before and after the centre on one axis, as
+// the resolver's drawn extent finds it with the radius set to `radius`: the
+// one derivation the canvas draws the box with, so the segments a circle draws
+// and the sweep an arc draws are both counted, by attribute ([D-17]).
+//   placement — where the element was drawn
+//   axis      — the axis
+//   radius    — the radius extra along it
+function reachAlong(placement: Placement, axis: Axis, radius: ResolvedExtra): ReachAt {
+  const centre = placement.absolute.geometry[AXIS_ATTRIBUTES[axis].start]?.value;
+  return (value) => {
+    const coordinate = radius.coordinate;
+    if (centre === undefined || coordinate === undefined) return undefined;
+    const extras = placement.absolute.extras.map((extra) => (extra === radius ? { ...extra, coordinate: { ...coordinate, value } } : extra));
+    const extent = drawnExtent({ ...placement.absolute, extras }, placement.manifest)[axis];
+    return extent === undefined ? undefined : [centre - extent.min.value, extent.max.value - centre];
+  };
+}
+
 // planLengthAxis
-// One axis of a circle or ellipse: its centre and the radius along the axis,
-// each a literal, and on which sides of the centre the drawn box reaches by
-// that radius — read from the resolver's drawn extent, which knows the
-// `segments` an arc draws.
+// One axis of a circle, ellipse or arc: its centre and the radius along the
+// axis, each a literal, and how far the drawn box reaches either side of the
+// centre, read from the resolver's drawn extent, which knows the `segments` a
+// circle draws and the sweep an arc draws.
 //   element   — the element, in the text the gesture starts from
 //   axis      — the axis
 //   edge      — the edge the handle moves on it
@@ -184,12 +226,14 @@ function planLengthAxis(element: CstElement, axis: Axis, edge: 'start' | 'end', 
   const names = AXIS_ATTRIBUTES[axis];
   const refuse = (reason: string): ShapeAxis => ({ kind: 'refused', reason });
 
-  // --- Step 1: The radius, and how far the drawn box reaches by it on each side ---
+  // --- Step 1: The radius, and how far the drawn box reaches on each side of the centre ---
   const radius = lengthOf(placement, axis);
-  const extent = drawnExtent(placement.absolute, placement.manifest)[axis];
-  if (radius?.coordinate === undefined || extent === undefined) return refuse(`<${element.name}> has no ${names.size} the canvas knows`);
-  const reach: [number, number] = [extent.min.from.includes(radius.coordinate) ? 1 : 0, extent.max.from.includes(radius.coordinate) ? 1 : 0];
-  if (reach[0] + reach[1] === 0) return refuse(`<${element.name}> draws nothing along ${radius.attribute}`);
+  if (radius?.coordinate === undefined || drawnExtent(placement.absolute, placement.manifest)[axis] === undefined) {
+    return refuse(`<${element.name}> has no ${names.size} the canvas knows`);
+  }
+  const reachAt = reachAlong(placement, axis, radius);
+  const reach = reachAt(radius.coordinate.value);
+  if (reach === undefined || reach[0] + reach[1] <= 0) return refuse(`<${element.name}> draws nothing along ${radius.attribute}`);
   const length = literalTerm(element, radius.attribute);
   if (typeof length === 'string') return refuse(length);
 
@@ -209,7 +253,7 @@ function planLengthAxis(element: CstElement, axis: Axis, edge: 'start' | 'end', 
     // The default centre is written only if the gesture moves it (termEdits).
     centre = { attribute: names.start, from: drawn - placement.origin[names.start], sign: 1, inserted: true };
   }
-  return { kind: 'length', edge, reach, centre, length };
+  return { kind: 'length', edge, reach, reachAt, centre, length };
 }
 
 /**
@@ -251,20 +295,27 @@ function scalePoint(at: number, min: number, max: number, edge: 'start' | 'end',
 }
 
 // lengthFor
-// The radius a `length` axis asks for when its edge moves by `delta`: the box
-// grows by the delta, shared among the radii it reaches by. At least one pixel.
+// The radius a `length` axis asks for when its edge moves by `delta`, by the
+// partial-reach rule (module header): the box spans (before + after) / r
+// pixels per pixel of radius, so the radius changes by the delta over that.
+// At least one pixel.
 function lengthFor(axis: Extract<ShapeAxis, { kind: 'length' }>, delta: number): number {
   const growth = axis.edge === 'end' ? delta : -delta;
-  return Math.max(1, Math.round(axis.length.from + growth / (axis.reach[0] + axis.reach[1])));
+  const span = axis.reach[0] + axis.reach[1];
+  return Math.max(1, Math.round(axis.length.from + (growth * axis.length.from) / span));
 }
 
 // centreFor
 // Where the centre goes for a new radius, so the edge opposite the moving one
-// stays put: the start edge is centre − before × radius, the end edge
-// centre + after × radius.
+// stays on its pixel: the start edge is centre − before, the end edge
+// centre + after, each measured at the new radius by the drawn extent. Where
+// the shape draws nothing at the new radius, the fractions at the old one
+// stand in, rounded.
 function centreFor(axis: Extract<ShapeAxis, { kind: 'length' }>, length: number): number {
-  const change = length - axis.length.from;
-  return axis.edge === 'end' ? axis.centre.from + axis.reach[0] * change : axis.centre.from - axis.reach[1] * change;
+  const [before, after] = axis.reach;
+  const scaled = (pixels: number): number => Math.round((pixels * length) / axis.length.from);
+  const [nextBefore, nextAfter] = axis.reachAt(length) ?? [scaled(before), scaled(after)];
+  return axis.edge === 'end' ? axis.centre.from + nextBefore - before : axis.centre.from + after - nextAfter;
 }
 
 // shapeTerms
