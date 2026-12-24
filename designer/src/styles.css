@@ -473,3 +473,10 @@ button { font: inherit; color: inherit; }
 /* New widget…'s kind (ui/new-widget-form.tsx): three choices on one line. */
 .new-widget-kind { display: flex; gap: 10px; margin: 0; padding: 0; border: none; }
 .new-widget-kind legend { float: left; margin-right: 4px; padding: 0; }
+
+/* Demo mode (ui/demo-bar.tsx, H-1 H4): the chooser, "Nothing is kept" and the downloads, above the shell. */
+.demo-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 4px 10px; background: var(--bg-sunken); border-bottom: 1px solid var(--border); color: var(--text); font-size: 12px; }
+.demo-chooser { display: flex; align-items: center; gap: 6px; color: var(--text-dim); }
+.demo-note { color: var(--text); font-weight: 600; }
+.demo-refusal { color: var(--error, #f48771); }
+.demo-actions { margin-left: auto; display: flex; gap: 6px; }

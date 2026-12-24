@@ -50,6 +50,13 @@ import { staticAssets } from './scripts/static-assets.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 
+/**
+ * The CLI version the designer is built beside, which `u8g2gl generate` from
+ * the same checkout stamps into generated files: the demo's in-page generator
+ * stamps the same (src/static/demo-generate.ts).
+ */
+const CLI_VERSION = (JSON.parse(readFileSync(join(here, '..', 'cli', 'package.json'), 'utf8')) as { version: string }).version;
+
 /** The Emscripten loader and module the framework editor Wasm consists of. */
 const FRAMEWORK_WASM_FILES = ['u8g2gl_editor.js', 'u8g2gl_editor.wasm'] as const;
 
@@ -106,6 +113,7 @@ export default defineConfig(({ mode }) => ({
   define: {
     __U8G2GL_TEST_HOOKS__: JSON.stringify(mode === 'e2e'),
     __U8G2GL_STATIC__: JSON.stringify(mode === STATIC_MODE),
+    __U8G2GL_CLI_VERSION__: JSON.stringify(CLI_VERSION),
   },
   plugins: [
     react(),

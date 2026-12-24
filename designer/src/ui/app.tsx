@@ -24,7 +24,8 @@
  *              (`session-banner.tsx`), and while any buffer is unsaved the
  *              browser asks before the page is reloaded or closed. The member
  *              guard's question (`member-guard-dialog.tsx`) shows over it all
- *              while one is open.
+ *              while one is open. On the static designer's demo, the demo's
+ *              bar (`demo-bar.tsx`) sits above the shell.
  *
  * Exports:
  * - App:  The shell
@@ -32,6 +33,8 @@
 
 import { DockviewReact, themeDark, type DockviewApi, type DockviewReadyEvent } from 'dockview-react';
 import { useEffect, useRef, useState } from 'react';
+import type { DemoSession } from '../static/demo-session';
+import { Observable } from '../state/observable';
 import type { Workspace } from '../workspace';
 import { ActivityBar, type SidebarView } from './activity-bar';
 import { CanvasPanel } from './canvas-panel';
@@ -49,6 +52,7 @@ import { PropertyPanel } from '../panel/property-panel';
 import { SessionBanner } from './session-banner';
 import { MemberGuardDialog } from './member-guard-dialog';
 import { HandOffScreen } from './hand-off-screen';
+import { DemoBar, DemoContext } from './demo-bar';
 import { useUnsavedGuard } from './use-unsaved-guard';
 import { Palette } from '../palette/palette';
 import { FontsView } from '../fonts/fonts-view';
@@ -63,13 +67,16 @@ const COMPONENTS = {
   output: OutputPanel,
 };
 
+/** The dirty set the demo's shell guards: none, as the demo's bar guards its changes. */
+const NOTHING_DIRTY = new Observable<ReadonlySet<string>>(new Set());
+
 /** A file's editor panel id. */
 const editorId = (path: string): string => `file:${path}`;
 /** A file's read-only source panel id; a prefix of its own, so closing one never closes a document. */
 const sourceId = (path: string): string => `source:${path}`;
 
 /** @brief The designer shell. */
-export function App({ workspace }: { readonly workspace: Workspace }): React.JSX.Element {
+export function App({ workspace, demo }: { readonly workspace: Workspace; readonly demo?: DemoSession | undefined }): React.JSX.Element {
   countRender('App');
   const dock = useRef<DockviewApi | undefined>(undefined);
   const [view, setView] = useState<SidebarView>('explorer');
@@ -168,7 +175,9 @@ export function App({ workspace }: { readonly workspace: Workspace }): React.JSX
   useEffect(() => workspace.onShowOutput(() => dock.current?.getPanel('output')?.api.setActive()), [workspace]);
 
   // --- The unsaved-changes guard: armed exactly while a buffer is dirty ---
-  useUnsavedGuard(workspace.documents.dirty);
+  // In the demo, saving keeps nothing, so a dirty buffer is not the question:
+  // the demo's bar asks instead while there are changes not yet downloaded.
+  useUnsavedGuard(demo === undefined ? workspace.documents.dirty : NOTHING_DIRTY);
 
   // onReady
   // The default layout: the canvas, with Problems and Output tabbed beneath.
@@ -194,8 +203,10 @@ export function App({ workspace }: { readonly workspace: Workspace }): React.JSX
 
   return (
     <WorkspaceContext.Provider value={workspace}>
+      <DemoContext.Provider value={demo}>
       <div className="window">
         <SessionBanner />
+        <DemoBar />
         <div className="shell" data-sidebar={view}>
           <ActivityBar active={view} onSelect={setView} />
           {view === 'explorer' ? <Explorer /> : view === 'palette' ? <Palette /> : view === 'fonts' ? <FontsView /> : <SamplesView />}
@@ -209,6 +220,7 @@ export function App({ workspace }: { readonly workspace: Workspace }): React.JSX
         <ToolchainInstallDialog />
         <HandOffScreen />
       </div>
+      </DemoContext.Provider>
     </WorkspaceContext.Provider>
   );
 }

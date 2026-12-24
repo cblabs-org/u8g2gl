@@ -76,3 +76,19 @@ so delete build output you made once it is no longer needed. No downloads beyond
 Report: commits; both classes' sizes; RAM and flash for all 18 envs before and after; the
 compile error's text; how the manifest declares the class; every check's result; anything unchecked or
 found outside the box.
+
+## Amendment 1 (PA, 2026-12-24), after reviewing `a79048af`
+
+The two classes, the `<variant>` declaration and the compile error are accepted.
+
+1. **The flash rise is accepted, with no size pass.** At most 116 bytes, only where a project uses
+   both kinds of label, against 112 to 208 bytes of RAM saved in the same builds. The second vtable is
+   the price of the split. Say so plainly in `RESULTS.md` and in the `ChangeLog` line.
+2. **Main is merged** (by the PA) at `b7dcb292`, for #148. Check the versions and goldens still agree.
+3. **Boundary widened: `scripts/footprint-attribute.mjs` and its tests.** It learns a manifest's
+   `<variant>` classes, so the scrolling label's code is counted under labels, not "runtime core".
+4. Rebuild the 18 envs through the MCP and regenerate `RESULTS.md` and `footprint.json`;
+   `footprint-attribute --check` must pass.
+5. Re-run on the merged tree: the whole CLI suite (say whether the Emscripten tests ran or skipped),
+   lint, ctest, the scripts' tests, the Wasm build and tests, the static checks. Then the designer's
+   scenario tests and Chromium end-to-end tests, headless, since the designer changed.
