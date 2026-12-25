@@ -3323,7 +3323,7 @@ This is the mechanism by which "diagnostics are the product" (§1.2) actually pa
 | `components/` directory removed | One `widgets/` directory for all user elements | [D-18] |
 | `truncate` removed | `long_mode="clip"` | [D-19] |
 | `<u8g2gl_scrolling_label>` removed | `<u8g2gl_label long_mode="scroll_circular">` — the old widget wrapped continuously, which is `scroll_circular`. `scroll` reverses at each end and is **not** what that widget did | [D-19] |
-| `animated` removed from manifests | Delete the attribute; realisation is per instance | [D-18] |
+| `animated` removed from manifests | Delete the attribute; whether an element needs an object is now decided for each instance | [D-18] |
 | Manifest `setter=` naming a U8G2 call | Becomes `draw=` naming a runtime free function | [D-18] |
 
 No `u8g2gl.xml` in the wild declares 0.3 outside this repository's own fixtures, which is why the break is taken now rather than carried.

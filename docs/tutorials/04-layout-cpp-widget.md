@@ -192,8 +192,8 @@ area around the display), **Properties** shows the widget's api.
 <p>
 <a href="img/hybrid/api.v1.png"><img src="img/hybrid/api.v1.png" width="240" alt="1. The Add data… button, outlined"></a>
 <a href="img/hybrid/api.v3.png"><img src="img/hybrid/api.v3.png" width="240" alt="2. The Add data form with capacity 6, its Add button outlined"></a>
-<a href="img/hybrid/api.v11.png"><img src="img/hybrid/api.v11.png" width="240" alt="3. The Add static child… button, outlined"></a>
-<a href="img/hybrid/api.v21.png"><img src="img/hybrid/api.v21.png" width="240" alt="4. The align arg's emit field, outlined"></a>
+<a href="img/hybrid/api.v12.png"><img src="img/hybrid/api.v12.png" width="240" alt="3. The Add static child… button, outlined"></a>
+<a href="img/hybrid/api.v22.png"><img src="img/hybrid/api.v22.png" width="240" alt="4. The align arg's emit field, outlined"></a>
 </p>
 
 Then save with **⌘⌥S**. The widget's `<api>` now reads:
