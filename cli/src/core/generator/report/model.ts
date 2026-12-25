@@ -35,6 +35,8 @@
  * - UNMEASURED_KIND, MEASURED_KIND: the two `Figure` discriminants
  * - Measured, Unmeasured, Figure: a cost line's figure, or why there is none
  * - BudgetLine:         One line of the flash or RAM table, with its figure and caveat
+ * - OptionalFeatureId, FeatureCause, OptionalFeature, OptionalFeatureReport:
+ *                       Which optional runtime code the design links, and why
  * - BudgetReport:       §18's report for one build
  * - CapacityEntry:      One [D-21] capacity, with the macro it is emitted as
  * - CapacityReport:     §18.1's report
@@ -121,6 +123,56 @@ export interface BudgetLine {
   readonly note?: string;
 }
 
+/** The optional runtime features, by the name `--json` gives each. A public, stable API. */
+export type OptionalFeatureId = 'scrolling_labels' | 'rounded_shapes' | 'input' | 'timers' | 'printf_formats';
+
+/** One thing in the design that links an optional feature. */
+export interface FeatureCause {
+  /** What the author wrote it as. */
+  readonly kind: 'element' | 'style' | 'binding';
+  /**
+   * The author's name for it: `<screen>.<element>` for an element or a binding
+   * on one, with an element inside a composite joined to its instance as
+   * {@link ElementRealisation.name} is; a style's own name.
+   */
+  readonly name: string;
+  /** What about it links the feature, e.g. `long_mode="scroll"`. */
+  readonly reason: string;
+  /** The file, line and column it was written at. */
+  readonly file: string;
+  readonly line: number;
+  readonly column: number;
+}
+
+/**
+ * One part of the runtime that reaches firmware only when something uses it.
+ *
+ * It carries no byte figure: the generator cannot know one (§13.7), and the
+ * measured figures, each for a named board, are in
+ * {@link OptionalFeatureReport.reference}.
+ */
+export interface OptionalFeature {
+  readonly id: OptionalFeatureId;
+  /** Its name in the text report. */
+  readonly name: string;
+  /** Whether the design links it: true exactly when {@link causes} is not empty. */
+  readonly linked: boolean;
+  /** Everything in the design that links it, in document order. Never shortened here. */
+  readonly causes: readonly FeatureCause[];
+  /** Said of a feature no design can link, which is what does link it. */
+  readonly note?: string;
+}
+
+/** Which optional runtime features the design links, and what does. */
+export interface OptionalFeatureReport {
+  /** What the list covers and what it cannot see. */
+  readonly scope: string;
+  /** The page with each feature's measured cost. */
+  readonly reference: string;
+  /** Every optional feature, always all of them, in a fixed order. */
+  readonly features: readonly OptionalFeature[];
+}
+
 /** §18's budget for one build. */
 export interface BudgetReport {
   /** The CLI version that produced the build, as stamped into every file (§13.9). */
@@ -134,11 +186,10 @@ export interface BudgetReport {
   /**
    * The target's `--ram-budget` in bytes, when it declares one (§18).
    *
-   * Reported as a declaration, never as a denominator: §18's example prints a
-   * percentage of the budget, and a percentage whose numerator is mostly
-   * {@link Unmeasured} would be exactly the figure §1.3 forbids. The one
-   * comparison that is honest — a single derived line already exceeding the
-   * whole budget — is reported as {@link BudgetReport.overBudget}.
+   * Reported as a declaration, never as a denominator: a percentage whose
+   * numerator is mostly {@link Unmeasured} would be exactly the figure §1.3
+   * forbids. The one comparison that is honest — a single derived line already
+   * exceeding the whole budget — is reported as {@link BudgetReport.overBudget}.
    */
   readonly ramBudget?: number;
   /**
@@ -153,6 +204,8 @@ export interface BudgetReport {
   readonly ram: readonly BudgetLine[];
   /** Derived static RAM — the sum of the `measured` RAM lines only. */
   readonly ramDerivedBytes: number;
+  /** The optional runtime features the design links, and why. */
+  readonly optionalFeatures: OptionalFeatureReport;
 }
 
 /**

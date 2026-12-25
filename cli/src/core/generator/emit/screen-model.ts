@@ -47,6 +47,7 @@
  * - writtenProperties():  The setter props the author wrote, in manifest order
  * - usedProperties():     Those of them the object's class has a setter for
  * - styleOverridesOf():   An element's `style_*` overrides, resolved to props
+ * - bindingFormatOf():    The format string a binding passes to its setter, if any
  * - flagComparison():     A directive's method, comparison, ref and flag
  * - StaticCall, staticChildCalls(): An object's static children (§6.5), as access calls
  * - argPropOf():          An `<arg>` as the PropDef its value is spelled through
@@ -560,6 +561,22 @@ export function styleOverridesOf(placement: Placement): StyleOverrides {
     applied.push({ prop, value });
   }
   return { applied, unknown: [...overrides.keys()].sort() };
+}
+
+/**
+ * @brief The format string an attribute binding passes to its setter, or
+ *        undefined for a binding that passes none.
+ *
+ * The runtime formats with `snprintf()` only for a binding that has one
+ * (u8g2gl_obj.h), so the budget report asks the same question emission does.
+ *
+ * @param binding The binding, with the overload realisation chose.
+ * @param node    The element it is written on, after substitution.
+ */
+export function bindingFormatOf(binding: RealisedBinding, node: WidgetNode): string | undefined {
+  const attribute = binding.declaration?.fmt;
+  const format = attribute === undefined ? undefined : node.attributes[attribute];
+  return typeof format === 'string' ? format : undefined;
 }
 
 /**

@@ -19,8 +19,8 @@
  *          read rather than guessed at.
  * Description: `formatBudgetReport()` returns the whole report as one string with
  *              no trailing newline, in §18's order: a title line, the flash
- *              table, the static-RAM table, the reasons, §18.1's capacities,
- *              §13.5's realisation per screen, and [D-18]'s demotion note last,
+ *              table, the static-RAM table, the reasons, the optional features
+ *              the design links, §18.1's capacities, §13.5's realisation per screen, and [D-18]'s demotion note last,
  *              where a reader finishes. Byte figures are printed exactly, in
  *              bytes: §18's example rounds to `3.2 KB`, but every figure this
  *              report can substantiate is small and exact, and rounding an exact
@@ -41,6 +41,7 @@ import {
   type CapacityEntry,
   type Figure,
   type GenerateReport,
+  type OptionalFeature,
 } from '../core/generator/report/index.js';
 
 /** Options for formatting the budget report. */
@@ -207,6 +208,49 @@ function reasonList(report: GenerateReport, useColor: boolean): string[] {
   return out;
 }
 
+/** Causes printed per optional feature; the rest are counted, and `--json` has them all. */
+const MAX_FEATURE_CAUSES = 3;
+
+/** Column a feature's answer starts at. */
+const FEATURE_COLUMN = 26;
+
+// featureRows
+// One optional feature: whether the design links it, and what does.
+//   feature — the feature, with every cause
+function featureRows(feature: OptionalFeature): string[] {
+  const answer = feature.linked ? 'linked' : 'not linked';
+  const out = [`    ${feature.name.padEnd(FEATURE_COLUMN)}${answer}`];
+  for (const cause of feature.causes.slice(0, MAX_FEATURE_CAUSES)) {
+    const kind = cause.kind === 'style' ? 'style ' : '';
+    out.push(`      ${kind}${cause.name}: ${cause.reason}`);
+  }
+  const more = feature.causes.length - MAX_FEATURE_CAUSES;
+  if (more > 0) {
+    out.push(`      and ${more} more (--json lists them all)`);
+  }
+  if (feature.note !== undefined) {
+    out.push(...wrapReason(feature.note, '      '));
+  }
+  return out;
+}
+
+// featureTable
+// Which optional runtime code the design links. No byte figures: what each
+// costs depends on the board, and the page it names has them, measured.
+//   report   — the whole report
+//   useColor — whether to colour
+function featureTable(report: GenerateReport, useColor: boolean): string[] {
+  const { features, scope, reference } = report.budget.optionalFeatures;
+  const title = 'OPTIONAL FEATURES (code that is in your firmware only if something uses it)';
+  const out: string[] = ['', `  ${useColor ? `${ANSI.bold}${title}${ANSI.reset}` : title}`];
+  for (const feature of features) {
+    out.push(...featureRows(feature));
+  }
+  out.push(...wrapReason(scope, '    '));
+  out.push(...wrapReason(`What each one costs, measured on three boards: ${reference} in the U8G2GL repository.`, '    '));
+  return out;
+}
+
 // capacityRow
 // One §18.1 row: the figure, its ceiling where one exists, and what it is about
 // in the author's own names.
@@ -324,7 +368,8 @@ export function formatBudgetReport(report: GenerateReport, options?: FormatBudge
 
   lines.push(...reasonList(report, useColor));
 
-  // --- Step 4: §18.1's capacities, §13.5's realisation, and [D-18]'s note last ---
+  // --- Step 4: The optional features, §18.1's capacities, §13.5's realisation, and [D-18]'s note last ---
+  lines.push(...featureTable(report, useColor));
   lines.push(...capacityTable(report, useColor));
   lines.push(...realisationTable(report, useColor));
   lines.push(...demotionNote(report, useColor));

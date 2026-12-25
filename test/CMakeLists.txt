@@ -2731,3 +2731,7 @@ u8g2gl_discover_tests(test_bound_container_editor)
 # compiled, with its editor-parity check. test/scenarios/CMakeLists.txt says how.
 set(U8G2GL_TEST_DIR ${CMAKE_CURRENT_SOURCE_DIR})
 add_subdirectory(scenarios)
+
+# --- The link guard: unused optional features stay out of firmware (M-2 WO4).
+# test/feature_link/CMakeLists.txt says how.
+add_subdirectory(feature_link)

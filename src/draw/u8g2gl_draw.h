@@ -215,10 +215,14 @@ void u8g2gl_draw_rounded_box(U8G2& display, int16_t x, int16_t y, int16_t width,
  *                bound, not refused, and one that clamps to 0 (a 1-pixel side)
  *                draws square corners; see u8g2gl_coord_corner_radius().
  */
-inline void u8g2gl_draw_box(U8G2& display, int16_t x, int16_t y, int16_t width,
-                            int16_t height, bool filled = true, int16_t radius = 0) {
-    // Inline so that a literal radius of 0 leaves only the square call: the
+__attribute__((always_inline)) inline void u8g2gl_draw_box(U8G2& display, int16_t x, int16_t y,
+                                                          int16_t width, int16_t height,
+                                                          bool filled = true, int16_t radius = 0) {
+    // Inlined so that a literal radius of 0 leaves only the square call: the
     // rounded one links U8G2's circle code, which a square design never needs.
+    // Forced, because `inline` alone is only a hint: at -Os, ESP32's GCC shares
+    // one copy from the third call on, and that copy names both. Checked where
+    // it happens, by test/xtensa/check_square_boxes.sh.
     if (radius > 0) {
         u8g2gl_draw_rounded_box(display, x, y, width, height, filled, radius);
     } else {
@@ -242,8 +246,10 @@ inline void u8g2gl_draw_box(U8G2& display, int16_t x, int16_t y, int16_t width,
  * @param radius  Corner radius in pixels, clamped to `2r <= min(width, height)`
  *                by u8g2gl_coord_corner_radius(); `<= 0` means square corners.
  */
-inline void u8g2gl_draw_frame(U8G2& display, int16_t x, int16_t y, int16_t width,
-                              int16_t height, int16_t radius = 0) {
+__attribute__((always_inline)) inline void u8g2gl_draw_frame(U8G2& display, int16_t x, int16_t y,
+                                                            int16_t width, int16_t height,
+                                                            int16_t radius = 0) {
+    // Forced for the reason u8g2gl_draw_box() is; here the second call is enough.
     u8g2gl_draw_box(display, x, y, width, height, false, radius);
 }
 

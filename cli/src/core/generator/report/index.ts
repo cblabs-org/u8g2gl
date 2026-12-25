@@ -14,13 +14,16 @@
  *              makes "unmeasured" a value rather than a blank) and budget.ts (the
  *              projection). Isomorphic — the human rendering lives in
  *              `src/node/format-budget.ts`, with the other formatters.
+ *              features.ts answers which optional runtime code the design links.
  *
  * Exports:
  * - MEASURED_KIND, UNMEASURED_KIND, Measured, Unmeasured, Figure,
- *   BudgetLine, BudgetReport, CapacityEntry, CapacityReport,
+ *   BudgetLine, OptionalFeatureId, FeatureCause, OptionalFeature,
+ *   OptionalFeatureReport, BudgetReport, CapacityEntry, CapacityReport,
  *   ElementRealisation, ScreenRealisation, DemotionStatus, RealisationReport,
  *   GenerateReport (model.ts)
  * - buildGenerateReport, ReportInput (budget.ts)
+ * - CLASS_FEATURES (features.ts)
  */
 
 export {
@@ -30,6 +33,10 @@ export {
   type Unmeasured,
   type Figure,
   type BudgetLine,
+  type OptionalFeatureId,
+  type FeatureCause,
+  type OptionalFeature,
+  type OptionalFeatureReport,
   type BudgetReport,
   type CapacityEntry,
   type CapacityReport,
@@ -40,3 +47,4 @@ export {
   type GenerateReport,
 } from './model.js';
 export { buildGenerateReport, BUFFER_STORAGE_ITEM, COLLECTION_STORAGE_ITEM, type ReportInput } from './budget.js';
+export { CLASS_FEATURES } from './features.js';

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- For the link guard (test/feature_link/): scrolling labels and nothing else optional. -->
+<u8g2gl schema="0.7" name="scrolling_labels" version="0.1.0">
+    <targets>
+        <target name="main">
+            <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
+        </target>
+    </targets>
+</u8g2gl>

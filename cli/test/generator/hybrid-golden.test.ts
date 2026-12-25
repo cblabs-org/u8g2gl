@@ -178,6 +178,7 @@ describe('layout + C++ widgets: the generated base class and init (design_spec Â
       globals: loaded.model.globals,
       manifests: loaded.model.manifests,
       realised: generated.realised ?? [],
+      resolved: generated.resolved ?? [],
       capacities: generated.capacities!,
       target,
       ...(display !== undefined ? { display } : {}),

@@ -94,7 +94,7 @@ function styleValueProp(manifests: ManifestRegistry, attribute: string): PropDef
  *         an override does) and its `ui_style_<name>` identifier.
  */
 export function styleIdentifiers(
-  input: ProjectEmitInput,
+  input: Pick<ProjectEmitInput, 'globals' | 'screens' | 'capacities'>,
 ): readonly { readonly name: string; readonly identifier: string; readonly declaration: StyleDecl | undefined }[] {
   // A screen style overriding a global one is the same identifier, so the
   // effective declaration is the last seen under that name — globals first,

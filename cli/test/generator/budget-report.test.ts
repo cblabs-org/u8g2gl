@@ -56,6 +56,7 @@ async function reportFixture(): Promise<{
     globals: loaded.model.globals,
     manifests: loaded.model.manifests,
     realised: result.realised ?? [],
+    resolved: result.resolved ?? [],
     capacities: result.capacities!,
     target: target!,
     ...(display !== undefined ? { display } : {}),

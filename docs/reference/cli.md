@@ -371,6 +371,13 @@ was realised as. A cost the generator cannot know is shown as `unmeasured`,
 with the reason, and is never estimated
 ([§1.3](../design_spec.md#13-honest-cost-statement)).
 
+The budget's `OPTIONAL FEATURES` section lists the parts of the runtime that are
+in your firmware only if something uses them, says whether this design links
+each one, and names what does: an element as `screen.name`, a style by its name.
+It shows the first three causes and a count; `--json` has them all. It covers
+the design only, since your C++ can link more. What each feature costs is in
+[Optional features](optional-features.md).
+
 Like every command, `generate` refuses an unknown option rather than ignoring
 a typo.
 
@@ -383,7 +390,11 @@ a typo.
 would be done. When refused, `files` is `[]` and `budget`, `capacity` and
 `realisation` are absent. Each cost figure in `budget` is either `{ "kind":
 "measured", "bytes", "derivation" }` or `{ "kind": "unmeasured", "reason" }`,
-so branch on `kind`.
+so branch on `kind`. `budget.optionalFeatures` is `{ "scope", "reference",
+"features" }`, where `features` always holds every feature as `{ "id", "name",
+"linked", "causes" }`, some with a `"note"`. Each cause is `{ "kind", "name",
+"reason", "file", "line", "column" }`, in document order, and `kind` is
+`element`, `style` or `binding`. An `id` does not change; the prose may.
 
 ```console
 $ u8g2gl generate bad
@@ -397,7 +408,7 @@ Generated 8 firmware file(s) in bad/generated for target 'main':
   created: ui.cpp
   created: ui_screen_main.cpp
 
-u8g2gl 0.45.3 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
+u8g2gl 0.47.11 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
 
   FLASH
     runtime core                          unmeasured
@@ -405,6 +416,10 @@ u8g2gl 0.45.3 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
   RAM (static)
     framebuffer (128x64)                  1024 bytes
     element objects (1)                   unmeasured
+    …
+  OPTIONAL FEATURES (code that is in your firmware only if something uses it)
+    scrolling labels          not linked
+    rounded shapes            not linked
     …
   CAPACITY (generated — see u8g2gl_generated_config.h)
     objects, busiest screen         1 / 254   main
@@ -425,7 +440,7 @@ $ u8g2gl generate bad --check
 Generated files in bad/generated are out of date (target 'main'):
   would update: ui_screen_main.cpp
 
-u8g2gl 0.45.3 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
+u8g2gl 0.47.11 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
 …
 ```
 

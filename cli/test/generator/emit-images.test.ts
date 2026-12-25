@@ -120,6 +120,7 @@ describe('<convert> through generate()', () => {
       globals: base.globals,
       manifests: base.manifests,
       realised: result.realised!,
+      resolved: result.resolved!,
       capacities: result.capacities!,
       target,
       display: findTargetDisplay(target, CATALOGUE),

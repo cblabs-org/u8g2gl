@@ -98,6 +98,15 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-24	runtime v0.29.xx	U8G2GL
+  * 0.29.7: Square boxes no longer link the rounded drawing on ESP32. A
+    design with no radius, but with three or more <u8g2gl_box> elements
+    or two or more square frames, still linked it there, against what
+    0.29.5 said, because GCC stopped inlining the test for a radius:
+    1580 bytes of flash in the smoke scenario with three boxes added. No
+    RAM, and ESP32-C3 and RP2040 were not affected. A program built with
+    Clang, as the host tests on a Mac are, always linked it, and no
+    longer does. Other ESP32 firmware grows by 4 to 8 bytes.
+    Built and tested against U8G2 2.36.18.
   * 0.29.6: Firmware links snprintf() only if it uses a printf format:
     bind_text() with one, or u8g2gl_log::printf(). Bindings with no
     format, the clock, the progress bar's percentage and the log's
@@ -292,6 +301,13 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-24	cli v0.47.xx	U8G2GL
+  * 0.47.11: generate's report lists the optional runtime features: for
+    scrolling labels, rounded shapes, focus and input, timers and printf
+    number formats, whether the design links each one and which elements,
+    styles or bindings do. --json has the same as
+    budget.optionalFeatures. docs/reference/optional-features.md, new,
+    says what links each feature and what it costs on three boards. The
+    generated code does not change, but for its runtime floor, 0.29.7.
   * 0.47.10: No change of its own. Every generated file's runtime floor
     is 0.29.6.
   * 0.47.9: Each screen unit generates its descriptor as constants,

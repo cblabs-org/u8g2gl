@@ -62,6 +62,7 @@ async function regenerate() {
     globals: loaded.model.globals,
     manifests: loaded.model.manifests,
     realised: result.realised,
+    resolved: result.resolved,
     capacities: result.capacities,
     target,
     ...(display !== undefined ? { display } : {}),

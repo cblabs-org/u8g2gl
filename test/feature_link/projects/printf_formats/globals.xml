@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <int name="temperature" initial="21" />
+    </subjects>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tr" />
+    </fonts>
+</globals>

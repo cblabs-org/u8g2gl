@@ -756,6 +756,10 @@ jobs:
         run: pip install platformio
       - name: "Build xtensa (${{ matrix.std_label }})"
         run: cd test/xtensa && pio run -e ${{ matrix.env_name }}
+      - name: Square boxes must not link the rounded drawing
+        # Only this compiler stopped inlining the call that keeps them apart, so
+        # the host's link guard (test/feature_link) cannot see it.
+        run: cd test/xtensa && bash check_square_boxes.sh .pio/build/${{ matrix.env_name }}
       - name: "Positive control must FAIL, on the overload ambiguity"
         # Failing is not enough: the frozen corpus also trips its schema guard, and a
         # broken include once made it fail before reaching the defect at all. Require
