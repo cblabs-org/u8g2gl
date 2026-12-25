@@ -317,6 +317,11 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.21: The hosted demo names its samples as the tutorials do (First
+    screen, Departures board, Settings menu), and on a phone, where the
+    designer has no room for its canvas, it says so and shows the finished
+    screen, with a button to open the designer anyway. u8g2gl design is
+    unchanged.
   * 0.47.20: u8g2gl_generated_config.h defines U8G2GL_UI_HAS_INPUT, 1 when
     the UI has ui_dispatch() and 0 when it does not, so firmware shared
     between UIs can test for it. The clock's help text says to pass local

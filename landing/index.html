@@ -81,6 +81,7 @@
         <h2 id="how">From markup to pixels to firmware</h2>
         <div class="how">
           <div>
+            <h3>Describe it</h3>
             <pre tabindex="0" role="group" aria-label="XML sample"><code><span class="tag">&lt;screen</span> name=<span class="str">"main"</span><span class="tag">&gt;</span>
   <span class="tag">&lt;view&gt;</span>
     <span class="tag">&lt;u8g2gl_label</span> name=<span class="str">"label_1"</span>
@@ -88,15 +89,15 @@
       bind_text=<span class="str">"greeting"</span> <span class="tag">/&gt;</span>
   <span class="tag">&lt;/view&gt;</span>
 <span class="tag">&lt;/screen&gt;</span></code></pre>
-            <h3>Describe it</h3>
             <p>Screens are plain XML files in your project, easy to read, compare and review.</p>
           </div>
           <div>
-            <div class="bezel"><img src="img/first-screen.png" width="128" height="64" loading="lazy" alt="A 128 by 64 display reading Hello, Fernbrook"></div>
             <h3>See it</h3>
+            <div class="bezel"><img src="img/first-screen.png" width="128" height="64" loading="lazy" alt="A 128 by 64 display reading Hello, Fernbrook"></div>
             <p>Drag, nudge and align on a canvas drawn by the same runtime your firmware uses.</p>
           </div>
           <div>
+            <h3>Ship it</h3>
             <pre tabindex="0" role="group" aria-label="C++ sample"><code><span class="comment">// in setup()</span>
 <span class="tag">ui_init</span>();
 <span class="tag">u8g2gl_set_active_screen</span>(
@@ -106,7 +107,6 @@
 
 <span class="comment">// in loop()</span>
 <span class="tag">ui_handler</span>(display);</code></pre>
-            <h3>Ship it</h3>
             <p>Generated C++ you can read and commit. Your firmware sets values, and the screen follows.</p>
           </div>
         </div>
@@ -153,23 +153,23 @@
         <h2 id="learn">Learn by building something real</h2>
         <div class="tutorials">
           <a class="tut" href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/01-first-screen.md" aria-labelledby="tut-1" aria-describedby="tut-1-about">
-            <span class="bezel"><img src="img/first-screen.png" width="128" height="64" loading="lazy" alt="A screen reading Hello, Fernbrook"></span>
             <h3 id="tut-1">1. Your first screen</h3>
+            <span class="bezel"><img src="img/first-screen.png" width="128" height="64" loading="lazy" alt="A screen reading Hello, Fernbrook"></span>
             <p id="tut-1-about">One label, bound to a value your firmware sets. About 30 minutes.</p>
           </a>
           <a class="tut" href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/02-departures-board.md" aria-labelledby="tut-2" aria-describedby="tut-2-about">
-            <span class="bezel"><img src="img/departures-board.png" width="256" height="64" loading="lazy" alt="A departures board listing three trains, under the name Fernbrook Junction and a clock"></span>
             <h3 id="tut-2">2. A departures board</h3>
+            <span class="bezel"><img src="img/departures-board.png" width="256" height="64" loading="lazy" alt="A departures board listing three trains, under the name Fernbrook Junction and a clock"></span>
             <p id="tut-2-about">A clock, a scrolling message and a widget of your own. About 45 minutes.</p>
           </a>
           <a class="tut" href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/03-settings-menu.md" aria-labelledby="tut-3" aria-describedby="tut-3-about">
-            <span class="bezel"><img src="img/settings-menu.png" width="128" height="64" loading="lazy" alt="A menu headed Brightwater with three buttons, Brightness, Units and About, and deg C beside Units"></span>
             <h3 id="tut-3">3. A settings menu</h3>
+            <span class="bezel"><img src="img/settings-menu.png" width="128" height="64" loading="lazy" alt="A menu headed Brightwater with three buttons, Brightness, Units and About, and deg C beside Units"></span>
             <p id="tut-3-about">Screens, buttons and a focus ring. About 45 minutes.</p>
           </a>
           <a class="tut" href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/04-layout-cpp-widget.md" aria-labelledby="tut-4" aria-describedby="tut-4-about">
-            <span class="bezel"><img src="img/greenhouse-panel.png" width="128" height="64" loading="lazy" alt="A greenhouse panel headed Larkspur, listing the temperatures of three zones"></span>
             <h3 id="tut-4">4. A layout + C++ widget</h3>
+            <span class="bezel"><img src="img/greenhouse-panel.png" width="128" height="64" loading="lazy" alt="A greenhouse panel headed Larkspur, listing the temperatures of three zones"></span>
             <p id="tut-4-about">A list your own C++ class fills. About an hour, on your own machine.</p>
           </a>
         </div>
