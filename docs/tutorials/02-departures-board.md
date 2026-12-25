@@ -60,8 +60,8 @@ SPI.
 **How:**
 
 1. On the canvas, press **Choose a display…**, type `ssd1322 256x64` in the
-   search, pick `U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI` and press **Use this
-   display**.
+   search, pick `U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI`, then scroll down and press
+   **Use this display**.
 2. Click `screen_main.xml` in the Explorer, and save with **⌘⌥S** (Ctrl-Alt-S
    on Windows and Linux).
 
@@ -166,7 +166,7 @@ departure row will use.
 
 **How:**
 
-1. In the Explorer, click `globals.xml`. Its form opens beside the canvas.
+1. In the Explorer, click `globals.xml`. Its form opens in place of the canvas.
 2. Under **Styles**, press **+ Style**.
 3. In the new style's card, set **name** to `row_text`, and **font** to
    `u8g2_font_6x10_tr`.
@@ -241,8 +241,8 @@ own, which [tutorial 4](04-layout-cpp-widget.md) covers. See
 **What:** four **props**, each of type `subject`: `time`, `destination`,
 `platform` and `expected`.
 
-**How:** with nothing selected in widget context (click an empty part of the
-canvas and press Esc), **Properties** shows the widget's **Props** table. For
+**How:** with nothing selected in widget context (click anywhere on
+the display itself and press Esc), **Properties** shows the widget's **Props** table. For
 each prop:
 
 1. Press **Add prop**. A row appears, named `prop_1`.
@@ -263,7 +263,8 @@ int, a font. See [A layout widget](../reference/project-files.md#a-layout-widget
 **Gotchas:**
 
 - **The props table shows only while nothing is selected.** If **Properties**
-  shows an element instead, click an empty part of the canvas and press Esc.
+  shows an element instead, click anywhere on the display itself, not the dark
+  area around it, and press Esc.
   Esc in a field of the panel belongs to the field, and doesn't clear the
   selection.
 
@@ -473,14 +474,17 @@ longest values you must survive, and switch between them with the canvas's
 
 **How:**
 
-1. Open the **Explorer**, click `screen_main.xml`, then click an empty part of
-   the canvas and press Esc, so nothing is selected.
+1. Open the **Explorer**, click `screen_main.xml`, then click anywhere on
+   the display itself and press Esc, so nothing is selected.
 2. From the folder that holds `departures`, run:
 
 ```bash
 u8g2gl validate departures
 u8g2gl generate departures
 ```
+
+If you started with `init --arduino` or `--platformio`, run them inside
+`departures` instead, with no path: `u8g2gl validate`, then `u8g2gl generate`.
 
 ```
 Geometry checked against target 'main' (U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI, 256x64); 'generate --target' checks the target it builds.
@@ -648,7 +652,11 @@ the message. Press **Verify**, then **Upload**.
 
 ### PlatformIO
 
-The same, with `--platformio` in place of `--arduino`:
+The same, with `--platformio` in place of `--arduino`.
+
+If you started with `init --platformio`, only run `u8g2gl generate` in the
+`departures` folder. If you started with plain `init`, move the project across, with
+the designer stopped:
 
 ```bash
 u8g2gl init departures_pio --platformio

@@ -121,9 +121,9 @@ I²C, and save.
 
 1. On the canvas, press **Choose a display…**. The `u8g2gl.xml` form opens
    with its display picker.
-2. In **Search displays**, type `ssd1306 128x64 noname hw_i2c`.
-3. Pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C` from the results and press
-   **Use this display**.
+2. Under **Search the setup name**, type `ssd1306 128x64 noname hw_i2c`.
+3. Pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C` from the results, then scroll
+   down and press **Use this display**.
 4. In the Explorer on the left, click `screen_main.xml`, so the canvas shows
    the screen `main`.
 5. Save everything with **⌘⌥S** (Ctrl-Alt-S on Windows and Linux).
@@ -132,7 +132,7 @@ I²C, and save.
 
 <p>
 <a href="img/smoke/choose-display.v1.png"><img src="img/smoke/choose-display.v1.png" width="240" alt="1. The Choose a display… button on the canvas, outlined"></a>
-<a href="img/smoke/choose-display.v2.png"><img src="img/smoke/choose-display.v2.png" width="240" alt="2. Search displays, with ssd1306 128x64 noname hw_i2c typed, outlined"></a>
+<a href="img/smoke/choose-display.v2.png"><img src="img/smoke/choose-display.v2.png" width="240" alt="2. The search field, with ssd1306 128x64 noname hw_i2c typed, outlined"></a>
 <a href="img/smoke/choose-display.v3.png"><img src="img/smoke/choose-display.v3.png" width="240" alt="3. The U8G2_SSD1306_128X64_NONAME_F_HW_I2C result, outlined"></a>
 <a href="img/smoke/choose-display.v6.png"><img src="img/smoke/choose-display.v6.png" width="240" alt="4. The canvas toolbar's Zoom, 3× chosen, outlined"></a>
 </p>
@@ -230,8 +230,8 @@ string **subject** called `greeting`.
 
 1. With `label_1` selected, find **bind_text** near the bottom of
    **Properties** and press **Declare a subject…**.
-2. In the form that opens beneath it, type `greeting` as the **Name**. Leave
-   the **Type** as `string`, and leave **max_len** at `32`.
+2. In the form that opens beneath it, replace the suggested **Name** with
+   `greeting`. Leave the **Type** as `string`, and leave **max_len** at `32`.
 3. Press **Declare**. **bind_text** now reads `greeting · string`.
 4. Save with **⌘⌥S**.
 
@@ -367,8 +367,8 @@ value.
 
 1. Open the **Explorer** from the activity bar, so the canvas has its room
    back.
-2. Click an empty part of the canvas and press Esc, so nothing is selected and
-   the label's handles are out of the way.
+2. Click anywhere on the display itself, not the dark area around it, and press
+   Esc, so nothing is selected and the label's handles are out of the way.
 
 The canvas toolbar's **Data** dropdown reads **typical**, and the label shows
 **Hello, Fernbrook**.
@@ -392,12 +392,18 @@ Alt+[) cycle through them from anywhere in the designer.
 **What:** make sure the project has no problems before generating.
 
 **How:** look at the Problems panel and the status bar: **No problems.**, and
-**⛔ 0 ⚠ 0**. Then check from the terminal, which is what CI would run. In
-another terminal, from the folder that holds `smoke`:
+**⛔ 0 ⚠ 0**. Then check from the terminal, which is what CI would run. Open
+another terminal, make the `u8g2gl` command there
+[as you did when you installed it](../quickstart.md#1-install-the-cli), and from
+the folder that holds `smoke`:
 
 ```bash
 u8g2gl validate smoke
 ```
+
+If you started with `init --arduino` or `--platformio`, run it inside `smoke`
+instead, with no path: `u8g2gl validate`. The same goes for `generate` in the
+next step.
 
 ```
 Geometry checked against target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C, 128x64); 'generate --target' checks the target it builds.
@@ -644,8 +650,11 @@ What each call does:
 
 ### PlatformIO
 
-The same steps with `--platformio`. If you started with plain `init`, move the
-project across in the same way, with the designer stopped:
+The same steps with `--platformio`.
+
+If you started with `init --platformio`, only run `u8g2gl generate` in the
+`smoke` folder. If you started with plain `init`, move the project across, with
+the designer stopped:
 
 ```bash
 u8g2gl init smoke_pio --platformio

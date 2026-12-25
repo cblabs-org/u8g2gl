@@ -60,8 +60,9 @@ sketch at the end, in [Run it on your board](#run-it-on-your-board).
 **How:**
 
 1. On the canvas, press **Choose a display…**, search for
-   `ssd1306 128x64`, pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C` and press
-   **Use this display**.
+   `ssd1306 128x64`, pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C`, then scroll
+   down and press **Use this display**. Several names look alike and it isn't
+   the first: add `noname hw_i2c` to the search to shorten the list.
 2. Click `screen_main.xml` in the Explorer and save with **⌘⌥S** (Ctrl-Alt-S
    on Windows and Linux).
 3. Set the canvas toolbar's **Zoom** to **3×**.
@@ -85,9 +86,11 @@ style `selected` (inverted), and an int constant `margin`, 4.
 
 **How:**
 
-1. Click `globals.xml` in the Explorer. Its form opens beside the canvas.
-2. Press **+ Style**, name it `title`, set **font** to `u8g2_font_6x10_tr` and
-   **align** to `center`.
+1. Click `globals.xml` in the Explorer. Its form opens in place of the
+   canvas.
+2. Press **+ Style** and replace the suggested name with `title`. Then set
+   **font** to `u8g2_font_6x10_tr` and **align** to `center`. Most new names
+   start as a suggestion like this one: replace it, don't type after it.
 3. Press **+ Style** again, name it `selected`, and turn **invert** on.
 4. Under **Consts**, press **+ Int constant**, name it `margin` and give it the
    value `4`.
@@ -164,18 +167,18 @@ Explorer.
 2. Drag three **Button**s (under *Controls*) to the left edge at y 13, 26 and
    39. For each, set **width** `80`, **height** `12`, **text** (`Brightness`,
    `Units`, `About`), **x** `#margin`, and **focus_style** `selected`.
-3. Select the Brightness button (`button_1`). In its **Input** section, set
-   **New event action** to **Load screen**, press **Add event**, and choose the
-   screen `brightness`.
+3. Select the Brightness button (`button_1`). In its **Input** section, choose
+   **Load screen** in the dropdown beside **Add event**, press **Add event**, and
+   choose the screen `brightness`.
 4. Select Units (`button_2`): **Callback**, **Add event**, and type the
    callback's name, `on_units_pressed`, then press Enter.
 5. Select About (`button_3`): **Load screen**, **Add event**, `about`.
 
 <p>
 <a href="img/settings/events.v18.png"><img src="img/settings/events.v18.png" width="240" alt="1. The x field, #margin typed, outlined"></a>
-<a href="img/settings/events.v41.png"><img src="img/settings/events.v41.png" width="240" alt="2. New event action, Load screen chosen, outlined"></a>
+<a href="img/settings/events.v41.png"><img src="img/settings/events.v41.png" width="240" alt="2. The dropdown beside Add event, Load screen chosen, outlined"></a>
 <a href="img/settings/events.v42.png"><img src="img/settings/events.v42.png" width="240" alt="3. The Add event button, outlined"></a>
-<a href="img/settings/events.v38.png"><img src="img/settings/events.v38.png" width="240" alt="4. New event action, Callback chosen, outlined"></a>
+<a href="img/settings/events.v38.png"><img src="img/settings/events.v38.png" width="240" alt="4. The dropdown beside Add event, Callback chosen, outlined"></a>
 </p>
 
 **Why:** an **event** is a child of an element that does something on a
@@ -196,7 +199,9 @@ defines; `ui.hpp` declares it for you. See [Events](../reference/attributes.md#e
 
 - **A press needs focus.** These events can't fire yet: a press goes to the
   element with focus, and nothing on this screen can take focus until the
-  next step puts the buttons in a ring.
+  next step puts the buttons in a ring. Until then **Problems** lists warnings
+  saying that the events can never fire and the focus styles can never apply.
+  They clear in the next step.
 
 <!-- step: settings/focus-ring -->
 ## 5. The focus ring
@@ -207,7 +212,8 @@ defines; `ui.hpp` declares it for you. See [Events](../reference/attributes.md#e
 
 **How:**
 
-1. Click an empty part of the canvas and press Esc, so nothing is selected.
+1. Click anywhere on the display itself, not the dark area around it, and press
+   Esc, so nothing is selected.
    **Properties** shows the screen, with its **Focus ring** section.
 2. Choose `button_1` in the dropdown beside **Add to ring**, and press **Add
    to ring**. Do the same for `button_2`, then `button_3`.
@@ -238,7 +244,7 @@ so the focused item draws inverted. See [Focus ring](../reference/attributes.md#
 **Gotchas:**
 
 - **Esc in a field doesn't clear the selection.** Esc in a field of the panel
-  belongs to the field. Click the canvas first, then press Esc.
+  belongs to the field. Click the display first, then press Esc.
 - **Elements added after a ring are written after it.** The labels you add in
   step 7 land below `</focus_ring>` in the file. That's fine: the ring's place
   in the `<view>` doesn't matter.
@@ -383,6 +389,8 @@ See [the switch](../reference/elements/u8g2gl_switch.md) and
 
 **Gotchas:**
 
+- **Problems warns again** about focus styles and events until item 6 makes this
+  screen's ring.
 - **The bar is empty** until `brightness` has a value: an int subject starts at
   0. The sample sets in step 11 fill it.
 - **A switch in the ring needs no event.** Its press is its own: it toggles.
@@ -481,8 +489,8 @@ set `night` (imperial, 20, automatic on).
 **How:**
 
 1. Open **Sample data**, press **New…**, name it `defaults`, **Create**. Choose
-   `metric` for `units`, type `70` for `brightness`, and make sure
-   `auto_brightness` is **unticked**.
+   `metric` for `units`, type `70` for `brightness`, and leave
+   `auto_brightness` **unticked**.
 2. Press **New…** again for `night`: `imperial`, `20`, and `auto_brightness`
    **ticked**.
 3. Save with **⌘⌥S**.
@@ -560,6 +568,8 @@ and Back returns to it, focus included.
 
 **Gotchas:**
 
+- **A focused switch looks switched on when it's off,** because inverting it
+  fills it in. Here **Manual** tells you: it shows while the switch is off.
 - **The preview starts on the screen shown.** Start it on `main`. Started on
   `brightness`, its **Back** has no screen to return to, and a
   `<screen_back_event>` with nowhere to go does nothing.
@@ -577,6 +587,9 @@ and Back returns to it, focus included.
 u8g2gl validate settings
 u8g2gl generate settings
 ```
+
+If you started with `init --arduino` or `--platformio`, run them inside
+`settings` instead, with no path: `u8g2gl validate`, then `u8g2gl generate`.
 
 ```
 Geometry checked against target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C, 128x64); 'generate --target' checks the target it builds.
@@ -765,7 +778,11 @@ screen, toggles the switch or calls `on_units_pressed()`.
 
 ### PlatformIO
 
-The same, with `--platformio` in place of `--arduino`:
+The same, with `--platformio` in place of `--arduino`.
+
+If you started with `init --platformio`, only run `u8g2gl generate` in the
+`settings` folder. If you started with plain `init`, move the project across, with
+the designer stopped:
 
 ```bash
 u8g2gl init settings_pio --platformio
