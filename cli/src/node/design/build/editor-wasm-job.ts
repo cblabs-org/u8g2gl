@@ -34,11 +34,11 @@
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../../core/schema/diagnostic.js';
 import { BuildJobFailure, type BuildQueue } from '../build-queue.js';
-import { formatDiagnostics } from '../../format-diagnostic.js';
 import { detectToolchain, noToolchainMessage, type ToolchainRequest } from '../../toolchain/detect-toolchain.js';
 import { nodeToolchainHost, type ToolchainHost } from '../../toolchain/toolchain-host.js';
 import { EMSCRIPTEN_VERSION, toolchainCacheRoot } from '../../toolchain/toolchain-paths.js';
 import { buildEditorWasm, EDITOR_WASM_JOB, editorBuildCacheRoot, type OptimisationLevel } from './editor-wasm-build.js';
+import { buildFailureText } from './compile-units.js';
 import { locateFrameworkRoot } from './framework-sources.js';
 
 /**
@@ -139,7 +139,7 @@ export function registerEditorWasmJob(queue: BuildQueue, options: EditorWasmJobO
           'the target has no display yet: the project editor Wasm is built once one is chosen',
         );
       }
-      throw new Error(formatDiagnostics(build.diagnostics, undefined, { color: false }).trimEnd());
+      throw new Error(buildFailureText(build.diagnostics));
     }
     return build;
   });

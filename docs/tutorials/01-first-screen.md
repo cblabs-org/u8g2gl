@@ -122,8 +122,8 @@ I²C, and save.
 1. On the canvas, press **Choose a display…**. The `u8g2gl.xml` form opens
    with its display picker.
 2. Under **Search the setup name**, type `ssd1306 128x64 noname hw_i2c`.
-3. Pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C` from the results, then scroll
-   down and press **Use this display**.
+3. Pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C` from the results, and press
+   **Use this display** beneath them.
 4. In the Explorer on the left, click `screen_main.xml`, so the canvas shows
    the screen `main`.
 5. Save everything with **⌘⌥S** (Ctrl-Alt-S on Windows and Linux).
@@ -367,8 +367,8 @@ value.
 
 1. Open the **Explorer** from the activity bar, so the canvas has its room
    back.
-2. Click anywhere on the display itself, not the dark area around it, and press
-   Esc, so nothing is selected and the label's handles are out of the way.
+2. Click the dark area around the display, so nothing is selected and the
+   label's handles are out of the way.
 
 The canvas toolbar's **Data** dropdown reads **typical**, and the label shows
 **Hello, Fernbrook**.

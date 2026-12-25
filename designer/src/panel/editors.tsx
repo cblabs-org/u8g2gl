@@ -38,6 +38,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BOOLEAN_VALUES } from '@u8g2gl/core/validator/value-rules.js';
 import type { Observable } from '../state/observable';
+import { focusSelected } from '../ui/select-name';
 import { useObservable } from '../ui/use-observable';
 import { useWorkspace } from '../ui/workspace-context';
 import { declareSubject } from '../forms/form-controller';
@@ -156,9 +157,29 @@ function IntEditor(props: EditorProps): React.JSX.Element {
 
 // --- Choices ----------------------------------------------------------------
 
+/** What a control shows for a field, and the hover text saying where an unwritten value comes from. */
+interface EffectiveValue {
+  /** The value; undefined when the selected elements disagree, or nothing gives one. */
+  readonly value: string | undefined;
+  /** The selected elements disagree, in what they write or in what their styles set. */
+  readonly mixed: boolean;
+  readonly title: string | undefined;
+}
+
+// effectiveValue
+// The value an element is drawn with: its own, else its style's (§10), else
+// the manifest's default. The control dims either of the last two, because
+// nothing is written; a click on it still writes.
+function effectiveValue(field: FieldState, spec: FieldSpec): EffectiveValue {
+  if (field.mixed || field.inherited === 'mixed') return { value: undefined, mixed: true, title: undefined };
+  const style = field.inherited;
+  return { value: field.value ?? style?.value ?? spec.default, mixed: false, title: style === undefined ? undefined : `From style ${style.style}` };
+}
+
 /** @brief A bool: a toggle that commits the other value. */
 function BoolEditor({ spec, field, commit, disabled }: EditorProps): React.JSX.Element {
-  const value = field.value ?? spec.default ?? 'false';
+  const effective = effectiveValue(field, spec);
+  const value = effective.value ?? 'false';
   const on = value === 'true';
   const known = BOOLEAN_VALUES.includes(value);
   return (
@@ -167,22 +188,23 @@ function BoolEditor({ spec, field, commit, disabled }: EditorProps): React.JSX.E
         type="button"
         role="switch"
         aria-label={spec.key}
-        aria-checked={field.mixed ? 'mixed' : on}
+        aria-checked={effective.mixed ? 'mixed' : on}
+        title={effective.title}
         className={`toggle${field.written ? '' : ' default'}`}
         disabled={disabled}
         onClick={() => commit(on ? 'false' : 'true')}
       />
-      <span className={`field-value${field.written ? '' : ' default'}`}>{field.mixed ? 'mixed' : known ? value : field.prop !== undefined ? `from prop ${field.prop}` : `${value} (written)`}</span>
+      <span className={`field-value${field.written ? '' : ' default'}`}>{effective.mixed ? 'mixed' : known ? value : field.prop !== undefined ? `from prop ${field.prop}` : `${value} (written)`}</span>
     </div>
   );
 }
 
 /** @brief Up to three options, side by side; a click commits one. */
 function SegmentedEditor({ spec, field, commit, disabled, choices }: EditorProps & { readonly choices: readonly string[] }): React.JSX.Element {
-  const value = field.mixed ? undefined : (field.value ?? spec.default);
+  const { value, title } = effectiveValue(field, spec);
   return (
     <div className="field-controls">
-      <div className={`segmented${field.written ? '' : ' default'}`} role="group" aria-label={spec.key}>
+      <div className={`segmented${field.written ? '' : ' default'}`} role="group" aria-label={spec.key} title={title}>
         {choices.map((choice) => (
           <button key={choice} type="button" aria-pressed={choice === value} disabled={disabled} onClick={() => commit(choice)}>
             {choice}
@@ -384,7 +406,7 @@ function DeclareSubjectForm({
       }}
     >
       <label>
-        Name <input type="text" aria-label="Subject name" value={name} spellCheck={false} autoFocus onChange={(event) => setName(event.target.value)} />
+        Name <input type="text" aria-label="Subject name" value={name} spellCheck={false} ref={focusSelected} onChange={(event) => setName(event.target.value)} />
       </label>
       {types.length === 1 ? (
         <p className="field-value declare-subject-type">

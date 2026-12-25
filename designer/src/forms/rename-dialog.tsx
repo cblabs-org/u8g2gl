@@ -36,6 +36,7 @@ import { useMemo, useState } from 'react';
 import type { ReferenceKind } from '@u8g2gl/core/references/find-references.js';
 import { CanvasEditor } from '../editing/canvas-editor';
 import { referencesOf, workspaceReferences } from '../project/project-references';
+import { focusSelected } from '../ui/select-name';
 import type { Workspace } from '../workspace';
 import type { FormNode } from './form-model';
 import { planRename, type RenamePlan, type RenameTarget } from './rename-plan';
@@ -161,7 +162,7 @@ export function RenameDialog({ workspace, request, onClose }: { readonly workspa
           aria-label="New name"
           value={newName}
           spellCheck={false}
-          autoFocus
+          ref={focusSelected}
           onChange={(event) => {
             setNewName(event.target.value);
             setRefused(undefined);

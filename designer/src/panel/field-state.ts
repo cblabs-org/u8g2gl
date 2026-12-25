@@ -27,7 +27,10 @@
  *              is not missing: the field carries the style and the value it
  *              supplies (`style-supply.ts`), so the panel shows the value as
  *              the style's, and a Reset of the element's own attribute leaves
- *              it supplied, as `validate` accepts (§10). These are generic
+ *              it supplied, as `validate` accepts (§10). Any unwritten prop a
+ *              style sets carries that value (`inherited`), for the controls
+ *              that would otherwise show the manifest's default as if it were
+ *              drawn. These are generic
  *              rules over attribute names that every element shares, never a
  *              rule about one widget ([UD-5]).
  *              `sameFieldState()` is the equality the field's observable uses,
@@ -88,6 +91,14 @@ export interface FieldState {
    * undefined when a style does not, or the elements' styles disagree.
    */
   readonly fromStyle?: StyleSupply | undefined;
+  /**
+   * What the elements' named styles set an unwritten prop to, required or not,
+   * so a control can show the value the element is drawn with rather than the
+   * manifest's default; `'mixed'` when the elements' styles give different
+   * values, or only some give one. Undefined when no style sets it, or when
+   * any element writes its own.
+   */
+  readonly inherited?: StyleSupply | 'mixed' | undefined;
 }
 
 /** What the rules need beyond the elements themselves. */
@@ -195,7 +206,22 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
   // --- Step 5: A required prop a named style supplies, alike on every element ---
   const fromStyle = spec.required && spec.kind === 'prop' ? suppliedAlike(spec.key, elements, context.supplies) : undefined;
 
-  return { value: mixed ? undefined : first, mixed, written, problems, disabled, detach, shown, reveal, ...fromProp, ...(fromStyle === undefined ? {} : { fromStyle }) };
+  // --- Step 6: What an unwritten prop takes from the styles ---
+  const inherited = !written && spec.kind === 'prop' ? inheritedValue(spec.key, elements, context.supplies) : undefined;
+
+  return {
+    value: mixed ? undefined : first,
+    mixed,
+    written,
+    problems,
+    disabled,
+    detach,
+    shown,
+    reveal,
+    ...fromProp,
+    ...(fromStyle === undefined ? {} : { fromStyle }),
+    ...(inherited === undefined ? {} : { inherited }),
+  };
 }
 
 /**
@@ -215,6 +241,7 @@ export function sameFieldState(a: FieldState, b: FieldState): boolean {
     a.propValue === b.propValue &&
     a.fromStyle?.style === b.fromStyle?.style &&
     a.fromStyle?.value === b.fromStyle?.value &&
+    sameInherited(a.inherited, b.inherited) &&
     (a.propChoices ?? []).join(',') === (b.propChoices ?? []).join(',') &&
     (a.propChoices === undefined) === (b.propChoices === undefined) &&
     a.problems.length === b.problems.length &&
@@ -238,6 +265,31 @@ function suppliedAlike(
   const [first] = each;
   if (first === undefined) return undefined;
   return each.every((supply) => supply?.style === first.style && supply.value === first.value) ? first : undefined;
+}
+
+// inheritedValue
+// The value the styles give an unwritten `prop`: the first element's supply
+// when every element's styles give that value, `'mixed'` when they disagree or
+// only some give one, undefined when none does.
+//   prop     — the attribute
+//   elements — the selected elements
+//   supplies — each element's style supplies, by name
+function inheritedValue(
+  prop: string,
+  elements: readonly ElementFacts[],
+  supplies: ReadonlyMap<string, ReadonlyMap<string, StyleSupply>> | undefined,
+): StyleSupply | 'mixed' | undefined {
+  const each = elements.map((element) => supplies?.get(element.name)?.get(prop));
+  const [first] = each;
+  if (each.every((supply) => supply?.value === first?.value)) return first;
+  return 'mixed';
+}
+
+// sameInherited
+// Whether two inherited values would be shown alike.
+function sameInherited(a: FieldState['inherited'], b: FieldState['inherited']): boolean {
+  if (a === undefined || b === undefined || a === 'mixed' || b === 'mixed') return a === b;
+  return a.style === b.style && a.value === b.value;
 }
 
 // boundBy

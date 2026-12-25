@@ -35,6 +35,7 @@
 
 import { useState, type ReactNode } from 'react';
 import type { ProblemRow } from '../pipeline/diagnostics';
+import { useSelectOnEntry } from '../ui/select-name';
 import { leftOf, Tooltip, tooltipTriggers, useTooltip, type TooltipAt } from '../ui/tooltip';
 import type { FormField } from './form-model';
 import { fieldFacts, NO_OPTIONS, type FormOptions } from './form-options';
@@ -221,7 +222,8 @@ export function FieldTextControl({
 /**
  * @brief A text field that commits on Enter or blur and cancels on Escape; a
  *        draft its check refuses is flagged, not written. An empty draft of
- *        an optional field removes it.
+ *        an optional field removes it. A name, most often one the designer
+ *        suggested, is selected by the click that enters it.
  */
 function TextControl({
   field,
@@ -232,6 +234,8 @@ function TextControl({
 }: ControlProps & { readonly check: (draft: string) => string | undefined; readonly suggestions?: readonly string[] }): React.JSX.Element {
   const [draft, setDraft] = useState<string | undefined>(undefined);
   const error = draft === undefined ? undefined : check(draft);
+  const selectOnEntry = useSelectOnEntry();
+  const isName = field.attribute.name === 'name';
   const listId = suggestions !== undefined ? `form-list-${field.key.replace(/[^\w-]/g, '_')}` : undefined;
   const finish = (): void => {
     if (draft === undefined || error !== undefined) return;
@@ -251,6 +255,9 @@ function TextControl({
         disabled={disabled}
         spellCheck={false}
         list={listId}
+        // A name too long for its box is whole on hover.
+        title={isName ? field.value : undefined}
+        {...(isName ? selectOnEntry : {})}
         onChange={(event) => setDraft(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter') finish();

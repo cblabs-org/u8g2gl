@@ -97,7 +97,7 @@ The designer opens in your browser. Then:
 
 1. **Choose the display.** On the canvas, press **Choose a display…**, type
    `ssd1306 128x64 noname hw_i2c` under **Search the setup name**, pick
-   `U8G2_SSD1306_128X64_NONAME_F_HW_I2C`, scroll down and press **Use this
+   `U8G2_SSD1306_128X64_NONAME_F_HW_I2C`, and press **Use this
    display**. Press **⌘⌥S** (Ctrl-Alt-S on Windows and Linux) to save. Then
    click `screen_main.xml` in the Explorer on the left, which brings the canvas
    back.

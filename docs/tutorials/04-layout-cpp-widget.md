@@ -69,7 +69,7 @@ installs both).
 **How:**
 
 1. On the canvas, press **Choose a display…**, search for `ssd1306 128x64`,
-   pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C`, then scroll down and press
+   pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C`, and press
    **Use this display**. Adding `noname hw_i2c` to the search shortens the list.
 2. Click `screen_main.xml` in the Explorer, save with **⌘⌥S** (Ctrl-Alt-S on
    Windows and Linux), and set **Zoom** to **3×**.
@@ -176,8 +176,8 @@ uses that to turn the page.
 - **`<element name="column">`**: a **static child** each placed list writes
   in XML, a `width` and an `align`, one per column.
 
-**How:** with nothing selected in widget context (click the display,
-press Esc), **Properties** shows the widget's api.
+**How:** with nothing selected in widget context (click the dark
+area around the display), **Properties** shows the widget's api.
 
 1. Under **Data**, press **Add data…**. Name it `zones`, leave its access
    `add_zone`, leave its capacity *a new int prop* and set the prop's default
@@ -533,8 +533,8 @@ characters it holds against its `max_len`, such as *9 / 16*.
 
 **What:** look at the screen with the class running.
 
-**How:** open the **Explorer**, click `screen_main.xml`, click anywhere on
-the display itself and press Esc, then make sure the canvas is **❚❚ frozen**.
+**How:** open the **Explorer**, click `screen_main.xml`, click the dark
+area around the display, then make sure the canvas is **❚❚ frozen**.
 
 **Why:** the canvas runs your class, compiled into the editor build: it took
 the two columns, laid each slot out in them, and filled the first three slots

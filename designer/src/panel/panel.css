@@ -93,20 +93,33 @@
 .segmented button { border: 0; border-radius: 0; border-right: 1px solid var(--border); }
 .segmented button:last-child { border-right: 0; }
 .segmented button[aria-pressed='true'] { background: #2f3a4d; color: var(--text); }
+/* Nothing written: the style's value, or the default. Its text is dimmed and
+   its ground is not, or an unpressed choice beside it would look the chosen one. */
+.segmented.default button[aria-pressed='true'] { color: #a3a9b4; }
 
 .toggle { width: 32px; height: 16px; padding: 0; border-radius: 8px; position: relative; }
 .toggle::after { content: ''; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--text-dim); }
 .toggle[aria-checked='true'] { background: #2f3a4d; }
 .toggle[aria-checked='true']::after { left: 18px; background: var(--accent); }
+.toggle.default[aria-checked='true']::after { background: var(--text-dim); }
 
 .image-picker { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .image-picker button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; cursor: pointer; }
 .image-picker button[aria-pressed='true'] { border-color: var(--accent); }
 .image-picker canvas { image-rendering: pixelated; background: #050505; }
 
-.static-child-table { width: 100%; border-collapse: collapse; margin-bottom: 4px; }
-.static-child-table th { text-align: left; font-weight: normal; color: var(--text-dim); padding: 0 2px; }
-.static-child-table td { padding: 1px 2px; vertical-align: top; }
+/* Static children: a row's arguments in as many columns as fit the panel, the
+   heading's in the same ones, and its actions on a line below (ui_spec §9.5),
+   so the table never makes the panel scroll sideways. */
+.static-child-table { display: block; margin-bottom: 4px; }
+.static-child-table :is(thead, tbody) { display: block; }
+.static-child-table tr { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 0 6px; }
+.static-child-table tbody tr { padding: 2px 0; }
+.static-child-table th { min-width: 0; text-align: left; font-weight: normal; color: var(--text-dim); padding: 0; }
+.static-child-table td { min-width: 0; padding: 0; }
+.static-child-table .segmented { max-width: 100%; }
+.static-child-table .segmented button { padding: 1px 4px; }
+.static-child-table .row-actions { grid-column: 1 / -1; justify-content: flex-end; margin-top: 2px; }
 /* A row's move up, move down and remove: the static children, events and ring members. */
 .row-actions { display: inline-flex; gap: 2px; white-space: nowrap; }
 .row-actions button { padding: 0 4px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--text); cursor: pointer; }
@@ -124,8 +137,10 @@
   color: var(--text);
   font: 12px ui-monospace, Menlo, monospace;
 }
+.element-input .field-actions { align-items: center; }
+.element-input .field-actions label { flex: none; color: var(--text-dim); }
 .element-input .field-actions select,
-.focus-ring .field-actions select { flex: 1; }
+.focus-ring .field-actions select { flex: 1; min-width: 0; }
 .event-legend { display: flex; gap: 10px; justify-content: flex-start; margin-top: 8px; }
 .event-list { margin: 2px 0 4px; padding: 0; list-style: none; }
 .event-row { padding: 4px 0; border-top: 1px solid var(--border); }

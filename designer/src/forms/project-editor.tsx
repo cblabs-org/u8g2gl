@@ -280,7 +280,7 @@ export function DisplayPicker({
         <div className="display-steps">
           <label className="display-search">
             Search the setup name{' '}
-            <input type="text" aria-label="Search displays" placeholder="ssd1306 128x64 i2c" value={query} spellCheck={false} onChange={(event) => setQuery(event.target.value)} />
+            <input type="text" placeholder="ssd1306 128x64 i2c" value={query} spellCheck={false} onChange={(event) => setQuery(event.target.value)} />
           </label>
           {query.trim() !== '' ? (
             <div className="display-options" role="listbox" aria-label="Matching displays">
@@ -340,7 +340,6 @@ export function DisplayPicker({
               <p>
                 <code>{chosen.setup}</code>: {recordFacts(chosen, rotation)}
               </p>
-              <ImpactPreviewView workspace={workspace} field={field} node={node} value={chosen.setup} candidate={chosen.setup} />
               <div className="form-add">
                 <button
                   type="button"
@@ -359,6 +358,7 @@ export function DisplayPicker({
               </div>
             </div>
           )}
+          {chosen !== undefined && <ImpactPreviewView workspace={workspace} field={field} node={node} value={chosen.setup} candidate={chosen.setup} />}
         </div>
       )}
     </div>

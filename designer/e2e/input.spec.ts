@@ -99,7 +99,7 @@ async function select(page: Page, name: string, x: number, y: number): Promise<v
 /** Adds an event to the selected element from its panel. */
 async function addEvent(page: Page, label: string): Promise<void> {
   const input = panel(page).locator('[data-section="input"]');
-  await input.getByRole('combobox', { name: 'New event action' }).selectOption({ label });
+  await input.getByRole('combobox', { name: 'New event' }).selectOption({ label });
   await input.getByRole('button', { name: 'Add event' }).click();
 }
 

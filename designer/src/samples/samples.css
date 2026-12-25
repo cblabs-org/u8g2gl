@@ -32,6 +32,8 @@
 .samples-values, .sample-grid { border-collapse: collapse; font-size: 12px; }
 .samples-values th, .sample-grid th { padding: 2px 4px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text-dim); white-space: nowrap; }
 .samples-values td, .sample-grid td { padding: 2px 4px; vertical-align: top; border-top: 1px solid var(--border); }
+/* Which subject a row is stays in view while its sets scroll beneath it. */
+.samples-values :is(thead th:first-child, th[scope='row']) { position: sticky; left: 0; z-index: 1; background: var(--bg-raised); }
 .samples-values code, .sample-collection code { font: 11px ui-monospace, Menlo, monospace; }
 .sample-collection { margin: 2px 0; border: 1px solid var(--border); border-radius: 3px; }
 .sample-collection[data-open='true'] { border-color: var(--accent); }

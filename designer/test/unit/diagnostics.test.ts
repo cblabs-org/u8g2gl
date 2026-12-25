@@ -43,6 +43,19 @@ test('rows put errors first, then sort by file, line and column, keeping code an
   expect(rows[1]).toMatchObject({ code: 'U8G2GL_UNKNOWN_FONT', file: 'screens/screen_home.xml', column: 32, suggestions: ['small_09'] });
 });
 
+test('a failed build’s rows follow the live ones, in the build’s own order', () => {
+  const build = (file: string, line: number, severity: Diagnostic['severity'] = 'error'): Diagnostic => ({ code: 'U8G2GL_EDITOR_BUILD', severity, file, line, column: 1, message: 'm' });
+  const given = [build('widgets/wd_x/wd_x.cpp', 12), build('~/emsdk/invoke.h', 82), build('generated_editor/ui.cpp', 40), build('generated_editor/ui.cpp', 7), build('a.cpp', 1, 'warning'), font];
+  expect(toProblemRows(given).map((row) => `${row.file}:${row.line}`)).toEqual([
+    'screens/screen_home.xml:14',
+    'widgets/wd_x/wd_x.cpp:12',
+    '~/emsdk/invoke.h:82',
+    'generated_editor/ui.cpp:40',
+    'generated_editor/ui.cpp:7',
+    'a.cpp:1',
+  ]);
+});
+
 test('rows have stable keys, so an unchanged set compares equal', () => {
   expect(sameProblems(toProblemRows([font, warning]), toProblemRows([warning, font]))).toBe(true);
   expect(sameProblems(toProblemRows([font]), toProblemRows([later]))).toBe(false);

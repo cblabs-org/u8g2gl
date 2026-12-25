@@ -71,6 +71,7 @@
  * - GestureHost:         What the gestures read and write
  * - CanvasGestures:      The gestures on one canvas
  *
+ *     - deselect():         Clear the selection and take the keyboard, as a click on empty canvas
  *     - dispose():          Remove the listeners
  */
 
@@ -248,6 +249,17 @@ export class CanvasGestures {
     const vertices = (): void => host.showVertices(this.vertices());
     this.unsubscribe = [host.bounds.subscribe(vertices), host.selection.current.subscribe(vertices)];
     vertices();
+  }
+
+  /**
+   * @brief Clears the selection and gives the canvas the keyboard, as a click
+   *        on empty canvas does: what a click on the dark area round the
+   *        display asks for (`stage-clicks.ts`).
+   */
+  deselect(): void {
+    this.cycler.reset();
+    this.host.selection.clear();
+    this.host.element.focus({ preventScroll: true });
   }
 
   /** @brief Removes every listener and the tip, and ends any gesture. */

@@ -89,6 +89,7 @@ import { Icon } from '../icons/icon';
 import { panelCommitted, panelRenderStarted } from '../perf/panel-probe';
 import { countRender } from '../perf/render-count';
 import { leftOf, Tooltip, tooltipTriggers, useTooltip, type TooltipAt } from '../ui/tooltip';
+import { useSelectOnEntry } from '../ui/select-name';
 import { useObservable } from '../ui/use-observable';
 import { useWorkspace } from '../ui/workspace-context';
 import type { Observable } from '../state/observable';
@@ -747,6 +748,7 @@ function ElementInputSection({ controller }: { readonly controller: PanelControl
                   <CallbackInput
                     label={`Event ${index + 1} callback`}
                     value={event.callback}
+                    isName
                     commit={(value) => controller.editEvents({ kind: 'target', row: index, target: value })}
                   />
                 )}
@@ -757,7 +759,8 @@ function ElementInputSection({ controller }: { readonly controller: PanelControl
         ))}
       </ol>
       <div className="field-actions">
-        <select aria-label="New event action" value={adding} onChange={(event) => setAdding(event.target.value as EventAction)}>
+        <label htmlFor="input-new-event">New event</label>
+        <select id="input-new-event" value={adding} onChange={(event) => setAdding(event.target.value as EventAction)}>
           {EVENT_ACTIONS.map((entry) => (
             <option key={entry.action} value={entry.action}>
               {entry.label}
@@ -863,9 +866,12 @@ function FlagConditionsSection({ controller }: { readonly controller: PanelContr
 
 /**
  * @brief A callback's name: committed on Enter or on leaving the field, so a
- *        name is written whole, never a keystroke at a time.
+ *        name is written whole, never a keystroke at a time. With `isName`,
+ *        the click that enters the field selects it; a condition's typed
+ *        reference shares this control without it.
  */
-function CallbackInput({ label, value, commit }: { readonly label: string; readonly value: string; readonly commit: (value: string) => void }): React.JSX.Element {
+function CallbackInput({ label, value, isName = false, commit }: { readonly label: string; readonly value: string; readonly isName?: boolean; readonly commit: (value: string) => void }): React.JSX.Element {
+  const selectOnEntry = useSelectOnEntry();
   const [draft, setDraft] = useState(value);
   useEffect(() => setDraft(value), [value]);
   const done = (): void => {
@@ -877,6 +883,7 @@ function CallbackInput({ label, value, commit }: { readonly label: string; reado
       aria-label={label}
       value={draft}
       spellCheck={false}
+      {...(isName ? selectOnEntry : {})}
       onChange={(event) => setDraft(event.target.value)}
       onBlur={done}
       onKeyDown={(event) => {
