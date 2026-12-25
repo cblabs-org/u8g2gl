@@ -502,6 +502,7 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
           line: 1,
           column: 1,
           message: 'Unknown option for generate: --nonsense',
+          help: 'https://u8g2gl.com/help#usage',
         },
       ]);
     });

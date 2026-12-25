@@ -71,6 +71,7 @@ import { EMSCRIPTEN_VERSION, toolchainCacheRoot } from '../../toolchain/toolchai
 import { RUNTIME_VERSION } from '../../../data/runtime-version.js';
 import { INPUT_EVENTS, type InputEventName } from '../../../core/schema/input-model.js';
 import type { Diagnostic } from '../../../core/schema/diagnostic.js';
+import { BUILD_CODES } from '../../../core/schema/problem-codes.js';
 import { buildFailureText, sha256 } from '../build/compile-units.js';
 import { EDITOR_WASM_FAILURE } from '../build/editor-wasm-job.js';
 import { editorBuildCacheRoot } from '../build/editor-wasm-build.js';
@@ -305,7 +306,7 @@ export async function runTestRun(
     return {
       ok: false,
       diagnostics: [
-        { code: 'U8G2GL_TEST_RUN_SCREEN', severity: 'error', file: '', line: 1, column: 1, message: `the project has no screen '${params.screen}'` },
+        { code: BUILD_CODES.TEST_RUN_SCREEN, severity: 'error', file: '', line: 1, column: 1, message: `the project has no screen '${params.screen}'` },
       ],
     };
   }
@@ -317,7 +318,7 @@ export async function runTestRun(
       ok: false,
       diagnostics: [
         {
-          code: 'U8G2GL_TEST_RUN_FRAME',
+          code: BUILD_CODES.TEST_RUN_FRAME,
           severity: 'error',
           file: '',
           line: 1,

@@ -19,6 +19,7 @@ Where to find things, by what you want to do. New here? Start with the
 | | |
 |---|---|
 | [Command line](reference/cli.md) | Every `u8g2gl` command and option |
+| [Messages explained](reference/messages.md) | What each error and warning means, and how to fix it |
 | [Elements](reference/elements/README.md) | Every label, button, clock and shape |
 | [Project files](reference/project-files.md) | What goes in each XML file |
 | [Attributes, bindings and events](reference/attributes.md) | Placing things, making them live, styles and focus |

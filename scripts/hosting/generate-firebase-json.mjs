@@ -17,8 +17,9 @@
  *              The rules never overlap, so no rule depends on which of two
  *              matching headers Hosting honours. The landing site gets a
  *              placeholder policy, which H9a replaces when it knows what the
- *              page loads, and the `/designer` redirect to the designer's
- *              own domain. The designer's `/api/events` goes to the
+ *              page loads, the `/designer` redirect to the designer's own
+ *              domain, and `/help`, the address the CLI prints with a
+ *              problem, which forwards to the manual's page of messages. The designer's `/api/events` goes to the
  *              usage-events service only when asked for, because a deploy
  *              that names a service the project does not have is refused.
  *              Usage: node scripts/hosting/generate-firebase-json.mjs
@@ -30,6 +31,7 @@
  * Exports:
  * - DESIGNER_CSP:         The designer's Content-Security-Policy value (demo)
  * - LANDING_CSP:          The landing site's policy (its files and Google Analytics)
+ * - HELP_PAGE:            Where `/help` forwards to
  * - designerHeaders():    The designer's header rules
  * - landingHeaders():     The landing site's header rules
  * - buildFirebaseJson():  The whole firebase.json, as an object
@@ -38,6 +40,12 @@
 
 import { writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+
+/**
+ * The manual's page of messages, which `/help` forwards to. Every release of
+ * the CLI prints `/help#<code>` addresses; the browser carries the `#` part over.
+ */
+export const HELP_PAGE = "https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/messages.md";
 
 /** Directives of the designer's policy, in 11.1's order, demo form. */
 const DESIGNER_CSP_DIRECTIVES = [
@@ -189,6 +197,8 @@ export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, l
         redirects: [
           { source: "/designer", destination: designerOrigin, type: 301 },
           { source: "/designer/**", destination: designerOrigin, type: 301 },
+          // Temporary, so that no browser remembers it and the page can move.
+          { source: "/help", destination: HELP_PAGE, type: 302 },
         ],
       },
       {

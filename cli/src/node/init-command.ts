@@ -60,22 +60,11 @@ import { DEFAULT_OUTPUT_DIR } from '../core/schema/project-layout.js';
 import { identifierFromText } from '../core/resolver/index.js';
 import { CURRENT_SCHEMA_VERSION } from '../core/schema/schema-version.js';
 import type { Diagnostic } from '../core/schema/diagnostic.js';
+import { COMMAND_CODES } from '../core/schema/problem-codes.js';
 import { checkNameRule } from '../core/validator/validate-identifiers.js';
 import { lookupSetup } from './display-setup.js';
 import { SKETCH_PROJECT_DIR } from './find-project.js';
-
-/**
- * The stable code `init` refuses an existing file with ([D-16], §15.3). A CLI
- * code, like `U8G2GL_USAGE`: nothing in a project is wrong, the command simply
- * will not overwrite one. Public and stable; renaming it is a breaking change.
- */
-const PROJECT_EXISTS_CODE = 'U8G2GL_PROJECT_EXISTS';
-
-/**
- * The stable code `init --arduino` refuses a folder name the Arduino IDE will
- * not open as a sketch with: a sketch's `.ino` must be named after its folder.
- */
-const INVALID_SKETCH_NAME_CODE = 'U8G2GL_INVALID_SKETCH_NAME';
+import { jsonDiagnostics } from './json-diagnostics.js';
 
 /**
  * The PlatformIO platform `--platformio` pins: pioarduino's
@@ -334,7 +323,7 @@ export function runInitCommand(args: InitArgs, json: boolean, io: InitCommandIo,
   const root = resolve(cwd, args.dir);
   const refuse = (diagnostic: Diagnostic): number => {
     if (json) {
-      io.out(JSON.stringify({ files: [], diagnostics: [diagnostic], errors: 1, warnings: 0 }, null, 2));
+      io.out(JSON.stringify({ files: [], diagnostics: jsonDiagnostics([diagnostic]), errors: 1, warnings: 0 }, null, 2));
     } else {
       io.err(`u8g2gl init: ${diagnostic.message}`);
     }
@@ -373,7 +362,7 @@ export function runInitCommand(args: InitArgs, json: boolean, io: InitCommandIo,
   if (args.layout === 'arduino' && !isSketchName(sketchName)) {
     return refuse(
       refusal(
-        INVALID_SKETCH_NAME_CODE,
+        COMMAND_CODES.INVALID_SKETCH_NAME,
         `'${sketchName}' cannot be an Arduino sketch's name: the IDE needs letters, digits, '_', '-' and '.', ` +
           `not starting with '-' or '.', at most 63 characters, because the sketch is ${sketchName}/${sketchName}.ino. ` +
           'Choose another folder name.',
@@ -384,13 +373,13 @@ export function runInitCommand(args: InitArgs, json: boolean, io: InitCommandIo,
 
   // --- Step 3: Refuse before writing anything: a folder that is a file, or any file already there ---
   if (existsSync(root) && !statSync(root).isDirectory()) {
-    return refuse(refusal(PROJECT_EXISTS_CODE, `'${args.dir}' exists and is not a folder.`, { offendingText: args.dir }));
+    return refuse(refusal(COMMAND_CODES.PROJECT_EXISTS, `'${args.dir}' exists and is not a folder.`, { offendingText: args.dir }));
   }
   const files = layoutFiles(args.layout, name, record, sketchName);
   for (const manifest of ['u8g2gl.xml', `${SKETCH_PROJECT_DIR}/u8g2gl.xml`]) {
     if (existsSync(join(root, ...manifest.split('/')))) {
       return refuse(
-        refusal(PROJECT_EXISTS_CODE, `'${args.dir}' is already a U8G2GL project: it has a ${manifest}. init never overwrites.`, {
+        refusal(COMMAND_CODES.PROJECT_EXISTS, `'${args.dir}' is already a U8G2GL project: it has a ${manifest}. init never overwrites.`, {
           offendingText: manifest,
         }),
       );
@@ -400,7 +389,7 @@ export function runInitCommand(args: InitArgs, json: boolean, io: InitCommandIo,
   if (present.length > 0) {
     const named = present.map((file) => file.path).join(', ');
     return refuse(
-      refusal(PROJECT_EXISTS_CODE, `'${args.dir}' already has ${named}. init never overwrites; move ${present.length === 1 ? 'it' : 'them'} aside first.`, {
+      refusal(COMMAND_CODES.PROJECT_EXISTS, `'${args.dir}' already has ${named}. init never overwrites; move ${present.length === 1 ? 'it' : 'them'} aside first.`, {
         offendingText: present[0]?.path ?? '',
       }),
     );

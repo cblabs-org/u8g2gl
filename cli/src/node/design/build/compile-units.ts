@@ -56,6 +56,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { basename, isAbsolute, join, relative, sep } from 'node:path';
 import { RUNTIME_VERSION } from '../../../data/runtime-version.js';
 import type { Diagnostic } from '../../../core/schema/diagnostic.js';
+import { BUILD_CODES } from '../../../core/schema/problem-codes.js';
 import { editorOutputDirOf } from '../../../core/schema/project-layout.js';
 import { formatDiagnostic } from '../../format-diagnostic.js';
 import type { SelectedToolchain } from '../../toolchain/detect-toolchain.js';
@@ -63,7 +64,7 @@ import type { ToolchainHost } from '../../toolchain/toolchain-host.js';
 import { frameworkFiles, type FrameworkSources } from './framework-sources.js';
 
 /** The stable code a compiler diagnostic from a project unit carries. */
-export const COMPILE_CODE = 'U8G2GL_EDITOR_COMPILE';
+export const COMPILE_CODE = BUILD_CODES.EDITOR_COMPILE;
 
 /** How a path under the user's home folder starts. */
 const HOME = '~/';

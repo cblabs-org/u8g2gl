@@ -359,25 +359,44 @@ describe('every example on the reference pages', () => {
   }
 });
 
+// linkProblems
+// The relative links of one page that lead nowhere: to no file, or to a heading
+// the file does not have.
+//   page — the page's path under docs/reference/
+//   text — its Markdown
+function linkProblems(page, text) {
+  const file = join(REFERENCE_DIR, page);
+  const problems = [];
+  for (const [, target] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
+    if (/^[a-z]+:/.test(target)) {
+      continue;
+    }
+    const [path, anchor] = target.split('#');
+    const linked = path === '' ? file : resolve(dirname(file), path);
+    if (!existsSync(linked)) {
+      problems.push(`${page}: ${target} — no such file`);
+    } else if (anchor !== undefined && linked.endsWith('.md') && !slugsOf(path === '' ? text : readFileSync(linked, 'utf8')).has(anchor)) {
+      problems.push(`${page}: ${target} — no such heading`);
+    }
+  }
+  return problems;
+}
+
 describe('every link on the reference pages', () => {
   test('resolves to a file, and to a heading where it names one', () => {
-    const problems = [];
-    for (const page of referencePages()) {
-      const file = join(REFERENCE_DIR, page);
-      const text = readFileSync(file, 'utf8');
-      for (const [, target] of text.matchAll(/\]\(([^)\s]+)\)/g)) {
-        if (/^[a-z]+:/.test(target)) {
-          continue;
-        }
-        const [path, anchor] = target.split('#');
-        const linked = path === '' ? file : resolve(dirname(file), path);
-        if (!existsSync(linked)) {
-          problems.push(`${page}: ${target} — no such file`);
-        } else if (anchor !== undefined && linked.endsWith('.md') && !slugsOf(readFileSync(linked, 'utf8')).has(anchor)) {
-          problems.push(`${page}: ${target} — no such heading`);
-        }
-      }
-    }
+    const problems = referencePages().flatMap((page) => linkProblems(page, readFileSync(join(REFERENCE_DIR, page), 'utf8')));
     assert.deepEqual(problems, [], problems.join('\n'));
+  });
+
+  test('and the check finds a missing file and a missing heading, on the page of messages too', () => {
+    const page = 'messages.md';
+    assert.ok(referencePages().includes(page));
+    const text = readFileSync(join(REFERENCE_DIR, page), 'utf8');
+    const planted = `${text}\n[a](no-such-page.md) [b](attributes.md#no-such-heading) [c](#no_such_entry) [d](#off_panel)\n`;
+    assert.deepEqual(linkProblems(page, planted), [
+      'messages.md: no-such-page.md — no such file',
+      'messages.md: attributes.md#no-such-heading — no such heading',
+      'messages.md: #no_such_entry — no such heading',
+    ]);
   });
 });

@@ -15,14 +15,15 @@
  *              compares the result directive by directive. Every other header
  *              must match the document's text exactly. Also checked: caching
  *              (immutable for hashed files, revalidate for pages, and no path
- *              under both), the landing site's policy and `/designer` redirect, and the
- *              command line, run as a real process in tmp/hosting-test/.
+ *              under both), the landing site's policy and its `/designer` and `/help`
+ *              redirects (the second must lead to a page this repository has,
+ *              from the address the CLI prints), and the command line, run as a real process in tmp/hosting-test/.
  *              Run: node --test scripts/hosting/generate-firebase-json.test.mjs
  */
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -173,6 +174,37 @@ test('the landing site redirects /designer, sends the common headers and uploads
     assert.equal(headerValue(landing, '**', key), designSection()[key], key);
   }
   for (const pattern of ['README.md', 'test/**', 'scripts/**']) assert.ok(landing.ignore.includes(pattern), pattern);
+});
+
+// helpProblems
+// What is wrong with the address the CLI prints and where the site sends it.
+//   redirects — the landing site's redirects
+//   printed   — the CLI's address for the page
+function helpProblems(redirects, printed) {
+  const { origin, pathname } = new URL(printed);
+  const problems = origin === 'https://u8g2gl.com' ? [] : [`${printed} is not on the site`];
+  const redirect = redirects.find((r) => r.source === pathname);
+  if (redirect === undefined) return [...problems, `nothing forwards ${pathname}`];
+  if (redirect.type !== 302) problems.push('the redirect is not temporary');
+  const main = 'https://github.com/cblabs-org/u8g2gl/blob/main/';
+  const page = redirect.destination.slice(main.length);
+  if (!redirect.destination.startsWith(main) || page !== 'docs/reference/messages.md' || !existsSync(join(repo, page))) {
+    problems.push(`${redirect.destination} is not the page of messages`);
+  }
+  return problems;
+}
+
+test('/help, the address the CLI prints, leads to the page of messages', () => {
+  const source = readFileSync(join(repo, 'cli', 'src', 'core', 'schema', 'problem-codes.ts'), 'utf8');
+  const printed = source.match(/HELP_PAGE_URL = '([^']+)'/)[1];
+  assert.deepEqual(helpProblems(landing.redirects, printed), []);
+  // Each fault, planted.
+  const help = landing.redirects.find((r) => r.source === '/help');
+  assert.deepEqual(helpProblems([], printed), ['nothing forwards /help']);
+  assert.deepEqual(helpProblems(landing.redirects, 'https://u8g2gl.com/helps'), ['nothing forwards /helps']);
+  assert.deepEqual(helpProblems([{ ...help, type: 301 }], printed), ['the redirect is not temporary']);
+  const moved = help.destination.replace('messages.md', 'message.md');
+  assert.deepEqual(helpProblems([{ ...help, destination: moved }], printed), [`${moved} is not the page of messages`]);
 });
 
 test('usage events go to their service only when asked for, and nothing else changes', () => {

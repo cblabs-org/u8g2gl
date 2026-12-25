@@ -6,7 +6,8 @@
  * File: test/node/format-diagnostic.test.ts
  * Purpose: Unit tests for compiler diagnostic formatting matching design_spec §15.1.
  * Description: Verifies human-readable rendering of diagnostics: severity headers,
- *              line number gutters, context lines, caret underlines, and suggestions.
+ *              line number gutters, context lines, caret underlines, suggestions,
+ *              and which problem of a list carries its code's address in the manual.
  */
 
 import { describe, expect, it } from 'vitest';
@@ -155,5 +156,68 @@ describe('formatDiagnostic (§15.1)', () => {
     expect(blocks[0]).toContain('a.xml:5:1');
     expect(blocks[1]).toContain('a.xml:20:1');
     expect(blocks[2]).toContain('b.xml:10:1');
+  });
+});
+
+describe("the manual's address (`= more:`)", () => {
+  // problem
+  // One diagnostic, at a line of a file.
+  const problem = (code: string, file: string, line: number, suggestions?: readonly string[]): Diagnostic => ({
+    code,
+    severity: 'error',
+    file,
+    line,
+    column: 1,
+    message: `${file} line ${line}`,
+    ...(suggestions !== undefined ? { suggestions } : {}),
+  });
+
+  // carriers
+  // Which printed problems end with an address, as `<file>:<line>` to address.
+  const carriers = (diagnostics: readonly Diagnostic[]): Record<string, string> =>
+    Object.fromEntries(
+      formatDiagnostics(diagnostics, undefined, { color: false })
+        .split('\n\n')
+        .flatMap((block) => {
+          const lines = block.split('\n');
+          const more = lines.at(-1)?.match(/^ += more: (.+)$/);
+          return more ? [[lines[0]!.replace(/^error: (.+):1$/, '$1'), more[1]!] as const] : [];
+        }),
+    );
+
+  it('ends the problem, in the style of a suggestion', () => {
+    const lines = formatDiagnostics([problem('U8G2GL_OFF_PANEL', 'a.xml', 1)], () => '<a />', { color: false }).split('\n');
+    expect(lines.at(-1)).toBe('   = more: https://u8g2gl.com/help#off_panel');
+    const coloured = formatDiagnostics([problem('U8G2GL_OFF_PANEL', 'a.xml', 1)], () => '<a />', { color: true });
+    expect(coloured.split('\n').at(-1)).toBe('   \x1b[36m=\x1b[0m more: https://u8g2gl.com/help#off_panel');
+  });
+
+  it('is said once per code, on the first problem printed rather than the first given', () => {
+    expect(
+      carriers([
+        problem('U8G2GL_OFF_PANEL', 'b.xml', 2),
+        problem('U8G2GL_OFF_PANEL', 'a.xml', 9),
+        problem('U8G2GL_MISSING_NAME', 'b.xml', 1),
+        problem('U8G2GL_OFF_PANEL', 'a.xml', 4),
+      ]),
+    ).toEqual({
+      'a.xml:4': 'https://u8g2gl.com/help#off_panel',
+      'b.xml:1': 'https://u8g2gl.com/help#missing_name',
+    });
+  });
+
+  it("is left off a problem with a suggestion, which does not use up its code's turn", () => {
+    expect(
+      carriers([
+        problem('U8G2GL_UNKNOWN_FONT', 'a.xml', 1, ['small']),
+        problem('U8G2GL_UNKNOWN_FONT', 'a.xml', 2, []),
+        problem('U8G2GL_UNKNOWN_FONT', 'a.xml', 3),
+      ]),
+    ).toEqual({ 'a.xml:2': 'https://u8g2gl.com/help#unknown_font' });
+  });
+
+  it('is left off a code with no entry, and off a problem formatted on its own', () => {
+    expect(carriers([problem('U8G2GL_NO_SUCH_THING', 'a.xml', 1)])).toEqual({});
+    expect(formatDiagnostic(problem('U8G2GL_OFF_PANEL', 'a.xml', 1))).not.toContain('more:');
   });
 });
