@@ -310,6 +310,17 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.14: The designer, after a newcomer's walk through the tutorials
+    (U-2). A suggested name is selected where it is met, so typing
+    replaces it. A click on the dark area round the display clears the
+    selection. The new event dropdown is labelled, and the display
+    search is named by its label. The chosen display and Use this
+    display stay in view, and the form no longer runs past its panel.
+    Element and subject names are readable at the default panes. A
+    segmented control and a toggle show the value a style gives, dimmed.
+    A failed build lists the errors in the project's own files first and
+    names no home folder, and static children no longer make the
+    Properties panel scroll sideways (#125).
   * 0.47.12: The starter that init --arduino and --platformio write, and
     display --snippet, include the project's u8g2gl_generated_config.h
     before <u8g2gl.h>, so a build no longer prints four "U8G2GL_MAX_...

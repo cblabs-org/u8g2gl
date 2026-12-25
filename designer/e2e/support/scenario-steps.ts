@@ -625,6 +625,9 @@ export async function addEnumSubject(page: Page, name: string, values: readonly 
   // --- Step 2: Its name, then its values, then its initial value ---
   // The row is keyed by the name, so once renamed it is found by the new one.
   const naming = form.locator(`tr[data-subject="${given}"] [data-column="name"]`).getByRole('textbox', { name: 'name', exact: true });
+  // Clicked, as an author does, which also takes the pointer off the button:
+  // the new row pushes it down, and leaves the pointer on a field's ⓘ.
+  await naming.click();
   await naming.fill(name);
   await vignette(naming, form);
   await naming.press('Enter');

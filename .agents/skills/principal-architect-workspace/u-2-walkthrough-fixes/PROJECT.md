@@ -10,3 +10,4 @@
 |---|---|
 | 2026-12-25 | **Plan approved by the owner**, in their words: "Approve both PRs", to "Approve U-2 as planned, both PRs?". The focused switch's look is left alone. |
 | 2026-12-25 | **WO1 and WO2 issued:** [WORKORDERS-U-2-WO1.md](WORKORDERS-U-2-WO1.md), [WORKORDERS-U-2-WO2.md](WORKORDERS-U-2-WO2.md). |
+| 2026-12-25 | **WO2 built** on `u8g2gl-u2/wo2-designer`, CLI 0.47.14: items 3 to 10, one commit each, with a test per item in `designer/e2e/walkthrough-fixes.spec.ts` seen to fail first. No golden moved. Item 7 needed no compromise: the tag gives way to the name, and a table's name column stays put while the others scroll. |

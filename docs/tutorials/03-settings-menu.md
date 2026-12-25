@@ -60,8 +60,8 @@ sketch at the end, in [Run it on your board](#run-it-on-your-board).
 **How:**
 
 1. On the canvas, press **Choose a display…**, search for
-   `ssd1306 128x64`, pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C`, then scroll
-   down and press **Use this display**. Several names look alike and it isn't
+   `ssd1306 128x64`, pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C`, and press
+   **Use this display**. Several names look alike and it isn't
    the first: add `noname hw_i2c` to the search to shorten the list.
 2. Click `screen_main.xml` in the Explorer and save with **⌘⌥S** (Ctrl-Alt-S
    on Windows and Linux).
@@ -88,9 +88,10 @@ style `selected` (inverted), and an int constant `margin`, 4.
 
 1. Click `globals.xml` in the Explorer. Its form opens in place of the
    canvas.
-2. Press **+ Style** and replace the suggested name with `title`. Then set
+2. Press **+ Style**, click its suggested name and type `title`. Then set
    **font** to `u8g2_font_6x10_tr` and **align** to `center`. Most new names
-   start as a suggestion like this one: replace it, don't type after it.
+   start as a suggestion like this one: the click that enters the field selects
+   it, so what you type replaces it.
 3. Press **+ Style** again, name it `selected`, and turn **invert** on.
 4. Under **Consts**, press **+ Int constant**, name it `margin` and give it the
    value `4`.
@@ -168,7 +169,7 @@ Explorer.
    39. For each, set **width** `80`, **height** `12`, **text** (`Brightness`,
    `Units`, `About`), **x** `#margin`, and **focus_style** `selected`.
 3. Select the Brightness button (`button_1`). In its **Input** section, choose
-   **Load screen** in the dropdown beside **Add event**, press **Add event**, and
+   **Load screen** under **New event**, press **Add event**, and
    choose the screen `brightness`.
 4. Select Units (`button_2`): **Callback**, **Add event**, and type the
    callback's name, `on_units_pressed`, then press Enter.
@@ -176,9 +177,9 @@ Explorer.
 
 <p>
 <a href="img/settings/events.v18.png"><img src="img/settings/events.v18.png" width="240" alt="1. The x field, #margin typed, outlined"></a>
-<a href="img/settings/events.v41.png"><img src="img/settings/events.v41.png" width="240" alt="2. The dropdown beside Add event, Load screen chosen, outlined"></a>
+<a href="img/settings/events.v41.png"><img src="img/settings/events.v41.png" width="240" alt="2. The New event dropdown, Load screen chosen, outlined"></a>
 <a href="img/settings/events.v42.png"><img src="img/settings/events.v42.png" width="240" alt="3. The Add event button, outlined"></a>
-<a href="img/settings/events.v38.png"><img src="img/settings/events.v38.png" width="240" alt="4. The dropdown beside Add event, Callback chosen, outlined"></a>
+<a href="img/settings/events.v38.png"><img src="img/settings/events.v38.png" width="240" alt="4. The New event dropdown, Callback chosen, outlined"></a>
 </p>
 
 **Why:** an **event** is a child of an element that does something on a
@@ -212,8 +213,7 @@ defines; `ui.hpp` declares it for you. See [Events](../reference/attributes.md#e
 
 **How:**
 
-1. Click anywhere on the display itself, not the dark area around it, and press
-   Esc, so nothing is selected.
+1. Click the dark area around the display, so nothing is selected.
    **Properties** shows the screen, with its **Focus ring** section.
 2. Choose `button_1` in the dropdown beside **Add to ring**, and press **Add
    to ring**. Do the same for `button_2`, then `button_3`.
@@ -244,7 +244,7 @@ so the focused item draws inverted. See [Focus ring](../reference/attributes.md#
 **Gotchas:**
 
 - **Esc in a field doesn't clear the selection.** Esc in a field of the panel
-  belongs to the field. Click the display first, then press Esc.
+  belongs to the field. Click the dark area around the display instead.
 - **Elements added after a ring are written after it.** The labels you add in
   step 7 land below `</focus_ring>` in the file. That's fine: the ring's place
   in the `<view>` doesn't matter.

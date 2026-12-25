@@ -60,7 +60,7 @@ SPI.
 **How:**
 
 1. On the canvas, press **Choose a display…**, type `ssd1322 256x64` in the
-   search, pick `U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI`, then scroll down and press
+   search, pick `U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI`, and press
    **Use this display**.
 2. Click `screen_main.xml` in the Explorer, and save with **⌘⌥S** (Ctrl-Alt-S
    on Windows and Linux).
@@ -241,9 +241,9 @@ own, which [tutorial 4](04-layout-cpp-widget.md) covers. See
 **What:** four **props**, each of type `subject`: `time`, `destination`,
 `platform` and `expected`.
 
-**How:** with nothing selected in widget context (click anywhere on
-the display itself and press Esc), **Properties** shows the widget's **Props** table. For
-each prop:
+**How:** with nothing selected in widget context (click the
+dark area around the display), **Properties** shows the widget's **Props** table.
+For each prop:
 
 1. Press **Add prop**. A row appears, named `prop_1`.
 2. Set its type to `subject`.
@@ -263,8 +263,7 @@ int, a font. See [A layout widget](../reference/project-files.md#a-layout-widget
 **Gotchas:**
 
 - **The props table shows only while nothing is selected.** If **Properties**
-  shows an element instead, click anywhere on the display itself, not the dark
-  area around it, and press Esc.
+  shows an element instead, click the dark area around the display.
   Esc in a field of the panel belongs to the field, and doesn't clear the
   selection.
 
@@ -474,8 +473,8 @@ longest values you must survive, and switch between them with the canvas's
 
 **How:**
 
-1. Open the **Explorer**, click `screen_main.xml`, then click anywhere on
-   the display itself and press Esc, so nothing is selected.
+1. Open the **Explorer**, click `screen_main.xml`, then click the
+   dark area around the display, so nothing is selected.
 2. From the folder that holds `departures`, run:
 
 ```bash
