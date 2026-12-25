@@ -5,7 +5,7 @@ then (M-1 WO2, [Attribution](#attribution-m-1-wo2)) every byte U8G2GL adds put
 on one of design_spec §18's lines, from the linker maps.
 
 Measured 2026-12-25 on the M-3 WO1 change, which makes styles constants in
-flash. Runtime 0.29.10, CLI 0.47.22, schema 0.7, U8G2 2.36.18
+flash. Runtime 0.29.10, CLI 0.47.23, schema 0.7, U8G2 2.36.18
 (`extern/u8g2`). The first figures here were runtime 0.26.0's, of 2026-12-18.
 
 ## How to read the tables

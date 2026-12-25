@@ -336,7 +336,7 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
-  * 0.47.22: Generated styles are constants in flash. ui_styles.cpp holds each
+  * 0.47.23: Generated styles are constants in flash. ui_styles.cpp holds each
     named style as a constant, ui_style_<name>, and works out every
     element's own combination, once for all that look the same; a screen's
     init gives each element its look in one call. ui_styles_init() is gone.
@@ -344,6 +344,9 @@ Unreleased	tests only, no component version	U8G2GL
     firmware. Every screen draws the same pixels as before. Under Optional
     features, generate --report says that a radius of 0, or one in a style
     nothing uses, links no rounded shapes. Needs runtime 0.29.10.
+  * 0.47.22: The hosted demo opens a zip: one it downloaded, one packed
+    again, or a whole Arduino sketch with a project in it. The zip is read
+    in the page and sent nowhere. u8g2gl design is unchanged.
   * 0.47.21: The hosted demo names its samples as the tutorials do (First
     screen, Departures board, Settings menu), and on a phone, where the
     designer has no room for its canvas, it says so and shows the finished

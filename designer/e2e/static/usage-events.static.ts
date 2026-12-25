@@ -26,6 +26,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { expect, test, type Page, type Request } from '@playwright/test';
 import { validateEvent } from '../../../services/events/src/validate';
+import { writeZip } from '../../src/static/zip-writer';
 import { openScreen, select, setField } from '../support/scenario-steps';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -39,6 +40,8 @@ const EVENTS_URL = `${HOSTED}/api/events`;
 const LANDING = 'https://u8g2gl.com';
 const FROM_LANDING = '/?utm_source=u8g2gl.com&utm_medium=landing&utm_campaign=try-it-now&utm_content=hero&sample=smoke';
 
+/** The project a zip is made of. */
+const FIRST_EXAMPLE = join(REPO, 'examples', '01_FirstScreen', 'src', 'u8g2gl');
 /** The project the hand-off is tested with: the hybrid scenario's, with C++ widgets. */
 const CPP_PROJECT = join(REPO, 'test', 'scenarios', 'hybrid', 'project');
 
@@ -64,6 +67,12 @@ test.beforeAll(async () => {
     designerHeaders(): ReadonlyArray<{ source: string; headers: ReadonlyArray<{ key: string; value: string }> }>;
   };
   headers = Object.fromEntries((script.designerHeaders().find((rule) => rule.source === '**')?.headers ?? []).map(({ key, value }) => [key, value]));
+});
+
+// A test may end while the page still fetches its editor; a request cut off
+// then is the test's end, not a failure of the page.
+test.afterEach(async ({ page }) => {
+  await page.context().unrouteAll({ behavior: 'ignoreErrors' });
 });
 
 // hosted
@@ -208,6 +217,23 @@ test('a visit sends each event once, as the service accepts them, and nothing el
   expect([...visit.paths].filter((path) => path.startsWith('/api/'))).toEqual([]);
   expect(visit.problems).toEqual([]);
   expect(await page.context().cookies()).toEqual([]);
+});
+
+test("opening a zip of the visitor's own records that it was refused or opened, and nothing of it @cross-browser", async ({ page, baseURL }) => {
+  const visit = await hosted(page, baseURL ?? '');
+  await page.goto(`${HOSTED}/?open=zip`);
+  const zip = writeZip(Object.entries(projectFiles(FIRST_EXAMPLE)).map(([path, text]) => ({ path: `my-secret-name/${path}`, bytes: new TextEncoder().encode(text) })));
+  for (const [name, buffer] of [['notes.zip', Buffer.from('no zip')], ['my-secret-name.zip', Buffer.from(zip)]] as const) {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Choose a zip…' }).click();
+    await (await chooser).setFiles({ name, mimeType: 'application/zip', buffer });
+    if (name === 'notes.zip') await expect(page.getByRole('alert')).toBeVisible();
+  }
+  await firstFrame(page);
+  await expect.poll(() => names(visit)).toEqual(['project_opened refused', 'project_opened ok']);
+  for (const event of visit.events) expect(validateEvent(event, new Date()), JSON.stringify(event)).toMatchObject({ event: 'project_opened', sample: null });
+  expect(JSON.stringify(visit.events)).not.toContain('secret');
+  expect(visit.problems).toEqual([]);
 });
 
 test('a project with C++ widgets records its hand-off @cross-browser', async ({ page, baseURL }) => {

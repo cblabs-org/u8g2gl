@@ -48,6 +48,7 @@ demo-first launch.
 | H7 | Project storage | Approved |
 | H10 | Download as an Arduino sketch | Approved; waits for A-1 WO2 and WO3 |
 | H8 | Beta readiness | Approved |
+| H4c | Open a zip in the demo | In review |
 | H9b | Docs and specs | In progress: phone fixes and sample names first, then the tutorials' browser route, held until `design.u8g2gl.com` is live |
 
 ## Status log
@@ -63,3 +64,4 @@ demo-first launch.
 | 2026-12-24 | H9c built and reviewed. The PA sent two pictures back (the hero board predated #151; the designer picture showed an empty label) and both were replaced. Asked "Are you happy with the landing page, so that I can have it committed, push the `u8g2gl-h1/h9c-landing-brand` branch and open its pull request against `main`?", the owner replied "153 merged, landing page looks great". |
 | 2026-12-24 | H4b built and reviewed. Asked "Shall I add read-only Cloud Run access for the dev and prod deploy accounts, then push the `u8g2gl-h1/h4b-events` branch and open its pull request against `main`?", the owner replied "yes do that please.  Also keep the budget at 50 / 15 monthly budget.  Don't tie them too close they are there to prevent catastrophic costs, and 50/15 is easily manageable". So **dev's budget (Q4) goes from $10 to $15**, and the events service's spend caps are the whole monthly budget, not the $10 and $3 first proposed. |
 | 2026-12-25 | Both sites live on dev. The owner reported that on a phone each tutorial's picture reads as belonging to the title before it, and that the tutorials start only from a local install. Asked "Shall I build this as two pull requests against `main`: first the title order, project names and phone message, then the online tutorial route, held until `design.u8g2gl.com` is live?", the owner replied "yes, please proceed". The phone message is new to the plan: at phone size the designer shows no canvas. |
+| 2026-12-25 | #192 merged. **Owner approved H4c, opening a zip in the demo,** which was new to the plan. Asked "Shall I build this as planned, including the "project opened" usage event and its privacy notice line, and open a pull request against `main`?", the owner replied "proceed". The zip is chosen before the designer starts because a workspace cannot change project once made, and storing the zip across a reload would break "Nothing is kept". Limits: 10 MB zipped, 25 MB and 1,000 files unpacked. **Deploy order:** the events service before the designer, or `project_opened` is refused until it is. |

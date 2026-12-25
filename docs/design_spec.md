@@ -2193,7 +2193,7 @@ Inline overrides use the `style_` prefix: `style_invert="true"`. Inline override
 
 **An element's own attributes win over a named style**, and so do its inline `style_` overrides: an attribute on the element is the more specific statement of intent, the same rule CSS and LVGL use. That applies to a `focus_style` (§12) too: it must not overwrite a property the element set itself.
 
-**Styles are constants in flash; an element holds two pointers** (*M-3 WO1, runtime 0.29.10, CLI 0.47.22*). Until then each object embedded a 20-byte resolved style, a base pointer and a mask, all of it RAM for what a design rarely changes.
+**Styles are constants in flash; an element holds two pointers** (*M-3 WO1, runtime 0.29.10, CLI 0.47.23*). Until then each object embedded a 20-byte resolved style, a base pointer and a mask, all of it RAM for what a design rarely changes.
 
 - **The look.** The generator works out each element's complete style at generate time, by the precedence above: named styles in order, then `style_` overrides, then the element's own attributes. It writes it as a `constexpr` in `ui_styles.cpp`, once for all the elements that look the same, and a named style's own constant (`ui_style_<name>`) is used wherever it is equal. `init` calls `set_look()` with it. An element that says nothing about its style is given none and has the defaults.
 - **The applied style.** `apply_style(s)` lays `s` over the look and `clear_style()` takes it off. There is one: a second `apply_style()` replaces the first. It is C++'s way to change how an element looks. The runtime has no setter for one property of an element. A call to one of the ten it used to have is a compile error saying to apply a style. The setters of `u8g2gl_style` itself stay.
