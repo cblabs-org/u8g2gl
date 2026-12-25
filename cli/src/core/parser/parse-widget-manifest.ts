@@ -98,7 +98,7 @@ import type { ParseResult } from './index.js';
  */
 export const COMPONENT_REMOVED_MIGRATION =
   "move 'components/x/' to 'widgets/x/', change its root element to " +
-  "'<widget>', and give it a '<view>' ([D-18])";
+  "'<widget>', and give it a '<view>'";
 
 /**
  * Transforms a raw XML root element into a typed WidgetManifest model.

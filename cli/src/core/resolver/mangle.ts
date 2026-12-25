@@ -267,7 +267,7 @@ const FIXED_IDENTIFIERS: readonly { readonly identifier: string; readonly descri
   { identifier: STYLES_INIT_FUNCTION, description: 'the generated ui_styles_init()' },
   { identifier: EDITOR_REGISTRY_FUNCTION, description: 'the editor registry' },
   { identifier: RUNTIME_HANDLER_FUNCTION, description: "the runtime's ui_handler()" },
-  { identifier: UI_DISPATCH_FUNCTION, description: 'the generated ui_dispatch() (§12.1)' },
+  { identifier: UI_DISPATCH_FUNCTION, description: 'the generated ui_dispatch()' },
 ];
 
 /** `ui_screen_home_objs`. */
@@ -483,7 +483,7 @@ function checkCollisions(entries: readonly Entry[], seen: Map<string, Entry>, di
       message:
         `C++ identifier '${identifier}' is generated twice: by ${describeSource(first.mangled.source)}; ` +
         `and by ${describeSource(later)}. The generator never renames an identifier to avoid a ` +
-        `collision (§13.4); rename one of the two.`,
+        `collision; rename one of the two.`,
       offendingText: entry.written,
     });
   }
@@ -520,7 +520,7 @@ function checkChildIdentifier(element: ExpandedElement, diagnostics: Diagnostic[
         column: loc?.column ?? 1,
         message:
           `Element '${element.name}' <${node.tag}> is named '${identifier}' once joined to its instance, ` +
-          `which ${problem} (§13.4). Rename the element or the instance.`,
+          `which ${problem}. Rename the element or the instance.`,
         offendingText: identifier,
       },
       element.instantiation,

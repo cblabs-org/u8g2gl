@@ -138,7 +138,7 @@ function checkField(field: WidgetDataField, where: string, manifest: WidgetManif
       error(
         DIAGNOSTIC_CODES.INVALID_DATA_DECLARATION,
         `${what} is type="${field.type}", which a row of data cannot carry: a field is one of ` +
-          `${DATA_FIELD_TYPES.join(', ')} (§6.5).`,
+          `${DATA_FIELD_TYPES.join(', ')}.`,
         valueLoc(field, 'type'),
         field.type,
       ),
@@ -255,7 +255,7 @@ export function checkDataDeclarations(manifest: WidgetManifest, olderSchema: str
           DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
           `Widget '${manifest.name}' declares <data name="${data.name}">, which schema '${olderSchema}' ` +
             `does not have: <data> arrived in '${DATA_SINCE}'. Declare schema="${DATA_SINCE}" in ` +
-            `u8g2gl.xml, or remove the <data> (§15.4).`,
+            `u8g2gl.xml, or remove the <data>.`,
           data.loc,
           'data',
         ),
@@ -276,10 +276,10 @@ export function checkDataDeclarations(manifest: WidgetManifest, olderSchema: str
           `<data name="${data.name}"> on '${manifest.name}', which has no C++ class of its own: a <data> ` +
             `names a method on the widget's class, and ` +
             (manifest.view !== undefined
-              ? 'a layout-only widget is a plain u8g2gl_obj container (§13.12). Give the widget a C++ class ' +
-                '(extends=) to make it a layout + C++ widget, whose class takes the rows (§6.5).'
-              : 'a drawing element has only free functions ([D-18]). Make it a C++ widget (extends=, with a class ' +
-                'declaring the access method), or give the rows to a widget that has one (§6.5).'),
+              ? 'a layout-only widget is a plain u8g2gl_obj container. Give the widget a C++ class ' +
+                '(extends=) to make it a layout + C++ widget, whose class takes the rows.'
+              : 'a drawing element has only free functions. Make it a C++ widget (extends=, with a class ' +
+                'declaring the access method), or give the rows to a widget that has one.'),
           data.loc,
           'data',
         ),

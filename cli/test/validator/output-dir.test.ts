@@ -60,7 +60,9 @@ describe('<output dir> must stay inside the project (§13.10)', () => {
       // At the <output> element the author wrote, not at the project root.
       expect(diagnostic?.file).toBe('u8g2gl.xml');
       expect(diagnostic?.line).toBe(3);
-      expect(diagnostic?.message).toContain('§13.10');
+      expect(diagnostic?.message).toContain(
+        "U8G2GL generates only into the configured output directory and never into the application's own sources",
+      );
       expect(diagnostic?.suggestions).toEqual(['generated']);
     });
   }

@@ -280,9 +280,9 @@ function placeAll(
     const resolved = byNode.get(element.element.node);
     if (manifest === undefined || resolved === undefined) {
       throw new Error(
-        `Screen emission found <${element.element.node.tag}> '${element.identifier}' without a ` +
-          `${manifest === undefined ? 'manifest' : 'resolved model'}. Emission runs only on a validated, ` +
-          `resolved document, so the pipeline has lost an element.`,
+        `<${element.element.node.tag}> '${element.identifier}' reached code generation without ` +
+          `${manifest === undefined ? 'a manifest' : 'its worked-out geometry'}. Every element should have both ` +
+          `by then, so this is a fault in u8g2gl, not in your project.`,
       );
     }
     const absolute = absoluteElement(resolved, origin);
@@ -469,8 +469,8 @@ export function rectangleOf(object: RealisedElement, placement: Placement): Rect
       return { axis, prop: props[index], value: undefined };
     }
     throw new Error(
-      `'${object.identifier}' has no resolved '${axis}' and no binding supplies it. §7.2 requires every ` +
-        `element fully positioned, so validation should have refused this document.`,
+      `'${object.identifier}' has no resolved '${axis}' and no binding supplies it. Every element ` +
+        `must end up fully positioned, so the checks before generating should have refused this project.`,
     );
   });
   return { setter, axes };
@@ -595,8 +595,8 @@ export function flagComparison(binding: RealisedBinding, owner: string, tag: str
   if (comparison === undefined) {
     return emissionError(
       DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
-      `<${binding.attribute}> on <${tag}> '${owner}' is not a binding the runtime provides; §8.4's variants ` +
-        `are ${Object.keys(FLAG_COMPARISONS).join(', ')}.`,
+      `<${binding.attribute}> on <${tag}> '${owner}' is not a binding the runtime provides; ` +
+        `it has ${Object.keys(FLAG_COMPARISONS).join(', ')}.`,
       loc,
       binding.attribute,
     );
@@ -606,7 +606,7 @@ export function flagComparison(binding: RealisedBinding, owner: string, tag: str
       DIAGNOSTIC_CODES.TYPE_MISMATCH,
       `<${binding.attribute}> on <${tag}> '${owner}' compares subject '${binding.subject}' ` +
         `(${binding.subjectType ?? 'undeclared'}), but the runtime compares ${binding.attribute} only for ` +
-        `${comparison.subjectTypes.join(' and ')} subjects (§8.4).`,
+        `${comparison.subjectTypes.join(' and ')} subjects.`,
       loc,
       binding.subject,
     );
@@ -616,7 +616,7 @@ export function flagComparison(binding: RealisedBinding, owner: string, tag: str
     return emissionError(
       DIAGNOSTIC_CODES.MISSING_REQUIRED,
       `<${binding.attribute}> on <${tag}> '${owner}' has no 'ref_value', so there is nothing to compare ` +
-        `subject '${binding.subject}' against (§8.4).`,
+        `subject '${binding.subject}' against.`,
       loc,
       'ref_value',
     );

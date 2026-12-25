@@ -177,7 +177,9 @@ names the control:
 
 Vignette numbers follow the steps a scenario takes, so a change to a step
 helper or to the scenario between two anchors renumbers that anchor's
-vignettes. Re-check the rows after one.
+vignettes. So can a change to a panel's text or layout: a control that is used
+without a click gets no vignette while it is scrolled out of its panel, so one
+that comes into view adds a vignette. Re-check the rows after either.
 
 ## Regenerating the shots
 

@@ -128,7 +128,7 @@ export function useProjectEditor(workspace: Workspace, schema: string | undefine
           const shown = display === undefined ? undefined : setupOf(display).record;
           return shown === undefined ? null : (
             <p className="field-reason" data-figure="framebuffer">
-              This display's framebuffer is {shown.framebufferBytes} bytes of it (§18). The rest of the budget is in the generate report.
+              This display's framebuffer is {shown.framebufferBytes} bytes of it. The rest of the budget is in the generate report.
             </p>
           );
         }

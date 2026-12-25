@@ -148,7 +148,7 @@ export const STYLE_FIELD: FieldSpec = {
   options: [],
   default: undefined,
   required: false,
-  help: "The named style this element applies (§10): one declared in globals.xml's <styles>, or in this screen's. It sets the properties it declares; an attribute written on the element overrides it.",
+  help: "The named style this element applies: one declared in globals.xml's <styles>, or in this screen's. It sets the properties it declares; an attribute written on the element overrides it.",
   source: ROOT_CLASS_MANIFEST,
 };
 
@@ -289,7 +289,7 @@ function bindingSpecs(manifest: EffectiveManifest): FieldSpec[] {
     default: undefined,
     required: false,
     // What the binding does, from each `<bind help>`, then what binding means.
-    help: [...helps, `Binds to ${/^[aeiou]/.test(types[0] ?? '') ? 'an' : 'a'} ${types.join(' or ')} subject; its value replaces the literal while bound (§8.4).`].join(' '),
+    help: [...helps, `Binds to ${/^[aeiou]/.test(types[0] ?? '') ? 'an' : 'a'} ${types.join(' or ')} subject; its value replaces the literal while bound.`].join(' '),
     source: nearest(manifest.chain, sources) ?? manifest.name,
   }));
 }

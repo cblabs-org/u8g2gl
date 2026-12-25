@@ -288,7 +288,7 @@ describe('buildManifestRegistry', () => {
       expect(diag?.offendingText).toBe('u8g2gl_box');
       expect(diag?.message).toContain("<wd_b> extends drawing element 'u8g2gl_box'");
       expect(diag?.message).toContain('no class');
-      expect(diag?.message).toContain('§6.5');
+      expect(diag?.message).toContain('would call methods on a type with no such members. Declare a drawing element of your own');
       expect(diag?.message).toContain('draw=');
       expect(diag?.message).toContain('extends="u8g2gl_obj"');
       // The child still inherits the parent's props, so an instance's own

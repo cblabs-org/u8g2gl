@@ -330,7 +330,7 @@ Wrote 1 generated name(s) into 1 file(s):
   screens/screen_main.xml: label_0
 
 error: screens/screen_main.xml:4:9
-   <u8g2gl_label> 'label_0' has no 'width': it is not written, no anchor settles it, and no binding supplies it (bind_width). Every element must end up fully sized (§7.2, §8.4).
+   <u8g2gl_label> 'label_0' has no 'width': it is not written, no anchor settles it, and no binding supplies it (bind_width). Every element must end up fully sized.
 …
 Validation failed: 2 error(s), 0 warning(s).
 ```

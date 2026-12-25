@@ -135,10 +135,10 @@ export function intDraftError(draft: string): string | undefined {
   const text = draft.trim();
   if (/^-?[0-9]+$/.test(text)) {
     const value = Number(text);
-    return value >= INT32_MIN && value <= INT32_MAX ? undefined : 'Outside int32_t, which an int property is (§13.2).';
+    return value >= INT32_MIN && value <= INT32_MAX ? undefined : 'Outside int32_t, which an int property is.';
   }
   if (/^[#$A-Za-z0-9_+\-*/()\s]+$/.test(text) && /[#$]/.test(text)) return undefined;
-  return 'An int is an integer, or an expression of integers and #constants such as #margin + 4 (§7.2).';
+  return 'An int is an integer, or an expression of integers and #constants such as #margin + 4.';
 }
 
 /**
@@ -169,10 +169,10 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
   if (!context.wellFormed) {
     disabled = 'The XML is not well-formed, so no edit can be placed in it; the panel edits again once it parses.';
   } else if (subject !== undefined) {
-    disabled = `${spec.key} is bound to '${subject}' by bind_${spec.key}: the subject's value replaces it, so edit the binding or the sample data instead (§8.4).`;
+    disabled = `${spec.key} is bound to '${subject}' by bind_${spec.key}: the subject's value replaces it, so edit the binding or the sample data instead.`;
     reveal = `bind_${spec.key}`;
   } else if (anchor !== undefined && anchorValue !== undefined) {
-    disabled = `${spec.key} is set by ${anchor}="${anchorValue}": the element is anchored to its container's ${anchor} edge, and setting both would over-constrain it (§7.2).`;
+    disabled = `${spec.key} is set by ${anchor}="${anchorValue}": the element is anchored to its container's ${anchor} edge, and setting both would position it twice.`;
     reveal = anchor;
   } else if (several && geometry) {
     disabled = `The bounding box of ${elements.length} elements, read-only here: move or align them on the canvas.`;

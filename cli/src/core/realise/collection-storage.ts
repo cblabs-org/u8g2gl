@@ -282,13 +282,13 @@ function sizeBlock(
     return unsized(
       data.attributeLocs?.['name']?.value ?? data.loc,
       `<${tag}> <data name="${data.name}"> declares no capacity, so its rows cannot be stored: the ` +
-        'generator allocates capacity × row bytes per instance (§9.2). Give it a capacity.',
+        'generator allocates capacity × row bytes per instance. Give it a capacity.',
       data.name,
     );
   }
   const capacity = countFor(data.capacity, props, resolved);
   if ('problem' in capacity) {
-    return unsized(instanceLoc, `${what}: its capacity cannot be sized: ${capacity.problem} (§9.2).`, element.identifier);
+    return unsized(instanceLoc, `${what}: its capacity cannot be sized: ${capacity.problem}.`, element.identifier);
   }
 
   // --- Step 2: Each field's counts for this instance ---
@@ -318,7 +318,7 @@ function fieldShape(
   const type = field.type as RowFieldType;
   const repeat = field.repeat === undefined ? { value: 1 } : countFor(field.repeat, props, resolved);
   if ('problem' in repeat) {
-    return unsized(instanceLoc, `${what} <field name="${field.name}">: its repeat cannot be sized: ${repeat.problem} (§9.2).`, element.identifier);
+    return unsized(instanceLoc, `${what} <field name="${field.name}">: its repeat cannot be sized: ${repeat.problem}.`, element.identifier);
   }
   if (type !== 'string') {
     return { name: field.name, type, repeat: repeat.value };
@@ -330,13 +330,13 @@ function fieldShape(
     return unsized(
       field.attributeLocs?.['name']?.value ?? field.loc,
       `<${tag}> <data name="${data.name}"> <field name="${field.name}"> is a string with no max_len, so ` +
-        'its rows cannot be stored: each string is stored in place as max_len + 1 bytes (§9.2). Give it a max_len.',
+        'its rows cannot be stored: each string is stored in place as max_len + 1 bytes. Give it a max_len.',
       field.name,
     );
   }
   const maxLen = countFor(field.maxLen, props, resolved);
   if ('problem' in maxLen) {
-    return unsized(instanceLoc, `${what} <field name="${field.name}">: its max_len cannot be sized: ${maxLen.problem} (§9.2).`, element.identifier);
+    return unsized(instanceLoc, `${what} <field name="${field.name}">: its max_len cannot be sized: ${maxLen.problem}.`, element.identifier);
   }
   return { name: field.name, type, repeat: repeat.value, maxLen: maxLen.value };
 }

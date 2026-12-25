@@ -159,7 +159,7 @@ export function DataSection({ api, controller }: { readonly api: ApiView; readon
   return (
     <section className="panel-section widget-collections widget-data" data-section="data">
       <h3>Data</h3>
-      {api.data.length === 0 && <p className="panel-note">No data: the widget takes no rows at run time. A &lt;data&gt; names the method its class takes each row through (§9.2).</p>}
+      {api.data.length === 0 && <p className="panel-note">No data: the widget takes no rows at run time. A &lt;data&gt; names the method its class takes each row through.</p>}
       {api.data.map((block, index) => (
         <DataBlockView key={`${index}:${block.name}`} block={block} index={index} api={api} intProps={intProps} controller={controller} act={act} />
       ))}
@@ -376,7 +376,7 @@ export function StaticChildTypesSection({ api, controller }: { readonly api: Api
   return (
     <section className="panel-section widget-collections widget-child-types" data-section="static-child-types">
       <h3>Static children</h3>
-      {api.elements.length === 0 && <p className="panel-note">No static children: an instance writes no child elements. Each type names the method its class takes one through (§6.5).</p>}
+      {api.elements.length === 0 && <p className="panel-note">No static children: an instance writes no child elements. Each type names the method its class takes one through.</p>}
       {api.elements.map((element, index) => {
         const label = element.name === '' ? `static child ${index + 1}` : element.name;
         const set = (attribute: 'name' | 'access' | 'help', value: string): void => {

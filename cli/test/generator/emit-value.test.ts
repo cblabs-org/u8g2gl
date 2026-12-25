@@ -84,7 +84,7 @@ describe('cppValue() refuses what validation should have caught', () => {
 
   it('names the prop, its type and the value, so the validation gap is findable', () => {
     expect(() => cppValue(prop('bool', { name: 'filled' }), 'yes')).toThrow(/prop 'filled' \(type="bool"\)/);
-    expect(() => cppValue(prop('bool', { name: 'filled' }), 'yes')).toThrow(/gap in validation/);
+    expect(() => cppValue(prop('bool', { name: 'filled' }), 'yes')).toThrow(/The checks before generating should have caught this, so it is a fault in u8g2gl, not in your project\./);
   });
 });
 

@@ -283,7 +283,7 @@ function needsObjectDiagnostic(element: ExpandedElement, forcing: readonly Reali
       column: loc?.column ?? 1,
       message:
         `${label} needs a C++ object because ${why}, but it is a drawing element (draw= props only) ` +
-        `and has no class to instantiate (§13.5, [D-18]). Use an element with a class, or remove ` +
+        `and has no class to instantiate. Use an element with a class, or remove ` +
         `what requires the object.`,
       offendingText: element.name === '' ? node.tag : element.name,
     },

@@ -75,7 +75,7 @@ function styleValueProp(manifests: ManifestRegistry, attribute: string): PropDef
   if (prop === undefined) {
     throw new Error(
       `<${ROOT_CLASS_MANIFEST}> declares no '${attribute}' prop, so a style's '${attribute}' has no spelling ` +
-        `shared with an element's own attribute (§10). Declare it in ${ROOT_CLASS_MANIFEST}.xml.`,
+        `shared with an element's own attribute. Declare it in ${ROOT_CLASS_MANIFEST}.xml.`,
     );
   }
   return prop;

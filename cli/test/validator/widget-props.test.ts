@@ -430,7 +430,7 @@ describe('validateWidgetProps', () => {
       expect(diagnostics.map((d) => d.code)).toEqual([DIAGNOSTIC_CODES.INAPPLICABLE_FLAG]);
       expect(diagnostics[0]?.message).toBe(
         "Flag 'disabled' in <bind_flag_if_eq> cannot apply to <u8g2gl_box>: it is a drawing element " +
-          "(draw= props only) with no object to disable. Only 'hidden' applies to a drawing element (§8.4).",
+          "(draw= props only) with no object to disable. Only 'hidden' applies to a drawing element.",
       );
       expect(diagnostics[0]?.offendingText).toBe('disabled');
       expect(diagnostics[0]?.line).toBe(4);

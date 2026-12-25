@@ -128,7 +128,7 @@ function missingBdfSource(font: BdfFontDecl): Diagnostic {
     column: font.loc?.column ?? 1,
     message:
       `Font '${font.name}' names '${font.src}', which could not be read relative to the project ` +
-      `directory. A <bdf> font is compiled into the generated code (§14.1), so the build cannot ` +
+      `directory. A <bdf> font is compiled into the generated code, so the build cannot ` +
       `proceed without it.`,
     offendingText: font.src,
   };
@@ -169,8 +169,8 @@ function locOf(loc: SourceLocation | undefined): { readonly file: string; readon
 function missingImageSource(image: ImageDecl): Diagnostic {
   const what =
     image.kind === 'xbm'
-      ? 'An <xbm> asset is compiled into the generated code (§14.2), so the build cannot proceed without it.'
-      : 'A <convert> source is converted into the generated code (§14.2), so the build cannot proceed without it.';
+      ? 'An <xbm> asset is compiled into the generated code, so the build cannot proceed without it.'
+      : 'A <convert> source is converted into the generated code, so the build cannot proceed without it.';
   return {
     code: DIAGNOSTIC_CODES.MISSING_FILE,
     severity: 'error',
@@ -194,7 +194,7 @@ function badXbm(image: XbmImageDecl, reason: string): Diagnostic {
     ...locOf(image.loc),
     message:
       `Image '${image.name}' names '${image.src}', which is not a usable XBM file: ${reason}. ` +
-      `Export it as XBM (§14.2).`,
+      `Export it as XBM.`,
     offendingText: image.src,
   };
 }

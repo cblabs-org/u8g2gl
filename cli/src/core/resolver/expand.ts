@@ -284,7 +284,7 @@ function checkSubjectArgument(argument: PropArgument, scope: TemplateScope, stat
       createExpansionDiagnostic(
         DIAGNOSTIC_CODES.UNKNOWN_SUBJECT,
         `Prop '${argument.prop}' of <${scope.composite}> '${instance?.name ?? ''}' ${how} '${argument.value}' ` +
-          `as a subject name, but globals.xml declares no subject '${argument.value}' (§6.4).`,
+          `as a subject name, but globals.xml declares no subject '${argument.value}'.`,
         argument.loc,
         argument.value,
         findClosest(argument.value, state.subjectNames),
@@ -391,7 +391,7 @@ function reportUnsubstitutedProp(
         DIAGNOSTIC_CODES.UNSUBSTITUTED_PROP,
         `'${reference}' in ${site.description} sits inside the longer value '${text}', and a ` +
           `<${prop.type}> prop is substituted only as a whole value, so '${reference}' would reach ` +
-          `output literally. Interpolating a prop into text is not supported yet (§13.6).`,
+          `output literally. Interpolating a prop into text is not supported yet.`,
         site.loc,
         reference,
       ),

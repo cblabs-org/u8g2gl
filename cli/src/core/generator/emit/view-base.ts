@@ -179,7 +179,7 @@ function collision(manifest: WidgetManifest, base: string): Diagnostic {
     column: manifest.loc?.column ?? 1,
     message:
       `<${manifest.name}> has a <view> and a C++ class, so its generated base class is '${base}', ` +
-      `but an element of that name is already declared (§13.4). Rename one of the two.`,
+      `but an element of that name is already declared. Rename one of the two.`,
     offendingText: manifest.name,
   };
 }

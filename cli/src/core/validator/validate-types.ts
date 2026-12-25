@@ -195,7 +195,7 @@ function checkElement(
           createTypeDiagnostic(
             DIAGNOSTIC_CODES.FORMAT_MISMATCH,
             `'${fmtAttr}' on <${node.tag}> formats subject '${subject.name}', which has type 'string': a string ` +
-              `subject is drawn as the text it holds, and binding one takes no format (§8.4). Remove '${fmtAttr}'.`,
+              `subject is drawn as the text it holds, and binding one takes no format. Remove '${fmtAttr}'.`,
             node.attributeLocs?.[fmtAttr] ?? node.loc,
             fmt,
           ),
@@ -220,7 +220,7 @@ function checkElement(
       report(
         createTypeDiagnostic(
           DIAGNOSTIC_CODES.MISSING_REQUIRED,
-          `<${child.type}> on <${node.tag}> has no 'flag'; it must name ${BINDING_FLAGS.map((f) => `'${f}'`).join(' or ')} (§8.4).`,
+          `<${child.type}> on <${node.tag}> has no 'flag'; it must name ${BINDING_FLAGS.map((f) => `'${f}'`).join(' or ')}.`,
           child.loc ?? node.loc,
           'flag',
         ),
@@ -229,7 +229,7 @@ function checkElement(
       report(
         createTypeDiagnostic(
           DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
-          `Unknown flag '${flag}' in <${child.type}> on <${node.tag}>. Expected one of: ${BINDING_FLAGS.join(', ')} (§8.4).`,
+          `Unknown flag '${flag}' in <${child.type}> on <${node.tag}>. Expected one of: ${BINDING_FLAGS.join(', ')}.`,
           child.loc ?? node.loc,
           flag,
           findClosest(flag, BINDING_FLAGS),
@@ -250,7 +250,7 @@ function checkElement(
       report(
         createTypeDiagnostic(
           DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
-          `<${child.type}> on <${node.tag}> is not a binding the runtime provides; §8.4's variants are ` +
+          `<${child.type}> on <${node.tag}> is not a binding the runtime provides; it has ` +
             `${variants.join(', ')}.`,
           child.loc ?? node.loc,
           child.type,
@@ -264,7 +264,7 @@ function checkElement(
         createTypeDiagnostic(
           DIAGNOSTIC_CODES.TYPE_MISMATCH,
           `<${child.type}> on <${node.tag}> compares subject '${subject.name}' (${subject.type}), but the runtime ` +
-            `compares ${child.type} only for ${comparison.subjectTypes.join(' and ')} subjects (§8.4).`,
+            `compares ${child.type} only for ${comparison.subjectTypes.join(' and ')} subjects.`,
           child.loc ?? node.loc,
           child.subject,
         ),
@@ -277,7 +277,7 @@ function checkElement(
         createTypeDiagnostic(
           DIAGNOSTIC_CODES.MISSING_REQUIRED,
           `<${child.type}> on <${node.tag}> has no 'ref_value', so there is nothing to compare subject ` +
-            `'${child.subject}' against (§8.4).`,
+            `'${child.subject}' against.`,
           child.loc ?? node.loc,
           'ref_value',
         ),
@@ -306,7 +306,7 @@ function checkElement(
           createTypeDiagnostic(
             DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
             `Comparison value '${cmpVal}' in <${child.type}> is not a value of enum subject '${subject.name}': ` +
-              `${subject.values.join(', ')} (§8.1).`,
+              `${subject.values.join(', ')}.`,
             child.loc ?? node.loc,
             cmpVal,
             closest.length > 0 ? closest : [...subject.values],

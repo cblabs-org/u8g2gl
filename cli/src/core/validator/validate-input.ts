@@ -131,7 +131,7 @@ function checkRing(
           DIAGNOSTIC_CODES.DUPLICATE_FOCUS_ENTRY,
           'error',
           `Focus ring entry '${entry.name}' appears twice in screen '${screenName}'; each element is ` +
-            'one stop in the ring (§12.2). Remove the second <focus>.',
+            'one stop in the ring. Remove the second <focus>.',
           entry.loc,
           entry.name,
         ),
@@ -146,7 +146,7 @@ function checkRing(
           DIAGNOSTIC_CODES.INERT_FOCUS_STOP,
           'warning',
           `${label(node)} is in the focus ring of screen '${screenName}' but has no events, and a press does ` +
-            'nothing to it (§12.2): focus stops on it and nothing happens. That is fine for a ' +
+            'nothing to it: focus stops on it and nothing happens. That is fine for a ' +
             'highlight-only stop shown by its focus_style; otherwise give it an event or leave it out of the ring.',
           entry.loc,
           entry.name,
@@ -182,7 +182,7 @@ function checkEvent(
         DIAGNOSTIC_CODES.UNKNOWN_TRIGGER,
         'error',
         `<${event.type}> on ${label(node)} has trigger '${event.trigger}', which is not one of ` +
-          `${EVENT_TRIGGERS.join(', ')} (§12.3).`,
+          `${EVENT_TRIGGERS.join(', ')}.`,
         where,
         String(event.trigger),
         findClosest(String(event.trigger), EVENT_TRIGGERS),
@@ -199,8 +199,8 @@ function checkEvent(
         DIAGNOSTIC_CODES.UNKNOWN_SCREEN,
         'error',
         target === ''
-          ? `<screen_load_event> on ${label(node)} names no screen; give it screen="..." (§12.3).`
-          : `<screen_load_event> on ${label(node)} loads screen '${target}', which is not in the project (§12.3).`,
+          ? `<screen_load_event> on ${label(node)} names no screen; give it screen="...".`
+          : `<screen_load_event> on ${label(node)} loads screen '${target}', which is not in the project.`,
         where,
         target === '' ? event.type : target,
         target === '' ? screens : findClosest(target, screens),
@@ -214,7 +214,7 @@ function checkEvent(
         diagnostic(
           DIAGNOSTIC_CODES.INVALID_CALLBACK,
           'error',
-          `<event_cb> on ${label(node)}: callback '${event.callback ?? ''}' ${problem} (§12.3). ` +
+          `<event_cb> on ${label(node)}: callback '${event.callback ?? ''}' ${problem}. ` +
             'ui.hpp declares it as void <callback>(u8g2gl_obj& target, u8g2gl_trigger_t trigger).',
           where,
           event.callback ?? event.type,
@@ -230,7 +230,7 @@ function checkEvent(
         DIAGNOSTIC_CODES.VALUE_CHANGED_UNREACHABLE,
         'warning',
         `<${event.type} trigger="value_changed"> on ${label(node)} can never fire: value_changed fires ` +
-          "only when input changes an element's value, and input never changes this element's (§12.3). " +
+          "only when input changes an element's value, and input never changes this element's. " +
           'Only a switch changes its value on a press.',
         where,
         'value_changed',
@@ -243,7 +243,7 @@ function checkEvent(
         DIAGNOSTIC_CODES.PRESS_UNREACHABLE,
         'warning',
         `<${event.type} trigger="${event.trigger}"> on ${label(node)} can never fire: only the focused ` +
-          'element takes a press, and no focus ring lists this one (§12.2). Add it to its screen\'s ' +
+          'element takes a press, and no focus ring lists this one. Add it to its screen\'s ' +
           '<focus_ring>; membership is never inferred.',
         where,
         event.trigger,
@@ -272,7 +272,7 @@ function checkFocusStyle(node: WidgetNode, inRing: boolean, drawing: boolean, wh
     diagnostic(
       DIAGNOSTIC_CODES.INERT_FOCUS_STYLE,
       'warning',
-      `focus_style="${style}" on ${label(node)} can never apply: ${reason} (§12.2). ` +
+      `focus_style="${style}" on ${label(node)} can never apply: ${reason}. ` +
         (drawing
           ? 'Remove it, or use a class-backed element the ring lists.'
           : "Add the element to its screen's <focus_ring>, or remove the focus_style."),

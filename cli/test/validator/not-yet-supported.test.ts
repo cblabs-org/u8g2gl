@@ -133,14 +133,14 @@ describe('validateNotYetSupported (PR-04 WO5b)', () => {
     expect(deferred(validateNotYetSupported(inputWith()))).toEqual([]);
   });
 
-  it("locates a composite's own focus ring where it is declared, deferred to a later PR", () => {
+  it("locates a composite's own focus ring where it is declared, deferred to a later release", () => {
     const menu = parseWidgetManifestFile(RING_COMPOSITE_XML, 'widgets/wd_menu/wd_menu.xml').value!;
     const found = deferred(validateNotYetSupported(inputWith([menu])));
 
     expect(found.map((d) => `${d.offendingText} ${d.file}:${d.line}:${d.column}`)).toEqual([
       'focus_ring widgets/wd_menu/wd_menu.xml:8:9',
     ]);
-    expect(found[0]?.message).toContain('a later PR');
+    expect(found[0]?.message).toContain("it is planned for a later release, and 'u8g2gl generate' refuses it until then");
     expect(found[0]?.message).toContain('wd_menu');
   });
 

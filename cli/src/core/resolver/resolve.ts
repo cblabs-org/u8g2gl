@@ -612,8 +612,8 @@ function resolveAxis(
     overConstrainedAxis = true;
     diagnostics.push(
       overconstrained(
-        `Element '<${node.tag}>' has over-constrained ${axis.name} anchors: ` +
-          `'${axis.start}', '${axis.size}', and '${axis.end}' are all specified.`,
+        `Element '<${node.tag}>' has too many ${axis.name} anchors: ` +
+          `'${axis.start}', '${axis.size}', and '${axis.end}' are all specified. Remove one.`,
         node.attributeLocs?.[axis.end] ?? node.attributeLocs?.[axis.size] ?? node.attributeLocs?.[axis.start] ?? node.loc,
         `${axis.start}, ${axis.size}, ${axis.end}`,
       ),
@@ -625,8 +625,8 @@ function resolveAxis(
     overConstrainedAxis = true;
     diagnostics.push(
       overconstrained(
-        `Element '<${node.tag}>' has over-constrained ${axis.name} anchors: ` +
-          `'${axis.centre}' and '${other}' are both specified.`,
+        `Element '<${node.tag}>' has too many ${axis.name} anchors: ` +
+          `'${axis.centre}' and '${other}' are both specified. Remove one.`,
         locOf(axis.centre),
         `${axis.centre}, ${other}`,
       ),

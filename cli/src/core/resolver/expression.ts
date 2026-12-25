@@ -441,7 +441,7 @@ function checkRange(value: number, state: EvaluationState): number | undefined {
     createExpressionDiagnostic(
       DIAGNOSTIC_CODES.INTEGER_OVERFLOW,
       `Expression '${state.text}' in ${state.site.subject} leaves the int32_t range ` +
-        `(${INT32_MIN}..${INT32_MAX}) that build-time arithmetic is checked in (§13.2).`,
+        `(${INT32_MIN}..${INT32_MAX}) that build-time arithmetic is checked in.`,
       state.site,
       state.text,
     ),
@@ -497,7 +497,7 @@ function resolveConstant(name: string, state: EvaluationState): number | undefin
     state.diagnostics.push(
       createExpressionDiagnostic(
         DIAGNOSTIC_CODES.NON_INTEGER_CONSTANT,
-        `Constant '#${name}' used in ${site.subject} is ${what}; coordinate arithmetic is integer-only (§7.2).`,
+        `Constant '#${name}' used in ${site.subject} is ${what}; coordinate arithmetic is integer-only.`,
         site,
         `#${name}`,
       ),
@@ -582,7 +582,7 @@ export function evaluateExpression(text: string, scope: EvaluationScope, site: E
         createExpressionDiagnostic(
           DIAGNOSTIC_CODES.MALFORMED_EXPRESSION,
           `Malformed expression '${text}' in ${site.subject}: ${parsed.reason}. ` +
-            `Coordinates accept integers, #constants, + - * / and parentheses (§7.2).`,
+            `Coordinates accept integers, #constants, + - * / and parentheses.`,
           site,
           text,
         ),

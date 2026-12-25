@@ -263,8 +263,8 @@ export function emitFontsUnit(input: ProjectEmitInput): EmittedUnit {
     if (compiled === undefined) {
       throw new Error(
         `<bdf> font '${font.name}' has no compiled entry in ProjectEmitInput.compiledFonts. ` +
-          `generate() must refuse a build in this state (U8G2GL_MISSING_COMPILED_FONT) before emission ` +
-          `runs, so reaching this line means that guarantee was not honoured — call compileProjectAssets() ` +
+          `generate() must refuse a build in this state (U8G2GL_MISSING_COMPILED_FONT) before it writes ` +
+          `any code, so reaching this line means that guarantee was not honoured — call compileProjectAssets() ` +
           `and pass its result to generate() as compiledAssets.`,
       );
     }

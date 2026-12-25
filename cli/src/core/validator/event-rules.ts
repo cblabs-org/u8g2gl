@@ -78,7 +78,7 @@ export function checkEventDeclarations(manifest: WidgetManifest, olderSchema: st
           DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
           `Widget '${manifest.name}' declares <event name="${event.name}">, which schema '${olderSchema}' ` +
             `does not have: <event> arrived in '${DATA_SINCE}'. Declare schema="${DATA_SINCE}" in ` +
-            `u8g2gl.xml, or remove the <event> (§15.4).`,
+            `u8g2gl.xml, or remove the <event>.`,
           event.loc,
           'event',
         ),
@@ -100,9 +100,9 @@ export function checkEventDeclarations(manifest: WidgetManifest, olderSchema: st
           `<event name="${event.name}"> on '${manifest.name}', which has no C++ class of its own: an <event> ` +
             "says what the element's C++ offers to its ancestors' on_child_event(), and " +
             (manifest.view !== undefined
-              ? 'a layout-only widget is a plain u8g2gl_obj container (§13.12), which fires only what every ' +
-                'element fires. Give the widget a C++ class (extends=) to declare events of its own (§6.5).'
-              : 'a drawing element has no object to fire one ([D-18]).'),
+              ? 'a layout-only widget is a plain u8g2gl_obj container, which fires only what every ' +
+                'element fires. Give the widget a C++ class (extends=) to declare events of its own.'
+              : 'a drawing element has no object to fire one.'),
           event.loc,
           'event',
         ),
@@ -116,7 +116,7 @@ export function checkEventDeclarations(manifest: WidgetManifest, olderSchema: st
         error(
           DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
           `<event name="${event.name}"> on '${manifest.name}' is not an event the runtime has. An element ` +
-            `can fire only a u8g2gl_trigger_t value, named without its prefix: ${EVENT_NAMES.join(', ')} (§6.5).`,
+            `can fire only a u8g2gl_trigger_t value, named without its prefix: ${EVENT_NAMES.join(', ')}.`,
           at,
           event.name,
           findClosest(event.name, EVENT_NAMES),

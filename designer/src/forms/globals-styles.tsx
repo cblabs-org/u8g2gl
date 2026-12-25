@@ -126,7 +126,7 @@ export function StyleFacts({ workspace, node }: { readonly workspace: Workspace;
       <p className="field-reason style-radius" data-radius-bound={bound?.radius ?? ''}>
         {bound === undefined
           ? 'No element using it has a literal width and height, so its radius is checked where each user is placed.'
-          : `Radius at most ${bound.radius}: ${bound.element} is ${bound.width}×${bound.height}, and a rounded box needs 2 × radius no more than its width and height (§10).`}
+          : `Radius at most ${bound.radius}: ${bound.element} is ${bound.width}×${bound.height}, and a rounded box needs 2 × radius no more than its width and height.`}
       </p>
     </div>
   );

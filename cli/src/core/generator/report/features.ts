@@ -318,7 +318,7 @@ export function optionalFeatures(input: FeatureInput): OptionalFeatureReport {
   input.realised.forEach((screen, index) => {
     const resolved = input.resolved[index];
     if (resolved === undefined) {
-      throw new Error(`Screen '${screen.screen.name}' was realised but not resolved, so the pipeline has lost it.`);
+      throw new Error(`Screen '${screen.screen.name}' reached the report without its worked-out geometry: a fault in u8g2gl, not in your project.`);
     }
     causes.push(...styleCauses(input, screen.screen.styles ?? []));
     causes.push(...screenCauses(screen, placeScreen(screen, resolved, input.manifests).placements, input.manifests));

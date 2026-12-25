@@ -111,7 +111,7 @@ function checkArg(arg: ElementArgDef, where: string, out: Diagnostic[]): void {
       error(
         DIAGNOSTIC_CODES.INVALID_DATA_DECLARATION,
         `${what} is type="${arg.type}", which a static child cannot write as a literal: an argument is one ` +
-          `of ${STATIC_ARG_TYPES.join(', ')} (§6.5).`,
+          `of ${STATIC_ARG_TYPES.join(', ')}.`,
         arg.loc,
         arg.type,
       ),
@@ -161,10 +161,10 @@ export function checkElementDeclarations(manifest: WidgetManifest): Diagnostic[]
           `<element name="${element.name}"> on '${manifest.name}', which has no C++ class of its own: an ` +
             `<element> names a method on the widget's class, and ` +
             (manifest.view !== undefined
-              ? 'a layout-only widget is a plain u8g2gl_obj container (§13.12). Give the widget a C++ class ' +
-                '(extends=) to make it a layout + C++ widget, whose class takes the static children (§6.5).'
-              : 'a drawing element has only free functions ([D-18]). Make it a C++ widget (extends=, with a class ' +
-                'declaring the access method), or give the static children to a widget that has one (§6.5).'),
+              ? 'a layout-only widget is a plain u8g2gl_obj container. Give the widget a C++ class ' +
+                '(extends=) to make it a layout + C++ widget, whose class takes the static children.'
+              : 'a drawing element has only free functions. Make it a C++ widget (extends=, with a class ' +
+                'declaring the access method), or give the static children to a widget that has one.'),
           element.loc,
           'element',
         ),
