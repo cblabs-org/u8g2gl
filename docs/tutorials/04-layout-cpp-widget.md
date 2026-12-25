@@ -69,7 +69,8 @@ installs both).
 **How:**
 
 1. On the canvas, press **Choose a display…**, search for `ssd1306 128x64`,
-   pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C` and press **Use this display**.
+   pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C`, then scroll down and press
+   **Use this display**. Adding `noname hw_i2c` to the search shortens the list.
 2. Click `screen_main.xml` in the Explorer, save with **⌘⌥S** (Ctrl-Alt-S on
    Windows and Linux), and set **Zoom** to **3×**.
 
@@ -175,8 +176,8 @@ uses that to turn the page.
 - **`<element name="column">`**: a **static child** each placed list writes
   in XML, a `width` and an `align`, one per column.
 
-**How:** with nothing selected in widget context (click the canvas, press
-Esc), **Properties** shows the widget's api.
+**How:** with nothing selected in widget context (click the display,
+press Esc), **Properties** shows the widget's api.
 
 1. Under **Data**, press **Add data…**. Name it `zones`, leave its access
    `add_zone`, leave its capacity *a new int prop* and set the prop's default
@@ -532,8 +533,8 @@ characters it holds against its `max_len`, such as *9 / 16*.
 
 **What:** look at the screen with the class running.
 
-**How:** open the **Explorer**, click `screen_main.xml`, click an empty part
-of the canvas and press Esc, then make sure the canvas is **❚❚ frozen**.
+**How:** open the **Explorer**, click `screen_main.xml`, click anywhere on
+the display itself and press Esc, then make sure the canvas is **❚❚ frozen**.
 
 **Why:** the canvas runs your class, compiled into the editor build: it took
 the two columns, laid each slot out in them, and filled the first three slots
@@ -568,6 +569,9 @@ against, and how to tell a layout problem from a class one.
 u8g2gl validate hybrid
 u8g2gl generate hybrid
 ```
+
+If you started with `init --arduino` or `--platformio`, run them inside
+`hybrid` instead, with no path: `u8g2gl validate`, then `u8g2gl generate`.
 
 `generate` writes nine files this time: the usual eight and
 `wd_zone_list_view.hpp`, the class's base. Its report counts **9 objects**
@@ -676,7 +680,11 @@ your class turns the page. Press **Verify**, then **Upload**.
 
 ### PlatformIO
 
-The same, with `--platformio` in place of `--arduino`:
+The same, with `--platformio` in place of `--arduino`.
+
+If you started with `init --platformio`, only run `u8g2gl generate` in the
+`hybrid` folder. If you started with plain `init`, move the project across, with
+the designer stopped:
 
 ```bash
 u8g2gl init hybrid_pio --platformio

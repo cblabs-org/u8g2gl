@@ -52,7 +52,8 @@ npm run build:wasm
 (cd designer && npm ci && npm run build)
 ```
 
-Make `u8g2gl` a command for this terminal session:
+Make `u8g2gl` a command. It lasts for this terminal session: in any other
+terminal, go to the clone and run this line again.
 
 ```bash
 alias u8g2gl="node $PWD/cli/dist/node/cli.js"
@@ -96,15 +97,17 @@ u8g2gl design smoke
 The designer opens in your browser. Then:
 
 1. **Choose the display.** On the canvas, press **Choose a display…**, type
-   `ssd1306 128x64 noname hw_i2c` in **Search displays**, pick
-   `U8G2_SSD1306_128X64_NONAME_F_HW_I2C` and press **Use this display**.
-   Press **⌘⌥S** (Ctrl-Alt-S on Windows and Linux) to save.
+   `ssd1306 128x64 noname hw_i2c` under **Search the setup name**, pick
+   `U8G2_SSD1306_128X64_NONAME_F_HW_I2C`, scroll down and press **Use this
+   display**. Press **⌘⌥S** (Ctrl-Alt-S on Windows and Linux) to save. Then
+   click `screen_main.xml` in the Explorer on the left, which brings the canvas
+   back.
 2. **Add a label.** Open the **Palette** in the activity bar on the left and
    drag **Label** onto the canvas, near its top left corner. In **Properties**
    on the right, set **width** to `108` and press Enter.
 3. **Bind its text to a subject.** Under **bind_text**, press
-   **Declare a subject…**, name it `greeting`, and press **Declare**. Save
-   with **⌘⌥S**.
+   **Declare a subject…**, replace the suggested name with `greeting`,
+   and press **Declare**. Save with **⌘⌥S**.
 4. **Give it a sample value.** Open **Sample data** in the activity bar, press
    **New…**, name the set `typical`, press **Create**, type
    `Hello, Fernbrook` in the `greeting` row and press Enter. Save with
@@ -114,8 +117,9 @@ The designer opens in your browser. Then:
 
 ## 4. Generate the C++
 
-Stop the designer with Ctrl-C, or use another terminal, and from the folder
-that holds `smoke`:
+Stop the designer with Ctrl-C, or use another terminal (make the `u8g2gl` command
+there [as before](#1-install-the-cli)). Then, from the folder that holds
+`smoke`:
 
 ```bash
 u8g2gl validate smoke
@@ -129,6 +133,9 @@ Validation passed: 0 errors, 0 warnings.
 ```bash
 u8g2gl generate smoke
 ```
+
+If you started with `init --arduino` or `--platformio`, run them inside
+`smoke` instead, with no path: `u8g2gl validate`, then `u8g2gl generate`.
 
 ```
 Generated 8 firmware file(s) in smoke/generated for target 'main':
