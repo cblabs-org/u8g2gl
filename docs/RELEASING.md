@@ -156,8 +156,12 @@ recursively with only `src/` on the include path.
 - `src/`: the runtime's `src/` as it is, since its includes are already
   written from `src/`, less the element manifests (`*.xml`, read only by the
   CLI and designer) and `src/editor/` (the designer's Wasm build only).
-- `examples/` when the repository has one, `LICENSE`,
-  `THIRD-PARTY-NOTICES.md` and a short `README.md`.
+- `examples/`: each tutorial's finished project. The script writes the CLI's
+  version (`cli/package.json`) into their generated code, in place of the
+  `0.0.0-golden` the repository commits, and prints that it did. A local
+  PlatformIO build's `.pio/` stays out. `scripts/examples.mjs --check` proves
+  in CI that the examples are current.
+- `LICENSE`, `THIRD-PARTY-NOTICES.md` and a short `README.md`.
 
 The ZIP is named `u8g2gl-runtime-X.Y.Z.zip`, by the core, as the CLI tarball
 is: the channel is in the tag and the release, not in the file. It is
