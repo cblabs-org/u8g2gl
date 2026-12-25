@@ -344,6 +344,9 @@ Unreleased	tests only, no component version	U8G2GL
     firmware. Every screen draws the same pixels as before. Under Optional
     features, generate --report says that a radius of 0, or one in a style
     nothing uses, links no rounded shapes. Needs runtime 0.29.10.
+    The starter .cpp of a new C++ widget includes U8g2lib.h, so the first
+    drawing call added to it compiles. Help text: padding is used by left
+    and right aligned buttons only, and valign by labels and glyphs.
   * 0.47.22: The hosted demo opens a zip: one it downloaded, one packed
     again, or a whole Arduino sketch with a project in it. The zip is read
     in the page and sent nowhere. u8g2gl design is unchanged.
