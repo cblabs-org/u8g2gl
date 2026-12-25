@@ -149,6 +149,11 @@ int u8g2gl_text_left_bearing(U8G2& display, const char* text) {
     }
 }
 
+// u8g2gl_label
+// Out of line, so an element is set up by a call and not by a copy of its
+// start values in flash.
+u8g2gl_label::u8g2gl_label() = default;
+
 // u8g2gl_label::set_text
 // Stores pointer to the text string and invalidates measured layout if it
 // actually changed. Zero-copy: does not duplicate string data or allocate

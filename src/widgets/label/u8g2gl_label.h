@@ -161,7 +161,7 @@ public:
      * Constructs a label with null text, `long_mode="clip"`, and default object
      * coordinates and flags. Required by the §13.7 declarative instantiation contract.
      */
-    u8g2gl_label() = default;
+    u8g2gl_label();
 
     // --- Content ---
 

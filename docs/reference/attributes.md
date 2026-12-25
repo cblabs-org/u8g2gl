@@ -360,6 +360,30 @@ style properties: `style_text` is refused, and you write `text`.
 </u8g2gl_label>
 ```
 
+**Styles are constants.** Each named style becomes `ui_style_<name>` in the
+generated code, and an element's own combination is worked out when you
+generate. All of it stays in flash and uses no RAM. A style that nothing uses is
+left out of the firmware, and so is a font that only it names, so a style may be
+declared for C++ alone:
+
+```cpp
+ui_main_status.apply_style(ui_style_alert);   // over the element's own look
+ui_main_status.clear_style();                 // back to it
+```
+
+An element has one applied style at a time, and only the properties that style
+sets change. While the element has focus, its `focus_style` goes over it. There
+is no call that sets one property of an element, such as its font: declare a
+style with that property and apply it. In C++ you can declare one too, constant
+or variable:
+
+```cpp
+static constexpr u8g2gl_style kLoud = u8g2gl_style().with_invert(true);
+```
+
+After changing a variable style, apply it again, so the element is measured and
+drawn again.
+
 **`radius`** has one bound wherever it comes from: `2 × radius` may not exceed
 the smaller of the element's width and height (`U8G2GL_OUT_OF_BOUNDS`, naming
 whether the value came from the attribute, `style_radius` or a style). **`border`**

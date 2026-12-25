@@ -55,7 +55,8 @@
  *
  * Exported Constants:
  * - U8G2GL_MAX_OBJECTS_PER_SCREEN: Maximum objects in one screen's flat tree
- * - U8G2GL_MAX_STYLES: Maximum styles in the static pool
+ * - U8G2GL_MAX_STYLES: Distinct named styles a project uses. It sizes nothing: a
+ *   style is a constant in flash
  * - U8G2GL_MAX_STRING_LEN: Maximum length of a bound string
  * - U8G2GL_MAX_BINDINGS_PER_OBJ: Maximum bindings on one object
  * - U8G2GL_MAX_TOTAL_BINDINGS: Slots in a binding pool sized for a whole project

@@ -59,7 +59,7 @@ public:
      * Constructs a button with null text, 1-pixel border width, and default
      * object coordinates and flags. Conforms to the §13.7 declarative contract.
      */
-    u8g2gl_button() = default;
+    u8g2gl_button();
 
     // --- Content ---
 

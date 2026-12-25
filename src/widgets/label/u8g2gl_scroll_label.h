@@ -68,7 +68,7 @@ class U8G2;
 class u8g2gl_scroll_label : public u8g2gl_label {
 public:
     /** @brief Default constructor; the marquee's defaults are on its setters. */
-    u8g2gl_scroll_label() = default;
+    u8g2gl_scroll_label();
 
     // --- Overflow ([D-19]) ---
 

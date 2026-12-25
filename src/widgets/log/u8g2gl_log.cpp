@@ -42,6 +42,11 @@ static uint8_t clamp_extent(int32_t value) {
 
 // --- Configuration ---
 
+// u8g2gl_log
+// Out of line, so an element is set up by a call and not by a copy of its
+// start values in flash.
+u8g2gl_log::u8g2gl_log() = default;
+
 // u8g2gl_log::set_columns
 // Recorded only: the grid is laid out when the buffer, sized from this, is
 // attached. Re-laying it out now would make the engine index past the block.

@@ -951,6 +951,11 @@ void u8g2gl_obj::remove_binding_observer(void* binding) {
     }
 }
 
+// u8g2gl_obj
+// Out of line, so an element is set up by a call and not by a copy of its
+// start values in flash.
+u8g2gl_obj::u8g2gl_obj() = default;
+
 // u8g2gl_obj::~u8g2gl_obj
 // Releases every pool slot belonging to this object and removes all observer
 // registrations from the bound subjects.

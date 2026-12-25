@@ -37,6 +37,11 @@
 #include "U8g2lib.h"
 #endif
 
+// u8g2gl_switch
+// Out of line, so an element is set up by a call and not by a copy of its
+// start values in flash.
+u8g2gl_switch::u8g2gl_switch() = default;
+
 // u8g2gl_switch::set_value
 // Sets binary toggle state and flags the object as dirty if modified.
 //   on — boolean toggle state: true = ON (thumb right), false = OFF (thumb left)

@@ -58,6 +58,11 @@
 static_assert(sizeof(void*) != 4 || sizeof(u8g2gl_scroll_label) == 52,
               "a u8g2gl_scroll_label is no longer 52 bytes on a 32-bit target (design_spec §18)");
 
+// u8g2gl_scroll_label
+// Out of line, so an element is set up by a call and not by a copy of its
+// start values in flash.
+u8g2gl_scroll_label::u8g2gl_scroll_label() = default;
+
 // u8g2gl_scroll_label::set_long_mode
 // Both kinds of mode, through the one guarded change the base makes.
 //   mode — any of the U8G2GL_LONG_* values

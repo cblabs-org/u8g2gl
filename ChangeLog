@@ -98,6 +98,25 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-25	runtime v0.29.xx	U8G2GL
+  * 0.29.10: Styles are constants in flash. An element holds two pointers in
+    place of a style of its own, so each one uses 16 bytes less RAM on a
+    32-bit target: a label is 36 bytes (was 52), a scrolling label 52 (was
+    68). set_look() gives an element the complete style it was designed
+    with; apply_style() lays one style over it, and clear_style() takes it
+    off. A style can be built at compile time, u8g2gl_style().with_font(f)
+    .with_invert(true), and one the firmware does not use is not in it.
+    CHANGED: the ten calls that set one style property of an element,
+    set_font(), set_align() and the rest, are gone. A call to one does not
+    compile, and the message says to apply a style. A second apply_style()
+    now replaces the first instead of adding to it. get_resolved_style()
+    returns a value. After changing a style that is not const, apply it
+    again. The setters of u8g2gl_style itself stay.
+    Elements are set up by calls and not from start values in flash, which
+    is 1.4 to 2 KB less flash in the eight-screen footprint app. Do not
+    use a generated element from the constructor of a global object.
+    Fixed: a label drawn once and then given another font kept its old
+    measurement, so it was cut off or placed wrongly.
+    Built and tested against U8G2 2.36.18.
   * 0.29.9: With U8G2GL_DEBUG defined, a binding made when the pool is full,
     or when the object is at its per-object cap, stops with a message
     naming the setting to raise. Until now both only returned false, as
@@ -317,6 +336,14 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.21: Generated styles are constants in flash. ui_styles.cpp holds each
+    named style as a constant, ui_style_<name>, and works out every
+    element's own combination, once for all that look the same; a screen's
+    init gives each element its look in one call. ui_styles_init() is gone.
+    A style nothing uses, and a font only it names, are not in the
+    firmware. Every screen draws the same pixels as before. Under Optional
+    features, generate --report says that a radius of 0, or one in a style
+    nothing uses, links no rounded shapes. Needs runtime 0.29.10.
   * 0.47.20: u8g2gl_generated_config.h defines U8G2GL_UI_HAS_INPUT, 1 when
     the UI has ui_dispatch() and 0 when it does not, so firmware shared
     between UIs can test for it. The clock's help text says to pass local

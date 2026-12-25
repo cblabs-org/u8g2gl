@@ -62,7 +62,7 @@ public:
      * Constructs a switch with state OFF (false) and default coordinates/flags.
      * Conforms to the §13.7 declarative instantiation contract.
      */
-    u8g2gl_switch() = default;
+    u8g2gl_switch();
 
     // --- State ---
 

@@ -115,6 +115,11 @@ void encode_utf8(uint16_t codepoint, char* out) {
 
 }  // namespace
 
+// u8g2gl_glyph
+// Out of line, so an element is set up by a call and not by a copy of its
+// start values in flash.
+u8g2gl_glyph::u8g2gl_glyph() = default;
+
 // u8g2gl_glyph::set_glyph
 // Assigns 16-bit glyph codepoint and flags the object as dirty.
 //   codepoint — character or symbol index (0 to clear)

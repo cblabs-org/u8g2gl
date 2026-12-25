@@ -255,7 +255,7 @@ bool u8g2gl_set_binding_pool(u8g2gl_binding_slot* slots, size_t count, uint8_t p
 
 class u8g2gl_obj {
 public:
-    u8g2gl_obj() = default;
+    u8g2gl_obj();
     virtual ~u8g2gl_obj();
 
     // --- Coordinates ---

@@ -44,6 +44,11 @@
 #include "U8g2lib.h"
 #endif
 
+// u8g2gl_button
+// Out of line, so an element is set up by a call and not by a copy of its
+// start values in flash.
+u8g2gl_button::u8g2gl_button() = default;
+
 // u8g2gl_button::set_text
 // Stores pointer to the button label text and flags the object as dirty.
 // Zero-copy: does not copy bytes or allocate memory.

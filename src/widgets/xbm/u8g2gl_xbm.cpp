@@ -34,6 +34,11 @@
 #include "U8g2lib.h"
 #endif
 
+// u8g2gl_xbm
+// Out of line, so an element is set up by a call and not by a copy of its
+// start values in flash.
+u8g2gl_xbm::u8g2gl_xbm() = default;
+
 // u8g2gl_xbm::set_src
 // Stores pointer to the XBM byte array and flags the object as dirty.
 // Zero-copy: does not copy bytes or allocate memory.

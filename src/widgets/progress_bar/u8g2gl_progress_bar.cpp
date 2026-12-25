@@ -57,6 +57,11 @@
 #include "U8g2lib.h"
 #endif
 
+// u8g2gl_progress_bar
+// Out of line, so an element is set up by a call and not by a copy of its
+// start values in flash.
+u8g2gl_progress_bar::u8g2gl_progress_bar() = default;
+
 // u8g2gl_progress_bar::set_value
 // Sets target progress percentage clamped to 0..100.
 // Snaps immediately if anim_duration_ms_ == 0; otherwise prepares interpolation path.
