@@ -337,7 +337,7 @@ const SCREEN_NAME_FIELD: FieldSpec = {
   options: [],
   default: undefined,
   required: true,
-  help: "The screen's name: generated code's identifier for it, and what a screen_load_event names (§13.3).",
+  help: "The screen's name: generated code's identifier for it, and what a screen_load_event names.",
   source: 'screen',
 };
 
@@ -843,7 +843,7 @@ export class PanelController {
       if (manifest === undefined) {
         this.publish(`unknown:${fact.tag}`, {
           kind: 'empty',
-          message: `No manifest declares <${fact.tag}>, so the panel has nothing to show for it (§6.4).`,
+          message: `No manifest declares <${fact.tag}>, so the panel has nothing to show for it.`,
         });
         return;
       }
@@ -981,7 +981,7 @@ export class PanelController {
             : widget.savedFrame !== undefined
               ? `the saved frame '${widget.savedFrame}', from samples/widget-previews.json`
               : 'the free frame, kept by this browser; Save frame… keeps it in the project'
-        } (§7.2).`,
+        }.`,
         widget.hasView ? `${elements} element${elements === 1 ? '' : 's'}. Select one on the canvas or in the XML to edit it.` : 'No <view>: the canvas shows what its C++ draws.',
       ],
       resize: undefined,

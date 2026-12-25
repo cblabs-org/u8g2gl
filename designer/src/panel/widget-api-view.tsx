@@ -181,7 +181,7 @@ function ApiRowView({
             </option>
           ))}
         </select>
-        <label className="api-required" title={row.default !== undefined && !row.required ? 'A required prop has no default (§13.1): reset the default first' : undefined}>
+        <label className="api-required" title={row.default !== undefined && !row.required ? 'A required prop has no default: reset the default first' : undefined}>
           <input
             type="checkbox"
             aria-label={`${label} required`}
@@ -392,8 +392,8 @@ function FreeValues({ api, controller }: { readonly api: ApiView; readonly contr
       <h3>{saved !== undefined ? `Frame values: ${saved}` : 'Free frame values'}</h3>
       <p className="panel-note">
         {saved !== undefined
-          ? 'The values this saved frame previews the widget with. An edit shows at once; Update writes it to samples/widget-previews.json (§7.2).'
-          : `${api.frame.kind === 'free' ? 'The values the free frame previews the widget with.' : 'Setting one shows the widget in the free frame.'} Kept by this browser, never written to the project unless saved as a frame (§7.2).`}
+          ? 'The values this saved frame previews the widget with. An edit shows at once; Update writes it to samples/widget-previews.json.'
+          : `${api.frame.kind === 'free' ? 'The values the free frame previews the widget with.' : 'Setting one shows the widget in the free frame.'} Kept by this browser, never written to the project unless saved as a frame.`}
       </p>
 
       {named.map((row) => {
@@ -486,7 +486,7 @@ function FrameRows({ api, controller }: { readonly api: ApiView; readonly contro
   return (
     <section className="panel-section frame-rows" data-section="frame-rows">
       <h3>Frame rows</h3>
-      <p className="panel-note">{where} Only rows that check clean are drawn (§7.2).</p>
+      <p className="panel-note">{where} Only rows that check clean are drawn.</p>
       {collections.map((collection) => {
         const block = collection.blocks[0];
         const name = collection.key === '.' ? api.tag : collection.key;

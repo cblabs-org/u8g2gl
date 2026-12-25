@@ -393,14 +393,14 @@ export function ElementTreeView({
             <Icon name={iconOf(node.tag)} size={14} className="element-icon" />
             <span className="element-name">{node.name}</span>
             {groups?.members?.has(node.name) === true ? (
-              <span className="member-mark" title={`Its class reaches it as the member ${groups.members.get(node.name) ?? ''} (design_spec §6.5)`}>
+              <span className="member-mark" title={`Its class reaches it as the member ${groups.members.get(node.name) ?? ''}`}>
                 {groups.members.get(node.name)}
               </span>
             ) : (
               <span className="element-tag">{node.tag}</span>
             )}
             {node.ring !== undefined && (
-              <span className="ring-mark" role="img" aria-label={`focus ring stop ${node.ring}`} title={`Focus ring stop ${node.ring} (§12.2)`}>
+              <span className="ring-mark" role="img" aria-label={`focus ring stop ${node.ring}`} title={`Focus ring stop ${node.ring}`}>
                 ◎{node.ring}
               </span>
             )}

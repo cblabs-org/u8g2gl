@@ -546,7 +546,7 @@ function RowProblems({ problems }: { readonly problems: readonly { readonly seve
 /** The help shown for the Input and Focus ring controls (ui_spec §9.2), with a facts line. */
 const INPUT_HELP = {
   focus_style: {
-    help: 'The named style applied while this element has focus, and removed when it loses focus. It decides the focused look alone: with none, the focused element draws inverted; a style that sets invert inverts it; one that does not (only a border, or a font) shows that style without inverting. A property the element sets itself still wins over it (§10).',
+    help: 'The named style applied while this element has focus, and removed when it loses focus. It decides the focused look alone: with none, the focused element draws inverted; a style that sets invert inverts it; one that does not (only a border, or a font) shows that style without inverting. A property the element sets itself still wins over it.',
     facts: 'named style · optional',
   },
   trigger: {
@@ -909,7 +909,7 @@ function FocusRingSection({ controller }: { readonly controller: PanelController
       <h3>Focus ring</h3>
       <p className="panel-note">
         {ring.exists
-          ? 'Focus moves through these, in this order, skipping hidden and disabled ones (§12.2).'
+          ? 'Focus moves through these, in this order, skipping hidden and disabled ones.'
           : 'No focus ring: this screen ignores input. Add a member to start one; nothing joins it on its own.'}
       </p>
       <div className="ring-legend field-label">

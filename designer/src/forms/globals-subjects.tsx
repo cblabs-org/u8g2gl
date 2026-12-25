@@ -202,7 +202,7 @@ export function SubjectsTable({
                   <td data-column="max_len">
                     {cell(item, 'max_len')}
                     {cost !== undefined && (
-                      <span className="subject-cost" data-bytes={cost} title="max_len characters and the terminator, in RAM (§8.2)">
+                      <span className="subject-cost" data-bytes={cost} title="max_len characters and the terminator, in RAM">
                         {cost} bytes
                       </span>
                     )}

@@ -75,7 +75,7 @@ function planAxis(element: CstElement, axis: Axis, edge: 'start' | 'end', placem
   const end = rectangular ? valueOf(names.end) : undefined;
   const wanted: { attribute: string; value: string | undefined; sign: 1 | -1 }[] = [];
   if (start !== undefined && size !== undefined && end !== undefined) {
-    return refuse(`${names.start}, ${names.size} and ${names.end} are all written: the axis is over-constrained`);
+    return refuse(`${names.start}, ${names.size} and ${names.end} are all written, which is one too many`);
   }
   if (size !== undefined && end === undefined) {
     // x and width: the start edge moves x and takes the difference from width.

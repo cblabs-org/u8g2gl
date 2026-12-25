@@ -44,7 +44,7 @@ test('the diagnostics at the attribute are the field’s, once each across the s
 
 test('bind_<prop> disables <prop>, with the subject named, and offers the binding in the XML', () => {
   const state = fieldState({ ...int('text'), type: 'string' }, [element('bar', { text: 'x', bind_text: 'message_text' })], OK);
-  expect(state.disabled).toBe("text is bound to 'message_text' by bind_text: the subject's value replaces it, so edit the binding or the sample data instead (§8.4).");
+  expect(state.disabled).toBe("text is bound to 'message_text' by bind_text: the subject's value replaces it, so edit the binding or the sample data instead.");
   expect(state.reveal).toBe('bind_text');
   expect(state.detach).toBeUndefined();
 });
@@ -52,7 +52,7 @@ test('bind_<prop> disables <prop>, with the subject named, and offers the bindin
 test('right disables x and bottom disables y, each with the reason; the other axis is unaffected', () => {
   const anchored = [element('a', { right: '0', y: '3', bottom: '2' })];
   expect(fieldState(int('x'), anchored, OK).disabled).toBe(
-    `x is set by right="0": the element is anchored to its container's right edge, and setting both would over-constrain it (§7.2).`,
+    `x is set by right="0": the element is anchored to its container's right edge, and setting both would position it twice.`,
   );
   expect(fieldState(int('x'), anchored, OK).reveal).toBe('right');
   expect(fieldState(int('y'), anchored, OK).disabled).toContain('bottom="2"');

@@ -25,7 +25,7 @@ import type { EffectiveManifest } from '@u8g2gl/core/manifest/index.js';
 import { storageDerivation, type CollectionStorage } from '@u8g2gl/core/realise/index.js';
 
 /** The [Q-19] rule's line: no figure for a cost §18 cannot compute. */
-export const PROJECT_COST_NOTE = 'RAM cost not reported for project widgets ([Q-19])';
+export const PROJECT_COST_NOTE = 'RAM cost not reported for project widgets';
 
 /**
  * @brief The header's RAM lines for a selection.

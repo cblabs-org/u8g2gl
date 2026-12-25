@@ -439,7 +439,7 @@ test('right disables x and bind_text disables text, each with its reason, and Ed
   await expect(x).toHaveAttribute('data-disabled', 'true');
   await expect(x.getByRole('textbox', { name: 'x' })).toBeDisabled();
   await expect(x.locator('.field-reason')).toHaveText(
-    `x is set by right="233": the element is anchored to its container's right edge, and setting both would over-constrain it (§7.2).`,
+    `x is set by right="233": the element is anchored to its container's right edge, and setting both would position it twice.`,
   );
   await expect(field(page, 'y')).toHaveAttribute('data-disabled', 'false');
   await x.getByRole('button', { name: 'Edit in XML' }).click();
@@ -453,7 +453,7 @@ test('right disables x and bind_text disables text, each with its reason, and Ed
   const text = field(page, 'text');
   await expect(text).toHaveAttribute('data-disabled', 'true');
   await expect(text.locator('.field-reason')).toHaveText(
-    "text is bound to 'message_text' by bind_text: the subject's value replaces it, so edit the binding or the sample data instead (§8.4).",
+    "text is bound to 'message_text' by bind_text: the subject's value replaces it, so edit the binding or the sample data instead.",
   );
   await expect(text.getByRole('button', { name: 'Detach' })).toHaveCount(0);
   await expect(text.getByRole('button', { name: 'Edit in XML' })).toBeVisible();
@@ -505,7 +505,7 @@ test('a prop at its default is greyed with no reset; a collection widget states 
   await field(page, 'max_rows').getByRole('button', { name: 'About max_rows' }).hover();
   await expect(page.getByRole('tooltip').locator('.field-tooltip-help')).toHaveText('Row capacity. Determines allocated RAM.');
   await expect(panel(page).locator('.panel-note', { hasText: 'RAM 152 bytes for rows: 1 row × 152 bytes' })).toBeVisible();
-  await expect(panel(page).locator('.panel-note', { hasText: '[Q-19]' })).toHaveCount(0);
+  await expect(panel(page).locator('.panel-note', { hasText: 'RAM cost not reported for project widgets' })).toHaveCount(0);
 
   await clickCanvas(page, 220, 57); // sys_clock, a framework widget
   await expect(panel(page).locator('.panel-note', { hasText: 'RAM' })).toHaveCount(0);
