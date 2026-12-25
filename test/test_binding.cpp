@@ -25,8 +25,8 @@
  *              Built twice, against a runtime with U8G2GL_DEBUG and one
  *              without. With it a full subject stops the program (an overflow
  *              means a sizing bug, §13), so each deliberate overflow here is a
- *              death test; without it, a plain return-value check. Exhausting
- *              the per-object pool allowance only returns false in both.
+ *              death test; without it, a plain return-value check. The same
+ *              holds for a binding past the per-object cap.
  */
 #include <gtest/gtest.h>
 #include "core/u8g2gl_config.h"
@@ -66,13 +66,28 @@ void expect_free_observers(Subject& subject, int expected) {
 #endif
 }
 
-// remaining_slots
-// Counts how many more bindings the pool will grant this object, by filling it
-// with flag bindings. Destructive: the object is at its binding cap afterwards.
-//   obj — the object whose pool allowance is measured
-int remaining_slots(u8g2gl_obj& obj) {
+// expect_refused_at_cap
+// One bind of an object that is at its per-object cap: refused, or stopped with
+// a message under U8G2GL_DEBUG.
+//   bind — callable () -> bool performing the bind
+template <typename Bind>
+void expect_refused_at_cap(Bind bind) {
+#ifndef U8G2GL_DEBUG
+    EXPECT_FALSE(bind());
+#else
+    EXPECT_DEATH(bind(), "per-object binding cap reached");
+#endif
+}
+
+// expect_remaining_slots
+// Asserts the pool will grant this object exactly `expected` more bindings, by
+// filling it with flag bindings. Destructive: the object is at its binding cap
+// afterwards.
+//   obj      — the object whose pool allowance is measured
+//   expected — bindings it should still be granted
+void expect_remaining_slots(u8g2gl_obj& obj, int expected) {
     // One more observer than the cap, so the per-object cap — not the filler's
-    // observer capacity — is always what stops the loop.
+    // observer capacity — is always what refuses the last bind.
     //
     // Static so it outlives the function call: the obj destructor (WO1) now
     // calls remove_observer() on every bound subject, so filler must still be
@@ -80,12 +95,10 @@ int remaining_slots(u8g2gl_obj& obj) {
     // destroyed at function return while obj still holds bindings into it —
     // use-after-free on Linux, silent on macOS by accident.
     static u8g2gl_subject_int_n<U8G2GL_MAX_BINDINGS_PER_OBJ + 1> filler;
-    int count = 0;
-    while (count <= U8G2GL_MAX_BINDINGS_PER_OBJ &&
-           obj.bind_flag_if_eq(&filler, 0, U8G2GL_FLAG_HIDDEN)) {
-        ++count;
+    for (int i = 0; i < expected; ++i) {
+        ASSERT_TRUE(obj.bind_flag_if_eq(&filler, 0, U8G2GL_FLAG_HIDDEN)) << "free slot " << i;
     }
-    return count;
+    expect_refused_at_cap([&] { return obj.bind_flag_if_eq(&filler, 0, U8G2GL_FLAG_HIDDEN); });
 }
 
 // expect_one_slot_one_observer
@@ -101,7 +114,7 @@ void expect_one_slot_one_observer(Bind bind) {
         Obj obj;
         ASSERT_TRUE(bind(obj, subject));
         expect_free_observers(subject, kSubjectCapacity - 1);
-        EXPECT_EQ(remaining_slots(obj), U8G2GL_MAX_BINDINGS_PER_OBJ - 1);
+        expect_remaining_slots(obj, U8G2GL_MAX_BINDINGS_PER_OBJ - 1);
     }
 
     // --- Step 2: A full subject fails without leaking a pool slot ---
@@ -115,7 +128,7 @@ void expect_one_slot_one_observer(Bind bind) {
         }
 #ifndef U8G2GL_DEBUG
         EXPECT_FALSE(bind(obj, subject));
-        EXPECT_EQ(remaining_slots(obj), U8G2GL_MAX_BINDINGS_PER_OBJ);
+        expect_remaining_slots(obj, U8G2GL_MAX_BINDINGS_PER_OBJ);
 #else
         EXPECT_DEATH(bind(obj, subject), "observer pool overflow");
 #endif
@@ -125,8 +138,8 @@ void expect_one_slot_one_observer(Bind bind) {
     {
         Subject subject;
         Obj obj;
-        ASSERT_EQ(remaining_slots(obj), U8G2GL_MAX_BINDINGS_PER_OBJ);   // fills it
-        EXPECT_FALSE(bind(obj, subject));
+        expect_remaining_slots(obj, U8G2GL_MAX_BINDINGS_PER_OBJ);   // fills it
+        expect_refused_at_cap([&] { return bind(obj, subject); });
         expect_free_observers(subject, kSubjectCapacity);
     }
 }
@@ -145,8 +158,8 @@ TEST(BindingInvariant, HelpersMeasureCapacity) {
     expect_free_observers(subject, kSubjectCapacity);
 
     u8g2gl_obj obj;
-    EXPECT_EQ(remaining_slots(obj), U8G2GL_MAX_BINDINGS_PER_OBJ);
-    EXPECT_EQ(remaining_slots(obj), 0);
+    expect_remaining_slots(obj, U8G2GL_MAX_BINDINGS_PER_OBJ);
+    expect_remaining_slots(obj, 0);
 }
 
 TEST(BindingInvariant, BindTextInt) {
@@ -233,5 +246,5 @@ TEST(BindingInvariant, NullSubjectConsumesNothing) {
     EXPECT_FALSE(bar.bind_value(nullptr));
     EXPECT_FALSE(sw.bind_value(nullptr));
     EXPECT_FALSE(clock.bind_text(static_cast<u8g2gl_subject_int_base*>(nullptr)));
-    EXPECT_EQ(remaining_slots(clock), U8G2GL_MAX_BINDINGS_PER_OBJ);
+    expect_remaining_slots(clock, U8G2GL_MAX_BINDINGS_PER_OBJ);
 }

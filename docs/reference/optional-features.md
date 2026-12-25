@@ -83,6 +83,12 @@ Moving between elements with an encoder or buttons, and pressing them.
   `u8g2gl_set_active_screen()` does not link it, so a design with several
   screens and no input stays without.
 
+`ui_dispatch()` exists only when the design has a ring or an event. Firmware
+shared between designs puts its call inside `#if U8G2GL_UI_HAS_INPUT`, which
+links nothing where the setting is 0. Calling `u8g2gl_dispatch()` instead
+compiles with any design, but always links this feature
+([input](attributes.md#focus-ring)).
+
 The RAM is mostly the screen stack: 8 bytes for each of its
 `U8G2GL_SCREEN_STACK_DEPTH` entries, 4 unless you change it.
 

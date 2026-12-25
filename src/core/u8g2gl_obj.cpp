@@ -880,7 +880,8 @@ void* u8g2gl_obj::bound_value_subject(u8g2gl_observer_cb cb) const {
 // Claims a free slot in the shared pool for an object, subject to a per-object
 // cap. Returns nullptr rather than growing when either limit is reached — the
 // runtime never allocates ([D-1]), so exhaustion is a reportable outcome, not an
-// error to recover from.
+// error to recover from. Under U8G2GL_DEBUG either limit prints which one it was
+// and aborts.
 //   obj — the object the binding belongs to
 static u8g2gl_binding_desc* u8g2gl_allocate_binding(u8g2gl_obj* obj) {
     if (!obj) {
@@ -912,6 +913,12 @@ static u8g2gl_binding_desc* u8g2gl_allocate_binding(u8g2gl_obj* obj) {
         }
     }
     if (count >= s_per_obj_max) {
+        // Like a full subject (u8g2gl_subject.cpp): a sizing bug, so say so.
+#ifdef U8G2GL_DEBUG
+        std::fputs("u8g2gl: per-object binding cap reached; raise U8G2GL_MAX_BINDINGS_PER_OBJ, "
+                   "or per_obj_max in u8g2gl_set_binding_pool()\n", stderr);
+        std::abort();
+#endif
         return nullptr;
     }
 
@@ -926,6 +933,11 @@ static u8g2gl_binding_desc* u8g2gl_allocate_binding(u8g2gl_obj* obj) {
             return &s_pool[i];
         }
     }
+#ifdef U8G2GL_DEBUG
+    std::fputs("u8g2gl: binding pool full; set a pool with more slots, "
+               "U8G2GL_SET_BINDING_POOL(n), before ui_init() if there is one\n", stderr);
+    std::abort();
+#endif
     return nullptr;
 }
 

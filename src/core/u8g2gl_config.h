@@ -63,9 +63,9 @@
  * - U8G2GL_DEFAULT_OBSERVERS: Observer slots in a subject that names no capacity
  *
  * Consumed Macros:
- * - U8G2GL_DEBUG: Off by default. Defined, a bind with no pool set, or an
- *   observer its subject has no slot for, stops with a message instead of only
- *   returning false
+ * - U8G2GL_DEBUG: Off by default. Defined, a bind with no pool set, one past
+ *   the pool's slots or its per-object cap, or an observer its subject has no
+ *   slot for, stops with a message instead of only returning false
  * - U8G2GL_GENERATED_CONFIG: Quoted name of the project's generated capacity header
  */
 #ifndef U8G2GL_CONFIG_H
@@ -78,8 +78,9 @@
 #endif
 
 // U8G2GL_DEBUG, off by default: defined, a bind_*() made with no binding pool
-// set (§16), or an add_observer() or bind_*() on a subject whose observer slots
-// are all taken (§13), prints which limit was hit to stderr and aborts. Not
+// set, with the pool full or with the object at its cap (§16), or an
+// add_observer() or bind_*() on a subject whose observer slots are all taken
+// (§13), prints which limit was hit to stderr and aborts. Not
 // defined, none of that is compiled, the text included, and the only sign is the
 // false the call returns, so check it. Separate from NDEBUG, which no Arduino core defines: a
 // message under NDEBUG's rule would cost every Arduino firmware its flash.

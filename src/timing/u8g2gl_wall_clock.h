@@ -87,8 +87,10 @@ using u8g2gl_wall_time_cb_t = bool (*)(uint32_t* epoch_seconds, uint16_t* millis
  * static bool read_time(uint32_t* secs, uint16_t* ms) {
  *     timeval tv;
  *     gettimeofday(&tv, nullptr);
- *     if (tv.tv_sec < 1700000000) return false;   // not synced yet
- *     *secs = static_cast<uint32_t>(tv.tv_sec + LOCAL_OFFSET_S);
+ *     if (tv.tv_sec < 1700000000) return false;   // not synced yet: "--:--"
+ *     tm local;
+ *     localtime_r(&tv.tv_sec, &local);            // the zone set with setenv("TZ", ...)
+ *     *secs = local.tm_hour * 3600u + local.tm_min * 60u + local.tm_sec;
  *     *ms = static_cast<uint16_t>(tv.tv_usec / 1000);
  *     return true;
  * }

@@ -15,6 +15,9 @@
  * Description: Shared by every design; each has a screen called main.
  *              ui_dispatch() is not called, since that is the application's own
  *              C++: a design with a focus ring links the focus code without it.
+ *              U8G2GL_UI_HAS_INPUT is read, and where it is 1 ui_dispatch() is
+ *              named but not evaluated, so every program shows that the setting
+ *              matches the declaration and links no input code by itself.
  *
  * Implements:
  * - main(): Set the design up and draw one frame
@@ -22,6 +25,15 @@
  */
 #include <U8g2lib.h>
 #include "ui.hpp"
+
+#include <type_traits>
+
+#ifndef U8G2GL_UI_HAS_INPUT
+#error "u8g2gl_generated_config.h does not define U8G2GL_UI_HAS_INPUT"
+#elif U8G2GL_UI_HAS_INPUT
+static_assert(std::is_same<decltype(ui_dispatch(U8G2GL_EVENT_ENCODER_CW)), bool>::value,
+              "U8G2GL_UI_HAS_INPUT is 1, so ui.hpp declares ui_dispatch()");
+#endif
 
 /** @brief The settings scenario's <event_cb>, unused and dropped in the others. */
 void on_units_pressed(u8g2gl_obj& target, u8g2gl_trigger_t trigger) {

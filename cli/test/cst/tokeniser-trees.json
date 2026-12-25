@@ -13578,7 +13578,7 @@
   },
   {
    "file": "src/widgets/clock/u8g2gl_clock.xml",
-   "sha256": "2d3e19631ae771af56cc8bbe9193cf0d981efc99e1ef9d5b59e40b2042732b79",
+   "sha256": "1bb74631263ee8c5e1a02ca73a60672adab5ef2c20ceede13e5d76f4b2b3522d",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13634,7 +13634,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "5:78",
+        "endLoc": "5:116",
         "attributes": [
          [
           "name",
@@ -13662,7 +13662,7 @@
          ],
          [
           "help",
-          "The time shown until bind_time drives it, in epoch seconds.",
+          "The time shown until bind_time drives it, in Unix seconds of local time: no time zone is applied.",
           "5:17",
           "5:11"
          ]
@@ -13835,7 +13835,7 @@
        {
         "name": "bind",
         "loc": "16:5",
-        "endLoc": "16:148",
+        "endLoc": "16:207",
         "attributes": [
          [
           "name",
@@ -13857,7 +13857,7 @@
          ],
          [
           "help",
-          "Sets the time shown, from a time subject, usually one a wall clock keeps current.",
+          "Sets the time shown, from a time subject, usually one a wall clock keeps current. No time zone is applied, so set the subject to local time.",
           "16:65",
           "16:59"
          ]

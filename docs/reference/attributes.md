@@ -237,6 +237,30 @@ string subject takes no format at all:
               font="u8g2_font_6x10_tr" bind_text="level" bind_text_fmt="%s" />
 ```
 
+**A clock shows the seconds it is given.** It applies no time zone or daylight
+saving, so set its time subject to local time, not UTC. It shows only the time
+of day, so the seconds since local midnight are enough. With a subject declared
+as `<time name="now" />`:
+
+```cpp
+#include <time.h>
+
+void update_clock() {
+    const time_t utc = time(nullptr);
+    if (utc < 1700000000) {                // not set yet, by the network or a clock chip
+        ui_set_now(U8G2GL_TIME_UNKNOWN);   // the clock shows --:--
+        return;
+    }
+    struct tm local;
+    localtime_r(&utc, &local);             // in the zone set with setenv("TZ", ...) and tzset()
+    ui_set_now(local.tm_hour * 3600 + local.tm_min * 60 + local.tm_sec);
+}
+```
+
+Call it once a second, or let a `u8g2gl_wall_clock` keep the subject current and
+do the same conversion in its time function, which returns `false` while the
+time is unknown ([tutorial 2](../tutorials/02-departures-board.md#run-it-on-your-board)).
+
 **Geometry bindings.** `bind_x`, `bind_y`, `bind_width` and `bind_height` drive
 an element's position or size from an int subject ([D-20]). A bound position is
 relative to the container, like a literal one. This is the whole of run-time
@@ -421,6 +445,26 @@ the generator writes for a project with a ring or an event
 | `ENCODER_LONG_CLICK`, `BUTTON_LONG_PRESS` | Fire its `long_press` |
 
 The application times long presses; the framework never times input.
+
+**Firmware shared between UIs** tests `U8G2GL_UI_HAS_INPUT` first. A project with
+no ring and no events has no `ui_dispatch()`, so a call to it would not compile.
+The generated `u8g2gl_generated_config.h`, which `ui.hpp` includes, always
+defines the setting: 1 when `ui_dispatch()` exists, 0 when it does not.
+
+```cpp
+#include "ui.hpp"
+
+void on_button_next() {
+#if U8G2GL_UI_HAS_INPUT
+    ui_dispatch(U8G2GL_EVENT_BUTTON_NEXT);
+#endif
+}
+```
+
+Call the runtime's `u8g2gl_dispatch()` directly only when your own C++ takes
+input that the design does not declare, such as a focus ring written by hand. It
+does the same and is always there, but calling it links the input code even when
+the UI has no input ([what that costs](optional-features.md#focus-and-input)).
 
 ## Events
 

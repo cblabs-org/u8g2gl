@@ -116,6 +116,11 @@
  *              comment and a two-line `<variant>` are inserted before
  *              `</api>`, their locations worked out from their text.
  *
+ *              `u8g2gl_clock.xml`'s help for `time` and `bind_time`, saying to
+ *              pass local time, is one more: two single-line `help` values
+ *              change, and each element's end column moves right by the
+ *              characters its value gained; nothing else moves.
+ *
  * Exports:
  *   Golden shapes:
  *   - FrozenDiagnostic:       One diagnostic as recorded

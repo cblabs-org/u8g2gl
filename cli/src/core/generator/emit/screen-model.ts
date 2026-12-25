@@ -826,7 +826,10 @@ export function needsComposedBaseStyle(object: RealisedElement, input: ScreenInp
 
 /** What a project's input needs from its umbrella units (§12). */
 export interface ProjectInput {
-  /** Whether any screen has a ring or any element an event: `ui_dispatch()` is emitted only then. */
+  /**
+   * Whether any screen has a ring or any element an event: `ui_dispatch()` is
+   * emitted only then, and `U8G2GL_UI_HAS_INPUT` is 1.
+   */
   readonly hasInput: boolean;
   /** Every `<event_cb>` callback, once each, in first-use order. */
   readonly callbacks: readonly string[];
@@ -836,7 +839,7 @@ export interface ProjectInput {
  * @brief Whether a project has input, and the callbacks `ui.hpp` declares.
  *
  * `ui_dispatch()` is emitted only for a project with a ring or an event, so a
- * project without either regenerates exactly as before input existed.
+ * project without either has no such function to call.
  *
  * @param realised Every realised screen, in load order; none for the editor
  *                 target's project units, which declare no callback.

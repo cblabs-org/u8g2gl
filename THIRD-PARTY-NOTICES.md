@@ -34,7 +34,7 @@ table does not name, or a version here drifts from the lock file.
 | `dockview-core` | 8.5.1 | MIT | `LICENSES/dockview-MIT.txt` (the same text and copyright) |
 | `monaco-editor` | 0.57.0 | MIT | `LICENSES/monaco-editor-MIT.txt`, and Monaco's own third-party notices, verbatim, in `LICENSES/monaco-editor-ThirdPartyNotices.txt`. The codicon icon font in the bundle (`designer/assets/codicon-*.ttf`) is shipped by `monaco-editor` as part of its package. |
 | `marked` | 14.0.0 | MIT | `LICENSES/marked-MIT.txt` (a dependency of `monaco-editor`) |
-| `dompurify` | 3.4.17 | MPL-2.0 OR Apache-2.0; redistributed here under **Apache-2.0** | `LICENSES/dompurify-Apache-2.0.txt` (a dependency of `monaco-editor`; the lock file pins it through the designer's `overrides`) |
+| `dompurify` | 3.5.2 | MPL-2.0 OR Apache-2.0; redistributed here under **Apache-2.0** | `LICENSES/dompurify-Apache-2.0.txt` (a dependency of `monaco-editor`; the lock file pins it through the designer's `overrides`) |
 
 `@types/trusted-types`, also in that tree, is TypeScript type declarations
 only: no code from it reaches the bundle, so it is not redistributed.
