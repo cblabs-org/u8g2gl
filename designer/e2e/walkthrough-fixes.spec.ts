@@ -127,3 +127,58 @@ test('@cross-browser a name field is selected when it is clicked into; a second 
   await callback.click();
   await expect.poll(() => selectedText(callback)).toBe('on_units_pressed');
 });
+
+// --- 4: clicks round the display ---
+
+/** A point of the stage's dark area, clear of the display and its frame. */
+async function darkPoint(page: Page): Promise<{ x: number; y: number }> {
+  const stage = await page.locator('.canvas-stage').boundingBox();
+  if (stage === null) throw new Error('no canvas stage');
+  return { x: stage.x + 24, y: stage.y + stage.height - 24 };
+}
+
+test('@cross-browser a click on the dark area round the display clears the selection and gives the canvas the keyboard', async ({ page }) => {
+  await openMain(page);
+  await selectRow(page, 'button_1');
+  const dark = await darkPoint(page);
+  await page.mouse.click(dark.x, dark.y);
+  await expect.poll(async () => (await selectedNames(page)).names).toEqual([]);
+  await expect(page.locator('.canvas-frame')).toBeFocused();
+
+  // The keyboard is the canvas's: a selection made there, then Esc after a click outside a field.
+  await clickCanvas(page, 40, 30);
+  await expect.poll(async () => (await selectedNames(page)).names).toEqual(['button_2']);
+  await page.keyboard.press('Escape');
+  await expect.poll(async () => (await selectedNames(page)).names).toEqual([]);
+});
+
+test('a drag that starts on the dark area does nothing, nor does a press with Shift or while the input preview runs', async ({ page }) => {
+  await openMain(page);
+  await selectRow(page, 'button_1');
+  const before = await bufferText(page, MAIN);
+  const dark = await darkPoint(page);
+
+  // Across the display and back out of it: no marquee, no move, no deselect.
+  const inside = await devicePoint(page, 100, 60);
+  await page.mouse.move(dark.x, dark.y);
+  await page.mouse.down();
+  await page.mouse.move(inside.x, inside.y, { steps: 6 });
+  await page.mouse.up();
+  await page.mouse.move(dark.x, dark.y);
+  await page.mouse.down();
+  await page.mouse.move(dark.x + 40, dark.y - 10, { steps: 6 });
+  await page.mouse.up();
+  await page.keyboard.down('Shift');
+  await page.mouse.click(dark.x, dark.y);
+  await page.keyboard.up('Shift');
+  expect((await selectedNames(page)).names).toEqual(['button_1']);
+  expect(await bufferText(page, MAIN)).toBe(before);
+
+  // The input preview keeps running, with its focus where it was.
+  await page.getByRole('button', { name: '◎ Preview input' }).click();
+  const state = page.locator('.input-preview-state');
+  await expect(state).toHaveAttribute('data-focused', 'button_1');
+  await page.mouse.click(dark.x, dark.y);
+  await expect(state).toHaveAttribute('data-focused', 'button_1');
+  expect((await selectedNames(page)).names).toEqual(['button_1']);
+});

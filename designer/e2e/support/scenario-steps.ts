@@ -168,7 +168,7 @@ export async function chooseDisplay(page: Page, search: string, setup: string): 
   await clickShown(prompt.getByRole('button', { name: 'Choose a display…' }), regionLocator(page, 'canvas'));
   const form = page.locator('.project-form[data-form-file="u8g2gl.xml"]');
   const picker = form.locator('.display-picker').first();
-  const searchBox = picker.getByRole('textbox', { name: 'Search displays' });
+  const searchBox = picker.getByRole('textbox', { name: 'Search the setup name' });
   await searchBox.fill(search);
   await vignette(searchBox, picker);
   await clickShown(picker.locator(`.display-option[data-setup="${setup}"]`), picker);
@@ -719,18 +719,13 @@ function properties(page: Page): Locator {
 }
 
 /**
- * @brief Selects nothing, as an author does from anywhere: a click on the
- *        canvas, which gives it the keyboard, then Esc, which the canvas
- *        takes as "clear the selection". (Esc in a panel control is the
- *        control's own, so it alone would not.)
+ * @brief Selects nothing, as the tutorials tell an author to: a click on the
+ *        dark area round the display, near the stage's bottom left corner.
  */
 export async function selectNothing(page: Page): Promise<void> {
-  const canvas = await canvasGeometry(page);
-  await page.mouse.click(
-    insidePixel(canvas.x, canvas.width / canvas.deviceWidth, canvas.deviceWidth - 1),
-    insidePixel(canvas.y, canvas.height / canvas.deviceHeight, canvas.deviceHeight - 1),
-  );
-  await page.keyboard.press('Escape');
+  const stage = await page.locator('.canvas-stage').boundingBox();
+  if (stage === null) throw new Error('the canvas is not on screen');
+  await page.mouse.click(stage.x + 24, stage.y + stage.height - 24);
   await expect(properties(page).locator('[data-section="input"]')).toHaveCount(0);
 }
 
@@ -749,7 +744,7 @@ export async function addToFocusRing(page: Page, name: string): Promise<void> {
   await expect(ring.locator(`[data-member="${name}"]`)).toBeVisible();
 }
 
-/** What an event does, as the Input section's New event action names it. */
+/** What an event does, as the Input section's New event dropdown names it. */
 export type EventAction = 'Load screen' | 'Back' | 'Callback';
 
 /**
@@ -763,8 +758,8 @@ export async function addEvent(page: Page, action: EventAction, target?: string)
   const input = properties(page).locator('[data-section="input"]');
   const events = input.locator('.event-row');
   const before = await events.count();
-  await input.getByRole('combobox', { name: 'New event action' }).selectOption({ label: action });
-  await vignette(input.getByRole('combobox', { name: 'New event action' }), properties(page));
+  await input.getByRole('combobox', { name: 'New event' }).selectOption({ label: action });
+  await vignette(input.getByRole('combobox', { name: 'New event' }), properties(page));
   await clickShown(input.getByRole('button', { name: 'Add event' }), properties(page));
   await expect(events).toHaveCount(before + 1);
   const label = `Event ${before + 1}`;

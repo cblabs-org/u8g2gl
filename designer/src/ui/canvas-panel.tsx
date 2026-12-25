@@ -16,7 +16,8 @@
  *              directly, so a frame never passes through React; the selection
  *              gestures are `CanvasGestures`, attached to the frame element for
  *              the panel's life with the edit path they write through
- *              (`CanvasEditor`), and this component never reads the
+ *              (`CanvasEditor`), with `StageClicks` on the dark area round
+ *              it, where a click deselects; and this component never reads the
  *              selection, so selecting or dragging re-renders none of it. The
  *              toolbar sets the zoom (1× to 8×, or fit), the animation
  *              freeze and the Outlines toggle, which boxes every drawn
@@ -74,6 +75,7 @@ import { deletedNames } from '../editing/structure-edits';
 import { parseCst } from '@u8g2gl/core/cst/index.js';
 import { projectNames } from '../documents/element-names';
 import { CanvasGestures } from '../selection/canvas-gestures';
+import { StageClicks } from '../selection/stage-clicks';
 import { AlignToolbar } from './align-toolbar';
 import { CanvasSaveButton } from './canvas-save-button';
 import { DesignHiddenBadge } from './design-hidden-badge';
@@ -108,6 +110,7 @@ export function CanvasPanel(): React.JSX.Element {
   const isFramework = useObservable(workspace.wasm.isFramework);
   const [zoom, setZoom] = useState<number>(0);
   const stage = useRef<HTMLDivElement>(null);
+  const surround = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
@@ -120,7 +123,7 @@ export function CanvasPanel(): React.JSX.Element {
 
   // --- The view and its gestures: created once, attached for the panel's life ---
   useEffect(() => {
-    if (frame.current === null || overlay.current === null || container.current === null) return undefined;
+    if (frame.current === null || overlay.current === null || container.current === null || stage.current === null || surround.current === null) return undefined;
     view.current = new CanvasView(frame.current, overlay.current, container.current);
     loop.attachCanvas(view.current);
     const shown = view.current;
@@ -155,7 +158,16 @@ export function CanvasPanel(): React.JSX.Element {
         return text === undefined ? undefined : workspace.memberGuard.check(file, deletedNames(parseCst(text, file).cst, names), 'delete');
       },
     });
+    const stageClicks = new StageClicks({
+      stage: stage.current,
+      surround: surround.current,
+      // Only while the canvas shows the screen being edited: the input
+      // preview, the gallery and the no-display prompt keep what they show.
+      enabled: () => loop.preview.get() === undefined && !(loop.gallery.get() && loop.widget.get() !== undefined) && loop.frameState.get().noDisplay === undefined,
+      onClick: () => gestures.deselect(),
+    });
     return () => {
+      stageClicks.dispose();
       gestures.dispose();
       loop.attachCanvas(undefined);
       view.current = undefined;
@@ -246,7 +258,7 @@ export function CanvasPanel(): React.JSX.Element {
         {/* The free frame's handle sits beside the frame, not in it, so the
             canvas's own gestures never see its drag. */}
         <WidgetGallery />
-        <div className="canvas-frame-wrap" hidden={gallery || state.noDisplay !== undefined}>
+        <div className="canvas-frame-wrap" ref={surround} hidden={gallery || state.noDisplay !== undefined}>
           <CppWidgetBanner />
           <div className="canvas-frame" ref={container} data-frame={state.frame} data-lit={state.lit} data-stale={state.stale}>
             <canvas className="frame" ref={frame} aria-label="Canvas" />
