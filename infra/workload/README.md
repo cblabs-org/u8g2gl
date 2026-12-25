@@ -131,7 +131,7 @@ one may carry, is `services/events/src/event-list.ts`.
 | Resource | What it is |
 |---|---|
 | `events` (standalone Cloud Run v2) | Checks each event and adds a row over plain `node:http` (no Functions Framework). Public, because a Hosting rewrite reaches it unauthenticated |
-| Account `events` | Its only right: `bigquery.tables.updateData` on the one table. It adds rows; it cannot read, change or delete any |
+| Account `events` | Its only rights: `bigquery.tables.updateData` + `bigquery.tables.get` on the one table (`u8g2glEventsWriter`), and `bigquery.datasets.get` on the `usage` dataset (`u8g2glEventsDataset`), the three permissions `tabledata.insertAll` requires. It adds rows and reads metadata only; it cannot read, change or delete any row |
 | Account `events-build` | Builds the container image: logs, push to the `events` Artifact Registry repo only, and reading Cloud Build's staging bucket |
 | `events` (Artifact Registry) | Docker repository holding the `events` container images (keeps the 5 most recent versions) |
 | `events-request-logs` (log exclusion) | Drops the service's request logs, which hold IP addresses, before they are stored |
