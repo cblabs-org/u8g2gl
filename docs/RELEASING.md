@@ -176,33 +176,46 @@ header the copy misses fails here. It needs `extern/u8g2` checked out. Its
 tests, including the two deliberately broken copies that must fail, are
 `node --test scripts/build-arduino-library.test.mjs`.
 
-### Check list: arduino-cli, on a good connection
+### Compiling the examples
 
-The host compile follows the IDE's include rule; it is not the IDE. Before
-the first runtime release that carries a ZIP, and when the library's layout
-changes, compile the sketch with `arduino-cli` against the installed ZIP. The
-first run downloads the ESP32 core (about 1 GB). The directories are kept
-under `tmp/`, away from any Arduino IDE installation:
+The host compile follows the IDE's include rule; it is not the IDE. So on every
+change that isn't documentation only, CI compiles every example for an ESP32 with
+`scripts/compile-examples.mjs`, in two jobs:
+
+- `examples-arduino` builds the ZIP, installs it with `arduino-cli` and compiles
+  the installed examples, and a sketch that includes only `<u8g2gl.h>`.
+- `examples-platformio` builds copies of the examples whose `lib_deps` names the
+  checkout instead of GitHub's `main`, and checks that the firmware was built
+  from it.
+
+Both fail on an error, and on any compiler warning that isn't from U8g2 or the
+ESP32 core and its toolchain. Before tagging a runtime release, check that both
+passed on the commit you tag.
+
+To run the Arduino one by hand, with the directories kept under `tmp/`, away
+from any Arduino IDE installation (the first run downloads the ESP32 core, about
+1.6 GB):
 
 ```bash
 export ARDUINO_DIRECTORIES_DATA="$PWD/tmp/arduino-cli/data"
 export ARDUINO_DIRECTORIES_DOWNLOADS="$PWD/tmp/arduino-cli/downloads"
 export ARDUINO_DIRECTORIES_USER="$PWD/tmp/arduino-cli/user"
-export ARDUINO_LIBRARY_ENABLE_UNSAFE_INSTALL=true   # allows --zip-path
 
+node scripts/compile-examples.mjs pins               # the versions to install
 arduino-cli core update-index
-arduino-cli core install esp32:esp32
+arduino-cli core install esp32:esp32@3.3.8
 arduino-cli lib install U8g2@2.36.18
 
-node scripts/build-arduino-library.mjs
-arduino-cli lib install --zip-path build/arduino-library/u8g2gl-runtime-X.Y.Z.zip
-arduino-cli lib list U8G2GL                          # U8G2GL X.Y.Z
-arduino-cli compile --fqbn esp32:esp32:esp32 --warnings all test/arduino_library/HostSketch
+node scripts/compile-examples.mjs arduino
 ```
 
-The compile must succeed, and print no warning from a file under
-`libraries/U8G2GL/`. Optionally, with the AVR core installed
-(`arduino-cli core install arduino:avr`), `arduino-cli compile --fqbn
+The script refuses any other version of the core or U8g2. To move to a newer
+one, change `ARDUINO_PINS` in the script; CI's cache follows it.
+`node scripts/compile-examples.mjs platformio` runs the other, with `pio` on the
+`PATH`.
+
+One check is still by hand, when `library.properties` changes. With the AVR core
+installed (`arduino-cli core install arduino:avr`), `arduino-cli compile --fqbn
 arduino:avr:uno test/arduino_library/HostSketch` must print the "claims to
 run on esp32, rp2040, mbed_rp2040 architecture(s)" warning before it fails,
 as `docs/reference/arduino-library.md` says.

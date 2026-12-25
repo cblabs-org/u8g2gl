@@ -64,10 +64,11 @@ without `.scenario.ts`.
 
 ## Board sections
 
-Each tutorial ends with *Run it on your board*. No scenario covers it, so
-compile it by hand whenever it, the starter sketch or the generated code
-changes: follow the text from an empty folder, for the Arduino IDE and for
-PlatformIO. In tutorials 2 to 4 a comment such as `<!-- board: display -->`
+Each tutorial ends with *Run it on your board*. No scenario covers it. CI
+compiles its code, as the finished example it makes (below), but nothing checks
+its prose: when the section or the starter sketch changes, follow the text by
+hand from an empty folder, for the Arduino IDE and for PlatformIO. In tutorials
+2 to 4 a comment such as `<!-- board: display -->`
 marks each block of code with where it goes in the starter: `display`,
 `above-setup`, `end-of-setup` or `loop`. Tutorial 1 gives the whole file,
 marked `sketch`. The examples' sketches are made from these blocks, so the
@@ -92,8 +93,14 @@ So a tutorial, its scenario and its example can't say different things.
 `node scripts/examples.mjs --check` runs in CI. It fails, naming the file, when
 any of them has moved without the others. To fix it, build the CLI
 (`cd cli && npm run build`), run `node scripts/examples.mjs`, and commit the
-result with the change that caused it. Compile the changed sketch by hand too,
-as for a board section.
+result with the change that caused it.
+
+CI also compiles every example for an ESP32, with `arduino-cli` from the library
+ZIP and with PlatformIO against the checkout's runtime. Either fails on an error,
+or on a compiler warning that isn't from U8g2 or the ESP32 core. The list is the
+folder itself, so a new example is compiled without being added anywhere.
+[RELEASING.md](../RELEASING.md#compiling-the-examples) says how to run the same
+checks by hand.
 
 The generated code is committed with the version `0.0.0-golden`, as the
 scenarios' is, so a CLI release doesn't rewrite every example. The library ZIP
