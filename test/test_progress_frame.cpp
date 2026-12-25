@@ -35,6 +35,7 @@
 
 #include "core/u8g2gl_core.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
+#include "styled.h"
 
 namespace {
 
@@ -197,7 +198,7 @@ TEST(ProgressFramePixels, TwoPixelHighUnframedBar) {
 // The percentage text is drawn on an unframed bar, inside its box.
 TEST(ProgressFramePixels, UnframedPercentTextStaysInTheBox) {
     real_display real;
-    u8g2gl_progress_bar bar;
+    styled<u8g2gl_progress_bar> bar;
     bar.set_coords(10, 8, 60, 14);
     bar.set_frame(false);
     bar.set_fill_style(U8G2GL_FILL_SOLID);
@@ -223,7 +224,7 @@ TEST(ProgressFramePixels, UnframedPercentTextStaysInTheBox) {
 TEST(ProgressFramePixels, BorderOutlinesAnUnframedBarOnly) {
     real_display real;
     for (bool frame : {true, false}) {
-        u8g2gl_progress_bar bar;
+        styled<u8g2gl_progress_bar> bar;
         bar.set_coords(10, 8, 60, 10);
         bar.set_frame(frame);
         bar.set_fill_style(U8G2GL_FILL_SOLID);

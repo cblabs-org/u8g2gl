@@ -30,7 +30,7 @@
 
 #include <cstdint>
 
-extern const uint8_t u8g2_font_6x10_tr[];
-extern const uint8_t u8g2_font_5x7_mf[];
+extern "C" const uint8_t u8g2_font_6x10_tr[];
+extern "C" const uint8_t u8g2_font_5x7_mf[];
 
 #endif  // U8G2GL_SCENARIO_U8G2_FONTS_H

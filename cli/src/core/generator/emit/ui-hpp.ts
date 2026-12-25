@@ -89,7 +89,8 @@ import {
 import { GENERATED_CONFIG_HEADER } from './generated-config.js';
 import { fontDeclarations } from './fonts.js';
 import { imageDeclarations, PROGMEM_MACRO } from './images.js';
-import { STYLES_INIT_FUNCTION, styleIdentifiers } from './styles.js';
+import { LOOKS_TABLE } from './looks.js';
+import { styleIdentifiers } from './styles.js';
 import { SUBJECTS_INIT_FUNCTION, subjectDeclarations, subjectEnumLines } from './subjects.js';
 import { includeBlock, section, type DisplayContract, type EmittedUnit, type ProjectEmitInput } from './unit.js';
 import { elementHandles, projectInputOf, type ElementHandle } from './screen-model.js';
@@ -284,16 +285,30 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
     lines.push('// The project declares no styles.');
   }
   for (const { identifier } of styles) {
-    lines.push(`extern u8g2gl_style ${identifier};`);
+    lines.push(`extern const u8g2gl_style ${identifier};`);
+  }
+  if ((input.looks?.table.length ?? 0) > 0) {
+    lines.push("// Elements' own combinations, for the generated screens: ui_styles.cpp says whose.", `extern const u8g2gl_style ${LOOKS_TABLE}[];`);
   }
 
   // --- Fonts (§14.1) ---
   lines.push('', section('Fonts'));
   if (fonts.length === 0) {
-    lines.push('// globals.xml declares no <builtin> fonts.');
+    lines.push('// globals.xml declares no fonts.');
+  } else {
+    // Named here, by value, so a style that uses one is built by the compiler
+    // and stays in flash. The arrays are declared rather than U8g2lib.h
+    // included, so including ui.hpp does not pull in U8G2 (§13.10).
+    lines.push(
+      '// Each name is a constant the compiler knows, so a style that uses one can',
+      '// be a constant in flash. The arrays are U8G2\'s, or this project\'s own.',
+    );
   }
-  for (const { identifier } of fonts) {
-    lines.push(`extern const uint8_t* const ${identifier};`);
+  for (const { font, identifier, array } of fonts) {
+    lines.push(
+      font.kind === 'builtin' ? `extern "C" const uint8_t ${array}[];` : `extern const uint8_t ${array}[];`,
+      `inline constexpr const uint8_t* ${identifier} = ${array};`,
+    );
   }
 
   // --- Images (§14.2) ---
@@ -382,10 +397,9 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
   lines.push(
     '',
     section('Project'),
-    '// init is ordered: construct, set properties, apply styles, then register',
+    '// init is ordered: construct, set looks, set properties, then register',
     '// bindings last, so no observer fires against a partly configured object.',
     `void ${SUBJECTS_INIT_FUNCTION}();`,
-    `void ${STYLES_INIT_FUNCTION}();`,
     `void ${UI_INIT_FUNCTION}();`,
     '',
     `#endif // ${guard}`,

@@ -99,7 +99,8 @@ TEST(HybridEditor, ASetterPropIsCalledBeforeOnViewReadyAndSetByNameReachesTheCla
     // --- Step 2: The registry's set-by-name thunk, which a panel edit uses, calls the class's setter ---
     const u8g2gl_editor_class* cls = u8g2gl_editor_find_class(ui_editor_registry(), "wd_meter");
     ASSERT_NE(cls, nullptr);
-    EXPECT_TRUE(u8g2gl_editor_set_property(*cls, host.object(kLeft), "limit", u8g2gl_editor_int(20)));
+    u8g2gl_style look;  // unused: limit is the class's own property, not a style's
+    EXPECT_TRUE(u8g2gl_editor_set_property(*cls, host.object(kLeft), look, "limit", u8g2gl_editor_int(20)));
     EXPECT_EQ(meter(host, kLeft)->get_limit(), 20);
     host.teardown();
 }

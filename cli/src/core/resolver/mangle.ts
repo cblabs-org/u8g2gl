@@ -56,7 +56,7 @@
  *   IdentifierTable, MangleInput:     The table's model
  * - OBJECT_IDENTIFIER_PREFIX:         `ui_obj_`, the emitted objects' family
  * - EDITOR_REGISTRY_FUNCTION, UI_INIT_FUNCTION, UI_DISPLAY_MATCHES_FUNCTION, SUBJECTS_INIT_FUNCTION,
- *   STYLES_INIT_FUNCTION, RUNTIME_HANDLER_FUNCTION: the fixed names in the `ui_`
+ *   LOOKS_TABLE, RUNTIME_HANDLER_FUNCTION: the fixed names in the `ui_`
  *   namespace, each spelled once and each in the collision table
  * - screenFunctionIdentifier(), screenTableIdentifier(), screenDescriptorIdentifier(), subjectIdentifier(),
  *   subjectSetterIdentifier(), subjectEnumIdentifier(), subjectEnumeratorIdentifier(), fontIdentifier(), imageIdentifier(),
@@ -243,8 +243,8 @@ export const UI_DISPLAY_MATCHES_FUNCTION = 'ui_display_matches';
 /** `ui_subjects_init()`, which applies string subjects' initial values (§8.2). */
 export const SUBJECTS_INIT_FUNCTION = 'ui_subjects_init';
 
-/** `ui_styles_init()`, which applies each style's declared properties (§10). */
-export const STYLES_INIT_FUNCTION = 'ui_styles_init';
+/** `ui_looks`, the styles worked out for elements no named style fits exactly (§10). */
+export const LOOKS_TABLE = 'ui_looks';
 
 /**
  * `ui_handler()` — not generated: the runtime declares it (`u8g2gl_core.h`), and
@@ -264,7 +264,7 @@ const FIXED_IDENTIFIERS: readonly { readonly identifier: string; readonly descri
   { identifier: UI_INIT_FUNCTION, description: 'the generated ui_init()' },
   { identifier: UI_DISPLAY_MATCHES_FUNCTION, description: 'the generated ui_display_matches()' },
   { identifier: SUBJECTS_INIT_FUNCTION, description: 'the generated ui_subjects_init()' },
-  { identifier: STYLES_INIT_FUNCTION, description: 'the generated ui_styles_init()' },
+  { identifier: LOOKS_TABLE, description: 'the generated table of styles, ui_looks' },
   { identifier: EDITOR_REGISTRY_FUNCTION, description: 'the editor registry' },
   { identifier: RUNTIME_HANDLER_FUNCTION, description: "the runtime's ui_handler()" },
   { identifier: UI_DISPATCH_FUNCTION, description: 'the generated ui_dispatch()' },

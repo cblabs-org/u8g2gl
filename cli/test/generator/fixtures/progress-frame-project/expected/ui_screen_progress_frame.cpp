@@ -41,7 +41,7 @@ static const uint8_t ui_screen_progress_frame_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_labelled
 };
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_progress_frame_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -51,8 +51,8 @@ void ui_screen_progress_frame_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_labelled.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_framed.set_coords(0, 0, 60, 8);
@@ -73,7 +73,6 @@ void ui_screen_progress_frame_init() {
     ui_obj_thin.set_frame(false);
 
     ui_obj_labelled.set_coords(0, 30, 60, 12);
-    ui_obj_labelled.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_labelled.set_value(25);
     ui_obj_labelled.set_frame(false);
     ui_obj_labelled.set_show_percent_text(true);

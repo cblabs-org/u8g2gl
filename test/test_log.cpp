@@ -32,6 +32,7 @@
 #include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_core.h"
 #include "widgets/log/u8g2gl_log.h"
+#include "styled.h"
 
 // These tests bind by hand, so the program supplies the pool, before any test
 // runs; the runtime has none (§16).
@@ -291,7 +292,7 @@ TEST(Log, BindLineRefusesNoSubject) {
 
 TEST(Log, RenderDrawsTheGridOnceAtTheBoxOriginInItsFont) {
     uint8_t cells[32];
-    u8g2gl_log log;
+    styled<u8g2gl_log> log;
     log.set_coords(3, 5, 60, 30);
     log.set_font(kFont);
     attach(log, cells, 8, 4);
@@ -322,7 +323,7 @@ TEST(Log, AWriteDrawsNothingItOnlyAsksForAFrame) {
     // The stub has no firstPage() or nextPage(), so a call would not compile;
     // this checks a write reaches the display by no other call either.
     uint8_t cells[32];
-    u8g2gl_log log;
+    styled<u8g2gl_log> log;
     log.set_font(kFont);
     attach(log, cells, 8, 4);
     U8G2 display;
@@ -336,7 +337,7 @@ TEST(Log, AWriteDrawsNothingItOnlyAsksForAFrame) {
 TEST(Log, RenderDrawsNothingWithoutABufferOrAFont) {
     uint8_t cells[32];
     U8G2 display;
-    u8g2gl_log unattached;
+    styled<u8g2gl_log> unattached;
     unattached.set_font(kFont);
     unattached.render(display);
     u8g2gl_log fontless;

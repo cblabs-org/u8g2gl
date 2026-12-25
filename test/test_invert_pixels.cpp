@@ -47,6 +47,7 @@
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
 #include "widgets/switch/u8g2gl_switch.h"
 #include "widgets/xbm/u8g2gl_xbm.h"
+#include "styled.h"
 
 namespace {
 
@@ -220,41 +221,44 @@ void check_focus_rule(void (*setup)(T&), box_t box, bool square_box) {
     }
 
     // --- Step 2: Focused with no focus style, inverted ---
-    obj.set_focused(true, nullptr);
-    EXPECT_EQ(render(real, obj), inverted) << "focused, no focus style";
+    {
+        const alone_in_focus focused(obj, nullptr);
+        EXPECT_EQ(render(real, obj), inverted) << "focused, no focus style";
 
-    // --- Step 3: Focused and disabled, the normal look ---
-    obj.set_disabled(true);
-    EXPECT_EQ(render(real, obj), normal) << "focused and disabled";
-    obj.set_disabled(false);
-    obj.set_focused(false, nullptr);
+        // --- Step 3: Focused and disabled, the normal look ---
+        obj.set_disabled(true);
+        EXPECT_EQ(render(real, obj), normal) << "focused and disabled";
+        obj.set_disabled(false);
+    }
     EXPECT_EQ(render(real, obj), normal) << "focus lost, no focus style";
 
     // --- Step 4: Focused with a `border`-only focus style, framed, not inverted ---
-    obj.set_focused(true, &framed);
-    const frame_t framed_frame = render(real, obj);
-    EXPECT_NE(framed_frame, inverted) << "focused, border-only focus style";
-    expect_framed_not_inverted(normal, framed_frame, box);
-    obj.set_focused(false, &framed);
+    {
+        const alone_in_focus focused(obj, &framed);
+        const frame_t framed_frame = render(real, obj);
+        EXPECT_NE(framed_frame, inverted) << "focused, border-only focus style";
+        expect_framed_not_inverted(normal, framed_frame, box);
+    }
     EXPECT_EQ(render(real, obj), normal) << "focus lost, border-only focus style";
 
     // --- Step 5: Focused with an `invert` focus style, inverted ---
-    obj.set_focused(true, &selected);
-    EXPECT_EQ(render(real, obj), inverted) << "focused, invert focus style";
-    obj.set_disabled(true);
-    EXPECT_EQ(render(real, obj), normal) << "focused with invert style, disabled";
-    obj.set_disabled(false);
-    obj.set_focused(false, &selected);
+    {
+        const alone_in_focus focused(obj, &selected);
+        EXPECT_EQ(render(real, obj), inverted) << "focused, invert focus style";
+        obj.set_disabled(true);
+        EXPECT_EQ(render(real, obj), normal) << "focused with invert style, disabled";
+        obj.set_disabled(false);
+    }
     EXPECT_EQ(render(real, obj), normal) << "focus lost, invert focus style";
 }
 
-void setup_label(u8g2gl_label& label) {
+void setup_label(styled<u8g2gl_label>& label) {
     label.set_coords(kX, kY, kW, kH);
     label.set_font(u8g2_font_6x10_tf);
     label.set_text("Wi-Fi");
 }
 
-void setup_glyph(u8g2gl_glyph& glyph) {
+void setup_glyph(styled<u8g2gl_glyph>& glyph) {
     glyph.set_coords(kX, kY, kW, kH);
     glyph.set_font(u8g2_font_6x10_tf);
     glyph.set_glyph('A');
@@ -263,34 +267,34 @@ void setup_glyph(u8g2gl_glyph& glyph) {
 // The bitmap's own size is its box: 8x8 at kX, kY.
 constexpr box_t kXbmBox = {kX, kY, 8, 8};
 
-void setup_xbm(u8g2gl_xbm& xbm) {
+void setup_xbm(styled<u8g2gl_xbm>& xbm) {
     xbm.set_coords(kXbmBox.x, kXbmBox.y, kXbmBox.w, kXbmBox.h);
     xbm.set_src(kChecker);
 }
 
-void setup_clock(u8g2gl_clock& clock) {
+void setup_clock(styled<u8g2gl_clock>& clock) {
     clock.set_coords(kX, kY, kW, kH);
     clock.set_font(u8g2_font_6x10_tf);
     clock.set_time(12 * 3600 + 34 * 60);
 }
 
-void setup_progress_bar(u8g2gl_progress_bar& bar) {
+void setup_progress_bar(styled<u8g2gl_progress_bar>& bar) {
     bar.set_coords(kX, kY, kW, kH);
     bar.set_value(50);
 }
 
-void setup_button(u8g2gl_button& btn) {
+void setup_button(styled<u8g2gl_button>& btn) {
     btn.set_coords(kX, kY, kW, kH);
     btn.set_font(u8g2_font_6x10_tf);
     btn.set_text("OK");
 }
 
-void setup_switch_on(u8g2gl_switch& sw) {
+void setup_switch_on(styled<u8g2gl_switch>& sw) {
     sw.set_coords(kX, kY, kW, kH);
     sw.set_value(true);
 }
 
-void setup_switch_off(u8g2gl_switch& sw) {
+void setup_switch_off(styled<u8g2gl_switch>& sw) {
     sw.set_coords(kX, kY, kW, kH);
     sw.set_value(false);
 }
@@ -307,35 +311,35 @@ void make_switch(u8g2gl_switch& sw, bool on) {
 // --- The rule, for every built-in the ring can stop on ---
 
 TEST(FocusRule, Label) {
-    check_focus_rule<u8g2gl_label>(setup_label, kBox, true);
+    check_focus_rule<styled<u8g2gl_label>>(setup_label, kBox, true);
 }
 
 TEST(FocusRule, Glyph) {
-    check_focus_rule<u8g2gl_glyph>(setup_glyph, kBox, true);
+    check_focus_rule<styled<u8g2gl_glyph>>(setup_glyph, kBox, true);
 }
 
 TEST(FocusRule, Xbm) {
-    check_focus_rule<u8g2gl_xbm>(setup_xbm, kXbmBox, true);
+    check_focus_rule<styled<u8g2gl_xbm>>(setup_xbm, kXbmBox, true);
 }
 
 TEST(FocusRule, Clock) {
-    check_focus_rule<u8g2gl_clock>(setup_clock, kBox, true);
+    check_focus_rule<styled<u8g2gl_clock>>(setup_clock, kBox, true);
 }
 
 TEST(FocusRule, ProgressBar) {
-    check_focus_rule<u8g2gl_progress_bar>(setup_progress_bar, kBox, true);
+    check_focus_rule<styled<u8g2gl_progress_bar>>(setup_progress_bar, kBox, true);
 }
 
 TEST(FocusRule, Button) {
-    check_focus_rule<u8g2gl_button>(setup_button, kBox, false);
+    check_focus_rule<styled<u8g2gl_button>>(setup_button, kBox, false);
 }
 
 TEST(FocusRule, SwitchOn) {
-    check_focus_rule<u8g2gl_switch>(setup_switch_on, kBox, false);
+    check_focus_rule<styled<u8g2gl_switch>>(setup_switch_on, kBox, false);
 }
 
 TEST(FocusRule, SwitchOff) {
-    check_focus_rule<u8g2gl_switch>(setup_switch_off, kBox, false);
+    check_focus_rule<styled<u8g2gl_switch>>(setup_switch_off, kBox, false);
 }
 
 // The behaviour change of 0.28.3: a button whose focus style does not set
@@ -344,13 +348,12 @@ TEST(FocusRule, ButtonWithFontOnlyFocusStyleIsNotInverted) {
     real_display real;
     u8g2gl_style bold;
     bold.set_font(u8g2_font_6x10_tf);
-    u8g2gl_button btn;
+    styled<u8g2gl_button> btn;
     btn.set_coords(kX, kY, kW, kH);
-    btn.set_font(u8g2_font_5x7_tf);
+    btn.set_font(u8g2_font_6x10_tf);  // the focus style's own, so it changes nothing drawn
     btn.set_text("OK");
-    btn.apply_style(bold);  // own font wins; the style changes nothing drawn
     const frame_t normal = render(real, btn);
-    btn.set_focused(true, &bold);
+    const alone_in_focus focused(btn, &bold);
     EXPECT_EQ(render(real, btn), normal);
 }
 
@@ -359,13 +362,13 @@ TEST(LabelFocus, EmptyTextStillShowsHighlight) {
     real_display real;
     for (const bool with_style : {false, true}) {
         const u8g2gl_style selected = selected_style();
-        u8g2gl_label label;
+        styled<u8g2gl_label> label;
         label.set_coords(kX, kY, kW, kH);
         label.set_font(u8g2_font_6x10_tf);
         label.set_text("");
         const frame_t normal = render(real, label);
         EXPECT_EQ(lit_count(normal), 0);
-        label.set_focused(true, with_style ? &selected : nullptr);
+        const alone_in_focus focused(label, with_style ? &selected : nullptr);
         EXPECT_EQ(lit_count(render(real, label)), kW * kH) << "with_style=" << with_style;
     }
 }
@@ -385,7 +388,7 @@ TEST(SwitchFocus, InvertedShowsTrackHandleAndState) {
     for (bool on : {false, true}) {
         u8g2gl_switch sw;
         make_switch(sw, on);
-        sw.set_focused(true, nullptr);
+        const alone_in_focus focused(sw, nullptr);
         frames[on ? 1 : 0] = render(real, sw);
         const frame_t& f = frames[on ? 1 : 0];
 

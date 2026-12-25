@@ -7,16 +7,19 @@
 #include "ui.hpp"
 
 // --- Styles ---
+// Every style here is a constant in flash. One that nothing uses is left out of
+// the firmware, with any font only it names.
 
 // row_text
-u8g2gl_style ui_style_row_text;
+constexpr u8g2gl_style ui_style_row_text = u8g2gl_style()
+    .with_font(ui_font_u8g2_font_6x10_tr);
 
-// --- Style properties ---
-// Set through the setters, never a brace initialiser: the setters are what
-// record the property in set_mask, and without that a style merged over an
-// element would apply nothing (u8g2gl_style.h).
-
-void ui_styles_init() {
-    // row_text
-    ui_style_row_text.set_font(ui_font_u8g2_font_6x10_tr);
-}
+// --- Elements' own combinations ---
+// An element's named styles, its style_ overrides and its own attributes, worked
+// out when the project was generated. Elements that look the same share one.
+constexpr u8g2gl_style ui_looks[] = {
+    // [0] main.service_row_1_label_5, main.service_row_2_label_5, main.service_row_3_label_5
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_tr)
+        .with_align(U8G2GL_ALIGN_RIGHT),
+};

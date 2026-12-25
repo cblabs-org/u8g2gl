@@ -25,15 +25,6 @@
 
 // --- Configuration Setters ---
 
-void wd_service_list::set_font(const uint8_t* font) {
-    if (font_ == font) {
-        return;
-    }
-    font_ = font;
-    u8g2gl_obj::set_font(font);
-    mark_dirty();
-}
-
 void wd_service_list::set_max_rows(int16_t rows) {
     if (rows <= 0) {
         return;
@@ -164,10 +155,7 @@ void wd_service_list::render(U8G2& display) {
     }
 
     // Step 2: Establish active font
-    const uint8_t* active_font = font_;
-    if (active_font == nullptr) {
-        active_font = get_resolved_style().font;
-    }
+    const uint8_t* active_font = get_resolved_style().font;
     if (active_font != nullptr) {
         display.setFont(active_font);
     }

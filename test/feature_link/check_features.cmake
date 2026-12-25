@@ -5,7 +5,8 @@
 # File: test/feature_link/check_features.cmake
 # Purpose: Fails unless a linked program holds exactly the optional features
 #          expected_features.txt lists for it: neither one it does not use, which
-#          would be firmware paid for by nobody, nor one short.
+#          would be firmware paid for by nobody, nor one short; and the other
+#          symbols its `holds` and `lacks` lines name.
 # Description: Lists the program's symbols once and matches each feature's
 #              pattern. The symbols are the evidence, not the linker's map, which
 #              also names what it threw away. A list that cannot be read, or has
@@ -66,6 +67,21 @@ foreach(feature IN LISTS expected)
     list(FIND features ${feature} known)
     if(known EQUAL -1)
         string(APPEND failures "\n  ${NAME} expects '${feature}', which no feature line describes")
+    endif()
+endforeach()
+
+# --- Step 5: The other symbols the list says it must have, or must not ---
+foreach(line IN LISTS lines)
+    if(NOT line MATCHES "^(holds|lacks) ([a-z]+/[a-z0-9_]+) (.+)$" OR NOT CMAKE_MATCH_2 STREQUAL NAME)
+        continue()
+    endif()
+    set(rule ${CMAKE_MATCH_1})
+    set(pattern "${CMAKE_MATCH_3}")
+    string(REGEX MATCH "[^ \n]*(${pattern})[^ \n]*" found "${symbols}")
+    if(rule STREQUAL "holds" AND NOT found)
+        string(APPEND failures "\n  ${pattern} is not linked, but ${NAME} uses it")
+    elseif(rule STREQUAL "lacks" AND found)
+        string(APPEND failures "\n  ${found} is linked, but nothing in ${NAME} uses it")
     endif()
 endforeach()
 if(NOT features)

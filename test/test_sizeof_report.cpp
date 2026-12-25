@@ -108,19 +108,19 @@ TEST(SizeOfReport, AllWidgets) {
 
     // --- Ceilings for the widest supported pointer width (64-bit) ---
     // A scrolling label costs 16 bytes over a still one.
-    EXPECT_LE(sizeof(u8g2gl_obj), 64u);
-    EXPECT_LE(sizeof(u8g2gl_label), 72u);
-    EXPECT_LE(sizeof(u8g2gl_scroll_label), 88u);
-    EXPECT_LE(sizeof(u8g2gl_xbm), 80u);
-    EXPECT_LE(sizeof(u8g2gl_glyph), 72u);
-    EXPECT_LE(sizeof(u8g2gl_progress_bar), 88u);
-    EXPECT_LE(sizeof(u8g2gl_clock), 96u);
-    EXPECT_LE(sizeof(u8g2gl_switch), 72u);
-    EXPECT_LE(sizeof(u8g2gl_button), 80u);
+    EXPECT_LE(sizeof(u8g2gl_obj), 48u);
+    EXPECT_LE(sizeof(u8g2gl_label), 56u);
+    EXPECT_LE(sizeof(u8g2gl_scroll_label), 72u);
+    EXPECT_LE(sizeof(u8g2gl_xbm), 64u);
+    EXPECT_LE(sizeof(u8g2gl_glyph), 56u);
+    EXPECT_LE(sizeof(u8g2gl_progress_bar), 72u);
+    EXPECT_LE(sizeof(u8g2gl_clock), 80u);
+    EXPECT_LE(sizeof(u8g2gl_switch), 56u);
+    EXPECT_LE(sizeof(u8g2gl_button), 64u);
     // The base, U8G2's u8log_t (40 bytes here, 24 on wasm32) and five
     // bytes. Its columns × rows cells are the generated buffer's (§9.7),
     // reported by §18, not part of the widget.
-    EXPECT_LE(sizeof(u8g2gl_log), 112u);
+    EXPECT_LE(sizeof(u8g2gl_log), 96u);
     // A pointer to its constant descriptor and two bytes of state: 8 on a
     // 32-bit target, which u8g2gl_core.h asserts.
     EXPECT_LE(sizeof(u8g2gl_screen), 16u);
@@ -138,16 +138,16 @@ TEST(SizeOfReport, AllWidgets) {
     // state lives in its repacked flag word, so no element grew. Exact, so a
     // byte added later is caught here rather than hidden under a ceiling.
     if (kPointerBits == 64) {
-        EXPECT_EQ(sizeof(u8g2gl_obj), 56u);
-        EXPECT_EQ(sizeof(u8g2gl_label), 72u);
-        EXPECT_EQ(sizeof(u8g2gl_scroll_label), 88u);
-        EXPECT_EQ(sizeof(u8g2gl_xbm), 64u);
-        EXPECT_EQ(sizeof(u8g2gl_glyph), 72u);
-        EXPECT_EQ(sizeof(u8g2gl_progress_bar), 72u);
-        EXPECT_EQ(sizeof(u8g2gl_clock), 80u);
-        EXPECT_EQ(sizeof(u8g2gl_switch), 64u);
-        EXPECT_EQ(sizeof(u8g2gl_button), 72u);
-        EXPECT_EQ(sizeof(u8g2gl_log), 104u);
+        EXPECT_EQ(sizeof(u8g2gl_obj), 40u);
+        EXPECT_EQ(sizeof(u8g2gl_label), 56u);
+        EXPECT_EQ(sizeof(u8g2gl_scroll_label), 72u);
+        EXPECT_EQ(sizeof(u8g2gl_xbm), 48u);
+        EXPECT_EQ(sizeof(u8g2gl_glyph), 56u);
+        EXPECT_EQ(sizeof(u8g2gl_progress_bar), 56u);
+        EXPECT_EQ(sizeof(u8g2gl_clock), 64u);
+        EXPECT_EQ(sizeof(u8g2gl_switch), 48u);
+        EXPECT_EQ(sizeof(u8g2gl_button), 56u);
+        EXPECT_EQ(sizeof(u8g2gl_log), 88u);
     }
 }
 
@@ -174,16 +174,16 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     // unsubstantiated figure in the suite, which §1.3 forbids. Tighten these
     // from the first real 32-bit run; the printed table above is that run's
     // evidence.
-    EXPECT_LE(sizeof(u8g2gl_obj), 64u);
-    EXPECT_LE(sizeof(u8g2gl_label), 72u);
-    EXPECT_LE(sizeof(u8g2gl_scroll_label), 88u);
-    EXPECT_LE(sizeof(u8g2gl_xbm), 80u);
-    EXPECT_LE(sizeof(u8g2gl_glyph), 72u);
-    EXPECT_LE(sizeof(u8g2gl_progress_bar), 88u);
-    EXPECT_LE(sizeof(u8g2gl_clock), 96u);
-    EXPECT_LE(sizeof(u8g2gl_switch), 72u);
-    EXPECT_LE(sizeof(u8g2gl_button), 80u);
-    EXPECT_LE(sizeof(u8g2gl_log), 112u);
+    EXPECT_LE(sizeof(u8g2gl_obj), 48u);
+    EXPECT_LE(sizeof(u8g2gl_label), 56u);
+    EXPECT_LE(sizeof(u8g2gl_scroll_label), 72u);
+    EXPECT_LE(sizeof(u8g2gl_xbm), 64u);
+    EXPECT_LE(sizeof(u8g2gl_glyph), 56u);
+    EXPECT_LE(sizeof(u8g2gl_progress_bar), 72u);
+    EXPECT_LE(sizeof(u8g2gl_clock), 80u);
+    EXPECT_LE(sizeof(u8g2gl_switch), 56u);
+    EXPECT_LE(sizeof(u8g2gl_button), 64u);
+    EXPECT_LE(sizeof(u8g2gl_log), 96u);
     EXPECT_LE(sizeof(u8g2gl_timer), 40u);
     EXPECT_LE(sizeof(u8g2gl_wall_clock), 56u);
 
@@ -191,17 +191,17 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     // build's width): no element grew with child events, the clock included,
     // whose 56 bytes had no padding to spare and whose report state lives in
     // its repacked flag word.
-    EXPECT_EQ(sizeof(u8g2gl_obj), 40u);
-    EXPECT_EQ(sizeof(u8g2gl_label), 52u);
-    EXPECT_EQ(sizeof(u8g2gl_scroll_label), 68u);
-    EXPECT_EQ(sizeof(u8g2gl_xbm), 44u);
-    EXPECT_EQ(sizeof(u8g2gl_glyph), 52u);
-    EXPECT_EQ(sizeof(u8g2gl_progress_bar), 56u);
-    EXPECT_EQ(sizeof(u8g2gl_clock), 56u);
-    EXPECT_EQ(sizeof(u8g2gl_switch), 44u);
-    EXPECT_EQ(sizeof(u8g2gl_button), 48u);
+    EXPECT_EQ(sizeof(u8g2gl_obj), 24u);
+    EXPECT_EQ(sizeof(u8g2gl_label), 36u);
+    EXPECT_EQ(sizeof(u8g2gl_scroll_label), 52u);
+    EXPECT_EQ(sizeof(u8g2gl_xbm), 28u);
+    EXPECT_EQ(sizeof(u8g2gl_glyph), 36u);
+    EXPECT_EQ(sizeof(u8g2gl_progress_bar), 40u);
+    EXPECT_EQ(sizeof(u8g2gl_clock), 40u);
+    EXPECT_EQ(sizeof(u8g2gl_switch), 28u);
+    EXPECT_EQ(sizeof(u8g2gl_button), 32u);
     // The log's 24-byte u8log_t is U8G2's own at this width.
-    EXPECT_EQ(sizeof(u8g2gl_log), 72u);
+    EXPECT_EQ(sizeof(u8g2gl_log), 56u);
     // One binding pool slot (§16): 20 bytes, which u8g2gl_obj.cpp also asserts
     // whenever a 32-bit target compiles it. A generated pool costs this per
     // counted binding.

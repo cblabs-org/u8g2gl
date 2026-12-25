@@ -55,9 +55,8 @@ describe('the generated binding pool (§16)', () => {
     const body = unit.slice(unit.indexOf('void ui_init() {'));
     const call = body.indexOf(SET_POOL_CALL);
     expect(call).toBeGreaterThan(-1);
-    // Before the subjects, the styles and every screen: nothing binds first.
+    // Before the subjects and every screen: nothing binds first.
     expect(call).toBeLessThan(body.indexOf('ui_subjects_init();'));
-    expect(call).toBeLessThan(body.indexOf('ui_styles_init();'));
     expect(call).toBeLessThan(body.indexOf('ui_screen_home_init();'));
   });
 

@@ -24,6 +24,7 @@
 #include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_types.h"
 #include "U8g2lib.h"
+#include "styled.h"
 #include <iostream>
 #include <string>
 
@@ -83,7 +84,7 @@ TEST(Button, TickAlwaysIdle) {
 }
 
 TEST(Button, RenderDefaultBorderAndText) {
-    u8g2gl_button btn;
+    styled<u8g2gl_button> btn;
     btn.set_coords(10, 20, 60, 20);
     btn.set_text("OK");
     btn.set_font(s_mock_font);
@@ -141,7 +142,7 @@ TEST(Button, RenderNoBorder) {
 }
 
 TEST(Button, RenderInvertOnFocus) {
-    u8g2gl_button btn;
+    styled<u8g2gl_button> btn;
     btn.set_coords(0, 0, 50, 16);
     btn.set_text("Focus");
     btn.set_invert(true); // Active focus style (§12.2)
@@ -160,7 +161,7 @@ TEST(Button, RenderInvertOnFocus) {
 }
 
 TEST(Button, RenderDisabledIgnoresInvert) {
-    u8g2gl_button btn;
+    styled<u8g2gl_button> btn;
     btn.set_coords(0, 0, 50, 16);
     btn.set_text("Disabled");
     btn.set_invert(true);
@@ -176,7 +177,7 @@ TEST(Button, RenderDisabledIgnoresInvert) {
 }
 
 TEST(Button, RenderAlignmentOverride) {
-    u8g2gl_button btn;
+    styled<u8g2gl_button> btn;
     btn.set_coords(10, 0, 80, 20);
     btn.set_text("Left");
     btn.set_border_width(2);
@@ -273,7 +274,7 @@ int collect_rounded(const U8G2& display, rounded_call* out, int capacity) {
 }  // namespace
 
 TEST(ButtonRadiusBound, StyleRadiusLargerThanButtonIsClamped) {
-    u8g2gl_button btn;
+    styled<u8g2gl_button> btn;
     btn.set_coords(3, 4, 40, 10);
     btn.set_radius(12);   // bound for 40x10 is 5
 
@@ -291,7 +292,7 @@ TEST(ButtonRadiusBound, StyleRadiusLargerThanButtonIsClamped) {
 }
 
 TEST(ButtonRadiusBound, FocusedFillAndBorderAreBothClamped) {
-    u8g2gl_button btn;
+    styled<u8g2gl_button> btn;
     btn.set_coords(0, 0, 9, 30);   // odd, narrow: bound is 9 / 2 = 4
     btn.set_radius(20);
     btn.set_invert(true);
@@ -308,7 +309,7 @@ TEST(ButtonRadiusBound, FocusedFillAndBorderAreBothClamped) {
 }
 
 TEST(ButtonRadiusBound, NestedBorderClampsEachLayerToItsOwnSize) {
-    u8g2gl_button btn;
+    styled<u8g2gl_button> btn;
     btn.set_coords(0, 0, 40, 10);
     btn.set_border_width(3);
     btn.set_radius(12);
@@ -336,7 +337,7 @@ TEST(ButtonRadiusBound, NestedBorderClampsEachLayerToItsOwnSize) {
 
 TEST(ButtonRadiusBound, RadiusInsideTheBoundIsUnchanged) {
     // A capsule — 2r == h — is the bound itself and passes through untouched.
-    u8g2gl_button btn;
+    styled<u8g2gl_button> btn;
     btn.set_coords(0, 0, 40, 10);
     btn.set_border_width(2);
     btn.set_radius(5);

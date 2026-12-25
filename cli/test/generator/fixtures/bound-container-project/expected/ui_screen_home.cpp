@@ -48,7 +48,7 @@ static const uint8_t ui_screen_home_parents[] = {
     3,  // ui_obj_badge_caption
 };
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_home_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -58,25 +58,23 @@ void ui_screen_home_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_panel.set_look(ui_looks[0]);
+    ui_obj_title.set_look(ui_looks[1]);
+    ui_obj_inner.set_look(ui_looks[0]);
+    ui_obj_badge_caption.set_look(ui_looks[2]);
 
     // --- Step 3: Set properties ---
     ui_obj_panel.set_coords(0, 8, 60, 40);  // x: set by its binding below
-    ui_obj_panel.set_border(true);
 
     ui_obj_title.set_coords(2, 10, 30, 10);
-    ui_obj_title.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_title.set_text("Hi");
 
     ui_obj_inner.set_coords(4, 26, 20, 16);
-    ui_obj_inner.set_border(true);
 
     ui_obj_badge.set_coords(80, 0, 30, 14);  // y: set by its binding below
 
     ui_obj_badge_caption.set_coords(82, 2, 12, 10);
-    ui_obj_badge_caption.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_obj_badge_caption.set_align(U8G2GL_ALIGN_LEFT);
     ui_obj_badge_caption.set_text("B");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

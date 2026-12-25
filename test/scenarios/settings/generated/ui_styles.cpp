@@ -7,22 +7,25 @@
 #include "ui.hpp"
 
 // --- Styles ---
+// Every style here is a constant in flash. One that nothing uses is left out of
+// the firmware, with any font only it names.
 
 // title
-u8g2gl_style ui_style_title;
+constexpr u8g2gl_style ui_style_title = u8g2gl_style()
+    .with_font(ui_font_u8g2_font_6x10_tr)
+    .with_align(U8G2GL_ALIGN_CENTER);
 
 // selected
-u8g2gl_style ui_style_selected;
+constexpr u8g2gl_style ui_style_selected = u8g2gl_style()
+    .with_invert(true);
 
-// --- Style properties ---
-// Set through the setters, never a brace initialiser: the setters are what
-// record the property in set_mask, and without that a style merged over an
-// element would apply nothing (u8g2gl_style.h).
-
-void ui_styles_init() {
-    // title
-    ui_style_title.set_font(ui_font_u8g2_font_6x10_tr);
-    ui_style_title.set_align(U8G2GL_ALIGN_CENTER);
-    // selected
-    ui_style_selected.set_invert(true);
-}
+// --- Elements' own combinations ---
+// An element's named styles, its style_ overrides and its own attributes, worked
+// out when the project was generated. Elements that look the same share one.
+constexpr u8g2gl_style ui_looks[] = {
+    // [0] about.label_8, about.label_9, about.button_5, brightness.label_5, brightness.label_6,
+    //     brightness.button_4, main.button_1, main.button_2, main.button_3, main.label_2,
+    //     main.label_3
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_tr),
+};

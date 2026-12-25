@@ -63,7 +63,7 @@ const FIXTURES = [
   // `overflow="visible"` (§11.3): set_overflow() emitted for the visible
   // elements only (overflow-golden.test.ts).
   { project: resolve(here, 'fixtures/overflow-project'), expected: resolve(here, 'fixtures/overflow-project/expected') },
-  // A label's `valign`: set_valign() emitted where it is written only
+  // A label's `valign`: in an element's look where it is written only
   // (valign-golden.test.ts).
   { project: resolve(here, 'fixtures/valign-project'), expected: resolve(here, 'fixtures/valign-project/expected') },
   // A progress bar's `frame`: set_frame() emitted where it is written only

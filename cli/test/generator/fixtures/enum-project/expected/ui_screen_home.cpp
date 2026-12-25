@@ -47,7 +47,7 @@ static const uint8_t ui_screen_home_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_sky
 };
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_home_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -57,31 +57,28 @@ void ui_screen_home_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_rain_note.set_look(ui_looks[0]);
+    ui_obj_mode_note.set_look(ui_looks[0]);
+    ui_obj_dry_note.set_look(ui_looks[0]);
+    ui_obj_index_text.set_look(ui_looks[0]);
+    ui_obj_sky.set_look(ui_looks[1]);
 
     // --- Step 3: Set properties ---
     ui_obj_rain_note.set_coords(0, 0, 60, 12);
-    ui_obj_rain_note.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_rain_note.set_text("Rain");
 
     ui_obj_mode_note.set_coords(64, 0, 60, 12);
-    ui_obj_mode_note.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_mode_note.set_text("On");
 
     ui_obj_dry_note.set_coords(0, 16, 60, 12);
-    ui_obj_dry_note.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_dry_note.set_text("Dry");
 
     ui_obj_level.set_coords(0, 32, 120, 8);
 
     ui_obj_index_text.set_coords(0, 44, 60, 12);
-    ui_obj_index_text.set_font(ui_font_u8g2_font_6x10_mr);
 
     ui_obj_sky.set_coords(64, 44, 20, 20);
-    ui_obj_sky.set_font(ui_font_u8g2_font_unifont_t_symbols);
-    ui_obj_sky.set_align(U8G2GL_ALIGN_CENTER);
-    ui_obj_sky.set_valign(U8G2GL_VALIGN_CENTER);
     ui_obj_sky.set_glyphs(" \342\230\200\342\230\201\342\230\202");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

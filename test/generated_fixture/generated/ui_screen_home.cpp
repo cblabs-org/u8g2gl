@@ -45,7 +45,7 @@ static const uint8_t ui_screen_home_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_msg
 };
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_home_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -55,27 +55,25 @@ void ui_screen_home_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_bar_location.set_look(ui_looks[1]);
+    ui_obj_bar_clock.set_look(ui_looks[0]);
+    ui_obj_msg.set_look(ui_looks[8]);
 
     // --- Step 3: Set properties ---
     ui_obj_bar.set_coords(0, 0, 128, 11);
 
     ui_obj_bar_location.set_coords(0, 0, 76, 11);
-    ui_obj_bar_location.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_bar_location.set_long_mode(U8G2GL_LONG_SCROLL);
 
     ui_obj_bar_wifi_icon.set_coords(76, 0, 12, 11);
     ui_obj_bar_wifi_icon.set_src(ui_image_icon_wifi);
 
     ui_obj_bar_clock.set_coords(88, 0, 40, 11);
-    ui_obj_bar_clock.set_font(ui_font_u8g2_font_5x7_mr);
     ui_obj_bar_clock.set_format(U8G2GL_CLOCK_HH_MM);
     ui_obj_bar_clock.set_blink(true);
 
     ui_obj_msg.set_coords(0, 16, 128, 12);
-    ui_obj_msg.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_obj_msg.set_align(U8G2GL_ALIGN_CENTER);
 
     // --- Step 4: Register bindings, last, so no observer fires against a
     // partly configured object ---

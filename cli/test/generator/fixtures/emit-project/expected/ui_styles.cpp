@@ -7,26 +7,38 @@
 #include "ui.hpp"
 
 // --- Styles ---
+// Every style here is a constant in flash. One that nothing uses is left out of
+// the firmware, with any font only it names.
 
-// header
-u8g2gl_style ui_style_header;
+// header: no element looks exactly like it, so only C++ that applies it links it
+constexpr u8g2gl_style ui_style_header = u8g2gl_style()
+    .with_font(ui_font_u8g2_font_6x10_mr)
+    .with_draw_color(U8G2GL_COLOR_1)
+    .with_border(true)
+    .with_radius(2)
+    .with_align(U8G2GL_ALIGN_CENTER);
 
 // body
-u8g2gl_style ui_style_body;
+constexpr u8g2gl_style ui_style_body = u8g2gl_style()
+    .with_font(ui_font_u8g2_font_6x10_mr)
+    .with_align(U8G2GL_ALIGN_RIGHT);
 
-// --- Style properties ---
-// Set through the setters, never a brace initialiser: the setters are what
-// record the property in set_mask, and without that a style merged over an
-// element would apply nothing (u8g2gl_style.h).
-
-void ui_styles_init() {
-    // header
-    ui_style_header.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_style_header.set_draw_color(U8G2GL_COLOR_1);
-    ui_style_header.set_border(true);
-    ui_style_header.set_radius(2);
-    ui_style_header.set_align(U8G2GL_ALIGN_CENTER);
-    // body
-    ui_style_body.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_style_body.set_align(U8G2GL_ALIGN_RIGHT);
-}
+// --- Elements' own combinations ---
+// An element's named styles, its style_ overrides and its own attributes, worked
+// out when the project was generated. Elements that look the same share one.
+constexpr u8g2gl_style ui_looks[] = {
+    // [0] home.badge_caption
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr)
+        .with_align(U8G2GL_ALIGN_LEFT),
+    // [1] home.title
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr)
+        .with_draw_color(U8G2GL_COLOR_1)
+        .with_border(true)
+        .with_radius(2)
+        .with_align(U8G2GL_ALIGN_LEFT),
+    // [2] home.lvl_b, home.lvl_c, home.clock, home.scroller
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr),
+};

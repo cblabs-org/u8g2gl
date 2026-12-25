@@ -755,9 +755,9 @@ describe("a <builtin> font's name is exempt from §13.4, and only a <builtin>'s 
     // three spellings agreeing, which is what makes that compile possible.
     const result = journeys(label(CAPITALISED), { fonts: `<builtin name="${CAPITALISED}" />` });
     const alias = `ui_font_${CAPITALISED}`;
-    expect(emitted(result, 'ui.hpp')).toContain(`extern const uint8_t* const ${alias};`);
-    expect(emitted(result, 'ui_fonts.cpp')).toContain(`const uint8_t* const ${alias} = ${CAPITALISED};`);
-    expect(emitted(result, 'ui_screen_home.cpp')).toContain(`.set_font(${alias});`);
+    expect(emitted(result, 'ui.hpp')).toContain(`extern "C" const uint8_t ${CAPITALISED}[];`);
+    expect(emitted(result, 'ui.hpp')).toContain(`inline constexpr const uint8_t* ${alias} = ${CAPITALISED};`);
+    expect(emitted(result, 'ui_styles.cpp')).toContain(`.with_font(${alias})`);
   });
 
   it('still refuses a <builtin> U8G2 does not bundle, capitals and all, with suggestions', () => {
@@ -901,7 +901,7 @@ describe('the collision table is total (WO10 f5, WO11 f6)', () => {
       'ui_init',
       'ui_display_matches',
       'ui_subjects_init',
-      'ui_styles_init',
+      'ui_looks',
       'ui_editor_registry',
       'ui_handler',
       'ui_dispatch',
@@ -911,7 +911,7 @@ describe('the collision table is total (WO10 f5, WO11 f6)', () => {
     const offenders = sourceFiles(join(CLI_ROOT, 'src', 'core')).filter(
       (file) =>
         file !== mangle &&
-        /'ui_(init|subjects_init|styles_init|editor_registry|handler)'/.test(readFileSync(join(CLI_ROOT, file), 'utf8')),
+        /'ui_(init|subjects_init|looks|editor_registry|handler)'/.test(readFileSync(join(CLI_ROOT, file), 'utf8')),
     );
     expect(offenders).toEqual([]);
   });

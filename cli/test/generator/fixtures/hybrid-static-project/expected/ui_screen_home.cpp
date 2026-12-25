@@ -48,7 +48,7 @@ static const uint8_t ui_screen_home_parents[] = {
     4,  // ui_obj_pair_cell2
 };
 
-// --- init: construct, apply styles, set properties, register bindings, view ready ---
+// --- init: construct, set looks, set properties, register bindings, view ready ---
 void ui_screen_home_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -62,8 +62,13 @@ void ui_screen_home_init() {
     ui_obj_table.u8g2gl_attach_view(&ui_obj_table_cell0, &ui_obj_table_cell1, &ui_obj_table_cell2);
     ui_obj_pair.u8g2gl_attach_view(&ui_obj_pair_cell0, &ui_obj_pair_cell1, &ui_obj_pair_cell2);
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_table_cell0.set_look(ui_looks[0]);
+    ui_obj_table_cell1.set_look(ui_looks[0]);
+    ui_obj_table_cell2.set_look(ui_looks[0]);
+    ui_obj_pair_cell0.set_look(ui_looks[0]);
+    ui_obj_pair_cell1.set_look(ui_looks[0]);
+    ui_obj_pair_cell2.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_table.set_coords(0, 0, 120, 12);
@@ -73,15 +78,12 @@ void ui_screen_home_init() {
     ui_obj_table.add_column(36, U8G2GL_ALIGN_RIGHT);  // <column>
 
     ui_obj_table_cell0.set_coords(0, 0, 40, 12);
-    ui_obj_table_cell0.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_table_cell0.set_text("AB");
 
     ui_obj_table_cell1.set_coords(40, 0, 40, 12);
-    ui_obj_table_cell1.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_table_cell1.set_text("CD");
 
     ui_obj_table_cell2.set_coords(80, 0, 40, 12);
-    ui_obj_table_cell2.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_table_cell2.set_text("EF");
 
     ui_obj_pair.set_coords(0, 20, 120, 12);
@@ -89,15 +91,12 @@ void ui_screen_home_init() {
     ui_obj_pair.add_column(40, U8G2GL_ALIGN_LEFT);  // <column>
 
     ui_obj_pair_cell0.set_coords(0, 20, 40, 12);
-    ui_obj_pair_cell0.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_pair_cell0.set_text("AB");
 
     ui_obj_pair_cell1.set_coords(40, 20, 40, 12);
-    ui_obj_pair_cell1.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_pair_cell1.set_text("CD");
 
     ui_obj_pair_cell2.set_coords(80, 20, 40, 12);
-    ui_obj_pair_cell2.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_pair_cell2.set_text("EF");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

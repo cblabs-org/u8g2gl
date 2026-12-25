@@ -63,7 +63,7 @@ static const u8g2gl_obj_event ui_screen_settings_events[] = {
 // { ring, its entries, wrap, events, their entries }.
 static constexpr u8g2gl_screen_input ui_screen_settings_input(ui_screen_settings_ring, 4, true, ui_screen_settings_events, 4);
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_settings_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -73,33 +73,25 @@ void ui_screen_settings_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    {
-        // Merged into one base: losing focus rebuilds from the one style the
-        // object was given, so several applied one by one would lose all but the last.
-        static u8g2gl_style base;
-        base.merge_from(ui_style_item);
-        base.merge_from(ui_style_quiet);
-        ui_obj_lbl_about.apply_style(base);
-    }
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_btn_display.set_look(ui_looks[0]);
+    ui_obj_lbl_wifi.set_look(ui_looks[0]);
+    ui_obj_btn_reset.set_look(ui_looks[0]);
+    ui_obj_lbl_about.set_look(ui_looks[1]);
 
     // --- Step 3: Set properties ---
     ui_obj_btn_display.set_coords(0, 0, 80, 14);
-    ui_obj_btn_display.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_btn_display.set_text("Display");
 
     ui_obj_lbl_wifi.set_coords(0, 17, 60, 12);
-    ui_obj_lbl_wifi.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_lbl_wifi.set_text("Wi-Fi");
 
     ui_obj_sw_wifi.set_coords(64, 17, 24, 12);
 
     ui_obj_btn_reset.set_coords(0, 32, 80, 14);
-    ui_obj_btn_reset.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_btn_reset.set_text("Reset");
 
     ui_obj_lbl_about.set_coords(0, 49, 80, 14);
-    ui_obj_lbl_about.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_lbl_about.set_text("About");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

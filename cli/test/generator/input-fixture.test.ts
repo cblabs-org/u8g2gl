@@ -136,18 +136,18 @@ describe('the input fixture (§12)', () => {
     expect(display).toMatch(/ui_screen_display_input\(ui_screen_display_ring, \d+, false, /);
   });
 
-  it('merges a ring member’s several named styles into one base, and only then', async () => {
+  it('combines a ring member’s several named styles with its own attributes into one look', async () => {
     const { firmware } = await regenerate(FIXTURE);
-    const settings = file(firmware.files, 'ui_screen_settings.cpp');
-    expect(settings).toContain(
+    expect(file(firmware.files, 'ui_styles.cpp')).toContain(
       [
-        '        static u8g2gl_style base;',
-        '        base.merge_from(ui_style_item);',
-        '        base.merge_from(ui_style_quiet);',
-        '        ui_obj_lbl_about.apply_style(base);',
+        '    // [1] settings.lbl_about',
+        '    u8g2gl_style()',
+        '        .with_font(ui_font_u8g2_font_6x10_mr)',
+        '        .with_padding(2)',
+        '        .with_align(U8G2GL_ALIGN_RIGHT),',
       ].join('\n'),
     );
-    expect(settings.match(/static u8g2gl_style base;/g)).toHaveLength(1);
+    expect(file(firmware.files, 'ui_screen_settings.cpp')).toContain('    ui_obj_lbl_about.set_look(ui_looks[1]);');
   });
 
   it('declares ui_dispatch() and each callback once in ui.hpp, and defines ui_dispatch() in ui.cpp', async () => {

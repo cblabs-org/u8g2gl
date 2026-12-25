@@ -56,6 +56,7 @@
 #include "style/u8g2gl_style.h"
 #include "widgets/switch/u8g2gl_switch.h"
 #include "widgets/xbm/u8g2gl_xbm.h"
+#include "styled.h"
 
 namespace {
 
@@ -215,13 +216,13 @@ const char* kind_name(element_kind k) {
 // One instance of each element type, so a test can build any of them in place.
 struct element_set {
     u8g2gl_obj obj;
-    u8g2gl_label label;
-    u8g2gl_button button;
+    styled<u8g2gl_label> label;
+    styled<u8g2gl_button> button;
     u8g2gl_switch sw;
     u8g2gl_progress_bar bar;
-    u8g2gl_clock clock;
+    styled<u8g2gl_clock> clock;
     u8g2gl_xbm image;
-    u8g2gl_glyph glyph;
+    styled<u8g2gl_glyph> glyph;
 };
 
 // make_element
@@ -288,13 +289,15 @@ TEST(StyleBorder, EveryElementTypeAddsExactlyItsBoxFrameAndNothingElse) {
         // --- Step 2: `border` false draws exactly the same ---
         element_set off_set;
         u8g2gl_obj& off = make_element(off_set, kind);
-        off.set_border(false);
+        const u8g2gl_style no_border = u8g2gl_style().with_border(false);
+        off.apply_style(no_border);
         EXPECT_EQ(render_one(real, off), plain) << "border=false must draw no outline";
 
         // --- Step 3: `border` true adds the frame on its box, and only that ---
         element_set on_set;
         u8g2gl_obj& on = make_element(on_set, kind);
-        on.set_border(true);
+        const u8g2gl_style border = u8g2gl_style().with_border(true);
+        on.apply_style(border);
         const frame_t bordered = render_one(real, on);
 
         // An element that frames its own box (the framing button, the progress
@@ -326,10 +329,9 @@ TEST(StyleBorder, EveryElementTypeAddsExactlyItsBoxFrameAndNothingElse) {
 TEST(StyleBorder, AttributeStyleBorderAndNamedStyleDrawTheSameOutline) {
     real_display real;
 
-    // The attribute and `style_border` both reach the runtime as set_border()
-    // (the generator emits the same call for each); the named style is
-    // apply_style(), as generated init() runs it.
-    u8g2gl_label by_attribute;
+    // The attribute and `style_border` both reach the runtime in the element's
+    // look; a style applied in C++ goes over it.
+    styled<u8g2gl_label> by_attribute;
     by_attribute.set_coords(kX, kY, kW, kH);
     by_attribute.set_border(true);
 
@@ -343,12 +345,12 @@ TEST(StyleBorder, AttributeStyleBorderAndNamedStyleDrawTheSameOutline) {
     EXPECT_EQ(render_one(real, by_attribute), expected);
     EXPECT_EQ(render_one(real, by_style), expected);
 
-    // Named styles are applied before properties, and the element's own
-    // `border="false"` beats the style's true (§10).
-    u8g2gl_label overridden;
+    // border="false" is a value and not an absence: it beats the look's true.
+    static constexpr u8g2gl_style no_border = u8g2gl_style().with_border(false);
+    styled<u8g2gl_label> overridden;
     overridden.set_coords(kX, kY, kW, kH);
-    overridden.apply_style(named);
-    overridden.set_border(false);
+    overridden.set_border(true);
+    overridden.apply_style(no_border);
     const frame_t blank = reference_frame(real, kX, kY, 0, 0, 0);
     EXPECT_EQ(render_one(real, overridden), blank);
 }
@@ -360,7 +362,7 @@ TEST(StyleBorder, RadiusAtTheBoundIsHonouredAndPastItIsClamped) {
     // 2r <= min(w, h): for a 40x16 box the bound is r = 8.
     constexpr int16_t kBound = kH / 2;
 
-    u8g2gl_obj at_bound;
+    styled<u8g2gl_obj> at_bound;
     at_bound.set_coords(kX, kY, kW, kH);
     at_bound.set_border(true);
     at_bound.set_radius(kBound);
@@ -372,7 +374,7 @@ TEST(StyleBorder, RadiusAtTheBoundIsHonouredAndPastItIsClamped) {
     EXPECT_FALSE(pixel(drawn_at_bound, kX, kY));
     EXPECT_TRUE(pixel(drawn_at_bound, kX + kW / 2, kY));
 
-    u8g2gl_obj past_bound;
+    styled<u8g2gl_obj> past_bound;
     past_bound.set_coords(kX, kY, kW, kH);
     past_bound.set_border(true);
     past_bound.set_radius(kBound + 5);
@@ -394,7 +396,7 @@ TEST(StyleBorder, RadiusAtTheBoundIsHonouredAndPastItIsClamped) {
 
 TEST(StyleBorder, OutlinePartlyOffTheLeftAndTopEdgesDrawsItsVisiblePart) {
     real_display real;
-    u8g2gl_obj obj;
+    styled<u8g2gl_obj> obj;
     obj.set_coords(-5, -3, 20, 10);
     obj.set_border(true);
     const frame_t drawn = render_one(real, obj);
@@ -416,7 +418,7 @@ TEST(StyleBorder, OutlinePartlyOutsideItsContainerIsClippedToTheContainer) {
     real_display real;
     u8g2gl_obj container;
     container.set_coords(20, 10, 30, 20);
-    u8g2gl_obj child;
+    styled<u8g2gl_obj> child;
     child.set_coords(40, 15, 20, 10);
     child.set_border(true);
     u8g2gl_obj* const objs[] = {&container, &child};
@@ -439,13 +441,13 @@ TEST(StyleBorder, OutlinePartlyOutsideItsContainerIsClippedToTheContainer) {
 
 TEST(StyleBorder, ContainerChildDrawsOverTheContainerOutline) {
     real_display real;
-    u8g2gl_obj container;
+    styled<u8g2gl_obj> container;
     container.set_coords(kX, kY, kW, kH);
     container.set_border(true);
 
     // A solid bitmap in draw colour 0 over the container's top-left corner:
     // drawn after the container, it clears the outline where it overlaps.
-    u8g2gl_xbm child;
+    styled<u8g2gl_xbm> child;
     child.set_coords(kX, kY, 8, 8);
     child.set_src(kSolidXbm);
     child.set_draw_color(U8G2GL_COLOR_0);
@@ -474,13 +476,13 @@ TEST(StyleBorder, ButtonFrameAppearsExactlyOnceAtEveryBorderWidthAndColour) {
         for (uint8_t width = 0; width <= 2; ++width) {
             SCOPED_TRACE(testing::Message() << "colour " << static_cast<int>(colour)
                                             << " border_width " << static_cast<int>(width));
-            u8g2gl_button without;
+            styled<u8g2gl_button> without;
             without.set_coords(kX, kY, kW, kH);
             without.set_border_width(width);
             without.set_draw_color(colour);
             const frame_t plain = render_one(real, without, lit);
 
-            u8g2gl_button with;
+            styled<u8g2gl_button> with;
             with.set_coords(kX, kY, kW, kH);
             with.set_border_width(width);
             with.set_draw_color(colour);
@@ -516,16 +518,17 @@ TEST(StyleBorder, ButtonFrameAppearsExactlyOnceAtEveryBorderWidthAndColour) {
 TEST(StyleBorder, SquareFramesInXorHaveTheirCorners) {
     real_display real;
     u8g2gl_button button;  // its border is 1 pixel wide by default
-    u8g2gl_obj outlined;
+    styled<u8g2gl_obj> outlined;
     outlined.set_border(true);
-    u8g2gl_obj negative_radius;
+    styled<u8g2gl_obj> negative_radius;
     negative_radius.set_border(true);
     negative_radius.set_radius(-1);
+    const u8g2gl_style in_xor = u8g2gl_style().with_draw_color(U8G2GL_COLOR_XOR);
     u8g2gl_obj* const drawn[] = {&button, &outlined, &negative_radius};
     for (size_t i = 0; i < 3; ++i) {
         SCOPED_TRACE(testing::Message() << "object " << i);
         drawn[i]->set_coords(kX, kY, kW, kH);
-        drawn[i]->set_draw_color(U8G2GL_COLOR_XOR);
+        drawn[i]->apply_style(in_xor);
         const frame_t frame = render_one(real, *drawn[i], false);
         for (int y = 0; y < kDisplayHeight; ++y) {
             for (int x = 0; x < kDisplayWidth; ++x) {
@@ -536,7 +539,6 @@ TEST(StyleBorder, SquareFramesInXorHaveTheirCorners) {
 
     // A 1-pixel-high box clamps any radius to 0. Its corners are its ends.
     outlined.set_coords(kX, kY, kW, 1);
-    outlined.set_draw_color(U8G2GL_COLOR_XOR);
     outlined.set_radius(4);
     const frame_t line = render_one(real, outlined, false);
     EXPECT_TRUE(pixel(line, kX, kY));
@@ -559,16 +561,14 @@ TEST(StyleBorder, ProgressBarAndSwitchFrameTheirOwnBoxAtEveryColourAndRadius) {
                                                 << static_cast<int>(colour) << " radius " << radius);
                 element_set without_set;
                 u8g2gl_obj& without = make_element(without_set, kind);
-                without.set_draw_color(colour);
-                without.set_radius(radius);
-                without.set_border(false);
+                const u8g2gl_style off = u8g2gl_style().with_draw_color(colour).with_radius(radius).with_border(false);
+                without.apply_style(off);
                 const frame_t plain = render_one(real, without, lit);
 
                 element_set with_set;
                 u8g2gl_obj& with = make_element(with_set, kind);
-                with.set_draw_color(colour);
-                with.set_radius(radius);
-                with.set_border(true);
+                const u8g2gl_style on = u8g2gl_style(off).with_border(true);
+                with.apply_style(on);
                 const frame_t bordered = render_one(real, with, lit);
 
                 // Its track already frames its box, so `border` changes no pixel.
@@ -591,7 +591,7 @@ TEST(StyleBorder, RepaintDrawsTheSameOutlineAsTheFramePath) {
     const int16_t radii[] = {0, 3};
     for (const int16_t radius : radii) {
         SCOPED_TRACE(testing::Message() << "radius " << radius);
-        u8g2gl_label label;
+        styled<u8g2gl_label> label;
         label.set_coords(kX, kY, kW, kH);
         label.set_font(u8g2_font_6x10_tf);
         label.set_text("Hi");
@@ -625,7 +625,7 @@ TEST(StyleBorder, RepaintDrawsTheSameOutlineAsTheFramePath) {
 TEST(StyleBorder, CallerDrawColourIsUnchangedAfterEitherPath) {
     real_display real;
     U8G2& display = real.display();
-    u8g2gl_obj obj;
+    styled<u8g2gl_obj> obj;
     obj.set_coords(kX, kY, kW, kH);
     obj.set_draw_color(U8G2GL_COLOR_XOR);
     obj.set_border(true);

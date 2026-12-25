@@ -7,6 +7,15 @@
 #include "ui.hpp"
 
 // --- Styles ---
+// Every style here is a constant in flash. One that nothing uses is left out of
+// the firmware, with any font only it names.
 // The project declares no styles.
 
-void ui_styles_init() {}
+// --- Elements' own combinations ---
+// An element's named styles, its style_ overrides and its own attributes, worked
+// out when the project was generated. Elements that look the same share one.
+constexpr u8g2gl_style ui_looks[] = {
+    // [0] boot.console
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_5x7_mf),
+};

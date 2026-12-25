@@ -37,6 +37,7 @@
 #include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_core.h"
 #include "widgets/log/u8g2gl_log.h"
+#include "styled.h"
 
 // These tests bind by hand, so the program supplies the pool, before any test
 // runs; the runtime has none (§16).
@@ -88,7 +89,7 @@ private:
 // The log under test: at (2, 1) so the origin is proved, in a box large
 // enough for every row.
 struct log_under_test {
-    u8g2gl_log log;
+    styled<u8g2gl_log> log;
     std::array<uint8_t, 255> cells{};
 
     log_under_test(int32_t columns, int32_t rows) {
@@ -102,7 +103,7 @@ struct log_under_test {
 
 // rendered
 // The log drawn by the runtime's render path on a cleared buffer.
-std::vector<uint8_t> rendered(real_display& screen, u8g2gl_log& log) {
+std::vector<uint8_t> rendered(real_display& screen, styled<u8g2gl_log>& log) {
     screen.display().clearBuffer();
     u8g2gl_obj* const objs[] = {&log};
     const uint8_t parents[] = {U8G2GL_NO_PARENT};

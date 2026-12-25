@@ -28,6 +28,7 @@
 #include "core/u8g2gl_types.h"
 #include "timing/u8g2gl_wall_clock.h"
 #include "U8g2lib.h"
+#include "styled.h"
 #include <cstdlib>
 #include <iostream>
 #include <string>
@@ -128,7 +129,7 @@ TEST(Clock, SetFormat) {
 }
 
 TEST(Clock, SecondaryFont) {
-    u8g2gl_clock clock;
+    styled<u8g2gl_clock> clock;
     clock.set_font(s_primary_font);
     clock.set_secondary_font(s_secondary_font);
     clock.set_format(U8G2GL_CLOCK_HH_MM_SS);
@@ -256,7 +257,7 @@ std::string drawn_texts(const U8G2& display) {
 }  // namespace
 
 TEST(Clock, UnknownTimeRendersDashes) {
-    u8g2gl_clock clock;
+    styled<u8g2gl_clock> clock;
     clock.set_font(s_primary_font);
     clock.set_time(U8G2GL_TIME_UNKNOWN);
 

@@ -59,6 +59,7 @@ import type { Globals } from '../../schema/globals.js';
 import { variantOf, type ManifestRegistry } from '../../manifest/index.js';
 import type { Target } from '../../schema/project.js';
 import type { CompiledFont } from '../../fonts/index.js';
+import { projectLooks } from '../emit/looks.js';
 import { classOf, screenInputOf } from '../emit/screen-model.js';
 import { GENERATED_CONFIG_HEADER } from '../emit/generated-config.js';
 import { UI_INIT_UNIT } from '../emit/ui-init.js';
@@ -279,9 +280,30 @@ function flashLines(input: ReportInput): readonly BudgetLine[] {
       names: images.names,
       figure: measured(images.bytes, 'the byte count of the arrays this build emits'),
     },
+    styleLine(input),
     ...inputTableLines(input),
     { item: 'generated code', figure: unmeasured(FLASH_REASON) },
   ];
+}
+
+// styleLine
+// The styles in the firmware: every declared one the design uses, and every
+// combination worked out for elements that none of those fits exactly. Each is a
+// constant, so all of it is flash and none of it RAM.
+//   input — the report input
+function styleLine(input: ReportInput): BudgetLine {
+  const looks = projectLooks(input);
+  const names = input.capacities.styleNames.filter((name) => looks.usedStyles.has(name));
+  const combined = looks.table.length;
+  return {
+    item: 'styles',
+    count: names.length + combined,
+    names,
+    figure: unmeasured(SIZEOF_REASON),
+    ...(combined === 0
+      ? {}
+      : { note: `${combined} of them combined for elements that no declared style fits exactly, shared where equal` }),
+  };
 }
 
 // inputTableLines
@@ -500,12 +522,6 @@ function ramLines(input: ReportInput): readonly BudgetLine[] {
       figure: unmeasured(SIZEOF_REASON),
     },
     bindingPoolLine(capacities),
-    {
-      item: 'styles',
-      count: capacities.styles,
-      names: capacities.styleNames,
-      figure: unmeasured(SIZEOF_REASON),
-    },
   );
 
   // The screen stack exists in every firmware, but only a project with input

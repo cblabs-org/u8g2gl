@@ -70,7 +70,7 @@ void ui_home_slider_shifts_t::commit() const {
     ui_obj_slider.commit();
 }
 
-// --- init: construct, apply styles, set properties, register bindings, view ready ---
+// --- init: construct, set looks, set properties, register bindings, view ready ---
 void ui_screen_home_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -83,22 +83,21 @@ void ui_screen_home_init() {
     // configured, so its own setters can reach them.
     ui_obj_slider.u8g2gl_attach_view(&ui_obj_slider_tray, &ui_obj_slider_tag, &ui_obj_slider_pip);
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_slider_tray.set_look(ui_looks[1]);
+    ui_obj_slider_tag.set_look(ui_looks[0]);
+    ui_obj_slider_pip.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_slider.set_coords(10, 20, 100, 30);
     ui_obj_slider.attach_rows(0, u8g2gl_rows(ui_rows_slider_shifts, 2, &ui_rows_slider_shifts_layout));  // <data name="shifts">
 
     ui_obj_slider_tray.set_coords(10, 20, 40, 20);
-    ui_obj_slider_tray.set_border(true);
 
     ui_obj_slider_tag.set_coords(12, 22, 12, 10);
-    ui_obj_slider_tag.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_slider_tag.set_text("T");
 
     ui_obj_slider_pip.set_coords(10, 22, 6, 10);
-    ui_obj_slider_pip.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_slider_pip.set_text("P");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

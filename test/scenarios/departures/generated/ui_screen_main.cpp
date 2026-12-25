@@ -87,7 +87,7 @@ static const uint8_t ui_screen_main_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_label_6
 };
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_main_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -97,26 +97,27 @@ void ui_screen_main_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    ui_obj_service_row_1_label_2.apply_style(ui_style_row_text);
-    ui_obj_service_row_1_label_3.apply_style(ui_style_row_text);
-    ui_obj_service_row_1_label_4.apply_style(ui_style_row_text);
-    ui_obj_service_row_1_label_5.apply_style(ui_style_row_text);
-    ui_obj_service_row_2_label_2.apply_style(ui_style_row_text);
-    ui_obj_service_row_2_label_3.apply_style(ui_style_row_text);
-    ui_obj_service_row_2_label_4.apply_style(ui_style_row_text);
-    ui_obj_service_row_2_label_5.apply_style(ui_style_row_text);
-    ui_obj_service_row_3_label_2.apply_style(ui_style_row_text);
-    ui_obj_service_row_3_label_3.apply_style(ui_style_row_text);
-    ui_obj_service_row_3_label_4.apply_style(ui_style_row_text);
-    ui_obj_service_row_3_label_5.apply_style(ui_style_row_text);
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_label_1.set_look(ui_style_row_text);
+    ui_obj_clock_1.set_look(ui_style_row_text);
+    ui_obj_service_row_1_label_2.set_look(ui_style_row_text);
+    ui_obj_service_row_1_label_3.set_look(ui_style_row_text);
+    ui_obj_service_row_1_label_4.set_look(ui_style_row_text);
+    ui_obj_service_row_1_label_5.set_look(ui_looks[0]);
+    ui_obj_service_row_2_label_2.set_look(ui_style_row_text);
+    ui_obj_service_row_2_label_3.set_look(ui_style_row_text);
+    ui_obj_service_row_2_label_4.set_look(ui_style_row_text);
+    ui_obj_service_row_2_label_5.set_look(ui_looks[0]);
+    ui_obj_service_row_3_label_2.set_look(ui_style_row_text);
+    ui_obj_service_row_3_label_3.set_look(ui_style_row_text);
+    ui_obj_service_row_3_label_4.set_look(ui_style_row_text);
+    ui_obj_service_row_3_label_5.set_look(ui_looks[0]);
+    ui_obj_label_6.set_look(ui_style_row_text);
 
     // --- Step 3: Set properties ---
     ui_obj_label_1.set_coords(0, 0, 200, 10);
-    ui_obj_label_1.set_font(ui_font_u8g2_font_6x10_tr);
 
     ui_obj_clock_1.set_coords(226, 0, 30, 10);
-    ui_obj_clock_1.set_font(ui_font_u8g2_font_6x10_tr);
 
     ui_obj_service_row_1.set_coords(0, 14, 256, 10);
 
@@ -128,7 +129,6 @@ void ui_screen_main_init() {
     ui_obj_service_row_1_label_4.set_coords(180, 14, 18, 10);
 
     ui_obj_service_row_1_label_5.set_coords(202, 14, 54, 10);
-    ui_obj_service_row_1_label_5.set_align(U8G2GL_ALIGN_RIGHT);
 
     ui_obj_service_row_2.set_coords(0, 26, 256, 10);
 
@@ -140,7 +140,6 @@ void ui_screen_main_init() {
     ui_obj_service_row_2_label_4.set_coords(180, 26, 18, 10);
 
     ui_obj_service_row_2_label_5.set_coords(202, 26, 54, 10);
-    ui_obj_service_row_2_label_5.set_align(U8G2GL_ALIGN_RIGHT);
 
     ui_obj_service_row_3.set_coords(0, 38, 256, 10);
 
@@ -152,10 +151,8 @@ void ui_screen_main_init() {
     ui_obj_service_row_3_label_4.set_coords(180, 38, 18, 10);
 
     ui_obj_service_row_3_label_5.set_coords(202, 38, 54, 10);
-    ui_obj_service_row_3_label_5.set_align(U8G2GL_ALIGN_RIGHT);
 
     ui_obj_label_6.set_coords(0, 54, 256, 10);
-    ui_obj_label_6.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_label_6.set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR);
 
     // --- Step 4: Register bindings, last, so no observer fires against a

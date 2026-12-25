@@ -30,6 +30,7 @@
  *                clipped to the container, so the guard restored its clip.
  */
 #include <gtest/gtest.h>
+#include "styled.h"
 
 #include <U8g2lib.h>
 
@@ -297,7 +298,7 @@ TEST(NestedClip, GuardInsideRenderStaysInTheFrameworkClipAndRestoresIt) {
     // Container: 10..49 x 10..39. Widget: 20..99 x 12..39, its border on.
     u8g2gl_obj container;
     container.set_coords(10, 10, 40, 30);
-    rows_widget widget;
+    styled<rows_widget> widget;
     widget.set_coords(20, 12, 80, 28);  // absolute: the generator resolves relative ones
     widget.set_border(true);
     u8g2gl_obj* const objs[] = {&container, &widget};

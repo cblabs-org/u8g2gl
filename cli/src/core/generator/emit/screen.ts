@@ -47,7 +47,7 @@
  *              each instance `<buffer>`'s `static` array, sized for that
  *              instance (§9.7, `realise/buffer-storage.ts`); the
  *              object and parent tables; `init`
- *              (construct → apply styles → set properties → register bindings,
+ *              (construct → set each look → set properties → register bindings,
  *              §13.7 — styles first so an element's own attributes win, §10;
  *              each collection's buffer is handed to its widget in the
  *              properties step, after the setters and static children, and
@@ -61,10 +61,7 @@
  *              `u8g2gl_screen_input` its descriptor points at, all constants:
  *              object indices, each stop's focus style, each event's trigger,
  *              action, target screen and callback. Nothing is registered at run
- *              time and nothing allocates. A ring member with a focus style and more
- *              than one named style applies them merged into one base
- *              (`needsComposedBaseStyle()`), because losing focus rebuilds
- *              from one. Any other screen ignores input (§12.2) and emits none
+ *              time and nothing allocates. Any other screen ignores input (§12.2) and emits none
  *              of this, so it links no focus code.
  *
  *              Coordinates are converted from the resolver's container-relative
@@ -134,7 +131,6 @@ import {
   argPropOf,
   elementHandles,
   hybridViews,
-  needsComposedBaseStyle,
   originContainer,
   rectangleOf,
   screenInputOf,
@@ -148,6 +144,7 @@ import {
   type ScreenInput,
 } from './screen-model.js';
 import { includeBlock, section, type EmittedUnit } from './unit.js';
+import { stylePropertyOf, type ProjectLooks } from './looks.js';
 import { facadeDefinition, facadeOf } from './facades.js';
 import { cppEnumerator, cppValue } from './value.js';
 import { screenDescriptorIdentifier, UI_HEADER } from './ui-hpp.js';
@@ -160,6 +157,8 @@ export interface ScreenEmitInput {
   readonly resolved: ResolvedScreen;
   /** Effective manifests, for each element's props, setters and class. */
   readonly manifests: ManifestRegistry;
+  /** Each object's look and each ring entry's focus style (§10, `looks.ts`). */
+  readonly looks: Pick<ProjectLooks, 'lookOf' | 'focusOf'>;
   /**
    * This screen's collections, sized ([D-21]'s capacities, §9.2): each
    * object's `<data>` storage, in object order. Emitted, never resized here.
@@ -284,8 +283,7 @@ interface ScreenContext {
   readonly placements: ReadonlyMap<RealisedElement, Placement>;
   /** The screen's objects in array order, so an index can be named in a comment. */
   readonly objects: readonly RealisedElement[];
-  /** The screen's ring and events (§12), for the styles a ring member needs. */
-  readonly input: ScreenInput;
+  readonly looks: ScreenEmitInput['looks'];
   readonly diagnostics: Diagnostic[];
 }
 
@@ -333,11 +331,12 @@ function geometryLine(object: RealisedElement, placement: Placement): string | u
 }
 
 // propertyLines
-// Every other written property, as setter calls in manifest declaration order
+// Every other written property that is not part of the look, as setter calls in manifest declaration order
 // (§13.7 "set properties"), then each static child as its access call; which
 // props and calls those are is screen-model.ts's answer.
 function propertyLines(object: RealisedElement, placement: Placement): string[] {
-  const setters = usedProperties(placement).map(
+  const own = usedProperties(placement).filter(({ prop }) => stylePropertyOf(prop) === undefined);
+  const setters = own.map(
     ({ prop, literal }) => `    ${cpp(object)}.${prop.setter ?? ''}(${cppValue(prop, literal)});`,
   );
   // Static children (§6.5) after the setters, one access call each in
@@ -350,33 +349,24 @@ function propertyLines(object: RealisedElement, placement: Placement): string[] 
 }
 
 // styleLines
-// §13.7's "apply styles" step: each named style merged in order, then the
-// element's own `style_*` inline overrides, which §10 defines as overriding.
-// It runs before "set properties" (INIT_STEPS), so an attribute the element
-// sets itself wins over both.
+// §13.7's "styles" step: one `set_look()`, naming the constant `looks.ts`
+// combined from the element's named styles, its `style_*` overrides and its own
+// attributes; nothing for an element with none, which has the defaults. An
+// override of a property the class handles itself is a call on the class.
 //
-// Pass 4 (checkStyles) refuses these overrides first, and generate() stops on
-// its errors, so through the CLI nothing here is reached. Emission still
+// Pass 4 (checkStyles) refuses a wrong override first, and generate() stops on
+// its errors, so through the CLI no diagnostic here is reached. Emission still
 // reports them, rather than throwing or applying them, because its entry
 // points are exported and must never apply an override the validator refuses.
 function styleLines(object: RealisedElement, placement: Placement, context: ScreenContext): string[] {
   const node = placement.absolute.node;
-  const styleOf = (name: string): string => cppValue(typed('style', 'style'), name);
-  const lines = needsComposedBaseStyle(object, context.input)
-    ? [
-        '    {',
-        '        // Merged into one base: losing focus rebuilds from the one style the',
-        '        // object was given, so several applied one by one would lose all but the last.',
-        '        static u8g2gl_style base;',
-        ...namedStyles(node).map((name) => `        base.merge_from(${styleOf(name)});`),
-        `        ${cpp(object)}.apply_style(base);`,
-        '    }',
-      ]
-    : namedStyles(node).map((name) => `    ${cpp(object)}.apply_style(${styleOf(name)});`);
+  const look = context.looks.lookOf(object);
+  const lines = look === undefined ? [] : [`    ${cpp(object)}.set_look(${look.identifier});`];
   const overrides = styleOverridesOf(placement);
   for (const { prop, value } of overrides.applied) {
     try {
-      lines.push(`    ${cpp(object)}.${prop.setter ?? ''}(${cppValue(prop, value)});`);
+      const spelled = cppValue(prop, value);
+      if (stylePropertyOf(prop) === undefined) lines.push(`    ${cpp(object)}.${prop.setter ?? ''}(${spelled});`);
     } catch (error) {
       context.diagnostics.push(
         emissionError(
@@ -646,10 +636,17 @@ function renderBody(steps: readonly RenderStep[]): string[] {
 // array cannot be empty. A screen whose ring lists nothing ignores input
 // (§12.2), so it emits a comment saying so and no table at all.
 //   input       — the screen's ring and events
+//   looks       — each stop's focus style (`looks.ts`)
 //   ringTable   — the ring's identifier
 //   eventsTable — the event table's identifier
 //   inputTable  — the `u8g2gl_screen_input`'s identifier
-function inputTableLines(input: ScreenInput, ringTable: string, eventsTable: string, inputTable: string): string[] {
+function inputTableLines(
+  input: ScreenInput,
+  looks: ScreenEmitInput['looks'],
+  ringTable: string,
+  eventsTable: string,
+  inputTable: string,
+): string[] {
   const lines: string[] = [section('Focus ring and events: constants the descriptor points at')];
   const stops = input.ring?.stops ?? [];
   if (stops.length === 0) {
@@ -659,11 +656,16 @@ function inputTableLines(input: ScreenInput, ringTable: string, eventsTable: str
   lines.push(
     "// The ring in the author's order: each stop's object index and focus style.",
     `static const u8g2gl_focus_stop ${ringTable}[] = {`,
-    ...stops.map(
-      (stop) =>
-        `    {${stop.focusStyle === undefined ? 'nullptr' : `&${cppValue(typed('style', 'style'), stop.focusStyle)}`}, ` +
-        `${stop.object.objectIndex ?? 0}},  // ${cpp(stop.object)}`,
-    ),
+    ...stops.map((stop) => {
+      const focus = looks.focusOf(stop.object);
+      // A focus style the element's own attributes partly overrule is a table
+      // entry, so the comment names the style it came from.
+      const note = focus === undefined || focus.omitted.length === 0 ? '' : `: ${focus.style}, but its own ${focus.omitted.join(', ')}`;
+      return (
+        `    {${focus === undefined ? 'nullptr' : `&${focus.look.identifier}`}, ` +
+        `${stop.object.objectIndex ?? 0}},  // ${cpp(stop.object)}${note}`
+      );
+    }),
     '};',
   );
   if (input.events.length > 0) {
@@ -725,7 +727,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
   const context: ScreenContext = {
     placements: screenPlacements.placements,
     objects: realised.objects,
-    input: screenInput,
+    looks: input.looks,
     diagnostics: [],
   };
   const placed = (element: RealisedElement): Placement => {
@@ -881,7 +883,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
   const inputTable = screenTableIdentifier(name, INPUT_TABLE);
   const hasInput = screenInput.ring !== undefined || screenInput.events.length > 0;
   if (hasInput) {
-    lines.push('', ...inputTableLines(screenInput, ringTable, eventsTable, inputTable));
+    lines.push('', ...inputTableLines(screenInput, input.looks, ringTable, eventsTable, inputTable));
   }
 
   // The configuring steps in the one order screen-model.ts states (§13.7).
@@ -892,9 +894,9 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
       body: stepsOrNone(properties, 'No properties to set.'),
     },
     styles: {
-      title: 'apply styles',
-      heading: ['Apply styles ---'],
-      body: stepsOrNone(styles, 'No styles to apply.'),
+      title: 'set looks',
+      heading: ['Set how each element looks: constants in flash (ui_styles.cpp) ---'],
+      body: stepsOrNone(styles, 'Every element has the default look.'),
     },
     bindings: {
       title: 'register bindings',

@@ -10,21 +10,18 @@
 
 // --- Fonts ---
 
-// u8g2_font_6x10_mr: a U8G2 built-in, referenced rather than compiled.
-const uint8_t* const ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;
+// ui_font_u8g2_font_6x10_mr: U8G2's own array, which ui.hpp names. Nothing to define.
 
-// u8g2_font_5x7_mr: a U8G2 built-in, referenced rather than compiled.
-const uint8_t* const ui_font_u8g2_font_5x7_mr = u8g2_font_5x7_mr;
+// ui_font_u8g2_font_5x7_mr: U8G2's own array, which ui.hpp names. Nothing to define.
 
-// u8g2_font_helvR08_tr: a U8G2 built-in, referenced rather than compiled.
-const uint8_t* const ui_font_u8g2_font_helvR08_tr = u8g2_font_helvR08_tr;
+// ui_font_u8g2_font_helvR08_tr: U8G2's own array, which ui.hpp names. Nothing to define.
 
 // font_4x6: compiled from assets/fonts/4x6.bdf by bdfconv (U8G2 2.36.18).
 //   BDF font: -Misc-Fixed-Medium-R-Normal--6-60-75-75-C-40-ISO10646-1
 //   BDF copyright: Public domain font. Share and enjoy.
 //   licence file: assets/fonts/LICENSE
 //   range: 0x20-0x7F — 95 of 919 glyphs, 723 bytes
-static const uint8_t ui_fontdata_font_4x6[723] U8G2_FONT_SECTION("ui_fontdata_font_4x6") = {
+const uint8_t ui_fontdata_font_4x6[723] U8G2_FONT_SECTION("ui_fontdata_font_4x6") = {
     0x5f, 0x00, 0x02, 0x02, 0x03, 0x03, 0x02, 0x04, 0x04, 0x04, 0x06, 0x00, 0xff, 0x05, 0xff, 0x05,
     0xff, 0x00, 0xe9, 0x01, 0xd3, 0x02, 0xb6, 0x20, 0x05, 0x80, 0xcd, 0x00, 0x21, 0x06, 0xe9, 0xc8,
     0xac, 0x00, 0x22, 0x06, 0x93, 0xcb, 0x24, 0x15, 0x23, 0x0a, 0xac, 0xc8, 0xa4, 0x34, 0x54, 0x1a,
@@ -72,15 +69,13 @@ static const uint8_t ui_fontdata_font_4x6[723] U8G2_FONT_SECTION("ui_fontdata_fo
     0xa8, 0x62, 0x8a, 0x00, 0x7e, 0x07, 0x94, 0xcb, 0x25, 0x95, 0x00, 0x00, 0x00, 0x00, 0x04, 0xff,
     0xff, 0x00, 0x00,
 };
-const uint8_t* const ui_font_font_4x6 = ui_fontdata_font_4x6;
 
 // font_arrow_mini: compiled from assets/fonts/custom/arrow_mini.bdf by bdfconv (U8G2 2.36.18).
 //   BDF font: -cblabs-arrowmini-medium-r-normal--7-70-75-75-c-50-iso10646-1
 //   range: none — every glyph — 3 of 3 glyphs, 54 bytes
-static const uint8_t ui_fontdata_font_arrow_mini[54] U8G2_FONT_SECTION("ui_fontdata_font_arrow_mini") = {
+const uint8_t ui_fontdata_font_arrow_mini[54] U8G2_FONT_SECTION("ui_fontdata_font_arrow_mini") = {
     0x03, 0x00, 0x02, 0x02, 0x03, 0x03, 0x02, 0x03, 0x04, 0x05, 0x06, 0x00, 0x00, 0x06, 0x00, 0x06,
     0x00, 0x00, 0x05, 0x00, 0x00, 0x00, 0x0f, 0x07, 0x05, 0xdb, 0x6e, 0x1e, 0x41, 0x08, 0xf3, 0xec,
     0x2a, 0x35, 0x94, 0x0a, 0x00, 0x00, 0x00, 0x04, 0xff, 0xff, 0x21, 0x90, 0x0a, 0xad, 0x6c, 0x73,
     0x1e, 0x2a, 0xc3, 0x08, 0x00, 0x00,
 };
-const uint8_t* const ui_font_font_arrow_mini = ui_fontdata_font_arrow_mini;

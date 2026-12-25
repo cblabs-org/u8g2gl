@@ -266,18 +266,19 @@ void u8g2gl_progress_bar::render(U8G2& display) {
     // The inverted look fills the box first, as the label's does: frame, fill
     // and text then all clear pixels of it, the normal bar with every pixel of
     // its box swapped.
-    const uint8_t content_color = begin_inverted_box(display);
+    const u8g2gl_style style = get_resolved_style();
+    const uint8_t content_color = begin_inverted_box(display, style);
     const int16_t inset = frame_ ? 1 : 0;
     if (w_ <= 2 * inset || h_ <= 2 * inset) {
         return;
     }
 
     // --- Step 2: Apply styling ---
-    if (style_.font != nullptr) {
-        display.setFont(style_.font);
+    if (style.font != nullptr) {
+        display.setFont(style.font);
     }
     display.setDrawColor(content_color);
-    display.setFontMode(static_cast<uint8_t>(style_.font_mode));
+    display.setFontMode(static_cast<uint8_t>(style.font_mode));
 
     // --- Step 3: Draw outer track frame, unless unframed ---
     // The frame, fill and stipple pixels go through the u8g2gl_draw_* functions,

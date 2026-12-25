@@ -7,27 +7,33 @@
 #include "ui.hpp"
 
 // --- Styles ---
+// Every style here is a constant in flash. One that nothing uses is left out of
+// the firmware, with any font only it names.
 
-// item
-u8g2gl_style ui_style_item;
+// item: no element looks exactly like it, so only C++ that applies it links it
+constexpr u8g2gl_style ui_style_item = u8g2gl_style()
+    .with_padding(2);
 
-// quiet
-u8g2gl_style ui_style_quiet;
+// quiet: no element looks exactly like it, so only C++ that applies it links it
+constexpr u8g2gl_style ui_style_quiet = u8g2gl_style()
+    .with_align(U8G2GL_ALIGN_RIGHT);
 
 // selected
-u8g2gl_style ui_style_selected;
+constexpr u8g2gl_style ui_style_selected = u8g2gl_style()
+    .with_border(true)
+    .with_radius(2);
 
-// --- Style properties ---
-// Set through the setters, never a brace initialiser: the setters are what
-// record the property in set_mask, and without that a style merged over an
-// element would apply nothing (u8g2gl_style.h).
-
-void ui_styles_init() {
-    // item
-    ui_style_item.set_padding(2);
-    // quiet
-    ui_style_quiet.set_align(U8G2GL_ALIGN_RIGHT);
-    // selected
-    ui_style_selected.set_border(true);
-    ui_style_selected.set_radius(2);
-}
+// --- Elements' own combinations ---
+// An element's named styles, its style_ overrides and its own attributes, worked
+// out when the project was generated. Elements that look the same share one.
+constexpr u8g2gl_style ui_looks[] = {
+    // [0] display.title, display.lbl_wifi, display.btn_back, settings.btn_display,
+    //     settings.lbl_wifi, settings.btn_reset
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr),
+    // [1] settings.lbl_about
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr)
+        .with_padding(2)
+        .with_align(U8G2GL_ALIGN_RIGHT),
+};

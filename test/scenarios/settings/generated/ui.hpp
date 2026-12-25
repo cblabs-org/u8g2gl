@@ -79,11 +79,16 @@ extern u8g2gl_subject_bool_n<2> ui_subject_auto_brightness;
 void ui_set_auto_brightness(bool value);
 
 // --- Styles ---
-extern u8g2gl_style ui_style_title;
-extern u8g2gl_style ui_style_selected;
+extern const u8g2gl_style ui_style_title;
+extern const u8g2gl_style ui_style_selected;
+// Elements' own combinations, for the generated screens: ui_styles.cpp says whose.
+extern const u8g2gl_style ui_looks[];
 
 // --- Fonts ---
-extern const uint8_t* const ui_font_u8g2_font_6x10_tr;
+// Each name is a constant the compiler knows, so a style that uses one can
+// be a constant in flash. The arrays are U8G2's, or this project's own.
+extern "C" const uint8_t u8g2_font_6x10_tr[];
+inline constexpr const uint8_t* ui_font_u8g2_font_6x10_tr = u8g2_font_6x10_tr;
 
 // --- Images ---
 // globals.xml declares no <xbm> images.
@@ -161,10 +166,9 @@ bool ui_dispatch(u8g2gl_event_t event);
 void on_units_pressed(u8g2gl_obj& target, u8g2gl_trigger_t trigger);
 
 // --- Project ---
-// init is ordered: construct, set properties, apply styles, then register
+// init is ordered: construct, set looks, set properties, then register
 // bindings last, so no observer fires against a partly configured object.
 void ui_subjects_init();
-void ui_styles_init();
 void ui_init();
 
 #endif // UI_HPP

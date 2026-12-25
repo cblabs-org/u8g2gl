@@ -62,7 +62,7 @@ static const uint8_t ui_screen_bounds_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_bdf_arrow
 };
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_bounds_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -72,42 +72,39 @@ void ui_screen_bounds_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    ui_obj_own_font.apply_style(ui_style_loud);
-    ui_obj_override.apply_style(ui_style_loud);
-    ui_obj_override.set_align(U8G2GL_ALIGN_RIGHT);
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_track_readout.set_look(ui_looks[0]);
+    ui_obj_temp.set_look(ui_looks[1]);
+    ui_obj_own_font.set_look(ui_looks[2]);
+    ui_obj_override.set_look(ui_looks[3]);
+    ui_obj_caps.set_look(ui_looks[4]);
+    ui_obj_bdf_4x6.set_look(ui_looks[5]);
+    ui_obj_bdf_arrow.set_look(ui_looks[6]);
 
     // --- Step 3: Set properties ---
     ui_obj_track.set_coords(40, 10, 60, 20);
 
     ui_obj_track_readout.set_coords(0, 16, 20, 10);  // x: set by its binding below
-    ui_obj_track_readout.set_font(ui_font_u8g2_font_5x7_mr);
     ui_obj_track_readout.set_text("K");
 
     ui_obj_logo.set_coords(8, 4, 16, 16);
     ui_obj_logo.set_src(ui_image_logo_mark);
 
     ui_obj_temp.set_coords(0, 50, 60, 10);
-    ui_obj_temp.set_font(ui_font_u8g2_font_6x10_mr);
 
     ui_obj_own_font.set_coords(64, 50, 60, 10);
-    ui_obj_own_font.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_own_font.set_text("Own");
 
     ui_obj_override.set_coords(64, 38, 60, 10);
-    ui_obj_override.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_override.set_text("Ovr");
 
     ui_obj_caps.set_coords(0, 26, 60, 10);
-    ui_obj_caps.set_font(ui_font_u8g2_font_helvR08_tr);
     ui_obj_caps.set_text("Caps");
 
     ui_obj_bdf_4x6.set_coords(64, 14, 60, 8);
-    ui_obj_bdf_4x6.set_font(ui_font_font_4x6);
     ui_obj_bdf_4x6.set_text("4x6!");
 
     ui_obj_bdf_arrow.set_coords(90, 26, 30, 8);
-    ui_obj_bdf_arrow.set_font(ui_font_font_arrow_mini);
     ui_obj_bdf_arrow.set_text("A");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

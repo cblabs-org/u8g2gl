@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <styles>
+        <style name="title" font="u8g2_font_6x10_tr" align="center" />
+        <style name="shout" font="u8g2_font_10x20_tr" border="true" radius="4" />
+    </styles>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tr" />
+        <builtin name="u8g2_font_10x20_tr" />
+    </fonts>
+</globals>

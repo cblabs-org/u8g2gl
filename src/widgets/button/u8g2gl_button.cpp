@@ -106,8 +106,9 @@ void u8g2gl_button::render(U8G2& display) {
 
     // --- Step 2: Apply resolved font styling ---
     // U8G2 state is scoped and saved by the framework's u8g2gl_state_saver (§11.3).
-    if (style_.font != nullptr) {
-        display.setFont(style_.font);
+    const u8g2gl_style style = get_resolved_style();
+    if (style.font != nullptr) {
+        display.setFont(style.font);
     }
 
     // --- Step 3: Check focus inversion state (§12.2) ---
@@ -116,14 +117,14 @@ void u8g2gl_button::render(U8G2& display) {
     // without `invert` is the focused look on its own. Never while disabled:
     // the ring skips a disabled button, and one disabled while focused must
     // not keep the highlight.
-    const bool is_focused = draws_inverted();
+    const bool is_focused = draws_inverted(style);
 
     // --- Step 4: Draw background inversion if focused ---
     // u8g2gl_draw_styled_box() draws rounded corners when the style has a
     // radius, and owns the coordinate conversion.
     if (is_focused) {
-        display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
-        u8g2gl_draw_styled_box(display, x_, y_, w_, h_, true, style_.get_radius());
+        display.setDrawColor(static_cast<uint8_t>(style.draw_color));
+        u8g2gl_draw_styled_box(display, x_, y_, w_, h_, true, style, style.get_radius());
     }
 
     // --- Step 5: Draw border frame(s) ---
@@ -134,9 +135,9 @@ void u8g2gl_button::render(U8G2& display) {
     // Layer 0 lies on exactly the pixels of a style's `border` outline, which
     // is why draws_own_outline() tells the framework to leave that outline out.
     if (border_width_ > 0) {
-        display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
+        display.setDrawColor(static_cast<uint8_t>(style.draw_color));
         if (border_width_ == 1) {
-            u8g2gl_draw_styled_box(display, x_, y_, w_, h_, false, style_.get_radius());
+            u8g2gl_draw_styled_box(display, x_, y_, w_, h_, false, style, style.get_radius());
         } else {
             for (uint8_t i = 0; i < border_width_; ++i) {
                 int16_t bx = static_cast<int16_t>(x_ + i);
@@ -146,8 +147,8 @@ void u8g2gl_button::render(U8G2& display) {
                 if (bw <= 0 || bh <= 0) {
                     break;
                 }
-                int16_t br = (style_.get_radius() > i) ? static_cast<int16_t>(style_.get_radius() - i) : 0;
-                u8g2gl_draw_styled_box(display, bx, by, bw, bh, false, br);
+                int16_t br = (style.get_radius() > i) ? static_cast<int16_t>(style.get_radius() - i) : 0;
+                u8g2gl_draw_styled_box(display, bx, by, bw, bh, false, style, br);
             }
         }
     }
@@ -168,9 +169,9 @@ void u8g2gl_button::render(U8G2& display) {
     if (is_focused) {
         display.setDrawColor(0);
     } else {
-        display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
+        display.setDrawColor(static_cast<uint8_t>(style.draw_color));
     }
-    display.setFontMode(static_cast<uint8_t>(style_.font_mode));
+    display.setFontMode(static_cast<uint8_t>(style.font_mode));
 
     // Vertical centering within button bounds
     int font_height = static_cast<int>(display.getAscent()) - static_cast<int>(display.getDescent());
@@ -186,11 +187,11 @@ void u8g2gl_button::render(U8G2& display) {
     int16_t draw_x = static_cast<int16_t>(
         x_ + u8g2gl_text_centred_offset(w_, text_width, u8g2gl_text_left_bearing(display, text)));
 
-    if (style_.has(U8G2GL_STYLE_ALIGN)) {
-        if (style_.align == U8G2GL_ALIGN_LEFT) {
-            draw_x = static_cast<int16_t>(x_ + border_width_ + style_.padding);
-        } else if (style_.align == U8G2GL_ALIGN_RIGHT) {
-            draw_x = static_cast<int16_t>(x_ + w_ - border_width_ - style_.padding - text_width);
+    if (style.has(U8G2GL_STYLE_ALIGN)) {
+        if (style.align == U8G2GL_ALIGN_LEFT) {
+            draw_x = static_cast<int16_t>(x_ + border_width_ + style.padding);
+        } else if (style.align == U8G2GL_ALIGN_RIGHT) {
+            draw_x = static_cast<int16_t>(x_ + w_ - border_width_ - style.padding - text_width);
         }
     }
 

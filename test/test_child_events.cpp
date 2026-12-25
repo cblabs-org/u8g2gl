@@ -381,7 +381,7 @@ TEST_F(ChildEvents, NoFocusEventWhenFocusDoesNotMove) {
 
     // A repeated set_focused(true) on the focused member is not a transition.
     const u8g2gl_event_scope scope(&s.screen);
-    s.button.set_focused(true, nullptr);
+    s.button.set_focused(true);
     EXPECT_TRUE(s.root.heard.empty());
 }
 

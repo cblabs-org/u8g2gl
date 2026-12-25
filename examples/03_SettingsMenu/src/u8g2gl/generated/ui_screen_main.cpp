@@ -64,7 +64,7 @@ static const u8g2gl_obj_event ui_screen_main_events[] = {
 // { ring, its entries, wrap, events, their entries }.
 static constexpr u8g2gl_screen_input ui_screen_main_input(ui_screen_main_ring, 3, true, ui_screen_main_events, 3);
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_main_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -74,31 +74,31 @@ void ui_screen_main_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    ui_obj_label_1.apply_style(ui_style_title);
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_label_1.set_look(ui_style_title);
+    ui_obj_button_1.set_look(ui_looks[0]);
+    ui_obj_button_2.set_look(ui_looks[0]);
+    ui_obj_button_3.set_look(ui_looks[0]);
+    ui_obj_label_2.set_look(ui_looks[0]);
+    ui_obj_label_3.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_label_1.set_coords(0, 0, 128, 10);
     ui_obj_label_1.set_text("Brightwater");
 
     ui_obj_button_1.set_coords(4, 13, 80, 12);
-    ui_obj_button_1.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_button_1.set_text("Brightness");
 
     ui_obj_button_2.set_coords(4, 26, 80, 12);
-    ui_obj_button_2.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_button_2.set_text("Units");
 
     ui_obj_button_3.set_coords(4, 39, 80, 12);
-    ui_obj_button_3.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_button_3.set_text("About");
 
     ui_obj_label_2.set_coords(90, 28, 36, 10);
-    ui_obj_label_2.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_label_2.set_text("deg C");
 
     ui_obj_label_3.set_coords(90, 28, 36, 10);
-    ui_obj_label_3.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_label_3.set_text("deg F");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

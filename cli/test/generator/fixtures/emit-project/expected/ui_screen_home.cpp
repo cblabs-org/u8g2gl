@@ -64,7 +64,7 @@ static const uint8_t ui_screen_home_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_scroller
 };
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_home_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -74,33 +74,30 @@ void ui_screen_home_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    ui_obj_title.apply_style(ui_style_header);
-    ui_obj_lvl_a.apply_style(ui_style_body);
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_badge_caption.set_look(ui_looks[0]);
+    ui_obj_title.set_look(ui_looks[1]);
+    ui_obj_lvl_a.set_look(ui_style_body);
+    ui_obj_lvl_b.set_look(ui_looks[2]);
+    ui_obj_lvl_c.set_look(ui_looks[2]);
+    ui_obj_clock.set_look(ui_looks[2]);
+    ui_obj_scroller.set_look(ui_looks[2]);
 
     // --- Step 3: Set properties ---
     ui_obj_badge.set_coords(0, 0, 60, 12);
 
     ui_obj_badge_caption.set_coords(2, 1, 56, 10);
-    ui_obj_badge_caption.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_obj_badge_caption.set_align(U8G2GL_ALIGN_LEFT);
     ui_obj_badge_caption.set_text("Live");
 
     ui_obj_title.set_coords(0, 16, 64, 10);
-    ui_obj_title.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_obj_title.set_align(U8G2GL_ALIGN_LEFT);
 
     ui_obj_lvl_a.set_coords(0, 28, 40, 10);
-    ui_obj_lvl_a.set_font(ui_font_u8g2_font_6x10_mr);
 
     ui_obj_lvl_b.set_coords(44, 28, 40, 10);
-    ui_obj_lvl_b.set_font(ui_font_u8g2_font_6x10_mr);
 
     ui_obj_lvl_c.set_coords(88, 28, 40, 10);
-    ui_obj_lvl_c.set_font(ui_font_u8g2_font_6x10_mr);
 
     ui_obj_clock.set_coords(88, 52, 40, 10);
-    ui_obj_clock.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_clock.set_format(U8G2GL_CLOCK_HH_MM);
     ui_obj_clock.set_blink(true);
 
@@ -108,7 +105,6 @@ void ui_screen_home_init() {
     ui_obj_wifi.set_src(ui_image_icon_wifi);
 
     ui_obj_scroller.set_coords(20, 52, 60, 10);
-    ui_obj_scroller.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_scroller.set_text("Hi");
     ui_obj_scroller.set_long_mode(U8G2GL_LONG_SCROLL);
     ui_obj_scroller.set_scroll_px_per_sec(20);

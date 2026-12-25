@@ -83,7 +83,7 @@ void ui_main_zone_list_1_zones_t::commit() const {
     ui_obj_zone_list_1.commit();
 }
 
-// --- init: construct, apply styles, set properties, register bindings, view ready ---
+// --- init: construct, set looks, set properties, register bindings, view ready ---
 void ui_screen_main_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -96,12 +96,18 @@ void ui_screen_main_init() {
     // configured, so its own setters can reach them.
     ui_obj_zone_list_1.u8g2gl_attach_view(&ui_obj_zone_list_1_label_1, &ui_obj_zone_list_1_label_2, &ui_obj_zone_list_1_label_3, &ui_obj_zone_list_1_label_4, &ui_obj_zone_list_1_label_5, &ui_obj_zone_list_1_label_6, &ui_obj_zone_list_1_label_7);
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_label_8.set_look(ui_looks[0]);
+    ui_obj_zone_list_1_label_1.set_look(ui_looks[0]);
+    ui_obj_zone_list_1_label_2.set_look(ui_looks[0]);
+    ui_obj_zone_list_1_label_3.set_look(ui_looks[0]);
+    ui_obj_zone_list_1_label_4.set_look(ui_looks[0]);
+    ui_obj_zone_list_1_label_5.set_look(ui_looks[0]);
+    ui_obj_zone_list_1_label_6.set_look(ui_looks[0]);
+    ui_obj_zone_list_1_label_7.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_label_8.set_coords(0, 0, 128, 10);
-    ui_obj_label_8.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_label_8.set_text("Larkspur");
 
     ui_obj_zone_list_1.set_coords(0, 12, 128, 44);
@@ -110,34 +116,27 @@ void ui_screen_main_init() {
     ui_obj_zone_list_1.attach_rows(0, u8g2gl_rows(ui_rows_zone_list_1_zones, 6, &ui_rows_zone_list_1_zones_layout));  // <data name="zones">
 
     ui_obj_zone_list_1_label_1.set_coords(0, 12, 128, 10);
-    ui_obj_zone_list_1_label_1.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_zone_list_1_label_1.set_text("Zones");
     ui_obj_zone_list_1_label_1.set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR);
     ui_obj_zone_list_1_label_1.set_initial_delay_ms(500);
     ui_obj_zone_list_1_label_1.set_static_dwell_ms(1500);
 
     ui_obj_zone_list_1_label_2.set_coords(0, 24, 80, 10);
-    ui_obj_zone_list_1_label_2.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_zone_list_1_label_2.set_text("zone");
 
     ui_obj_zone_list_1_label_3.set_coords(88, 24, 40, 10);
-    ui_obj_zone_list_1_label_3.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_zone_list_1_label_3.set_text("--");
 
     ui_obj_zone_list_1_label_4.set_coords(0, 35, 80, 10);
-    ui_obj_zone_list_1_label_4.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_zone_list_1_label_4.set_text("zone");
 
     ui_obj_zone_list_1_label_5.set_coords(88, 35, 40, 10);
-    ui_obj_zone_list_1_label_5.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_zone_list_1_label_5.set_text("--");
 
     ui_obj_zone_list_1_label_6.set_coords(0, 46, 80, 10);
-    ui_obj_zone_list_1_label_6.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_zone_list_1_label_6.set_text("zone");
 
     ui_obj_zone_list_1_label_7.set_coords(88, 46, 40, 10);
-    ui_obj_zone_list_1_label_7.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_zone_list_1_label_7.set_text("--");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

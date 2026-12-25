@@ -56,12 +56,12 @@ extern "C" {
     void teardown();
 }
 
-// The fixture's compiled fonts and images (its generated ui.hpp's declarations).
-extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
-extern const uint8_t* const ui_font_u8g2_font_5x7_mr;
-extern const uint8_t* const ui_font_u8g2_font_helvR08_tr;
-extern const uint8_t* const ui_font_font_4x6;
-extern const uint8_t* const ui_font_font_arrow_mini;
+// The fixture's compiled fonts and images (as its generated ui.hpp declares them).
+extern "C" const uint8_t u8g2_font_6x10_mr[];
+extern "C" const uint8_t u8g2_font_5x7_mr[];
+extern "C" const uint8_t u8g2_font_helvR08_tr[];
+extern const uint8_t ui_fontdata_font_4x6[];
+extern const uint8_t ui_fontdata_font_arrow_mini[];
 extern const uint8_t ui_image_icon_wifi[];
 extern const uint8_t ui_image_logo_mark[];
 
@@ -100,11 +100,11 @@ uint32_t font_length(const uint8_t* font) {
 // snapshot test injects them. Both images are 16x16 (globals.xml's sources).
 void inject_fixture_assets() {
     const struct { const char* name; const uint8_t* font; } fonts[] = {
-        {"u8g2_font_6x10_mr", ui_font_u8g2_font_6x10_mr},
-        {"u8g2_font_5x7_mr", ui_font_u8g2_font_5x7_mr},
-        {"u8g2_font_helvR08_tr", ui_font_u8g2_font_helvR08_tr},
-        {"font_4x6", ui_font_font_4x6},
-        {"font_arrow_mini", ui_font_font_arrow_mini},
+        {"u8g2_font_6x10_mr", u8g2_font_6x10_mr},
+        {"u8g2_font_5x7_mr", u8g2_font_5x7_mr},
+        {"u8g2_font_helvR08_tr", u8g2_font_helvR08_tr},
+        {"font_4x6", ui_fontdata_font_4x6},
+        {"font_arrow_mini", ui_fontdata_font_arrow_mini},
     };
     for (const auto& font : fonts) {
         ASSERT_TRUE(injectFont(font.name, font.font, font_length(font.font))) << font.name;

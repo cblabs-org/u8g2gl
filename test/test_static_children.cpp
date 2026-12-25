@@ -119,7 +119,8 @@ struct hand_storage {
 //   layout  — its row layout; the board's own by default
 void hand_written(wd_service_list& list, hand_storage& storage, const u8g2gl_rows_layout& layout = kBoardRows) {
     list.set_coords(0, 0, 128, 40);
-    list.set_font(ui_font_u8g2_font_6x10_mr);
+    static constexpr u8g2gl_style look = u8g2gl_style().with_font(ui_font_u8g2_font_6x10_mr);
+    list.set_look(look);
     list.set_max_rows(4);
     list.set_max_cols(4);
     list.add_column(30, U8G2GL_ALIGN_LEFT);

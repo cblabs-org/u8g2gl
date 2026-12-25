@@ -11,7 +11,7 @@
  *          and collection ingestion API. Provides bounded static memory storage
  *          with atomic commit bracketing (§9.2).
  *
- * Description: Implementation of set_font, set_max_carriages, begin, add_carriage,
+ * Description: Implementation of set_max_carriages, begin, add_carriage,
  *              commit, capacity, carriage_count, get_carriage, and pixel-arithmetic
  *              U8G2 draw dispatch.
  */
@@ -27,18 +27,6 @@
 #endif
 
 // --- Configuration Setters ---
-
-// wd_train_formation::set_font
-// Stores font pointer and forwards to base object; marks dirty if changed.
-//   font — pointer to U8G2 font data array
-void wd_train_formation::set_font(const uint8_t* font) {
-    if (font_ == font) {
-        return;
-    }
-    font_ = font;
-    u8g2gl_obj::set_font(font);
-    mark_dirty();
-}
 
 // wd_train_formation::set_max_carriages
 // Clamps requested carriage capacity to static bounds [1, DEFAULT_MAX_CARRIAGES].
@@ -148,10 +136,7 @@ void wd_train_formation::render(U8G2& display) {
     const int16_t y = get_y();
 
     // --- Step 2: Establish active font and metrics ---
-    const uint8_t* active_font = font_;
-    if (active_font == nullptr) {
-        active_font = get_resolved_style().font;
-    }
+    const uint8_t* active_font = get_resolved_style().font;
     if (active_font != nullptr) {
         display.setFont(active_font);
     }

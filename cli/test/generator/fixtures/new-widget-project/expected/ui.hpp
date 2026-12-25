@@ -67,7 +67,7 @@ bool ui_display_matches(U8G2& display);
 // The project declares no styles.
 
 // --- Fonts ---
-// globals.xml declares no <builtin> fonts.
+// globals.xml declares no fonts.
 
 // --- Images ---
 // globals.xml declares no <xbm> images.
@@ -94,10 +94,9 @@ extern wd_new_hybrid& ui_home_hybrid_1;
 extern wd_new_cpp& ui_home_cpp_1;
 
 // --- Project ---
-// init is ordered: construct, set properties, apply styles, then register
+// init is ordered: construct, set looks, set properties, then register
 // bindings last, so no observer fires against a partly configured object.
 void ui_subjects_init();
-void ui_styles_init();
 void ui_init();
 
 #endif // UI_HPP

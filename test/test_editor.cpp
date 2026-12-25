@@ -39,6 +39,7 @@
 #include "widgets/label/u8g2gl_label.h"
 #include "widgets/label/u8g2gl_scroll_label.h"
 #include "binding/u8g2gl_subject.h"
+#include "styled.h"
 
 namespace {
 
@@ -78,7 +79,7 @@ int count_op(const U8G2& display, const char* op) {
 
 TEST(EditorRegistry, LabelByNameDrawsWhatTheFirmwareSetterPathDraws) {
     // Firmware, as generated: set_coords, then written props in manifest order.
-    u8g2gl_label firmware;
+    styled<u8g2gl_label> firmware;
     firmware.set_coords(0, 16, 128, 12);
     firmware.set_font(u8g2_font_6x10_mr);
     firmware.set_align(U8G2GL_ALIGN_CENTER);
@@ -89,14 +90,15 @@ TEST(EditorRegistry, LabelByNameDrawsWhatTheFirmwareSetterPathDraws) {
     // Editor: constructed by name into host storage, every property set by name.
     host_storage storage;
     const u8g2gl_editor_class& cls = label_class();
+    u8g2gl_style look;  // the host's own style for the element, which outlives it
     u8g2gl_obj* editor = u8g2gl_editor_construct(cls, storage.bytes, sizeof(storage.bytes));
     ASSERT_NE(editor, nullptr);
     EXPECT_EQ(static_cast<void*>(editor), static_cast<void*>(storage.bytes));  // placement, no heap
     ASSERT_TRUE(u8g2gl_editor_set_rect(cls, editor, 0, 16, 128, 12));
-    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, "font",
+    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, "font",
                                            u8g2gl_editor_pointer(U8G2GL_EDITOR_FONT, u8g2_font_6x10_mr)));
-    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, "center")));
-    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, "text", u8g2gl_editor_text(U8G2GL_EDITOR_STRING, "Hello")));
+    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, "center")));
+    ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, "text", u8g2gl_editor_text(U8G2GL_EDITOR_STRING, "Hello")));
     U8G2 actual;
     render_alone(actual, editor);
 
@@ -123,7 +125,7 @@ TEST(EditorRegistry, EveryAlignValueMatchesItsFirmwareEnumerator) {
         u8g2gl_align_t enumerator;
     } cases[] = {{"left", U8G2GL_ALIGN_LEFT}, {"center", U8G2GL_ALIGN_CENTER}, {"right", U8G2GL_ALIGN_RIGHT}};
     for (const auto& c : cases) {
-        u8g2gl_label firmware;
+        styled<u8g2gl_label> firmware;
         firmware.set_coords(0, 0, 100, 10);
         firmware.set_font(u8g2_font_6x10_mr);
         firmware.set_text("ab");
@@ -134,12 +136,13 @@ TEST(EditorRegistry, EveryAlignValueMatchesItsFirmwareEnumerator) {
 
         host_storage storage;
         const u8g2gl_editor_class& cls = label_class();
+        u8g2gl_style look;  // the host's own style for the element, which outlives it
         u8g2gl_obj* editor = u8g2gl_editor_construct(cls, storage.bytes, sizeof(storage.bytes));
         ASSERT_NE(editor, nullptr);
         u8g2gl_editor_set_rect(cls, editor, 0, 0, 100, 10);
-        u8g2gl_editor_set_property(cls, editor, "font", u8g2gl_editor_pointer(U8G2GL_EDITOR_FONT, u8g2_font_6x10_mr));
-        u8g2gl_editor_set_property(cls, editor, "text", u8g2gl_editor_text(U8G2GL_EDITOR_STRING, "ab"));
-        ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, c.text)));
+        u8g2gl_editor_set_property(cls, editor, look, "font", u8g2gl_editor_pointer(U8G2GL_EDITOR_FONT, u8g2_font_6x10_mr));
+        u8g2gl_editor_set_property(cls, editor, look, "text", u8g2gl_editor_text(U8G2GL_EDITOR_STRING, "ab"));
+        ASSERT_TRUE(u8g2gl_editor_set_property(cls, editor, look, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, c.text)));
         U8G2 actual;
         actual.utf8_width_val = 12;
         render_alone(actual, editor);
@@ -343,11 +346,12 @@ TEST(EditorRegistry, ConstructionRefusesStorageThatCannotHoldTheClass) {
 TEST(EditorRegistry, SetByNameRefusesAWrongTypeAnUnknownNameAndAnUnknownValue) {
     const u8g2gl_editor_class& cls = label_class();
     host_storage storage;
+    u8g2gl_style look;  // the host's own style for the element, which outlives it
     u8g2gl_obj* obj = u8g2gl_editor_construct(cls, storage.bytes, sizeof(storage.bytes));
     ASSERT_NE(obj, nullptr);
-    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, "text", u8g2gl_editor_int(3)));
-    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, "colour", u8g2gl_editor_text(U8G2GL_EDITOR_COLOR, "1")));
-    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, "middle")));
+    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, "text", u8g2gl_editor_int(3)));
+    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, "colour", u8g2gl_editor_text(U8G2GL_EDITOR_COLOR, "1")));
+    EXPECT_FALSE(u8g2gl_editor_set_property(cls, obj, look, "align", u8g2gl_editor_text(U8G2GL_EDITOR_ENUM, "middle")));
     EXPECT_EQ(obj->get_resolved_style().align, U8G2GL_ALIGN_LEFT);
     // The rectangle is one thunk, never four properties.
     EXPECT_EQ(u8g2gl_editor_find_property(cls, "x"), nullptr);

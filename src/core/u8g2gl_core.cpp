@@ -298,12 +298,12 @@ uint8_t u8g2gl_event_scope::count() const {
 //   display — the application's U8G2 instance, clip already set
 //   obj     — the object just rendered
 static void draw_style_outline(U8G2& display, const u8g2gl_obj& obj) {
-    const u8g2gl_style& style = obj.get_resolved_style();
+    const u8g2gl_style style = obj.get_resolved_style();
     if (!style.border || obj.draws_own_outline()) {
         return;
     }
     display.setDrawColor(static_cast<uint8_t>(style.draw_color));
-    u8g2gl_draw_styled_box(display, obj.get_x(), obj.get_y(), obj.get_w(), obj.get_h(), false,
+    u8g2gl_draw_styled_box(display, obj.get_x(), obj.get_y(), obj.get_w(), obj.get_h(), false, style,
                            style.get_radius());
 }
 

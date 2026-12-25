@@ -58,7 +58,7 @@ void ui_board_board_rows_t::commit() const {
     ui_obj_board.commit();
 }
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_board_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -68,12 +68,11 @@ void ui_screen_board_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_board.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_board.set_coords(0, 0, 128, 40);
-    ui_obj_board.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_board.set_max_rows(4);
     ui_obj_board.set_max_cols(4);
     ui_obj_board.add_column(30, U8G2GL_ALIGN_LEFT);  // <column>

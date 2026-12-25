@@ -287,11 +287,22 @@ bool u8g2gl_editor_attach_view(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, 
     return true;
 }
 
-bool u8g2gl_editor_set_property(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, const char* name,
-                                const u8g2gl_editor_value& value) {
+// u8g2gl_editor_set_property
+// A style property goes into the host's style for the object, which is then set
+// as its look again even though the pointer is the same: that is what makes the
+// object measure and draw itself afresh.
+bool u8g2gl_editor_set_property(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, u8g2gl_style& look,
+                                const char* name, const u8g2gl_editor_value& value) {
     const u8g2gl_editor_property* property = u8g2gl_editor_find_property(cls, name);
     if (obj == nullptr || property == nullptr || property->type != value.type) {
         return false;
+    }
+    if (property->set_style != nullptr) {
+        if (!property->set_style(look, value)) {
+            return false;
+        }
+        obj->set_look(look);
+        return true;
     }
     // Narrowing guard: progress bar value narrows int32_t -> uint8_t (0..100)
     if (value.type == U8G2GL_EDITOR_INT && cls.tag != nullptr &&

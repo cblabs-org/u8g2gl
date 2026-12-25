@@ -86,7 +86,7 @@ void ui_board_services_rows_t::commit() const {
     ui_obj_services.commit();
 }
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_board_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -96,17 +96,16 @@ void ui_screen_board_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_formation.set_look(ui_looks[0]);
+    ui_obj_services.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_formation.set_coords(0, 0, 128, 30);
-    ui_obj_formation.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_formation.set_max_carriages(8);
     ui_obj_formation.attach_rows(0, u8g2gl_rows(ui_rows_formation_carriages, 8, &ui_rows_formation_carriages_layout));  // <data name="carriages">
 
     ui_obj_services.set_coords(0, 32, 128, 32);
-    ui_obj_services.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_services.set_max_rows(3);
     ui_obj_services.set_max_cols(4);
     ui_obj_services.add_column(30, U8G2GL_ALIGN_LEFT);  // <column>

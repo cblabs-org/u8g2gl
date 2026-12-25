@@ -85,7 +85,7 @@ void ui_home_alerts_headlines_t::commit() const {
     ui_obj_alerts.commit();
 }
 
-// --- init: construct, apply styles, set properties, register bindings, view ready ---
+// --- init: construct, set looks, set properties, register bindings, view ready ---
 void ui_screen_home_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -99,8 +99,9 @@ void ui_screen_home_init() {
     ui_obj_news.u8g2gl_attach_view(&ui_obj_news_line);
     ui_obj_alerts.u8g2gl_attach_view(&ui_obj_alerts_line);
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_news_line.set_look(ui_looks[0]);
+    ui_obj_alerts_line.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_news.set_coords(0, 0, 120, 12);
@@ -108,7 +109,6 @@ void ui_screen_home_init() {
     ui_obj_news.attach_rows(0, u8g2gl_rows(ui_rows_news_headlines, 3, &ui_rows_news_headlines_layout));  // <data name="headlines">
 
     ui_obj_news_line.set_coords(0, 0, 120, 12);
-    ui_obj_news_line.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_news_line.set_text("");
     ui_obj_news_line.set_long_mode(U8G2GL_LONG_DOTS);
 
@@ -116,7 +116,6 @@ void ui_screen_home_init() {
     ui_obj_alerts.attach_rows(0, u8g2gl_rows(ui_rows_alerts_headlines, 4, &ui_rows_alerts_headlines_layout));  // <data name="headlines">
 
     ui_obj_alerts_line.set_coords(0, 20, 120, 12);
-    ui_obj_alerts_line.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_alerts_line.set_text("");
     ui_obj_alerts_line.set_long_mode(U8G2GL_LONG_DOTS);
 

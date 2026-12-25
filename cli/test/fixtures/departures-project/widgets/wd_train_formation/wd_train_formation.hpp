@@ -20,7 +20,6 @@
  * Exported Classes:
  * - wd_train_formation: Train formation widget extending u8g2gl_obj.
  *     Configuration:
- *     - set_font():          Font for carriage number labels
  *     - set_max_carriages(): Sizes the generated storage; no effect at run time
  *
  *     Ingestion (§9.2):
@@ -74,12 +73,6 @@ public:
     ~wd_train_formation() override = default;
 
     // --- Configuration setters (emitted from <prop> in manifest) ---
-
-    /**
-     * @brief Set font used to render carriage numbers.
-     * @param font U8G2 font pointer.
-     */
-    void set_font(const uint8_t* font);
 
     /**
      * @brief Carriage capacity: the generator sizes this instance's storage
@@ -158,7 +151,6 @@ public:
     void render(U8G2& display) override;
 
 private:
-    const uint8_t* font_{nullptr};
     size_t current_carriage_index_{0};
     size_t carriage_count_{0};
     // The carriages, in the generator's storage. A batch writes in place and

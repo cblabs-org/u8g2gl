@@ -42,8 +42,7 @@
  *     - refresh_text():          The text pointed at changed in place; re-measure
  *     - on_text_binding_changed(): Re-measure when a bound subject changes [u8g2gl_obj]
  *
- *     Vertical alignment:
- *     - set_valign():            (inherited style setter) top, centre or bottom of the box
+ *     Vertical alignment (a style's `valign`: top, centre or bottom of the box):
  *     - get_valign():            Query the resolved vertical alignment
  *
  *     Overflow:
@@ -205,10 +204,9 @@ public:
     void refresh_text();
 
     // --- Vertical alignment ---
-    // set_valign() is u8g2gl_obj's style setter, inherited: `valign` is a style
-    // property (§10) as `align` is, so a `<style>` may set it, and the label's
-    // own setting wins over a style's. The label is the one element that
-    // draws by it.
+    // `valign` is a style property (§10) as `align` is, so it is part of the
+    // label's look and an applied style may change it. The label is the one
+    // element that draws by it.
     //
     // | Value                 | The glyph box (ascent to descent)           |
     // |-----------------------|---------------------------------------------|
@@ -227,8 +225,8 @@ public:
      * at the top under `bottom`, and at both under `center`; the clip keeps
      * the overhang inside the label.
      *
-     * @return The resolved style's `valign`: the label's own set_valign(), else
-     *         a style's, else U8G2GL_VALIGN_CENTER.
+     * @return The resolved style's `valign`, or U8G2GL_VALIGN_CENTER if none
+     *         sets it.
      */
     u8g2gl_valign_t get_valign() const;
 
@@ -296,7 +294,7 @@ public:
      * @brief Render the label into the U8G2 display buffer.
      *
      * Applies resolved styling (font, draw color, font mode), places the text
-     * vertically per set_valign(), and draws per the resolved
+     * vertically per the style's `valign`, and draws per the resolved
      * `long_mode` — see set_long_mode() for what each value does.
      *
      * Sets no clip window in any mode: every mode relies on the clip
@@ -331,6 +329,10 @@ protected:
      */
     void on_size_changed() override;
 
+    /** @brief The label's font may be another: everything measured in the old
+     *         one is stale. */
+    void on_font_changed() override;
+
     // --- Shared with u8g2gl_scroll_label ---
     // What a label that moves its text does differently from one that does not:
     // three virtuals, so this class's code and vtable reach none of the
@@ -357,9 +359,10 @@ protected:
      * @brief Draws the text, its styles applied and its measurement current.
      * @param display The display.
      * @param text    The text, resolved by render(); not empty.
-     * @param draw_y  The glyph box's top y, placed per style_.valign.
+     * @param draw_y  The glyph box's top y, placed per the style's valign.
+     * @param style   The resolved style this frame draws with.
      */
-    virtual void draw_text(U8G2& display, const char* text, int16_t draw_y);
+    virtual void draw_text(U8G2& display, const char* text, int16_t draw_y, const u8g2gl_style& style);
 
     /**
      * @brief The text drawn now: the bound subject's when bind_text() is
@@ -384,8 +387,9 @@ private:
     // composed on the stack and aligned by dots_width_.
     //   display — U8G2 display driver instance
     //   text    — the text, resolved by render(); the prefix is its first dots_bytes_
-    //   draw_y  — the glyph box's top y, placed per style_.valign, already computed
-    void render_dots(U8G2& display, const char* text, int16_t draw_y);
+    //   draw_y  — the glyph box's top y, placed per the style's valign, already computed
+    //   style   — the resolved style this frame draws with
+    void render_dots(U8G2& display, const char* text, int16_t draw_y, const u8g2gl_style& style);
 
     // u8g2gl_label::fit_dots
     // Measures, once per change, the longest whole-glyph prefix of `text` that
@@ -397,12 +401,12 @@ private:
 
     // u8g2gl_label::aligned_x
     // Where a text `width` px wide (drawn width) starts in the widget, per
-    // style_.align; centred, its lit span from `bearing` to `width`.
-    int16_t aligned_x(int width, int bearing) const;
+    // `align`; centred, its lit span from `bearing` to `width`.
+    int16_t aligned_x(int width, int bearing, u8g2gl_align_t align) const;
 
     // Members ordered largest-alignment-first to prevent struct padding holes:
     // pointer, then int16_t, then bytes. Twelve bytes over the base on a 32-bit
-    // target: 52 in all, measured by test_sizeof_report.cpp.
+    // target: 36 in all, measured by test_sizeof_report.cpp.
     const char* text_ = nullptr;          ///< Zero-copy literal string pointer; a binding overrides it
 
 protected:

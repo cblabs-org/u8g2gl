@@ -45,7 +45,7 @@ static const u8g2gl_obj_event ui_screen_main_events[] = {
 // { ring, its entries, wrap, events, their entries }.
 static constexpr u8g2gl_screen_input ui_screen_main_input(ui_screen_main_ring, 2, true, ui_screen_main_events, 2);
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_main_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -55,16 +55,15 @@ void ui_screen_main_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_first.set_look(ui_looks[0]);
+    ui_obj_second.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_first.set_coords(0, 0, 60, 12);
-    ui_obj_first.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_first.set_text("First");
 
     ui_obj_second.set_coords(0, 16, 60, 12);
-    ui_obj_second.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_second.set_text("Second");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

@@ -10,5 +10,4 @@
 
 // --- Fonts ---
 
-// u8g2_font_5x7_mf: a U8G2 built-in, referenced rather than compiled.
-const uint8_t* const ui_font_u8g2_font_5x7_mf = u8g2_font_5x7_mf;
+// ui_font_u8g2_font_5x7_mf: U8G2's own array, which ui.hpp names. Nothing to define.

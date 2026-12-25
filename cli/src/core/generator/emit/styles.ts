@@ -4,45 +4,35 @@
  * SPDX-License-Identifier: MIT
  *
  * File: src/core/generator/emit/styles.ts
- * Purpose: The styles unit — one `u8g2gl_style` per declared style (§10, §13.4).
- *          Monochrome collapses styling to ten properties, so a style is a flat
- *          struct rather than a cascade; what it still needs is a record of
- *          *which* properties were set, because that is what lets a style
- *          selectively override an element's own values.
- * Description: Each style is emitted as a definition plus a line in
- *              `ui_styles_init()` per property the author declared. It has to be
- *              a run of setter calls rather than an aggregate initialiser: the
- *              setters are what maintain `set_mask`, and a brace initialiser
- *              would leave every property looking unset, so merging a style over
- *              an element would apply nothing at all.
+ * Purpose: The styles unit — every `u8g2gl_style` the firmware holds (§10,
+ *          §13.4), each a constant the compiler builds, so all of them are in
+ *          flash and none costs RAM or start-up code.
+ * Description: One constant per declared `<style>`, then the `ui_looks[]`
+ *              table: the styles `looks.ts` worked out for elements that no
+ *              declared style fits exactly. Each is built with the runtime's
+ *              `with_<property>()` calls, never a brace initialiser: the calls
+ *              record which properties were set, without which a style laid over
+ *              an element would change nothing.
  *
- *              Every value is spelled by `cppValue()` against the `u8g2gl_obj`
- *              prop of the same name — the prop an element's own attribute and
- *              its `style_*` override are spelled through (§10) — so a style's
- *              `align="right"` and an element's cannot become two enumerators.
- *              Until PR-04 WO10b this module carried its own enumerator table,
- *              a second spelling (WO11 finding 4).
+ *              A constant nothing points at is dropped by the linker, and with
+ *              it any font only it names. So a `<style>` no element uses is
+ *              still emitted, for C++ to apply, and costs nothing until it is.
  *
- *              A screen-local style of the same name as a global one is the
- *              override `screen.ts` describes — one `ui_style_<name>`, one pool
- *              slot — which is how `mangle.ts` keys it and how WO8b counted it.
- *              This module emits the same list `Capacities.styleNames` holds, in
- *              the same order, so the emitted styles and the counted capacity
- *              cannot disagree.
+ *              A screen-local style of the same name as a global one overrides
+ *              it (one `ui_style_<name>`), which is how `mangle.ts` keys it and
+ *              how the capacities count it. This module emits the list
+ *              `Capacities.styleNames` holds, in the same order.
  *
  * Exports:
  * - STYLES_UNIT:          The unit's file name
- * - STYLES_INIT_FUNCTION: The function that applies each style's properties
  * - styleIdentifiers():   The distinct styles emitted, in order
  * - emitStylesUnit():     Emit `ui_styles.cpp`
  */
 
-import { STYLE_PROPERTIES, type StyleDecl } from '../../schema/globals.js';
-import type { PropDef } from '../../schema/widget-manifest.js';
-import { ROOT_CLASS_MANIFEST, type ManifestRegistry } from '../../manifest/index.js';
-import { STYLES_INIT_FUNCTION, styleIdentifier } from '../../resolver/index.js';
+import type { StyleDecl } from '../../schema/globals.js';
+import { styleIdentifier } from '../../resolver/index.js';
+import { declaredProperties, LOOKS_TABLE, type Look, type LookProperty } from './looks.js';
 import { section, type EmittedUnit, type ProjectEmitInput } from './unit.js';
-import { cppValue } from './value.js';
 
 /**
  * The styles unit.
@@ -55,30 +45,36 @@ import { cppValue } from './value.js';
  */
 export const STYLES_UNIT = 'ui_styles.cpp';
 
-/** The function that applies every style's declared properties. */
-export { STYLES_INIT_FUNCTION }; // Spelled once, in mangle.ts, which collision-checks it (PR-04 WO11b).
+/** The longest line of a comment that lists elements. */
+const COMMENT_WIDTH = 100;
 
-// The style properties and their setters are `STYLE_PROPERTIES`, the one list
-// in the schema that the parser and Pass 1 read too (PR-04 WO11b). How a value
-// is spelled is not there: it is the `u8g2gl_obj` prop named by `attribute`,
-// through `cppValue()`.
+// styleExpression
+// A style as the compiler builds it: a default one, then one call per property.
+//   properties — what it sets, in the fixed order
+//   indent     — the indent of each call's line
+function styleExpression(properties: readonly LookProperty[], indent: string): string {
+  return ['u8g2gl_style()', ...properties.map(({ property, cpp }) => `.${property.setter.replace(/^set_/, 'with_')}(${cpp})`)].join(
+    `\n${indent}`,
+  );
+}
 
-// styleValueProp
-// The `u8g2gl_obj` prop a style attribute's value is spelled through. Every
-// object inherits it, so it is the declaration an element's own attribute of
-// the same name uses; a style property with no such prop has no spelling that
-// agrees with the element's, which is a framework defect, not an author's.
-//   manifests — the effective manifests
-//   attribute — the style attribute, e.g. `align`
-function styleValueProp(manifests: ManifestRegistry, attribute: string): PropDef {
-  const prop = manifests.get(ROOT_CLASS_MANIFEST)?.api.props.find((candidate) => candidate.name === attribute);
-  if (prop === undefined) {
-    throw new Error(
-      `<${ROOT_CLASS_MANIFEST}> declares no '${attribute}' prop, so a style's '${attribute}' has no spelling ` +
-        `shared with an element's own attribute. Declare it in ${ROOT_CLASS_MANIFEST}.xml.`,
-    );
-  }
-  return prop;
+// usersComment
+// `[n] used by a, b, c`, wrapped, so a reviewer can see whose look changed.
+//   index  — the look's place in the table
+//   look   — the look
+//   indent — the comment's indent
+function usersComment(index: number, look: Look, indent: string): string[] {
+  const lines: string[] = [];
+  let line = `${indent}// [${index}]`;
+  look.users.forEach((user, position) => {
+    const word = ` ${user}${position < look.users.length - 1 ? ',' : ''}`;
+    if (line.length + word.length > COMMENT_WIDTH && position > 0) {
+      lines.push(line);
+      line = `${indent}//    `;
+    }
+    line += word;
+  });
+  return [...lines, line];
 }
 
 /**
@@ -118,52 +114,47 @@ export function styleIdentifiers(
 /**
  * @brief Emits the styles unit (§10).
  *
- * @param input Globals, screens, capacities and this file's stamp.
+ * @param input Globals, screens, capacities, the project's looks and this
+ *              file's stamp.
  * @return The unit. Never raises: every style name was checked by Pass 2 and
  *         every value by Pass 1.
  */
 export function emitStylesUnit(input: ProjectEmitInput): EmittedUnit {
   const styles = styleIdentifiers(input);
+  const table = input.looks?.table ?? [];
   const lines: string[] = [input.stamp.trimEnd(), '', '#include "ui.hpp"', ''];
 
-  if (styles.length === 0) {
-    lines.push(section('Styles'), '// The project declares no styles.', '');
-    lines.push(`void ${STYLES_INIT_FUNCTION}() {}`, '');
-    return { content: lines.join('\n'), diagnostics: [] };
-  }
-
-  // --- Step 1: One struct per distinct style identifier ---
-  lines.push(section('Styles'));
-  for (const { name, identifier } of styles) {
-    lines.push('', `// ${name}`, `u8g2gl_style ${identifier};`);
-  }
-
-  // --- Step 2: Properties applied through the setters, which maintain set_mask ---
+  // --- Step 1: One constant per declared style ---
   lines.push(
-    '',
-    section('Style properties'),
-    '// Set through the setters, never a brace initialiser: the setters are what',
-    '// record the property in set_mask, and without that a style merged over an',
-    '// element would apply nothing (u8g2gl_style.h).',
-    '',
-    `void ${STYLES_INIT_FUNCTION}() {`,
+    section('Styles'),
+    '// Every style here is a constant in flash. One that nothing uses is left out of',
+    '// the firmware, with any font only it names.',
   );
+  if (styles.length === 0) lines.push('// The project declares no styles.');
   for (const { name, identifier, declaration } of styles) {
-    lines.push(`    // ${name}`);
-    if (declaration === undefined) {
-      lines.push('    // Counted but not declared; nothing to apply.');
-      continue;
-    }
-    for (const property of STYLE_PROPERTIES) {
-      const value = declaration[property.key];
-      if (value === undefined || typeof value === 'object') {
-        continue;
-      }
-      const spelled = cppValue(styleValueProp(input.manifests, property.attribute), String(value));
-      lines.push(`    ${identifier}.${property.setter}(${spelled});`);
-    }
+    const unused = input.looks !== undefined && !input.looks.usedStyles.has(name);
+    lines.push(
+      '',
+      `// ${name}${unused ? ': no element looks exactly like it, so only C++ that applies it links it' : ''}`,
+      `constexpr u8g2gl_style ${identifier} = ${styleExpression(declaredProperties(declaration, input.manifests), '    ')};`,
+    );
   }
-  lines.push('}', '');
 
+  // --- Step 2: The looks no declared style fits exactly, once each ---
+  if (table.length > 0) {
+    lines.push(
+      '',
+      section("Elements' own combinations"),
+      "// An element's named styles, its style_ overrides and its own attributes, worked",
+      '// out when the project was generated. Elements that look the same share one.',
+      `constexpr u8g2gl_style ${LOOKS_TABLE}[] = {`,
+      ...table.flatMap((look, index) => [
+        ...usersComment(index, look, '    '),
+        `    ${styleExpression(look.properties, '        ')},`,
+      ]),
+      '};',
+    );
+  }
+  lines.push('');
   return { content: lines.join('\n'), diagnostics: [] };
 }

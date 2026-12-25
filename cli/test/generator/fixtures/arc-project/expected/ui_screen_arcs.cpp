@@ -16,13 +16,13 @@
 // "gauge" is not here: no object required
 // "corner" is not here: no object required
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_arcs_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    // Every element has the default look.
 
     // --- Step 3: Set properties ---
     // No properties to set.

@@ -20,6 +20,7 @@
 #include "core/u8g2gl_obj.h"
 #include "core/u8g2gl_types.h"
 #include "U8g2lib.h"
+#include "styled.h"
 #include <iostream>
 #include <string>
 
@@ -70,7 +71,7 @@ TEST(Glyph, RenderWithZeroGlyph) {
 }
 
 TEST(Glyph, RenderDrawsGlyph) {
-    u8g2gl_glyph glyph;
+    styled<u8g2gl_glyph> glyph;
     glyph.set_coords(15, 30, 16, 16);
     glyph.set_font(s_mock_font);
     glyph.set_draw_color(U8G2GL_COLOR_1);
@@ -96,7 +97,7 @@ TEST(Glyph, RenderPlacesTheGlyphByAlignAndValignAsALabel) {
     display.utf8_width_val = 6;
     display.ascent_val = 8;
     display.descent_val = -2;
-    u8g2gl_glyph glyph;
+    styled<u8g2gl_glyph> glyph;
     glyph.set_coords(15, 30, 16, 16);
     glyph.set_glyph('A');
 

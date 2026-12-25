@@ -26,15 +26,6 @@
 
 // --- Configuration Setters ---
 
-void wd_service_list::set_font(const uint8_t* font) {
-    if (font_ == font) {
-        return;
-    }
-    font_ = font;
-    u8g2gl_obj::set_font(font);
-    mark_dirty();
-}
-
 // The three sizing props are read by the generator, which allocates this
 // instance's rows from them (§9.2); the view attach_rows() hands over is the
 // only capacity the widget has, so there is nothing for these to store.
@@ -149,10 +140,7 @@ void wd_service_list::render(U8G2& display) {
     }
 
     // Step 2: Establish active font
-    const uint8_t* active_font = font_;
-    if (active_font == nullptr) {
-        active_font = get_resolved_style().font;
-    }
+    const uint8_t* active_font = get_resolved_style().font;
     if (active_font != nullptr) {
         display.setFont(active_font);
     }

@@ -86,7 +86,9 @@ bool focusable(const u8g2gl_screen& screen, uint8_t pos) {
 
 // focus_at
 // Moves focus to ring position @p pos (or nowhere), taking it from the member
-// that held it. set_focused() marks each object dirty, so both repaint.
+// that held it. set_focused() marks each object dirty, so both repaint. Each
+// call is made while focus_pos is that object's own entry, because the object
+// reads its focus style through it.
 //   screen — the screen whose focus changes
 //   pos    — new ring position, or U8G2GL_NO_FOCUS
 void focus_at(u8g2gl_screen& screen, uint8_t pos) {
@@ -98,13 +100,13 @@ void focus_at(u8g2gl_screen& screen, uint8_t pos) {
     if (screen.focus_pos < input.ring_count) {
         const u8g2gl_focus_stop& old_stop = input.ring[screen.focus_pos];
         if (old_stop.index < desc.obj_count && desc.objs[old_stop.index] != nullptr) {
-            desc.objs[old_stop.index]->set_focused(false, old_stop.focus_style);
+            desc.objs[old_stop.index]->set_focused(false);
         }
     }
     screen.focus_pos = pos;
     if (pos < input.ring_count) {
         const u8g2gl_focus_stop& stop = input.ring[pos];
-        desc.objs[stop.index]->set_focused(true, stop.focus_style);
+        desc.objs[stop.index]->set_focused(true, stop.focus_style != nullptr);
     }
 }
 

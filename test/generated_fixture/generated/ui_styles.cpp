@@ -7,23 +7,54 @@
 #include "ui.hpp"
 
 // --- Styles ---
+// Every style here is a constant in flash. One that nothing uses is left out of
+// the firmware, with any font only it names.
 
-// note
-u8g2gl_style ui_style_note;
+// note: no element looks exactly like it, so only C++ that applies it links it
+constexpr u8g2gl_style ui_style_note = u8g2gl_style()
+    .with_align(U8G2GL_ALIGN_RIGHT);
 
-// loud
-u8g2gl_style ui_style_loud;
+// loud: no element looks exactly like it, so only C++ that applies it links it
+constexpr u8g2gl_style ui_style_loud = u8g2gl_style()
+    .with_font(ui_font_u8g2_font_5x7_mr)
+    .with_align(U8G2GL_ALIGN_CENTER)
+    .with_font_mode(U8G2GL_FONT_MODE_TRANSPARENT);
 
-// --- Style properties ---
-// Set through the setters, never a brace initialiser: the setters are what
-// record the property in set_mask, and without that a style merged over an
-// element would apply nothing (u8g2gl_style.h).
-
-void ui_styles_init() {
-    // note
-    ui_style_note.set_align(U8G2GL_ALIGN_RIGHT);
-    // loud
-    ui_style_loud.set_font(ui_font_u8g2_font_5x7_mr);
-    ui_style_loud.set_align(U8G2GL_ALIGN_CENTER);
-    ui_style_loud.set_font_mode(U8G2GL_FONT_MODE_TRANSPARENT);
-}
+// --- Elements' own combinations ---
+// An element's named styles, its style_ overrides and its own attributes, worked
+// out when the project was generated. Elements that look the same share one.
+constexpr u8g2gl_style ui_looks[] = {
+    // [0] bounds.track_readout, home.bar_clock
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_5x7_mr),
+    // [1] bounds.temp, gauges.ghost, home.bar_location
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr),
+    // [2] bounds.own_font
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr)
+        .with_align(U8G2GL_ALIGN_CENTER)
+        .with_font_mode(U8G2GL_FONT_MODE_TRANSPARENT),
+    // [3] bounds.override
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr)
+        .with_align(U8G2GL_ALIGN_RIGHT)
+        .with_font_mode(U8G2GL_FONT_MODE_TRANSPARENT),
+    // [4] bounds.caps
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_helvR08_tr),
+    // [5] bounds.bdf_4x6
+    u8g2gl_style()
+        .with_font(ui_font_font_4x6),
+    // [6] bounds.bdf_arrow
+    u8g2gl_style()
+        .with_font(ui_font_font_arrow_mini),
+    // [7] gauges.panel_note
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr)
+        .with_align(U8G2GL_ALIGN_RIGHT),
+    // [8] home.msg
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr)
+        .with_align(U8G2GL_ALIGN_CENTER),
+};

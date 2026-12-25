@@ -19,7 +19,7 @@
  *              empty `ui_editor_asset()` renamed out of the way by the
  *              preprocessor, so this unit can define the lookup the editor
  *              target used to generate: each fixture font and image name
- *              mapped to the `ui_font_*` or `ui_image_*` symbol the fixture's
+ *              mapped to the font array or `ui_image_*` symbol the fixture's
  *              generated `ui_fonts.cpp` and `ui_images.cpp` define. The names
  *              are the fixture's globals.xml declarations.
  *
@@ -34,12 +34,12 @@
 #include "ui_editor_registry.cpp"
 #undef ui_editor_asset
 
-// The fixture's font aliases and image arrays, as its ui.hpp declares them.
-extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
-extern const uint8_t* const ui_font_u8g2_font_5x7_mr;
-extern const uint8_t* const ui_font_u8g2_font_helvR08_tr;
-extern const uint8_t* const ui_font_font_4x6;
-extern const uint8_t* const ui_font_font_arrow_mini;
+// The fixture's font and image arrays, as its ui.hpp declares them.
+extern "C" const uint8_t u8g2_font_6x10_mr[];
+extern "C" const uint8_t u8g2_font_5x7_mr[];
+extern "C" const uint8_t u8g2_font_helvR08_tr[];
+extern const uint8_t ui_fontdata_font_4x6[];
+extern const uint8_t ui_fontdata_font_arrow_mini[];
 extern const uint8_t ui_image_icon_wifi[];
 extern const uint8_t ui_image_logo_mark[];
 
@@ -53,11 +53,11 @@ const void* ui_editor_asset(u8g2gl_editor_type_t type, const char* name) {
         return nullptr;
     }
     if (type == U8G2GL_EDITOR_FONT) {
-        if (std::strcmp(name, "u8g2_font_6x10_mr") == 0) { return ui_font_u8g2_font_6x10_mr; }
-        if (std::strcmp(name, "u8g2_font_5x7_mr") == 0) { return ui_font_u8g2_font_5x7_mr; }
-        if (std::strcmp(name, "u8g2_font_helvR08_tr") == 0) { return ui_font_u8g2_font_helvR08_tr; }
-        if (std::strcmp(name, "font_4x6") == 0) { return ui_font_font_4x6; }
-        if (std::strcmp(name, "font_arrow_mini") == 0) { return ui_font_font_arrow_mini; }
+        if (std::strcmp(name, "u8g2_font_6x10_mr") == 0) { return u8g2_font_6x10_mr; }
+        if (std::strcmp(name, "u8g2_font_5x7_mr") == 0) { return u8g2_font_5x7_mr; }
+        if (std::strcmp(name, "u8g2_font_helvR08_tr") == 0) { return u8g2_font_helvR08_tr; }
+        if (std::strcmp(name, "font_4x6") == 0) { return ui_fontdata_font_4x6; }
+        if (std::strcmp(name, "font_arrow_mini") == 0) { return ui_fontdata_font_arrow_mini; }
     }
     if (type == U8G2GL_EDITOR_IMAGE) {
         if (std::strcmp(name, "icon_wifi") == 0) { return ui_image_icon_wifi; }

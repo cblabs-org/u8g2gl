@@ -31,7 +31,9 @@ import {
 } from '../../src/core/generator/emit/index.js';
 import { drawFunctionOf } from '../../src/core/generator/emit/draw-args.js';
 import { EDITOR_ASSET_FUNCTION } from '../../src/core/generator/emit/editor-registry.js';
+import { stylePropertyOf } from '../../src/core/generator/emit/looks.js';
 import { INIT_STEPS } from '../../src/core/generator/emit/screen-model.js';
+import { STYLE_PROPERTIES } from '../../src/core/schema/globals.js';
 import { FLAG_COMPARISONS } from '../../src/core/schema/widget-node.js';
 import { cppValue } from '../../src/core/generator/emit/value.js';
 import { isDrawingElement, widestVariantOf, type ManifestRegistry } from '../../src/core/manifest/index.js';
@@ -108,8 +110,10 @@ describe('the editor registry unit (WO11, [UD-4])', () => {
     for (const tag of ['u8g2gl_label', 'gauge_dial']) {
       for (const prop of manifests.get(tag)!.api.props.filter((candidate) => candidate.type === 'enum')) {
         for (const value of (prop.values ?? '').split(',')) {
+          // A style property is written into the element's look, any other to the element.
+          const target = stylePropertyOf(prop) === undefined ? 'self->' : 'look.';
           expect(unit, `${tag}.${prop.name}=${value}`).toContain(
-            `if (u8g2gl_editor_is(value, "${value}")) { self->${prop.setter}(${cppValue(prop, value)}); return true; }`,
+            `if (u8g2gl_editor_is(value, "${value}")) { ${target}${prop.setter}(${cppValue(prop, value)}); return true; }`,
           );
         }
       }
@@ -296,17 +300,22 @@ describe('the scene description (WO11, ui_spec §4.1 step 6)', () => {
     }
   });
 
-  it('gives each object exactly the rectangle and setter calls its firmware unit makes', () => {
+  it('gives each object exactly the rectangle and setter calls its firmware unit makes, and a look where that has one', () => {
+    const styleNames: readonly string[] = STYLE_PROPERTIES.map((property) => property.attribute);
     for (const screen of screens) {
       const unit = readFileSync(join(fixtureDir, 'generated', `ui_screen_${screen.name}.cpp`), 'utf-8');
       for (const e of screen.elements.filter((candidate) => candidate.realisation === 'object')) {
         const rect = new RegExp(`^    ui_obj_${e.name}\\.set_coords\\((.*)\\);`, 'm').exec(unit);
         expect(rect, e.name).not.toBeNull();
         expect((e.rect as number[]).join(', '), e.name).toBe(rect![1]);
-        const setters = [...unit.matchAll(new RegExp(`^    ui_obj_${e.name}\\.set_(?!coords)`, 'gm'))];
-        // An inline style_* override is a setter call too, made in the styles step.
-        const calls = (e.properties as unknown[]).length + (e.style_overrides as unknown[]).length;
-        expect(calls, e.name).toBe(setters.length);
+        const setters = [...unit.matchAll(new RegExp(`^    ui_obj_${e.name}\\.set_(?!coords|look)`, 'gm'))];
+        const properties = e.properties as readonly { name: string }[];
+        expect(properties.filter(({ name }) => !styleNames.includes(name)).length, e.name).toBe(setters.length);
+        // Its styles, overrides and style properties are one pointer in firmware.
+        const styled =
+          (e.styles as unknown[]).length + (e.style_overrides as unknown[]).length > 0 ||
+          properties.some(({ name }) => styleNames.includes(name));
+        expect(unit.includes(`    ui_obj_${e.name}.set_look(`), e.name).toBe(styled);
       }
     }
     expect(element(byName('gauges'), 'ghost').properties).toEqual([

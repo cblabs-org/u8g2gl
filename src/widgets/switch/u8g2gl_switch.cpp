@@ -127,8 +127,9 @@ void u8g2gl_switch::render(U8G2& display) {
     // `invert`, or when the ring has focused it with no focus style; never
     // while disabled. Before runtime 0.28.1 the switch ignored both, so a
     // focused switch looked exactly like an unfocused one.
-    const bool inverted = draws_inverted();
-    const uint8_t color = static_cast<uint8_t>(style_.draw_color);
+    const u8g2gl_style style = get_resolved_style();
+    const bool inverted = draws_inverted(style);
+    const uint8_t color = static_cast<uint8_t>(style.draw_color);
     display.setDrawColor(color);
 
     // --- Step 3: Compute track corner radius ---
@@ -141,7 +142,7 @@ void u8g2gl_switch::render(U8G2& display) {
     // switch is held to w / 2, as before. Switch.DefaultCallArgumentsPinned
     // holds the arguments to the pre-helper values.
     const int16_t requested_r =
-        (style_.get_radius() > 0) ? style_.get_radius() : static_cast<int16_t>(h_ / 2);
+        (style.get_radius() > 0) ? style.get_radius() : static_cast<int16_t>(h_ / 2);
     const u8g2_uint_t r = u8g2gl_coord_corner_radius(requested_r, w_, h_);
 
     // --- Step 4: Draw switch track ---

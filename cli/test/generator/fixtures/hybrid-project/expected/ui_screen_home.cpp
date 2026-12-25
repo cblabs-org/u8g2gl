@@ -74,7 +74,7 @@ static const uint8_t ui_screen_home_parents[] = {
     12,  // ui_obj_pair_inner_value
 };
 
-// --- init: construct, apply styles, set properties, register bindings, view ready ---
+// --- init: construct, set looks, set properties, register bindings, view ready ---
 void ui_screen_home_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -90,55 +90,54 @@ void ui_screen_home_init() {
     ui_obj_pair.u8g2gl_attach_view(&ui_obj_pair_title, &ui_obj_pair_inner);
     ui_obj_pair_inner.u8g2gl_attach_view(&ui_obj_pair_inner_caption, &ui_obj_pair_inner_panel, &ui_obj_pair_inner_value);
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_left_caption.set_look(ui_looks[0]);
+    ui_obj_left_panel.set_look(ui_looks[1]);
+    ui_obj_left_value.set_look(ui_looks[0]);
+    ui_obj_right_caption.set_look(ui_looks[0]);
+    ui_obj_right_panel.set_look(ui_looks[1]);
+    ui_obj_right_value.set_look(ui_looks[0]);
+    ui_obj_pair_title.set_look(ui_looks[0]);
+    ui_obj_pair_inner_caption.set_look(ui_looks[0]);
+    ui_obj_pair_inner_panel.set_look(ui_looks[1]);
+    ui_obj_pair_inner_value.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_left.set_coords(0, 0, 60, 26);
 
     ui_obj_left_caption.set_coords(0, 0, 60, 10);
-    ui_obj_left_caption.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_left_caption.set_text("Meter");
 
     ui_obj_left_panel.set_coords(0, 10, 60, 14);
-    ui_obj_left_panel.set_border(true);
 
     ui_obj_left_value.set_coords(2, 12, 40, 10);
-    ui_obj_left_value.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_left_value.set_text("0");
 
     ui_obj_right.set_coords(64, 0, 60, 26);
     ui_obj_right.set_limit(50);
 
     ui_obj_right_caption.set_coords(64, 0, 60, 10);
-    ui_obj_right_caption.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_right_caption.set_text("Meter");
 
     ui_obj_right_panel.set_coords(64, 10, 60, 14);
-    ui_obj_right_panel.set_border(true);
 
     ui_obj_right_value.set_coords(66, 12, 40, 10);
-    ui_obj_right_value.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_right_value.set_text("0");
 
     ui_obj_pair.set_coords(0, 28, 60, 36);
 
     ui_obj_pair_title.set_coords(0, 28, 60, 10);
-    ui_obj_pair_title.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_pair_title.set_text("Pair");
 
     ui_obj_pair_inner.set_coords(0, 38, 60, 26);
     ui_obj_pair_inner.set_limit(75);
 
     ui_obj_pair_inner_caption.set_coords(0, 38, 60, 10);
-    ui_obj_pair_inner_caption.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_pair_inner_caption.set_text("Meter");
 
     ui_obj_pair_inner_panel.set_coords(0, 48, 60, 14);
-    ui_obj_pair_inner_panel.set_border(true);
 
     ui_obj_pair_inner_value.set_coords(2, 50, 40, 10);
-    ui_obj_pair_inner_value.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_pair_inner_value.set_text("0");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

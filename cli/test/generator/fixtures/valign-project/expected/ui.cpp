@@ -23,13 +23,10 @@ void ui_init() {
     // setting the values first is what makes the first frame correct.
     ui_subjects_init();
 
-    // --- Step 3: Styles, before any object applies one ---
-    ui_styles_init();
-
-    // --- Step 4: Every screen, in document order ---
+    // --- Step 3: Every screen, in document order ---
     ui_screen_valign_init();
 
-    // --- Step 5: One frame-dirty observer per subject a draw call reads ---
+    // --- Step 4: One frame-dirty observer per subject a draw call reads ---
     // A draw call reads its subject at draw time and has no object observing
     // it, so without this nothing would schedule a frame when the value
     // changes. One per subject, not per binding or per screen: the observer

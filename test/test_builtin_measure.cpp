@@ -37,6 +37,7 @@
 #include "core/u8g2gl_core.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
 #include "core/u8g2gl_tree.h"
+#include "styled.h"
 
 namespace {
 
@@ -207,7 +208,7 @@ int clock_top(U8G2& display, int y, int h) {
 
 // a_clock
 // An HH:MM clock in kClockFont at (x, y), w × h, aligned `align`, at hh:mm.
-void a_clock(u8g2gl_clock& clock, int16_t x, int16_t y, int16_t w, int16_t h, u8g2gl_align_t align, uint32_t hh,
+void a_clock(styled<u8g2gl_clock>& clock, int16_t x, int16_t y, int16_t w, int16_t h, u8g2gl_align_t align, uint32_t hh,
              uint32_t mm) {
     clock.set_coords(x, y, w, h);
     clock.set_font(kClockFont);
@@ -239,7 +240,7 @@ TEST(BuiltinMeasurePixels, ACentredButtonCentresItsLitSpan) {
             if (ink_span(real, kTextFont, text).end > w) {
                 continue;
             }
-            u8g2gl_button button;
+            styled<u8g2gl_button> button;
             button.set_coords(10, 4, w, 16);
             button.set_border_width(0);
             button.set_font(kTextFont);
@@ -261,7 +262,7 @@ TEST(BuiltinMeasurePixels, ARightAlignedButtonTextEndsOnTheLastColumnInsideBorde
     constexpr int kPadding = 3;
     for (const char* text : {"1", "1 min", "min"}) {
         real_display real;
-        u8g2gl_button button;
+        styled<u8g2gl_button> button;
         button.set_coords(kX, kY, kW, kH);
         button.set_border_width(kBorder);
         button.set_padding(kPadding);
@@ -283,7 +284,7 @@ TEST(BuiltinMeasurePixels, ARightAlignedButtonTextEndsOnTheLastColumnInsideBorde
 TEST(BuiltinMeasurePixels, AProgressPercentageCentresItsLitSpan) {
     for (int16_t w : {int16_t{15}, int16_t{30}, int16_t{31}}) {
         real_display real;
-        u8g2gl_progress_bar bar;
+        styled<u8g2gl_progress_bar> bar;
         bar.set_coords(10, 4, w, 14);
         bar.set_frame(false);
         bar.set_animate_duration_ms(0);
@@ -305,7 +306,7 @@ TEST(BuiltinMeasurePixels, ARightAlignedClockEndsOnItsBoxsLastColumn) {
     for (u8g2gl_clock_format_t format : {U8G2GL_CLOCK_HH_MM, U8G2GL_CLOCK_HH_MM_SS}) {
         for (uint32_t hh : {0u, 10u}) {
             real_display real;
-            u8g2gl_clock clock;
+            styled<u8g2gl_clock> clock;
             a_clock(clock, kX, 4, kW, 20, U8G2GL_ALIGN_RIGHT, hh, 0);
             clock.set_format(format);
             const frame_t f = render_alone(real, clock);
@@ -325,7 +326,7 @@ TEST(BuiltinMeasurePixels, ACentredClockCentresItsLitSpan) {
     const int footprint = 2 * clock_text_width(display, kClockFont, "00") + clock_text_width(display, kClockFont, ":") + 2;
     for (int16_t w : {int16_t{80}, int16_t{81}, static_cast<int16_t>(footprint - 1)}) {
         real_display real;
-        u8g2gl_clock clock;
+        styled<u8g2gl_clock> clock;
         a_clock(clock, 10, 4, w, 20, U8G2GL_ALIGN_CENTER, 0, 0);
         const frame_t f = render_alone(real, clock);
         expect_centred(f, 10, 10 + w, 0, kDisplayHeight, "00:00");
@@ -345,7 +346,7 @@ TEST(BuiltinMeasurePixels, TheClocksDigitColumnsDoNotMoveBetweenTimes) {
         const int top = clock_top(real.display(), kY, kH);
 
         // --- Where the group starts: 00:00's first lit column, less "00"'s bearing ---
-        u8g2gl_clock zero;
+        styled<u8g2gl_clock> zero;
         a_clock(zero, kX, kY, kW, kH, align, 0, 0);
         const frame_t zero_frame = render_alone(real, zero);
         const int start = first_lit_column(zero_frame, 0, kDisplayWidth, 0, kDisplayHeight) -
@@ -367,7 +368,7 @@ TEST(BuiltinMeasurePixels, TheClocksDigitColumnsDoNotMoveBetweenTimes) {
             const char* minutes;
         } times[] = {{10, 0, "10", "00"}, {11, 11, "11", "11"}};
         for (const auto& t : times) {
-            u8g2gl_clock clock;
+            styled<u8g2gl_clock> clock;
             a_clock(clock, kX, kY, kW, kH, align, t.hh, t.mm);
             EXPECT_EQ(render_alone(real, clock), clock_reference(real, start, top, t.hours, t.minutes))
                 << "align " << static_cast<int>(align) << ", " << t.hours << ":" << t.minutes;

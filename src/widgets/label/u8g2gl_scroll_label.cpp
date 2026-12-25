@@ -55,8 +55,8 @@
 
 // What design_spec §18 states, held on the targets it is about: every supported
 // one has 4-byte pointers.
-static_assert(sizeof(void*) != 4 || sizeof(u8g2gl_scroll_label) == 68,
-              "a u8g2gl_scroll_label is no longer 68 bytes on a 32-bit target (design_spec §18)");
+static_assert(sizeof(void*) != 4 || sizeof(u8g2gl_scroll_label) == 52,
+              "a u8g2gl_scroll_label is no longer 52 bytes on a 32-bit target (design_spec §18)");
 
 // u8g2gl_scroll_label::set_long_mode
 // Both kinds of mode, through the one guarded change the base makes.
@@ -169,12 +169,13 @@ bool u8g2gl_scroll_label::measure(U8G2& display, const char* text) {
 // A marquee's own path, or the base's for clip and dots.
 //   display — U8G2 display driver instance
 //   text    — the text to draw, already resolved by render()
-//   draw_y  — the glyph box's top y, placed by render() per style_.valign
-void u8g2gl_scroll_label::draw_text(U8G2& display, const char* text, int16_t draw_y) {
+//   draw_y  — the glyph box's top y, placed by render() per the style's valign
+//   style   — the resolved style render() draws with
+void u8g2gl_scroll_label::draw_text(U8G2& display, const char* text, int16_t draw_y, const u8g2gl_style& style) {
     if (is_scrolling_mode()) {
-        render_scroll(display, text, draw_y);
+        render_scroll(display, text, draw_y, style);
     } else {
-        u8g2gl_label::draw_text(display, text, draw_y);
+        u8g2gl_label::draw_text(display, text, draw_y, style);
     }
 }
 
@@ -389,8 +390,9 @@ uint32_t u8g2gl_scroll_label::tick(uint32_t now_ms) {
 // drawn still, centred unless told otherwise.
 //   display — U8G2 display driver instance
 //   text    — the text to draw, already resolved by render()
-//   draw_y  — the glyph box's top y, placed by render() per style_.valign
-void u8g2gl_scroll_label::render_scroll(U8G2& display, const char* text, int16_t draw_y) {
+//   draw_y  — the glyph box's top y, placed by render() per the style's valign
+//   style   — the resolved style render() draws with
+void u8g2gl_scroll_label::render_scroll(U8G2& display, const char* text, int16_t draw_y, const u8g2gl_style& style) {
     if (needs_scroll_) {
         // Marquee scrolling: draw with the scroll offset and set no clip. The
         // framework's clip (§11.3) — this label's bounds intersected with every
@@ -412,10 +414,10 @@ void u8g2gl_scroll_label::render_scroll(U8G2& display, const char* text, int16_t
     // difference, for the look of a message board.
     // Centred, it is the lit span that is centred (centred_x()).
     int16_t draw_x = x_;
-    if (style_.align == U8G2GL_ALIGN_RIGHT) {
+    if (style.align == U8G2GL_ALIGN_RIGHT) {
         draw_x = static_cast<int16_t>(x_ + (w_ - message_width_));
-    } else if (style_.align == U8G2GL_ALIGN_CENTER ||
-               !(style_.has(U8G2GL_STYLE_ALIGN) && style_.align == U8G2GL_ALIGN_LEFT)) {
+    } else if (style.align == U8G2GL_ALIGN_CENTER ||
+               !(style.has(U8G2GL_STYLE_ALIGN) && style.align == U8G2GL_ALIGN_LEFT)) {
         draw_x = centred_x(message_width_, u8g2gl_text_left_bearing(display, text));
     }
     display.drawUTF8(u8g2gl_coord_pos(draw_x), u8g2gl_coord_pos(draw_y), text);
@@ -455,8 +457,9 @@ void u8g2gl_scroll_label::render_animation_update(U8G2& display, uint32_t now_ms
         bool overflow_changed = false;
         {
             const u8g2gl_state_saver saver(display);
-            if (style_.font != nullptr) {
-                display.setFont(style_.font);
+            const uint8_t* font = get_resolved_style().font;
+            if (font != nullptr) {
+                display.setFont(font);
             }
             overflow_changed = measure(display, text);
         }

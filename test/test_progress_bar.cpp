@@ -23,6 +23,7 @@
 #include "core/u8g2gl_obj.h"
 #include "core/u8g2gl_types.h"
 #include "U8g2lib.h"
+#include "styled.h"
 #include <iostream>
 #include <string>
 
@@ -231,7 +232,7 @@ TEST(ProgressBar, RenderStipple) {
 }
 
 TEST(ProgressBar, RenderPercentText) {
-    u8g2gl_progress_bar bar;
+    styled<u8g2gl_progress_bar> bar;
     bar.set_coords(0, 0, 102, 12);
     bar.set_font(s_mock_font);
     bar.set_value(45);
@@ -445,7 +446,7 @@ TEST(ProgressBarFrame, UnframedPercentTextIsCentredInTheBox) {
     U8G2 framed_display;
     U8G2 unframed_display;
     for (bool frame : {true, false}) {
-        u8g2gl_progress_bar bar;
+        styled<u8g2gl_progress_bar> bar;
         bar.set_coords(0, 0, 102, 12);
         bar.set_font(s_mock_font);
         bar.set_value(45);

@@ -46,13 +46,14 @@
  *     - attach_rows(), attach_buffer(), on_view_ready()
  *
  *     Style and focus:
- *     - apply_style():         Merge a named style beneath the object's own properties
+ *     - set_look(), apply_style(), clear_style()
+ *     - lay_style(), restyled(): What those share
  *     - set_focused(), is_focused()
  *     - draws_inverted():      Whether render() draws the inverted look now
  *     - begin_inverted_box():  Fill the box for the inverted look; the content colour
- *     - get_resolved_style()
- *     - set_font(), set_draw_color(), set_invert(), set_padding(), set_border(),
- *       set_radius(), set_align(), set_valign(), set_font_mode(), set_bitmap_mode()
+ *     - get_resolved_style():  The look as it is, or combine_styles()
+ *     - combine_styles():      The look, then the applied style, then the focus style
+ *     - on_font_changed():     Default no-op hook
  *
  *     Input and child events:
  *     - on_press_input(), on_child_event():  Defaults that handle nothing
@@ -80,7 +81,9 @@
  *
  * File scope:
  * - s_pool, s_pool_count, s_per_obj_max: The binding pool and its caps
- * - u8g2gl_style_fields_equal():       apply_style()'s change guard
+ * - default_look:                      What an element with no look draws with
+ * - s_combine_styles_:                 combine_styles(), once a style is applied or focused
+ * - u8g2gl_focus_style_of():           A focused object's focus style, from the active ring
  * - u8g2gl_pool_in_use():              Whether any slot holds a binding
  * - u8g2gl_evaluate_binding():         Apply one flag binding
  * - u8g2gl_on_binding_flag_change():   The flag bindings' observer callback
@@ -99,6 +102,7 @@
 #include "core/u8g2gl_core.h"
 #include "core/u8g2gl_format_private.h"
 #include "core/u8g2gl_private.h"
+#include "input/u8g2gl_input.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -343,82 +347,175 @@ void u8g2gl_obj::render_animation_update(U8G2& /*display*/, uint32_t /*now_ms*/)
 
 // --- Style (§10, §13.7) ---
 
-// u8g2gl_style_fields_equal
-// Field-by-field equality over the properties that actually affect rendering,
-// used only by apply_style()'s change guard below. Not memcmp: u8g2gl_style is
-// laid out for packing (WO6 Finding C), which leaves compiler-inserted padding
-// bytes between members whose contents are unspecified, so comparing the raw
-// bytes of two independently-constructed instances is not reliable even when
-// every named field matches.
-//   a, b — styles to compare
-static bool u8g2gl_style_fields_equal(const u8g2gl_style& a, const u8g2gl_style& b) {
-    return a.font == b.font &&
-           a.padding == b.padding &&
-           a.get_radius() == b.get_radius() &&
-           a.set_mask == b.set_mask &&
-           a.draw_color == b.draw_color &&
-           a.align == b.align &&
-           a.valign == b.valign &&
-           a.font_mode == b.font_mode &&
-           a.bitmap_mode == b.bitmap_mode &&
-           a.invert == b.invert &&
-           a.border == b.border;
+// What an element with no look draws with: every property at its default.
+static constexpr u8g2gl_style default_look;
+
+// combine_styles(), once anything can need it. Null until the first applied
+// style or styled focus. Volatile, because a compiler that sees only one
+// function is ever stored here may call it by name instead: Clang does, and
+// then every program links it.
+volatile u8g2gl_obj::combine_styles_fn u8g2gl_obj::s_combine_styles_ = nullptr;
+
+// u8g2gl_obj::on_font_changed
+// Default: nothing measured, so nothing to discard.
+void u8g2gl_obj::on_font_changed() {}
+
+// u8g2gl_obj::restyled
+// The end of every style change. A measurement is discarded when the font is
+// now another, or when that cannot be told; a style that only inverts or
+// frames keeps it, so it does not send a marquee back to its start.
+//   old_font — the resolved font before the change
+//   unsure   — a style may have been changed in place, so old_font proves nothing
+void u8g2gl_obj::restyled(const uint8_t* old_font, bool unsure) {
+    if (unsure || get_resolved_style().font != old_font) {
+        on_font_changed();
+    }
+    mark_dirty();
 }
 
-// u8g2gl_obj::apply_style
-// Merges a named style's explicitly-set properties over the resolved style,
-// except the properties this object set itself (§10), and remembers the style
-// as the base a lost focus rebuilds from. Guarded on the merge actually
-// changing anything — the change-guard pattern of the geometry and flag
-// mutators and the setters below (§11.2). Without the guard, generated
-// code re-running init() or rebinding to an unchanged named style would dirty
-// the frame every time.
-//   style — style to merge in; only its explicitly-set properties apply
+// u8g2gl_obj::set_look
+// Always treated as a new font: it runs once per element at init, when nothing
+// has been measured, and the editor's looks are changed in place.
+//   look — the element's complete style, which must outlive it
+void u8g2gl_obj::set_look(const u8g2gl_style& look) {
+    look_ = &look;
+    restyled(nullptr, true);
+}
+
 void u8g2gl_obj::apply_style(const u8g2gl_style& style) {
-    base_style_ = &style;
-    u8g2gl_style before = style_;
-    style_.merge_from(style, own_style_mask_);
-    if (!u8g2gl_style_fields_equal(before, style_)) {
-        mark_dirty();
+    lay_style(style, false);
+}
+
+void u8g2gl_obj::apply_style(u8g2gl_style& style) {
+    lay_style(style, true);
+}
+
+// u8g2gl_obj::lay_style
+// Replaces the applied style. Applying the const style already there is not a
+// change, so code that applies one every loop never repaints a still screen.
+//   style    — the style to lay over the look
+//   variable — the program may change it in place, so the same pointer may
+//              hold new values
+void u8g2gl_obj::lay_style(const u8g2gl_style& style, bool variable) {
+    // --- Step 1: The same style again, which only a variable one can make new ---
+    // A style once applied as a variable stays one, however it is passed the
+    // next time: a const reference to it can still show changed values.
+    const bool was_variable = has_flag(U8G2GL_FLAG_STYLE_VARIABLE);
+    if (applied_ == &style) {
+        variable = variable || was_variable;
+        if (!variable) {
+            return;
+        }
     }
+
+    // --- Step 2: Replace it ---
+    s_combine_styles_ = combine_styles;
+    const uint8_t* old_font = get_resolved_style().font;
+    applied_ = &style;
+    if (variable) {
+        set_flag(U8G2GL_FLAG_STYLE_VARIABLE);
+    } else {
+        clear_flag(U8G2GL_FLAG_STYLE_VARIABLE);
+    }
+
+    // --- Step 3: Measure again if the font is new ---
+    // The style being replaced counts too: changed in place since the last
+    // measurement, the font it shows now is not the one that was measured.
+    restyled(old_font, was_variable || variable);
+}
+
+// u8g2gl_obj::clear_style
+// Back to the look.
+void u8g2gl_obj::clear_style() {
+    if (applied_ == nullptr) {
+        return;
+    }
+    const bool was_variable = has_flag(U8G2GL_FLAG_STYLE_VARIABLE);
+    const uint8_t* old_font = get_resolved_style().font;
+    applied_ = nullptr;
+    clear_flag(U8G2GL_FLAG_STYLE_VARIABLE);
+    restyled(old_font, was_variable);
+}
+
+// u8g2gl_obj::get_resolved_style
+// An element with neither an applied nor a focus style is drawn by its look
+// alone. The pointer is installed before either can exist, so it is never null
+// when it is needed.
+u8g2gl_style u8g2gl_obj::get_resolved_style() const {
+    if (applied_ != nullptr || has_flag(U8G2GL_FLAG_FOCUS_STYLED)) {
+        return s_combine_styles_(*this);
+    }
+    return look_ != nullptr ? *look_ : default_look;
+}
+
+// u8g2gl_focus_style_of
+// The focus style of the ring entry holding focus on the active screen, when
+// that entry is this object's, or nullptr. Looked up rather than stored:
+// exactly one object has focus, so a pointer in every object would be paid for
+// by all the others. A screen being left has its focus taken away while it is
+// still the active one, and gets it back only once active again, so the ring
+// read here is always the one the flag was set from.
+//   obj — a focused object
+static const u8g2gl_style* u8g2gl_focus_style_of(const u8g2gl_obj& obj) {
+    const u8g2gl_screen* screen = u8g2gl_get_active_screen();
+    if (screen == nullptr || screen->desc->input == nullptr) {
+        return nullptr;
+    }
+    const u8g2gl_screen_desc& desc = *screen->desc;
+    if (screen->focus_pos >= desc.input->ring_count) {
+        return nullptr;
+    }
+    const u8g2gl_focus_stop& stop = desc.input->ring[screen->focus_pos];
+    if (stop.index >= desc.obj_count || desc.objs[stop.index] != &obj) {
+        return nullptr;
+    }
+    return stop.focus_style;
+}
+
+// u8g2gl_obj::combine_styles
+// The look, with each style over it in turn. Each sets only what it says, so
+// the last to set a property wins: focus, then applied, then the look.
+//   obj — the object whose styles are combined
+u8g2gl_style u8g2gl_obj::combine_styles(const u8g2gl_obj& obj) {
+    u8g2gl_style style = obj.look_ != nullptr ? *obj.look_ : default_look;
+    if (obj.applied_ != nullptr) {
+        style.merge_from(*obj.applied_);
+    }
+    if (obj.has_flag(U8G2GL_FLAG_FOCUS_STYLED)) {
+        const u8g2gl_style* focus_style = u8g2gl_focus_style_of(obj);
+        if (focus_style != nullptr) {
+            style.merge_from(*focus_style);
+        }
+    }
+    return style;
 }
 
 // u8g2gl_obj::set_focused
-// Takes or loses focus for the focus ring. The flag changes either way; the
-// resolved style changes only when there is a focus style, so an element with
-// none keeps its style untouched. U8G2GL_FLAG_FOCUS_STYLED records whether
-// there was one, which decides whether focus alone inverts (draws_inverted()).
-// The mark is unconditional because the flag alone changes what is drawn. FOCUS_GAINED or FOCUS_LOST is offered to
-// the ancestors last, once the object's look is settled, and only when the
-// flag actually changed: the ring never re-focuses the member it is on, and a
-// repeated call is not a transition.
-//   focused     — true to take focus, false to lose it
-//   focus_style — the ring member's focus style, or nullptr
-void u8g2gl_obj::set_focused(bool focused, const u8g2gl_style* focus_style) {
+// Takes or loses focus for the focus ring. Only the flags change; what they
+// mean for the style is worked out when it is read. The mark is unconditional
+// because the flag alone changes what is drawn. FOCUS_GAINED or FOCUS_LOST is
+// offered to the ancestors last, when the element looks as it now will, and
+// only when the flag actually changed: the ring never re-focuses the member it
+// is on, and a screen being left offers the loss once.
+//   focused — true to take focus, false to lose it
+//   styled  — the ring entry has a focus style
+void u8g2gl_obj::set_focused(bool focused, bool styled) {
     const bool was_focused = is_focused();
+    if (focused && styled) {
+        s_combine_styles_ = combine_styles;
+    }
+    const uint8_t* old_font = get_resolved_style().font;
     if (focused) {
         set_flag(U8G2GL_FLAG_FOCUSED);
-        if (focus_style != nullptr) {
-            set_flag(U8G2GL_FLAG_FOCUS_STYLED);
-            style_.merge_from(*focus_style, own_style_mask_);
-        } else {
-            clear_flag(U8G2GL_FLAG_FOCUS_STYLED);
-        }
     } else {
         clear_flag(U8G2GL_FLAG_FOCUSED);
-        clear_flag(U8G2GL_FLAG_FOCUS_STYLED);
-        // Rebuild rather than subtract: the focus style may have overwritten
-        // a base-style value, which only the base style still holds. Own
-        // properties are kept as they stand, so a setter called while focused
-        // survives too.
-        if (focus_style != nullptr) {
-            style_.clear_except(own_style_mask_);
-            if (base_style_ != nullptr) {
-                style_.merge_from(*base_style_, own_style_mask_);
-            }
-        }
     }
-    mark_dirty();
+    if (focused && styled) {
+        set_flag(U8G2GL_FLAG_FOCUS_STYLED);
+    } else {
+        clear_flag(U8G2GL_FLAG_FOCUS_STYLED);
+    }
+    restyled(old_font, has_flag(U8G2GL_FLAG_STYLE_VARIABLE));
     if (focused != was_focused) {
         offer_child_event(focused ? U8G2GL_TRIGGER_FOCUS_GAINED : U8G2GL_TRIGGER_FOCUS_LOST);
     }
@@ -431,15 +528,16 @@ bool u8g2gl_obj::is_focused() const {
 // u8g2gl_obj::draws_inverted
 // The focus look (§12.2), one rule for every built-in. Never while disabled,
 // so one disabled while focused drops the highlight. Otherwise inverted when
-// the resolved style sets `invert` (its own, or merged in from a focus style),
+// the resolved style sets `invert` (its look, an applied style or a focus style),
 // or when it is focused and its ring entry has no focus style: focus inverts
 // by default, and a focus style that does not set `invert` (a frame, a bold
 // face) is the cue on its own, with no inversion forced on top.
-bool u8g2gl_obj::draws_inverted() const {
+//   style — the element's resolved style
+bool u8g2gl_obj::draws_inverted(const u8g2gl_style& style) const {
     if (has_flag(U8G2GL_FLAG_DISABLED)) {
         return false;
     }
-    if (style_.invert) {
+    if (style.invert) {
         return true;
     }
     return has_flag(U8G2GL_FLAG_FOCUSED) && !has_flag(U8G2GL_FLAG_FOCUS_STYLED);
@@ -454,13 +552,14 @@ bool u8g2gl_obj::draws_inverted() const {
 // an xor pass over the finished drawing, which would also flip whatever lies
 // beneath the element and the corners outside a rounded box.
 //   display — the U8G2 instance render() was given
-uint8_t u8g2gl_obj::begin_inverted_box(U8G2& display) const {
-    const uint8_t color = static_cast<uint8_t>(style_.draw_color);
-    if (!draws_inverted()) {
+//   style   — the element's resolved style
+uint8_t u8g2gl_obj::begin_inverted_box(U8G2& display, const u8g2gl_style& style) const {
+    const uint8_t color = static_cast<uint8_t>(style.draw_color);
+    if (!draws_inverted(style)) {
         return color;
     }
     display.setDrawColor(color);
-    u8g2gl_draw_styled_box(display, x_, y_, w_, h_, true, style_.get_radius());
+    u8g2gl_draw_styled_box(display, x_, y_, w_, h_, true, style, style.get_radius());
     return 0;
 }
 
@@ -516,125 +615,6 @@ bool u8g2gl_obj::offer_child_event(u8g2gl_trigger_t event) {
         parent = parents != nullptr ? parents[parent] : ancestor->get_parent_index();
     }
     return true;
-}
-
-const u8g2gl_style& u8g2gl_obj::get_resolved_style() const {
-    return style_;
-}
-
-// The style setters below delegate to the embedded u8g2gl_style, each guarded
-// on the call actually changing something before marking the frame dirty —
-// the same change-guard pattern WO1 established for geometry and flags.
-// Without the guard, a setter re-applied every tick (an animation, or a
-// binding observer re-notifying with an unchanged value) would dirty the
-// frame on every call and defeat §11.2's gate; a real change is still marked
-// immediately, so no repaint is lost.
-//
-// Each records its property in own_style_mask_ first, before the guard: a
-// value equal to what a named style already set is still the element's own
-// statement, and a focus style applied later must not overwrite it (§10).
-//
-// The guard checks style_.has(PROP) as well as the value: a property's value
-// can equal the struct's default (e.g. align defaulting to LEFT) without ever
-// having been explicitly set, and u8g2gl_button and the label's scroll render
-// path both branch on has(U8G2GL_STYLE_ALIGN) to tell "explicitly LEFT" apart
-// from "never specified" (Button.RenderAlignmentOverride caught a
-// value-only guard skipping the mask update entirely). Comparing the value
-// alone would therefore have been a second, self-inflicted correctness bug
-// while fixing the first one.
-//
-// This was a live defect, not a latent one: before PR-3R WO2 these called the
-// style setter and returned, so changing a font, colour, padding or alignment
-// at runtime produced no repaint on a static screen (surfaced by the Chief
-// Architect after WO1 — see PROJECT.md).
-void u8g2gl_obj::set_font(const uint8_t* font) {
-    own_style_mask_ |= U8G2GL_STYLE_FONT;
-    if (style_.has(U8G2GL_STYLE_FONT) && font == style_.font) {
-        return;
-    }
-    style_.set_font(font);
-    mark_dirty();
-}
-
-void u8g2gl_obj::set_draw_color(u8g2gl_color_t c) {
-    own_style_mask_ |= U8G2GL_STYLE_DRAW_COLOR;
-    if (style_.has(U8G2GL_STYLE_DRAW_COLOR) && c == style_.draw_color) {
-        return;
-    }
-    style_.set_draw_color(c);
-    mark_dirty();
-}
-
-void u8g2gl_obj::set_invert(bool v) {
-    own_style_mask_ |= U8G2GL_STYLE_INVERT;
-    if (style_.has(U8G2GL_STYLE_INVERT) && v == style_.invert) {
-        return;
-    }
-    style_.set_invert(v);
-    mark_dirty();
-}
-
-void u8g2gl_obj::set_padding(int16_t p) {
-    own_style_mask_ |= U8G2GL_STYLE_PADDING;
-    if (style_.has(U8G2GL_STYLE_PADDING) && p == style_.padding) {
-        return;
-    }
-    style_.set_padding(p);
-    mark_dirty();
-}
-
-void u8g2gl_obj::set_border(bool b) {
-    own_style_mask_ |= U8G2GL_STYLE_BORDER;
-    if (style_.has(U8G2GL_STYLE_BORDER) && b == style_.border) {
-        return;
-    }
-    style_.set_border(b);
-    mark_dirty();
-}
-
-void u8g2gl_obj::set_radius(int16_t r) {
-    own_style_mask_ |= U8G2GL_STYLE_RADIUS;
-    if (style_.has(U8G2GL_STYLE_RADIUS) && r == style_.get_radius()) {
-        return;
-    }
-    style_.set_radius(r);
-    mark_dirty();
-}
-
-void u8g2gl_obj::set_align(u8g2gl_align_t a) {
-    own_style_mask_ |= U8G2GL_STYLE_ALIGN;
-    if (style_.has(U8G2GL_STYLE_ALIGN) && a == style_.align) {
-        return;
-    }
-    style_.set_align(a);
-    mark_dirty();
-}
-
-void u8g2gl_obj::set_valign(u8g2gl_valign_t v) {
-    own_style_mask_ |= U8G2GL_STYLE_VALIGN;
-    if (style_.has(U8G2GL_STYLE_VALIGN) && v == style_.valign) {
-        return;
-    }
-    style_.set_valign(v);
-    mark_dirty();
-}
-
-void u8g2gl_obj::set_font_mode(u8g2gl_font_mode_t m) {
-    own_style_mask_ |= U8G2GL_STYLE_FONT_MODE;
-    if (style_.has(U8G2GL_STYLE_FONT_MODE) && m == style_.font_mode) {
-        return;
-    }
-    style_.set_font_mode(m);
-    mark_dirty();
-}
-
-void u8g2gl_obj::set_bitmap_mode(u8g2gl_bitmap_mode_t m) {
-    own_style_mask_ |= U8G2GL_STYLE_BITMAP_MODE;
-    if (style_.has(U8G2GL_STYLE_BITMAP_MODE) && m == style_.bitmap_mode) {
-        return;
-    }
-    style_.set_bitmap_mode(m);
-    mark_dirty();
 }
 
 // ---------------------------------------------------------------------------

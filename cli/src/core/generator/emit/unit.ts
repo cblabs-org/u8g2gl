@@ -41,6 +41,7 @@ import type { CompiledFont } from '../../fonts/index.js';
 import type { XbmImage } from '../../images/index.js';
 import type { OrientedDisplay } from '../../resolver/index.js';
 import { compareCodeUnits } from '../../order.js';
+import type { ProjectLooks } from './looks.js';
 
 /** One emitted file. */
 export interface EmittedUnit {
@@ -117,6 +118,11 @@ export interface ProjectEmitInput {
    * emitted without it declares none.
    */
   readonly realised?: readonly RealisedScreen[];
+  /**
+   * Every element's look and the table that holds them (§10), for `ui.hpp` and
+   * the styles unit. Optional because only the firmware file set emits those.
+   */
+  readonly looks?: ProjectLooks;
   /** This file's header stamp, already rendered (`header.ts`). */
   readonly stamp: string;
   /**

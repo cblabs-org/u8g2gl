@@ -267,12 +267,13 @@ void u8g2gl_clock::report_time() {
 //   display — U8G2 display driver instance
 void u8g2gl_clock::render(U8G2& display) {
     // --- Step 1: Apply primary font and styling ---
-    if (style_.font != nullptr) {
-        display.setFont(style_.font);
+    const u8g2gl_style style = get_resolved_style();
+    if (style.font != nullptr) {
+        display.setFont(style.font);
     }
     // Inverted, the box is filled and the digits clear it (begin_inverted_box()).
-    display.setDrawColor(begin_inverted_box(display));
-    display.setFontMode(static_cast<uint8_t>(style_.font_mode));
+    display.setDrawColor(begin_inverted_box(display, style));
+    display.setFontMode(static_cast<uint8_t>(style.font_mode));
 
     // --- Step 2: Decompose epoch seconds using integer arithmetic ---
     // Format two-digit strings into stack buffers (no heap allocation). An
@@ -321,8 +322,8 @@ void u8g2gl_clock::render(U8G2& display) {
         max_sec_colon_w = static_cast<int>(display.getUTF8Width(":"));
         last_column_w = max_sec_w;
         last_drawn_w = u8g2gl_text_drawn_width(display, "00");
-        if (secondary_font_ != nullptr && style_.font != nullptr) {
-            display.setFont(style_.font); // Restore primary font for hours/minutes
+        if (secondary_font_ != nullptr && style.font != nullptr) {
+            display.setFont(style.font); // Restore primary font for hours/minutes
         }
     }
 
@@ -341,9 +342,9 @@ void u8g2gl_clock::render(U8G2& display) {
     // right-aligned, the ink ended short of the box's last column.
     const int group_drawn_w = actual_w - last_column_w + last_drawn_w;
     int16_t start_x = x_;
-    if (style_.align == U8G2GL_ALIGN_CENTER) {
+    if (style.align == U8G2GL_ALIGN_CENTER) {
         start_x = static_cast<int16_t>(x_ + u8g2gl_text_centred_offset(w_, group_drawn_w, first_bearing));
-    } else if (style_.align == U8G2GL_ALIGN_RIGHT) {
+    } else if (style.align == U8G2GL_ALIGN_RIGHT) {
         start_x = static_cast<int16_t>(x_ + (w_ - group_drawn_w));
     }
 
@@ -366,8 +367,8 @@ void u8g2gl_clock::render(U8G2& display) {
         display.setFont(secondary_font_);
         int sec_ascent = static_cast<int>(display.getAscent());
         sec_draw_y = static_cast<int16_t>(draw_y + (main_ascent - sec_ascent));
-        if (style_.font != nullptr) {
-            display.setFont(style_.font);
+        if (style.font != nullptr) {
+            display.setFont(style.font);
         }
     }
 

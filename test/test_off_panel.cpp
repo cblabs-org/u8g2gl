@@ -38,6 +38,7 @@
 #include "core/u8g2gl_core.h"
 #include "draw/u8g2gl_draw.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
+#include "styled.h"
 
 namespace {
 
@@ -140,7 +141,7 @@ TEST(OffPanel, FilledObjectDrawsItsOnPanelPartToTheLastColumnAndRow) {
 // the panel; its bottom side (y 79) is not, and must not reappear wrapped.
 TEST(OffPanel, BorderedObjectDrawsOnlyItsOnPanelSides) {
     guarded_display real;
-    u8g2gl_obj row;
+    styled<u8g2gl_obj> row;
     row.set_coords(0, 54, 60, 26);
     row.set_border(true);
     u8g2gl_obj* const objs[] = {&row};

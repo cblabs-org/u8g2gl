@@ -15,7 +15,7 @@
  *          everything outside their own render().
  *
  *          Carries only what every element needs: geometry, flags, a parent
- *          index, a resolved style, and the tick/render lifecycle. Anything a
+ *          index, its styles, and the tick/render lifecycle. Anything a
  *          single widget needs belongs in that widget, not here — this type is
  *          instantiated once per element on a constrained target, so every byte
  *          added here is multiplied across the screen.
@@ -69,13 +69,17 @@
  *                            subject's change calls
  *
  *     Style and focus (§10, §12):
- *     - apply_style():       Merge a named style, below the object's own properties
- *     - get_resolved_style(): The style render() draws with
+ *     - set_look():          The style the element was designed with
+ *     - apply_style():       Lay a style over the look, replacing any earlier one
+ *     - clear_style():       Take the applied style off again
+ *     - get_resolved_style(): The style render() draws with: the look, then
+ *                            the applied style, then the focus style
  *     - set_font(), set_draw_color(), set_invert(), set_padding(), set_border(),
  *       set_radius(), set_align(), set_valign(), set_font_mode(),
- *       set_bitmap_mode():   Set one property as the object's own
- *     - set_focused():       (framework) take or lose focus, applying or
- *                            undoing a focus style
+ *       set_bitmap_mode():   Removed: calling one is a compile error that says
+ *                            to apply a style
+ *     - on_font_changed():   (protected, virtual) the hook a new font calls
+ *     - set_focused():       (framework) take or lose focus
  *     - on_press_input():    (virtual) a press reached this focused object; the
  *                            switch toggles
  *     - draws_inverted():    (protected) whether render() draws the inverted
@@ -117,6 +121,8 @@
  */
 #ifndef U8G2GL_OBJ_H
 #define U8G2GL_OBJ_H
+
+#include <type_traits>
 
 #include "core/u8g2gl_types.h"
 #include "core/u8g2gl_tree.h"
@@ -626,53 +632,89 @@ public:
     // --- Style (§10, §13.7) ---
 
     /**
-     * @brief Layer a named style's explicitly-set properties over this object's
-     *        resolved style, below the properties the object set itself.
+     * @brief Give the element its look: the complete style it was designed with.
      *
-     * **An element's own properties win over a named style (§10)**, whichever
-     * came first: a property set through one of the style setters below is
-     * recorded as the object's own, and no later apply_style() overwrites it.
-     * Generated init applies named styles before properties (§13.7), so at
-     * init nothing is the object's own yet and this is a plain merge.
+     * Generated code calls it once per element, with a `const` style that
+     * holds everything the design says about that element. The element keeps
+     * only the pointer. One given no look has every property at its default.
      *
-     * @p style becomes the object's base style: the one its resolved style is
-     * rebuilt from when it loses focus (set_focused()). A second call replaces
-     * the first as the base, so an object built from several named styles must
-     * be given them merged into one if it can lose a focus style.
+     * Hand-written code uses it the same way, for the elements it builds. To
+     * change how an element looks for a while, use apply_style(), which can be
+     * taken off again.
      *
-     * Changes everything the style sets at once, so — like the setters below —
-     * this marks the frame dirty whenever the resulting resolved style actually
-     * differs from what it was before the merge. Re-applying an identical style
-     * (a generated screen re-running init(), or a rebind to an unchanged named
-     * style) is therefore not a repaint.
+     * Marks the frame dirty, and measures again whatever depends on the font.
      *
-     * @param style Style to merge in; only its explicitly-set properties apply.
-     *              Must outlive this object — named styles are statically
-     *              allocated by generated code.
+     * @param look The look. Must outlive this element.
+     */
+    void set_look(const u8g2gl_style& look);
+
+    /** @brief Refused: a temporary style would be gone before it was drawn. */
+    void set_look(const u8g2gl_style&& look) = delete;
+
+    /**
+     * @brief Lay a style over the element's look.
+     *
+     * Only the properties @p style sets are taken from it; the rest stay as
+     * the look has them. An element has one applied style: a second call
+     * replaces the first. clear_style() takes it off. While the element has
+     * focus, its focus style goes over both.
+     *
+     * The element keeps only the pointer, so a `const` style stays in flash
+     * and is shared by every element it is applied to. Applying the `const`
+     * style it already has does nothing.
+     *
+     * @param style The style. Must outlive this element, or be cleared first.
      */
     void apply_style(const u8g2gl_style& style);
-    const u8g2gl_style& get_resolved_style() const;
+
+    /**
+     * @brief Lay a style kept in RAM over the element's look.
+     *
+     * As for a `const` one, except that applying the same style again always
+     * measures and draws the element again: the program may have changed the
+     * style since, and the pointer cannot show that. So after changing one,
+     * apply it again to each element that has it.
+     *
+     * @param style The style. Must outlive this element, or be cleared first.
+     */
+    void apply_style(u8g2gl_style& style);
+
+    /** @brief Refused: a temporary style would be gone before it was drawn. */
+    void apply_style(const u8g2gl_style&& style) = delete;
+
+    /** @brief Take the applied style off, back to the element's look. Does
+     *         nothing when there is none. */
+    void clear_style();
+
+    /**
+     * @brief The style render() draws with now: the look, with the applied
+     *        style's properties over it, then the focus style's while the
+     *        element has focus.
+     *
+     * A value, not a reference to anything shared, so two results held at once
+     * are independent and a later change to either element alters neither.
+     * Worked out on each call: take it once at the top of a render().
+     */
+    u8g2gl_style get_resolved_style() const;
 
     /**
      * @brief Take or lose focus (§12.2). Called by the framework's focus ring
      *        only; an application moves focus by dispatching events.
      *
-     * Taking focus sets U8G2GL_FLAG_FOCUSED and merges @p focus_style, below
-     * the object's own properties as apply_style() does; it also records in
-     * U8G2GL_FLAG_FOCUS_STYLED whether there was a focus style, which decides
-     * whether focus alone inverts (draws_inverted()). Losing it clears the
-     * flag and, when there is a focus style to undo, rebuilds the resolved
-     * style: every property the object did not set itself is cleared, and the
-     * base style is merged in again. The result is exactly the style the
-     * object had before it took focus. Either way the frame is marked dirty,
-     * because the focused look changes even with no focus style (the element
-     * inverts).
+     * Sets or clears U8G2GL_FLAG_FOCUSED, and U8G2GL_FLAG_FOCUS_STYLED with
+     * it when the ring entry has a focus style, which decides whether focus
+     * alone inverts (draws_inverted()). The style itself is not kept here:
+     * get_resolved_style() reads it from the active screen's ring, so an
+     * element pays no RAM for it, and losing focus leaves nothing to undo.
+     * The frame is marked dirty either way.
      *
-     * @param focused     true to take focus, false to lose it.
-     * @param focus_style The ring member's `focus_style`, or nullptr for none.
-     *                    Pass the same style to both calls.
+     * @param focused true to take focus, false to lose it. The screen's
+     *                focus_pos must be this element's ring entry when it is
+     *                called: before the position moves away, after it arrives.
+     * @param styled  Whether the ring entry has a focus style; ignored when
+     *                focus is lost.
      */
-    void set_focused(bool focused, const u8g2gl_style* focus_style);
+    void set_focused(bool focused, bool styled = false);
 
     /** @brief Whether the focus ring has focused this object (U8G2GL_FLAG_FOCUSED). */
     bool is_focused() const;
@@ -718,26 +760,72 @@ public:
      */
     virtual bool on_child_event(u8g2gl_obj* source, u8g2gl_trigger_t event);
 
-    // Individual style setters that generated code calls as inline overrides,
-    // and an attribute setter for a style property calls too. Each records the
-    // property as the object's own, so no named style applied later overwrites
-    // it (§10), then delegates to the embedded u8g2gl_style and marks the frame
-    // dirty, guarded on the value actually changing — the same change-guard
-    // pattern the geometry and flag mutators use (§11.2). Without the mark,
-    // changing a font, colour, padding or alignment at run time would leave a
-    // static screen unrepainted.
-    void set_font(const uint8_t* font);
-    void set_draw_color(u8g2gl_color_t c);
-    void set_invert(bool v);
-    void set_padding(int16_t p);
-    void set_border(bool b);
-    void set_radius(int16_t r);
-    void set_align(u8g2gl_align_t a);
-    // Vertical text alignment. Every element accepts it, as every element
-    // accepts align, but only u8g2gl_label draws by it; others ignore it.
-    void set_valign(u8g2gl_valign_t v);
-    void set_font_mode(u8g2gl_font_mode_t m);
-    void set_bitmap_mode(u8g2gl_bitmap_mode_t m);
+    // --- Removed: one style property at a time ---
+    // An element has no properties of its own to set: its look is a constant,
+    // and changing it at run time means applying a style. Each call below was
+    // that change once; the message says what to write instead. Templates, so
+    // the message appears only where a call is written. A widget class may
+    // still declare its own function by one of these names, which hides it.
+    template <typename T>
+    void set_font(T) {
+        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_font(). Declare a style, for example "
+                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_font(...);`, "
+                                             "and call apply_style(s)");
+    }
+    template <typename T>
+    void set_draw_color(T) {
+        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_draw_color(). Declare a style, for example "
+                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_draw_color(...);`, "
+                                             "and call apply_style(s)");
+    }
+    template <typename T>
+    void set_invert(T) {
+        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_invert(). Declare a style, for example "
+                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_invert(...);`, "
+                                             "and call apply_style(s)");
+    }
+    template <typename T>
+    void set_padding(T) {
+        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_padding(). Declare a style, for example "
+                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_padding(...);`, "
+                                             "and call apply_style(s)");
+    }
+    template <typename T>
+    void set_border(T) {
+        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_border(). Declare a style, for example "
+                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_border(...);`, "
+                                             "and call apply_style(s)");
+    }
+    template <typename T>
+    void set_radius(T) {
+        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_radius(). Declare a style, for example "
+                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_radius(...);`, "
+                                             "and call apply_style(s)");
+    }
+    template <typename T>
+    void set_align(T) {
+        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_align(). Declare a style, for example "
+                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_align(...);`, "
+                                             "and call apply_style(s)");
+    }
+    template <typename T>
+    void set_valign(T) {
+        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_valign(). Declare a style, for example "
+                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_valign(...);`, "
+                                             "and call apply_style(s)");
+    }
+    template <typename T>
+    void set_font_mode(T) {
+        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_font_mode(). Declare a style, for example "
+                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_font_mode(...);`, "
+                                             "and call apply_style(s)");
+    }
+    template <typename T>
+    void set_bitmap_mode(T) {
+        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_bitmap_mode(). Declare a style, for example "
+                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_bitmap_mode(...);`, "
+                                             "and call apply_style(s)");
+    }
 
     // --- Virtual lifecycle ---
 
@@ -890,17 +978,13 @@ public:
 protected:
     // Members are ordered largest-alignment-first and kept deliberately few:
     // this type is instantiated once per element, so its size is multiplied
-    // across every screen. See PD-3 for the measured budget. The focus fields
-    // cost one pointer: own_style_mask_ fills padding that sat before style_.
-    const u8g2gl_style* base_style_ = nullptr;  ///< Last named style applied; rebuilt from on losing focus
+    // across every screen. See PD-3 for the measured budget.
     int16_t x_ = 0;
     int16_t y_ = 0;
     int16_t w_ = 0;
     int16_t h_ = 0;
     uint8_t flags_ = 0;
     uint8_t parent_index_ = U8G2GL_NO_PARENT;
-    uint16_t own_style_mask_ = 0;  ///< u8g2gl_style_prop_t bits this object's own setters set (§10)
-    u8g2gl_style style_;    ///< Resolved style — embedded, not referenced, so no indirection per draw
 
     // --- The inverted look (`invert`, §10; focus, §12.2) ---
 
@@ -910,8 +994,8 @@ protected:
      * The focus look (§12.2), stated once for every built-in. Never while
      * disabled: the ring skips a disabled element, and one disabled while
      * focused must not keep the highlight. Otherwise inverted when either
-     *  - the resolved style sets `invert`: the element's own or named style,
-     *    or its `focus_style` merged in while it is focused; or
+     *  - the resolved style sets `invert`: its look, its applied style, or
+     *    its `focus_style` while it is focused; or
      *  - the focus ring has focused it and its ring entry has no
      *    `focus_style` (U8G2GL_FLAG_FOCUS_STYLED clear): inversion is the
      *    default focus cue.
@@ -919,7 +1003,10 @@ protected:
      * So a focus style that does not set `invert` (only a `border`, or only a
      * `font`) is the focused look on its own, with no inversion forced on top.
      */
-    bool draws_inverted() const;
+    bool draws_inverted() const { return draws_inverted(get_resolved_style()); }
+
+    /** @brief As above, for a render() that already holds its resolved style. */
+    bool draws_inverted(const u8g2gl_style& style) const;
 
     /**
      * @brief Begin an element's draw in its normal or inverted look.
@@ -932,7 +1019,10 @@ protected:
      * @param display The U8G2 instance render() was given.
      * @return The draw colour the element's content uses.
      */
-    uint8_t begin_inverted_box(U8G2& display) const;
+    uint8_t begin_inverted_box(U8G2& display) const { return begin_inverted_box(display, get_resolved_style()); }
+
+    /** @brief As above, for a render() that already holds its resolved style. */
+    uint8_t begin_inverted_box(U8G2& display, const u8g2gl_style& style) const;
 
     // --- Child events (design_spec "Child events for C++ extensions") ---
 
@@ -1061,7 +1151,48 @@ protected:
      */
     virtual void on_size_changed();
 
+    /**
+     * @brief Called when the font this element draws with may have changed: a
+     *        new look, a style applied, changed or cleared, or focus gained or
+     *        lost with a font in its focus style.
+     *
+     * The default does nothing. A widget that caches a measurement taken in
+     * its font (a label's text width) overrides it to discard the cache; the
+     * frame is marked dirty either way. Not called when the font is known to
+     * be the same, so a style that only inverts disturbs nothing. Adds a
+     * vtable slot only; no per-object bytes.
+     */
+    virtual void on_font_changed();
+
 private:
+    // The two styles an element can have of its own, as pointers: a look is
+    // shared by every element designed alike, and an applied style by every
+    // element it is applied to. Neither is written through.
+    const u8g2gl_style* look_ = nullptr;     ///< As designed; nullptr is every default
+    const u8g2gl_style* applied_ = nullptr;  ///< Laid over the look, or nullptr
+
+    // u8g2gl_obj::lay_style
+    // Both apply_style() calls.
+    //   style    — the style to lay over the look
+    //   variable — whether the program may change it in place
+    void lay_style(const u8g2gl_style& style, bool variable);
+
+    // u8g2gl_obj::restyled
+    // The end of every style change: a new font discards measurements, and the
+    // frame is dirty.
+    //   old_font — the resolved font before the change
+    //   unsure   — old_font cannot be trusted, because a style may have been
+    //              changed in place, so measure again whatever it says
+    void restyled(const uint8_t* old_font, bool unsure);
+
+    // u8g2gl_obj::combine_styles
+    // The slow path of get_resolved_style(): look, applied, focus, in order.
+    // Reached only through a pointer that apply_style() and set_focused()
+    // install, so a firmware that uses neither does not link it.
+    static u8g2gl_style combine_styles(const u8g2gl_obj& obj);
+    using combine_styles_fn = u8g2gl_style (*)(const u8g2gl_obj&);
+    static volatile combine_styles_fn s_combine_styles_;
+
     /**
      * @brief Register a conditional flag binding in the shared binding pool.
      *

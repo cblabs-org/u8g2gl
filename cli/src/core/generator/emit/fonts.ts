@@ -6,15 +6,16 @@
  * File: src/core/generator/emit/fonts.ts
  * Purpose: The fonts unit (§14.1). A `<builtin>` font needs no compilation step
  *          at all — it names a font array U8G2 already ships, so the generated
- *          code is one alias per declaration. That is why §14.1 calls it the
+ *          code is one name per declaration, in ui.hpp. That is why §14.1 calls it the
  *          default path: it needs no `bdfconv`, no packaging, and no licensing
  *          consideration beyond linking U8G2.
- * Description: Emits `ui_font_<name>` as a pointer to the U8G2 array a
- *              `<builtin>` declaration names, and as a
- *              pointer to a compiled array this unit writes itself for a
- *              `<bdf>` declaration — every other unit refers to a font through
+ * Description: `ui_font_<name>` is a compile-time constant in ui.hpp, so a
+ *              constant style can hold it (§10): the address of the U8G2 array
+ *              a `<builtin>` names, or of the compiled array this unit defines
+ *              for a `<bdf>`. Every other unit refers to a font through
  *              §13.4's identifier rather than through a U8G2 symbol or a
- *              `bdfconv` array name in either case.
+ *              `bdfconv` array name in either case. Being a constant, a name
+ *              nothing uses links nothing, its array included.
  *
  *              **`<bdf>` is compiled, never here.** `compileProjectAssets()`
  *              runs before `generate()` (it is asynchronous; this emitter is
@@ -27,7 +28,7 @@
  *              **A large `<builtin>` is guarded.** U8G2 compiles its fonts
  *              over 32 KB only where `U8G2_USE_LARGE_FONTS` is defined, a
  *              platform decision `u8g2.h` makes, yet declares them everywhere.
- *              Without a guard the alias compiles and the board's build fails
+ *              Without a guard a use of its name compiles and the board's build fails
  *              at link time with a bare undefined reference. So for each large
  *              `<builtin>`, after U8G2's header (where the macro is decided),
  *              this unit emits an `#error` naming the font and both fixes. The
@@ -248,13 +249,9 @@ export function emitFontsUnit(input: ProjectEmitInput): EmittedUnit {
     lines.push('// globals.xml declares no fonts.');
   }
   for (const { font, identifier, array } of declarations) {
-    // --- Step 1: Alias each <builtin> ---
+    // --- Step 1: Name each <builtin>, whose array is U8G2's ---
     if (font.kind === 'builtin') {
-      lines.push(
-        '',
-        `// ${font.name}: a U8G2 built-in, referenced rather than compiled.`,
-        `const uint8_t* const ${identifier} = ${array};`,
-      );
+      lines.push('', `// ${identifier}: U8G2's own array, which ui.hpp names. Nothing to define.`);
       continue;
     }
 
@@ -274,10 +271,10 @@ export function emitFontsUnit(input: ProjectEmitInput): EmittedUnit {
       ...compiledFontComment(font, compiled, licenceFiles),
       // ui_fontdata_<name> holds the array; ui_font_<name> is a pointer to it
       // (mangle.ts's fontDataIdentifier() doc comment explains why two symbols).
-      `static const uint8_t ${array}[${compiled.declaredLength}] U8G2_FONT_SECTION("${array}") = {`,
+      // Not static: ui.hpp declares it, for the constant that names it.
+      `const uint8_t ${array}[${compiled.declaredLength}] U8G2_FONT_SECTION("${array}") = {`,
       ...byteLines(compiled.bytes),
       '};',
-      `const uint8_t* const ${identifier} = ${array};`,
     );
   }
 
