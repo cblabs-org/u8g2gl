@@ -112,6 +112,11 @@ jobs:
         run: |
           node --test scripts/examples.test.mjs
           node scripts/examples.mjs --check
+      - name: The compile check of the examples (its tests; no compiler)
+        # examples-arduino and examples-platformio run the script itself. Its
+        # tests run here, in a job that always runs, so a check that has
+        # stopped noticing a warning or an empty folder fails first.
+        run: node --test scripts/compile-examples.test.mjs
 
   wasm-tests:
     # The editor Wasm, built and run in CI. Emscripten is U8G2GL's own managed
@@ -786,6 +791,93 @@ jobs:
             echo "::error::Positive control failed, but not on the overload ambiguity it exists to catch"
             exit 1
           fi
+
+  examples-arduino:
+    # Every shipped example, compiled for an ESP32 the way an Arduino IDE user
+    # gets it: the library ZIP built, installed with arduino-cli and its
+    # examples compiled from the installed copy, plus a sketch with only
+    # <u8g2gl.h>. Any warning from U8G2GL, an example or generated code fails;
+    # one from U8g2 or the core does not. scripts/compile-examples.mjs does it
+    # all, and runs by hand too. Skipped when `changes` finds a
+    # documentation-only change.
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    env:
+      ARDUINO_CLI_VERSION: "1.6.0"
+      # From the release's own 1.6.0-checksums.txt.
+      ARDUINO_CLI_SHA256: 321ee249f44c78053234fec0f36101092bc6021bf24939e15e0cc2449c5ed250
+      ARDUINO_DIRECTORIES_DATA: ${{ github.workspace }}/tmp/arduino-cli/data
+      ARDUINO_DIRECTORIES_DOWNLOADS: ${{ github.workspace }}/tmp/arduino-cli/downloads
+      ARDUINO_DIRECTORIES_USER: ${{ github.workspace }}/tmp/arduino-cli/user
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Install arduino-cli (pinned version and checksum)
+        run: |
+          curl -sSfLo arduino-cli.tar.gz "https://github.com/arduino/arduino-cli/releases/download/v${ARDUINO_CLI_VERSION}/arduino-cli_${ARDUINO_CLI_VERSION}_Linux_64bit.tar.gz"
+          echo "${ARDUINO_CLI_SHA256}  arduino-cli.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf arduino-cli.tar.gz -C "$RUNNER_TEMP/bin" arduino-cli
+          rm arduino-cli.tar.gz
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Read the core and U8g2 pins
+        # From the script, which refuses any other version: never repeated here.
+        id: pins
+        run: node scripts/compile-examples.mjs pins | tee -a "$GITHUB_OUTPUT"
+      - name: Cache the ESP32 core and U8g2
+        id: cache
+        # Not the downloaded archives: they are as large again, and are not
+        # needed once unpacked.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            tmp/arduino-cli/data
+            tmp/arduino-cli/user/libraries/U8g2
+          key: arduino-${{ runner.os }}-cli-${{ env.ARDUINO_CLI_VERSION }}-esp32-${{ steps.pins.outputs.core }}-u8g2-${{ steps.pins.outputs.u8g2 }}
+      - name: Install the ESP32 core and U8g2
+        # Arduino's package and library indexes are signed, and carry a SHA-256
+        # for every archive; arduino-cli checks both.
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install "esp32:esp32@${{ steps.pins.outputs.core }}"
+          arduino-cli lib update-index
+          arduino-cli lib install "U8g2@${{ steps.pins.outputs.u8g2 }}"
+      - name: Compile every example from the installed library ZIP
+        run: node scripts/compile-examples.mjs arduino
+
+  examples-platformio:
+    # Every shipped example, built with PlatformIO on the platform its
+    # platformio.ini pins. The committed file fetches the runtime from GitHub's
+    # main, so scripts/compile-examples.mjs builds copies that use this
+    # checkout's, and reads the firmware to prove they did. Warnings are judged
+    # as in examples-arduino. Skipped when `changes` finds a documentation-only
+    # change.
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        # The key is xtensa-cross-compile's on purpose: both build for the same
+        # board on the same platform, so one 1.4 GB cache serves both.
+        # scripts/compile-examples.test.mjs holds the two platforms equal.
+        with:
+          path: ~/.platformio
+          key: pio-xtensa-${{ hashFiles('test/xtensa/platformio.ini') }}
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Install PlatformIO
+        run: pip install platformio
+      - name: Compile every example against this checkout's runtime
+        run: node scripts/compile-examples.mjs platformio
 
   infra-checks:
     # Offline checks of the Terraform under infra/ (hosting_design.md 13).
