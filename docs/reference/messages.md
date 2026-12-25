@@ -1124,8 +1124,9 @@ More: [events](attributes.md#events).
 
 A `<bdf>` font's `range`, the characters to keep, cannot be read.
 
-**Common cause:** the notation of U8G2's own `bdfconv` tool (`32~126`), the
-characters themselves (`A-Z`), a range that runs backwards, or a comma too many.
+**Common cause:** a sign that only U8G2's own `bdfconv` tool reads (`32-126,~64`,
+where `~` leaves a character out), the characters themselves (`A-Z`), a range that
+runs backwards, or a comma too many.
 
 **Fix:** write character numbers, in decimal or as `0x…`, up to `0xFFFF`. Join
 ranges with `-` and separate items with commas:
