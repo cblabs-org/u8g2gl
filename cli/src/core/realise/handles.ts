@@ -305,7 +305,7 @@ function collision(name: GeneratedName, first: Holder): Diagnostic {
     column: name.loc?.column ?? 1,
     message:
       `C++ identifier '${name.identifier}' is generated twice: by ${describe(first)}; and by ` +
-      `${describe(name)}. The generator never renames an identifier to avoid a collision (§13.4); ` +
+      `${describe(name)}. The generator never renames an identifier to avoid a collision; ` +
       'rename one of the elements or screens.',
     offendingText: name.identifier,
   };

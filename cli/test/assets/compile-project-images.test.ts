@@ -66,7 +66,7 @@ describe('compileProjectAssets() — images', () => {
         column: 9,
         message:
           "Image 'icon' names 'a/gone.xbm', which could not be read relative to the project directory. " +
-          'An <xbm> asset is compiled into the generated code (§14.2), so the build cannot proceed without it.',
+          'An <xbm> asset is compiled into the generated code, so the build cannot proceed without it.',
         offendingText: 'a/gone.xbm',
       },
     ]);
@@ -86,7 +86,7 @@ describe('compileProjectAssets() — images', () => {
     });
     expect(result.diagnostics[0]?.message).toBe(
       "Image 'icon' names 'a/bad.xbm', which is not a usable XBM file: it declares no '#define ..._width' " +
-        "and '#define ..._height' pair, which every XBM file has. Export it as XBM (§14.2).",
+        "and '#define ..._height' pair, which every XBM file has. Export it as XBM.",
     );
   });
 

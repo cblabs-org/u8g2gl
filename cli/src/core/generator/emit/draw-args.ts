@@ -192,8 +192,8 @@ export interface DrawCallInput {
 // through — not that the author made a mistake.
 function argumentError(manifest: EffectiveManifest, prop: PropDef, why: string): Error {
   return new Error(
-    `Cannot emit the '${prop.name}' argument of <${manifest.name}>'s draw call: ${why}. Emission runs ` +
-      `only on a validated document, so this is a gap in validation (§13.1, §13.2).`,
+    `Cannot emit the '${prop.name}' argument of <${manifest.name}>'s draw call: ${why}. The checks before ` +
+      `generating should have caught this, so it is a fault in u8g2gl, not in your project.`,
   );
 }
 
@@ -304,7 +304,7 @@ export function drawFunctionOf(manifest: EffectiveManifest): DrawFunction {
   if (first?.draw === undefined) {
     throw new Error(
       `<${manifest.name}> has no 'draw=' props, so it is not a drawing element and has no ` +
-        `u8g2gl_draw_* call to emit ([D-18], §6.2).`,
+        `u8g2gl_draw_* call to emit.`,
     );
   }
 
@@ -316,7 +316,7 @@ export function drawFunctionOf(manifest: EffectiveManifest): DrawFunction {
   if (disagreeing !== undefined) {
     throw new Error(
       `<${manifest.name}> declares two draw functions — '${fn}' on '${first.name}' and ` +
-        `'${disagreeing.draw}' on '${disagreeing.name}'. A drawing element compiles to one call (§6.2).`,
+        `'${disagreeing.draw}' on '${disagreeing.name}'. A drawing element compiles to one call.`,
     );
   }
   return { fn, props: drawProps };

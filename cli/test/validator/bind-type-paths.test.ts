@@ -226,7 +226,10 @@ describe('a <bind> that re-declares an inherited setter keeps the inherited name
     expect(summary(found)).toEqual([[DIAGNOSTIC_CODES.BINDING_ALIAS, 'widgets/wd_draw/wd_draw.xml', 3]]);
     expect(found[0]?.message).toContain('bind_x');
     expect(found[0]?.message).toContain("binds its own prop 'x' under another name");
-    expect(found[0]?.message).toContain('(§13.1, §8.4, [D-20])');
+    expect(found[0]?.message).toContain(
+      'Write name="bind_x": geometry bindings keep their names so origin and clamping apply, and under another ' +
+        'name the generated call does not compile.',
+    );
   });
 
   it('refuses a label subclass that binds the inherited bind_text under another name', () => {
@@ -235,7 +238,10 @@ describe('a <bind> that re-declares an inherited setter keeps the inherited name
     expect(summary(found)).toEqual([[DIAGNOSTIC_CODES.BINDING_ALIAS, 'widgets/wd_l/wd_l.xml', 3]]);
     expect(found[0]?.message).toContain('bind_text');
     expect(found[0]?.message).toContain('reaches a setter that is bound under another name');
-    expect(found[0]?.message).toContain('(§13.1, [UD-5])');
+    expect(found[0]?.message).toContain(
+      "Write name=\"bind_text\": the editor's property panel and diagnostics would show 'bind_foo', a name the " +
+        'runtime does not use.',
+    );
   });
 
   it('refuses the same bind on a composite', () => {

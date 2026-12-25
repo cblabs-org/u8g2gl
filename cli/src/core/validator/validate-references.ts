@@ -526,7 +526,7 @@ export function validateReferences(input: ValidateInput): readonly Diagnostic[] 
         createRefDiagnostic(
           DIAGNOSTIC_CODES.UNKNOWN_FONT,
           `<builtin> font '${font.name}' is not a font U8G2 ${U8G2_RELEASE} bundles, so the generated alias ` +
-            `would not compile (§14.1). Use the name of a U8G2 font, e.g. 'u8g2_font_6x10_mr', or declare ` +
+            `would not compile. Use the name of a U8G2 font, e.g. 'u8g2_font_6x10_mr', or declare ` +
             `your own with <bdf>.`,
           font.loc,
           font.name,

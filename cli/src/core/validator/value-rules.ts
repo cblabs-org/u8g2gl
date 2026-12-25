@@ -68,7 +68,7 @@ export function booleanValueError(value: string, subject: string, loc: SourceLoc
   }
   return invalidValue(
     value,
-    `Invalid value '${value}' for ${subject}: it is a boolean, 'true' or 'false' (§7.2).`,
+    `Invalid value '${value}' for ${subject}: it is a boolean, 'true' or 'false'.`,
     loc,
     BOOLEAN_VALUES,
   );

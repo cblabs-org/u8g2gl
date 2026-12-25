@@ -253,8 +253,8 @@ export function emitProjectFiles(input: ProjectEmissionInput): ProjectEmission {
     const resolved = input.resolved[index];
     if (realised?.screen !== screen || resolved?.screen !== screen) {
       throw new Error(
-        `Screen '${screen.name}' has no matching realised and resolved model at position ${index}; ` +
-          `emission must be handed the pipeline built for the screens it emits.`,
+        `Screen '${screen.name}' does not match the 'realised' and 'resolved' inputs at position ${index}; ` +
+          `all three must be built from the same screens.`,
       );
     }
     const unit = emitScreenUnit({

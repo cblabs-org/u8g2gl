@@ -131,7 +131,7 @@ export function bufferStorage(input: BufferStorageInput): BufferStorageResult {
             column: loc?.column ?? 1,
             message:
               `<${element.element.node.tag}> '${element.identifier}' <buffer name="${buffer.name}">: its bytes ` +
-              `cannot be sized: ${problem} (§9.7).`,
+              `cannot be sized: ${problem}.`,
             offendingText: element.identifier,
           });
           continue;

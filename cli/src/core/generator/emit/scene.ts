@@ -241,8 +241,8 @@ function understood(binding: RealisedBinding, element: RealisedElement): FlagCom
   const comparison = flagComparison(binding, element.identifier, element.element.node.tag);
   if ('code' in comparison) {
     throw new Error(
-      `The scene describes '${element.identifier}', whose ${binding.attribute} firmware emission refuses ` +
-        `(${comparison.message}); a scene is only described for a build that generated.`,
+      `The scene describes '${element.identifier}', whose ${binding.attribute} the firmware generator refuses ` +
+        `(${comparison.message}); a scene can be described only for a project that generates.`,
     );
   }
   return comparison;

@@ -411,7 +411,7 @@ export function buildManifestRegistry(input: ManifestRegistryInput): ManifestReg
           manifestDiagnostic(
             DIAGNOSTIC_CODES.UNKNOWN_WIDGET,
             `Manifest <${tag}> extends unknown element '${parentTag}'. 'extends' must name an ` +
-              `element that has a manifest (§6.5). If '${parentTag}' is a C++ class, give it a ` +
+              `element that has a manifest. If '${parentTag}' is a C++ class, give it a ` +
               `manifest — an <api> with no new props is enough.`,
             manifest,
             parentTag,
@@ -432,9 +432,9 @@ export function buildManifestRegistry(input: ManifestRegistryInput): ManifestReg
             manifestDiagnostic(
               DIAGNOSTIC_CODES.EXTENDS_DRAWING_ELEMENT,
               `Manifest <${tag}> extends drawing element '${parentTag}'. A drawing element has ` +
-                `no class — it is drawn by free functions ([D-18]) — so there is nothing to ` +
+                `no class — it is drawn by free functions — so there is nothing to ` +
                 `inherit, and the generated code would call methods on a type with no such ` +
-                `members (§6.5). Declare a drawing element of your own (props with draw=, no ` +
+                `members. Declare a drawing element of your own (props with draw=, no ` +
                 `'extends'), or use extends="u8g2gl_obj" and draw from your own class.`,
               manifest,
               parentTag,

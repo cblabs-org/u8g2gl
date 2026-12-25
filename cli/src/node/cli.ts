@@ -1028,7 +1028,7 @@ function editorFilesOf(
 ): GenerateResult['files'] {
   const { realised, resolved, capacities, target } = result;
   if (realised === undefined || resolved === undefined || capacities === undefined || target === undefined) {
-    throw new Error('A build that generated carries its realisation, resolution, capacities and target.');
+    throw new Error('The finished build has lost its element choices, geometry, capacities or target: a fault in u8g2gl, not in your project.');
   }
   return emitEditorFiles({
     project: loaded.model.project,
@@ -1063,7 +1063,7 @@ function reportFor(
   const { realised, resolved, capacities, target: targetName } = result;
   const target = loaded.model.project.targets.find((t) => t.name === targetName);
   if (realised === undefined || resolved === undefined || capacities === undefined || target === undefined) {
-    throw new Error('A build that generated carries its realisation, resolution, capacities and target.');
+    throw new Error('The finished build has lost its element choices, geometry, capacities or target: a fault in u8g2gl, not in your project.');
   }
   // The record, not its oriented size: §18 reports what the hardware costs, and
   // a rotation changes neither the framebuffer nor the panel's own size

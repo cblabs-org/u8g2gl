@@ -245,7 +245,7 @@ const PROJECT_ELEMENTS: readonly VocabularyElement[] = [
         readOnly: true,
         help:
           'The version of the XML vocabulary this project is written in. The CLI refuses a version it does not know and names ' +
-          'the changes an older one needs, so it changes only by migrating the project, never by editing this field (§15.4).',
+          'the changes an older one needs, so it changes only by migrating the project, never by editing this field.',
       },
       {
         name: 'name',
@@ -283,7 +283,7 @@ const PROJECT_ELEMENTS: readonly VocabularyElement[] = [
     minimumReason: 'A project needs at least one target: it is what generate builds for and what the designer draws.',
     help:
       'One display the project can be built for. Its geometry, controller and bus all come from the display setup, never ' +
-      'typed by hand (§5.1, [D-14]). The first target is the default; the designer can show any of them.',
+      'typed by hand. The first target is the default; the designer can show any of them.',
     attributes: [
       {
         name: 'name',
@@ -296,7 +296,7 @@ const PROJECT_ELEMENTS: readonly VocabularyElement[] = [
         type: { kind: 'int' },
         required: false,
         help:
-          "RAM in bytes this target can spare for the UI. The budget report (§18) compares the project's static RAM with it " +
+          "RAM in bytes this target can spare for the UI. The budget report compares the project's static RAM with it " +
           'and says when it is over. With none, the report gives the figures without a verdict.',
         alternatives: [
           { element: 'target', name: 'ramBudget' },
@@ -321,7 +321,7 @@ const PROJECT_ELEMENTS: readonly VocabularyElement[] = [
         required: true,
         help:
           "The U8G2 full-buffer constructor for the display, such as U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI. It is the single " +
-          'source of truth for the target: width, height, controller and bus are derived from U8G2\'s own tables (§5.1, [D-14]).',
+          'source of truth for the target: width, height, controller and bus are derived from U8G2\'s own tables.',
         alternatives: [{ element: 'target', name: 'setup' }],
       },
       {
@@ -355,7 +355,7 @@ const PROJECT_ELEMENTS: readonly VocabularyElement[] = [
         default: 'generated',
         help:
           'The directory generated files go to, inside the project. Generation never writes outside it, and removes stale ' +
-          'generated files anywhere beneath it (§13.10). The editor target uses this name with _editor after it.',
+          'generated files anywhere beneath it. The editor target uses this name with _editor after it.',
       },
       {
         name: 'prefix',
@@ -363,7 +363,7 @@ const PROJECT_ELEMENTS: readonly VocabularyElement[] = [
         required: false,
         default: 'ui_',
         help:
-          'The prefix of every generated identifier and file name. It is fixed at ui_ (§13.4), so the generated code reads ' +
+          'The prefix of every generated identifier and file name. It is fixed at ui_, so the generated code reads ' +
           'against your XML; any other value is refused.',
       },
     ],
@@ -382,7 +382,7 @@ const STYLE_PROPERTY_HELP: Readonly<Record<StylePropertyKey, string>> = {
   invert: 'Inverts the element\'s whole box, as a selection highlight does.',
   padding: 'Space inside the element\'s box, in pixels.',
   border: 'Draws a one-pixel outline around the element.',
-  radius: 'Rounds the corners, in pixels. Twice the radius may not exceed the smaller of the element\'s width and height (§10).',
+  radius: 'Rounds the corners, in pixels. Twice the radius may not exceed the smaller of the element\'s width and height.',
   align: 'Horizontal alignment of text within the element\'s width.',
   valign: 'Vertical alignment of text within the element\'s height: top, center or bottom. A label draws by it; other elements ignore it.',
   fontMode: 'Text background: solid paints the glyph box, transparent only the glyphs.',
@@ -448,7 +448,7 @@ function subjectElement(tag: 'int' | 'string' | 'bool' | 'time', label: string, 
       default: MAX_STRING_LEN_DEFAULT,
       help:
         'How many characters the string holds, not counting its terminator. The framework owns the buffer and allocates ' +
-        'max_len + 1 bytes, which the budget report counts; a longer value is cut short at run time (§8.2).',
+        'max_len + 1 bytes, which the budget report counts; a longer value is cut short at run time.',
       alternatives: [{ element: 'subject-string', name: 'maxLen' }],
     });
   }
@@ -459,7 +459,7 @@ function subjectElement(tag: 'int' | 'string' | 'bool' | 'time', label: string, 
     label,
     parent: 'subjects',
     repeats: true,
-    help: `A ${tag} subject (§8.1): a value the firmware sets at run time, which bound elements redraw from.`,
+    help: `A ${tag} subject: a value the firmware sets at run time, which bound elements redraw from.`,
     attributes,
   };
 }
@@ -474,7 +474,7 @@ function constElement(tag: 'int' | 'string', label: string, valueType: Vocabular
     label,
     parent: 'consts',
     repeats: true,
-    help: `A ${tag} constant (§7.2), resolved at build time. Nothing of it ships to the device.`,
+    help: `A ${tag} constant, resolved at build time. Nothing of it ships to the device.`,
     attributes: [
       nameAttribute('constant', 'Any attribute refers to it as #name.'),
       { name: 'value', type: valueType, required: true, help: 'The value #name stands for wherever it is written.' },
@@ -501,7 +501,7 @@ function enumSubjectElement(): VocabularyElement {
     parent: 'subjects',
     repeats: true,
     help:
-      'An enum subject (§8.1): one of a fixed list of named values, which the firmware sets with ' +
+      'An enum subject: one of a fixed list of named values, which the firmware sets with ' +
       'ui_set_<name>(UI_<NAME>_<VALUE>). It is held as an int, the index of its value, so it binds wherever an ' +
       'int subject does and costs what one costs.',
     attributes: [
@@ -537,13 +537,13 @@ const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
     help: 'What every screen shares: subjects, fonts, images, styles and constants.',
     attributes: [],
   },
-  groupElement('subjects', 'Subjects', 'The values the firmware sets at run time (§8). Each costs RAM, which the budget counts.'),
+  groupElement('subjects', 'Subjects', 'The values the firmware sets at run time. Each costs RAM, which the budget counts.'),
   subjectElement('int', 'Int subject', { kind: 'int' }, 'A 32-bit signed integer.'),
   subjectElement('string', 'String subject', { kind: 'string' }, 'It must fit max_len.'),
   subjectElement('bool', 'Bool subject', { kind: 'bool' }, 'true or false.'),
   subjectElement('time', 'Time subject', { kind: 'int' }, 'Unix seconds; a clock draws it.'),
   enumSubjectElement(),
-  groupElement('fonts', 'Fonts', 'The fonts styles and elements may use (§14.1).'),
+  groupElement('fonts', 'Fonts', 'The fonts styles and elements may use.'),
   {
     id: 'font-builtin',
     file: 'globals.xml',
@@ -551,7 +551,7 @@ const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
     label: 'Built-in font',
     parent: 'fonts',
     repeats: true,
-    help: "One of U8G2's own fonts, linked by name with no compilation step: the default way to get a font (§14.1).",
+    help: "One of U8G2's own fonts, linked by name with no compilation step: the default way to get a font.",
     attributes: [
       {
         name: 'name',
@@ -568,7 +568,7 @@ const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
     label: 'BDF font',
     parent: 'fonts',
     repeats: true,
-    help: "A font of your own, compiled from a BDF file by U8G2's bdfconv (§14.1).",
+    help: "A font of your own, compiled from a BDF file by U8G2's bdfconv.",
     attributes: [
       nameAttribute('font', 'Styles and elements refer to it by this name.'),
       {
@@ -587,7 +587,7 @@ const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
       },
     ],
   },
-  groupElement('images', 'Images', 'The bitmaps elements may draw (§14.2).'),
+  groupElement('images', 'Images', 'The bitmaps elements may draw.'),
   {
     id: 'image-xbm',
     file: 'globals.xml',
@@ -595,7 +595,7 @@ const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
     label: 'XBM image',
     parent: 'images',
     repeats: true,
-    help: 'A 1-bit XBM bitmap, used as it is (§14.2).',
+    help: 'A 1-bit XBM bitmap, used as it is.',
     attributes: [
       nameAttribute('image', 'Elements refer to it by this name.'),
       { name: 'src', type: { kind: 'reference', to: 'path' }, required: true, help: 'The .xbm file, relative to the project.' },
@@ -608,7 +608,7 @@ const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
     label: 'Converted image',
     parent: 'images',
     repeats: true,
-    help: 'A PNG converted to 1-bit at build time, by threshold or by dithering (§14.2).',
+    help: 'A PNG converted to 1-bit at build time, by threshold or by dithering.',
     attributes: [
       nameAttribute('image', 'Elements refer to it by this name.'),
       { name: 'src', type: { kind: 'reference', to: 'path' }, required: true, help: 'The PNG file, relative to the project.' },
@@ -640,7 +640,7 @@ const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
       },
     ],
   },
-  groupElement('styles', 'Styles', `Named sets of the ${STYLE_PROPERTIES.length} style properties, applied with <style name> (§10).`),
+  groupElement('styles', 'Styles', `Named sets of the ${STYLE_PROPERTIES.length} style properties, applied with <style name>.`),
   {
     id: 'style',
     file: 'globals.xml',
@@ -648,13 +648,13 @@ const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
     label: 'Style',
     parent: 'styles',
     repeats: true,
-    help: "A named style. An element's own attributes win over it (§10).",
+    help: "A named style. An element's own attributes win over it.",
     attributes: [
       nameAttribute('style', 'Elements apply it with a <style name> child.'),
       ...STYLE_PROPERTIES.map(styleAttribute),
     ],
   },
-  groupElement('consts', 'Consts', 'Named values resolved at build time (§7.2).'),
+  groupElement('consts', 'Consts', 'Named values resolved at build time.'),
   constElement('int', 'Int constant', { kind: 'int' }),
   constElement('string', 'String constant', { kind: 'string' }),
 ];

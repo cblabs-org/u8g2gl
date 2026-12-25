@@ -74,7 +74,7 @@ export function unsubstitutedPlaceholder(
     message:
       `'${reference}' in ${where} is written outside any composite's <view>, where there are no ` +
       `props to substitute, so it would reach output literally. A $prop has a value only inside ` +
-      `the <view> of a composite that declares it in its <api> (§8.3, §13.6).`,
+      `the <view> of a composite that declares it in its <api>.`,
     offendingText: reference,
   };
 }

@@ -171,7 +171,7 @@ function initialValueFor(subject: SubjectDecl, report: (diagnostic: Diagnostic) 
     report(
       declarationError(
         `Subject '${subject.name}' is a <time> whose value '${declared}' is negative; a time is Unix ` +
-          `seconds (§8.1).`,
+          `seconds.`,
         subject.loc,
         declared,
       ),
@@ -196,7 +196,7 @@ function enumInitialValue(subject: SubjectDecl, report: (diagnostic: Diagnostic)
     report(
       declarationError(
         `Subject '${subject.name}' is an <enum> whose value '${subject.default ?? ''}' is not one of its ` +
-          `values: ${values.join(', ')} (§8.1).`,
+          `values: ${values.join(', ')}.`,
         subject.loc,
         subject.default ?? '',
       ),

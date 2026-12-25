@@ -111,7 +111,7 @@ export function checkBufferDeclarations(manifest: WidgetManifest, olderSchema: s
           DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
           `Widget '${manifest.name}' declares <buffer name="${buffer.name}">, which schema '${olderSchema}' ` +
             `does not have: <buffer> arrived in '${DATA_SINCE}'. Declare schema="${DATA_SINCE}" in ` +
-            `u8g2gl.xml, or remove the <buffer> (§15.4).`,
+            `u8g2gl.xml, or remove the <buffer>.`,
           buffer.loc,
           'buffer',
         ),
@@ -132,9 +132,9 @@ export function checkBufferDeclarations(manifest: WidgetManifest, olderSchema: s
           `<buffer name="${buffer.name}"> on '${manifest.name}', which has no C++ class of its own: a <buffer> ` +
             "is handed to the widget's class through attach_buffer(), and " +
             (manifest.view !== undefined
-              ? 'a layout-only widget is a plain u8g2gl_obj container (§13.12). Give the widget a C++ class ' +
-                '(extends=) to make it a layout + C++ widget, whose class takes the bytes (§9.7).'
-              : 'a drawing element has only free functions ([D-18]).'),
+              ? 'a layout-only widget is a plain u8g2gl_obj container. Give the widget a C++ class ' +
+                '(extends=) to make it a layout + C++ widget, whose class takes the bytes.'
+              : 'a drawing element has only free functions.'),
           buffer.loc,
           'buffer',
         ),
@@ -149,7 +149,7 @@ export function checkBufferDeclarations(manifest: WidgetManifest, olderSchema: s
           error(
             DIAGNOSTIC_CODES.INVALID_DATA_DECLARATION,
             `name="${buffer.name}" on <buffer> of '${manifest.name}' is not a C++ identifier; it is part of ` +
-              'the name of the storage the generator declares for each instance (§9.7).',
+              'the name of the storage the generator declares for each instance.',
             valueLoc(buffer, 'name'),
             buffer.name,
           ),

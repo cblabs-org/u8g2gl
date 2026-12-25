@@ -146,7 +146,7 @@ export function cppEnumerator(pattern: string, value: string): string {
   if (expanded.includes('{') || expanded.includes('}')) {
     throw new Error(
       `Manifest emit pattern '${pattern}' holds a placeholder this generator does not understand; ` +
-        `only '{VALUE^^}' and '{VALUE}' are supported (§13.1).`,
+        `only '{VALUE^^}' and '{VALUE}' are supported.`,
     );
   }
   return expanded;
@@ -159,8 +159,8 @@ export function cppEnumerator(pattern: string, value: string): string {
 function unspellable(prop: PropDef, value: string, why: string): Error {
   return new Error(
     `Cannot spell '${value}' as C++ for prop '${prop.name}' (type="${prop.type}"): ${why}. ` +
-      `Emission runs only on a validated document, so this is a gap in validation rather than a ` +
-      `defect in the project (§13.2).`,
+      `The checks before generating should have caught this, so it is a fault in u8g2gl, not in ` +
+      `your project.`,
   );
 }
 
@@ -203,7 +203,7 @@ export function cppValue(prop: PropDef, value: string): string {
       // WO9 extended that to non-coordinate `int` props. Anything else here
       // means one slipped through unresolved.
       if (!/^-?\d+$/.test(value.trim())) {
-        throw unspellable(prop, value, 'it is not a literal integer, so an expression reached emission unresolved');
+        throw unspellable(prop, value, 'it is not a literal integer, so an expression was never worked out');
       }
       return String(Number(value.trim()));
     }
@@ -220,8 +220,8 @@ export function cppValue(prop: PropDef, value: string): string {
         throw unspellable(
           prop,
           value,
-          `its manifest declares no 'emit' pattern, so there is no enumerator spelling to emit ` +
-            `(§13.1). Add emit="..." to the <prop>`,
+          `its manifest declares no 'emit' pattern, so there is no C++ name to write for ` +
+            `the value. Add emit="..." to the <prop>`,
         );
       }
       return cppEnumerator(prop.emit, value);
@@ -242,7 +242,7 @@ export function cppValue(prop: PropDef, value: string): string {
       // DrawColor: a value outside it is a validation gap, thrown below.
       const enumerator = (COLOR_ENUMERATORS as Readonly<Record<string, string>>)[value];
       if (enumerator === undefined) {
-        throw unspellable(prop, value, `a colour is one of ${Object.keys(COLOR_ENUMERATORS).join(', ')} (§10)`);
+        throw unspellable(prop, value, `a colour is one of ${Object.keys(COLOR_ENUMERATORS).join(', ')}`);
       }
       return enumerator;
     }

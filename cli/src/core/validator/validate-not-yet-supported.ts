@@ -70,16 +70,16 @@ export type RefusalPolicy = 'warning' | 'error';
  */
 export const DEFAULT_REFUSAL_POLICY: RefusalPolicy = 'warning';
 
-// The PR that delivers each deferred construct, named once so the messages
-// cannot disagree with each other. It has no PR yet: nothing that ships needs
-// one, so it is deferred to "a later PR" rather than given a number nothing
+// The release that delivers each deferred construct, named once so the messages
+// cannot disagree with each other. None is planned yet: nothing that ships needs
+// one, so it is deferred to "a later release" rather than given a number nothing
 // plans for.
-const COMPOSITE_FOCUS_RING_PR = 'a later PR';
+const COMPOSITE_FOCUS_RING_RELEASE = 'a later release';
 
 // deferredDiagnostic
 // Builds one NOT_YET_SUPPORTED diagnostic at the caller's policy severity.
 //   severity      — the policy in force; never decided here
-//   message       — prose naming the construct and the PR that delivers it
+//   message       — prose naming the construct and the release that delivers it
 //   loc           — where the construct is declared
 //   offendingText — the construct's tag or name, for the caret
 function deferredDiagnostic(
@@ -100,8 +100,8 @@ function deferredDiagnostic(
 }
 
 /** The sentence every message ends with, so both journeys read the same. */
-function refusalClause(pr: string): string {
-  return `it is delivered in ${pr}, and 'u8g2gl generate' refuses it until then`;
+function refusalClause(release: string): string {
+  return `it is planned for ${release}, and 'u8g2gl generate' refuses it until then`;
 }
 
 // checkCompositeRing
@@ -118,7 +118,7 @@ function checkCompositeRing(view: View | undefined, name: string, severity: Refu
     deferredDiagnostic(
       severity,
       `<focus_ring> in composite <${name}> is not yet supported: a focus ring belongs to a screen and ` +
-        `names elements written in it (§12.2) — ${refusalClause(COMPOSITE_FOCUS_RING_PR)}. Put the ring ` +
+        `names elements written in it — ${refusalClause(COMPOSITE_FOCUS_RING_RELEASE)}. Put the ring ` +
         "in the screen, listing the composite's instances.",
       view.focusRing.loc,
       'focus_ring',

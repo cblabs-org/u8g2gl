@@ -146,7 +146,7 @@ const GENERATED_IDENTIFIER_PREFIX = 'ui_';
  * project that still writes it (PR-04 WO11b follow-up), so an author who
  * writes it is told why rather than only that it is unknown.
  */
-const TRUNCATE_REMOVED = "'truncate' is removed: use long_mode=\"clip\" ([D-19])";
+const TRUNCATE_REMOVED = "'truncate' is removed: use long_mode=\"clip\"";
 
 /**
  * The §15.4 migration table for the one superseded schema version this CLI
@@ -161,18 +161,18 @@ const TRUNCATE_REMOVED = "'truncate' is removed: use long_mode=\"clip\" ([D-19])
  */
 const SCHEMA_0_3_MIGRATIONS: readonly string[] = [
   "'<component>' is removed: use '<widget>' with a '<view>', and move " +
-    "'components/x/' to 'widgets/x/' ([D-18])",
+    "'components/x/' to 'widgets/x/'",
   "the 'components/' directory is removed: use one 'widgets/' directory " +
-    'for all user elements ([D-18])',
+    'for all user elements',
   TRUNCATE_REMOVED,
   "'<u8g2gl_scrolling_label>' is removed: use " +
     '\'<u8g2gl_label long_mode="scroll_circular">\' — the old widget wrapped ' +
     "continuously, which is 'scroll_circular'; 'scroll' reverses at each end " +
-    'and is not what that widget did ([D-19])',
-  "'animated' is removed from manifests: delete the attribute; realisation " +
-    'is per instance ([D-18])',
+    'and is not what that widget did',
+  "'animated' is removed from manifests: delete the attribute; whether an element " +
+    'needs an object is now decided for each instance',
   "manifest 'setter=' naming a U8G2 call becomes 'draw=' naming a runtime " +
-    'free function ([D-18])',
+    'free function',
 ];
 
 const VALID_PROP_TYPES: ReadonlySet<PropType> = new Set([
@@ -440,7 +440,7 @@ function checkSubjectValue(subject: SubjectDecl): Diagnostic | undefined {
     createDiagnostic(
       DIAGNOSTIC_CODES.TYPE_MISMATCH,
       `Subject '${subject.name}' is ${subject.type === 'int' ? 'an' : 'a'} <${subject.type}> whose value ` +
-        `'${declared}' ${why} (§8.1).`,
+        `'${declared}' ${why}.`,
       subject.loc,
       declared,
     );
@@ -479,7 +479,7 @@ function checkSubjectValue(subject: SubjectDecl): Diagnostic | undefined {
         DIAGNOSTIC_CODES.STRING_TOO_LONG,
         `Subject '${subject.name}' has max_len="${subject.maxLen}", but its value '${declared}' is ${bytes} ` +
           `bytes${characters !== bytes ? ` (${characters} characters, UTF-8)` : ''}, so it would not fit its buffer ` +
-          `and the runtime would silently cut it short (§8.2).`,
+          `and the runtime would silently cut it short.`,
         subject.loc,
         declared,
       );
@@ -511,7 +511,7 @@ function checkEnumSubject(subject: SubjectDecl): readonly Diagnostic[] {
       createDiagnostic(
         DIAGNOSTIC_CODES.MISSING_REQUIRED,
         `Missing required attribute 'values' on ${owner}: its value names, comma-separated, e.g. ` +
-          `values="none,clear,rain" (§8.1).`,
+          `values="none,clear,rain".`,
         subject.loc,
         'values',
       ),
@@ -526,7 +526,7 @@ function checkEnumSubject(subject: SubjectDecl): readonly Diagnostic[] {
         createDiagnostic(
           DIAGNOSTIC_CODES.INVALID_NAME,
           `${owner} has the value '${value}', which is not a C identifier: a value is a name, letters, ` +
-            `digits and '_', not starting with a digit (§8.1).`,
+            `digits and '_', not starting with a digit.`,
           valuesAt,
           value,
         ),
@@ -535,7 +535,7 @@ function checkEnumSubject(subject: SubjectDecl): readonly Diagnostic[] {
     }
     if (seen.has(value)) {
       diagnostics.push(
-        createDiagnostic(DIAGNOSTIC_CODES.DUPLICATE_NAME, `${owner} lists the value '${value}' twice (§8.1).`, valuesAt, value),
+        createDiagnostic(DIAGNOSTIC_CODES.DUPLICATE_NAME, `${owner} lists the value '${value}' twice.`, valuesAt, value),
       );
       continue;
     }
@@ -546,7 +546,7 @@ function checkEnumSubject(subject: SubjectDecl): readonly Diagnostic[] {
         createDiagnostic(
           DIAGNOSTIC_CODES.INVALID_NAME,
           `${owner}'s value '${value}' is generated as '${enumerator}', which contains a double underscore ` +
-            `('__'), which C++ reserves (§13.4). Rename the value.`,
+            `('__'), which C++ reserves. Rename the value.`,
           valuesAt,
           value,
         ),
@@ -558,7 +558,7 @@ function checkEnumSubject(subject: SubjectDecl): readonly Diagnostic[] {
       createDiagnostic(
         DIAGNOSTIC_CODES.MISSING_REQUIRED,
         `${owner} has ${values.length === 1 ? 'one value' : 'no values'}; an enum needs at least two, ` +
-          `comma-separated (§8.1). A subject with one value would be a constant.`,
+          `comma-separated. A subject with one value would be a constant.`,
         valuesAt,
         'values',
       ),
@@ -573,7 +573,7 @@ function checkEnumSubject(subject: SubjectDecl): readonly Diagnostic[] {
     diagnostics.push(
       createDiagnostic(
         DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
-        `${owner} boots with value '${declared}', which is not one of its values: ${candidates.join(', ')} (§8.1).`,
+        `${owner} boots with value '${declared}', which is not one of its values: ${candidates.join(', ')}.`,
         subject.attributeLocs?.value?.value ?? subject.loc,
         declared,
         closest.length > 0 ? closest : candidates,
@@ -654,7 +654,7 @@ function checkBindDeclarations(
             DIAGNOSTIC_CODES.TYPE_MISMATCH,
             `Widget '${manifest.name}' declares <bind name="${bind.name}" type="${bind.type}" ` +
               `setter="${bind.setter}">, but the setter '${bind.setter}' it inherits accepts only ` +
-              `${accepted.map((type) => `'${type}'`).join(', ')} (§13.2). Declare type="${accepted[0]}", ` +
+              `${accepted.map((type) => `'${type}'`).join(', ')}. Declare type="${accepted[0]}", ` +
               `or point setter= at a new method on your own class.`,
             bind.attributeLocs?.type?.value ?? bind.loc,
             bind.type,
@@ -683,7 +683,7 @@ function checkBindDeclarations(
           DIAGNOSTIC_CODES.TYPE_MISMATCH,
           `Widget '${manifest.name}' declares <bind name="${bind.name}" type="${bind.type}" ` +
             `setter="${bind.setter}">, but prop '${prop.name}' is of type '${prop.type}' and takes a ` +
-            `'${subjectType}' subject (§13.2). Declare type="${subjectType}".`,
+            `'${subjectType}' subject. Declare type="${subjectType}".`,
           bind.attributeLocs?.type?.value ?? bind.loc,
           bind.type,
           [subjectType],
@@ -713,12 +713,12 @@ function checkPropBinding(manifest: WidgetManifest, bind: BindDef, inherited: re
   // --- Step 1: Only a hybrid has a generated base to write the method into ---
   if (!isHybrid(manifest)) {
     const instead = isDrawingElement(manifest)
-      ? `A drawing element binds its own prop with setter="${propName}" (§13.1).`
+      ? `A drawing element binds its own prop with setter="${propName}".`
       : manifest.view !== undefined
         ? `A layout-only widget has no class to call a setter on: bind an element inside its <view> instead, ` +
-          `or give the widget a C++ class (extends=) to make it a layout + C++ widget (§6.5).`
+          `or give the widget a C++ class (extends=) to make it a layout + C++ widget.`
         : `Write setter= naming a bind method your class declares, or give the widget a <view> to make it a ` +
-          `layout + C++ widget (§6.5).`;
+          `layout + C++ widget.`;
     return [
       createDiagnostic(
         DIAGNOSTIC_CODES.INAPPLICABLE_BIND_PROP,
@@ -737,7 +737,7 @@ function checkPropBinding(manifest: WidgetManifest, bind: BindDef, inherited: re
       createDiagnostic(
         DIAGNOSTIC_CODES.OVERCONSTRAINED,
         `${where} and setter="${bind.setter}". With prop= the generated base writes the bind method ` +
-          `'${bind.name}' itself, so there is no setter to name: remove setter= (§13.1).`,
+          `'${bind.name}' itself, so there is no setter to name: remove setter=.`,
         setterLoc.name,
         'setter',
       ),
@@ -748,7 +748,7 @@ function checkPropBinding(manifest: WidgetManifest, bind: BindDef, inherited: re
       createDiagnostic(
         DIAGNOSTIC_CODES.DUPLICATE_NAME,
         `${where}, but '${manifest.extends ?? ''}' already has a binding named '${bind.name}', which the ` +
-          `generated method would hide. Name the binding after its prop, e.g. name="bind_${propName}" (§13.1).`,
+          `generated method would hide. Name the binding after its prop, e.g. name="bind_${propName}".`,
         bind.attributeLocs?.name?.value ?? bind.loc,
         bind.name,
       ),
@@ -765,7 +765,7 @@ function checkPropBinding(manifest: WidgetManifest, bind: BindDef, inherited: re
       createDiagnostic(
         DIAGNOSTIC_CODES.UNKNOWN_PROP,
         `${where}, but '${manifest.name}' declares no prop '${propName}' in its <api>` +
-          `${settable.length > 0 ? `; its props with a setter are ${settable.map((name) => `'${name}'`).join(', ')}` : ''} (§13.1).`,
+          `${settable.length > 0 ? `; its props with a setter are ${settable.map((name) => `'${name}'`).join(', ')}` : ''}.`,
         propLoc,
         propName,
         closest.length > 0 ? closest : settable,
@@ -778,7 +778,7 @@ function checkPropBinding(manifest: WidgetManifest, bind: BindDef, inherited: re
       createDiagnostic(
         DIAGNOSTIC_CODES.MISSING_REQUIRED,
         `${where}, but prop '${prop.name}' declares no setter=, so there is no method for the binding to ` +
-          `call. Add setter="set_${prop.name}" to the <prop> and declare it on the class (§13.1).`,
+          `call. Add setter="set_${prop.name}" to the <prop> and declare it on the class.`,
         propLoc,
         propName,
       ),
@@ -793,7 +793,7 @@ function checkPropBinding(manifest: WidgetManifest, bind: BindDef, inherited: re
       createDiagnostic(
         DIAGNOSTIC_CODES.TYPE_MISMATCH,
         `${where}, but prop '${prop.name}' is of type '${prop.type}', which no subject carries. A bound prop ` +
-          `is an int, a bool or a string (§13.1, §13.2).`,
+          `is an int, a bool or a string.`,
         propLoc,
         propName,
       ),
@@ -803,7 +803,7 @@ function checkPropBinding(manifest: WidgetManifest, bind: BindDef, inherited: re
       createDiagnostic(
         DIAGNOSTIC_CODES.TYPE_MISMATCH,
         `${where} type="${bind.type}", but prop '${prop.name}' is of type '${prop.type}' and takes a ` +
-          `'${subjectType}' subject (§13.2). Declare type="${subjectType}".`,
+          `'${subjectType}' subject. Declare type="${subjectType}".`,
         bind.attributeLocs?.type?.value ?? bind.loc,
         bind.type,
         [subjectType],
@@ -836,7 +836,6 @@ function bindingAliasDiagnostic(
       `generated call does not compile`
     : `the editor's property panel and diagnostics would show '${bind.name}', a name the runtime ` +
       `does not use`;
-  const citation = geometry ? '§13.1, §8.4, [D-20]' : '§13.1, [UD-5]';
   const cause =
     origin === 'own'
       ? `binds its own prop '${bind.setter}' under another name`
@@ -844,7 +843,7 @@ function bindingAliasDiagnostic(
   return createDiagnostic(
     DIAGNOSTIC_CODES.BINDING_ALIAS,
     `Widget '${manifest.name}' declares <bind name="${bind.name}" setter="${bind.setter}">, which ` +
-      `${cause}. Write ${names}: ${consequence} (${citation}).`,
+      `${cause}. Write ${names}: ${consequence}.`,
     // The name is what must change, so the diagnostic points at it.
     bind.attributeLocs?.name?.value ?? bind.loc,
     bind.name,
@@ -961,7 +960,7 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
               DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
               `Rotation '${target.rotation}' on target '${target.name}' needs schema "${MIRROR_SINCE}": ` +
                 `schema '${project.schema}' does not have it, because the mirrors arrived in '${MIRROR_SINCE}'. ` +
-                `Declare schema="${MIRROR_SINCE}" in u8g2gl.xml, or use R0–R3 (§15.4).`,
+                `Declare schema="${MIRROR_SINCE}" in u8g2gl.xml, or use R0–R3.`,
               target.loc,
               target.rotation,
             ),
@@ -998,7 +997,7 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
       diagnostics.push(
         createDiagnostic(
           DIAGNOSTIC_CODES.OUTPUT_DIR_OUTSIDE_PROJECT,
-          `'dir="${dir}"' on <output> resolves outside the project. §13.10 generates only into the ` +
+          `'dir="${dir}"' on <output> resolves outside the project. U8G2GL generates only into the ` +
             `configured output directory and never into the application's own sources, and the writer ` +
             `deletes stale generated files anywhere beneath the directory it is given. Name a ` +
             `directory inside the project, such as dir="generated".`,
@@ -1014,8 +1013,8 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
       diagnostics.push(
         createDiagnostic(
           DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
-          `'prefix="${prefix}"' on <output> cannot be honoured: §13.4 fixes every generated ` +
-            `identifier at '${GENERATED_IDENTIFIER_PREFIX}', and the generated file names are that ` +
+          `'prefix="${prefix}"' on <output> cannot be honoured: every generated identifier ` +
+            `starts with '${GENERATED_IDENTIFIER_PREFIX}', and the generated file names are that ` +
             `same stem, so a prefix would leave the file names disagreeing with the identifiers ` +
             `inside them. Remove it, or write prefix="${GENERATED_IDENTIFIER_PREFIX}".`,
           project.output?.loc ?? project.loc,
@@ -1077,7 +1076,7 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
           diagnostics.push(
             createDiagnostic(
               DIAGNOSTIC_CODES.NON_INTEGER_CONSTANT,
-              `Constant '${c.name}' is an <int> whose value '${c.value}' is not an integer literal (§7.2).`,
+              `Constant '${c.name}' is an <int> whose value '${c.value}' is not an integer literal.`,
               c.loc,
               c.value,
             ),
@@ -1087,7 +1086,7 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
             createDiagnostic(
               DIAGNOSTIC_CODES.INTEGER_OVERFLOW,
               `Constant '${c.name}' has value ${c.value}, outside the int32_t range ` +
-                `(${INT32_MIN}..${INT32_MAX}) an <int> holds (§13.2).`,
+                `(${INT32_MIN}..${INT32_MAX}) an <int> holds.`,
               c.loc,
               c.value,
             ),
@@ -1101,8 +1100,8 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
         diagnostics.push(
           createDiagnostic(
             DIAGNOSTIC_CODES.INVALID_NAME,
-            `Constant name '${c.name}' is reserved: '#${c.name}' is a built-in the resolver supplies ` +
-              `(§7.2), so this declaration could never be used. Rename it.`,
+            `Constant name '${c.name}' is reserved: '#${c.name}' is a built-in the resolver supplies, ` +
+              `so this declaration could never be used. Rename it.`,
             c.loc,
             c.name,
           ),
@@ -1375,10 +1374,10 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
       diagnostics.push(
         createDiagnostic(
           DIAGNOSTIC_CODES.MIXED_EMISSION_TARGETS,
-          `Widget '${manifest.name}' mixes emission targets: prop '${setterOnlyProp.name}' declares ` +
+          `Widget '${manifest.name}' mixes two kinds of prop: prop '${setterOnlyProp.name}' declares ` +
             `setter="${setterOnlyProp.setter}" and prop '${drawOnlyProp.name}' declares ` +
             `draw="${drawOnlyProp.draw}". A manifest declares setter= props (an element with a ` +
-            `class) or draw= props (a drawing element), never both ([D-18], §13.1).`,
+            `class) or draw= props (a drawing element), never both.`,
           manifest.loc,
           `${setterOnlyProp.name}, ${drawOnlyProp.name}`,
         ),
@@ -1548,7 +1547,7 @@ function checkIcon(manifest: WidgetManifest, olderSchema: string | undefined): D
       DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
       `Widget '${manifest.name}' declares <api icon="…">, which schema '${olderSchema}' does not ` +
         `have: the icon arrived in '${ICON_SINCE}'. Declare schema="${ICON_SINCE}" in u8g2gl.xml, ` +
-        `or remove 'icon' (§15.4).`,
+        `or remove 'icon'.`,
       // The attribute is what this version does not allow, so the name.
       iconLoc?.name ?? manifest.api.loc ?? manifest.loc,
       'icon',
@@ -1602,7 +1601,7 @@ function checkPaletteMetadata(manifest: WidgetManifest, olderSchema: string | un
           DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
           `Widget '${manifest.name}' declares <api ${key}="…">, which schema '${olderSchema}' does not ` +
             `have: palette metadata arrived in '${PALETTE_METADATA_SINCE}'. Declare ` +
-            `schema="${PALETTE_METADATA_SINCE}" in u8g2gl.xml, or remove '${key}' (§15.4).`,
+            `schema="${PALETTE_METADATA_SINCE}" in u8g2gl.xml, or remove '${key}'.`,
           // The attribute is what this version does not allow, so the name.
           loc?.name ?? api.loc ?? manifest.loc,
           key,

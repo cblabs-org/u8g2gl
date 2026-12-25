@@ -241,7 +241,7 @@ function unknownAttributeMessage(
     `Unknown attribute '${attribute}' on <${tag}>: <${tag}> takes no such binding. '${attribute}' is ` +
     `declared only by ${owners.map((owner) => `<${owner}>`).join(', ')}` +
     (own.length > 0 ? `; <${tag}> binds ${own.join(', ')}` : `; <${tag}> takes no binding`) +
-    ' (§8.4).'
+    '.'
   );
 }
 
@@ -315,7 +315,7 @@ function checkInstanceProps(
         createPropDiagnostic(
           DIAGNOSTIC_CODES.INAPPLICABLE_ANCHOR,
           `Anchor '${anchor}' cannot apply to ${describeNode(node)}: anchors apply only to rectangular ` +
-            `elements, whose manifest declares x, y, width and height, and <${node.tag}> does not (§7.2).`,
+            `elements, whose manifest declares x, y, width and height, and <${node.tag}> does not.`,
           node.attributeLocs?.[anchor] ?? node.loc,
           anchor,
         ),
@@ -351,7 +351,7 @@ function checkInstanceProps(
             DIAGNOSTIC_CODES.INAPPLICABLE_FLAG,
             `Flag '${child.flag}' in <${child.type}> cannot apply to <${node.tag}>: it is a drawing ` +
               `element (draw= props only) with no object to disable. Only 'hidden' applies to a ` +
-              `drawing element (§8.4).`,
+              `drawing element.`,
             child.loc ?? node.loc,
             child.flag,
           ),
@@ -467,7 +467,7 @@ function checkStyleOverride(node: WidgetNode, name: string, value: string, prop:
     createPropDiagnostic(
       DIAGNOSTIC_CODES.TYPE_MISMATCH,
       `Invalid value '${value}' for '${attribute}' on ${describeNode(node)}: it overrides '${name}', ` +
-        `which is ${kind}: one of ${allowed.join(', ')} (§10).`,
+        `which is ${kind}: one of ${allowed.join(', ')}.`,
       loc,
       value,
       findClosest(value, allowed),
@@ -489,7 +489,7 @@ function checkStyleOverride(node: WidgetNode, name: string, value: string, prop:
       return createPropDiagnostic(
         DIAGNOSTIC_CODES.TYPE_MISMATCH,
         `'${attribute}="${value}"' on ${describeNode(node)} overrides '${name}', an int, but is not an integer ` +
-          `literal within int32_t: an override is applied as written, not evaluated (§10, §13.2).`,
+          `literal within int32_t: an override is applied as written, not evaluated.`,
         loc,
         value,
       );
@@ -523,8 +523,8 @@ function checkStyles(node: WidgetNode, manifest: EffectiveManifest, atScreenLeve
     diagnostics.push(
       createPropDiagnostic(
         DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
-        `${describeNode(node)} has a style, but it compiles to a draw call with no object to apply one to ` +
-          `(§13.5, §10). Remove the style.`,
+        `${describeNode(node)} has a style, but it compiles to a draw call with no object to apply ` +
+          `one to. Remove the style.`,
         node.attributeLocs?.style ?? node.loc,
         'style',
       ),
@@ -556,7 +556,7 @@ function checkStyles(node: WidgetNode, manifest: EffectiveManifest, atScreenLeve
         createPropDiagnostic(
           DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
           `'${attribute}' on ${describeNode(node)} is not a style override: inline overrides are limited to ` +
-            `§10's style properties, ${STYLE_ATTRIBUTES.join(', ')}.${remedy}`,
+            `the style properties (${STYLE_ATTRIBUTES.join(', ')}).${remedy}`,
           node.attributeLocs?.[attribute] ?? node.loc,
           attribute,
           suggestions,
@@ -570,7 +570,7 @@ function checkStyles(node: WidgetNode, manifest: EffectiveManifest, atScreenLeve
         createPropDiagnostic(
           DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
           `'${attribute}' on ${describeNode(node)} overrides '${name}', which <${node.tag}> does not declare as a ` +
-            `property it sets, so there is no setter to apply it with (§10, [D-17]).`,
+            `property it sets, so there is no setter to apply it with.`,
           node.attributeLocs?.[attribute] ?? node.loc,
           attribute,
           findClosest(name, settable).map((candidate) => `style_${candidate}`),

@@ -178,10 +178,9 @@ describe('a setter prop outside the ten is refused: UNKNOWN_ATTRIBUTE in both jo
     expect(result.generated.files).toEqual([]);
 
     const refusal = result.validated.diagnostics.find((d) => d.offendingText === 'style_text')!;
-    expect(refusal.message).toContain('§10');
-    for (const attribute of STYLE_ATTRIBUTES) {
-      expect(refusal.message).toContain(attribute);
-    }
+    expect(refusal.message).toContain(
+      `inline overrides are limited to the style properties (${STYLE_ATTRIBUTES.join(', ')}).`,
+    );
   });
 
   it.each(['style_long_mode="dots"', 'style_hidden="true"'])('%s', (attribute) => {

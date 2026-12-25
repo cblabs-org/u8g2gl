@@ -246,14 +246,14 @@ describe('<output prefix> is diagnosed, not silently ignored (WO5b finding 4)', 
 </u8g2gl>
 `;
 
-  it('reports a prefix that cannot be honoured, naming §13.4', () => {
+  it('reports a prefix that cannot be honoured, naming the prefix every identifier has', () => {
     const reported = withCode(
       diagnosticsFor({ projectXml: projectWith('<output dir="generated" prefix="app_" />') }),
       DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
     );
     expect(reported).toHaveLength(1);
     expect(reported[0]?.offendingText).toBe('app_');
-    expect(reported[0]?.message).toMatch(/§13\.4 fixes every generated identifier at 'ui_'/);
+    expect(reported[0]?.message).toMatch(/cannot be honoured: every generated identifier starts with 'ui_', and the generated file names/);
     expect(reported[0]?.suggestions).toEqual(['ui_']);
   });
 

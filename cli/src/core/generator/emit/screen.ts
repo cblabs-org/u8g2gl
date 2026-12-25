@@ -381,8 +381,8 @@ function styleLines(object: RealisedElement, placement: Placement, context: Scre
       context.diagnostics.push(
         emissionError(
           DIAGNOSTIC_CODES.TYPE_MISMATCH,
-          `'style_${prop.name}="${value}"' on <${node.tag}> '${object.identifier}' is not a ${prop.type} value ` +
-            `(§10, §13.2). ${error instanceof Error ? error.message : ''}`.trim(),
+          `'style_${prop.name}="${value}"' on <${node.tag}> '${object.identifier}' is not a ${prop.type} value` +
+            `. ${error instanceof Error ? error.message : ''}`.trim(),
           node.attributeLocs?.[`style_${prop.name}`] ?? node.loc,
           value,
         ),
@@ -396,9 +396,9 @@ function styleLines(object: RealisedElement, placement: Placement, context: Scre
   for (const key of overrides.unknown) {
     const reason = isStyleAttribute(key)
       ? `overrides '${key}', which <${node.tag}> does not declare as a property it sets, so there is no ` +
-        `setter to apply it with (§10, [D-17]).`
-      : `is not a style override: inline overrides are limited to §10's style properties, ` +
-        `${STYLE_ATTRIBUTES.join(', ')}.`;
+        `setter to apply it with.`
+      : `is not a style override: inline overrides are limited to the style properties ` +
+        `(${STYLE_ATTRIBUTES.join(', ')}).`;
     context.diagnostics.push(
       emissionError(
         DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
@@ -438,8 +438,8 @@ function bindingLines(object: RealisedElement, placement: Placement, context: Sc
       const declaration = binding.declaration;
       if (declaration === undefined) {
         throw new Error(
-          `'${object.identifier}' binds '${binding.subject}' through '${binding.attribute}', but realisation ` +
-            `chose no overload for its type. Pass 5 refuses that document, so validation let it through.`,
+          `'${object.identifier}' binds '${binding.subject}' through '${binding.attribute}', but no ` +
+            `form of that binding takes its type. The checks before generating should have refused this project.`,
         );
       }
       const fmt = bindingFormatOf(binding, node);
@@ -538,7 +538,7 @@ function drawCallStep(
       emissionError(
         DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
         `<${node.tag}> '${element.identifier}' has a style, but it compiles to a draw call with no object to ` +
-          `apply one to (§13.5, §10). Remove the style.`,
+          `apply one to. Remove the style.`,
         node.loc,
         element.identifier,
       ),
@@ -567,7 +567,7 @@ function drawCallStep(
           DIAGNOSTIC_CODES.MISSING_REQUIRED,
           `<${node.tag}> '${element.identifier}' has no '${prop.name}': it is not written, no anchor ` +
             `settles it, and no binding supplies it (bind_${prop.name}), so its draw call has no ` +
-            `argument to pass (§6.2, §8.4).`,
+            `argument to pass.`,
           node.loc,
           prop.name,
         ),

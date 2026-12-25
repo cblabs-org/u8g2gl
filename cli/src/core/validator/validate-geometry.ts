@@ -307,7 +307,7 @@ function checkPositioned(
       createGeomDiagnostic(
         DIAGNOSTIC_CODES.UNRESOLVED_VALUE,
         `'${deferred.attribute}' on ${describeNode(node)} cannot be resolved: ${deferralReason(deferred, element, axis)}. ` +
-          `Every element must end up fully positioned (§7.2).`,
+          `Every element must end up fully positioned.`,
         deferred.loc ?? node.loc,
         deferred.expression,
       ),
@@ -341,7 +341,7 @@ function checkPositioned(
       createGeomDiagnostic(
         DIAGNOSTIC_CODES.UNRESOLVED_VALUE,
         `'${axis.start}' on ${describeNode(node)} cannot be derived from '${anchor}': ${element.container.label} ` +
-          `has no resolved ${axis.size} to measure against. Every element must end up fully positioned (§7.2).`,
+          `has no resolved ${axis.size} to measure against. Every element must end up fully positioned.`,
         node.attributeLocs?.[anchor] ?? node.loc,
         anchor,
       ),
@@ -353,7 +353,7 @@ function checkPositioned(
     createGeomDiagnostic(
       DIAGNOSTIC_CODES.UNRESOLVED_VALUE,
       `${describeNode(node)} is not fully positioned: '${axis.start}' cannot be worked out — ` +
-        `${underDetermination(node, axis, reads)}. Give '${axis.start}', or '${axis.end}' with '${axis.size}' (§7.2).`,
+        `${underDetermination(node, axis, reads)}. Give '${axis.start}', or '${axis.end}' with '${axis.size}'.`,
       node.attributeLocs?.[axis.size] ?? node.attributeLocs?.[axis.end] ?? node.loc,
       axis.start,
     ),
@@ -414,7 +414,7 @@ function checkSized(
       createGeomDiagnostic(
         DIAGNOSTIC_CODES.UNRESOLVED_VALUE,
         `'${axis.size}' on ${describeNode(node)} cannot be derived from '${axis.end}': ${element.container.label} ` +
-          `has no resolved ${axis.size} to measure against. Every element must end up fully positioned (§7.2).`,
+          `has no resolved ${axis.size} to measure against. Every element must end up fully positioned.`,
         node.attributeLocs?.[axis.end] ?? node.loc,
         axis.end,
       ),
@@ -428,7 +428,7 @@ function checkSized(
     createGeomDiagnostic(
       DIAGNOSTIC_CODES.MISSING_REQUIRED,
       `${describeNode(node)} has no '${axis.size}': it is not written, no anchor settles it, and no binding ` +
-        `supplies it (${geometryBindingFor(axis.size).binding}). Every element must end up fully sized (§7.2, §8.4).`,
+        `supplies it (${geometryBindingFor(axis.size).binding}). Every element must end up fully sized.`,
       node.loc,
       axis.size,
     ),
@@ -464,7 +464,7 @@ function checkRepresentable(element: ResolvedElement, axis: GeometryAxis, emit: 
       createGeomDiagnostic(
         DIAGNOSTIC_CODES.COORDINATE_OUT_OF_RANGE,
         `${describeNode(element.node)} resolves to ${member}=${coordinate.value}, outside the int16_t range ` +
-          `(${INT16_MIN}..${INT16_MAX}) coordinates are stored in (§13.2).`,
+          `(${INT16_MIN}..${INT16_MAX}) coordinates are stored in.`,
         coordinate.provenance.loc ?? element.node.loc,
         sourceText(coordinate),
       ),
@@ -567,7 +567,7 @@ function offPanelDiagnostic(node: WidgetNode, axis: GeometryAxis, past: number, 
   return createGeomDiagnostic(
     DIAGNOSTIC_CODES.OFF_PANEL,
     `Element '<${node.tag}>' ${how === undefined ? '' : `${how}, and `}runs ${past}px past the display's ${axis.end} edge along ${axis.start}; ${range}. ` +
-      'It keeps its declared size, and only its part on the panel is drawn ([D-20]).',
+      'It keeps its declared size, and only its part on the panel is drawn.',
     node.loc,
     undefined,
     'warning',
@@ -616,7 +616,7 @@ function checkExtras(
         createGeomDiagnostic(
           DIAGNOSTIC_CODES.UNRESOLVED_VALUE,
           `'${deferred.attribute}' on ${describeNode(node)} cannot be resolved: ${deferralReason(deferred, element)}. ` +
-            `Every coordinate must resolve to a literal before emission (§7.2, §13.2).`,
+            `Every coordinate must work out to a number at build time.`,
           deferred.loc ?? node.loc,
           deferred.expression,
         ),
@@ -635,7 +635,7 @@ function checkExtras(
         createGeomDiagnostic(
           DIAGNOSTIC_CODES.COORDINATE_OUT_OF_RANGE,
           `${describeNode(node)} resolves to ${extra.attribute}=${coordinate.value}, outside the int16_t range ` +
-            `(${INT16_MIN}..${INT16_MAX}) coordinates are stored in (§13.2).`,
+            `(${INT16_MIN}..${INT16_MAX}) coordinates are stored in.`,
           coordinate.provenance.loc ?? node.loc,
           sourceText(coordinate),
         ),
@@ -721,7 +721,7 @@ function checkDrawnAxis(
       createGeomDiagnostic(
         DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
         `Element '<${node.tag}>' ${describeEdge(edge, element, axis, before)}, but ${range}.` +
-          (edge.from.length > 1 ? ' What is drawn must lie inside its container (§7.2).' : ''),
+          (edge.from.length > 1 ? ' What is drawn must lie inside its container.' : ''),
         culprit?.provenance.loc ?? node.loc,
         culprit === undefined ? undefined : sourceText(culprit),
       ),
@@ -848,7 +848,7 @@ function checkArcSweep(element: ResolvedElement, context: ResolverContext, emit:
       createGeomDiagnostic(
         DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
         `${describeNode(node)} has ${name}=${angle.value}, outside ${ARC_ANGLE_MIN}..${ARC_ANGLE_MAX}: ` +
-          `angles are degrees, 0 at 3 o'clock and increasing clockwise (§6.2). ` +
+          `angles are degrees, 0 at 3 o'clock and increasing clockwise. ` +
           `Use ${((angle.value % ARC_ANGLE_MAX) + ARC_ANGLE_MAX) % ARC_ANGLE_MAX}, the same direction.`,
         angle.provenance.loc ?? node.loc,
         sourceText(angle),
@@ -873,7 +873,7 @@ function checkArcSweep(element: ResolvedElement, context: ResolverContext, emit:
       DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
       tooThin
         ? `${describeNode(node)} has ${ARC_SWEEP_ATTRIBUTES.width}=${width.value}: an arc is at least 1 pixel thick, ` +
-            'and a thickness below that draws nothing (§6.2).'
+            'and a thickness below that draws nothing.'
         : `${describeNode(node)} has ${ARC_SWEEP_ATTRIBUTES.width}=${width.value}, thicker than its radius=` +
             `${radius?.value}: the thickness is drawn inwards from the radius, so it may not exceed it, or the ` +
             `runtime silently clamps it (u8g2gl_draw_arc()). Use ${ARC_SWEEP_ATTRIBUTES.width} <= ${radius?.value}.`,
@@ -964,8 +964,8 @@ function checkProperties(
       createGeomDiagnostic(
         placeholder ? DIAGNOSTIC_CODES.UNSUBSTITUTED_PROP : DIAGNOSTIC_CODES.UNRESOLVED_VALUE,
         `'${deferred.attribute}' on ${describeNode(node)} cannot be resolved: ` +
-          `${deferralReason(deferred, element)}. Every 'int' property must resolve to a literal ` +
-          `before emission (§13.2).`,
+          `${deferralReason(deferred, element)}. Every 'int' property must work out to a ` +
+          `number at build time.`,
         deferred.loc ?? node.loc,
         deferred.expression,
       ),
@@ -1117,7 +1117,7 @@ function checkBoundContainers(
           DIAGNOSTIC_CODES.BOUND_GEOMETRY_ANCHORED_CHILD,
           `Container '${containerName}' <${container.node.tag}> binds its geometry with '${boundSize}', ` +
             `so child '${childName}' <${child.node.tag}> may not be anchor-positioned with '${anchor}'. ` +
-            `Anchors resolve at build time and are not re-resolved when a binding changes ([D-20]); ` +
+            `Anchors resolve at build time and are not re-resolved when a binding changes; ` +
             `use absolute coordinates.`,
           child.node.attributeLocs?.[anchor] ?? child.node.loc,
           anchor,

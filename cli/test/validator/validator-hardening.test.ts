@@ -845,7 +845,7 @@ describe('truncate is gone from the style model ([D-19], §10)', () => {
 
   it("the [D-19] migration message that tells an author why is kept", () => {
     const text = readFileSync(join(CLI_ROOT, 'src', 'core', 'validator', 'validate-schema.ts'), 'utf8');
-    expect(text).toContain(`'truncate' is removed: use long_mode=\\"clip\\" ([D-19])`);
+    expect(text).toContain(`'truncate' is removed: use long_mode=\\"clip\\"`);
   });
 });
 
@@ -978,7 +978,7 @@ describe('an unknown attribute on a <style> is reported like one on an element (
       `${DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE}:globals.xml:bogus`,
     ]);
     expect(found[0]?.message).toBe(
-      `Unknown attribute 'truncate' on <style>: 'truncate' is removed: use long_mode="clip" ([D-19]).`,
+      `Unknown attribute 'truncate' on <style>: 'truncate' is removed: use long_mode="clip".`,
     );
     expect(found[1]?.message).toBe("Unknown attribute 'bogus' on <style>.");
   });
@@ -1123,7 +1123,7 @@ describe("a <style>'s own property values are checked like an element's (follow-
       `${DIAGNOSTIC_CODES.INVALID_ENUM_VALUE}:yes`,
     ]);
     expect(found[0]?.message).toBe(
-      "Invalid value 'yes' for 'invert' on <style> 'note': it is a boolean, 'true' or 'false' (§7.2).",
+      "Invalid value 'yes' for 'invert' on <style> 'note': it is a boolean, 'true' or 'false'.",
     );
     expect(found[0]?.suggestions).toEqual(['true', 'false']);
   });
