@@ -36,6 +36,7 @@ import type { WidgetContext } from '../pipeline/live-pipeline';
 import { usageKey } from '../project/widget-frames';
 import { propTypesOf, seedRequired, type FrameContent } from '../samples/saved-frames';
 import type { Workspace } from '../workspace';
+import { focusSelected } from './select-name';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
@@ -162,7 +163,7 @@ function SavedFrameActions({ workspace, context }: { readonly workspace: Workspa
             }
           }}
         >
-          <input aria-label="Frame name" autoFocus value={name} placeholder="frame name" onChange={(event) => setName(event.target.value)} />
+          <input aria-label="Frame name" ref={focusSelected} value={name} placeholder="frame name" onChange={(event) => setName(event.target.value)} />
           <button type="submit" disabled={name.trim() === ''}>
             {asking === 'save' ? 'Save' : 'Rename'}
           </button>

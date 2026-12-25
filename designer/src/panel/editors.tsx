@@ -38,6 +38,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { BOOLEAN_VALUES } from '@u8g2gl/core/validator/value-rules.js';
 import type { Observable } from '../state/observable';
+import { focusSelected } from '../ui/select-name';
 import { useObservable } from '../ui/use-observable';
 import { useWorkspace } from '../ui/workspace-context';
 import { declareSubject } from '../forms/form-controller';
@@ -384,7 +385,7 @@ function DeclareSubjectForm({
       }}
     >
       <label>
-        Name <input type="text" aria-label="Subject name" value={name} spellCheck={false} autoFocus onChange={(event) => setName(event.target.value)} />
+        Name <input type="text" aria-label="Subject name" value={name} spellCheck={false} ref={focusSelected} onChange={(event) => setName(event.target.value)} />
       </label>
       {types.length === 1 ? (
         <p className="field-value declare-subject-type">

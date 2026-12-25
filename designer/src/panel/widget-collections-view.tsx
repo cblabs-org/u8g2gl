@@ -30,6 +30,7 @@
  */
 
 import { useEffect, useState } from 'react';
+import { useSelectOnEntry } from '../ui/select-name';
 import { TextCell } from './text-cell';
 import type { ApiView, PanelController } from './panel-controller';
 import type { FieldProblem } from './element-facts';
@@ -101,6 +102,7 @@ function CapacityPicker({
   readonly suggestion: string;
   readonly onChange: (choice: CapacityChoice) => void;
 }): React.JSX.Element {
+  const selectOnEntry = useSelectOnEntry();
   const selected = value.kind === 'new' ? NEW_PROP : value.kind === 'prop' ? value.prop : NO_CAPACITY;
   return (
     <>
@@ -123,7 +125,7 @@ function CapacityPicker({
       </select>
       {value.kind === 'new' && (
         <>
-          <input type="text" aria-label={`${label} new prop name`} value={value.prop} spellCheck={false} onChange={(event) => onChange({ ...value, prop: event.target.value })} />
+          <input type="text" aria-label={`${label} new prop name`} value={value.prop} spellCheck={false} {...selectOnEntry} onChange={(event) => onChange({ ...value, prop: event.target.value })} />
           <input type="text" aria-label={`${label} new prop default`} value={value.default} spellCheck={false} size={4} onChange={(event) => onChange({ ...value, default: event.target.value })} />
         </>
       )}
@@ -202,7 +204,7 @@ function DataBlockView({
     <div className="collection-block data-block" data-data={block.name}>
       <div className="api-line">
         <span className="api-label">name</span>
-        <TextCell label={`${label} name`} value={block.name} disabled={false} commit={(value) => set('name', value)} />
+        <TextCell label={`${label} name`} isName value={block.name} disabled={false} commit={(value) => set('name', value)} />
       </div>
       <div className="api-line">
         <span className="api-label">access</span>
@@ -250,7 +252,7 @@ function DataBlockView({
         return (
           <div key={`${at}:${field.name}`} className="collection-member data-field" data-field-name={field.name}>
             <div className="api-line">
-              <TextCell label={`${fieldLabel} name`} value={field.name} disabled={false} commit={(value) => setField('name', value)} />
+              <TextCell label={`${fieldLabel} name`} isName value={field.name} disabled={false} commit={(value) => setField('name', value)} />
               <TypeSelect label={`${fieldLabel} type`} value={field.type} types={API_FIELD_TYPES} onChange={(type) => setField('type', type)} />
               <button type="button" className="action" aria-label={`Remove field ${fieldLabel}`} onClick={() => act(controller.editData({ kind: 'remove-field', index, field: at }))}>
                 ✕
@@ -384,7 +386,7 @@ export function StaticChildTypesSection({ api, controller }: { readonly api: Api
           <div key={`${index}:${element.name}`} className="collection-block element-block" data-element={element.name}>
             <div className="api-line">
               <span className="api-label">name</span>
-              <TextCell label={`${label} name`} value={element.name} disabled={false} commit={(value) => set('name', value)} />
+              <TextCell label={`${label} name`} isName value={element.name} disabled={false} commit={(value) => set('name', value)} />
             </div>
             <div className="api-line">
               <span className="api-label">access</span>
@@ -403,7 +405,7 @@ export function StaticChildTypesSection({ api, controller }: { readonly api: Api
               return (
                 <div key={`${at}:${arg.name}`} className="collection-member element-arg" data-arg-name={arg.name}>
                   <div className="api-line">
-                    <TextCell label={`${argLabel} name`} value={arg.name} disabled={false} commit={(value) => setArg('name', value)} />
+                    <TextCell label={`${argLabel} name`} isName value={arg.name} disabled={false} commit={(value) => setArg('name', value)} />
                     <TypeSelect label={`${argLabel} type`} value={arg.type} types={API_ARG_TYPES} onChange={(type) => setArg('type', type)} />
                     <button type="button" className="action" aria-label={`Remove arg ${argLabel}`} onClick={() => act(controller.editElements({ kind: 'remove-arg', index, arg: at }))}>
                       ✕

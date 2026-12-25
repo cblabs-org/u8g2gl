@@ -172,7 +172,7 @@ function ApiRowView({
   return (
     <div className="api-row" data-prop={row.name}>
       <div className="api-line">
-        <TextCell label={`${label} name`} value={row.name} disabled={cpp} commit={onRename} />
+        <TextCell label={`${label} name`} isName value={row.name} disabled={cpp} commit={onRename} />
         <select aria-label={`${label} type`} value={row.type} disabled={cpp} onChange={(event) => set('type', event.target.value)}>
           {API_PROP_TYPES.includes(row.type as (typeof API_PROP_TYPES)[number]) ? null : <option value={row.type}>{row.type || 'no type'}</option>}
           {API_PROP_TYPES.map((type) => (
@@ -252,7 +252,7 @@ function BindsSection({ api, controller }: { readonly api: ApiView; readonly con
         return (
           <div key={`${index}:${bind.name}`} className="bind-row" data-bind={bind.name}>
             <div className="api-line">
-              <TextCell label={`${label} name`} value={bind.name} disabled={false} commit={(value) => act(controller.editBinds({ kind: 'set', index, attribute: 'name', value: value.trim() }))} />
+              <TextCell label={`${label} name`} isName value={bind.name} disabled={false} commit={(value) => act(controller.editBinds({ kind: 'set', index, attribute: 'name', value: value.trim() }))} />
               <select aria-label={`${label} type`} value={bind.type} onChange={(event) => act(controller.editBinds({ kind: 'set', index, attribute: 'type', value: event.target.value }))}>
                 {API_BIND_TYPES.includes(bind.type) ? null : <option value={bind.type}>{bind.type || 'no type'}</option>}
                 {API_BIND_TYPES.map((type) => (

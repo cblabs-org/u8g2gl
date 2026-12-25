@@ -34,6 +34,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { countRender } from '../perf/render-count';
+import { focusSelected } from '../ui/select-name';
 import { useObservable } from '../ui/use-observable';
 import { useWorkspace } from '../ui/workspace-context';
 import type { Workspace } from '../workspace';
@@ -232,6 +233,7 @@ function SetBar({
       </div>
       {mode !== undefined && (
         <form
+          key={mode}
           className="samples-name"
           aria-label={mode === 'new' ? 'New set' : mode === 'duplicate' ? 'Duplicate set' : 'Rename set'}
           onSubmit={(event) => {
@@ -241,7 +243,7 @@ function SetBar({
         >
           <label>
             {mode === 'new' ? 'New set' : mode === 'duplicate' ? `Copy of ${active ?? ''} as` : `Rename ${active ?? ''} to`}{' '}
-            <input type="text" value={name} autoFocus onChange={(event) => setName(event.target.value)} />
+            <input type="text" value={name} ref={focusSelected} onChange={(event) => setName(event.target.value)} />
           </label>
           <button type="submit" className="action primary" disabled={name.trim() === ''}>
             {mode === 'rename' ? 'Rename' : 'Create'}
