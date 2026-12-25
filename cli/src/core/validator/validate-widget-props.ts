@@ -279,7 +279,7 @@ function checkInstanceProps(
       createPropDiagnostic(
         DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
         unknownAttributeMessage(attrName, node.tag, manifest, bindingOwners(attrName)),
-        node.attributeLocs?.[attrName] ?? node.loc,
+        node.attributeNameLocs?.[attrName] ?? node.loc,
         attrName,
         findClosest(attrName, [...COMMON_ATTRIBUTES, ...declaredNames]),
       ),
@@ -316,7 +316,7 @@ function checkInstanceProps(
           DIAGNOSTIC_CODES.INAPPLICABLE_ANCHOR,
           `Anchor '${anchor}' cannot apply to ${describeNode(node)}: anchors apply only to rectangular ` +
             `elements, whose manifest declares x, y, width and height, and <${node.tag}> does not.`,
-          node.attributeLocs?.[anchor] ?? node.loc,
+          node.attributeNameLocs?.[anchor] ?? node.loc,
           anchor,
         ),
       );
@@ -525,7 +525,7 @@ function checkStyles(node: WidgetNode, manifest: EffectiveManifest, atScreenLeve
         DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
         `${describeNode(node)} has a style, but it compiles to a draw call with no object to apply ` +
           `one to. Remove the style.`,
-        node.attributeLocs?.style ?? node.loc,
+        node.attributeNameLocs?.style ?? node.loc,
         'style',
       ),
     );
@@ -557,7 +557,7 @@ function checkStyles(node: WidgetNode, manifest: EffectiveManifest, atScreenLeve
           DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
           `'${attribute}' on ${describeNode(node)} is not a style override: inline overrides are limited to ` +
             `the style properties (${STYLE_ATTRIBUTES.join(', ')}).${remedy}`,
-          node.attributeLocs?.[attribute] ?? node.loc,
+          node.attributeNameLocs?.[attribute] ?? node.loc,
           attribute,
           suggestions,
         ),
@@ -571,7 +571,7 @@ function checkStyles(node: WidgetNode, manifest: EffectiveManifest, atScreenLeve
           DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
           `'${attribute}' on ${describeNode(node)} overrides '${name}', which <${node.tag}> does not declare as a ` +
             `property it sets, so there is no setter to apply it with.`,
-          node.attributeLocs?.[attribute] ?? node.loc,
+          node.attributeNameLocs?.[attribute] ?? node.loc,
           attribute,
           findClosest(name, settable).map((candidate) => `style_${candidate}`),
         ),

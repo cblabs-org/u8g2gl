@@ -96,6 +96,16 @@ export const DIAGNOSTIC_CODES = {
   INVALID_ENUM_VALUE: 'U8G2GL_INVALID_ENUM_VALUE',
   FORMAT_MISMATCH: 'U8G2GL_FORMAT_MISMATCH',
   MALFORMED_XML: 'U8G2GL_MALFORMED_XML',
+  /**
+   * A section a file holds once is written again: `<consts>`, `<subjects>`,
+   * `<styles>`, `<fonts>` or `<images>` in `globals.xml`, `<display>` or
+   * `<output>` in `u8g2gl.xml`, `<styles>`, `<view>` or `<focus_ring>` in a
+   * screen, `<api>`, `<view>` or `<focus_ring>` in a widget manifest. An
+   * error at each one after the first, saying where the first is. The parsed
+   * model holds what they all say, so nothing that refers to either is
+   * reported as unknown.
+   */
+  DUPLICATE_SECTION: 'U8G2GL_DUPLICATE_SECTION',
   MISSING_FILE: 'U8G2GL_MISSING_FILE',
   /**
    * An `.xml` file in the project directory was not read as part of the project,

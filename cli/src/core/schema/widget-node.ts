@@ -86,8 +86,10 @@ export interface WidgetNode {
    * offsets from a line and column.
    */
   readonly range?: OffsetRange;
-  /** Source locations for individual XML attributes on this element. */
+  /** Where each attribute's value is written, for a report about what it says. */
   readonly attributeLocs?: Readonly<Record<string, SourceLocation>>;
+  /** Where each attribute's name is written, for a report that it should not be there. */
+  readonly attributeNameLocs?: Readonly<Record<string, SourceLocation>>;
 }
 
 /**

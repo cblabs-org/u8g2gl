@@ -38,8 +38,13 @@ These work with every command and may appear anywhere on the command line.
 
 ```console
 $ u8g2gl --version
-0.45.3
+<version>
 ```
+
+If you run the CLI from a source checkout, build it again after you update the
+checkout. A build made from another version refuses every command, exit status
+1, and says to run `npm run build` in `cli/`. `--help` and `--version` still
+work, and `--version` adds a warning. An installed CLI is never checked.
 
 ### Exit status
 

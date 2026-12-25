@@ -175,4 +175,9 @@ describe('the CLI reference, --help and the code agree', () => {
       expect(referenceSections.get('toolchain')).toContain(`u8g2gl toolchain ${verb}`);
     }
   });
+
+  it('the --version example shows no version, which every release would make wrong', () => {
+    const example = /^\$ u8g2gl --version\n(.*)$/m.exec(referenceSections.get(GLOBAL) ?? '')?.[1];
+    expect(example).toBe('<version>');
+  });
 });

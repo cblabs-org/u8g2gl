@@ -81,6 +81,8 @@ import {
   getChild,
   getNumberAttribute,
   requireAttribute,
+  takeSection,
+  withholdsModel,
   type RawXmlElement,
 } from './raw-xml.js';
 import { parseWidgetTree } from './parse-widget-tree.js';
@@ -167,7 +169,7 @@ export function parseWidgetManifest(
   // `u8g2gl_obj` with no such method, so nothing may call a setter for one.
   const isComposite = getChild(root, 'view') !== undefined;
 
-  const apiEl = getChild(root, 'api');
+  const apiEl = takeSection(root, 'api', filename, diagnostics);
   if (apiEl) {
     for (const child of apiEl.children) {
       if (child.name === 'prop') {
@@ -353,7 +355,7 @@ export function parseWidgetManifest(
   const extendsVal = getAttributeValue(root, 'extends');
   const declaredExtends =
     extendsVal !== undefined && extendsLoc !== undefined ? { extends: extendsVal, extendsLoc } : {};
-  const viewEl = getChild(root, 'view');
+  const viewEl = takeSection(root, 'view', filename, diagnostics);
   if (!viewEl) {
     return {
       name,
@@ -363,7 +365,7 @@ export function parseWidgetManifest(
     };
   }
 
-  const viewFocusRingEl = getChild(viewEl, 'focus_ring');
+  const viewFocusRingEl = takeSection(viewEl, 'focus_ring', filename, diagnostics);
   const focusRing = viewFocusRingEl
     ? parseFocusRing(viewFocusRingEl, filename, diagnostics)
     : undefined;
@@ -633,9 +635,8 @@ export function parseWidgetManifestFile(
     ...options,
     nameEdits,
   });
-  const hasError = diagnostics.some((d) => d.severity === 'error');
 
-  if (hasError || !manifest) {
+  if (withholdsModel(diagnostics) || !manifest) {
     return { diagnostics, nameEdits };
   }
 
