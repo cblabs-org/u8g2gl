@@ -15,7 +15,7 @@ the Arduino Library Manager.
 
    ```console
    $ node scripts/build-arduino-library.mjs
-   build/arduino-library/u8g2gl-runtime-0.29.8.zip: 165 entries, ...
+   build/arduino-library/u8g2gl-runtime-0.29.8.zip: 166 entries, ...
    ```
 
 3. **Add it**: **Sketch › Include Library › Add .ZIP Library…**, then choose
