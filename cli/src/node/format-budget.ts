@@ -20,8 +20,10 @@
  * Description: `formatBudgetReport()` returns the whole report as one string with
  *              no trailing newline, in §18's order: a title line, the flash
  *              table, the static-RAM table, the reasons, the optional features
- *              the design links, §18.1's capacities, §13.5's realisation per screen, and [D-18]'s demotion note last,
- *              where a reader finishes. Byte figures are printed exactly, in
+ *              the design links, §18.1's capacities, §13.5's realisation
+ *              per screen and, when it affects an element, the note on
+ *              classed elements last, where a reader finishes. The text is
+ *              for an author, so it cites no spec section or decision. Byte figures are printed exactly, in
  *              bytes: §18's example rounds to `3.2 KB`, but every figure this
  *              report can substantiate is small and exact, and rounding an exact
  *              number is a loss of information for no gain. Each collection's
@@ -199,7 +201,7 @@ function reasonList(report: GenerateReport, useColor: boolean): string[] {
   if (byReason.size === 0) {
     return [];
   }
-  const title = 'NOT MEASURED — and why (§1.3: no figure the tooling cannot substantiate)';
+  const title = 'NOT MEASURED — and why (a cost the generator cannot know is never estimated)';
   const out: string[] = ['', `  ${useColor ? `${ANSI.bold}${title}${ANSI.reset}` : title}`];
   for (const [reason, items] of byReason) {
     out.push(...wrapReason(`${items.join(', ')}:`, '    '));
@@ -274,12 +276,15 @@ function capacityTable(report: GenerateReport, useColor: boolean): string[] {
   return out;
 }
 
+/** Marks an object that nothing in the design needs: the note below the table explains it. */
+const NOT_NEEDED_MARK = '[object not needed]';
+
 // realisationTable
 // §13.5's outcome per element, grouped by screen, with each element's reason
 // codes. An element whose object the rule does not require is marked, because
-// that is the cost [D-18]'s amendment is paying and the note below refers to it.
+// that is a cost only its class causes ([D-18]) and the note below refers to it.
 function realisationTable(report: GenerateReport, useColor: boolean): string[] {
-  const title = 'REALISATION (§13.5 — what each element became, and why)';
+  const title = 'REALISATION (what each element became, and why)';
   const out: string[] = ['', `  ${useColor ? `${ANSI.bold}${title}${ANSI.reset}` : title}`];
   for (const screen of report.realisation.screens) {
     out.push(
@@ -288,14 +293,14 @@ function realisationTable(report: GenerateReport, useColor: boolean): string[] {
     );
     for (const element of screen.elements) {
       const outcome = element.realisation === 'object' ? 'object' : 'draw calls';
-      const amendment = element.realisation === 'object' && !element.requiredByRule ? '  [amendment]' : '';
+      const mark = element.realisation === 'object' && !element.requiredByRule ? `  ${NOT_NEEDED_MARK}` : '';
       // Trimmed at the end: an element with no reasons — which cannot happen in
       // a build that generated, but can in a partial model under test — would
       // otherwise leave trailing spaces, and trailing whitespace in output that
       // gets pasted into a report is noise nobody can see to remove.
       out.push(
         `      ${(element.name || '(unnamed)').padEnd(24)}${element.tag.padEnd(22)}` +
-          `${outcome.padEnd(11)}${element.reasons.join(', ')}${amendment}`.trimEnd(),
+          `${outcome.padEnd(11)}${element.reasons.join(', ')}${mark}`.trimEnd(),
       );
     }
   }
@@ -308,25 +313,25 @@ function realisationTable(report: GenerateReport, useColor: boolean): string[] {
 }
 
 // demotionNote
-// [D-18]'s amendment, last, where a reader finishes — and on every run, whether
-// or not it cost this project anything. The amendment requires the statement
-// precisely so that a project it did not bite is not read as the rule's full
-// saving.
+// What a classed element costs that the design does not need ([D-18]'s
+// amendment), last, where a reader finishes. Left out when it affects nothing
+// here: it would tell the author nothing about their project (U-2).
 function demotionNote(report: GenerateReport, useColor: boolean): string[] {
   const { demotion } = report.realisation;
+  if (demotion.objectsNotRequiredByRule === 0) {
+    return [];
+  }
   const heading = useColor ? `${ANSI.yellow}NOTE${ANSI.reset}` : 'NOTE';
-  const out: string[] = ['', `  ${heading} — [D-18]'s 2026-09-13 amendment:`];
-  out.push(...wrapReason(demotion.statement, '      '));
-  out.push(
+  return [
+    '',
+    `  ${heading} — objects nothing in the design needs:`,
+    ...wrapReason(demotion.statement, '    '),
     ...wrapReason(
-      demotion.objectsNotRequiredByRule === 0
-        ? 'No object in this project is due to the amendment alone.'
-        : `${demotion.objectsNotRequiredByRule} object(s) here are marked [amendment] above and are due ` +
-            `to it alone: ${demotion.names.join(', ')}.`,
-      '      ',
+      `${demotion.objectsNotRequiredByRule} object(s) here are like that, marked ${NOT_NEEDED_MARK} above: ` +
+        `${demotion.names.join(', ')}.`,
+      '    ',
     ),
-  );
-  return out;
+  ];
 }
 
 /**
@@ -368,7 +373,7 @@ export function formatBudgetReport(report: GenerateReport, options?: FormatBudge
 
   lines.push(...reasonList(report, useColor));
 
-  // --- Step 4: The optional features, §18.1's capacities, §13.5's realisation, and [D-18]'s note last ---
+  // --- Step 4: The optional features, §18.1's capacities, §13.5's realisation, and the note on it ---
   lines.push(...featureTable(report, useColor));
   lines.push(...capacityTable(report, useColor));
   lines.push(...realisationTable(report, useColor));

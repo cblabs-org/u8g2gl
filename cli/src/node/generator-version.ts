@@ -70,7 +70,7 @@ export function getGeneratorVersion(read: FileReader = readUtf8): string {
   } catch (cause) {
     throw new Error(
       `Cannot read '${path}' to determine the u8g2gl generator version, which is stamped into every ` +
-        `generated file (§13.9). Reinstall the CLI. Generating with a guessed version would record a ` +
+        `generated file. Reinstall the CLI. Generating with a guessed version would record a ` +
         `false provenance in committed code: ${cause instanceof Error ? cause.message : String(cause)}`,
     );
   }
@@ -88,7 +88,7 @@ export function getGeneratorVersion(read: FileReader = readUtf8): string {
   if (typeof version !== 'string' || version === '') {
     throw new Error(
       `'${path}' declares no 'version', so the u8g2gl generator version cannot be determined. It is ` +
-        `stamped into every generated file (§13.9) and is never guessed.`,
+        `stamped into every generated file and is never guessed.`,
     );
   }
   return version;

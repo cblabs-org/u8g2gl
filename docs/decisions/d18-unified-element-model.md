@@ -140,6 +140,9 @@ host, rather than no object at all. §18's budget report must state explicitly
 that classed-element demotion is not yet delivered, so nobody reads the report as
 the rule's full saving.
 
+*Amended 2026-12-25 (U-2):* the printed report says so in plain words, and only when
+it affects an element in the project. `--json` still says it on every run.
+
 **Trigger to deliver:** gate criterion 3 (the measured budget on `esp32dev`)
 showing that object overhead matters, or measured pressure on a real screen.
 

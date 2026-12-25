@@ -44,9 +44,9 @@ browser. Leave it running while you work.
 **For a board, the folder can be a sketch from the start.** Run
 `u8g2gl init departures --arduino` for an Arduino IDE sketch, or
 `u8g2gl init departures --platformio` for a PlatformIO project. Each puts this same
-U8G2GL project in `departures/src/u8g2gl/`. Then run `u8g2gl design`, `validate` and
-`generate` from inside the `departures` folder, with no path: they find it there.
-Every step below is the same. With plain `init`, the project moves into a
+U8G2GL project in `departures/src/u8g2gl/`, where `u8g2gl design`, `validate` and
+`generate` find it, whether you name the `departures` folder or run them inside it with
+no path. Every step below is the same. With plain `init`, the project moves into a
 sketch at the end, in [Run it on your board](#run-it-on-your-board).
 
 <!-- step: departures/display -->
@@ -482,9 +482,6 @@ longest values you must survive, and switch between them with the canvas's
 u8g2gl validate departures
 u8g2gl generate departures
 ```
-
-If you started with `init --arduino` or `--platformio`, run them inside
-`departures` instead, with no path: `u8g2gl validate`, then `u8g2gl generate`.
 
 ```
 Geometry checked against target 'main' (U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI, 256x64); 'generate --target' checks the target it builds.

@@ -360,12 +360,13 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
     expect(res.stdout).toContain('  RAM (static)');
     expect(res.stdout).toContain('  CAPACITY (generated — see u8g2gl_generated_config.h)');
     expect(res.stdout).toContain('objects, busiest screen');
-    expect(res.stdout).toContain('  REALISATION (§13.5');
+    expect(res.stdout).toContain('  REALISATION (what each element became, and why)');
     // The fixture's one label is a classed element with no binding, so it is an
-    // object only because of [D-18]'s amendment — and the report says so.
+    // object only because its class makes it one ([D-18]'s amendment) — and the
+    // report says so.
     expect(res.stdout).toContain('title');
-    expect(res.stdout).toContain('[amendment]');
-    expect(res.stdout).toContain('Classed-element demotion is not yet delivered');
+    expect(res.stdout).toContain('class_backed  [object not needed]');
+    expect(res.stdout).toContain('An element with a C++ class always becomes an object');
   });
 
   it('reports every unmeasurable cost as unmeasured, with its reason, and estimates nothing', async () => {
@@ -396,7 +397,7 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
     expect(framebuffer?.figure.kind).toBe('measured');
     expect(framebuffer?.figure.bytes).toBe(1024);
     expect(framebuffer?.figure.derivation).toContain('u8g2_m_16_8_f');
-    expect(framebuffer?.note).toContain('§13.10');
+    expect(framebuffer?.note).toContain("the application constructs the U8G2 instance and owns its buffer");
     // This project declares no string subject, so the framebuffer is the whole of
     // what the report can derive.
     expect(budget!.ramDerivedBytes).toBe(1024);
@@ -430,13 +431,13 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
     expect(parsed.capacity?.entries[0]?.ceiling).toBe(254);
   });
 
-  it('states the [D-18] amendment in JSON as well as in the human report', async () => {
+  it('states what classed elements cost in JSON as well as in the human report ([D-18])', async () => {
     const dir = createProject();
     const parsed = JSON.parse((await runCli(['generate', dir, '--json'])).stdout) as GenerateJson;
     const demotion = parsed.realisation?.demotion;
 
     expect(demotion?.classedElementDemotionDelivered).toBe(false);
-    expect(demotion?.statement).toContain('not yet delivered');
+    expect(demotion?.statement).toContain('always becomes an object');
     expect(demotion?.names).toEqual(['title']);
     expect(parsed.realisation?.screens[0]?.screen).toBe('home');
     expect(parsed.realisation?.screens[0]?.elements[0]).toMatchObject({
@@ -542,7 +543,9 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
     expect(res.stdout).toContain('{ "files": [{ "path", "action" }], "diagnostics": [...], "errors": N,');
     expect(res.stdout).toContain('"warnings": N, "budget": {...}, "capacity": {...}, "realisation": {...} }');
     expect(res.stdout).toContain('{ "kind": "unmeasured", "reason" }');
-    expect(res.stdout).toContain('breaking change under section 15.4');
+    expect(res.stdout).toContain('Diagnostic "code" values are a public, stable API: renaming one is a\n          breaking change.');
+    // Help is for authors: no design-spec section or decision id in it.
+    expect(res.stdout).not.toMatch(/§|\bsection \d|\[[A-Z]+-\d+\]/);
   });
 });
 

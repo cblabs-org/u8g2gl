@@ -16,12 +16,13 @@
  *              generated header actually defines; the author's names rather than
  *              the emitted `ui_obj_` ones; the exact derived RAM figure against
  *              `max_len + 1`; that the binding pool's line names the pool
- *              ui.cpp declares and no other; that [D-18]'s demotion statement
- *              is present whatever the project contains; and the `Figure`
- *              union's shape.
+ *              ui.cpp declares and no other; that the note on classed
+ *              elements is there exactly when it affects one; the `Figure`
+ *              union's shape; and, over fixtures that between them print every
+ *              kind of line, that no internal reference reaches an author.
  */
 
-import { resolve } from 'node:path';
+import { relative, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compileProjectAssets } from '../../src/core/assets/index.js';
 import { emittedBindingPoolSlots } from '../../src/core/generator/emit/generated-config.js';
@@ -35,13 +36,13 @@ import { formatBudgetReport } from '../../src/node/format-budget.js';
 const GOLDEN_GENERATOR_VERSION = '0.0.0-golden';
 const fixtureDir = resolve(__dirname, 'fixtures/emit-project');
 
-/** Generates the fixture and builds its report, exactly as the CLI does. */
-async function reportFixture(): Promise<{
+/** Generates a project (the golden fixture by default) and builds its report, exactly as the CLI does. */
+async function reportFixture(dir = fixtureDir): Promise<{
   readonly report: GenerateReport;
   readonly configHeader: string;
   readonly input: ReportInput;
 }> {
-  const loaded = loadProject(fixtureDir);
+  const loaded = loadProject(dir);
   const compiledAssets = await compileProjectAssets({ globals: loaded.model.globals, assets: loaded.assets });
   const result = generate({
     ...loaded.model,
@@ -138,11 +139,11 @@ describe('§1.3 — no figure the tooling cannot substantiate', () => {
     expect(framebuffer.figure).toEqual({
       kind: MEASURED_KIND,
       bytes: 1024,
-      derivation: "16x8 tiles x 8 bytes, from U8G2's buffer allocator u8g2_m_16_8_f ([D-14], §5.2)",
+      derivation: "16x8 tiles x 8 bytes, from U8G2's buffer allocator u8g2_m_16_8_f",
     });
     // The caveat is a note on a reported figure, so it cannot be mistaken for a
     // refusal to report one.
-    expect(framebuffer.note).toContain('§13.10');
+    expect(framebuffer.note).toContain('the application constructs the U8G2 instance and owns its buffer');
     expect(framebuffer.note).toContain("not a measurement of the application's own buffer");
   });
 
@@ -169,11 +170,11 @@ describe('§1.3 — no figure the tooling cannot substantiate', () => {
     expect(framebuffer.note).toBeUndefined();
   });
 
-  it("reports a widget instance's RAM as unmeasured, and names §13.7 as the reason", () => {
+  it("reports a widget instance's RAM as unmeasured, because the generator knows no class's size (§13.7)", () => {
     const objects = line(report.budget.ram, 'element objects');
     expect(objects.figure.kind).toBe(UNMEASURED_KIND);
     if (objects.figure.kind === UNMEASURED_KIND) {
-      expect(objects.figure.reason).toContain('§13.7');
+      expect(objects.figure.reason).toContain('the generator knows only that a class is default-constructible');
     }
     // The count is still reported: a count is derivable even when a size is not,
     // and it is what makes the unmeasured line worth printing.
@@ -209,7 +210,7 @@ describe('the derivable RAM figures are exact', () => {
     expect(strings.figure).toEqual({
       kind: MEASURED_KIND,
       bytes: 17,
-      derivation: 'max_len + 1 bytes per declared string subject (§8.2)',
+      derivation: 'max_len + 1 bytes per declared string subject',
     });
     expect(strings.names).toEqual(['station_name']);
   });
@@ -236,7 +237,7 @@ describe('the derivable RAM figures are exact', () => {
     const pool = line(report.budget.ram, 'binding pool slots');
     expect(pool.figure.kind).toBe(UNMEASURED_KIND);
     expect(pool.note).toContain('ui.cpp declares 6 slots (U8G2GL_MAX_TOTAL_BINDINGS)');
-    expect(pool.note).toContain('ui_init() hands them to the runtime (§16), on every toolchain with no build flag');
+    expect(pool.note).toContain('ui_init() hands them to the runtime, on every toolchain with no build flag');
     expect(pool.note).not.toContain('U8G2GL_GENERATED_CONFIG');
     expect(pool.note).not.toContain('built-in');
     expect(formatBudgetReport(report)).toContain('note — binding pool slots:');
@@ -266,7 +267,7 @@ describe('the derivable RAM figures are exact', () => {
     expect(line(report.budget.flash, 'image data (bitmap arrays)').figure).toEqual({
       kind: MEASURED_KIND,
       bytes: 32,
-      derivation: 'the byte count of the arrays this build emits (§14.2)',
+      derivation: 'the byte count of the arrays this build emits',
     });
   });
 });
@@ -309,14 +310,14 @@ describe('§13.5 realisation is reported per element, with its reasons', () => {
   });
 });
 
-describe("[D-18]'s amendment is stated on every run", () => {
-  it('says demotion is not delivered, in the data and in the prose', () => {
+describe('the note on classed elements ([D-18])', () => {
+  it('says what they cost and that the generator cannot save it yet, in the data', () => {
     expect(report.realisation.demotion.classedElementDemotionDelivered).toBe(false);
-    expect(report.realisation.demotion.statement).toContain('not yet delivered');
-    expect(report.realisation.demotion.statement).toContain('[D-18]');
+    expect(report.realisation.demotion.statement).toContain('always becomes an object');
+    expect(report.realisation.demotion.statement).toContain('cannot save that RAM yet');
   });
 
-  it('names the objects the amendment alone is paying for', () => {
+  it('names the objects that are objects only for their class', () => {
     const { demotion } = report.realisation;
     expect(demotion.objectsNotRequiredByRule).toBe(demotion.names.length);
     for (const name of demotion.names) {
@@ -329,13 +330,15 @@ describe("[D-18]'s amendment is stated on every run", () => {
     }
   });
 
-  it('appears in the human report whether or not it cost this project anything', () => {
-    const text = formatBudgetReport(report);
-    expect(text).toContain('Classed-element demotion is not yet delivered');
-    expect(text).toContain("[D-18]'s 2026-09-13 amendment");
-    // The amendment's own requirement: the statement is made so that a project
-    // it did not bite is not read as the rule's full saving. So it must appear
-    // for a project with nothing to demote, too.
+  it('is in the human report when it affects an element, naming it, and absent otherwise', () => {
+    const { demotion } = report.realisation;
+    expect(demotion.names.length).toBeGreaterThan(0);
+    // Wrapped to the report's width, so compared with the spaces collapsed.
+    const text = formatBudgetReport(report).replace(/\s+/g, ' ');
+    expect(text).toContain(`NOTE — objects nothing in the design needs: ${demotion.statement}`);
+    expect(text).toContain(
+      `${demotion.names.length} object(s) here are like that, marked [object not needed] above: ${demotion.names.join(', ')}.`,
+    );
     const nothingToDemote: GenerateReport = {
       ...report,
       realisation: {
@@ -352,8 +355,9 @@ describe("[D-18]'s amendment is stated on every run", () => {
       },
     };
     const empty = formatBudgetReport(nothingToDemote);
-    expect(empty).toContain('Classed-element demotion is not yet delivered');
-    expect(empty).toContain('No object in this project is due to the amendment alone.');
+    expect(empty).not.toContain('NOTE');
+    expect(empty).not.toContain('always becomes an object');
+    expect(empty).toBe(empty.trimEnd());
   });
 });
 
@@ -399,15 +403,10 @@ describe('the report is deterministic (§13.9)', () => {
     // The report is printed, not committed, so §13.9's no-timestamp rule is not
     // literally binding on it — but a run-dependent figure would make two
     // identical builds report differently, which is the property this whole
-    // section is about. The one date it does carry is [D-18]'s amendment date,
-    // which is part of the decision's name and is the same on every run.
+    // section is about.
     const text = formatBudgetReport(report);
-    const today = new Date().toISOString().slice(0, 10);
-    expect(text).not.toContain(today);
     expect(text).not.toMatch(/\d{2}:\d{2}:\d{2}/);
-    // Both occurrences are the amendment's date — its heading and its statement.
-    const dates = text.match(/\d{4}-\d{2}-\d{2}/g) ?? [];
-    expect(new Set(dates)).toEqual(new Set(['2026-09-13']));
+    expect(text).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   });
 });
 
@@ -448,5 +447,48 @@ describe('the human report reads as §18 and §18.1 lay it out', () => {
   it('is unchanged by --no-color except for the escapes', () => {
     const coloured = formatBudgetReport(report, { color: true });
     expect(coloured.replace(/\x1b\[[0-9;]*m/g, '')).toBe(text);
+  });
+});
+
+/** A design-spec section, a decision id, a work order or a dated amendment: none means anything to an author. */
+const INTERNAL_REFERENCE = /§|\bsection \d|\[[A-Z]+-\d+\]|\bPR-\d|\bWO\d|\d{4}-\d{2}-\d{2}|amendment/i;
+
+describe('the report is written for an author: no section sign, decision id or dated amendment', () => {
+  const repoRoot = resolve(__dirname, '../../..');
+  // Between them these print every line the report has: collections, buffers,
+  // compiled fonts, images, input, bindings and undeclared string lengths.
+  const projects = [
+    ...['emit-project', 'events-project', 'hybrid-data-project', 'log-project'].map((name) => resolve(__dirname, 'fixtures', name)),
+    ...['departures', 'hybrid', 'settings', 'smoke'].map((name) => resolve(repoRoot, 'test/scenarios', name, 'project')),
+  ];
+
+  it.each(projects.map((dir) => [relative(repoRoot, dir), dir]))('%s', async (_name, dir) => {
+    const built = await reportFixture(dir);
+    const { input } = built;
+    const variants = [
+      built.report,
+      buildGenerateReport({ ...input, display: undefined }),
+      buildGenerateReport({ ...input, capacities: { ...input.capacities, totalBindings: 0 } }),
+      buildGenerateReport({ ...input, target: { ...input.target, ramBudget: 8 } }),
+      buildGenerateReport({
+        ...input,
+        capacities: { ...input.capacities, subjects: input.capacities.subjects.map((entry) => ({ ...entry, maxLen: undefined })) },
+      }),
+    ];
+    for (const variant of variants) {
+      expect(formatBudgetReport(variant)).not.toMatch(INTERNAL_REFERENCE);
+      expect(JSON.stringify(variant, null, 2)).not.toMatch(INTERNAL_REFERENCE);
+    }
+  });
+
+  it('covers every kind of line', async () => {
+    const items = new Set<string>();
+    for (const dir of projects) {
+      const { report: built } = await reportFixture(dir);
+      for (const { item } of [...built.budget.flash, ...built.budget.ram]) items.add(item);
+    }
+    for (const item of ['collection storage', 'instance buffer', 'focus ring entries', 'element event entries', 'screen stack entries']) {
+      expect(items, item).toContain(item);
+    }
   });
 });

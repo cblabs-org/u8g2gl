@@ -277,7 +277,9 @@ describe('init --arduino and --platformio: the project in src/u8g2gl/ (A-1 WO3)'
       expect(ino).toContain(call);
     }
     expect(ino).toContain(`${SETUP} display(U8G2GL_TARGET_ROTATION`);
-    expect(result.out).toContain('Next: u8g2gl design Board/src/u8g2gl');
+    expect(result.out).toContain(
+      'Next: u8g2gl design Board\nThen: u8g2gl generate Board, and open Board.ino in the Arduino IDE.',
+    );
   });
 
   it('--arduino with no display yet constructs a placeholder that stops the build by name', () => {

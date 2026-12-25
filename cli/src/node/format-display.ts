@@ -216,7 +216,7 @@ export function formatSourceResult(
   if (hasFits) {
     lines.push('\nClassification is framebuffer vs. what a bare ESP32 can spare alongside');
     lines.push('WiFi and TLS. Note that PSRAM does not help here — the framebuffer must');
-    lines.push('stay in internal SRAM ([D-1]).');
+    lines.push('stay in internal SRAM.');
   }
 
   return lines.join('\n');
