@@ -153,3 +153,15 @@ for (const path of PAGES) {
     });
   }
 }
+
+test('each picture in "How" and "Learn" follows the heading it belongs to', async () => {
+  // In one column a picture above its heading reads as the one before's.
+  const { context, page } = await visit('', { width: 390 });
+  const wrong = await page.evaluate(() => [...document.querySelectorAll('.how > div, .tut')].flatMap((block) => {
+    const heading = block.querySelector('h3');
+    const picture = block.querySelector('.bezel, pre');
+    return heading.getBoundingClientRect().bottom <= picture.getBoundingClientRect().top ? [] : [heading.textContent];
+  }));
+  assert.deepEqual(wrong, []);
+  await context.close();
+});

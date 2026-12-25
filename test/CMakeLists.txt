@@ -1783,9 +1783,12 @@ target_compile_options(u8g2gl_fixture_fonts_real_u8g2 PRIVATE
 # static library, not folded into u8g2gl_u8g2_csrc above: nothing else here
 # needs several hundred font arrays, and keeping them apart keeps the other
 # real-U8G2 targets' link (and rebuild) fast.
+# A section per font, as Arduino and PlatformIO build it: without that, GNU ld
+# keeps every font once a program uses one, and test/feature_link could not tell
+# that a font nothing uses is left out.
 add_library(u8g2gl_u8g2_fonts_csrc STATIC ${U8G2GL_U8G2_DIR}/csrc/u8g2_fonts.c)
 target_include_directories(u8g2gl_u8g2_fonts_csrc SYSTEM PUBLIC ${U8G2GL_U8G2_DIR}/csrc)
-target_compile_options(u8g2gl_u8g2_fonts_csrc PRIVATE -w)
+target_compile_options(u8g2gl_u8g2_fonts_csrc PRIVATE -w -fdata-sections)
 
 add_executable(test_bdf_real_u8g2
     test_bdf_real_u8g2.cpp

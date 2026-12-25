@@ -40,15 +40,15 @@ demo-first launch.
 | H2 | Workload layer | **Done**, PR #137 ([WORKORDERS-H-1-H2.md](WORKORDERS-H-1-H2.md)) |
 | H3 | Static designer build | **Done**, PR #136, CLI 0.47.1 ([WORKORDERS-H-1-H3.md](WORKORDERS-H-1-H3.md)) |
 | H4 | Demo mode | **Done**, PR #148, CLI 0.47.4 ([WORKORDERS-H-1-H4.md](WORKORDERS-H-1-H4.md)) |
-| H4b | Events, demo half | In progress ([WORKORDERS-H-1-H4b.md](WORKORDERS-H-1-H4b.md)) |
+| H4b | Events, demo half | Done, #156 ([WORKORDERS-H-1-H4b.md](WORKORDERS-H-1-H4b.md)) |
 | H5 | Releases and deploy workflows | **Done**, PR #145 ([WORKORDERS-H-1-H5.md](WORKORDERS-H-1-H5.md)) |
 | H9a | Landing page and its privacy and cookie notice | **Done**, PR #144 ([WORKORDERS-H-1-H9a.md](WORKORDERS-H-1-H9a.md)) |
-| H9c | The landing page's brand | In progress ([WORKORDERS-H-1-H9c.md](WORKORDERS-H-1-H9c.md)) |
+| H9c | The landing page's brand | Done, #154 ([WORKORDERS-H-1-H9c.md](WORKORDERS-H-1-H9c.md)) |
 | H6 | Identity | Approved |
 | H7 | Project storage | Approved |
 | H10 | Download as an Arduino sketch | Approved; waits for A-1 WO2 and WO3 |
 | H8 | Beta readiness | Approved |
-| H9b | Docs and specs | Approved; tutorial part waits for D-1 |
+| H9b | Docs and specs | In progress: phone fixes and sample names first, then the tutorials' browser route, held until `design.u8g2gl.com` is live |
 
 ## Status log
 
@@ -62,3 +62,4 @@ demo-first launch.
 | 2026-12-24 | **Owner approved starting H9c**, which was new to the plan, and H4b. Asked "Once you've merged #151 and #152, shall I start the H9c (landing page restyle) and H4b (usage events) workers?", the owner replied "152 is merged, start the H9c and H4b workers". Both start from main @ `7548ca12`. This entry is the first commit on H9c's branch and reaches main with its PR. |
 | 2026-12-24 | H9c built and reviewed. The PA sent two pictures back (the hero board predated #151; the designer picture showed an empty label) and both were replaced. Asked "Are you happy with the landing page, so that I can have it committed, push the `u8g2gl-h1/h9c-landing-brand` branch and open its pull request against `main`?", the owner replied "153 merged, landing page looks great". |
 | 2026-12-24 | H4b built and reviewed. Asked "Shall I add read-only Cloud Run access for the dev and prod deploy accounts, then push the `u8g2gl-h1/h4b-events` branch and open its pull request against `main`?", the owner replied "yes do that please.  Also keep the budget at 50 / 15 monthly budget.  Don't tie them too close they are there to prevent catastrophic costs, and 50/15 is easily manageable". So **dev's budget (Q4) goes from $10 to $15**, and the events service's spend caps are the whole monthly budget, not the $10 and $3 first proposed. |
+| 2026-12-25 | Both sites live on dev. The owner reported that on a phone each tutorial's picture reads as belonging to the title before it, and that the tutorials start only from a local install. Asked "Shall I build this as two pull requests against `main`: first the title order, project names and phone message, then the online tutorial route, held until `design.u8g2gl.com` is live?", the owner replied "yes, please proceed". The phone message is new to the plan: at phone size the designer shows no canvas. |

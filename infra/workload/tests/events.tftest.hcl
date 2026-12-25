@@ -97,12 +97,16 @@ run "the_service_can_add_rows_to_one_table_and_nothing_else" {
   command = apply
 
   assert {
-    condition     = google_project_iam_custom_role.events_writer.permissions == toset(["bigquery.tables.updateData"])
-    error_message = "One permission: it adds rows and reads none."
+    condition     = google_project_iam_custom_role.events_writer.permissions == toset(["bigquery.tables.updateData", "bigquery.tables.get"])
+    error_message = "Adds rows and reads schema metadata only (not row data)."
   }
   assert {
     condition     = google_bigquery_table_iam_member.events_writer.table_id == "events" && google_bigquery_table_iam_member.events_writer.dataset_id == "usage" && google_bigquery_table_iam_member.events_writer.member == "serviceAccount:events@u8g2gl-test.iam.gserviceaccount.com"
     error_message = "Granted on the one table, to the service's own account."
+  }
+  assert {
+    condition     = google_project_iam_custom_role.events_dataset.permissions == toset(["bigquery.datasets.get"]) && google_bigquery_dataset_iam_member.events_dataset.dataset_id == "usage" && google_bigquery_dataset_iam_member.events_dataset.member == "serviceAccount:events@u8g2gl-test.iam.gserviceaccount.com"
+    error_message = "Dataset metadata only, required by tabledata.insertAll."
   }
   assert {
     condition     = google_cloud_run_v2_service.events[0].template[0].service_account == "events@u8g2gl-test.iam.gserviceaccount.com"

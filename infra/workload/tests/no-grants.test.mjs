@@ -49,8 +49,10 @@ const GRANTS = /resource\s+"(google[a-z-]*_(?:[a-z0-9_]*_)?iam_[a-z_]+)"\s+"([a-
  */
 const ALLOWED_GRANTS = {
   'events.tf': [
-    'google_project_iam_custom_role.events_writer', // add rows, and nothing else
+    'google_project_iam_custom_role.events_writer', // add rows + table schema metadata, nothing else
     'google_bigquery_table_iam_member.events_writer', // that role, on the one table
+    'google_project_iam_custom_role.events_dataset', // dataset metadata required by tabledata.insertAll
+    'google_bigquery_dataset_iam_member.events_dataset', // that role, on the usage dataset
     'google_project_iam_member.events_build', // logs
     'google_artifact_registry_repository_iam_member.events_build', // push to the events image repo only
     'google_project_iam_member.events_build_source', // read Cloud Build staging bucket only

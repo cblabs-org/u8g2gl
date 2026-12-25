@@ -184,11 +184,11 @@ test('the demo bar: the chooser, "Nothing is kept", and Keep this project with J
   // The bundled samples in the index's order, then the empty project.
   expect(await chooser.locator('option').evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value))).toEqual([
     'smoke',
-    'settings',
     'departures',
+    'settings',
     'empty',
   ]);
-  await expect(chooser.locator('option').last()).toHaveText('Empty project');
+  await expect(chooser.locator('option')).toHaveText(['First screen', 'Departures board', 'Settings menu', 'Empty project']);
 
   // --- Keep this project: the download, and Join the beta, disabled ---
   await bar.getByRole('button', { name: 'Keep this project' }).click();

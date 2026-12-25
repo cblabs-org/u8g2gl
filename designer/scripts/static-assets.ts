@@ -16,7 +16,8 @@
  *                server's `/api/font/builtin` uses (`parseU8g2Fonts`), so the
  *                bytes are the ones the server would answer and the firmware
  *                links;
- *              - `samples/index.json`, `samples/<id>.json` for each sample (a
+ *              - `samples/<id>.png`, each sample's finished screen, and
+ *                `samples/index.json`, `samples/<id>.json` for each sample (a
  *                scenario project of `test/scenarios/`, all invented and in
  *                this repository), and `samples/empty.json`, the files
  *                `u8g2gl init` writes.
@@ -34,20 +35,44 @@ import { join, relative, sep } from 'node:path';
 import type { Plugin } from 'vite';
 import { parseU8g2Fonts, U8G2_FONTS_FILE } from '../../cli/src/node/design/builtin-fonts.js';
 import { initFiles } from '../../cli/src/node/init-command.js';
-import { parseProjectFile } from '../../cli/src/core/parser/index.js';
 
-/** One bundled sample: its id, its project folder under the repository, and one line on what it shows. */
+/** One bundled sample: its id, the name the demo gives it, its project folder and picture under the repository, and one line on what it shows. */
 interface StaticSample {
   readonly id: string;
+  readonly name: string;
   readonly folder: string;
+  readonly picture: string;
   readonly description: string;
 }
 
-/** The bundled samples, in the order the demo lists them. Each must use built-in elements only. */
+/**
+ * The bundled samples, the finished projects of tutorials 1 to 3 in their order,
+ * which the demo lists them in. Each must use built-in elements only. The
+ * pictures are the landing page's, drawn from the runtime's own frames
+ * (`landing/scripts/build-images.mjs`).
+ */
 export const STATIC_SAMPLES: readonly StaticSample[] = [
-  { id: 'smoke', folder: 'test/scenarios/smoke/project', description: 'One screen, one label bound to a subject' },
-  { id: 'settings', folder: 'test/scenarios/settings/project', description: 'A three-screen settings menu with a focus ring and two sample sets' },
-  { id: 'departures', folder: 'test/scenarios/departures/project', description: 'A departures board built from a layout-only widget' },
+  {
+    id: 'smoke',
+    name: 'First screen',
+    folder: 'test/scenarios/smoke/project',
+    picture: 'landing/img/first-screen.png',
+    description: 'One screen, one label bound to a subject',
+  },
+  {
+    id: 'departures',
+    name: 'Departures board',
+    folder: 'test/scenarios/departures/project',
+    picture: 'landing/img/departures-board.png',
+    description: 'A departures board built from a layout-only widget',
+  },
+  {
+    id: 'settings',
+    name: 'Settings menu',
+    folder: 'test/scenarios/settings/project',
+    picture: 'landing/img/settings-menu.png',
+    description: 'A three-screen settings menu with a focus ring and two sample sets',
+  },
 ];
 
 /** The empty project's name, as `u8g2gl init` would take it from a folder. */
@@ -92,9 +117,10 @@ export function staticAssets(repo: string): Plugin {
         const files = projectFiles(join(repo, sample.folder));
         const cpp = Object.keys(files).filter((path) => /\.(cpp|cc|hpp|h)$/.test(path));
         if (cpp.length > 0) this.error(`static sample '${sample.id}' has C++ (${cpp.join(', ')}): a bundled sample must use built-in elements only`);
-        const name = parseProjectFile(files['u8g2gl.xml'] ?? '', 'u8g2gl.xml').value?.name ?? sample.id;
         this.emitFile({ type: 'asset', fileName: `samples/${sample.id}.json`, source: `${JSON.stringify({ files })}\n` });
-        return { id: sample.id, name, description: sample.description };
+        const picture = `${sample.id}.png`;
+        this.emitFile({ type: 'asset', fileName: `samples/${picture}`, source: readFileSync(join(repo, sample.picture)) });
+        return { id: sample.id, name: sample.name, description: sample.description, picture };
       });
       this.emitFile({ type: 'asset', fileName: 'samples/index.json', source: `${JSON.stringify({ samples: listed }, null, 2)}\n` });
 

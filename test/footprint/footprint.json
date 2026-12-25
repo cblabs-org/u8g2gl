@@ -695,7 +695,7 @@
   },
   "generator": "scripts/footprint-attribute.mjs",
   "versions": {
-    "cli": "0.47.21",
+    "cli": "0.47.22",
     "runtime": "0.29.10",
     "u8g2": "2.36.18"
   }
