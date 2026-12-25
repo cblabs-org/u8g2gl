@@ -17,8 +17,8 @@ it under **File › Examples › U8G2GL › 01_FirstScreen**.
 
 **What you need:**
 
-- Node 18 or newer (the CLI's `engines` field asks for `>=18`), git, a terminal
-  and a browser;
+- Node 22.12 or newer (building the designer needs it), git, a terminal and a
+  browser;
 - a little C++, and an Arduino-style board if you want to run it at the end.
   No board is needed until [Run it on your board](#run-it-on-your-board).
 

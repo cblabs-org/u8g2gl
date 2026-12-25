@@ -4,7 +4,7 @@
 
 ### Design the screen. Ship the C++.
 
-**[u8g2gl.com](https://u8g2gl.com)** · [Quickstart](docs/quickstart.md) · [Tutorials](#learn) · [Reference](docs/reference/README.md)
+**[u8g2gl.com](https://u8g2gl.com)** · [Quickstart](docs/quickstart.md) · [Tutorials](#learn) · [Examples](examples/README.md) · [Reference](docs/reference/README.md)
 
 <img src="docs/brand/screens/readme-board.png" alt="A departures board on a 256 by 64 display: Fernbrook Junction at 07:42, three trains with their platforms and status, and the message Platform 3 is closed this morning" width="832">
 
@@ -22,6 +22,8 @@ with U8g2 on an ESP32, RP2040, STM32 or another board U8g2 supports.
   Edit the XML or drag on the canvas, and the two stay in step.
 - **Your firmware sets values, and the screen follows.** Bind a label to a value,
   then call `ui_set_greeting("Hello, Fernbrook")`.
+- **Arduino IDE or PlatformIO.** `u8g2gl init` can start you with a sketch for
+  either, and the generated code needs no build flags.
 - **Every display in U8g2's catalogue** is there to pick from, searchable by
   controller and size.
 
@@ -50,6 +52,9 @@ npx u8g2gl design my-display
 | [3. A settings menu](docs/tutorials/03-settings-menu.md) | Screens, buttons and a focus ring |
 | [4. A layout + C++ widget](docs/tutorials/04-layout-cpp-widget.md) | A list your own C++ class fills |
 
+Each one's finished project is in [`examples/`](examples/README.md), ready to open
+in the Arduino IDE or PlatformIO.
+
 ## Find your way around
 
 **I want to use U8G2GL**
@@ -62,8 +67,12 @@ npx u8g2gl design my-display
 | [Bindings, styles and events](docs/reference/attributes.md) | Making a screen live |
 | [Command line](docs/reference/cli.md) | Every `u8g2gl` command |
 | [Arduino library](docs/reference/arduino-library.md) | Using the runtime from the Arduino IDE |
+| [All the documentation](docs/README.md) | Everything written down, by what you want to do |
 
 **I want to work on U8G2GL**
+
+Start with **[Contributing](CONTRIBUTING.md)**: setting up, testing, and what a pull
+request needs.
 
 | Folder | What is in it |
 |---|---|
@@ -72,7 +81,8 @@ npx u8g2gl design my-display
 | [`designer/`](designer) | The designer, a browser application |
 | [`wasm/`](wasm) | The runtime's WebAssembly build, which draws the designer's canvas |
 | [`test/`](test) | The runtime's tests. [Testing](docs/testing.md) covers every kind, and how to run them |
-| [`docs/`](docs) | Everything written down. Start with the [concept](docs/concept.md) for why, and the [design spec](docs/design_spec.md) for how |
+| [`examples/`](examples/README.md) | Each tutorial's finished project |
+| [`docs/`](docs/README.md) | Everything written down. Start with the [concept](docs/concept.md) for why, and the [design spec](docs/design_spec.md) for how |
 | [`docs/brand/`](docs/brand/brand-guidelines.md) | How U8G2GL looks and sounds |
 | [`landing/`](landing), [`infra/`](infra/README.md), [`services/`](services) | The website, and what hosts it |
 | [`extern/u8g2`](https://github.com/olikraus/u8g2) | U8g2 itself, as a git submodule |
