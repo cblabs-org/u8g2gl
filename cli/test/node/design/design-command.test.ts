@@ -94,6 +94,17 @@ describe('parseDesignArgs()', () => {
   });
 });
 
+describe('parseDesignArgs() finds a named sketch folder\'s project', () => {
+  it('uses its src/u8g2gl/, with the line to print', () => {
+    const root = makeTempDir('design-sketch');
+    writeFiles(root, { 'src/u8g2gl/u8g2gl.xml': '<u8g2gl />' });
+    expect(parseDesignArgs([root], {})).toMatchObject({
+      projectDir: `${root}/src/u8g2gl`,
+      projectNote: `Using the U8G2GL project in ${root}/src/u8g2gl/ (there is no u8g2gl.xml in ${root}).`,
+    });
+  });
+});
+
 describe('resolveEditorCommand()', () => {
   it('splits --editor once, and prefers it to U8G2GL_EDITOR', () => {
     expect(resolveEditorCommand('code --reuse-window', { U8G2GL_EDITOR: 'vim' })).toEqual({ command: 'code', args: ['--reuse-window'] });
@@ -254,6 +265,19 @@ describe('u8g2gl design — the built CLI', () => {
     first.kill('SIGINT');
     expect(await exitCode(first)).toBe(0);
     expect(existsSync(join(root, LOCK_FILE_NAME))).toBe(false);
+  });
+
+  it('serves a named sketch folder\'s project, saying so on stderr, with --json stdout one line', async () => {
+    const root = makeTempDir('design-sketch');
+    for (const [path, text] of Object.entries(MINIMAL_PROJECT)) writeFiles(root, { [`src/u8g2gl/${path}`]: text });
+    const child = spawnCli(['design', `${root}/`, '--no-open', '--json']);
+    let stderr = '';
+    child.stderr?.on('data', (chunk: Buffer) => (stderr += chunk.toString('utf8')));
+    expect(JSON.parse(await firstLine(child))).toMatchObject({ attached: false });
+    expect(existsSync(join(root, 'src', 'u8g2gl', LOCK_FILE_NAME))).toBe(true);
+    child.kill('SIGTERM');
+    expect(await exitCode(child)).toBe(0);
+    expect(stderr).toContain(`Using the U8G2GL project in ${root}/src/u8g2gl/ (there is no u8g2gl.xml in ${root}).\n`);
   });
 
   it('prints the URL in human form without --json', async () => {

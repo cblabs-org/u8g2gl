@@ -142,8 +142,8 @@ function unmeasured(reason: string): Figure {
  * runtime class's size, and a font array lives in U8G2.
  */
 const FLASH_REASON =
-  'flash cost needs a linker map for a reference build (§18); §13.7 forbids the generator assuming ' +
-  'any runtime class size or layout';
+  'flash cost needs a linker map for a reference build; the generator never assumes ' +
+  "any runtime class's size or layout";
 
 /**
  * `u8g2gl_config.h`'s default `U8G2GL_SCREEN_STACK_DEPTH` (§12.3). The
@@ -154,7 +154,7 @@ const RUNTIME_DEFAULT_SCREEN_STACK_DEPTH = 4;
 
 /** The reason a widget instance's RAM cost is unmeasured — the same §13.7 rule. */
 const SIZEOF_REASON =
-  "sizeof is the runtime's, not the generator's: §13.7 lets the generator know only that a class is " +
+  "sizeof is the runtime's, not the generator's: the generator knows only that a class is " +
   'default-constructible and what its manifest declares';
 
 // elementClassesByOrigin
@@ -270,14 +270,14 @@ function flashLines(input: ReportInput): readonly BudgetLine[] {
       names: compiledFonts.names,
       figure: measured(
         compiledFonts.bytes,
-        "the sum of each compiled font's declared array length, bdfconv's own output (§14.1)",
+        "the sum of each compiled font's declared array length, bdfconv's own output",
       ),
     },
     {
       item: 'image data (bitmap arrays)',
       count: images.names.length,
       names: images.names,
-      figure: measured(images.bytes, 'the byte count of the arrays this build emits (§14.2)'),
+      figure: measured(images.bytes, 'the byte count of the arrays this build emits'),
     },
     ...inputTableLines(input),
     { item: 'generated code', figure: unmeasured(FLASH_REASON) },
@@ -391,7 +391,7 @@ function framebufferLine(input: ReportInput): BudgetLine {
       item: 'framebuffer',
       figure: unmeasured(
         `the display catalogue has no record for '${target.setup}', so its tile dimensions — and ` +
-          'therefore its buffer size — are not known here ([D-14], §5.2)',
+          'therefore its buffer size — are not known here',
       ),
     };
   }
@@ -400,11 +400,10 @@ function framebufferLine(input: ReportInput): BudgetLine {
     item: `framebuffer (${display.width}x${display.height})`,
     figure: measured(
       display.framebufferBytes,
-      `${display.tiles.width}x${display.tiles.height} tiles x 8 bytes, from U8G2's buffer allocator ` +
-        `${allocator} ([D-14], §5.2)`,
+      `${display.tiles.width}x${display.tiles.height} tiles x 8 bytes, from U8G2's buffer allocator ${allocator}`,
     ),
     note:
-      'the application constructs the U8G2 instance and owns its buffer (§12.1, §13.10), so this is the ' +
+      'the application constructs the U8G2 instance and owns its buffer, so this is the ' +
       `full-buffer cost of the setup target '${target.name}' names, not a measurement of the ` +
       "application's own buffer: a page-mode or differently sized constructor costs something else",
   };
@@ -428,7 +427,7 @@ function collectionStorageLines(capacities: Capacities): readonly BudgetLine[] {
     item: COLLECTION_STORAGE_ITEM,
     count: storage.capacity,
     names: [`${storage.screen}.${storage.element.identifier}.${storage.data.name}`],
-    figure: measured(storage.bytes, `${storageDerivation(storage)}, generated per instance (§9.2)`),
+    figure: measured(storage.bytes, `${storageDerivation(storage)}, generated per instance`),
   }));
 }
 
@@ -450,7 +449,7 @@ function bufferStorageLines(capacities: Capacities): readonly BudgetLine[] {
     names: [`${storage.screen}.${storage.element.identifier}.${storage.buffer.name}`],
     figure: measured(
       storage.bytes,
-      `${bufferDerivation(storage)} = ${storage.bytes} bytes, generated per instance (§9.7)`,
+      `${bufferDerivation(storage)} = ${storage.bytes} bytes, generated per instance`,
     ),
   }));
 }
@@ -478,7 +477,7 @@ function ramLines(input: ReportInput): readonly BudgetLine[] {
       item: 'string subject storage',
       count: strings.declared.length,
       names: strings.declared,
-      figure: measured(strings.bytes, 'max_len + 1 bytes per declared string subject (§8.2)'),
+      figure: measured(strings.bytes, 'max_len + 1 bytes per declared string subject'),
     },
   ];
 
@@ -540,7 +539,7 @@ function bindingPoolLine(capacities: Capacities): BudgetLine {
       capacities.totalBindings === 0
         ? `the document makes no binding, so ${UI_INIT_UNIT} declares no pool and none is reserved`
         : `${UI_INIT_UNIT} declares ${capacities.totalBindings} slots (U8G2GL_MAX_TOTAL_BINDINGS) and ` +
-          'ui_init() hands them to the runtime (§16), on every toolchain with no build flag',
+          'ui_init() hands them to the runtime, on every toolchain with no build flag',
   };
 }
 
@@ -600,16 +599,17 @@ function elementReport(element: RealisedElement): ElementRealisation {
 }
 
 /**
- * The statement [D-18]'s amendment requires on every run.
+ * What [D-18]'s amendment (classed elements are not yet demoted, §13.5) means
+ * for the reader, in their words.
  *
  * Fixed prose, in one place, so the human report and the JSON say the same thing
  * — a consumer that branched on `classedElementDemotionDelivered` and a person
  * reading the table must not be told different things.
  */
 const DEMOTION_STATEMENT =
-  'Classed-element demotion is not yet delivered ([D-18] amendment, 2026-09-13): an element backed by a ' +
-  'C++ class is always realised as an object, even where §13.5 says it need not be. This report is ' +
-  "therefore not the realisation rule's full saving.";
+  'An element with a C++ class always becomes an object, which costs RAM, even when nothing in the design ' +
+  'needs one and it could be drawn directly. The generator cannot save that RAM yet, so this report is not ' +
+  'the least the design could cost.';
 
 // realisationReport
 // §13.5's report: every element's outcome and reasons, the per-screen totals, and

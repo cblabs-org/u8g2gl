@@ -50,9 +50,9 @@ import { locateDesignerDist } from './static-files.js';
 
 /** The parsed `design` command line. */
 export interface DesignArgs {
-  /** The project directory, as given (relative to the working directory), or found (`findProject()`). */
+  /** The project directory, relative to the working directory: as given, or found in it (`findProject()`). */
   readonly projectDir: string;
-  /** The line saying where the project was found, when no path was given and it is `src/u8g2gl/`. */
+  /** The line saying where the project was found, when it is a sketch's `src/u8g2gl/`. */
   readonly projectNote?: string;
   /** Port to bind; 0 picks a free one. */
   readonly port: number;
@@ -121,7 +121,7 @@ export function parseDesignArgs(
   if ('error' in toolchain) {
     return toolchain;
   }
-  // No path: the current folder, or a sketch's src/u8g2gl/ (A-1 WO3).
+  // The folder given, or the current one, or the src/u8g2gl/ of the sketch it is.
   const found = findProject(projectDir, process.cwd());
   return {
     projectDir: found.path,

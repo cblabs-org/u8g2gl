@@ -186,15 +186,16 @@ Init Options:
                          project in src/u8g2gl/. Not with --arduino.
   Never overwrites: a folder with u8g2gl.xml (or src/u8g2gl/u8g2gl.xml), or
   with any file init writes, is refused and nothing is written. Next step:
-  u8g2gl design <dir> (or <dir>/src/u8g2gl).
+  u8g2gl design <dir>.
   --json: { "files": [{ "path", "action" }], "diagnostics": [...], "errors": N,
             "warnings": N, "project": { "dir", "name", "display", "layout" }, "next" }
           display is null without --display; refused: "files" is [] and exit 1
 
 Validate Options:
-  With no [path], validate, generate and design use the current folder, or,
-  when it has no u8g2gl.xml but has src/u8g2gl/u8g2gl.xml (an init --arduino
-  or --platformio sketch), that folder, saying so in one line on stderr.
+  validate, generate and design take a project folder (default: the current
+  one). When it has no u8g2gl.xml but has src/u8g2gl/u8g2gl.xml (an init
+  --arduino or --platformio sketch), they use that folder, saying so in one
+  line on stderr.
 
   u8g2gl validate [path]                       Validate a project directory or single XML file
     --fix-names   Generate names for unnamed elements, write them into the
@@ -221,9 +222,9 @@ Generate Options:
   errors, and any error means nothing is written. Only files inside the output
   directory are written, and only files carrying the GENERATED header are
   deleted. An unnamed element is an error: use 'validate --fix-names'.
-  Every run prints the section 18 budget, the section 18.1 capacities and what
-  each element was realised as. A cost the generator cannot know is reported as
-  'unmeasured' with the reason, never as an estimate (section 1.3).
+  Every run prints the memory budget, the generated capacities and what each
+  element was realised as. A cost the generator cannot know is reported as
+  'unmeasured' with the reason, never as an estimate.
   The budget also lists the optional features: code that is in your firmware
   only if something uses it, and what in the design does. C++ can use more.
   --json: { "files": [{ "path", "action" }], "diagnostics": [...], "errors": N,
@@ -237,8 +238,8 @@ Generate Options:
           { "id", "name", "linked", "causes": [{ "kind", "name", "reason",
           "file", "line", "column" }] }, some with a "note".
           Diagnostic "code" values are a public, stable API: renaming one is a
-          breaking change under section 15.4. A usage error under --json is JSON
-          too, with code U8G2GL_USAGE and exit status 2.
+          breaking change. A usage error under --json is JSON too, with code
+          U8G2GL_USAGE and exit status 2.
 
 Design Options:
   u8g2gl design [path]                         Start the design server for a project (default: .)
@@ -713,8 +714,8 @@ function loadOrExit(targetArg: string, json: boolean, jsonExtra: Record<string, 
 
 // projectPath
 // The project a command reads when given `path`, or none: findProject()'s
-// answer, with its one line on stderr when it found a sketch's src/u8g2gl/
-// (A-1 WO3). Stderr, so `--json` output on stdout stays one object.
+// answer, with its one line on stderr when it found a sketch's src/u8g2gl/.
+// Stderr, so `--json` output on stdout stays one object.
 //   path — the path typed, or undefined
 function projectPath(path: string | undefined): string {
   const found = findProject(path, process.cwd());

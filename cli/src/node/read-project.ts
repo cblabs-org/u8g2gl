@@ -168,13 +168,13 @@ export function readProjectFiles(dir: string): ProjectFiles {
       } else if (entry.isFile() && entry.name.toLowerCase().endsWith('.xml')) {
         skippedFiles.push(skippedDiagnostic(
           relativePath,
-          "screen files are named 'screen_*.xml' exactly (design_spec §19)",
+          "screen files are named 'screen_*.xml' exactly",
           `screens/${screenNameFor(entry.name)}`,
         ));
       } else if (entry.isDirectory()) {
         skippedFiles.push(skippedDiagnostic(
           relativePath,
-          "'screens/' is not searched recursively (design_spec §19), so nothing inside this directory is read",
+          "'screens/' is not searched recursively, so nothing inside this directory is read",
           undefined,
         ));
       }
@@ -194,7 +194,7 @@ export function readProjectFiles(dir: string): ProjectFiles {
       const lower = entry.name.toLowerCase();
       skippedFiles.push(skippedDiagnostic(
         entry.name,
-        "only 'u8g2gl.xml' and 'globals.xml' are read from the project root (design_spec §19)",
+        "only 'u8g2gl.xml' and 'globals.xml' are read from the project root",
         ROOT_XML_NAMES.includes(lower) ? lower : `screens/${screenNameFor(entry.name)}`,
       ));
     }

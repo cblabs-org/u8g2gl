@@ -67,7 +67,7 @@ export interface Measured {
   readonly kind: typeof MEASURED_KIND;
   /** The cost in bytes. Exact — never rounded, never an upper bound. */
   readonly bytes: number;
-  /** What it was derived from, e.g. "max_len + 1 per string subject (§8.2)". */
+  /** What it was derived from, e.g. "max_len + 1 per string subject". */
   readonly derivation: string;
 }
 
@@ -284,14 +284,13 @@ export interface ScreenRealisation {
 }
 
 /**
- * [D-18]'s 2026-09-13 amendment, stated on **every** run.
+ * [D-18]'s 2026-09-13 amendment, in the data on **every** run.
  *
- * The amendment requires it: a classed element is always realised as an object
- * for now, even where §13.5 says it need not be, and §18's report "must state
- * explicitly that classed-element demotion is not yet delivered, so nobody reads
- * the report as the rule's full saving". A report that only mentioned the gap
- * when it happened to bite would be read as the full saving on every project
- * that did not trigger it.
+ * A classed element is always realised as an object for now, even where §13.5
+ * says it need not be, so the report is not the rule's full saving. The data
+ * always says so, for a consumer; the text report says it only when it affects
+ * an element, since otherwise it tells the author nothing about their project
+ * (U-2).
  */
 export interface DemotionStatus {
   /** Always `false` in PR-04. A field rather than a constant, so delivering it is one edit. */
