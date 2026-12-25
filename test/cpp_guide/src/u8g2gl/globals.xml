@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <int name="temperature" value="20" />
+        <int name="progress" />
+        <bool name="heating" />
+    </subjects>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tr" />
+    </fonts>
+    <styles>
+        <style name="alert" invert="true" />
+        <style name="selected" invert="true" />
+    </styles>
+</globals>

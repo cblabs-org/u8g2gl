@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<widget name="wd_gauge" extends="u8g2gl_obj">
+    <api label="Gauge" description="A frame that fills from the left.">
+        <prop name="level" type="int" default="0" setter="set_level" help="How full it is, 0 to 100." />
+    </api>
+</widget>

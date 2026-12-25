@@ -2603,6 +2603,51 @@ target_compile_options(test_collection_facade PRIVATE
 )
 u8g2gl_discover_tests(test_collection_facade)
 
+# --- The samples of docs/reference/customising-with-cpp.md, compiled and run ---
+# test/cpp_guide/ is a sketch folder that scripts/extract-cpp-guide.mjs takes out
+# of the page: its project, its widget class, its generated code and every piece
+# of sketch. cli/test/docs/cpp-guide.test.ts fails while the folder is not what
+# the page says. test_cpp_guide.cpp stands in for the sketch, so it includes
+# everything by the page's own paths, from the sketch folder: nothing is staged,
+# and the folder's own files get no include path into the project. Arduino.h is
+# the Arduino library test's, which declares millis() and delay().
+set(U8G2GL_CPP_GUIDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/cpp_guide)
+set(U8G2GL_CPP_GUIDE_PROJECT ${U8G2GL_CPP_GUIDE_DIR}/src/u8g2gl)
+file(GLOB U8G2GL_CPP_GUIDE_SOURCES CONFIGURE_DEPENDS
+    ${U8G2GL_CPP_GUIDE_PROJECT}/generated/*.cpp
+    ${U8G2GL_CPP_GUIDE_PROJECT}/widgets/*/*.cpp
+)
+add_executable(test_cpp_guide
+    test_cpp_guide.cpp
+    ${PROJECT_SOURCE_DIR}/wasm/memory_display.cpp
+    ${U8G2GL_RUNTIME_SOURCES}
+    ${U8G2GL_CPP_GUIDE_SOURCES}
+)
+set_property(SOURCE test_cpp_guide.cpp APPEND PROPERTY INCLUDE_DIRECTORIES ${U8G2GL_CPP_GUIDE_DIR})
+target_include_directories(test_cpp_guide PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/arduino_library/stub
+    ${PROJECT_SOURCE_DIR}/wasm
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_cpp_guide SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+    ${U8G2GL_U8G2_DIR}/csrc
+)
+target_compile_definitions(test_cpp_guide PRIVATE
+    ARDUINO=10819
+    # By its path: the runtime units compiled here find it with no -I.
+    U8G2GL_GENERATED_CONFIG="${U8G2GL_CPP_GUIDE_PROJECT}/generated/u8g2gl_generated_config.h"
+)
+target_link_libraries(test_cpp_guide PRIVATE
+    u8g2gl_parity_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_cpp_guide PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_cpp_guide)
+
 # --- Firmware pays nothing for the editor ([UD-4]) ---
 # The registry and src/editor/u8g2gl_editor.cpp compile to nothing without
 # U8G2GL_EDITOR. Proven on the linked artefacts rather than assumed: nm must find

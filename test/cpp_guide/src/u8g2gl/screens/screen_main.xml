@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_label name="status" x="0" y="0" width="128" height="10" font="u8g2_font_6x10_tr" text="Ready" />
+        <u8g2gl_hline name="rule" x="0" y="12" width="128" />
+        <u8g2gl_label name="reading" x="0" y="16" width="60" height="12" font="u8g2_font_6x10_tr" bind_text="temperature" bind_text_fmt="%d C" />
+        <u8g2gl_label name="flame" x="70" y="16" width="58" height="12" font="u8g2_font_6x10_tr" text="Heating">
+            <bind_flag_if_eq subject="heating" ref_value="false" flag="hidden" />
+        </u8g2gl_label>
+        <u8g2gl_progress_bar name="bar" x="0" y="32" width="128" height="10" bind_value="progress" />
+        <u8g2gl_button name="details" x="0" y="50" width="60" height="14" font="u8g2_font_6x10_tr" text="Details" focus_style="selected">
+            <screen_load_event trigger="press" screen="details" />
+        </u8g2gl_button>
+
+        <focus_ring wrap="true">
+            <focus name="details" />
+        </focus_ring>
+    </view>
+</screen>

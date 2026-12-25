@@ -280,6 +280,30 @@ TEST(Obj, ScreenLevelBoundPositionIsItsValue) {
     EXPECT_EQ(obj.get_x(), 5);
 }
 
+// docs/reference/customising-with-cpp.md states this as a limit: a setter works
+// on a bound element, and its next change of value undoes it.
+TEST(Obj, ASetterOnABoundPositionOrSizeLastsUntilTheValueChanges) {
+    u8g2gl_subject_int_n<4> value(5);
+    u8g2gl_obj obj;
+    ASSERT_TRUE(obj.bind_x(&value, 0));
+    ASSERT_TRUE(obj.bind_y(&value, 0));
+    ASSERT_TRUE(obj.bind_width(&value));
+    ASSERT_TRUE(obj.bind_height(&value));
+
+    obj.set_coords(40, 41, 42, 43);
+    value.set(5);  // the value it has: not a change
+    EXPECT_EQ(obj.get_x(), 40);
+    EXPECT_EQ(obj.get_y(), 41);
+    EXPECT_EQ(obj.get_w(), 42);
+    EXPECT_EQ(obj.get_h(), 43);
+
+    value.set(6);
+    EXPECT_EQ(obj.get_x(), 6);
+    EXPECT_EQ(obj.get_y(), 6);
+    EXPECT_EQ(obj.get_w(), 6);
+    EXPECT_EQ(obj.get_h(), 6);
+}
+
 TEST(Obj, BoundPositionClampsTheSumNotEachTerm) {
     u8g2gl_subject_int v(0);
     u8g2gl_obj obj;

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="gauge">
+    <view>
+        <u8g2gl_label name="caption" x="0" y="0" width="128" height="10" font="u8g2_font_6x10_tr" text="Oil tank" />
+        <wd_gauge name="tank" x="0" y="16" width="128" height="20" level="50" />
+    </view>
+</screen>

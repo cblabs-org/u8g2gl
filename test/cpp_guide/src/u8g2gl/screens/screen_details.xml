@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="details">
+    <view>
+        <u8g2gl_label name="maker" x="0" y="0" width="128" height="10" font="u8g2_font_6x10_tr" text="Larkspur boiler" />
+        <u8g2gl_label name="service" x="0" y="16" width="128" height="10" font="u8g2_font_6x10_tr" text="Service due in May" />
+    </view>
+</screen>
