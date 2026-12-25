@@ -80,8 +80,8 @@ test('init with no display, then design: choose a display from the canvas, and t
   const before = await bufferText(page, 'u8g2gl.xml');
   await prompt.getByRole('button', { name: 'Choose a display…' }).click();
   const picker = page.locator('.project-form[data-form-file="u8g2gl.xml"] .display-picker').first();
-  await expect(picker.getByRole('textbox', { name: 'Search displays' })).toBeVisible();
-  await picker.getByRole('textbox', { name: 'Search displays' }).fill('ssd1306 128x64 noname hw_i2c');
+  await expect(picker.getByRole('textbox', { name: 'Search the setup name' })).toBeVisible();
+  await picker.getByRole('textbox', { name: 'Search the setup name' }).fill('ssd1306 128x64 noname hw_i2c');
   await picker.locator(`.display-option[data-setup="${I2C}"]`).click();
   await page.getByRole('button', { name: 'Use this display' }).click();
   await expect.poll(() => bufferText(page, 'u8g2gl.xml')).not.toBe(before);

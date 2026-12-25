@@ -43,7 +43,7 @@ const form = (page: Page) => page.locator('.project-form[data-form-file="u8g2gl.
 async function pickDisplay(page: Page, query: string, setup: string): Promise<void> {
   const picker = form(page).locator('.display-picker').first();
   await picker.getByRole('button', { name: 'Change display…' }).click();
-  await picker.getByRole('textbox', { name: 'Search displays' }).fill(query);
+  await picker.getByRole('textbox', { name: 'Search the setup name' }).fill(query);
   await picker.locator(`.display-option[data-setup="${setup}"]`).click();
   await expect(picker.locator('.impact-preview')).toBeVisible({ timeout: 15_000 });
 }

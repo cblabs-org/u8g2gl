@@ -182,3 +182,20 @@ test('a drag that starts on the dark area does nothing, nor does a press with Sh
   await expect(state).toHaveAttribute('data-focused', 'button_1');
   expect((await selectedNames(page)).names).toEqual(['button_1']);
 });
+
+// --- 5: labels ---
+
+test('the new event dropdown and the display search are named by the words beside them', async ({ page }) => {
+  await openMain(page);
+  await selectRow(page, 'button_1');
+  const input = panel(page).locator('[data-section="input"]');
+  await expect(input.getByText('New event', { exact: true })).toBeVisible();
+  await expect(input.getByRole('combobox', { name: 'New event', exact: true })).toBeVisible();
+  expect(await sidewaysOverflow(panel(page))).toBe(0);
+
+  await page.click('.sidebar .file[data-path="u8g2gl.xml"]');
+  const picker = page.locator('.display-picker').first();
+  await picker.getByRole('button', { name: 'Change display…' }).click();
+  await expect(picker.getByText('Search the setup name')).toBeVisible();
+  await expect(picker.getByRole('textbox', { name: 'Search the setup name', exact: true })).toBeVisible();
+});

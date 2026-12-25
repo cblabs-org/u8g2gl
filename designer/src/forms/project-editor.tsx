@@ -280,7 +280,7 @@ export function DisplayPicker({
         <div className="display-steps">
           <label className="display-search">
             Search the setup name{' '}
-            <input type="text" aria-label="Search displays" placeholder="ssd1306 128x64 i2c" value={query} spellCheck={false} onChange={(event) => setQuery(event.target.value)} />
+            <input type="text" placeholder="ssd1306 128x64 i2c" value={query} spellCheck={false} onChange={(event) => setQuery(event.target.value)} />
           </label>
           {query.trim() !== '' ? (
             <div className="display-options" role="listbox" aria-label="Matching displays">

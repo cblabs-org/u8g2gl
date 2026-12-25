@@ -759,7 +759,8 @@ function ElementInputSection({ controller }: { readonly controller: PanelControl
         ))}
       </ol>
       <div className="field-actions">
-        <select aria-label="New event action" value={adding} onChange={(event) => setAdding(event.target.value as EventAction)}>
+        <label htmlFor="input-new-event">New event</label>
+        <select id="input-new-event" value={adding} onChange={(event) => setAdding(event.target.value as EventAction)}>
           {EVENT_ACTIONS.map((entry) => (
             <option key={entry.action} value={entry.action}>
               {entry.label}
@@ -882,8 +883,8 @@ function CallbackInput({ label, value, isName = false, commit }: { readonly labe
       aria-label={label}
       value={draft}
       spellCheck={false}
-      onChange={(event) => setDraft(event.target.value)}
       {...(isName ? selectOnEntry : {})}
+      onChange={(event) => setDraft(event.target.value)}
       onBlur={done}
       onKeyDown={(event) => {
         if (event.key === 'Enter') done();

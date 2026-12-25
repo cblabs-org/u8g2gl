@@ -125,7 +125,7 @@
   font: 12px ui-monospace, Menlo, monospace;
 }
 .element-input .field-actions select,
-.focus-ring .field-actions select { flex: 1; }
+.focus-ring .field-actions select { flex: 1; min-width: 0; }
 .event-legend { display: flex; gap: 10px; justify-content: flex-start; margin-top: 8px; }
 .event-list { margin: 2px 0 4px; padding: 0; list-style: none; }
 .event-row { padding: 4px 0; border-top: 1px solid var(--border); }
@@ -137,6 +137,8 @@
 .event-target-kind { flex: none; width: 52px; color: var(--text-dim); font: 11px ui-monospace, Menlo, monospace; }
 .ring-legend { margin-top: 6px; }
 .ring-wrap { display: inline-flex; align-items: center; gap: 3px; }
+.element-input .field-actions { align-items: center; }
+.element-input .field-actions label { flex: none; color: var(--text-dim); }
 .ring-members { margin: 4px 0; padding-left: 20px; }
 .ring-members li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 1px 0; }
 .ring-members li > .field-problem { flex-basis: 100%; }
