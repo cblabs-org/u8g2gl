@@ -317,3 +317,18 @@ test('a class missing a method: Problems lists the author’s file first, names 
   const source = page.locator('.editor-host').filter({ hasText: 'wd_zone_list::add_zone' });
   await expect(source).toBeVisible();
 });
+
+// --- 10: sideways scroll ---
+
+test('the Properties panel never scrolls sideways: static children fit it, and stay put after an align is set', async ({ page }) => {
+  await openMain(page, { fixture: HYBRID });
+  await selectRow(page, 'zone_list_1');
+  const columns = panel(page).locator('[data-static-tag="column"]');
+  expect(await sidewaysOverflow(panel(page))).toBe(0);
+  await columns.locator('tbody tr').first().getByRole('button', { name: 'right', exact: true }).click();
+  await expect.poll(() => bufferText(page, MAIN)).toContain('<column width="84" align="right" />');
+  expect(await panel(page).evaluate((element) => [element.scrollLeft, element.scrollWidth - element.clientWidth])).toEqual([0, 0]);
+  // Every control is wide enough to read.
+  await expect(columns.locator('tbody tr').first().getByRole('textbox', { name: 'width' })).toHaveValue('84');
+  expect(await sidewaysOverflow(columns.locator('tbody tr').first().getByRole('textbox', { name: 'width' }))).toBe(0);
+});
