@@ -54,8 +54,18 @@ output "release_archive_bucket" {
 }
 
 output "events_url" {
-  description = "The usage-events service's own address, for testing it before the Hosting rewrite is on (docs/hosting/runbook.md, \"Turn on usage events\")."
-  value       = google_cloudfunctions2_function.events.url
+  description = "The usage-events service's own address, for testing it before the Hosting rewrite is on (docs/hosting/runbook.md, \"Turn on usage events\"). Empty until events_image_digest is set."
+  value       = try(google_cloud_run_v2_service.events[0].uri, "")
+}
+
+output "events_repository" {
+  description = "Artifact Registry Docker repository for the usage-events container image."
+  value       = "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.events.repository_id}"
+}
+
+output "events_build_service_account" {
+  description = "Service account for building and pushing the usage-events container image."
+  value       = google_service_account.events_build.email
 }
 
 output "alert_notification_channel" {

@@ -88,6 +88,16 @@ variable "events_public_grant" {
   default     = true
 }
 
+variable "events_image_digest" {
+  description = "Immutable sha256:... digest of the built events container image in this project's Artifact Registry. Empty until the first image is pushed."
+  type        = string
+  default     = ""
+  validation {
+    condition     = can(regex("^(sha256:[0-9a-f]{64})?$", var.events_image_digest))
+    error_message = "events_image_digest must be sha256:<64 lowercase hex chars>, or empty."
+  }
+}
+
 variable "analytics_export_dataset" {
   description = "The BigQuery dataset Google Analytics exports to, analytics_<property ID>, in this project and region. Empty until the export exists; naming it turns on the job that removes identifiers after 13 months."
   type        = string

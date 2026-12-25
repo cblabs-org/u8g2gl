@@ -41,7 +41,7 @@ function terraformSources() {
 }
 
 /** Any resource that grants or defines a role: its type and name are captured. */
-const GRANTS = /resource\s+"(google[a-z-]*_(?:[a-z_]*_)?iam_[a-z_]+)"\s+"([a-z_]+)"/g;
+const GRANTS = /resource\s+"(google[a-z-]*_(?:[a-z0-9_]*_)?iam_[a-z_]+)"\s+"([a-z_]+)"/g;
 
 /**
  * Every grant the root may make (H4b), file by file. Adding one is a decision
@@ -51,11 +51,13 @@ const ALLOWED_GRANTS = {
   'events.tf': [
     'google_project_iam_custom_role.events_writer', // add rows, and nothing else
     'google_bigquery_table_iam_member.events_writer', // that role, on the one table
-    'google_project_iam_member.events_build', // logs and the image registry
-    'google_project_iam_member.events_build_source', // read function sources
-    'google_cloud_run_service_iam_member.events_public', // anyone may send an event
+    'google_project_iam_member.events_build', // logs
+    'google_artifact_registry_repository_iam_member.events_build', // push to the events image repo only
+    'google_project_iam_member.events_build_source', // read Cloud Build staging bucket only
+    'google_cloud_run_v2_service_iam_member.events_public', // anyone may send an event
   ],
   'events_data.tf': [
+    'google_service_account_iam_member.strip_token_minter', // BQ DTS agent mints tokens for strip-identifiers
     'google_project_iam_member.strip_jobs', // run queries
     'google_bigquery_dataset_iam_member.strip_export', // edit the Analytics export
   ],
@@ -63,7 +65,8 @@ const ALLOWED_GRANTS = {
 
 /** Every role those grants may name. None can grant a role or reach Hosting. */
 const ALLOWED_ROLES = [
-  'roles/artifactregistry.writer', 'roles/bigquery.dataEditor', 'roles/bigquery.jobUser', 'roles/logging.logWriter',
+  'roles/artifactregistry.writer', 'roles/bigquery.dataEditor', 'roles/bigquery.jobUser',
+  'roles/iam.serviceAccountTokenCreator', 'roles/logging.logWriter',
   'roles/run.invoker', 'roles/storage.objectViewer',
 ];
 
@@ -100,7 +103,7 @@ test('the root reads no other state', () => {
 test('the checker itself fires on a planted grant', () => {
   for (const type of [
     'google_project_iam_member', 'google_storage_bucket_iam_member', 'google_folder_iam_binding', 'google_project_iam_policy',
-    'google_project_iam_custom_role', 'google-beta_project_iam_member',
+    'google_project_iam_custom_role', 'google-beta_project_iam_member', 'google_cloud_run_v2_service_iam_member',
   ]) {
     assert.equal([...`resource "${type}" "x" {}`.matchAll(GRANTS)].length, 1, type);
   }

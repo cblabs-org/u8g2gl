@@ -4,19 +4,14 @@
  * SPDX-License-Identifier: MIT
  *
  * File: services/events/src/index.ts
- * Purpose: The Cloud Run function's entry point: connects the handler to the
- *          real BigQuery table, the clock and the log, and puts it in front of
- *          the Functions Framework. Everything with logic is in the modules it
- *          imports.
- *
- * Exports:
- * - events: The function name registered with the Functions Framework
+ * Purpose: The standalone Cloud Run service entry point: connects the HTTP
+ *          server to the real BigQuery table, the clock and the log, listens
+ *          on PORT (default 8080), and drains cleanly on SIGTERM/SIGINT.
  */
 
-import * as functions from '@google-cloud/functions-framework';
-import { installFrontDoor } from './front-door.js';
-import { createHandler, LIMITS } from './handler.js';
+import { LIMITS } from './handler.js';
 import { RateLimiter } from './rate-limit.js';
+import { createEventsServer } from './server.js';
 import { bigQueryTable, createStore } from './store.js';
 
 /**
@@ -26,21 +21,25 @@ import { bigQueryTable, createStore } from './store.js';
 const ROWS_PER_SECOND = 2;
 const ROWS_AT_ONCE = 20;
 
-installFrontDoor(
-  createHandler({
-    // Throws at start-up when the table is not named, on purpose (store.ts).
-    store: createStore(bigQueryTable()),
-    limiter: new RateLimiter(ROWS_PER_SECOND, ROWS_AT_ONCE),
-    limits: LIMITS,
-    now: () => new Date(),
-    logError(message, code) {
-      console.log(JSON.stringify({ severity: 'ERROR', message, code }));
-    },
-  }),
-);
-
-// The platform needs a function by this name. The front door answers first, so
-// this runs only if it has stopped working, and then it accepts nothing.
-functions.http('events', (_request, response) => {
-  response.status(503).end();
+const port = Number(process.env['PORT'] ?? 8080);
+const server = createEventsServer({
+  // Throws at start-up when the table is not named, on purpose (store.ts).
+  store: createStore(bigQueryTable()),
+  limiter: new RateLimiter(ROWS_PER_SECOND, ROWS_AT_ONCE),
+  limits: LIMITS,
+  now: () => new Date(),
+  logError(message, code) {
+    console.log(JSON.stringify({ severity: 'ERROR', message, code }));
+  },
 });
+
+server.listen(port, '0.0.0.0', () => {
+  console.log(JSON.stringify({ severity: 'INFO', message: 'events server listening', port }));
+});
+
+function shutdown(): void {
+  server.close(() => process.exit(0));
+}
+
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);

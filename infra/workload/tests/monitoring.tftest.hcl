@@ -91,6 +91,10 @@ run "the_dashboard_is_valid_json_with_traffic_and_error_tiles" {
     condition     = length(jsondecode(google_monitoring_dashboard.overview.dashboard_json).gridLayout.widgets) >= 2
     error_message = "The dashboard needs a traffic tile and an uptime tile."
   }
+  assert {
+    condition     = strcontains(google_monitoring_dashboard.overview.dashboard_json, "firebasehosting.googleapis.com/network/sent_bytes_count") && strcontains(google_monitoring_dashboard.overview.dashboard_json, "resource.label.domain_name") && !strcontains(google_monitoring_dashboard.overview.dashboard_json, "total_sent_bytes_count")
+    error_message = "The Hosting chart must query sent_bytes_count grouped by resource.label.domain_name."
+  }
 }
 
 run "a_bad_alert_address_is_refused" {

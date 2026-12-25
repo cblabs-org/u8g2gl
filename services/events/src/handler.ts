@@ -8,9 +8,9 @@
  *          nothing about the caller to anyone. It never reads the caller's
  *          address or user agent, and never logs any part of a request
  *          (hosting_design.md 9.1).
- * Description: It works on Node's own request and response, before any
- *              framework has read them (see front-door.ts), so it can stop at
- *              a size limit and no parser can log a bad body. The order is the
+ * Description: It works on Node's own request and response directly inside the
+ *              standalone HTTP server (see server.ts), so it can stop at a
+ *              size limit and no parser can log a bad body. The order is the
  *              cheapest check first: method, content type, declared size, the
  *              body itself, the event, then the rate limit.
  *

@@ -12,13 +12,12 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
-    "gcp-build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
     "test": "vitest run",
     "lint": "eslint . && tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
-    "@google-cloud/bigquery": "9.7.2",
-    "@google-cloud/functions-framework": "5.0.5"
+    "@google-cloud/bigquery": "9.7.2"
   },
   "devDependencies": {
     "@types/node": "20.19.43",
