@@ -5,7 +5,7 @@ compiles, in about ten minutes. This is the short way through
 [tutorial 1](tutorials/01-first-screen.md), with none of the why: read the
 tutorial when you want to know what each step is for.
 
-You need Node 18 or newer, git, a terminal and a browser. No board is needed
+You need Node 22.12 or newer, git, a terminal and a browser. No board is needed
 until the very end.
 
 ## 1. Install the CLI

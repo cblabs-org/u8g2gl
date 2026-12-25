@@ -10,13 +10,13 @@ it describes lives in [`designer/e2e/scenarios/`](../designer/e2e/scenarios/READ
 | Layer | Command | Proves |
 |---|---|---|
 | Runtime (C++) | `ctest` from the CMake build | The library behaves as specified, firmware and editor builds draw alike (editor parity), every scenario's generated code compiles and matches the canvas |
-| Editor Wasm | `cd wasm && npm test` | The editor build's bridge accepts and draws scenes |
+| Editor Wasm | `node --test wasm/test/*.test.mjs` (after `npm run build:wasm`) | The editor build's bridge accepts and draws scenes |
 | CLI | `cd cli && npm test` | Parser, validator, generator, serializer and commands; committed goldens are reproduced exactly |
 | Designer unit | `cd designer && npm run test:unit` | Panel logic, edits and models, without a browser page |
 | Designer e2e | `npm run test:e2e` (after `npm run build:e2e`) | One feature at a time, from a ready-made project, in Chromium, Firefox and WebKit |
 | Production e2e | `npm run test:e2e:production` | The shipped bundle runs with no test hook in it |
 | **Scenarios** | `npm run test:scenarios` | A real project built **from nothing, through the UI alone**, pinned at the end on both sides |
-| Package | `scripts/check-package` | The npm tarball installs and runs |
+| Package | `node scripts/check-package.mjs` | The npm tarball installs and runs |
 
 CI runs every layer on every PR to `main`, the scenarios in their own job
 (`designer-scenarios`) so they don't lengthen the e2e job. A PR whose base is
