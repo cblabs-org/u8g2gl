@@ -310,6 +310,14 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.15: Messages and help text in plain words (U-3). No error,
+    warning, suggestion, field help or designer note cites a design-spec
+    section or decision id any more. The ones that leaned on one state the
+    rule itself, such as the style properties an inline override may set,
+    and internal terms such as over-constrained are reworded. Codes,
+    severities, positions and conditions are unchanged, and so is the
+    generated code. A test refuses a citation in any string of the CLI or
+    the designer.
   * 0.47.14: The designer, after a newcomer's walk through the tutorials
     (U-2). A suggested name is selected where it is met, so typing
     replaces it. A click on the dark area round the display clears the

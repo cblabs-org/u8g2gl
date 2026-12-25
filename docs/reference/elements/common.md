@@ -32,7 +32,7 @@ A style is a named set of style properties, declared in `globals.xml` or a scree
 | `invert` | `true`, `false` | Inverts the element's whole box, as a selection highlight does. |
 | `padding` | int, pixels | Space inside the element's box, in pixels. |
 | `border` | `true`, `false` | Draws a one-pixel outline around the element. |
-| `radius` | int, pixels | Rounds the corners, in pixels. Twice the radius may not exceed the smaller of the element's width and height (§10). |
+| `radius` | int, pixels | Rounds the corners, in pixels. Twice the radius may not exceed the smaller of the element's width and height. |
 | `align` | `left`, `center`, `right` | Horizontal alignment of text within the element's width. |
 | `valign` | `top`, `center`, `bottom` | Vertical alignment of text within the element's height: top, center or bottom. A label draws by it; other elements ignore it. |
 | `font_mode` | `solid`, `transparent` | Text background: solid paints the glyph box, transparent only the glyphs. |
