@@ -3,7 +3,7 @@
 organization_id       = "000000000000"
 billing_account_id    = "000000-000000-000000"
 github_owner          = "your-github-owner"
-github_repository     = "U8G2GL"
+github_repository     = "u8g2gl"
 # Immutable IDs: gh api repos/OWNER/REPO --jq '.id, .owner.id'
 github_repository_id  = "000000000"
 github_owner_id       = "00000000"
@@ -26,6 +26,10 @@ owner_alert_email = "you@example.com"
 #   dev_designer = ["..."]
 # }
 
+# Optional DMARC aggregate report address on the primary domain.
+# dmarc_rua = "dmarc@u8g2gl.com"
+
 # Cost control (H1b). The figures are Q4's; these are the knobs the owner turns.
+# budget_currency     = "GBP"                           # must match the billing account currency
 # kill_switch_dry_run = { prod = false, dev = false }   # dev starts true; see docs/hosting/kill-switch-drill.md
 # designer_site_ids   = { prod = "...", dev = "..." }   # must match H2's site IDs

@@ -62,20 +62,19 @@ function field(data: unknown, name: string): unknown {
 /** Hosting REST client. */
 export function createHostingClient(send: HttpRequester): HostingClient {
   return {
-    async isSiteDisabled(projectId, siteId) {
+    async isSiteDisabled(_projectId, siteId) {
       // Releases list newest first, so the first is what the site is serving.
-      const res = await send({ method: 'GET', url: `${HOSTING}/projects/${projectId}/sites/${siteId}/releases?pageSize=1` });
-      // A site that has never been released has nothing to disable: not disabled.
-      if (res.status === 404) return false;
+      // Hosting site IDs are globally unique; sites.releases lives at /v1beta1/sites/{siteId}/releases.
+      const res = await send({ method: 'GET', url: `${HOSTING}/sites/${siteId}/releases?pageSize=1` });
       expectOk('Listing releases', res.status);
       const releases = field(res.data, 'releases');
       return Array.isArray(releases) && field(releases[0], 'type') === 'SITE_DISABLE';
     },
-    async disableSite(projectId, siteId, message) {
+    async disableSite(_projectId, siteId, message) {
       // A SITE_DISABLE release takes no versionName (Firebase Hosting REST reference).
       const res = await send({
         method: 'POST',
-        url: `${HOSTING}/projects/${projectId}/sites/${siteId}/releases`,
+        url: `${HOSTING}/sites/${siteId}/releases`,
         body: { type: 'SITE_DISABLE', message: message.slice(0, 512) },
       });
       expectOk('Disabling the site', res.status);

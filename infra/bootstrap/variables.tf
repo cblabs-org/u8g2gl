@@ -12,6 +12,7 @@
 variable "organization_id" {
   description = "Numeric ID of the Google Cloud organisation that comes with the owner's Workspace."
   type        = string
+  sensitive   = true
   validation {
     condition     = can(regex("^[0-9]+$", var.organization_id))
     error_message = "organization_id must be the numeric organisation ID."
@@ -21,6 +22,7 @@ variable "organization_id" {
 variable "billing_account_id" {
   description = "Billing account ID (XXXXXX-XXXXXX-XXXXXX). Terraform cannot create one (13.5)."
   type        = string
+  sensitive   = true
   validation {
     condition     = can(regex("^[0-9A-F]{6}-[0-9A-F]{6}-[0-9A-F]{6}$", var.billing_account_id))
     error_message = "billing_account_id must look like 0123AB-4567CD-89EF01."
@@ -59,7 +61,7 @@ variable "github_owner" {
 variable "github_repository" {
   description = "Repository name, without the owner."
   type        = string
-  default     = "U8G2GL"
+  default     = "u8g2gl"
 }
 
 variable "github_reviewer_login" {
@@ -153,6 +155,7 @@ variable "additional_records" {
 variable "workspace_verification_txt" {
   description = "The Workspace domain-alias verification token, a full TXT value such as google-site-verification=... Empty until the owner has it."
   type        = string
+  sensitive   = true
   default     = ""
 }
 
@@ -172,4 +175,14 @@ variable "dmarc_record" {
   description = "DMARC for the Workspace alias. Start with p=none and tighten once reports look clean."
   type        = string
   default     = "v=DMARC1; p=none"
+}
+
+variable "dmarc_rua" {
+  description = "Optional address receiving DMARC aggregate reports (appended as '; rua=mailto:<address>' on the primary domain). Empty until configured."
+  type        = string
+  default     = ""
+  validation {
+    condition     = can(regex("^([^@\\s]+@[^@\\s]+\\.[^@\\s]+)?$", var.dmarc_rua))
+    error_message = "dmarc_rua must be an email address, or empty."
+  }
 }

@@ -73,8 +73,12 @@ run "no_hosting_addresses_yet_still_gives_the_workspace_records" {
   command = apply
 
   assert {
-    condition     = alltrue([for k in ["primary/@/MX", "primary/@/TXT", "primary/_dmarc/TXT", "primary/www/CNAME", "secondary/www/CNAME"] : contains(keys(google_dns_record_set.record), k)])
+    condition     = alltrue([for k in ["primary/@/MX", "primary/@/TXT", "primary/_dmarc/TXT", "secondary/@/TXT", "secondary/_dmarc/TXT", "primary/www/CNAME", "secondary/www/CNAME"] : contains(keys(google_dns_record_set.record), k)])
     error_message = "The records that need nothing from Firebase must exist from the first apply."
+  }
+  assert {
+    condition     = contains(google_dns_record_set.record["secondary/@/TXT"].rrdatas, "\"v=spf1 -all\"") && tolist(google_dns_record_set.record["secondary/_dmarc/TXT"].rrdatas) == tolist(["\"v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s\""])
+    error_message = "The secondary domain must publish null SPF and rejecting DMARC."
   }
   assert {
     condition     = !contains(keys(google_dns_record_set.record), "primary/@/A")
@@ -135,6 +139,19 @@ run "every_zone_has_dnssec_on_and_belongs_to_ops" {
   assert {
     condition     = alltrue([for z in values(google_dns_managed_zone.zone) : z.dnssec_config[0].state == "on" && z.project == google_project.ops.project_id && z.visibility == "public"])
     error_message = "Zones must be public, in ops, with DNSSEC on."
+  }
+}
+
+run "dmarc_rua_is_appended_when_set" {
+  command = apply
+
+  variables {
+    dmarc_rua = "dmarc@u8g2gl.com"
+  }
+
+  assert {
+    condition     = tolist(google_dns_record_set.record["primary/_dmarc/TXT"].rrdatas) == tolist(["\"v=DMARC1; p=none; rua=mailto:dmarc@u8g2gl.com\""])
+    error_message = "Setting dmarc_rua must append '; rua=mailto:<address>' to the primary DMARC record."
   }
 }
 

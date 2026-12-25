@@ -131,7 +131,15 @@ export async function handleMessage(base64Data: string | undefined, deps: Deps):
     }
   }
 
-  // Step 5: surface a real failure so the platform redelivers.
+  // Step 5: surface a real failure so the platform redelivers, unless step 3
+  // confirmed billing is already unlinked (in which case a disable-site error
+  // is expected and retrying would loop on every budget notification).
+  const disableResult = results.find((r) => r.step === 'disable-site');
+  const unlinkResult = results.find((r) => r.step === 'unlink-billing');
+  if (failure !== undefined && disableResult?.status === 'failed' && unlinkResult?.status === 'already') {
+    logger.log('WARNING', 'skipping retry: billing is already unlinked', { projectId: target.projectId, reason });
+    return { result: 'done', projectId: target.projectId, steps: results };
+  }
   if (failure !== undefined) throw failure instanceof Error ? failure : new Error(String(failure));
   return { result: 'done', projectId: target.projectId, steps: results };
 }

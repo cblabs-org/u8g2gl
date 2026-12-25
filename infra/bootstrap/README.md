@@ -96,16 +96,16 @@ Three service accounts in ops. Only the first does anything:
 
 | Account | Holds | Why |
 |---|---|---|
-| `kill-switch` (the function runs as it) | On **each workload project**: the custom role `u8g2glKillSwitchHosting` (`firebasehosting.releases.create`, `firebasehosting.releases.list`, `firebasehosting.sites.get`, `resourcemanager.projects.get`) and the predefined `roles/billing.projectManager`. **Nothing on ops, and nothing on the topic** | Publish a `SITE_DISABLE` release and read the newest release (so a repeat is a no-op); read the project's billing info and unlink it (`resourcemanager.projects.deleteBillingAssignment`). It needs no read on the topic: Eventarc delivers the message to it |
+| `kill-switch` (the function runs as it) | On **each workload project**: the custom role `u8g2glKillSwitchHosting` (`firebasehosting.sites.update`, `firebasehosting.sites.get`, `resourcemanager.projects.get`) and the predefined `roles/billing.projectManager`. **Nothing on ops, and nothing on the topic** | Publish a `SITE_DISABLE` release and read the newest release (so a repeat is a no-op); read the project's billing info and unlink it (`resourcemanager.projects.deleteBillingAssignment`). It needs no read on the topic: Eventarc delivers the message to it |
 | `kill-switch-trigger` | `roles/eventarc.eventReceiver` on ops; `roles/run.invoker` on the function | A Cloud Run function cannot be triggered by Pub/Sub without an account that may invoke it |
-| `kill-switch-build` | `roles/cloudbuild.builds.builder` on ops | Cloud Build builds the function (`npm install`, `tsc`) as this account, so it need not use a default account that holds broad roles |
+| `kill-switch-build` | `roles/logging.logWriter` and `roles/artifactregistry.writer` on ops, plus `roles/storage.objectViewer` conditioned to `kill-switch-src` and `gcf-v2-*`/`run-sources-*` | Cloud Build builds the function (`npm install`, `tsc`) without access to the `ops` Terraform state bucket |
 
-**The custom role** exists because the only predefined role with `firebasehosting.releases.create`
-is `roles/firebasehosting.admin`, which also creates and deletes sites. **Its permission names
-are the least-verified thing in this root:** Google's IAM reference lists only
-`firebasehosting.sites.*`; the `releases` names come from the REST reference and are not in
-that table. A wrong name is refused loudly at `apply`, not silently; if it is, fix the name
-in `kill_switch.tf` (`kill_switch_hosting_permissions`). `roles/billing.projectManager` also
+**The custom role** exists because the only predefined role for Hosting writes is
+`roles/firebasehosting.admin`, which also creates and deletes sites. Firebase Hosting exposes
+`firebasehosting.sites.*` IAM permissions (not `firebasehosting.releases.*`), so the role uses
+`firebasehosting.sites.update` and `firebasehosting.sites.get` alongside
+`resourcemanager.projects.get`. Verify during the first dev drill that it covers
+`sites.releases.list` and `sites.releases.create`. `roles/billing.projectManager` also
 carries the permission to *re-link* billing; no predefined role is narrower, and a custom role
 holding `deleteBillingAssignment` alone would be a second thing to verify.
 
