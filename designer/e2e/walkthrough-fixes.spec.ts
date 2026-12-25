@@ -264,3 +264,32 @@ test('button_1 to button_3 and auto_brightness are readable in the Explorer, the
   await values.evaluate((element) => element.scrollTo(element.scrollWidth, 0));
   expect(await isInside(name, values)).toBe(true);
 });
+
+// --- 8: inherited values ---
+
+test('a segmented control and a toggle show the value the style gives, dimmed, and a click still writes', async ({ page }) => {
+  const globals = readFileSync(join(SETTINGS, 'globals.xml'), 'utf8').replace('align="center" />', 'align="center" invert="true" />');
+  await openMain(page, { fixture: SETTINGS, files: { 'globals.xml': globals } });
+  await selectRow(page, 'label_1');
+  const align = panel(page).getByRole('group', { name: 'align', exact: true });
+  const center = align.getByRole('button', { name: 'center' });
+  await expect(center).toHaveAttribute('aria-pressed', 'true');
+  await expect(align.getByRole('button', { name: 'left' })).toHaveAttribute('aria-pressed', 'false');
+  await expect(align).toHaveAttribute('title', 'From style title');
+  const colour = (button: Locator): Promise<string> => button.evaluate((element) => getComputedStyle(element).color);
+  const inherited = await colour(center);
+
+  // Clicking the inherited value itself writes it, and it is no longer dimmed.
+  await center.click();
+  await expect.poll(() => bufferText(page, MAIN)).toContain('style="title" align="center"');
+  await expect(panel(page).locator('.field[data-field="align"]')).toHaveAttribute('data-written', 'true');
+  await expect.poll(() => colour(center)).not.toBe(inherited);
+
+  // The toggle: the style's true, and a click writes the other value.
+  await panel(page).locator('details.inherited > summary').click();
+  const invert = panel(page).getByRole('switch', { name: 'invert', exact: true });
+  await expect(invert).toHaveAttribute('aria-checked', 'true');
+  await invert.click();
+  await expect.poll(() => bufferText(page, MAIN)).toContain('invert="false"');
+  await expect(invert).toHaveAttribute('aria-checked', 'false');
+});

@@ -190,6 +190,33 @@ test('a required font a named style supplies is not missing: the field shows it 
   expect(sameFieldState(font, { ...font })).toBe(true);
 });
 
+test('an unwritten prop carries the value its style gives, mixed when the selected elements’ styles disagree', () => {
+  // --- Step 1: Three labels: two styles that centre and right-align, and one style that says nothing of it ---
+  const { cst } = parseCst('<screen name="s">\n  <u8g2gl_label name="a" style="mid" />\n  <u8g2gl_label name="b" style="end" />\n  <u8g2gl_label name="c" />\n  <u8g2gl_label name="d" style="mid" align="left" />\n</screen>\n', 'screens/screen_s.xml');
+  const align = layoutOf('u8g2gl_label').sections.flatMap((s) => s.rows.flat()).find((spec) => spec.key === 'align');
+  if (align === undefined) throw new Error('no align field');
+  const supplies = new Map([
+    ['a', new Map([['align', { style: 'mid', value: 'center' }]])],
+    ['b', new Map([['align', { style: 'end', value: 'right' }]])],
+    ['c', new Map()],
+    ['d', new Map([['align', { style: 'mid', value: 'center' }]])],
+  ]);
+  const inherited = (...names: string[]) => fieldState(align, elementFacts(cst, names, [], new Map()), { wellFormed: true, box: undefined, supplies }).inherited;
+
+  // --- Step 2: The style's value, or mixed; a written value is the element's own ---
+  expect(inherited('a')).toEqual({ style: 'mid', value: 'center' });
+  expect(inherited('c')).toBeUndefined();
+  expect(inherited('d')).toBeUndefined();
+  expect(inherited('a', 'b')).toBe('mixed');
+  expect(inherited('a', 'c')).toBe('mixed');
+
+  // --- Step 3: A change in it is a change the field renders ---
+  const state = fieldState(align, elementFacts(cst, ['a'], [], new Map()), { wellFormed: true, box: undefined, supplies });
+  expect(sameFieldState(state, { ...state })).toBe(true);
+  expect(sameFieldState(state, { ...state, inherited: { style: 'mid', value: 'right' } })).toBe(false);
+  expect(sameFieldState(state, { ...state, inherited: undefined })).toBe(false);
+});
+
 test('styles layer in order: the style attribute, then each <style> child, the later one winning', () => {
   const { cst } = parseCst(
     '<screen name="s">\n  <u8g2gl_label name="a" style="big" text="x">\n    <style name="small" />\n  </u8g2gl_label>\n</screen>\n',
