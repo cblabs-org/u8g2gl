@@ -310,6 +310,10 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.16: The comments in generated code are in plain words too (U-3).
+    None cites a design-spec section or decision id. Only comments change:
+    regenerating a project shows them as a diff, and the compiled code is
+    the same. A test refuses a citation in generated output, both targets.
   * 0.47.15: Messages and help text in plain words (U-3). No error,
     warning, suggestion, field help or designer note cites a design-spec
     section or decision id any more. The ones that leaned on one state the

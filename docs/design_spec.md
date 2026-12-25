@@ -1853,7 +1853,7 @@ class wd_service_list;
 ...
 extern wd_service_list& ui_departures_services;     // the element's handle
 
-// services <data name="rows">: begin(), add_row() per row (the widget's add_row()), commit() (§9.2)
+// services <data name="rows">: begin(), add_row() per row (the widget's add_row()), commit()
 struct ui_departures_services_rows_t {
     void begin() const;
     bool add_row(const char* const* cells, size_t cells_count) const;
@@ -3048,7 +3048,7 @@ static u8g2gl_scroll_label ui_obj_bar_location; // 1  child of ui_obj_bar
 static u8g2gl_xbm      ui_obj_bar_wifi_icon;    // 2  child of ui_obj_bar
 static u8g2gl_clock    ui_obj_bar_clock;        // 3  child of ui_obj_bar
 static u8g2gl_label    ui_obj_msg;              // 4
-// "rule" is not here — no object required (§13.5)
+// "rule" is not here — no object required
 
 static u8g2gl_obj* const ui_screen_home_objs[] = {
     &ui_obj_bar, &ui_obj_bar_location, &ui_obj_bar_wifi_icon, &ui_obj_bar_clock, &ui_obj_msg,
@@ -3058,7 +3058,7 @@ static const uint8_t ui_screen_home_parents[] = {
 };
 
 void ui_screen_home_init() {
-    // This screen's tree, so a container moved during init carries its contents (§7.1)
+    // This screen's tree, so a container moved during init carries its contents
     const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 5);
     ui_obj_bar.set_coords(0, 0, 256, 11);
 
@@ -3085,7 +3085,7 @@ void ui_screen_home_init() {
 }
 
 uint32_t ui_screen_home_tick(uint32_t ms) {
-    // This screen's tree, so a container moved from a tick() carries its contents (§7.1)
+    // This screen's tree, so a container moved from a tick() carries its contents
     const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 5);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_bar_location.tick(ms));
@@ -3103,7 +3103,7 @@ void ui_screen_home_render(U8G2& d) {
     u8g2gl_render_object(d, ui_screen_home_objs, ui_screen_home_parents, 1);  // ui_obj_bar_location
     u8g2gl_render_object(d, ui_screen_home_objs, ui_screen_home_parents, 2);  // ui_obj_bar_wifi_icon — hidden checked by the wrapper
     u8g2gl_render_object(d, ui_screen_home_objs, ui_screen_home_parents, 3);  // ui_obj_bar_clock
-    u8g2gl_draw_hline(d, 0, 11, 256);                                         // "rule" — no object (§13.5)
+    u8g2gl_draw_hline(d, 0, 11, 256);                                         // "rule" — no object
     u8g2gl_render_object(d, ui_screen_home_objs, ui_screen_home_parents, 4);  // ui_obj_msg
 }
 
