@@ -160,13 +160,25 @@ resource "google_storage_bucket" "kill_switch_source" {
     enabled = true
   }
 
-  # Never delete the live source zip, or the drift check would report it gone.
-  # Each source change has a new object name, so this rule only prunes repeated
-  # uploads of one name: replaced zips stay, but each is small.
+  # Both rules delete archived versions only, never the live source zip, or the
+  # drift check would report it gone. Each source change has a new object name,
+  # so a replaced zip has no newer version of its own name: the first rule only
+  # prunes repeated uploads of one name, and the second deletes a replaced zip,
+  # 30 days after Terraform's delete archived it.
   lifecycle_rule {
     condition {
       num_newer_versions = 3
       with_state         = "ARCHIVED"
+    }
+    action {
+      type = "Delete"
+    }
+  }
+
+  lifecycle_rule {
+    condition {
+      days_since_noncurrent_time = 30
+      with_state                 = "ARCHIVED"
     }
     action {
       type = "Delete"
