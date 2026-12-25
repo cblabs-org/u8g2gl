@@ -54,7 +54,7 @@
 
 #define U8G2GL_VERSION_MAJOR 0  ///< Runtime major version
 #define U8G2GL_VERSION_MINOR 29 ///< Runtime minor version
-#define U8G2GL_VERSION_PATCH 7  ///< Runtime patch version
+#define U8G2GL_VERSION_PATCH 8  ///< Runtime patch version
 
 // Schemas 0.5 and 0.6 add only Palette metadata on <api> (0.5 the label,
 // category and description, 0.6 the icon), which the designer reads and no
