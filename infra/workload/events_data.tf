@@ -27,7 +27,7 @@ locals {
     { name = "utm_campaign", type = "STRING", mode = "NULLABLE", description = "Campaign tag, as utm_source." },
     { name = "utm_content", type = "STRING", mode = "NULLABLE", description = "Campaign tag, as utm_source." },
     { name = "sample", type = "STRING", mode = "NULLABLE", description = "demo_opened and sample_opened: which sample." },
-    { name = "result", type = "STRING", mode = "NULLABLE", description = "project_downloaded: ok or refused." },
+    { name = "result", type = "STRING", mode = "NULLABLE", description = "project_downloaded and project_opened: ok or refused." },
     { name = "reason", type = "STRING", mode = "NULLABLE", description = "handoff_shown: cpp_widget or run." },
   ]
 

@@ -24,12 +24,17 @@
  * Exports:
  * - SAMPLE_INDEX:          The sample list, relative to the page
  * - EMPTY_PROJECT:         The empty project's id
+ * - OPENED_PROJECT:        The id of a project opened from the visitor's zip
  * - SampleEntry:           One listed sample
  * - SampleIndex:           The list
  * - SampleProject:         One project's files
  * - StaticProject:         An opened project: its file system, host and id
  * - chosenSample():        The sample a page URL asks for, if any
+ * - asksForZip():          Whether a page URL asks for the visitor's own zip
+ * - openZipUrl():          The address that does
+ * - sampleUrl():           The address of a sample
  * - openStaticProject():   Fetch and open the chosen project
+ * - openZipProject():      Open a project the visitor's zip held
  */
 
 import { InMemoryProjectFileSystem } from '@u8g2gl/core/project-fs/in-memory-project-file-system.js';
@@ -41,6 +46,9 @@ export const SAMPLE_INDEX = './samples/index.json';
 
 /** The id of the empty project (`u8g2gl init`'s files), which the index does not list. */
 export const EMPTY_PROJECT = 'empty';
+
+/** The id of a project from the visitor's own zip. Not a SAMPLE_ID, so no sample can have it. */
+export const OPENED_PROJECT = '(zip)';
 
 /** A sample id: what `samples/<id>.json` may be named. */
 const SAMPLE_ID = /^[a-z0-9][a-z0-9-]*$/;
@@ -70,10 +78,12 @@ export interface SampleProject {
 export interface StaticProject {
   readonly fs: InMemoryProjectFileSystem;
   readonly host: StaticHost;
-  /** The sample it was opened from, or `empty`. */
+  /** The sample it was opened from, `empty`, or OPENED_PROJECT. */
   readonly id: string;
   /** Every sample the build bundles, the empty project last: what demo mode's chooser offers. */
   readonly samples: readonly SampleEntry[];
+  /** How many files of the visitor's zip were outside the project; 0 for a sample. */
+  readonly leftOut: number;
 }
 
 /**
@@ -88,6 +98,40 @@ export function chosenSample(href: string): string | undefined {
 }
 
 /**
+ * @brief Whether a page URL asks for a zip of the visitor's own (`?open=zip`).
+ * @param href The page URL.
+ */
+export function asksForZip(href: string): boolean {
+  return new URL(href).searchParams.get('open') === 'zip';
+}
+
+/**
+ * @brief The address of the page that asks for a zip, campaign tags kept.
+ * @param href The page URL.
+ */
+export function openZipUrl(href: string): string {
+  const url = new URL(href);
+  url.searchParams.delete('sample');
+  url.searchParams.set('open', 'zip');
+  url.hash = '';
+  return url.href;
+}
+
+/**
+ * @brief The address of a sample, campaign tags kept.
+ * @param href The page URL.
+ * @param id   The sample; the first one when omitted.
+ */
+export function sampleUrl(href: string, id?: string): string {
+  const url = new URL(href);
+  url.searchParams.delete('open');
+  if (id === undefined) url.searchParams.delete('sample');
+  else url.searchParams.set('sample', id);
+  url.hash = '';
+  return url.href;
+}
+
+/**
  * @brief Fetches the chosen project and opens it in memory.
  *
  * @param href The page URL, for `?sample=`.
@@ -95,17 +139,33 @@ export function chosenSample(href: string): string | undefined {
  */
 export async function openStaticProject(href: string): Promise<StaticProject | { readonly error: string }> {
   // --- Step 1: Which project: the one asked for, else the first sample ---
-  const index = await fetchJson<SampleIndex>(SAMPLE_INDEX);
-  const listed = index?.samples ?? [];
-  const samples: SampleEntry[] = [...listed, { id: EMPTY_PROJECT, name: 'Empty project', description: "u8g2gl init's project" }];
-  const id = chosenSample(href) ?? listed[0]?.id ?? EMPTY_PROJECT;
+  const samples = await listSamples();
+  const id = chosenSample(href) ?? samples[0]?.id ?? EMPTY_PROJECT;
   if (!SAMPLE_ID.test(id)) return { error: `There is no sample called '${id}'.` };
 
   // --- Step 2: Its files, into memory ---
   const project = await fetchJson<SampleProject>(`./samples/${id}.json`);
   if (project === undefined || typeof project.files !== 'object') return { error: `There is no sample called '${id}'.` };
   const fs = new InMemoryProjectFileSystem(project.files);
-  return { fs, host: new StaticHost(fs, hostedUsage(thisPage())), id, samples };
+  return { fs, host: new StaticHost(fs, hostedUsage(thisPage())), id, samples, leftOut: 0 };
+}
+
+/**
+ * @brief Opens a project the visitor's zip held, in memory.
+ *
+ * @param files   Its files, from projectFromZip(), which has checked every path.
+ * @param leftOut How many of the zip's files are not in it.
+ */
+export async function openZipProject(files: Readonly<Record<string, Uint8Array>>, leftOut: number): Promise<StaticProject> {
+  const fs = new InMemoryProjectFileSystem(files);
+  return { fs, host: new StaticHost(fs, hostedUsage(thisPage())), id: OPENED_PROJECT, samples: await listSamples(), leftOut };
+}
+
+// listSamples
+// Every sample the build bundles, the empty project last.
+async function listSamples(): Promise<SampleEntry[]> {
+  const index = await fetchJson<SampleIndex>(SAMPLE_INDEX);
+  return [...(index?.samples ?? []), { id: EMPTY_PROJECT, name: 'Empty project', description: "u8g2gl init's project" }];
 }
 
 // fetchJson

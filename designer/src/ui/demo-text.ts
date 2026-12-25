@@ -18,6 +18,8 @@
  * - DOWNLOAD_PROJECT:    The download of the project's own files
  * - KEEP_PROJECT:        The "Keep this project" dialog's words
  * - JOIN_BETA_SOON:      "Join the beta" while the beta is not open
+ * - OPEN_ZIP:            "Open a zip…" and its page's words (H4c)
+ * - leftOutNote():       What of a zip was not opened
  * - SMALL_SCREEN_TEXT:   What a screen too small for the designer says (H9b)
  */
 
@@ -44,6 +46,29 @@ export const KEEP_PROJECT = {
 
 /** "Join the beta" until it opens: shown, disabled, saying so. */
 export const JOIN_BETA_SOON = 'Join the beta (coming soon)';
+
+/** "Open a zip…" (ui/open-zip-page.tsx). */
+export const OPEN_ZIP = {
+  action: 'Open a zip…',
+  title: 'Open a zip',
+  body: 'Choose a zip you downloaded from here, or any zip with a U8G2GL project in it. It’s opened in this tab and isn’t sent anywhere.',
+  choose: 'Choose a zip…',
+  drop: 'or drop it here',
+  opening: 'Opening…',
+  samples: 'Back to the samples',
+  /** The chooser's name for the project that was opened. */
+  project: 'Your project',
+} as const;
+
+/**
+ * @brief What the bar says of a zip that held more than the project.
+ * @param count How many of its files are outside the project; at least 1.
+ */
+export function leftOutNote(count: number): string {
+  return count === 1
+    ? '1 file outside the project wasn’t opened, and won’t be in your download.'
+    : `${count} files outside the project weren’t opened, and won’t be in your download.`;
+}
 
 /** On a screen too small for the shell (ui/small-screen.tsx). */
 export const SMALL_SCREEN_TEXT = {

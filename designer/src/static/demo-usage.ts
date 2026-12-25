@@ -25,6 +25,7 @@ import type { HandOffKind, SampleId, UsageEvent } from '../../../services/events
 import type { HandOffReason } from '../ui/hand-off';
 import type { Workspace } from '../workspace';
 import type { DemoSession } from './demo-session';
+import { OPENED_PROJECT } from './static-start';
 
 /** Each hand-off reason as the event list spells it. */
 const HAND_OFF: Readonly<Record<HandOffReason, HandOffKind>> = { 'cpp-widgets': 'cpp_widget', run: 'run' };
@@ -50,7 +51,8 @@ export function openingEvent(sampleId: string, fragment: string): UsageEvent {
 export function recordDemoUsage(workspace: Workspace, demo: DemoSession): void {
   const usage = workspace.host.usage;
   if (usage === undefined) return;
-  usage.record(openingEvent(demo.sampleId, location.hash));
+  // A zip's opening was recorded where it was chosen (ui/open-zip-page.tsx).
+  if (demo.sampleId !== OPENED_PROJECT) usage.record(openingEvent(demo.sampleId, location.hash));
   if (location.hash === CHOSEN) history.replaceState(history.state, '', location.pathname + location.search);
 
   // `edited` falls back to false after a download, so only the first counts.

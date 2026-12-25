@@ -66,13 +66,13 @@ To change your mind, use **Change your analytics choice** at the foot of the hom
 
 The designer sets no cookies, and it never loads Google Analytics.
 
-**Your project.** Nothing is kept. A demo project exists only in your browser tab, and is not sent to us. If you want to keep it, you download it.
+**Your project.** Nothing is kept. A demo project exists only in your browser tab, and is not sent to us. If you want to keep it, you download it. If you open a zip of your own, it is read in your browser tab and is not sent to us either.
 
 **View settings.** The designer may remember how you have set up your view, such as the sample set, target and canvas overlays you chose, in your browser's local storage. These stay on your device and are not sent to us.
 
-**Usage events.** The designer sends us a small record when something notable happens, such as opening the demo, choosing a sample, making your first edit, downloading a project, being shown that something needs the local designer, or copying its command. A record holds:
+**Usage events.** The designer sends us a small record when something notable happens, such as opening the demo, choosing a sample, opening a zip of your own, making your first edit, downloading a project, being shown that something needs the local designer, or copying its command. A record holds:
 
-- the name of the event, from a fixed list, and for some events one detail, also from a fixed list: which of our samples you opened, whether a download worked, or why the local designer was suggested;
+- the name of the event, from a fixed list, and for some events one detail, also from a fixed list: which of our samples you opened, whether a download or a zip you opened worked, or why the local designer was suggested;
 - the designer's version;
 - the name of the site that sent you (such as github.com, never the page), and campaign tags in the address, if they are ones we use;
 - your browser family and screen size, in broad groups;
