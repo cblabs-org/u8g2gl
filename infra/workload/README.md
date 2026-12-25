@@ -130,15 +130,30 @@ one may carry, is `services/events/src/event-list.ts`.
 
 | Resource | What it is |
 |---|---|
-| `events` (Cloud Run function) | Checks each event and adds a row. Public, because a Hosting rewrite reaches it unauthenticated |
+| `events` (standalone Cloud Run v2) | Checks each event and adds a row over plain `node:http` (no Functions Framework). Public, because a Hosting rewrite reaches it unauthenticated |
 | Account `events` | Its only right: `bigquery.tables.updateData` on the one table. It adds rows; it cannot read, change or delete any |
-| Account `events-build` | Builds it: logs, the image registry, and reading the source archive |
+| Account `events-build` | Builds the container image: logs, push to the `events` Artifact Registry repo only, and reading Cloud Build's staging bucket |
+| `events` (Artifact Registry) | Docker repository holding the `events` container images (keeps the 5 most recent versions) |
 | `events-request-logs` (log exclusion) | Drops the service's request logs, which hold IP addresses, before they are stored |
 | `usage.events` (BigQuery) | One row per event, partitioned by day, kept for good. Terraform cannot delete it |
 | `usage.funnel_daily`, `usage.funnel_steps` | Views for the Looker Studio report: a row per day, version and campaign, and the same with a row per step |
-| `Remove identifiers after 13 months` (scheduled query) | Off until `analytics_export_dataset` is set. For Google Analytics' export only: our own events have no identifier |
+| `Remove identifiers after 13 months` (scheduled query) | Off until `analytics_export_dataset` is set. For Google Analytics' export only: our own events have no identifier. Records stripped tables in `_stripped_tables` so history is not re-scanned daily |
 
-To turn it on, follow the runbook (`docs/hosting/runbook.md`, "Turn on usage events").
+To turn it on: apply once (creates Artifact Registry, IAM, BigQuery, and log exclusion), build and
+push the container image, then set `events_image_digest` and apply again (see the runbook,
+`docs/hosting/runbook.md`, "Turn on usage events"):
+
+```bash
+REPO=$(terraform -chdir=infra/workload output -raw events_repository)
+BUILD_SA=$(terraform -chdir=infra/workload output -raw events_build_service_account)
+gcloud builds submit services/events \
+  --project "$PROJECT" \
+  --region europe-west2 \
+  --config services/events/cloudbuild.yaml \
+  --service-account "projects/$PROJECT/serviceAccounts/$BUILD_SA" \
+  --substitutions "_IMAGE=$REPO/events:latest"
+gcloud artifacts docker images describe "$REPO/events:latest" --format='value(image_summary.digest)'
+```
 
 ### The most it can cost
 

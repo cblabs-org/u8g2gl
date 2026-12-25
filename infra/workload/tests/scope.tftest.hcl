@@ -2,16 +2,30 @@
 # project (hosting_design.md 11.2, 13.1). The grep half of this check, which
 # also covers grants, the ops project and the folder, is no-grants.test.mjs.
 
-mock_provider "google" {}
+mock_provider "google" {
+  mock_data "google_project" {
+    defaults = {
+      number = "123456789012"
+    }
+  }
+}
 mock_provider "google-beta" {}
-mock_provider "archive" {}
+
+override_resource {
+  target = google_service_account.strip
+  values = {
+    name  = "projects/u8g2gl-test/serviceAccounts/strip-identifiers@u8g2gl-test.iam.gserviceaccount.com"
+    email = "strip-identifiers@u8g2gl-test.iam.gserviceaccount.com"
+  }
+}
 
 variables {
-  environment     = "dev"
-  project_id      = "u8g2gl-test"
-  alert_email     = "alerts@example.invalid"
-  landing_domain  = "dev.u8g2gl.com"
-  designer_domain = "design.dev.u8g2gl.com"
+  environment         = "dev"
+  project_id          = "u8g2gl-test"
+  alert_email         = "alerts@example.invalid"
+  landing_domain      = "dev.u8g2gl.com"
+  designer_domain     = "design.dev.u8g2gl.com"
+  events_image_digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
   # On, so that the job's resources exist to be checked.
   analytics_export_dataset = "analytics_123456789"
@@ -35,12 +49,13 @@ run "every_resource_is_in_the_workload_project" {
       [google_service_account.events_build.project == "u8g2gl-test"],
       [google_project_iam_custom_role.events_writer.project == "u8g2gl-test"],
       [google_bigquery_table_iam_member.events_writer.project == "u8g2gl-test"],
-      [for m in values(google_project_iam_member.events_build) : m.project == "u8g2gl-test"],
+      [google_project_iam_member.events_build.project == "u8g2gl-test"],
+      [google_artifact_registry_repository.events.project == "u8g2gl-test"],
+      [google_artifact_registry_repository_iam_member.events_build.project == "u8g2gl-test"],
       [google_project_iam_member.events_build_source.project == "u8g2gl-test"],
-      [google_storage_bucket.events_source.project == "u8g2gl-test"],
       [google_logging_project_exclusion.events_requests.project == "u8g2gl-test"],
-      [google_cloudfunctions2_function.events.project == "u8g2gl-test"],
-      [google_cloud_run_service_iam_member.events_public[0].project == "u8g2gl-test"],
+      [google_cloud_run_v2_service.events[0].project == "u8g2gl-test"],
+      [google_cloud_run_v2_service_iam_member.events_public[0].project == "u8g2gl-test"],
       [google_bigquery_dataset.usage.project == "u8g2gl-test"],
       [google_bigquery_table.events.project == "u8g2gl-test"],
       [for t in values(google_bigquery_table.funnel) : t.project == "u8g2gl-test"],

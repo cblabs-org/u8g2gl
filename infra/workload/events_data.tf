@@ -88,6 +88,11 @@ resource "google_bigquery_table" "funnel" {
 # ─── Identifiers in Google Analytics' export, removed after 13 months ──────
 
 # The bootstrap's API list predates this job.
+data "google_project" "this" {
+  count      = local.strip_enabled ? 1 : 0
+  project_id = var.project_id
+}
+
 resource "google_project_service" "data_transfer" {
   count = local.strip_enabled ? 1 : 0
 
@@ -102,6 +107,14 @@ resource "google_service_account" "strip" {
   project      = var.project_id
   account_id   = "strip-identifiers"
   display_name = "Removes identifiers from the Analytics export"
+}
+
+resource "google_service_account_iam_member" "strip_token_minter" {
+  count = local.strip_enabled ? 1 : 0
+
+  service_account_id = google_service_account.strip[0].name
+  role               = "roles/iam.serviceAccountTokenCreator"
+  member             = "serviceAccount:service-${data.google_project.this[0].number}@gcp-sa-bigquerydatatransfer.iam.gserviceaccount.com"
 }
 
 resource "google_project_iam_member" "strip_jobs" {
@@ -143,6 +156,7 @@ resource "google_bigquery_data_transfer_config" "strip" {
 
   depends_on = [
     google_project_service.data_transfer,
+    google_service_account_iam_member.strip_token_minter,
     google_project_iam_member.strip_jobs,
     google_bigquery_dataset_iam_member.strip_export,
   ]

@@ -118,12 +118,12 @@ resource "google_monitoring_dashboard" "overview" {
               plotType = "LINE"
               timeSeriesQuery = {
                 timeSeriesFilter = {
-                  filter = "metric.type=\"firebasehosting.googleapis.com/network/total_sent_bytes_count\""
+                  filter = "metric.type=\"firebasehosting.googleapis.com/network/sent_bytes_count\" AND resource.type=\"firebase_domain\""
                   aggregation = {
                     alignmentPeriod    = "300s"
                     perSeriesAligner   = "ALIGN_RATE"
                     crossSeriesReducer = "REDUCE_SUM"
-                    groupByFields      = ["resource.label.domain"]
+                    groupByFields      = ["resource.label.domain_name"]
                   }
                 }
               }
