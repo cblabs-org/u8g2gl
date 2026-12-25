@@ -162,4 +162,14 @@ describe('failures', () => {
     expect(g.unlinked.has('u8g2gl-prod')).toBe(true);
     expect(g.calls.filter((c) => c.startsWith('disable'))).toHaveLength(1);
   });
+
+  it('does not retry when disable-site fails after billing is already unlinked', async () => {
+    const g = new FakeGoogle();
+    g.unlinked.add('u8g2gl-prod');
+    g.failNext = 'hosting';
+    const deps = makeDeps(g);
+    const out = await handleMessage(budgetMessage(PROD_BUDGET, 250), deps);
+    expect(out).toMatchObject({ result: 'done', steps: [{ step: 'disable-site', status: 'failed' }, { step: 'unlink-billing', status: 'already' }] });
+    expect(deps.logs.some((l) => l.message === 'skipping retry: billing is already unlinked')).toBe(true);
+  });
 });

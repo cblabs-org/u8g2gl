@@ -17,6 +17,8 @@ locals {
     secondary = var.secondary_domain
   }
 
+  primary_dmarc = var.dmarc_rua == "" ? var.dmarc_record : "${var.dmarc_record}; rua=mailto:${var.dmarc_rua}"
+
   # Every record the design lists, as (zone, name relative to the zone, type).
   # An empty name is the apex.
   base_records = [
@@ -34,9 +36,12 @@ locals {
     { zone = "primary", name = "", type = "MX", ttl = 3600, rrdatas = var.workspace_mx_records },
     {
       zone    = "primary", name = "", type = "TXT", ttl = 3600
-      rrdatas = compact([format("\"%s\"", var.spf_record), var.workspace_verification_txt == "" ? "" : format("\"%s\"", var.workspace_verification_txt)])
+      rrdatas = [format("\"%s\"", var.spf_record)]
     },
-    { zone = "primary", name = "_dmarc", type = "TXT", ttl = 3600, rrdatas = [format("\"%s\"", var.dmarc_record)] },
+    { zone = "primary", name = "_dmarc", type = "TXT", ttl = 3600, rrdatas = [format("\"%s\"", local.primary_dmarc)] },
+    # The secondary domain never sends mail: null SPF and rejecting DMARC.
+    { zone = "secondary", name = "", type = "TXT", ttl = 3600, rrdatas = ["\"v=spf1 -all\""] },
+    { zone = "secondary", name = "_dmarc", type = "TXT", ttl = 3600, rrdatas = ["\"v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s\""] },
   ]
 
   extra_records = [for r in values(var.additional_records) : r]
@@ -85,7 +90,8 @@ resource "google_dns_record_set" "record" {
   name         = each.value.name == "" ? google_dns_managed_zone.zone[each.value.zone].dns_name : "${each.value.name}.${google_dns_managed_zone.zone[each.value.zone].dns_name}"
   type         = each.value.type
   ttl          = each.value.ttl
-  rrdatas      = each.value.rrdatas
+  # Append sensitive Workspace verification TXT here so `for_each` keys stay non-sensitive.
+  rrdatas = each.key == "primary/@/TXT" ? distinct(compact(concat(each.value.rrdatas, [var.workspace_verification_txt == "" ? "" : format("\"%s\"", var.workspace_verification_txt)]))) : each.value.rrdatas
 }
 
 # The DS record the owner gives each registrar to switch DNSSEC on.

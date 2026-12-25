@@ -15,12 +15,16 @@
 
 locals {
   # What the function may do to a workload project, and nothing else.
+  # Firebase Hosting IAM exposes sites.* rather than releases.* permissions.
   kill_switch_hosting_permissions = [
-    "firebasehosting.releases.create", # publish the SITE_DISABLE release
-    "firebasehosting.releases.list",   # read the newest release, so a repeat does nothing
-    "firebasehosting.sites.get",       # the Hosting API resolves the site before it releases
-    "resourcemanager.projects.get",    # read billingInfo before unlinking
+    "firebasehosting.sites.update", # publish the SITE_DISABLE release
+    "firebasehosting.sites.get",    # read releases and resolve the site before releasing
+    "resourcemanager.projects.get", # read billingInfo before unlinking
   ]
+
+  # Least-privilege build roles: avoids cloudbuild.builds.builder, which can
+  # write/delete objects in the ops Terraform state bucket.
+  kill_switch_build_roles = ["roles/logging.logWriter", "roles/artifactregistry.writer"]
 
   kill_switch_config = {
     opsProjectId   = google_project.ops.project_id
@@ -70,7 +74,7 @@ resource "google_project_iam_custom_role" "kill_switch_hosting" {
   project     = google_project.workload[each.key].project_id
   role_id     = "u8g2glKillSwitchHosting"
   title       = "U8G2GL kill switch: disable a Hosting site"
-  description = "Publish a release (for SITE_DISABLE) and read releases and the project. Nothing else."
+  description = "Publish a SITE_DISABLE release and read the site and project. Nothing else."
   permissions = local.kill_switch_hosting_permissions
 }
 
@@ -109,9 +113,26 @@ resource "google_cloud_run_service_iam_member" "kill_switch_trigger_invoker" {
 }
 
 resource "google_project_iam_member" "kill_switch_build" {
+  for_each = toset(local.kill_switch_build_roles)
+
   project = google_project.ops.project_id
-  role    = "roles/cloudbuild.builds.builder"
+  role    = each.value
   member  = "serviceAccount:${google_service_account.kill_switch_build.email}"
+}
+
+resource "google_project_iam_member" "kill_switch_build_source" {
+  project = google_project.ops.project_id
+  role    = "roles/storage.objectViewer"
+  member  = "serviceAccount:${google_service_account.kill_switch_build.email}"
+
+  condition {
+    title       = "function sources only"
+    description = "The kill-switch source archive, and the buckets Cloud Functions copies it to."
+    expression = join(" || ", [
+      for prefix in ["${google_storage_bucket.kill_switch_source.name}/", "gcf-v2-sources-", "gcf-v2-uploads-", "run-sources-"] :
+      "resource.name.startsWith('projects/_/buckets/${prefix}')"
+    ])
+  }
 }
 
 # ─── The source archive ────────────────────────────────────────────────────
@@ -121,7 +142,9 @@ data "archive_file" "kill_switch_source" {
   source_dir  = "${path.module}/../../services/kill-switch"
   output_path = "${path.module}/.terraform/kill-switch-source.zip"
   # The build runs npm install and tsc (gcp-build) in the cloud.
-  excludes = ["node_modules", "dist", "test"]
+  excludes = ["node_modules", "dist", "test", ".DS_Store"]
+  # The same archive from any machine, so the drift check sees no change.
+  output_file_mode = "0644"
 }
 
 resource "google_storage_bucket" "kill_switch_source" {
@@ -133,10 +156,16 @@ resource "google_storage_bucket" "kill_switch_source" {
   public_access_prevention    = "enforced"
   force_destroy               = false
 
-  # Old archives are only history: the function pins the one it was built from.
+  versioning {
+    enabled = true
+  }
+
+  # Keep the active source zip intact so drift checks stay clean; prune only
+  # archived versions beyond the three most recent.
   lifecycle_rule {
     condition {
-      age = 30
+      num_newer_versions = 3
+      with_state         = "ARCHIVED"
     }
     action {
       type = "Delete"
@@ -195,6 +224,8 @@ resource "google_cloudfunctions2_function" "kill_switch" {
 
   depends_on = [
     google_project_iam_member.kill_switch_build,
+    google_project_iam_member.kill_switch_build_source,
+    google_project_iam_member.kill_switch_trigger_receiver,
     google_project_service.ops,
   ]
 }

@@ -75,8 +75,8 @@ run "the_function_account_holds_only_the_two_permissions_on_each_workload_projec
   command = apply
 
   assert {
-    condition     = toset(google_project_iam_custom_role.kill_switch_hosting["prod"].permissions) == toset(["firebasehosting.releases.create", "firebasehosting.releases.list", "firebasehosting.sites.get", "resourcemanager.projects.get"])
-    error_message = "The custom role is: publish a release, read releases and the site, read the project."
+    condition     = toset(google_project_iam_custom_role.kill_switch_hosting["prod"].permissions) == toset(["firebasehosting.sites.update", "firebasehosting.sites.get", "resourcemanager.projects.get"])
+    error_message = "The custom role is: update/read the Hosting site and read the project."
   }
   assert {
     condition     = google_project_iam_member.kill_switch_billing["prod"].role == "roles/billing.projectManager" && google_project_iam_member.kill_switch_billing["dev"].role == "roles/billing.projectManager"
@@ -102,12 +102,16 @@ run "the_function_account_has_nothing_on_ops_and_each_binding_stays_in_its_own_p
   # The trigger and build accounts are separate, so the function's own account
   # stays minimal; the function account is in none of the ops-side bindings.
   assert {
-    condition     = google_project_iam_member.kill_switch_trigger_receiver.member != "serviceAccount:kill-switch@u8g2gl-ops.iam.gserviceaccount.com" && google_project_iam_member.kill_switch_build.member != "serviceAccount:kill-switch@u8g2gl-ops.iam.gserviceaccount.com" && google_pubsub_topic_iam_member.monitoring_publisher.member != "serviceAccount:kill-switch@u8g2gl-ops.iam.gserviceaccount.com"
+    condition     = google_project_iam_member.kill_switch_trigger_receiver.member != "serviceAccount:kill-switch@u8g2gl-ops.iam.gserviceaccount.com" && alltrue([for m in values(google_project_iam_member.kill_switch_build) : m.member != "serviceAccount:kill-switch@u8g2gl-ops.iam.gserviceaccount.com"]) && google_project_iam_member.kill_switch_build_source.member != "serviceAccount:kill-switch@u8g2gl-ops.iam.gserviceaccount.com" && google_pubsub_topic_iam_member.monitoring_publisher.member != "serviceAccount:kill-switch@u8g2gl-ops.iam.gserviceaccount.com"
     error_message = "No ops-side binding belongs to the function's own account."
   }
   assert {
-    condition     = google_project_iam_member.kill_switch_trigger_receiver.role == "roles/eventarc.eventReceiver" && google_cloud_run_service_iam_member.kill_switch_trigger_invoker.role == "roles/run.invoker" && google_project_iam_member.kill_switch_build.role == "roles/cloudbuild.builds.builder"
-    error_message = "The trigger and build accounts hold only their one role each."
+    condition     = google_project_iam_member.kill_switch_trigger_receiver.role == "roles/eventarc.eventReceiver" && google_cloud_run_service_iam_member.kill_switch_trigger_invoker.role == "roles/run.invoker" && toset(keys(google_project_iam_member.kill_switch_build)) == toset(["roles/logging.logWriter", "roles/artifactregistry.writer"]) && google_project_iam_member.kill_switch_build_source.role == "roles/storage.objectViewer"
+    error_message = "The trigger and build accounts hold only their least-privilege roles."
+  }
+  assert {
+    condition     = strcontains(google_project_iam_member.kill_switch_build_source.condition[0].expression, "buckets/u8g2gl-ops-kill-switch-src/") && !strcontains(google_project_iam_member.kill_switch_build_source.condition[0].expression, "tfstate")
+    error_message = "The build account may read function sources only, never the Terraform state bucket."
   }
 }
 
@@ -124,7 +128,8 @@ run "the_deploy_accounts_cannot_touch_the_budgets_topic_function_or_identity" {
   assert {
     condition = !anytrue([
       for m in concat(
-        [google_project_iam_member.kill_switch_trigger_receiver.member, google_project_iam_member.kill_switch_build.member],
+        [google_project_iam_member.kill_switch_trigger_receiver.member, google_project_iam_member.kill_switch_build_source.member],
+        [for x in values(google_project_iam_member.kill_switch_build) : x.member],
         [google_cloud_run_service_iam_member.kill_switch_trigger_invoker.member, google_pubsub_topic_iam_member.monitoring_publisher.member],
         [for x in values(google_project_iam_member.kill_switch_hosting) : x.member],
         [for x in values(google_project_iam_member.kill_switch_billing) : x.member],
@@ -196,6 +201,19 @@ run "the_functions_configuration_is_the_allow_list" {
   assert {
     condition     = jsondecode(google_cloudfunctions2_function.kill_switch.service_config[0].environment_variables["KILL_SWITCH_CONFIG"]).stepTwoRatio == 1.2 && jsondecode(google_cloudfunctions2_function.kill_switch.service_config[0].environment_variables["KILL_SWITCH_CONFIG"]).stepThreeRatio == 2
     error_message = "Step 2 at 120% and step 3 at 200%."
+  }
+}
+
+run "the_source_bucket_keeps_live_objects_and_prunes_archived_versions" {
+  command = apply
+
+  assert {
+    condition     = google_storage_bucket.kill_switch_source.versioning[0].enabled
+    error_message = "The kill-switch source bucket must be versioned."
+  }
+  assert {
+    condition     = alltrue([for r in google_storage_bucket.kill_switch_source.lifecycle_rule : alltrue([for c in r.condition : c.with_state == "ARCHIVED" && c.age == null])])
+    error_message = "Lifecycle rules must only prune ARCHIVED versions, never live source archives."
   }
 }
 

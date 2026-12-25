@@ -24,19 +24,24 @@ describe('Hosting', () => {
     await createHostingClient(t.send).disableSite('p', 's', 'why');
     expect(t.sent).toEqual([{
       method: 'POST',
-      url: 'https://firebasehosting.googleapis.com/v1beta1/projects/p/sites/s/releases',
+      url: 'https://firebasehosting.googleapis.com/v1beta1/sites/s/releases',
       body: { type: 'SITE_DISABLE', message: 'why' },
     }]);
   });
 
   it('reads the newest release to see whether the site is disabled', async () => {
-    expect(await createHostingClient(transport(200, { releases: [{ type: 'SITE_DISABLE' }] }).send).isSiteDisabled('p', 's')).toBe(true);
+    const t = transport(200, { releases: [{ type: 'SITE_DISABLE' }] });
+    expect(await createHostingClient(t.send).isSiteDisabled('p', 's')).toBe(true);
+    expect(t.sent).toEqual([{
+      method: 'GET',
+      url: 'https://firebasehosting.googleapis.com/v1beta1/sites/s/releases?pageSize=1',
+    }]);
     expect(await createHostingClient(transport(200, { releases: [{ type: 'DEPLOY' }] }).send).isSiteDisabled('p', 's')).toBe(false);
     expect(await createHostingClient(transport(200, {}).send).isSiteDisabled('p', 's')).toBe(false);
-    expect(await createHostingClient(transport(404).send).isSiteDisabled('p', 's')).toBe(false);
   });
 
-  it('throws on a server error so the platform retries', async () => {
+  it('throws on 404 and server errors so bad URLs or faults are not swallowed', async () => {
+    await expect(createHostingClient(transport(404).send).isSiteDisabled('p', 's')).rejects.toThrow('HTTP 404');
     await expect(createHostingClient(transport(500).send).disableSite('p', 's', 'x')).rejects.toThrow('HTTP 500');
   });
 });

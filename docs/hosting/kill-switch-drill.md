@@ -151,8 +151,8 @@ sleep 45; kslog
 curl -s -o /dev/null -w 'designer %{http_code}\n' https://design.dev.u8g2gl.com/    # 404: as if it never existed
 curl -s -o /dev/null -w 'landing  %{http_code}\n' https://dev.u8g2gl.com/            # 200: the landing page stays up
 TOKEN=$(gcloud auth print-access-token)
-curl -s -H "Authorization: Bearer $TOKEN" \
-  "https://firebasehosting.googleapis.com/v1beta1/projects/$DEV/sites/$SITE/releases?pageSize=2" \
+curl -s -H "Authorization: Bearer $TOKEN" -H "x-goog-user-project: $DEV" \
+  "https://firebasehosting.googleapis.com/v1beta1/sites/$SITE/releases?pageSize=2" \
   | jq '.releases[] | {type, releaseTime, version: .version.name}'
 ```
 
@@ -173,12 +173,12 @@ The previous release is the second in that list. Put it back (the `version` of t
 **not** `SITE_DISABLE`):
 
 ```bash
-PREV=$(curl -s -H "Authorization: Bearer $TOKEN" \
-  "https://firebasehosting.googleapis.com/v1beta1/projects/$DEV/sites/$SITE/releases?pageSize=5" \
+PREV=$(curl -s -H "Authorization: Bearer $TOKEN" -H "x-goog-user-project: $DEV" \
+  "https://firebasehosting.googleapis.com/v1beta1/sites/$SITE/releases?pageSize=5" \
   | jq -r '[.releases[] | select(.type != "SITE_DISABLE")][0].version.name')
 echo "$PREV"        # sites/<site>/versions/<id>
-curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
-  "https://firebasehosting.googleapis.com/v1beta1/projects/$DEV/sites/$SITE/releases?versionName=$PREV" -d '{}' | jq .type
+curl -s -X POST -H "Authorization: Bearer $TOKEN" -H "x-goog-user-project: $DEV" -H "Content-Type: application/json" \
+  "https://firebasehosting.googleapis.com/v1beta1/sites/$SITE/releases?versionName=$PREV" -d '{}' | jq .type
 curl -s -o /dev/null -w 'designer %{http_code}\n' https://design.dev.u8g2gl.com/    # 200 again
 ```
 
