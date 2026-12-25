@@ -65,6 +65,7 @@ in the Arduino IDE or PlatformIO.
 | [Elements](docs/reference/elements/README.md) | Every label, button, clock and shape, and what each can do |
 | [Project files](docs/reference/project-files.md) | What goes in each XML file |
 | [Bindings, styles and events](docs/reference/attributes.md) | Making a screen live |
+| [Customise with C++](docs/reference/customising-with-cpp.md) | Changing the screen from your sketch, with recipes |
 | [Command line](docs/reference/cli.md) | Every `u8g2gl` command |
 | [Arduino library](docs/reference/arduino-library.md) | Using the runtime from the Arduino IDE |
 | [All the documentation](docs/README.md) | Everything written down, by what you want to do |

@@ -160,6 +160,8 @@ shows the rest, for the Arduino IDE and for PlatformIO.
   widget of your own; [tutorial 3](tutorials/03-settings-menu.md), a menu of
   screens driven by buttons; and [tutorial 4](tutorials/04-layout-cpp-widget.md),
   a widget with a C++ class of your own.
+- [Customise with C++](reference/customising-with-cpp.md): changing the screen from
+  your sketch, with recipes to paste.
 - [The CLI reference](reference/cli.md): every command and option.
 - [The project files](reference/project-files.md) and
   [the label](reference/elements/u8g2gl_label.md) you just placed.

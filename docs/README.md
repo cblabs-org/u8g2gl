@@ -23,6 +23,7 @@ Where to find things, by what you want to do. New here? Start with the
 | [Elements](reference/elements/README.md) | Every label, button, clock and shape |
 | [Project files](reference/project-files.md) | What goes in each XML file |
 | [Attributes, bindings and events](reference/attributes.md) | Placing things, making them live, styles and focus |
+| [Customise with C++](reference/customising-with-cpp.md) | Changing an element from your sketch, with recipes, and what you can't do |
 | [Arduino library](reference/arduino-library.md) | Installing the runtime in the Arduino IDE, and which boards it supports |
 | [Optional features](reference/optional-features.md) | What each optional part costs in flash and RAM, and what brings it in |
 

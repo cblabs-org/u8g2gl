@@ -535,6 +535,7 @@ ui_set_message("Platform 3 is closed this morning: please use the footbridge.");
 
 - There is one setter per subject, and none for the widget: each row's labels
   are bound to that row's subjects.
+- To change an element itself from your sketch, see [Customise with C++](../reference/customising-with-cpp.md).
 - `ui_set_clock_time()` takes Unix seconds, as a `uint32_t`. The clock applies
   no time zone, so give it your local time. The board below has a helper keep
   it up to date.

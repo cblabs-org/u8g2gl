@@ -210,7 +210,8 @@ one screen file serve several sizes.
 A binding attribute names a subject, bare, and the element redraws from it
 whenever the firmware sets it ([§8.4](../design_spec.md#84-binding-forms)).
 Which bindings an element takes, and which subject types each accepts, is on its
-element page.
+element page. A binding wins over your sketch: see
+[what you can't do from C++](customising-with-cpp.md#what-you-cant-do-and-what-to-do-instead).
 
 **Value bindings.** `bind_text` shows a string subject as it is, or an int
 subject through `bind_text_fmt`, a `printf` format checked against the subject
@@ -382,7 +383,8 @@ static constexpr u8g2gl_style kLoud = u8g2gl_style().with_invert(true);
 ```
 
 After changing a variable style, apply it again, so the element is measured and
-drawn again.
+drawn again. [Customise with C++](customising-with-cpp.md#switch-to-an-alert-style-and-back)
+has recipes for both.
 
 **`radius`** has one bound wherever it comes from: `2 × radius` may not exceed
 the smaller of the element's width and height (`U8G2GL_OUT_OF_BOUNDS`, naming

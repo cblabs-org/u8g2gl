@@ -649,6 +649,7 @@ Your firmware does three things the designer can't:
   `ui_set_brightness()`.
 
 See [Focus ring](../reference/attributes.md#focus-ring) for every input event.
+To hide, move or restyle an element from your sketch, see [Customise with C++](../reference/customising-with-cpp.md).
 
 ## Run it on your board
 
