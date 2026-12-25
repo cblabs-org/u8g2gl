@@ -14,7 +14,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 import { makeTempDir, removeTempDirs } from '../node/design/temp-project.js';
@@ -99,7 +99,7 @@ describe('u8g2gl init, then validate and generate', () => {
   });
 });
 
-describe('a sketch layout\'s project is found in src/u8g2gl/ when no path is given (A-1 WO3)', () => {
+describe('a sketch layout\'s project is found in src/u8g2gl/', () => {
   it('validate, from the sketch folder, uses src/u8g2gl/ and says so in one line on stderr', () => {
     const cwd = makeTempDir('init-cli');
     expect(cli(['init', 'Board', '--arduino', '--display', SETUP], cwd).code).toBe(0);
@@ -117,12 +117,48 @@ describe('a sketch layout\'s project is found in src/u8g2gl/ when no path is giv
     expect(existsSync(join(cwd, 'board', 'src', 'u8g2gl', 'generated', 'ui.hpp'))).toBe(true);
   });
 
-  it('an explicit path always wins, and says nothing', () => {
+  it.each(['--arduino', '--platformio'])('%s: validate and generate take the folder init was given', (layout) => {
     const cwd = makeTempDir('init-cli');
-    cli(['init', 'Board', '--arduino', '--display', SETUP], cwd);
-    const validate = cli(['validate', '.'], join(cwd, 'Board'));
-    expect(validate.code).not.toBe(0);
-    expect(validate.stderr + validate.stdout).not.toContain('Using the U8G2GL project');
+    expect(cli(['init', 'Board', layout, '--display', SETUP], cwd).code).toBe(0);
+    const note = 'Using the U8G2GL project in Board/src/u8g2gl/ (there is no u8g2gl.xml in Board).\n';
+    for (const typed of ['Board', 'Board/']) {
+      const validate = cli(['validate', typed, '--json'], cwd);
+      expect(validate.stderr).toBe(note);
+      expect(validate.code).toBe(0);
+      expect(JSON.parse(validate.stdout)).toMatchObject({ errors: 0 });
+    }
+
+    const generate = cli(['generate', 'Board', '--json'], cwd);
+    expect(generate.stderr).toBe(note);
+    expect(generate.code).toBe(0);
+    expect(JSON.parse(generate.stdout)).toMatchObject({ errors: 0 });
+    expect(existsSync(join(cwd, 'Board', 'src', 'u8g2gl', 'generated', 'ui.hpp'))).toBe(true);
+  });
+
+  it('a named folder with neither, or a missing one, is refused by the name typed', () => {
+    const cwd = makeTempDir('init-cli');
+    mkdirSync(join(cwd, 'empty'));
+    for (const command of ['validate', 'generate']) {
+      const empty = cli([command, 'empty'], cwd);
+      expect(empty.code).toBe(1);
+      expect(empty.stderr).toMatch(/'u8g2gl\.xml' not found in: .*empty\n$/);
+      const missing = cli([command, 'missing'], cwd);
+      expect(missing.code).toBe(1);
+      expect(missing.stderr).toBe('Error: Path does not exist: missing\n');
+    }
+  });
+
+  it('a named file, and a named folder with its own u8g2gl.xml, are used as typed, with no line', () => {
+    const cwd = makeTempDir('init-cli');
+    cli(['init', 'p', '--display', SETUP], cwd);
+    cli(['init', 'other', '--display', SETUP], cwd);
+    cpSync(join(cwd, 'other'), join(cwd, 'p', 'src', 'u8g2gl'), { recursive: true });
+    for (const typed of ['p', 'p/u8g2gl.xml']) {
+      const validate = cli(['validate', typed], cwd);
+      expect(validate.stderr).toBe('');
+      expect(validate.code).toBe(0);
+    }
+    expect(cli(['generate', 'p'], cwd).stdout).toContain('in p/generated for target');
   });
 
   it('a folder with its own u8g2gl.xml is the project, with no line', () => {

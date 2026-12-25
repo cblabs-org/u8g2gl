@@ -321,6 +321,15 @@ Unreleased	tests only, no component version	U8G2GL
     A failed build lists the errors in the project's own files first and
     names no home folder, and static children no longer make the
     Properties panel scroll sideways (#125).
+  * 0.47.13: validate, generate and design find the project of a sketch
+    folder they are given (u8g2gl validate my-sketch), as they did from
+    inside it: with no u8g2gl.xml of its own, its src/u8g2gl/ is used,
+    and one line on stderr says so. init's next steps name the sketch
+    folder. generate's report and --help are in plain words, with no
+    design-spec sections or decision ids, --json's strings included; an
+    element that is an object only for its C++ class is marked
+    [object not needed], and the note on that appears only when there is
+    one. The generated code does not change.
   * 0.47.12: The starter that init --arduino and --platformio write, and
     display --snippet, include the project's u8g2gl_generated_config.h
     before <u8g2gl.h>, so a build no longer prints four "U8G2GL_MAX_...

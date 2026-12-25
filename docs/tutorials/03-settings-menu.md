@@ -45,9 +45,9 @@ browser. Leave it running while you work.
 **For a board, the folder can be a sketch from the start.** Run
 `u8g2gl init settings --arduino` for an Arduino IDE sketch, or
 `u8g2gl init settings --platformio` for a PlatformIO project. Each puts this same
-U8G2GL project in `settings/src/u8g2gl/`. Then run `u8g2gl design`, `validate` and
-`generate` from inside the `settings` folder, with no path: they find it there.
-Every step below is the same. With plain `init`, the project moves into a
+U8G2GL project in `settings/src/u8g2gl/`, where `u8g2gl design`, `validate` and
+`generate` find it, whether you name the `settings` folder or run them inside it with
+no path. Every step below is the same. With plain `init`, the project moves into a
 sketch at the end, in [Run it on your board](#run-it-on-your-board).
 
 <!-- step: settings/display -->
@@ -587,9 +587,6 @@ and Back returns to it, focus included.
 u8g2gl validate settings
 u8g2gl generate settings
 ```
-
-If you started with `init --arduino` or `--platformio`, run them inside
-`settings` instead, with no path: `u8g2gl validate`, then `u8g2gl generate`.
 
 ```
 Geometry checked against target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C, 128x64); 'generate --target' checks the target it builds.

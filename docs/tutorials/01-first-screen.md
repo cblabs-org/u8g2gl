@@ -83,9 +83,9 @@ it in your browser. Leave it running while you work; Ctrl-C stops it.
 **For a board, the folder can be a sketch from the start.** Run
 `u8g2gl init smoke --arduino` for an Arduino IDE sketch, or
 `u8g2gl init smoke --platformio` for a PlatformIO project. Each puts this same
-U8G2GL project in `smoke/src/u8g2gl/`. Then run `u8g2gl design`, `validate` and
-`generate` from inside the `smoke` folder, with no path: they find it there.
-Every step below is the same. With plain `init`, the project moves into a
+U8G2GL project in `smoke/src/u8g2gl/`, where `u8g2gl design`, `validate` and
+`generate` find it, whether you name the `smoke` folder or run them inside it with
+no path. Every step below is the same. With plain `init`, the project moves into a
 sketch at the end, in [Run it on your board](#run-it-on-your-board).
 
 **Why:** a project is a folder of plain XML files, and the designer is an
@@ -401,10 +401,6 @@ the folder that holds `smoke`:
 u8g2gl validate smoke
 ```
 
-If you started with `init --arduino` or `--platformio`, run it inside `smoke`
-instead, with no path: `u8g2gl validate`. The same goes for `generate` in the
-next step.
-
 ```
 Geometry checked against target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C, 128x64); 'generate --target' checks the target it builds.
 Validation passed: 0 errors, 0 warnings.
@@ -459,7 +455,7 @@ u8g2gl 0.45.5 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
     bindings, total                       1
     styles                                0
 
-  REALISATION (§13.5 — what each element became, and why)
+  REALISATION (what each element became, and why)
     screen 'main': 1 object(s), 0 element(s) as draw calls
       label_1                 u8g2gl_label          object     class_backed, binding
     …

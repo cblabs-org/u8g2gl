@@ -48,9 +48,9 @@ browser. Leave it running while you work.
 **For a board, the folder can be a sketch from the start.** Run
 `u8g2gl init hybrid --arduino` for an Arduino IDE sketch, or
 `u8g2gl init hybrid --platformio` for a PlatformIO project. Each puts this same
-U8G2GL project in `hybrid/src/u8g2gl/`. Then run `u8g2gl design`, `validate` and
-`generate` from inside the `hybrid` folder, with no path: they find it there.
-Every step below is the same. With plain `init`, the project moves into a
+U8G2GL project in `hybrid/src/u8g2gl/`, where `u8g2gl design`, `validate` and
+`generate` find it, whether you name the `hybrid` folder or run them inside it with
+no path. Every step below is the same. With plain `init`, the project moves into a
 sketch at the end, in [Run it on your board](#run-it-on-your-board).
 
 **This tutorial is local-only.** A layout + C++ widget's class is compiled
@@ -569,9 +569,6 @@ against, and how to tell a layout problem from a class one.
 u8g2gl validate hybrid
 u8g2gl generate hybrid
 ```
-
-If you started with `init --arduino` or `--platformio`, run them inside
-`hybrid` instead, with no path: `u8g2gl validate`, then `u8g2gl generate`.
 
 `generate` writes nine files this time: the usual eight and
 `wd_zone_list_view.hpp`, the class's base. Its report counts **9 objects**

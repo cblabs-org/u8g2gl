@@ -415,10 +415,10 @@ export function runInitCommand(args: InitArgs, json: boolean, io: InitCommandIo,
   }
 
   // --- Step 5: Report what was written, and what to do next ---
-  // A sketch layout's project is in src/u8g2gl/; design finds it there when
-  // run from the sketch folder, but the next step names it so it works from here.
-  const projectDir = args.layout === 'plain' ? args.dir : args.dir === '.' ? SKETCH_PROJECT_DIR : `${args.dir}/${SKETCH_PROJECT_DIR}`;
-  const next = `u8g2gl design ${shellWord(projectDir)}`;
+  // Every layout's next step names the folder init was given: the commands find
+  // a sketch layout's src/u8g2gl/ inside it (find-project.ts).
+  const folder = shellWord(args.dir);
+  const next = `u8g2gl design ${folder}`;
   if (json) {
     io.out(
       JSON.stringify(
@@ -448,9 +448,9 @@ export function runInitCommand(args: InitArgs, json: boolean, io: InitCommandIo,
   }
   io.out(`Next: ${next}`);
   if (args.layout === 'arduino') {
-    io.out(`Then: u8g2gl generate ${shellWord(projectDir)}, and open ${sketchName}.ino in the Arduino IDE.`);
+    io.out(`Then: u8g2gl generate ${folder}, and open ${sketchName}.ino in the Arduino IDE.`);
   } else if (args.layout === 'platformio') {
-    io.out(`Then: u8g2gl generate ${shellWord(projectDir)}, and build with PlatformIO in ${args.dir}.`);
+    io.out(`Then: u8g2gl generate ${folder}, and build with PlatformIO in ${args.dir}.`);
   }
   return 0;
 }

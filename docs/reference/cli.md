@@ -133,8 +133,8 @@ library, which that header needs. Without `--display`, the starter constructs
 constructor `display --snippet` prints. `init` writes the starter once and never
 touches it again.
 
-Run from the sketch folder, `design`, `validate` and `generate` find
-`src/u8g2gl/` on their own ([below](#finding-the-project)).
+Given the sketch folder, or run inside it, `design`, `validate` and `generate`
+find `src/u8g2gl/` on their own ([below](#finding-the-project)).
 
 **Exit status:** 0 when written; 1 when refused; 2 on a usage error.
 
@@ -166,8 +166,8 @@ Created U8G2GL project 'myboard' in MyBoard:
   created: MyBoard.ino
 
 Target 'main' uses U8G2_SSD1306_128X64_NONAME_F_HW_I2C.
-Next: u8g2gl design MyBoard/src/u8g2gl
-Then: u8g2gl generate MyBoard/src/u8g2gl, and open MyBoard.ino in the Arduino IDE.
+Next: u8g2gl design MyBoard
+Then: u8g2gl generate MyBoard, and open MyBoard.ino in the Arduino IDE.
 ```
 
 ```console
@@ -199,7 +199,7 @@ u8g2gl design [path] [--port <n>] [--no-open] [--editor <command>] [--toolchain 
 
 | Option | Default | Effect |
 |---|---|---|
-| `path` | `.`, or `src/u8g2gl` ([found](#finding-the-project)) | The project directory, which must contain `u8g2gl.xml`. |
+| `path` | `.` ([how the project is found](#finding-the-project)) | The project directory, which must contain `u8g2gl.xml`. |
 | `--port <n>` | any free port | The port to listen on, 0–65535. |
 | `--no-open` | opens the browser | Print the URL without opening a browser. |
 | `--editor <command>` | `U8G2GL_EDITOR`, else the app your system associates with the file | The editor **Open in editor** starts, such as `code` or `'subl --wait'`. `code`, `code-insiders` and `cursor` are opened at the line. |
@@ -247,19 +247,26 @@ destination. `u8g2gl toolchain install` does the same from a terminal.
 
 ### Finding the project
 
-With no `path`, `design`, `validate` and `generate` use the current folder
-when it has a `u8g2gl.xml`. When it has none but has `src/u8g2gl/u8g2gl.xml`,
-as a sketch from `init --arduino` or `--platformio` does, they use that folder
-and say so in one line on stderr (so `--json` output is still one object):
+`design`, `validate` and `generate` use the folder you name, or the current one
+with no `path`, when it has a `u8g2gl.xml`. When it has none but has
+`src/u8g2gl/u8g2gl.xml`, as a sketch from `init --arduino` or `--platformio`
+does, they use that folder and say so in one line on stderr (so `--json` output
+is still one object):
 
 ```console
+$ u8g2gl generate MyBoard
+Using the U8G2GL project in MyBoard/src/u8g2gl/ (there is no u8g2gl.xml in MyBoard).
+Generated 8 firmware file(s) in MyBoard/src/u8g2gl/generated for target 'main':
+…
+
 $ cd MyBoard && u8g2gl generate
 Using the U8G2GL project in src/u8g2gl/ (there is no u8g2gl.xml here).
 Generated 8 firmware file(s) in src/u8g2gl/generated for target 'main':
 …
 ```
 
-A path given on the command line always wins, `.` included.
+A folder with neither is refused, and so is a path that does not exist. A path
+to a file is used as it is.
 
 ## `u8g2gl validate`
 
@@ -272,7 +279,7 @@ u8g2gl validate [path] [--fix-names]
 
 | Option | Default | Effect |
 |---|---|---|
-| `path` | `.`, or `src/u8g2gl` ([found](#finding-the-project)) | A project directory, or a single XML file. |
+| `path` | `.` ([how the project is found](#finding-the-project)) | A project directory, or a single XML file. |
 | `--fix-names` | off | Give every unnamed element a generated name, write the names into the source files, then validate again. |
 
 Every element needs a name, because names become identifiers in the generated
@@ -353,7 +360,7 @@ u8g2gl generate [path] [--target <name>] [--out <dir>] [--check] [--target-kind 
 
 | Option | Default | Effect |
 |---|---|---|
-| `path` | `.`, or `src/u8g2gl` ([found](#finding-the-project)) | The project directory. |
+| `path` | `.` ([how the project is found](#finding-the-project)) | The project directory. |
 | `--target <name>` | the first `<target>` in `u8g2gl.xml` | The target to generate for. |
 | `--out <dir>` | the project's `<output dir="…">`, else `generated/` in the project | The output directory. `--out` is relative to where you run the command; `<output dir>` is relative to the project. |
 | `--check` | off | Write nothing, and exit 1 if any file would change. Use it in CI. |
@@ -372,7 +379,9 @@ Every run ends with a report: the memory budget
 ([§18.1](../design_spec.md#181-capacity-reporting--d-21)), and what each element
 was realised as. A cost the generator cannot know is shown as `unmeasured`,
 with the reason, and is never estimated
-([§1.3](../design_spec.md#13-honest-cost-statement)).
+([§1.3](../design_spec.md#13-honest-cost-statement)). When an element is an
+object only because it has a C++ class, the report marks it `[object not needed]`
+and a note at the end says what that costs.
 
 The budget's `OPTIONAL FEATURES` section lists the parts of the runtime that are
 in your firmware only if something uses them, says whether this design links
@@ -430,10 +439,16 @@ u8g2gl 0.47.11 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
     bindings, total                       0
     styles                                0
 
-  REALISATION (§13.5 — what each element became, and why)
+  REALISATION (what each element became, and why)
     screen 'main': 1 object(s), 0 element(s) as draw calls
-      label_0                 u8g2gl_label          object     class_backed  [amendment]
-    …
+      label_0                 u8g2gl_label          object     class_backed  [object not needed]
+    1 object(s) and 0 draw-call element(s) across 1 screen(s).
+
+  NOTE — objects nothing in the design needs:
+    An element with a C++ class always becomes an object, which costs RAM, even when
+    nothing in the design needs one and it could be drawn directly. The generator cannot
+    save that RAM yet, so this report is not the least the design could cost.
+    1 object(s) here are like that, marked [object not needed] above: label_0.
 ```
 
 After the label's text is edited and the project is not regenerated:

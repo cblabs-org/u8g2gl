@@ -85,8 +85,7 @@ Next: u8g2gl design smoke
 
 To build for a board at the end, you can start with a sketch instead:
 `u8g2gl init smoke --arduino`, or `--platformio`. The same project is then in
-`smoke/src/u8g2gl/`. Run `design`, `validate` and `generate` from inside the
-`smoke` folder, with no path.
+`smoke/src/u8g2gl/`, and every command below finds it there.
 
 ## 3. Design the screen
 
@@ -133,9 +132,6 @@ Validation passed: 0 errors, 0 warnings.
 ```bash
 u8g2gl generate smoke
 ```
-
-If you started with `init --arduino` or `--platformio`, run them inside
-`smoke` instead, with no path: `u8g2gl validate`, then `u8g2gl generate`.
 
 ```
 Generated 8 firmware file(s) in smoke/generated for target 'main':

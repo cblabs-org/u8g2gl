@@ -502,7 +502,7 @@ $ u8g2gl find --min-width 240 --fits esp32dev
 
   Classification is framebuffer vs. what a bare ESP32 can spare alongside
   WiFi and TLS. Note that PSRAM does not help here — the framebuffer must
-  stay in internal SRAM ([D-1]).
+  stay in internal SRAM.
 ```
 
 **(c) Compare — "which of these variants?"** Tabulates candidates with only the differing fields, which is the useful view when disambiguating `NONAME` vs `VCOMH0` vs a vendor variant.
@@ -3374,7 +3374,7 @@ Where a project does define it, the CMake form above is the one built: it names 
 
 **No build sets an include path into the project** (A-1 WO3). The Arduino IDE compiles a sketch's root and its `src/`, recursively, with no per-sketch `-I`, and resolves a quoted include beside the including file. So generated code and widget classes include each other by relative paths: a generated unit includes a project class as `"../widgets/<name>/<name>.hpp"` (from `<output dir>` to the header beside the class's manifest), and a layout + C++ widget's class includes its generated base as `"../../generated/<name>_view.hpp"` (from the class's folder to `<output dir>`), which `U8G2GL_VIEW_BASE_INCLUDE` checks (§15.2). The editor build (`<output dir>_editor`, a sibling at the same depth) uses the same includes. The PlatformIO, CMake and Arduino IDE builds, the designer's editor Wasm and the C++ suite all compile the project with no `-I generated` or `-I widgets/<name>`; only the runtime's `src/` and U8G2 are on the include path. `generate --out` to a folder that is not a sibling of `widgets/` breaks the relative includes, and is for inspection only.
 
-**`init --arduino` and `--platformio` put the project in `src/u8g2gl/`** (A-1 decision L1), where both builds compile it, and write a starter (`<folder>.ino`, or `src/main.cpp` beside `platformio.ini`) that is the constructor snippet below with `ui.hpp` included by its path. `design`, `validate` and `generate`, given no path in a folder without `u8g2gl.xml`, use `src/u8g2gl/` and say so in one line. Only runtime sources and generated code include `u8g2gl_config.h`, so the definition is inert in every other unit. **A project-wide forced `-include` of the header is not a substitute**: it reaches every unit in the build, and on an `esp32dev` build stopped in the first unrelated library — Arduino `SPI` and `Wire` — with `u8g2gl/u8g2gl_version.h: No such file or directory` (the header's path before [D-23]).
+**`init --arduino` and `--platformio` put the project in `src/u8g2gl/`** (A-1 decision L1), where both builds compile it, and write a starter (`<folder>.ino`, or `src/main.cpp` beside `platformio.ini`) that is the constructor snippet below with `ui.hpp` included by its path. `design`, `validate` and `generate`, for the folder named or, with no path, the current one, use its `src/u8g2gl/` when it has no `u8g2gl.xml` of its own and that folder has, and say so in one line on stderr. A file, or any other path, is used as typed. Only runtime sources and generated code include `u8g2gl_config.h`, so the definition is inert in every other unit. **A project-wide forced `-include` of the header is not a substitute**: it reaches every unit in the build, and on an `esp32dev` build stopped in the first unrelated library — Arduino `SPI` and `Wire` — with `u8g2gl/u8g2gl_version.h: No such file or directory` (the header's path before [D-23]).
 
 **A native PlatformIO environment builds the runtime** (`library.json` declares `"frameworks": "*"`): a `platform = native` environment with no framework finds and compiles it. The consumer still supplies what U8G2 needs off Arduino. U8G2 is an Arduino-format library, which the finder treats as framework-incompatible there and ignores as the runtime's dependency, so the consumer adds its `src/` and `src/clib/` to the include path and compiles `src/clib/` itself (for example `build_src_filter = +<../.pio/libdeps/native/U8g2/src/clib/>`). `U8g2lib.h` includes `Arduino.h` and `Print.h`, so the consumer supplies those too: a minimal `Arduino.h` with `<stdint.h>` and `<stddef.h>`, and a `Print` class with the two `write()` virtuals, as the C++ suite's `test/real_u8g2/` does. Nothing else was needed on a macOS host build that linked and ran the generated UI. An Arduino build is unaffected.
 
@@ -3532,7 +3532,7 @@ u8g2gl 0.47.11 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
     derivable                             1192 bytes
     …
 
-  NOT MEASURED — and why (§1.3: no figure the tooling cannot substantiate)
+  NOT MEASURED — and why (a cost the generator cannot know is never estimated)
     …
 
   OPTIONAL FEATURES (code that is in your firmware only if something uses it)
