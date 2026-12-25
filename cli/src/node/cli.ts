@@ -224,6 +224,8 @@ Generate Options:
   Every run prints the section 18 budget, the section 18.1 capacities and what
   each element was realised as. A cost the generator cannot know is reported as
   'unmeasured' with the reason, never as an estimate (section 1.3).
+  The budget also lists the optional features: code that is in your firmware
+  only if something uses it, and what in the design does. C++ can use more.
   --json: { "files": [{ "path", "action" }], "diagnostics": [...], "errors": N,
             "warnings": N, "budget": {...}, "capacity": {...}, "realisation": {...} }
           action is created | updated | unchanged | deleted — what was done,
@@ -231,6 +233,9 @@ Generate Options:
           budget/capacity/realisation are then absent. Each cost figure is
           { "kind": "measured", "bytes", "derivation" } or
           { "kind": "unmeasured", "reason" } — branch on "kind".
+          "budget"."optionalFeatures"."features" lists every feature as
+          { "id", "name", "linked", "causes": [{ "kind", "name", "reason",
+          "file", "line", "column" }] }, some with a "note".
           Diagnostic "code" values are a public, stable API: renaming one is a
           breaking change under section 15.4. A usage error under --json is JSON
           too, with code U8G2GL_USAGE and exit status 2.
@@ -1054,10 +1059,10 @@ function reportFor(
   generatorVersion: string,
   compiledAssets: CompileProjectAssetsResult,
 ): GenerateReport {
-  const { realised, capacities, target: targetName } = result;
+  const { realised, resolved, capacities, target: targetName } = result;
   const target = loaded.model.project.targets.find((t) => t.name === targetName);
-  if (realised === undefined || capacities === undefined || target === undefined) {
-    throw new Error('A build that generated carries its realisation, capacities and target.');
+  if (realised === undefined || resolved === undefined || capacities === undefined || target === undefined) {
+    throw new Error('A build that generated carries its realisation, resolution, capacities and target.');
   }
   // The record, not its oriented size: §18 reports what the hardware costs, and
   // a rotation changes neither the framebuffer nor the panel's own size
@@ -1067,6 +1072,7 @@ function reportFor(
     globals: loaded.model.globals,
     manifests: loaded.model.manifests,
     realised,
+    resolved,
     capacities,
     target,
     ...(display !== undefined ? { display } : {}),
@@ -1107,6 +1113,12 @@ function reportFor(
  * or `{ "kind": "unmeasured", "reason" }`. A consumer must branch on `kind`; there
  * is deliberately no numeric field to read when a cost is unknown, because §1.3
  * forbids reporting a figure the tooling cannot substantiate.
+ *
+ * `budget.optionalFeatures` lists every optional runtime feature, linked or not,
+ * with all its causes in document order (`OptionalFeatureReport`). It covers the
+ * design only, as its `scope` says, and carries no byte figure: what a feature
+ * costs is measured per board, in the page its `reference` names. A feature's
+ * `id` is as stable as a diagnostic code.
  *
  * **Diagnostic codes are public and stable.** A consumer branches on
  * `diagnostics[].code` — the `DIAGNOSTIC_CODES` table in

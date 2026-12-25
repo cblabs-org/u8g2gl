@@ -155,6 +155,7 @@ describe('generation honours the target rotation', () => {
         globals: model.globals,
         manifests: model.manifests,
         realised: result.realised ?? [],
+        resolved: result.resolved ?? [],
         capacities: result.capacities!,
         target,
         ...(display !== undefined ? { display } : {}),

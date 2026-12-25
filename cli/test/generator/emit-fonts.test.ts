@@ -159,6 +159,7 @@ describe('<bdf> through generate()', () => {
       globals,
       manifests: frameworkRegistry(),
       realised: result.realised!,
+      resolved: result.resolved!,
       capacities: result.capacities!,
       target,
       display: findTargetDisplay(target, CATALOGUE),

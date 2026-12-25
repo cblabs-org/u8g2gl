@@ -62,6 +62,7 @@ import type { CompiledFont } from '../../fonts/index.js';
 import { classOf, screenInputOf } from '../emit/screen-model.js';
 import { GENERATED_CONFIG_HEADER } from '../emit/generated-config.js';
 import { UI_INIT_UNIT } from '../emit/ui-init.js';
+import type { ResolvedScreen } from '../../resolver/index.js';
 import type { XbmImage } from '../../images/index.js';
 import { compareCodeUnits } from '../../order.js';
 import {
@@ -73,6 +74,7 @@ import {
   type RealisedElement,
   type RealisedScreen,
 } from '../../realise/index.js';
+import { optionalFeatures } from './features.js';
 import {
   MEASURED_KIND,
   UNMEASURED_KIND,
@@ -94,6 +96,8 @@ export interface ReportInput {
   readonly manifests: ManifestRegistry;
   /** Realisation's answer per screen, in document order (§13.5, §13.3). */
   readonly realised: readonly RealisedScreen[];
+  /** The same screens resolved against the target's display, in the same order (§7.2). */
+  readonly resolved: readonly ResolvedScreen[];
   /** The capacities [D-21] counted and the generated header carries — never recounted here. */
   readonly capacities: Capacities;
   /** The `<target>` built. */
@@ -659,7 +663,7 @@ function realisationReport(realised: readonly RealisedScreen[]): RealisationRepo
  * `Capacities` the generated header carries, so the report and the header are
  * two renderings of one arithmetic ([D-21], PR-04 WO8c).
  *
- * @param input The build's globals, manifests, realisation, capacities, target
+ * @param input The build's globals, manifests, realisation, resolution, capacities, target
  *              and images, and the generator version stamped into it.
  * @return The three reports `generate --json` carries. Deterministic for a given
  *         document (§13.9): every list is in document order or sorted by code
@@ -690,6 +694,7 @@ export function buildGenerateReport(input: ReportInput): GenerateReport {
     flash: flashLines(input),
     ram,
     ramDerivedBytes,
+    optionalFeatures: optionalFeatures(input),
   };
 
   // --- Step 3: §18.1's capacities, and §13.5's outcome per element ---

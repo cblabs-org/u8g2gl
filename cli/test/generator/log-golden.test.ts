@@ -76,6 +76,7 @@ async function generateWith(screen?: string, globals?: string) {
     globals: model.globals,
     manifests: model.manifests,
     realised: result.realised,
+    resolved: result.resolved,
     capacities: result.capacities,
     target,
     ...(display !== undefined ? { display } : {}),

@@ -54,6 +54,7 @@ async function built(dir: string): Promise<{
     globals: loaded.model.globals,
     manifests: loaded.model.manifests,
     realised: result.realised!,
+    resolved: result.resolved!,
     capacities: result.capacities!,
     target,
     ...(display !== undefined ? { display } : {}),

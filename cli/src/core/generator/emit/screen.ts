@@ -123,6 +123,7 @@ import {
 import { drawArgumentSources, drawCallFor, drawClipObject, SUBJECT_READ_SUFFIX } from './draw-args.js';
 import { boundPositionOrigin, POSITION_BINDINGS } from './placement.js';
 import {
+  bindingFormatOf,
   classInclude,
   classOf,
   emissionError,
@@ -441,8 +442,8 @@ function bindingLines(object: RealisedElement, placement: Placement, context: Sc
             `chose no overload for its type. Pass 5 refuses that document, so validation let it through.`,
         );
       }
-      const fmt = declaration.fmt === undefined ? undefined : node.attributes[declaration.fmt];
-      const fmtArg = typeof fmt === 'string' ? `, ${cppValue(typed(declaration.fmt ?? 'fmt', 'string'), fmt)}` : '';
+      const fmt = bindingFormatOf(binding, node);
+      const fmtArg = fmt !== undefined ? `, ${cppValue(typed(declaration.fmt ?? 'fmt', 'string'), fmt)}` : '';
       // A position binding passes its container's origin: its designed corner
       // as a literal, or, under an ancestor bound on the same axis, the
       // container's corner read when the binding registers (originContainer()).
