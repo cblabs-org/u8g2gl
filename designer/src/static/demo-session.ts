@@ -65,10 +65,12 @@ export function archiveName(projectName: string): string {
 
 /** The demo's state and downloads. */
 export class DemoSession {
-  /** The sample opened, or `empty`. */
+  /** The sample opened, `empty`, or OPENED_PROJECT for the visitor's own zip. */
   readonly sampleId: string;
   /** The samples the chooser offers, the empty project last. */
   readonly samples: readonly DemoSample[];
+  /** How many files of the visitor's zip were outside the project, and so are not here. */
+  readonly leftOut: number;
   /** True once the project changed since it was opened or last downloaded. */
   readonly edited = new Observable<boolean>(false);
   /** Whether the last download asked for was made or refused: a new object each time, so each one notifies. */
@@ -84,6 +86,7 @@ export class DemoSession {
    * @param sampleId    The sample it was opened from.
    * @param samples     What the chooser offers.
    * @param projectName The project's current name, for the archive's.
+   * @param leftOut     How many files of the visitor's zip are not in the project.
    */
   constructor(
     fs: ProjectFileSystem,
@@ -91,12 +94,14 @@ export class DemoSession {
     sampleId: string,
     samples: readonly DemoSample[],
     projectName: () => string,
+    leftOut: number,
   ) {
     this.fs = fs;
     this.documents = documents;
     this.sampleId = sampleId;
     this.samples = samples;
     this.projectName = projectName;
+    this.leftOut = leftOut;
     // Any edit, and any file made or removed (a new screen, a deleted set).
     documents.onDidChangeContent(() => this.edited.set(true));
     documents.files.subscribe(() => this.edited.set(true));

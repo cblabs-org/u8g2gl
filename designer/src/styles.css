@@ -491,8 +491,21 @@ button { font: inherit; color: inherit; }
 .demo-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 4px 10px; background: var(--bg-sunken); border-bottom: 1px solid var(--border); color: var(--text); font-size: 12px; }
 .demo-chooser { display: flex; align-items: center; gap: 6px; color: var(--text-dim); }
 .demo-note { color: var(--text); font-weight: 600; }
+.demo-bar .action { flex: none; white-space: nowrap; }
+.demo-left-out { color: var(--text-dim); }
 .demo-refusal { color: var(--error, #f48771); }
-.demo-actions { margin-left: auto; display: flex; gap: 6px; }
+.demo-actions { flex: none; margin-left: auto; display: flex; gap: 6px; }
+
+/* "Open a zip" (ui/open-zip-page.tsx, H-1 H4c): a page before the shell, all of it a place to drop a zip. */
+.open-zip { box-sizing: border-box; height: 100%; overflow: auto; padding: 32px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text); font-size: 16px; line-height: 1.5; }
+.open-zip-card { box-sizing: border-box; width: 100%; max-width: 520px; padding: 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; border: 1px dashed var(--border); border-radius: 12px; }
+.open-zip.dropping .open-zip-card { border-color: var(--accent, #4daafc); background: var(--bg-sunken); }
+.open-zip h1, .open-zip p { margin: 0; }
+.open-zip h1 { font-size: 24px; line-height: 1.25; }
+.open-zip .action { min-height: 44px; padding: 0 16px; font-size: 16px; }
+.open-zip-drop { margin-left: 12px; color: var(--text-dim); }
+.open-zip-refusal { color: var(--error, #f48771); }
+.open-zip a { color: inherit; }
 
 /* The demo on a phone (ui/small-screen.tsx, H-1 H9b): one column in place of the shell. */
 .small-screen { box-sizing: border-box; height: 100%; overflow: auto; padding: 32px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; color: var(--text); font-size: 16px; line-height: 1.5; }
