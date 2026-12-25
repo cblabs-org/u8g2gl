@@ -67,7 +67,10 @@ export interface ProblemRow {
 const SEVERITY_RANK: Readonly<Record<Severity, number>> = { error: 0, warning: 1, info: 2 };
 
 /**
- * @brief Diagnostics as Problems rows: errors first, then by file, line and column.
+ * @brief Diagnostics as Problems rows: errors first, then by file, line and
+ *        column; a failed build's come after the live ones, in the build's own
+ *        order, which puts the errors in the author's files first and keeps
+ *        the compiler's order otherwise (the CLI's `compile-units.ts`).
  *
  * @param diagnostics Already deduplicated (`checkProject` does).
  */
@@ -86,10 +89,16 @@ export function toProblemRows(diagnostics: readonly Diagnostic[]): ProblemRow[] 
     .sort(
       (a, b) =>
         SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] ||
-        (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) ||
-        a.line - b.line ||
-        a.column - b.column,
+        Number(BUILD_CODES.has(a.code)) - Number(BUILD_CODES.has(b.code)) ||
+        // Both a build's: as they came, since the sort is stable.
+        (BUILD_CODES.has(a.code) ? 0 : byPlace(a, b)),
     );
+}
+
+// byPlace
+// Orders two rows by file, then line, then column.
+function byPlace(a: ProblemRow, b: ProblemRow): number {
+  return (a.file < b.file ? -1 : a.file > b.file ? 1 : 0) || a.line - b.line || a.column - b.column;
 }
 
 /**

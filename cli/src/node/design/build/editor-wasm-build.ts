@@ -47,9 +47,11 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { basename, join } from 'node:path';
 import type { Diagnostic } from '../../../core/schema/diagnostic.js';
+import { compareDiagnostics } from '../../../core/validator/index.js';
 import type { SelectedToolchain } from '../../toolchain/detect-toolchain.js';
 import type { ToolchainHost } from '../../toolchain/toolchain-host.js';
 import {
+  authorsErrorsFirst,
   compileFailure,
   compileOne,
   frameworkBuildSetup,
@@ -58,6 +60,7 @@ import {
   readText,
   runPool,
   type CompileJob,
+  type PathBases,
 } from './compile-units.js';
 import { readFrameworkSources } from './framework-sources.js';
 import { prepareBuild } from './prepare-build.js';
@@ -124,7 +127,7 @@ export async function buildEditorWasm(options: EditorWasmBuildOptions): Promise<
   // --- Step 1: Generate, check and hash (prepare-build.ts) ---
   const prepared = await prepareBuild(projectRoot, cacheRoot, options.frameworkRoot);
   if (!prepared.ok) {
-    return { status: 'failed', diagnostics: prepared.diagnostics };
+    return { status: 'failed', diagnostics: [...prepared.diagnostics].sort(compareDiagnostics) };
   }
   const prepareMs = Date.now() - started;
   const wasmDir = join(prepared.dir, `wasm-${options.optimisation}`);
@@ -189,9 +192,10 @@ export async function buildEditorWasm(options: EditorWasmBuildOptions): Promise<
   const compileStarted = Date.now();
   const compiled = await runPool(jobs.map((job) => () => compileOne(job, host, toolchain.env)), cpus().length);
   const compileMs = Date.now() - compileStarted;
+  const bases: PathBases = { projectRoot, cacheDir: prepared.dir, home: host.home };
   const diagnostics = [
     ...prepared.diagnostics,
-    ...compiled.flatMap((result) => parseCompilerOutput(result.output, projectRoot, prepared.dir)),
+    ...compiled.flatMap((result) => parseCompilerOutput(result.output, bases)),
   ];
   const failed = compiled.filter((result) => !result.ok);
   if (failed.length > 0) {
@@ -200,8 +204,8 @@ export async function buildEditorWasm(options: EditorWasmBuildOptions): Promise<
       status: 'failed',
       diagnostics:
         located.length > 0
-          ? diagnostics
-          : failed.map((result) => compileFailure(projectRoot, result.source, result.output, LINKING)),
+          ? authorsErrorsFirst(diagnostics, prepared.outputDir)
+          : failed.map((result) => compileFailure(bases, result.source, result.output, LINKING)),
     };
   }
 
@@ -224,7 +228,7 @@ export async function buildEditorWasm(options: EditorWasmBuildOptions): Promise<
   );
   const linkMs = Date.now() - linkStarted;
   if (link.code !== 0) {
-    return { status: 'failed', diagnostics: [compileFailure(projectRoot, 'link', link.stderr || link.stdout, LINKING)] };
+    return { status: 'failed', diagnostics: [compileFailure(bases, 'link', link.stderr || link.stdout, LINKING)] };
   }
   // The loader is an ES module (EXPORT_ES6, wasm/CMakeLists.txt's flags).
   // Saying so here means Node never guesses from whatever package.json sits

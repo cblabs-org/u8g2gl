@@ -293,3 +293,27 @@ test('a segmented control and a toggle show the value the style gives, dimmed, a
   await expect.poll(() => bufferText(page, MAIN)).toContain('invert="false"');
   await expect(invert).toHaveAttribute('aria-checked', 'false');
 });
+
+// --- 9: compile errors ---
+
+test('a class missing a method: Problems lists the author’s file first, names the project’s paths relative to it, and a click opens it', async ({ page }) => {
+  test.skip(!toolchainAvailable(), 'skipped, no Emscripten 5.0.3 (u8g2gl toolchain status)');
+  test.setTimeout(600_000);
+  const header = readFileSync(join(HYBRID, WIDGET_HEADER), 'utf8').replace(/ *bool add_zone\([^\n]*\n/, '');
+  await openMain(page, { fixture: HYBRID, toolchain: true, files: { [WIDGET_HEADER]: header } });
+  const rows = page.locator('.problem[data-code="U8G2GL_EDITOR_BUILD"]');
+  await expect(rows.first()).toBeVisible({ timeout: 400_000 });
+
+  // The home folder's `~` is compile-units.test.ts's: a session here has a
+  // home of its own, which the toolchain is not under.
+  // The compiler reports the library's and the generated file's errors first.
+  await expect(rows.first().locator('.where')).toHaveText(/^widgets\/wd_zone_list\/wd_zone_list\.cpp:\d+:\d+$/);
+  const text = (await rows.allInnerTexts()).join('\n');
+  expect(text).toContain('invoke.h');
+  expect(text).not.toContain(REPO);
+  expect(text).not.toMatch(/editor-builds/);
+
+  await rows.first().click();
+  const source = page.locator('.editor-host').filter({ hasText: 'wd_zone_list::add_zone' });
+  await expect(source).toBeVisible();
+});

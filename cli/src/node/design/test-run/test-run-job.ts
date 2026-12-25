@@ -64,7 +64,6 @@
  */
 
 import { BuildJobFailure, type BuildQueue } from '../build-queue.js';
-import { formatDiagnostics } from '../../format-diagnostic.js';
 import { getGeneratorVersion } from '../../generator-version.js';
 import { detectToolchain, noToolchainMessage, type SelectedToolchain, type ToolchainRequest } from '../../toolchain/detect-toolchain.js';
 import { nodeToolchainHost, type ToolchainHost } from '../../toolchain/toolchain-host.js';
@@ -72,7 +71,7 @@ import { EMSCRIPTEN_VERSION, toolchainCacheRoot } from '../../toolchain/toolchai
 import { RUNTIME_VERSION } from '../../../data/runtime-version.js';
 import { INPUT_EVENTS, type InputEventName } from '../../../core/schema/input-model.js';
 import type { Diagnostic } from '../../../core/schema/diagnostic.js';
-import { sha256 } from '../build/compile-units.js';
+import { buildFailureText, sha256 } from '../build/compile-units.js';
 import { EDITOR_WASM_FAILURE } from '../build/editor-wasm-job.js';
 import { editorBuildCacheRoot } from '../build/editor-wasm-build.js';
 import { locateFrameworkRoot } from '../build/framework-sources.js';
@@ -448,7 +447,7 @@ export function registerTestRunJob(queue: BuildQueue, options: TestRunJobOptions
       parsed,
     );
     if (!outcome.ok) {
-      throw new Error(formatDiagnostics(outcome.diagnostics, undefined, { color: false }).trimEnd());
+      throw new Error(buildFailureText(outcome.diagnostics));
     }
     return outcome.result;
   });

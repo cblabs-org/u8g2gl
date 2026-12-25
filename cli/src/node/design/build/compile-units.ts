@@ -26,7 +26,15 @@
  *                which only the test run links.
  *              `compileOne()` compiles a unit unless its keyed object exists;
  *              `parseCompilerOutput()` locates clang's diagnostics in the
- *              project's files.
+ *              project's files, `authorsErrorsFirst()` puts what the author
+ *              can fix at the top, and `buildFailureText()` prints a failed
+ *              build in that order.
+ *
+ *              No diagnostic names the author's home folder: a path in the
+ *              project or its build cache is shown relative to it, and any
+ *              other path under the home folder starts with `~`, in the
+ *              message as well as in the location, because a compiler quotes
+ *              paths in both and a report is often pasted where others read it.
  *
  * Exports:
  * - COMPILE_CODE:              The code a compiler diagnostic carries
@@ -35,22 +43,30 @@
  * - CompileJob, CompileResult: One unit to compile, and its outcome
  * - compileOne():              Compile a unit unless its keyed object exists
  * - runPool():                 Run tasks with bounded concurrency
+ * - PathBases:                 The directories a diagnostic's paths are shown relative to
  * - parseCompilerOutput():     Clang's diagnostics, located
  * - compileFailure():          A diagnostic for a failure that printed nothing parseable
+ * - authorsErrorsFirst():      Errors in the author's files first, then the compiler's order
+ * - buildFailureText():        A failed build's diagnostics as text, in the order given
  * - hashFiles(), sha256(), readText(): Hashing and reading helpers
  */
 
 import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { basename, join, relative, sep } from 'node:path';
+import { basename, isAbsolute, join, relative, sep } from 'node:path';
 import { RUNTIME_VERSION } from '../../../data/runtime-version.js';
 import type { Diagnostic } from '../../../core/schema/diagnostic.js';
+import { editorOutputDirOf } from '../../../core/schema/project-layout.js';
+import { formatDiagnostic } from '../../format-diagnostic.js';
 import type { SelectedToolchain } from '../../toolchain/detect-toolchain.js';
 import type { ToolchainHost } from '../../toolchain/toolchain-host.js';
 import { frameworkFiles, type FrameworkSources } from './framework-sources.js';
 
 /** The stable code a compiler diagnostic from a project unit carries. */
 export const COMPILE_CODE = 'U8G2GL_EDITOR_COMPILE';
+
+/** How a path under the user's home folder starts. */
+const HOME = '~/';
 
 /** The flags and framework object caches for one project configuration. */
 export interface FrameworkBuildSetup {
@@ -244,19 +260,28 @@ export async function runPool<T>(tasks: ReadonlyArray<() => Promise<T>>, limit: 
   return results;
 }
 
+/** The directories a diagnostic's paths are shown relative to. */
+export interface PathBases {
+  /** The project the user sees; a staged copy's root names its files the same way, since the copy keeps the layout. */
+  readonly projectRoot: string;
+  /** The project's build cache directory. */
+  readonly cacheDir: string;
+  /** The user's home directory, shown as `~`. */
+  readonly home: string;
+}
+
 /**
  * @brief Clang's `file:line:col: error: message` lines as diagnostics.
  *
  * A file in the project is named project-relative; a generated file in the
  * build cache is named by its place there (`generated/ui_fonts.cpp`);
- * anything else keeps its path. Notes are dropped: they elaborate the line
- * before them.
+ * anything else keeps its path, with the home folder as `~`. The paths a
+ * message quotes are shown the same way. Notes are dropped: they elaborate the
+ * line before them.
  *
- * @param projectRoot The project the user sees; a staged copy's root names
- *                    its files the same way, since the copy keeps the layout.
- * @param cacheDir    The project's build cache directory.
+ * @param bases What the paths are shown relative to.
  */
-export function parseCompilerOutput(output: string, projectRoot: string, cacheDir: string): Diagnostic[] {
+export function parseCompilerOutput(output: string, bases: PathBases): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   for (const line of output.split(/\r?\n/)) {
     const match = /^(.+?):(\d+):(\d+): (fatal error|error|warning): (.*)$/.exec(line);
@@ -267,10 +292,10 @@ export function parseCompilerOutput(output: string, projectRoot: string, cacheDi
     diagnostics.push({
       code: COMPILE_CODE,
       severity: severity === 'warning' ? 'warning' : 'error',
-      file: displayPath(file, projectRoot, cacheDir),
+      file: displayPath(file, bases),
       line: Number(row),
       column: Number(column),
-      message,
+      message: displayText(message, bases),
     });
   }
   return diagnostics;
@@ -279,31 +304,73 @@ export function parseCompilerOutput(output: string, projectRoot: string, cacheDi
 /**
  * @brief A diagnostic for a failure that printed nothing parseable: its last line.
  *
+ * @param bases What the paths are shown relative to.
  * @param what  The unit that failed, or `link`.
  * @param linking What the link builds, for its message (`the editor Wasm`).
  */
-export function compileFailure(projectRoot: string, what: string, output: string, linking: string): Diagnostic {
+export function compileFailure(bases: PathBases, what: string, output: string, linking: string): Diagnostic {
   const lines = output.split(/\r?\n/).filter((line) => line.trim() !== '');
   return {
     code: COMPILE_CODE,
     severity: 'error',
-    file: what === 'link' ? '' : displayPath(what, projectRoot, projectRoot),
+    file: what === 'link' ? '' : displayPath(what, bases),
     line: 1,
     column: 1,
-    message: `${what === 'link' ? `linking ${linking}` : `compiling ${basename(what)}`} failed: ${lines[lines.length - 1] ?? 'no output'}`,
+    message: `${what === 'link' ? `linking ${linking}` : `compiling ${basename(what)}`} failed: ${displayText(lines[lines.length - 1] ?? 'no output', bases)}`,
   };
+}
+
+/**
+ * @brief A failed build's diagnostics with the errors in the author's own
+ *        files first, and otherwise in the order given.
+ *
+ * One mistake in a widget's class can make the compiler complain first in a
+ * library header and in generated code that uses the class; those lines say
+ * nothing the author can act on, so the one in their file leads.
+ *
+ * @param diagnostics As the build collected them: the compiler's order.
+ * @param outputDir   The firmware target's project-relative directory; it and
+ *                    the editor target beside it are generated, not the author's.
+ */
+export function authorsErrorsFirst(diagnostics: readonly Diagnostic[], outputDir: string): Diagnostic[] {
+  const generated = [outputDir, editorOutputDirOf(outputDir)].map((dir) => `${dir}/`);
+  const isAuthors = ({ severity, file }: Diagnostic): boolean =>
+    severity === 'error' && file !== '' && !isAbsolute(file) && !file.startsWith(HOME) && !generated.some((dir) => file.startsWith(dir));
+  return [...diagnostics.filter(isAuthors), ...diagnostics.filter((d) => !isAuthors(d))];
+}
+
+/**
+ * @brief A failed build's diagnostics as the text its job reports, in the
+ *        order given. `formatDiagnostics()` would sort them by file name,
+ *        which is right for a project's own diagnostics (§13.9) and loses the
+ *        compiler's order here.
+ */
+export function buildFailureText(diagnostics: readonly Diagnostic[]): string {
+  return diagnostics
+    .map((d) => formatDiagnostic(d, undefined, { color: false }))
+    .join('\n\n')
+    .trimEnd();
 }
 
 // displayPath
 // A path as a diagnostic should name it (see parseCompilerOutput).
-function displayPath(file: string, projectRoot: string, cacheDir: string): string {
-  for (const base of [projectRoot, cacheDir]) {
+function displayPath(file: string, bases: PathBases): string {
+  for (const base of [bases.projectRoot, bases.cacheDir]) {
     const rel = relative(base, file);
     if (!rel.startsWith('..') && !rel.startsWith(sep) && rel !== file) {
       return rel.split(sep).join('/');
     }
   }
-  return file;
+  return displayText(file, bases);
+}
+
+// displayText
+// A compiler's text with every path in it shown as displayPath() shows one:
+// the project's and the cache's directories removed, the home folder as `~`.
+// The project and the cache come first, since both are usually under it.
+function displayText(text: string, { projectRoot, cacheDir, home }: PathBases): string {
+  const shortened = [projectRoot, cacheDir].reduce((shown, base) => shown.replaceAll(`${base}${sep}`, ''), text);
+  return home === '' || home === sep ? shortened : shortened.replaceAll(`${home}${sep}`, HOME);
 }
 
 /** @brief SHA-256 hex over files' paths and contents, in sorted order. */
