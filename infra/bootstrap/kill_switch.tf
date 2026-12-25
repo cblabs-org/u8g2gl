@@ -160,8 +160,9 @@ resource "google_storage_bucket" "kill_switch_source" {
     enabled = true
   }
 
-  # Keep the active source zip intact so drift checks stay clean; prune only
-  # archived versions beyond the three most recent.
+  # Never delete the live source zip, or the drift check would report it gone.
+  # Each source change has a new object name, so this rule only prunes repeated
+  # uploads of one name: replaced zips stay, but each is small.
   lifecycle_rule {
     condition {
       num_newer_versions = 3
