@@ -39,7 +39,8 @@ step uses, outlined; click one to see it full size.
 [the designer on an empty project](https://design.u8g2gl.com/?sample=empty&utm_source=github&utm_medium=readme&utm_campaign=try-it-now&utm_content=tutorial-3),
 and go on to [step 1](#1-choose-the-display). The project is called
 `my_project`, where the steps say `settings`. Closing or reloading the tab loses
-it, so press **Download .zip with generated code** whenever you want a copy.
+it, so to stop and carry on later, press **Download .zip with generated code**,
+and open that file with **Open a zip…** when you come back.
 Tutorial 1 lists
 [what else differs](01-first-screen.md#in-your-browser-or-on-your-own-machine).
 

@@ -42,6 +42,8 @@ export const EVENTS = {
   demo_opened: { sample: SAMPLES },
   /** The visitor chose a sample in the chooser, and it opened. */
   sample_opened: { sample: SAMPLES },
+  /** A zip of the visitor's own was chosen: opened, or refused. Never its name or contents. */
+  project_opened: { result: ['ok', 'refused'] },
   /** The project was changed for the first time since the page loaded. */
   first_edit: {},
   /** A download was asked for: made, or refused by the generator. */

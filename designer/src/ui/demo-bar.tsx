@@ -30,8 +30,8 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { DemoSession, DownloadOutcome } from '../static/demo-session';
 import { CHOSEN } from '../static/demo-usage';
-import { EMPTY_PROJECT } from '../static/static-start';
-import { DOWNLOAD_GENERATED, EMPTY_PROJECT_LABEL, JOIN_BETA_SOON, KEEP_PROJECT, NOTHING_IS_KEPT } from './demo-text';
+import { EMPTY_PROJECT, OPENED_PROJECT, openZipUrl, sampleUrl } from '../static/static-start';
+import { DOWNLOAD_GENERATED, EMPTY_PROJECT_LABEL, JOIN_BETA_SOON, KEEP_PROJECT, leftOutNote, NOTHING_IS_KEPT, OPEN_ZIP } from './demo-text';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 
@@ -126,8 +126,7 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
   };
 
   const choose = (id: string): void => {
-    const url = new URL(location.href);
-    url.searchParams.set('sample', id);
+    const url = new URL(sampleUrl(location.href, id));
     // Tells a choice from an arrival (demo-usage.ts), where anything records it.
     if (workspace.host.usage !== undefined) url.hash = CHOSEN;
     location.assign(url.href);
@@ -138,6 +137,7 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
       <label className="demo-chooser">
         Sample
         <select aria-label="Sample" value={demo.sampleId} onChange={(event) => choose(event.target.value)}>
+          {demo.sampleId === OPENED_PROJECT ? <option value={OPENED_PROJECT}>{OPEN_ZIP.project}</option> : null}
           {demo.samples.map((sample) => (
             <option key={sample.id} value={sample.id}>
               {sample.id === EMPTY_PROJECT ? EMPTY_PROJECT_LABEL : sample.name}
@@ -145,9 +145,13 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
           ))}
         </select>
       </label>
+      <button type="button" className="action" onClick={() => location.assign(openZipUrl(location.href))}>
+        {OPEN_ZIP.action}
+      </button>
       <span className="demo-note" role="note">
         {NOTHING_IS_KEPT}
       </span>
+      {demo.leftOut > 0 ? <span className="demo-left-out">{leftOutNote(demo.leftOut)}</span> : null}
       {refusal !== undefined ? (
         <span className="demo-refusal" role="alert">
           {refusal}

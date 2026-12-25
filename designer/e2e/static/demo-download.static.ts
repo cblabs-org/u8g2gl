@@ -18,7 +18,9 @@
  *              separate folder; the two `generated/` trees are compared file by
  *              file. A project with `<bdf>` fonts and an `<xbm>` image (the
  *              CLI's integration fixture) is served in place of a sample, so
- *              bdfconv's Wasm runs in each engine too. The demo's screenshot,
+ *              bdfconv's Wasm runs in each engine too. "Open a zip…" (H4c) is
+ *              held to the round trip: a download opened and downloaded again
+ *              is the same file, byte for byte. The demo's screenshot,
  *              `demo-<engine>.png`, is attached to the report.
  *
  * Exports: none; Playwright tests.
@@ -250,4 +252,106 @@ test("the hand-off's Download project downloads the project's own files, with no
   const files = [...filesOf(root).keys()].sort();
   expect(files).toContain('u8g2gl.xml');
   expect(files.filter((path) => path.startsWith('generated/'))).toEqual([]);
+});
+
+// chooseZip
+// Gives the "Open a zip" page a file, as its file picker does.
+async function chooseZip(page: Page, file: string | { name: string; mimeType: string; buffer: Buffer }): Promise<void> {
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Choose a zip…' }).click();
+  await (await chooser).setFiles(file);
+}
+
+// savedZip
+// The one zip downloadAndUnpack() saved in a folder.
+function savedZip(folder: string): string {
+  const dir = test.info().outputPath(folder);
+  return join(dir, readdirSync(dir).find((name) => name.endsWith('.zip')) ?? '');
+}
+
+for (const sample of ['smoke', 'departures', 'settings']) {
+  test(`${sample}: change, download, open that zip, and downloading again gives the same bytes @cross-browser`, async ({ page }) => {
+    // --- A changed project, downloaded, so leaving asks nothing ---
+    await openDemo(page, sample);
+    await openScreen(page, 'main');
+    await select(page, 'label_1');
+    await setField(page, 'y', '2');
+    const bar = page.getByRole('region', { name: 'Demo' });
+    const download = (): Promise<void> => bar.getByRole('button', { name: 'Download .zip with generated code' }).click();
+    await downloadAndUnpack(page, download, 'first');
+
+    // --- Opened again, from the bar ---
+    await bar.getByRole('button', { name: 'Open a zip…' }).click();
+    await chooseZip(page, savedZip('first'));
+    await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });
+    await expect(page.getByRole('combobox', { name: 'Sample', exact: true })).toHaveValue('(zip)');
+    await expect(page).toHaveTitle(new RegExp(sample));
+
+    // --- The same project, and it can be edited and downloaded like any other ---
+    await downloadAndUnpack(page, download, 'second');
+    expect(readFileSync(savedZip('second')).equals(readFileSync(savedZip('first')))).toBe(true);
+    await openScreen(page, 'main');
+    await select(page, 'label_1');
+    await setField(page, 'y', '3');
+    const { root } = await downloadAndUnpack(page, download, 'third');
+    expect(readFileSync(join(root, 'screens', 'screen_main.xml'), 'utf8')).toMatch(/name="label_1"[^>]*y="3"|y="3"[^>]*name="label_1"/);
+    expectGeneratedMatchesCli(root, sample);
+
+    // --- Back to the samples from the chooser ---
+    await page.getByRole('combobox', { name: 'Sample', exact: true }).selectOption('empty');
+    await expect(page).toHaveURL(/\?sample=empty$/);
+  });
+}
+
+test('a wrong file is refused and another can be tried; a whole Arduino sketch opens, dropped on the page @cross-browser', async ({ page }) => {
+  await page.goto('./?open=zip');
+  const refusal = page.getByRole('alert');
+  await chooseZip(page, { name: 'photo.zip', mimeType: 'application/zip', buffer: Buffer.from('not a zip at all, nor long') });
+  await expect(refusal).toHaveText('That file isn’t a zip.');
+  await chooseZip(page, { name: 'big.zip', mimeType: 'application/zip', buffer: Buffer.alloc(10 * 1024 * 1024 + 1) });
+  await expect(refusal).toContainText('up to 10 MB');
+
+  // --- The first example's sketch, zipped by the system (deflated), and dropped ---
+  const zip = join(test.info().outputPath(), 'sketch.zip');
+  mkdirSync(dirname(zip), { recursive: true });
+  execFileSync('zip', ['-q', '-r', zip, '01_FirstScreen'], { cwd: join(REPO, 'examples') });
+  const data = await page.evaluateHandle((bytes) => {
+    const transfer = new DataTransfer();
+    transfer.items.add(new File([Uint8Array.from(atob(bytes), (c) => c.charCodeAt(0))], 'sketch.zip', { type: 'application/zip' }));
+    return transfer;
+  }, readFileSync(zip).toString('base64'));
+  await page.dispatchEvent('main', 'drop', { dataTransfer: data });
+  await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });
+  await expect(page.getByRole('region', { name: 'Demo' }).locator('.demo-left-out')).toContainText('outside the project');
+
+  // --- Nothing of it was stored: a reload asks again ---
+  expect(await page.evaluate(async () => [document.cookie, sessionStorage.length, (await indexedDB.databases()).length])).toEqual(['', 0, 0]);
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Open a zip' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to the samples' }).click();
+  await expect(page.locator('.sidebar .file').first()).toBeVisible();
+});
+
+test('a zip with C++ widgets opens, with the hand-off to the local designer', async ({ page }) => {
+  const zip = join(test.info().outputPath(), 'hybrid.zip');
+  mkdirSync(dirname(zip), { recursive: true });
+  execFileSync('zip', ['-q', '-r', zip, 'u8g2gl'], { cwd: join(REPO, 'examples', '04_LayoutCppWidget', 'src') });
+  await page.goto('./?open=zip');
+  await chooseZip(page, zip);
+  await expect(page.getByRole('dialog', { name: 'This project needs the local designer' })).toBeVisible();
+});
+
+test('changes not downloaded are asked about before the zip page', async ({ page }) => {
+  await openDemo(page, 'smoke');
+  await openScreen(page, 'main');
+  await select(page, 'label_1');
+  await setField(page, 'y', '2');
+  const asked = new Promise<string>((resolve) => page.once('dialog', (dialog) => {
+    resolve(dialog.type());
+    void dialog.dismiss();
+  }));
+  await page.getByRole('region', { name: 'Demo' }).getByRole('button', { name: 'Open a zip…' }).click();
+  expect(await asked).toBe('beforeunload');
+  await expect(page.locator('.sidebar .file').first()).toBeVisible();
+  await expect(page).toHaveURL(/sample=smoke/);
 });

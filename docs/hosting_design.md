@@ -115,6 +115,7 @@ browser, because the CLI is isomorphic. `InMemoryProjectFileSystem` already exis
 | **C++ widgets on the canvas** | ❌ shown as placeholders, with "open in the local designer" | ❌ the same | ❌ the same | ✅ |
 | **Run** | ❌ points to `npx` | ❌ points to `npx` | ❌ points to `npx` | ✅ |
 | Generate C++ and download a zip | ✅ | ✅ | ✅ | writes `generated/` |
+| Open a downloaded zip again | ✅ `?open=zip` (H4c) | ✅ | ✅ | unzip it, and open the folder |
 | Download as an Arduino sketch | ✅ (H10, needs A-1 WO2 and WO3) | ✅ | ✅ | ✅ through `init`'s Arduino layout (A-1 WO3) |
 | Keeps the project | ❌ in memory only, says so | ✅ the user's own folder | ✅ cloud project | ✅ the user's folder |
 | Cloud projects | ❌ | ✅ optional | ✅ the way to keep work | ❌ not in H-1 (Q15); the hand-off's "Download project" moves work across |
@@ -280,7 +281,7 @@ two implementations and chooses one at run time.
 
 | Implementation | Used in | Notes |
 |---|---|---|
-| `InMemoryProjectFileSystem` (exists) | Demo | Seeded from a bundled sample, or created empty. Lost on reload, and the page says so. The "Keep this project" button offers a zip download, or "Join the beta", which signs the user in and saves the project to their account |
+| `InMemoryProjectFileSystem` (exists) | Demo | Seeded from a bundled sample, from a zip the visitor opens, or created empty. The zip is chosen on a page of its own before the designer starts, so it is held in memory only and never stored. Lost on reload, and the page says so. The "Keep this project" button offers a zip download, or "Join the beta", which signs the user in and saves the project to their account |
 | `DirectoryProjectFileSystem` (new) | Beta, Chromium | File System Access API. The user picks a folder, and the designer reads and writes it in place, next to their firmware, git and IDE. The folder handle is stored in IndexedDB so it can be reopened. Chrome's persistent permission ("allow on every visit") avoids a prompt each session **[verify]** |
 | `CloudProjectFileSystem` (new) | Beta, any browser | The master copy is in the user's account. A local IndexedDB copy is only a **cache**, so if Safari deletes it after seven days without use, it reloads from the cloud |
 

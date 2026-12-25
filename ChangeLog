@@ -317,6 +317,9 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.22: The hosted demo opens a zip: one it downloaded, one packed
+    again, or a whole Arduino sketch with a project in it. The zip is read
+    in the page and sent nowhere. u8g2gl design is unchanged.
   * 0.47.21: The hosted demo names its samples as the tutorials do (First
     screen, Departures board, Settings menu), and on a phone, where the
     designer has no room for its canvas, it says so and shows the finished

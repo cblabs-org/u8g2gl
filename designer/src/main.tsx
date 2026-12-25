@@ -44,8 +44,9 @@ import { ServedHost } from './host/served-host';
 import { readSession } from './session';
 import { DemoSession } from './static/demo-session';
 import { recordDemoUsage } from './static/demo-usage';
-import { openStaticProject, type StaticProject } from './static/static-start';
+import { asksForZip, openStaticProject, openZipProject, type SampleEntry, type StaticProject } from './static/static-start';
 import { App } from './ui/app';
+import type { OpenedZip } from './ui/open-zip-page';
 import { isSmallScreen, SmallScreenNotice } from './ui/small-screen';
 import { Workspace } from './workspace';
 
@@ -75,15 +76,34 @@ async function openServed(): Promise<{ readonly fs: ProjectFileSystem; readonly 
 }
 
 // openStatic
-// A bundled sample, or an empty project, in memory on the static host;
-// undefined, with the page's sentence shown, when it cannot be had.
+// A bundled sample, an empty project or the project in the visitor's own zip,
+// in memory on the static host; undefined, with the page's sentence shown,
+// when it cannot be had. On a small screen the visitor is asked first.
 async function openStatic(): Promise<StaticProject | undefined> {
+  if (asksForZip(location.href)) {
+    if (isSmallScreen()) await askOnSmallScreen(undefined);
+    return askForZip();
+  }
   const opened = await openStaticProject(location.href);
   if ('error' in opened) {
     fail(opened.error);
     return undefined;
   }
+  if (isSmallScreen()) await askOnSmallScreen(opened.samples.find((entry) => entry.id === opened.id));
   return opened;
+}
+
+// askForZip
+// Shows the page that asks for a zip and waits until one opens. It comes
+// before the workspace, which cannot change project once it is made, so the
+// zip never has to outlive a page load and nothing is stored.
+async function askForZip(): Promise<StaticProject> {
+  // Its own chunk: most visitors open a sample and never fetch it.
+  const { OpenZipPage } = await import('./ui/open-zip-page');
+  const root = createRoot(rootElement());
+  const { files, leftOut } = await new Promise<OpenedZip>((resolve) => root.render(<OpenZipPage onOpen={resolve} />));
+  root.unmount();
+  return openZipProject(files, leftOut);
 }
 
 // rootElement
@@ -97,9 +117,8 @@ function rootElement(): HTMLElement {
 // askOnSmallScreen
 // Shows the small-screen page and waits until the visitor opens the designer
 // anyway; for most, that is never, and nothing more is fetched.
-//   project — the project the designer would open
-async function askOnSmallScreen(project: StaticProject): Promise<void> {
-  const sample = project.samples.find((entry) => entry.id === project.id);
+//   sample — the sample the designer would open; undefined for none
+async function askOnSmallScreen(sample: SampleEntry | undefined): Promise<void> {
   const root = createRoot(rootElement());
   await new Promise<void>((resolve) => root.render(<SmallScreenNotice sample={sample} onOpen={resolve} />));
   root.unmount();
@@ -112,7 +131,6 @@ async function start(): Promise<void> {
   const staticProject = __U8G2GL_STATIC__ ? await openStatic() : undefined;
   const opened = __U8G2GL_STATIC__ ? staticProject : await openServed();
   if (opened === undefined) return;
-  if (__U8G2GL_STATIC__ && staticProject !== undefined && isSmallScreen()) await askOnSmallScreen(staticProject);
   const workspace = new Workspace(opened.fs, opened.host);
   await workspace.documents.load();
   const projectText = workspace.documents.texts().get('u8g2gl.xml');
@@ -122,7 +140,7 @@ async function start(): Promise<void> {
   const demo =
     staticProject === undefined
       ? undefined
-      : new DemoSession(staticProject.fs, workspace.documents, staticProject.id, staticProject.samples, () => workspace.projectName.get());
+      : new DemoSession(staticProject.fs, workspace.documents, staticProject.id, staticProject.samples, () => workspace.projectName.get(), staticProject.leftOut);
   document.title = projectName === '' ? 'u8g2gl design' : `${projectName} · u8g2gl design`;
 
   // --- Step 3: The shell ---

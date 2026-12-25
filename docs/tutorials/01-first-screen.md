@@ -47,10 +47,11 @@ the same, and so is every step in it.
 
 **In your browser, four things differ:**
 
-- **Closing or reloading the tab loses the project.** Do the tutorial in one
-  sitting, and press **Download .zip with generated code**, above the designer,
-  whenever you want a copy. The online designer can't open a zip again, but the
-  one on your own machine can open the folder inside it.
+- **Closing or reloading the tab loses the project,** unless you downloaded it.
+  To stop and carry on later, press **Download .zip with generated code**, above
+  the designer. When you come back, press **Open a zip…**, beside the Sample
+  menu, and choose that file. The download needs a display chosen
+  ([step 2](#2-choose-the-display)) and no errors in Problems.
 - **Saving** (**⌘⌥S**) keeps your changes in the tab. Save where the steps say to.
 - The status bar always reads **editor Wasm: built-in renderer**, where the
   steps say *current*, and you're never asked to save to rebuild. The canvas
