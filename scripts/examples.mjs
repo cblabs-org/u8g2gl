@@ -277,8 +277,8 @@ function platformioIni(example, initIni) {
     initIni.slice(at),
     '^framework = arduino\\n',
     'framework = arduino\n' +
-      '; The .ino, which PlatformIO turns into a .cpp beside it, and src/. The default\n' +
-      '; is every file in this folder, PlatformIO\'s own .pio/ included.\n' +
+      '; Compile the .ino, which PlatformIO turns into a .cpp beside it, and src/, and\n' +
+      '; nothing else that ends up in this folder.\n' +
       'build_src_filter = +<*.cpp> +<src/>\n',
     'the source filter',
   );

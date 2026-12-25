@@ -122,7 +122,8 @@ describe('drift in what an example comes from', () => {
 
   test("a tutorial's board block change shows in the sketch", async () => {
     const root = copyOf('tutorial', ['test/scenarios', 'docs/tutorials']);
-    edit(root, 'docs/tutorials/02-departures-board.md', (text) => text.replace('_destination("Hollin Cross");', '_destination("Hollin Moor");'));
+    // The indented line: the board block's, not the same call shown earlier in the text.
+    edit(root, 'docs/tutorials/02-departures-board.md', (text) => text.replace('\n    ui_set_service_1_destination("Hollin Cross");', '\n    ui_set_service_1_destination("Hollin Moor");'));
     const drift = compareExamples(await expectedExamples(cli, root)).map((f) => f.path);
     assert.deepEqual(drift, ['examples/02_DeparturesBoard/02_DeparturesBoard.ino']);
   });
