@@ -380,11 +380,11 @@ const STYLE_PROPERTY_HELP: Readonly<Record<StylePropertyKey, string>> = {
   font: 'The font text is drawn in: one declared in Fonts.',
   drawColor: 'The pixel value drawn: 1 sets pixels, 0 clears them, xor inverts what is beneath.',
   invert: 'Inverts the element\'s whole box, as a selection highlight does.',
-  padding: 'Space inside the element\'s box, in pixels.',
+  padding: 'Space in pixels between a button\'s side and its text, when the text is left or right aligned. Other elements ignore it.',
   border: 'Draws a one-pixel outline around the element.',
   radius: 'Rounds the corners, in pixels. Twice the radius may not exceed the smaller of the element\'s width and height.',
   align: 'Horizontal alignment of text within the element\'s width.',
-  valign: 'Vertical alignment of text within the element\'s height: top, center or bottom. A label draws by it; other elements ignore it.',
+  valign: 'Vertical alignment of text within the element\'s height: top, center or bottom. Labels and glyphs draw by it; other elements ignore it.',
   fontMode: 'Text background: solid paints the glyph box, transparent only the glyphs.',
   bitmapMode: 'Bitmap background: solid paints the whole image, transparent only its set pixels.',
 };

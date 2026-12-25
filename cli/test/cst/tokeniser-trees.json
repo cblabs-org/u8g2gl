@@ -15530,7 +15530,7 @@
   },
   {
    "file": "src/core/u8g2gl_obj.xml",
-   "sha256": "357c01650acf3736a3ded825de6b92ae5922566e7ba4025155b8ecf2ae55448d",
+   "sha256": "e5579bccd1befea13a1d98b6afd272da499a5940531e6bc8316029bcec3a49b5",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -15954,7 +15954,7 @@
        {
         "name": "prop",
         "loc": "14:5",
-        "endLoc": "14:126",
+        "endLoc": "14:197",
         "attributes": [
          [
           "name",
@@ -15982,7 +15982,7 @@
          ],
          [
           "help",
-          "Space in pixels between its box and its content.",
+          "Space in pixels between a button's side and its text, when the text is left or right aligned. Other elements ignore it.",
           "14:76",
           "14:70"
          ]
@@ -16122,7 +16122,7 @@
        {
         "name": "prop",
         "loc": "18:5",
-        "endLoc": "18:216",
+        "endLoc": "18:220",
         "attributes": [
          [
           "name",
@@ -16162,7 +16162,7 @@
          ],
          [
           "help",
-          "Vertical text alignment. Only a label draws by it; other elements ignore it.",
+          "Vertical text alignment. Labels and glyphs draw by it; other elements ignore it.",
           "18:138",
           "18:132"
          ]

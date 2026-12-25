@@ -919,7 +919,7 @@ It applies in every `long_mode`, the marquee and the ellipsis included. It is a
 style property (§10), as `align` is (*DB-2 WO1e, 2026-12-11*): a `<style>` may
 set it, `style_valign` overrides it inline, and the label's own `valign` wins
 over both by §10's precedence. Every element takes it, as every element takes
-`align`, but only the label draws by it; others ignore it. The element's look (§10)
+`align`, but only labels and glyphs draw by it; others ignore it. The element's look (§10)
 holds it only where it is written.
 
 **`frame="true|false"`** (*DB-2, 2026-12-10; additive within schema 0.7*) on
@@ -2148,11 +2148,11 @@ Monochrome collapses the styling domain to a small set:
 | `font` | Font name | Typography |
 | `draw_color` | `0`, `1`, `xor` | Pixel value |
 | `invert` | `true` / `false` | XOR region (selection highlighting) |
-| `padding` | int px | Internal spacing |
+| `padding` | int px | Space between a button's side and its text, when that is left or right aligned; other elements ignore it |
 | `border` | `true` / `false` | 1px outline on the element's box, drawn by the framework — see below |
 | `radius` | int px | Rounded corners. Bounded: `2 · radius ≤ min(width, height)` — see below |
 | `align` | `left` / `center` / `right` | Text alignment |
-| `valign` | `top` / `center` / `bottom` | Vertical text alignment; only a label draws by it (§6.3) |
+| `valign` | `top` / `center` / `bottom` | Vertical text alignment; labels and glyphs draw by it (§6.3) |
 | `font_mode` | `solid` / `transparent` | Text background |
 | `bitmap_mode` | `solid` / `transparent` | XBM background |
 
