@@ -4,7 +4,7 @@
 // generator: 0.0.0-golden
 // target: host
 
-// The editor target ([UD-4], design_spec §13.1): construct-by-name, set-by-name
+// The editor target: construct-by-name, set-by-name
 // and draw-by-name, generated from the same manifests as the firmware setters.
 // Compiled only with U8G2GL_EDITOR defined; a firmware build that compiles this
 // file gets an empty translation unit and pays nothing.
@@ -26,7 +26,7 @@
 
 // --- Composites ---
 // panel, slider, status_bar: expanded before the editor sees them; each
-// container is a plain u8g2gl_obj (§13.12), constructed through that entry.
+// container is a plain u8g2gl_obj, constructed through that entry.
 
 // --- u8g2gl_button: class (framework, extends u8g2gl_obj) ---
 static const u8g2gl_editor_property ui_editor_u8g2gl_button_properties[] = {
@@ -1556,7 +1556,7 @@ static const u8g2gl_editor_binding ui_editor_u8g2gl_xbm_bindings[] = {
         U8G2GL_SUBJECT_INT},
 };
 
-// --- u8g2gl_arc: drawing element, u8g2gl_draw_arc() ([D-18]) ---
+// --- u8g2gl_arc: drawing element, u8g2gl_draw_arc() ---
 static const u8g2gl_editor_param ui_editor_u8g2gl_arc_params[] = {
     {"x", U8G2GL_EDITOR_INT},
     {"y", U8G2GL_EDITOR_INT},
@@ -1566,7 +1566,7 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_arc_params[] = {
     {"arc_width", U8G2GL_EDITOR_INT},
 };
 
-// --- u8g2gl_box: drawing element, u8g2gl_draw_box() ([D-18]) ---
+// --- u8g2gl_box: drawing element, u8g2gl_draw_box() ---
 static const u8g2gl_editor_param ui_editor_u8g2gl_box_params[] = {
     {"x", U8G2GL_EDITOR_INT},
     {"y", U8G2GL_EDITOR_INT},
@@ -1576,7 +1576,7 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_box_params[] = {
     {"radius", U8G2GL_EDITOR_INT},
 };
 
-// --- u8g2gl_circle: drawing element, u8g2gl_draw_circle() ([D-18]) ---
+// --- u8g2gl_circle: drawing element, u8g2gl_draw_circle() ---
 static const u8g2gl_editor_param ui_editor_u8g2gl_circle_params[] = {
     {"x", U8G2GL_EDITOR_INT},
     {"y", U8G2GL_EDITOR_INT},
@@ -1585,7 +1585,7 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_circle_params[] = {
     {"segments", U8G2GL_EDITOR_ENUM},
 };
 
-// --- u8g2gl_ellipse: drawing element, u8g2gl_draw_ellipse() ([D-18]) ---
+// --- u8g2gl_ellipse: drawing element, u8g2gl_draw_ellipse() ---
 static const u8g2gl_editor_param ui_editor_u8g2gl_ellipse_params[] = {
     {"x", U8G2GL_EDITOR_INT},
     {"y", U8G2GL_EDITOR_INT},
@@ -1595,14 +1595,14 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_ellipse_params[] = {
     {"segments", U8G2GL_EDITOR_ENUM},
 };
 
-// --- u8g2gl_hline: drawing element, u8g2gl_draw_hline() ([D-18]) ---
+// --- u8g2gl_hline: drawing element, u8g2gl_draw_hline() ---
 static const u8g2gl_editor_param ui_editor_u8g2gl_hline_params[] = {
     {"x", U8G2GL_EDITOR_INT},
     {"y", U8G2GL_EDITOR_INT},
     {"width", U8G2GL_EDITOR_INT},
 };
 
-// --- u8g2gl_line: drawing element, u8g2gl_draw_line() ([D-18]) ---
+// --- u8g2gl_line: drawing element, u8g2gl_draw_line() ---
 static const u8g2gl_editor_param ui_editor_u8g2gl_line_params[] = {
     {"x1", U8G2GL_EDITOR_INT},
     {"y1", U8G2GL_EDITOR_INT},
@@ -1610,13 +1610,13 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_line_params[] = {
     {"y2", U8G2GL_EDITOR_INT},
 };
 
-// --- u8g2gl_pixel: drawing element, u8g2gl_draw_pixel() ([D-18]) ---
+// --- u8g2gl_pixel: drawing element, u8g2gl_draw_pixel() ---
 static const u8g2gl_editor_param ui_editor_u8g2gl_pixel_params[] = {
     {"x", U8G2GL_EDITOR_INT},
     {"y", U8G2GL_EDITOR_INT},
 };
 
-// --- u8g2gl_triangle: drawing element, u8g2gl_draw_triangle() ([D-18]) ---
+// --- u8g2gl_triangle: drawing element, u8g2gl_draw_triangle() ---
 static const u8g2gl_editor_param ui_editor_u8g2gl_triangle_params[] = {
     {"x0", U8G2GL_EDITOR_INT},
     {"y0", U8G2GL_EDITOR_INT},
@@ -1627,7 +1627,7 @@ static const u8g2gl_editor_param ui_editor_u8g2gl_triangle_params[] = {
     {"filled", U8G2GL_EDITOR_BOOL},
 };
 
-// --- u8g2gl_vline: drawing element, u8g2gl_draw_vline() ([D-18]) ---
+// --- u8g2gl_vline: drawing element, u8g2gl_draw_vline() ---
 static const u8g2gl_editor_param ui_editor_u8g2gl_vline_params[] = {
     {"x", U8G2GL_EDITOR_INT},
     {"y", U8G2GL_EDITOR_INT},

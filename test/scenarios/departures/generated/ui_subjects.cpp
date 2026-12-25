@@ -6,54 +6,54 @@
 
 #include "ui.hpp"
 
-// --- Subjects (§8) — storage sized from this document ([D-21]) ---
+// --- Subjects — storage sized from this document ---
 
-// station_name: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes (§8.2).
+// station_name: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<U8G2GL_MAX_STRING_LEN, 1> ui_subject_station_name;
 
 // clock_time: 1 observer; 1 object binding; no frame-dirty observer.
 u8g2gl_subject_time_n<1> ui_subject_clock_time;
 
-// service_1_time: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes (§8.2).
+// service_1_time: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<U8G2GL_MAX_STRING_LEN, 1> ui_subject_service_1_time;
 
-// service_1_destination: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes (§8.2).
+// service_1_destination: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<U8G2GL_MAX_STRING_LEN, 1> ui_subject_service_1_destination;
 
-// service_1_platform: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes (§8.2).
+// service_1_platform: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<U8G2GL_MAX_STRING_LEN, 1> ui_subject_service_1_platform;
 
-// service_1_expected: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes (§8.2).
+// service_1_expected: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<U8G2GL_MAX_STRING_LEN, 1> ui_subject_service_1_expected;
 
-// service_2_time: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes (§8.2).
+// service_2_time: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<U8G2GL_MAX_STRING_LEN, 1> ui_subject_service_2_time;
 
-// service_2_destination: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes (§8.2).
+// service_2_destination: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<U8G2GL_MAX_STRING_LEN, 1> ui_subject_service_2_destination;
 
-// service_2_platform: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes (§8.2).
+// service_2_platform: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<U8G2GL_MAX_STRING_LEN, 1> ui_subject_service_2_platform;
 
-// service_2_expected: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes (§8.2).
+// service_2_expected: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<U8G2GL_MAX_STRING_LEN, 1> ui_subject_service_2_expected;
 
-// service_3_time: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes (§8.2).
+// service_3_time: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<U8G2GL_MAX_STRING_LEN, 1> ui_subject_service_3_time;
 
-// service_3_destination: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes (§8.2).
+// service_3_destination: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<U8G2GL_MAX_STRING_LEN, 1> ui_subject_service_3_destination;
 
-// service_3_platform: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes (§8.2).
+// service_3_platform: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<U8G2GL_MAX_STRING_LEN, 1> ui_subject_service_3_platform;
 
-// service_3_expected: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes (§8.2).
+// service_3_expected: 1 observer; 1 object binding; no frame-dirty observer; the default usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<U8G2GL_MAX_STRING_LEN, 1> ui_subject_service_3_expected;
 
-// message: 1 observer; 1 object binding; no frame-dirty observer; 64 usable characters, so max_len + 1 bytes (§8.2).
+// message: 1 observer; 1 object binding; no frame-dirty observer; 64 usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<64, 1> ui_subject_message;
 
-// --- Setters (§8.1) ---
+// --- Setters ---
 
 void ui_set_station_name(const char* value) {
     ui_subject_station_name.set(value);
@@ -115,7 +115,7 @@ void ui_set_message(const char* value) {
     ui_subject_message.set(value);
 }
 
-// --- Initial values (§8.2) ---
+// --- Initial values ---
 // A string subject copies into its own buffer, so its initial value is set
 // rather than constructed — the string template takes a capacity, not a value.
 

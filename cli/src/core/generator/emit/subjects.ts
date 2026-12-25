@@ -277,13 +277,13 @@ export function emitSubjectsUnit(input: ProjectEmitInput): EmittedUnit {
   const lines: string[] = [input.stamp.trimEnd(), '', '#include "ui.hpp"', ''];
 
   if (declarations.length === 0) {
-    lines.push(section('Subjects (§8)'), '// globals.xml declares no subjects.', '');
+    lines.push(section('Subjects'), '// globals.xml declares no subjects.', '');
     lines.push(`void ${SUBJECTS_INIT_FUNCTION}() {}`, '');
     return { content: lines.join('\n'), diagnostics };
   }
 
   // --- Step 1: Storage, sized exactly ([D-21]) ---
-  lines.push(section('Subjects (§8) — storage sized from this document ([D-21])'));
+  lines.push(section('Subjects — storage sized from this document'));
   for (const declaration of declarations) {
     const { subject, type, identifier, observers } = declaration;
     const tally = counted.get(subject.name);
@@ -299,7 +299,7 @@ export function emitSubjectsUnit(input: ProjectEmitInput): EmittedUnit {
     }
     if (subject.type === 'string') {
       const maxLen = subject.maxLen === undefined ? 'the default' : String(subject.maxLen);
-      parts.push(`${maxLen} usable characters, so max_len + 1 bytes (§8.2)`);
+      parts.push(`${maxLen} usable characters, so max_len + 1 bytes`);
     }
     lines.push('', `// ${subject.name}: ${parts.join('; ')}.`);
 
@@ -308,7 +308,7 @@ export function emitSubjectsUnit(input: ProjectEmitInput): EmittedUnit {
   }
 
   // --- Step 2: The setters an application drives the UI through (§8.1) ---
-  lines.push('', section('Setters (§8.1)'));
+  lines.push('', section('Setters'));
   for (const { subject, setter, identifier } of declarations) {
     const argument = subject.type === 'time' ? 'epoch_secs' : 'value';
     lines.push('', `${setter} {`, `    ${identifier}.set(${argument});`, '}');
@@ -323,7 +323,7 @@ export function emitSubjectsUnit(input: ProjectEmitInput): EmittedUnit {
   );
   lines.push(
     '',
-    section('Initial values (§8.2)'),
+    section('Initial values'),
     '// A string subject copies into its own buffer, so its initial value is set',
     '// rather than constructed — the string template takes a capacity, not a value.',
     '',

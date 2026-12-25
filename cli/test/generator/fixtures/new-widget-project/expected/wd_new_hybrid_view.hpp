@@ -9,11 +9,11 @@
 
 #include "core/u8g2gl_obj.h"
 
-// --- <wd_new_hybrid>'s <view>, as members (design_spec §6.5) ---
+// --- <wd_new_hybrid>'s <view>, as members ---
 // The base class of the layout + C++ widget <wd_new_hybrid>: its class,
 // declared in wd_new_hybrid.hpp, derives from this one, and reaches each named
 // element of the <view> in widgets/wd_new_hybrid/wd_new_hybrid.xml
-// through the member of the same name, never by a lookup ([D-6]). Rewritten on
+// through the member of the same name, never by a lookup. Rewritten on
 // every build: an element added to the <view> is a member at once, and one
 // renamed or removed fails the C++ build where the class uses it.
 class wd_new_hybrid_view : public u8g2gl_obj {

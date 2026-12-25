@@ -129,7 +129,7 @@ describe('what the golden fixture is there to pin', () => {
     // The template allocates MaxLen + 1, so emitting 17 here would double the
     // allowance and make §18's budget untrue.
     expect(content('ui_subjects.cpp')).toContain('u8g2gl_subject_string_n<16, 1> ui_subject_station_name;');
-    expect(content('ui_subjects.cpp')).toContain('16 usable characters, so max_len + 1 bytes (§8.2)');
+    expect(content('ui_subjects.cpp')).toContain('16 usable characters, so max_len + 1 bytes');
   });
 
   it('escapes a string holding a quote, a backslash and non-ASCII', () => {

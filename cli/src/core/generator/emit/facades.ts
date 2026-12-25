@@ -142,7 +142,7 @@ function spelled(parameters: readonly Parameter[]): string {
 export function facadeDeclaration(facade: Facade): string[] {
   const { storage } = facade;
   return [
-    `// ${storage.element.identifier} <data name="${storage.data.name}">: begin(), add_row() per row (the widget's ${facade.access}()), commit() (§9.2)`,
+    `// ${storage.element.identifier} <data name="${storage.data.name}">: begin(), add_row() per row (the widget's ${facade.access}()), commit()`,
     `struct ${facade.type} {`,
     '    /** @brief Start a batch: the widget\'s begin(). */',
     '    void begin() const;',

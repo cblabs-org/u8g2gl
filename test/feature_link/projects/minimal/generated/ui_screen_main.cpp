@@ -12,23 +12,23 @@
 #include "widgets/label/u8g2gl_label.h"
 #include "widgets/progress_bar/u8g2gl_progress_bar.h"
 
-// --- Objects, in document order: index is draw order (§13.3) ---
+// --- Objects, in document order: index is draw order ---
 static u8g2gl_label ui_obj_status;  // 0
 static u8g2gl_label ui_obj_number;  // 1
 static u8g2gl_progress_bar ui_obj_bar;  // 2
 static u8g2gl_button ui_obj_ok;  // 3
-// "panel" is not here: no object required (§13.5)
-// "edge" is not here: no object required (§13.5)
-// "lamp" is not here: no object required (§13.5)
-// "slot" is not here: no object required (§13.5)
+// "panel" is not here: no object required
+// "edge" is not here: no object required
+// "lamp" is not here: no object required
+// "slot" is not here: no object required
 
-// --- Handles: the named objects ui.hpp declares (§9.2) ---
+// --- Handles: the named objects ui.hpp declares ---
 u8g2gl_label& ui_main_status = ui_obj_status;
 u8g2gl_label& ui_main_number = ui_obj_number;
 u8g2gl_progress_bar& ui_main_bar = ui_obj_bar;
 u8g2gl_button& ui_main_ok = ui_obj_ok;
 
-// --- Object and parent tables (§13.3) ---
+// --- Object and parent tables ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],
 // or U8G2GL_NO_PARENT directly under <view>. Visibility and clipping walk
 // up this table at render time.
@@ -45,17 +45,17 @@ static const uint8_t ui_screen_main_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_ok
 };
 
-// --- init: construct, apply styles, set properties, register bindings (§13.7) ---
+// --- init: construct, apply styles, set properties, register bindings ---
 void ui_screen_main_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
-    // binding or a widget's view-ready hook) carries its contents (§7.2).
+    // binding or a widget's view-ready hook) carries its contents.
     const u8g2gl_event_scope tree_scope(ui_screen_main_objs, ui_screen_main_parents, 4);
 
     // --- Step 1: Construct ---
-    // Every object above is a default-constructed static (§13.7); nothing to do.
+    // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles (§10) ---
+    // --- Step 2: Apply styles ---
     // No styles to apply.
 
     // --- Step 3: Set properties ---
@@ -73,26 +73,26 @@ void ui_screen_main_init() {
     ui_obj_ok.set_text("OK");
 
     // --- Step 4: Register bindings, last, so no observer fires against a
-    // partly configured object (§13.7) ---
+    // partly configured object ---
     // Each bind_*() returns false only when a pool is full. The pools are
-    // sized from exactly these bindings ([D-21]), so the result is not checked.
+    // sized from exactly these bindings, so the result is not checked.
     ui_obj_status.bind_text(&ui_subject_status);
     ui_obj_number.bind_text(&ui_subject_level);
     ui_obj_bar.bind_value(&ui_subject_level);
 }
 
-// --- activate / deactivate (§12.4) ---
+// --- activate / deactivate ---
 // Nothing to do: this build generates no event or focus handling, and
 // u8g2gl_set_active_screen() already marks the new screen dirty.
 void ui_screen_main_activate() {}
 
 void ui_screen_main_deactivate() {}
 
-// --- tick: the soonest deadline across every object ([D-15]) ---
+// --- tick: the soonest deadline across every object ---
 uint32_t ui_screen_main_tick(uint32_t now_ms) {
     // This screen's tree, so a container an object moves from its tick()
     // carries its contents even when the application ticks a screen that
-    // is not shown; inside ui_handler() it is the tree already open (§7.1).
+    // is not shown; inside ui_handler() it is the tree already open.
     const u8g2gl_event_scope tree_scope(ui_screen_main_objs, ui_screen_main_parents, 4);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_status.tick(now_ms));
@@ -102,26 +102,26 @@ uint32_t ui_screen_main_tick(uint32_t now_ms) {
     return next;
 }
 
-// --- render: document order, objects and draw calls interleaved ([D-4]) ---
+// --- render: document order, objects and draw calls interleaved ---
 void ui_screen_main_render(U8G2& display) {
     // Every object goes through u8g2gl_render_object(), never obj.render():
     // the wrapper checks effective visibility, sets the effective clip window
     // and saves and restores draw state, so nothing paints outside its
-    // container and a hidden container hides its children (§11.3). A draw
-    // call has no object, so its visibility is the build-time guard (§13.5).
-    // A bound draw call inside a container is drawn inside that container's clip, as an object would be (§13.5).
-    // A draw call inside a container is placed from the container's current corner, so it follows a move (§7.2).
-    u8g2gl_draw_box(display, 0, 0, 128, 12, true, 0);  // panel: no object (§13.5)
-    u8g2gl_draw_box(display, 0, 14, 60, 12, false, 0);  // edge: no object (§13.5)
-    u8g2gl_draw_box(display, 64, 14, 8, 8, true, 0);  // lamp: no object (§13.5)
-    u8g2gl_draw_box(display, 76, 14, 8, 8, false, 0);  // slot: no object (§13.5)
+    // container and a hidden container hides its children. A draw
+    // call has no object, so its visibility is the build-time guard.
+    // A bound draw call inside a container is drawn inside that container's clip, as an object would be.
+    // A draw call inside a container is placed from the container's current corner, so it follows a move.
+    u8g2gl_draw_box(display, 0, 0, 128, 12, true, 0);  // panel: no object
+    u8g2gl_draw_box(display, 0, 14, 60, 12, false, 0);  // edge: no object
+    u8g2gl_draw_box(display, 64, 14, 8, 8, true, 0);  // lamp: no object
+    u8g2gl_draw_box(display, 76, 14, 8, 8, false, 0);  // slot: no object
     u8g2gl_render_object(display, ui_screen_main_objs, ui_screen_main_parents, 0);  // ui_obj_status
     u8g2gl_render_object(display, ui_screen_main_objs, ui_screen_main_parents, 1);  // ui_obj_number
     u8g2gl_render_object(display, ui_screen_main_objs, ui_screen_main_parents, 2);  // ui_obj_bar
     u8g2gl_render_object(display, ui_screen_main_objs, ui_screen_main_parents, 3);  // ui_obj_ok
 }
 
-// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+// --- The screen ui_handler() drives: its constant part, in flash, then its state ---
 static constexpr u8g2gl_screen_desc ui_screen_main_desc = {
     ui_screen_main_objs,
     ui_screen_main_parents,

@@ -789,7 +789,7 @@ function drawingEntry(manifest: EffectiveManifest): { lines: string[]; initialis
   const { fn, props } = drawFunctionOf(manifest);
   const paramTable = `ui_editor_${tag}_params`;
   const lines = [
-    section(`${tag}: drawing element, ${fn}() ([D-18])`),
+    section(`${tag}: drawing element, ${fn}()`),
     `static const u8g2gl_editor_param ${paramTable}[] = {`,
     ...props.map((prop) => `    {${cppStringLiteral(prop.name)}, ${editorTypeEnumerator(prop.type)}},`),
     '};',
@@ -949,7 +949,7 @@ export function emitEditorRegistryUnit(input: EditorRegistryInput): EmittedUnit 
   const lines: string[] = [
     input.stamp.trimEnd(),
     '',
-    '// The editor target ([UD-4], design_spec §13.1): construct-by-name, set-by-name',
+    '// The editor target: construct-by-name, set-by-name',
     '// and draw-by-name, generated from the same manifests as the firmware setters.',
     '// Compiled only with U8G2GL_EDITOR defined; a firmware build that compiles this',
     '// file gets an empty translation unit and pays nothing.',
@@ -964,7 +964,7 @@ export function emitEditorRegistryUnit(input: EditorRegistryInput): EmittedUnit 
     lines.push(
       section('Composites'),
       `// ${composites.join(', ')}: expanded before the editor sees them; each`,
-      '// container is a plain u8g2gl_obj (§13.12), constructed through that entry.',
+      '// container is a plain u8g2gl_obj, constructed through that entry.',
       '',
     );
   }

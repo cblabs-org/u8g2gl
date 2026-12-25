@@ -202,7 +202,7 @@ describe('§13.12 — the worked example generates as the spec prints it', () =>
       'static u8g2gl_clock ui_obj_bar_clock;',
       'static u8g2gl_label ui_obj_msg;',
     ]);
-    expect(unit).toContain('// "rule" is not here: no object required (§13.5)');
+    expect(unit).toContain('// "rule" is not here: no object required');
   });
 
   it('emits §13.12 parent table', () => {
@@ -480,8 +480,8 @@ describe('styles are applied before properties, and bindings last (§13.7, rulin
 
   it('names the steps in that order in the unit, so a reader sees the rule', () => {
     const unit = file(result, 'ui_screen_home.cpp');
-    expect(unit).toContain('// --- init: construct, apply styles, set properties, register bindings (§13.7) ---');
-    expect(unit.indexOf('// --- Step 2: Apply styles (§10) ---')).toBeLessThan(unit.indexOf('// --- Step 3: Set properties ---'));
+    expect(unit).toContain('// --- init: construct, apply styles, set properties, register bindings ---');
+    expect(unit.indexOf('// --- Step 2: Apply styles ---')).toBeLessThan(unit.indexOf('// --- Step 3: Set properties ---'));
   });
 });
 
@@ -553,9 +553,9 @@ describe('a bound draw call inside a container is drawn inside its clip (§13.5,
     const knob = render.indexOf('    if (!ui_obj_box.is_hidden()) {');
     expect(render.slice(knob, knob + 6)).toEqual([
       '    if (!ui_obj_box.is_hidden()) {',
-      "        u8g2gl_clip_scope clip(display, ui_screen_home_objs, ui_screen_home_parents, 0);  // ui_obj_box's effective clip (§13.5)",
+      "        u8g2gl_clip_scope clip(display, ui_screen_home_objs, ui_screen_home_parents, 0);  // ui_obj_box's effective clip",
       '        if (clip.drawable()) {',
-      '            u8g2gl_draw_box(display, u8g2gl_coord_bound(ui_obj_box.get_x(), ui_subject_level.get()), u8g2gl_coord_bound(ui_obj_box.get_y(), 0), 4, 4, true, 0);  // box_knob: no object (§13.5)',
+      '            u8g2gl_draw_box(display, u8g2gl_coord_bound(ui_obj_box.get_x(), ui_subject_level.get()), u8g2gl_coord_bound(ui_obj_box.get_y(), 0), 4, 4, true, 0);  // box_knob: no object',
       '        }',
       '    }',
     ]);
@@ -563,13 +563,13 @@ describe('a bound draw call inside a container is drawn inside its clip (§13.5,
 
   it('wraps a bound child of a u8g2gl_obj, scoped to that object', () => {
     // c is object 2 (box, box_knob_label, c); grow has a bound width.
-    const grow = render.indexOf("        u8g2gl_clip_scope clip(display, ui_screen_home_objs, ui_screen_home_parents, 2);  // ui_obj_c's effective clip (§13.5)");
+    const grow = render.indexOf("        u8g2gl_clip_scope clip(display, ui_screen_home_objs, ui_screen_home_parents, 2);  // ui_obj_c's effective clip");
     expect(grow).toBeGreaterThan(0);
     expect(render.slice(grow - 1, grow + 5)).toEqual([
       '    if (!ui_obj_c.is_hidden()) {',
-      "        u8g2gl_clip_scope clip(display, ui_screen_home_objs, ui_screen_home_parents, 2);  // ui_obj_c's effective clip (§13.5)",
+      "        u8g2gl_clip_scope clip(display, ui_screen_home_objs, ui_screen_home_parents, 2);  // ui_obj_c's effective clip",
       '        if (clip.drawable()) {',
-      '            u8g2gl_draw_box(display, u8g2gl_coord_bound(ui_obj_c.get_x(), 0), u8g2gl_coord_bound(ui_obj_c.get_y(), 0), u8g2gl_coord_bound(0, ui_subject_level.get()), 6, true, 0);  // grow: no object (§13.5)',
+      '            u8g2gl_draw_box(display, u8g2gl_coord_bound(ui_obj_c.get_x(), 0), u8g2gl_coord_bound(ui_obj_c.get_y(), 0), u8g2gl_coord_bound(0, ui_subject_level.get()), 6, true, 0);  // grow: no object',
       '        }',
       '    }',
     ]);
@@ -577,7 +577,7 @@ describe('a bound draw call inside a container is drawn inside its clip (§13.5,
 
   it('gives a clipped call a block of its own, so a literal sibling with the same guard is not hoisted into it', () => {
     const stillCall =
-      '        u8g2gl_draw_box(display, u8g2gl_coord_bound(ui_obj_c.get_x(), 2), u8g2gl_coord_bound(ui_obj_c.get_y(), 2), 4, 4, true, 0);  // still: no object (§13.5)';
+      '        u8g2gl_draw_box(display, u8g2gl_coord_bound(ui_obj_c.get_x(), 2), u8g2gl_coord_bound(ui_obj_c.get_y(), 2), 4, 4, true, 0);  // still: no object';
     const still = render.indexOf(stillCall);
     expect(still).toBeGreaterThan(0);
     expect(render.slice(still - 1, still + 2)).toEqual(['    if (!ui_obj_c.is_hidden()) {', stillCall, '    }']);
@@ -589,7 +589,7 @@ describe('a bound draw call inside a container is drawn inside its clip (§13.5,
 
   it('does not wrap a bound element on the screen, which has no container', () => {
     expect(render).toContain(
-      '    u8g2gl_draw_box(display, u8g2gl_coord_bound(0, ui_subject_level.get()), 56, 2, 2, true, 0);  // dot: no object (§13.5)',
+      '    u8g2gl_draw_box(display, u8g2gl_coord_bound(0, ui_subject_level.get()), 56, 2, 2, true, 0);  // dot: no object',
     );
   });
 });
@@ -683,7 +683,7 @@ describe('a screen with events but no focus ring', () => {
       },
     });
     const unit = file(result, 'ui_screen_home.cpp');
-    expect(unit).toContain('// No focus ring lists an object, so the screen ignores input (§12.2).');
+    expect(unit).toContain('// No focus ring lists an object, so the screen ignores input.');
     expect(unit).not.toContain('u8g2gl_screen_input');
     expect(unit).not.toContain('u8g2gl_obj_event');
     expect(unit).toContain('    ui_screen_home_render,\n};\nu8g2gl_screen ui_screen_home(ui_screen_home_desc);');

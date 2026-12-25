@@ -9,52 +9,52 @@
 #include "core/u8g2gl_coord.h"
 #include "draw/u8g2gl_draw.h"
 
-// --- Objects, in document order: index is draw order (§13.3) ---
-// This screen has no objects; everything on it is a draw call (§13.5).
-// "card" is not here: no object required (§13.5)
+// --- Objects, in document order: index is draw order ---
+// This screen has no objects; everything on it is a draw call.
+// "card" is not here: no object required
 
-// --- init: construct, apply styles, set properties, register bindings (§13.7) ---
+// --- init: construct, apply styles, set properties, register bindings ---
 void ui_screen_main_init() {
     // --- Step 1: Construct ---
-    // Every object above is a default-constructed static (§13.7); nothing to do.
+    // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles (§10) ---
+    // --- Step 2: Apply styles ---
     // No styles to apply.
 
     // --- Step 3: Set properties ---
     // No properties to set.
 
     // --- Step 4: Register bindings, last, so no observer fires against a
-    // partly configured object (§13.7) ---
+    // partly configured object ---
     // No bindings to register.
 }
 
-// --- activate / deactivate (§12.4) ---
+// --- activate / deactivate ---
 // Nothing to do: this build generates no event or focus handling, and
 // u8g2gl_set_active_screen() already marks the new screen dirty.
 void ui_screen_main_activate() {}
 
 void ui_screen_main_deactivate() {}
 
-// --- tick: the soonest deadline across every object ([D-15]) ---
+// --- tick: the soonest deadline across every object ---
 uint32_t ui_screen_main_tick(uint32_t now_ms) {
     (void)now_ms;
     return U8G2GL_IDLE;
 }
 
-// --- render: document order, objects and draw calls interleaved ([D-4]) ---
+// --- render: document order, objects and draw calls interleaved ---
 void ui_screen_main_render(U8G2& display) {
     // Every object goes through u8g2gl_render_object(), never obj.render():
     // the wrapper checks effective visibility, sets the effective clip window
     // and saves and restores draw state, so nothing paints outside its
-    // container and a hidden container hides its children (§11.3). A draw
-    // call has no object, so its visibility is the build-time guard (§13.5).
-    // A bound draw call inside a container is drawn inside that container's clip, as an object would be (§13.5).
-    // A draw call inside a container is placed from the container's current corner, so it follows a move (§7.2).
-    u8g2gl_draw_box(display, 0, 0, 60, 20, false, 3);  // card: no object (§13.5)
+    // container and a hidden container hides its children. A draw
+    // call has no object, so its visibility is the build-time guard.
+    // A bound draw call inside a container is drawn inside that container's clip, as an object would be.
+    // A draw call inside a container is placed from the container's current corner, so it follows a move.
+    u8g2gl_draw_box(display, 0, 0, 60, 20, false, 3);  // card: no object
 }
 
-// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+// --- The screen ui_handler() drives: its constant part, in flash, then its state ---
 static constexpr u8g2gl_screen_desc ui_screen_main_desc = {
     nullptr,
     nullptr,

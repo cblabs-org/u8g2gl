@@ -95,13 +95,13 @@ function provenance(image: ImageDecl, width: number, height: number, byteCount: 
   if (image.kind === 'xbm') {
     return [
       `// ${image.name}: ${image.src}, ${width}x${height}, ${byteCount} bytes.`,
-      '// Drawn with drawXBMP, so the bytes keep the XBM bit order unchanged (§14.2).',
+      '// Drawn with drawXBMP, so the bytes keep the XBM bit order unchanged.',
     ];
   }
   return [
     `// ${image.name}: converted from ${image.src}, ${width}x${height}, ` +
       `mode ${image.mode ?? 'threshold'}, threshold ${image.threshold ?? DEFAULT_THRESHOLD}, ${byteCount} bytes.`,
-    '// Drawn with drawXBMP, so the bytes keep the XBM bit order unchanged (§14.2).',
+    '// Drawn with drawXBMP, so the bytes keep the XBM bit order unchanged.',
   ];
 }
 
@@ -135,7 +135,7 @@ export function emitImagesUnit(input: ProjectEmitInput): EmittedUnit {
 
   const lines: string[] = [input.stamp.trimEnd(), '', '#include "ui.hpp"', ''];
 
-  lines.push(section('Images (§14.2)'));
+  lines.push(section('Images'));
   if (declarations.length === 0) {
     lines.push('// globals.xml declares no images.');
   }

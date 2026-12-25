@@ -6,7 +6,7 @@
 
 #include "ui.hpp"
 
-// --- Styles (§10) ---
+// --- Styles ---
 
 // item
 u8g2gl_style ui_style_item;
@@ -17,7 +17,7 @@ u8g2gl_style ui_style_quiet;
 // selected
 u8g2gl_style ui_style_selected;
 
-// --- Style properties (§10) ---
+// --- Style properties ---
 // Set through the setters, never a brace initialiser: the setters are what
 // record the property in set_mask, and without that a style merged over an
 // element would apply nothing (u8g2gl_style.h).

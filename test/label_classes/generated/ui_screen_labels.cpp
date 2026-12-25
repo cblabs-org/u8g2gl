@@ -16,7 +16,7 @@
 #include "widgets/label/u8g2gl_label.h"
 #include "widgets/label/u8g2gl_scroll_label.h"
 
-// --- Objects, in document order: index is draw order (§13.3) ---
+// --- Objects, in document order: index is draw order ---
 static u8g2gl_label ui_obj_clipped;  // 0
 static u8g2gl_label ui_obj_dotted;  // 1
 static u8g2gl_scroll_label ui_obj_scrolled;  // 2
@@ -27,10 +27,10 @@ static wd_still ui_obj_still;  // 6  layout + C++ widget
 static wd_news ui_obj_news;  // 7  layout + C++ widget
 static wd_plate ui_obj_plate;  // 8
 static wd_tape ui_obj_tape;  // 9
-// "still_rule" is not here: no object required (§13.5)
-// "news_rule" is not here: no object required (§13.5)
+// "still_rule" is not here: no object required
+// "news_rule" is not here: no object required
 
-// --- Handles: the named objects ui.hpp declares (§9.2) ---
+// --- Handles: the named objects ui.hpp declares ---
 u8g2gl_label& ui_labels_clipped = ui_obj_clipped;
 u8g2gl_label& ui_labels_dotted = ui_obj_dotted;
 u8g2gl_scroll_label& ui_labels_scrolled = ui_obj_scrolled;
@@ -41,7 +41,7 @@ wd_news& ui_labels_news = ui_obj_news;
 wd_plate& ui_labels_plate = ui_obj_plate;
 wd_tape& ui_labels_tape = ui_obj_tape;
 
-// --- Object and parent tables (§13.3) ---
+// --- Object and parent tables ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],
 // or U8G2GL_NO_PARENT directly under <view>. Visibility and clipping walk
 // up this table at render time.
@@ -70,21 +70,21 @@ static const uint8_t ui_screen_labels_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_tape
 };
 
-// --- init: construct, apply styles, set properties, register bindings, view ready (§13.7) ---
+// --- init: construct, apply styles, set properties, register bindings, view ready ---
 void ui_screen_labels_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
-    // binding or a widget's view-ready hook) carries its contents (§7.2).
+    // binding or a widget's view-ready hook) carries its contents.
     const u8g2gl_event_scope tree_scope(ui_screen_labels_objs, ui_screen_labels_parents, 10);
 
     // --- Step 1: Construct ---
-    // Every object above is a default-constructed static (§13.7). Each layout +
+    // Every object above is a default-constructed static. Each layout +
     // C++ widget is then handed its <view>'s elements, before anything is
-    // configured, so its own setters can reach them (design_spec §6.5).
+    // configured, so its own setters can reach them.
     ui_obj_still.u8g2gl_attach_view();
     ui_obj_news.u8g2gl_attach_view();
 
-    // --- Step 2: Apply styles (§10) ---
+    // --- Step 2: Apply styles ---
     // No styles to apply.
 
     // --- Step 3: Set properties ---
@@ -139,10 +139,10 @@ void ui_screen_labels_init() {
     ui_obj_tape.set_scroll_px_per_sec(40);
 
     // --- Step 4: Register bindings, last, so no observer fires against a
-    // partly configured object (§13.7) ---
+    // partly configured object ---
     // No bindings to register.
 
-    // --- Step 5: Each layout + C++ widget's view is ready (design_spec §6.5) ---
+    // --- Step 5: Each layout + C++ widget's view is ready ---
     // Last, once every object is configured and bound; a nested widget before
     // the one containing it. Called through u8g2gl_obj, where the hook is
     // declared, so an element of the same name cannot hide it.
@@ -150,18 +150,18 @@ void ui_screen_labels_init() {
     static_cast<u8g2gl_obj&>(ui_obj_news).on_view_ready();
 }
 
-// --- activate / deactivate (§12.4) ---
+// --- activate / deactivate ---
 // Nothing to do: this build generates no event or focus handling, and
 // u8g2gl_set_active_screen() already marks the new screen dirty.
 void ui_screen_labels_activate() {}
 
 void ui_screen_labels_deactivate() {}
 
-// --- tick: the soonest deadline across every object ([D-15]) ---
+// --- tick: the soonest deadline across every object ---
 uint32_t ui_screen_labels_tick(uint32_t now_ms) {
     // This screen's tree, so a container an object moves from its tick()
     // carries its contents even when the application ticks a screen that
-    // is not shown; inside ui_handler() it is the tree already open (§7.1).
+    // is not shown; inside ui_handler() it is the tree already open.
     const u8g2gl_event_scope tree_scope(ui_screen_labels_objs, ui_screen_labels_parents, 10);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_clipped.tick(now_ms));
@@ -177,15 +177,15 @@ uint32_t ui_screen_labels_tick(uint32_t now_ms) {
     return next;
 }
 
-// --- render: document order, objects and draw calls interleaved ([D-4]) ---
+// --- render: document order, objects and draw calls interleaved ---
 void ui_screen_labels_render(U8G2& display) {
     // Every object goes through u8g2gl_render_object(), never obj.render():
     // the wrapper checks effective visibility, sets the effective clip window
     // and saves and restores draw state, so nothing paints outside its
-    // container and a hidden container hides its children (§11.3). A draw
-    // call has no object, so its visibility is the build-time guard (§13.5).
-    // A bound draw call inside a container is drawn inside that container's clip, as an object would be (§13.5).
-    // A draw call inside a container is placed from the container's current corner, so it follows a move (§7.2).
+    // container and a hidden container hides its children. A draw
+    // call has no object, so its visibility is the build-time guard.
+    // A bound draw call inside a container is drawn inside that container's clip, as an object would be.
+    // A draw call inside a container is placed from the container's current corner, so it follows a move.
     u8g2gl_render_object(display, ui_screen_labels_objs, ui_screen_labels_parents, 0);  // ui_obj_clipped
     u8g2gl_render_object(display, ui_screen_labels_objs, ui_screen_labels_parents, 1);  // ui_obj_dotted
     u8g2gl_render_object(display, ui_screen_labels_objs, ui_screen_labels_parents, 2);  // ui_obj_scrolled
@@ -194,17 +194,17 @@ void ui_screen_labels_render(U8G2& display) {
     u8g2gl_render_object(display, ui_screen_labels_objs, ui_screen_labels_parents, 5);  // ui_obj_card_line
     u8g2gl_render_object(display, ui_screen_labels_objs, ui_screen_labels_parents, 6);  // ui_obj_still
     if (!ui_obj_still.is_hidden()) {
-        u8g2gl_draw_hline(display, u8g2gl_coord_bound(ui_obj_still.get_x(), 0), u8g2gl_coord_bound(ui_obj_still.get_y(), 9), 60);  // still_rule: no object (§13.5)
+        u8g2gl_draw_hline(display, u8g2gl_coord_bound(ui_obj_still.get_x(), 0), u8g2gl_coord_bound(ui_obj_still.get_y(), 9), 60);  // still_rule: no object
     }
     u8g2gl_render_object(display, ui_screen_labels_objs, ui_screen_labels_parents, 7);  // ui_obj_news
     if (!ui_obj_news.is_hidden()) {
-        u8g2gl_draw_hline(display, u8g2gl_coord_bound(ui_obj_news.get_x(), 0), u8g2gl_coord_bound(ui_obj_news.get_y(), 9), 60);  // news_rule: no object (§13.5)
+        u8g2gl_draw_hline(display, u8g2gl_coord_bound(ui_obj_news.get_x(), 0), u8g2gl_coord_bound(ui_obj_news.get_y(), 9), 60);  // news_rule: no object
     }
     u8g2gl_render_object(display, ui_screen_labels_objs, ui_screen_labels_parents, 8);  // ui_obj_plate
     u8g2gl_render_object(display, ui_screen_labels_objs, ui_screen_labels_parents, 9);  // ui_obj_tape
 }
 
-// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+// --- The screen ui_handler() drives: its constant part, in flash, then its state ---
 static constexpr u8g2gl_screen_desc ui_screen_labels_desc = {
     ui_screen_labels_objs,
     ui_screen_labels_parents,

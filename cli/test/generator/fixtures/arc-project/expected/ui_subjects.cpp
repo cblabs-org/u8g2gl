@@ -6,18 +6,18 @@
 
 #include "ui.hpp"
 
-// --- Subjects (§8) — storage sized from this document ([D-21]) ---
+// --- Subjects — storage sized from this document ---
 
 // level_angle: 1 observer; 0 object bindings; one frame-dirty observer.
 u8g2gl_subject_int_n<1> ui_subject_level_angle(135);
 
-// --- Setters (§8.1) ---
+// --- Setters ---
 
 void ui_set_level_angle(int32_t value) {
     ui_subject_level_angle.set(value);
 }
 
-// --- Initial values (§8.2) ---
+// --- Initial values ---
 // A string subject copies into its own buffer, so its initial value is set
 // rather than constructed — the string template takes a capacity, not a value.
 

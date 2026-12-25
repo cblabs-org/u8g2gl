@@ -8,7 +8,7 @@
 
 #include <U8g2lib.h>
 
-// --- Fonts (§14.1) ---
+// --- Fonts ---
 
-// u8g2_font_6x10_mr: a U8G2 built-in, referenced rather than compiled (§14.1).
+// u8g2_font_6x10_mr: a U8G2 built-in, referenced rather than compiled.
 const uint8_t* const ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;

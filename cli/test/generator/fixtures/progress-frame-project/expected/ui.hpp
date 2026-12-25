@@ -7,22 +7,22 @@
 #ifndef UI_HPP
 #define UI_HPP
 
-// --- Generated capacities, first ([D-21], §13.7) ---
+// --- Generated capacities, first ---
 // Before any runtime header: u8g2gl_config.h guards every capacity with
 // #ifndef, so whichever is seen first wins. Included the other way round,
 // the defaults would be defined first and these values silently ignored.
 #include "u8g2gl_generated_config.h"
 
-// --- Runtime (§13.7) ---
+// --- Runtime ---
 #include <cstdint>
 
 #include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_core.h"
 #include "style/u8g2gl_style.h"
 
-// --- Flash storage (§14.2) ---
+// --- Flash storage ---
 // PROGMEM exists only on AVR, and this runtime also builds for 32-bit
-// targets, the host test suite and Wasm ([D-9]), so the attribute is named
+// targets, the host test suite and Wasm, so the attribute is named
 // through a macro that is empty wherever PROGMEM is not provided.
 #ifndef U8G2GL_PROGMEM
 #if defined(PROGMEM)
@@ -32,7 +32,7 @@
 #endif
 #endif
 
-// --- Display contract (design_spec §16) ---
+// --- Display contract ---
 // The panel this layout was resolved against. The board constructs the
 // display; these say what it must construct. Not #ifndef-guarded: a
 // contract that could be overridden would check nothing.
@@ -60,24 +60,24 @@
  */
 bool ui_display_matches(U8G2& display);
 
-// --- Subjects (§8) ---
+// --- Subjects ---
 // globals.xml declares no subjects.
 
-// --- Styles (§10) ---
+// --- Styles ---
 // The project declares no styles.
 
-// --- Fonts (§14.1) ---
+// --- Fonts ---
 extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
 
-// --- Images (§14.2) ---
+// --- Images ---
 // globals.xml declares no <xbm> images.
 
-// --- Element classes, for the handles below (§9.2) ---
+// --- Element classes, for the handles below ---
 // Declared, not included: a handle is a reference, which needs no complete
 // type. To call through one, include the class's own header.
 class u8g2gl_progress_bar;
 
-// --- Screens (§13.7) ---
+// --- Screens ---
 
 // screen 'progress_frame'
 void ui_screen_progress_frame_init();
@@ -86,14 +86,14 @@ void ui_screen_progress_frame_deactivate();
 uint32_t ui_screen_progress_frame_tick(uint32_t now_ms);
 void ui_screen_progress_frame_render(U8G2& display);
 extern u8g2gl_screen ui_screen_progress_frame;
-// Its named objects (§9.2), each bound to its static in ui_screen_progress_frame.cpp:
+// Its named objects, each bound to its static in ui_screen_progress_frame.cpp:
 extern u8g2gl_progress_bar& ui_progress_frame_framed;
 extern u8g2gl_progress_bar& ui_progress_frame_framed_written;
 extern u8g2gl_progress_bar& ui_progress_frame_unframed;
 extern u8g2gl_progress_bar& ui_progress_frame_thin;
 extern u8g2gl_progress_bar& ui_progress_frame_labelled;
 
-// --- Project (§13.7) ---
+// --- Project ---
 // init is ordered: construct, set properties, apply styles, then register
 // bindings last, so no observer fires against a partly configured object.
 void ui_subjects_init();

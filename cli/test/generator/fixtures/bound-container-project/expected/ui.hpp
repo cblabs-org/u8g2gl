@@ -7,22 +7,22 @@
 #ifndef UI_HPP
 #define UI_HPP
 
-// --- Generated capacities, first ([D-21], §13.7) ---
+// --- Generated capacities, first ---
 // Before any runtime header: u8g2gl_config.h guards every capacity with
 // #ifndef, so whichever is seen first wins. Included the other way round,
 // the defaults would be defined first and these values silently ignored.
 #include "u8g2gl_generated_config.h"
 
-// --- Runtime (§13.7) ---
+// --- Runtime ---
 #include <cstdint>
 
 #include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_core.h"
 #include "style/u8g2gl_style.h"
 
-// --- Flash storage (§14.2) ---
+// --- Flash storage ---
 // PROGMEM exists only on AVR, and this runtime also builds for 32-bit
-// targets, the host test suite and Wasm ([D-9]), so the attribute is named
+// targets, the host test suite and Wasm, so the attribute is named
 // through a macro that is empty wherever PROGMEM is not provided.
 #ifndef U8G2GL_PROGMEM
 #if defined(PROGMEM)
@@ -32,7 +32,7 @@
 #endif
 #endif
 
-// --- Display contract (design_spec §16) ---
+// --- Display contract ---
 // The panel this layout was resolved against. The board constructs the
 // display; these say what it must construct. Not #ifndef-guarded: a
 // contract that could be overridden would check nothing.
@@ -60,7 +60,7 @@
  */
 bool ui_display_matches(U8G2& display);
 
-// --- Subjects (§8) ---
+// --- Subjects ---
 
 // panel_x (int)
 extern u8g2gl_subject_int_n<6> ui_subject_panel_x;
@@ -70,23 +70,23 @@ void ui_set_panel_x(int32_t value);
 extern u8g2gl_subject_int_n<1> ui_subject_badge_y;
 void ui_set_badge_y(int32_t value);
 
-// --- Styles (§10) ---
+// --- Styles ---
 // The project declares no styles.
 
-// --- Fonts (§14.1) ---
+// --- Fonts ---
 extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
 
-// --- Images (§14.2) ---
+// --- Images ---
 // globals.xml declares no <xbm> images.
 
-// --- Element classes, for the handles below (§9.2) ---
+// --- Element classes, for the handles below ---
 // Declared, not included: a handle is a reference, which needs no complete
 // type. To call through one, include the class's own header.
 class u8g2gl_button;
 class u8g2gl_label;
 class u8g2gl_obj;
 
-// --- Screens (§13.7) ---
+// --- Screens ---
 
 // screen 'home'
 void ui_screen_home_init();
@@ -95,7 +95,7 @@ void ui_screen_home_deactivate();
 uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
-// Its named objects (§9.2), each bound to its static in ui_screen_home.cpp:
+// Its named objects, each bound to its static in ui_screen_home.cpp:
 extern u8g2gl_obj& ui_home_panel;
 extern u8g2gl_label& ui_home_title;
 extern u8g2gl_obj& ui_home_inner;
@@ -108,7 +108,7 @@ void ui_screen_launch_deactivate();
 uint32_t ui_screen_launch_tick(uint32_t now_ms);
 void ui_screen_launch_render(U8G2& display);
 extern u8g2gl_screen ui_screen_launch;
-// Its named objects (§9.2), each bound to its static in ui_screen_launch.cpp:
+// Its named objects, each bound to its static in ui_screen_launch.cpp:
 extern u8g2gl_button& ui_launch_go;
 
 // screen 'nested'
@@ -118,7 +118,7 @@ void ui_screen_nested_deactivate();
 uint32_t ui_screen_nested_tick(uint32_t now_ms);
 void ui_screen_nested_render(U8G2& display);
 extern u8g2gl_screen ui_screen_nested;
-// Its named objects (§9.2), each bound to its static in ui_screen_nested.cpp:
+// Its named objects, each bound to its static in ui_screen_nested.cpp:
 extern u8g2gl_obj& ui_nested_outer;
 extern u8g2gl_obj& ui_nested_tag;
 extern u8g2gl_obj& ui_nested_middle;
@@ -126,9 +126,9 @@ extern u8g2gl_obj& ui_nested_leaf;
 extern u8g2gl_obj& ui_nested_holder;
 extern u8g2gl_obj& ui_nested_deep;
 
-// --- Input (§12) ---
+// --- Input ---
 /**
- * @brief Deliver one input event to the active screen (§12.1).
+ * @brief Deliver one input event to the active screen.
  *
  * The application reads its own buttons or encoder, debounces them and
  * times long presses; this moves focus or fires the focused element's
@@ -139,7 +139,7 @@ extern u8g2gl_obj& ui_nested_deep;
  */
 bool ui_dispatch(u8g2gl_event_t event);
 
-// --- Project (§13.7) ---
+// --- Project ---
 // init is ordered: construct, set properties, apply styles, then register
 // bindings last, so no observer fires against a partly configured object.
 void ui_subjects_init();

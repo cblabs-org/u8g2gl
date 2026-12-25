@@ -6,7 +6,7 @@
 
 #include "ui.hpp"
 
-// --- Subjects (§8) — storage sized from this document ([D-21]) ---
+// --- Subjects — storage sized from this document ---
 
 // weather: 5 observers; 5 object bindings; no frame-dirty observer.
 u8g2gl_subject_int_n<5> ui_subject_weather(UI_WEATHER_CLEAR);
@@ -14,7 +14,7 @@ u8g2gl_subject_int_n<5> ui_subject_weather(UI_WEATHER_CLEAR);
 // mode: 1 observer; 1 object binding; no frame-dirty observer.
 u8g2gl_subject_int_n<1> ui_subject_mode(UI_MODE_OFF);
 
-// --- Setters (§8.1) ---
+// --- Setters ---
 
 void ui_set_weather(ui_weather_t value) {
     ui_subject_weather.set(value);
@@ -24,7 +24,7 @@ void ui_set_mode(ui_mode_t value) {
     ui_subject_mode.set(value);
 }
 
-// --- Initial values (§8.2) ---
+// --- Initial values ---
 // A string subject copies into its own buffer, so its initial value is set
 // rather than constructed — the string template takes a capacity, not a value.
 

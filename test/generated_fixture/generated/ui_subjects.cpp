@@ -6,12 +6,12 @@
 
 #include "ui.hpp"
 
-// --- Subjects (§8) — storage sized from this document ([D-21]) ---
+// --- Subjects — storage sized from this document ---
 
-// station_name: 1 observer; 1 object binding; no frame-dirty observer; 16 usable characters, so max_len + 1 bytes (§8.2).
+// station_name: 1 observer; 1 object binding; no frame-dirty observer; 16 usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<16, 1> ui_subject_station_name;
 
-// service_message: 1 observer; 1 object binding; no frame-dirty observer; 32 usable characters, so max_len + 1 bytes (§8.2).
+// service_message: 1 observer; 1 object binding; no frame-dirty observer; 32 usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<32, 1> ui_subject_service_message;
 
 // wifi_connected: 2 observers; 1 object binding; one frame-dirty observer.
@@ -32,7 +32,7 @@ u8g2gl_subject_int_n<2> ui_subject_knob_x(5);
 // temperature: 1 observer; 1 object binding; no frame-dirty observer.
 u8g2gl_subject_int_n<1> ui_subject_temperature(21);
 
-// --- Setters (§8.1) ---
+// --- Setters ---
 
 void ui_set_station_name(const char* value) {
     ui_subject_station_name.set(value);
@@ -66,7 +66,7 @@ void ui_set_temperature(int32_t value) {
     ui_subject_temperature.set(value);
 }
 
-// --- Initial values (§8.2) ---
+// --- Initial values ---
 // A string subject copies into its own buffer, so its initial value is set
 // rather than constructed — the string template takes a capacity, not a value.
 

@@ -8,5 +8,5 @@
 
 #include <U8g2lib.h>
 
-// --- Fonts (§14.1) ---
+// --- Fonts ---
 // globals.xml declares no fonts.

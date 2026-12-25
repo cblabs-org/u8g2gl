@@ -129,7 +129,7 @@ function largeFontGuards(declarations: readonly FontDeclaration[]): string[] {
   if (large.length === 0) return [];
   const lines = [
     `// U8G2 compiles its large fonts only where ${LARGE_FONTS_MACRO} is defined (u8g2.h):`,
-    '// stop here, naming the font, rather than at link time (§14.1).',
+    '// stop here, naming the font, rather than at link time.',
   ];
   for (const { font } of large) {
     lines.push(`#ifndef ${LARGE_FONTS_MACRO}`, `#error "${font.name} ${LARGE_FONT_ERROR}"`, '#endif');
@@ -159,7 +159,7 @@ function compiledFontComment(
 ): string[] {
   const u8g2Version = bdfconvSource.u8g2.tag ?? '(unknown)';
   const lines: string[] = [
-    `// ${font.name}: compiled from ${font.src} by bdfconv (U8G2 ${u8g2Version}) (§14.1).`,
+    `// ${font.name}: compiled from ${font.src} by bdfconv (U8G2 ${u8g2Version}).`,
   ];
   if (compiled.fontName !== undefined) {
     lines.push(`//   BDF font: ${sanitiseCommentField(compiled.fontName)}`);
@@ -243,7 +243,7 @@ export function emitFontsUnit(input: ProjectEmitInput): EmittedUnit {
     ...largeFontGuards(declarations),
   ];
 
-  lines.push(section('Fonts (§14.1)'));
+  lines.push(section('Fonts'));
   if (declarations.length === 0) {
     lines.push('// globals.xml declares no fonts.');
   }
@@ -252,7 +252,7 @@ export function emitFontsUnit(input: ProjectEmitInput): EmittedUnit {
     if (font.kind === 'builtin') {
       lines.push(
         '',
-        `// ${font.name}: a U8G2 built-in, referenced rather than compiled (§14.1).`,
+        `// ${font.name}: a U8G2 built-in, referenced rather than compiled.`,
         `const uint8_t* const ${identifier} = ${array};`,
       );
       continue;

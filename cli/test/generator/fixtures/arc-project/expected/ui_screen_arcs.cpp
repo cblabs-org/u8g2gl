@@ -9,58 +9,58 @@
 #include "core/u8g2gl_coord.h"
 #include "draw/u8g2gl_draw.h"
 
-// --- Objects, in document order: index is draw order (§13.3) ---
-// This screen has no objects; everything on it is a draw call (§13.5).
-// "ring" is not here: no object required (§13.5)
-// "dial" is not here: no object required (§13.5)
-// "gauge" is not here: no object required (§13.5)
-// "corner" is not here: no object required (§13.5)
+// --- Objects, in document order: index is draw order ---
+// This screen has no objects; everything on it is a draw call.
+// "ring" is not here: no object required
+// "dial" is not here: no object required
+// "gauge" is not here: no object required
+// "corner" is not here: no object required
 
-// --- init: construct, apply styles, set properties, register bindings (§13.7) ---
+// --- init: construct, apply styles, set properties, register bindings ---
 void ui_screen_arcs_init() {
     // --- Step 1: Construct ---
-    // Every object above is a default-constructed static (§13.7); nothing to do.
+    // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles (§10) ---
+    // --- Step 2: Apply styles ---
     // No styles to apply.
 
     // --- Step 3: Set properties ---
     // No properties to set.
 
     // --- Step 4: Register bindings, last, so no observer fires against a
-    // partly configured object (§13.7) ---
+    // partly configured object ---
     // No bindings to register.
 }
 
-// --- activate / deactivate (§12.4) ---
+// --- activate / deactivate ---
 // Nothing to do: this build generates no event or focus handling, and
 // u8g2gl_set_active_screen() already marks the new screen dirty.
 void ui_screen_arcs_activate() {}
 
 void ui_screen_arcs_deactivate() {}
 
-// --- tick: the soonest deadline across every object ([D-15]) ---
+// --- tick: the soonest deadline across every object ---
 uint32_t ui_screen_arcs_tick(uint32_t now_ms) {
     (void)now_ms;
     return U8G2GL_IDLE;
 }
 
-// --- render: document order, objects and draw calls interleaved ([D-4]) ---
+// --- render: document order, objects and draw calls interleaved ---
 void ui_screen_arcs_render(U8G2& display) {
     // Every object goes through u8g2gl_render_object(), never obj.render():
     // the wrapper checks effective visibility, sets the effective clip window
     // and saves and restores draw state, so nothing paints outside its
-    // container and a hidden container hides its children (§11.3). A draw
-    // call has no object, so its visibility is the build-time guard (§13.5).
-    // A bound draw call inside a container is drawn inside that container's clip, as an object would be (§13.5).
-    // A draw call inside a container is placed from the container's current corner, so it follows a move (§7.2).
-    u8g2gl_draw_arc(display, 96, 32, 12, 0, 360, 1);  // ring: no object (§13.5)
-    u8g2gl_draw_arc(display, 56, 32, 20, 135, 45, 3);  // dial: no object (§13.5)
-    u8g2gl_draw_arc(display, 56, 32, 14, 135, u8g2gl_coord_bound(0, ui_subject_level_angle.get()), 2);  // gauge: no object (§13.5)
-    u8g2gl_draw_arc(display, 0, 0, 16, 0, 90, 1);  // corner: no object (§13.5)
+    // container and a hidden container hides its children. A draw
+    // call has no object, so its visibility is the build-time guard.
+    // A bound draw call inside a container is drawn inside that container's clip, as an object would be.
+    // A draw call inside a container is placed from the container's current corner, so it follows a move.
+    u8g2gl_draw_arc(display, 96, 32, 12, 0, 360, 1);  // ring: no object
+    u8g2gl_draw_arc(display, 56, 32, 20, 135, 45, 3);  // dial: no object
+    u8g2gl_draw_arc(display, 56, 32, 14, 135, u8g2gl_coord_bound(0, ui_subject_level_angle.get()), 2);  // gauge: no object
+    u8g2gl_draw_arc(display, 0, 0, 16, 0, 90, 1);  // corner: no object
 }
 
-// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+// --- The screen ui_handler() drives: its constant part, in flash, then its state ---
 static constexpr u8g2gl_screen_desc ui_screen_arcs_desc = {
     nullptr,
     nullptr,

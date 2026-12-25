@@ -236,11 +236,11 @@ function headerFor(
     );
   }
   lines.push(
-    section(`<${manifest.name}>'s <view>, as members (design_spec §6.5)`),
+    section(`<${manifest.name}>'s <view>, as members`),
     `// The base class of the layout + C++ widget <${manifest.name}>: its class,`,
     `// declared in ${manifest.name}.hpp, derives from this one, and reaches each named`,
     `// element of the <view> in ${source}`,
-    '// through the member of the same name, never by a lookup ([D-6]). Rewritten on',
+    '// through the member of the same name, never by a lookup. Rewritten on',
     '// every build: an element added to the <view> is a member at once, and one',
     '// renamed or removed fails the C++ build where the class uses it.',
     ...(editorBase === undefined
@@ -274,7 +274,7 @@ function headerFor(
   if (bound.length > 0) {
     lines.push(
       '',
-      "    // --- Bindings the manifest declares with prop= (design_spec §13.1) ---",
+      "    // --- Bindings the manifest declares with prop= ---",
       '    // Templates on the class, which is incomplete here: each is instantiated',
       '    // where generated init calls it, after the class header is included.',
     );

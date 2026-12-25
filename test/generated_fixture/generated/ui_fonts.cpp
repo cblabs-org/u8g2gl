@@ -8,18 +8,18 @@
 
 #include <U8g2lib.h>
 
-// --- Fonts (§14.1) ---
+// --- Fonts ---
 
-// u8g2_font_6x10_mr: a U8G2 built-in, referenced rather than compiled (§14.1).
+// u8g2_font_6x10_mr: a U8G2 built-in, referenced rather than compiled.
 const uint8_t* const ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;
 
-// u8g2_font_5x7_mr: a U8G2 built-in, referenced rather than compiled (§14.1).
+// u8g2_font_5x7_mr: a U8G2 built-in, referenced rather than compiled.
 const uint8_t* const ui_font_u8g2_font_5x7_mr = u8g2_font_5x7_mr;
 
-// u8g2_font_helvR08_tr: a U8G2 built-in, referenced rather than compiled (§14.1).
+// u8g2_font_helvR08_tr: a U8G2 built-in, referenced rather than compiled.
 const uint8_t* const ui_font_u8g2_font_helvR08_tr = u8g2_font_helvR08_tr;
 
-// font_4x6: compiled from assets/fonts/4x6.bdf by bdfconv (U8G2 2.36.18) (§14.1).
+// font_4x6: compiled from assets/fonts/4x6.bdf by bdfconv (U8G2 2.36.18).
 //   BDF font: -Misc-Fixed-Medium-R-Normal--6-60-75-75-C-40-ISO10646-1
 //   BDF copyright: Public domain font. Share and enjoy.
 //   licence file: assets/fonts/LICENSE
@@ -74,7 +74,7 @@ static const uint8_t ui_fontdata_font_4x6[723] U8G2_FONT_SECTION("ui_fontdata_fo
 };
 const uint8_t* const ui_font_font_4x6 = ui_fontdata_font_4x6;
 
-// font_arrow_mini: compiled from assets/fonts/custom/arrow_mini.bdf by bdfconv (U8G2 2.36.18) (§14.1).
+// font_arrow_mini: compiled from assets/fonts/custom/arrow_mini.bdf by bdfconv (U8G2 2.36.18).
 //   BDF font: -cblabs-arrowmini-medium-r-normal--7-70-75-75-c-50-iso10646-1
 //   range: none — every glyph — 3 of 3 glyphs, 54 bytes
 static const uint8_t ui_fontdata_font_arrow_mini[54] U8G2_FONT_SECTION("ui_fontdata_font_arrow_mini") = {

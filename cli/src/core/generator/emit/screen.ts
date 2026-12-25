@@ -366,7 +366,7 @@ function styleLines(object: RealisedElement, placement: Placement, context: Scre
     ? [
         '    {',
         '        // Merged into one base: losing focus rebuilds from the one style the',
-        '        // object was given, so several applied one by one would lose all but the last (§10).',
+        '        // object was given, so several applied one by one would lose all but the last.',
         '        static u8g2gl_style base;',
         ...namedStyles(node).map((name) => `        base.merge_from(${styleOf(name)});`),
         `        ${cpp(object)}.apply_style(base);`,
@@ -582,7 +582,7 @@ function drawCallStep(
     origin: placement.origin,
     container,
   });
-  const statement = `${call.fn}(display, ${call.args.join(', ')});  // ${element.identifier}: no object (§13.5)`;
+  const statement = `${call.fn}(display, ${call.args.join(', ')});  // ${element.identifier}: no object`;
   const guard = guardOf(element, node.tag, context);
   const clipObject = drawClipObject(element, sources);
   if (clipObject === undefined) {
@@ -593,7 +593,7 @@ function drawCallStep(
   return {
     guard,
     lines: [
-      `    ${CLIP_SCOPE} clip(display, ${tables.objs}, ${tables.parents}, ${clipObject});  // ${containerName}'s effective clip (§13.5)`,
+      `    ${CLIP_SCOPE} clip(display, ${tables.objs}, ${tables.parents}, ${clipObject});  // ${containerName}'s effective clip`,
       '    if (clip.drawable()) {',
       `        ${statement}`,
       '    }',
@@ -650,10 +650,10 @@ function renderBody(steps: readonly RenderStep[]): string[] {
 //   eventsTable — the event table's identifier
 //   inputTable  — the `u8g2gl_screen_input`'s identifier
 function inputTableLines(input: ScreenInput, ringTable: string, eventsTable: string, inputTable: string): string[] {
-  const lines: string[] = [section('Focus ring and events (§12): constants the descriptor points at')];
+  const lines: string[] = [section('Focus ring and events: constants the descriptor points at')];
   const stops = input.ring?.stops ?? [];
   if (stops.length === 0) {
-    lines.push('// No focus ring lists an object, so the screen ignores input (§12.2).');
+    lines.push('// No focus ring lists an object, so the screen ignores input.');
     return lines;
   }
   lines.push(
@@ -756,7 +756,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
   });
   const drawnOnly = realised.drawOrder
     .filter((step) => step.kind === 'draw_calls')
-    .map((step) => `// "${step.element.identifier}" is not here: no object required (§13.5)`);
+    .map((step) => `// "${step.element.identifier}" is not here: no object required`);
 
   const properties: string[] = [];
   const styles: string[] = [];
@@ -799,9 +799,9 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     lines.push('', sortedIncludes);
   }
 
-  lines.push('', section('Objects, in document order: index is draw order (§13.3)'));
+  lines.push('', section('Objects, in document order: index is draw order'));
   if (!hasObjects) {
-    lines.push('// This screen has no objects; everything on it is a draw call (§13.5).');
+    lines.push('// This screen has no objects; everything on it is a draw call.');
   }
   lines.push(...declarations, ...drawnOnly);
 
@@ -811,7 +811,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
   if (handles.length > 0) {
     lines.push(
       '',
-      section('Handles: the named objects ui.hpp declares (§9.2)'),
+      section('Handles: the named objects ui.hpp declares'),
       ...handles.map((handle) => `${handle.className}& ${handle.identifier} = ${handle.object};`),
     );
   }
@@ -821,7 +821,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
   if (collections.length > 0) {
     lines.push(
       '',
-      section('Collection storage: one buffer per instance per <data> (§9.2, §18)'),
+      section('Collection storage: one buffer per instance per <data>'),
       '// Each sized from its own instance\'s props, capacity x row bytes; the row',
       "// layout follows from the manifest's <field>s, so this is the buffer's size,",
       "// never an assumption about the widget's.",
@@ -834,7 +834,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
   if (input.buffers.length > 0) {
     lines.push(
       '',
-      section('Instance buffers: one array per instance per <buffer> (§9.7, §18)'),
+      section('Instance buffers: one array per instance per <buffer>'),
       "// Each sized from its own instance's props, the product of its <buffer>'s",
       "// factors; this is the buffer's size, never an assumption about the widget's.",
       ...input.buffers.flatMap(bufferLines),
@@ -844,7 +844,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
   if (hasObjects) {
     lines.push(
       '',
-      section('Object and parent tables (§13.3)'),
+      section('Object and parent tables'),
       '// Parallel arrays: parents[i] is the index of the object containing objs[i],',
       '// or U8G2GL_NO_PARENT directly under <view>. Visibility and clipping walk',
       '// up this table at render time.',
@@ -866,10 +866,10 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
   if (collections.length > 0) {
     lines.push(
       '',
-      section('Collection facades: the typed fill API ui.hpp declares (§9.2)'),
+      section('Collection facades: the typed fill API ui.hpp declares'),
       "// Each forwards to the widget's own begin(), access method and commit(),",
       "// inside this screen's tree, so a container the widget moves while taking",
-      '// rows carries its contents whether or not this screen is shown (§7.1).',
+      '// rows carries its contents whether or not this screen is shown.',
       ...collections.flatMap((storage) => facadeDefinition(facadeOf(storage), `${objs}, ${parents}, ${objects.length}`)),
     );
   }
@@ -893,21 +893,21 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     },
     styles: {
       title: 'apply styles',
-      heading: ['Apply styles (§10) ---'],
+      heading: ['Apply styles ---'],
       body: stepsOrNone(styles, 'No styles to apply.'),
     },
     bindings: {
       title: 'register bindings',
       heading: [
         'Register bindings, last, so no observer fires against a',
-        '    // partly configured object (§13.7) ---',
+        '    // partly configured object ---',
       ],
       body:
         bindings.length === 0
           ? ['    // No bindings to register.']
           : [
               '    // Each bind_*() returns false only when a pool is full. The pools are',
-              '    // sized from exactly these bindings ([D-21]), so the result is not checked.',
+              '    // sized from exactly these bindings, so the result is not checked.',
               ...bindings,
             ],
     },
@@ -923,11 +923,11 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
   const views = hybridViews(realised.elements, placed, manifests);
   const construct =
     views.length === 0
-      ? ['    // Every object above is a default-constructed static (§13.7); nothing to do.']
+      ? ['    // Every object above is a default-constructed static; nothing to do.']
       : [
-          '    // Every object above is a default-constructed static (§13.7). Each layout +',
+          '    // Every object above is a default-constructed static. Each layout +',
           "    // C++ widget is then handed its <view>'s elements, before anything is",
-          "    // configured, so its own setters can reach them (design_spec §6.5).",
+          "    // configured, so its own setters can reach them.",
           ...[...views]
             .sort((a, b) => (a.object.objectIndex ?? 0) - (b.object.objectIndex ?? 0))
             .map(({ object, members }) => `    ${cpp(object)}.${ATTACH_VIEW_METHOD}(${members.map((member) => `&${cpp(member)}`).join(', ')});`),
@@ -937,7 +937,7 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
       ? []
       : [
           '',
-          `    // --- Step ${INIT_STEPS.length + 2}: Each layout + C++ widget's view is ready (design_spec §6.5) ---`,
+          `    // --- Step ${INIT_STEPS.length + 2}: Each layout + C++ widget's view is ready ---`,
           '    // Last, once every object is configured and bound; a nested widget before',
           '    // the one containing it. Called through u8g2gl_obj, where the hook is',
           '    // declared, so an element of the same name cannot hide it.',
@@ -945,13 +945,13 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
         ];
   lines.push(
     '',
-    section(`init: construct, ${INIT_STEPS.map((step) => stepBlocks[step].title).join(', ')}${views.length === 0 ? '' : ', view ready'} (§13.7)`),
+    section(`init: construct, ${INIT_STEPS.map((step) => stepBlocks[step].title).join(', ')}${views.length === 0 ? '' : ', view ready'}`),
     `void ${fn('init')}() {`,
     ...(hasObjects
       ? [
           "    // This screen's tree is in scope for the whole of init, which runs before",
           '    // any screen is active, so a container moved during init (by a setter, a',
-          "    // binding or a widget's view-ready hook) carries its contents (§7.2).",
+          "    // binding or a widget's view-ready hook) carries its contents.",
           `    const u8g2gl_event_scope tree_scope(${objs}, ${parents}, ${objects.length});`,
           '',
         ]
@@ -962,11 +962,11 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     ...ready,
     '}',
     '',
-    section('activate / deactivate (§12.4)'),
+    section('activate / deactivate'),
     ...(hasInput
       ? [
           '// Nothing to do: u8g2gl_set_active_screen() marks the new screen dirty and',
-          "// gives focus to its ring's first visible, enabled member (§12.2).",
+          "// gives focus to its ring's first visible, enabled member.",
         ]
       : [
           '// Nothing to do: this build generates no event or focus handling, and',
@@ -976,13 +976,13 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
     '',
     `void ${fn('deactivate')}() {}`,
     '',
-    section('tick: the soonest deadline across every object ([D-15])'),
+    section('tick: the soonest deadline across every object'),
     `uint32_t ${fn('tick')}(uint32_t now_ms) {`,
     ...(hasObjects
       ? [
           '    // This screen\'s tree, so a container an object moves from its tick()',
           '    // carries its contents even when the application ticks a screen that',
-          '    // is not shown; inside ui_handler() it is the tree already open (§7.1).',
+          '    // is not shown; inside ui_handler() it is the tree already open.',
           `    const u8g2gl_event_scope tree_scope(${objs}, ${parents}, ${objects.length});`,
           '    uint32_t next = U8G2GL_IDLE;',
           ...objects.map((object) => `    next = u8g2gl_min(next, ${cpp(object)}.tick(now_ms));`),
@@ -991,19 +991,19 @@ export function emitScreenUnit(input: ScreenEmitInput): EmittedUnit {
       : ['    (void)now_ms;', '    return U8G2GL_IDLE;']),
     '}',
     '',
-    section('render: document order, objects and draw calls interleaved ([D-4])'),
+    section('render: document order, objects and draw calls interleaved'),
     `void ${fn('render')}(U8G2& display) {`,
     '    // Every object goes through u8g2gl_render_object(), never obj.render():',
     '    // the wrapper checks effective visibility, sets the effective clip window',
     '    // and saves and restores draw state, so nothing paints outside its',
-    '    // container and a hidden container hides its children (§11.3). A draw',
-    '    // call has no object, so its visibility is the build-time guard (§13.5).',
-    "    // A bound draw call inside a container is drawn inside that container's clip, as an object would be (§13.5).",
-    "    // A draw call inside a container is placed from the container's current corner, so it follows a move (§7.2).",
+    '    // container and a hidden container hides its children. A draw',
+    '    // call has no object, so its visibility is the build-time guard.',
+    "    // A bound draw call inside a container is drawn inside that container's clip, as an object would be.",
+    "    // A draw call inside a container is placed from the container's current corner, so it follows a move.",
     ...(renderSteps.length === 0 ? ['    (void)display;'] : renderBody(renderSteps)),
     '}',
     '',
-    section('The screen ui_handler() drives (§12.4): its constant part, in flash, then its state'),
+    section('The screen ui_handler() drives: its constant part, in flash, then its state'),
     `static constexpr u8g2gl_screen_desc ${desc} = {`,
     `    ${hasObjects ? objs : 'nullptr'},`,
     `    ${hasObjects ? parents : 'nullptr'},`,
