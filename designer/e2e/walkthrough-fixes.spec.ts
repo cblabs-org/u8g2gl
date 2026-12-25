@@ -199,3 +199,34 @@ test('the new event dropdown and the display search are named by the words besid
   await expect(picker.getByText('Search the setup name')).toBeVisible();
   await expect(picker.getByRole('textbox', { name: 'Search the setup name', exact: true })).toBeVisible();
 });
+
+// --- 6: choosing a display ---
+
+test('the chosen display, its facts and Use this display are in view without scrolling, and nothing overflows sideways', async ({ page }) => {
+  const project = readFileSync(join(SETTINGS, 'u8g2gl.xml'), 'utf8').replace(/ *<display [^>]*>\n/, '');
+  session = await startDesign({ fixture: SETTINGS, files: { 'u8g2gl.xml': project } });
+  await page.goto(session.url);
+  await page.getByRole('button', { name: 'Choose a display…' }).click();
+  const scroll = page.locator('.project-form-scroll');
+  const picker = scroll.locator('.display-picker').first();
+  expect(await sidewaysOverflow(scroll)).toBe(0);
+  await picker.locator('.display-search input').fill('ssd1306 128x64');
+  await picker.locator(`.display-option[data-setup="${DISPLAY}"]`).click();
+
+  // Once the preview has drawn, which is what pushed the button down.
+  await expect(picker.locator('.impact-screen')).toHaveCount(3);
+  const chosen = picker.locator('.display-candidate');
+  const use = picker.getByRole('button', { name: 'Use this display' });
+  for (const shown of [chosen.locator('code').first(), chosen.getByText('1024 B framebuffer'), use]) {
+    expect(await isInside(shown, scroll)).toBe(true);
+  }
+  expect(await sidewaysOverflow(scroll)).toBe(0);
+  expect(await sidewaysOverflow(scroll.locator('.project-form'))).toBe(0);
+
+  // Still in view with the results, then the form, scrolled.
+  await picker.locator('.display-options').evaluate((list) => list.scrollTo(0, list.scrollHeight));
+  await scroll.evaluate((form) => form.scrollBy(0, 200));
+  expect(await isInside(use, scroll)).toBe(true);
+  await use.click();
+  await expect.poll(() => bufferText(page, 'u8g2gl.xml')).toContain(DISPLAY);
+});

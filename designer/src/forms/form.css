@@ -35,7 +35,9 @@
 .form-item-name { font-family: ui-monospace, Menlo, monospace; color: var(--text); }
 .form-item-header button { padding: 0 6px; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 3px; cursor: pointer; }
 .form-item-header button:disabled { opacity: 0.35; cursor: default; }
-.form-part { margin: 6px 0 2px; padding: 4px 8px 2px; border: 1px solid var(--border); border-radius: 3px; }
+/* A fieldset is never narrower than its content unless told: its long names
+   would widen the form past the panel, which then cuts it at the right. */
+.form-part { min-width: 0; margin: 6px 0 2px; padding: 4px 8px 2px; border: 1px solid var(--border); border-radius: 3px; }
 .form-part > legend { padding: 0 4px; color: var(--text-dim); font-size: 11px; }
 .form-add { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
 .form-add .action { padding: 1px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--info); cursor: pointer; }
@@ -49,7 +51,7 @@
 .display-picker { margin-top: 2px; }
 .display-current { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
 .display-setup { font: 12px ui-monospace, Menlo, monospace; color: var(--text); }
-.display-facts { color: var(--text-dim); font-size: 11px; }
+.display-facts { color: var(--text-dim); font-size: 11px; overflow-wrap: anywhere; }
 .display-picker .action { padding: 1px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--info); cursor: pointer; }
 .display-picker .action.primary { color: var(--text); border-color: var(--accent); }
 .display-steps { margin-top: 6px; padding: 6px; border: 1px solid var(--border); border-radius: 3px; background: var(--bg-sunken); }
@@ -66,7 +68,11 @@
 .display-option code { font: 11px ui-monospace, Menlo, monospace; word-break: break-all; }
 .display-setup, .display-candidate code { word-break: break-all; }
 .display-candidate { margin-top: 8px; padding-top: 6px; border-top: 1px solid var(--border); }
-.display-candidate > p { margin: 0 0 4px; }
+.display-candidate > p { margin: 0 0 4px; overflow-wrap: anywhere; }
+/* The chosen display, its facts and its buttons stay in view whatever the
+   picker is scrolled to: the search results are above them, and the preview of
+   every screen, which can be long, is below. */
+.display-steps > .display-candidate { position: sticky; top: 0; bottom: 0; z-index: 1; padding-bottom: 6px; background: var(--bg-sunken); border-bottom: 1px solid var(--border); }
 
 /* --- The font picker (globals.xml): the display picker's look, a sample per row --- */
 .font-field .display-current { margin-top: 3px; align-items: center; }

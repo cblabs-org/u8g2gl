@@ -340,7 +340,6 @@ export function DisplayPicker({
               <p>
                 <code>{chosen.setup}</code>: {recordFacts(chosen, rotation)}
               </p>
-              <ImpactPreviewView workspace={workspace} field={field} node={node} value={chosen.setup} candidate={chosen.setup} />
               <div className="form-add">
                 <button
                   type="button"
@@ -359,6 +358,7 @@ export function DisplayPicker({
               </div>
             </div>
           )}
+          {chosen !== undefined && <ImpactPreviewView workspace={workspace} field={field} node={node} value={chosen.setup} candidate={chosen.setup} />}
         </div>
       )}
     </div>
