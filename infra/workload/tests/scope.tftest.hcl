@@ -49,6 +49,8 @@ run "every_resource_is_in_the_workload_project" {
       [google_service_account.events_build.project == "u8g2gl-test"],
       [google_project_iam_custom_role.events_writer.project == "u8g2gl-test"],
       [google_bigquery_table_iam_member.events_writer.project == "u8g2gl-test"],
+      [google_project_iam_custom_role.events_dataset.project == "u8g2gl-test"],
+      [google_bigquery_dataset_iam_member.events_dataset.project == "u8g2gl-test"],
       [google_project_iam_member.events_build.project == "u8g2gl-test"],
       [google_artifact_registry_repository.events.project == "u8g2gl-test"],
       [google_artifact_registry_repository_iam_member.events_build.project == "u8g2gl-test"],

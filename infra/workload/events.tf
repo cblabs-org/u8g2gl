@@ -62,15 +62,17 @@ resource "google_artifact_registry_repository" "events" {
 
 # ─── The service's one right: add rows to the events table ─────────────────
 
-# No predefined role stops at adding: dataEditor also reads and deletes. This
-# permission alone cannot read the table, and changing or deleting rows needs
+# No predefined role stops at adding: dataEditor also reads and deletes.
+# tabledata.insertAll requires bigquery.tables.get (schema metadata only, NOT
+# row data — reading rows needs bigquery.tables.getData) alongside
+# bigquery.tables.updateData. Changing or deleting rows needs
 # bigquery.jobs.create as well, which the account does not have.
 resource "google_project_iam_custom_role" "events_writer" {
   project     = var.project_id
   role_id     = "u8g2glEventsWriter"
   title       = "U8G2GL events: add rows"
-  description = "Stream rows into a table. Nothing else."
-  permissions = ["bigquery.tables.updateData"]
+  description = "Stream rows into a table (and read its schema metadata). Nothing else."
+  permissions = ["bigquery.tables.updateData", "bigquery.tables.get"]
 }
 
 resource "google_bigquery_table_iam_member" "events_writer" {
@@ -78,6 +80,23 @@ resource "google_bigquery_table_iam_member" "events_writer" {
   dataset_id = google_bigquery_dataset.usage.dataset_id
   table_id   = google_bigquery_table.events.table_id
   role       = google_project_iam_custom_role.events_writer.name
+  member     = "serviceAccount:${google_service_account.events.email}"
+}
+
+# tabledata.insertAll also requires bigquery.datasets.get on the parent dataset
+# (metadata only; cannot list or read table rows).
+resource "google_project_iam_custom_role" "events_dataset" {
+  project     = var.project_id
+  role_id     = "u8g2glEventsDataset"
+  title       = "U8G2GL events: dataset metadata"
+  description = "Read dataset metadata required by tabledata.insertAll. Nothing else."
+  permissions = ["bigquery.datasets.get"]
+}
+
+resource "google_bigquery_dataset_iam_member" "events_dataset" {
+  project    = var.project_id
+  dataset_id = google_bigquery_dataset.usage.dataset_id
+  role       = google_project_iam_custom_role.events_dataset.name
   member     = "serviceAccount:${google_service_account.events.email}"
 }
 
