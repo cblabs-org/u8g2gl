@@ -84,7 +84,8 @@ function projectFiles(root: string): Record<string, string> {
 
 test('every bundled sample opens, takes an edit, and the canvas redraws @cross-browser', async ({ page, request }) => {
   const index = (await (await request.get('./samples/index.json')).json()) as SampleIndex;
-  expect(index.samples.map((sample) => sample.id)).toEqual(['smoke', 'settings', 'departures']);
+  expect(index.samples.map((sample) => sample.id)).toEqual(['smoke', 'departures', 'settings']);
+  expect(index.samples.map((sample) => sample.name)).toEqual(['First screen', 'Departures board', 'Settings menu']);
   for (const sample of index.samples) {
     await test.step(sample.id, async () => {
       await openStatic(page, sample.id);

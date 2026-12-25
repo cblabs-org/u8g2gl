@@ -18,6 +18,7 @@
  * - DOWNLOAD_PROJECT:    The download of the project's own files
  * - KEEP_PROJECT:        The "Keep this project" dialog's words
  * - JOIN_BETA_SOON:      "Join the beta" while the beta is not open
+ * - SMALL_SCREEN_TEXT:   What a screen too small for the designer says (H9b)
  */
 
 /** The promise of §10, shown for the whole visit. */
@@ -43,3 +44,10 @@ export const KEEP_PROJECT = {
 
 /** "Join the beta" until it opens: shown, disabled, saying so. */
 export const JOIN_BETA_SOON = 'Join the beta (coming soon)';
+
+/** On a screen too small for the shell (ui/small-screen.tsx). */
+export const SMALL_SCREEN_TEXT = {
+  title: 'Best on a larger screen',
+  body: 'The designer needs more room than this screen has. Open this page on a computer to edit the project.',
+  open: 'Open it here anyway',
+} as const;

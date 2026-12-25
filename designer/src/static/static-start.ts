@@ -48,10 +48,12 @@ const SAMPLE_ID = /^[a-z0-9][a-z0-9-]*$/;
 /** One sample as the index lists it. */
 export interface SampleEntry {
   readonly id: string;
-  /** The project's name, from its `u8g2gl.xml`. */
+  /** What the demo calls it, in words: "Departures board", not the project's own `departures`. */
   readonly name: string;
   /** One line on what it shows. */
   readonly description: string;
+  /** Its finished screen, a file of `samples/`; the empty project has none. */
+  readonly picture?: string;
 }
 
 /** `samples/index.json`. */
