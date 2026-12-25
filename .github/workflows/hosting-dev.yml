@@ -95,8 +95,13 @@ jobs:
           npm ci
           npm run build:static
           test -f dist-static/framework-wasm/u8g2gl_editor.wasm
-          if grep -rlE '__u8g2gl|installTestHooks|u8g2gl:key-to-blit|E2E-TEST-BUILD' dist-static; then
+          if grep -rlE '__u8g2gl|installTestHooks|u8g2gl:key-to-blit|u8g2gl:drag-to-blit|u8g2gl:flip-harness-pixel|E2E-TEST-BUILD' dist-static/assets dist-static/index.html; then
             echo "::error::the static build contains a test hook"
+            exit 1
+          fi
+          routes=$(grep -rohE '/api/[A-Za-z0-9_/-]*' dist-static/assets dist-static/index.html | sort -u | grep -vx '/api/events' || true)
+          if [ -n "$routes" ]; then
+            echo "::error::the static build names a design-server route: $routes"
             exit 1
           fi
       - name: Gather the build and the landing site
@@ -162,7 +167,7 @@ jobs:
           --landing-site "$PROJECT_ID-landing" --designer-site "$PROJECT_ID-designer"
           --designer-origin https://design.dev.u8g2gl.com
           --landing-public landing --designer-public designer
-          --events-rewrite "$EVENTS_REWRITE" --out build/hosting/firebase.json
+          --events-rewrite "$EVENTS_REWRITE" --noindex true --out build/hosting/firebase.json
       - name: Deploy both sites
         run: >
           scripts/hosting/deploy-tools/node_modules/.bin/firebase deploy --only hosting

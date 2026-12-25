@@ -23,8 +23,9 @@ import { pathToFileURL } from 'node:url';
 const HOSTING = 'https://firebasehosting.googleapis.com/v1beta1';
 
 /** True when the newest release of the site disables it. Throws if unknown. */
-export async function isDisabled({ project, site, token, fetch: send = fetch }) {
-  const response = await send(`${HOSTING}/projects/${project}/sites/${site}/releases?pageSize=1`, {
+export async function isDisabled({ site, token, fetch: send = fetch }) {
+  // Hosting site IDs are globally unique; sites.releases lives at /v1beta1/sites/{siteId}/releases.
+  const response = await send(`${HOSTING}/sites/${site}/releases?pageSize=1`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) throw new Error(`cannot read the releases of ${site}: HTTP ${response.status}: ${await response.text()}`);

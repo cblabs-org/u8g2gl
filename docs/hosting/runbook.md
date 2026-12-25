@@ -57,9 +57,6 @@ The run is good when its smoke test passes. Then look yourself:
   `landing/` is merged);
 - `https://<dev project>-designer.web.app` and `.../v<version>/` show the designer.
 
-**The canvas stays blank until the Wasm loader is fixed** (H4): the designer's policy does not
-allow the current loader. The smoke test cannot see this, because it runs no script.
-
 Record the date and the run's link in the project's status log (ask the Principal Architect).
 
 If the deploy step is refused with HTTP 403, note the permission it names. The two likely
@@ -107,7 +104,7 @@ this run's build differs from it. The version has no `complete/` marker, so noth
 As the project's owner, remove the partial files and re-run:
 
 ```bash
-gcloud storage rm -r "gs://<prod project>-release-archive/builds/<version>"
+gcloud storage rm "gs://<prod project>-release-archive/builds/<version>.tar.gz"
 ```
 
 Never do this for a version that has a marker.
@@ -167,8 +164,10 @@ disable the designer.
 
 1. **Apply the bootstrap** (`infra/bootstrap`). It takes the service out of the alert that disables
    the designer, adds one that only emails, and lets the deploy accounts look the service up.
-2. **Apply the workload** (`infra/workload`). It builds the service, so allow several minutes. If it
-   fails on `events_public`, see "If the public grant is refused" in `infra/workload/README.md`.
+2. **Apply the workload** (`infra/workload`) to create Artifact Registry, BigQuery, IAM, and the
+   log exclusion. Then build and push the `events` container image (`infra/workload/README.md`,
+   "Usage events"), set `events_image_digest` to the pushed digest, and apply again. If it fails on
+   `events_public`, see "If the public grant is refused" in `infra/workload/README.md`.
 3. **Set the spend cap** in the console: `infra/workload/README.md`, "Owner step: the spend cap".
 4. **Test the service directly.** The first must answer 204, the second 400:
 
@@ -257,8 +256,9 @@ gh workflow run infra-drift.yml --ref main
 ```
 
 **Set the secrets again whenever you change those files**, or the job reports your own change as
-drift. If the GitHub provider is refused reading the environments, add a fine-grained token with
-read access to this repository's administration as the secret `DRIFT_GITHUB_TOKEN`.
+drift. **`DRIFT_GITHUB_TOKEN` is required** for the bootstrap drift job: create a fine-grained token
+with read access to this repository's Administration (environments) and store it as the secret
+`DRIFT_GITHUB_TOKEN`. The default `github.token` cannot read repository environments.
 
 The repository is public, so the plan in a failed run's log is public. Secrets are masked;
 resource names and settings are not.

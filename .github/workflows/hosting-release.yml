@@ -101,8 +101,13 @@ jobs:
           cd designer
           U8G2GL_FRAMEWORK_WASM_DIR="$PACKED" npm run build:static
           for file in u8g2gl_editor.js u8g2gl_editor.wasm; do cmp "$PACKED/$file" "dist-static/framework-wasm/$file"; done
-          if grep -rlE '__u8g2gl|installTestHooks|u8g2gl:key-to-blit|E2E-TEST-BUILD' dist-static; then
+          if grep -rlE '__u8g2gl|installTestHooks|u8g2gl:key-to-blit|u8g2gl:drag-to-blit|u8g2gl:flip-harness-pixel|E2E-TEST-BUILD' dist-static/assets dist-static/index.html; then
             echo "::error::the static build contains a test hook"
+            exit 1
+          fi
+          routes=$(grep -rohE '/api/[A-Za-z0-9_/-]*' dist-static/assets dist-static/index.html | sort -u | grep -vx '/api/events' || true)
+          if [ -n "$routes" ]; then
+            echo "::error::the static build names a design-server route: $routes"
             exit 1
           fi
       - name: Gather the build and the landing site

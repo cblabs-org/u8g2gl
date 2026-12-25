@@ -49,7 +49,7 @@ jobs:
           service_account: ${{ vars.GCP_DRIFT_SERVICE_ACCOUNT }}
       - name: Plan the bootstrap root
         env:
-          GITHUB_TOKEN: ${{ secrets.DRIFT_GITHUB_TOKEN || github.token }}
+          GITHUB_TOKEN: ${{ secrets.DRIFT_GITHUB_TOKEN }}
           # The owner's git-ignored variables, kept as secrets.
           OWNER_TFVARS: ${{ secrets.BOOTSTRAP_TFVARS }}
           DNS_TFVARS_JSON: ${{ secrets.BOOTSTRAP_DNS_TFVARS_JSON }}
@@ -58,11 +58,29 @@ jobs:
           USER_PROJECT_OVERRIDE: 'true'
         working-directory: infra/bootstrap
         run: |
+          if [ -z "$GITHUB_TOKEN" ]; then
+            echo "::error::DRIFT_GITHUB_TOKEN is not set: the default github.token cannot read repository environments (docs/hosting/runbook.md, \"Drift check\")."
+            exit 1
+          fi
           test -f backend.tf || { echo "::error::infra/bootstrap/backend.tf is not committed: without it there is no state to compare with"; exit 1; }
           printf '%s\n' "$OWNER_TFVARS" > owner.auto.tfvars
-          if [ -n "$DNS_TFVARS_JSON" ]; then printf '%s\n' "$DNS_TFVARS_JSON" > hosting-dns.auto.tfvars.json; fi
+          if [ -n "$DNS_TFVARS_JSON" ]; then
+            printf '%s\n' "$DNS_TFVARS_JSON" > hosting-dns.auto.tfvars.json
+            python3 -c '
+          import json
+          data = json.load(open("hosting-dns.auto.tfvars.json"))
+          def walk(v):
+              if isinstance(v, str) and len(v) >= 6:
+                  print("::add-mask::" + v)
+              elif isinstance(v, dict):
+                  for x in v.values(): walk(x)
+              elif isinstance(v, list):
+                  for x in v: walk(x)
+          walk(data)
+          '
+          fi
           # Mask the values, which a multi-line secret does not do by itself.
-          sed -nE 's/^ *(organization_id|billing_account_id|owner_alert_email|workspace_verification_txt) *= *"([^"]+)".*/::add-mask::\2/p' owner.auto.tfvars
+          sed -nE 's/^ *(organization_id|billing_account_id|owner_alert_email|workspace_verification_txt|dmarc_rua) *= *"([^"]+)".*/::add-mask::\2/p' owner.auto.tfvars
           terraform init -input=false -lockfile=readonly
           terraform plan -detailed-exitcode -input=false -lock=false
 

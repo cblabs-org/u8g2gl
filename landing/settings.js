@@ -24,9 +24,10 @@
     'dev.u8g2gl.com': { measurementId: 'G-XXXXXXXXXX' },
   };
 
-  // Any other host (a local preview, a Firebase preview address) links to
-  // prod's designer.
-  var baseDomain = location.hostname === 'dev.u8g2gl.com' ? 'dev.u8g2gl.com' : 'u8g2gl.com';
+  // Any other host (a local preview, prod web.app) links to prod's designer;
+  // dev's custom domain and dev's web.app address both route to dev's designer.
+  var isDev = location.hostname === 'dev.u8g2gl.com' || /-dev(?:-[a-z0-9]+)?-landing\.web\.app$/.test(location.hostname);
+  var baseDomain = isDev ? 'dev.u8g2gl.com' : 'u8g2gl.com';
 
   window.U8G2GL_SITE = { baseDomain: baseDomain, measurementId: environments[baseDomain].measurementId };
 })();

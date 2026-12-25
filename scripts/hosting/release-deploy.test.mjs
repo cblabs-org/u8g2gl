@@ -5,8 +5,8 @@
  *
  * File: scripts/hosting/release-deploy.test.mjs
  * Purpose: The other steps of a deploy, against a faked Google and faked
- *          sites: the release archive, the kill-switch check and the smoke
- *          test.
+ *          sites: the tarball release archive, legacy read compatibility, the
+ *          kill-switch check and the smoke test.
  */
 
 import assert from 'node:assert/strict';
@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { isDisabled } from './check-live-release.mjs';
 import { DESIGNER_CSP } from './generate-firebase-json.mjs';
-import { fetchBuilds, publishBuild, storageClient } from './release-archive.mjs';
+import { createTarGz, fetchBuilds, publishBuild, storageClient } from './release-archive.mjs';
 import { checkSites } from './smoke-test.mjs';
 
 // bucket
@@ -56,36 +56,44 @@ function build(script) {
   return dir;
 }
 
-test('a build goes in once and comes out whole; a second publish changes nothing', async () => {
+test('a build goes in once as a single tarball and comes out whole; a second publish changes nothing', async () => {
   const { objects, store } = bucket();
-  assert.equal(await publishBuild({ store, version: '0.47.2', dir: build('one') }), 'published');
+  const firstDir = build('one');
+  assert.equal(await publishBuild({ store, version: '0.47.2', dir: firstDir }), 'published');
+  assert.deepEqual([...objects.keys()].sort(), ['builds/0.47.2.tar.gz', 'complete/0.47.2']);
   assert.equal(await publishBuild({ store, version: '0.47.2', dir: build('two') }), 'already-archived');
-  assert.equal(objects.get('builds/0.47.2/assets/app.js').toString(), 'one');
   const out = mkdtempSync(join(tmpdir(), 'u8g2gl-out-'));
   assert.deepEqual(await fetchBuilds({ store, out }), ['0.47.2']);
   assert.equal(readFileSync(join(out, '0.47.2', 'assets', 'app.js'), 'utf8'), 'one');
+  assert.equal(readFileSync(join(out, '0.47.2', 'index.html'), 'utf8'), 'page');
 });
 
 test('a half upload is not served, resumes if identical, and stops if it differs', async () => {
   const { objects, store } = bucket();
-  objects.set('builds/0.47.2/assets/app.js', Buffer.from('one'));
+  const dirOne = build('one');
+  objects.set('builds/0.47.2.tar.gz', createTarGz(dirOne, ['assets/app.js', 'index.html']));
   assert.deepEqual(await fetchBuilds({ store, out: mkdtempSync(join(tmpdir(), 'u8g2gl-out-')) }), []);
   await assert.rejects(publishBuild({ store, version: '0.47.2', dir: build('two') }), /other content/);
   assert.ok(!objects.has('complete/0.47.2'));
-  assert.equal(await publishBuild({ store, version: '0.47.2', dir: build('one') }), 'published');
+  assert.equal(await publishBuild({ store, version: '0.47.2', dir: dirOne }), 'published');
 });
 
-test('a file that no longer matches its marker stops the fetch', async () => {
+test('a tampered tarball or file manifest stops the fetch', async () => {
   const { objects, store } = bucket();
   await publishBuild({ store, version: '0.47.2', dir: build('one') });
-  objects.set('builds/0.47.2/assets/app.js', Buffer.from('changed'));
+  objects.set('builds/0.47.2.tar.gz', createTarGz(build('changed'), ['assets/app.js', 'index.html']));
   await assert.rejects(fetchBuilds({ store, out: mkdtempSync(join(tmpdir(), 'u8g2gl-out-')) }), /does not match/);
 });
 
-test('only a newest release of SITE_DISABLE counts as disabled; an error is not a pass', async () => {
-  const answer = (body, status = 200) => async () => new Response(JSON.stringify(body), { status });
+test('only a newest release of SITE_DISABLE counts as disabled; calls /v1beta1/sites/{site}/releases', async () => {
+  const seen = [];
+  const answer = (body, status = 200) => async (url) => {
+    seen.push(url);
+    return new Response(JSON.stringify(body), { status });
+  };
   const ask = (fetch) => isDisabled({ project: 'p', site: 's', token: 't', fetch });
   assert.equal(await ask(answer({ releases: [{ type: 'SITE_DISABLE' }] })), true);
+  assert.equal(seen[0], 'https://firebasehosting.googleapis.com/v1beta1/sites/s/releases?pageSize=1');
   assert.equal(await ask(answer({ releases: [{ type: 'DEPLOY' }] })), false);
   assert.equal(await ask(answer({})), false);
   await assert.rejects(ask(answer({}, 403)), /HTTP 403/);

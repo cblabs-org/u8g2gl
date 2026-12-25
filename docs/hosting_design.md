@@ -1,7 +1,7 @@
 # U8G2GL Hosted Designer: Hosting Design
 
-**Status:** Draft for the owner's review. Nothing here is approved, and nothing has been built,
-created or bought.
+**Status:** Demo phase implemented in the repository (H1–H5, H9a/H9c; offline-tested only, not
+yet applied to real GCP or GitHub). Beta phase (H6–H8, H10) planned.
 **Date:** 2026-12-23.
 **Scope:** a landing page and a hosted, no-install designer on the owner's domains, running on
 Google Cloud.

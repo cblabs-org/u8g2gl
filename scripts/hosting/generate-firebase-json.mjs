@@ -25,7 +25,7 @@
  *                       --landing-site ID --designer-site ID
  *                       --designer-origin https://design.example.com
  *                       [--landing-public DIR] [--designer-public DIR]
- *                       [--events-rewrite true|false] [--out FILE]
+ *                       [--events-rewrite true|false] [--noindex true|false] [--out FILE]
  *
  * Exports:
  * - DESIGNER_CSP:         The designer's Content-Security-Policy value (demo)
@@ -99,6 +99,7 @@ const EVENTS_REWRITE = { source: "/api/events", run: { serviceId: "events", regi
 
 const IMMUTABLE = "public, max-age=31536000, immutable";
 const REVALIDATE = "no-cache";
+const DAY_CACHE = "public, max-age=86400";
 
 // asHeaders
 // Turns [key, value] pairs into Hosting's {key, value} objects.
@@ -111,7 +112,7 @@ function asHeaders(pairs) {
  * The designer's header rules: security headers on every path, then cache
  * rules that share no path with one another.
  */
-export function designerHeaders() {
+export function designerHeaders({ noindex = false } = {}) {
   return [
     {
       source: "**",
@@ -119,10 +120,17 @@ export function designerHeaders() {
         ["Content-Security-Policy", DESIGNER_CSP],
         ...COMMON_HEADERS,
         ["Cross-Origin-Opener-Policy", "same-origin-allow-popups"],
+        ...(noindex ? [["X-Robots-Tag", "noindex, nofollow"]] : []),
       ]),
     },
     // Hashed by the build, so the name changes whenever the content does.
     { source: "**/assets/**", headers: asHeaders([["Cache-Control", IMMUTABLE]]) },
+    // Versioned built-in fonts never change at a pinned release path.
+    { source: "/v*/fonts/builtin/**", headers: asHeaders([["Cache-Control", IMMUTABLE]]) },
+    // Mutable channel paths and samples revalidate.
+    { source: "/fonts/builtin/**", headers: asHeaders([["Cache-Control", REVALIDATE]]) },
+    { source: "/beta/fonts/builtin/**", headers: asHeaders([["Cache-Control", REVALIDATE]]) },
+    { source: "**/samples/**", headers: asHeaders([["Cache-Control", REVALIDATE]]) },
     // A page, or a fixed-name file the application builds a path to.
     { source: "/", headers: asHeaders([["Cache-Control", REVALIDATE]]) },
     { source: "**/", headers: asHeaders([["Cache-Control", REVALIDATE]]) },
@@ -132,7 +140,7 @@ export function designerHeaders() {
 }
 
 /** The landing site's header rules, with its own policy. */
-export function landingHeaders() {
+export function landingHeaders({ noindex = false } = {}) {
   return [
     {
       source: "**",
@@ -140,25 +148,35 @@ export function landingHeaders() {
         ["Content-Security-Policy", LANDING_CSP],
         ...COMMON_HEADERS,
         ["Cross-Origin-Opener-Policy", "same-origin"],
+        ...(noindex ? [["X-Robots-Tag", "noindex, nofollow"]] : []),
       ]),
     },
+    // Unhashed HTML/CSS/JS revalidate so a deploy never pairs mismatched files.
+    { source: "/", headers: asHeaders([["Cache-Control", REVALIDATE]]) },
+    { source: "**/*.html", headers: asHeaders([["Cache-Control", REVALIDATE]]) },
+    { source: "**/*.css", headers: asHeaders([["Cache-Control", REVALIDATE]]) },
+    { source: "**/*.js", headers: asHeaders([["Cache-Control", REVALIDATE]]) },
+    { source: "/img/**", headers: asHeaders([["Cache-Control", DAY_CACHE]]) },
+    { source: "/logo/**", headers: asHeaders([["Cache-Control", DAY_CACHE]]) },
   ];
 }
 
 /**
  * The whole firebase.json: one `hosting` entry per site, each named by site
  * ID so a single file serves both deploys. `eventsRewrite` is "true" once the
- * environment has its usage-events service; it is off unless given.
+ * environment has its usage-events service; `noindex` is "true" on dev sites.
  */
-export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, landingPublic, designerPublic, eventsRewrite = "false" }) {
+export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, landingPublic, designerPublic, eventsRewrite = "false", noindex = "false" }) {
   for (const [name, value] of Object.entries({ landingSite, designerSite, designerOrigin })) {
     if (typeof value !== "string" || value === "") throw new Error(`${name} is required`);
   }
   if (!/^https:\/\/[a-z0-9.-]+$/.test(designerOrigin)) {
     throw new Error("designerOrigin must be an https origin with no path or trailing slash");
   }
-  // A setting typed by hand in GitHub: anything but the two words is a mistake.
+  // Settings typed by hand in GitHub/workflows: anything but the two words is a mistake.
   if (eventsRewrite !== "true" && eventsRewrite !== "false") throw new Error("eventsRewrite must be true or false");
+  if (noindex !== "true" && noindex !== "false") throw new Error("noindex must be true or false");
+  const isNoindex = noindex === "true";
   return {
     hosting: [
       {
@@ -167,7 +185,7 @@ export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, l
         // The site is the landing folder itself (no build), so what sits
         // beside the pages for the repository is left out here.
         ignore: ["firebase.json", "**/.*", "**/node_modules/**", "README.md", "test/**", "scripts/**"],
-        headers: landingHeaders(),
+        headers: landingHeaders({ noindex: isNoindex }),
         redirects: [
           { source: "/designer", destination: designerOrigin, type: 301 },
           { source: "/designer/**", destination: designerOrigin, type: 301 },
@@ -177,7 +195,7 @@ export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, l
         site: designerSite,
         public: designerPublic ?? "build/hosting/designer",
         ignore: ["firebase.json", "**/.*", "**/node_modules/**"],
-        headers: designerHeaders(),
+        headers: designerHeaders({ noindex: isNoindex }),
         ...(eventsRewrite === "true" ? { rewrites: [EVENTS_REWRITE] } : {}),
       },
     ],
@@ -196,6 +214,7 @@ export function parseArgs(argv) {
     "--landing-public": "landingPublic",
     "--designer-public": "designerPublic",
     "--events-rewrite": "eventsRewrite",
+    "--noindex": "noindex",
     "--out": "out",
   };
   const options = { out: "firebase.json" };

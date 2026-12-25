@@ -110,19 +110,45 @@ test('the designer policy names no outside origin', () => {
   assert.deepEqual(policy['frame-ancestors'], ["'none'"]);
 });
 
-test('hashed files are immutable for a year; pages and fixed-name files revalidate', () => {
+test('hashed files and versioned built-in fonts are immutable for a year; pages, samples and fixed-name files revalidate', () => {
   assert.equal(headerValue(designer, '**/assets/**', 'Cache-Control'), 'public, max-age=31536000, immutable');
-  for (const source of ['/', '**/', '**/*.html', '**/framework-wasm/**']) {
+  assert.equal(headerValue(designer, '/v*/fonts/builtin/**', 'Cache-Control'), 'public, max-age=31536000, immutable');
+  for (const source of ['/', '**/', '**/*.html', '**/framework-wasm/**', '/fonts/builtin/**', '/beta/fonts/builtin/**', '**/samples/**']) {
     assert.equal(headerValue(designer, source, 'Cache-Control'), 'no-cache', source);
+  }
+  for (const source of ['/', '**/*.html', '**/*.css', '**/*.js']) {
+    assert.equal(headerValue(landing, source, 'Cache-Control'), 'no-cache', `landing ${source}`);
+  }
+  for (const source of ['/img/**', '/logo/**']) {
+    assert.equal(headerValue(landing, source, 'Cache-Control'), 'public, max-age=86400', `landing ${source}`);
   }
 });
 
 test('no cache rule overlaps another, and security rules carry no cache header', () => {
   const cacheRules = designer.headers.filter((r) => r.headers.some((h) => h.key === 'Cache-Control'));
-  assert.equal(cacheRules.length, 5);
+  assert.equal(cacheRules.length, 9);
   assert.ok(!designer.headers.find((r) => r.source === '**').headers.some((h) => h.key === 'Cache-Control'));
   // The assets rule and the revalidate rules can never match one path.
   assert.ok(cacheRules.every((r) => r.source === '**/assets/**' || !r.source.includes('assets')));
+  const landingCacheRules = landing.headers.filter((r) => r.headers.some((h) => h.key === 'Cache-Control'));
+  assert.equal(landingCacheRules.length, 6);
+  assert.ok(!landing.headers.find((r) => r.source === '**').headers.some((h) => h.key === 'Cache-Control'));
+});
+
+test('noindex adds X-Robots-Tag to both dev sites and never to prod', () => {
+  assert.equal(headerValue(landing, '**', 'X-Robots-Tag'), undefined);
+  assert.equal(headerValue(designer, '**', 'X-Robots-Tag'), undefined);
+  const dev = buildFirebaseJson({
+    landingSite: 'landing-site',
+    designerSite: 'designer-site',
+    designerOrigin: 'https://design.dev.example.com',
+    noindex: 'true',
+  });
+  for (const site of dev.hosting) {
+    assert.equal(headerValue(site, '**', 'X-Robots-Tag'), 'noindex, nofollow');
+  }
+  assert.match(readFileSync(join(repo, '.github', 'workflows', 'hosting-dev.yml'), 'utf8'), /--noindex true/);
+  assert.doesNotMatch(readFileSync(join(repo, '.github', 'workflows', 'hosting-release.yml'), 'utf8'), /--noindex/);
 });
 
 test('the landing policy allows Google Analytics and no other outside source', () => {
@@ -182,6 +208,7 @@ test('bad inputs are refused', () => {
   assert.throws(() => buildFirebaseJson({ ...ok, designerOrigin: 'http://design.example.com' }), /https origin/);
   assert.throws(() => buildFirebaseJson({ ...ok, designerOrigin: 'https://design.example.com/' }), /https origin/);
   assert.throws(() => buildFirebaseJson({ ...ok, eventsRewrite: 'yes' }), /true or false/);
+  assert.throws(() => buildFirebaseJson({ ...ok, noindex: 'yes' }), /true or false/);
   assert.throws(() => parseArgs(['--landing-sit', 'x']), /Unknown/);
 });
 
