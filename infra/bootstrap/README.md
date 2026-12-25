@@ -188,9 +188,9 @@ On an existing bootstrap, `terraform apply` adds all of this. Three things to kn
    this same root, so on a **brand-new** bootstrap run
    `terraform apply -target=google_project_service.ops` first, then the full `apply`.
 2. **Monitoring's service agent** (`service-<ops project number>@gcp-sa-monitoring-notification`)
-   may not exist until the first Pub/Sub channel is made, and Terraform grants it
-   `pubsub.publisher` on the topic. If the first apply refuses that grant, apply again.
-   **[verify]**
+   is created by GCP only after the first Pub/Sub notification channel exists in the project.
+   `cost_control.tf` now creates `kill_switch_topic` before `monitoring_publisher`, and the usage
+   alert policies depend on `monitoring_publisher`.
 3. **Billing publishes to the topic as Cloud Billing itself.** Google's documentation says the
    budget's creator needs rights on the topic and Billing needs no grant. If budget messages
    never arrive in the drill, this is the first suspect. **[verify]**
@@ -223,7 +223,7 @@ Everything the bootstrap cannot create (§13.5), in the order it is needed.
 | 6 | Write your values | `cp terraform.tfvars.example owner.auto.tfvars`, then fill it in. `*.auto.tfvars` is git-ignored |
 | 7 | First run | The commands below |
 | 8 | Add the Workspace alias | In the Workspace admin console, add `u8g2gl.com` as a domain alias. Google shows a verification TXT value: put it in `workspace_verification_txt` and apply again. The MX, SPF and DMARC records are already managed here |
-| 9 | Point the registrar at Cloud DNS | For each domain, set the name servers to the `name_servers` output. Then add the `ds_records` output at the registrar to switch DNSSEC on. Do this **once** for each domain |
+| 9 | Point the registrar at Cloud DNS | For each domain, set the name servers to the `name_servers` output. Then add the `ds_records` output at the registrar to switch DNSSEC on. Do this **once** for each domain. **If the domains already host live email/DKIM at an external registrar (e.g. Squarespace), keep that registrar authoritative** and add Firebase's `dns_required_updates` records there directly instead of switching NS |
 | 10 | Accept the Firebase terms | If Terraform cannot (§13.5, "verify"), H2 says exactly where to click |
 | 11 | After H2 | Put Firebase's A records into `hosting_a_records` (and any verification or challenge records into `additional_records`), then apply again |
 

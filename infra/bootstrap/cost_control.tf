@@ -129,7 +129,10 @@ resource "google_monitoring_notification_channel" "kill_switch_topic" {
   type         = "pubsub"
   labels       = { topic = google_pubsub_topic.kill_switch.id }
 
-  depends_on = [google_pubsub_topic_iam_member.monitoring_publisher]
+  # GCP materializes gcp-sa-monitoring-notification only after a Pub/Sub
+  # notification channel is created in the project, so the IAM grant below
+  # depends on this channel rather than the reverse.
+  depends_on = [google_project_service.ops]
 }
 
 # Monitoring publishes incidents as its own service agent. Only it may publish
@@ -139,6 +142,8 @@ resource "google_pubsub_topic_iam_member" "monitoring_publisher" {
   topic   = google_pubsub_topic.kill_switch.name
   role    = "roles/pubsub.publisher"
   member  = local.monitoring_notification_agent
+
+  depends_on = [google_monitoring_notification_channel.kill_switch_topic]
 }
 
 # ─── Usage alerts (step 2) ─────────────────────────────────────────────────
@@ -196,7 +201,10 @@ resource "google_monitoring_alert_policy" "usage" {
     auto_close = "86400s"
   }
 
-  depends_on = [google_monitoring_monitored_project.workload]
+  depends_on = [
+    google_monitoring_monitored_project.workload,
+    google_pubsub_topic_iam_member.monitoring_publisher,
+  ]
 }
 
 # ─── Usage events: an email, and never the switch ──────────────────────────

@@ -61,19 +61,24 @@ resource "google_bigquery_table" "events" {
 
 # ─── The funnel, for the Looker Studio report ──────────────────────────────
 
-resource "google_bigquery_table" "funnel" {
-  for_each = {
-    funnel_daily = "Counts of each step, a row per day, campaign and version."
-    funnel_steps = "The same counts, a row per step, with each step's share of page loads."
-  }
+moved {
+  from = google_bigquery_table.funnel["funnel_daily"]
+  to   = google_bigquery_table.funnel_daily
+}
 
+moved {
+  from = google_bigquery_table.funnel["funnel_steps"]
+  to   = google_bigquery_table.funnel_steps
+}
+
+resource "google_bigquery_table" "funnel_daily" {
   project     = var.project_id
   dataset_id  = google_bigquery_dataset.usage.dataset_id
-  table_id    = each.key
-  description = each.value
+  table_id    = "funnel_daily"
+  description = "Counts of each step, a row per day, campaign and version."
 
   view {
-    query = templatefile("${path.module}/sql/${each.key}.sql", {
+    query = templatefile("${path.module}/sql/funnel_daily.sql", {
       usage = "${var.project_id}.${google_bigquery_dataset.usage.dataset_id}"
     })
     use_legacy_sql = false
@@ -83,6 +88,26 @@ resource "google_bigquery_table" "funnel" {
   deletion_protection = false
 
   depends_on = [google_bigquery_table.events]
+}
+
+resource "google_bigquery_table" "funnel_steps" {
+  project     = var.project_id
+  dataset_id  = google_bigquery_dataset.usage.dataset_id
+  table_id    = "funnel_steps"
+  description = "The same counts, a row per step, with each step's share of page loads."
+
+  view {
+    query = templatefile("${path.module}/sql/funnel_steps.sql", {
+      usage = "${var.project_id}.${google_bigquery_dataset.usage.dataset_id}"
+    })
+    use_legacy_sql = false
+  }
+
+  # A view holds no data, so replacing one loses nothing.
+  deletion_protection = false
+
+  # funnel_steps queries funnel_daily, so it must wait for it.
+  depends_on = [google_bigquery_table.funnel_daily]
 }
 
 # ─── Identifiers in Google Analytics' export, removed after 13 months ──────

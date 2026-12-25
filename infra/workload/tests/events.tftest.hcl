@@ -183,11 +183,11 @@ run "the_funnel_views_read_this_projects_table" {
   command = apply
 
   assert {
-    condition     = toset(keys(google_bigquery_table.funnel)) == toset(["funnel_daily", "funnel_steps"]) && strcontains(google_bigquery_table.funnel["funnel_daily"].view[0].query, "FROM `u8g2gl-test.usage.events`") && strcontains(google_bigquery_table.funnel["funnel_steps"].view[0].query, "FROM `u8g2gl-test.usage.funnel_daily`")
+    condition     = strcontains(google_bigquery_table.funnel_daily.view[0].query, "FROM `u8g2gl-test.usage.events`") && strcontains(google_bigquery_table.funnel_steps.view[0].query, "FROM `u8g2gl-test.usage.funnel_daily`")
     error_message = "Two views, one on the table and one on the other view."
   }
   assert {
-    condition     = alltrue([for v in values(google_bigquery_table.funnel) : v.view[0].use_legacy_sql == false])
+    condition     = google_bigquery_table.funnel_daily.view[0].use_legacy_sql == false && google_bigquery_table.funnel_steps.view[0].use_legacy_sql == false
     error_message = "Standard SQL."
   }
 }

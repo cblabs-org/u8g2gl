@@ -58,6 +58,10 @@ The run is good when its smoke test passes. Then look yourself:
 - `https://<dev project>-designer.web.app` and `.../v<version>/` show the designer.
 
 Record the date and the run's link in the project's status log (ask the Principal Architect).
+The first real dev deploy succeeded on 2026-12-25
+(run `51851930117`) with `roles/firebasehosting.admin` and `roles/run.viewer` (no HTTP 403s).
+External-DNS CNAME verification worked for `dev.u8g2gl.com` and `design.dev.u8g2gl.com` while
+keeping Squarespace DNS authoritative for email/DKIM.
 
 If the deploy step is refused with HTTP 403, note the permission it names. The two likely
 missing roles are `roles/serviceusage.serviceUsageConsumer` and `roles/browser`; add the one it
