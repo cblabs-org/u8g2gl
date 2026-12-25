@@ -493,3 +493,12 @@ button { font: inherit; color: inherit; }
 .demo-note { color: var(--text); font-weight: 600; }
 .demo-refusal { color: var(--error, #f48771); }
 .demo-actions { margin-left: auto; display: flex; gap: 6px; }
+
+/* The demo on a phone (ui/small-screen.tsx, H-1 H9b): one column in place of the shell. */
+.small-screen { box-sizing: border-box; height: 100%; overflow: auto; padding: 32px 20px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; color: var(--text); font-size: 16px; line-height: 1.5; }
+.small-screen h1, .small-screen p, .small-screen figure { margin: 0; }
+.small-screen h1 { font-size: 24px; line-height: 1.25; }
+/* 256 pixels wide: a whole number of screen pixels for a 128 or a 256 display. */
+.small-screen img { display: block; box-sizing: content-box; width: 256px; padding: 12px; border: 1px solid var(--border); border-radius: 12px; background: #0a0a0a; image-rendering: pixelated; }
+.small-screen figcaption { margin-top: 8px; color: var(--text-dim); font-size: 14px; }
+.small-screen .action { min-height: 44px; padding: 0 16px; font-size: 16px; }

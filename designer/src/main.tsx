@@ -21,7 +21,9 @@
  *                (`static/static-start.ts`), in demo mode: its chooser,
  *                its downloads and "Nothing is kept" (`static/demo-session.ts`,
  *                `ui/demo-bar.tsx`), and, only on the hosted site, its
- *                anonymous usage events (`static/demo-usage.ts`).
+ *                anonymous usage events (`static/demo-usage.ts`). A screen
+ *                too small for the shell is told so first
+ *                (`ui/small-screen.tsx`).
  *              Then it loads the documents and renders; Monaco is loaded once the
  *              canvas has drawn its first frame (`monaco/monaco.ts`). The
  *              end-to-end test build also installs its hooks
@@ -44,6 +46,7 @@ import { DemoSession } from './static/demo-session';
 import { recordDemoUsage } from './static/demo-usage';
 import { openStaticProject, type StaticProject } from './static/static-start';
 import { App } from './ui/app';
+import { isSmallScreen, SmallScreenNotice } from './ui/small-screen';
 import { Workspace } from './workspace';
 
 // fail
@@ -83,6 +86,25 @@ async function openStatic(): Promise<StaticProject | undefined> {
   return opened;
 }
 
+// rootElement
+// The page's one mount point.
+function rootElement(): HTMLElement {
+  const root = document.getElementById('root');
+  if (root === null) throw new Error('index.html has no #root');
+  return root;
+}
+
+// askOnSmallScreen
+// Shows the small-screen page and waits until the visitor opens the designer
+// anyway; for most, that is never, and nothing more is fetched.
+//   project — the project the designer would open
+async function askOnSmallScreen(project: StaticProject): Promise<void> {
+  const sample = project.samples.find((entry) => entry.id === project.id);
+  const root = createRoot(rootElement());
+  await new Promise<void>((resolve) => root.render(<SmallScreenNotice sample={sample} onOpen={resolve} />));
+  root.unmount();
+}
+
 // start
 // Connects, loads and mounts.
 async function start(): Promise<void> {
@@ -90,6 +112,7 @@ async function start(): Promise<void> {
   const staticProject = __U8G2GL_STATIC__ ? await openStatic() : undefined;
   const opened = __U8G2GL_STATIC__ ? staticProject : await openServed();
   if (opened === undefined) return;
+  if (__U8G2GL_STATIC__ && staticProject !== undefined && isSmallScreen()) await askOnSmallScreen(staticProject);
   const workspace = new Workspace(opened.fs, opened.host);
   await workspace.documents.load();
   const projectText = workspace.documents.texts().get('u8g2gl.xml');
@@ -103,9 +126,7 @@ async function start(): Promise<void> {
   document.title = projectName === '' ? 'u8g2gl design' : `${projectName} · u8g2gl design`;
 
   // --- Step 3: The shell ---
-  const root = document.getElementById('root');
-  if (root === null) throw new Error('index.html has no #root');
-  createRoot(root).render(<App workspace={workspace} demo={demo} />);
+  createRoot(rootElement()).render(<App workspace={workspace} demo={demo} />);
   // The test build's hooks (test-hooks.ts). A production build defines the
   // flag as false, so this branch and the module it imports are removed. They
   // go in before start(), so the probe sees the first frame and the first key.
