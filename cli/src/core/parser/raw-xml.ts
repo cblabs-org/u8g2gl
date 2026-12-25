@@ -19,6 +19,9 @@
  * - getAttributeLocation: Where an attribute's name and value start, if present
  * - getChild: Find first child element matching tag name
  * - getChildren: Find all child elements matching tag name
+ * - mergeSections: One element from a section written several times, reporting each repeat
+ * - takeSection: A parent's section by tag, through mergeSections
+ * - withholdsModel: Whether a parse's errors leave its model unusable
  * - hasAttribute: Check whether an attribute is declared
  * - requireAttribute: Retrieve attribute or record a MISSING_REQUIRED diagnostic
  * - getBooleanAttribute: Parse attribute value as boolean
@@ -196,4 +199,72 @@ export function getChild(element: RawXmlElement, name: string): RawXmlElement | 
  */
 export function getChildren(element: RawXmlElement, name: string): readonly RawXmlElement[] {
   return element.children.filter((child) => child.name === name);
+}
+
+/**
+ * Reads a section a file may hold once, however often it is written.
+ *
+ * Each one after the first is a DUPLICATE_SECTION error at its tag. The
+ * result is one element with the attributes and children of all of them, in
+ * the order given, so what a repeat holds is still known and nothing that
+ * refers to it is reported as missing. Where two write the same attribute,
+ * lookup finds the first's.
+ *
+ * @param sections Every element found for the section, in document order.
+ * @return The merged element, the element itself when there is one, or
+ *         undefined when there is none.
+ */
+export function mergeSections(
+  sections: readonly RawXmlElement[],
+  filename: string,
+  diagnostics: Diagnostic[],
+): RawXmlElement | undefined {
+  const [first, ...repeats] = sections;
+  if (first === undefined || repeats.length === 0) {
+    return first;
+  }
+  for (const repeat of repeats) {
+    diagnostics.push({
+      code: DIAGNOSTIC_CODES.DUPLICATE_SECTION,
+      severity: 'error',
+      file: filename,
+      line: repeat.loc.line,
+      column: repeat.loc.column,
+      message:
+        `<${repeat.name}> is written more than once: the first is at line ${first.loc.line}. ` +
+        `Move what this one holds into the first, and remove this one.`,
+      offendingText: repeat.name,
+    });
+  }
+  return {
+    ...first,
+    attributes: sections.flatMap((section) => section.attributes),
+    children: sections.flatMap((section) => section.children),
+  };
+}
+
+/**
+ * Returns the section with the given tag directly under `parent`, through
+ * {@link mergeSections}.
+ */
+export function takeSection(
+  parent: RawXmlElement,
+  name: string,
+  filename: string,
+  diagnostics: Diagnostic[],
+): RawXmlElement | undefined {
+  return mergeSections(getChildren(parent, name), filename, diagnostics);
+}
+
+/**
+ * Whether a parse found an error that leaves its model unusable, so the file
+ * parser returns none. A repeated section does not: the model holds what
+ * every one of them says.
+ *
+ * @param alsoKept Further codes the caller's model is complete in spite of.
+ */
+export function withholdsModel(diagnostics: readonly Diagnostic[], alsoKept?: ReadonlySet<string>): boolean {
+  return diagnostics.some(
+    (d) => d.severity === 'error' && d.code !== DIAGNOSTIC_CODES.DUPLICATE_SECTION && alsoKept?.has(d.code) !== true,
+  );
 }

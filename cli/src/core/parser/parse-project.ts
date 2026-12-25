@@ -40,10 +40,11 @@ import { findClosest } from '../catalogue/edit-distance.js';
 import {
   getAttribute,
   getAttributeValue,
-  getChild,
   getChildren,
   getNumberAttribute,
   requireAttribute,
+  takeSection,
+  withholdsModel,
   type RawXmlElement,
 } from './raw-xml.js';
 import type { SourceLocation } from '../schema/source-location.js';
@@ -267,7 +268,7 @@ function parseTarget(
   const nameAttr = requireAttribute(targetEl, 'name', filename, diagnostics);
   const name = nameAttr?.value ?? '';
 
-  const displayEl = getChild(targetEl, 'display');
+  const displayEl = takeSection(targetEl, 'display', filename, diagnostics);
 
   // setup constructor name: on <display setup="..."> or on <target setup="...">
   const setupAttr =
@@ -347,7 +348,6 @@ export function parseProject(
 
   // Check known child elements
   const targetsList: Target[] = [];
-  let outputConfig: OutputConfig | undefined;
 
   for (const child of root.children) {
     if (child.name === 'targets') {
@@ -363,15 +363,19 @@ export function parseProject(
     } else if (child.name === 'output') {
       reportUnknownAttributes(child, 'output', NO_EXEMPTION, filename, diagnostics);
       reportUnknownChildren(child, 'output', filename, diagnostics);
-      outputConfig = {
-        dir: getAttributeValue(child, 'dir'),
-        prefix: getAttributeValue(child, 'prefix'),
-        loc: child.loc,
-      };
     } else {
       diagnostics.push(unknownElementDiagnostic(child, root.name, filename));
     }
   }
+
+  // <targets> may be written twice, since every target is read above; a second
+  // <output> would leave one of the two saying nothing.
+  const outputEl = takeSection(root, 'output', filename, diagnostics);
+  const outputConfig: OutputConfig | undefined = outputEl && {
+    dir: getAttributeValue(outputEl, 'dir'),
+    prefix: getAttributeValue(outputEl, 'prefix'),
+    loc: outputEl.loc,
+  };
 
   return {
     schema,
@@ -386,9 +390,10 @@ export function parseProject(
 /**
  * Parses a project XML file from raw text into a ParseResult<U8g2glProject>.
  *
- * Any error withholds the model, except those in MODEL_PRESERVING_CODES — a
- * removed pin or `<bus>`, and an unknown attribute — which never shaped the
- * model, so it is complete without them. Keeping it lets validation go on to
+ * Any error withholds the model, except a repeated section, which is merged
+ * into the first, and those in MODEL_PRESERVING_CODES — a removed pin or
+ * `<bus>`, and an unknown attribute — which never shaped the model, so it is
+ * complete without them. Keeping it lets validation go on to
  * the project's real schema and targets. The kept errors are still errors, so
  * `generate` still writes nothing. A withheld model leaves its consumer a
  * placeholder; `checkProject()` reports nothing about that placeholder.
@@ -405,11 +410,8 @@ export function parseProjectFile(
   }
 
   const project = parseProject(rawDoc.root, filename, diagnostics);
-  const hasError = diagnostics.some(
-    (d) => d.severity === 'error' && !MODEL_PRESERVING_CODES.has(d.code),
-  );
 
-  if (hasError || !project) {
+  if (withholdsModel(diagnostics, MODEL_PRESERVING_CODES) || !project) {
     return { diagnostics };
   }
 

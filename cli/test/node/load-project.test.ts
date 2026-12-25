@@ -65,6 +65,28 @@ describe('loadProject (PR-04 WO5b)', () => {
     expect(checkProject(loaded.model, 'warning').diagnostics).toEqual([]);
   });
 
+  it('reports an empty globals.xml as it does an empty screen file, and a missing one not at all', () => {
+    const dir = createProject();
+    const problems = (): string[] =>
+      loadProject(dir).model.loadDiagnostics.map((d) => `${d.file} ${d.severity} ${d.code} ${d.line}:${d.column} ${d.message}`);
+
+    rmSync(join(dir, 'globals.xml'), { force: true });
+    expect(problems()).toEqual([]);
+
+    for (const empty of ['', '\n']) {
+      writeFileSync(join(dir, 'screens/screen_empty.xml'), empty);
+      const [screen, ...others] = problems();
+      expect(others).toEqual([]);
+      expect(screen).toMatch(/^screens\/screen_empty\.xml error /);
+      rmSync(join(dir, 'screens/screen_empty.xml'));
+
+      writeFileSync(join(dir, 'globals.xml'), empty);
+      expect(problems()).toEqual([screen!.replace('screens/screen_empty.xml', 'globals.xml')]);
+      expect(loadProject(dir).fileContents.get('globals.xml')).toBe(empty);
+      rmSync(join(dir, 'globals.xml'));
+    }
+  });
+
   it('prints the source line of a diagnostic inside a bundled framework manifest (WO1 F9)', () => {
     const broken = FRAMEWORK_MANIFESTS.map((m) =>
       m.path === 'draw/u8g2gl_box.xml' ? { ...m, xml: m.xml.replace('</api>', '  <bogus_child />\n  </api>') } : m,

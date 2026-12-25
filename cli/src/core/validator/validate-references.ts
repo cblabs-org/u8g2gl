@@ -41,7 +41,7 @@
 import u8g2FontData from '../../data/u8g2-fonts.json' with { type: 'json' };
 import u8g2SourceData from '../../data/catalogue-source.json' with { type: 'json' };
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
-import { STYLE_PROPERTIES, type Globals } from '../schema/globals.js';
+import { STYLE_PROPERTIES, type Globals, type StyleDecl } from '../schema/globals.js';
 import type { Screen } from '../schema/screen.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { isElementNode, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
@@ -90,6 +90,12 @@ function referenceScope(globals: Globals, screen: Screen, manifests: ValidateInp
     availableStyleSet: new Set(availableStyles),
     manifests,
   };
+}
+
+// fontLoc
+// Where a `<style>` writes its font, for a report about that font.
+function fontLoc(style: StyleDecl): SourceLocation | undefined {
+  return style.written?.find((property) => property.attribute === 'font')?.loc ?? style.loc;
 }
 
 // checkValueReferences
@@ -543,7 +549,7 @@ export function validateReferences(input: ValidateInput): readonly Diagnostic[] 
         createRefDiagnostic(
           DIAGNOSTIC_CODES.UNKNOWN_FONT,
           `Unknown font '${style.font}' referenced in style '${style.name}'.`,
-          style.loc,
+          fontLoc(style),
           style.font,
           findClosest(style.font, declaredFonts),
         ),
@@ -558,7 +564,7 @@ export function validateReferences(input: ValidateInput): readonly Diagnostic[] 
           createRefDiagnostic(
             DIAGNOSTIC_CODES.UNKNOWN_FONT,
             `Unknown font '${style.font}' referenced in local style '${style.name}' in screen '${screen.name}'.`,
-            style.loc,
+            fontLoc(style),
             style.font,
             findClosest(style.font, declaredFonts),
           ),

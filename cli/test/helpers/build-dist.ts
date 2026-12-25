@@ -31,4 +31,6 @@ export default function setup(): void {
   const cliRoot = fileURLToPath(new URL('../..', import.meta.url));
   const tsc = join(cliRoot, 'node_modules', 'typescript', 'bin', 'tsc');
   execFileSync(process.execPath, [tsc, '-p', cliRoot], { cwd: cliRoot, stdio: 'inherit' });
+  // As `npm run build` does, or the CLI refuses to run as out of date.
+  execFileSync(process.execPath, [join(cliRoot, 'scripts', 'record-build.mjs')], { cwd: cliRoot, stdio: 'inherit' });
 }

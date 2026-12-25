@@ -85,6 +85,32 @@ several messages, so fix the first and run the command again.
 
 More: [project files](project-files.md).
 
+### DUPLICATE_SECTION
+
+`U8G2GL_DUPLICATE_SECTION`, an error.
+
+A section that a file holds once is written again. The message is at the second
+one and says which line the first is on. Things in both are still known, so
+nothing that uses them is reported as missing.
+
+**Common cause:** a block pasted in from another project or an example, such as
+a second `<subjects>` in `globals.xml`. The rule holds for each section of
+`globals.xml`, for `<display>` and `<output>` in `u8g2gl.xml`, for a screen's
+`<styles>`, `<view>` and `<focus_ring>`, and for a widget's `<api>`, `<view>`
+and `<focus_ring>`.
+
+**Fix:** move what the second one holds into the first, and delete the second.
+
+<!-- check: none (a fragment of globals.xml) -->
+```xml
+<subjects>
+    <int name="level" value="40" />
+    <bool name="online" value="true" />
+</subjects>
+```
+
+More: [project files](project-files.md).
+
 ### MISSING_FILE
 
 `U8G2GL_MISSING_FILE`, an error.

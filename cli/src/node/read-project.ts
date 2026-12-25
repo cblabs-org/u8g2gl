@@ -50,8 +50,8 @@ export interface ProjectFileEntry {
 export interface ProjectFiles {
   /** u8g2gl.xml content from the project root. */
   readonly projectXml: string;
-  /** globals.xml content from the project root. */
-  readonly globalsXml: string;
+  /** globals.xml content from the project root; undefined when there is none, `''` when it is empty. */
+  readonly globalsXml: string | undefined;
   /** Discovered screen definition files (screens/screen_*.xml). */
   readonly screenXmls: readonly ProjectFileEntry[];
   /**
@@ -146,7 +146,7 @@ export function readProjectFiles(dir: string): ProjectFiles {
 
   // --- Step 2: Read optional globals.xml ---
   const globalsPath = join(projectRoot, 'globals.xml');
-  let globalsXml = '';
+  let globalsXml: string | undefined;
   if (existsSync(globalsPath)) {
     globalsXml = readFileSync(globalsPath, 'utf-8');
   }
@@ -252,7 +252,7 @@ export function readProjectFiles(dir: string): ProjectFiles {
 export function getProjectFileMap(projectFiles: ProjectFiles): Map<string, string> {
   const map = new Map<string, string>();
   map.set('u8g2gl.xml', projectFiles.projectXml);
-  if (projectFiles.globalsXml) {
+  if (projectFiles.globalsXml !== undefined) {
     map.set('globals.xml', projectFiles.globalsXml);
   }
   for (const screen of projectFiles.screenXmls) {
