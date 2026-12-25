@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_label name="ticker" x="0" y="0" width="60" height="10" font="u8g2_font_6x10_tr"
+                      text="Scrolled there and back" long_mode="scroll" />
+    </view>
+</screen>

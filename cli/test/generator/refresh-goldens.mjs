@@ -13,7 +13,7 @@
  *          `generated/` directory, which the C++ test suite builds, the
  *          large-font guard fixture's, whose fonts unit it compiles, and the
  *          static-children, label-classes, collection-data, buffer-data and fill-guard fixtures', firmware
- *          and editor.
+ *          and editor, and the link guard's designs, firmware only.
  *          A golden is
  *          only worth having if refreshing it is deliberate, so this is a script
  *          to run and review rather than a flag on the test run — an `--update`
@@ -227,6 +227,16 @@ const FIXTURES = [
   },
 ];
 
+/**
+ * The link guard's designs (test/feature_link/): one with no optional feature
+ * and one per feature a design can link. ctest links each as firmware is
+ * linked and reads its symbols; feature-report.test.ts holds these bytes.
+ */
+const FEATURE_LINK = resolve(here, '../../../test/feature_link/projects');
+const featureLinkFixtures = readdirSync(FEATURE_LINK)
+  .sort()
+  .map((name) => ({ project: join(FEATURE_LINK, name), expected: join(FEATURE_LINK, name, 'generated') }));
+
 /** The scenario tests' fixtures: every `test/scenarios/<name>/` holding a `project/`. */
 const SCENARIOS = resolve(here, '../../../test/scenarios');
 const scenarioFixtures = (existsSync(SCENARIOS) ? readdirSync(SCENARIOS).sort() : [])
@@ -240,7 +250,7 @@ const scenarioFixtures = (existsSync(SCENARIOS) ? readdirSync(SCENARIOS).sort() 
 
 // --- Which fixtures: all of them, or one scenario's under --scenario <name> ---
 const scenarioArg = process.argv.indexOf('--scenario');
-let chosen = [...FIXTURES, ...scenarioFixtures];
+let chosen = [...FIXTURES, ...featureLinkFixtures, ...scenarioFixtures];
 if (scenarioArg >= 0) {
   const name = process.argv[scenarioArg + 1];
   chosen = scenarioFixtures.filter((fixture) => fixture.name === name);

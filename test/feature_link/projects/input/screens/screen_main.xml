@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_button name="first" x="0" y="0" width="60" height="12" font="u8g2_font_6x10_tr" text="First">
+            <screen_back_event trigger="press" />
+        </u8g2gl_button>
+        <u8g2gl_button name="second" x="0" y="16" width="60" height="12" font="u8g2_font_6x10_tr" text="Second">
+            <screen_back_event trigger="press" />
+        </u8g2gl_button>
+
+        <focus_ring>
+            <focus name="first" />
+            <focus name="second" />
+        </focus_ring>
+    </view>
+</screen>

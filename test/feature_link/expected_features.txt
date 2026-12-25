@@ -1,0 +1,64 @@
+# U8G2GL — declarative UI for U8G2 monochrome displays
+# Copyright (c) 2026 Matt McNeill (CB Labs)
+# SPDX-License-Identifier: MIT
+#
+# File: test/feature_link/expected_features.txt
+# Purpose: Which optional runtime features each program of the link guard holds.
+#          Stated once and read twice, so the report and the firmware cannot
+#          disagree: ctest links each program below and compares its symbols
+#          (check_features.cmake), and cli/test/generator/feature-report.test.ts
+#          compares the budget report with the same lines.
+# Description: `feature <id> <regex>` says which symbols are a feature's, by its
+#          `--json` id. Names are as the compiler mangles them, with each
+#          class's length in front, so 12u8g2gl_label is not matched by
+#          19u8g2gl_scroll_label.
+#          `<kind>/<name>:` lists the features a program holds, and no others:
+#            scenario/ a scenario test's design (test/scenarios/<name>)
+#            design/   a design made for this (projects/<name>)
+#            class/    a screen with one object of that framework class; the
+#                      report's CLASS_FEATURES table must say the same
+#            cpp/      hand-written C++ (cpp/<name>.cpp)
+#          A new optional feature needs a `feature` line, a program that uses
+#          only it, and a row in docs/reference/optional-features.md.
+
+feature scrolling_labels 19u8g2gl_scroll_label
+feature rounded_shapes u8g2gl_draw_rounded_box|u8g2_DrawRBox|u8g2_DrawRFrame
+feature input u8g2gl_focus_(enter|leave)|u8g2gl_dispatch|u8g2gl_screen_(load|back|stack)
+feature timers u8g2gl_timer
+feature printf_formats format_printf|10u8g2gl_log6printf|snprintf
+
+scenario/smoke:
+scenario/console:
+scenario/departures: scrolling_labels
+scenario/settings: scrolling_labels rounded_shapes input
+scenario/hybrid: scrolling_labels
+
+design/minimal:
+design/scrolling_labels: scrolling_labels
+design/rounded_shapes: rounded_shapes
+design/input: input
+design/printf_formats: printf_formats
+
+class/u8g2gl_obj:
+class/u8g2gl_label:
+class/u8g2gl_scroll_label: scrolling_labels
+class/u8g2gl_button:
+class/u8g2gl_clock:
+class/u8g2gl_glyph:
+class/u8g2gl_log:
+class/u8g2gl_progress_bar:
+class/u8g2gl_switch: rounded_shapes
+class/u8g2gl_xbm:
+
+cpp/square_boxes:
+cpp/plain_binding:
+cpp/scroll_label: scrolling_labels
+cpp/rounded_box: rounded_shapes
+cpp/set_radius: rounded_shapes
+cpp/style_radius: rounded_shapes
+cpp/dispatch: input
+cpp/screen_stack: input
+cpp/timer: timers
+cpp/wall_clock: timers
+cpp/format_binding: printf_formats
+cpp/log_printf: printf_formats

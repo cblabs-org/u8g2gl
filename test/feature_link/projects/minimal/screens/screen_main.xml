@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_box name="panel" x="0" y="0" width="128" height="12" />
+        <u8g2gl_box name="edge" x="0" y="14" width="60" height="12" filled="false" />
+        <u8g2gl_box name="lamp" x="64" y="14" width="8" height="8" />
+        <u8g2gl_box name="slot" x="76" y="14" width="8" height="8" filled="false" radius="0" />
+        <u8g2gl_label name="status" x="2" y="28" width="60" height="10" font="u8g2_font_6x10_tr"
+                      bind_text="status" long_mode="dots" />
+        <u8g2gl_label name="number" x="64" y="28" width="60" height="10" font="u8g2_font_6x10_tr"
+                      bind_text="level" />
+        <u8g2gl_progress_bar name="bar" x="0" y="40" width="60" height="8" bind_value="level" />
+        <u8g2gl_button name="ok" x="64" y="40" width="40" height="12" font="u8g2_font_6x10_tr" text="OK" />
+    </view>
+</screen>
