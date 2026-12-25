@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="about">
+    <view>
+        <u8g2gl_label name="title" x="2" y="0" width="150" height="11" style="title" text="About" />
+        <u8g2gl_clock name="clock" x="224" y="0" width="32" height="11" font="u8g2_font_6x10_tr" bind_time="clock_time" />
+        <u8g2gl_hline name="rule" x="0" y="12" width="256" />
+        <u8g2gl_label name="product" x="4" y="16" width="200" height="11" style="title" text="Greenhouse controller" align="center" />
+        <u8g2gl_label name="version" x="4" y="29" width="200" height="10" style="body" text="Version 2.3.0" align="center" />
+        <u8g2gl_label name="serial" x="4" y="40" width="200" height="8" style="caption" text="Unit 0042" />
+        <u8g2gl_label name="credit" x="2" y="53" width="200" height="10" style="body" text="Drawn with U8G2 and U8G2GL" long_mode="scroll" />
+        <u8g2gl_button name="back" x="214" y="51" width="42" height="13" style="button" text="Back" focus_style="selected">
+            <screen_back_event trigger="press" />
+        </u8g2gl_button>
+        <focus_ring wrap="true">
+            <focus name="back" />
+        </focus_ring>
+    </view>
+</screen>

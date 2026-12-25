@@ -59,7 +59,7 @@ const OUTPUT = join(FOOTPRINT_DIR, 'footprint.json');
 const PIO_HOME = process.env.PLATFORMIO_CORE_DIR ?? join(homedir(), '.platformio');
 
 // --- The measured builds: test/footprint/platformio.ini's envs ---
-const SCENARIOS = { smoke: 'baseline_ssd1306', departures: 'baseline_ssd1322', settings: 'baseline_ssd1306', hybrid: 'baseline_ssd1306' };
+const SCENARIOS = { smoke: 'baseline_ssd1306', departures: 'baseline_ssd1322', settings: 'baseline_ssd1306', hybrid: 'baseline_ssd1306', greenhouse: 'baseline_ssd1322' };
 const BASELINES = ['baseline_ssd1306', 'baseline_ssd1322'];
 
 // The output sections PlatformIO counts as Flash and RAM, per platform: the
@@ -91,6 +91,7 @@ export const FLASH_LINES = [
   'fonts (compiled bdf)',
   'image data',
   'generated code',
+  'styles',
   'RAM initial values (.data)',
   'unattributed: U8G2 library code',
   'unattributed: toolchain and framework',
@@ -312,11 +313,12 @@ export function classifyInput(input, symbol, elements) {
   if (/^u8g2gl_/.test(name)) return { category: 'runtime_core' };
   if (base === 'ui_images') return { category: 'image_data' };
   if (base === 'ui_fonts' && !name.startsWith('ui_font_')) return { category: 'fonts_compiled' };
+  // Constants in flash, but a line of their own: a design's styles are its cost.
+  if (name.startsWith('ui_style_') || name === 'ui_looks') return { category: 'styles' };
   if (isData(input)) {
     if (name === 'ui_binding_pool') return { category: 'binding_pool' };
     if (name.startsWith('ui_obj_')) return { category: 'element_objects' };
     if (name.startsWith('ui_subject_')) return { category: 'subject', subject: name };
-    if (name.startsWith('ui_style_')) return { category: 'styles' };
     if (name.startsWith('ui_rows_')) return { category: 'collection_storage' };
     if (name.startsWith('ui_screen_')) return { category: 'screens' };
     return { category: 'generated_data' };
@@ -374,6 +376,7 @@ export function flashLine(category, cls, inData) {
     case 'application': return 'unattributed: application (main.cpp)';
     case 'padding': return 'unattributed: alignment and padding';
     case 'toolchain': return 'unattributed: toolchain and framework';
+    case 'styles': return 'styles';
     default: return 'generated code';   // generated code, and generated constants
   }
 }

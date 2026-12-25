@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_label name="title" x="2" y="0" width="150" height="11" style="title" text="Greenhouse 2" />
+        <u8g2gl_clock name="clock" x="224" y="0" width="32" height="11" font="u8g2_font_6x10_tr" bind_time="clock_time" />
+        <u8g2gl_hline name="rule" x="0" y="12" width="256" />
+        <u8g2gl_label name="air_caption" x="0" y="14" width="64" height="7" style="caption" text="AIR" />
+        <u8g2gl_label name="air_value" x="0" y="22" width="64" height="18" style="reading" bind_text="air_temp" />
+        <u8g2gl_label name="air_unit" x="0" y="41" width="64" height="7" style="caption" text="deg C" />
+        <u8g2gl_label name="hum_caption" x="64" y="14" width="64" height="7" style="caption" text="HUMIDITY" />
+        <u8g2gl_label name="hum_value" x="64" y="22" width="64" height="18" style="reading" bind_text="humidity" />
+        <u8g2gl_label name="hum_unit" x="64" y="41" width="64" height="7" style="caption" text="% RH" />
+        <u8g2gl_label name="soil_caption" x="128" y="14" width="64" height="7" style="caption" text="SOIL" />
+        <u8g2gl_label name="soil_value" x="128" y="22" width="64" height="18" style="reading" bind_text="soil" />
+        <u8g2gl_label name="soil_unit" x="128" y="41" width="64" height="7" style="caption" text="% wet" />
+        <u8g2gl_label name="light_caption" x="192" y="14" width="64" height="7" style="caption" text="LIGHT" />
+        <u8g2gl_label name="light_value" x="192" y="22" width="64" height="18" style="reading" bind_text="light" />
+        <u8g2gl_label name="light_unit" x="192" y="41" width="64" height="7" style="caption" text="klux" />
+        <u8g2gl_label name="status_line" x="2" y="53" width="200" height="10" style="body" bind_text="status" long_mode="scroll_circular" />
+        <u8g2gl_button name="menu" x="214" y="51" width="42" height="13" style="button" text="Menu" focus_style="selected">
+            <screen_load_event trigger="press" screen="menu" />
+        </u8g2gl_button>
+        <focus_ring wrap="true">
+            <focus name="menu" />
+        </focus_ring>
+    </view>
+</screen>

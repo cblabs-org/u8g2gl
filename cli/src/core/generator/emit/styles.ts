@@ -131,13 +131,18 @@ export function emitStylesUnit(input: ProjectEmitInput): EmittedUnit {
     '// the firmware, with any font only it names.',
   );
   if (styles.length === 0) lines.push('// The project declares no styles.');
+  const byExpression = new Map<string, string>();
   for (const { name, identifier, declaration } of styles) {
+    const expression = styleExpression(declaredProperties(declaration, input.manifests), '    ');
+    // An element with one of two equal styles is given the first.
+    const twin = byExpression.get(expression);
+    if (twin === undefined) byExpression.set(expression, name);
     const unused = input.looks !== undefined && !input.looks.usedStyles.has(name);
-    lines.push(
-      '',
-      `// ${name}${unused ? ': no element looks exactly like it, so only C++ that applies it links it' : ''}`,
-      `constexpr u8g2gl_style ${identifier} = ${styleExpression(declaredProperties(declaration, input.manifests), '    ')};`,
-    );
+    const why =
+      twin !== undefined
+        ? `: the same as ${twin}, which elements use in its place`
+        : ': no element looks exactly like it, so only C++ that applies it links it';
+    lines.push('', `// ${name}${unused ? why : ''}`, `constexpr u8g2gl_style ${identifier} = ${expression};`);
   }
 
   // --- Step 2: The looks no declared style fits exactly, once each ---

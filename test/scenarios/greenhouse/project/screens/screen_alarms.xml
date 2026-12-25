@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="alarms">
+    <view>
+        <u8g2gl_label name="title" x="2" y="0" width="150" height="11" style="title" text="Alarms" />
+        <u8g2gl_clock name="clock" x="224" y="0" width="32" height="11" font="u8g2_font_6x10_tr" bind_time="clock_time" />
+        <u8g2gl_hline name="rule" x="0" y="12" width="256" />
+        <u8g2gl_label name="alarm_1" x="12" y="15" width="196" height="10" style="body" bind_text="alarm_1" border="true" radius="2" />
+        <u8g2gl_label name="alarm_2" x="12" y="27" width="196" height="10" style="body" bind_text="alarm_2" />
+        <u8g2gl_label name="alarm_3" x="12" y="39" width="196" height="10" style="body" bind_text="alarm_3" />
+        <u8g2gl_label name="now" x="166" y="0" width="54" height="11" style="title" text="ACTIVE" align="center" invert="true">
+            <bind_flag_if_eq subject="alarm_active" ref_value="false" flag="hidden" />
+        </u8g2gl_label>
+        <u8g2gl_button name="back" x="214" y="51" width="42" height="13" style="button" text="Back" focus_style="selected">
+            <screen_back_event trigger="press" />
+        </u8g2gl_button>
+        <focus_ring wrap="true">
+            <focus name="back" />
+        </focus_ring>
+    </view>
+</screen>

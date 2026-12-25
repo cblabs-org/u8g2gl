@@ -16,3 +16,6 @@
 
 const uint8_t u8g2_font_6x10_tr[] = {0x06};
 const uint8_t u8g2_font_5x7_mf[] = {0x05};
+const uint8_t u8g2_font_5x7_tr[] = {0x15};
+const uint8_t u8g2_font_helvB08_tr[] = {0x08};
+const uint8_t u8g2_font_10x20_tr[] = {0x10};

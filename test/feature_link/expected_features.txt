@@ -37,6 +37,7 @@ scenario/console:
 scenario/departures: scrolling_labels
 scenario/settings: scrolling_labels rounded_shapes input
 scenario/hybrid: scrolling_labels
+scenario/greenhouse: scrolling_labels rounded_shapes input
 
 design/minimal:
 design/scrolling_labels: scrolling_labels
