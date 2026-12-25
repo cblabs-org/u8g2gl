@@ -910,7 +910,7 @@ jobs:
           base="${{ github.event.pull_request.base.sha || github.event.before }}"
           if [ -z "$base" ] || [ "${base//0/}" = "" ] || ! git cat-file -e "$base^{commit}" 2>/dev/null; then
             echo "run=true" >> "$GITHUB_OUTPUT"
-          elif git diff --name-only "$base" HEAD | grep -qE '^(infra/|services/|scripts/hosting/|docs/hosting_design\.md$|\.github/workflows/(ci|hosting-dev|hosting-release)\.yml$)'; then
+          elif git diff --name-only "$base" HEAD | grep -qE '^(infra/|services/|scripts/hosting/|docs/hosting_design\.md$|\.github/workflows/(ci|hosting-dev|hosting-release|infra-drift)\.yml$)'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"

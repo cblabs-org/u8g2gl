@@ -22,10 +22,18 @@
   "export": {
     "exclude": [
       "cli",
+      "designer",
       "docs",
-      "test",
       "extern",
-      ".agents"
+      "infra",
+      "landing",
+      "scripts",
+      "services",
+      "test",
+      "tools",
+      "wasm",
+      ".agents",
+      ".github"
     ]
   }
 }

@@ -26,10 +26,10 @@ import { loadPlaywright, productionHeaders, readSiteFile, startServer } from './
 
 const { [process.env.BROWSER ?? 'chromium']: engine } = loadPlaywright();
 
-const ID = 'G-XXXXXXXXXX';
+const ID = 'G-TEST123456';
 const FAKE_GTAG = `
   document.cookie = '_ga=stand-in; path=/';
-  document.cookie = '_ga_XXXXXXXXXX=stand-in; path=/';
+  document.cookie = '_ga_TEST123456=stand-in; path=/';
   fetch('https://region1.google-analytics.com/g/collect', { method: 'POST', mode: 'no-cors', body: 'x' });
   window.standInLoaded = true;
 `;
@@ -50,7 +50,7 @@ after(async () => {
 // open
 // A fresh browser context on the landing page, with every outside request and
 // every policy violation recorded.
-async function open(url = `${server.origin}/`, viewport = { width: 1280, height: 720 }) {
+async function open(url = `${server.origin}/`, viewport = { width: 1280, height: 720 }, { useShippedSettings = false } = {}) {
   const context = await browser.newContext({ viewport });
   const outside = [];
   const violations = [];
@@ -61,7 +61,13 @@ async function open(url = `${server.origin}/`, viewport = { width: 1280, height:
   await context.route('**/*', (route) => {
     const request = route.request();
     const target = new URL(request.url());
-    if (target.origin === server.origin) return route.continue();
+    if (target.origin === server.origin) {
+      if (!useShippedSettings && target.pathname === '/settings.js') {
+        const body = readSiteFile('/settings.js').body.toString('utf8').replaceAll('G-XXXXXXXXXX', ID);
+        return route.fulfill({ contentType: 'text/javascript', body, headers: productionHeaders() });
+      }
+      return route.continue();
+    }
     outside.push(`${target.origin}${target.pathname}`);
     if (target.hostname === 'www.googletagmanager.com') {
       return route.fulfill({ contentType: 'text/javascript', body: FAKE_GTAG });
@@ -86,6 +92,16 @@ async function stored({ context, page }) {
 
 const NOTHING = { cookies: [], local: {}, session: 0 };
 const banner = (page) => page.getByRole('region', { name: 'Analytics cookies' });
+
+test('with the shipped placeholder measurement ID: no banner, no footer toggle, no outside request', async () => {
+  const visit = await open(undefined, undefined, { useShippedSettings: true });
+  assert.ok(await banner(visit.page).isHidden());
+  assert.ok(await visit.page.locator('#consent-change').isHidden());
+  assert.deepEqual(visit.outside, []);
+  assert.deepEqual(await stored(visit), NOTHING);
+  assert.deepEqual(visit.violations, []);
+  await visit.context.close();
+});
 
 test('before a choice: a banner, no outside request, nothing stored', async () => {
   const visit = await open();
@@ -160,7 +176,7 @@ test('withdrawing from the footer stops Analytics and deletes its cookies', asyn
   await visit.page.getByRole('button', { name: 'Accept' }).click();
   await visit.page.waitForFunction(() => window.standInLoaded === true);
   await visit.page.waitForLoadState('networkidle');
-  assert.deepEqual((await stored(visit)).cookies, ['_ga', '_ga_XXXXXXXXXX']);
+  assert.deepEqual((await stored(visit)).cookies, ['_ga', '_ga_TEST123456']);
 
   await visit.page.getByRole('button', { name: 'Change your analytics choice' }).click();
   assert.match(await banner(visit.page).innerText(), /Your choice now: accepted\./);
@@ -221,6 +237,9 @@ test('on the dev domain the links point at the dev designer', async () => {
   await page.goto('https://dev.u8g2gl.com/');
   const hosts = await page.getByRole('link', { name: 'Try it now' }).evaluateAll((all) => all.map((a) => new URL(a.href).hostname));
   assert.deepEqual(hosts, ['design.dev.u8g2gl.com', 'design.dev.u8g2gl.com']);
+  await page.goto('https://u8g2gl-dev-landing.web.app/');
+  const webAppHosts = await page.getByRole('link', { name: 'Try it now' }).evaluateAll((all) => all.map((a) => new URL(a.href).hostname));
+  assert.deepEqual(webAppHosts, ['design.dev.u8g2gl.com', 'design.dev.u8g2gl.com']);
   await context.close();
 });
 

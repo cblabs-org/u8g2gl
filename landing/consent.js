@@ -25,6 +25,14 @@
   var reopen = document.getElementById('consent-change');
   var loaded = false;
 
+  // Placeholder IDs (such as G-XXXXXXXXXX) disable analytics completely: no
+  // script is injected and the banner stays hidden until a real ID is set.
+  function isConfiguredId(value) {
+    return typeof value === 'string' && /^G-[A-Z0-9]+$/i.test(value) && !/^G-X+$/i.test(value);
+  }
+
+  if (!isConfiguredId(id)) return;
+
   // Storage can be blocked. Then nothing is remembered and the banner asks
   // again next time, which is the safe way to fail.
   function read() {
