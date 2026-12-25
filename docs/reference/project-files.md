@@ -188,7 +188,7 @@ The values your firmware sets at run time, which bound elements redraw from
 | `<int>` | A 32-bit signed integer | An integer |
 | `<string>` | Text, in a buffer the framework owns | Text that fits `max_len` |
 | `<bool>` | `true` or `false` | `true` or `false` |
-| `<time>` | Unix seconds, for a clock. `U8G2GL_TIME_UNKNOWN` draws as `--:--` | Seconds |
+| `<time>` | Unix seconds in local time, for a clock, which [applies no time zone](attributes.md#bindings). `U8G2GL_TIME_UNKNOWN` draws as `--:--` | Seconds |
 | `<enum>` | One of a list of names, held as its index | One of `values`; the first when absent |
 
 | Attribute | On | Required | Description |

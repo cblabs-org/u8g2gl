@@ -33,9 +33,9 @@ U8G2GL_REQUIRE_SCHEMA_VERSION(0, 7);
 // report a syntax error instead of a refusal, so say what is needed here.
 // The call sits in the #else, so a runtime without the macro reports only this #error.
 #ifndef U8G2GL_REQUIRE_RUNTIME_AT_LEAST
-#error "This code requires u8g2gl runtime 0.29.8 or newer, but the runtime in use predates this runtime version check. Update the u8g2gl runtime library, or regenerate with a u8g2gl CLI matching the runtime."
+#error "This code requires u8g2gl runtime 0.29.9 or newer, but the runtime in use predates this runtime version check. Update the u8g2gl runtime library, or regenerate with a u8g2gl CLI matching the runtime."
 #else
-U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 29, 8);
+U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 29, 9);
 #endif
 
 // --- Static capacities, counted from this document ---
@@ -55,5 +55,11 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 29, 8);
 
 // Distinct styles: title, selected.
 #define U8G2GL_MAX_STYLES 2
+
+// --- Input ---
+// 1 when ui.hpp declares ui_dispatch(), 0 when this UI has no focus ring and no
+// events. Firmware shared between UIs puts its call inside
+// #if U8G2GL_UI_HAS_INPUT.
+#define U8G2GL_UI_HAS_INPUT 1
 
 #endif // U8G2GL_GENERATED_CONFIG_H

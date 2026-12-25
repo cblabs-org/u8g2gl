@@ -98,6 +98,13 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-25	runtime v0.29.xx	U8G2GL
+  * 0.29.9: With U8G2GL_DEBUG defined, a binding made when the pool is full,
+    or when the object is at its per-object cap, stops with a message
+    naming the setting to raise. Until now both only returned false, as
+    they still do without it. Firmware built without U8G2GL_DEBUG is
+    unchanged. The clock and wall clock headers say that no time zone is
+    applied, so firmware passes local time.
+    Built and tested against U8G2 2.36.18.
   * 0.29.8: In the Arduino IDE a sketch that includes only <u8g2gl.h>
     builds: the runtime now includes <U8g2lib.h> plainly when it is not
     found, which is what makes the IDE look for the U8g2 library. If U8g2
@@ -310,6 +317,11 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.20: u8g2gl_generated_config.h defines U8G2GL_UI_HAS_INPUT, 1 when
+    the UI has ui_dispatch() and 0 when it does not, so firmware shared
+    between UIs can test for it. The clock's help text says to pass local
+    time. Generated code changes in that header alone: the new setting,
+    and the runtime floor, now 0.29.9.
   * 0.47.18: Learn more in the designer (U-4). Each row of the Problems
     panel links to its code's entry in the manual, beside the row, by mouse
     or keyboard, in a new tab. A long message wraps instead of making the

@@ -2,7 +2,7 @@
 <widget name="u8g2gl_clock" extends="u8g2gl_obj">
   <api label="Clock" category="Text" description="A time of day shown as text in a chosen format, with an optional blinking colon." icon="clock">
     <prop name="time" type="int" setter="set_time" default="0"
-          help="The time shown until bind_time drives it, in epoch seconds." />
+          help="The time shown until bind_time drives it, in Unix seconds of local time: no time zone is applied." />
     <prop name="format" type="enum" setter="set_format"
           values="hh_mm,hh_mm_ss" default="hh_mm"
           emit="U8G2GL_CLOCK_{VALUE^^}"
@@ -13,7 +13,7 @@
           help="Secondary U8G2 font for seconds digits." />
     <prop name="blink" type="bool" setter="set_blink" default="true"
           help="true blinks the colon once a second." />
-    <bind name="bind_time" type="time" setter="bind_time" help="Sets the time shown, from a time subject, usually one a wall clock keeps current." />
+    <bind name="bind_time" type="time" setter="bind_time" help="Sets the time shown, from a time subject, usually one a wall clock keeps current. No time zone is applied, so set the subject to local time." />
     <event name="minute_changed" help="The minute it shows changed, including when its time first became known." />
     <event name="time_unknown" help="Its known time became unknown (--:--); not repeated while it stays so." />
   </api>

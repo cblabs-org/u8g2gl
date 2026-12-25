@@ -684,7 +684,10 @@ lib_deps =
 - **`platform`** is pinned to one version. A bare `espressif32` means whichever
   version is on your machine, and different versions need different packages.
 - **`lib_deps`** fetches U8G2GL from its repository, and U8g2 with it. The
-  runtime has no release yet, so this follows `main`.
+  runtime has no release yet, so this follows `main`. To stay on one version,
+  add `#` and a release tag to the address once there is a release, or until
+  then a commit: `u8g2gl.git#<commit>`. Write all 40 characters of the commit,
+  because GitHub refuses a short one.
 - **No build flags.** PlatformIO compiles everything under `src/`, and the
   generated code carries its own capacities.
 

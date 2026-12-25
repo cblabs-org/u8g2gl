@@ -26,10 +26,10 @@
  *              (leave_no_pool()).
  *
  *              Built twice, so every run of ctest checks both behaviours: in
- *              test_binding_pool_release a bind with no pool returns false, a
- *              plain check; in test_binding_pool_debug, whose runtime is
- *              compiled with U8G2GL_DEBUG, it stops with a message, a death
- *              test.
+ *              test_binding_pool_release a bind with no pool, a full one or a
+ *              cap reached returns false, a plain check; in
+ *              test_binding_pool_debug, whose runtime is compiled with
+ *              U8G2GL_DEBUG, each stops with its own message, a death test.
  */
 #include <gtest/gtest.h>
 
@@ -48,15 +48,24 @@ namespace {
 // per-object cap, never the subject's observer capacity, is what refuses.
 using roomy_int = u8g2gl_subject_int_n<64>;
 
-// bind_up_to
-// Binds `obj` to `subject` until the runtime refuses or `limit` is reached;
-// returns how many bindings it was granted.
-int bind_up_to(u8g2gl_obj& obj, roomy_int& subject, int limit) {
-    int granted = 0;
-    while (granted < limit && obj.bind_flag_if_eq(&subject, 0, U8G2GL_FLAG_HIDDEN)) {
-        ++granted;
+// What U8G2GL_DEBUG prints at each limit, with the setting that raises it.
+constexpr const char* kCapReached = "per-object binding cap reached; raise U8G2GL_MAX_BINDINGS_PER_OBJ";
+constexpr const char* kPoolFull = "binding pool full; set a pool with more slots, U8G2GL_SET_BINDING_POOL";
+
+// expect_grants
+// Binds `obj` to `subject` exactly `granted` times, then once more, which must
+// be refused, or stopped with a message under U8G2GL_DEBUG.
+//   limit — the message for the limit that refuses: kCapReached or kPoolFull
+void expect_grants(u8g2gl_obj& obj, roomy_int& subject, int granted, const char* limit) {
+    for (int i = 0; i < granted; ++i) {
+        ASSERT_TRUE(obj.bind_flag_if_eq(&subject, 0, U8G2GL_FLAG_HIDDEN)) << "binding " << i;
     }
-    return granted;
+#ifndef U8G2GL_DEBUG
+    (void)limit;
+    EXPECT_FALSE(obj.bind_flag_if_eq(&subject, 0, U8G2GL_FLAG_HIDDEN));
+#else
+    EXPECT_DEATH(obj.bind_flag_if_eq(&subject, 0, U8G2GL_FLAG_HIDDEN), limit);
+#endif
 }
 
 // leave_no_pool
@@ -152,8 +161,8 @@ TEST(BindingPool, TheMacroSetsAPoolOfItsSlotsWithTheDefaultCap) {
         roomy_int subject;
         u8g2gl_obj a;
         u8g2gl_obj b;
-        EXPECT_EQ(bind_up_to(a, subject, 100), U8G2GL_MAX_BINDINGS_PER_OBJ);
-        EXPECT_EQ(bind_up_to(b, subject, 100), 10 - U8G2GL_MAX_BINDINGS_PER_OBJ);
+        expect_grants(a, subject, U8G2GL_MAX_BINDINGS_PER_OBJ, kCapReached);
+        expect_grants(b, subject, 10 - U8G2GL_MAX_BINDINGS_PER_OBJ, kPoolFull);
     }
     // A second use is a second pool, and the first one set is kept.
     EXPECT_FALSE(U8G2GL_SET_BINDING_POOL(20));
@@ -177,10 +186,10 @@ TEST(BindingPool, ASetPoolGrantsExactlyItsCountAndNoMore) {
         roomy_int subject;
         u8g2gl_obj a;
         u8g2gl_obj b;
-        EXPECT_EQ(bind_up_to(a, subject, 100), 3);  // the per-object cap
-        EXPECT_EQ(bind_up_to(b, subject, 100), 2);  // the pool's last two slots
+        expect_grants(a, subject, 3, kCapReached);
+        expect_grants(b, subject, 2, kPoolFull);  // the pool's last two slots
         u8g2gl_obj c;
-        EXPECT_EQ(bind_up_to(c, subject, 100), 0);  // the pool is full
+        expect_grants(c, subject, 0, kPoolFull);
     }
     leave_no_pool();
 }
@@ -192,7 +201,7 @@ TEST(BindingPool, TheCapIsThePoolsNotTheDefault) {
     {
         roomy_int subject;
         u8g2gl_obj obj;
-        EXPECT_EQ(bind_up_to(obj, subject, 100), 2);
+        expect_grants(obj, subject, 2, kCapReached);
     }
     leave_no_pool();
 
@@ -202,7 +211,7 @@ TEST(BindingPool, TheCapIsThePoolsNotTheDefault) {
     {
         roomy_int subject;
         u8g2gl_obj obj;
-        EXPECT_EQ(bind_up_to(obj, subject, 100), 30);
+        expect_grants(obj, subject, 30, kCapReached);
     }
     leave_no_pool();
 }
@@ -214,7 +223,7 @@ TEST(BindingPool, ACapOfZeroRefusesEveryBinding) {
     {
         roomy_int subject;
         u8g2gl_obj obj;
-        EXPECT_EQ(bind_up_to(obj, subject, 100), 0);
+        expect_grants(obj, subject, 0, kCapReached);
     }
     leave_no_pool();
 }
@@ -237,7 +246,7 @@ TEST(BindingPool, BindingsInASetPoolNotifyAndReleaseTheirSlots) {
         // The object above was destroyed, so its one slot is free again.
         roomy_int subject;
         u8g2gl_obj next;
-        EXPECT_EQ(bind_up_to(next, subject, 100), 1);
+        expect_grants(next, subject, 1, kCapReached);
     }
     leave_no_pool();
 }
@@ -252,7 +261,7 @@ TEST(BindingPool, TakingAPoolResetsEverySlot) {
     {
         roomy_int subject;
         u8g2gl_obj obj;
-        EXPECT_EQ(bind_up_to(obj, subject, 100), 4);
+        expect_grants(obj, subject, 4, kCapReached);
     }
     leave_no_pool();
 }
@@ -269,7 +278,7 @@ TEST(BindingPool, SettingAnotherPoolWhileABindingIsLiveIsRefused) {
         ASSERT_TRUE(early.bind_flag_if_eq(&subject, 0, U8G2GL_FLAG_HIDDEN));
         EXPECT_FALSE(u8g2gl_set_binding_pool(second, 8, 8));
         // The refusal changed nothing: the binding still works where it is.
-        EXPECT_EQ(bind_up_to(early, subject, 100), 7);
+        expect_grants(early, subject, 7, kCapReached);
     }
     leave_no_pool();
 }
@@ -289,7 +298,7 @@ TEST(BindingPool, TheFirstPoolSetIsKept) {
     {
         roomy_int subject;
         u8g2gl_obj obj;
-        EXPECT_EQ(bind_up_to(obj, subject, 100), 6);  // still `first`, count and cap
+        expect_grants(obj, subject, 6, kCapReached);  // still `first`, count and cap
     }
     leave_no_pool();
 

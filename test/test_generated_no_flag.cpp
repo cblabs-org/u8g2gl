@@ -77,7 +77,11 @@ TEST(GeneratedNoFlag, UiInitBindsInThePoolItDeclares) {
     ensure_ui_initialised();
     u8g2gl_subject_int_n<1> spare(0);
     u8g2gl_obj probe;
+#ifndef U8G2GL_DEBUG
     EXPECT_FALSE(probe.bind_x(&spare, 0));
+#else
+    EXPECT_DEATH(probe.bind_x(&spare, 0), "binding pool full");
+#endif
 }
 
 TEST(GeneratedNoFlag, BoundLabelsDrawTheirSubjectsText) {

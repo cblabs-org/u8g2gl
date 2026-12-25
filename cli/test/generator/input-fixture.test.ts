@@ -9,7 +9,8 @@
  *          descriptor, the callbacks and `ui_dispatch()` in `ui.hpp`, the
  *          merged base style a ring member with several named styles needs,
  *          the scene's ring and events, and the §18 lines for the new tables.
- *          The committed fixture, which the C++ suite and the Wasm parity test
+ *          Also `U8G2GL_UI_HAS_INPUT`, which must say whether `ui_dispatch()`
+ *          exists. The committed fixture, which the C++ suite and the Wasm parity test
  *          build, must regenerate byte for byte; and a project without input
  *          must emit none of it.
  * Description: The fixture is read through `loadProject()`, the CLI's own
@@ -157,6 +158,7 @@ describe('the input fixture (§12)', () => {
       expect(header.split(`void ${callback}(u8g2gl_obj& target, u8g2gl_trigger_t trigger);`)).toHaveLength(2);
     }
     expect(file(firmware.files, 'ui.cpp')).toContain('bool ui_dispatch(u8g2gl_event_t event) {\n    return u8g2gl_dispatch(event);\n}');
+    expect(file(firmware.files, 'u8g2gl_generated_config.h')).toContain('#define U8G2GL_UI_HAS_INPUT 1\n');
   });
 
   it('carries the ring and events in the scene, version 8', async () => {
@@ -197,6 +199,7 @@ describe('the input fixture (§12)', () => {
     const { firmware, editor } = await regenerate(STATIC_CHILDREN);
     expect(file(firmware.files, 'ui.hpp')).not.toContain('ui_dispatch');
     expect(file(firmware.files, 'ui.cpp')).not.toContain('ui_dispatch');
+    expect(file(firmware.files, 'u8g2gl_generated_config.h')).toContain('#define U8G2GL_UI_HAS_INPUT 0\n');
     const budget = await budgetOf(STATIC_CHILDREN);
     expect(budget.flash.some((line) => line.item.includes('entries'))).toBe(false);
     expect(budget.ram.some((line) => line.item === 'screen stack entries')).toBe(false);

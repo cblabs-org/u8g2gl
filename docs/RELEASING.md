@@ -120,6 +120,9 @@ git submodule update --init --checkout extern/u8g2
        https://github.com/cblabs-org/u8g2gl.git#runtime-vX.Y.Z-beta.N
    ```
 
+   Pin a release tag, not a branch. A commit can be pinned the same way, but
+   only by its full 40 characters: GitHub refuses a short one.
+
    PlatformIO fetches the library without its tags. That is why the core is
    in `library.json`: the consumer's build sees `X.Y.Z`, and the channel is
    only in the ref they pinned.

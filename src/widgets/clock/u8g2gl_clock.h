@@ -132,12 +132,15 @@ public:
      * Decomposes seconds into hours, minutes, and seconds via integer arithmetic.
      * Does not require framework time services or external clock objects.
      *
+     * The clock shows the seconds it is given and applies no time zone or
+     * daylight saving, so pass local time, not UTC.
+     *
      * A change of value shows the colon and restarts the blink cycle from the
      * next tick(), so seconds and colon move together. Setting the value it
      * already holds changes nothing.
      *
-     * @param epoch_seconds Seconds since UNIX epoch (or seconds since midnight),
-     *                      or U8G2GL_TIME_UNKNOWN to render `--:--`.
+     * @param epoch_seconds Unix seconds in local time (or seconds since local
+     *                      midnight), or U8G2GL_TIME_UNKNOWN to render `--:--`.
      */
     void set_time(uint32_t epoch_seconds);
 
@@ -147,11 +150,12 @@ public:
      * The clock's primary binding (§6.3) and the call §13.12's generated code
      * emits for `bind_time=`. The subject's current value is applied at once,
      * and every later change goes through set_time(), so the frame is marked
-     * dirty only when the time actually changes.
+     * dirty only when the time actually changes. As with set_time(), no time
+     * zone is applied: set the subject to local time.
      *
      * Consumes one binding-pool slot and one observer slot on @p subject.
      *
-     * @param subject Time subject (Unix epoch seconds). Must outlive this object.
+     * @param subject Time subject (Unix seconds in local time). Must outlive this object.
      * @return false if @p subject is null, no binding pool is set
      *         (U8G2GL_SET_BINDING_POOL()), or the pool or the subject's observer
      *         capacity is exhausted; no binding is registered.

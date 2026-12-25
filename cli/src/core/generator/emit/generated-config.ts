@@ -16,7 +16,10 @@
  *          symbol or, worse, not at all: the schema this generator wrote for,
  *          which must match, and the runtime, which must be at least the one
  *          this CLI was built beside.
- * Description: Emits the four [D-21] capacities,
+ *          Last, it says whether the UI has `ui_dispatch()`, which only a
+ *          project with input gets, so firmware shared between UIs can test
+ *          for it.
+ * Description: Emits the four [D-21] capacities, `U8G2GL_UI_HAS_INPUT`,
  *              `U8G2GL_REQUIRE_SCHEMA_VERSION`, and
  *              `U8G2GL_REQUIRE_RUNTIME_AT_LEAST` behind an `#ifndef` that names
  *              the floor for a runtime too old to define it. The floor is the
@@ -41,12 +44,15 @@
  * Exports:
  * - GENERATED_CONFIG_HEADER: The header's file name
  * - GENERATED_CONFIG_MACRO: The macro a project names the header in (§16)
+ * - UI_HAS_INPUT_MACRO: The macro that says whether `ui_dispatch()` exists
  * - emittedBindingPoolSlots(): The `U8G2GL_MAX_TOTAL_BINDINGS` the header defines
  * - emitGeneratedConfigHeader(): Emit `u8g2gl_generated_config.h`
  */
 
 import { RUNTIME_VERSION } from '../../../data/runtime-version.js';
 import { CURRENT_SCHEMA } from '../../schema/schema-version.js';
+import { UI_DISPATCH_FUNCTION } from '../../schema/input-model.js';
+import { projectInputOf } from './screen-model.js';
 import { section, type EmittedUnit, type ProjectEmitInput } from './unit.js';
 
 /** §13.7's generated capacity header ([D-21]). */
@@ -57,6 +63,9 @@ export const GENERATED_CONFIG_HEADER = 'u8g2gl_generated_config.h';
  * `u8g2gl_config.h` includes ahead of its defaults (§16).
  */
 export const GENERATED_CONFIG_MACRO = 'U8G2GL_GENERATED_CONFIG';
+
+/** The macro the header always defines: 1 when `ui_dispatch()` is emitted, 0 when not (§12.1). */
+export const UI_HAS_INPUT_MACRO = 'U8G2GL_UI_HAS_INPUT';
 
 /**
  * @brief The binding pool size the header defines, which is not always the count.
@@ -228,6 +237,18 @@ export function emitGeneratedConfigHeader(input: ProjectEmitInput): EmittedUnit 
     }
     lines.push(`#define ${macro} ${value}`);
   }
+
+  // --- Step 3: Whether this UI takes input ---
+  // The condition ui.hpp and ui.cpp emit ui_dispatch() on. A macro alone, so
+  // it cannot link the runtime's input code into firmware that has none.
+  lines.push(
+    '',
+    section('Input'),
+    `// 1 when ui.hpp declares ${UI_DISPATCH_FUNCTION}(), 0 when this UI has no focus ring and no`,
+    '// events. Firmware shared between UIs puts its call inside',
+    `// #if ${UI_HAS_INPUT_MACRO}.`,
+    `#define ${UI_HAS_INPUT_MACRO} ${projectInputOf(input.realised).hasInput ? 1 : 0}`,
+  );
 
   lines.push('', `#endif // ${guard}`, '');
   return { content: lines.join('\n'), diagnostics: [] };

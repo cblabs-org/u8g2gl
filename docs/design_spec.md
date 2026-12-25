@@ -944,6 +944,11 @@ A time of `U8G2GL_TIME_UNKNOWN` renders as `--:--` (`--:--:--` in `hh_mm_ss`,
 the seconds' dashes in the secondary font), in the same digit columns as a real
 time so the layout does not jump when the time arrives, with a steady colon.
 
+**The clock applies no time zone.** It shows the seconds it is given, through
+`time`, `set_time()` or `bind_time`, so the firmware passes local time, daylight
+saving included. The runtime converts nothing: time zones need rules and a
+platform's C library, which §11.1 leaves to the host.
+
 **The log is U8G2's log engine, drawn on demand** (*runtime 0.29.1*).
 `<u8g2gl_log>` wraps U8G2's C `u8log_t`, not the `U8G2LOG` class, and never sets
 its redraw callback: a write marks the element dirty, and the next render calls
@@ -1701,7 +1706,7 @@ Together with `#screen_width` / `#screen_height`, the above means **one screen f
 | `int` | `<int name="temperature" value="0" />` | `ui_set_temperature(22)` | 32-bit signed |
 | `string` | `<string name="station" max_len="48" />` | `ui_set_station("Euston")` | Framework-owned buffer, see §8.2 |
 | `bool` | `<bool name="wifi" value="true" />` | `ui_set_wifi(false)` | |
-| `time` | `<time name="system_time" />` | `ui_set_system_time(epoch_secs)` | Unix seconds; consumed by `<u8g2gl_clock>`. The value `U8G2GL_TIME_UNKNOWN` means the time is not known, and a clock draws it as `--:--`; a `u8g2gl_wall_clock` (§11.1) keeps the subject current from the host's time function, and sets it to `U8G2GL_TIME_UNKNOWN` while that function reports no time |
+| `time` | `<time name="system_time" />` | `ui_set_system_time(epoch_secs)` | Unix seconds in local time, since the clock applies no time zone; consumed by `<u8g2gl_clock>`. The value `U8G2GL_TIME_UNKNOWN` means the time is not known, and a clock draws it as `--:--`; a `u8g2gl_wall_clock` (§11.1) keeps the subject current from the host's time function, and sets it to `U8G2GL_TIME_UNKNOWN` while that function reports no time |
 
 The `time` type is new in 0.2. v0.1 used `bind_time="system_time"` in examples without ever declaring the type it referred to.
 
@@ -2416,6 +2421,8 @@ ui_dispatch(U8G2GL_EVENT_BUTTON_LONG_PRESS);
 
 **The application times long presses**; the framework never times input. `ui_dispatch()` is generated in `ui.cpp` for a project with a ring or an event, and calls the runtime's `u8g2gl_dispatch()`. Dispatch is synchronous, allocates nothing, and returns whether the event did something (focus moved, or a press reached a focused element). It is not re-entrant: a callback must not dispatch.
 
+**`U8G2GL_UI_HAS_INPUT`** (*CLI 0.47.20*) says whether the project has `ui_dispatch()`. `u8g2gl_generated_config.h` always defines it, 1 or 0, from the condition that emits the function, so firmware shared between UIs guards its call with `#if U8G2GL_UI_HAS_INPUT`. It is a macro alone and links nothing. Emitting an empty `ui_dispatch()` instead would hide a UI that was meant to take input and does not.
+
 ### 12.2 Focus Ring
 
 A screen declares an explicit, ordered focus ring.
@@ -2930,7 +2937,7 @@ concrete elements.
 
 ### 13.7 Emitted files and functions
 
-**`u8g2gl_generated_config.h` is emitted alongside the screens** ([D-21]). It carries the static capacities computed from this document — objects per screen, bindings per object, total bindings, styles — and is included ahead of `u8g2gl_config.h`, whose `#ifndef` defaults then apply only to anything the generator did not set. `U8G2GL_MAX_TOTAL_BINDINGS` is the true sum across objects, not `objects × bindings`, which over-allocates whenever the worst-case object is not the typical one.
+**`u8g2gl_generated_config.h` is emitted alongside the screens** ([D-21]). It carries the static capacities computed from this document — objects per screen, bindings per object, total bindings, styles — and is included ahead of `u8g2gl_config.h`, whose `#ifndef` defaults then apply only to anything the generator did not set. `U8G2GL_MAX_TOTAL_BINDINGS` is the true sum across objects, not `objects × bindings`, which over-allocates whenever the worst-case object is not the typical one. It also defines `U8G2GL_UI_HAS_INPUT` (§12.1).
 
 
 Per screen, one `.cpp`. Plus one `ui.hpp` umbrella; one unit each for subjects, fonts, images and styles (`ui_styles.cpp`); and `ui.cpp`, which holds `ui_init()`, the frame-dirty observers and the binding pool. There is one observer per subject rather than per screen (§13.5), so they can't live in a screen's unit. The pool is `static u8g2gl_binding_slot ui_binding_pool[U8G2GL_MAX_TOTAL_BINDINGS]`, and `ui_init()`'s first step hands it to the runtime with `u8g2gl_set_binding_pool()`, before anything binds (§16). A document with no bindings declares no pool and makes no call.
@@ -3350,7 +3357,7 @@ The runtime library ships as a **PlatformIO library** (`library.json`, pinned by
 
 - `u8g2gl_binding_slot` is public, opaque storage, its size and alignment `static_assert`ed against the runtime's private descriptor (20 bytes on 32-bit targets, which the runtime `static_assert`s wherever it is compiled for one).
 - **Call it before any binding.** A binding is registered with its subject by the slot's address, so a pool is never swapped under a live one: the call is refused, changing nothing, when a pool has already been set (the first pool set is kept, so an application that sets a larger pool before `ui_init()` keeps it, and calling again with the same pool succeeds, so re-running `ui_init()` is harmless), or for a count of 0. `nullptr` returns to having no pool while nothing is bound.
-- **There is no pool until one is set** (*runtime 0.29.2*). The runtime reserves none of its own: a fallback for hand-written code would cost every firmware its RAM, generated ones included, which never use it. Until a pool is set every `bind_*()` returns `false` and changes nothing, during static initialisation too. **By default that `false` is the only sign, so check it.** A library built with `U8G2GL_DEBUG` defined stops with a message naming the missing line instead. So does an observer or binding on a subject whose observer slots are all taken (*runtime 0.29.6*; it was an `assert` until then), which otherwise also only returns `false`. The switch is off by default, and then neither check nor its text is compiled. It is a switch of its own rather than an `assert`, because no Arduino core defines `NDEBUG`, so every Arduino firmware would carry the text.
+- **There is no pool until one is set** (*runtime 0.29.2*). The runtime reserves none of its own: a fallback for hand-written code would cost every firmware its RAM, generated ones included, which never use it. Until a pool is set every `bind_*()` returns `false` and changes nothing, during static initialisation too. **By default that `false` is the only sign, so check it.** A library built with `U8G2GL_DEBUG` defined stops with a message naming the missing line instead. So does an observer or binding on a subject whose observer slots are all taken (*runtime 0.29.6*; it was an `assert` until then), which otherwise also only returns `false`; and so, since *runtime 0.29.9*, does a binding when the pool is full or the object is at its cap, with a message naming the setting to raise. The switch is off by default, and then none of these checks nor their text is compiled. It is a switch of its own rather than an `assert`, because no Arduino core defines `NDEBUG`, so every Arduino firmware would carry the text.
 - **Code that binds by hand sets one first**, in one line, with room for as many bindings as it makes and the per-object cap `U8G2GL_MAX_BINDINGS_PER_OBJ`:
 
   ```cpp

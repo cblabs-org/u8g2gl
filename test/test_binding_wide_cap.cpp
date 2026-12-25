@@ -15,8 +15,9 @@
  *
  * Description: Sets a pool of 320 slots with a cap of 255, so the cap, not the
  *              pool, is what is reached. A subject holds at most 255 observers,
- *              so the bindings are spread over two subjects. One object binds
- *              until the runtime refuses; exactly the cap must succeed.
+ *              so the bindings are spread over two subjects. One object makes
+ *              exactly the cap's bindings, and the next is refused, or stops
+ *              with a message in a runtime compiled with U8G2GL_DEBUG.
  */
 #include <gtest/gtest.h>
 #include "core/u8g2gl_obj.h"
@@ -39,13 +40,12 @@ u8g2gl_subject_int_n<200> second;
 TEST(BindingWideCap, TheWidestCapIsEnforced) {
     ASSERT_TRUE(u8g2gl_set_binding_pool(s_pool, kSlots, kWidestCap));
     u8g2gl_obj obj;
-    int granted = 0;
-    while (granted <= kWidestCap) {
-        auto& subject = (granted % 2 == 0) ? first : second;
-        if (!obj.bind_flag_if_eq(&subject, 0, U8G2GL_FLAG_HIDDEN)) {
-            break;
-        }
-        ++granted;
+    for (int i = 0; i < kWidestCap; ++i) {
+        ASSERT_TRUE(obj.bind_flag_if_eq(i % 2 == 0 ? &first : &second, 0, U8G2GL_FLAG_HIDDEN)) << "binding " << i;
     }
-    EXPECT_EQ(granted, kWidestCap);
+#ifndef U8G2GL_DEBUG
+    EXPECT_FALSE(obj.bind_flag_if_eq(&second, 0, U8G2GL_FLAG_HIDDEN));
+#else
+    EXPECT_DEATH(obj.bind_flag_if_eq(&second, 0, U8G2GL_FLAG_HIDDEN), "per-object binding cap reached");
+#endif
 }

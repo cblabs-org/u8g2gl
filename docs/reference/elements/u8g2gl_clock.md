@@ -16,7 +16,7 @@ A time of day shown as text in a chosen format, with an optional blinking colon.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `time` | [int](common.md#types) | `0` |  | The time shown until bind_time drives it, in epoch seconds. |
+| `time` | [int](common.md#types) | `0` |  | The time shown until bind_time drives it, in Unix seconds of local time: no time zone is applied. |
 | `format` | [enum](common.md#types) | `hh_mm` | `hh_mm`, `hh_mm_ss` | Clock display format: HH:MM or HH:MM:SS. |
 | `font` | [font](common.md#types) | **required** | a font name | Primary U8G2 font for hours and minutes. |
 | `secondary_font` | [font](common.md#types) | — | a font name | Secondary U8G2 font for seconds digits. |
@@ -36,7 +36,7 @@ Each takes a subject's name, bare (`bind_x="offset"`), and redraws when the firm
 | `bind_y` | `int` | Moves the element vertically: the subject is its y. | — | `u8g2gl_obj` |
 | `bind_width` | `int` | Resizes the element horizontally: the subject is its width. | — | `u8g2gl_obj` |
 | `bind_height` | `int` | Resizes the element vertically: the subject is its height. | — | `u8g2gl_obj` |
-| `bind_time` | `time` | Sets the time shown, from a time subject, usually one a wall clock keeps current. | — | `u8g2gl_clock` |
+| `bind_time` | `time` | Sets the time shown, from a time subject, usually one a wall clock keeps current. No time zone is applied, so set the subject to local time. | — | `u8g2gl_clock` |
 
 **Conditions.** A [condition](common.md#conditions) child (`<bind_flag_if_eq>`, `<bind_flag_if_not_eq>`, `<bind_flag_if_gt>`, `<bind_flag_if_lt>`) sets its `hidden` or `disabled` flag from a subject.
 
