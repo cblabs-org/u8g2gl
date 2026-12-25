@@ -18,18 +18,36 @@
  *              writes the empty `<view>` into it as one undo stop, whether or
  *              not it was open.
  *
+ *              A row whose code the manual explains ends with "Learn more"
+ *              (`problem-help.ts`), which opens the entry in a new tab. It is
+ *              beside the row, never in it: a link inside a button is not
+ *              valid HTML, and a click on it would open the file as well.
+ *
  * Exports:
  * - ProblemsPanel:  The component
  */
 
 import { ADD_VIEW_LABEL, isMissingView } from '../editing/add-view';
 import { runAddView } from '../editing/add-view-command';
+import type { ProblemRow } from '../pipeline/diagnostics';
+import { LEARN_MORE_LABEL, problemHelp } from './problem-help';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
 
 /** The glyph for each severity, as the CLI's own output marks them. */
 const GLYPH = { error: '⛔', warning: '⚠', info: 'ⓘ' } as const;
+
+/** @brief A row's link to the manual, or nothing for a code with no entry. */
+function LearnMore({ row }: { readonly row: ProblemRow }): React.JSX.Element | null {
+  const help = problemHelp(row);
+  if (help === undefined) return null;
+  return (
+    <a className="problem-help" href={help.href} target="_blank" rel="noreferrer noopener" aria-label={help.name} title="Open the manual's entry in a new tab">
+      {LEARN_MORE_LABEL}
+    </a>
+  );
+}
 
 /** @brief The Problems panel. */
 export function ProblemsPanel(): React.JSX.Element {
@@ -62,6 +80,7 @@ export function ProblemsPanel(): React.JSX.Element {
               {ADD_VIEW_LABEL}
             </button>
           )}
+          <LearnMore row={row} />
         </li>
       ))}
     </ul>

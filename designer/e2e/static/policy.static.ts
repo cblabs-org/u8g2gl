@@ -19,7 +19,8 @@
  *              more code: the Fonts view, the XML editor (Monaco and its
  *              worker), and generate-and-download, which runs the generator
  *              in the page, and on a project with a `<bdf>` font, bdfconv's
- *              Wasm too.
+ *              Wasm too. A Problems row's "Learn more" is followed as well,
+ *              the manual's site answered by the test and never fetched.
  *
  * Exports: none; Playwright tests.
  */
@@ -171,5 +172,23 @@ test('under the §11.1 policy bdfconv compiles a <bdf> font in the page, and the
   const download = page.waitForEvent('download');
   await page.getByRole('region', { name: 'Demo' }).getByRole('button', { name: 'Download .zip with generated code' }).click();
   expect((await download).suggestedFilename()).toMatch(/\.zip$/);
+  expect(await page.evaluate(() => window.__policyViolations)).toEqual([]);
+});
+
+test('under the §11.1 policy a Problems row’s Learn more opens the manual in a new tab @cross-browser', async ({ page, context, baseURL, browserName }) => {
+  // A project with one fault: its target has no display.
+  const files = {
+    'u8g2gl.xml': '<u8g2gl schema="0.7" name="n" version="1.0.0">\n    <targets>\n        <target name="host" />\n    </targets>\n</u8g2gl>\n',
+    'screens/screen_main.xml': '<screen name="main">\n    <view>\n    </view>\n</screen>\n',
+  };
+  await servedUnderPolicy(page, baseURL ?? '', browserName);
+  await page.route('**/samples/fault.json', (route) => route.fulfill({ json: { files }, headers: { ...POLICY_HEADERS } }));
+  await context.route('https://u8g2gl.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>manual</title>' }));
+  await page.goto('./?sample=fault');
+  const link = page.getByRole('link', { name: /^Learn more about U8G2GL_TARGET_NO_DISPLAY at u8g2gl\.xml:/ });
+  await expect(link).toBeVisible({ timeout: 20_000 });
+  const opened = context.waitForEvent('page');
+  await link.click();
+  await expect(await opened).toHaveURL('https://u8g2gl.com/help#target_no_display');
   expect(await page.evaluate(() => window.__policyViolations)).toEqual([]);
 });

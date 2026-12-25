@@ -8,6 +8,7 @@ says what each one means, what usually causes it and how to put it right.
   (`= did you mean …`) has no link.
 - **With `--json`,** every diagnostic carries its `code` and, as `help`, the
   link.
+- **In the designer,** each row of the Problems panel has a **Learn more** link.
 - **To find an entry,** search this page for the code without `U8G2GL_`: the
   entry for `U8G2GL_OFF_PANEL` is headed `OFF_PANEL`.
 

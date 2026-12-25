@@ -276,18 +276,27 @@ button { font: inherit; color: inherit; }
 .problems { list-style: none; margin: 0; padding: 0; overflow: auto; height: 100%; }
 .problem {
   display: flex;
-  gap: 8px;
-  width: 100%;
+  flex: 1 1 280px;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  min-width: 0;
   padding: 2px 10px;
   border: 0;
   background: none;
   text-align: left;
   cursor: pointer;
-  white-space: nowrap;
 }
+/* A long path, message or code breaks rather than widen the panel. */
+.problem > span { min-width: 0; overflow-wrap: anywhere; }
+/* The message wraps in its own column while that is wide enough to read, then goes to a line of its own. */
+.problem .message { flex: 1 1 26ch; }
 .problem:hover { background: #2c3036; }
-/* A row's one-click fix (ui/problems-panel.tsx), beside the row rather than in it. */
-.problems > li { display: flex; align-items: center; }
+/* A row's one-click fix and its manual link (ui/problems-panel.tsx), beside the
+   row rather than in it. In a panel too narrow for both they go below it, so
+   the panel never scrolls sideways. */
+.problems > li { display: flex; flex-wrap: wrap; align-items: center; }
+.problem-help { flex: none; margin: 0 10px; color: var(--info); font-size: 11px; white-space: nowrap; }
+.problem-help:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 .problem-fix { flex: none; margin: 0 10px 0 4px; padding: 0 6px; font-size: 11px; cursor: pointer; white-space: nowrap; }
 .problem .where { color: var(--text-dim); }
 .problem .suggest { color: var(--info); }

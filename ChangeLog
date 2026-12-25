@@ -310,6 +310,10 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.18: Learn more in the designer (U-4). Each row of the Problems
+    panel links to its code's entry in the manual, beside the row, by mouse
+    or keyboard, in a new tab. A long message wraps instead of making the
+    panel scroll sideways. Generated code is unchanged.
   * 0.47.17: Problems link to the manual (U-4). A new page, Messages
     explained (docs/reference/messages.md), says what every code means,
     what usually causes it and how to fix it. On the terminal a problem
