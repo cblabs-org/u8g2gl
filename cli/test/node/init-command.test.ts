@@ -18,7 +18,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { initFiles, parseInitArgs, runInitCommand, type InitArgs } from '../../src/node/init-command.js';
+import { initFiles, parseInitArgs, PIOARDUINO_PLATFORM, runInitCommand, type InitArgs } from '../../src/node/init-command.js';
 import { loadProject } from '../../src/node/load-project.js';
 import { checkProject, generate } from '../../src/core/generator/index.js';
 import { compileProjectAssets } from '../../src/core/assets/index.js';
@@ -283,6 +283,17 @@ describe('init --arduino and --platformio: the project in src/u8g2gl/ (A-1 WO3)'
     const ino = readFileSync(join(cwd, 'Board', 'Board.ino'), 'utf8');
     expect(ino).toContain('FILL_IN_DISPLAY display(U8G2GL_TARGET_ROTATION);');
     expect(ino).toContain("u8g2gl display <setup> --snippet");
+  });
+
+  // Two releases on one machine download over each other's toolchain, which
+  // PlatformIO keeps one copy of, and a check on another compiler proves less.
+  it('pins the ESP32 platform the repository builds its own firmware with', () => {
+    for (const project of ['footprint', 'xtensa']) {
+      const ini = readFileSync(new URL(`../../../test/${project}/platformio.ini`, import.meta.url), 'utf8');
+      const pins = [...ini.matchAll(/^platform = (.*espressif32.*)$/gm)].map((match) => match[1]);
+      expect(pins.length, project).toBeGreaterThan(0);
+      expect(new Set(pins), project).toEqual(new Set([PIOARDUINO_PLATFORM]));
+    }
   });
 
   it('--platformio writes platformio.ini, src/main.cpp and the project under src/u8g2gl/', () => {
