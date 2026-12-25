@@ -77,15 +77,15 @@ void ui_screen_main_init() {
     ui_obj_details.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
-    ui_obj_status.set_coords(0, 0, 128, 10);
+    ui_obj_status.set_coords(0, 0, 128, 14);
     ui_obj_status.set_text("Ready");
 
-    ui_obj_reading.set_coords(0, 16, 60, 12);
+    ui_obj_reading.set_coords(0, 18, 60, 12);
 
-    ui_obj_flame.set_coords(70, 16, 58, 12);
+    ui_obj_flame.set_coords(70, 18, 58, 12);
     ui_obj_flame.set_text("Heating");
 
-    ui_obj_bar.set_coords(0, 32, 128, 10);
+    ui_obj_bar.set_coords(0, 34, 128, 10);
 
     ui_obj_details.set_coords(0, 50, 60, 14);
     ui_obj_details.set_text("Details");
@@ -131,7 +131,7 @@ void ui_screen_main_render(U8G2& display) {
     // A bound draw call inside a container is drawn inside that container's clip, as an object would be.
     // A draw call inside a container is placed from the container's current corner, so it follows a move.
     u8g2gl_render_object(display, ui_screen_main_objs, ui_screen_main_parents, 0);  // ui_obj_status
-    u8g2gl_draw_hline(display, 0, 12, 128);  // rule: no object
+    u8g2gl_draw_hline(display, 0, 15, 128);  // rule: no object
     u8g2gl_render_object(display, ui_screen_main_objs, ui_screen_main_parents, 1);  // ui_obj_reading
     u8g2gl_render_object(display, ui_screen_main_objs, ui_screen_main_parents, 2);  // ui_obj_flame
     u8g2gl_render_object(display, ui_screen_main_objs, ui_screen_main_parents, 3);  // ui_obj_bar

@@ -20,11 +20,11 @@ answer.**
 
 | You want to | Use | Typical cost on an ESP32 |
 |---|---|---|
-| Show a value that changes: a number, some words, on or off | **Bind it.** Declare the value in the design, bind the element to it, and call `ui_set_<value>()` ([bindings](attributes.md#bindings), [conditions](attributes.md#conditions)) | 350 bytes of flash, 40 of RAM |
-| Change something no binding covers, such as the words on a label you did not bind, or a position your sketch works out | **Call the element by its name:** `ui_main_status.set_text("Ready")` | Under 150 bytes of flash, no RAM |
-| Change how an element looks: inverted, another font, a border | **Apply a style:** `ui_main_status.apply_style(ui_style_alert)` | 200 bytes of flash, no RAM |
+| Show a value that changes: a number, some words, on or off | **Bind it.** Declare the value in the design, bind the element to it, and call `ui_set_<value>()` ([bindings](attributes.md#bindings), [conditions](attributes.md#conditions)) | About 400 bytes of flash and 40 of RAM for a number |
+| Change something no binding covers, such as the words on a label you did not bind, or a position your sketch works out | **Call the element by its name:** `ui_main_status.set_text("Ready")` | 50 to 200 bytes of flash. No RAM, unless you keep a buffer |
+| Change how an element looks: inverted, another font, a border | **Apply a style:** `ui_main_status.apply_style(ui_style_alert)` | About 200 bytes of flash and no RAM. A new font adds its own size |
 | Do something when a button is pressed | **Handle an event:** `<event_cb>` in the design, and a function in your sketch ([events](attributes.md#events)) | 24 bytes of flash, once your design has buttons |
-| Draw something no element draws | **Write a widget class** ([recipe](#draw-something-of-your-own)) | 450 bytes of flash, 28 of RAM, for a small one |
+| Draw something no element draws | **Write a widget class** ([recipe](#draw-something-of-your-own)) | About 1100 bytes of flash and 105 of RAM for a small one on a screen of its own |
 
 A bound element looks after itself. It redraws when its value changes, it is
 right as soon as its screen appears, and you can try it in the designer with
@@ -124,13 +124,13 @@ Then replace or add these three files, and run `u8g2gl generate`.
 <?xml version="1.0" encoding="UTF-8"?>
 <screen name="main">
     <view>
-        <u8g2gl_label name="status" x="0" y="0" width="128" height="10" font="u8g2_font_6x10_tr" text="Ready" />
-        <u8g2gl_hline name="rule" x="0" y="12" width="128" />
-        <u8g2gl_label name="reading" x="0" y="16" width="60" height="12" font="u8g2_font_6x10_tr" bind_text="temperature" bind_text_fmt="%d C" />
-        <u8g2gl_label name="flame" x="70" y="16" width="58" height="12" font="u8g2_font_6x10_tr" text="Heating">
+        <u8g2gl_label name="status" x="0" y="0" width="128" height="14" font="u8g2_font_6x10_tr" text="Ready" />
+        <u8g2gl_hline name="rule" x="0" y="15" width="128" />
+        <u8g2gl_label name="reading" x="0" y="18" width="60" height="12" font="u8g2_font_6x10_tr" bind_text="temperature" bind_text_fmt="%d C" />
+        <u8g2gl_label name="flame" x="70" y="18" width="58" height="12" font="u8g2_font_6x10_tr" text="Heating">
             <bind_flag_if_eq subject="heating" ref_value="false" flag="hidden" />
         </u8g2gl_label>
-        <u8g2gl_progress_bar name="bar" x="0" y="32" width="128" height="10" bind_value="progress" />
+        <u8g2gl_progress_bar name="bar" x="0" y="34" width="128" height="10" bind_value="progress" />
         <u8g2gl_button name="details" x="0" y="50" width="60" height="14" font="u8g2_font_6x10_tr" text="Details" focus_style="selected">
             <screen_load_event trigger="press" screen="details" />
         </u8g2gl_button>
@@ -148,9 +148,18 @@ U8G2's own choice.
 
 **Where the code goes:** put each recipe's code above `setup()`. Each one then
 says what to call, and where. A recipe that shows a `loop()` replaces the one in
-the sketch. The recipes use different names, so you can keep several at once.
+the sketch.
+
+**One at a time:** you can keep every recipe's code in the sketch, because they
+all use different names. But take out the last recipe's **Try it** line before you
+add the next one. Together they get in each other's way: one may leave you on
+another screen, where you can't see what the next one does.
 
 ### Change the text of a label
+
+**Check first that the label isn't bound.** If it has a `bind_text`, as `reading`
+does, `set_text()` shows nothing and gives no error. Set the value it is bound to
+instead: `ui_set_temperature(21);`.
 
 For words that never change, pass them in quotes:
 
@@ -182,8 +191,6 @@ void show_minutes(int minutes) {
 - **`refresh_text()` is for a buffer you write to again.** The label sees the
   same buffer as before and would not know that the words changed.
 - **A button has no `refresh_text()`.** Call its `set_text()` again instead.
-- **Is the label bound?** Then this shows nothing. Set the value instead: see
-  [the limits](#what-you-cant-do-and-what-to-do-instead).
 
 ### Move and resize an element
 
@@ -195,7 +202,7 @@ void make_room_for_icon() {
 }
 
 void take_whole_width() {
-    ui_main_status.set_coords(0, 0, 128, 10);  // x, y, width, height
+    ui_main_status.set_coords(0, 0, 128, 14);  // x, y, width, height
 }
 ```
 
@@ -250,9 +257,30 @@ void set_boiler_temperature(int celsius) {
   has does nothing.
 - An element has one applied style. Applying another replaces it.
 
-You can also write a style in the sketch. `constexpr` keeps it in flash:
+### Write a style in the sketch
 
-<!-- sample: samples/sketch_style.inc -->
+A style doesn't have to be in the design. This is how to give an element another
+font:
+
+<!-- sample: samples/font_style.inc -->
+```cpp
+static constexpr u8g2gl_style kBold = u8g2gl_style().with_font(u8g2_font_6x13B_tr);
+
+void embolden_status() {
+    ui_main_status.apply_style(kBold);
+}
+```
+
+**Try it:** call `embolden_status();` at the end of `setup()`.
+
+`constexpr` keeps the style in flash. You can use any of
+[U8G2's fonts](https://github.com/olikraus/u8g2/wiki/fntlistall), and each one you
+use adds its own size to the flash. Text that is taller than the element is cut
+off, so check that the font fits.
+
+A style can set several things, one after another:
+
+<!-- sample: samples/frame_style.inc -->
 ```cpp
 static constexpr u8g2gl_style kFramed = u8g2gl_style()
     .with_align(U8G2GL_ALIGN_CENTER)
@@ -262,6 +290,35 @@ void frame_status() {
     ui_main_status.apply_style(kFramed);
 }
 ```
+
+**Try it:** call `frame_status();` at the end of `setup()`.
+
+**A border does not make room for itself.** It is drawn on the element's own
+outermost pixels, and the text stays where it was:
+
+- **Above and below,** make the element taller. `status` is 14 pixels high for a
+  font that needs 9, so the frame stands clear of the letters. At 10 pixels high,
+  it would touch them.
+- **At the sides,** centre the text. The frame is drawn over the first column of
+  text that starts at the left edge.
+
+These are all the things a style can set. Use `with_…()` to build a constant, and
+`set_…()` to change a variable:
+
+| To build | To change | Takes |
+|---|---|---|
+| `with_font()` | `set_font()` | A font: `u8g2_font_6x13B_tr` |
+| `with_invert()` | `set_invert()` | `true` or `false` |
+| `with_border()` | `set_border()` | `true` or `false` |
+| `with_radius()` | `set_radius()` | How round the corners are, in pixels |
+| `with_padding()` | `set_padding()` | Space beside the text of a left or right aligned button, in pixels. A label ignores it |
+| `with_align()` | `set_align()` | `U8G2GL_ALIGN_LEFT`, `U8G2GL_ALIGN_CENTER` or `U8G2GL_ALIGN_RIGHT` |
+| `with_valign()` | `set_valign()` | `U8G2GL_VALIGN_TOP`, `U8G2GL_VALIGN_CENTER` or `U8G2GL_VALIGN_BOTTOM`. Labels and glyphs only |
+| `with_draw_color()` | `set_draw_color()` | `U8G2GL_COLOR_1`, `U8G2GL_COLOR_0` or `U8G2GL_COLOR_XOR` |
+| `with_font_mode()` | `set_font_mode()` | `U8G2GL_FONT_MODE_SOLID` or `U8G2GL_FONT_MODE_TRANSPARENT` |
+| `with_bitmap_mode()` | `set_bitmap_mode()` | `U8G2GL_BITMAP_MODE_SOLID` or `U8G2GL_BITMAP_MODE_TRANSPARENT` |
+
+[Common attributes](elements/common.md#styles) says what each one does.
 
 ### Work out a style while the sketch runs
 
@@ -275,6 +332,8 @@ static u8g2gl_style reading_style;  // static: the label keeps using it
 void mark_reading(bool too_hot, bool from_sensor) {
     reading_style.set_invert(too_hot);
     reading_style.set_border(from_sensor);
+    // Centred, the number stands clear of the border's left side.
+    reading_style.set_align(from_sensor ? U8G2GL_ALIGN_CENTER : U8G2GL_ALIGN_LEFT);
     ui_main_reading.apply_style(reading_style);  // apply it again after every change
 }
 ```
@@ -410,7 +469,9 @@ void show_tank(int percent) {
 }
 ```
 
-**Try it:** call `show_tank(75);` at the end of `setup()`.
+**Try it:** call `show_tank(75);` at the end of `setup()`. It leaves you on the
+gauge screen, so take the line out again before you try a recipe that changes the
+main one.
 
 - **`render()` draws and nothing else.** It draws at the element's own place:
   use `get_x()`, `get_y()`, `get_w()` and `get_h()`. Anything outside that box is
@@ -482,7 +543,7 @@ job, let its function call `start_job()`, and do the work in `loop()`.
 
 | You can't | Because | Do this instead |
 |---|---|---|
-| Set one style property on an element: `ui_main_status.set_font(…)` | An element keeps a style, not its parts. The line does not compile, and the error says what to do | [Apply a style](#switch-to-an-alert-style-and-back) that sets that one property |
+| Set one style property on an element: `ui_main_status.set_font(…)` | An element keeps a style, not its parts. The line does not compile, and the error says what to do | [Apply a style](#write-a-style-in-the-sketch) that sets that one property |
 | Have two styles applied to one element | The second replaces the first | Declare one style that sets both, or [work one out](#work-out-a-style-while-the-sketch-runs) |
 | Have the design change a style when a value changes | A condition can hide or disable an element, and nothing more | Apply the style from C++ where you set the value. Or put two elements in the same place, each with its own style, and [hide them in turn](attributes.md#conditions) |
 | Change a bound label with `set_text()` | The value it is bound to always wins. Your words are never shown | Set the value: `ui_set_…()`. Or don't bind that label |
@@ -501,34 +562,45 @@ job, let its function call `start_job()`, and do the work in `loop()`.
 
 ## What each way costs
 
-Little enough that you can choose by what fits, not by size. These are the bytes
-each one added to the boiler display on this page, on an ESP32:
+Little enough that you can choose by what fits, not by size. Each row is the
+boiler sketch as this page first sets it up, on an ESP32, with that one recipe's
+code and its **Try it** line added and nothing else:
 
-| Added to the sketch | Flash | RAM |
-|---|---:|---:|
-| A number shown by a binding: the value, the binding and one call to set it | 348 | 40 |
-| The same number shown without one: a buffer, `snprintf()`, `set_text()` and `refresh_text()` | 232 | 8 |
-| One `set_text("Go")` | 36 | 0 |
-| The [move](#move-and-resize-an-element) recipe | 128 | 0 |
-| One `apply_style(ui_style_alert)` | 188 | 0 |
-| The [alert](#switch-to-an-alert-style-and-back) recipe | 284 | 0 |
-| The [variable style](#work-out-a-style-while-the-sketch-runs) recipe | 204 | 20 |
-| An `<event_cb>` and an empty function for it | 24 | 0 |
-| The [gauge](#draw-something-of-your-own): its class, and one on the main screen | 444 | 28 |
+| Recipe | Its Try it line | Flash | RAM |
+|---|---|---:|---:|
+| [Fixed text](#change-the-text-of-a-label) | `show_ready();` | 52 | 0 |
+| [Text you build](#change-the-text-of-a-label) | `show_minutes(5);` | 96 | 24 |
+| [Move and resize](#move-and-resize-an-element) | `make_room_for_icon();` | 124 | 0 |
+| [Hide and disable](#hide-or-disable-an-element) | `set_locked(true);` | 180 | 0 |
+| [Alert style](#switch-to-an-alert-style-and-back) | `set_boiler_temperature(80);` | 348 | 0 |
+| [Another font](#write-a-style-in-the-sketch) | `embolden_status();` | 1240 | 0 |
+| [Centre and frame](#write-a-style-in-the-sketch) | `frame_status();` | 184 | 0 |
+| [A style in a variable](#work-out-a-style-while-the-sketch-runs) | `mark_reading(false, true);` | 208 | 20 |
+| [Change screen](#change-screen) | its `loop()` | 208 | 37 |
+| [The gauge](#draw-something-of-your-own), on its own screen | `show_tank(75);` | 1072 | 105 |
+| [Long job](#keep-drawing-during-a-long-job) | `start_job();`, and its `loop()` | 264 | 4 |
 
-- **The first use of each one costs the most.** The next style you apply shares
-  the code that the first one brought in.
-- **The first button costs more.** A design with no focus ring leaves out all the
-  code for moving between elements and pressing them. Bringing it in takes 1720
-  bytes of flash and 40 of RAM on an ESP32
+- **The alert recipe sets a value as well as a style.** `ui_set_temperature()` is
+  88 of its 348 bytes, because nothing in the sketch had set a value before.
+- **Most of the font's 1240 bytes are the font.** Bigger fonts cost more.
+- **A bound number costs 412 bytes of flash and 40 of RAM.** That is the sketch
+  with `ui_set_temperature(21);` in `setup()`, compared with one where `reading`
+  has `text="20 C"` in place of its two bindings, and there is no `temperature`
+  value.
+- **An event costs 24 bytes of flash.** That is
+  `<event_cb trigger="long_press" callback="on_held" />` on the `details` button,
+  and an empty `on_held()` in the sketch. The first focus ring in a design costs
+  much more, because it brings in the code for moving between elements and
+  pressing them: about 1720 bytes of flash and 40 of RAM
   ([optional features](optional-features.md#focus-and-input)).
-- **Declared styles use no RAM,** however many you have.
+- **Two recipes together cost less than their sum,** because they share code.
 - **The display's own buffer is far bigger than any of this:** 1024 bytes of RAM
   for a 128×64 display.
 
-**How it was measured** (2026-12-25, runtime 0.29.10, U8G2 2.36.18): the sketch
-was built with and without each addition, for the **ESP32 Dev Module**, with the
-Arduino IDE's own command-line builder and Espressif's ESP32 core 3.3.8. Flash is
-the difference between the two sizes it reports. RAM is the size of what was
-added, read from the finished program, because the reported total only moves in
-steps of 16 bytes. Another board, or another version, will differ a little.
+**How it was measured** (2026-12-25, runtime 0.29.10, U8G2 2.36.18): for the
+**ESP32 Dev Module**, with the Arduino IDE's own command-line builder,
+Espressif's ESP32 core 3.3.8, and `U8X8_PIN_NONE` for every pin. Flash is the
+difference between the two sizes the build reports. RAM is the size of the
+variables added, read from the finished program, because the reported total only
+moves in steps of 16 bytes. Another board, or another version, will differ a
+little.

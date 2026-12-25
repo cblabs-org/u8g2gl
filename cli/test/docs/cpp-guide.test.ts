@@ -64,6 +64,17 @@ describe('test/cpp_guide/ is the page', () => {
   });
 });
 
+describe('what the page says a style can set', () => {
+  it('is every property the runtime has, and nothing else', () => {
+    const header = readFileSync(resolve(repo, 'src/style/u8g2gl_style.h'), 'utf8');
+    const inRuntime = [...header.matchAll(/^ {4}constexpr u8g2gl_style with_(\w+)\(/gm)].map((m) => m[1]);
+    const onPage = [...page.matchAll(/^\| `with_(\w+)\(\)` \| `set_(\w+)\(\)` \|/gm)].map((m) => [m[1], m[2]]);
+    expect(inRuntime.length).toBeGreaterThan(0);
+    expect(onPage.map(([built]) => built).sort()).toEqual([...inRuntime].sort());
+    for (const [built, changed] of onPage) expect(changed).toBe(built);
+  });
+});
+
 describe('a sample cannot slip past', () => {
   const block = (marker: string, code = 'int a;'): string => `${marker}\n\`\`\`cpp\n${code}\n\`\`\`\n`;
 

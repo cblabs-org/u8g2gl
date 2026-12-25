@@ -5,5 +5,5 @@ void make_room_for_icon() {
 }
 
 void take_whole_width() {
-    ui_main_status.set_coords(0, 0, 128, 10);  // x, y, width, height
+    ui_main_status.set_coords(0, 0, 128, 14);  // x, y, width, height
 }

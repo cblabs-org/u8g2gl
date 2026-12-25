@@ -77,7 +77,8 @@ static uint32_t now_ms() {
 #include "samples/move.inc"
 #include "samples/hide.inc"
 #include "samples/alert.inc"
-#include "samples/sketch_style.inc"
+#include "samples/font_style.inc"
+#include "samples/frame_style.inc"
 #include "samples/variable_style.inc"
 #include "samples/gauge.inc"
 #include "samples/long_job.inc"
@@ -119,10 +120,20 @@ int count(const std::vector<uint8_t>& shot, int x, int y, int w, int h) {
     return total;
 }
 
+// clear_of_frame
+// Whether a box has its whole outline lit and nothing lit in the ring of pixels
+// just inside it: a frame that stands clear of what it is round.
+bool clear_of_frame(const std::vector<uint8_t>& shot, int x, int y, int w, int h) {
+    const int outline = 2 * (w + h) - 4;
+    const int next = 2 * (w - 2 + h - 2) - 4;
+    return count(shot, x, y, w, h) - count(shot, x + 1, y + 1, w - 2, h - 2) == outline &&
+           next > 0 && count(shot, x + 1, y + 1, w - 2, h - 2) == count(shot, x + 2, y + 2, w - 4, h - 4);
+}
+
 // The boxes of the page's elements, as its XML places them.
-int count_reading(const std::vector<uint8_t>& shot) { return count(shot, 0, 16, 60, 12); }
-int count_flame(const std::vector<uint8_t>& shot) { return count(shot, 70, 16, 58, 12); }
-int count_bar(const std::vector<uint8_t>& shot) { return count(shot, 0, 32, 128, 10); }
+int count_reading(const std::vector<uint8_t>& shot) { return count(shot, 0, 18, 60, 12); }
+int count_flame(const std::vector<uint8_t>& shot) { return count(shot, 70, 18, 58, 12); }
+int count_bar(const std::vector<uint8_t>& shot) { return count(shot, 0, 34, 128, 10); }
 
 // CppGuide
 // setup() once, then every test starts from the design as generated. CTest
@@ -143,7 +154,7 @@ protected:
         job_step = -1;
         ui_main_status.clear_style();
         ui_main_reading.clear_style();
-        ui_main_status.set_coords(0, 0, 128, 10);
+        ui_main_status.set_coords(0, 0, 128, 14);
         ui_main_status.set_text("Ready");
         ui_main_reading.set_text(nullptr);
         ui_main_bar.set_hidden(false);
@@ -212,10 +223,10 @@ TEST_F(CppGuideRecipe, AButtonTakesTheSameBufferAgain) {
 TEST_F(CppGuideRecipe, MovedAndResizedFromTheTopLeftOfTheScreen) {
     make_room_for_icon();
     const auto moved = frame();
-    EXPECT_EQ(count(moved, 0, 0, 20, 10), 0);
+    EXPECT_EQ(count(moved, 0, 0, 20, 14), 0);
     EXPECT_EQ(ui_main_status.get_x() + ui_main_status.get_w(), 128);
     for (int x = 0; x < 108; ++x) {
-        for (int y = 0; y < 10; ++y) {
+        for (int y = 0; y < 14; ++y) {
             ASSERT_EQ(lit(moved, x + 20, y), lit(designed_, x, y)) << x << "," << y;
         }
     }
@@ -240,37 +251,74 @@ TEST_F(CppGuideRecipe, LockedHidesTheBarAndUnselectsTheButton) {
 TEST_F(CppGuideRecipe, AlertInvertsTheReadingAndComesOff) {
     set_boiler_temperature(80);
     const auto hot = frame();
-    EXPECT_TRUE(lit(hot, 59, 27));  // the box's far corner, where no letter reaches
+    EXPECT_TRUE(lit(hot, 59, 29));  // the box's far corner, where no letter reaches
     set_boiler_temperature(80);
     EXPECT_FALSE(ui_screen_main.dirty);  // the style and the value it already has: nothing to draw
     set_boiler_temperature(60);
     const auto cool = frame();
-    EXPECT_FALSE(lit(cool, 59, 27));
+    EXPECT_FALSE(lit(cool, 59, 29));
     EXPECT_GT(count_reading(cool), 0);
     set_boiler_temperature(20);
     EXPECT_EQ(frame(), designed_);
 }
 
-TEST_F(CppGuideRecipe, AStyleInTheSketchCentresAndFrames) {
+// text_height
+// The rows a font's letters can reach, from the top of the tallest to the
+// bottom of the lowest: what an element must be at least as tall as.
+static int text_height(const uint8_t* font) {
+    display.setFont(font);
+    return display.getAscent() - display.getDescent();
+}
+
+TEST_F(CppGuideRecipe, AFontStyleDrawsInTheOtherFontAndItFits) {
+    embolden_status();
+    EXPECT_NE(frame(), designed_);
+    EXPECT_EQ(ui_main_status.get_resolved_style().font, u8g2_font_6x13B_tr);
+    EXPECT_LE(text_height(u8g2_font_6x13B_tr), ui_main_status.get_h());
+    EXPECT_EQ(text_height(u8g2_font_6x10_tr), 9);  // the page's figure for the design's own font
+}
+
+TEST_F(CppGuideRecipe, TheFrameStandsClearOfTheStatusText) {
     frame_status();
-    const auto framed = frame();
-    for (const int x : {0, 127}) {
-        EXPECT_TRUE(lit(framed, x, 0));
-        EXPECT_TRUE(lit(framed, x, 9));
+    for (const char* words : {"Ready", "Working", "gyjQ|"}) {
+        ui_main_status.set_text(words);
+        const auto framed = frame();
+        EXPECT_TRUE(clear_of_frame(framed, 0, 0, 128, 14)) << words;
+        EXPECT_EQ(count(framed, 1, 1, 30, 12), 0) << words;  // centred, so not at the left
+        EXPECT_GT(count(framed, 40, 1, 48, 12), 0) << words;
     }
-    EXPECT_EQ(count(framed, 1, 1, 30, 8), 0);  // "Ready" is no longer at the left
-    EXPECT_GT(count(framed, 40, 1, 48, 8), 0);
+}
+
+TEST_F(CppGuideRecipe, ABorderMakesNoRoomForItself) {
+    // What the page warns of: 10 pixels high, the frame touches the letters.
+    frame_status();
+    ui_main_status.set_coords(0, 0, 128, 10);
+    EXPECT_FALSE(clear_of_frame(frame(), 0, 0, 128, 10));
+    // And text at the left edge shares the frame's column, padding or no padding.
+    static constexpr u8g2gl_style at_left = u8g2gl_style().with_border(true);
+    static constexpr u8g2gl_style padded = at_left.with_padding(3);
+    ui_main_status.set_coords(0, 0, 128, 14);
+    ui_main_status.apply_style(at_left);
+    const auto left = frame();
+    EXPECT_FALSE(clear_of_frame(left, 0, 0, 128, 14));
+    ui_main_status.apply_style(padded);
+    EXPECT_EQ(frame(), left);  // a label ignores padding
 }
 
 TEST_F(CppGuideRecipe, AVariableStyleShowsOnceAppliedAgain) {
-    mark_reading(false, true);
+    for (const int celsius : {8, 20, 100}) {
+        ui_set_temperature(celsius);
+        mark_reading(false, true);
+        EXPECT_TRUE(clear_of_frame(frame(), 0, 18, 60, 12)) << celsius;
+    }
     const auto framed = frame();
-    EXPECT_TRUE(lit(framed, 0, 16));
-    EXPECT_FALSE(lit(framed, 58, 26));
     reading_style.set_invert(true);
     EXPECT_EQ(frame(), framed);  // changed, and not applied: nothing moves
     mark_reading(true, false);
-    EXPECT_TRUE(lit(frame(), 58, 26));
+    EXPECT_TRUE(lit(frame(), 58, 28));
+    ui_set_temperature(20);
+    mark_reading(false, false);
+    EXPECT_EQ(frame(), designed_);
 }
 
 TEST_F(CppGuideRecipe, TheScreensTakeTurns) {
