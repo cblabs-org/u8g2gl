@@ -6,5 +6,5 @@
 
 #include "ui.hpp"
 
-// --- Images (§14.2) ---
+// --- Images ---
 // globals.xml declares no images.

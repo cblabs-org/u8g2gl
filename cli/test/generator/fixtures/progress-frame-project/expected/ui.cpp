@@ -8,14 +8,14 @@
 
 #include <U8g2lib.h>
 
-// --- The binding pool (§16) ---
+// --- The binding pool ---
 // The document makes no binding, so it declares no pool and reserves no RAM
 // for one. An application that binds by hand sets a pool of its own first,
 // with U8G2GL_SET_BINDING_POOL() (core/u8g2gl_obj.h).
 
-// --- ui_init: the one call an application makes at boot (§13.7) ---
+// --- ui_init: the one call an application makes at boot ---
 void ui_init() {
-    // --- Step 1: The binding pool (§16) ---
+    // --- Step 1: The binding pool ---
     // None: the document makes no binding.
 
     // --- Step 2: Subjects take their initial values, before anything binds ---
@@ -23,22 +23,22 @@ void ui_init() {
     // setting the values first is what makes the first frame correct.
     ui_subjects_init();
 
-    // --- Step 3: Styles, before any object applies one (§10) ---
+    // --- Step 3: Styles, before any object applies one ---
     ui_styles_init();
 
-    // --- Step 4: Every screen, in document order (§13.7) ---
+    // --- Step 4: Every screen, in document order ---
     ui_screen_progress_frame_init();
 
-    // --- Step 5: One frame-dirty observer per subject a draw call reads (§13.5) ---
+    // --- Step 5: One frame-dirty observer per subject a draw call reads ---
     // A draw call reads its subject at draw time and has no object observing
     // it, so without this nothing would schedule a frame when the value
     // changes. One per subject, not per binding or per screen: the observer
     // marks whichever screen is active. The subject's capacity counts exactly
-    // this one ([D-21]), so the result is not checked.
+    // this one, so the result is not checked.
     // No draw call reads a subject.
 }
 
-// --- ui_display_matches: the board's check against the display contract (§16) ---
+// --- ui_display_matches: the board's check against the display contract ---
 // The size U8G2 reports already includes the rotation the display was
 // constructed with, so one comparison catches the wrong panel and the
 // wrong rotation alike.

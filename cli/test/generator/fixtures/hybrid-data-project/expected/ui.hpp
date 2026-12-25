@@ -7,13 +7,13 @@
 #ifndef UI_HPP
 #define UI_HPP
 
-// --- Generated capacities, first ([D-21], §13.7) ---
+// --- Generated capacities, first ---
 // Before any runtime header: u8g2gl_config.h guards every capacity with
 // #ifndef, so whichever is seen first wins. Included the other way round,
 // the defaults would be defined first and these values silently ignored.
 #include "u8g2gl_generated_config.h"
 
-// --- Runtime (§13.7) ---
+// --- Runtime ---
 #include <cstddef>
 #include <cstdint>
 #include <initializer_list>
@@ -22,9 +22,9 @@
 #include "core/u8g2gl_core.h"
 #include "style/u8g2gl_style.h"
 
-// --- Flash storage (§14.2) ---
+// --- Flash storage ---
 // PROGMEM exists only on AVR, and this runtime also builds for 32-bit
-// targets, the host test suite and Wasm ([D-9]), so the attribute is named
+// targets, the host test suite and Wasm, so the attribute is named
 // through a macro that is empty wherever PROGMEM is not provided.
 #ifndef U8G2GL_PROGMEM
 #if defined(PROGMEM)
@@ -34,7 +34,7 @@
 #endif
 #endif
 
-// --- Display contract (design_spec §16) ---
+// --- Display contract ---
 // The panel this layout was resolved against. The board constructs the
 // display; these say what it must construct. Not #ifndef-guarded: a
 // contract that could be overridden would check nothing.
@@ -62,24 +62,24 @@
  */
 bool ui_display_matches(U8G2& display);
 
-// --- Subjects (§8) ---
+// --- Subjects ---
 // globals.xml declares no subjects.
 
-// --- Styles (§10) ---
+// --- Styles ---
 // The project declares no styles.
 
-// --- Fonts (§14.1) ---
+// --- Fonts ---
 extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
 
-// --- Images (§14.2) ---
+// --- Images ---
 // globals.xml declares no <xbm> images.
 
-// --- Element classes, for the handles below (§9.2) ---
+// --- Element classes, for the handles below ---
 // Declared, not included: a handle is a reference, which needs no complete
 // type. To call through one, include the class's own header.
 class wd_headlines;
 
-// --- Screens (§13.7) ---
+// --- Screens ---
 
 // screen 'home'
 void ui_screen_home_init();
@@ -88,10 +88,10 @@ void ui_screen_home_deactivate();
 uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
-// Its named objects (§9.2), each bound to its static in ui_screen_home.cpp:
+// Its named objects, each bound to its static in ui_screen_home.cpp:
 extern wd_headlines& ui_home_news;
 extern wd_headlines& ui_home_alerts;
-// news <data name="headlines">: begin(), add_row() per row (the widget's add_headline()), commit() (§9.2)
+// news <data name="headlines">: begin(), add_row() per row (the widget's add_headline()), commit()
 struct ui_home_news_headlines_t {
     /** @brief Start a batch: the widget's begin(). */
     void begin() const;
@@ -103,7 +103,7 @@ struct ui_home_news_headlines_t {
     size_t capacity() const { return 3; }
 };
 extern const ui_home_news_headlines_t ui_home_news_headlines;
-// alerts <data name="headlines">: begin(), add_row() per row (the widget's add_headline()), commit() (§9.2)
+// alerts <data name="headlines">: begin(), add_row() per row (the widget's add_headline()), commit()
 struct ui_home_alerts_headlines_t {
     /** @brief Start a batch: the widget's begin(). */
     void begin() const;
@@ -116,7 +116,7 @@ struct ui_home_alerts_headlines_t {
 };
 extern const ui_home_alerts_headlines_t ui_home_alerts_headlines;
 
-// --- Project (§13.7) ---
+// --- Project ---
 // init is ordered: construct, set properties, apply styles, then register
 // bindings last, so no observer fires against a partly configured object.
 void ui_subjects_init();

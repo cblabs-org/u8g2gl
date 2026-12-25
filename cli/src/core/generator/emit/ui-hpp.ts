@@ -139,7 +139,7 @@ export function contractOf(input: ProjectEmitInput): DisplayContract {
 function contractLines(contract: DisplayContract): readonly string[] {
   const { display, setup } = contract;
   return [
-    section('Display contract (design_spec §16)'),
+    section('Display contract'),
     '// The panel this layout was resolved against. The board constructs the',
     '// display; these say what it must construct. Not #ifndef-guarded: a',
     '// contract that could be overridden would check nothing.',
@@ -236,21 +236,21 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
     `#ifndef ${guard}`,
     `#define ${guard}`,
     '',
-    section('Generated capacities, first ([D-21], §13.7)'),
+    section('Generated capacities, first'),
     '// Before any runtime header: u8g2gl_config.h guards every capacity with',
     '// #ifndef, so whichever is seen first wins. Included the other way round,',
     '// the defaults would be defined first and these values silently ignored.',
     `#include "${GENERATED_CONFIG_HEADER}"`,
     '',
-    section('Runtime (§13.7)'),
+    section('Runtime'),
     // The facades' signatures need size_t and initializer_list (§9.2).
     includeBlock(['#include <cstdint>', ...(input.capacities.collections.length > 0 ? FACADE_HEADERS : [])]),
     '',
     includeBlock(RUNTIME_HEADERS),
     '',
-    section('Flash storage (§14.2)'),
+    section('Flash storage'),
     '// PROGMEM exists only on AVR, and this runtime also builds for 32-bit',
-    '// targets, the host test suite and Wasm ([D-9]), so the attribute is named',
+    '// targets, the host test suite and Wasm, so the attribute is named',
     '// through a macro that is empty wherever PROGMEM is not provided.',
     `#ifndef ${PROGMEM_MACRO}`,
     '#if defined(PROGMEM)',
@@ -264,7 +264,7 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
   ];
 
   // --- Subjects, and the setters an application drives them through (§8) ---
-  lines.push('', section('Subjects (§8)'));
+  lines.push('', section('Subjects'));
   if (subjects.length === 0) {
     lines.push('// globals.xml declares no subjects.');
   }
@@ -279,7 +279,7 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
   }
 
   // --- Styles (§10) ---
-  lines.push('', section('Styles (§10)'));
+  lines.push('', section('Styles'));
   if (styles.length === 0) {
     lines.push('// The project declares no styles.');
   }
@@ -288,7 +288,7 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
   }
 
   // --- Fonts (§14.1) ---
-  lines.push('', section('Fonts (§14.1)'));
+  lines.push('', section('Fonts'));
   if (fonts.length === 0) {
     lines.push('// globals.xml declares no <builtin> fonts.');
   }
@@ -300,7 +300,7 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
   // `extern` first, deliberately: a `const` array at namespace scope has
   // internal linkage by default in C++, so without this declaration the
   // definition in the images unit would be invisible to every other unit.
-  lines.push('', section('Images (§14.2)'));
+  lines.push('', section('Images'));
   if (images.length === 0) {
     lines.push('// globals.xml declares no <xbm> images.');
   }
@@ -314,7 +314,7 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
   if (classes.length > 0) {
     lines.push(
       '',
-      section('Element classes, for the handles below (§9.2)'),
+      section('Element classes, for the handles below'),
       "// Declared, not included: a handle is a reference, which needs no complete",
       "// type. To call through one, include the class's own header.",
       ...classes.map((name) => `class ${name};`),
@@ -322,7 +322,7 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
   }
 
   // --- Screens (§13.7) ---
-  lines.push('', section('Screens (§13.7)'));
+  lines.push('', section('Screens'));
   if (input.screens.length === 0) {
     lines.push('// The project declares no screens.');
   }
@@ -340,7 +340,7 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
     lines.push(`extern u8g2gl_screen ${screenDescriptorIdentifier(screen.name)};`);
     const own = handles.get(screen) ?? [];
     if (own.length > 0) {
-      lines.push(`// Its named objects (§9.2), each bound to its static in ui_screen_${screen.name}.cpp:`);
+      lines.push(`// Its named objects, each bound to its static in ui_screen_${screen.name}.cpp:`);
       lines.push(...own.map((handle) => `extern ${handle.className}& ${handle.identifier};`));
     }
     // Its collections' facades (§9.2), defined in its unit beside the widgets.
@@ -354,9 +354,9 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
   if (projectInput.hasInput) {
     lines.push(
       '',
-      section('Input (§12)'),
+      section('Input'),
       '/**',
-      ' * @brief Deliver one input event to the active screen (§12.1).',
+      ' * @brief Deliver one input event to the active screen.',
       ' *',
       ' * The application reads its own buttons or encoder, debounces them and',
       ' * times long presses; this moves focus or fires the focused element\'s',
@@ -370,7 +370,7 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
     if (projectInput.callbacks.length > 0) {
       lines.push(
         '',
-        '// The <event_cb> callbacks (§12.3). The application defines each one; a',
+        '// The <event_cb> callbacks. The application defines each one; a',
         '// missing definition is a link error naming it. One may serve many',
         '// elements: the target and trigger say which fired it.',
         ...projectInput.callbacks.map((callback) => `void ${callback}(u8g2gl_obj& target, u8g2gl_trigger_t trigger);`),
@@ -381,7 +381,7 @@ export function emitUiHeader(input: ProjectEmitInput): EmittedUnit {
   // --- The project's own entry points ---
   lines.push(
     '',
-    section('Project (§13.7)'),
+    section('Project'),
     '// init is ordered: construct, set properties, apply styles, then register',
     '// bindings last, so no observer fires against a partly configured object.',
     `void ${SUBJECTS_INIT_FUNCTION}();`,

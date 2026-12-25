@@ -9,13 +9,13 @@
 #include "../widgets/wd_service_list/wd_service_list.hpp"
 #include "binding/u8g2gl_rows.h"
 
-// --- Objects, in document order: index is draw order (§13.3) ---
+// --- Objects, in document order: index is draw order ---
 static wd_service_list ui_obj_board;  // 0
 
-// --- Handles: the named objects ui.hpp declares (§9.2) ---
+// --- Handles: the named objects ui.hpp declares ---
 wd_service_list& ui_board_board = ui_obj_board;
 
-// --- Collection storage: one buffer per instance per <data> (§9.2, §18) ---
+// --- Collection storage: one buffer per instance per <data> ---
 // Each sized from its own instance's props, capacity x row bytes; the row
 // layout follows from the manifest's <field>s, so this is the buffer's size,
 // never an assumption about the widget's.
@@ -26,7 +26,7 @@ static constexpr u8g2gl_rows_field ui_rows_board_rows_fields[] = {
 static constexpr u8g2gl_rows_layout ui_rows_board_rows_layout = {ui_rows_board_rows_fields, 100, 1};
 alignas(4) static uint8_t ui_rows_board_rows[400];
 
-// --- Object and parent tables (§13.3) ---
+// --- Object and parent tables ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],
 // or U8G2GL_NO_PARENT directly under <view>. Visibility and clipping walk
 // up this table at render time.
@@ -37,10 +37,10 @@ static const uint8_t ui_screen_board_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_board
 };
 
-// --- Collection facades: the typed fill API ui.hpp declares (§9.2) ---
+// --- Collection facades: the typed fill API ui.hpp declares ---
 // Each forwards to the widget's own begin(), access method and commit(),
 // inside this screen's tree, so a container the widget moves while taking
-// rows carries its contents whether or not this screen is shown (§7.1).
+// rows carries its contents whether or not this screen is shown.
 const ui_board_board_rows_t ui_board_board_rows{};
 void ui_board_board_rows_t::begin() const {
     const u8g2gl_event_scope tree_scope(ui_screen_board_objs, ui_screen_board_parents, 1);
@@ -58,17 +58,17 @@ void ui_board_board_rows_t::commit() const {
     ui_obj_board.commit();
 }
 
-// --- init: construct, apply styles, set properties, register bindings (§13.7) ---
+// --- init: construct, apply styles, set properties, register bindings ---
 void ui_screen_board_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
-    // binding or a widget's view-ready hook) carries its contents (§7.2).
+    // binding or a widget's view-ready hook) carries its contents.
     const u8g2gl_event_scope tree_scope(ui_screen_board_objs, ui_screen_board_parents, 1);
 
     // --- Step 1: Construct ---
-    // Every object above is a default-constructed static (§13.7); nothing to do.
+    // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles (§10) ---
+    // --- Step 2: Apply styles ---
     // No styles to apply.
 
     // --- Step 3: Set properties ---
@@ -83,41 +83,41 @@ void ui_screen_board_init() {
     ui_obj_board.attach_rows(0, u8g2gl_rows(ui_rows_board_rows, 4, &ui_rows_board_rows_layout));  // <data name="rows">
 
     // --- Step 4: Register bindings, last, so no observer fires against a
-    // partly configured object (§13.7) ---
+    // partly configured object ---
     // No bindings to register.
 }
 
-// --- activate / deactivate (§12.4) ---
+// --- activate / deactivate ---
 // Nothing to do: this build generates no event or focus handling, and
 // u8g2gl_set_active_screen() already marks the new screen dirty.
 void ui_screen_board_activate() {}
 
 void ui_screen_board_deactivate() {}
 
-// --- tick: the soonest deadline across every object ([D-15]) ---
+// --- tick: the soonest deadline across every object ---
 uint32_t ui_screen_board_tick(uint32_t now_ms) {
     // This screen's tree, so a container an object moves from its tick()
     // carries its contents even when the application ticks a screen that
-    // is not shown; inside ui_handler() it is the tree already open (§7.1).
+    // is not shown; inside ui_handler() it is the tree already open.
     const u8g2gl_event_scope tree_scope(ui_screen_board_objs, ui_screen_board_parents, 1);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_board.tick(now_ms));
     return next;
 }
 
-// --- render: document order, objects and draw calls interleaved ([D-4]) ---
+// --- render: document order, objects and draw calls interleaved ---
 void ui_screen_board_render(U8G2& display) {
     // Every object goes through u8g2gl_render_object(), never obj.render():
     // the wrapper checks effective visibility, sets the effective clip window
     // and saves and restores draw state, so nothing paints outside its
-    // container and a hidden container hides its children (§11.3). A draw
-    // call has no object, so its visibility is the build-time guard (§13.5).
-    // A bound draw call inside a container is drawn inside that container's clip, as an object would be (§13.5).
-    // A draw call inside a container is placed from the container's current corner, so it follows a move (§7.2).
+    // container and a hidden container hides its children. A draw
+    // call has no object, so its visibility is the build-time guard.
+    // A bound draw call inside a container is drawn inside that container's clip, as an object would be.
+    // A draw call inside a container is placed from the container's current corner, so it follows a move.
     u8g2gl_render_object(display, ui_screen_board_objs, ui_screen_board_parents, 0);  // ui_obj_board
 }
 
-// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+// --- The screen ui_handler() drives: its constant part, in flash, then its state ---
 static constexpr u8g2gl_screen_desc ui_screen_board_desc = {
     ui_screen_board_objs,
     ui_screen_board_parents,

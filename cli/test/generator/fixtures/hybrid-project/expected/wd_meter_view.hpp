@@ -13,11 +13,11 @@
 
 class wd_meter;  // The class its bindings call; it derives from wd_meter_view
 
-// --- <wd_meter>'s <view>, as members (design_spec §6.5) ---
+// --- <wd_meter>'s <view>, as members ---
 // The base class of the layout + C++ widget <wd_meter>: its class,
 // declared in wd_meter.hpp, derives from this one, and reaches each named
 // element of the <view> in widgets/wd_meter/wd_meter.xml
-// through the member of the same name, never by a lookup ([D-6]). Rewritten on
+// through the member of the same name, never by a lookup. Rewritten on
 // every build: an element added to the <view> is a member at once, and one
 // renamed or removed fails the C++ build where the class uses it.
 class wd_meter_view : public u8g2gl_obj {
@@ -37,7 +37,7 @@ public:
         this->value = value;
     }
 
-    // --- Bindings the manifest declares with prop= (design_spec §13.1) ---
+    // --- Bindings the manifest declares with prop= ---
     // Templates on the class, which is incomplete here: each is instantiated
     // where generated init calls it, after the class header is included.
 

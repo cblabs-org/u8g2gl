@@ -10,19 +10,19 @@
 #include "widgets/label/u8g2gl_label.h"
 #include "widgets/switch/u8g2gl_switch.h"
 
-// --- Objects, in document order: index is draw order (§13.3) ---
+// --- Objects, in document order: index is draw order ---
 static u8g2gl_label ui_obj_title;  // 0
 static u8g2gl_label ui_obj_lbl_wifi;  // 1
 static u8g2gl_switch ui_obj_sw_wifi;  // 2
 static u8g2gl_button ui_obj_btn_back;  // 3
 
-// --- Handles: the named objects ui.hpp declares (§9.2) ---
+// --- Handles: the named objects ui.hpp declares ---
 u8g2gl_label& ui_display_title = ui_obj_title;
 u8g2gl_label& ui_display_lbl_wifi = ui_obj_lbl_wifi;
 u8g2gl_switch& ui_display_sw_wifi = ui_obj_sw_wifi;
 u8g2gl_button& ui_display_btn_back = ui_obj_btn_back;
 
-// --- Object and parent tables (§13.3) ---
+// --- Object and parent tables ---
 // Parallel arrays: parents[i] is the index of the object containing objs[i],
 // or U8G2GL_NO_PARENT directly under <view>. Visibility and clipping walk
 // up this table at render time.
@@ -39,7 +39,7 @@ static const uint8_t ui_screen_display_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_btn_back
 };
 
-// --- Focus ring and events (§12): constants the descriptor points at ---
+// --- Focus ring and events: constants the descriptor points at ---
 // The ring in the author's order: each stop's object index and focus style.
 static const u8g2gl_focus_stop ui_screen_display_ring[] = {
     {nullptr, 3},  // ui_obj_btn_back
@@ -53,17 +53,17 @@ static const u8g2gl_obj_event ui_screen_display_events[] = {
 // { ring, its entries, wrap, events, their entries }.
 static constexpr u8g2gl_screen_input ui_screen_display_input(ui_screen_display_ring, 1, false, ui_screen_display_events, 1);
 
-// --- init: construct, apply styles, set properties, register bindings (§13.7) ---
+// --- init: construct, apply styles, set properties, register bindings ---
 void ui_screen_display_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
-    // binding or a widget's view-ready hook) carries its contents (§7.2).
+    // binding or a widget's view-ready hook) carries its contents.
     const u8g2gl_event_scope tree_scope(ui_screen_display_objs, ui_screen_display_parents, 4);
 
     // --- Step 1: Construct ---
-    // Every object above is a default-constructed static (§13.7); nothing to do.
+    // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles (§10) ---
+    // --- Step 2: Apply styles ---
     // No styles to apply.
 
     // --- Step 3: Set properties ---
@@ -82,24 +82,24 @@ void ui_screen_display_init() {
     ui_obj_btn_back.set_text("Back");
 
     // --- Step 4: Register bindings, last, so no observer fires against a
-    // partly configured object (§13.7) ---
+    // partly configured object ---
     // Each bind_*() returns false only when a pool is full. The pools are
-    // sized from exactly these bindings ([D-21]), so the result is not checked.
+    // sized from exactly these bindings, so the result is not checked.
     ui_obj_sw_wifi.bind_value(&ui_subject_wifi_enabled);
 }
 
-// --- activate / deactivate (§12.4) ---
+// --- activate / deactivate ---
 // Nothing to do: u8g2gl_set_active_screen() marks the new screen dirty and
-// gives focus to its ring's first visible, enabled member (§12.2).
+// gives focus to its ring's first visible, enabled member.
 void ui_screen_display_activate() {}
 
 void ui_screen_display_deactivate() {}
 
-// --- tick: the soonest deadline across every object ([D-15]) ---
+// --- tick: the soonest deadline across every object ---
 uint32_t ui_screen_display_tick(uint32_t now_ms) {
     // This screen's tree, so a container an object moves from its tick()
     // carries its contents even when the application ticks a screen that
-    // is not shown; inside ui_handler() it is the tree already open (§7.1).
+    // is not shown; inside ui_handler() it is the tree already open.
     const u8g2gl_event_scope tree_scope(ui_screen_display_objs, ui_screen_display_parents, 4);
     uint32_t next = U8G2GL_IDLE;
     next = u8g2gl_min(next, ui_obj_title.tick(now_ms));
@@ -109,22 +109,22 @@ uint32_t ui_screen_display_tick(uint32_t now_ms) {
     return next;
 }
 
-// --- render: document order, objects and draw calls interleaved ([D-4]) ---
+// --- render: document order, objects and draw calls interleaved ---
 void ui_screen_display_render(U8G2& display) {
     // Every object goes through u8g2gl_render_object(), never obj.render():
     // the wrapper checks effective visibility, sets the effective clip window
     // and saves and restores draw state, so nothing paints outside its
-    // container and a hidden container hides its children (§11.3). A draw
-    // call has no object, so its visibility is the build-time guard (§13.5).
-    // A bound draw call inside a container is drawn inside that container's clip, as an object would be (§13.5).
-    // A draw call inside a container is placed from the container's current corner, so it follows a move (§7.2).
+    // container and a hidden container hides its children. A draw
+    // call has no object, so its visibility is the build-time guard.
+    // A bound draw call inside a container is drawn inside that container's clip, as an object would be.
+    // A draw call inside a container is placed from the container's current corner, so it follows a move.
     u8g2gl_render_object(display, ui_screen_display_objs, ui_screen_display_parents, 0);  // ui_obj_title
     u8g2gl_render_object(display, ui_screen_display_objs, ui_screen_display_parents, 1);  // ui_obj_lbl_wifi
     u8g2gl_render_object(display, ui_screen_display_objs, ui_screen_display_parents, 2);  // ui_obj_sw_wifi
     u8g2gl_render_object(display, ui_screen_display_objs, ui_screen_display_parents, 3);  // ui_obj_btn_back
 }
 
-// --- The screen ui_handler() drives (§12.4): its constant part, in flash, then its state ---
+// --- The screen ui_handler() drives: its constant part, in flash, then its state ---
 static constexpr u8g2gl_screen_desc ui_screen_display_desc = {
     ui_screen_display_objs,
     ui_screen_display_parents,

@@ -7,22 +7,22 @@
 #ifndef UI_HPP
 #define UI_HPP
 
-// --- Generated capacities, first ([D-21], §13.7) ---
+// --- Generated capacities, first ---
 // Before any runtime header: u8g2gl_config.h guards every capacity with
 // #ifndef, so whichever is seen first wins. Included the other way round,
 // the defaults would be defined first and these values silently ignored.
 #include "u8g2gl_generated_config.h"
 
-// --- Runtime (§13.7) ---
+// --- Runtime ---
 #include <cstdint>
 
 #include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_core.h"
 #include "style/u8g2gl_style.h"
 
-// --- Flash storage (§14.2) ---
+// --- Flash storage ---
 // PROGMEM exists only on AVR, and this runtime also builds for 32-bit
-// targets, the host test suite and Wasm ([D-9]), so the attribute is named
+// targets, the host test suite and Wasm, so the attribute is named
 // through a macro that is empty wherever PROGMEM is not provided.
 #ifndef U8G2GL_PROGMEM
 #if defined(PROGMEM)
@@ -32,7 +32,7 @@
 #endif
 #endif
 
-// --- Display contract (design_spec §16) ---
+// --- Display contract ---
 // The panel this layout was resolved against. The board constructs the
 // display; these say what it must construct. Not #ifndef-guarded: a
 // contract that could be overridden would check nothing.
@@ -60,7 +60,7 @@
  */
 bool ui_display_matches(U8G2& display);
 
-// --- Subjects (§8) ---
+// --- Subjects ---
 
 // station_name (string)
 extern u8g2gl_subject_string_n<16, 1> ui_subject_station_name;
@@ -94,29 +94,29 @@ void ui_set_knob_x(int32_t value);
 extern u8g2gl_subject_int_n<1> ui_subject_temperature;
 void ui_set_temperature(int32_t value);
 
-// --- Styles (§10) ---
+// --- Styles ---
 extern u8g2gl_style ui_style_note;
 extern u8g2gl_style ui_style_loud;
 
-// --- Fonts (§14.1) ---
+// --- Fonts ---
 extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
 extern const uint8_t* const ui_font_u8g2_font_5x7_mr;
 extern const uint8_t* const ui_font_u8g2_font_helvR08_tr;
 extern const uint8_t* const ui_font_font_4x6;
 extern const uint8_t* const ui_font_font_arrow_mini;
 
-// --- Images (§14.2) ---
+// --- Images ---
 extern const uint8_t ui_image_icon_wifi[];
 extern const uint8_t ui_image_logo_mark[];
 
-// --- Element classes, for the handles below (§9.2) ---
+// --- Element classes, for the handles below ---
 // Declared, not included: a handle is a reference, which needs no complete
 // type. To call through one, include the class's own header.
 class u8g2gl_label;
 class u8g2gl_obj;
 class u8g2gl_xbm;
 
-// --- Screens (§13.7) ---
+// --- Screens ---
 
 // screen 'bounds'
 void ui_screen_bounds_init();
@@ -125,7 +125,7 @@ void ui_screen_bounds_deactivate();
 uint32_t ui_screen_bounds_tick(uint32_t now_ms);
 void ui_screen_bounds_render(U8G2& display);
 extern u8g2gl_screen ui_screen_bounds;
-// Its named objects (§9.2), each bound to its static in ui_screen_bounds.cpp:
+// Its named objects, each bound to its static in ui_screen_bounds.cpp:
 extern u8g2gl_obj& ui_bounds_track;
 extern u8g2gl_xbm& ui_bounds_logo;
 extern u8g2gl_label& ui_bounds_temp;
@@ -142,7 +142,7 @@ void ui_screen_gauges_deactivate();
 uint32_t ui_screen_gauges_tick(uint32_t now_ms);
 void ui_screen_gauges_render(U8G2& display);
 extern u8g2gl_screen ui_screen_gauges;
-// Its named objects (§9.2), each bound to its static in ui_screen_gauges.cpp:
+// Its named objects, each bound to its static in ui_screen_gauges.cpp:
 extern u8g2gl_obj& ui_gauges_panel;
 extern u8g2gl_label& ui_gauges_ghost;
 
@@ -153,11 +153,11 @@ void ui_screen_home_deactivate();
 uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
-// Its named objects (§9.2), each bound to its static in ui_screen_home.cpp:
+// Its named objects, each bound to its static in ui_screen_home.cpp:
 extern u8g2gl_obj& ui_home_bar;
 extern u8g2gl_label& ui_home_msg;
 
-// --- Project (§13.7) ---
+// --- Project ---
 // init is ordered: construct, set properties, apply styles, then register
 // bindings last, so no observer fires against a partly configured object.
 void ui_subjects_init();

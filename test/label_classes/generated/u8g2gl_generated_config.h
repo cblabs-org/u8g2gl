@@ -7,7 +7,7 @@
 #ifndef U8G2GL_GENERATED_CONFIG_H
 #define U8G2GL_GENERATED_CONFIG_H
 
-// Where these capacities are read (§16).
+// Where these capacities are read.
 //
 // Every generated unit includes this header through ui.hpp, which includes it
 // before any runtime header. The binding pool is declared in ui.cpp, sized by
@@ -20,14 +20,14 @@
 
 #include "core/u8g2gl_version.h"
 
-// --- Version guard (§16) ---
+// --- Version guard ---
 // Refuses to compile against a runtime implementing a different schema. The
 // minor is compared too while the major is 0, because before 1.0 breaking
-// changes land in minor bumps (§15.4).
+// changes land in minor bumps.
 U8G2GL_REQUIRE_SCHEMA_VERSION(0, 7);
 
 // Refuses to compile against a runtime older than the one this generator was
-// built beside (§16). A floor, not an equality: a newer runtime is fine. The
+// built beside. A floor, not an equality: a newer runtime is fine. The
 // patch is compared too, because new runtime API can arrive in a patch.
 // A runtime that predates the check does not define the macro, and would
 // report a syntax error instead of a refusal, so say what is needed here.
@@ -38,11 +38,11 @@ U8G2GL_REQUIRE_SCHEMA_VERSION(0, 7);
 U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 29, 8);
 #endif
 
-// --- Static capacities, counted from this document ([D-21]) ---
+// --- Static capacities, counted from this document ---
 // Every value is exact, so add_binding() cannot fail in generated code: the
-// pool was sized from the very bindings being added ([D-21] decision 4).
+// pool was sized from the very bindings being added.
 // u8g2gl_config.h's #ifndef defaults then apply only to what is not set here,
-// which is why this header must be included first (§13.7).
+// which is why this header must be included first.
 
 // The busiest screen is 'labels'.
 #define U8G2GL_MAX_OBJECTS_PER_SCREEN 10
@@ -50,7 +50,7 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 29, 8);
 // No object binds a subject.
 #define U8G2GL_MAX_BINDINGS_PER_OBJ 0
 
-// The true sum across every object, never objects x bindings ([D-21]).
+// The true sum across every object, never objects x bindings.
 // The document declares no bindings. The pool is floored at 1 rather than 0
 // because a zero-length array is ill-formed in standard C++ and would warn
 // under -Wpedantic; the budget still reports the true figure, 0.

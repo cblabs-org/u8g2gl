@@ -57,10 +57,10 @@ describe('<u8g2gl_arc> and the generated code', () => {
   it('emits one draw call per arc, defaults spelled and the bound end angle read at draw time', () => {
     const unit = generated.files.find((file) => file.path === 'ui_screen_arcs.cpp')?.content ?? '';
     expect(unit.split('\n').filter((line) => line.includes('u8g2gl_draw_arc(')).map((line) => line.trim())).toEqual([
-      'u8g2gl_draw_arc(display, 96, 32, 12, 0, 360, 1);  // ring: no object (§13.5)',
-      'u8g2gl_draw_arc(display, 56, 32, 20, 135, 45, 3);  // dial: no object (§13.5)',
-      'u8g2gl_draw_arc(display, 56, 32, 14, 135, u8g2gl_coord_bound(0, ui_subject_level_angle.get()), 2);  // gauge: no object (§13.5)',
-      'u8g2gl_draw_arc(display, 0, 0, 16, 0, 90, 1);  // corner: no object (§13.5)',
+      'u8g2gl_draw_arc(display, 96, 32, 12, 0, 360, 1);  // ring: no object',
+      'u8g2gl_draw_arc(display, 56, 32, 20, 135, 45, 3);  // dial: no object',
+      'u8g2gl_draw_arc(display, 56, 32, 14, 135, u8g2gl_coord_bound(0, ui_subject_level_angle.get()), 2);  // gauge: no object',
+      'u8g2gl_draw_arc(display, 0, 0, 16, 0, 90, 1);  // corner: no object',
     ]);
   });
 

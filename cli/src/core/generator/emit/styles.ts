@@ -127,13 +127,13 @@ export function emitStylesUnit(input: ProjectEmitInput): EmittedUnit {
   const lines: string[] = [input.stamp.trimEnd(), '', '#include "ui.hpp"', ''];
 
   if (styles.length === 0) {
-    lines.push(section('Styles (§10)'), '// The project declares no styles.', '');
+    lines.push(section('Styles'), '// The project declares no styles.', '');
     lines.push(`void ${STYLES_INIT_FUNCTION}() {}`, '');
     return { content: lines.join('\n'), diagnostics: [] };
   }
 
   // --- Step 1: One struct per distinct style identifier ---
-  lines.push(section('Styles (§10)'));
+  lines.push(section('Styles'));
   for (const { name, identifier } of styles) {
     lines.push('', `// ${name}`, `u8g2gl_style ${identifier};`);
   }
@@ -141,7 +141,7 @@ export function emitStylesUnit(input: ProjectEmitInput): EmittedUnit {
   // --- Step 2: Properties applied through the setters, which maintain set_mask ---
   lines.push(
     '',
-    section('Style properties (§10)'),
+    section('Style properties'),
     '// Set through the setters, never a brace initialiser: the setters are what',
     '// record the property in set_mask, and without that a style merged over an',
     '// element would apply nothing (u8g2gl_style.h).',

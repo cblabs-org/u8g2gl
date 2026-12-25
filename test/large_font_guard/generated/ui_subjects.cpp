@@ -6,7 +6,7 @@
 
 #include "ui.hpp"
 
-// --- Subjects (§8) ---
+// --- Subjects ---
 // globals.xml declares no subjects.
 
 void ui_subjects_init() {}

@@ -9,11 +9,11 @@
 
 #include "widgets/label/u8g2gl_scroll_label.h"
 
-// --- <wd_news>'s <view>, as members (design_spec §6.5) ---
+// --- <wd_news>'s <view>, as members ---
 // The base class of the layout + C++ widget <wd_news>: its class,
 // declared in wd_news.hpp, derives from this one, and reaches each named
 // element of the <view> in widgets/wd_news/wd_news.xml
-// through the member of the same name, never by a lookup ([D-6]). Rewritten on
+// through the member of the same name, never by a lookup. Rewritten on
 // every build: an element added to the <view> is a member at once, and one
 // renamed or removed fails the C++ build where the class uses it.
 class wd_news_view : public u8g2gl_scroll_label {

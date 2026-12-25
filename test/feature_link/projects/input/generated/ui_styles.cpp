@@ -6,7 +6,7 @@
 
 #include "ui.hpp"
 
-// --- Styles (§10) ---
+// --- Styles ---
 // The project declares no styles.
 
 void ui_styles_init() {}

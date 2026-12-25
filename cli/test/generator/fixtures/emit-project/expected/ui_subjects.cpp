@@ -6,9 +6,9 @@
 
 #include "ui.hpp"
 
-// --- Subjects (§8) — storage sized from this document ([D-21]) ---
+// --- Subjects — storage sized from this document ---
 
-// station_name: 1 observer; 1 object binding; no frame-dirty observer; 16 usable characters, so max_len + 1 bytes (§8.2).
+// station_name: 1 observer; 1 object binding; no frame-dirty observer; 16 usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<16, 1> ui_subject_station_name;
 
 // level: 4 observers; 3 object bindings; one frame-dirty observer.
@@ -20,7 +20,7 @@ u8g2gl_subject_bool_n<1> ui_subject_wifi_connected(true);
 // system_time: 1 observer; 1 object binding; no frame-dirty observer.
 u8g2gl_subject_time_n<1> ui_subject_system_time(0);
 
-// --- Setters (§8.1) ---
+// --- Setters ---
 
 void ui_set_station_name(const char* value) {
     ui_subject_station_name.set(value);
@@ -38,7 +38,7 @@ void ui_set_system_time(uint32_t epoch_secs) {
     ui_subject_system_time.set(epoch_secs);
 }
 
-// --- Initial values (§8.2) ---
+// --- Initial values ---
 // A string subject copies into its own buffer, so its initial value is set
 // rather than constructed — the string template takes a capacity, not a value.
 

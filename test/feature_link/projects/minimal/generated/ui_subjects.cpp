@@ -6,15 +6,15 @@
 
 #include "ui.hpp"
 
-// --- Subjects (§8) — storage sized from this document ([D-21]) ---
+// --- Subjects — storage sized from this document ---
 
-// status: 1 observer; 1 object binding; no frame-dirty observer; 16 usable characters, so max_len + 1 bytes (§8.2).
+// status: 1 observer; 1 object binding; no frame-dirty observer; 16 usable characters, so max_len + 1 bytes.
 u8g2gl_subject_string_n<16, 1> ui_subject_status;
 
 // level: 2 observers; 2 object bindings; no frame-dirty observer.
 u8g2gl_subject_int_n<2> ui_subject_level;
 
-// --- Setters (§8.1) ---
+// --- Setters ---
 
 void ui_set_status(const char* value) {
     ui_subject_status.set(value);
@@ -24,7 +24,7 @@ void ui_set_level(int32_t value) {
     ui_subject_level.set(value);
 }
 
-// --- Initial values (§8.2) ---
+// --- Initial values ---
 // A string subject copies into its own buffer, so its initial value is set
 // rather than constructed — the string template takes a capacity, not a value.
 
