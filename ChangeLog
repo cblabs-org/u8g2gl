@@ -310,6 +310,13 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.17: Problems link to the manual (U-4). A new page, Messages
+    explained (docs/reference/messages.md), says what every code means,
+    what usually causes it and how to fix it. On the terminal a problem
+    with no suggestion ends with its address, "= more:
+    https://u8g2gl.com/help#...", once per code; under --json every
+    diagnostic carries it as "help". The site forwards /help to the page.
+    Codes, messages and generated code are unchanged.
   * 0.47.16: The comments in generated code are in plain words too (U-3).
     None cites a design-spec section or decision id. Only comments change:
     regenerating a project shows them as a diff, and the compiled code is

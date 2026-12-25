@@ -59,15 +59,22 @@ Under `--json`, the commands that read a project (`init`, `validate`,
 
 ```json
 { "code": "U8G2GL_…", "severity": "error", "file": "screens/screen_main.xml",
-  "line": 4, "column": 9, "message": "…", "suggestions": ["…"] }
+  "line": 4, "column": 9, "message": "…", "suggestions": ["…"],
+  "help": "https://u8g2gl.com/help#…" }
 ```
 
 `code` is a stable, public API that you can branch on. `message` is prose and
 may be reworded. `suggestions` is present only when there is a fix to offer.
+`help` is the address of the code's entry in [Messages explained](messages.md),
+which says what the problem means and how to fix it.
 Under `--json`, a usage error is JSON too, with code `U8G2GL_USAGE`, an empty
 `file`, and exit status 2. See design spec
 [§15](../design_spec.md#15-diagnostics--developer-experience) and
 [§15.3](../design_spec.md#153-every-command-is-machine-readable--d-16).
+
+Without `--json`, the same address ends a problem, as `= more: https://…`. Each
+code's is printed once in a run, on the first problem that has it. A problem that
+suggests a fix (`= did you mean …`) has none, and neither has a usage error.
 
 ### Environment variables
 
@@ -321,6 +328,7 @@ error: screens/screen_main.xml:4:9
    |
  4 |         <u8g2gl_label x="4" y="4" text="Hello" font="u8g2_font_6x10_tr" />
    |         ^^^^^^^^^^^^
+   = more: https://u8g2gl.com/help#missing_name
 
 Geometry checked against target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C, 128x64); 'generate --target' checks the target it builds.
 Validation failed: 1 error(s), 0 warning(s).
@@ -479,7 +487,8 @@ $ u8g2gl generate bad --taget main --json
       "file": "",
       "line": 1,
       "column": 1,
-      "message": "Unknown option for generate: --taget"
+      "message": "Unknown option for generate: --taget",
+      "help": "https://u8g2gl.com/help#usage"
     }
   ],
   "errors": 1,

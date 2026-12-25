@@ -3231,6 +3231,7 @@ error: screens/screen_home.xml:14:32
    = did you mean 'small_09'?
 ```
 
+- A diagnostic with no suggestion ends with the address of its code's entry in the manual, `= more: https://u8g2gl.com/help#off_panel`. It is printed once per code per run, on the first such diagnostic in printed order. A usage error carries none. Under `--json` every diagnostic with an entry carries the address as `help` (§15.3). The entries are `docs/reference/messages.md`, which the address forwards to; a code is never renamed or reused, and its entry is never removed.
 - Unknown identifiers (fonts, images, subjects, elements, styles) suggest the nearest declared name by edit distance.
 - An unknown `setup=` display suggests near matches from the display catalogue (§5.2); a page-mode constructor is rejected with its `_F_` equivalent named.
 - Geometry errors report computed values: `element extends to x=-8, display is 256px wide (0..255)`; an element past the panel's far edge is a warning that says how far: `runs 8px past the display's right edge along x` ([D-20]).
