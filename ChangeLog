@@ -321,7 +321,8 @@ Unreleased	tests only, no component version	U8G2GL
     the UI has ui_dispatch() and 0 when it does not, so firmware shared
     between UIs can test for it. The clock's help text says to pass local
     time. Generated code changes in that header alone: the new setting,
-    and the runtime floor, now 0.29.9.
+    and the runtime floor, now 0.29.9. The designer's bundled DOMPurify is
+    3.5.2, clear of two published notices.
   * 0.47.18: Learn more in the designer (U-4). Each row of the Problems
     panel links to its code's entry in the manual, beside the row, by mouse
     or keyboard, in a new tab. A long message wraps instead of making the
