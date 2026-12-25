@@ -3464,6 +3464,7 @@ Absent from v0.1 entirely. It is what makes the project maintainable.
 | **Compilation** | Every example project compiled for each target in CI |
 | **Rendering** | Snapshot tests — render to the Wasm framebuffer, compare PNG against a golden image |
 | **Runtime logic** | Native unit tests on animation state machines and the subject system |
+| **Linking** | Small programs linked as firmware is (`-Os`, a section per function, unused sections dropped), their symbols compared with a committed list of the optional features each may hold; a CLI test compares §18's report with the same list (`test/feature_link/`) |
 
 **Every layer above except Compilation runs on the host**, and that is a real limit rather than a detail — see §17.3.
 
@@ -3489,6 +3490,8 @@ Until then there was none — no workflow, no hooks, nothing automated — and e
 | **A target cross-compile of the generated fixtures** | Type widths, integer promotion and overload resolution that differ from the host. A compile is enough; a device run is not required |
 | **The §13.9 determinism condition** | Generated output changing without a generator version bump |
 
+*2026-12-24 (M-2):* the xtensa job also checks that a file of square boxes and frames does not refer to the rounded drawing (`test/xtensa/check_square_boxes.sh`). GCC for ESP32 stopped inlining the test that keeps it out from the third call on, which no host compiler showed.
+
 The cross-compile is the one with no substitute. The other two replace a human's diligence with a machine's; this one reaches a place no human reading host output can go.
 
 **Emscripten in CI is installed the way users install it.** *2026-12-06 (T-1, Q3a).* The Wasm, designer end-to-end and package jobs, and the release-tag package job, build the CLI, read the pin and the managed directory from it, run `u8g2gl toolchain install --yes` and verify the checkout against the pinned commit; the directory is cached under a key made from the pin, so a cache hit downloads nothing and the pin is spelled only in `toolchain-paths.ts`. The builds run through `scripts/with-toolchain.mjs`, and the package jobs fail if `emcc` is on `PATH`, so they also prove the package needs none there.
@@ -3501,36 +3504,54 @@ The cross-compile is the one with no substitute. The other two replace a human's
 
 ## 18. Memory Budget Reporting
 
-Every `generate` run prints a budget, so §1.3's honesty is enforced by the tooling:
+Every `generate` run prints a budget, so §1.3's honesty is enforced by the tooling. This is the `hybrid` scenario's (`test/scenarios/hybrid/project`), with its notes cut:
 
 ```
-u8g2gl 0.2.0 — target 'default' (SSD1322 256x64)
+u8g2gl 0.47.11 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
 
   FLASH
-    runtime core                      3.2 KB
-    built-in widgets (4 used)         2.8 KB
-    custom widgets (1)                1.9 KB
-    fonts (compiled bdf, 2)          11.4 KB
-    fonts (builtin, 2)                    -     <- not attributable; see below
-    image data (bitmap arrays, 2)     0.3 KB
-                                    --------
-                                     19.6 KB
+    runtime core                          unmeasured
+    framework element classes (2)         unmeasured
+    custom element classes (1)            unmeasured
+    fonts (builtin) (1)                   unmeasured
+    fonts (compiled bdf) (0)                 0 bytes
+    image data (bitmap arrays) (0)           0 bytes
+    generated code                        unmeasured
+    ------------------------------------------------
+    derivable                                0 bytes
 
   RAM (static)
-    framebuffer (256x64)              2.0 KB   <- derived from u8g2_m_32_8_f
-    widget instances (9)              0.4 KB
-    subjects (6, incl. 2 strings)     0.1 KB
-    collection storage (10)           1520 B   ← departures.services.rows:
-                                                  10 rows × 152 bytes (cells:
-                                                  6 × string, 25 bytes each, ...)
-                                    --------
-                                      4.0 KB
+    framebuffer (128x64)                  1024 bytes
+    element objects (9)                   unmeasured
+    collection storage (6) main.zone_list_1.zones 168 bytes
+    string subject storage (0)               0 bytes
+    subject observer slots (0)            unmeasured
+    binding pool slots (0)                unmeasured
+    styles (0)                            unmeasured
+    ------------------------------------------------
+    derivable                             1192 bytes
+    …
 
-  warning: screens/screen_home.xml:12 — wd_service_list capacity is 2.3 KB,
-           48% of this target's declared RAM budget (--ram-budget=4800)
+  NOT MEASURED — and why (§1.3: no figure the tooling cannot substantiate)
+    …
+
+  OPTIONAL FEATURES (code that is in your firmware only if something uses it)
+    scrolling labels          linked
+      main.zone_list_1_label_1: long_mode="scroll_circular"
+    rounded shapes            not linked
+    focus and input           not linked
+    timers                    not linked
+      no design links them: C++ does, by starting a u8g2gl_timer or a wall clock
+    printf number formats     not linked
+    This covers the design only. C++ in your firmware, including the class of a custom
+    widget, can link more of these, and this report cannot see it.
+    What each one costs, measured on three boards: docs/reference/optional-features.md
+    in the U8G2GL repository.
 ```
 
-Figures come from the linker map for a reference build, the statically declared capacities, and — for the framebuffer — the exact tile dimensions in U8G2's buffer allocator ([D-14]). **They are indicative until measured**, and establishing real numbers is a Phase 1 deliverable.
+A figure is what the generator can work out: bytes of arrays it emits, statically declared capacities and, for the framebuffer, the exact tile dimensions in U8G2's buffer allocator ([D-14]). Anything else is `unmeasured`, with the reason, because only a linker knows it. What the runtime costs is measured from reference builds instead, in `test/footprint/RESULTS.md`. For a target with a `--ram-budget`, the report states it, gives no percentage because the total is not known, and warns only when the bytes it can derive already exceed it.
+
+**Optional features** *(2026-12-24, M-2).* Five parts of the runtime are in a firmware only if something uses them: scrolling labels, rounded shapes, focus and input, timers, and printf number formats. The section lists each one, says whether this design links it, and names what does, in document order; the text shows three causes and a count, and `--json` lists them all. The causes come from what the generator resolved and emitted, not from a second reading of the XML. The section covers the design only and says so, since C++ can link any of them. It carries no byte figures, because they differ by board: `docs/reference/optional-features.md` has the measured ones, and says what links each feature from a design and from C++. §17.1's link layer holds both the report and the firmware to one committed list.
 
 **Collection storage is reported exactly, per instance** ([Q-19], PR-08). Each
 `<data>` of each instance is one `collection storage` line naming

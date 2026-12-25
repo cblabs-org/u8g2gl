@@ -4,8 +4,8 @@ Raw sizes from the reference builds in this folder ([README.md](README.md)),
 then (M-1 WO2, [Attribution](#attribution-m-1-wo2)) every byte U8G2GL adds put
 on one of design_spec §18's lines, from the linker maps.
 
-Measured 2026-12-24 on the M-2 WO3 change, which links `snprintf` only in
-firmware that uses a printf format, and no `assert`. Runtime 0.29.6, CLI 0.47.10, schema 0.7, U8G2 2.36.18
+Measured 2026-12-24 on the M-2 WO4 change, which keeps the rounded drawing out
+of ESP32 firmware with many square boxes. Runtime 0.29.7, CLI 0.47.11, schema 0.7, U8G2 2.36.18
 (`extern/u8g2`). The first figures here were runtime 0.26.0's, of 2026-12-18.
 
 ## How to read the tables
@@ -31,10 +31,10 @@ firmware that uses a printf format, and no `assert`. Runtime 0.29.6, CLI 0.47.10
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|
 | `esp32dev_baseline_ssd1306` | 1028 | 63971 | 158855 | 64848 | 17091 | 7672 | 1 | **305793** | **24764** | — | — | — |
 | `esp32dev_baseline_ssd1322` | 1028 | 63971 | 161483 | 65104 | 17091 | 8728 | 1 | **308677** | **25820** | — | — | — |
-| `esp32dev_smoke` | 1028 | 64235 | 165159 | 65180 | 17139 | 7792 | 1 | **312741** | **24932** | +6948 | +168 | baseline_ssd1306 |
-| `esp32dev_departures` | 1028 | 64235 | 174171 | 65776 | 17971 | 9960 | 1 | **323181** | **27932** | +14504 | +2112 | baseline_ssd1322 |
-| `esp32dev_settings` | 1028 | 64235 | 176023 | 66176 | 17971 | 7928 | 1 | **325433** | **25900** | +19640 | +1136 | baseline_ssd1306 |
-| `esp32dev_hybrid` | 1028 | 64235 | 168311 | 65572 | 17635 | 7880 | 1 | **316781** | **25516** | +10988 | +752 | baseline_ssd1306 |
+| `esp32dev_smoke` | 1028 | 64235 | 165163 | 65180 | 17139 | 7792 | 1 | **312745** | **24932** | +6952 | +168 | baseline_ssd1306 |
+| `esp32dev_departures` | 1028 | 64235 | 174179 | 65776 | 17971 | 9960 | 1 | **323189** | **27932** | +14512 | +2112 | baseline_ssd1322 |
+| `esp32dev_settings` | 1028 | 64235 | 176027 | 66176 | 17971 | 7928 | 1 | **325437** | **25900** | +19644 | +1136 | baseline_ssd1306 |
+| `esp32dev_hybrid` | 1028 | 64235 | 168315 | 65572 | 17635 | 7880 | 1 | **316785** | **25516** | +10992 | +752 | baseline_ssd1306 |
 
 ## ESP32-C3 (`esp32c3`)
 
@@ -58,33 +58,47 @@ firmware that uses a printf format, and no `assert`. Runtime 0.29.6, CLI 0.47.10
 | `pico_settings` | 256 | 55128 | 3068 | 0 | 5392 | 5956 | **63844** | **11348** | +16420 | +1124 | baseline_ssd1306 |
 | `pico_hybrid` | 256 | 48764 | 2656 | 0 | 5056 | 5916 | **56732** | **10972** | +9308 | +748 | baseline_ssd1306 |
 
-## Against runtime 0.29.5
+## Against runtime 0.29.6
 
-The figures committed here before, of the M-2 WO2 change. The six baselines did
-not move, and neither did any build's RAM.
+The figures committed here before, of the M-2 WO3 change. No build's RAM moved,
+nor any of the six baselines, nor anything on ESP32-C3 or RP2040.
 
-| | RAM: ESP32 | ESP32-C3 | RP2040 | Flash: ESP32 | ESP32-C3 | RP2040 |
-|---|---:|---:|---:|---:|---:|---:|
-| smoke | 0 | 0 | 0 | -276 | -304 | -1800 |
-| departures | 0 | 0 | 0 | -100 | -140 | -1652 |
-| settings | 0 | 0 | 0 | -24 | -82 | -1612 |
-| hybrid | 0 | 0 | 0 | +24 | +24 | -1304 |
+| Flash | ESP32 | ESP32-C3 | RP2040 |
+|---|---:|---:|---:|
+| smoke | +4 | 0 | 0 |
+| departures | +8 | 0 | 0 |
+| settings | +4 | 0 | 0 |
+| hybrid | +4 | 0 | 0 |
 
-- **On RP2040 no scenario links `snprintf` any more**: no `snprintf` or
-  `_svfprintf_r` in any of the four symbol tables. That is about 1.3 KB, less
-  about 0.2 KB for the integer routine where a clock or a percentage uses it
-  (departures, settings). On ESP32 the framework links `snprintf` whatever we do.
-- **The observer pool's `assert` and its text are gone**, about 0.3 KB on every
-  board. Hybrid binds nothing, so it never linked them and saves only
-  `snprintf`.
-- **Hybrid rises by 24 B on ESP32 and ESP32-C3.** An object's destructor now
-  names the text bindings' callback, which a binding's slot no longer stores,
-  and hybrid has neither saving to set against it.
+- **ESP32 grows by one instruction, `memw`, and the padding after it.** The
+  pointer to the rounded drawing is now `volatile`, so that no compiler replaces
+  it with a direct call, and GCC for Xtensa puts `memw` before a volatile read.
+- **No scenario shows what the change is for,** because none has three square
+  boxes. Smoke with three added took 314,381 B on ESP32 before and 312,801 B
+  after the first half of the change (1,580 B less, with the same RAM).
+
+### What each optional feature costs
+
+One label on smoke's panel, with and without each feature: 21 more programs,
+built on the same boards and compilers and then deleted. Each figure is the
+difference from the program without the feature. What each program held was
+confirmed from the ELF's symbols (`nm`).
+[Optional features](../../docs/reference/optional-features.md) explains them.
+
+| Program | ESP32 Flash / RAM | ESP32-C3 | RP2040 |
+|---|---:|---:|---:|
+| One label bound to a string | 312745 / 24932 | 337734 / 16504 | 53292 / 10384 |
+| + `long_mode="scroll_circular"` | +2196 / +16 | +2072 / +16 | +1824 / +16 |
+| + `radius="2"` | +1672 / 0 | +1888 / 0 | +1376 / 0 |
+| + a ring of one stop, its event and `ui_dispatch()` | +1720 / +40 | +1858 / +32 | +1288 / +36 |
+| + a `u8g2gl_timer` started in `setup()` | +540 / +48 | +484 / +40 | +352 / +44 |
+| One label bound to an int | 312969 / 24900 | 337914 / 16456 | 53452 / 10348 |
+| + `bind_text_fmt="%d C"` | -228 / 0 | -166 / 0 | +1176 / 0 |
 
 ### What links `snprintf` on RP2040
 
-No scenario binds text to an int, so five more programs were built, on the same
-board and compiler and then deleted: one element each, before (0.29.5) and
+Measured with M-2 WO3, whose change this was. No scenario binds text to an int,
+so five more programs were built, on the same board and compiler and then deleted: one element each, before (0.29.5) and
 after. RAM is the same before and after in every one.
 
 | One element | Flash before | after | Δ | `snprintf` before | after |
@@ -256,15 +270,15 @@ Bytes. A line absent from a board's table is zero in every scenario.
 | element class: u8g2gl_progress_bar | 0 | 0 | 949 | 0 |
 | element class: u8g2gl_scroll_label | 0 | 1294 | 1294 | 1316 |
 | element class: u8g2gl_switch | 0 | 0 | 491 | 0 |
-| element draw functions (u8g2gl_draw.cpp) | 113 | 149 | 418 | 113 |
+| element draw functions (u8g2gl_draw.cpp) | 116 | 152 | 421 | 116 |
 | generated code | 376 | 1848 | 2299 | 1061 |
 | RAM initial values (.data) | 60 | 892 | 888 | 548 |
 | unattributed: U8G2 library code | 559 | 823 | 2603 | 640 |
-| unattributed: toolchain and framework | 336 | 1107 | 1267 | 703 |
+| unattributed: toolchain and framework | 336 | 1111 | 1267 | 703 |
 | unattributed: application (main.cpp) | 1 | 1 | 38 | 1 |
 | unattributed: merged strings and constants | -10 | -4 | 131 | 13 |
-| unattributed: alignment and padding | 181 | 240 | 324 | 247 |
-| **Δ (measured)** | **6948** | **14504** | **19640** | **10988** |
+| unattributed: alignment and padding | 182 | 241 | 325 | 248 |
+| **Δ (measured)** | **6952** | **14512** | **19644** | **10992** |
 
 #### `esp32dev` — RAM
 
@@ -437,7 +451,7 @@ use" means it grows with screens and elements.
 | 5 | `u8g2gl_render_object(U8G2&, u8g2gl_obj* const*, unsigned char const*, unsigned char)` | 191 | runtime core | fixed |
 | 6 | `u8g2gl_obj::offer_child_event(u8g2gl_trigger_t)` | 186 | runtime core | fixed |
 | 7 | `u8g2gl_effective_clip(u8g2gl_obj const* const*, unsigned char const*, unsigned char)` | 183 | runtime core | fixed |
-| 8 | `*fill* (padding)` | 181 | unattributed: alignment and padding | fixed |
+| 8 | `*fill* (padding)` | 182 | unattributed: alignment and padding | fixed |
 | 9 | `u8x8_utf8_next` | 170 | unattributed: U8G2 library code | fixed |
 | 10 | `u8g2gl_state_saver::~u8g2gl_state_saver()` | 154 | runtime core | fixed |
 | 11 | `u8g2gl_label::render_dots(U8G2&, char const*, short)` | 142 | element class: u8g2gl_label | fixed |

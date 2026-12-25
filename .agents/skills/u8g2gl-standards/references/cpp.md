@@ -66,9 +66,20 @@ prohibition is on *storing* one.
 
 | Context | Use |
 |---|---|
-| Anywhere in the runtime | `const char*`, fixed `char[N]`, `snprintf` |
+| Anywhere in the runtime | `const char*`, fixed `char[N]` |
+| Writing a whole number in the runtime | `u8g2gl_format_signed()` or `u8g2gl_format_unsigned()` (`src/core/u8g2gl_format_private.h`), **not** `snprintf`: one call from code every program links puts all of printf in every firmware |
+| A format the author or the application wrote | `snprintf`, reached only by the code that takes a format |
 | Host-side tests only | `std::string` acceptable |
 | Anywhere, ever | **Not** Arduino `String` |
+
+**Link by use.** An optional feature is reached only by what uses it: a call
+sets a pointer, or the generator names a class. Three compilers must agree that
+nothing else names it, so never rely on one choosing to inline, or on it not
+seeing through a pointer that is only ever set to one function
+(`s_rounded_box` in `src/draw/u8g2gl_draw.cpp`). A new optional feature needs a
+row in `docs/reference/optional-features.md`, a pattern and programs in
+`test/feature_link/`, and its causes in the CLI's report
+(`cli/src/core/generator/report/features.ts`).
 
 **Pack structs deliberately.** Order members largest-alignment-first: pointers,
 then 16/32-bit, then bytes and bools. Removing one redundant `bool` from
