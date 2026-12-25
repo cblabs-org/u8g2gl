@@ -1,6 +1,6 @@
 {
   "name": "u8g2gl",
-  "version": "0.47.18",
+  "version": "0.47.19",
   "description": "CLI and schema toolkit for U8G2GL",
   "license": "MIT",
   "author": "Matt McNeill (CB Labs)",
@@ -28,7 +28,7 @@
     "THIRD-PARTY-NOTICES.md"
   ],
   "scripts": {
-    "build": "node scripts/clean-dist.mjs && tsc",
+    "build": "node scripts/clean-dist.mjs && tsc && node scripts/record-build.mjs",
     "prepack": "node scripts/stage-package.mjs",
     "postpack": "node scripts/stage-package.mjs --clean",
     "build:catalogue": "tsx src/node/build-catalogue.ts",

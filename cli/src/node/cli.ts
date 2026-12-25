@@ -75,6 +75,7 @@ import { nodeToolchainHost } from './toolchain/toolchain-host.js';
 import { EMSCRIPTEN_VERSION, INSTALLED_SIZE, toolchainCacheRoot } from './toolchain/toolchain-paths.js';
 import { parseToolchainArgs, runToolchainCommand, terminalConfirm } from './toolchain/toolchain-command.js';
 import { fixMissingNames, type NameFixRecord } from './fix-names.js';
+import { staleBuildMessage } from './build-check.js';
 import { getGeneratorVersion } from './generator-version.js';
 import { loadProject, type LoadedProject } from './load-project.js';
 import { readWidgetSources } from './design/build/prepare-build.js';
@@ -127,14 +128,22 @@ function generatorVersionOrExit(json: boolean): string {
   try {
     return getGeneratorVersion();
   } catch (err) {
-    const message = err instanceof Error ? err.message : String(err);
-    if (json) {
-      console.log(JSON.stringify({ files: [], diagnostics: [], errors: 1, warnings: 0, error: message }, null, 2));
-    } else {
-      console.error(message);
-    }
-    process.exit(1);
+    exitWithBrokenInstall(json, err instanceof Error ? err.message : String(err));
   }
+}
+
+// exitWithBrokenInstall
+// Reports that the CLI itself cannot be trusted to run, so no project is at
+// fault, and exits 1.
+//   json    — whether --json was given
+//   message — what is wrong, and how to put it right
+function exitWithBrokenInstall(json: boolean, message: string): never {
+  if (json) {
+    console.log(JSON.stringify({ files: [], diagnostics: [], errors: 1, warnings: 0, error: message }, null, 2));
+  } else {
+    console.error(message);
+  }
+  process.exit(1);
 }
 
 /**
@@ -1299,8 +1308,15 @@ export async function runCli(rawArgs: readonly string[]): Promise<void> {
     return;
   }
 
+  // An out-of-date build would write old code stamped with the new version.
+  // --help and --version still answer; --version says so as well, on stderr.
+  const staleBuild = staleBuildMessage();
+
   if (showVersion) {
     console.log(generatorVersionOrExit(json));
+    if (staleBuild !== undefined) {
+      console.error(`Warning: ${staleBuild}`);
+    }
     return;
   }
 
@@ -1313,6 +1329,10 @@ export async function runCli(rawArgs: readonly string[]): Promise<void> {
     }
     printUsage();
     process.exit(2);
+  }
+
+  if (staleBuild !== undefined) {
+    exitWithBrokenInstall(json, `Error: ${staleBuild}`);
   }
 
   // --- Step 4: Dispatch subcommand ---
