@@ -5,3 +5,7 @@ environment              = "prod"
 landing_domain           = "u8g2gl.com"
 landing_redirect_domains = ["www.u8g2gl.com", "u8g2gl.org", "www.u8g2gl.org"]
 designer_domain          = "design.u8g2gl.com"
+
+# The usage-events image this environment runs. Set it here, not in the local
+# file, or the drift check reports the service as one to delete (README.md).
+# events_image_digest = "sha256:..."

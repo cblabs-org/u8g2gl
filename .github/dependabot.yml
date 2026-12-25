@@ -2,6 +2,8 @@
 # Every action in .github/workflows/ is pinned to a commit SHA with its tag in
 # a trailing comment; Dependabot proposes the next release's SHA and tag
 # together, so a pin is never updated silently and never left to rot.
+# npm majors are ignored: each needs its own reviewed change, not a place in a
+# weekly bundle. Security updates are not held back by `ignore` update types.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -17,6 +19,9 @@ updates:
       events-deps:
         patterns:
           - "*"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /services/kill-switch
@@ -26,6 +31,9 @@ updates:
       kill-switch-deps:
         patterns:
           - "*"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /scripts/hosting/deploy-tools
@@ -35,3 +43,6 @@ updates:
       deploy-tools-deps:
         patterns:
           - "*"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
