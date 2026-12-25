@@ -123,7 +123,7 @@ test('with reduced motion nothing animates or eases', async () => {
 test('each link into the designer says which button it is', () => {
   const tags = [...read(LANDING, 'index.html').matchAll(/https:\/\/design\.u8g2gl\.com\/\?[^"]*/g)]
     .map((match) => new URL(match[0].replace(/&amp;/g, '&')).searchParams.get('utm_content'));
-  assert.deepEqual(tags, ['hero', 'ways-in']);
+  assert.deepEqual(tags, ['hero', 'ways-in', 'tutorial-1', 'tutorial-2', 'tutorial-3']);
 });
 
 test('the link-preview image is 1200 by 630 and in the site', () => {

@@ -24,6 +24,22 @@ needs a step the scenario doesn't take, add the step to the scenario first, then
 anchor it. Don't write around the gap. If the designer can't take the step through
 its UI, that's a finding for the owner, as `docs/testing.md` describes.
 
+## In the browser
+
+Tutorials 1 to 3 can be followed in the online designer too, and their scenarios
+are run there as well: the same files, step for step, from the hosted demo's
+empty project to the zip a reader downloads, which is held to the same project
+and final frames. From `designer/`, with the CLI and the framework Wasm built:
+
+```sh
+npm run build:static-e2e && npm run test:scenarios:online
+```
+
+It needs no Emscripten to run, and takes no pictures: those come from the served
+run. Where a step reads differently online, the tutorial says so in the step, or
+once in tutorial 1's *In your browser, or on your own machine*. Tutorial 4 is
+local only, because the online designer can't compile a widget's C++.
+
 ## Anchors: the scenario side
 
 A scenario marks each step a tutorial illustrates with an **anchor**, placed once

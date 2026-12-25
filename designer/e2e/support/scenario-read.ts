@@ -209,9 +209,16 @@ export function projectFiles(dir: string, exclude: readonly string[] = []): Map<
 }
 
 /**
- * @brief Whether the built CLI selects an Emscripten 5.0.3 for the runner:
- *        every scenario builds its project's editor Wasm, and skips without one.
+ * Whether the scenarios run against the online designer (the static build,
+ * H-1 H9b) and not a design server: playwright.online.config.ts sets it.
+ */
+export const ONLINE = process.env.U8G2GL_SCENARIO_ONLINE === '1';
+
+/**
+ * @brief Whether a scenario can run: the built CLI selects an Emscripten 5.0.3
+ *        for the runner, which every scenario's editor build needs and skips
+ *        without. The online designer builds nothing, so it needs none.
  */
 export function toolchainReady(): boolean {
-  return toolchainAvailable();
+  return ONLINE || toolchainAvailable();
 }

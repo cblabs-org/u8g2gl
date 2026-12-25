@@ -45,6 +45,10 @@ npx u8g2gl design my-display
 
 ## Learn
 
+**[Try it in your browser](https://design.u8g2gl.com/?sample=departures&utm_source=github&utm_medium=readme&utm_campaign=try-it-now)**, with
+nothing to install and no account. Tutorials 1 to 3 can be followed there, or on
+your own machine.
+
 | Tutorial | You build |
 |---|---|
 | [1. Your first screen](docs/tutorials/01-first-screen.md) | One label, bound to a value your firmware sets. **Start here** |

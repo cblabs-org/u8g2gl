@@ -9,11 +9,13 @@
     "dev": "vite",
     "build": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && vite build",
     "build:e2e": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && vite build --mode e2e",
+    "build:static-e2e": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && vite build --mode static-e2e",
     "build:static": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json && vite build --mode static",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
     "test:unit": "playwright test --config playwright.unit.config.ts",
     "test:e2e": "playwright test --config playwright.config.ts --project chromium --project firefox --project webkit",
     "test:scenarios": "node --test ../scripts/check-tutorial-anchors.test.mjs && node ../scripts/check-tutorial-anchors.mjs && node ../scripts/check-scenario-ui-only.mjs && playwright test --config playwright.config.ts --project scenarios",
+    "test:scenarios:online": "playwright test --config playwright.online.config.ts",
     "test:e2e:production": "playwright test --config playwright.production.config.ts",
     "test:static": "node scripts/check-host-seam.mjs && playwright test --config playwright.static.config.ts"
   },

@@ -8,6 +8,11 @@ tutorial when you want to know what each step is for.
 You need Node 22.12 or newer, git, a terminal and a browser. No board is needed
 until the very end.
 
+To look round first with nothing to install, open
+[the designer in your browser](https://design.u8g2gl.com/?sample=smoke&utm_source=github&utm_medium=readme&utm_campaign=try-it-now&utm_content=tutorial-1).
+[Tutorial 1](tutorials/01-first-screen.md) can be followed there from start to
+finish.
+
 ## 1. Install the CLI
 
 **U8G2GL is not on npm yet.** Until its first release, you build the CLI from

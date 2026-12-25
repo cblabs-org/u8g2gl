@@ -38,11 +38,11 @@
  */
 
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { expect } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { REPO } from './design-session';
-import { frameIsStale, fromPbm, projectFiles, readFrame, toPbm, unsavedFiles, type Frame } from './scenario-read';
+import { frameIsStale, fromPbm, ONLINE, projectFiles, readFrame, toPbm, unsavedFiles, type Frame } from './scenario-read';
 import { BUILD_TIMEOUT, freezeCanvas, openScreen, type Scenario } from './scenario-steps';
 
 /** The environment variable that rewrites a scenario's fixture and frame instead of comparing. */
@@ -217,23 +217,54 @@ function update(name: string, project: ReadonlyMap<string, string>, frames: Fina
   console.log(`${UPDATE_FLAG}=1: rewrote test/scenarios/${name}/ (project/, ${[...frames.keys()].join(', ')}, generated/, generated_editor/). Review the diff.`);
 }
 
+// downloadProject
+// The project as an online visitor takes it away: the demo bar's zip, unpacked
+// with the system's unzip. Returns the archive's one top folder.
+async function downloadProject(page: Page): Promise<string> {
+  const dir = test.info().outputPath('online');
+  mkdirSync(dir, { recursive: true });
+  const started = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download .zip with generated code' }).click();
+  const download = await started;
+  const file = join(dir, download.suggestedFilename());
+  await download.saveAs(file);
+  const out = join(dir, 'unpacked');
+  execFileSync('unzip', ['-q', file, '-d', out]);
+  const tops = readdirSync(out);
+  expect(tops, 'the zip has one top folder').toHaveLength(1);
+  return join(out, tops[0] ?? '');
+}
+
+// renamed
+// The online project under the scenario's name: the empty project a visitor
+// starts from is called `my_project`, where `init <name>` takes the folder's.
+//   files — the project's files, by path
+//   name  — the scenario
+function renamed(files: ReadonlyMap<string, string>, name: string): Map<string, string> {
+  return new Map([...files].map(([path, text]) => [path, path === 'u8g2gl.xml' ? text.replace('name="my_project"', `name="${name}"`) : text]));
+}
+
 /**
  * @brief Every end-state check of a finished scenario, in order: nothing is
  *        unsaved; the project matches its fixture; the canvas's final frame,
  *        frozen at t = 0, matches `final.pbm`; `validate` reports 0 errors and
  *        0 warnings; `generate` exits 0. Under {@link UPDATE_FLAG} the fixture
  *        and frame are rewritten instead of compared, and the CLI checks still run.
+ *        Online the project is the one downloaded, and the goldens are never rewritten.
  *
  * @param scenario The finished scenario.
  * @param name     Its directory under `test/scenarios/`.
  */
 export async function endState(scenario: Scenario, name: string, options: EndOptions = {}): Promise<void> {
-  const { page, session } = scenario;
+  const { page } = scenario;
+  expect(ONLINE && process.env[UPDATE_FLAG] === '1', 'goldens are written from the served designer').toBe(false);
   const dir = scenarioDir(name);
 
   // --- Step 1: What the author made, all of it saved, and each final frame ---
   expect(await unsavedFiles(page), 'every file saved').toEqual([]);
-  const built = projectFiles(session.project, NOT_AUTHORED);
+  const project = scenario.session?.project ?? (await downloadProject(page));
+  const authored = projectFiles(project, NOT_AUTHORED);
+  const built = ONLINE ? renamed(authored, name) : authored;
   await freezeCanvas(page);
   const frames = new Map<string, Frame>();
   if (options.screens === undefined) {
@@ -276,13 +307,13 @@ export async function endState(scenario: Scenario, name: string, options: EndOpt
   }
 
   // --- Step 3: The CLI's verdict on a copy, so generate writes nothing into the session ---
-  const validated = cliJson(['validate', session.project]);
+  const validated = cliJson(['validate', project]);
   expect(validated.json.diagnostics ?? [], 'validate: no diagnostics').toEqual([]);
   expect([validated.status, validated.json.errors, validated.json.warnings], 'validate: exit 0, 0 errors, 0 warnings').toEqual([0, 0, 0]);
   mkdirSync(join(REPO, 'tmp', 'e2e'), { recursive: true });
   const copy = mkdtempSync(join(REPO, 'tmp', 'e2e', `scenario-${name}-generate-`));
   try {
-    cpSync(session.project, copy, { recursive: true, filter: (source) => !source.endsWith('.u8g2gl-design.lock') });
+    cpSync(project, copy, { recursive: true, filter: (source) => !source.endsWith('.u8g2gl-design.lock') });
     const generated = cliJson(['generate', copy]);
     expect(generated.json.diagnostics ?? [], 'generate: no diagnostics').toEqual([]);
     expect(generated.status, 'generate exits 0').toBe(0);

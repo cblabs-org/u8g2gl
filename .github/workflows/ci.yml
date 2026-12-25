@@ -530,6 +530,10 @@ jobs:
         run: cd designer && npx playwright install --with-deps chromium firefox webkit
       - name: Static designer tests, the size limit included
         run: cd designer && npm run test:static
+      - name: Tutorials 1 to 3, followed in the online designer (H-1 H9b)
+        # The scenario tests' own files, on the static designer with the
+        # read-only test hook: from the empty project to the downloaded zip.
+        run: cd designer && npm run build:static-e2e && npm run test:scenarios:online
       - name: Upload the static results (sizes and the hand-off screenshots)
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
