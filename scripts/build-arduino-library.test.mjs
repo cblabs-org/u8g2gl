@@ -7,7 +7,7 @@
  * Purpose: Proves scripts/build-arduino-library.mjs builds an Arduino library
  *          the IDE can install and compile: the library.properties fields the
  *          IDE reads, the src/ layout its include rule needs, what is left
- *          out, a ZIP that a standard unzipper reads and that two builds
+ *          out, the examples with the CLI's version stamped in, a ZIP that a standard unzipper reads and that two builds
  *          write byte for byte alike, and the host compile test, both
  *          passing on the real library and failing on two broken ones. A
  *          compile check is only worth having if it is known to fail, so each
@@ -22,7 +22,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { before, describe, test } from 'node:test';
@@ -31,6 +31,7 @@ import {
   LIBRARY_FOLDER,
   buildArduinoLibrary,
   hostCompile,
+  libraryFiles,
   libraryProperties,
   stageU8g2Arduino,
   zipBytes,
@@ -114,11 +115,63 @@ describe('the library folder', () => {
   });
 
   test('leaves out the manifests and the editor, each with its reason', () => {
-    assert.ok(!built.files.some((f) => f.endsWith('.xml')));
+    assert.ok(!built.files.some((f) => f.startsWith(`${LIBRARY_FOLDER}/src/`) && f.endsWith('.xml')));
     assert.ok(!built.files.some((f) => f.includes('/src/editor/')));
     const reasons = new Map(built.excluded.map((e) => [e.path, e.reason]));
     assert.match(reasons.get('src/editor/u8g2gl_editor.cpp'), /U8G2GL_EDITOR/);
     assert.match(reasons.get('src/widgets/label/u8g2gl_label.xml'), /manifest/);
+  });
+});
+
+describe('the examples', () => {
+  const CLI_VERSION = JSON.parse(readFileSync(join(REPO_ROOT, 'cli', 'package.json'), 'utf8')).version;
+
+  // A working tree holding only what the library is built from, to change freely.
+  const treeCopy = (name) => {
+    const root = join(WORK, name);
+    for (const path of ['src', 'examples', 'library.json', 'CMakeLists.txt', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'cli/package.json']) {
+      cpSync(join(REPO_ROOT, path), join(root, path), { recursive: true });
+    }
+    return root;
+  };
+
+  test('each is a sketch the IDE lists, with its project beside it', () => {
+    const inZip = new Set(built.files.map((f) => f.slice(LIBRARY_FOLDER.length + 1)));
+    for (const name of ['01_FirstScreen', '02_DeparturesBoard', '03_SettingsMenu', '04_LayoutCppWidget']) {
+      assert.ok(inZip.has(`examples/${name}/${name}.ino`), name);
+      assert.ok(inZip.has(`examples/${name}/src/u8g2gl/u8g2gl.xml`), name);
+      assert.ok(inZip.has(`examples/${name}/src/u8g2gl/generated/ui.hpp`), name);
+    }
+  });
+
+  test("their generated code carries the CLI's real version, and changes in nothing else", () => {
+    const generated = built.files.filter((f) => /\/generated\/[^/]+$/.test(f)).map((f) => f.slice(LIBRARY_FOLDER.length + 1));
+    assert.ok(generated.length > 0);
+    assert.deepEqual(built.stamped, { count: generated.length, version: CLI_VERSION });
+    for (const path of generated) {
+      const committed = readFileSync(join(REPO_ROOT, path), 'utf8');
+      const shipped = readFileSync(join(built.folder, path), 'utf8');
+      assert.equal(shipped, committed.replace('// generator: 0.0.0-golden\n', `// generator: ${CLI_VERSION}\n`), path);
+      assert.notEqual(shipped, committed, path);
+    }
+  });
+
+  test('refuses a generated file whose stamp is not the one it replaces', () => {
+    const root = treeCopy('tree-stamp');
+    const file = join(root, 'examples/01_FirstScreen/src/u8g2gl/generated/ui.cpp');
+    writeFileSync(file, readFileSync(file, 'utf8').replace('0.0.0-golden', '0.1.0'));
+    assert.throws(() => libraryFiles(root), /01_FirstScreen\/src\/u8g2gl\/generated\/ui\.cpp does not carry .*scripts\/examples\.mjs/);
+  });
+
+  test("PlatformIO's build output and editor files never get in: the ZIP is the same with and without them", () => {
+    const root = treeCopy('tree-pio');
+    const example = join(root, 'examples', '01_FirstScreen');
+    mkdirSync(join(example, '.pio', 'libdeps', 'esp32dev', 'U8g2'), { recursive: true });
+    writeFileSync(join(example, '.pio', 'libdeps', 'esp32dev', 'U8g2', 'U8g2lib.cpp'), '// a dependency\n');
+    writeFileSync(join(example, '01_FirstScreen.ino.cpp'), '// a converted sketch\n');
+    writeFileSync(join(example, '.DS_Store'), '');
+    const zip = buildArduinoLibrary({ repoRoot: root, outDir: join(WORK, 'pio-out') }).zipPath;
+    assert.ok(readFileSync(zip).equals(readFileSync(built.zipPath)));
   });
 });
 
@@ -161,6 +214,24 @@ describe('the host compile test', () => {
     assert.deepEqual(warned, []);
     assert.ok(result.units.some((u) => u.unit === 'HostSketch.ino'));
     assert.ok(result.units.length >= 2);
+  });
+
+  test('a sketch with only <u8g2gl.h> compiles, and without U8g2 the compiler names it', () => {
+    // The IDE finds a library when an #include of it fails, so U8g2's absence
+    // has to be a failed #include, not an undeclared type (u8g2gl_coord.h).
+    const sketchDir = join(WORK, 'OnlyRuntime');
+    mkdirSync(sketchDir, { recursive: true });
+    writeFileSync(join(sketchDir, 'OnlyRuntime.ino'), '#include <u8g2gl.h>\nvoid setup() {}\nvoid loop() {}\n');
+    const compile = (src, objDir) =>
+      hostCompile({ libraryDir: built.folder, u8g2Src: src, arduinoStubs: STUBS, sketchDir, objDir: join(WORK, objDir) })
+        .units.find((u) => u.unit === 'OnlyRuntime.ino');
+    assert.deepEqual(compile(u8g2Src, 'obj-only'), { unit: 'OnlyRuntime.ino', ok: true, output: '' });
+
+    const missing = compile(join(WORK, 'no-u8g2'), 'obj-no-u8g2');
+    assert.equal(missing.ok, false);
+    assert.match(missing.output, /U8g2lib\.h' file not found|U8g2lib\.h: No such file/);
+    assert.match(missing.output, /Install "U8g2"/);
+    assert.doesNotMatch(missing.output, /u8g2_uint_t/);
   });
 
   test('fails when the copy is missing a header', () => {

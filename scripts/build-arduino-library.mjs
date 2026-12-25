@@ -26,6 +26,12 @@
  *              committed copy of the version would be one more file to keep
  *              in step, and the IDE only ever sees it inside the ZIP.
  *
+ *              examples/ goes in as committed (scripts/examples.mjs keeps it
+ *              true), with two differences: its generated code gets the CLI's
+ *              real version in place of the repository's fixed stamp, and
+ *              what a local build left there, PlatformIO's .pio/ above all,
+ *              stays out.
+ *
  *              The ZIP is deterministic: entries in code-unit order of path,
  *              every timestamp 1980-01-01 00:00, fixed Unix modes, and
  *              deflate at level 9, so two runs on one machine give identical
@@ -70,6 +76,7 @@ import { crc32, deflateRawSync } from 'node:zlib';
 // libraryProperties() from here; see the note there. Neither module calls the
 // other while it is being loaded.
 import { runtimeCoreFrom } from './release-version.mjs';
+import { EXAMPLES_DIR, EXAMPLE_GENERATOR_VERSION, isLocalExampleFile } from './examples.mjs';
 
 /** The repository root. */
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -119,8 +126,10 @@ const SKIPPED = [
 ];
 /** Files copied from the repository root as they are. */
 const ROOT_FILES = ['LICENSE', 'THIRD-PARTY-NOTICES.md'];
-/** The repository's examples folder, copied whole when it exists. */
-const EXAMPLES = 'examples';
+/** A generated file of an example: the ones that carry the version stamp. */
+const EXAMPLE_GENERATED = /^examples\/[^/]+\/src\/u8g2gl\/generated\//;
+/** The stamp line the CLI writes near the top of every generated file. */
+const stampLine = (version) => `// generator: ${version}\n`;
 
 // The fixed ZIP metadata that makes two builds byte-identical.
 const DOS_DATE_1980 = 0x0021; // 1980-01-01
@@ -195,6 +204,7 @@ function readme(core, url) {
     '  does not install its dependencies.',
     '- Boards: ESP32 and RP2040. AVR boards are not supported (the runtime needs C++17).',
     '- Include it with `#include <u8g2gl.h>`.',
+    '- Start from File > Examples > U8G2GL: one finished project per tutorial.',
     '',
     `Documentation, tutorials and the designer: ${url}`,
     `Installing this library: ${url}/blob/main/docs/reference/arduino-library.md`,
@@ -220,13 +230,34 @@ function codeUnitOrder(a, b) {
 }
 
 /**
+ * An example's generated file with the CLI's version in place of the fixed
+ * stamp the repository commits (scripts/examples.mjs says why it is fixed), so
+ * a user's copy names the CLI that wrote it, as their own project's does.
+ * @param {string} path  repository-relative, for the message
+ * @param {Buffer} bytes  the committed file
+ * @param {string} cliVersion  cli/package.json's version
+ * @returns {Buffer}
+ * @throws when the file does not carry the fixed stamp exactly once
+ */
+function stampExample(path, bytes, cliVersion) {
+  const parts = bytes.toString('utf8').split(stampLine(EXAMPLE_GENERATOR_VERSION));
+  if (parts.length !== 2) {
+    throw new Error(`${path} does not carry the '${EXAMPLE_GENERATOR_VERSION}' stamp once: run \`node scripts/examples.mjs\``);
+  }
+  return Buffer.from(parts.join(stampLine(cliVersion)));
+}
+
+/**
  * Every file the library holds, and what was left out of the runtime's tree.
  * @param {string} [repoRoot]  the working tree to read; this repository by default
  * @returns {{ core: number[], files: { path: string, bytes: Buffer }[],
- *             excluded: { path: string, reason: string }[] }}
- *          paths inside the library folder, in code-unit order
+ *             excluded: { path: string, reason: string }[],
+ *             stamped: { count: number, version: string } }}
+ *          paths inside the library folder, in code-unit order; stamped is how
+ *          many of the examples' generated files carry which CLI version
  * @throws when the runtime's version files disagree, library.json lacks a
- *         field library.properties needs, or src/ holds a file of no known kind
+ *         field library.properties needs, src/ holds a file of no known kind,
+ *         or an example's generated file has no stamp to replace
  */
 export function libraryFiles(repoRoot = REPO) {
   // --- Step 1: the version, from the three files, refusing a disagreement ---
@@ -256,25 +287,34 @@ export function libraryFiles(repoRoot = REPO) {
     }
   }
 
-  // --- Step 4: examples, when the repository has them ---
-  for (const path of walk(repoRoot, EXAMPLES)) {
-    files.push({ path, bytes: readFileSync(join(repoRoot, path)) });
+  // --- Step 4: the examples, stamped with the CLI's version, and nothing a build left in them ---
+  const examples = walk(repoRoot, EXAMPLES_DIR).filter((path) => !isLocalExampleFile(path));
+  const stamped = { count: 0, version: JSON.parse(read('cli/package.json') ?? '{}').version };
+  for (const path of examples) {
+    let bytes = readFileSync(join(repoRoot, path));
+    if (EXAMPLE_GENERATED.test(path)) {
+      if (typeof stamped.version !== 'string') throw new Error('cli/package.json has no version to stamp the examples with');
+      bytes = stampExample(path, bytes, stamped.version);
+      stamped.count++;
+    }
+    files.push({ path, bytes });
   }
 
   files.sort((a, b) => codeUnitOrder(a.path, b.path));
-  return { core, files, excluded };
+  return { core, files, excluded, stamped };
 }
 
 /**
  * Write the library folder and its ZIP.
  * @param {{ repoRoot?: string, outDir?: string }} [options]
  * @returns {{ core: number[], folder: string, zipPath: string, zipSize: number,
- *             files: string[], excluded: { path: string, reason: string }[] }}
+ *             files: string[], excluded: { path: string, reason: string }[],
+ *             stamped: { count: number, version: string } }}
  *          files are paths inside the ZIP, directories included
  */
 export function buildArduinoLibrary({ repoRoot = REPO, outDir = join(REPO, 'build', 'arduino-library') } = {}) {
   // --- Step 1: the files, then a clean folder written from them ---
-  const { core, files, excluded } = libraryFiles(repoRoot);
+  const { core, files, excluded, stamped } = libraryFiles(repoRoot);
   const folder = join(outDir, LIBRARY_FOLDER);
   rmSync(folder, { recursive: true, force: true });
   for (const file of files) {
@@ -288,7 +328,7 @@ export function buildArduinoLibrary({ repoRoot = REPO, outDir = join(REPO, 'buil
   const archive = zipBytes(entries);
   const zipPath = join(outDir, `u8g2gl-runtime-${core.join('.')}.zip`);
   writeFileSync(zipPath, archive.bytes);
-  return { core, folder, zipPath, zipSize: archive.bytes.length, files: archive.names, excluded };
+  return { core, folder, zipPath, zipSize: archive.bytes.length, files: archive.names, excluded, stamped };
 }
 
 // ─── The ZIP ────────────────────────────────────────────────────────────────
@@ -488,6 +528,10 @@ function main(argv) {
   const byReason = new Map();
   for (const { path, reason } of built.excluded) byReason.set(reason, [...(byReason.get(reason) ?? []), path]);
   for (const [reason, paths] of byReason) console.log(`  left out ${paths.length} (${reason}): ${paths.join(', ')}`);
+  if (built.stamped.count > 0) {
+    console.log(`  stamped ${built.stamped.count} generated files in ${EXAMPLES_DIR}/ with the CLI's version, ` +
+      `${built.stamped.version} (the repository's copies carry ${EXAMPLE_GENERATOR_VERSION})`);
+  }
   if (!host) return;
 
   // --- Step 3: the host compile test ---

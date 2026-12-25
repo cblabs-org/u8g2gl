@@ -1,0 +1,21 @@
+{
+  "u8g2gl_samples": 1,
+  "values": {
+    "station_name": "Fernbrook Junction",
+    "clock_time": 27720,
+    "service_1_time": "07:48",
+    "service_1_destination": "Hollin Cross",
+    "service_1_platform": "2",
+    "service_1_expected": "On time",
+    "service_2_time": "07:55",
+    "service_2_destination": "Ashcombe Parkway via Tidmarsh",
+    "service_2_platform": "4",
+    "service_2_expected": "08:01",
+    "service_3_time": "08:03",
+    "service_3_destination": "Wrenmoor",
+    "service_3_platform": "1",
+    "service_3_expected": "Cancelled",
+    "message": "Platform 3 is closed this morning: please use the footbridge."
+  },
+  "rows": {}
+}

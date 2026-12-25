@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="about">
+    <view>
+        <u8g2gl_label name="label_7" x="0" y="0" width="128" height="10" text="About" style="title" />
+        <u8g2gl_label name="label_8" x="0" y="14" width="128" height="10" font="u8g2_font_6x10_tr" text="Version 1.4.2" />
+        <u8g2gl_label name="label_9" x="0" y="28" width="128" height="10" font="u8g2_font_6x10_tr" text="Brightwater WS-2, made by an invented team of weather watchers" long_mode="scroll_circular" />
+        <u8g2gl_button name="button_5" x="#margin" y="51" width="40" height="12" font="u8g2_font_6x10_tr" text="Back" focus_style="selected">
+            <screen_back_event trigger="press" />
+        </u8g2gl_button>
+
+        <focus_ring wrap="true">
+            <focus name="button_5" />
+        </focus_ring>
+    </view>
+</screen>
