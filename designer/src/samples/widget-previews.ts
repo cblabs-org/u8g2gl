@@ -89,6 +89,7 @@
 import type { ProjectModel } from '@u8g2gl/core/generator/check-project.js';
 import { previewFrameCap, type WidgetFrame } from '@u8g2gl/core/preview/index.js';
 import type { Diagnostic, Severity } from '@u8g2gl/core/schema/diagnostic.js';
+import { WIDGET_PREVIEW_CODES } from '@u8g2gl/core/schema/problem-codes.js';
 import type { PropType } from '@u8g2gl/core/schema/widget-manifest.js';
 import { lineColumnAt, plainValue, readLocatedJson, type LocatedMember, type LocatedValue } from './located-json';
 import { enumValues } from './sample-shape';
@@ -100,37 +101,8 @@ export { WIDGET_PREVIEWS_PATH };
 /** The format version: the `u8g2gl_widget_previews` member's value. */
 export const WIDGET_PREVIEWS_VERSION = 1;
 
-/** The stable codes of the file's problems. A consumer may branch on them; the prose may change. */
-export const WIDGET_PREVIEW_CODES = {
-  /** The text is not JSON. */
-  JSON: 'U8G2GL_PREVIEW_JSON',
-  /** `u8g2gl_widget_previews` is missing or not a version this designer reads. */
-  VERSION: 'U8G2GL_PREVIEW_VERSION',
-  /** A member the format does not have, or one of the wrong JSON shape. */
-  SHAPE: 'U8G2GL_PREVIEW_SHAPE',
-  /** A widget the project does not declare. */
-  UNKNOWN_WIDGET: 'U8G2GL_PREVIEW_UNKNOWN_WIDGET',
-  /** A prop the widget's `<api>` does not declare. */
-  UNKNOWN_PROP: 'U8G2GL_PREVIEW_UNKNOWN_PROP',
-  /** A prop value of the wrong type, or not among an enum's values. */
-  VALUE: 'U8G2GL_PREVIEW_VALUE',
-  /**
-   * Rows keyed by a path that names no collection of the frame, or one whose
-   * manifest declares more than one `<data>`. The rows themselves are checked
-   * as a sample set's are, under the sample sets' codes.
-   */
-  ROWS_COLLECTION: 'U8G2GL_PREVIEW_ROWS_COLLECTION',
-  /**
-   * A frame that leaves out a prop the widget requires and gives no default
-   * for. The frame is still listed, so it can be chosen and given a value,
-   * but it is neither drawn nor run until it has one.
-   */
-  REQUIRED: 'U8G2GL_PREVIEW_REQUIRED',
-  /** A size that is not a whole number from 1 to the frame cap. */
-  SIZE: 'U8G2GL_PREVIEW_SIZE',
-  /** A frame name that is missing, unusable, or another frame's of the same widget. */
-  NAME: 'U8G2GL_PREVIEW_NAME',
-} as const;
+/** The stable codes of the file's problems, listed with every other code. */
+export { WIDGET_PREVIEW_CODES };
 
 /** A prop value as the file writes it: JSON's own type for an int or a bool, else text. */
 export type PreviewValue = string | number | boolean;

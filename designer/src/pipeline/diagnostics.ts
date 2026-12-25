@@ -34,6 +34,7 @@
  */
 
 import type { Diagnostic, Severity } from '@u8g2gl/core/schema/diagnostic.js';
+import { BUILD_CODES as BUILD_PROBLEM_CODES } from '@u8g2gl/core/schema/problem-codes.js';
 
 /** Monaco's `MarkerSeverity` values (`monaco.d.ts`). */
 export const MARKER_SEVERITY: Readonly<Record<Severity, number>> = { error: 8, warning: 4, info: 2 };
@@ -139,10 +140,10 @@ export function markersByFile(
 }
 
 /** The Problems code of a failed editor Wasm build's located diagnostics. */
-export const EDITOR_BUILD_CODE = 'U8G2GL_EDITOR_BUILD';
+export const EDITOR_BUILD_CODE = BUILD_PROBLEM_CODES.EDITOR_BUILD;
 
 /** The Problems code of a failed test run's located diagnostics. */
-export const TEST_RUN_BUILD_CODE = 'U8G2GL_TEST_RUN_BUILD';
+export const TEST_RUN_BUILD_CODE = BUILD_PROBLEM_CODES.TEST_RUN_BUILD;
 
 /** The codes {@link parseBuildFailure} gives: diagnostics read back from a build's text. */
 const BUILD_CODES: ReadonlySet<string> = new Set([EDITOR_BUILD_CODE, TEST_RUN_BUILD_CODE]);
@@ -163,7 +164,7 @@ const BLOCK_HEADER = /^(error|warning|info): (.+):(\d+):(\d+)$/;
  * @param text The failed build record's `error`.
  * @param code The code to give each diagnostic: which build failed.
  */
-export function parseBuildFailure(text: string, code = EDITOR_BUILD_CODE): Diagnostic[] {
+export function parseBuildFailure(text: string, code: string = EDITOR_BUILD_CODE): Diagnostic[] {
   const lines = text.split('\n');
   const found: Diagnostic[] = [];
   for (let i = 0; i < lines.length; i++) {

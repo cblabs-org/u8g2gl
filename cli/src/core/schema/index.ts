@@ -21,6 +21,10 @@
  *   - Diagnostic: Structured diagnostic carrying code, location, and suggestions
  *   - DIAGNOSTIC_CODES: Stable programmatic error code constants
  *   - DiagnosticCode: Union type of diagnostic codes
+ *   - COMMAND_CODES, BUILD_CODES, SAMPLE_CODES, WIDGET_PREVIEW_CODES: The codes
+ *     of problems outside the documents
+ *   - PROBLEM_CODES: Every code a problem can carry
+ *   - HELP_PAGE_URL, helpAnchor(), helpUrl(): Where the manual explains a code
  *
  * - Project configuration (§5.1):
  *   - U8g2glProject: Document model for u8g2gl.xml
@@ -110,6 +114,17 @@ export {
   type DiagnosticCode,
   type Diagnostic,
 } from './diagnostic.js';
+
+export {
+  BUILD_CODES,
+  COMMAND_CODES,
+  HELP_PAGE_URL,
+  PROBLEM_CODES,
+  SAMPLE_CODES,
+  WIDGET_PREVIEW_CODES,
+  helpAnchor,
+  helpUrl,
+} from './problem-codes.js';
 
 export type {
   U8g2glProject,

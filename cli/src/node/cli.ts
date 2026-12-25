@@ -46,7 +46,8 @@ import { emitEditorFiles, TARGET_KINDS, type TargetKind } from '../core/generato
 import { buildGenerateReport, type GenerateReport } from '../core/generator/report/index.js';
 import { findTargetDisplay } from '../core/resolver/index.js';
 import { formatBudgetReport } from './format-budget.js';
-import type { Diagnostic } from '../core/schema/diagnostic.js';
+import { DIAGNOSTIC_CODES, type Diagnostic } from '../core/schema/diagnostic.js';
+import { COMMAND_CODES } from '../core/schema/problem-codes.js';
 import { checkViewBaseIncludes, checkWidgetAssetSymbols, compareDiagnostics, type CheckedTarget } from '../core/validator/index.js';
 import {
   identifyDisplay,
@@ -61,6 +62,7 @@ import { ROTATION_VALUES } from '../core/schema/project-vocabulary.js';
 import { EDITOR_OUTPUT_SUFFIX, editorOutputDirOf, outputDirOf } from '../core/schema/project-layout.js';
 import type { BusFamily } from '../core/schema/display-record.js';
 import { formatDiagnostics } from './format-diagnostic.js';
+import { jsonDiagnostics } from './json-diagnostics.js';
 import {
   formatIdentifyResult,
   formatSourceResult,
@@ -83,19 +85,6 @@ import { findProject } from './find-project.js';
 
 /** List of recognized subcommands for U8G2GL CLI. */
 const KNOWN_COMMANDS = ['init', 'validate', 'find', 'catalogue', 'display', 'generate', 'design', 'toolchain'] as const;
-
-/**
- * The stable code a usage error carries under `--json` ([D-16], §15.3).
- *
- * Before PR-04 WO12 a mistyped flag printed prose on stderr even under `--json`,
- * so the one consumer the flag exists for — an agent or a CI script — had to
- * parse a sentence to learn it had called the tool wrongly, or saw empty stdout
- * and no explanation at all. It is a **CLI** code rather than one of the
- * document's `DIAGNOSTIC_CODES`: nothing in the project is at fault, so the
- * diagnostic names no file. Like every code it is public and stable, and
- * renaming it is a breaking change (§15.4).
- */
-const USAGE_ERROR_CODE = 'U8G2GL_USAGE';
 
 // The editor target's default directory is the firmware output directory with
 // EDITOR_OUTPUT_SUFFIX after it (PR-04 WO11), from core/schema/project-layout.ts,
@@ -238,7 +227,8 @@ Generate Options:
           { "id", "name", "linked", "causes": [{ "kind", "name", "reason",
           "file", "line", "column" }] }, some with a "note".
           Diagnostic "code" values are a public, stable API: renaming one is a
-          breaking change. A usage error under --json is JSON too, with code
+          breaking change. "help" is the address of the code's entry in the
+          manual. A usage error under --json is JSON too, with code
           U8G2GL_USAGE and exit status 2.
 
 Design Options:
@@ -527,7 +517,7 @@ function handleFindCommand(args: readonly string[], json: boolean, useColor: boo
       if (json) {
         console.log(
           JSON.stringify(
-            { ...compareResult, records: [], differences: {}, diagnostics, errors: diagnostics.length, warnings: 0 },
+            { ...compareResult, records: [], differences: {}, diagnostics: jsonDiagnostics(diagnostics), errors: diagnostics.length, warnings: 0 },
             null,
             2,
           ),
@@ -648,7 +638,7 @@ function handleDisplayCommand(args: readonly string[], json: boolean, useColor: 
   if ('diagnostic' in found) {
     const { diagnostic } = found;
     if (json) {
-      console.log(JSON.stringify({ display: null, snippet: null, diagnostics: [diagnostic], errors: 1, warnings: 0 }, null, 2));
+      console.log(JSON.stringify({ display: null, snippet: null, diagnostics: jsonDiagnostics([diagnostic]), errors: 1, warnings: 0 }, null, 2));
     } else {
       console.error(`Error: ${diagnostic.message}`);
     }
@@ -683,9 +673,9 @@ function exitWithFatal(
   jsonExtra: Record<string, unknown> = {},
 ): never {
   if (json) {
-    const diagnostic: Diagnostic = { code: 'U8G2GL_MISSING_FILE', severity: 'error', file, line: 1, column: 1, message };
+    const diagnostic: Diagnostic = { code: DIAGNOSTIC_CODES.MISSING_FILE, severity: 'error', file, line: 1, column: 1, message };
     console.log(
-      JSON.stringify({ ...jsonExtra, diagnostics: [diagnostic], errors: 1, warnings: 0 }, null, 2),
+      JSON.stringify({ ...jsonExtra, diagnostics: jsonDiagnostics([diagnostic]), errors: 1, warnings: 0 }, null, 2),
     );
   } else {
     console.error(`Error: ${message}`);
@@ -812,7 +802,7 @@ function handleValidateCommand(args: readonly string[], json: boolean, useColor:
     console.log(
       JSON.stringify(
         {
-          diagnostics,
+          diagnostics: jsonDiagnostics(diagnostics),
           errors,
           warnings,
           ...(checkedTarget ? { target: checkedTarget } : {}),
@@ -929,7 +919,7 @@ function isTargetKind(value: string): value is TargetKind {
 function exitWithUsageError(json: boolean, message: string, command = 'generate'): never {
   if (json) {
     const diagnostic: Diagnostic = {
-      code: USAGE_ERROR_CODE,
+      code: COMMAND_CODES.USAGE,
       severity: 'error',
       // No file: the fault is in the command line, not in the project. An empty
       // path says so, rather than blaming whichever file happened to be named.
@@ -938,7 +928,7 @@ function exitWithUsageError(json: boolean, message: string, command = 'generate'
       column: 1,
       message,
     };
-    console.log(JSON.stringify({ files: [], diagnostics: [diagnostic], errors: 1, warnings: 0 }, null, 2));
+    console.log(JSON.stringify({ files: [], diagnostics: jsonDiagnostics([diagnostic]), errors: 1, warnings: 0 }, null, 2));
   } else {
     console.error(`Error: ${message}`);
     console.error(`Run 'u8g2gl --help' for ${command}'s options.`);
@@ -1123,7 +1113,9 @@ function reportFor(
  *
  * **Diagnostic codes are public and stable.** A consumer branches on
  * `diagnostics[].code` — the `DIAGNOSTIC_CODES` table in
- * `core/schema/diagnostic.ts`, plus the CLI's own {@link USAGE_ERROR_CODE}.
+ * `core/schema/diagnostic.ts`, plus the CLI's own `COMMAND_CODES`
+ * (`core/schema/problem-codes.ts`), and each is printed with `help`, the
+ * address of its entry in the manual.
  * Renaming a code is a breaking change under §15.4 and must be announced with a
  * migration, exactly as a schema change is; the prose `message` beside it may be
  * reworded freely. Codes are added, never repurposed: PR-04 WO11b added
@@ -1180,7 +1172,7 @@ async function handleGenerateCommand(args: readonly string[], json: boolean, use
 
   if (errors > 0 || loaded.projectRoot === undefined) {
     if (json) {
-      console.log(JSON.stringify({ files: [], diagnostics, errors, warnings }, null, 2));
+      console.log(JSON.stringify({ files: [], diagnostics: jsonDiagnostics(diagnostics), errors, warnings }, null, 2));
     } else {
       console.error(formatted);
       console.error(`\nGeneration refused: ${errors} error(s), ${warnings} warning(s). Nothing was written.`);
@@ -1221,7 +1213,7 @@ async function handleGenerateCommand(args: readonly string[], json: boolean, use
       JSON.stringify(
         {
           files: changes,
-          diagnostics,
+          diagnostics: jsonDiagnostics(diagnostics),
           errors,
           warnings,
           budget: report.budget,
@@ -1388,14 +1380,14 @@ export async function runCli(rawArgs: readonly string[]): Promise<void> {
   if (json) {
     // Exit 1, as an unknown command always has: only the shape changes ([D-16]).
     const diagnostic: Diagnostic = {
-      code: USAGE_ERROR_CODE,
+      code: COMMAND_CODES.USAGE,
       severity: 'error',
       file: '',
       line: 1,
       column: 1,
       message: `Unknown command '${subcommand}'. Commands: ${KNOWN_COMMANDS.join(', ')}.`,
     };
-    console.log(JSON.stringify({ diagnostics: [diagnostic], errors: 1, warnings: 0 }, null, 2));
+    console.log(JSON.stringify({ diagnostics: jsonDiagnostics([diagnostic]), errors: 1, warnings: 0 }, null, 2));
     process.exit(1);
   }
   console.error(`Unknown command: ${subcommand}`);

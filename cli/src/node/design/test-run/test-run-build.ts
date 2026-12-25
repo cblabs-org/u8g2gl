@@ -44,6 +44,7 @@ import { existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { cpus } from 'node:os';
 import { basename, join } from 'node:path';
 import type { Diagnostic } from '../../../core/schema/diagnostic.js';
+import { BUILD_CODES } from '../../../core/schema/problem-codes.js';
 import { compareDiagnostics } from '../../../core/validator/index.js';
 import type { SelectedToolchain } from '../../toolchain/detect-toolchain.js';
 import type { ToolchainHost } from '../../toolchain/toolchain-host.js';
@@ -161,7 +162,7 @@ export async function buildTestRunHarness(options: TestRunBuildOptions): Promise
   // --- Step 2b: The sample sets, each filled through the generated collection facades ---
   const samples = sampleSetUnit(options.sets ?? [], readSampleStage(projectRoot, readText(sceneFile) ?? ''), uiInclude);
   if (!samples.ok) {
-    return { status: 'failed', diagnostics: [{ code: 'U8G2GL_TEST_RUN_SAMPLES', severity: 'error', file: '', line: 1, column: 1, message: samples.message }] };
+    return { status: 'failed', diagnostics: [{ code: BUILD_CODES.TEST_RUN_SAMPLES, severity: 'error', file: '', line: 1, column: 1, message: samples.message }] };
   }
   const samplesUnit = join(tableDir, SAMPLE_SET_UNIT);
   if (readText(samplesUnit) !== samples.source) {

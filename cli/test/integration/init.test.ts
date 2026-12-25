@@ -73,6 +73,7 @@ describe('u8g2gl init, then validate and generate', () => {
         '   |\n' +
         ' 4 |         <target name="main" />\n' +
         '   |         ^^^^^^^\n' +
+        '   = more: https://u8g2gl.com/help#target_no_display\n' +
         '\n' +
         "Target 'main' has no display yet: geometry bounds were not checked.\n" +
         'Validation passed: 0 errors, 1 warning(s).\n',

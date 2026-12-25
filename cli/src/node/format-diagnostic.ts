@@ -10,16 +10,19 @@
  * Description: Implements the diagnostic rendering contract defined in design_spec §15.1.
  *              Formats severity headers (error/warning/info), source line context with
  *              padded line number gutters, caret underlines pinpointing offending tokens,
- *              and near-match suggestions. Supports ANSI colour when stdout is a TTY and
+ *              near-match suggestions, and for a list the address of each code's
+ *              entry in the manual, said once per code. Supports ANSI colour when stdout is a TTY and
  *              disables colour when piped or when --no-color is specified.
  *
  * Exports:
  * - FormatDiagnosticOptions: Configuration options for diagnostic formatting
+ * - FormatOneOptions: The same, with the address one diagnostic's block ends with
  * - formatDiagnostic(diagnostic, fileContent?, options?): Formats a single diagnostic
  * - formatDiagnostics(diagnostics, fileLookup?, options?): Formats a list of diagnostics
  */
 
 import type { Diagnostic, Severity } from '../core/schema/diagnostic.js';
+import { helpUrl } from '../core/schema/problem-codes.js';
 import { compareDiagnostics } from '../core/validator/index.js';
 
 /**
@@ -28,6 +31,12 @@ import { compareDiagnostics } from '../core/validator/index.js';
 export interface FormatDiagnosticOptions {
   /** Whether to use ANSI terminal escape codes for colours. Defaults to TTY detection. */
   readonly color?: boolean;
+}
+
+/** What one diagnostic's block may carry beyond the options its whole list shares. */
+export interface FormatOneOptions extends FormatDiagnosticOptions {
+  /** The address to end the block with, as `= more: <address>`; no such line when absent. */
+  readonly more?: string;
 }
 
 /** ANSI escape codes for terminal colouring. */
@@ -95,15 +104,18 @@ function getSeverityCaretColor(severity: Severity): string {
  *    = did you mean 'small_09'?
  * ```
  *
+ * A block with no suggestion may end instead with the manual's address for its
+ * code, `= more: https://…`, when `options.more` gives one.
+ *
  * @param diagnostic The structured Diagnostic to format.
  * @param fileContent Optional complete text content of the source file for context lines.
- * @param options Formatting configuration (colour enable/disable).
+ * @param options Colour, and the address to end with.
  * @return Formatted multi-line string.
  */
 export function formatDiagnostic(
   diagnostic: Diagnostic,
   fileContent?: string,
-  options?: FormatDiagnosticOptions,
+  options?: FormatOneOptions,
 ): string {
   // --- Step 1: Resolve colouring and compute gutter geometry ---
   const useColor = options?.color ?? false;
@@ -188,6 +200,12 @@ export function formatDiagnostic(
     }
   }
 
+  // --- Step 6: Where the manual explains the code ---
+  if (options?.more !== undefined) {
+    const eqSymbol = useColor ? `${ANSI.cyan}=${ANSI.reset}` : '=';
+    lines.push(`${gutterIndent}${eqSymbol} more: ${options.more}`);
+  }
+
   return lines.join('\n');
 }
 
@@ -195,6 +213,12 @@ export function formatDiagnostic(
  * @brief Formats an array of diagnostics into human-readable compiler-style output.
  *
  * Sorts diagnostics deterministically by file, line, and column before rendering.
+ *
+ * A code's address in the manual is printed once, on the first block a reader
+ * meets that would carry it: first in the sorted order, not in the order
+ * given. A diagnostic with a suggestion says its own fix, so it carries no
+ * address and does not use up its code's turn: a later one of the same code
+ * without a suggestion still gets it.
  *
  * @param diagnostics Array of Diagnostic objects.
  * @param fileLookup Optional function resolving a file path to its string contents.
@@ -212,7 +236,17 @@ export function formatDiagnostics(
   // sees a disagreement the tool invented (PR-04 WO12).
   const sorted = [...diagnostics].sort(compareDiagnostics);
 
+  const explained = new Set<string>();
+  const moreFor = (d: Diagnostic): string | undefined => {
+    if (explained.has(d.code) || (d.suggestions?.length ?? 0) > 0) return undefined;
+    explained.add(d.code);
+    return helpUrl(d.code);
+  };
+
   return sorted
-    .map((d) => formatDiagnostic(d, fileLookup?.(d.file), options))
+    .map((d) => {
+      const more = moreFor(d);
+      return formatDiagnostic(d, fileLookup?.(d.file), { ...options, ...(more !== undefined ? { more } : {}) });
+    })
     .join('\n\n');
 }

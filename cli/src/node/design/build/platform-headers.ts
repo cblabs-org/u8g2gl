@@ -22,9 +22,10 @@
  */
 
 import type { Diagnostic } from '../../../core/schema/diagnostic.js';
+import { BUILD_CODES } from '../../../core/schema/problem-codes.js';
 
 /** The diagnostic code. Public and stable, like every code (§15.4). */
-export const PLATFORM_HEADER_CODE = 'U8G2GL_WIDGET_PLATFORM_HEADER';
+export const PLATFORM_HEADER_CODE = BUILD_CODES.WIDGET_PLATFORM_HEADER;
 
 /**
  * The platforms the rule names, each by the header spellings that betray it.

@@ -78,6 +78,7 @@
  */
 
 import type { Diagnostic, Severity } from '@u8g2gl/core/schema/diagnostic.js';
+import { SAMPLE_CODES } from '@u8g2gl/core/schema/problem-codes.js';
 import { lineColumnAt, plainValue, readLocatedJson, type LocatedMember, type LocatedValue } from './located-json';
 import type { SampleBlock, SampleCollection, SampleField, SampleShape, SampleSubject } from './sample-shape';
 
@@ -87,34 +88,8 @@ export const SAMPLE_SET_VERSION = 1;
 /** The project directory sets live in, one file each. */
 export const SAMPLES_DIRECTORY = 'samples';
 
-/**
- * The stable codes of a set's problems. A consumer may branch on them; the
- * prose may change.
- */
-export const SAMPLE_CODES = {
-  /** The text is not JSON. */
-  JSON: 'U8G2GL_SAMPLE_JSON',
-  /** `u8g2gl_samples` is missing or not a version this designer reads. */
-  VERSION: 'U8G2GL_SAMPLE_VERSION',
-  /** A member the format does not have, or one of the wrong JSON shape. */
-  SHAPE: 'U8G2GL_SAMPLE_SHAPE',
-  /** A subject `globals.xml` does not declare. */
-  UNKNOWN_SUBJECT: 'U8G2GL_SAMPLE_UNKNOWN_SUBJECT',
-  /** A screen file the project does not read. */
-  UNKNOWN_SCREEN: 'U8G2GL_SAMPLE_UNKNOWN_SCREEN',
-  /** Rows for a screen the set's `screens` leaves out. */
-  SCREEN_NOT_LISTED: 'U8G2GL_SAMPLE_SCREEN_NOT_LISTED',
-  /** An element the screen does not have. */
-  UNKNOWN_ELEMENT: 'U8G2GL_SAMPLE_UNKNOWN_ELEMENT',
-  /** An element whose manifest declares no `<data>` (or more than one). */
-  NO_DATA: 'U8G2GL_SAMPLE_NO_DATA',
-  /** A field the element's `<data>` does not declare. */
-  UNKNOWN_FIELD: 'U8G2GL_SAMPLE_UNKNOWN_FIELD',
-  /** A value of the wrong type, out of bounds, too long, or not among its values. */
-  VALUE: 'U8G2GL_SAMPLE_VALUE',
-  /** More rows than the instance's capacity. */
-  CAPACITY: 'U8G2GL_SAMPLE_CAPACITY',
-} as const;
+/** The stable codes of a set's problems, listed with every other code. */
+export { SAMPLE_CODES };
 
 /** A subject's value, or a single field's. */
 export type SampleScalar = string | number | boolean;
