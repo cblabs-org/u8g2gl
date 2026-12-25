@@ -323,6 +323,15 @@ Unreleased	tests only, no component version	U8G2GL
     time. Generated code changes in that header alone: the new setting,
     and the runtime floor, now 0.29.9. The designer's bundled DOMPurify is
     3.5.2, clear of two published notices.
+  * 0.47.19: Fixes from the open-bug review (B-1). A section written twice,
+    such as a second <subjects> in globals.xml, is an error at the second
+    (U8G2GL_DUPLICATE_SECTION); before, one of the two was silently
+    dropped. The same goes for <display>, <output>, and a screen's or
+    widget's <styles>, <api>, <view> and <focus_ring>. A CLI run from a
+    checkout refuses to work when its dist/ was built from another version,
+    and says to run npm run build (#183). The marker for an unknown
+    attribute is under its name, and for an unknown font in a <style> under
+    the font. An empty globals.xml is reported. Generated code is unchanged.
   * 0.47.18: Learn more in the designer (U-4). Each row of the Problems
     panel links to its code's entry in the manual, beside the row, by mouse
     or keyboard, in a new tab. A long message wraps instead of making the

@@ -43,9 +43,9 @@ describe('npm run build starts from an empty dist/', () => {
     ).not.toThrow();
   });
 
-  it('is run by the build script before tsc', () => {
+  it('is run by the build script before tsc, and the build is recorded after it', () => {
     const pkg = JSON.parse(readFileSync(join(cliRoot, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
 
-    expect(pkg.scripts['build']).toBe('node scripts/clean-dist.mjs && tsc');
+    expect(pkg.scripts['build']).toBe('node scripts/clean-dist.mjs && tsc && node scripts/record-build.mjs');
   });
 });

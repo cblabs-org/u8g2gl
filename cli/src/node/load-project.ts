@@ -219,7 +219,7 @@ export function loadProject(targetPath: string, options?: LoadProjectOptions): L
     project = projRes.value ?? project;
     projectWithheld = projRes.value === undefined;
 
-    if (files.globalsXml) {
+    if (files.globalsXml !== undefined) {
       const globRes = parseGlobalsFile(files.globalsXml, 'globals.xml');
       loadDiagnostics.push(...globRes.diagnostics);
       globals = globRes.value ?? globals;

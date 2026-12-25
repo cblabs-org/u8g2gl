@@ -616,6 +616,8 @@ PSRAM buys headroom for bulk data — large tables, string storage — not for t
 
 Note `max_len` on string subjects: the framework owns the storage (§8.2), so the capacity must be declared. It defaults to 32 and is reported in the memory budget.
 
+**Each section is written once** (CLI 0.47.19). A second `<consts>`, `<subjects>`, `<styles>`, `<fonts>` or `<images>` is `U8G2GL_DUPLICATE_SECTION`, an **error** at the second one that says which line the first is on. The items of both stay in the model, so nothing that refers to them is reported as unknown. Before, the last one silently replaced the others. The same rule holds wherever a parser read one of several: `<display>` and `<output>` in `u8g2gl.xml` (§5.1), a screen's `<styles>`, `<view>` and `<focus_ring>` (one ring in the view and one under `<screen>` are two), and a widget manifest's `<api>`, `<view>` and `<focus_ring>`. `<targets>` is not among them, because the targets of every one are read. An empty `globals.xml` is reported as an empty screen file is; a project with no `globals.xml` is valid.
+
 ### 5.4 Screen Files
 
 ```xml
@@ -2996,6 +2998,8 @@ Generated output is a committed artefact ([D-11]) and appears in review diffs. I
 
 A generator change that alters output without an input change is a breaking change and requires a generator version bump.
 
+**The stamped version must be the version that ran** (CLI 0.47.19). `dist/` is not committed, and the version comes from the committed `package.json`, so a checkout that was updated and not rebuilt would generate old code and an old runtime floor under the new version. `npm run build` therefore records the CLI version it built, and a CLI with its `src/` beside it refuses every command when that record or its runtime stamp differs from the checkout's, saying to rebuild. `--help` and `--version` still answer, `--version` with a warning on stderr. An installed package has no `src/` and is never checked.
+
 **How that is checked.** The committed goldens carry a fixed stamp — `// generator: 0.0.0-golden` — so they never churn on a version bump and change **only** when generated output genuinely changes. That makes the rule a one-line condition on a diff rather than something a test can express, because a test sees one commit and this rule is about the difference between two:
 
 > If a golden under `cli/test/generator/fixtures/*/expected/**` changed and that fixture's **inputs** did not, the CLI version must differ from the merge base.
@@ -3243,6 +3247,7 @@ error: screens/screen_home.xml:14:32
 - An unknown `setup=` display suggests near matches from the display catalogue (§5.2); a page-mode constructor is rejected with its `_F_` equivalent named.
 - Geometry errors report computed values: `element extends to x=-8, display is 256px wide (0..255)`; an element past the panel's far edge is a warning that says how far: `runs 8px past the display's right edge along x` ([D-20]).
 - Over-constrained anchors name all three conflicting attributes.
+- A report that an attribute should not be there (an unknown attribute, on an element, a `<style>` or a project element; a `style_*` that is no override; an anchor on an element with no box) is located at the attribute's **name**. A report about what an attribute says is located at its **value**, an unknown font in a `<style>` included.
 - `bind_text_fmt` conversion mismatches report both the format specifier and the subject's declared type.
 - Capacity declarations that exceed a configured RAM budget produce a warning naming the widget and the byte count.
 

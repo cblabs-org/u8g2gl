@@ -39,6 +39,8 @@ import {
   getChildren,
   getNumberAttribute,
   requireAttribute,
+  takeSection,
+  withholdsModel,
   type RawXmlElement,
 } from './raw-xml.js';
 import { tokenizeXml } from './cst-adapter.js';
@@ -96,7 +98,8 @@ export function parseStyleDeclarations(
     }
     const unknownAttributes = el.attributes
       .filter((attribute) => !known.has(attribute.name))
-      .map((attribute) => ({ name: attribute.name, loc: attribute.loc }));
+      // The name's place: the name is what is wrong, whatever its value says.
+      .map((attribute) => ({ name: attribute.name, loc: attribute.nameLoc }));
 
     result.push({
       name,
@@ -338,6 +341,9 @@ function parseImages(
   return result;
 }
 
+/** The sections `<globals>` holds, each once. */
+const SECTIONS: ReadonlySet<string> = new Set(['consts', 'subjects', 'styles', 'fonts', 'images']);
+
 /**
  * Transforms a raw XML root element into a typed Globals document model.
  */
@@ -359,24 +365,9 @@ export function parseGlobals(
     return undefined;
   }
 
-  let consts: readonly ConstDecl[] = [];
-  let subjects: readonly SubjectDecl[] = [];
-  let styles: readonly StyleDecl[] = [];
-  let fonts: readonly FontDecl[] = [];
-  let images: readonly ImageDecl[] = [];
-
+  // --- Step 1: Refuse what is not a section ---
   for (const child of root.children) {
-    if (child.name === 'consts') {
-      consts = parseConsts(child, filename, diagnostics);
-    } else if (child.name === 'subjects') {
-      subjects = parseSubjects(child, filename, diagnostics);
-    } else if (child.name === 'styles') {
-      styles = parseStyleDeclarations(child, filename, diagnostics);
-    } else if (child.name === 'fonts') {
-      fonts = parseFonts(child, filename, diagnostics);
-    } else if (child.name === 'images') {
-      images = parseImages(child, filename, diagnostics);
-    } else {
+    if (!SECTIONS.has(child.name)) {
       diagnostics.push({
         code: DIAGNOSTIC_CODES.MALFORMED_XML,
         severity: 'error',
@@ -388,6 +379,20 @@ export function parseGlobals(
       });
     }
   }
+
+  // --- Step 2: Read each section once, a repeat reported and merged ---
+  const read = <T>(
+    name: string,
+    parse: (el: RawXmlElement, filename: string, diagnostics: Diagnostic[]) => readonly T[],
+  ): readonly T[] => {
+    const section = takeSection(root, name, filename, diagnostics);
+    return section ? parse(section, filename, diagnostics) : [];
+  };
+  const consts = read('consts', parseConsts);
+  const subjects = read('subjects', parseSubjects);
+  const styles = read('styles', parseStyleDeclarations);
+  const fonts = read('fonts', parseFonts);
+  const images = read('images', parseImages);
 
   return {
     consts,
@@ -414,9 +419,8 @@ export function parseGlobalsFile(
   }
 
   const globals = parseGlobals(rawDoc.root, filename, diagnostics);
-  const hasError = diagnostics.some((d) => d.severity === 'error');
 
-  if (hasError || !globals) {
+  if (withholdsModel(diagnostics) || !globals) {
     return { diagnostics };
   }
 

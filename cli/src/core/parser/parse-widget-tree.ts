@@ -365,9 +365,11 @@ export function parseWidgetNode(
   const attributes: Record<string, string | boolean | undefined> = {};
   const styleOverrides: Record<string, string> = {};
   const attributeLocs: Record<string, SourceLocation> = {};
+  const attributeNameLocs: Record<string, SourceLocation> = {};
 
   for (const attr of el.attributes) {
     attributeLocs[attr.name] = attr.loc;
+    attributeNameLocs[attr.name] = attr.nameLoc;
 
     if (attr.name.startsWith('style_')) {
       const styleKey = attr.name.slice(6);
@@ -464,6 +466,7 @@ export function parseWidgetNode(
     loc: el.loc,
     range: el.range,
     attributeLocs,
+    attributeNameLocs,
   };
 }
 

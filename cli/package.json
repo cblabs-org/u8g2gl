@@ -28,7 +28,7 @@
     "THIRD-PARTY-NOTICES.md"
   ],
   "scripts": {
-    "build": "node scripts/clean-dist.mjs && tsc",
+    "build": "node scripts/clean-dist.mjs && tsc && node scripts/record-build.mjs",
     "prepack": "node scripts/stage-package.mjs",
     "postpack": "node scripts/stage-package.mjs --clean",
     "build:catalogue": "tsx src/node/build-catalogue.ts",

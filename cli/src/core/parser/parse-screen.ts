@@ -20,8 +20,11 @@ import type { StyleDecl } from '../schema/globals.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import {
   getAttribute,
-  getChild,
+  getChildren,
+  mergeSections,
   requireAttribute,
+  takeSection,
+  withholdsModel,
   type RawXmlElement,
 } from './raw-xml.js';
 import { parseStyleDeclarations } from './parse-globals.js';
@@ -95,12 +98,12 @@ export function parseScreen(
   const name = nameAttr?.value ?? '';
 
   let styles: readonly StyleDecl[] | undefined;
-  const stylesEl = getChild(root, 'styles');
+  const stylesEl = takeSection(root, 'styles', filename, diagnostics);
   if (stylesEl) {
     styles = parseStyleDeclarations(stylesEl, filename, diagnostics);
   }
 
-  const viewEl = getChild(root, 'view');
+  const viewEl = takeSection(root, 'view', filename, diagnostics);
   if (!viewEl) {
     diagnostics.push({
       code: DIAGNOSTIC_CODES.MISSING_REQUIRED,
@@ -114,16 +117,12 @@ export function parseScreen(
     return undefined;
   }
 
-  // <focus_ring> can be inside <view> or directly under <screen>
-  let focusRing: FocusRing | undefined;
-  const directFocusRingEl = getChild(root, 'focus_ring');
-  const viewFocusRingEl = getChild(viewEl, 'focus_ring');
-
-  if (viewFocusRingEl) {
-    focusRing = parseFocusRing(viewFocusRingEl, filename, diagnostics);
-  } else if (directFocusRingEl) {
-    focusRing = parseFocusRing(directFocusRingEl, filename, diagnostics);
-  }
+  // <focus_ring> can be inside <view> or directly under <screen>,
+  // and a screen has one: a ring in each place is a repeat like any other.
+  const ringEls = [...getChildren(root, 'focus_ring'), ...getChildren(viewEl, 'focus_ring')];
+  ringEls.sort((a, b) => a.range.start - b.range.start);
+  const ringEl = mergeSections(ringEls, filename, diagnostics);
+  const focusRing: FocusRing | undefined = ringEl && parseFocusRing(ringEl, filename, diagnostics);
 
   // Separate visual children from <focus_ring> inside <view>
   const visualChildren = viewEl.children.filter(
@@ -165,9 +164,8 @@ export function parseScreenFile(
   }
 
   const screen = parseScreen(rawDoc.root, filename, diagnostics, { ...options, nameEdits });
-  const hasError = diagnostics.some((d) => d.severity === 'error');
 
-  if (hasError || !screen) {
+  if (withholdsModel(diagnostics) || !screen) {
     return { diagnostics, nameEdits };
   }
 

@@ -186,8 +186,9 @@ struct u8g2gl_binding_slot {
  * so until this is called every bind_*() returns false and changes nothing.
  * **By default that false is the only sign, so check it.** Building the library
  * with U8G2GL_DEBUG defined (u8g2gl_config.h) makes such a bind stop with a
- * message instead, and so does one past @p count or @p per_obj_max. Code that binds by hand, with no ui_init(), sets a pool
- * first; U8G2GL_SET_BINDING_POOL() does it in one line.
+ * message instead, and so does one past @p count or @p per_obj_max. Code that
+ * binds by hand, with no ui_init(), sets a pool first;
+ * U8G2GL_SET_BINDING_POOL() does it in one line.
  *
  * **Call it before any binding.** A binding's slot is registered with its
  * subject by address, so a pool cannot be swapped under a live binding. A call
