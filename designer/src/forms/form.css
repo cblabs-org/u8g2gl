@@ -145,6 +145,11 @@
 .subjects-table .form-field { margin-bottom: 0; }
 .subjects-table .form-field .field-label { font-size: 10px; }
 .subjects-table input[type='text'] { width: 100%; min-width: 4em; }
+/* The name says which row this is, so it is wide enough for auto_brightness,
+   and stays in view while the other columns scroll beneath it. */
+.subjects-table-wrap { scroll-padding-left: 150px; }
+.subjects-table :is(th, td)[data-column='name'] { position: sticky; left: 0; z-index: 1; background: var(--bg-raised); }
+.subjects-table [data-column='name'] input[type='text'] { min-width: 17ch; }
 .subject-heading-note { display: block; font-weight: 400; font-size: 10px; }
 .subject-type { font: 11px ui-monospace, Menlo, monospace; color: var(--text-dim); }
 .subject-cost { display: block; font-size: 10px; color: var(--text-dim); }

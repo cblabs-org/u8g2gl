@@ -132,7 +132,9 @@ export function SubjectsTable({
         <table className="subjects-table" aria-label="Subjects">
           <thead>
             <tr>
-              <th scope="col">Name</th>
+              <th scope="col" data-column="name">
+                Name
+              </th>
               <th scope="col">Type</th>
               <th scope="col" data-column="value">
                 Initial value{' '}

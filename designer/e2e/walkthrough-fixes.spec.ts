@@ -230,3 +230,37 @@ test('the chosen display, its facts and Use this display are in view without scr
   await use.click();
   await expect.poll(() => bufferText(page, 'u8g2gl.xml')).toContain(DISPLAY);
 });
+
+// --- 7: names ---
+
+test('button_1 to button_3 and auto_brightness are readable in the Explorer, the subjects table and the sample values', async ({ page }) => {
+  await openMain(page);
+  // --- The Explorer: the name whole, and whole again in the row's title ---
+  await page.click('.sidebar .file[data-path="screens/screen_brightness.xml"]');
+  for (const name of ['button_1', 'button_2', 'button_3', 'progress_bar_1']) {
+    const row = page.locator(`[role="treeitem"][data-name="${name}"] > .element-row`);
+    await expect(row).toBeVisible();
+    expect(await sidewaysOverflow(row.locator('.element-name')), name).toBe(0);
+    await expect(row).toHaveAttribute('title', new RegExp(`^${name} `));
+  }
+
+  // --- The subjects table: the name whole, and in view while the other columns scroll ---
+  const form = await openGlobals(page);
+  const wrap = form.locator('.subjects-table-wrap');
+  for (const name of ['units', 'brightness', 'auto_brightness']) {
+    const input = form.locator(`tr[data-subject="${name}"]`).getByRole('textbox', { name: 'name', exact: true });
+    expect(await sidewaysOverflow(input), name).toBe(0);
+    await expect(input).toHaveAttribute('title', name);
+    await wrap.evaluate((element) => element.scrollTo(element.scrollWidth, 0));
+    expect(await isInside(input, wrap), name).toBe(true);
+    await wrap.evaluate((element) => element.scrollTo(0, 0));
+  }
+
+  // --- The sample values: likewise ---
+  await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Sample data' }).click();
+  const values = page.locator('.samples-table-wrap');
+  const name = values.locator('tr[data-subject="auto_brightness"] th code');
+  await expect(name).toHaveText('auto_brightness');
+  await values.evaluate((element) => element.scrollTo(element.scrollWidth, 0));
+  expect(await isInside(name, values)).toBe(true);
+});
