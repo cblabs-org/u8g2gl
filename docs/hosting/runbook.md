@@ -166,8 +166,9 @@ disable the designer.
    the designer, adds one that only emails, and lets the deploy accounts look the service up.
 2. **Apply the workload** (`infra/workload`) to create Artifact Registry, BigQuery, IAM, and the
    log exclusion. Then build and push the `events` container image (`infra/workload/README.md`,
-   "Usage events"), set `events_image_digest` to the pushed digest, and apply again. If it fails on
-   `events_public`, see "If the public grant is refused" in `infra/workload/README.md`.
+   "Usage events"), set `events_image_digest` to the pushed digest in the **committed** `dev.tfvars`
+   or `prod.tfvars`, apply again, and merge that change: from the git-ignored file, the drift check
+   would not see it. If the apply fails on `events_public`, see "If the public grant is refused" in `infra/workload/README.md`.
 3. **Set the spend cap** in the console: `infra/workload/README.md`, "Owner step: the spend cap".
 4. **Test the service directly.** The first must answer 204, the second 400:
 

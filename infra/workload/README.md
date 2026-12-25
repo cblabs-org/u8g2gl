@@ -155,6 +155,11 @@ gcloud builds submit services/events \
 gcloud artifacts docker images describe "$REPO/events:latest" --format='value(image_summary.digest)'
 ```
 
+**Save the digest in the committed `dev.tfvars` or `prod.tfvars`**, as
+`events_image_digest = "sha256:..."`, and merge that change. It is not a secret, and each
+environment has its own. Never put it in the git-ignored `*.local.tfvars`: the drift check reads
+only the committed file, so it would report that the service should be deleted.
+
 ### The most it can cost
 
 Anyone can call a public address, so its size is fixed and the worst month is known. **Flooded
@@ -182,8 +187,8 @@ The Google provider cannot set one (`infra/bootstrap/README.md`, "Native spend c
 console, once per environment: **Billing, Budgets & alerts, Create budget**, following
 <https://docs.cloud.google.com/billing/docs/how-to/budgets-spend-caps>:
 
-- project: this environment's; service: **Cloud Run functions** (or Cloud Run, if that is how the
-  report by service lists it);
+- project: this environment's; service: **Cloud Run** (the service is a plain Cloud Run container,
+  not a Cloud Run function);
 - amount: **the whole monthly budget, $50 for prod and $15 for dev** (owner, 2026-12-24: the limits
   are there to prevent a catastrophe, not to trim ordinary spending); turn on the cap.
 
