@@ -1,0 +1,30 @@
+{
+  "u8g2gl_samples": 1,
+  "values": {},
+  "rows": {
+    "screens/screen_main.xml": {
+      "zone_list_1": [
+        {
+          "name": "Seedlings",
+          "temp": "21.5C"
+        },
+        {
+          "name": "Tomatoes",
+          "temp": "24.0C"
+        },
+        {
+          "name": "Orchids",
+          "temp": "19.5C"
+        },
+        {
+          "name": "Herbs",
+          "temp": "22.0C"
+        },
+        {
+          "name": "Ferns",
+          "temp": "18.0C"
+        }
+      ]
+    }
+  }
+}

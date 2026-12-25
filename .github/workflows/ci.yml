@@ -104,6 +104,14 @@ jobs:
         run: |
           node scripts/gen-reference.mjs --check
           node --test scripts/gen-reference.test.mjs
+      - name: The examples match their scenarios, their tutorials and the CLI (needs the built CLI)
+        # examples/ is written by scripts/examples.mjs. This fails when a
+        # scenario, a tutorial's board section, init's starter or the generator
+        # changed and the examples were not refreshed. The tests first, as for
+        # the checks above.
+        run: |
+          node --test scripts/examples.test.mjs
+          node scripts/examples.mjs --check
 
   wasm-tests:
     # The editor Wasm, built and run in CI. Emscripten is U8G2GL's own managed

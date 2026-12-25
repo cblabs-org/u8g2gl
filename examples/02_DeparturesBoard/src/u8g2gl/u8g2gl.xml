@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<u8g2gl schema="0.7" name="departures" version="0.1.0">
+    <targets>
+        <target name="main">
+            <display setup="U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI" />
+        </target>
+    </targets>
+</u8g2gl>

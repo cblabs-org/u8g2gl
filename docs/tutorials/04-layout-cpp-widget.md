@@ -13,6 +13,10 @@ This is the panel at the end, with a sample set's five zones:
 
 ![The finished panel: Larkspur over Zones and three zones with their temperatures](img/hybrid/10-generate.png)
 
+**Finished project:** [`examples/04_LayoutCppWidget`](../../examples/04_LayoutCppWidget/), to compare with
+yours or to try first. With the U8G2GL library installed, the Arduino IDE has
+it under **File › Examples › U8G2GL › 04_LayoutCppWidget**.
+
 **What you need:**
 
 - the `u8g2gl` command, installed as [tutorial 1](01-first-screen.md#before-you-start-install-the-cli)
@@ -601,6 +605,12 @@ ui_main_zone_list_1_zones.commit();
   include path to set.
 
 ## Run it on your board
+
+**To see it running first,** build the finished project,
+[`examples/04_LayoutCppWidget`](../../examples/04_LayoutCppWidget/): in the Arduino IDE, open
+**File › Examples › U8G2GL › 04_LayoutCppWidget**; in PlatformIO, open the folder.
+Set the pins to the ones you wired. The steps below build the same sketch from
+your own project.
 
 [Tutorial 1](01-first-screen.md#run-it-on-your-board) shows how to install the
 libraries, what the starter sketch holds and what each of its calls does. This

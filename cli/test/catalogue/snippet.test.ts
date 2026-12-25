@@ -123,7 +123,13 @@ describe('constructorSnippet() properties', () => {
 
   it("includes the runtime's root header before ui.hpp, so the Arduino IDE finds the library (A-1 WO3)", () => {
     const text = constructorSnippet(record('U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI'), 'R0', 'main');
-    expect(text).toMatch(/#include <U8g2lib\.h>\n#include <u8g2gl\.h>[^\n]*\n#include "ui\.hpp"/);
+    expect(text).toMatch(/#include <U8g2lib\.h>\n#if [^\n]*\n#include "u8g2gl_generated_config\.h"[^\n]*\n#endif\n#include <u8g2gl\.h>[^\n]*\n#include "ui\.hpp"/);
+  });
+
+  it("includes the generated capacities before <u8g2gl.h>, once the library is found (A-1 WO5x)", () => {
+    const text = constructorSnippet(record('U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI'), 'R0', 'main');
+    // Without the guard the IDE stops at the header's own core/ include, before it has the library.
+    expect(text).toMatch(/\n#if __has_include\(<u8g2gl\.h>\)[^\n]*\n#include "u8g2gl_generated_config\.h"[^\n]*\n#endif\n#include <u8g2gl\.h>/);
   });
 
   it('activates the screen it is told to', () => {

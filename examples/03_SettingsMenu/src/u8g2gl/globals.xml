@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <enum name="units" values="metric,imperial" value="metric" />
+        <int name="brightness" />
+        <bool name="auto_brightness" />
+    </subjects>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tr" />
+    </fonts>
+    <styles>
+        <style name="title" font="u8g2_font_6x10_tr" align="center" />
+        <style name="selected" invert="true" />
+    </styles>
+    <consts>
+        <int name="margin" value="4" />
+    </consts>
+</globals>

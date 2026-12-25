@@ -12,6 +12,10 @@ This is the menu at the end:
 
 ![The finished menu: Brightwater over the items Brightness, Units and About, and deg C](img/settings/14-generate.png)
 
+**Finished project:** [`examples/03_SettingsMenu`](../../examples/03_SettingsMenu/), to compare with
+yours or to try first. With the U8G2GL library installed, the Arduino IDE has
+it under **File › Examples › U8G2GL › 03_SettingsMenu**.
+
 **What you need:**
 
 - the `u8g2gl` command, installed as [tutorial 1](01-first-screen.md#before-you-start-install-the-cli)
@@ -637,6 +641,12 @@ Your firmware does three things the designer can't:
 See [Focus ring](../reference/attributes.md#focus-ring) for every input event.
 
 ## Run it on your board
+
+**To see it running first,** build the finished project,
+[`examples/03_SettingsMenu`](../../examples/03_SettingsMenu/): in the Arduino IDE, open
+**File › Examples › U8G2GL › 03_SettingsMenu**; in PlatformIO, open the folder.
+Set the pins to the ones you wired. The steps below build the same sketch from
+your own project.
 
 [Tutorial 1](01-first-screen.md#run-it-on-your-board) shows how to install the
 libraries, what the starter sketch holds and what each of its calls does. This

@@ -70,7 +70,36 @@ changes: follow the text from an empty folder, for the Arduino IDE and for
 PlatformIO. In tutorials 2 to 4 a comment such as `<!-- board: display -->`
 marks each block of code with where it goes in the starter: `display`,
 `above-setup`, `end-of-setup` or `loop`. Tutorial 1 gives the whole file,
-marked `sketch`.
+marked `sketch`. The examples' sketches are made from these blocks, so the
+marker goes directly above its `cpp` block, and the block holds exactly what a
+reader pastes.
+
+## The finished examples
+
+`examples/` holds each tutorial's finished project, which the Arduino IDE lists
+under **File › Examples › U8G2GL**. Nothing in an example folder is written by
+hand. `node scripts/examples.mjs` writes each part from the thing it must agree
+with:
+
+| In the example | Comes from |
+|---|---|
+| The project, `src/u8g2gl/` | The scenario's finished project, `test/scenarios/<scenario>/project/` |
+| `src/u8g2gl/generated/` | What the CLI generates from that project now |
+| The sketch, `<name>.ino` | The starter `init --arduino` writes, with the tutorial's board blocks in place |
+| `platformio.ini` | The environment `init --platformio` writes, building the same sketch |
+
+So a tutorial, its scenario and its example can't say different things.
+`node scripts/examples.mjs --check` runs in CI. It fails, naming the file, when
+any of them has moved without the others. To fix it, build the CLI
+(`cd cli && npm run build`), run `node scripts/examples.mjs`, and commit the
+result with the change that caused it. Compile the changed sketch by hand too,
+as for a board section.
+
+The generated code is committed with the version `0.0.0-golden`, as the
+scenarios' is, so a CLI release doesn't rewrite every example. The library ZIP
+carries the real version. The comment at the top of each sketch is in
+`scripts/examples.mjs`, and [`examples/README.md`](../../examples/README.md) is
+the one file there written by hand.
 
 ## Images
 

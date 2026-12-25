@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="brightness">
+    <view>
+        <u8g2gl_label name="label_4" x="0" y="0" width="128" height="10" text="Brightness" style="title" />
+        <u8g2gl_progress_bar name="progress_bar_1" x="#margin" y="14" width="120" height="10" bind_value="brightness" />
+        <u8g2gl_switch name="switch_1" x="#margin" y="28" width="24" height="12" focus_style="selected" bind_value="auto_brightness" />
+        <u8g2gl_label name="label_5" x="32" y="29" width="24" height="10" font="u8g2_font_6x10_tr" text="Auto" />
+        <u8g2gl_label name="label_6" x="70" y="29" width="36" height="10" font="u8g2_font_6x10_tr" text="Manual">
+            <bind_flag_if_eq subject="auto_brightness" ref_value="true" flag="hidden" />
+        </u8g2gl_label>
+        <u8g2gl_button name="button_4" x="#margin" y="51" width="40" height="12" font="u8g2_font_6x10_tr" text="Back" focus_style="selected">
+            <screen_back_event trigger="press" />
+        </u8g2gl_button>
+
+        <focus_ring wrap="true">
+            <focus name="switch_1" />
+            <focus name="button_4" />
+        </focus_ring>
+        <u8g2gl_arc name="arc_1" x="116" y="36" radius="8" end_angle="90" start_angle="180" />
+    </view>
+</screen>

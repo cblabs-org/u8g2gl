@@ -97,7 +97,16 @@ Unreleased	tests only, no component version	U8G2GL
     required for any project that changes the designer, whose paths
     feed the scenarios.
 
-2026-12-24	runtime v0.29.xx	U8G2GL
+2026-12-25	runtime v0.29.xx	U8G2GL
+  * 0.29.8: In the Arduino IDE a sketch that includes only <u8g2gl.h>
+    builds: the runtime now includes <U8g2lib.h> plainly when it is not
+    found, which is what makes the IDE look for the U8g2 library. If U8g2
+    is not installed, the error is "U8g2lib.h: No such file or
+    directory", with what to install, in place of "'u8g2_uint_t' was not
+    declared". No other build changes. The Arduino library ZIP carries
+    four examples, one finished project per tutorial: File > Examples >
+    U8G2GL.
+    Built and tested against U8G2 2.36.18.
   * 0.29.7: Square boxes no longer link the rounded drawing on ESP32. A
     design with no radius, but with three or more <u8g2gl_box> elements
     or two or more square frames, still linked it there, against what
@@ -300,7 +309,14 @@ Unreleased	tests only, no component version	U8G2GL
     harmless. Exhaustion still returns false; nothing is allocated.
     Built and tested against U8G2 2.36.18.
 
-2026-12-24	cli v0.47.xx	U8G2GL
+2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.12: The starter that init --arduino and --platformio write, and
+    display --snippet, include the project's u8g2gl_generated_config.h
+    before <u8g2gl.h>, so a build no longer prints four "U8G2GL_MAX_...
+    redefined" warnings. Add the same three lines to an older sketch to
+    be rid of them. examples/, new, holds each tutorial's
+    finished project, written and checked by scripts/examples.mjs. Every
+    generated file's runtime floor is 0.29.8.
   * 0.47.11: generate's report lists the optional runtime features: for
     scrolling labels, rounded shapes, focus and input, timers and printf
     number formats, whether the design links each one and which elements,

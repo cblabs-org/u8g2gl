@@ -59,10 +59,21 @@
 // pinned submodule (extern/u8g2/cppsrc/, checked by the root CMakeLists.txt) and
 // the host test stub (test/stubs/) all spell it that way. The quoted fallback
 // covers a build that puts U8G2 only on the quoted search path.
+//
+// The third branch is for the Arduino IDE, and is why a sketch may include
+// <u8g2gl.h> alone. The IDE puts a library on the include path only after an
+// #include of it has failed, and a __has_include() never fails, so without a
+// plain #include here it would never look for U8g2. This header is the first
+// to need U8G2 on <u8g2gl.h>'s way through the runtime, and <u8g2gl.h> is the
+// only header the IDE finds this library by, so the other guards need no such
+// branch. The compiler quotes the line below when U8g2 is not installed. A unit
+// that has already included U8G2's C API, u8g2.h, has the type and needs none.
 #if __has_include(<U8g2lib.h>)
 #include <U8g2lib.h>
 #elif __has_include("U8g2lib.h")
 #include "U8g2lib.h"
+#elif defined(ARDUINO) && !defined(U8G2_H)
+#include <U8g2lib.h> // not found? Install "U8g2" (by oliver) in the Library Manager
 #endif
 
 /**

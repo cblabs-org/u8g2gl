@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="main">
+    <view>
+        <u8g2gl_label name="label_8" x="0" y="0" width="128" height="10" font="u8g2_font_6x10_tr" text="Larkspur" />
+        <wd_zone_list name="zone_list_1" x="0" y="12" width="128" height="44">
+            <column width="84" align="left" />
+            <column width="44" align="right" />
+        </wd_zone_list>
+    </view>
+</screen>
