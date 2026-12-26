@@ -25,6 +25,13 @@ check), then the UI-only check, then the `scenarios` Playwright project
 (Chromium, headless). `npm run test:e2e` never runs them; CI runs them in
 their own job, `designer-scenarios`.
 
+The scenarios of tutorials 1 to 3 also run against the online designer, with
+no server and no toolchain (`playwright.online.config.ts`):
+
+```sh
+npm run build:static-e2e && npm run test:scenarios:online
+```
+
 ## The rules every scenario keeps
 
 1. **From nothing.** The only step outside the designer is the built CLI's

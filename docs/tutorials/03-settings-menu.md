@@ -12,14 +12,17 @@ This is the menu at the end:
 
 ![The finished menu: Brightwater over the items Brightness, Units and About, and deg C](img/settings/14-generate.png)
 
-**Finished project:** [`examples/03_SettingsMenu`](../../examples/03_SettingsMenu/), to compare with
-yours or to try first. With the U8G2GL library installed, the Arduino IDE has
-it under **File › Examples › U8G2GL › 03_SettingsMenu**.
+**Finished project:** [open it in your browser](https://design.u8g2gl.com/?sample=settings&utm_source=github&utm_medium=readme&utm_campaign=try-it-now&utm_content=tutorial-3),
+with nothing to install, to try first or to compare with yours. It is also in
+[`examples/03_SettingsMenu`](../../examples/03_SettingsMenu/) and, with the U8G2GL library installed, in the Arduino IDE
+under **File › Examples › U8G2GL › 03_SettingsMenu**.
 
 **What you need:**
 
-- the `u8g2gl` command, installed as [tutorial 1](01-first-screen.md#before-you-start-install-the-cli)
-  shows;
+- a computer with a browser, to
+  [work in the browser](01-first-screen.md#in-your-browser-or-on-your-own-machine);
+  or, to work on your own machine, the `u8g2gl` command, installed as
+  [tutorial 1](01-first-screen.md#before-you-start-install-the-cli) shows;
 - tutorial 1 done, or the ideas it teaches. [Tutorial 2](02-departures-board.md)
   helps with styles, but isn't needed.
 
@@ -32,7 +35,16 @@ step uses, outlined; click one to see it full size.
 
 ## Start the project
 
-Open the designer on a new project. In a folder where you keep projects, run:
+**In your browser:** open
+[the designer on an empty project](https://design.u8g2gl.com/?sample=empty&utm_source=github&utm_medium=readme&utm_campaign=try-it-now&utm_content=tutorial-3),
+and go on to [step 1](#1-choose-the-display). The project is called
+`my_project`, where the steps say `settings`. Closing or reloading the tab loses
+it, so to stop and carry on later, press **Download .zip with generated code**,
+and open that file with **Open a zip…** when you come back.
+Tutorial 1 lists
+[what else differs](01-first-screen.md#in-your-browser-or-on-your-own-machine).
+
+**On your own machine:** in a folder where you keep projects, run:
 
 ```bash
 u8g2gl init settings
@@ -581,7 +593,10 @@ and Back returns to it, focus included.
 
 **What:** check the project and write its C++.
 
-**How:** from the folder that holds `settings`, run:
+**How, in your browser:** check that Problems is empty, and press **Download
+.zip with generated code**.
+
+**How, on your own machine:** from the folder that holds `settings`, run:
 
 ```bash
 u8g2gl validate settings
@@ -663,6 +678,13 @@ your own project.
 libraries, what the starter sketch holds and what each of its calls does. This
 section shows only what is new here. The code was compiled for an ESP32, in
 both builds below. It has not been run on a board.
+
+### From your browser's download
+
+Put your project into a copy of the finished example, **File › Examples › U8G2GL ›
+03_SettingsMenu**, as
+[tutorial 1 shows](01-first-screen.md#from-your-browsers-download). The example's
+sketch already has the code below.
 
 ### Arduino IDE
 

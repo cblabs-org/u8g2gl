@@ -20,7 +20,8 @@ it under **File › Examples › U8G2GL › 04_LayoutCppWidget**.
 **What you need:**
 
 - the `u8g2gl` command, installed as [tutorial 1](01-first-screen.md#before-you-start-install-the-cli)
-  shows;
+  shows. This one can't be done in the online designer, which has no compiler for
+  the C++ class you write;
 - tutorial 1 done; [tutorial 2](02-departures-board.md)'s layout widget helps;
 - C++ you're comfortable reading: you write a class of about 170 lines,
   given in full below;

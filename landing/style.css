@@ -177,7 +177,7 @@ figcaption { margin-top: 0.75rem; }
 .hero .note { margin-top: var(--s3); }
 .built-on { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--line); font-size: 1.0625rem; }
 a.bezel { transition: box-shadow var(--quick); }
-a.bezel:hover, .tut:hover .bezel { box-shadow: 0 0 0 2px var(--link); }
+a.bezel:hover { box-shadow: 0 0 0 2px var(--link); }
 @media (min-width: 75rem) { .hero { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); align-items: center; } }
 
 .how { display: grid; gap: var(--s5) var(--s4); margin-top: var(--s5); }
@@ -212,12 +212,12 @@ pre { padding: var(--s3); overflow-x: auto; border: 1px solid var(--line); borde
 .status:not(:empty) { margin-top: var(--s2); }
 .command ~ .note:last-child { margin-top: var(--s3); }
 
+#learn + .note { margin-top: var(--s2); }
 .tutorials { display: grid; gap: var(--s5) var(--s4); margin-top: var(--s5); }
-.tut { display: grid; gap: 0.75rem; align-content: start; color: inherit; text-decoration: none; }
-.tut .bezel { padding: 10px; transition: box-shadow var(--quick); }
+.tut { display: grid; gap: 0.75rem; align-content: start; }
+.tut .bezel { padding: 10px; }
 .tut p { font-size: var(--size-small); color: var(--muted); }
-.tut:hover h3 { text-decoration: underline; text-underline-offset: 0.2em; }
-.tut:focus-visible { outline-offset: 6px; border-radius: var(--radius-card); }
+.tut-links { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s3); }
 /* Two across only where a 256-pixel panel still fits at 2 times, so that no
    frame is a quarter the size of its neighbour; one narrow column otherwise. */
 @media (max-width: 74.99rem) { .tutorials { max-width: 34rem; } }

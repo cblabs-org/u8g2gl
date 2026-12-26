@@ -36,6 +36,10 @@
  *                writes `dist-static/`, with the built-in fonts and the
  *                bundled samples beside the page (scripts/static-assets.ts).
  *                No test hooks.
+ *              - `vite build --mode static-e2e`: the static designer with the
+ *                test hooks, in `dist-static-e2e/`, for the tutorial
+ *                scenarios run online (playwright.online.config.ts). Never
+ *                deployed: it carries `E2E-TEST-BUILD` too.
  *
  * Exports:
  * - default: The Vite configuration
@@ -106,20 +110,36 @@ function e2eMarker(): Plugin {
 const STATIC_MODE = 'static';
 const STATIC_OUT_DIR = 'dist-static';
 
+/** The static designer with the test hooks, for the scenarios run online, and its directory. */
+const STATIC_E2E_MODE = 'static-e2e';
+const STATIC_E2E_OUT_DIR = 'dist-static-e2e';
+
+/** The modes that carry the test hooks, and those that start on the static host. */
+const HOOKED_MODES: readonly string[] = ['e2e', STATIC_E2E_MODE];
+const STATIC_MODES: readonly string[] = [STATIC_MODE, STATIC_E2E_MODE];
+
+// outDirOf
+// Where a mode's build is written.
+//   mode — Vite's mode
+function outDirOf(mode: string): string {
+  if (mode === STATIC_MODE) return STATIC_OUT_DIR;
+  return mode === STATIC_E2E_MODE ? STATIC_E2E_OUT_DIR : 'dist';
+}
+
 export default defineConfig(({ mode }) => ({
   // Relative, so the bundle works under /app/<token>/ (see the file header),
   // and the static build under any path a site gives it (/beta/, /vX.Y.Z/).
   base: './',
   define: {
-    __U8G2GL_TEST_HOOKS__: JSON.stringify(mode === 'e2e'),
-    __U8G2GL_STATIC__: JSON.stringify(mode === STATIC_MODE),
+    __U8G2GL_TEST_HOOKS__: JSON.stringify(HOOKED_MODES.includes(mode)),
+    __U8G2GL_STATIC__: JSON.stringify(STATIC_MODES.includes(mode)),
     __U8G2GL_CLI_VERSION__: JSON.stringify(CLI_VERSION),
   },
   plugins: [
     react(),
     frameworkWasm(resolve(process.env.U8G2GL_FRAMEWORK_WASM_DIR ?? join(here, '..', 'build-wasm', 'wasm'))),
-    ...(mode === 'e2e' ? [e2eMarker()] : []),
-    ...(mode === STATIC_MODE ? [staticAssets(resolve(here, '..'))] : []),
+    ...(HOOKED_MODES.includes(mode) ? [e2eMarker()] : []),
+    ...(STATIC_MODES.includes(mode) ? [staticAssets(resolve(here, '..'))] : []),
   ],
   resolve: {
     alias: {
@@ -128,7 +148,7 @@ export default defineConfig(({ mode }) => ({
     },
   },
   build: {
-    outDir: mode === STATIC_MODE ? STATIC_OUT_DIR : 'dist',
+    outDir: outDirOf(mode),
     emptyOutDir: true,
     // Monaco alone is several megabytes; the warning would fire on every build
     // and say nothing about this application.

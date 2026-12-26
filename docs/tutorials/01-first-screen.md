@@ -11,18 +11,22 @@ display will draw it:
 
 ![The finished screen: "Hello, Fernbrook" on a 128×64 panel](img/smoke/09-generate.png)
 
-**Finished project:** [`examples/01_FirstScreen`](../../examples/01_FirstScreen/), to compare with
-yours or to try first. With the U8G2GL library installed, the Arduino IDE has
-it under **File › Examples › U8G2GL › 01_FirstScreen**.
+**Finished project:** [open it in your browser](https://design.u8g2gl.com/?sample=smoke&utm_source=github&utm_medium=readme&utm_campaign=try-it-now&utm_content=tutorial-1),
+with nothing to install, to try first or to compare with yours. It is also in
+[`examples/01_FirstScreen`](../../examples/01_FirstScreen/) and, with the U8G2GL library installed, in the Arduino IDE
+under **File › Examples › U8G2GL › 01_FirstScreen**.
 
 **What you need:**
 
-- Node 22.12 or newer (building the designer needs it), git, a terminal and a
-  browser;
+- a computer with a browser. That is all, if you
+  [work in the browser](#in-your-browser-or-on-your-own-machine). To work on
+  your own machine, also Node 22.12 or newer (building the designer needs it),
+  git and a terminal;
 - a little C++, and an Arduino-style board if you want to run it at the end.
   No board is needed until [Run it on your board](#run-it-on-your-board).
 
-**How long:** about 30 minutes, plus the one-time install below.
+**How long:** about 30 minutes, plus a one-time install if you work on your own
+machine.
 
 Every step here is a step the designer's own end-to-end test takes on every
 change (`designer/e2e/scenarios/smoke.scenario.ts`), and every screenshot was
@@ -30,7 +34,34 @@ taken by that test. Under some steps, small pictures show the controls the
 step uses, outlined; click one to see it full size. If you want the steps without the explanations, the
 [quickstart](../quickstart.md) has them.
 
+## In your browser, or on your own machine
+
+You can follow this tutorial, and tutorials 2 and 3, either way. The designer is
+the same, and so is every step in it.
+
+- **In your browser:** nothing to install and no account. The project lives in
+  the browser tab, and you download it as a zip when you're done. Start here if
+  you want to see what U8G2GL is like.
+- **On your own machine:** your project is files in a folder of yours. Choose
+  this for work you want to keep. It needs the install below.
+
+**In your browser, four things differ:**
+
+- **Closing or reloading the tab loses the project,** unless you downloaded it.
+  To stop and carry on later, press **Download .zip with generated code**, above
+  the designer. When you come back, press **Open a zip…**, beside the Sample
+  menu, and choose that file. The download needs a display chosen
+  ([step 2](#2-choose-the-display)) and no errors in Problems.
+- **Saving** (**⌘⌥S**) keeps your changes in the tab. Save where the steps say to.
+- The status bar always reads **editor Wasm: built-in renderer**, where the
+  steps say *current*, and you're never asked to save to rebuild. The canvas
+  shows the same pixels.
+- There is no terminal: skip the `u8g2gl` commands. The Problems panel checks
+  the project, and the download generates the C++.
+
 ## Before you start: install the CLI
+
+*Working in your browser? Skip to [step 1](#1-start-a-project).*
 
 `u8g2gl` is one command-line tool: it starts projects, serves the designer,
 checks projects and generates C++.
@@ -55,7 +86,12 @@ why the canvas is pixel-exact. See
 
 **What:** create an empty project and open it in the designer.
 
-**How:** in a folder where you keep projects, run:
+**How, in your browser:** open
+[the designer on an empty project](https://design.u8g2gl.com/?sample=empty&utm_source=github&utm_medium=readme&utm_campaign=try-it-now&utm_content=tutorial-1).
+The project is called `my_project`, where the steps say `smoke`. Go on to
+[step 2](#2-choose-the-display).
+
+**How, on your own machine:** in a folder where you keep projects, run:
 
 ```bash
 u8g2gl init smoke
@@ -392,7 +428,9 @@ Alt+[) cycle through them from anywhere in the designer.
 **What:** make sure the project has no problems before generating.
 
 **How:** look at the Problems panel and the status bar: **No problems.**, and
-**⛔ 0 ⚠ 0**. Then check from the terminal, which is what CI would run. Open
+**⛔ 0 ⚠ 0**. In your browser, that is the whole check.
+
+On your own machine, check from the terminal too, which is what CI would run. Open
 another terminal, make the `u8g2gl` command there
 [as you did when you installed it](../quickstart.md#1-install-the-cli), and from
 the folder that holds `smoke`:
@@ -423,7 +461,12 @@ search for, and `validate --json` prints them for scripts. See
 
 **What:** write the C++ your firmware compiles.
 
-**How:** from the folder that holds `smoke`:
+**How, in your browser:** press **Download .zip with generated code**, above the
+designer. The zip holds one folder, `my_project`: your project, and in
+`generated/` the same C++ the command below writes. The report below is the
+command's alone.
+
+**How, on your own machine:** from the folder that holds `smoke`:
 
 ```bash
 u8g2gl generate smoke
@@ -473,7 +516,7 @@ allocates memory at run time, so these sizes are the whole story. See
 
 - **The version line is the CLI's.** Yours prints the version you built.
 - **Regenerate after every change.** The designer doesn't run `generate` for
-  you. `u8g2gl generate smoke --check` writes nothing and exits 1 if the
+  you; in your browser, download again. `u8g2gl generate smoke --check` writes nothing and exits 1 if the
   committed files are stale, which is what to run in CI.
 
 ## What `generate` wrote
@@ -520,6 +563,24 @@ the build around it differs.
 **What has been checked:** the code in this section was compiled for an ESP32,
 with the Arduino IDE's own command-line builder (Espressif's ESP32 core 3.3.8)
 and with PlatformIO. It has not been run on a board.
+
+### From your browser's download
+
+You don't need the CLI for this. The finished example is a complete sketch with
+the same project inside it, so put yours in its place:
+
+1. Install the libraries and your board's support, as step 1 of
+   [Arduino IDE](#arduino-ide) below shows.
+2. Open **File › Examples › U8G2GL › 01_FirstScreen**, and keep a copy of your own
+   with **File › Save As…**.
+3. In that copy's folder, delete everything inside `src/u8g2gl`, and put in what
+   is inside the zip's `my_project` folder.
+4. Set the pins at the top of the sketch to the ones you wired, then **Verify**
+   and **Upload**.
+
+After a change in the designer, download again and repeat step 3. This works for
+the display this tutorial chose: for another one, the sketch's display line has
+to change too.
 
 ### Arduino IDE
 

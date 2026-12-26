@@ -85,7 +85,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, unlinkSync, 
 import { join } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
 import { REPO, startDesign, type DesignSession } from './design-session';
-import { canvasGeometry, documentText, editorBuild, frameIsStale, problems, readFrame, toPbm, unsavedFiles } from './scenario-read';
+import { canvasGeometry, documentText, editorBuild, frameIsStale, ONLINE, problems, readFrame, toPbm, unsavedFiles } from './scenario-read';
 
 /** The built CLI. */
 const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
@@ -101,8 +101,8 @@ export const BUILD_TIMEOUT = 400_000;
 export interface Scenario {
   /** The page the designer is open in. */
   readonly page: Page;
-  /** The running `u8g2gl design` and its copy of the project, where the UI writes. */
-  readonly session: DesignSession;
+  /** The running `u8g2gl design` and its copy of the project, where the UI writes; undefined online, where the project is in the page. */
+  readonly session: DesignSession | undefined;
   /** Errors the page threw, in order; a scenario ends with none. */
   readonly pageErrors: readonly string[];
   /** The scenario's name, as `initProject` was given it: its folder and its tutorial images' folder. */
@@ -130,6 +130,8 @@ export interface InitOptions {
  * @param name The project's folder, and so its name.
  */
 export async function initProject(page: Page, name: string, options: InitOptions = {}): Promise<Scenario> {
+  if (ONLINE) return openEmptyProject(page, name);
+
   // --- Step 1: The project, as the built CLI's init writes it ---
   mkdirSync(join(REPO, 'tmp', 'e2e'), { recursive: true });
   const scratch = mkdtempSync(join(REPO, 'tmp', 'e2e', `scenario-${name}-`));
@@ -153,6 +155,18 @@ export async function initProject(page: Page, name: string, options: InitOptions
       rmSync(scratch, { recursive: true, force: true });
     },
   };
+}
+
+// openEmptyProject
+// The online start (H-1 H9b), as a tutorial's "In your browser" link makes it:
+// the hosted demo's empty project, which holds what `u8g2gl init` writes.
+//   name — the scenario's name; the project itself is called `my_project`
+async function openEmptyProject(page: Page, name: string): Promise<Scenario> {
+  const pageErrors: string[] = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  await page.goto('./?sample=empty');
+  await expect(page.locator('.sidebar .file[data-path="u8g2gl.xml"]')).toBeVisible();
+  return { page, session: undefined, pageErrors, name, anchors: [], stop: async () => undefined };
 }
 
 /**
@@ -883,6 +897,10 @@ export async function addSampleSet(page: Page, name: string, values: Readonly<Re
     const label = `${subject} in ${name}`;
     const choice = row.getByRole('combobox', { name: label });
     const check = row.getByRole('checkbox', { name: label });
+    const input = row.getByRole('textbox', { name: label }).or(row.getByRole('spinbutton', { name: label }));
+    // The new set's column is drawn just after its radio is checked, and
+    // `count()` does not wait: which control it is can be asked only once one is there.
+    await expect(choice.or(check).or(input)).toBeVisible();
     if ((await choice.count()) > 0) {
       await choice.selectOption(value);
       await vignette(choice, view);
@@ -897,7 +915,6 @@ export async function addSampleSet(page: Page, name: string, values: Readonly<Re
       await clickShown(check, view);
       await expect(check).toBeChecked({ checked: on });
     } else {
-      const input = row.getByRole('textbox', { name: label }).or(row.getByRole('spinbutton', { name: label }));
       await input.fill(value);
       await vignette(input, view);
       await input.press('Enter');
@@ -1076,6 +1093,7 @@ const WIDGET_NAME = /^[a-z_][a-z0-9_]*$/;
  */
 export async function editInAuthorsEditor(scenario: Scenario, widget: string, source: WidgetClassSource): Promise<void> {
   if (!WIDGET_NAME.test(widget)) throw new Error(`'${widget}' is not a widget name`);
+  if (scenario.session === undefined) throw new Error('the online designer has no files for an editor to write');
   const dir = join(scenario.session.project, 'widgets', widget);
   writeFileSync(join(dir, `${widget}.hpp`), source.hpp);
   writeFileSync(join(dir, `${widget}.cpp`), source.cpp);
@@ -1229,7 +1247,8 @@ export async function milestone(page: Page): Promise<void> {
       },
       { timeout: BUILD_TIMEOUT, message: 'the editor build is current, Problems is empty and the canvas is not stale' },
     )
-    .toEqual({ build: 'current', problems: [], stale: false });
+    // Online nothing is built: the built-in renderer draws, whose status is `none`.
+    .toEqual({ build: ONLINE ? 'none' : 'current', problems: [], stale: false });
 }
 
 /** The environment variable that turns tutorial capture on: `1` saves each anchor's shot, anything else saves none. */
