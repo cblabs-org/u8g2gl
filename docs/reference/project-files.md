@@ -289,7 +289,8 @@ used exactly as a built-in is, by its tag. Name it plainly or with `wd_`;
 | **Layout + C++** | a `<view>` and `extends` | the `<view>`, then its class over it | A designed layout with behaviour: the class moves, hides and changes the view's elements |
 
 The designer's **New widget…** writes any of the three, and a C++ kind's class
-as stubs that build.
+as stubs that build. [Customise with C++](customising-with-cpp.md#draw-something-of-your-own)
+has a complete C++ widget to paste.
 
 ### A layout widget
 

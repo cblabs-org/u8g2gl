@@ -720,3 +720,4 @@ everything under `src/`, your class included. Then build with `pio run`, and upl
 The [reference](../reference/README.md) covers every command, file, element
 and attribute, and [project files](../reference/project-files.md#widgets)
 describes the C++-only kind of widget, which draws everything itself.
+[Customise with C++](../reference/customising-with-cpp.md) has a small one to paste, and other recipes.
