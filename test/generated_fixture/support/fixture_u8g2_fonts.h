@@ -34,13 +34,13 @@
 
 #include <cstdint>
 
-extern const uint8_t u8g2_font_6x10_mr[];
-extern const uint8_t u8g2_font_5x7_mr[];
+extern "C" const uint8_t u8g2_font_6x10_mr[];
+extern "C" const uint8_t u8g2_font_5x7_mr[];
 
 // PR-04 WO14: one of the 522 U8G2 fonts whose name carries capitals. Spelled
 // here exactly as U8G2 spells it, because the generated alias names it verbatim
 // -- a case-folded alias would fail to link against this declaration, which is
 // what makes this the end-to-end proof of the mangling rule.
-extern const uint8_t u8g2_font_helvR08_tr[];
+extern "C" const uint8_t u8g2_font_helvR08_tr[];
 
 #endif // U8G2GL_FIXTURE_U8G2_FONTS_H

@@ -6,9 +6,7 @@
  * File: test/generator/valign-golden.test.ts
  * Purpose: A label's `valign`, from the XML to the generated C++: each value
  *          becomes its enumerator, an unknown value is an error at the
- *          attribute, and the generator emits set_valign() only where it is
- *          written, which is what keeps every other firmware golden
- *          byte-identical. `valign` is a style property, as `align` is (§10):
+ *          attribute, and an element's look sets it only where it is written. `valign` is a style property, as `align` is (§10):
  *          a `<style>` sets it, a label's own value beats its style's,
  *          `style_valign` overrides it inline, and every element takes it,
  *          although only the label draws by it.
@@ -64,28 +62,35 @@ describe("valign: a label's vertical alignment and the generated code", () => {
     }
   });
 
-  it('emits set_valign() where it is written, each value its enumerator, and never for a label without it', () => {
-    const unit = generated.files.find((file) => file.path === 'ui_screen_valign.cpp')?.content ?? '';
-    // The inline override is applied with the styles (Step 2), as every
-    // `style_*` override is; the attributes after them (Step 3).
-    expect(unit.split('\n').filter((line) => line.includes('set_valign')).map((line) => line.trim())).toEqual([
-      'ui_obj_overridden.set_valign(U8G2GL_VALIGN_TOP);',
-      'ui_obj_top.set_valign(U8G2GL_VALIGN_TOP);',
-      'ui_obj_middle.set_valign(U8G2GL_VALIGN_CENTER);',
-      'ui_obj_bottom.set_valign(U8G2GL_VALIGN_BOTTOM);',
-      'ui_obj_marquee.set_valign(U8G2GL_VALIGN_BOTTOM);',
-      'ui_obj_own.set_valign(U8G2GL_VALIGN_TOP);',
-    ]);
-  });
+  /** Each label's look, as the valign it sets, or undefined for one that sets none. */
+  function valignOf(files: typeof generated.files, object: string): string | undefined {
+    const text = (path: string): string => files.find((file) => file.path === path)?.content ?? '';
+    const look = new RegExp(`ui_obj_${object}\\.set_look\\((.*)\\);`).exec(text('ui_screen_valign.cpp'))?.[1];
+    expect(look, object).toBeDefined();
+    const styles = text('ui_styles.cpp');
+    const at = styles.indexOf(look!.startsWith('ui_looks[') ? `// ${look!.slice('ui_looks'.length)} ` : `${look} = `);
+    expect(at, look).toBeGreaterThan(-1);
+    const end = /[,;]\n/.exec(styles.slice(at))!.index;
+    return /with_valign\((\w+)\)/.exec(styles.slice(at, at + end + 1))?.[1];
+  }
 
-  it('a style sets it through the style setter, and the styled label calls no setter of its own', () => {
-    const styles = generated.files.find((file) => file.path === 'ui_styles.cpp')?.content ?? '';
-    expect(styles.split('\n').filter((line) => line.includes('set_valign')).map((line) => line.trim())).toEqual([
-      'ui_style_sink.set_valign(U8G2GL_VALIGN_BOTTOM);',
+  it('sets valign in the look where it is written, each value its enumerator, and never for a label without it', () => {
+    expect(
+      ['overridden', 'top', 'middle', 'bottom', 'marquee', 'own', 'styled'].map((name) => [name, valignOf(generated.files, name)]),
+    ).toEqual([
+      ['overridden', 'U8G2GL_VALIGN_TOP'],
+      ['top', 'U8G2GL_VALIGN_TOP'],
+      ['middle', 'U8G2GL_VALIGN_CENTER'],
+      ['bottom', 'U8G2GL_VALIGN_BOTTOM'],
+      ['marquee', 'U8G2GL_VALIGN_BOTTOM'],
+      ['own', 'U8G2GL_VALIGN_TOP'],
+      ['styled', 'U8G2GL_VALIGN_BOTTOM'],
     ]);
     const unit = generated.files.find((file) => file.path === 'ui_screen_valign.cpp')?.content ?? '';
-    expect(unit).toContain('ui_obj_styled.apply_style(ui_style_sink);');
-    expect(unit).not.toContain('ui_obj_styled.set_valign');
+    const labels = [...unit.matchAll(/^static u8g2gl_(?:scroll_)?label ui_obj_(\w+);/gm)].map((match) => match[1]!);
+    const without = labels.filter((name) => !['overridden', 'top', 'middle', 'bottom', 'marquee', 'own', 'styled'].includes(name));
+    expect(without.length).toBeGreaterThan(0);
+    for (const name of without) expect(valignOf(generated.files, name), name).toBeUndefined();
   });
 
   it('a style\'s unknown value is an error at the style\'s attribute, as an element\'s is', async () => {
@@ -113,12 +118,11 @@ describe("valign: a label's vertical alignment and the generated code", () => {
     expect(result.files).toEqual([]);
   });
 
-  it('every element takes it, as every element takes align: an object that is not a label generates its setter', async () => {
+  it('every element takes it, as every element takes align: an object that is not a label has it in its look', async () => {
     const result = await generateWith(
       screenText.replace('<view>', '<view>\n        <u8g2gl_obj name="holder" x="0" y="0" width="4" height="4" valign="top" />'),
     );
     expect(result.diagnostics).toEqual([]);
-    const unit = result.files.find((file) => file.path === 'ui_screen_valign.cpp')?.content ?? '';
-    expect(unit).toContain('ui_obj_holder.set_valign(U8G2GL_VALIGN_TOP);');
+    expect(valignOf(result.files, 'holder')).toBe('U8G2GL_VALIGN_TOP');
   });
 });

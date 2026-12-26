@@ -183,7 +183,8 @@ describe('classifyInput', () => {
     assert.equal(gen('.bss._ZL15ui_binding_pool', 'ui_binding_pool'), 'binding_pool');
     assert.equal(gen('.data._ZL14ui_obj_label_1', 'ui_obj_label_1'), 'element_objects');
     assert.equal(gen('.bss.ui_subject_units', 'ui_subject_units'), 'subject');
-    assert.equal(gen('.data.ui_style_title', 'ui_style_title'), 'styles');
+    assert.equal(gen('.rodata.ui_style_title', 'ui_style_title'), 'styles');
+    assert.equal(gen('.rodata.ui_looks', 'ui_looks'), 'styles');
     assert.equal(gen('.bss._ZL25ui_rows_zone_list_1_zones', 'ui_rows_zone_list_1_zones'), 'collection_storage');
     assert.equal(gen('.data.ui_screen_main', 'ui_screen_main'), 'screens');
     assert.equal(gen('.text._Z19ui_screen_main_initv', 'ui_screen_main_init()'), 'generated_code');

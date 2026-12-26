@@ -53,7 +53,7 @@ static const u8g2gl_obj_event ui_screen_about_events[] = {
 // { ring, its entries, wrap, events, their entries }.
 static constexpr u8g2gl_screen_input ui_screen_about_input(ui_screen_about_ring, 1, true, ui_screen_about_events, 1);
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_about_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -63,24 +63,24 @@ void ui_screen_about_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    ui_obj_label_7.apply_style(ui_style_title);
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_label_7.set_look(ui_style_title);
+    ui_obj_label_8.set_look(ui_looks[0]);
+    ui_obj_label_9.set_look(ui_looks[0]);
+    ui_obj_button_5.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_label_7.set_coords(0, 0, 128, 10);
     ui_obj_label_7.set_text("About");
 
     ui_obj_label_8.set_coords(0, 14, 128, 10);
-    ui_obj_label_8.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_label_8.set_text("Version 1.4.2");
 
     ui_obj_label_9.set_coords(0, 28, 128, 10);
-    ui_obj_label_9.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_label_9.set_text("Brightwater WS-2, made by an invented team of weather watchers");
     ui_obj_label_9.set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR);
 
     ui_obj_button_5.set_coords(4, 51, 40, 12);
-    ui_obj_button_5.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_button_5.set_text("Back");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

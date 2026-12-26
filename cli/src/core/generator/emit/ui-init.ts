@@ -47,7 +47,6 @@
 
 import { screenFunctionIdentifier, subjectIdentifier } from '../../resolver/index.js';
 import { U8G2_HEADER } from './fonts.js';
-import { STYLES_INIT_FUNCTION } from './styles.js';
 import { SUBJECTS_INIT_FUNCTION } from './subjects.js';
 import {
   contractOf,
@@ -150,15 +149,12 @@ export function emitUiInitUnit(input: ProjectEmitInput): EmittedUnit {
     '    // setting the values first is what makes the first frame correct.',
     `    ${SUBJECTS_INIT_FUNCTION}();`,
     '',
-    '    // --- Step 3: Styles, before any object applies one ---',
-    `    ${STYLES_INIT_FUNCTION}();`,
-    '',
-    '    // --- Step 4: Every screen, in document order ---',
+    '    // --- Step 3: Every screen, in document order ---',
     ...(input.screens.length === 0
       ? ['    // The project declares no screens.']
       : input.screens.map((screen) => `    ${screenFunctionIdentifier(screen.name, 'init')}();`)),
     '',
-    '    // --- Step 5: One frame-dirty observer per subject a draw call reads ---',
+    '    // --- Step 4: One frame-dirty observer per subject a draw call reads ---',
     '    // A draw call reads its subject at draw time and has no object observing',
     '    // it, so without this nothing would schedule a frame when the value',
     '    // changes. One per subject, not per binding or per screen: the observer',

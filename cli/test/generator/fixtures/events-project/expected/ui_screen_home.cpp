@@ -37,7 +37,7 @@ static const uint8_t ui_screen_home_parents[] = {
     0,  // ui_obj_ticker_marker
 };
 
-// --- init: construct, apply styles, set properties, register bindings, view ready ---
+// --- init: construct, set looks, set properties, register bindings, view ready ---
 void ui_screen_home_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -50,17 +50,17 @@ void ui_screen_home_init() {
     // configured, so its own setters can reach them.
     ui_obj_ticker.u8g2gl_attach_view(&ui_obj_ticker_frame, &ui_obj_ticker_message, &ui_obj_ticker_marker);
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_ticker_frame.set_look(ui_looks[0]);
+    ui_obj_ticker_message.set_look(ui_looks[1]);
+    ui_obj_ticker_marker.set_look(ui_looks[1]);
 
     // --- Step 3: Set properties ---
     ui_obj_ticker.set_coords(0, 0, 80, 30);
 
     ui_obj_ticker_frame.set_coords(0, 0, 80, 14);
-    ui_obj_ticker_frame.set_border(true);
 
     ui_obj_ticker_message.set_coords(2, 2, 76, 10);
-    ui_obj_ticker_message.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_ticker_message.set_text("Hi");
     ui_obj_ticker_message.set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR);
     ui_obj_ticker_message.set_initial_delay_ms(200);
@@ -68,7 +68,6 @@ void ui_screen_home_init() {
 
     ui_obj_ticker_marker.set_coords(0, 16, 80, 12);
     ui_obj_ticker_marker.set_hidden(true);
-    ui_obj_ticker_marker.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_ticker_marker.set_text("Cycled");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

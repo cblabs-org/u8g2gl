@@ -8,12 +8,12 @@
  *
  * File: test/feature_link/cpp/set_radius.cpp
  *
- * Purpose: A corner radius given to an object in C++.
+ * Purpose: A corner radius set on a variable style at run time.
  *
  * Description: Must link exactly what expected_features.txt lists for it.
  *
  * Implements:
- * - use_feature(): A corner radius given to an object in C++
+ * - use_feature(): Sets a radius on a style of its own, and applies it
  */
 #include <U8g2lib.h>
 #include "u8g2gl.h"
@@ -23,6 +23,8 @@
 void use_feature(U8G2& display, u8g2gl_screen& screen) {
     (void)display;
     (void)screen;
+    static u8g2gl_style mine;
     static u8g2gl_label label;
-    label.set_radius(2);
+    mine.set_radius(2);
+    label.apply_style(mine);
 }

@@ -36,6 +36,7 @@
 #include "widgets/label/u8g2gl_label.h"
 #include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_tree.h"
+#include "styled.h"
 
 // These tests bind by hand, so the program supplies the pool, before any test
 // runs; the runtime has none (§16).
@@ -113,7 +114,7 @@ frame_t render(real_display& real, u8g2gl_obj& obj) {
 // table_frame
 // A glyph widget in the box, drawn from a table at an index.
 frame_t table_frame(real_display& real, const uint8_t* font, const char* table, int32_t index) {
-    u8g2gl_glyph glyph;
+    styled<u8g2gl_glyph> glyph;
     glyph.set_coords(kX, kY, kW, kH);
     glyph.set_font(font);
     glyph.set_glyphs(table);
@@ -124,7 +125,7 @@ frame_t table_frame(real_display& real, const uint8_t* font, const char* table, 
 // codepoint_frame
 // A glyph widget in the box, drawn from one codepoint.
 frame_t codepoint_frame(real_display& real, const uint8_t* font, uint16_t codepoint) {
-    u8g2gl_glyph glyph;
+    styled<u8g2gl_glyph> glyph;
     glyph.set_coords(kX, kY, kW, kH);
     glyph.set_font(font);
     glyph.set_glyph(codepoint);
@@ -199,13 +200,13 @@ TEST(GlyphPixels, ACharacterPastSixteenBitsOrMalformedDrawsNothing) {
 
 TEST(GlyphPixels, WithNeitherAGlyphNorATableNothingIsDrawnAndATableWinsOverAGlyph) {
     real_display real;
-    u8g2gl_glyph neither;
+    styled<u8g2gl_glyph> neither;
     neither.set_coords(kX, kY, kW, kH);
     neither.set_font(u8g2_font_6x10_tf);
     EXPECT_EQ(neither.drawn_glyph(), 0);
     EXPECT_EQ(lit_count(render(real, neither)), 0);
 
-    u8g2gl_glyph both;
+    styled<u8g2gl_glyph> both;
     both.set_coords(kX, kY, kW, kH);
     both.set_font(u8g2_font_6x10_tf);
     both.set_glyph('Q');
@@ -222,14 +223,14 @@ TEST(GlyphPixels, EveryAlignAndValignPlacesItAsAOneCharacterLabel) {
         const bool symbols = font == u8g2_font_unifont_t_symbols;
         for (u8g2gl_align_t align : kAligns) {
             for (u8g2gl_valign_t valign : kValigns) {
-                u8g2gl_glyph glyph;
+                styled<u8g2gl_glyph> glyph;
                 glyph.set_coords(kX, kY, kW, kH);
                 glyph.set_font(font);
                 glyph.set_glyph(symbols ? 0x2601 : 'W');
                 glyph.set_align(align);
                 glyph.set_valign(valign);
 
-                u8g2gl_label label;
+                styled<u8g2gl_label> label;
                 label.set_coords(kX, kY, kW, kH);
                 label.set_font(font);
                 label.set_text(symbols ? "\xE2\x98\x81" : "W");
@@ -251,7 +252,7 @@ TEST(GlyphPixels, TheNineCombinationsAreNineDifferentPlaces) {
     int i = 0;
     for (u8g2gl_align_t align : kAligns) {
         for (u8g2gl_valign_t valign : kValigns) {
-            u8g2gl_glyph glyph;
+            styled<u8g2gl_glyph> glyph;
             glyph.set_coords(kX, kY, kW, kH);
             glyph.set_font(u8g2_font_6x10_tf);
             glyph.set_glyphs("W");
@@ -272,7 +273,7 @@ TEST(GlyphPixels, TheNineCombinationsAreNineDifferentPlaces) {
 TEST(GlyphPixels, ABoundIndexFollowsItsSubject) {
     real_display real;
     u8g2gl_subject_int_n<1> weather(0);
-    u8g2gl_glyph glyph;
+    styled<u8g2gl_glyph> glyph;
     glyph.set_coords(kX, kY, kW, kH);
     glyph.set_font(u8g2_font_6x10_tf);
     glyph.set_glyphs("ABC");

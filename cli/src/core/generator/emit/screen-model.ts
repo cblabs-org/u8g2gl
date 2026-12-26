@@ -54,8 +54,6 @@
  * - ElementHandle, elementHandles(): The handle `ui.hpp` declares per named object (§9.2)
  * - FocusStop, ObjectEvent, ScreenInput, screenInputOf(): A screen's ring and
  *   events (§12), as object indices both targets emit
- * - needsComposedBaseStyle(): Whether an object's named styles must be merged
- *   into one base before it is applied (§10, focus_style)
  * - ProjectInput, projectInputOf(): Whether a project has input, and the
  *   callbacks `ui.hpp` declares (§12.3)
  * - HybridView, hybridViews(): Each layout + C++ widget on a screen and its
@@ -66,7 +64,7 @@ import { DIAGNOSTIC_CODES, type Diagnostic } from '../../schema/diagnostic.js';
 import type { SourceLocation } from '../../schema/source-location.js';
 import type { ClassVariant, ElementArgDef, PropDef } from '../../schema/widget-manifest.js';
 import { isStyleAttribute } from '../../schema/globals.js';
-import { FLAG_COMPARISONS, namedStyles, staticChildrenOf, type EventChild, type WidgetNode } from '../../schema/widget-node.js';
+import { FLAG_COMPARISONS, staticChildrenOf, type EventChild, type WidgetNode } from '../../schema/widget-node.js';
 import { eventsOf } from '../../schema/input-model.js';
 import { classHeaderPath, relativePath } from '../../schema/project-layout.js';
 import {
@@ -144,12 +142,14 @@ export type InitStep = 'properties' | 'styles' | 'bindings';
  *
  * **Styles before properties** (Chief Architect, 2026-09-19, §10): an
  * element's own attribute is the more specific statement of intent, so it must
- * win over a named style — `font=` over the style's font — and the setter that
- * runs last is the one that wins. The `styles` step also applies the element's
- * inline `style_*` overrides, after its named styles, so an override beats the
- * style it overrides too. **Bindings stay last** so no observer fires against a
- * partly configured object, and a bound text wins over a literal one because
- * the runtime reads the binding first (PR-04 WO10b).
+ * win over a named style — `font=` over the style's font. The editor host, which
+ * applies them one at a time, follows this order to the same result the firmware
+ * is given ready-made (`looks.ts`): its `styles` step merges the named styles,
+ * then the `style_*` overrides, and its `properties` step writes the element's
+ * own attributes over them. In firmware the `styles` step is one `set_look()`.
+ * **Bindings stay last** so no observer fires against a partly configured
+ * object, and a bound text wins over a literal one because the runtime reads
+ * the binding first (PR-04 WO10b).
  */
 export const INIT_STEPS: readonly InitStep[] = ['styles', 'properties', 'bindings'];
 
@@ -803,25 +803,6 @@ export function screenInputOf(screen: RealisedScreen): ScreenInput {
     }
   }
   return { ring: ring === undefined ? undefined : { wrap: ring.wrap, stops }, events };
-}
-
-/**
- * @brief Whether an object's named styles must be merged into one style before
- *        it is applied, rather than applied one by one.
- *
- * An object remembers one base style, the last it was given, and rebuilds
- * from it on losing focus (§10). That is exact for one named style, and loses
- * the earlier ones of several, so a ring member with a `focus_style` and more
- * than one named style gets them merged into one, in order, and applied once.
- * The resolved style is the same either way: merging in order is what
- * applying in order does.
- *
- * @param object The object.
- * @param input  Its screen's input.
- */
-export function needsComposedBaseStyle(object: RealisedElement, input: ScreenInput): boolean {
-  const stop = input.ring?.stops.find((candidate) => candidate.object === object);
-  return stop?.focusStyle !== undefined && namedStyles(object.element.node).length > 1;
 }
 
 /** What a project's input needs from its umbrella units (§12). */

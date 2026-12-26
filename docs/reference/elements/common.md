@@ -30,11 +30,11 @@ A style is a named set of style properties, declared in `globals.xml` or a scree
 | `font` | a font name | The font text is drawn in: one declared in Fonts. |
 | `draw_color` | `0`, `1`, `xor` | The pixel value drawn: 1 sets pixels, 0 clears them, xor inverts what is beneath. |
 | `invert` | `true`, `false` | Inverts the element's whole box, as a selection highlight does. |
-| `padding` | int, pixels | Space inside the element's box, in pixels. |
+| `padding` | int, pixels | Space in pixels between a button's side and its text, when the text is left or right aligned. Other elements ignore it. |
 | `border` | `true`, `false` | Draws a one-pixel outline around the element. |
 | `radius` | int, pixels | Rounds the corners, in pixels. Twice the radius may not exceed the smaller of the element's width and height. |
 | `align` | `left`, `center`, `right` | Horizontal alignment of text within the element's width. |
-| `valign` | `top`, `center`, `bottom` | Vertical alignment of text within the element's height: top, center or bottom. A label draws by it; other elements ignore it. |
+| `valign` | `top`, `center`, `bottom` | Vertical alignment of text within the element's height: top, center or bottom. Labels and glyphs draw by it; other elements ignore it. |
 | `font_mode` | `solid`, `transparent` | Text background: solid paints the glyph box, transparent only the glyphs. |
 | `bitmap_mode` | `solid`, `transparent` | Bitmap background: solid paints the whole image, transparent only its set pixels. |
 

@@ -7,6 +7,6 @@
 #include "ui.hpp"
 
 // --- Styles ---
+// Every style here is a constant in flash. One that nothing uses is left out of
+// the firmware, with any font only it names.
 // The project declares no styles.
-
-void ui_styles_init() {}

@@ -154,6 +154,7 @@ import {
 import { drawArgumentSources, drawClipObject } from './draw-args.js';
 import { boundPositionOrigin, POSITION_BINDINGS } from './placement.js';
 import { fontDeclarations } from './fonts.js';
+import { projectLooks, type FocusLook, type ProjectLooks } from './looks.js';
 import { imageDeclarations } from './images.js';
 import {
   classOf,
@@ -446,17 +447,31 @@ function eventsJson(element: RealisedElement): { [key: string]: Json } {
   };
 }
 
+// focusStyleName
+// The scene's name for a ring entry's focus style: the author's, or, for one
+// that leaves out what its element says itself, a name saying so. The space in
+// it keeps it apart from every declared style, whose name is an identifier.
+//   focus — the entry's focus style (looks.ts)
+function focusStyleName(focus: FocusLook): string {
+  return focus.omitted.length === 0 ? focus.style : `${focus.style} without ${focus.omitted.join(', ')}`;
+}
+
 // ringJson
 // `{ ring: {...} }` for a screen that declares a focus ring (§12.2), from the
 // one decision firmware emission reads (screen-model.ts), or `{}`.
 //   realised — the screen
-function ringJson(realised: RealisedScreen): { [key: string]: Json } {
+//   looks    — each stop's focus style, less what its element says itself
+function ringJson(realised: RealisedScreen, looks: ProjectLooks): { [key: string]: Json } {
   const { ring } = screenInputOf(realised);
   if (ring === undefined) return {};
   return {
     ring: {
       wrap: ring.wrap,
-      stops: ring.stops.map((stop) => ({ object: stop.object.objectIndex ?? 0, focus_style: stop.focusStyle ?? null })),
+      stops: ring.stops.map((stop) => {
+        const focus = looks.focusOf(stop.object);
+        const style = focus === undefined ? stop.focusStyle : focusStyleName(focus);
+        return { object: stop.object.objectIndex ?? 0, focus_style: style ?? null };
+      }),
     },
   };
 }
@@ -531,12 +546,14 @@ function drawCallJson(
 }
 
 // screenJson
-// One screen: its object count, parent table and elements in draw order.
+// One screen: its object count, parent table, focus ring (from `looks`) and
+// elements in draw order.
 function screenJson(
   realised: RealisedScreen,
   resolved: ResolvedScreen,
   manifests: ManifestRegistry,
   collections: readonly CollectionStorage[],
+  looks: ProjectLooks,
 ): Json {
   const { placements } = placeScreen(realised, resolved, manifests);
   const placed = (element: RealisedElement): Placement => {
@@ -552,7 +569,7 @@ function screenJson(
     name: realised.screen.name,
     objects: realised.objects.length,
     parents: realised.parents.map((parent) => (parent === U8G2GL_NO_PARENT ? null : parent)),
-    ...ringJson(realised),
+    ...ringJson(realised, looks),
     elements: realised.drawOrder.map((step) =>
       step.kind === 'object'
         ? objectJson(
@@ -596,6 +613,24 @@ export function describeScenes(input: SceneInput): { readonly [key: string]: Jso
     name,
     properties: declaration === undefined ? [] : styleProperties(declaration).map(({ attribute, value }) => ({ name: attribute, value })),
   }));
+  // A focus style less what its element says itself is one more style here, so
+  // the host needs no rule of its own to show what the firmware draws.
+  const looks = projectLooks({
+    globals: project.globals,
+    manifests: input.manifests,
+    realised: input.realised,
+    resolved: input.resolved,
+  });
+  const reduced = new Set<string>();
+  for (const object of input.realised.flatMap((screen) => screen.objects)) {
+    const focus = looks.focusOf(object);
+    if (focus === undefined || focus.omitted.length === 0 || reduced.has(focusStyleName(focus))) continue;
+    reduced.add(focusStyleName(focus));
+    styles.push({
+      name: focusStyleName(focus),
+      properties: focus.look.properties.map(({ property, value }) => ({ name: property.attribute, value })),
+    });
+  }
   const fonts: Json[] = fontDeclarations(project).map((font) => font.font.name);
   const images: Json[] = imageDeclarations(project).map((image) => image.image.name);
 
@@ -605,7 +640,7 @@ export function describeScenes(input: SceneInput): { readonly [key: string]: Jso
     if (resolved?.screen !== realised.screen) {
       throw new Error(`Screen '${realised.screen.name}' has no matching resolved model at position ${index}.`);
     }
-    return screenJson(realised, resolved, input.manifests, project.capacities.collections);
+    return screenJson(realised, resolved, input.manifests, project.capacities.collections, looks);
   });
 
   return {

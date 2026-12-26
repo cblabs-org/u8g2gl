@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="climate">
+    <view>
+        <u8g2gl_label name="title" x="2" y="0" width="150" height="11" style="title" text="Climate" />
+        <u8g2gl_clock name="clock" x="224" y="0" width="32" height="11" font="u8g2_font_6x10_tr" bind_time="clock_time" />
+        <u8g2gl_hline name="rule" x="0" y="12" width="256" />
+        <u8g2gl_label name="air_caption" x="4" y="15" width="96" height="10" style="body" text="Air" />
+        <u8g2gl_label name="air_value" x="104" y="15" width="40" height="10" style="figure" bind_text="air_temp" />
+        <u8g2gl_label name="air_unit" x="148" y="15" width="36" height="10" style="body" text="deg C" />
+        <u8g2gl_label name="target_caption" x="4" y="26" width="96" height="10" style="body" text="Target" />
+        <u8g2gl_label name="target_value" x="104" y="26" width="40" height="10" style="figure" bind_text="target_temp" />
+        <u8g2gl_label name="target_unit" x="148" y="26" width="36" height="10" style="body" text="deg C" />
+        <u8g2gl_label name="vent_caption" x="4" y="37" width="96" height="10" style="body" text="Vents open" />
+        <u8g2gl_label name="vent_value" x="104" y="37" width="40" height="10" style="figure" bind_text="vent" />
+        <u8g2gl_label name="vent_unit" x="148" y="37" width="36" height="10" style="body" text="%" />
+        <u8g2gl_label name="heater_caption" x="4" y="48" width="96" height="10" style="body" text="Heater" />
+        <u8g2gl_label name="heater_on" x="104" y="48" width="40" height="10" style="figure" text="On" invert="true">
+            <bind_flag_if_eq subject="heater_on" ref_value="false" flag="hidden" />
+        </u8g2gl_label>
+        <u8g2gl_label name="heater_off" x="104" y="48" width="40" height="10" style="figure" text="Off">
+            <bind_flag_if_eq subject="heater_on" ref_value="true" flag="hidden" />
+        </u8g2gl_label>
+        <u8g2gl_button name="back" x="214" y="51" width="42" height="13" style="button" text="Back" focus_style="selected">
+            <screen_back_event trigger="press" />
+        </u8g2gl_button>
+        <focus_ring wrap="true">
+            <focus name="back" />
+        </focus_ring>
+    </view>
+</screen>

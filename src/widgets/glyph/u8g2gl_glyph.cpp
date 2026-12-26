@@ -115,6 +115,11 @@ void encode_utf8(uint16_t codepoint, char* out) {
 
 }  // namespace
 
+// u8g2gl_glyph
+// Out of line, so an element is set up by a call and not by a copy of its
+// start values in flash.
+u8g2gl_glyph::u8g2gl_glyph() = default;
+
 // u8g2gl_glyph::set_glyph
 // Assigns 16-bit glyph codepoint and flags the object as dirty.
 //   codepoint — character or symbol index (0 to clear)
@@ -230,18 +235,19 @@ void u8g2gl_glyph::render(U8G2& display) {
     // --- Step 1: Early exit if nothing is drawn ---
     // The inverted look fills the box first, as the label's does, so a
     // highlighted glyph with nothing to show still shows its box.
-    const uint8_t content_color = begin_inverted_box(display);
+    const u8g2gl_style style = get_resolved_style();
+    const uint8_t content_color = begin_inverted_box(display, style);
     const uint16_t codepoint = drawn_glyph();
     if (codepoint == 0) {
         return;
     }
 
     // --- Step 2: Apply resolved styles ---
-    if (style_.font != nullptr) {
-        display.setFont(style_.font);
+    if (style.font != nullptr) {
+        display.setFont(style.font);
     }
     display.setDrawColor(content_color);
-    display.setFontMode(static_cast<uint8_t>(style_.font_mode));
+    display.setFontMode(static_cast<uint8_t>(style.font_mode));
 
     // --- Step 3: Place it as a one-character label is ---
     // The same arithmetic as u8g2gl_label: the glyph's width as the label
@@ -256,18 +262,18 @@ void u8g2gl_glyph::render(U8G2& display) {
     const int font_height = static_cast<int>(display.getAscent()) - static_cast<int>(display.getDescent());
     int x_offset = 0;
     if (w_ > 0) {
-        if (style_.align == U8G2GL_ALIGN_CENTER) {
+        if (style.align == U8G2GL_ALIGN_CENTER) {
             // Its lit span centred, from its left bearing, as the label centres.
             x_offset = u8g2gl_text_centred_offset(w_, width, u8g2gl_text_left_bearing(display, encoded));
-        } else if (style_.align == U8G2GL_ALIGN_RIGHT) {
+        } else if (style.align == U8G2GL_ALIGN_RIGHT) {
             x_offset = w_ - width;
         }
     }
     int y_offset = 0;
     if (h_ > 0) {
-        if (style_.valign == U8G2GL_VALIGN_BOTTOM) {
+        if (style.valign == U8G2GL_VALIGN_BOTTOM) {
             y_offset = h_ - font_height;
-        } else if (style_.valign == U8G2GL_VALIGN_CENTER) {
+        } else if (style.valign == U8G2GL_VALIGN_CENTER) {
             y_offset = (h_ - font_height) / 2;
         }
     }

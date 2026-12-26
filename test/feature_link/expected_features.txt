@@ -18,6 +18,11 @@
 #            class/    a screen with one object of that framework class; the
 #                      report's CLASS_FEATURES table must say the same
 #            cpp/      hand-written C++ (cpp/<name>.cpp)
+#          `holds <kind>/<name> <regex>` and `lacks <kind>/<name> <regex>` say
+#          which other symbols a program must have, or must not: a style nothing
+#          uses, and its font, are left out, and combine_styles(), which lays
+#          one style over another, is linked by applying a style or by a focus
+#          style and by nothing else.
 #          A new optional feature needs a `feature` line, a program that uses
 #          only it, and a row in docs/reference/optional-features.md.
 
@@ -32,12 +37,14 @@ scenario/console:
 scenario/departures: scrolling_labels
 scenario/settings: scrolling_labels rounded_shapes input
 scenario/hybrid: scrolling_labels
+scenario/greenhouse: scrolling_labels rounded_shapes input
 
 design/minimal:
 design/scrolling_labels: scrolling_labels
 design/rounded_shapes: rounded_shapes
 design/input: input
 design/printf_formats: printf_formats
+design/unused_style:
 
 class/u8g2gl_obj:
 class/u8g2gl_label:
@@ -56,9 +63,24 @@ cpp/scroll_label: scrolling_labels
 cpp/rounded_box: rounded_shapes
 cpp/set_radius: rounded_shapes
 cpp/style_radius: rounded_shapes
+cpp/square_style:
+cpp/unused_style:
 cpp/dispatch: input
 cpp/screen_stack: input
 cpp/timer: timers
 cpp/wall_clock: timers
 cpp/format_binding: printf_formats
 cpp/log_printf: printf_formats
+
+holds design/unused_style ui_style_title
+holds design/unused_style u8g2_font_6x10_tr
+lacks design/unused_style ui_style_shout
+lacks design/unused_style u8g2_font_10x20_tr
+lacks design/unused_style 14combine_styles
+lacks cpp/unused_style never_applied
+lacks cpp/unused_style u8g2_font_10x20_tr
+lacks class/u8g2gl_label 14combine_styles
+holds cpp/style_radius 14combine_styles
+holds cpp/set_radius 14combine_styles
+lacks scenario/departures 14combine_styles
+holds scenario/settings 14combine_styles

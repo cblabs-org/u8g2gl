@@ -60,17 +60,15 @@ scrolling `long_mode` in the XML. C++ can then switch it to any mode, `clip` and
 Boxes and frames with a corner radius. Square ones are always there and use none
 of this code.
 
-- **In a design:** a `radius` above 0 in a `<style>`, whether or not an element
-  uses the style; any `radius` or `style_radius` on an element with a class of
-  its own, such as a label or button, even `radius="0"`, because it becomes a
-  call to `set_radius()`; a `radius` above 0, or one that is not a plain number,
-  on a `<u8g2gl_box>`; and every `<u8g2gl_switch>`, which draws itself with
-  rounded corners.
-- **From C++:** calling `set_radius()` on an element or a style, or calling
-  `u8g2gl_draw_rounded_box()`, or `u8g2gl_draw_box()` with a radius above 0.
-
-To save this code in a design that has a radius of 0 written out, leave the
-attribute off: square is the default.
+- **In a design:** a `radius` above 0 in a `<style>` that an element uses, or on
+  an element, as `radius` or `style_radius`; a `radius` above 0, or one that is
+  not a plain number, on a `<u8g2gl_box>`; and every `<u8g2gl_switch>`, which
+  draws itself with rounded corners. A `radius` of 0 links nothing, and neither
+  does a style that nothing uses.
+- **From C++:** using a `u8g2gl_style` given a radius above 0 with
+  `with_radius()` or `set_radius()`, which includes applying a generated
+  `ui_style_<name>` that has one; or calling `u8g2gl_draw_rounded_box()`, or
+  `u8g2gl_draw_box()` with a radius above 0.
 
 ## Focus and input
 

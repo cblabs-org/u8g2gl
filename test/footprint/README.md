@@ -16,7 +16,7 @@ regenerating it after a rebuild with no change gives no diff.
 
 ## Envs
 
-Three boards × six builds = 18 envs, named `<board>_<build>`:
+Three boards × seven builds = 21 envs, named `<board>_<build>`:
 
 | Board | Prefix | Platform |
 |---|---|---|
@@ -32,10 +32,12 @@ Three boards × six builds = 18 envs, named `<board>_<build>`:
 | `departures` | SSD1322 | the same |
 | `settings` | SSD1306 | the same, and `ui_dispatch()` for its input |
 | `hybrid` | SSD1306 | the same, and its `wd_zone_list` widget class |
+| `greenhouse` | SSD1322 | the same as `settings`, for eight screens with four fonts and seven styles |
 
 Each scenario is measured against the baseline for its own panel. Both
 baselines draw in the font every scenario uses, so the font's table is counted
-in the baseline, not against U8G2GL.
+in the baseline, not against U8G2GL. `greenhouse` has three fonts more, whose
+tables are in its figures.
 
 ## How it is built
 
@@ -65,8 +67,8 @@ in the baseline, not against U8G2GL.
 git submodule update --init --checkout extern/u8g2
 (cd cli && npm ci && npm run build)
 node scripts/footprint-generate.mjs
-cd test/footprint && pio run -e esp32dev_smoke     # or omit -e for all 18
-cd ../.. && node scripts/footprint-attribute.mjs   # needs all 18 built
+cd test/footprint && pio run -e esp32dev_smoke     # or omit -e for all 21
+cd ../.. && node scripts/footprint-attribute.mjs   # needs all 21 built
 ```
 
 `node scripts/footprint-attribute.mjs --check` writes nothing and exits 1 if

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="lighting">
+    <view>
+        <u8g2gl_label name="title" x="2" y="0" width="150" height="11" style="title" text="Lighting" />
+        <u8g2gl_clock name="clock" x="224" y="0" width="32" height="11" font="u8g2_font_6x10_tr" bind_time="clock_time" />
+        <u8g2gl_hline name="rule" x="0" y="12" width="256" />
+        <u8g2gl_label name="auto_caption" x="4" y="16" width="96" height="10" style="body" text="Follow the sun" />
+        <u8g2gl_switch name="follow_sun" x="104" y="15" width="24" height="12" bind_value="lamps_auto" focus_style="selected" />
+        <u8g2gl_label name="level_caption" x="4" y="31" width="96" height="10" style="body" text="Lamps" />
+        <u8g2gl_progress_bar name="level" x="104" y="30" width="100" height="11" bind_value="lamp_level" />
+        <u8g2gl_label name="level_note" x="4" y="44" width="200" height="9" style="caption" text="percent of full output" align="left" />
+        <u8g2gl_button name="back" x="214" y="51" width="42" height="13" style="button" text="Back" focus_style="selected">
+            <screen_back_event trigger="press" />
+        </u8g2gl_button>
+        <focus_ring wrap="true">
+            <focus name="follow_sun" />
+            <focus name="back" />
+        </focus_ring>
+    </view>
+</screen>

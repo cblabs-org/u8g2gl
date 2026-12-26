@@ -87,7 +87,7 @@ public:
      * Constructs a progress bar with 0% progress, instant transition (0ms),
      * stipple fill style, hidden percentage text, and the track frame drawn.
      */
-    u8g2gl_progress_bar() = default;
+    u8g2gl_progress_bar();
 
     // --- Configuration ---
 

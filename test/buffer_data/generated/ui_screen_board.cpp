@@ -41,7 +41,7 @@ static const uint8_t ui_screen_board_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_plain
 };
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_board_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -51,8 +51,8 @@ void ui_screen_board_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    // Every element has the default look.
 
     // --- Step 3: Set properties ---
     ui_obj_wide.set_coords(0, 0, 128, 2);

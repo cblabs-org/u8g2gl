@@ -484,12 +484,12 @@ Eight files, all in `smoke/generated/`, each starting with
 | File | What it is for |
 |---|---|
 | `ui.hpp` | **The one header your firmware includes.** It declares everything below, and the display contract: `U8G2GL_TARGET_WIDTH`, `U8G2GL_TARGET_HEIGHT`, `U8G2GL_TARGET_ROTATION` and `ui_display_matches()`. |
-| `ui.cpp` | `ui_init()`, the one call your firmware makes at boot. It hands the runtime a binding pool sized for this project, then sets up subjects, styles and every screen, in that order. |
+| `ui.cpp` | `ui_init()`, the one call your firmware makes at boot. It hands the runtime a binding pool sized for this project, then sets up subjects and every screen, in that order. |
 | `ui_subjects.cpp` | **The data side**: the storage for `greeting` and its setter, `void ui_set_greeting(const char* value)`. This is how your application talks to the UI: it sets subjects, and never reaches into a label. |
-| `ui_screen_main.cpp` | The screen `main`: the `label_1` object, its position and font, and its binding to `greeting`. `ui.hpp` declares the screen as `ui_screen_main` and the label as `ui_main_label_1`, in case your code needs either. |
+| `ui_screen_main.cpp` | The screen `main`: the `label_1` object, its position and look, and its binding to `greeting`. `ui.hpp` declares the screen as `ui_screen_main` and the label as `ui_main_label_1`, in case your code needs either. |
 | `u8g2gl_generated_config.h` | **The capacities** counted from your project: objects on the busiest screen, bindings per object and in total, styles. It also checks, at compile time, that the runtime library you build against implements schema 0.7 and is at least the version this CLI was built beside. |
-| `ui_fonts.cpp` | A reference to `u8g2_font_6x10_tr`, which lives in U8G2. |
-| `ui_styles.cpp`, `ui_images.cpp` | Empty here: the project has no styles and no images. |
+| `ui_styles.cpp` | **How each element looks**: here, one constant that gives the label its font. It stays in flash, so it uses no RAM. |
+| `ui_fonts.cpp`, `ui_images.cpp` | Nothing to define here: the font is one of U8G2's own, and the project has no images. |
 
 **Commit `generated/`, and never edit it.** The output is deterministic: an
 unchanged project regenerates to exactly the same bytes, so a change to your

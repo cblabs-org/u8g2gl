@@ -55,6 +55,7 @@ import { formatHeaderStamp } from '../header.js';
 import { emitGeneratedConfigHeader, GENERATED_CONFIG_HEADER } from './generated-config.js';
 import { emitFontsUnit, FONTS_UNIT } from './fonts.js';
 import { emitImagesUnit, IMAGES_UNIT } from './images.js';
+import { projectLooks } from './looks.js';
 import { emitStylesUnit, STYLES_UNIT } from './styles.js';
 import { emitSubjectsUnit, SUBJECTS_UNIT } from './subjects.js';
 import { emitScreenUnit, screenUnitPath } from './screen.js';
@@ -90,7 +91,8 @@ export {
   PROGMEM_MACRO,
   type ImageDeclaration,
 } from './images.js';
-export { emitStylesUnit, styleIdentifiers, STYLES_INIT_FUNCTION, STYLES_UNIT } from './styles.js';
+export { emitStylesUnit, styleIdentifiers, STYLES_UNIT } from './styles.js';
+export { LOOKS_TABLE, projectLooks, type Look, type LooksInput, type ProjectLooks } from './looks.js';
 export {
   emitSubjectsUnit,
   subjectDeclarations,
@@ -214,7 +216,10 @@ export function emitProjectFiles(input: ProjectEmissionInput): ProjectEmission {
   const files: { path: string; content: string }[] = [];
   const diagnostics: Diagnostic[] = [];
 
-  // --- Step 1: The project-level units, in their fixed order ---
+  // --- Step 1: Every element's look, worked out once for the units that need it (§10) ---
+  const looks = projectLooks(input);
+
+  // --- Step 2: The project-level units, in their fixed order ---
   for (const plan of PROJECT_UNITS) {
     const unit = plan.emit({
       project: input.project,
@@ -226,6 +231,7 @@ export function emitProjectFiles(input: ProjectEmissionInput): ProjectEmission {
       compiledFonts: input.compiledFonts,
       bdfLicenceFiles: input.bdfLicenceFiles,
       realised: input.realised,
+      looks,
       stamp: stampFor(plan.source === 'project' ? projectSource : globalsSource),
       contract: input.contract,
     });
@@ -237,14 +243,14 @@ export function emitProjectFiles(input: ProjectEmissionInput): ProjectEmission {
     }
   }
 
-  // --- Step 2: Each layout + C++ widget's base class, in declaration order (§6.5) ---
+  // --- Step 3: Each layout + C++ widget's base class, in declaration order (§6.5) ---
   // Its author's header includes it, so it is written whether or not a screen
   // uses the widget.
   const bases = emitViewBaseHeaders(input.manifests, stampFor, outputDirOf(input.project), input.realised);
   diagnostics.push(...bases.diagnostics);
   files.push(...bases.files.map((file) => ({ path: file.path, content: file.content })));
 
-  // --- Step 3: One unit per screen, in load order (§13.7) ---
+  // --- Step 4: One unit per screen, in load order (§13.7) ---
   // Realisation and resolution were built from the same expanded screens in the
   // same order, so the three lists line up by position. A mismatch is a broken
   // pipeline, not a user error.
@@ -261,6 +267,7 @@ export function emitProjectFiles(input: ProjectEmissionInput): ProjectEmission {
       realised,
       resolved,
       manifests: input.manifests,
+      looks,
       collections: input.capacities.collections.filter((storage) => realised.objects.includes(storage.element)),
       buffers: input.capacities.buffers.filter((storage) => realised.objects.includes(storage.element)),
       stamp: stampFor(screen.loc?.file ?? `screens/screen_${screen.name}.xml`),

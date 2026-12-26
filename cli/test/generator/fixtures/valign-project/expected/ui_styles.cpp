@@ -7,16 +7,30 @@
 #include "ui.hpp"
 
 // --- Styles ---
+// Every style here is a constant in flash. One that nothing uses is left out of
+// the firmware, with any font only it names.
 
-// sink
-u8g2gl_style ui_style_sink;
+// sink: no element looks exactly like it, so only C++ that applies it links it
+constexpr u8g2gl_style ui_style_sink = u8g2gl_style()
+    .with_valign(U8G2GL_VALIGN_BOTTOM);
 
-// --- Style properties ---
-// Set through the setters, never a brace initialiser: the setters are what
-// record the property in set_mask, and without that a style merged over an
-// element would apply nothing (u8g2gl_style.h).
-
-void ui_styles_init() {
-    // sink
-    ui_style_sink.set_valign(U8G2GL_VALIGN_BOTTOM);
-}
+// --- Elements' own combinations ---
+// An element's named styles, its style_ overrides and its own attributes, worked
+// out when the project was generated. Elements that look the same share one.
+constexpr u8g2gl_style ui_looks[] = {
+    // [0] valign.top, valign.own, valign.overridden
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr)
+        .with_valign(U8G2GL_VALIGN_TOP),
+    // [1] valign.middle
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr)
+        .with_valign(U8G2GL_VALIGN_CENTER),
+    // [2] valign.bottom, valign.marquee, valign.styled
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr)
+        .with_valign(U8G2GL_VALIGN_BOTTOM),
+    // [3] valign.unset
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr),
+};

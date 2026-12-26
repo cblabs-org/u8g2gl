@@ -23,6 +23,7 @@
 #include "core/u8g2gl_obj.h"
 #include "core/u8g2gl_types.h"
 #include "U8g2lib.h"
+#include "styled.h"
 #include <iostream>
 #include <string>
 
@@ -109,7 +110,7 @@ TEST(Switch, RenderOn) {
 }
 
 TEST(Switch, RenderCustomRadius) {
-    u8g2gl_switch sw;
+    styled<u8g2gl_switch> sw;
     sw.set_coords(0, 0, 40, 16);
     sw.set_radius(4);
     sw.set_value(false);

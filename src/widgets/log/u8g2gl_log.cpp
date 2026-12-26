@@ -42,6 +42,11 @@ static uint8_t clamp_extent(int32_t value) {
 
 // --- Configuration ---
 
+// u8g2gl_log
+// Out of line, so an element is set up by a call and not by a copy of its
+// start values in flash.
+u8g2gl_log::u8g2gl_log() = default;
+
 // u8g2gl_log::set_columns
 // Recorded only: the grid is laid out when the buffer, sized from this, is
 // attached. Re-laying it out now would make the engine index past the block.
@@ -290,11 +295,12 @@ void u8g2gl_log::attach_buffer(uint8_t buffer_index, uint8_t* bytes, size_t size
 // skipped.
 //   display — the U8G2 instance
 void u8g2gl_log::render(U8G2& display) {
-    if (!attached_ || style_.font == nullptr) {
+    const u8g2gl_style style = get_resolved_style();
+    if (!attached_ || style.font == nullptr) {
         return;
     }
-    display.setFont(style_.font);
-    display.setDrawColor(static_cast<uint8_t>(style_.draw_color));
-    display.setFontMode(static_cast<uint8_t>(style_.font_mode));
+    display.setFont(style.font);
+    display.setDrawColor(static_cast<uint8_t>(style.draw_color));
+    display.setFontMode(static_cast<uint8_t>(style.font_mode));
     u8g2_DrawLog(display.getU8g2(), u8g2gl_coord_pos(x_), u8g2gl_coord_pos(y_), &log_);
 }

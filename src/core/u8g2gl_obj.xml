@@ -11,11 +11,11 @@
     <prop name="font" type="font" setter="set_font" help="The font its text is drawn in: the name of a font declared in globals.xml. Only an element that draws text uses it." />
     <prop name="draw_color" type="color" setter="set_draw_color" default="1" help="What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts it." />
     <prop name="invert" type="bool" setter="set_invert" default="false" help="true swaps foreground and background, so the element draws light on dark." />
-    <prop name="padding" type="int" setter="set_padding" default="0" help="Space in pixels between its box and its content." />
+    <prop name="padding" type="int" setter="set_padding" default="0" help="Space in pixels between a button's side and its text, when the text is left or right aligned. Other elements ignore it." />
     <prop name="border" type="bool" setter="set_border" default="false" help="true draws a one-pixel outline on its box, with corners from radius." />
     <prop name="radius" type="int" setter="set_radius" default="0" help="Corner radius in pixels; 2 × radius may not exceed the smaller of width and height" />
     <prop name="align" type="enum" setter="set_align" values="left,center,right" default="left" emit="U8G2GL_ALIGN_{VALUE^^}" help="Horizontal text alignment within its box. Only an element that draws text uses it." />
-    <prop name="valign" type="enum" setter="set_valign" values="top,center,bottom" default="center" emit="U8G2GL_VALIGN_{VALUE^^}" help="Vertical text alignment. Only a label draws by it; other elements ignore it." />
+    <prop name="valign" type="enum" setter="set_valign" values="top,center,bottom" default="center" emit="U8G2GL_VALIGN_{VALUE^^}" help="Vertical text alignment. Labels and glyphs draw by it; other elements ignore it." />
     <prop name="font_mode" type="enum" setter="set_font_mode" values="solid,transparent" default="solid" emit="U8G2GL_FONT_MODE_{VALUE^^}" help="Text background: solid paints the glyph box, transparent only the glyphs." />
     <prop name="bitmap_mode" type="enum" setter="set_bitmap_mode" values="solid,transparent" default="solid" emit="U8G2GL_BITMAP_MODE_{VALUE^^}" help="Bitmap background: solid paints the whole image, transparent only its set pixels." />
     <bind name="bind_x" type="int" setter="bind_x" help="Moves the element horizontally: the subject is its x." />

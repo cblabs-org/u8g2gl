@@ -16,13 +16,12 @@
  *          src/ may.
  *
  * Description: Cross-module hooks between the frame (u8g2gl_core.cpp), the
- *              timers (u8g2gl_timer.cpp), input (u8g2gl_input.cpp), styles
- *              (u8g2gl_style.cpp) and drawing (u8g2gl_draw.cpp)
+ *              timers (u8g2gl_timer.cpp), input (u8g2gl_input.cpp) and drawing
+ *              (u8g2gl_draw.cpp)
  *
  * Exported Functions:
  * - u8g2gl_resume_notify():   Fire the registered resume callback
  * - u8g2gl_set_timer_handler(): Give the frame the timers' handler to run
- * - u8g2gl_enable_rounded_boxes(): Let styled boxes draw rounded corners
  * - u8g2gl_draw_styled_box():      A box with a style's radius
  * - u8g2gl_activate_screen(): Switch screens, entering focus at a given position
  */
@@ -56,25 +55,22 @@ void u8g2gl_set_timer_handler(uint32_t (*handler)(uint32_t now));
 
 class U8G2;
 struct u8g2gl_screen;
-
-/**
- * @brief Library-internal: install the rounded drawing u8g2gl_draw_styled_box()
- *        uses. u8g2gl_style::set_radius() calls it, so a firmware that sets no
- *        radius links none of U8G2's circle code.
- */
-void u8g2gl_enable_rounded_boxes();
+struct u8g2gl_style;
 
 /**
  * @brief Library-internal: draw a box with a style's radius: a button's fill
  *        and border, an inverted element's fill, a style's `border` outline.
  *
  * Same pixels as u8g2gl_draw_box(). It differs only in reaching the rounded
- * drawing through the pointer u8g2gl_enable_rounded_boxes() installs. Never
- * pass it a radius that did not come from a style: with none installed that
- * would draw square corners. u8g2gl_draw_box() is for those.
+ * drawing through the pointer the style carries with its radius, so a firmware
+ * whose styles have no radius links none of U8G2's circle code.
+ *
+ * @param style  The style whose rounded drawing is used.
+ * @param radius The style's radius, or a smaller one worked out from it (the
+ *               inner layers of a thick border).
  */
 void u8g2gl_draw_styled_box(U8G2& display, int16_t x, int16_t y, int16_t width,
-                            int16_t height, bool filled, int16_t radius);
+                            int16_t height, bool filled, const u8g2gl_style& style, int16_t radius);
 
 /**
  * @brief Library-internal: make @p screen active, entering its focus at

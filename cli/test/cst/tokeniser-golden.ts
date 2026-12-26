@@ -120,6 +120,9 @@
  *              pass local time, is one more: two single-line `help` values
  *              change, and each element's end column moves right by the
  *              characters its value gained; nothing else moves.
+ *              `u8g2gl_obj.xml`'s help for `padding` and `valign`, saying which
+ *              elements use them, is another: two single-line `help` values
+ *              change, and each element's end column moves in the same way.
  *
  * Exports:
  *   Golden shapes:

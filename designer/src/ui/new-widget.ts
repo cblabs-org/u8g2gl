@@ -180,7 +180,9 @@ function headerStub(tag: string, kind: NewWidgetKind, viewBase: string): string 
 }
 
 // sourceStub
-// The class's definitions: each hook empty, so the widget builds and runs as written.
+// The class's definitions: each hook empty, so the widget builds and runs as
+// written. A class that draws includes U8G2, which the runtime's header only
+// declares: without it the first drawing call added would not compile.
 //   tag  — the widget's name, which is its class's
 //   kind — 'hybrid' or 'cpp'
 function sourceStub(tag: string, kind: NewWidgetKind): string {
@@ -190,6 +192,7 @@ function sourceStub(tag: string, kind: NewWidgetKind): string {
     ` * File: widgets/${tag}/${tag}.cpp`,
     ` * Purpose: ${tag}'s behaviour.`,
     ' */',
+    ...(hybrid ? [] : ['#include <U8g2lib.h>  // for the drawing calls in render()']),
     `#include "${tag}.hpp"`,
     '',
     ...(hybrid ? [`void ${tag}::on_view_ready() {`, '}', ''] : []),

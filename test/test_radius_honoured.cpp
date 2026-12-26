@@ -33,6 +33,7 @@
 #include "widgets/button/u8g2gl_button.h"
 #include "widgets/switch/u8g2gl_switch.h"
 #include "U8g2lib.h"
+#include "styled.h"
 
 namespace {
 
@@ -55,7 +56,7 @@ TEST(RadiusHonoured, ButtonBorderLayerZeroIsHonouredExactlyWithinTheBound) {
         const int smaller = smaller_of(w, h);
         for (int r = 0; r <= smaller / 2 + 2; ++r) {
             SCOPED_TRACE(testing::Message() << "button " << w << "x" << h << " r=" << r);
-            u8g2gl_button btn;
+            styled<u8g2gl_button> btn;
             btn.set_coords(10, 10, static_cast<int16_t>(w), static_cast<int16_t>(h));
             btn.set_radius(static_cast<int16_t>(r));
             U8G2 display;
@@ -82,7 +83,7 @@ TEST(RadiusHonoured, ButtonFocusedFillIsHonouredExactlyWithinTheBound) {
         // starts at 1.
         for (int r = 1; r <= smaller / 2 + 2; ++r) {
             SCOPED_TRACE(testing::Message() << "button fill " << w << "x" << h << " r=" << r);
-            u8g2gl_button btn;
+            styled<u8g2gl_button> btn;
             btn.set_coords(10, 10, static_cast<int16_t>(w), static_cast<int16_t>(h));
             btn.set_border_width(0);
             btn.set_invert(true);
@@ -114,7 +115,7 @@ TEST(RadiusHonoured, SwitchTrackIsHonouredExactlyWithinTheBound) {
         // the runtime's choice and not an author's radius.
         for (int r = 1; r <= smaller / 2 + 2; ++r) {
             SCOPED_TRACE(testing::Message() << "switch " << w << "x" << h << " r=" << r);
-            u8g2gl_switch sw;
+            styled<u8g2gl_switch> sw;
             sw.set_coords(10, 10, static_cast<int16_t>(w), static_cast<int16_t>(h));
             sw.set_radius(static_cast<int16_t>(r));
             U8G2 display;

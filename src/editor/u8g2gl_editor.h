@@ -53,7 +53,7 @@
  *
  * Exported Types:
  * - u8g2gl_editor_type_t:    A value's §13.2 type tag
- * - u8g2gl_editor_set_fn, u8g2gl_editor_rect_fn, u8g2gl_editor_bind_fn,
+ * - u8g2gl_editor_set_fn, u8g2gl_editor_style_fn, u8g2gl_editor_rect_fn, u8g2gl_editor_bind_fn,
  *   u8g2gl_editor_construct_fn, u8g2gl_editor_attach_fn, u8g2gl_editor_element_fn,
  *   u8g2gl_editor_fill_fn, u8g2gl_editor_draw_fn, u8g2gl_editor_flag_bind_fn,
  *   u8g2gl_editor_flag_clear_fn: The generated thunks' signatures, one per table
@@ -228,17 +228,27 @@ using u8g2gl_editor_element_fn = bool (*)(u8g2gl_obj* obj, const u8g2gl_editor_v
  *         text matches no value.
  */
 using u8g2gl_editor_draw_fn = bool (*)(U8G2& display, const u8g2gl_editor_value* args);
+/** @brief Write one style property's value into a style; false if an enum text matches no value. */
+using u8g2gl_editor_style_fn = bool (*)(u8g2gl_style& look, const u8g2gl_editor_value& value);
 /** @brief Register a flag directive (`bind_flag_if_*`). */
 using u8g2gl_editor_flag_bind_fn = bool (*)(u8g2gl_obj* obj, void* subject, const u8g2gl_editor_value& ref,
                                             uint8_t flag);
 /** @brief Whether a directive's flag is currently clear — a draw call's guard term (§13.5). */
 using u8g2gl_editor_flag_clear_fn = bool (*)(const void* subject, const u8g2gl_editor_value& ref);
 
-/** @brief Set-by-name for one manifest `<prop>` with a `setter=`. */
+/**
+ * @brief Set-by-name for one manifest `<prop>` with a `setter=`.
+ *
+ * A style property (§10) is not set on the object: firmware combines them into
+ * a constant look when it is generated. The host changes them live, so it keeps
+ * one `u8g2gl_style` per object and the thunk writes there. Exactly one of
+ * `set` and `set_style` is not null.
+ */
 struct u8g2gl_editor_property {
     const char* name;           ///< The attribute, e.g. "font"
-    u8g2gl_editor_set_fn set;
+    u8g2gl_editor_set_fn set;   ///< Calls the object's own setter; null for a style property
     u8g2gl_editor_type_t type;  ///< What the value must be
+    u8g2gl_editor_style_fn set_style = nullptr;  ///< Writes a style property into the object's look
 };
 
 /**
@@ -507,12 +517,19 @@ bool u8g2gl_editor_attach_view(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, 
 
 /**
  * @brief Set-by-name.
+ *
+ * A style property is written into `look`, which becomes the object's look:
+ * the editor's stand-in for the constant firmware is given ready-made.
+ *
+ * @param look The host's own style for this object, one each, starting as its
+ *             named styles merged. The object keeps a pointer to it, so it must
+ *             outlive the object.
  * @return false if the class declares no such property, the value's type is not
  *         the property's, or an enum text matches none of its values. Nothing is
  *         set in any of those cases.
  */
-bool u8g2gl_editor_set_property(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, const char* name,
-                                const u8g2gl_editor_value& value);
+bool u8g2gl_editor_set_property(const u8g2gl_editor_class& cls, u8g2gl_obj* obj, u8g2gl_style& look,
+                                const char* name, const u8g2gl_editor_value& value);
 
 /**
  * @brief Add one static child by name: its access method, with its arguments.

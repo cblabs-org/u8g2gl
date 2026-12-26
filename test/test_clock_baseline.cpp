@@ -33,6 +33,7 @@
 
 #include "widgets/clock/u8g2gl_clock.h"
 #include "core/u8g2gl_core.h"
+#include "styled.h"
 
 namespace {
 
@@ -104,7 +105,7 @@ struct font_pair {
 // The clock's bounds are the panel's (y=18, h=20, the owner's measured case)
 // unless a pair's glyphs would be clipped by them: the clock draws inside its
 // bounds, and a clipped bottom row would read as a baseline that is not one.
-void configure(u8g2gl_clock& clock, const font_pair& pair,
+void configure(styled<u8g2gl_clock>& clock, const font_pair& pair,
                u8g2gl_clock_format_t format) {
     clock.set_coords(4, pair.y, 248, pair.h);
     const uint8_t* main_font = pair.main_font;
@@ -146,7 +147,7 @@ rows measure(const font_pair& pair) {
     int hh_mm_right = 0;
     {
         real_display real;
-        u8g2gl_clock hh_mm;
+        styled<u8g2gl_clock> hh_mm;
         configure(hh_mm, pair, U8G2GL_CLOCK_HH_MM);
         render_alone(real.display(), hh_mm);
         hh_mm_right = real.rightmost_column();
@@ -155,7 +156,7 @@ rows measure(const font_pair& pair) {
     // render must finish before the clock's own begins.
     const int ink_width = seconds_ink_width(pair.secondary_font);
     real_display real;
-    u8g2gl_clock clock;
+    styled<u8g2gl_clock> clock;
     configure(clock, pair, U8G2GL_CLOCK_HH_MM_SS);
     clock.set_secondary_font(pair.secondary_font);
     render_alone(real.display(), clock);
@@ -183,13 +184,13 @@ TEST(ClockBaseline, WithoutSecondaryFontTheSecondsStillShareTheBaseline) {
     int hh_mm_right = 0;
     {
         real_display real;
-        u8g2gl_clock hh_mm;
+        styled<u8g2gl_clock> hh_mm;
         configure(hh_mm, kPairs[0], U8G2GL_CLOCK_HH_MM);
         render_alone(real.display(), hh_mm);
         hh_mm_right = real.rightmost_column();
     }
     real_display real;
-    u8g2gl_clock clock;
+    styled<u8g2gl_clock> clock;
     configure(clock, kPairs[0], U8G2GL_CLOCK_HH_MM_SS);
     render_alone(real.display(), clock);
     // Same font throughout, so the seconds colon shares the digits' baseline too.
@@ -205,7 +206,7 @@ TEST(ClockBaseline, HhMmPixelsAreUnchangedByTheSecondsGroup) {
     int hh_mm_right = 0;
     {
         real_display real;
-        u8g2gl_clock clock;
+        styled<u8g2gl_clock> clock;
         configure(clock, pair, U8G2GL_CLOCK_HH_MM);
         clock.set_secondary_font(pair.secondary_font);
         render_alone(real.display(), clock);
@@ -213,7 +214,7 @@ TEST(ClockBaseline, HhMmPixelsAreUnchangedByTheSecondsGroup) {
         std::memcpy(hh_mm_only, real.display().getBufferPtr(), sizeof(hh_mm_only));
     }
     real_display real;
-    u8g2gl_clock clock;
+    styled<u8g2gl_clock> clock;
     configure(clock, pair, U8G2GL_CLOCK_HH_MM_SS);
     clock.set_secondary_font(pair.secondary_font);
     render_alone(real.display(), clock);

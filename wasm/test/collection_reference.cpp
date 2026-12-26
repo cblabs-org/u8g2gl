@@ -84,13 +84,14 @@ uint8_t* renderReference() {
     }
 
     // --- Step 2: The widgets, configured as screen_board.xml configures them ---
+    static constexpr u8g2gl_style look = u8g2gl_style().with_font(u8g2_font_6x10_mr);
     static wd_train_formation formation;
     static wd_service_list services;
     formation.set_coords(0, 0, 128, 30);
-    formation.set_font(u8g2_font_6x10_mr);
+    formation.set_look(look);
     formation.set_max_carriages(8);
     services.set_coords(0, 32, 128, 32);
-    services.set_font(u8g2_font_6x10_mr);
+    services.set_look(look);
     services.set_max_rows(3);
     services.set_max_cols(4);
     services.clear_columns();

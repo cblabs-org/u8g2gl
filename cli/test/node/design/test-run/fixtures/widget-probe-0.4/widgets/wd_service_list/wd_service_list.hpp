@@ -51,7 +51,6 @@ public:
 
     // --- Configuration setters (emitted from <prop> in manifest) ---
 
-    void set_font(const uint8_t* font);
     void set_max_rows(int16_t rows);
     void set_max_cols(int16_t cols);
     void set_max_cell_chars(int16_t chars);
@@ -128,7 +127,6 @@ private:
     int32_t scroll_duration_ms_{1000};
 
     // Font
-    const uint8_t* font_{nullptr};
 
     // Column definitions
     u8g2gl_column_def columns_[DEFAULT_MAX_COLS]{};

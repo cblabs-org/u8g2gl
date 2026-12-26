@@ -97,7 +97,8 @@ function(u8g2gl_add_scenario name)
   u8g2gl_discover_tests(test_scenario_${name})
 endfunction()
 
-# --- The scenarios (designer/e2e/scenarios/) ---
+# --- The scenarios (most from designer/e2e/scenarios/; greenhouse is for
+# test/footprint/, and has no designer test) ---
 u8g2gl_add_scenario(smoke UNITS
     ui.cpp
     ui_images.cpp
@@ -125,6 +126,20 @@ u8g2gl_add_scenario(console UNITS
     ui.cpp
     ui_images.cpp
     ui_screen_main.cpp
+    ui_styles.cpp
+    ui_subjects.cpp
+)
+u8g2gl_add_scenario(greenhouse UNITS
+    ui.cpp
+    ui_images.cpp
+    ui_screen_about.cpp
+    ui_screen_alarms.cpp
+    ui_screen_climate.cpp
+    ui_screen_lighting.cpp
+    ui_screen_menu.cpp
+    ui_screen_main.cpp
+    ui_screen_tanks.cpp
+    ui_screen_watering.cpp
     ui_styles.cpp
     ui_subjects.cpp
 )

@@ -72,9 +72,14 @@ void ui_set_level(int32_t value);
 
 // --- Styles ---
 // The project declares no styles.
+// Elements' own combinations, for the generated screens: ui_styles.cpp says whose.
+extern const u8g2gl_style ui_looks[];
 
 // --- Fonts ---
-extern const uint8_t* const ui_font_u8g2_font_6x10_tr;
+// Each name is a constant the compiler knows, so a style that uses one can
+// be a constant in flash. The arrays are U8G2's, or this project's own.
+extern "C" const uint8_t u8g2_font_6x10_tr[];
+inline constexpr const uint8_t* ui_font_u8g2_font_6x10_tr = u8g2_font_6x10_tr;
 
 // --- Images ---
 // globals.xml declares no <xbm> images.
@@ -102,10 +107,9 @@ extern u8g2gl_progress_bar& ui_main_bar;
 extern u8g2gl_button& ui_main_ok;
 
 // --- Project ---
-// init is ordered: construct, set properties, apply styles, then register
+// init is ordered: construct, set looks, set properties, then register
 // bindings last, so no observer fires against a partly configured object.
 void ui_subjects_init();
-void ui_styles_init();
 void ui_init();
 
 #endif // UI_HPP

@@ -219,9 +219,8 @@ describe('what the golden fixture is there to pin', () => {
   });
 
   it('emits a builtin font as a reference, never a compiled array (§14.1)', () => {
-    expect(content('ui_fonts.cpp')).toContain(
-      'const uint8_t* const ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;',
-    );
+    expect(content('ui.hpp')).toContain('inline constexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;');
+    expect(content('ui_fonts.cpp')).not.toMatch(/ui_fontdata_u8g2/);
   });
 
   it('emits an xbm image PROGMEM, with the byte count the dimensions imply (§14.2)', () => {
@@ -230,13 +229,14 @@ describe('what the golden fixture is there to pin', () => {
     expect(images).toContain('16x16, 32 bytes');
   });
 
-  it('applies style properties through the setters that maintain set_mask (§10)', () => {
+  it('writes each style as a constant, through the calls that maintain set_mask (§10)', () => {
     const styles = content('ui_styles.cpp');
-    expect(styles).toContain('ui_style_header.set_align(U8G2GL_ALIGN_CENTER);');
-    expect(styles).toContain('ui_style_header.set_draw_color(U8G2GL_COLOR_1);');
-    // A screen style of a global name is one identifier and one slot, so `body`
+    expect(styles).toContain(
+      'constexpr u8g2gl_style ui_style_header = u8g2gl_style()\n    .with_font(ui_font_u8g2_font_6x10_mr)\n    .with_draw_color(U8G2GL_COLOR_1)\n',
+    );
+    // A screen style of a global name is one identifier and one constant, so `body`
     // appears once and carries the screen's override.
-    expect(styles.match(/u8g2gl_style ui_style_body;/g)).toHaveLength(1);
-    expect(styles).toContain('ui_style_body.set_align(U8G2GL_ALIGN_RIGHT);');
+    expect(styles.match(/u8g2gl_style ui_style_body = /g)).toHaveLength(1);
+    expect(styles).toMatch(/ui_style_body = u8g2gl_style\(\)[^;]*\.with_align\(U8G2GL_ALIGN_RIGHT\);/);
   });
 });

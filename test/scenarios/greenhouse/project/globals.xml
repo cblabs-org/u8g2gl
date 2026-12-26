@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<globals>
+    <subjects>
+        <time name="clock_time" />
+        <string name="status" max_len="48" />
+        <int name="air_temp" />
+        <int name="humidity" />
+        <int name="soil" />
+        <int name="light" />
+        <int name="target_temp" />
+        <int name="vent" />
+        <bool name="heater_on" />
+        <bool name="pump_on" />
+        <int name="water_minutes" />
+        <string name="next_watering" max_len="16" />
+        <bool name="lamps_auto" />
+        <int name="lamp_level" />
+        <int name="tank_water" />
+        <int name="tank_feed" />
+        <string name="alarm_1" max_len="32" />
+        <string name="alarm_2" max_len="32" />
+        <string name="alarm_3" max_len="32" />
+        <bool name="alarm_active" />
+    </subjects>
+    <fonts>
+        <builtin name="u8g2_font_6x10_tr" />
+        <builtin name="u8g2_font_5x7_tr" />
+        <builtin name="u8g2_font_helvB08_tr" />
+        <builtin name="u8g2_font_10x20_tr" />
+    </fonts>
+    <styles>
+        <style name="title" font="u8g2_font_helvB08_tr" />
+        <style name="caption" font="u8g2_font_5x7_tr" align="center" />
+        <style name="reading" font="u8g2_font_10x20_tr" align="center" />
+        <style name="body" font="u8g2_font_6x10_tr" />
+        <style name="figure" font="u8g2_font_6x10_tr" align="right" />
+        <style name="button" font="u8g2_font_6x10_tr" />
+        <style name="selected" invert="true" />
+    </styles>
+</globals>

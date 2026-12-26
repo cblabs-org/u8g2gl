@@ -26,11 +26,11 @@ The base element: a positioned, styled rectangle that can hold other elements.
 | `font` | [font](common.md#types) | — | a font name | The font its text is drawn in: the name of a font declared in globals.xml. Only an element that draws text uses it. |
 | `draw_color` | [color](common.md#types) | `1` | `0`, `1`, `xor` | What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts it. |
 | `invert` | [bool](common.md#types) | `false` | `true`, `false` | true swaps foreground and background, so the element draws light on dark. |
-| `padding` | [int](common.md#types) | `0` |  | Space in pixels between its box and its content. |
+| `padding` | [int](common.md#types) | `0` |  | Space in pixels between a button's side and its text, when the text is left or right aligned. Other elements ignore it. |
 | `border` | [bool](common.md#types) | `false` | `true`, `false` | true draws a one-pixel outline on its box, with corners from radius. |
 | `radius` | [int](common.md#types) | `0` |  | Corner radius in pixels; 2 × radius may not exceed the smaller of width and height |
 | `align` | [enum](common.md#types) | `left` | `left`, `center`, `right` | Horizontal text alignment within its box. Only an element that draws text uses it. |
-| `valign` | [enum](common.md#types) | `center` | `top`, `center`, `bottom` | Vertical text alignment. Only a label draws by it; other elements ignore it. |
+| `valign` | [enum](common.md#types) | `center` | `top`, `center`, `bottom` | Vertical text alignment. Labels and glyphs draw by it; other elements ignore it. |
 | `font_mode` | [enum](common.md#types) | `solid` | `solid`, `transparent` | Text background: solid paints the glyph box, transparent only the glyphs. |
 | `bitmap_mode` | [enum](common.md#types) | `solid` | `solid`, `transparent` | Bitmap background: solid paints the whole image, transparent only its set pixels. |
 

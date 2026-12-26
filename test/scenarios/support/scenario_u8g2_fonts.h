@@ -24,13 +24,19 @@
  * Exported Symbols:
  * - u8g2_font_6x10_tr:   stand-in for U8G2's 6x10 font, the default `u8g2gl init` declares
  * - u8g2_font_5x7_mf:    stand-in for U8G2's fixed-width 5x7 font, the console scenario's
+ * - u8g2_font_5x7_tr: stand-in for U8G2's 5x7 font, the greenhouse scenario's
+ * - u8g2_font_helvB08_tr: stand-in for U8G2's bold 8-pixel font, the greenhouse scenario's
+ * - u8g2_font_10x20_tr: stand-in for U8G2's 10x20 font, the greenhouse scenario's
  */
 #ifndef U8G2GL_SCENARIO_U8G2_FONTS_H
 #define U8G2GL_SCENARIO_U8G2_FONTS_H
 
 #include <cstdint>
 
-extern const uint8_t u8g2_font_6x10_tr[];
-extern const uint8_t u8g2_font_5x7_mf[];
+extern "C" const uint8_t u8g2_font_6x10_tr[];
+extern "C" const uint8_t u8g2_font_5x7_mf[];
+extern "C" const uint8_t u8g2_font_5x7_tr[];
+extern "C" const uint8_t u8g2_font_helvB08_tr[];
+extern "C" const uint8_t u8g2_font_10x20_tr[];
 
 #endif  // U8G2GL_SCENARIO_U8G2_FONTS_H

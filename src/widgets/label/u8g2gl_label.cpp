@@ -50,7 +50,7 @@
  *     - change_long_mode():    Store a mode of either kind, and re-measure
  *
  *     Lifecycle:
- *     - on_size_changed(), render() [u8g2gl_obj]
+ *     - on_size_changed(), on_font_changed(), render() [u8g2gl_obj]
  *
  *     Render paths:
  *     - measure():             Width and overflow, once per change
@@ -75,8 +75,8 @@
 
 // What design_spec §18 states, held on the targets it is about: every supported
 // one has 4-byte pointers.
-static_assert(sizeof(void*) != 4 || sizeof(u8g2gl_label) == 52,
-              "a u8g2gl_label is no longer 52 bytes on a 32-bit target (design_spec §18)");
+static_assert(sizeof(void*) != 4 || sizeof(u8g2gl_label) == 36,
+              "a u8g2gl_label is no longer 36 bytes on a 32-bit target (design_spec §18)");
 
 // What dots draws after a shortened text, and the stack buffer a render
 // composes the two in: the longest prefix, "...", and its terminator.
@@ -149,6 +149,11 @@ int u8g2gl_text_left_bearing(U8G2& display, const char* text) {
     }
 }
 
+// u8g2gl_label
+// Out of line, so an element is set up by a call and not by a copy of its
+// start values in flash.
+u8g2gl_label::u8g2gl_label() = default;
+
 // u8g2gl_label::set_text
 // Stores pointer to the text string and invalidates measured layout if it
 // actually changed. Zero-copy: does not duplicate string data or allocate
@@ -205,10 +210,10 @@ const char* u8g2gl_label::current_text(char (&buffer)[U8G2GL_BOUND_TEXT_BUFFER_S
 }
 
 // u8g2gl_label::get_valign
-// Reads the resolved style: set_valign() is u8g2gl_obj's style setter, so the
-// label's own value, a style's, or the default all land in style_.valign.
+// Reads the resolved style: the look's value, an applied style's, or the
+// default.
 u8g2gl_valign_t u8g2gl_label::get_valign() const {
-    return style_.valign;
+    return get_resolved_style().valign;
 }
 
 // u8g2gl_label::set_long_mode
@@ -242,6 +247,13 @@ void u8g2gl_label::on_size_changed() {
     mark_dirty();
 }
 
+// u8g2gl_label::on_font_changed
+// The width, the overflow decision and the dots fit were all taken in the old
+// font.
+void u8g2gl_label::on_font_changed() {
+    needs_layout_ = true;
+}
+
 // u8g2gl_label::render
 // Resolves, measures and places the text, then draw_text() draws it.
 //   display — U8G2 display driver instance
@@ -255,7 +267,8 @@ void u8g2gl_label::render(U8G2& display) {
 
     // The inverted look fills the box first, even with no text to draw in it:
     // `invert` inverts the whole box, and a highlighted empty row still shows.
-    const uint8_t content_color = begin_inverted_box(display);
+    const u8g2gl_style style = get_resolved_style();
+    const uint8_t content_color = begin_inverted_box(display, style);
 
     // An empty text measures 0 px with no call to U8G2, so a text emptied
     // while it overflowed still reports that it no longer does.
@@ -270,11 +283,11 @@ void u8g2gl_label::render(U8G2& display) {
     // U8G2 state is scoped and saved by the framework's u8g2gl_state_saver
     // (§11.3), so font and color changes do not leak into subsequently
     // rendered widgets.
-    if (style_.font != nullptr) {
-        display.setFont(style_.font);
+    if (style.font != nullptr) {
+        display.setFont(style.font);
     }
     display.setDrawColor(content_color);
-    display.setFontMode(static_cast<uint8_t>(style_.font_mode));
+    display.setFontMode(static_cast<uint8_t>(style.font_mode));
 
     // --- Step 3: Measure text once per content/font/mode/size change ---
     // Under the font just set, so measuring adds no U8G2 state change: a frame
@@ -295,9 +308,9 @@ void u8g2gl_label::render(U8G2& display) {
     int font_height = static_cast<int>(display.getAscent()) - static_cast<int>(display.getDescent());
     int y_offset = 0;
     if (h_ > 0) {
-        if (style_.valign == U8G2GL_VALIGN_BOTTOM) {
+        if (style.valign == U8G2GL_VALIGN_BOTTOM) {
             y_offset = h_ - font_height;
-        } else if (style_.valign == U8G2GL_VALIGN_CENTER) {
+        } else if (style.valign == U8G2GL_VALIGN_CENTER) {
             y_offset = (h_ - font_height) / 2;
         }
         // U8G2GL_VALIGN_TOP: the glyph box's top is the label's top.
@@ -305,7 +318,7 @@ void u8g2gl_label::render(U8G2& display) {
     int16_t draw_y = static_cast<int16_t>(y_ + y_offset);
 
     // --- Step 5: Draw it as the mode says ---
-    draw_text(display, text, draw_y);
+    draw_text(display, text, draw_y, style);
 
     // --- Step 6: Report a change of overflow, once this label is drawn ---
     // Last, so nothing below uses `text` or the measurement after a handler
@@ -345,17 +358,18 @@ bool u8g2gl_label::measure(U8G2& display, const char* text) {
 }
 
 // u8g2gl_label::aligned_x
-// Where a text of the given width starts, per style_.align: the widget's left,
+// Where a text of the given width starts, per its alignment: the widget's left,
 // its lit span centred in it, or its last lit column on the widget's last. A
 // text wider than the widget starts left of it under centre and right; the
 // clip cuts what overhangs.
 //   width   — the text's drawn width (u8g2gl_text_drawn_width()), in pixels
 //   bearing — where its ink starts (u8g2gl_text_left_bearing()); centre only
-int16_t u8g2gl_label::aligned_x(int width, int bearing) const {
-    if (style_.align == U8G2GL_ALIGN_CENTER) {
+//   align   — the resolved style's alignment
+int16_t u8g2gl_label::aligned_x(int width, int bearing, u8g2gl_align_t align) const {
+    if (align == U8G2GL_ALIGN_CENTER) {
         return centred_x(width, bearing);
     }
-    if (style_.align == U8G2GL_ALIGN_RIGHT) {
+    if (align == U8G2GL_ALIGN_RIGHT) {
         return static_cast<int16_t>(x_ + (w_ - width));
     }
     return x_;
@@ -379,11 +393,12 @@ int16_t u8g2gl_label::centred_x(int width, int bearing) const {
 // shortened, by render_dots(); one that fits draws exactly as clip does.
 //   display — U8G2 display driver instance
 //   text    — the text to draw, already resolved by render()
-//   draw_y  — the glyph box's top y, placed by render() per style_.valign
-void u8g2gl_label::draw_text(U8G2& display, const char* text, int16_t draw_y) {
+//   draw_y  — the glyph box's top y, placed by render() per the style's valign
+//   style   — the resolved style render() draws with
+void u8g2gl_label::draw_text(U8G2& display, const char* text, int16_t draw_y, const u8g2gl_style& style) {
     const bool dots = long_mode_ == U8G2GL_LONG_DOTS;
     if (dots && overflow_) {
-        render_dots(display, text, draw_y);
+        render_dots(display, text, draw_y, style);
         return;
     }
 
@@ -393,8 +408,8 @@ void u8g2gl_label::draw_text(U8G2& display, const char* text, int16_t draw_y) {
     // drawUTF8 is used rather than drawStr for full UTF-8 Unicode character
     // support. Under clip, centred or right-aligned text wider than the label
     // starts left of it, so this origin can be negative: see u8g2gl_coord_pos().
-    const int bearing = style_.align == U8G2GL_ALIGN_CENTER ? u8g2gl_text_left_bearing(display, text) : 0;
-    display.drawUTF8(u8g2gl_coord_pos(aligned_x(text_width, bearing)), u8g2gl_coord_pos(draw_y), text);
+    const int bearing = style.align == U8G2GL_ALIGN_CENTER ? u8g2gl_text_left_bearing(display, text) : 0;
+    display.drawUTF8(u8g2gl_coord_pos(aligned_x(text_width, bearing, style.align)), u8g2gl_coord_pos(draw_y), text);
 }
 
 // u8g2gl_label::fit_dots
@@ -454,8 +469,9 @@ void u8g2gl_label::fit_dots(U8G2& display, const char* text) {
 // clip cuts its end, so the start of the ellipsis is what shows.
 //   display — U8G2 display driver instance
 //   text    — the text, already resolved by render()
-//   draw_y  — the glyph box's top y, placed by render() per style_.valign
-void u8g2gl_label::render_dots(U8G2& display, const char* text, int16_t draw_y) {
+//   draw_y  — the glyph box's top y, placed by render() per the style's valign
+//   style   — the resolved style render() draws with
+void u8g2gl_label::render_dots(U8G2& display, const char* text, int16_t draw_y, const u8g2gl_style& style) {
     // --- Step 1: Compose the shortened text ---
     // The copy stops at a terminator as well as at dots_bytes_, so a text
     // shortened behind the cache's back cannot be read past its end.
@@ -468,7 +484,7 @@ void u8g2gl_label::render_dots(U8G2& display, const char* text, int16_t draw_y) 
     std::memcpy(shortened + n, U8G2GL_LABEL_ELLIPSIS, sizeof(U8G2GL_LABEL_ELLIPSIS));
 
     // --- Step 2: Align it, and draw it ---
-    const int bearing = style_.align == U8G2GL_ALIGN_CENTER ? u8g2gl_text_left_bearing(display, shortened) : 0;
-    const int16_t draw_x = (dots_width_ > w_) ? x_ : aligned_x(dots_width_, bearing);
+    const int bearing = style.align == U8G2GL_ALIGN_CENTER ? u8g2gl_text_left_bearing(display, shortened) : 0;
+    const int16_t draw_x = (dots_width_ > w_) ? x_ : aligned_x(dots_width_, bearing, style.align);
     display.drawUTF8(u8g2gl_coord_pos(draw_x), u8g2gl_coord_pos(draw_y), shortened);
 }

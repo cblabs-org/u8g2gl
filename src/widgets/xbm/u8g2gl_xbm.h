@@ -52,7 +52,7 @@ public:
      *
      * Constructs an XBM widget with a null bitmap pointer and default coordinates.
      */
-    u8g2gl_xbm() = default;
+    u8g2gl_xbm();
 
     // --- Content ---
 

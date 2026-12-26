@@ -45,6 +45,7 @@
 #include "widgets/label/u8g2gl_scroll_label.h"
 #include "style/u8g2gl_style.h"
 #include "core/u8g2gl_tree.h"
+#include "styled.h"
 
 namespace {
 
@@ -177,7 +178,7 @@ TEST(LabelValignPixels, ClipDrawsAtThePromisedRowForEveryValueAndFont) {
         const int font_height = glyph_box_height(real.display(), font);
         ASSERT_LT(font_height, kH) << "the box must be taller than the font";
         for (u8g2gl_valign_t valign : kValues) {
-            u8g2gl_label label;
+            styled<u8g2gl_label> label;
             label.set_coords(kX, kY, kW, kH);
             label.set_font(font);
             label.set_text("Hgjy");
@@ -204,7 +205,7 @@ TEST(LabelValignPixels, ALabelAsTallAsItsFontLosesNoRow) {
     for (const uint8_t* font : fonts) {
         const int font_height = glyph_box_height(real.display(), font);
         for (u8g2gl_valign_t valign : kValues) {
-            u8g2gl_label label;
+            styled<u8g2gl_label> label;
             label.set_coords(kX, kY, kWide, static_cast<int16_t>(font_height));
             label.set_font(font);
             label.set_text("{gjpqy|},");
@@ -228,7 +229,7 @@ TEST(LabelValignPixels, TopAndBottomAreTheFullSpareHeightApart) {
     frame_t frames[3];
     int i = 0;
     for (u8g2gl_valign_t valign : kValues) {
-        u8g2gl_label label;
+        styled<u8g2gl_label> label;
         label.set_coords(kX, kY, kW, kH);
         label.set_font(font);
         label.set_text("H");
@@ -251,14 +252,14 @@ TEST(LabelValignPixels, TopAndBottomAreTheFullSpareHeightApart) {
 // center is the default: never setting it and setting it draw the same frame.
 TEST(LabelValignPixels, CenterIsTheDefaultAndUnchanged) {
     real_display real;
-    u8g2gl_label unset;
+    styled<u8g2gl_label> unset;
     unset.set_coords(kX, kY, kW, kH);
     unset.set_font(u8g2_font_helvR08_tr);
     unset.set_text("Plat");
     EXPECT_EQ(unset.get_valign(), U8G2GL_VALIGN_CENTER);
     const frame_t before = render_label(real, unset);
 
-    u8g2gl_label set;
+    styled<u8g2gl_label> set;
     set.set_coords(kX, kY, kW, kH);
     set.set_font(u8g2_font_helvR08_tr);
     set.set_text("Plat");
@@ -276,7 +277,7 @@ TEST(LabelValignPixels, StyleSetsValignForEveryValueAndFont) {
         for (u8g2gl_valign_t valign : kValues) {
             u8g2gl_style style;
             style.set_valign(valign);
-            u8g2gl_label label;
+            styled<u8g2gl_label> label;
             label.set_coords(kX, kY, kW, kH);
             label.set_font(font);
             label.set_text("Hgjy");
@@ -294,7 +295,7 @@ TEST(LabelValignPixels, StyleSetsValignForEveryValueAndFont) {
 // unstyled (centred) frame.
 TEST(LabelValignPixels, StyleValignChangesThePixels) {
     real_display real;
-    u8g2gl_label plain;
+    styled<u8g2gl_label> plain;
     plain.set_coords(kX, kY, kW, kH);
     plain.set_font(u8g2_font_6x10_tf);
     plain.set_text("Plat");
@@ -302,7 +303,7 @@ TEST(LabelValignPixels, StyleValignChangesThePixels) {
 
     u8g2gl_style bottom;
     bottom.set_valign(U8G2GL_VALIGN_BOTTOM);
-    u8g2gl_label styled;
+    styled<u8g2gl_label> styled;
     styled.set_coords(kX, kY, kW, kH);
     styled.set_font(u8g2_font_6x10_tf);
     styled.set_text("Plat");
@@ -313,31 +314,28 @@ TEST(LabelValignPixels, StyleValignChangesThePixels) {
 
 // The label's own valign wins over its style's, whether the style is applied
 // before or after it, as generated code applies styles then own attributes.
-TEST(LabelValignPixels, OwnValignOverridesTheStyles) {
+// An applied style goes over the look, so a valign it sets wins and one it
+// leaves alone keeps the element's own.
+TEST(LabelValignPixels, AnAppliedValignOverridesTheLooks) {
     real_display real;
     const uint8_t* font = u8g2_font_helvR08_tr;
     const int font_height = glyph_box_height(real.display(), font);
     const frame_t top = render_reference(real, font, "Plat", kX, expected_top(U8G2GL_VALIGN_TOP, font_height));
+    const frame_t bottom = render_reference(real, font, "Plat", kX, expected_top(U8G2GL_VALIGN_BOTTOM, font_height));
 
-    u8g2gl_style bottom;
-    bottom.set_valign(U8G2GL_VALIGN_BOTTOM);
+    const u8g2gl_style look = u8g2gl_style().with_font(font).with_valign(U8G2GL_VALIGN_TOP);
+    static constexpr u8g2gl_style at_bottom = u8g2gl_style().with_valign(U8G2GL_VALIGN_BOTTOM);
+    static constexpr u8g2gl_style says_nothing = u8g2gl_style().with_font_mode(U8G2GL_FONT_MODE_TRANSPARENT);
 
-    u8g2gl_label style_first;
-    style_first.set_coords(kX, kY, kW, kH);
-    style_first.set_font(font);
-    style_first.set_text("Plat");
-    style_first.apply_style(bottom);
-    style_first.set_valign(U8G2GL_VALIGN_TOP);
-    EXPECT_EQ(render_label(real, style_first), top);
-
-    u8g2gl_label own_first;
-    own_first.set_coords(kX, kY, kW, kH);
-    own_first.set_font(font);
-    own_first.set_text("Plat");
-    own_first.set_valign(U8G2GL_VALIGN_TOP);
-    own_first.apply_style(bottom);
-    EXPECT_EQ(own_first.get_valign(), U8G2GL_VALIGN_TOP);
-    EXPECT_EQ(render_label(real, own_first), top);
+    u8g2gl_label label;
+    label.set_coords(kX, kY, kW, kH);
+    label.set_text("Plat");
+    label.set_look(look);
+    EXPECT_EQ(render_label(real, label), top);
+    label.apply_style(at_bottom);
+    EXPECT_EQ(render_label(real, label), bottom);
+    label.apply_style(says_nothing);
+    EXPECT_EQ(render_label(real, label), top);
 }
 
 // A scrolling label takes the same row: at the origin and after the marquee
@@ -349,7 +347,7 @@ TEST(LabelValignPixels, ScrollingLabelDrawsAtThePromisedRow) {
     for (const uint8_t* font : kFonts) {
         const int font_height = glyph_box_height(real.display(), font);
         for (u8g2gl_valign_t valign : kValues) {
-            u8g2gl_scroll_label label;
+            styled<u8g2gl_scroll_label> label;
             label.set_coords(kX, kY, kW, kH);
             label.set_font(font);
             label.set_text(text);
@@ -387,7 +385,7 @@ TEST(LabelValignPixels, DotsStayInThePromisedRows) {
     for (const uint8_t* font : kFonts) {
         const int font_height = glyph_box_height(real.display(), font);
         for (u8g2gl_valign_t valign : kValues) {
-            u8g2gl_label label;
+            styled<u8g2gl_label> label;
             label.set_coords(kX, kY, kW, kH);
             label.set_font(font);
             label.set_text("A line far too long for the box");

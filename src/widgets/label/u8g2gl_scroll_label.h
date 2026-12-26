@@ -68,7 +68,7 @@ class U8G2;
 class u8g2gl_scroll_label : public u8g2gl_label {
 public:
     /** @brief Default constructor; the marquee's defaults are on its setters. */
-    u8g2gl_scroll_label() = default;
+    u8g2gl_scroll_label();
 
     // --- Overflow ([D-19]) ---
 
@@ -242,7 +242,7 @@ protected:
     bool measure(U8G2& display, const char* text) override;
 
     /** @brief Draws the marquee under a scrolling mode, else as u8g2gl_label. */
-    void draw_text(U8G2& display, const char* text, int16_t draw_y) override;
+    void draw_text(U8G2& display, const char* text, int16_t draw_y, const u8g2gl_style& style) override;
 
 private:
     // u8g2gl_scroll_label::is_scrolling_mode
@@ -253,8 +253,9 @@ private:
     // Marquee render path for both scrolling modes.
     //   display — U8G2 display driver instance
     //   text    — the text to draw, resolved by render()
-    //   draw_y  — the glyph box's top y, placed per style_.valign, already computed
-    void render_scroll(U8G2& display, const char* text, int16_t draw_y);
+    //   draw_y  — the glyph box's top y, placed per the style's valign, already computed
+    //   style   — the resolved style this frame draws with
+    void render_scroll(U8G2& display, const char* text, int16_t draw_y, const u8g2gl_style& style);
 
     // u8g2gl_scroll_label::schedule
     // Stores the next due time and returns the delay to report: always >= 1,

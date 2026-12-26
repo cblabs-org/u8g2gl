@@ -39,7 +39,7 @@ static const u8g2gl_obj_event ui_screen_launch_events[] = {
 // { ring, its entries, wrap, events, their entries }.
 static constexpr u8g2gl_screen_input ui_screen_launch_input(ui_screen_launch_ring, 1, false, ui_screen_launch_events, 1);
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_launch_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -49,12 +49,11 @@ void ui_screen_launch_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_go.set_look(ui_looks[1]);
 
     // --- Step 3: Set properties ---
     ui_obj_go.set_coords(0, 0, 60, 14);
-    ui_obj_go.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_go.set_text("Nested");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

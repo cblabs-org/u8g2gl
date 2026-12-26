@@ -107,6 +107,7 @@ import { EDITOR_REGISTRY_FUNCTION } from '../../resolver/index.js';
 import { drawFunctionOf } from './draw-args.js';
 import { FIELD_ARGUMENT_TYPES, REPEATED_ARGUMENT_TYPES } from './field-types.js';
 import { POSITION_BINDINGS } from './placement.js';
+import { stylePropertyOf } from './looks.js';
 import { argPropOf, classInclude, classOf, FLAG_ENUMERATOR_PATTERN, RECTANGLE, rectangleSetterOf } from './screen-model.js';
 import { includeBlock, section, type EmittedUnit } from './unit.js';
 import { cppEnumerator, cppStringLiteral, cppValue } from './value.js';
@@ -219,6 +220,27 @@ function indent(lines: readonly string[], depth: number): string[] {
   return lines.map((line) => (line === '' ? '' : `${pad}${line}`));
 }
 
+// styleThunk
+// A style property's set-by-name lambda: the same value, written into the
+// host's style for the object rather than through a setter the object does not
+// have (looks.ts decides which props these are).
+//   prop — the style prop
+function styleThunk(prop: PropDef): string[] {
+  const head = '[](u8g2gl_style& look, const u8g2gl_editor_value& value) -> bool {';
+  const setter = prop.setter ?? '';
+  if (isMatched(prop)) {
+    const branches = valuesOf(prop).map(
+      (value) => `if (u8g2gl_editor_is(value, ${cppStringLiteral(value)})) { look.${setter}(${cppValue(prop, value)}); return true; }`,
+    );
+    return [head, ...indent([...branches, 'return false;'], 1), '}'];
+  }
+  const read = RUNTIME_READS[prop.type];
+  if (read === undefined) {
+    throw new Error(`No run-time read for prop type '${prop.type}'; the caller must skip it.`);
+  }
+  return [head, ...indent([`look.${setter}(${read.read('value')});`, 'return true;'], 1), '}'];
+}
+
 // setterThunk
 // One property's set-by-name lambda: the setter call the firmware's
 // `obj.<setter>(<cppValue>)` line makes, with the argument read from the host's
@@ -232,6 +254,7 @@ function indent(lines: readonly string[], depth: number): string[] {
 //             class derived from the plain one instead of failing the build.
 function setterThunk(cls: string, prop: PropDef, perhaps?: ClassVariant): string[] {
   const setter = prop.setter ?? '';
+  if (stylePropertyOf(prop) !== undefined) return styleThunk(prop);
   const head = '[](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {';
   if (isMatched(prop)) {
     const branches = valuesOf(prop).map((value) => {
@@ -565,8 +588,14 @@ function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry, ou
       continue;
     }
     properties.push(`// ${prop.name} (${prop.type})`, `{${cppStringLiteral(prop.name)},`);
-    properties.push(...indent([...setterThunk(cls, prop, perhaps?.variant).map((line, i, all) => (i === all.length - 1 ? `${line},` : line))], 1));
-    properties.push(`    ${editorTypeEnumerator(prop.type)}},`);
+    const thunk = setterThunk(cls, prop, perhaps?.variant);
+    if (stylePropertyOf(prop) === undefined) {
+      properties.push(...indent(thunk.map((line, i, all) => (i === all.length - 1 ? `${line},` : line)), 1));
+      properties.push(`    ${editorTypeEnumerator(prop.type)}},`);
+    } else {
+      properties.push(`    nullptr, ${editorTypeEnumerator(prop.type)},`);
+      properties.push(...indent(thunk.map((line, i, all) => (i === all.length - 1 ? `${line}},` : line)), 1));
+    }
   }
   const propertyTable = `ui_editor_${tag}_properties`;
   if (properties.length > 0) {

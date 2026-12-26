@@ -52,6 +52,7 @@
 #include "style/u8g2gl_style.h"
 #include "binding/u8g2gl_subject.h"
 #include "widgets/switch/u8g2gl_switch.h"
+#include "styled.h"
 
 // These tests bind by hand, so the program supplies the pool, before any test
 // runs; the runtime has none (§16).
@@ -697,44 +698,23 @@ TEST_F(Input, CallbackBeforeALoadRunsWithItsTarget) {
     u8g2gl_set_active_screen(nullptr);
 }
 
-// --- focus_style and the §10 precedence fix ---
-
-TEST_F(Input, ApplyStyleDoesNotOverwriteAPropertyTheElementSetItself) {
-    u8g2gl_style style;
-    style.set_radius(5);
-    style.set_padding(3);
-    u8g2gl_label label;
-    label.set_radius(1);
-    label.apply_style(style);
-    EXPECT_EQ(label.get_resolved_style().get_radius(), 1);
-    EXPECT_EQ(label.get_resolved_style().padding, 3);
-
-    // At init styles come first (§13.7), so the element's setter wins anyway.
-    u8g2gl_label at_init;
-    at_init.apply_style(style);
-    at_init.set_radius(1);
-    EXPECT_EQ(at_init.get_resolved_style().get_radius(), 1);
-    EXPECT_EQ(at_init.get_resolved_style().padding, 3);
-}
+// --- focus_style over the look (§10) ---
 
 TEST_F(Input, FocusStyleIsAppliedOnFocusAndUndonePixelForPixel) {
     // --- Arrange: two labels, the first with a base style and a focus style ---
-    u8g2gl_style base;
-    base.set_font(u8g2_font_6x10_tf);
-    base.set_padding(2);
-    u8g2gl_style selected;
-    selected.set_border(true);
-    selected.set_radius(4);
-    selected.set_padding(6);
+    // Constants, as the generator writes them. `selected` has no radius: the
+    // item has one of its own, which the generator leaves out of the focus style.
+    static constexpr u8g2gl_style base = u8g2gl_style().with_font(u8g2_font_6x10_tf).with_padding(2);
+    static constexpr u8g2gl_style own = u8g2gl_style().with_font(u8g2_font_6x10_tf).with_padding(2).with_radius(1);
+    static constexpr u8g2gl_style selected = u8g2gl_style().with_border(true).with_padding(6);
 
     u8g2gl_label item, other;
     item.set_coords(4, 4, 60, 14);
     other.set_coords(4, 24, 60, 14);
-    item.apply_style(base);   // init order: styles, then properties (§13.7)
-    other.apply_style(base);
+    item.set_look(own);
+    other.set_look(base);
     item.set_text("Wi-Fi");
     other.set_text("Display");
-    item.set_radius(1);       // the element's own: the focus style must not move it
 
     test_screen<2> t;
     t.objs = {&other, &item};
@@ -757,7 +737,7 @@ TEST_F(Input, FocusStyleIsAppliedOnFocusAndUndonePixelForPixel) {
     EXPECT_NE(focused, never_focused);
 
     // The focused look is exactly the label configured that way by hand.
-    u8g2gl_label reference;
+    styled<u8g2gl_label> reference;
     reference.set_coords(4, 4, 60, 14);
     reference.set_font(u8g2_font_6x10_tf);
     reference.set_padding(6);
@@ -775,7 +755,7 @@ TEST_F(Input, FocusStyleIsAppliedOnFocusAndUndonePixelForPixel) {
     ASSERT_EQ(u8g2gl_get_focused(), &item);
     u8g2gl_dispatch(U8G2GL_EVENT_ENCODER_CCW);
     ASSERT_EQ(u8g2gl_get_focused(), &other);
-    const u8g2gl_style& after = item.get_resolved_style();
+    const u8g2gl_style after = item.get_resolved_style();
     EXPECT_EQ(after.set_mask, style_before.set_mask);
     EXPECT_EQ(after.font, style_before.font);
     EXPECT_EQ(after.padding, 2);
@@ -790,7 +770,7 @@ TEST_F(Input, FocusStyleIsAppliedOnFocusAndUndonePixelForPixel) {
 TEST_F(Input, ASetterCalledWhileFocusedSurvivesTheRestore) {
     u8g2gl_style selected;
     selected.set_border(true);
-    u8g2gl_label item;
+    styled<u8g2gl_label> item;
     item.set_coords(0, 0, 40, 12);
     test_screen<1> t;
     t.objs = {&item};

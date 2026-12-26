@@ -251,7 +251,7 @@ Each widget class ships an `<api>` manifest the generator reads at build time; g
 
 > An element gets an **object** if and only if it must remember something between frames, or something must hold a reference to it — a focus ring, an event, or a parent composite's child pointer. Otherwise it compiles to draw calls.
 
-*Consequences:* composites become real container objects (≈40 bytes on a 32-bit target, against [D-1]'s 16 KB floor); bindable primitives are served by **free draw functions** shared by the firmware and editor targets rather than by per-primitive classes; `components/` and `<component>` are removed; §13.6's inlining survives only as an unobservable optimisation. Schema 0.4.
+*Consequences:* composites become real container objects (24 bytes on a 32-bit target since runtime 0.29.10, against [D-1]'s 16 KB floor); bindable primitives are served by **free draw functions** shared by the firmware and editor targets rather than by per-primitive classes; `components/` and `<component>` are removed; §13.6's inlining survives only as an unobservable optimisation. Schema 0.4.
 
 *Amended 2026-12-06 (E-5):* an element with **both** a `<view>` and a class — a *layout + C++* widget — was declared here but refused by the generator until now. It is built (§6.5): the `<view>` is the widget's initial layout, and its class, deriving from a generated base, reaches every named element of that layout through a typed member and moves, resizes, hides and changes them at run time. It is the canonical widget (§6); layout-only and C++-only are its two simpler cases. No schema change: the vocabulary already allowed `<view>` with `extends`.
 
@@ -919,8 +919,8 @@ It applies in every `long_mode`, the marquee and the ellipsis included. It is a
 style property (§10), as `align` is (*DB-2 WO1e, 2026-12-11*): a `<style>` may
 set it, `style_valign` overrides it inline, and the label's own `valign` wins
 over both by §10's precedence. Every element takes it, as every element takes
-`align`, but only the label draws by it; others ignore it. The generator emits
-`set_valign()` only where it is written.
+`align`, but only labels and glyphs draw by it; others ignore it. The element's look (§10)
+holds it only where it is written.
 
 **`frame="true|false"`** (*DB-2, 2026-12-10; additive within schema 0.7*) on
 `<u8g2gl_progress_bar>`, default `true`. Framed, a one-pixel frame is drawn on
@@ -2148,11 +2148,11 @@ Monochrome collapses the styling domain to a small set:
 | `font` | Font name | Typography |
 | `draw_color` | `0`, `1`, `xor` | Pixel value |
 | `invert` | `true` / `false` | XOR region (selection highlighting) |
-| `padding` | int px | Internal spacing |
+| `padding` | int px | Space between a button's side and its text, when that is left or right aligned; other elements ignore it |
 | `border` | `true` / `false` | 1px outline on the element's box, drawn by the framework — see below |
 | `radius` | int px | Rounded corners. Bounded: `2 · radius ≤ min(width, height)` — see below |
 | `align` | `left` / `center` / `right` | Text alignment |
-| `valign` | `top` / `center` / `bottom` | Vertical text alignment; only a label draws by it (§6.3) |
+| `valign` | `top` / `center` / `bottom` | Vertical text alignment; labels and glyphs draw by it (§6.3) |
 | `font_mode` | `solid` / `transparent` | Text background |
 | `bitmap_mode` | `solid` / `transparent` | XBM background |
 
@@ -2167,7 +2167,7 @@ Past the bound, the band U8G2 draws between the corner discs — `w - r - r`, `u
 **`border` is a one-pixel outline that the framework draws for every element**, so no widget needs code of its own to honour it:
 
 - **What is drawn.** A one-pixel frame on the element's own box `(x, y, width, height)`, in the style's `draw_color`, with corners from its `radius`, clamped by the bound above (`u8g2gl_coord_corner_radius()`). It is drawn by the same function as the button's own frame: U8G2's `drawRFrame` when the clamped radius is above 0, and `drawFrame` when it is 0. Never `drawRFrame` at radius 0, which plots each corner twice, so that under `xor` the corners cancel and stay unlit (`test/test_square_frame.cpp`).
-- **What it costs.** `u8g2gl_style::set_radius()`, which every radius in a design compiles to, is what links U8G2's circle code. A design with no radius links none of it. That is why the radius is read with `get_radius()` and cannot be written directly. A C++ widget that passes a radius to `u8g2gl_draw_box()` or `u8g2gl_draw_frame()` needs no `set_radius()`: the call itself links the code.
+- **What it costs.** A radius above 0 in a style the firmware keeps is what links U8G2's circle code: `set_radius()` and `with_radius()` store the rounded drawing's address in the style beside the radius (*runtime 0.29.10*), so a constant style that is never run still brings it, and an unused one does not. A design with no radius links none of it. That is why the radius is read with `get_radius()` and cannot be written directly. A C++ widget that passes a radius to `u8g2gl_draw_box()` or `u8g2gl_draw_frame()` needs no style: the call itself links the code.
 - **When.** In `u8g2gl_render_object()`, right after the element's `render()`, and in `u8g2gl_repaint_object()` at the same point, so the blocked-loop repaint ([D-5]) draws the same outline as the frame.
 - **The clip.** It is drawn inside the element's effective clip and state guard (§11.3), like everything else the element draws: an outline partly outside a container or off the display draws only its visible part, and no draw colour leaks to the caller.
 - **Children draw over it.** It belongs to the element's own slot in document order, and children render after their container, so a child overlapping a container's outline draws over it, exactly as it draws over anything else the container drew.
@@ -2191,15 +2191,21 @@ Past the bound, the band U8G2 draws between the corner discs — `w - r - r`, `u
 
 Inline overrides use the `style_` prefix: `style_invert="true"`. Inline overrides are restricted to the ten properties in the table above: `style_` tells a reader "this is styling", and a general per-element override of any property that happens to have a setter is a different feature, which §1.5 says waits for a demonstrated need.
 
-**An element's own attributes win over a named style**, and so do its inline `style_` overrides: an attribute on the element is the more specific statement of intent, the same rule CSS and LVGL use. That applies to styles applied later too — a `focus_style` (§12) must not overwrite a property the element set itself. The generator handles init by applying named styles before properties (§13.7). The runtime keeps the rule at run time (PR-09, ruling 3):
+**An element's own attributes win over a named style**, and so do its inline `style_` overrides: an attribute on the element is the more specific statement of intent, the same rule CSS and LVGL use. That applies to a `focus_style` (§12) too: it must not overwrite a property the element set itself.
 
-- **Each object records which style properties its own setters set** — `set_font()`, `set_radius()` and the rest, whether generated from an attribute or a `style_` override — in a mask beside its resolved style, and **`apply_style()` merges only the properties not in that mask**. At init nothing is in the mask yet when styles are applied, so the merge is the plain one it always was, and no existing output changed.
-- **`apply_style()` remembers its style as the object's base**: the one its resolved style is rebuilt from when it loses focus.
-- **Gaining focus merges the `focus_style`**, below the object's own properties as above. **Losing it** clears every property not in the mask and merges the base again, so the object draws exactly as it did before — a setter called while it was focused included.
-- **Several named styles on a ring member with a `focus_style`** are merged, in order, into one base the generator emits for it, because an object remembers one base. The resolved style is the same either way.
-- **Cost:** one pointer per object; the mask fills padding that was already there. Measured: `sizeof(u8g2gl_obj)` 48 → 56 bytes on a 64-bit host, 32 → 36 on 32-bit (Wasm). An element with no `focus_style` never has its style touched by focus.
+**Styles are constants in flash; an element holds two pointers** (*M-3 WO1, runtime 0.29.10, CLI 0.47.23*). Until then each object embedded a 20-byte resolved style, a base pointer and a mask, all of it RAM for what a design rarely changes.
 
-**`valign` costs every object four bytes on a 32-bit target** (*DB-2 WO1e*). It is one more one-byte field in `u8g2gl_style`, which every object embeds, and on a 32-bit target the style had no spare padding byte. Measured: `sizeof(u8g2gl_style)` 16 → 20 and `sizeof(u8g2gl_obj)` 36 → 40 on xtensa (ESP32) and Wasm alike, `u8g2gl_label` 64 → 68; on a 64-bit host the byte fills padding and nothing grows (24, 56, 88). The label's own `valign` field went, but its byte sat in padding, so the label saves nothing to offset it. (*Since M-2 WO1 a label that does not scroll is 52 bytes on a 32-bit target and 72 on a 64-bit one; one that scrolls keeps the 68 and 88, §6.3.*)
+- **The look.** The generator works out each element's complete style at generate time, by the precedence above: named styles in order, then `style_` overrides, then the element's own attributes. It writes it as a `constexpr` in `ui_styles.cpp`, once for all the elements that look the same, and a named style's own constant (`ui_style_<name>`) is used wherever it is equal. `init` calls `set_look()` with it. An element that says nothing about its style is given none and has the defaults.
+- **The applied style.** `apply_style(s)` lays `s` over the look and `clear_style()` takes it off. There is one: a second `apply_style()` replaces the first. It is C++'s way to change how an element looks. The runtime has no setter for one property of an element. A call to one of the ten it used to have is a compile error saying to apply a style. The setters of `u8g2gl_style` itself stay.
+- **The focus style** goes over both, only while the element has focus. It is not stored in the element: it is read from the entry `focus_pos` names in the active screen's ring, so losing focus leaves nothing to undo. An attribute the element sets itself wins over its `focus_style`, so where the two overlap the generator writes a reduced copy of the focus style for that ring entry, without the properties the element set. An applied style has no such protection: focus goes over it.
+- **`get_resolved_style()`** answers with the result, by value. Only the properties a style sets are taken from it. Two results held at once are independent. An element with neither an applied nor a focus style copies its look and combines nothing.
+- **Leaving a screen** while an element has focus takes focus from it, and returning gives it back (§12.3), so it is drawn in its focus style again. An applied style is the element's and stays through both.
+- **`const` or variable.** A `const` style costs flash alone. A variable one is passed the same way; after changing it the program applies it again, and the element is measured and drawn again, because the pointer cannot show that the contents changed. Applying the `const` style an element already has does nothing. A temporary is refused at compile time.
+- **Any change of look, applied style or focus style measures again** whatever depends on the font. Before, a label drawn once kept its old measurement when its font changed, and was cut off or misplaced.
+- **What links the combining code.** It is reached through a pointer that `apply_style()` and `set_focused()` install, so a firmware that uses neither has none of it.
+- **An unused style is not in the firmware**, nor is a font only it names: each is an unreferenced constant, which the linker drops. `test/feature_link/` holds this.
+- **Cost.** 16 bytes less RAM for every element on a 32-bit target, and 20 bytes of flash for each distinct look. Measured there: `sizeof(u8g2gl_style)` 20, `u8g2gl_obj` 40 → 24, `u8g2gl_label` 52 → 36, `u8g2gl_scroll_label` 68 → 52. `test/footprint/RESULTS.md` has whole firmwares.
+- **In the editor** each object has a variable style of its own as its look, in the editor Wasm and not in the runtime, and the style properties write to it, so live editing and undo change one property at a time as before.
 
 **Omitted from LVGL Pro** (no monochrome meaning): `bg_color`, `bg_opa`, `bg_grad_*`, `shadow_*`, `transform_scale`, `text_color`, `<bind_style>`.
 
@@ -2495,7 +2501,7 @@ void on_reset_pressed(u8g2gl_obj& target, u8g2gl_trigger_t trigger);
 
 One callback may serve many elements and triggers; the arguments say which. A missing definition is a link error naming it. The name must be a C identifier (`[A-Za-z_][A-Za-z0-9_]*`), not a C++ keyword and not in the runtime's `u8g2gl_` namespace (`U8G2GL_INVALID_CALLBACK`), and it joins the generated-name collision check (`U8G2GL_GENERATED_NAME_COLLISION`).
 
-**What is generated** (ruling 6): for each screen whose ring lists an object, its ring (each stop's object index and focus style), its event table (object, trigger, action, target screen, callback) and the `u8g2gl_screen_input` that joins them, all constants, which the screen's `u8g2gl_screen_desc` points at (§13.12). Any other screen ignores input, so it gets none of them. `u8g2gl_screen_input`'s constructor also names the functions that give and take focus, so a project with no ring links no focus code. Nothing is registered at run time and nothing allocates. §18 counts the entries (and the screen stack); their bytes are `sizeof` the runtime's structs, which §13.7 keeps from the generator.
+**What is generated** (ruling 6): for each screen whose ring lists an object, its ring (each stop's object index and focus style, read from here while the stop has focus, §10), its event table (object, trigger, action, target screen, callback) and the `u8g2gl_screen_input` that joins them, all constants, which the screen's `u8g2gl_screen_desc` points at (§13.12). Any other screen ignores input, so it gets none of them. `u8g2gl_screen_input`'s constructor also names the functions that give and take focus, so a project with no ring links no focus code. Nothing is registered at run time and nothing allocates. §18 counts the entries (and the screen stack); their bytes are `sizeof` the runtime's structs, which §13.7 keeps from the generator.
 
 **In the designer** (ruling 7) the scene carries the same ring and events, and the editor Wasm runs the runtime's own dispatch on them, so focus moves on the canvas exactly as on the device; a load switches the designer's screen, and a callback is shown, never run (ui_spec §8, §9.6).
 
@@ -2584,8 +2590,10 @@ Per [D-18] an element may be realised as an object or as draw calls, so a manife
 
 | Attribute | Meaning | Emitted as |
 |---|---|---|
-| `setter="set_font"` | A method on the element's class | `ui_obj_lbl.set_font(ui_font_small_9);` |
+| `setter="set_text"` | A method on the element's class | `ui_obj_lbl.set_text("Hi");` |
 | `draw="u8g2gl_draw_box"` | A free function taking the element's geometry and properties | `u8g2gl_draw_box(d, 4, 20, 96, 8, true, 0);` |
+
+**The ten style properties are the exception** (*M-3 WO1*). Every element inherits them, their `setter=` names a `u8g2gl_style` setter, and they emit no call of their own: they go into the element's look (§10), `ui_obj_lbl.set_look(ui_looks[0]);`. A widget class that declares a function by one of those names in its own manifest is called like any other setter.
 
 A manifest declaring `draw=` and no class is a drawing element (§6.2); it can still be bound, in which case the generated call carries an expression or a guard rather than a literal. A manifest declaring `setter=` has a class and produces an object when §6.1's rule calls for one.
 
@@ -2960,7 +2968,7 @@ void ui_screen_home_render(U8G2& d);         // draw, document order
 
 **Handles, storage and facades** (§9.2, PR-08). `ui.hpp` declares, beside each screen's functions, a typed reference `extern <class>& ui_<screen>_<element>;` to every named object written in the screen (its class forward-declared, so `ui.hpp` includes no widget header), and for each `<data>` on each instance a facade type `ui_<screen>_<element>_<data>_t` and its `const` object. The screen's unit binds each handle to its `static` object, declares each collection's storage — a `constexpr u8g2gl_rows_field` table, a `constexpr u8g2gl_rows_layout` and an `alignas(4) static uint8_t ui_rows_<element>_<data>[capacity × row bytes]` (§6.5's encoding), a block of no bytes having no buffer — and defines each facade's methods, which forward to the widget's `begin()`, access method and `commit()`. In the "set properties" step, after an object's setters and static children, it calls `attach_rows(<data index>, u8g2gl_rows(buffer, capacity, &layout))` once per sized block. Every composed name — handle, facade object and type, storage buffer, layout and field table — is checked against §13.4's table and each other (`U8G2GL_GENERATED_NAME_COLLISION`).
 
-`init` is ordered: construct → apply styles → set properties → register bindings → wire events → build the focus ring. Styles come before properties so that **an element's own attributes win over a named style** (§10). Bindings are registered last so no observer fires against a partly configured object.
+`init` is ordered: construct → set looks → set properties → register bindings → wire events → build the focus ring. A look already holds the outcome of §10's precedence, in which **an element's own attributes win over a named style**, so the order no longer decides it. Bindings are registered last so no observer fires against a partly configured object.
 
 **Every widget class is default-constructible, and is configured exclusively through setters.** The generator emits a default construction followed by setter calls; it never emits constructor arguments. This is a binding requirement on the runtime, and it exists to sever a dependency: without it the generator would need to know each class's constructor signature, which would couple the generator's development to the runtime's and defeat the purpose of this contract.
 
@@ -3071,22 +3079,23 @@ static const uint8_t ui_screen_home_parents[] = {
 void ui_screen_home_init() {
     // This screen's tree, so a container moved during init carries its contents
     const u8g2gl_event_scope tree_scope(ui_screen_home_objs, ui_screen_home_parents, 5);
+    // Looks first: constants in ui_styles.cpp, one for all that look the same (§10)
+    ui_obj_bar_location.set_look(ui_looks[0]);           // font="small_9"
+    ui_obj_bar_clock.set_look(ui_looks[1]);              // font="clock_small_7"
+    ui_obj_msg.set_look(ui_looks[2]);                    // font="small_9" align="center"
+
     ui_obj_bar.set_coords(0, 0, 256, 11);
 
     ui_obj_bar_location.set_coords(0, 0, 204, 11);       // right="52" → 256-52
-    ui_obj_bar_location.set_font(ui_font_small_9);
     ui_obj_bar_location.set_long_mode(U8G2GL_LONG_SCROLL);
 
     ui_obj_bar_wifi_icon.set_coords(204, 0, 12, 11);     // right="40", width=12
     ui_obj_bar_wifi_icon.set_src(ui_image_icon_wifi);
 
     ui_obj_bar_clock.set_coords(216, 0, 40, 11);         // right="0" → 256-40
-    ui_obj_bar_clock.set_font(ui_font_clock_small_7);
     ui_obj_bar_clock.set_blink(true);
 
     ui_obj_msg.set_coords(0, 16, 256, 12);               // right="0" → width 256
-    ui_obj_msg.set_font(ui_font_small_9);
-    ui_obj_msg.set_align(U8G2GL_ALIGN_CENTER);
 
     // bindings registered last — §13.7
     ui_obj_bar_location.bind_text(&ui_subject_station_name);
@@ -3582,7 +3591,7 @@ each instance is one `instance buffer` line named `screen.element.buffer`, its
 figure the bytes of the array the generator declares, with the derivation from
 its factors. A `<u8g2gl_log>`'s cells are its one buffer, one byte a cell:
 `boot.console.cells`, `columns 25 × rows 8 = 200 bytes`. The log object itself
-is a widget instance like any other (104 bytes on a 64-bit host, 72 on wasm32,
+is a widget instance like any other (88 bytes on a 64-bit host, 56 on wasm32,
 target, held by `test/test_sizeof_report.cpp`), so a log costs its object and its
 cells, and nothing else.
 

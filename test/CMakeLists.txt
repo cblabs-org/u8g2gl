@@ -233,6 +233,38 @@ add_test(NAME LabelGuard.ScrollingAScrollLabelCompiles
     COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target label_guard_scroll_label
 )
 
+# An element has no style setters, and keeps a pointer to the style it is given:
+# a call to one must fail naming the fix, and so must a style that is gone by the
+# end of the line. The fix itself must compile.
+foreach(_guard_case element_setter temporary_style constant_style)
+    add_library(style_guard_${_guard_case} OBJECT EXCLUDE_FROM_ALL
+        style_guard/${_guard_case}.cpp
+    )
+    target_include_directories(style_guard_${_guard_case} PRIVATE
+        ${PROJECT_SOURCE_DIR}/src
+        ${CMAKE_CURRENT_SOURCE_DIR}/stubs
+    )
+    target_compile_options(style_guard_${_guard_case} PRIVATE
+        -Wall -Wextra -Wpedantic
+    )
+endforeach()
+
+add_test(NAME StyleGuard.AnElementSetterFailsNamingTheFix
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target style_guard_element_setter
+)
+set_tests_properties(StyleGuard.AnElementSetterFailsNamingTheFix PROPERTIES
+    PASS_REGULAR_EXPRESSION "an element has no set_font\\(\\)\\. Declare a style.*and call apply_style\\(s\\)"
+)
+add_test(NAME StyleGuard.ATemporaryStyleFails
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target style_guard_temporary_style
+)
+set_tests_properties(StyleGuard.ATemporaryStyleFails PROPERTIES
+    PASS_REGULAR_EXPRESSION "deleted (member )?function"
+)
+add_test(NAME StyleGuard.AConstantOrVariableStyleCompiles
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target style_guard_constant_style
+)
+
 # A program with only a plain label links no scrolling code; one with a
 # scrolling label does, which proves the check can see it.
 foreach(_link_case plain scroll)
@@ -1326,6 +1358,30 @@ target_compile_options(test_label_advance PRIVATE
 )
 u8g2gl_discover_tests(test_label_advance)
 
+# --- Real U8G2: a font changed after an element was drawn ---
+# Every class that draws text, restyled every way there is. Built as
+# test_label_advance is.
+add_executable(test_restyle
+    test_restyle.cpp
+    $<TARGET_OBJECTS:u8g2gl_real_u8g2>
+)
+target_include_directories(test_restyle PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+    ${CMAKE_CURRENT_SOURCE_DIR}/real_u8g2
+)
+target_include_directories(test_restyle SYSTEM PRIVATE
+    ${U8G2GL_U8G2_DIR}/cppsrc
+)
+target_link_libraries(test_restyle PRIVATE
+    u8g2gl_u8g2_csrc_arduino
+    u8g2gl_u8g2_fonts_csrc
+    GTest::gtest_main
+)
+target_compile_options(test_restyle PRIVATE
+    -Wall -Wextra -Wpedantic
+)
+u8g2gl_discover_tests(test_restyle)
+
 # --- Real U8G2: the button, the progress bar and the clock measure as the label ---
 # Centred text centres its lit span and right-aligned text ends on the last
 # column it may use, in fonts whose first glyph has a left bearing. Built as
@@ -1727,9 +1783,12 @@ target_compile_options(u8g2gl_fixture_fonts_real_u8g2 PRIVATE
 # static library, not folded into u8g2gl_u8g2_csrc above: nothing else here
 # needs several hundred font arrays, and keeping them apart keeps the other
 # real-U8G2 targets' link (and rebuild) fast.
+# A section per font, as Arduino and PlatformIO build it: without that, GNU ld
+# keeps every font once a program uses one, and test/feature_link could not tell
+# that a font nothing uses is left out.
 add_library(u8g2gl_u8g2_fonts_csrc STATIC ${U8G2GL_U8G2_DIR}/csrc/u8g2_fonts.c)
 target_include_directories(u8g2gl_u8g2_fonts_csrc SYSTEM PUBLIC ${U8G2GL_U8G2_DIR}/csrc)
-target_compile_options(u8g2gl_u8g2_fonts_csrc PRIVATE -w)
+target_compile_options(u8g2gl_u8g2_fonts_csrc PRIVATE -w -fdata-sections)
 
 add_executable(test_bdf_real_u8g2
     test_bdf_real_u8g2.cpp

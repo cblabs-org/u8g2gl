@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="watering">
+    <view>
+        <u8g2gl_label name="title" x="2" y="0" width="150" height="11" style="title" text="Watering" />
+        <u8g2gl_clock name="clock" x="224" y="0" width="32" height="11" font="u8g2_font_6x10_tr" bind_time="clock_time" />
+        <u8g2gl_hline name="rule" x="0" y="12" width="256" />
+        <u8g2gl_label name="pump_caption" x="4" y="16" width="96" height="10" style="body" text="Pump" />
+        <u8g2gl_switch name="pump" x="104" y="15" width="24" height="12" bind_value="pump_on" focus_style="selected" />
+        <u8g2gl_label name="minutes_caption" x="4" y="29" width="96" height="10" style="body" text="Each day" />
+        <u8g2gl_label name="minutes_value" x="104" y="29" width="40" height="10" style="figure" bind_text="water_minutes" />
+        <u8g2gl_label name="minutes_unit" x="148" y="29" width="36" height="10" style="body" text="min" />
+        <u8g2gl_label name="next_caption" x="4" y="41" width="96" height="10" style="body" text="Next" />
+        <u8g2gl_label name="next_value" x="104" y="41" width="80" height="10" style="body" bind_text="next_watering" align="right" />
+        <u8g2gl_button name="back" x="214" y="51" width="42" height="13" style="button" text="Back" focus_style="selected">
+            <screen_back_event trigger="press" />
+        </u8g2gl_button>
+        <focus_ring wrap="true">
+            <focus name="pump" />
+            <focus name="back" />
+        </focus_ring>
+    </view>
+</screen>

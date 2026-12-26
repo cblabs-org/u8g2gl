@@ -37,6 +37,7 @@
 #include "core/u8g2gl_types.h"
 #include "binding/u8g2gl_subject.h"
 #include "U8g2lib.h"
+#include "styled.h"
 #include <cstring>
 #include <iostream>
 #include <string>
@@ -133,7 +134,7 @@ TEST(Label, RenderEmptyTextDoesNotDraw) {
 }
 
 TEST(Label, RenderDrawsText) {
-    u8g2gl_label label;
+    styled<u8g2gl_label> label;
     label.set_coords(10, 20, 60, 16);
     label.set_font(s_mock_font);
     label.set_text("Hello");
@@ -152,7 +153,7 @@ TEST(Label, AlignmentRenderingUnderClip) {
 
     // 1. Left alignment (default)
     {
-        u8g2gl_label label;
+        styled<u8g2gl_label> label;
         label.set_coords(10, 5, 80, 20);
         label.set_align(U8G2GL_ALIGN_LEFT);
         label.set_text("Aligned");
@@ -164,7 +165,7 @@ TEST(Label, AlignmentRenderingUnderClip) {
 
     // 2. Center alignment: x + (w - textWidth) / 2 = 10 + (80 - 30) / 2 = 35
     {
-        u8g2gl_label label;
+        styled<u8g2gl_label> label;
         label.set_coords(10, 5, 80, 20);
         label.set_align(U8G2GL_ALIGN_CENTER);
         label.set_text("Aligned");
@@ -176,7 +177,7 @@ TEST(Label, AlignmentRenderingUnderClip) {
 
     // 3. Right alignment: x + (w - textWidth) = 10 + (80 - 30) = 60
     {
-        u8g2gl_label label;
+        styled<u8g2gl_label> label;
         label.set_coords(10, 5, 80, 20);
         label.set_align(U8G2GL_ALIGN_RIGHT);
         label.set_text("Aligned");
@@ -214,7 +215,7 @@ TEST(Label, VerticalCentering) {
 }
 
 TEST(Label, StyleApplication) {
-    u8g2gl_label label;
+    styled<u8g2gl_label> label;
     label.set_text("Styled");
     label.set_draw_color(U8G2GL_COLOR_0);
     label.set_font_mode(U8G2GL_FONT_MODE_TRANSPARENT);
@@ -259,7 +260,7 @@ TEST(LabelValign, DefaultIsCenter) {
 }
 
 TEST(LabelValign, SetValignMarksDirty) {
-    u8g2gl_label label;
+    styled<u8g2gl_label> label;
     label.clear_dirty();
     label.set_valign(U8G2GL_VALIGN_TOP);
     EXPECT_TRUE(label.is_dirty());
@@ -270,11 +271,12 @@ TEST(LabelValign, SetValignMarksDirty) {
 // value and on the property being set. Setting it again to the same value is
 // no change; the first explicit set of the default is one, because it records
 // the property as the label's own (§10), which a later style cannot override.
-TEST(LabelValign, SetValignUnchangedDoesNotMarkDirty) {
+TEST(LabelValign, TheSameStyleAgainDoesNotMarkDirty) {
+    static constexpr u8g2gl_style middle = u8g2gl_style().with_valign(U8G2GL_VALIGN_CENTER);
     u8g2gl_label label;
-    label.set_valign(U8G2GL_VALIGN_CENTER);
+    label.apply_style(middle);
     label.clear_dirty();
-    label.set_valign(U8G2GL_VALIGN_CENTER);
+    label.apply_style(middle);
     EXPECT_FALSE(label.is_dirty());
     EXPECT_TRUE(label.get_resolved_style().has(U8G2GL_STYLE_VALIGN));
 }
@@ -296,7 +298,7 @@ TEST(LabelValign, EachValueDrawsAtItsRow) {
         U8G2 display;
         display.ascent_val = 10;
         display.descent_val = -2;
-        u8g2gl_label label;
+        styled<u8g2gl_label> label;
         label.set_coords(0, 5, 50, c.h);
         label.set_text("Row");
         label.set_valign(c.valign);
@@ -314,7 +316,7 @@ TEST(LabelValign, DotsEllipsisFollowsTheRow) {
     display.custom_utf8_width = [](const char* s) -> int {
         return std::string(s) == "..." ? 12 : 200;
     };
-    u8g2gl_label label;
+    styled<u8g2gl_label> label;
     label.set_coords(0, 5, 50, 20);
     label.set_long_mode(U8G2GL_LONG_DOTS);
     label.set_text("This text is much wider than the widget");
@@ -329,6 +331,7 @@ TEST(LabelValign, DotsEllipsisFollowsTheRow) {
 TEST(LabelValign, ChangingItDoesNotRewindTheMarquee) {
     U8G2 display;
     display.utf8_width_val = 200;
+    static constexpr u8g2gl_style at_top = u8g2gl_style().with_valign(U8G2GL_VALIGN_TOP);
     u8g2gl_scroll_label label;
     label.set_coords(0, 0, 60, 16);
     label.set_long_mode(U8G2GL_LONG_SCROLL);
@@ -344,7 +347,7 @@ TEST(LabelValign, ChangingItDoesNotRewindTheMarquee) {
     }
     label.render(display);
     const int scrolled_x = display.last_draw_utf8_x;
-    label.set_valign(U8G2GL_VALIGN_TOP);
+    label.apply_style(at_top);  // no font in it, so nothing is measured again
     label.render(display);
     EXPECT_EQ(display.last_draw_utf8_x, scrolled_x);
 }
@@ -444,7 +447,7 @@ TEST(Label, DotsAlignsTheShortenedText) {
         {U8G2GL_ALIGN_RIGHT, 12},
     };
     for (const align_case& c : cases) {
-        u8g2gl_label label;
+        styled<u8g2gl_label> label;
         label.set_coords(10, 0, 52, 16);
         label.set_align(c.align);
         label.set_long_mode(U8G2GL_LONG_DOTS);
@@ -481,7 +484,7 @@ TEST(Label, DotsCutsBetweenWholeMultiByteGlyphs) {
 TEST(Label, DotsBoundsThePrefixAndAlignsWhatItDraws) {
     static_assert(U8G2GL_LABEL_DOTS_PREFIX_MAX == 64, "the expectations below assume a 64-byte bound");
     const std::string text(300, 'a');
-    u8g2gl_label label;
+    styled<u8g2gl_label> label;
     label.set_coords(0, 0, 200, 16);
     label.set_align(U8G2GL_ALIGN_RIGHT);
     label.set_long_mode(U8G2GL_LONG_DOTS);
@@ -1013,7 +1016,7 @@ TEST(LabelScroll, RenderAnimationUpdateNoOpOutsideScrollModes) {
 }
 
 TEST(LabelScroll, InheritsFromObj) {
-    u8g2gl_scroll_label label;
+    styled<u8g2gl_scroll_label> label;
     label.set_long_mode(U8G2GL_LONG_SCROLL);
     label.set_coords(5, 10, 40, 12);
     label.set_font(s_mock_font);

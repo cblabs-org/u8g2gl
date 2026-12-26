@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="menu">
+    <view>
+        <u8g2gl_label name="title" x="2" y="0" width="150" height="11" style="title" text="Menu" />
+        <u8g2gl_clock name="clock" x="224" y="0" width="32" height="11" font="u8g2_font_6x10_tr" bind_time="clock_time" />
+        <u8g2gl_hline name="rule" x="0" y="12" width="256" />
+        <u8g2gl_button name="go_climate" x="4" y="16" width="64" height="13" style="button" text="Climate" focus_style="selected">
+            <screen_load_event trigger="press" screen="climate" />
+        </u8g2gl_button>
+        <u8g2gl_button name="go_watering" x="74" y="16" width="64" height="13" style="button" text="Watering" focus_style="selected">
+            <screen_load_event trigger="press" screen="watering" />
+        </u8g2gl_button>
+        <u8g2gl_button name="go_lighting" x="144" y="16" width="64" height="13" style="button" text="Lighting" focus_style="selected">
+            <screen_load_event trigger="press" screen="lighting" />
+        </u8g2gl_button>
+        <u8g2gl_button name="go_tanks" x="4" y="33" width="64" height="13" style="button" text="Tanks" focus_style="selected">
+            <screen_load_event trigger="press" screen="tanks" />
+        </u8g2gl_button>
+        <u8g2gl_button name="go_alarms" x="74" y="33" width="64" height="13" style="button" text="Alarms" focus_style="selected">
+            <screen_load_event trigger="press" screen="alarms" />
+        </u8g2gl_button>
+        <u8g2gl_button name="go_about" x="144" y="33" width="64" height="13" style="button" text="About" focus_style="selected">
+            <screen_load_event trigger="press" screen="about" />
+        </u8g2gl_button>
+        <u8g2gl_label name="hint" x="2" y="53" width="200" height="10" style="body" text="Turn to choose, press to open" padding="1" />
+        <u8g2gl_button name="back" x="214" y="51" width="42" height="13" style="button" text="Back" focus_style="selected">
+            <screen_back_event trigger="press" />
+        </u8g2gl_button>
+        <focus_ring wrap="true">
+            <focus name="go_climate" />
+            <focus name="go_watering" />
+            <focus name="go_lighting" />
+            <focus name="go_tanks" />
+            <focus name="go_alarms" />
+            <focus name="go_about" />
+            <focus name="back" />
+        </focus_ring>
+    </view>
+</screen>

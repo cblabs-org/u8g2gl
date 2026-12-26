@@ -183,8 +183,8 @@ export type TextAlign = (typeof TEXT_ALIGN_VALUES)[number];
 
 /**
  * The vertical text alignments (§10), in order, as `valign` and `u8g2gl_obj`'s
- * `valign` prop accept them. Only `u8g2gl_label` draws by it, as only
- * text-drawing elements draw by `align`.
+ * `valign` prop accept them. `u8g2gl_label` and `u8g2gl_glyph` draw by
+ * it, as only text-drawing elements draw by `align`.
  */
 export const TEXT_VALIGN_VALUES = ['top', 'center', 'bottom'] as const;
 

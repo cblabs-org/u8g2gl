@@ -220,7 +220,6 @@ describe('§13.12 — the worked example generates as the spec prints it', () =>
         '    ui_obj_bar_wifi_icon.set_coords(204, 0, 12, 11);',
         '    ui_obj_bar_clock.set_coords(216, 0, 40, 11);',
         '    ui_obj_msg.set_coords(0, 16, 256, 12);',
-        '    ui_obj_msg.set_align(U8G2GL_ALIGN_CENTER);',
         '    ui_obj_bar_location.set_long_mode(U8G2GL_LONG_SCROLL);',
         '    ui_obj_bar_clock.set_blink(true);',
       ]),
@@ -445,7 +444,7 @@ describe('bindings are emitted from the overload realisation chose (WO5a finding
   });
 });
 
-describe('styles are applied before properties, and bindings last (§13.7, ruling 3)', () => {
+describe('an element is given its look, then its properties, and its bindings last (§13.7, ruling 3)', () => {
   const result = generateProject({
     screens: {
       home: `<u8g2gl_label name="l" x="0" y="0" width="40" height="10" font="${FONT}"
@@ -454,34 +453,34 @@ describe('styles are applied before properties, and bindings last (§13.7, rulin
   });
   const init = body(file(result, 'ui_screen_home.cpp'), 'void ui_screen_home_init()');
 
-  it('orders named styles, then inline overrides, then set properties, then bindings', () => {
+  it('orders the look, then set properties, then bindings', () => {
     const index = (line: string): number => init.indexOf(line);
-    expect(index('    ui_obj_l.apply_style(ui_style_note);')).toBeGreaterThanOrEqual(0);
-    expect(index('    ui_obj_l.set_invert(true);')).toBeGreaterThan(index('    ui_obj_l.apply_style(ui_style_note);'));
-    expect(index('    ui_obj_l.set_text("L");')).toBeGreaterThan(index('    ui_obj_l.set_invert(true);'));
+    expect(index('    ui_obj_l.set_look(ui_looks[0]);')).toBeGreaterThanOrEqual(0);
+    expect(index('    ui_obj_l.set_text("L");')).toBeGreaterThan(index('    ui_obj_l.set_look(ui_looks[0]);'));
     expect(index('    ui_obj_l.bind_x(&ui_subject_level, 0);')).toBeGreaterThan(index('    ui_obj_l.set_text("L");'));
   });
 
-  it("sets an element's own font after its named style's, so its own wins (§10)", () => {
-    // The Chief Architect's precedence rule: the setter that runs last wins, so
-    // the style must be merged before the element's own font= is set.
+  it("combines the named style, the override and the element's own font into it, and calls no style setter", () => {
+    expect(file(result, 'ui_styles.cpp')).toContain(
+      `    // [0] home.l\n    u8g2gl_style()\n        .with_font(ui_font_${FONT})\n        .with_invert(true)\n        .with_align(U8G2GL_ALIGN_RIGHT),`,
+    );
+    expect(init.filter((line) => /\.set_(font|invert|align)\(|apply_style/.test(line))).toEqual([]);
+  });
+
+  it("gives an element's own font precedence over its named style's (§10)", () => {
     const own = generateProject({
       globals: GLOBALS.replace('<style name="note" align="right" />', '<style name="note" font="u8g2_font_5x7_mr" />'),
       screens: {
         home: `<u8g2gl_label name="l" x="0" y="0" width="40" height="10" font="${FONT}" text="L" style="note" />`,
       },
     });
-    const lines = body(file(own, 'ui_screen_home.cpp'), 'void ui_screen_home_init()');
-    const style = lines.indexOf('    ui_obj_l.apply_style(ui_style_note);');
-    const font = lines.indexOf(`    ui_obj_l.set_font(ui_font_${FONT});`);
-    expect(style).toBeGreaterThanOrEqual(0);
-    expect(font).toBeGreaterThan(style);
+    expect(file(own, 'ui_styles.cpp')).toContain(`    // [0] home.l\n    u8g2gl_style()\n        .with_font(ui_font_${FONT}),`);
   });
 
   it('names the steps in that order in the unit, so a reader sees the rule', () => {
     const unit = file(result, 'ui_screen_home.cpp');
-    expect(unit).toContain('// --- init: construct, apply styles, set properties, register bindings ---');
-    expect(unit.indexOf('// --- Step 2: Apply styles ---')).toBeLessThan(unit.indexOf('// --- Step 3: Set properties ---'));
+    expect(unit).toContain('// --- init: construct, set looks, set properties, register bindings ---');
+    expect(unit.indexOf('// --- Step 2: Set how each element looks')).toBeLessThan(unit.indexOf('// --- Step 3: Set properties ---'));
   });
 });
 
@@ -650,12 +649,11 @@ describe('ui.cpp — ui_init() and one frame-dirty observer per subject a draw c
   });
   const init = body(file(result, 'ui.cpp'), 'void ui_init()');
 
-  it('hands over the binding pool, then initialises subjects, styles and every screen in document order', () => {
+  it('hands over the binding pool, then initialises subjects and every screen in document order', () => {
     // The pool first (§16): every later step can bind.
-    expect(init.slice(0, 5)).toEqual([
+    expect(init.slice(0, 4)).toEqual([
       '    u8g2gl_set_binding_pool(ui_binding_pool, U8G2GL_MAX_TOTAL_BINDINGS, U8G2GL_MAX_BINDINGS_PER_OBJ);',
       '    ui_subjects_init();',
-      '    ui_styles_init();',
       '    ui_screen_one_init();',
       '    ui_screen_two_init();',
     ]);

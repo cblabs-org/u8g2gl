@@ -36,6 +36,7 @@
 #include "widgets/label/u8g2gl_scroll_label.h"
 #include "label_modes.h"
 #include "core/u8g2gl_tree.h"
+#include "styled.h"
 
 namespace {
 
@@ -211,7 +212,8 @@ frame_t render_reference(real_display& real, const char* text, int x, int top, c
 
 // a_label
 // A label of `text` in kFont at (kX, kY), `w` wide, aligned `align`.
-void a_label(u8g2gl_label& label, const char* text, int16_t w, u8g2gl_align_t align, u8g2gl_long_mode_t mode) {
+template <typename T>
+void a_label(styled<T>& label, const char* text, int16_t w, u8g2gl_align_t align, u8g2gl_long_mode_t mode) {
     label.set_coords(kX, kY, w, kH);
     label.set_font(kFont);
     label.set_align(align);
@@ -263,13 +265,13 @@ TEST(LabelAdvancePixels, OneMinInASixteenPixelColumnShortensToOneDotsAndFits) {
         {U8G2GL_ALIGN_RIGHT, kX + (kColumnW - width)},
     };
     for (const align_case& c : cases) {
-        u8g2gl_label label;
+        styled<u8g2gl_label> label;
         a_label(label, "1 min", kColumnW, c.align, U8G2GL_LONG_DOTS);
         const frame_t drawn = render_label(real, label);
         EXPECT_EQ(drawn, render_reference(real, "1...", c.x, top, &column)) << "align " << static_cast<int>(c.align);
     }
 
-    u8g2gl_label right;
+    styled<u8g2gl_label> right;
     a_label(right, "1 min", kColumnW, U8G2GL_ALIGN_RIGHT, U8G2GL_LONG_DOTS);
     EXPECT_EQ(last_lit_column(render_label(real, right)), kX + kColumnW - 1) << "the last dot on the column's last column";
 }
@@ -288,13 +290,13 @@ TEST(LabelAdvancePixels, RightAlignedTextEndsOnTheBoxsLastColumnAndCentringCentr
         const int width = drawn_width(real, text);
         ASSERT_LT(width, kBoxW) << text;
         for (u8g2gl_long_mode_t mode : {U8G2GL_LONG_CLIP, U8G2GL_LONG_DOTS}) {
-            u8g2gl_label right;
+            styled<u8g2gl_label> right;
             a_label(right, text, kBoxW, U8G2GL_ALIGN_RIGHT, mode);
             const frame_t right_drawn = render_label(real, right);
             EXPECT_EQ(last_lit_column(right_drawn), kX + kBoxW - 1) << text << ", mode " << static_cast<int>(mode);
             EXPECT_EQ(right_drawn, render_reference(real, text, kX + (kBoxW - width), top, &box)) << text;
 
-            u8g2gl_label centre;
+            styled<u8g2gl_label> centre;
             a_label(centre, text, kBoxW, U8G2GL_ALIGN_CENTER, mode);
             // The lit span, ink_start to width, centred: an odd spare column right.
             const int centred = kX + (kBoxW - (width - ink_start(real, text))) / 2 - ink_start(real, text);
@@ -318,7 +320,7 @@ TEST(LabelAdvancePixels, ACentredTextsLitPixelsAreCentredWhateverItsFirstGlyphsB
                 if (drawn_width(real, text) > box_w) {
                     continue;
                 }
-                u8g2gl_scroll_label label;
+                styled<u8g2gl_scroll_label> label;
                 a_label(label, text, box_w, U8G2GL_ALIGN_CENTER, U8G2GL_LONG_CLIP);
                 set_any_long_mode(label, mode);
                 const frame_t drawn = render_label(real, label);

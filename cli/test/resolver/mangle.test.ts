@@ -103,7 +103,7 @@ describe('mangleIdentifiers (PR-04 WO7)', () => {
       ['ui_init', 'fixed'],
       ['ui_display_matches', 'fixed'],
       ['ui_subjects_init', 'fixed'],
-      ['ui_styles_init', 'fixed'],
+      ['ui_looks', 'fixed'],
       ['ui_editor_registry', 'fixed'],
       ['ui_handler', 'fixed'],
       ['ui_dispatch', 'fixed'],

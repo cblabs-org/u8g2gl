@@ -7,22 +7,22 @@
 #ifndef UI_HPP
 #define UI_HPP
 
-// --- Generated capacities, first ([D-21], §13.7) ---
+// --- Generated capacities, first ---
 // Before any runtime header: u8g2gl_config.h guards every capacity with
 // #ifndef, so whichever is seen first wins. Included the other way round,
 // the defaults would be defined first and these values silently ignored.
 #include "u8g2gl_generated_config.h"
 
-// --- Runtime (§13.7) ---
+// --- Runtime ---
 #include <cstdint>
 
+#include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_core.h"
 #include "style/u8g2gl_style.h"
-#include "binding/u8g2gl_subject.h"
 
-// --- Flash storage (§14.2) ---
+// --- Flash storage ---
 // PROGMEM exists only on AVR, and this runtime also builds for 32-bit
-// targets, the host test suite and Wasm ([D-9]), so the attribute is named
+// targets, the host test suite and Wasm, so the attribute is named
 // through a macro that is empty wherever PROGMEM is not provided.
 #ifndef U8G2GL_PROGMEM
 #if defined(PROGMEM)
@@ -32,7 +32,35 @@
 #endif
 #endif
 
-// --- Subjects (§8) ---
+// --- Display contract ---
+// The panel this layout was resolved against. The board constructs the
+// display; these say what it must construct. Not #ifndef-guarded: a
+// contract that could be overridden would check nothing.
+
+// Width after rotation: what getDisplayWidth() returns once constructed.
+#define U8G2GL_TARGET_WIDTH 128
+// Height after rotation: what getDisplayHeight() returns once constructed.
+#define U8G2GL_TARGET_HEIGHT 64
+// The rotation to pass to the U8G2 constructor (U8G2's own macro, from U8g2lib.h).
+#define U8G2GL_TARGET_ROTATION U8G2_R0
+// For diagnostics only, never compared: the bus is part of the name.
+#define U8G2GL_TARGET_SETUP "U8G2_SSD1306_128X64_NONAME_F_HW_I2C"
+
+/**
+ * @brief Whether a constructed display is the one this UI was laid out for.
+ *
+ * Compares the display's own width and height, after the rotation it was
+ * constructed with, against U8G2GL_TARGET_WIDTH and U8G2GL_TARGET_HEIGHT. Call it
+ * after begin(). It catches the wrong panel size and the wrong rotation; it
+ * cannot catch a same-size panel on a different controller.
+ *
+ * @param display The board's constructed display.
+ * @return true when the sizes match. Allocates and logs nothing: what to do
+ *         on a mismatch is the firmware's decision.
+ */
+bool ui_display_matches(U8G2& display);
+
+// --- Subjects ---
 
 // station_name (string)
 extern u8g2gl_subject_string_n<16, 1> ui_subject_station_name;
@@ -50,17 +78,31 @@ void ui_set_wifi_connected(bool value);
 extern u8g2gl_subject_time_n<1> ui_subject_system_time;
 void ui_set_system_time(uint32_t epoch_secs);
 
-// --- Styles (§10) ---
-extern u8g2gl_style ui_style_header;
-extern u8g2gl_style ui_style_body;
+// --- Styles ---
+extern const u8g2gl_style ui_style_header;
+extern const u8g2gl_style ui_style_body;
+// Elements' own combinations, for the generated screens: ui_styles.cpp says whose.
+extern const u8g2gl_style ui_looks[];
 
-// --- Fonts (§14.1) ---
-extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
+// --- Fonts ---
+// Each name is a constant the compiler knows, so a style that uses one can
+// be a constant in flash. The arrays are U8G2's, or this project's own.
+extern "C" const uint8_t u8g2_font_6x10_mr[];
+inline constexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;
 
-// --- Images (§14.2) ---
+// --- Images ---
 extern const uint8_t ui_image_icon_wifi[];
 
-// --- Screens (§13.7) ---
+// --- Element classes, for the handles below ---
+// Declared, not included: a handle is a reference, which needs no complete
+// type. To call through one, include the class's own header.
+class u8g2gl_clock;
+class u8g2gl_label;
+class u8g2gl_obj;
+class u8g2gl_scroll_label;
+class u8g2gl_xbm;
+
+// --- Screens ---
 
 // screen 'home'
 void ui_screen_home_init();
@@ -69,12 +111,20 @@ void ui_screen_home_deactivate();
 uint32_t ui_screen_home_tick(uint32_t now_ms);
 void ui_screen_home_render(U8G2& display);
 extern u8g2gl_screen ui_screen_home;
+// Its named objects, each bound to its static in ui_screen_home.cpp:
+extern u8g2gl_obj& ui_home_badge;
+extern u8g2gl_label& ui_home_title;
+extern u8g2gl_label& ui_home_lvl_a;
+extern u8g2gl_label& ui_home_lvl_b;
+extern u8g2gl_label& ui_home_lvl_c;
+extern u8g2gl_clock& ui_home_clock;
+extern u8g2gl_xbm& ui_home_wifi;
+extern u8g2gl_scroll_label& ui_home_scroller;
 
-// --- Project (§13.7) ---
-// init is ordered: construct, set properties, apply styles, then register
+// --- Project ---
+// init is ordered: construct, set looks, set properties, then register
 // bindings last, so no observer fires against a partly configured object.
 void ui_subjects_init();
-void ui_styles_init();
 void ui_init();
 
 #endif // UI_HPP

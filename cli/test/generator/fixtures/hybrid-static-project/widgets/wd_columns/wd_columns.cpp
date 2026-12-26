@@ -14,6 +14,13 @@
  */
 #include "wd_columns.hpp"
 
+/** One style per alignment, in the enum's order: constants, so they stay in flash. */
+static constexpr u8g2gl_style kAligned[] = {
+    u8g2gl_style().with_align(U8G2GL_ALIGN_LEFT),
+    u8g2gl_style().with_align(U8G2GL_ALIGN_CENTER),
+    u8g2gl_style().with_align(U8G2GL_ALIGN_RIGHT),
+};
+
 void wd_columns::set_gap(int32_t gap) {
     // The view is attached before any setter runs (design_spec §6.5).
     record(cell0 != nullptr ? 'V' : 'v');
@@ -53,7 +60,7 @@ void wd_columns::on_view_ready() {
         label->set_hidden(false);
         label->set_x(x);
         label->set_w(columns_[i].width);
-        label->set_align(columns_[i].align);
+        label->apply_style(kAligned[columns_[i].align]);
         x = static_cast<int16_t>(x + columns_[i].width + gap_);
     }
 }

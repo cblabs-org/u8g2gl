@@ -11,7 +11,8 @@
  *          drift. This script is the one step between the two: it runs the
  *          CLI built in this tree over every scenario and writes the output
  *          where the PlatformIO project looks for it.
- * Description: For each scenario (smoke, departures, settings, hybrid) copies
+ * Description: For each scenario (smoke, departures, settings, hybrid,
+ *              greenhouse) copies
  *              the project's `widgets/` (if any) to
  *              test/footprint/generated/<s>/widgets/ and runs
  *              `cli/dist/node/cli.js generate test/scenarios/<s>/project
@@ -37,7 +38,7 @@ const OUT_ROOT = join(REPO_ROOT, 'test', 'footprint', 'generated');
 
 // The scenarios test/footprint/platformio.ini has an env for. Listed, never
 // globbed: a scenario added later needs its own env before it can be measured.
-const SCENARIOS = ['smoke', 'departures', 'settings', 'hybrid'];
+const SCENARIOS = ['smoke', 'departures', 'settings', 'hybrid', 'greenhouse'];
 
 // --- Step 1: The built CLI must exist; this script never builds it ---
 if (!existsSync(CLI)) {

@@ -24,6 +24,7 @@ import { describe, expect, it } from 'vitest';
 import { parseGlobalsFile, parseScreenFile } from '../../src/core/parser/index.js';
 import { checkProject, generate, type GenerateResult, type ProjectModel } from '../../src/core/generator/index.js';
 import { describeScenes, emitScreenUnit } from '../../src/core/generator/emit/index.js';
+import { projectLooks } from '../../src/core/generator/emit/looks.js';
 import { styleOverridesOf, type Placement } from '../../src/core/generator/emit/screen-model.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../src/core/schema/diagnostic.js';
 import { isStyleAttribute, STYLE_ATTRIBUTES, STYLE_PROPERTIES } from '../../src/core/schema/globals.js';
@@ -111,6 +112,11 @@ function screenUnit(result: Journeys): string {
   return unit!.content;
 }
 
+/** The firmware styles unit's text. */
+function stylesUnit(result: Journeys): string {
+  return result.generated.files.find((file) => file.path.endsWith('ui_styles.cpp'))?.content ?? '';
+}
+
 /** A value of `prop`'s own type, spelled as the element's manifest allows. */
 function sampleValue(prop: PropDef): string {
   switch (prop.type) {
@@ -154,17 +160,18 @@ describe('the rule is stated once, from STYLE_PROPERTIES (§10)', () => {
 });
 
 describe('each of the ten is accepted on an element that sets it: validated and generated', () => {
-  it.each(STYLE_PROPERTIES.map((property) => [property.attribute, property.setter] as const))(
+  it.each(STYLE_PROPERTIES.map((property) => [property.attribute, property.setter.replace(/^set_/, 'with_')] as const))(
     'style_%s on a u8g2gl_label',
-    (attribute, setter) => {
+    (attribute, builder) => {
       const prop = LABEL_MANIFEST.api.props.find((candidate) => candidate.name === attribute && candidate.setter !== undefined);
       expect(prop, `u8g2gl_label sets ${attribute}`).toBeDefined();
       const result = journeys(label(`style_${attribute}="${sampleValue(prop!)}"`));
 
       expect(errorsOf(result.validated.diagnostics)).toEqual([]);
       expect(errorsOf(result.generated.diagnostics)).toEqual([]);
-      // Applied by the firmware target through its setter, and by the editor target.
-      expect(screenUnit(result)).toContain(`.${setter}(`);
+      // In the element's look for the firmware target, and an override for the editor's.
+      expect(screenUnit(result)).toContain('.set_look(ui_looks[0]);');
+      expect(stylesUnit(result)).toContain(`.${builder}(`);
       expect(editorOverrides(result).map((override) => override.name)).toEqual([attribute]);
     },
   );
@@ -274,7 +281,9 @@ describe('emission says which reason refused an override (PR-4R WO5 R5)', () => 
     const resolved = result.generated.resolved![0]!;
     const element = resolved.elements.find((candidate) => candidate.node.tag === 'u8g2gl_label')!;
     (element.node as { styleOverrides: Record<string, string> }).styleOverrides = styleOverrides;
-    return emitScreenUnit({ realised: result.generated.realised![0]!, resolved, manifests, collections: [], buffers: [], stamp: '', outputDir: 'generated' }).diagnostics;
+    const realised = result.generated.realised![0]!;
+    const looks = projectLooks({ globals: { styles: [] }, manifests, realised: [realised], resolved: [resolved] });
+    return emitScreenUnit({ realised, resolved, manifests, collections: [], buffers: [], looks, stamp: '', outputDir: 'generated' }).diagnostics;
   }
 
   it('a setter prop outside the ten is refused as not a style override, not for want of a setter', () => {

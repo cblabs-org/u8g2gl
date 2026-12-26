@@ -14,44 +14,89 @@
  *          a named style. Get that wrong and every screen using more than one
  *          style silently renders with the wrong property.
  *
- * Description: The style value type — defaults, the set-flag a setter raises,
- *              setting every property, clear(), the four merge cases (set
- *              over set, set over unset, onto empty, repeated), and valign
- *              through merge_from() and clear_except(). Then applying
- *              styles through u8g2gl_obj: a named style, an inline override
- *              beating it (valign through a focus style too), several styles
- *              stacking in order, and a reported
- *              sizeof for u8g2gl_style and u8g2gl_obj so a footprint change
- *              shows up in the test log ([D-1]'s static-footprint promise).
+ * Description: The style value type: defaults, the set-flag a setter raises,
+ *              setting every property, a style the compiler builds, clear(),
+ *              the four merge cases (set over set, set over unset, onto empty,
+ *              repeated) and valign through merge_from(). Then an element's
+ *              three styles: the look, the applied style over it, replaced
+ *              and cleared; a variable one changed in place and applied again;
+ *              the focus style over both, and through leaving a screen and
+ *              coming back; two resolved styles held at once; that a
+ *              temporary is refused; and a reported sizeof for u8g2gl_style
+ *              and u8g2gl_obj so a footprint change shows in the test log.
  */
 #include <gtest/gtest.h>
 #include <iostream>
 #include <string>
+#include <type_traits>
+#include <utility>
 
 #include "core/u8g2gl_types.h"
 #include "style/u8g2gl_style.h"
 #include "core/u8g2gl_obj.h"
+#include "styled.h"
 
 static const uint8_t dummy_font_a[] = { 0x01, 0x02 };
 static const uint8_t dummy_font_b[] = { 0x03, 0x04 };
 
-// WO6 Finding C: enums given explicit uint8_t base types and members reordered
-// largest-alignment-first should pack u8g2gl_style from 40 B down to ~24 B on
-// a 64-bit host (pointer 8 + two int16_t 4 + uint16_t set_mask 2 + four
-// uint8_t enums 4 + three bool 3 = 21, padded to 24). Guard against silent
-// regrowth.
-//
-// PR-3R WO2 dropped `truncate` ([D-19]: long_mode="clip" on u8g2gl_label
-// replaces it), removing one of the three bools — the packed size does not
-// shrink below 24 because the struct was already padded to its 8-byte pointer
-// alignment, so one fewer bool still rounds up to the same total.
-//
-// `valign` joining as a style property (a fifth uint8_t enum) takes one of the
-// padding bytes that left: 8 + 4 + 2 + five enums 5 + two bools 2 = 21, still
-// padded to 24.
-static_assert(sizeof(u8g2gl_style) <= 24,
-              "sizeof(u8g2gl_style) grew past the WO6 Finding C packed size; "
-              "check member ordering and enum base types");
+// The members run largest alignment first, so nothing is lost to padding: two
+// pointers, two int16_t, a uint16_t, a uint8_t, five byte enums, two bools. That is
+// 20 bytes on a 32-bit target (u8g2gl_style.h asserts it) and 32 here.
+static_assert(sizeof(u8g2gl_style) <= 32, "sizeof(u8g2gl_style) grew: check member order and enum base types");
+
+// Usable by the compiler, so a const style is flash and nothing runs at boot.
+constexpr u8g2gl_style kBuilt = u8g2gl_style()
+                                    .with_font(dummy_font_a)
+                                    .with_draw_color(U8G2GL_COLOR_0)
+                                    .with_invert(true)
+                                    .with_padding(4)
+                                    .with_border(true)
+                                    .with_radius(3)
+                                    .with_align(U8G2GL_ALIGN_RIGHT)
+                                    .with_valign(U8G2GL_VALIGN_BOTTOM)
+                                    .with_font_mode(U8G2GL_FONT_MODE_TRANSPARENT)
+                                    .with_bitmap_mode(U8G2GL_BITMAP_MODE_TRANSPARENT);
+static_assert(kBuilt.font == dummy_font_a && kBuilt.draw_color == U8G2GL_COLOR_0 && kBuilt.invert &&
+              kBuilt.padding == 4 && kBuilt.border && kBuilt.get_radius() == 3 && kBuilt.align == U8G2GL_ALIGN_RIGHT &&
+              kBuilt.valign == U8G2GL_VALIGN_BOTTOM && kBuilt.font_mode == U8G2GL_FONT_MODE_TRANSPARENT &&
+              kBuilt.bitmap_mode == U8G2GL_BITMAP_MODE_TRANSPARENT);
+// A radius carries the function that draws it; no radius, or 0, carries none.
+static_assert(kBuilt.get_rounded_box() != nullptr);
+static_assert(u8g2gl_style().with_border(true).get_rounded_box() == nullptr);
+static_assert(u8g2gl_style().with_radius(0).get_rounded_box() == nullptr);
+static_assert(u8g2gl_style().with_radius(0).has(U8G2GL_STYLE_RADIUS));
+
+// A temporary would be gone before the element is drawn, so neither call takes
+// one; a style with a name of its own does. Asked of the compiler here.
+template <typename Obj, typename Style, typename = void>
+struct applies : std::false_type {};
+template <typename Obj, typename Style>
+struct applies<Obj, Style, std::void_t<decltype(std::declval<Obj&>().apply_style(std::declval<Style>()))>> : std::true_type {};
+template <typename Obj, typename Style, typename = void>
+struct looks : std::false_type {};
+template <typename Obj, typename Style>
+struct looks<Obj, Style, std::void_t<decltype(std::declval<Obj&>().set_look(std::declval<Style>()))>> : std::true_type {};
+static_assert(applies<u8g2gl_obj, const u8g2gl_style&>::value && applies<u8g2gl_obj, u8g2gl_style&>::value);
+static_assert(!applies<u8g2gl_obj, u8g2gl_style>::value && !applies<u8g2gl_obj, const u8g2gl_style>::value);
+static_assert(looks<u8g2gl_obj, const u8g2gl_style&>::value && !looks<u8g2gl_obj, u8g2gl_style>::value);
+
+TEST(Style, BuiltByTheCompilerEqualsSetOneByOne) {
+    u8g2gl_style s;
+    s.set_font(dummy_font_a);
+    s.set_draw_color(U8G2GL_COLOR_0);
+    s.set_invert(true);
+    s.set_padding(4);
+    s.set_border(true);
+    s.set_radius(3);
+    s.set_align(U8G2GL_ALIGN_RIGHT);
+    s.set_valign(U8G2GL_VALIGN_BOTTOM);
+    s.set_font_mode(U8G2GL_FONT_MODE_TRANSPARENT);
+    s.set_bitmap_mode(U8G2GL_BITMAP_MODE_TRANSPARENT);
+    EXPECT_EQ(s.set_mask, kBuilt.set_mask);
+    EXPECT_EQ(s.get_rounded_box(), kBuilt.get_rounded_box());
+    EXPECT_EQ(s.get_radius(), kBuilt.get_radius());
+    EXPECT_EQ(s.valign, kBuilt.valign);
+}
 
 TEST(Style, DefaultState) {
     u8g2gl_style s;
@@ -186,26 +231,6 @@ TEST(Style, MergeHandlesValign) {
     EXPECT_EQ(empty.valign, U8G2GL_VALIGN_BOTTOM);
 }
 
-// clear_except() resets valign to its default and drops its bit, unless kept.
-TEST(Style, ClearExceptHandlesValign) {
-    u8g2gl_style dropped;
-    dropped.set_valign(U8G2GL_VALIGN_BOTTOM);
-    dropped.set_align(U8G2GL_ALIGN_RIGHT);
-    dropped.clear_except(U8G2GL_STYLE_ALIGN);
-    EXPECT_EQ(dropped.valign, U8G2GL_VALIGN_CENTER);
-    EXPECT_FALSE(dropped.has(U8G2GL_STYLE_VALIGN));
-    EXPECT_EQ(dropped.align, U8G2GL_ALIGN_RIGHT);
-
-    u8g2gl_style kept;
-    kept.set_valign(U8G2GL_VALIGN_BOTTOM);
-    kept.set_align(U8G2GL_ALIGN_RIGHT);
-    kept.clear_except(U8G2GL_STYLE_VALIGN);
-    EXPECT_EQ(kept.valign, U8G2GL_VALIGN_BOTTOM);
-    EXPECT_TRUE(kept.has(U8G2GL_STYLE_VALIGN));
-    EXPECT_EQ(kept.align, U8G2GL_ALIGN_LEFT);
-    EXPECT_EQ(kept.set_mask, U8G2GL_STYLE_VALIGN);
-}
-
 TEST(Style, MergeOverwritesSetProps) {
     u8g2gl_style base;
     base.set_font(dummy_font_a);
@@ -289,73 +314,135 @@ TEST(ObjStyle, ApplyStyle) {
 
     obj.apply_style(s);
 
-    const u8g2gl_style& resolved = obj.get_resolved_style();
+    const u8g2gl_style resolved = obj.get_resolved_style();
     EXPECT_TRUE(resolved.has(U8G2GL_STYLE_FONT));
     EXPECT_TRUE(resolved.has(U8G2GL_STYLE_ALIGN));
     EXPECT_EQ(resolved.font, dummy_font_a);
     EXPECT_EQ(resolved.align, U8G2GL_ALIGN_CENTER);
 }
 
-TEST(ObjStyle, InlineOverrideWins) {
+// The applied style goes over the look, property by property, and comes off.
+TEST(ObjStyle, AppliedStyleGoesOverTheLookAndComesOff) {
+    static constexpr u8g2gl_style look =
+        u8g2gl_style().with_font(dummy_font_a).with_align(U8G2GL_ALIGN_LEFT).with_padding(2);
+    static constexpr u8g2gl_style alert = u8g2gl_style().with_align(U8G2GL_ALIGN_RIGHT).with_border(true);
     u8g2gl_obj obj;
-    u8g2gl_style s;
-    s.set_align(U8G2GL_ALIGN_LEFT);
+    obj.set_look(look);
+    obj.apply_style(alert);
+    EXPECT_EQ(obj.get_resolved_style().font, dummy_font_a);
+    EXPECT_EQ(obj.get_resolved_style().align, U8G2GL_ALIGN_RIGHT);
+    EXPECT_EQ(obj.get_resolved_style().padding, 2);
+    EXPECT_TRUE(obj.get_resolved_style().border);
 
-    obj.apply_style(s);
-    obj.set_align(U8G2GL_ALIGN_CENTER);
+    obj.clear_dirty();
+    obj.clear_style();
+    EXPECT_TRUE(obj.is_dirty());
+    EXPECT_EQ(obj.get_resolved_style().align, U8G2GL_ALIGN_LEFT);
+    EXPECT_FALSE(obj.get_resolved_style().border);
 
-    EXPECT_EQ(obj.get_resolved_style().align, U8G2GL_ALIGN_CENTER);
-    EXPECT_TRUE(obj.get_resolved_style().has(U8G2GL_STYLE_ALIGN));
+    obj.clear_dirty();
+    obj.clear_style();  // nothing applied: nothing to redraw
+    EXPECT_FALSE(obj.is_dirty());
 }
 
-// An object's own valign wins over a style's, whichever comes first, and
-// survives a focus style that sets valign being applied and taken away.
-TEST(ObjStyle, OwnValignWinsOverStyles) {
-    u8g2gl_style named;
-    named.set_valign(U8G2GL_VALIGN_BOTTOM);
-
-    u8g2gl_obj styled_first;
-    styled_first.apply_style(named);
-    EXPECT_EQ(styled_first.get_resolved_style().valign, U8G2GL_VALIGN_BOTTOM);
-    styled_first.set_valign(U8G2GL_VALIGN_TOP);
-    EXPECT_EQ(styled_first.get_resolved_style().valign, U8G2GL_VALIGN_TOP);
-
-    u8g2gl_obj own_first;
-    own_first.set_valign(U8G2GL_VALIGN_TOP);
-    own_first.apply_style(named);
-    EXPECT_EQ(own_first.get_resolved_style().valign, U8G2GL_VALIGN_TOP);
-
-    // A focus style's valign applies to an object without its own, and losing
-    // focus restores the base style's.
-    u8g2gl_style focus;
-    focus.set_valign(U8G2GL_VALIGN_TOP);
-    u8g2gl_obj focusable;
-    focusable.apply_style(named);
-    focusable.set_focused(true, &focus);
-    EXPECT_EQ(focusable.get_resolved_style().valign, U8G2GL_VALIGN_TOP);
-    focusable.set_focused(false, &focus);
-    EXPECT_EQ(focusable.get_resolved_style().valign, U8G2GL_VALIGN_BOTTOM);
+// One applied style at a time: the second replaces the first, wholly.
+TEST(ObjStyle, ASecondAppliedStyleReplacesTheFirst) {
+    static constexpr u8g2gl_style first = u8g2gl_style().with_font(dummy_font_a).with_padding(2);
+    static constexpr u8g2gl_style second = u8g2gl_style().with_border(true);
+    u8g2gl_obj obj;
+    obj.apply_style(first);
+    obj.apply_style(second);
+    EXPECT_EQ(obj.get_resolved_style().set_mask, U8G2GL_STYLE_BORDER);
 }
 
-TEST(ObjStyle, MultipleStylesStack) {
+// The same pointer with new values: a variable style applied again redraws.
+TEST(ObjStyle, AChangedVariableStyleAppliedAgainRedraws) {
+    u8g2gl_style mine;
+    mine.set_padding(1);
     u8g2gl_obj obj;
-    u8g2gl_style base_style;
-    base_style.set_font(dummy_font_a);
-    base_style.set_align(U8G2GL_ALIGN_LEFT);
-    base_style.set_padding(2);
+    obj.apply_style(mine);
+    obj.clear_dirty();
+    mine.set_padding(3);
+    obj.apply_style(mine);
+    EXPECT_TRUE(obj.is_dirty());
+    EXPECT_EQ(obj.get_resolved_style().padding, 3);
 
-    u8g2gl_style override_style;
-    override_style.set_align(U8G2GL_ALIGN_RIGHT);
-    override_style.set_border(true);
+    // Also when the second call sees it through a const reference.
+    const u8g2gl_style& view = mine;
+    obj.clear_dirty();
+    mine.set_padding(5);
+    obj.apply_style(view);
+    EXPECT_TRUE(obj.is_dirty());
+}
 
-    obj.apply_style(base_style);
-    obj.apply_style(override_style);
+// Two answers held at once are two answers: neither is a shared scratch copy.
+TEST(ObjStyle, TwoResolvedStylesHeldAtOnceAreIndependent) {
+    static constexpr u8g2gl_style look = u8g2gl_style().with_padding(1);
+    static constexpr u8g2gl_style left = u8g2gl_style().with_align(U8G2GL_ALIGN_CENTER);
+    static constexpr u8g2gl_style right = u8g2gl_style().with_align(U8G2GL_ALIGN_RIGHT);
+    u8g2gl_obj a;
+    u8g2gl_obj b;
+    a.set_look(look);
+    b.set_look(look);
+    a.apply_style(left);
+    b.apply_style(right);
+    const u8g2gl_style& of_a = a.get_resolved_style();
+    const u8g2gl_style& of_b = b.get_resolved_style();
+    EXPECT_EQ(of_a.align, U8G2GL_ALIGN_CENTER);
+    EXPECT_EQ(of_b.align, U8G2GL_ALIGN_RIGHT);
+    a.clear_style();
+    EXPECT_EQ(of_a.align, U8G2GL_ALIGN_CENTER);
+    EXPECT_EQ(of_b.padding, 1);
+}
 
-    const u8g2gl_style& resolved = obj.get_resolved_style();
-    EXPECT_EQ(resolved.font, dummy_font_a);
-    EXPECT_EQ(resolved.align, U8G2GL_ALIGN_RIGHT);
-    EXPECT_EQ(resolved.padding, 2);
-    EXPECT_TRUE(resolved.border);
+// The focus style goes over both, only while focused, and nothing is left behind.
+TEST(ObjStyle, FocusStyleGoesOverTheAppliedStyleOnlyWhileFocused) {
+    static constexpr u8g2gl_style look = u8g2gl_style().with_valign(U8G2GL_VALIGN_BOTTOM).with_padding(1);
+    static constexpr u8g2gl_style applied = u8g2gl_style().with_valign(U8G2GL_VALIGN_CENTER).with_border(true);
+    static constexpr u8g2gl_style focus = u8g2gl_style().with_valign(U8G2GL_VALIGN_TOP);
+    u8g2gl_obj obj;
+    obj.set_look(look);
+    obj.apply_style(applied);
+    {
+        const alone_in_focus focused(obj, &focus);
+        EXPECT_EQ(obj.get_resolved_style().valign, U8G2GL_VALIGN_TOP);
+        EXPECT_TRUE(obj.get_resolved_style().border);
+        obj.clear_style();
+        EXPECT_EQ(obj.get_resolved_style().valign, U8G2GL_VALIGN_TOP);
+    }
+    EXPECT_EQ(obj.get_resolved_style().valign, U8G2GL_VALIGN_BOTTOM);
+}
+
+// A screen left while an element has focus, then returned to: no element of it
+// shows focus while it is away, whichever screen is read meanwhile, and the
+// style is back with the focus.
+TEST(ObjStyle, FocusStyleFollowsLeavingAScreenAndComingBack) {
+    static constexpr u8g2gl_style first_focus = u8g2gl_style().with_padding(3);
+    static constexpr u8g2gl_style second_focus = u8g2gl_style().with_padding(7);
+    u8g2gl_obj here, there;
+    u8g2gl_obj* const here_objs[] = {&here};
+    u8g2gl_obj* const there_objs[] = {&there};
+    const uint8_t parents[] = {U8G2GL_NO_PARENT};
+    const u8g2gl_focus_stop here_ring[] = {{&first_focus, 0}};
+    const u8g2gl_focus_stop there_ring[] = {{&second_focus, 0}};
+    const u8g2gl_screen_input here_input(here_ring, 1, false);
+    const u8g2gl_screen_input there_input(there_ring, 1, false);
+    const u8g2gl_screen_desc here_desc{here_objs, parents, 1, nullptr, nullptr, nullptr, nullptr, nullptr, &here_input};
+    const u8g2gl_screen_desc there_desc{there_objs, parents, 1, nullptr, nullptr, nullptr, nullptr, nullptr, &there_input};
+    u8g2gl_screen here_screen(here_desc);
+    u8g2gl_screen there_screen(there_desc);
+
+    u8g2gl_set_active_screen(&here_screen);
+    EXPECT_EQ(here.get_resolved_style().padding, 3);
+    EXPECT_EQ(there.get_resolved_style().padding, 0);
+    u8g2gl_screen_load(&there_screen);
+    EXPECT_EQ(here.get_resolved_style().padding, 0);
+    EXPECT_EQ(there.get_resolved_style().padding, 7);
+    ASSERT_TRUE(u8g2gl_screen_back());
+    EXPECT_EQ(here.get_resolved_style().padding, 3);
+    EXPECT_EQ(there.get_resolved_style().padding, 0);
+    u8g2gl_set_active_screen(nullptr);
+    EXPECT_EQ(here.get_resolved_style().padding, 0);
 }
 
 TEST(ObjStyle, SizeUnchanged) {

@@ -34,6 +34,11 @@
 #include "U8g2lib.h"
 #endif
 
+// u8g2gl_xbm
+// Out of line, so an element is set up by a call and not by a copy of its
+// start values in flash.
+u8g2gl_xbm::u8g2gl_xbm() = default;
+
 // u8g2gl_xbm::set_src
 // Stores pointer to the XBM byte array and flags the object as dirty.
 // Zero-copy: does not copy bytes or allocate memory.
@@ -66,7 +71,8 @@ void u8g2gl_xbm::render(U8G2& display) {
     // --- Step 1: Early exit if bitmap source is null ---
     // The inverted look fills the box first, as the label's does, so a
     // highlighted bitmap with no bits still shows its box.
-    const uint8_t content_color = begin_inverted_box(display);
+    const u8g2gl_style style = get_resolved_style();
+    const uint8_t content_color = begin_inverted_box(display, style);
     if (bits_ == nullptr) {
         return;
     }
@@ -75,7 +81,7 @@ void u8g2gl_xbm::render(U8G2& display) {
     // U8G2 state is scoped and restored by the framework state saver (§11.3).
     // Inverted, the bitmap's set bits clear pixels of the filled box.
     display.setDrawColor(content_color);
-    display.setBitmapMode(static_cast<uint8_t>(style_.bitmap_mode));
+    display.setBitmapMode(static_cast<uint8_t>(style.bitmap_mode));
 
     // --- Step 3: Draw XBM bitmap ---
     // Rules from u8g2gl_coord.h: the origin wraps explicitly, and U8G2's XBM

@@ -5,6 +5,13 @@
 static constexpr uint8_t kName = 0;
 static constexpr uint8_t kTemp = 1;
 
+/** One style per alignment, in the enum's order: constants, so they stay in flash. */
+static constexpr u8g2gl_style kAligned[] = {
+    u8g2gl_style().with_align(U8G2GL_ALIGN_LEFT),
+    u8g2gl_style().with_align(U8G2GL_ALIGN_CENTER),
+    u8g2gl_style().with_align(U8G2GL_ALIGN_RIGHT),
+};
+
 void wd_zone_list::begin() {
     staged_ = 0;
 }
@@ -87,7 +94,7 @@ void wd_zone_list::lay_out() {
             }
             label->set_x(x);
             label->set_w(columns_[col].width);
-            label->set_align(columns_[col].align);
+            label->apply_style(kAligned[columns_[col].align]);
             x = static_cast<int16_t>(x + columns_[col].width);
         }
     }

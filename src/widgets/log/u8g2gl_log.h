@@ -146,7 +146,7 @@ struct u8g2gl_log_print_base {};
  */
 class u8g2gl_log : public u8g2gl_obj, public u8g2gl_log_print_base {
 public:
-    u8g2gl_log() = default;
+    u8g2gl_log();
 
     // --- Configuration ---
 

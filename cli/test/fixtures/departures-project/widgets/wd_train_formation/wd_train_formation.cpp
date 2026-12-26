@@ -11,7 +11,7 @@
  *          and collection ingestion API, with atomic commit bracketing over the
  *          row storage the generator allocates for each instance (§9.2).
  *
- * Description: Implementation of set_font, set_max_carriages, begin, add_carriage,
+ * Description: Implementation of set_max_carriages, begin, add_carriage,
  *              commit, capacity, carriage_count, get_carriage, attach_rows, and
  *              pixel-arithmetic U8G2 draw dispatch. Every carriage is read and
  *              written through the attached u8g2gl_rows view, by the field
@@ -45,18 +45,6 @@ constexpr uint8_t kFirstClass = 1;
 }  // namespace
 
 // --- Configuration Setters ---
-
-// wd_train_formation::set_font
-// Stores font pointer and forwards to base object; marks dirty if changed.
-//   font — pointer to U8G2 font data array
-void wd_train_formation::set_font(const uint8_t* font) {
-    if (font_ == font) {
-        return;
-    }
-    font_ = font;
-    u8g2gl_obj::set_font(font);
-    mark_dirty();
-}
 
 // wd_train_formation::set_max_carriages
 // The generator sizes this instance's storage from max_carriages (§9.2); the
@@ -181,10 +169,7 @@ void wd_train_formation::render(U8G2& display) {
     const int16_t y = get_y();
 
     // --- Step 2: Establish active font and metrics ---
-    const uint8_t* active_font = font_;
-    if (active_font == nullptr) {
-        active_font = get_resolved_style().font;
-    }
+    const uint8_t* active_font = get_resolved_style().font;
     if (active_font != nullptr) {
         display.setFont(active_font);
     }

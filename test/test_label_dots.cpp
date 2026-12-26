@@ -43,6 +43,7 @@
 #include "widgets/label/u8g2gl_label.h"
 #include "binding/u8g2gl_subject.h"
 #include "core/u8g2gl_tree.h"
+#include "styled.h"
 
 // These tests bind by hand, so the program supplies the pool, before any test
 // runs; the runtime has none (§16).
@@ -275,7 +276,7 @@ TEST(LabelDotsPixels, OverflowDrawsTheShortenedTextAlignedForEveryAlignAndFont) 
         const int shortened_width = measure(real.display(), font, shortened);
 
         for (u8g2gl_align_t align : kAligns) {
-            u8g2gl_label label;
+            styled<u8g2gl_label> label;
             label.set_coords(kX, kY, kW, kH);
             label.set_font(font);
             label.set_align(align);
@@ -313,7 +314,7 @@ TEST(LabelDotsPixels, AMultiByteGlyphAtTheCutIsKeptWholeOrLeftOut) {
     };
     for (const cut_case& c : cases) {
         ASSERT_EQ(expected_shortened(real.display(), font, text, c.w), c.shortened);
-        u8g2gl_label label;
+        styled<u8g2gl_label> label;
         label.set_coords(kX, kY, c.w, kH);
         label.set_font(font);
         label.set_long_mode(U8G2GL_LONG_DOTS);
@@ -336,7 +337,7 @@ TEST(LabelDotsPixels, ABoxNarrowerThanTheEllipsisDrawsItLeftAlignedAndClipped) {
         const int16_t w = static_cast<int16_t>(measure(real.display(), font, "...") - 2);
         ASSERT_GT(w, 0);
         for (u8g2gl_align_t align : kAligns) {
-            u8g2gl_label label;
+            styled<u8g2gl_label> label;
             label.set_coords(kX, kY, w, kH);
             label.set_font(font);
             label.set_align(align);
@@ -363,7 +364,7 @@ TEST(LabelDotsPixels, ABoundTextReMeasuresFromFittingToOverflowingAndBack) {
 
     u8g2gl_subject_string_n<48> message;
     message.set("Fits");
-    u8g2gl_label label;
+    styled<u8g2gl_label> label;
     label.set_coords(kX, kY, kW, kH);
     label.set_font(font);
     label.set_align(U8G2GL_ALIGN_CENTER);
@@ -398,7 +399,7 @@ TEST(LabelDotsPixels, RefreshTextReMeasuresABufferRewrittenInPlace) {
     const u8g2gl_rect box = {kX, kY, kW, kH};
 
     char buffer[48] = "Fits";
-    u8g2gl_label label;
+    styled<u8g2gl_label> label;
     label.set_coords(kX, kY, kW, kH);
     label.set_font(font);
     label.set_align(U8G2GL_ALIGN_CENTER);
@@ -438,7 +439,7 @@ TEST(LabelDotsPixels, ValignTopPlacesTheShortenedTextAtTheTop) {
     for (const uint8_t* font : kFonts) {
         const std::string shortened = expected_shortened(real.display(), font, kLongText, kW);
         const int shortened_width = measure(real.display(), font, shortened);
-        u8g2gl_label label;
+        styled<u8g2gl_label> label;
         label.set_coords(kX, kY, kW, kH);
         label.set_font(font);
         label.set_align(U8G2GL_ALIGN_RIGHT);

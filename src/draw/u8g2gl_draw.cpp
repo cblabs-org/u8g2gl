@@ -47,13 +47,12 @@
  * - u8g2gl_draw_triangle():            Filled, or an outline of three lines
  *
  * The framework's own boxes, whose radius is a style's:
- * - s_rounded_box:                     Rounded drawing; null until a style has a radius
- * - u8g2gl_enable_rounded_boxes():     Install it
- * - u8g2gl_draw_styled_box():          Rounded through it, or square
+ * - u8g2gl_draw_styled_box():          Rounded through the style's pointer, or square
  */
 #include "draw/u8g2gl_draw.h"
 #include "core/u8g2gl_coord.h"
 #include "core/u8g2gl_private.h"
+#include "style/u8g2gl_style.h"
 
 // U8G2's header is `U8g2lib.h` in every distribution — the Arduino library, the
 // pinned submodule (extern/u8g2/cppsrc/, checked by the root CMakeLists.txt) and
@@ -187,31 +186,15 @@ void u8g2gl_draw_rounded_box(U8G2& display, int16_t x, int16_t y, int16_t width,
     }
 }
 
-/** A function that draws a rounded box: u8g2gl_draw_rounded_box()'s signature. */
-using rounded_box_fn = void (*)(U8G2&, int16_t, int16_t, int16_t, int16_t, bool, int16_t);
-
-// The rounded drawing a style's radius uses; null until one is set. A pointer
-// rather than a call by name, so that setting a radius is what links U8G2's
-// circle code. Volatile, because a compiler that sees only one function is ever
-// stored here may call it by name instead: Clang does, and then every program
-// links it.
-static volatile rounded_box_fn s_rounded_box = nullptr;
-
-// u8g2gl_enable_rounded_boxes
-// Installs the rounded drawing. Called by u8g2gl_style::set_radius(), the only
-// way a style gets a radius.
-void u8g2gl_enable_rounded_boxes() {
-    s_rounded_box = u8g2gl_draw_rounded_box;
-}
-
 // u8g2gl_draw_styled_box
-// A box whose radius comes from a style, so is above 0 only once a radius has
-// been set and the rounded drawing installed.
+// A box whose radius comes from a style. The rounded drawing is reached through
+// the style and never named here, so setting a radius is what links it.
 //   filled — fill it, or draw its one-pixel outline
+//   style  — the style the radius came from
 //   radius — the style's radius, or one derived from it
 void u8g2gl_draw_styled_box(U8G2& display, int16_t x, int16_t y, int16_t width,
-                            int16_t height, bool filled, int16_t radius) {
-    const rounded_box_fn rounded_box = radius > 0 ? s_rounded_box : nullptr;
+                            int16_t height, bool filled, const u8g2gl_style& style, int16_t radius) {
+    const u8g2gl_rounded_box_fn rounded_box = radius > 0 ? style.get_rounded_box() : nullptr;
     if (rounded_box != nullptr) {
         rounded_box(display, x, y, width, height, filled, radius);
     } else {

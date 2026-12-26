@@ -20,6 +20,7 @@
 #include "core/u8g2gl_obj.h"
 #include "core/u8g2gl_types.h"
 #include "U8g2lib.h"
+#include "styled.h"
 #include <iostream>
 #include <string>
 
@@ -73,7 +74,7 @@ TEST(Xbm, RenderWithNullSrc) {
 }
 
 TEST(Xbm, RenderDrawsXBMP) {
-    u8g2gl_xbm xbm;
+    styled<u8g2gl_xbm> xbm;
     xbm.set_coords(12, 24, 16, 16);
     xbm.set_src(s_mock_xbm_bits);
     xbm.set_draw_color(U8G2GL_COLOR_1);

@@ -38,6 +38,7 @@
 #include "core/u8g2gl_obj.h"
 #include "widgets/label/u8g2gl_label.h"
 #include "widgets/label/u8g2gl_scroll_label.h"
+#include "styled.h"
 
 namespace {
 
@@ -73,7 +74,7 @@ struct drawn {
 template <typename Label>
 drawn run(u8g2gl_long_mode_t mode, u8g2gl_align_t align) {
     event_listener root;
-    Label label;
+    styled<Label> label;
     u8g2gl_obj* const objs[] = {&root, &label};
     const uint8_t parents[] = {U8G2GL_NO_PARENT, 0};
     const u8g2gl_event_scope scope(objs, parents, 2);

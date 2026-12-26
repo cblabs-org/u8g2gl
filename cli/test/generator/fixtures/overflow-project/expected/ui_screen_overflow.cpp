@@ -38,7 +38,7 @@ static const uint8_t ui_screen_overflow_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_loose
 };
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_overflow_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -48,24 +48,23 @@ void ui_screen_overflow_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_boxed.set_look(ui_looks[0]);
+    ui_obj_spilling.set_look(ui_looks[0]);
+    ui_obj_loose.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_panel.set_coords(10, 10, 60, 30);
 
     ui_obj_boxed.set_coords(10, 10, 20, 10);
-    ui_obj_boxed.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_boxed.set_text("WWWWWWWWWWWW");
 
     ui_obj_spilling.set_coords(10, 25, 20, 10);
     ui_obj_spilling.set_overflow(U8G2GL_OVERFLOW_VISIBLE);
-    ui_obj_spilling.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_spilling.set_text("WWWWWWWWWWWW");
 
     ui_obj_loose.set_coords(80, 50, 12, 10);
     ui_obj_loose.set_overflow(U8G2GL_OVERFLOW_VISIBLE);
-    ui_obj_loose.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_loose.set_text("WWWWWWWWWWWW");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

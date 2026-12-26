@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<screen name="tanks">
+    <view>
+        <u8g2gl_label name="title" x="2" y="0" width="150" height="11" style="title" text="Tanks" />
+        <u8g2gl_clock name="clock" x="224" y="0" width="32" height="11" font="u8g2_font_6x10_tr" bind_time="clock_time" />
+        <u8g2gl_hline name="rule" x="0" y="12" width="256" />
+        <u8g2gl_label name="water_caption" x="4" y="15" width="100" height="9" style="title" text="Water" align="center" />
+        <u8g2gl_progress_bar name="water_bar" x="19" y="26" width="70" height="9" bind_value="tank_water" />
+        <u8g2gl_label name="water_value" x="4" y="40" width="60" height="10" style="figure" bind_text="tank_water" />
+        <u8g2gl_label name="water_unit" x="68" y="40" width="30" height="10" style="body" text="%" />
+        <u8g2gl_label name="feed_caption" x="108" y="15" width="100" height="9" style="title" text="Feed" align="center" />
+        <u8g2gl_progress_bar name="feed_bar" x="123" y="26" width="70" height="9" bind_value="tank_feed" />
+        <u8g2gl_label name="feed_value" x="108" y="40" width="60" height="10" style="figure" bind_text="tank_feed" />
+        <u8g2gl_label name="feed_unit" x="172" y="40" width="30" height="10" style="body" text="%" />
+        <u8g2gl_button name="back" x="214" y="51" width="42" height="13" style="button" text="Back" focus_style="selected">
+            <screen_back_event trigger="press" />
+        </u8g2gl_button>
+        <focus_ring wrap="true">
+            <focus name="back" />
+        </focus_ring>
+    </view>
+</screen>

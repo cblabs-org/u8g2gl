@@ -95,15 +95,24 @@ extern u8g2gl_subject_int_n<1> ui_subject_temperature;
 void ui_set_temperature(int32_t value);
 
 // --- Styles ---
-extern u8g2gl_style ui_style_note;
-extern u8g2gl_style ui_style_loud;
+extern const u8g2gl_style ui_style_note;
+extern const u8g2gl_style ui_style_loud;
+// Elements' own combinations, for the generated screens: ui_styles.cpp says whose.
+extern const u8g2gl_style ui_looks[];
 
 // --- Fonts ---
-extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
-extern const uint8_t* const ui_font_u8g2_font_5x7_mr;
-extern const uint8_t* const ui_font_u8g2_font_helvR08_tr;
-extern const uint8_t* const ui_font_font_4x6;
-extern const uint8_t* const ui_font_font_arrow_mini;
+// Each name is a constant the compiler knows, so a style that uses one can
+// be a constant in flash. The arrays are U8G2's, or this project's own.
+extern "C" const uint8_t u8g2_font_6x10_mr[];
+inline constexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;
+extern "C" const uint8_t u8g2_font_5x7_mr[];
+inline constexpr const uint8_t* ui_font_u8g2_font_5x7_mr = u8g2_font_5x7_mr;
+extern "C" const uint8_t u8g2_font_helvR08_tr[];
+inline constexpr const uint8_t* ui_font_u8g2_font_helvR08_tr = u8g2_font_helvR08_tr;
+extern const uint8_t ui_fontdata_font_4x6[];
+inline constexpr const uint8_t* ui_font_font_4x6 = ui_fontdata_font_4x6;
+extern const uint8_t ui_fontdata_font_arrow_mini[];
+inline constexpr const uint8_t* ui_font_font_arrow_mini = ui_fontdata_font_arrow_mini;
 
 // --- Images ---
 extern const uint8_t ui_image_icon_wifi[];
@@ -158,10 +167,9 @@ extern u8g2gl_obj& ui_home_bar;
 extern u8g2gl_label& ui_home_msg;
 
 // --- Project ---
-// init is ordered: construct, set properties, apply styles, then register
+// init is ordered: construct, set looks, set properties, then register
 // bindings last, so no observer fires against a partly configured object.
 void ui_subjects_init();
-void ui_styles_init();
 void ui_init();
 
 #endif // UI_HPP

@@ -66,7 +66,7 @@ static const u8g2gl_obj_event ui_screen_brightness_events[] = {
 // { ring, its entries, wrap, events, their entries }.
 static constexpr u8g2gl_screen_input ui_screen_brightness_input(ui_screen_brightness_ring, 2, true, ui_screen_brightness_events, 1);
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_brightness_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -76,8 +76,11 @@ void ui_screen_brightness_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    ui_obj_label_4.apply_style(ui_style_title);
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_label_4.set_look(ui_style_title);
+    ui_obj_label_5.set_look(ui_looks[0]);
+    ui_obj_label_6.set_look(ui_looks[0]);
+    ui_obj_button_4.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_label_4.set_coords(0, 0, 128, 10);
@@ -88,15 +91,12 @@ void ui_screen_brightness_init() {
     ui_obj_switch_1.set_coords(4, 28, 24, 12);
 
     ui_obj_label_5.set_coords(32, 29, 24, 10);
-    ui_obj_label_5.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_label_5.set_text("Auto");
 
     ui_obj_label_6.set_coords(70, 29, 36, 10);
-    ui_obj_label_6.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_label_6.set_text("Manual");
 
     ui_obj_button_4.set_coords(4, 51, 40, 12);
-    ui_obj_button_4.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_button_4.set_text("Back");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

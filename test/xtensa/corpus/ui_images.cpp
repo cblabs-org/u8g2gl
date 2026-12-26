@@ -6,10 +6,10 @@
 
 #include "ui.hpp"
 
-// --- Images (§14.2) ---
+// --- Images ---
 
 // icon_wifi: assets/icon_wifi.xbm, 16x16, 32 bytes.
-// Drawn with drawXBMP, so the bytes keep the XBM bit order unchanged (§14.2).
+// Drawn with drawXBMP, so the bytes keep the XBM bit order unchanged.
 const uint8_t ui_image_icon_wifi[] U8G2GL_PROGMEM = {
     0x00, 0x00, 0xe0, 0x07, 0x18, 0x18, 0x04, 0x20, 0xe2, 0x47, 0x19, 0x98,
     0x04, 0x20, 0xe0, 0x07, 0x10, 0x08, 0x00, 0x00, 0xc0, 0x03, 0x20, 0x04,

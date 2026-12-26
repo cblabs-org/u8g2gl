@@ -16,9 +16,9 @@
  *                (`Placement.variant`), and for a layout + C++ widget that
  *                extends a label, the class its generated base derives from
  *                (`baseVariantOf()`)
- *              - rounded shapes: every emitted `set_radius()` call, from a
- *                style (`styleProperties()`), a written or bound property or a
- *                `style_radius` override; every `u8g2gl_draw_box()` call whose
+ *              - rounded shapes: every style in the firmware with a radius
+ *                above 0, whether declared or combined for an element
+ *                (`projectLooks()`); every `u8g2gl_draw_box()` call whose
  *                radius is not a literal 0 or less; and {@link CLASS_FEATURES}
  *              - focus and input: the stops of each emitted ring
  *                (`screenInputOf()`)
@@ -57,10 +57,10 @@ import {
   classOf,
   placeScreen,
   screenInputOf,
-  styleOverridesOf,
   usedProperties,
   type Placement,
 } from '../emit/screen-model.js';
+import { projectLooks, stylePropertyOf, type ProjectLooks } from '../emit/looks.js';
 import { styleIdentifiers } from '../emit/styles.js';
 import type { FeatureCause, OptionalFeature, OptionalFeatureId, OptionalFeatureReport } from './model.js';
 
@@ -79,9 +79,6 @@ import type { FeatureCause, OptionalFeature, OptionalFeatureId, OptionalFeatureR
 export const CLASS_FEATURES: Readonly<Record<string, readonly OptionalFeatureId[]>> = {
   u8g2gl_switch: ['rounded_shapes'],
 };
-
-/** The setter whose call links the rounded drawing, whatever value it is given (u8g2gl_style.cpp). */
-const RADIUS_SETTER = 'set_radius';
 
 /** The draw function that rounds, and its radius parameter (u8g2gl_draw.h). */
 const BOX_FUNCTION = 'u8g2gl_draw_box';
@@ -148,19 +145,22 @@ function found(
 }
 
 // styleCauses
-// Every emitted style that sets a radius: ui_styles.cpp calls its set_radius()
-// whether or not an element uses the style. Globals first, then each screen's
-// own, as declared; a declaration a later one overrides is not emitted.
+// Every declared style whose radius some element is drawn with, or that some
+// element or ring entry points at: the rounded drawing travels with the radius,
+// so a style nothing uses links neither. Globals first, then each screen's own, as declared; a
+// declaration a later one overrides is not emitted.
 //   input — the report input
+//   looks — the project's looks
 //   from  — the declarations to look among, in document order
-function styleCauses(input: FeatureInput, from: Globals['styles']): Found[] {
+function styleCauses(input: FeatureInput, looks: ProjectLooks, from: Globals['styles']): Found[] {
   const screens = input.realised.map((screen) => screen.screen);
   const emitted = new Set(
     styleIdentifiers({ globals: input.globals, screens, capacities: input.capacities }).map((style) => style.declaration),
   );
   return from.flatMap((style) => {
     const radius = styleProperties(style).find((property) => property.attribute === RADIUS_ATTRIBUTE);
-    return radius === undefined || !emitted.has(style)
+    return radius === undefined || !(Number(radius.value) > 0) || !emitted.has(style) ||
+      !(looks.usedStyles.has(style.name) || looks.gives(style.name, RADIUS_ATTRIBUTE))
       ? []
       : [found('rounded_shapes', 'style', style.name, `${RADIUS_ATTRIBUTE}="${radius.value}"`, style.loc)];
   });
@@ -211,22 +211,36 @@ function classCauses(
 }
 
 // radiusCauses
-// What an object links by calling set_radius(), which links the rounded
-// drawing whatever value it passes, 0 included.
-//   placement — the object's placement
+// What an object links by the radius of its look, which links the rounded
+// drawing when it is above 0. A radius a style gives it is the style's cause,
+// reported once where that is declared (styleCauses()); one the element says
+// itself is the element's. A radius a class takes through a setter of
+// its own is not the runtime's, and links nothing here.
+//   element   — the realised object
+//   placement — its placement
+//   looks     — the project's looks
 //   add       — records a cause
-function radiusCauses(placement: Placement, add: AddCause): void {
-  for (const { prop, literal } of usedProperties(placement)) {
-    if (prop.setter === RADIUS_SETTER) add('rounded_shapes', `${prop.name}="${literal}"`);
+function radiusCauses(element: RealisedElement, placement: Placement, looks: ProjectLooks, add: AddCause): void {
+  if (looks.lookOf(element) !== undefined) {
+    // The strongest of the two that say a radius (§10).
+    const written = usedProperties(placement).find(({ prop }) => prop.name === RADIUS_ATTRIBUTE && stylePropertyOf(prop) !== undefined);
+    const override = written === undefined ? element.element.source.styleOverrides[RADIUS_ATTRIBUTE] : undefined;
+    if (written !== undefined && Number(written.literal) > 0) {
+      add('rounded_shapes', `${RADIUS_ATTRIBUTE}="${written.literal}"`);
+    } else if (override !== undefined && Number(override) > 0) {
+      add('rounded_shapes', `style_${RADIUS_ATTRIBUTE}="${override}"`);
+    }
   }
-  for (const { prop, value } of styleOverridesOf(placement).applied) {
-    if (prop.setter === RADIUS_SETTER) add('rounded_shapes', `style_${prop.name}="${value}"`);
+  // Its focus style less what the element says itself is a constant of its own.
+  const focus = looks.focusOf(element);
+  const radius = focus?.look.properties.find(({ property }) => property.attribute === RADIUS_ATTRIBUTE)?.value;
+  if (focus !== undefined && focus.omitted.length > 0 && Number(radius) > 0) {
+    add('rounded_shapes', `focus_style="${focus.style}" has ${RADIUS_ATTRIBUTE}="${radius}"`);
   }
 }
 
 // bindingCauses
-// What an object links by a binding: a format string printed with snprintf(),
-// or a layout + C++ widget's binding that feeds a radius.
+// What an object links by a binding: a format string printed with snprintf().
 //   element   — the realised object
 //   placement — its placement
 //   add       — records a cause
@@ -239,10 +253,6 @@ function bindingCauses(element: RealisedElement, placement: Placement, add: AddC
     const format = bindingFormatOf(binding, placement.absolute.node);
     if (declaration.setter === TEXT_BINDING_SETTER && declaration.type === 'int' && format !== undefined) {
       add('printf_formats', `${declaration.fmt ?? ''}="${format}"`, 'binding', binding.loc);
-    }
-    const fed = placement.manifest.api.props.find((prop) => prop.name === declaration.prop);
-    if (fed?.setter === RADIUS_SETTER) {
-      add('rounded_shapes', `${binding.attribute}="${binding.subject}"`, 'binding', binding.loc);
     }
   }
 }
@@ -273,10 +283,12 @@ function drawCauses(element: RealisedElement, placement: Placement, add: AddCaus
 //   screen     — the realised screen
 //   placements — each element's placement
 //   manifests  — the effective manifests
+//   looks      — the project's looks
 function screenCauses(
   screen: RealisedScreen,
   placements: ReadonlyMap<RealisedElement, Placement>,
   manifests: ManifestRegistry,
+  looks: ProjectLooks,
 ): Found[] {
   const causes: Found[] = [];
   const stops = new Set((screenInputOf(screen).ring?.stops ?? []).map((stop) => stop.object));
@@ -294,7 +306,7 @@ function screenCauses(
       return;
     }
     classCauses(element, placement, manifests, add);
-    radiusCauses(placement, add);
+    radiusCauses(element, placement, looks, add);
     bindingCauses(element, placement, add);
     if (stops.has(element)) {
       add('input', "in the screen's focus ring");
@@ -314,14 +326,15 @@ function screenCauses(
  */
 export function optionalFeatures(input: FeatureInput): OptionalFeatureReport {
   // --- Step 1: Every cause, in document order ---
-  const causes = styleCauses(input, input.globals.styles ?? []);
+  const looks = projectLooks(input);
+  const causes = styleCauses(input, looks, input.globals.styles ?? []);
   input.realised.forEach((screen, index) => {
     const resolved = input.resolved[index];
     if (resolved === undefined) {
       throw new Error(`Screen '${screen.screen.name}' reached the report without its worked-out geometry: a fault in u8g2gl, not in your project.`);
     }
-    causes.push(...styleCauses(input, screen.screen.styles ?? []));
-    causes.push(...screenCauses(screen, placeScreen(screen, resolved, input.manifests).placements, input.manifests));
+    causes.push(...styleCauses(input, looks, screen.screen.styles ?? []));
+    causes.push(...screenCauses(screen, placeScreen(screen, resolved, input.manifests).placements, input.manifests, looks));
   });
 
   // --- Step 2: Grouped by feature, every feature listed ---

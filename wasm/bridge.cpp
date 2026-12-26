@@ -442,10 +442,11 @@ std::vector<u8g2gl_screen_desc> s_descriptors;
 std::vector<u8g2gl_screen> s_screens;  // parallel to s_descriptors, each on its own
 std::vector<screen_input> s_screen_inputs;
 
-// The scene's named styles as runtime styles, by name, so an object applies
-// them through apply_style() as generated init does (§10). Each object gets
-// one style, its named styles merged in order: the base a lost focus
-// rebuilds from, as the firmware's is. Freed with the screen's objects.
+// The scene's named styles as runtime styles, by name, which the focus ring
+// points at. Beside them, one style per object, parallel to s_objects: firmware
+// is given each element's look as a constant, and here it is this one, which
+// the style properties write to, so an edit shows at once. Each is allocated on
+// its own because its object keeps the address; freed after the objects.
 std::unordered_map<std::string, std::unique_ptr<u8g2gl_style>> s_named_styles;
 std::vector<std::unique_ptr<u8g2gl_style>> s_object_styles;
 
@@ -738,7 +739,7 @@ void destroy_objects() {
     s_arena.clear();
     s_arena_used = 0;
     s_active_screen = nullptr;
-    s_object_styles.clear();
+    s_object_styles.clear();  // after the objects, which point at them
     // The descriptors outlive the objects, so none may keep pointing at them.
     for (u8g2gl_screen_desc& descriptor : s_descriptors) {
         descriptor.objs = nullptr;
@@ -777,6 +778,7 @@ bool build_object(const scene_json& element, const u8g2gl_editor_class* cls) {
         s_placeholders.push_back({&element});
     }
     s_objects.push_back(obj);
+    s_object_styles.push_back(std::make_unique<u8g2gl_style>());
     s_classes.push_back(cls);
     s_buffers.emplace_back();
     const scene_json& parent = element.get("parent");
@@ -1005,7 +1007,7 @@ bool configure_object(size_t index, const scene_json& element) {
             return fail(name + "." + prop + ": no such property in registry");
         }
         if (!value_for(entry->type, property.get("value"), name + "." + prop, &value) ||
-            !u8g2gl_editor_set_property(cls, s_objects[index], prop.c_str(), value)) {
+            !u8g2gl_editor_set_property(cls, s_objects[index], *s_object_styles[index], prop.c_str(), value)) {
             return fail(name + "." + prop + ": property set refused");
         }
         if (!note_property(index, prop, value)) {
@@ -1031,7 +1033,7 @@ std::string style_text(const scene_json& value) {
 }
 
 // style_from
-// One scene style as the runtime style generated ui_styles_init() builds: each
+// One scene style as the runtime style generated ui_styles.cpp builds: each
 // of §10's ten properties through its u8g2gl_style setter, so set_mask holds
 // exactly what the author set. The font resolves as an element's does.
 //   style — the scene style, `{ name, properties: [{ name, value }] }`
@@ -1075,7 +1077,7 @@ bool style_from(const scene_json& style, u8g2gl_style* out) {
 
 // named_style
 // A scene style built as a runtime style, built once per scene and kept by
-// name, so a focus style and an object's base are the same object each time.
+// name, so a focus ring's pointer to one stays good.
 //   name — the style's name
 const u8g2gl_style* named_style(const std::string& name) {
     const auto found = s_named_styles.find(name);
@@ -1097,10 +1099,10 @@ const u8g2gl_style* named_style(const std::string& name) {
 }
 
 // apply_styles
-// The "styles" init step: the element's named styles, merged in order into one
-// runtime style it applies with apply_style() — the base a lost focus rebuilds
-// from, as firmware's is (§10) — then its own overrides, through the same
-// thunks as properties, which record them as its own. Skipped for a placeholder.
+// The "styles" init step: the element's named styles, merged in order into the
+// object's own style, which becomes its look; then its overrides, through the
+// same thunks as properties, which write over them there. The generator makes
+// the same combination for firmware (§10). Skipped for a placeholder.
 //   index   — the object's index in s_objects
 //   element — its scene element
 bool apply_styles(size_t index, const scene_json& element) {
@@ -1117,23 +1119,22 @@ bool apply_styles(size_t index, const scene_json& element) {
             return fail(where + ": property '" + prop + "' not found on class");
         }
         if (!value_for(entry->type, property.get("value"), where, &value) ||
-            !u8g2gl_editor_set_property(cls, s_objects[index], prop.c_str(), value)) {
+            !u8g2gl_editor_set_property(cls, s_objects[index], *s_object_styles[index], prop.c_str(), value)) {
             return fail(where + ": property set refused");
         }
         return note_property(index, prop, value);
     };
     const auto& styles = element.get("styles").items();
     if (!styles.empty()) {
-        auto base = std::make_unique<u8g2gl_style>();
+        u8g2gl_style& look = *s_object_styles[index];
         for (const scene_json& style_name : styles) {
             const u8g2gl_style* style = named_style(style_name.as_string());
             if (style == nullptr) {
                 return fail(name + ": style '" + style_name.as_string() + "' not found in scene");
             }
-            base->merge_from(*style);
+            look.merge_from(*style);
         }
-        s_objects[index]->apply_style(*base);
-        s_object_styles.push_back(std::move(base));
+        s_objects[index]->set_look(look);
     }
     for (const scene_json& property : element.get("style_overrides").items()) {
         if (!set_prop(property, name + " override")) {

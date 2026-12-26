@@ -45,7 +45,7 @@ static const uint8_t ui_screen_nested_parents[] = {
     4,  // ui_obj_deep
 };
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_nested_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -55,27 +55,26 @@ void ui_screen_nested_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_outer.set_look(ui_looks[0]);
+    ui_obj_tag.set_look(ui_looks[0]);
+    ui_obj_middle.set_look(ui_looks[0]);
+    ui_obj_leaf.set_look(ui_looks[0]);
+    ui_obj_holder.set_look(ui_looks[0]);
+    ui_obj_deep.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_outer.set_coords(0, 0, 100, 62);  // x: set by its binding below
-    ui_obj_outer.set_border(true);
 
     ui_obj_tag.set_coords(0, 4, 6, 6);  // x: set by its binding below
-    ui_obj_tag.set_border(true);
 
     ui_obj_middle.set_coords(0, 14, 60, 44);  // x: set by its binding below
-    ui_obj_middle.set_border(true);
 
     ui_obj_leaf.set_coords(0, 18, 6, 6);  // x: set by its binding below
-    ui_obj_leaf.set_border(true);
 
     ui_obj_holder.set_coords(20, 34, 24, 16);
-    ui_obj_holder.set_border(true);
 
     ui_obj_deep.set_coords(0, 38, 6, 6);  // x: set by its binding below
-    ui_obj_deep.set_border(true);
 
     // --- Step 4: Register bindings, last, so no observer fires against a
     // partly configured object ---

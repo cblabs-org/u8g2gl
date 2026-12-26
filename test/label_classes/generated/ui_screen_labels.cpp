@@ -70,7 +70,7 @@ static const uint8_t ui_screen_labels_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_tape
 };
 
-// --- init: construct, apply styles, set properties, register bindings, view ready ---
+// --- init: construct, set looks, set properties, register bindings, view ready ---
 void ui_screen_labels_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -84,27 +84,31 @@ void ui_screen_labels_init() {
     ui_obj_still.u8g2gl_attach_view();
     ui_obj_news.u8g2gl_attach_view();
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_clipped.set_look(ui_looks[0]);
+    ui_obj_dotted.set_look(ui_looks[0]);
+    ui_obj_scrolled.set_look(ui_looks[0]);
+    ui_obj_circled.set_look(ui_looks[0]);
+    ui_obj_card_line.set_look(ui_looks[0]);
+    ui_obj_still.set_look(ui_looks[0]);
+    ui_obj_news.set_look(ui_looks[0]);
+    ui_obj_plate.set_look(ui_looks[0]);
+    ui_obj_tape.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_clipped.set_coords(0, 0, 60, 10);
-    ui_obj_clipped.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_clipped.set_text("Clipped at the edge");
 
     ui_obj_dotted.set_coords(64, 0, 60, 10);
-    ui_obj_dotted.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_dotted.set_text("Cut short with dots");
     ui_obj_dotted.set_long_mode(U8G2GL_LONG_DOTS);
 
     ui_obj_scrolled.set_coords(0, 12, 60, 10);
-    ui_obj_scrolled.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_scrolled.set_text("Scrolled there and back");
     ui_obj_scrolled.set_long_mode(U8G2GL_LONG_SCROLL);
     ui_obj_scrolled.set_scroll_px_per_sec(40);
 
     ui_obj_circled.set_coords(64, 12, 60, 10);
-    ui_obj_circled.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_circled.set_text("Scrolled round and round");
     ui_obj_circled.set_long_mode(U8G2GL_LONG_SCROLL_CIRCULAR);
     ui_obj_circled.set_initial_delay_ms(0);
@@ -112,28 +116,23 @@ void ui_screen_labels_init() {
     ui_obj_card.set_coords(0, 24, 60, 10);
 
     ui_obj_card_line.set_coords(0, 24, 60, 10);
-    ui_obj_card_line.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_card_line.set_text("A card's only line");
     ui_obj_card_line.set_long_mode(U8G2GL_LONG_CLIP);
 
     ui_obj_still.set_coords(64, 24, 60, 10);
-    ui_obj_still.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_still.set_text("A still headline");
     ui_obj_still.set_long_mode(U8G2GL_LONG_DOTS);
 
     ui_obj_news.set_coords(0, 36, 60, 10);
-    ui_obj_news.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_news.set_text("A headline that scrolls");
     ui_obj_news.set_long_mode(U8G2GL_LONG_SCROLL);
     ui_obj_news.set_scroll_px_per_sec(40);
 
     ui_obj_plate.set_coords(64, 36, 60, 10);
-    ui_obj_plate.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_plate.set_text("A plate that is still");
     ui_obj_plate.set_long_mode(U8G2GL_LONG_DOTS);
 
     ui_obj_tape.set_coords(0, 48, 60, 10);
-    ui_obj_tape.set_font(ui_font_u8g2_font_6x10_tr);
     ui_obj_tape.set_text("A tape that runs along");
     ui_obj_tape.set_long_mode(U8G2GL_LONG_SCROLL);
     ui_obj_tape.set_scroll_px_per_sec(40);

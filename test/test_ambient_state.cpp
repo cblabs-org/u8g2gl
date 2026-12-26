@@ -43,6 +43,7 @@
 #include "widgets/label/u8g2gl_label.h"
 #include "widgets/label/u8g2gl_scroll_label.h"
 #include "widgets/xbm/u8g2gl_xbm.h"
+#include "styled.h"
 
 namespace {
 
@@ -176,7 +177,7 @@ void set_caller_state(U8G2& display) {
     display.setFontPosBaseline();
 }
 
-void configure_label(u8g2gl_label& label) {
+void configure_label(styled<u8g2gl_label>& label) {
     label.set_coords(4, 4, 80, 16);
     label.set_font(u8g2_font_6x10_tf);
     label.set_text("Ambient");
@@ -189,7 +190,7 @@ TEST(AmbientState, NullFontIsRestoredAndASecondRenderWorks) {
     real_display real;
     U8G2& display = real.display();
     ASSERT_EQ(display.getU8g2()->font, nullptr) << "precondition: begin() sets no font";
-    u8g2gl_label label;
+    styled<u8g2gl_label> label;
     configure_label(label);
 
     render_alone(display, label);
@@ -207,7 +208,7 @@ TEST(AmbientState, NullFontIsRestoredAndASecondRenderWorks) {
 // Both callers hold a font, so this case isolates position from the null-font
 // fault above.
 TEST(AmbientState, BaselineCallerDrawsTheSamePixelsAsTopCaller) {
-    u8g2gl_label label;
+    styled<u8g2gl_label> label;
     configure_label(label);
 
     uint8_t top[kBufferBytes];
@@ -243,7 +244,7 @@ TEST(AmbientState, BaselineCallerDrawsTheSamePixelsAsTopCaller) {
 // 7 under text and 8 under all, and every text widget centres on
 // getAscent() - getDescent(), so a guard that leaves the mode alone moves text.
 TEST(AmbientState, CallerReferenceHeightDrawsTheSamePixels) {
-    u8g2gl_label label;
+    styled<u8g2gl_label> label;
     configure_label(label);
 
     uint8_t text_mode[kBufferBytes];
@@ -287,7 +288,7 @@ TEST(AmbientState, CallerReferenceHeightComesBackAfterRender) {
         {"extended text", &U8G2::setFontRefHeightExtendedText, U8G2_FONT_HEIGHT_MODE_XTEXT},
         {"all", &U8G2::setFontRefHeightAll, U8G2_FONT_HEIGHT_MODE_ALL},
     };
-    u8g2gl_label label;
+    styled<u8g2gl_label> label;
     configure_label(label);
 
     for (const mode_case& c : cases) {
@@ -313,7 +314,7 @@ TEST(AmbientState, NullFontKeepsTheCallerReferenceHeightMode) {
     ASSERT_EQ(display.getU8g2()->font, nullptr) << "precondition: begin() sets no font";
     ASSERT_EQ(display.getU8g2()->font_height_mode, U8G2_FONT_HEIGHT_MODE_TEXT)
         << "precondition: u8g2_SetupBuffer() leaves the text mode";
-    u8g2gl_label label;
+    styled<u8g2gl_label> label;
     configure_label(label);
 
     render_alone(display, label);
@@ -333,7 +334,7 @@ TEST(AmbientState, CallerStateComesBackAfterRender) {
 #endif
     const ambient_state before = ambient_state::read(display);
 
-    u8g2gl_label label;
+    styled<u8g2gl_label> label;
     configure_label(label);
     render_alone(display, label);
     SCOPED_TRACE("after a label");
@@ -349,7 +350,7 @@ TEST(AmbientState, CallerStateComesBackAfterRender) {
 
 // --- The marquee's blocked-loop repaint: caller's state kept, same pixels ---
 TEST(AmbientState, MarqueeRepaintKeepsCallerStateAndMatchesRender) {
-    u8g2gl_scroll_label label;
+    styled<u8g2gl_scroll_label> label;
     label.set_coords(4, 4, 30, 16);
     label.set_font(u8g2_font_6x10_tf);
     label.set_text("A marquee wider than its label");
@@ -391,7 +392,7 @@ TEST(AmbientState, MarqueeRepaintKeepsCallerStateAndMatchesRender) {
 
 // --- The clock's colon-blink repaint: caller's state kept, same pixels ---
 TEST(AmbientState, ClockRepaintKeepsCallerStateAndMatchesRender) {
-    u8g2gl_clock clock;
+    styled<u8g2gl_clock> clock;
     clock.set_coords(4, 24, 60, 16);
     clock.set_font(u8g2_font_6x10_tf);
     clock.set_time(12 * 3600 + 34 * 60);

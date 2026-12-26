@@ -176,23 +176,35 @@ describe('each cause names what the author wrote', () => {
       `<u8g2gl_box name="card" ${AT} radius="3" />
        <u8g2gl_label name="round" ${AT} ${FONT} text="t" radius="0" />
        <u8g2gl_label name="over" ${AT} ${FONT} text="t" style="soft" style_radius="4" />
+       <u8g2gl_label name="named" ${AT} ${FONT} text="t" style="soft" />
        <u8g2gl_switch name="lamp" ${AT} />`,
       '<styles><style name="square" padding="1" /><style name="soft" radius="2" /></styles>',
     );
     expect(causesIn(report)).toEqual([
       'rounded_shapes style soft: radius="2"',
       'rounded_shapes element s.card: radius="3"',
-      // set_radius(0) is still a call to set_radius(), which is what links it.
-      'rounded_shapes element s.round: radius="0"',
       'rounded_shapes element s.over: style_radius="4"',
       'rounded_shapes element s.lamp: a u8g2gl_switch is drawn with rounded corners',
     ]);
   });
 
-  it('a style no element uses, since it is emitted all the same', async () => {
-    expect(causesIn(await reportOf('', '<styles><style name="soft" radius="2" /></styles>'))).toEqual([
-      'rounded_shapes style soft: radius="2"',
+  it('not a style no element uses, which the linker leaves out', async () => {
+    expect(causesIn(await reportOf('', '<styles><style name="soft" radius="2" /></styles>'))).toEqual([]);
+  });
+
+  it('a focus style less what its element says itself', async () => {
+    const report = await reportOf(
+      `<u8g2gl_button name="ok" ${AT} ${FONT} text="ok" padding="1" focus_style="hot"><event_cb callback="on_ok" trigger="press" /></u8g2gl_button>
+       <focus_ring wrap="true"><focus name="ok" /></focus_ring>`,
+      '<styles><style name="hot" radius="2" padding="3" /></styles>',
+    );
+    expect(causesIn(report).filter((cause) => cause.startsWith('rounded'))).toEqual([
+      'rounded_shapes element s.ok: focus_style="hot" has radius="2"',
     ]);
+  });
+
+  it('not a radius of 0, which draws a square', async () => {
+    expect(causesIn(await reportOf(`<u8g2gl_label name="round" ${AT} ${FONT} text="t" radius="0" />`))).toEqual([]);
   });
 
   it('a custom widget deriving from the switch, but not a composite, whose container is a plain object', async () => {

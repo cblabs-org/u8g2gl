@@ -73,7 +73,7 @@ public:
      *
      * Constructs a glyph widget with codepoint 0 (unassigned).
      */
-    u8g2gl_glyph() = default;
+    u8g2gl_glyph();
 
     // --- Content ---
 

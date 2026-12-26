@@ -284,10 +284,14 @@ describe('emission', () => {
     const unit = firmware.files.find((file) => file.path === 'ui_screen_departures.cpp')!.content;
     // From init on: the collection facade above it forwards to the same object.
     const init = unit.slice(unit.indexOf('void ui_screen_departures_init() {'));
-    const services = init.split('\n').filter((line) => line.includes('ui_obj_services.'));
+    // Which look is not this test's concern: emit-screen.test.ts holds that.
+    const services = init
+      .split('\n')
+      .filter((line) => line.includes('ui_obj_services.'))
+      .map((line) => line.replace(/ui_looks\[\d+\]/, 'ui_looks[LOOK]'));
     expect(services).toEqual([
+      '    ui_obj_services.set_look(ui_looks[LOOK]);',
       '    ui_obj_services.set_coords(0, 51, 190, 13);',
-      '    ui_obj_services.set_font(ui_font_u8g2_font_6x10_mr);',
       '    ui_obj_services.set_max_rows(10);',
       '    ui_obj_services.add_column(32, U8G2GL_ALIGN_LEFT);  // <column>',
       '    ui_obj_services.add_column(102, U8G2GL_ALIGN_LEFT);  // <column>',

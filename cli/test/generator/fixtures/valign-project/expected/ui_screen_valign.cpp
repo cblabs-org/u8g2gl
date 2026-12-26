@@ -54,7 +54,7 @@ static const uint8_t ui_screen_valign_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_overridden
 };
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_valign_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -64,48 +64,40 @@ void ui_screen_valign_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    ui_obj_styled.apply_style(ui_style_sink);
-    ui_obj_own.apply_style(ui_style_sink);
-    ui_obj_overridden.set_valign(U8G2GL_VALIGN_TOP);
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_top.set_look(ui_looks[0]);
+    ui_obj_middle.set_look(ui_looks[1]);
+    ui_obj_bottom.set_look(ui_looks[2]);
+    ui_obj_unset.set_look(ui_looks[3]);
+    ui_obj_marquee.set_look(ui_looks[2]);
+    ui_obj_styled.set_look(ui_looks[2]);
+    ui_obj_own.set_look(ui_looks[0]);
+    ui_obj_overridden.set_look(ui_looks[0]);
 
     // --- Step 3: Set properties ---
     ui_obj_top.set_coords(0, 0, 30, 30);
-    ui_obj_top.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_obj_top.set_valign(U8G2GL_VALIGN_TOP);
     ui_obj_top.set_text("Top");
 
     ui_obj_middle.set_coords(32, 0, 30, 30);
-    ui_obj_middle.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_obj_middle.set_valign(U8G2GL_VALIGN_CENTER);
     ui_obj_middle.set_text("Mid");
 
     ui_obj_bottom.set_coords(64, 0, 30, 30);
-    ui_obj_bottom.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_obj_bottom.set_valign(U8G2GL_VALIGN_BOTTOM);
     ui_obj_bottom.set_text("Bot");
 
     ui_obj_unset.set_coords(96, 0, 30, 30);
-    ui_obj_unset.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_unset.set_text("Def");
 
     ui_obj_marquee.set_coords(0, 34, 60, 30);
-    ui_obj_marquee.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_obj_marquee.set_valign(U8G2GL_VALIGN_BOTTOM);
     ui_obj_marquee.set_text("A line far wider than its box");
     ui_obj_marquee.set_long_mode(U8G2GL_LONG_SCROLL);
 
     ui_obj_styled.set_coords(62, 34, 20, 30);
-    ui_obj_styled.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_styled.set_text("S");
 
     ui_obj_own.set_coords(84, 34, 20, 30);
-    ui_obj_own.set_font(ui_font_u8g2_font_6x10_mr);
-    ui_obj_own.set_valign(U8G2GL_VALIGN_TOP);
     ui_obj_own.set_text("O");
 
     ui_obj_overridden.set_coords(106, 34, 20, 30);
-    ui_obj_overridden.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_overridden.set_text("I");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

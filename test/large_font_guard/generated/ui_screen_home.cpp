@@ -29,7 +29,7 @@ static const uint8_t ui_screen_home_parents[] = {
     U8G2GL_NO_PARENT,  // ui_obj_body
 };
 
-// --- init: construct, apply styles, set properties, register bindings ---
+// --- init: construct, set looks, set properties, register bindings ---
 void ui_screen_home_init() {
     // This screen's tree is in scope for the whole of init, which runs before
     // any screen is active, so a container moved during init (by a setter, a
@@ -39,16 +39,15 @@ void ui_screen_home_init() {
     // --- Step 1: Construct ---
     // Every object above is a default-constructed static; nothing to do.
 
-    // --- Step 2: Apply styles ---
-    // No styles to apply.
+    // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
+    ui_obj_title.set_look(ui_looks[0]);
+    ui_obj_body.set_look(ui_looks[1]);
 
     // --- Step 3: Set properties ---
     ui_obj_title.set_coords(0, 0, 128, 12);
-    ui_obj_title.set_font(ui_font_u8g2_font_6x10_mr);
     ui_obj_title.set_text("Hello");
 
     ui_obj_body.set_coords(0, 16, 128, 16);
-    ui_obj_body.set_font(ui_font_u8g2_font_unifont_t_gb2312);
     ui_obj_body.set_text("Hello");
 
     // --- Step 4: Register bindings, last, so no observer fires against a

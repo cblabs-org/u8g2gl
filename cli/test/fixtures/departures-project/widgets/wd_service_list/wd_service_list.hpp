@@ -22,7 +22,6 @@
  * Exported Classes:
  * - wd_service_list: Table widget extending u8g2gl_obj.
  *     Configuration:
- *     - set_font():             Font for table cells
  *     - set_max_rows/cols/cell_chars(): Size the generated storage; no effect at run time
  *     - add_column(), clear_columns(): The <column> static children (§6.5)
  *
@@ -69,8 +68,6 @@ public:
     ~wd_service_list() override = default;
 
     // --- Configuration setters (emitted from <prop> in manifest) ---
-
-    void set_font(const uint8_t* font);
 
     // max_rows, max_cols and max_cell_chars size this instance's generated row
     // storage (§9.2): the generator allocates from them, and the widget reads
@@ -166,7 +163,6 @@ private:
     int32_t scroll_duration_ms_{1000};
 
     // Font
-    const uint8_t* font_{nullptr};
 
     // Column definitions
     u8g2gl_column_def columns_[DEFAULT_MAX_COLS]{};

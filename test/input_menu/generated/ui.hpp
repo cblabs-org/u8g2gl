@@ -67,12 +67,17 @@ extern u8g2gl_subject_bool_n<2> ui_subject_wifi_enabled;
 void ui_set_wifi_enabled(bool value);
 
 // --- Styles ---
-extern u8g2gl_style ui_style_item;
-extern u8g2gl_style ui_style_quiet;
-extern u8g2gl_style ui_style_selected;
+extern const u8g2gl_style ui_style_item;
+extern const u8g2gl_style ui_style_quiet;
+extern const u8g2gl_style ui_style_selected;
+// Elements' own combinations, for the generated screens: ui_styles.cpp says whose.
+extern const u8g2gl_style ui_looks[];
 
 // --- Fonts ---
-extern const uint8_t* const ui_font_u8g2_font_6x10_mr;
+// Each name is a constant the compiler knows, so a style that uses one can
+// be a constant in flash. The arrays are U8G2's, or this project's own.
+extern "C" const uint8_t u8g2_font_6x10_mr[];
+inline constexpr const uint8_t* ui_font_u8g2_font_6x10_mr = u8g2_font_6x10_mr;
 
 // --- Images ---
 // globals.xml declares no <xbm> images.
@@ -134,10 +139,9 @@ void on_reset(u8g2gl_obj& target, u8g2gl_trigger_t trigger);
 void on_factory_reset(u8g2gl_obj& target, u8g2gl_trigger_t trigger);
 
 // --- Project ---
-// init is ordered: construct, set properties, apply styles, then register
+// init is ordered: construct, set looks, set properties, then register
 // bindings last, so no observer fires against a partly configured object.
 void ui_subjects_init();
-void ui_styles_init();
 void ui_init();
 
 #endif // UI_HPP
