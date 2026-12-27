@@ -18,17 +18,20 @@
  *              workspace is asked to open a file; a file already open is
  *              brought to the front. A file that is not a project document —
  *              a widget's C++, from View source or a Problems row — opens in
- *              a read-only source tab instead, in the same group.
+ *              a read-only source tab instead, in the same group, as does
+ *              every file of a read-only project.
  *
  *              When the design session ends, a banner shows above it all
  *              (`session-banner.tsx`), and while any buffer is unsaved the
  *              browser asks before the page is reloaded or closed. The member
  *              guard's question (`member-guard-dialog.tsx`) shows over it all
  *              while one is open. On the static designer's demo, the demo's
- *              bar (`demo-bar.tsx`) sits above the shell.
+ *              bar (`demo-bar.tsx`) sits above the shell, and on a project
+ *              open from a folder, that folder's (`folder-bar.tsx`).
  *
  * Exports:
- * - App:  The shell
+ * - AppProps:  What it shows
+ * - App:       The shell
  */
 
 import { DockviewReact, themeDark, type DockviewApi, type DockviewReadyEvent } from 'dockview-react';
@@ -75,8 +78,17 @@ const editorId = (path: string): string => `file:${path}`;
 /** A file's read-only source panel id; a prefix of its own, so closing one never closes a document. */
 const sourceId = (path: string): string => `source:${path}`;
 
+/** What the shell shows. */
+export interface AppProps {
+  readonly workspace: Workspace;
+  /** The demo session, on the static designer's demo. */
+  readonly demo?: DemoSession | undefined;
+  /** Another bar above the shell; handed in, so its code is loaded only where it is used. */
+  readonly bar?: React.ReactNode;
+}
+
 /** @brief The designer shell. */
-export function App({ workspace, demo }: { readonly workspace: Workspace; readonly demo?: DemoSession | undefined }): React.JSX.Element {
+export function App({ workspace, demo, bar }: AppProps): React.JSX.Element {
   countRender('App');
   const dock = useRef<DockviewApi | undefined>(undefined);
   const [view, setView] = useState<SidebarView>('explorer');
@@ -101,13 +113,16 @@ export function App({ workspace, demo }: { readonly workspace: Workspace; readon
 
   // --- Opening files: a tab per file, in one group right of the canvas ---
   // A project document gets an editor; anything else (a widget's C++) a
-  // read-only source tab, since the designer edits only the documents.
+  // read-only source tab, since the designer edits only the documents. In a
+  // read-only project only a document already being edited gets an editor.
   useEffect(
     () =>
       workspace.onOpenFile((request) => {
         const api = dock.current;
         if (api === undefined) return;
-        const isDocument = workspace.documents.isDocument(request.path);
+        const { documents } = workspace;
+        const isDocument =
+          documents.isDocument(request.path) && (documents.readOnly.get() === undefined || documents.modelOf(request.path) !== undefined);
         const id = isDocument ? editorId(request.path) : sourceId(request.path);
         const existing = api.getPanel(id);
         if (existing !== undefined) {
@@ -207,6 +222,7 @@ export function App({ workspace, demo }: { readonly workspace: Workspace; readon
       <div className="window">
         <SessionBanner />
         <DemoBar />
+        {bar}
         <div className="shell" data-sidebar={view}>
           <ActivityBar active={view} onSelect={setView} />
           {view === 'explorer' ? <Explorer /> : view === 'palette' ? <Palette /> : view === 'fonts' ? <FontsView /> : <SamplesView />}

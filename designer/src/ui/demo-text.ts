@@ -19,6 +19,7 @@
  * - KEEP_PROJECT:        The "Keep this project" dialog's words
  * - JOIN_BETA_SOON:      "Join the beta" while the beta is not open
  * - OPEN_ZIP:            "Open a zip…" and its page's words (H4c)
+ * - OPEN_FOLDER:         "Open a folder…", where the host offers it (B1)
  * - leftOutNote():       What of a zip was not opened
  * - SMALL_SCREEN_TEXT:   What a screen too small for the designer says (H9b)
  */
@@ -59,6 +60,9 @@ export const OPEN_ZIP = {
   /** The chooser's name for the project that was opened. */
   project: 'Your project',
 } as const;
+
+/** "Open a folder…" (ui/open-folder-page.tsx, whose own words are in folder-text.ts). */
+export const OPEN_FOLDER = 'Open a folder…';
 
 /**
  * @brief What the bar says of a zip that held more than the project.

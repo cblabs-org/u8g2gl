@@ -62,10 +62,14 @@ export function projectNeedsLocalBuild(files: readonly string[]): boolean {
  *
  * @param reason  Why the author is handed off.
  * @param project The project's name, or empty before it is known.
+ * @param inFolder The project is already in a folder on the author's
+ *                 computer, so there is nothing to download.
  */
-export function handOffText(reason: HandOffReason, project: string): HandOffText {
+export function handOffText(reason: HandOffReason, project: string, inFolder = false): HandOffText {
   const name = project === '' ? 'This project' : project;
-  const steps = 'Download the project, unzip it, and run this in its folder:';
+  const steps = inFolder
+    ? 'Your project is already in a folder on your computer. In a terminal, run this in that folder:'
+    : 'Download the project, unzip it, and run this in its folder:';
   if (reason === 'run') {
     return {
       title: 'Run needs the local designer',

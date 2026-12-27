@@ -30,8 +30,9 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { DemoSession, DownloadOutcome } from '../static/demo-session';
 import { CHOSEN } from '../static/demo-usage';
-import { EMPTY_PROJECT, OPENED_PROJECT, openZipUrl, sampleUrl } from '../static/static-start';
-import { DOWNLOAD_GENERATED, EMPTY_PROJECT_LABEL, JOIN_BETA_SOON, KEEP_PROJECT, leftOutNote, NOTHING_IS_KEPT, OPEN_ZIP } from './demo-text';
+import { foldersOffered } from '../static/folder-switch';
+import { EMPTY_PROJECT, OPENED_PROJECT, openFolderUrl, openZipUrl, sampleUrl } from '../static/static-start';
+import { DOWNLOAD_GENERATED, EMPTY_PROJECT_LABEL, JOIN_BETA_SOON, KEEP_PROJECT, leftOutNote, NOTHING_IS_KEPT, OPEN_FOLDER, OPEN_ZIP } from './demo-text';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 
@@ -148,6 +149,11 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
       <button type="button" className="action" onClick={() => location.assign(openZipUrl(location.href))}>
         {OPEN_ZIP.action}
       </button>
+      {foldersOffered(location.hostname) ? (
+        <button type="button" className="action" onClick={() => location.assign(openFolderUrl(location.href))}>
+          {OPEN_FOLDER}
+        </button>
+      ) : null}
       <span className="demo-note" role="note">
         {NOTHING_IS_KEPT}
       </span>

@@ -76,9 +76,11 @@ export function SourcePanel(props: IDockviewPanelProps<SourcePanelParams>): Reac
       theme: THEME,
       readOnly: true,
       readOnlyMessage: {
-        value: workspace.host.capabilities.openInEditor
-          ? 'The designer does not edit C++. Use Open in editor from the Explorer.'
-          : 'The designer does not edit C++.',
+        value:
+          workspace.documents.readOnly.get() ??
+          (workspace.host.capabilities.openInEditor
+            ? 'The designer does not edit C++. Use Open in editor from the Explorer.'
+            : 'The designer does not edit C++.'),
       },
       automaticLayout: true,
       minimap: { enabled: false },

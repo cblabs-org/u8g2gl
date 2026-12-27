@@ -33,7 +33,7 @@
  */
 
 import { identifierFromText } from '@u8g2gl/core/resolver/index.js';
-import { checkProjectPath, refusedPathMessage } from '@u8g2gl/core/project-fs/index.js';
+import { checkProjectPath, refusedPathMessage } from '@u8g2gl/core/project-fs/project-path-rule.js';
 
 /** What one kind's chooser lists and imports. */
 export interface FileKind {
