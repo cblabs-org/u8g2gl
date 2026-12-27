@@ -109,13 +109,14 @@ resource "google_monitoring_dashboard" "overview" {
   dashboard_json = jsonencode({
     displayName = "U8G2GL ${var.environment}: traffic and errors"
     gridLayout = {
-      columns = 2
+      columns = "2"
       widgets = concat([
         {
           title = "Hosting bytes sent, by domain"
           xyChart = {
             dataSets = [{
-              plotType = "LINE"
+              plotType   = "LINE"
+              targetAxis = "Y1"
               timeSeriesQuery = {
                 timeSeriesFilter = {
                   filter = "metric.type=\"firebasehosting.googleapis.com/network/sent_bytes_count\" AND resource.type=\"firebase_domain\""
@@ -134,7 +135,8 @@ resource "google_monitoring_dashboard" "overview" {
           title = "Uptime checks passing (errors show as dips)"
           xyChart = {
             dataSets = [{
-              plotType = "LINE"
+              plotType   = "LINE"
+              targetAxis = "Y1"
               timeSeriesQuery = {
                 timeSeriesFilter = {
                   filter = "metric.type=\"monitoring.googleapis.com/uptime_check/check_passed\" AND resource.type=\"uptime_url\""
