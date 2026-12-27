@@ -431,10 +431,9 @@ describe('writeOutput()', () => {
     disk.fail('read', 'generated/hand_written.cpp', 'NotReadableError');
     const before = disk.paths();
     expect(await fs.writeOutput('generated', FILES)).toMatchObject({ ok: false, changes: [] });
-    for (const dir of ['.git', '.git/hooks', 'node_modules']) expect(await fs.writeOutput(dir, FILES)).toMatchObject({ ok: false, changes: [] });
+    for (const dir of ['.git', '.git/hooks', 'node_modules', '..', '../elsewhere', '/tmp']) expect(await fs.writeOutput(dir, FILES)).toMatchObject({ ok: false, changes: [] });
     expect(disk.paths()).toEqual(before);
-    expect(() => fs.writeOutput('generated', [stamped('../ui.hpp')])).toThrow(/Refusing to write/);
-    expect(() => fs.writeOutput('..', FILES)).toThrow();
+    await expect(fs.writeOutput('generated', [stamped('../ui.hpp')])).rejects.toThrow(/Refusing to write/);
   });
 
   it('an output directory elsewhere is project source, so its changes are events', async () => {

@@ -326,14 +326,16 @@ export class DirectoryProjectFileSystem extends GuardedProjectFileSystem {
    * @param outputDir The project's output directory, project-relative.
    * @param files     A generation result's files. Never call this for a
    *                  result with errors.
-   * @throws Error if a path could leave the output directory: the generator
-   *         never makes one, so that is a programmer error.
+   * @throws Error if a file's path could leave the output directory: the
+   *         generator never makes one, so that is a programmer error.
    */
-  writeOutput(outputDir: string, files: readonly GeneratedFile[]): Promise<OutputOutcome> {
-    for (const file of files) {
-      requireOutputPath(file.path);
-      const check = checkProjectPath(`${outputDir}/${file.path}`);
-      if (!check.ok) throw new Error(refusedPathMessage(`${outputDir}/${file.path}`, check.reason));
+  async writeOutput(outputDir: string, files: readonly GeneratedFile[]): Promise<OutputOutcome> {
+    for (const file of files) requireOutputPath(file.path);
+    // The directory is the author's own words, in `<output dir>`.
+    const check = checkProjectPath(outputDir);
+    if (!check.ok) {
+      const message = `The project's output directory cannot be reached from here: ${refusedPathMessage(outputDir, check.reason)} Nothing was written; u8g2gl generate may still write it.`;
+      return { ok: false, message, changes: [] };
     }
     return this.oneAtATime(() => this.writeOutputNow(outputDir, files));
   }
