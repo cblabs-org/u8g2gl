@@ -12,11 +12,11 @@
  *              onto `simulateExternalWrite` and `simulateExternalRemove`.
  */
 
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { InMemoryProjectFileSystem, type ProjectFsEvent } from '../../src/core/project-fs/index.js';
 import { runProjectFsContract } from './contract.js';
 
-runProjectFsContract('in-memory', async (files) => {
+runProjectFsContract({ describe, it, afterEach, expect }, 'in-memory', async (files) => {
   const fs = new InMemoryProjectFileSystem(files);
   return {
     fs,
