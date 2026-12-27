@@ -75,3 +75,64 @@ you touch, the scenarios, and the anchor, example, reference and home-path check
 suites side by side, at most four heavy jobs. Verify the branch before each commit; commit in
 reviewable steps ending `Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>`. **Never push.**
 Append a Completion Report, with first-visit size before and after, and anything unverified.
+
+# Completion Report (2026-12-27)
+
+Branch `u8g2gl-u5/wo1-side-bar`, not pushed. CLI 0.47.27. No new dependency, usage event or sign-in
+code, and nothing outside the boundary changed.
+
+**Built.** All five items. The bar, its memory and its closing panel; the project menu, from the pure
+`projectMenu()`; Help; one main button in each top bar; the four newcomer's fixes; the words, and 68
+retaken pictures, each compared with its old version: all show the same step.
+
+**First visit** (Brotli): 1,231,776 B before, 1,233,686 B after; limit 1,250,000. Repeat visit:
+65,361 B before, 65,359 B after.
+
+**Checks.**
+
+| Check | Result |
+|---|---|
+| Type-check; CLI lint | clean |
+| CLI suite | 4,629 passed |
+| Designer unit suite | 597 passed |
+| Static suite | Chromium 147; Firefox 47 and WebKit 47 (their `@cross-browser` part) |
+| Served suite, whole, Chromium | 275 tests: 272 passed in the full run, 3 after the notes below |
+| Served suite, Firefox and WebKit | 14 tests: 12 passed in the full run, 2 after the notes below |
+| Scenarios | 5 served, 3 online |
+| Anchors, UI-only (and self-test), examples, reference, home paths, host seam, runtime headers | clean |
+
+The full run's failures, each passing when run again:
+
+- `problem-help` (all three engines): the bar is 20 px wider and the test sets the Problems panel's width
+  through the window's. Its windows are 20 px wider; the panel widths and assertions are unchanged.
+- `widget-collections`: it pressed Project while Project was open, which now closes it. Press removed.
+- `outlines`: no fault in the code. It started while another check of mine was rebuilding `cli/dist`.
+
+**Changed expectations** in existing tests, besides names: the two above; the bar's button says
+`aria-expanded`, not `aria-pressed`; openings are chosen from the menu, not the top bars; a project
+with no C++ widget expects the built-in renderer's text and no install offer.
+
+**Decisions.**
+
+- *New* opens the empty project, so *Open a sample* does not list it.
+- npx is recognised by the CLI's own path (`_npx/<hash>/node_modules`), and the tag is read from that
+  folder's `package.json`; `latest` if it is not there.
+- *Browse fonts…* opens Fonts, then puts back the view or the closed panel that was there.
+- The picker's size rows are shorter (`128×64 NONAME`): Firefox and Safari do not wrap a list box's
+  rows. The bytes and tiles are in the tooltip and in step 3.
+- In a narrow picker the chosen display's facts follow the list and are scrolled to, not kept over it.
+
+**For the owner or a later work order.**
+
+- At 1400 px wide and 3× zoom, a widget's free-frame drag handle loses about 3 px at the canvas's edge
+  (`hybrid/03-view.png`): the bar takes 20 px more. It is still visible.
+- `init`'s later lines (`Then: u8g2gl generate …`) still have no `npx`: only "Next:" was in scope.
+- The CLI installed in a project and run by `npx` is not recognised as npx.
+- The memory is per origin, so the local designer forgets it when its port changes.
+- The old names remain outside the boundary: `docs/reference/`, `scripts/gen-reference.mjs`,
+  `docs/brand/tutorial-template.md`, `docs/hosting/runbook.md`, `docs/ui_flows.md`,
+  `docs/design_spec.md` and some CLI comments.
+
+**Not verified.** Real Safari and real Windows or Linux browsers; the hosted site; a screen reader; a
+real folder dialog (the tests stub the picker). npx was tried with an npx-shaped install, not a
+published package.
