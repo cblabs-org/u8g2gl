@@ -38,8 +38,14 @@
  *              - A save that fails for any other reason (the server is gone)
  *                is held in `notSaved` until the file saves or its buffer is
  *                clean again, so the failure stays visible after the moment.
+ *              - Saves of one file run one after another, so two quick ones
+ *                never make a conflict of each other.
+ *              - A file deleted on disk while its buffer is dirty keeps the
+ *                buffer, and saving writes the file again.
  *              - Events missed while the server was unreachable are caught up
  *                by `resync()`, under the same rules as a change event.
+ *              - A read-only project (`readOnly`) opens no document for
+ *                editing and creates none, just as while Monaco is loading.
  *
  * Exports:
  * - DiskText:              A document's text on disk and its version
@@ -70,7 +76,9 @@
  *     - dirty:             The paths whose buffer differs from what was saved
  *     - notSaved:          The dirty paths whose last save failed
  *     - conflicts:         Paths changed on disk while dirty, with their text
+ *     - readOnly:          Why nothing here may be edited, if so
  *     - save():            Write a buffer, conditionally
+ *     - unsavedConflicts(): The dirty paths a save would not write as it stands
  *     - keepMine():        Resolve a conflict for the buffer
  *     - takeTheirs():      Resolve a conflict for the disk
  *
@@ -128,12 +136,20 @@ export class ProjectDocuments {
    * "not saved" item shows.
    */
   readonly notSaved = new Observable<ReadonlySet<string>>(new Set());
+  /**
+   * Why the project may not be edited: a folder whose schema is newer than
+   * this designer's. Buffers already open keep what was typed in them, and
+   * the file system refuses to write them.
+   */
+  readonly readOnly = new Observable<string | undefined>(undefined);
 
   private readonly fs: ProjectFileSystem;
   private readonly log: (line: string) => void;
   private readonly remover: FileRemover | undefined;
   private readonly disk = new Map<string, DiskText>();
   private readonly open_ = new Map<string, OpenDocument>();
+  /** Each path's last save, which the next one waits for. */
+  private readonly saving = new Map<string, Promise<unknown>>();
   private readonly contentListeners = new Set<(path: string, changes: readonly TextChange[]) => void>();
   private readonly openListeners = new Set<(path: string) => void>();
   private readonly diskListeners = new Set<(path: string) => void>();
@@ -208,7 +224,7 @@ export class ProjectDocuments {
     }
     for (const path of before) {
       if (!after.has(path)) {
-        this.disk.delete(path);
+        this.gone(path);
         touched.push(path);
       }
     }
@@ -236,7 +252,7 @@ export class ProjectDocuments {
    * (`monaco/monaco.ts`); until then the documents are their disk text.
    *
    * @return The model, or undefined for a path that is not a loaded document,
-   *         or while Monaco has not loaded.
+   *         while Monaco has not loaded, or in a read-only project.
    */
   open(path: string): monaco.editor.ITextModel | undefined {
     const existing = this.open_.get(path);
@@ -245,7 +261,7 @@ export class ProjectDocuments {
     }
     const disk = this.disk.get(path);
     const api = loadedMonaco();
-    if (disk === undefined || api === undefined) {
+    if (disk === undefined || api === undefined || this.readOnly.get() !== undefined) {
       return undefined;
     }
     // The URI carries the project path, so markers set for a file find it.
@@ -343,6 +359,11 @@ export class ProjectDocuments {
    * @return `saved`, `conflict` when a file is already there, or `failed`.
    */
   async create(path: string, text: string): Promise<SaveOutcome> {
+    const readOnly = this.readOnly.get();
+    if (readOnly !== undefined) {
+      this.log(`could not create ${path}: ${readOnly}`);
+      return 'failed';
+    }
     const result = await this.fs.write(path, text, { expectedVersion: null });
     if (!result.ok) {
       this.log(result.code === 'conflict' ? `${path} already exists: not created` : `could not create ${path}: ${result.message}`);
@@ -394,29 +415,56 @@ export class ProjectDocuments {
    *
    * The write names the version last read, so the server refuses it if the file
    * changed since; the change is then held as a conflict and nothing is
-   * overwritten. A buffer equal to the disk text is not written at all.
+   * overwritten. A buffer equal to the disk text is not written at all. An
+   * unsaved buffer whose file was deleted is written as a new file, which is
+   * refused in the same way if one has come back.
    *
    * @return What happened.
    */
-  async save(path: string): Promise<SaveOutcome> {
+  save(path: string): Promise<SaveOutcome> {
+    const turn = (this.saving.get(path) ?? Promise.resolve()).then(() => this.saveNow(path));
+    // A save that throws has told its caller; the next one starts all the same.
+    this.saving.set(path, turn.catch(() => undefined));
+    return turn;
+  }
+
+  /**
+   * @brief Reads every unsaved document's file again, and says which would
+   *        not be written as they stand: changed on disk, or deleted.
+   *
+   * A changed one becomes a conflict, with its bar on the editor, exactly as
+   * if its change had just been noticed. Called before an action that saves
+   * for the author, so a conflict stops it before anything is written.
+   *
+   * @return Those paths, sorted; empty when every one can be saved.
+   */
+  async unsavedConflicts(): Promise<readonly string[]> {
+    for (const path of this.dirty.get()) await this.catchUp(path);
+    const conflicts = this.conflicts.get();
+    return [...this.dirty.get()].filter((path) => conflicts.has(path) || !this.disk.has(path)).sort();
+  }
+
+  // saveNow
+  // save(), once every earlier save of the same file is done.
+  private async saveNow(path: string): Promise<SaveOutcome> {
     // --- Step 1: Nothing to write if the buffer is the disk text ---
     const document = this.open_.get(path);
     const disk = this.disk.get(path);
-    if (document === undefined || disk === undefined) {
+    if (document === undefined || (disk === undefined && !this.dirty.get().has(path))) {
       return 'failed';
     }
     const text = document.model.getValue();
     const at = document.model.getAlternativeVersionId();
-    if (text === disk.text) {
+    if (text === disk?.text) {
       this.markSaved(path, at);
       return 'unchanged';
     }
 
     // --- Step 2: The conditional write ---
     // A file read with a byte-order mark is written back with one; Monaco never holds it.
-    const result = await this.fs.write(path, text, { expectedVersion: disk.version, bom: disk.bom });
+    const result = await this.fs.write(path, text, { expectedVersion: disk?.version ?? null, bom: disk?.bom ?? false });
     if (result.ok) {
-      this.disk.set(path, { text, version: result.version, bom: disk.bom });
+      this.disk.set(path, { text, version: result.version, bom: disk?.bom ?? false });
       this.markSaved(path, at);
       this.log(`saved ${path}`);
       return 'saved';
@@ -427,6 +475,9 @@ export class ProjectDocuments {
       const theirs = await this.fs.read(path);
       if (theirs.ok) {
         this.setConflict(path, { text: theirs.text, version: theirs.version, bom: theirs.bom });
+      } else if (theirs.code === 'not-found') {
+        this.gone(path);
+        return 'conflict';
       }
       this.log(`${path} changed on disk since it was opened: not saved. Keep yours, take theirs, or compare.`);
       return 'conflict';
@@ -493,13 +544,22 @@ export class ProjectDocuments {
 
     // --- Step 2: A document's new text, and what it means for its buffer ---
     if (kind === 'removed') {
-      // An open buffer is kept, so nothing typed is lost; it is no longer
-      // read by the pipeline once its disk text is gone.
-      this.disk.delete(path);
+      this.gone(path);
     } else if (this.isDocument(path)) {
       await this.catchUp(path);
     }
     for (const listener of [...this.diskListeners]) listener(path);
+  }
+
+  // gone
+  // A file deleted on disk. An open buffer is kept, so nothing typed is lost;
+  // it is no longer read by the pipeline once its disk text is gone. A choice
+  // that was pending is over: there is nothing left to take.
+  //   path — project-relative
+  private gone(path: string): void {
+    this.disk.delete(path);
+    if (this.conflicts.get().has(path)) this.setConflict(path, undefined);
+    if (this.dirty.get().has(path)) this.log(`${path} was deleted on disk. Your unsaved edits are still here: save it to write the file again.`);
   }
 
   // catchUp
@@ -509,8 +569,22 @@ export class ProjectDocuments {
   // disk held anything new.
   //   path — a project document
   private async catchUp(path: string): Promise<boolean> {
-    const read = await this.fs.read(path);
+    // A save in flight has its file on disk before `disk` says so. Read then,
+    // our own text would look like somebody else's, and what the author typed
+    // since like a conflict with it: so the read waits, and is made again if
+    // a save began meanwhile.
+    let read: Awaited<ReturnType<ProjectFileSystem['read']>>;
+    let save: Promise<unknown> | undefined;
+    do {
+      save = this.saving.get(path);
+      await save;
+      read = await this.fs.read(path);
+    } while (this.saving.get(path) !== save);
     const known = this.disk.get(path);
+    if (!read.ok && read.code === 'not-found' && known !== undefined) {
+      this.gone(path);
+      return true;
+    }
     if (!read.ok || (known !== undefined && read.text === known.text && read.version === known.version)) {
       return false;
     }
