@@ -336,6 +336,14 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.27: The designer's side bar has names under its icons: Menu, Project,
+    Add, Data, Fonts and Help. Menu opens, saves and exports the project, with
+    what works where the project is; Help links to the manual. Pressing the
+    open view again closes its panel, and the browser remembers it. A project
+    with no C++ widget is no longer warned that there is no toolchain. The
+    display picker and the Fonts panel fit a 1024x768 window. After init run
+    through npx, the next step is an npx command with the same tag. No change
+    to generated code.
   * 0.47.26: The hosted designer can open a folder on your computer, in Chrome
     or Edge: the project in it, or a sketch's src/u8g2gl. Saving writes the
     file you edited, never over a change another program made, and Generate

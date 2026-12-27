@@ -124,7 +124,7 @@ describe('cliCommand()', () => {
   it('is u8g2gl for an installed CLI and for a checkout', () => {
     expect(cliCommand()).toBe('u8g2gl');
     expect(cliCommand('/usr/local/lib/node_modules/u8g2gl/dist/node/init-command.js')).toBe('u8g2gl');
-    expect(cliCommand('/home/me/proj/node_modules/u8g2gl/dist/node/init-command.js')).toBe('u8g2gl');
+    expect(cliCommand('/srv/proj/node_modules/u8g2gl/dist/node/init-command.js')).toBe('u8g2gl');
   });
 
   it('under npx names the tag or version npx was given', () => {
