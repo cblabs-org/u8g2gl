@@ -6,8 +6,9 @@ questions about U8G2's displays. This page covers every command and every
 option. For why the tool behaves as it does, follow the links to the
 [design spec](../design_spec.md).
 
-Run it with `npx u8g2gl`, or install the `u8g2gl` package as a development
-dependency. The examples below are real runs. Long output is trimmed where
+Run it with `npx u8g2gl@beta`, or install it once with
+`npm install -g u8g2gl@beta` and type `u8g2gl`. In a project with its own
+`package.json`, `npm install -D u8g2gl@beta` keeps everyone on one version. The examples below are real runs. Long output is trimmed where
 marked `…`, and home-directory paths and session tokens are shortened.
 
 | Command | What it is for |

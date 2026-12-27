@@ -54,11 +54,14 @@ U8G2GL project in `hybrid/src/u8g2gl/`, where `u8g2gl design`, `validate` and
 no path. Every step below is the same. With plain `init`, the project moves into a
 sketch at the end, in [Run it on your board](#run-it-on-your-board).
 
-**This tutorial is local-only.** A layout + C++ widget's class is compiled
-into the designer's renderer, so the designer needs the CLI and its
-Emscripten toolchain on your own machine (tutorial 1's
-[Before you start](01-first-screen.md#before-you-start-install-the-cli)
-installs both).
+**This tutorial needs a compiler.** A layout + C++ widget's class is compiled into
+the designer's renderer, on your own machine, with U8G2GL's own copy of
+[Emscripten](https://emscripten.org/). Install it once, now. It asks first and
+gives the size: about 1.3 GB installed. The download needs git and Python.
+
+```bash
+u8g2gl toolchain install
+```
 
 <!-- step: hybrid/display -->
 ## 1. Choose the display
