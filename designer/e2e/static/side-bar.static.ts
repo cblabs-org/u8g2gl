@@ -160,7 +160,15 @@ test('at 1024 by 768 the bar, the Fonts and Data panels and the display picker f
   expect((await tooWide(page, '.fonts-view')).filter((entry) => !entry.startsWith('input'))).toEqual([]);
   await viewButton(page, 'Data').click();
   await expect(page.locator('.samples-table-wrap')).toBeVisible();
-  expect((await tooWide(page, '.samples-view')).filter((entry) => !entry.startsWith('input'))).toEqual([]);
+  // Its table scrolls in its own box by design (any number of sets, the subject
+  // kept in view), and with wider fonts than a Mac's one set is enough: the panel itself must not.
+  const scrolls = ['input', 'div.samples-table-wrap'];
+  expect((await tooWide(page, '.samples-view')).filter((entry) => !scrolls.some((name) => entry.startsWith(name)))).toEqual([]);
+  // Scrolled as far as it goes, the last set's field is wholly inside the panel and the subject is still there.
+  const table = page.locator('.samples-table-wrap');
+  await table.evaluate((element) => element.scrollTo({ left: element.scrollWidth }));
+  await expect(table.getByRole('textbox').first()).toBeInViewport({ ratio: 1 });
+  await expect(table.getByRole('rowheader').first()).toBeInViewport({ ratio: 1 });
 
   // --- The picker, beside the XML, with a display part chosen and then chosen ---
   await openDemo(page, 'empty');
