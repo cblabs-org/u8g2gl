@@ -101,3 +101,81 @@ A `GuardedProjectFileSystem` over a `FileSystemDirectoryHandle`, passing the sha
 - Append a Completion Report here: what was built, test counts, first-visit size before and
   after, what a real browser may do that private storage doesn't show (symlinks, `.crswap` files,
   protected folders), and anything unverified. State it plainly.
+
+# Completion Report (2026-12-27)
+
+Branch `u8g2gl-h1/b1-folders`, not pushed. CLI 0.47.26. No new dependency, no new usage event,
+no golden moved.
+
+## Built
+- **Core.** `DirectoryProjectFileSystem`, over a browser's folder handle. Moved to core and shared
+  with the CLI, whose behaviour is unchanged: the write plan (`generator/write-plan.ts`), the
+  project-finding rule (`project-fs/project-folder.ts`) and the ignore rule
+  (`project-fs/ignored-paths.ts`).
+- **Writing.** The version is compared before anything is touched and again just before the
+  browser swaps the new file in, with the file held exclusively. A failed write leaves the old file
+  whole and takes back only what it made itself, if still empty. A folder that cannot be read is
+  never reported as empty or its files as removed.
+- **Designer.** `?open=folder`, its page, the folder's bar, reopen and forget, read-only for a newer
+  schema (checked before every write, not only at opening), and Generate. The switch is
+  `designer/src/static/folder-switch.ts`.
+- **Two faults found in `ProjectDocuments`, which `u8g2gl design` also uses, and fixed:** two quick
+  saves of one file could conflict with each other (or with the save's own change event), and a
+  file deleted under unsaved edits could not be saved at all.
+
+## Tests
+| Suite | Result |
+|---|---|
+| CLI unit (`npm test`), lint, type-check | 4624 passed; clean |
+| Designer unit | 584 passed (9 new) |
+| Static e2e, three engines | 222 passed, 198 skipped (Chromium-only tests in the other two engines) |
+| Served e2e, Chromium: saving, session-lifecycle, samples, widget-source, file-chooser, new-widget, panel | 54 passed; one file-chooser test failed on trace files deleted by a suite running beside it, and passed when run alone |
+
+- The contract runs on a faithful in-memory handle in Vitest and on Chromium's own handles (80
+  tests), each with an observer and without.
+- Each write safeguard was removed in turn, in the file system (19) and in the documents (6), and
+  every removal failed a test.
+- `check-home-paths`, `check-host-seam` and CI's greps of `dist-static` (no test hook, no route but
+  `/api/events`) pass.
+
+## First visit (Brotli, limit 1,250,000 B)
+Before 1,230,260 B; after **1,231,376 B** (+1,116 B). The folder's code is in chunks of its own.
+
+## Decisions to review
+1. **Generate is stricter than the CLI in one case.** Where a generated file would replace one
+   without the GENERATED marker, `u8g2gl generate` replaces it; the designer refuses before writing
+   anything and names the file. An empty file is not refused. This follows "no user's file silently
+   overwritten" over strict parity.
+2. **One file outside the literal boundary:** `cli/src/node/design/ignored-paths.ts` is now a
+   re-export, because the order asks for one ignore rule and core may not import from `node/`.
+3. `designer/src/forms/file-chooser-model.ts` imports one module instead of the core barrel, which
+   had pulled the folder code into the main chunk.
+4. A file deleted by another program under unsaved edits also stops Generate, as a conflict does.
+   An explicit save writes the file again.
+5. In folder mode the hand-off to the local designer has no Download: the project is already in a
+   folder.
+
+## What a real browser may do that private storage does not show
+- **Nothing here has used the real picker or a real folder.** The picker, and permission refused or
+  withdrawn, are stubbed; the handles are real, in private storage. Try it by hand in Chrome and
+  Edge, on macOS and Windows, on a copy of a project, before it is offered to anyone.
+- **`.crswap` files.** While a file is being written Chromium keeps `<name>.crswap` beside it. The
+  designer never lists its own, but an IDE or git may see one for a moment, and a crash can leave
+  one behind.
+- **A crash while a new file is being made** can leave it empty: the browser creates it before its
+  content is swapped in. An existing file is not exposed to this.
+- **Another program saving in the instant between the last check and the swap** can still be
+  overwritten. No browser offers compare-and-swap; the window is one call wide.
+- **Symlinks.** The API does not say what is a link, so the CLI's symlink check has no equivalent
+  here. What Chrome does with a link out of the folder is unverified.
+- **Protected folders** (the home folder, Documents itself, system folders) are refused by Chrome's
+  own picker, in its own words.
+- **Unverified:** whether the swap keeps a file's permission bits; `FileSystemObserver` on network
+  or cloud-synced folders; the time a scan takes with a very large tree (`.pio/`) in the folder,
+  since every file but the ignored ones is listed.
+
+## Also worth knowing
+- The browser stores the folder's handle and nothing else about it. The designer's existing view
+  settings (hidden elements, active target, sample set) are still kept by project name in
+  localStorage, as in the demo.
+- The served specs use a free port the system picks, as they always have; the static suite used 5450.
