@@ -252,6 +252,6 @@ test('the copy button copies the command', async () => {
   });
   await visit.page.getByRole('button', { name: 'Copy the command' }).click();
   await visit.page.getByRole('status').filter({ hasText: 'Copied.' }).waitFor();
-  assert.equal(await visit.page.evaluate(() => window.copied), 'npx u8g2gl design');
+  assert.equal(await visit.page.evaluate(() => window.copied), 'npx u8g2gl@beta init my-display');
   await visit.context.close();
 });

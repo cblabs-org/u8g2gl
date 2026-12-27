@@ -345,6 +345,8 @@ Unreleased	tests only, no component version	U8G2GL
     the beta opens. In every designer, u8g2gl design included, two quick
     saves of one file no longer make a conflict of each other, and a file
     deleted while you were editing it is written again when you save it.
+  * 0.47.25: The package's README starts from the npm package,
+    npx u8g2gl@beta. No change to the commands or to generated code.
   * 0.47.24: init --platformio pins the runtime release the package was built
     beside, so a new project no longer follows the repository's main. From a
     checkout it still does. The package asks for Node 22.12 or newer, the

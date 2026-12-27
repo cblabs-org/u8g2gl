@@ -20,13 +20,12 @@ under **File › Examples › U8G2GL › 01_FirstScreen**.
 
 - a computer with a browser. That is all, if you
   [work in the browser](#in-your-browser-or-on-your-own-machine). To work on
-  your own machine, also Node 22.12 or newer (building the designer needs it),
-  git and a terminal;
+  your own machine, also [Node](https://nodejs.org/) 22.12 or newer and a
+  terminal;
 - a little C++, and an Arduino-style board if you want to run it at the end.
   No board is needed until [Run it on your board](#run-it-on-your-board).
 
-**How long:** about 30 minutes, plus a one-time install if you work on your own
-machine.
+**How long:** about 30 minutes.
 
 Every step here is a step the designer's own end-to-end test takes on every
 change (`designer/e2e/scenarios/smoke.scenario.ts`), and every screenshot was
@@ -53,8 +52,7 @@ the same, and so is every step in it.
   menu, and choose that file. The download needs a display chosen
   ([step 2](#2-choose-the-display)) and no errors in Problems.
 - **Saving** (**⌘⌥S**) keeps your changes in the tab. Save where the steps say to.
-- The status bar always reads **editor Wasm: built-in renderer**, where the
-  steps say *current*, and you're never asked to save to rebuild. The canvas
+- The status bar always reads **editor Wasm: built-in renderer**. The canvas
   shows the same pixels.
 - There is no terminal: skip the `u8g2gl` commands. The Problems panel checks
   the project, and the download generates the C++.
@@ -66,18 +64,24 @@ the same, and so is every step in it.
 `u8g2gl` is one command-line tool: it starts projects, serves the designer,
 checks projects and generates C++.
 
-**U8G2GL is not on npm yet.** Until its first release you build the CLI from
-the repository, as the [quickstart](../quickstart.md#1-install-the-cli) shows
-command by command: clone the repository with its U8G2 submodule, build the
-CLI, install U8G2GL's own Emscripten with `toolchain install` (it asks first;
-about 1.3 GB), build the designer's renderer and the designer, then make
-`u8g2gl` a command with an alias. Once the package is published, `npx u8g2gl`
-replaces all of that.
+```bash
+npm install -g u8g2gl@beta
+```
 
-Why Emscripten? The designer doesn't imitate the display: it runs the real
-U8G2GL runtime, compiled to WebAssembly, and draws its framebuffer. That is
-why the canvas is pixel-exact. See
-[How `design` and `toolchain` relate](../reference/cli.md#how-design-and-toolchain-relate).
+```bash
+u8g2gl --version
+```
+
+It prints a version, such as `0.47.24-beta.1`. If npm answers `EACCES` instead, it
+isn't allowed to write to its global folder: skip the install, and type
+`npx u8g2gl@beta` wherever a step says `u8g2gl`.
+
+That is everything for tutorials 1 to 3. The designer doesn't imitate the display:
+it runs the real U8G2GL runtime, compiled to WebAssembly, and draws its
+framebuffer. That is why the canvas is pixel-exact. The package carries that build
+ready made, so there is nothing to compile until you write a widget in C++, in
+[tutorial 4](04-layout-cpp-widget.md). If the designer offers **Install
+toolchain…** before then, you can leave it.
 
 <!-- step: smoke/init -->
 ## 1. Start a project
@@ -185,14 +189,14 @@ terminal ([CLI reference](../reference/cli.md#u8g2gl-find)).
 
 **Gotchas:**
 
-- **Nothing is saved until you save.** The designer never writes a file you
+- **Your edits aren't saved until you save.** The designer never writes a file you
   didn't ask it to. A file with unsaved changes has a **●** after its name in
   the Explorer, and the status bar shows **● N unsaved · Save**.
-- **Save the display before you go on.** The canvas is drawn by a build of
-  your project, and that build is made from the files on disk. Until the
-  display is saved, the status bar still reads
-  **editor Wasm: waiting for a display**, even though the canvas already
-  shows the panel. After the save it reads **editor Wasm: current**.
+- **The status bar may say "no toolchain".** An amber **editor Wasm: no
+  toolchain, project widgets are placeholders**, with **Install toolchain…**
+  beside it, is normal and stays there. It is about widgets written in C++, and
+  this project has none. The pictures were taken with the toolchain installed,
+  where it reads **editor Wasm: current** instead.
 - **Zoom** only changes the view. *fit* picks the largest whole factor that
   fits the canvas, which for a 128×64 panel beside the other panels is often
   only 1× or 2×. Whole factors only, so every display pixel stays the same
@@ -309,7 +313,8 @@ or an int subject through a `printf` format (`bind_text_fmt`). See
   build may change, so `generate`'s memory report lists this string's storage
   as *unmeasured* and says *declare max_len to see the figure*. Type any other
   value to fix the size and see it counted.
-- **"Save to rebuild."** Before you save, the canvas dims and says
+- **"Save to rebuild."** Only if you have installed the toolchain: before you
+  save, the canvas dims and says
   **The canvas's editor build is out of date for this scene: save to
   rebuild.** The build drawing the canvas was compiled for a project with no
   bindings, and this binding doesn't fit it. It is not an error, and Problems
@@ -323,8 +328,8 @@ or an int subject through a `printf` format (`bind_text_fmt`). See
 **What:** look at the canvas now that the binding is saved and the build has
 caught up.
 
-**How:** nothing to do. The status bar reads **editor Wasm: current**, the
-Problems panel says **No problems.**, and the canvas is no longer dimmed.
+**How:** nothing to do. The Problems panel says **No problems.**, and the canvas
+shows an empty panel.
 
 **Why:** the label is drawn from `greeting`, and `greeting` is empty: it has
 no initial value in `globals.xml`, and the canvas isn't showing any sample
@@ -431,9 +436,7 @@ Alt+[) cycle through them from anywhere in the designer.
 **⛔ 0 ⚠ 0**. In your browser, that is the whole check.
 
 On your own machine, check from the terminal too, which is what CI would run. Open
-another terminal, make the `u8g2gl` command there
-[as you did when you installed it](../quickstart.md#1-install-the-cli), and from
-the folder that holds `smoke`:
+another terminal, and from the folder that holds `smoke`:
 
 ```bash
 u8g2gl validate smoke
@@ -514,7 +517,7 @@ allocates memory at run time, so these sizes are the whole story. See
 
 **Gotchas:**
 
-- **The version line is the CLI's.** Yours prints the version you built.
+- **The version line is the CLI's.** Yours prints the version you installed.
 - **Regenerate after every change.** The designer doesn't run `generate` for
   you; in your browser, download again. `u8g2gl generate smoke --check` writes nothing and exits 1 if the
   committed files are stale, which is what to run in CI.
@@ -637,6 +640,14 @@ numbers. On an Arduino Nano ESP32, or a board that follows its pinout, a plain
 `10` is pin D10 in the Arduino IDE but GPIO 10, which is pin D7, in PlatformIO.
 `D7` is the same pin in both.
 
+**If the screen stays blank,** check the wiring, then the panel's I²C address. Most
+SSD1306 panels answer at `0x3C`, which is what U8g2 uses; some are set to `0x3D`.
+For one of those, add this line just before `display.begin();`:
+
+```cpp
+display.setI2CAddress(0x3D * 2);
+```
+
 **5. Set the text.** Add `ui_set_greeting("Hello, Fernbrook");` at the end of
 `setup()`. The whole sketch is now:
 
@@ -750,10 +761,12 @@ lib_deps =
 - **`platform`** is pinned to one version. A bare `espressif32` means whichever
   version is on your machine, and different versions need different packages.
 - **`lib_deps`** fetches U8G2GL from its repository, and U8g2 with it. The
-  runtime has no release yet, so this follows `main`. To stay on one version,
-  add `#` and a release tag to the address once there is a release, or until
-  then a commit: `u8g2gl.git#<commit>`. Write all 40 characters of the commit,
-  because GitHub refuses a short one.
+  CLI adds `#` and the runtime release it was built with, such as
+  `u8g2gl.git#runtime-v0.29.10-beta.1`, so your firmware gets the runtime your
+  generated code expects. When you update the CLI, change the tag to match.
+  Without a `#`, as above, PlatformIO takes the newest code, released or not.
+  To use one commit instead, write all 40 characters of it after the `#`, because
+  GitHub refuses a short one.
 - **No build flags.** PlatformIO compiles everything under `src/`, and the
   generated code carries its own capacities.
 
