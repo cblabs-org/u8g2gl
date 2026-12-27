@@ -25,6 +25,7 @@
  * - VariantOption:        One size and variant of a controller
  * - controllerOptions():  Every controller, by name
  * - variantOptions():     A controller's sizes and variants, smallest first
+ * - variantLabel():       A variant's row: its size, then what else its name says
  * - wiringOptions():      A variant's setups, one per bus wiring
  * - searchSetups():       Setups whose name matches a query
  * - variantKey():         The key a setup's variant is grouped by
@@ -95,6 +96,19 @@ export function variantOptions(catalogue: readonly DisplayRecord[], controller: 
       return { key, width: first.width, height: first.height, framebufferBytes: first.framebufferBytes, tiles: first.tiles, setups };
     })
     .sort((a, b) => a.width * a.height - b.width * b.height || a.key.localeCompare(b.key, 'en'));
+}
+
+/**
+ * @brief A variant's row in the picker, `128×64 NONAME`: its size, then the
+ *        rest of its name without the size again.
+ *
+ * Short because browsers do not wrap a list box's rows: every one in the
+ * catalogue fits the narrowest picker. The bytes and tiles are in the row's
+ * tooltip and in each wiring's facts.
+ */
+export function variantLabel(option: VariantOption): string {
+  const size = `${option.width}X${option.height}`;
+  return [`${option.width}×${option.height}`, ...option.key.split(' ').filter((token) => token !== '' && token !== size)].join(' ');
 }
 
 /** Families in the order the picker lists wirings. */

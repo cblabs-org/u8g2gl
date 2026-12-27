@@ -148,7 +148,7 @@ test('a sample with no C++ says the built-in renderer is all it needs, with no w
   await expect(page.getByRole('button', { name: /Install/ })).toHaveCount(0);
 });
 
-test('at 1024 by 768 the bar, the Fonts and Data panels and the display picker fit @cross-browser', async ({ page, browserName }) => {
+test('at 1024 by 768 the bar, the Fonts and Data panels and the display picker fit @cross-browser', async ({ page }) => {
   await page.setViewportSize(SMALL_WINDOW);
   await openDemo(page, 'departures');
   expect(await tooWide(page, '.demo-bar')).toEqual([]);
@@ -172,9 +172,7 @@ test('at 1024 by 768 the bar, the Fonts and Data panels and the display picker f
   await page.locator('.display-option').first().click();
   const use = page.getByRole('button', { name: 'Use this display' });
   await expect(use).toBeInViewport();
-  // WebKit draws a list box itself: its options cannot wrap, and are not measured.
-  const cut = (await tooWide(page, '.display-steps')).filter((entry) => browserName !== 'webkit' || !/^(select|option)/.test(entry));
-  expect(cut).toEqual([]);
+  expect(await tooWide(page, '.display-steps')).toEqual([]);
   // Nothing lies over the options: the chosen one is the topmost thing where it is drawn.
   const option = page.locator('.display-option[aria-selected="true"]');
   await option.scrollIntoViewIfNeeded();

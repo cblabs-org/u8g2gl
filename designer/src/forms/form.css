@@ -78,7 +78,6 @@
    200 pixels wide: its nested frames give their padding to the picker, and what
    is too long for a line wraps instead of being cut off. */
 .display-steps { overflow-wrap: anywhere; }
-.display-column option { white-space: normal; }
 @container project-form (max-width: 360px) {
   .project-form { margin: 0 -10px; }
   .form-section, .form-item, .form-part { padding-left: 4px; padding-right: 4px; }

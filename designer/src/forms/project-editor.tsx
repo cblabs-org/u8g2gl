@@ -54,6 +54,7 @@ import {
   searchSetups,
   U8G2_SETUP_WIKI,
   variantKey,
+  variantLabel,
   variantOptions,
   wiringOptions,
 } from './display-picker-model';
@@ -326,8 +327,8 @@ export function DisplayPicker({
                 <h4>2 · Size and variant</h4>
                 <select aria-label="Size and variant" size={8} value={variant ?? ''} onChange={(event) => setVariant(event.target.value)}>
                   {variants.map((option) => (
-                    <option key={option.key} value={option.key}>
-                      {option.width}×{option.height} {option.key} · {option.framebufferBytes} B · {option.tiles.width}×{option.tiles.height} tiles
+                    <option key={option.key} value={option.key} title={`${option.framebufferBytes} B framebuffer · ${option.tiles.width}×${option.tiles.height} tiles`}>
+                      {variantLabel(option)}
                     </option>
                   ))}
                 </select>
