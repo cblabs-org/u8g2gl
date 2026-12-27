@@ -12,7 +12,9 @@
  * Description: One rule for the folder named and, when none is, the current
  *              one: its own `u8g2gl.xml` makes it the project; otherwise
  *              its `src/u8g2gl/u8g2gl.xml` makes that folder the project,
- *              and the caller says so in one line. Anything else, a file
+ *              and the caller says so in one line. The rule is
+ *              `projectFolder()` (`src/core/project-fs/project-folder.ts`),
+ *              which the designer applies too. Anything else, a file
  *              included, is used exactly as typed, so the command's own
  *              "not found" message names what the author typed.
  *
@@ -24,9 +26,9 @@
 
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { PROJECT_FILE, projectFolder, SKETCH_PROJECT_DIR } from '../core/project-fs/project-folder.js';
 
-/** Where `init --arduino` and `init --platformio` put the project, relative to the sketch. */
-export const SKETCH_PROJECT_DIR = 'src/u8g2gl';
+export { SKETCH_PROJECT_DIR };
 
 /** The project path a command uses. */
 export interface FoundProject {
@@ -48,7 +50,8 @@ export function findProject(given: string | undefined, cwd: string): FoundProjec
   const typed = given ?? '.';
   const folder = resolve(cwd, typed);
   // A file has nothing beneath it, so neither check can hold for one.
-  if (existsSync(resolve(folder, 'u8g2gl.xml')) || !existsSync(resolve(folder, SKETCH_PROJECT_DIR, 'u8g2gl.xml'))) {
+  const found = projectFolder(existsSync(resolve(folder, PROJECT_FILE)), existsSync(resolve(folder, SKETCH_PROJECT_DIR, PROJECT_FILE)));
+  if (found !== SKETCH_PROJECT_DIR) {
     return { path: typed };
   }
 
