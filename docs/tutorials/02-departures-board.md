@@ -570,7 +570,8 @@ your own project.
 [Tutorial 1](01-first-screen.md#run-it-on-your-board) shows how to install the
 libraries, what the starter sketch holds and what each of its calls does. This
 section shows only what is new here. The code was compiled for an ESP32, in
-both builds below. It has not been run on a board.
+both builds below. The finished example has also been run on a real board, an
+ESP32-S3 with this display.
 
 ### From your browser's download
 

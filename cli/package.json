@@ -1,7 +1,28 @@
 {
   "name": "u8g2gl",
-  "version": "0.47.23",
-  "description": "CLI and schema toolkit for U8G2GL",
+  "version": "0.47.24",
+  "description": "Visual designer and C++ generator for U8g2 monochrome displays, on ESP32, RP2040, STM32 and more",
+  "keywords": [
+    "u8g2",
+    "oled",
+    "lcd",
+    "display",
+    "monochrome",
+    "embedded",
+    "arduino",
+    "platformio",
+    "esp32",
+    "ui",
+    "designer",
+    "code-generator"
+  ],
+  "homepage": "https://u8g2gl.com",
+  "bugs": "https://github.com/cblabs-org/u8g2gl/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cblabs-org/u8g2gl.git",
+    "directory": "cli"
+  },
   "license": "MIT",
   "author": "Matt McNeill (CB Labs)",
   "type": "module",
@@ -40,7 +61,7 @@
     "lint": "eslint . && tsc -p tsconfig.test.json"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=22.12"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",

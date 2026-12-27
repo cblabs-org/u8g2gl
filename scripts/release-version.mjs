@@ -53,6 +53,7 @@
  *     - readComponentCore():    A component's committed core at a commit, or why it has none
  *     - runtimeCoreFrom():      The runtime's core and library.json through any file reader
  *     - checkTag():             Every refusal for one tag at HEAD
+ *     - runtimeTagBeside():     The runtime release a CLI tag's package pins, or why there is none
  *     - nextTag():              The tag to create next, or why there is none
  */
 
@@ -548,6 +549,46 @@ function checkRuntimeStamp(repo, refusals) {
         `${header.join('.')} (run: cd cli && npm run build:runtime-version)`,
     );
   }
+}
+
+/**
+ * The runtime release a CLI packed at HEAD pins the projects it starts to:
+ * the highest tag of the runtime version in HEAD's files, at HEAD or before it.
+ *
+ * Refused when that version has no release, and when its highest is on a lower
+ * channel than the CLI's: a stable CLI must not send its users to a beta.
+ *
+ * @param {string} cliTag  the `cli-v*` tag being packed
+ * @param {{ cwd?: string }} [options]  any directory in the repository
+ * @returns {{ tag: string | null, refusals: string[] }}
+ */
+export function runtimeTagBeside(cliTag, { cwd = process.cwd() } = {}) {
+  const repo = repositoryRoot(cwd);
+  const { core, problems } = readComponentCore(repo, 'runtime', 'HEAD');
+  if (!core) return { tag: null, refusals: problems };
+  const version = core.join('.');
+
+  // --- Step 1: this runtime version's tags that HEAD contains ---
+  const best = tagsInPatch(repo, 'runtime', core)
+    .filter((t) => git(repo, ['merge-base', '--is-ancestor', `refs/tags/${t.name}`, 'HEAD']) !== null)
+    .sort((a, b) => compareReleases(a.release, b.release))
+    .at(-1);
+  if (best === undefined) {
+    return {
+      tag: null,
+      refusals: [`runtime ${version}, which ${cliTag} ships beside, has no release tag at or before HEAD: tag the runtime first`],
+    };
+  }
+
+  // --- Step 2: a channel no lower than the CLI's own ---
+  const channel = parseReleaseTag(cliTag)?.channel ?? 'stable';
+  if (CHANNELS.indexOf(best.release.channel) < CHANNELS.indexOf(channel)) {
+    return {
+      tag: null,
+      refusals: [`${cliTag} is ${channel}, but runtime ${version}'s highest release is ${best.name}: release the runtime on that channel first`],
+    };
+  }
+  return { tag: best.name, refusals: [] };
 }
 
 // ─── next ───────────────────────────────────────────────────────────────────

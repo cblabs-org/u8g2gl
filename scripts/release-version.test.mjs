@@ -35,6 +35,7 @@ import {
   rangeAdmits,
   releaseTagsAtHead,
   runtimeCoreFrom,
+  runtimeTagBeside,
 } from './release-version.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -433,6 +434,43 @@ describe('releaseTagsAtHead', () => {
     }
     assert.deepEqual(releaseTagsAtHead('cli', { cwd: repo }), ['cli-v0.15.2-dev.2', 'cli-v0.15.2-beta.1', 'cli-v0.15.2']);
     assert.deepEqual(releaseTagsAtHead('runtime', { cwd: repo }), ['runtime-v0.11.1']);
+  });
+});
+
+describe('runtimeTagBeside', () => {
+  const beside = (repo, cliTag) => runtimeTagBeside(cliTag, { cwd: repo });
+
+  test('the highest release of the runtime version in the files, whatever the CLI PATCH', () => {
+    const repo = freshRepo();
+    for (const tag of ['runtime-v0.11.1-dev.1', 'runtime-v0.11.1-beta.1', 'runtime-v0.11.1-beta.2', 'runtime-v0.11.0']) git(repo, 'tag', tag);
+    writeVersions(repo, { runtime: '0.11.1', cli: '0.15.3' });
+    commitAll(repo, 'a CLI-only PATCH after the runtime release');
+    assert.deepEqual(beside(repo, 'cli-v0.15.3-beta.1'), { tag: 'runtime-v0.11.1-beta.2', refusals: [] });
+  });
+
+  test('refuses when that runtime version has no release', () => {
+    const repo = freshRepo();
+    git(repo, 'tag', 'runtime-v0.11.0');
+    const { tag, refusals } = beside(repo, 'cli-v0.15.2-beta.1');
+    assert.equal(tag, null);
+    assert.match(refusals[0], /runtime 0\.11\.1.*no release tag at or before HEAD/);
+  });
+
+  test('a release HEAD does not contain does not count', () => {
+    const repo = freshRepo();
+    git(repo, 'checkout', '-q', '-b', 'later');
+    put(repo, 'README.md', 'later\n');
+    commitAll(repo, 'later');
+    git(repo, 'tag', 'runtime-v0.11.1-beta.1');
+    git(repo, 'checkout', '-q', 'main');
+    assert.equal(beside(repo, 'cli-v0.15.2-beta.1').tag, null);
+  });
+
+  test('refuses a runtime on a lower channel than the CLI', () => {
+    const repo = freshRepo();
+    git(repo, 'tag', 'runtime-v0.11.1-beta.1');
+    assert.equal(beside(repo, 'cli-v0.15.2-dev.1').tag, 'runtime-v0.11.1-beta.1');
+    assert.match(beside(repo, 'cli-v0.15.2').refusals[0], /is stable, but runtime 0\.11\.1's highest release is runtime-v0\.11\.1-beta\.1/);
   });
 });
 

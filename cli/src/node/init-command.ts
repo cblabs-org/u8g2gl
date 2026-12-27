@@ -65,6 +65,7 @@ import { checkNameRule } from '../core/validator/validate-identifiers.js';
 import { lookupSetup } from './display-setup.js';
 import { SKETCH_PROJECT_DIR } from './find-project.js';
 import { jsonDiagnostics } from './json-diagnostics.js';
+import { packedRuntimeTag } from './runtime-release.js';
 
 /**
  * The PlatformIO platform `--platformio` pins: pioarduino's
@@ -219,10 +220,12 @@ export function isSketchName(name: string): boolean {
 
 // platformioIni
 // The PlatformIO project file --platformio writes: one ESP32 environment on
-// the pinned platform, with the runtime from its repository. No build flag:
+// the pinned platform, with the runtime from its repository, at the release a
+// packed CLI was built beside. No build flag:
 // PlatformIO compiles src/ recursively, and generated code and widget classes
 // include each other by relative paths.
-function platformioIni(): string {
+//   runtimeTag — the runtime release to pin, or undefined to follow the repository
+function platformioIni(runtimeTag: string | undefined): string {
   return [
     '; PlatformIO project for the U8G2GL UI in src/u8g2gl/, written by',
     '; `u8g2gl init --platformio`. PlatformIO compiles all of src/, the generated',
@@ -233,7 +236,7 @@ function platformioIni(): string {
     'board = esp32dev',
     'framework = arduino',
     'lib_deps =',
-    `    ${U8G2GL_LIB_DEP}`,
+    `    ${U8G2GL_LIB_DEP}${runtimeTag === undefined ? '' : `#${runtimeTag}`}`,
     '',
   ].join('\n');
 }
@@ -249,6 +252,7 @@ function platformioIni(): string {
  * @param name       The project's name.
  * @param record     The display's record, or undefined for none yet.
  * @param sketchName The folder's own name: the `.ino` is named after it.
+ * @param runtimeTag The runtime release `platformio.ini` pins, or undefined for none (a checkout).
  * @return The project files first, then the layout's own, in writing order.
  */
 export function layoutFiles(
@@ -256,6 +260,7 @@ export function layoutFiles(
   name: string,
   record: DisplayRecord | undefined,
   sketchName: string,
+  runtimeTag?: string,
 ): readonly InitFile[] {
   const project = initFiles(name, record?.setup);
   if (layout === 'plain') {
@@ -276,7 +281,7 @@ export function layoutFiles(
   }
   return [
     ...nested,
-    { path: 'platformio.ini', text: platformioIni() },
+    { path: 'platformio.ini', text: platformioIni(runtimeTag) },
     { path: 'src/main.cpp', text: starterSketch({ ...starter, kind: 'platformio', uiPath: generated.replace(/^src\//, '') }) },
   ];
 }
@@ -375,7 +380,7 @@ export function runInitCommand(args: InitArgs, json: boolean, io: InitCommandIo,
   if (existsSync(root) && !statSync(root).isDirectory()) {
     return refuse(refusal(COMMAND_CODES.PROJECT_EXISTS, `'${args.dir}' exists and is not a folder.`, { offendingText: args.dir }));
   }
-  const files = layoutFiles(args.layout, name, record, sketchName);
+  const files = layoutFiles(args.layout, name, record, sketchName, packedRuntimeTag());
   for (const manifest of ['u8g2gl.xml', `${SKETCH_PROJECT_DIR}/u8g2gl.xml`]) {
     if (existsSync(join(root, ...manifest.split('/')))) {
       return refuse(

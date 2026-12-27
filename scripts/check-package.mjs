@@ -24,7 +24,9 @@
  *                 version (`0.15.2-beta.1`), not the committed core;
  *              4. on a copy of the departures fixture runs `validate` and
  *                 `generate`, confirming the generated header is stamped with
- *                 that version, then `design --no-open`, and through the
+ *                 that version; checks that `init --platformio` pins the
+ *                 runtime release the package was built beside; then
+ *                 `design --no-open`, and through the
  *                 design server checks the real designer is served at `/` and
  *                 that an `editor-wasm` build and a `test-run` both succeed.
  *
@@ -33,7 +35,8 @@
  *              HEAD has one (CI on a tag push), the checkout is packed. When it
  *              has none (a pull request, or a local run), the check packs a
  *              throwaway clone of HEAD in the work directory instead, tagged
- *              there `cli-v<core>-dev.1`, so this repository is never tagged.
+ *              there `cli-v<core>-dev.1`, and the runtime to match, so this
+ *              repository is never tagged.
  *              The clone is made without network access: HEAD is fetched from
  *              this checkout, U8G2 from its local submodule, and the CLI's and
  *              designer's dependencies are copied.
@@ -55,7 +58,7 @@ import { constants, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rm
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { scanText } from './check-home-paths.mjs';
-import { nextTag, releaseTagsAtHead } from './release-version.mjs';
+import { nextTag, releaseTagsAtHead, runtimeTagBeside } from './release-version.mjs';
 import { CLI_DIST, selectToolchain } from './with-toolchain.mjs';
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -183,6 +186,13 @@ function taggedClone(work) {
     fail(`cannot choose a dev tag for the clone:\n  ${refusals.join('\n  ')}`);
   }
   git('tag', tag);
+
+  // --- Step 5: The runtime release it pins, which prepack also needs ---
+  const runtime = nextTag('runtime', 'dev', { cwd: root });
+  if (runtime.tag === null) {
+    fail(`cannot choose a runtime dev tag for the clone:\n  ${runtime.refusals.join('\n  ')}`);
+  }
+  git('tag', runtime.tag);
   return { root, tag };
 }
 
@@ -472,6 +482,15 @@ async function main() {
     fail(`the generated header is not stamped '// generator: ${version}'`);
   }
   step(`generate stamps ${version}`);
+
+  // A new PlatformIO project pins the runtime release the package was built beside.
+  step('init --platformio');
+  const { tag: runtimeTag } = runtimeTagBeside(source.tag, { cwd: source.root });
+  run(process.execPath, [cli, 'init', join(work, 'pio-board'), '--platformio'], { env, quiet: true });
+  if (!readFileSync(join(work, 'pio-board', 'platformio.ini'), 'utf8').includes(`u8g2gl.git#${runtimeTag}\n`)) {
+    fail(`init --platformio does not pin ${runtimeTag}`);
+  }
+  step(`init --platformio pins ${runtimeTag}`);
   await checkDesign(cli, project, env);
 
   // --- Step 5: The sizes ---

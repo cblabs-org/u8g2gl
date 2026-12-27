@@ -106,7 +106,7 @@ u8g2gl init [dir] [--name <name>] [--display <setup>] [--arduino | --platformio]
 | `--name <name>` | the folder's name, made valid (lower case, other characters `_`) | The project's name. |
 | `--display <setup>` | none | The target's display, a U8G2 setup name as [`display`](#u8g2gl-display) takes it. Without it, choose the display in the designer's picker. Until a display is chosen, `validate` warns and `generate` refuses. |
 | `--arduino` | off | An Arduino IDE sketch: `<dir>/<dir>.ino`, a complete starter, with the project in `<dir>/src/u8g2gl/`. The folder's name must be one the IDE opens as a sketch (letters, digits, `_`, `-`, `.`). |
-| `--platformio` | off | A PlatformIO project: `platformio.ini` (ESP32 on the pinned pioarduino platform, U8G2GL in `lib_deps`), `src/main.cpp`, the same starter, and the project in `src/u8g2gl/`. Not with `--arduino`. |
+| `--platformio` | off | A PlatformIO project: `platformio.ini` (ESP32 on the pinned pioarduino platform, U8G2GL in `lib_deps`, at the runtime release the CLI was published beside, or following the repository when the CLI runs from a checkout), `src/main.cpp`, the same starter, and the project in `src/u8g2gl/`. Not with `--arduino`. |
 
 `init` writes `u8g2gl.xml` (one target, `main`), `globals.xml` (one font) and
 `screens/screen_main.xml` (an empty screen). It never overwrites anything: a
