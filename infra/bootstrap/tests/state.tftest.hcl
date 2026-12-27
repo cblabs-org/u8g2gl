@@ -146,3 +146,36 @@ run "github_environments" {
     error_message = "dev has no reviewer and accepts only main."
   }
 }
+
+run "github_main_ruleset" {
+  command = apply
+
+  assert {
+    condition     = github_repository_ruleset.main.target == "branch" && github_repository_ruleset.main.enforcement == "active"
+    error_message = "protect-main must be an active branch ruleset."
+  }
+  assert {
+    condition     = contains(github_repository_ruleset.main.conditions[0].ref_name[0].include, "~DEFAULT_BRANCH")
+    error_message = "protect-main must target the default branch."
+  }
+  assert {
+    condition     = github_repository_ruleset.main.rules[0].deletion && github_repository_ruleset.main.rules[0].non_fast_forward
+    error_message = "protect-main must block deletion and force-push."
+  }
+  assert {
+    condition     = github_repository_ruleset.main.rules[0].pull_request[0].required_approving_review_count == 0
+    error_message = "protect-main must not require a second reviewer for a solo owner."
+  }
+  assert {
+    condition     = tolist(github_repository_ruleset.main.rules[0].pull_request[0].allowed_merge_methods) == tolist(["merge"])
+    error_message = "protect-main must allow merge commits only."
+  }
+  assert {
+    condition     = one([for c in github_repository_ruleset.main.rules[0].required_status_checks[0].required_check : c.context]) == "ci-gate"
+    error_message = "protect-main must require the ci-gate status check."
+  }
+  assert {
+    condition     = length(github_repository_ruleset.main.bypass_actors) == 0
+    error_message = "protect-main must have no bypass actors."
+  }
+}
