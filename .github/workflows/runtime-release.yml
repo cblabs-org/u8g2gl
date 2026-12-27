@@ -147,7 +147,7 @@ jobs:
           appendFileSync(out, `channel=${parsed.channel}\n`);
           appendFileSync(out, `zip_name=${zipName}\n`);
           EOF
-          sha256sum "build/arduino-library/${{ steps.meta.outputs.zip_name }}"
+          sha256sum build/arduino-library/u8g2gl-runtime-*.zip
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: runtime-release-assets

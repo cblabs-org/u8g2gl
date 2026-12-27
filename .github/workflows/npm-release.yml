@@ -141,7 +141,7 @@ jobs:
           appendFileSync(out, `dist_tag=${distTag}\n`);
           appendFileSync(out, `tarball_name=${tarballName}\n`);
           EOF
-          sha256sum "build/npm-release/${{ steps.meta.outputs.tarball_name }}"
+          sha256sum build/npm-release/u8g2gl-*.tgz
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: npm-tarball
