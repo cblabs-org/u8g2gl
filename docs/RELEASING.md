@@ -80,7 +80,8 @@ git submodule update --init --checkout extern/u8g2
 ## Before any release
 
 1. The PR is merged to `main`, and `main`'s CI is green.
-2. You are at `main`'s tip, with a clean tree:
+2. From the **repository root** (not inside a subdirectory such as `infra/bootstrap`),
+   you are at `main`'s tip, with a clean tree:
 
    ```bash
    git checkout main && git pull --ff-only
@@ -234,7 +235,9 @@ tag, or only one on a lower channel than the CLI's.
 `.github/workflows/hosting-release.yml`, which waits for your approval and then
 deploys the production site (`docs/hosting/runbook.md`, "The first release").
 Problem messages link to `https://u8g2gl.com/help`, so check that address opens
-before publishing to npm.
+before publishing to npm. A normal release requires no Terraform apply or
+drift-secret updates; see `docs/hosting/runbook.md` ("Quick reference: which
+procedure do I follow?") for when infrastructure or secret updates apply.
 
 1. **Choose and check the tag:**
 
