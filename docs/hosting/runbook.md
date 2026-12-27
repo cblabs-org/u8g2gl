@@ -1,9 +1,34 @@
 # Hosted designer: runbook
 
 What the owner does to deploy, roll back and restore the hosted designer
-(`docs/hosting_design.md` §12, §14, §16.3). An agent wrote this; **nothing here has been run
-against real Google or GitHub.** If a command does not behave as written, stop and tell the
-Principal Architect.
+(`docs/hosting_design.md` §12, §14, §16.3). Bootstrap, dev and prod workloads, the dev kill-switch
+drill, usage events, drift checks, and the first production release (`cli-v0.47.24-beta.1`) were
+run and verified against Google Cloud and GitHub on 2026-12-25–2026-12-27. If a command does not
+behave as written, stop and tell the Principal Architect.
+
+## Quick reference: which procedure do I follow?
+
+| Task | What to run | Terraform / secrets needed? |
+|---|---|---|
+| **Normal runtime, CLI, or website release** | From the **repository root**, follow [RELEASING.md](../RELEASING.md): tag `runtime-v*` first, then `cli-v*`, then approve `production` in `hosting-release.yml` | No — neither Terraform nor drift secrets change |
+| **Usage events or `CAMPAIGN_TAGS` change** | Rebuild and push the container image as `u8g2gl-admin`, update `events_image_digest` in committed `infra/workload/{dev,prod}.tfvars`, apply `infra/workload`, merge the PR | Yes — `infra/workload` only (committed `.tfvars`) |
+| **Workload Terraform change (`dev` or `prod`)** | Switch backend (`terraform init -reconfigure -backend-config=backend-<env>.hcl -backend-config=bucket=u8g2gl-ops-tfstate`) and apply as keyless `u8g2gl-admin` (1h token max; scoped to `u8g2gl-dev`/`u8g2gl-prod` and `workload/*` state) | Yes — `infra/workload` only |
+| **Bootstrap Terraform or `owner.auto.tfvars` change** | Apply `infra/bootstrap` as owner identity with `GOOGLE_BILLING_PROJECT=u8g2gl-ops USER_PROJECT_OVERRIDE=true` (and write-scoped `GITHUB_TOKEN` when changing GitHub environments), then re-sync `gh secret set BOOTSTRAP_TFVARS < infra/bootstrap/owner.auto.tfvars` (and `ALERT_EMAIL` if changed) | Yes — re-sync secrets so `infra-drift.yml` stays green |
+| **Rollback or kill-switch recovery** | Jump to [Roll back a release](#roll-back-a-release) or [After the kill switch](#after-the-kill-switch) | Only if re-linking billing |
+
+### Verified setup notes
+
+- **Identity split:** Owner identity is reserved for `infra/bootstrap` (org, billing, folder,
+  GitHub environments). Day-to-day `infra/workload`, Cloud Build, BigQuery, and kill-switch drill
+  commands run via the keyless `u8g2gl-admin` service account (1h max token lifetime, registered
+  in Key Manager), scoped only to `u8g2gl-dev`, `u8g2gl-prod`, and `workload/*` state.
+- **External DNS:** Authoritative DNS for `u8g2gl.com` and `u8g2gl.org` remains on Squarespace
+  to preserve live email/MX/SPF/DKIM records. Firebase Hosting custom domains use direct A, TXT,
+  and CNAME records; the Cloud DNS zones in `u8g2gl-ops` are unused, and
+  `BOOTSTRAP_DNS_TFVARS_JSON` is intentionally unset.
+- **Verified milestones:** First prod release `runtime-v0.29.10-beta.1` / `cli-v0.47.24-beta.1`
+  (`hosting-release.yml` run `52163894277`), dev kill-switch drill Steps 1–8 passed, and
+  `infra-drift.yml` 3/3 green (`bootstrap`, `workload (dev)`, `workload (prod)`, run `52164947903`).
 
 ## What deploys what
 
