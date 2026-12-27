@@ -142,7 +142,8 @@ and no text, font or subject.
   scrolling label moves. Frozen draws every frame at t = 0, so what you see
   holds still while you lay it out. It is a view choice and changes nothing
   in the project.
-- **Save to rebuild.** Each new binding dims the canvas until you save, as in
+- **Save to rebuild.** With the toolchain installed, each new binding dims the
+  canvas until you save, as in
   tutorial 1. Declare both, then save once.
 - **A button or a dropdown.** While the project has no subject the binding
   could take, **Declare a subject…** is a button. Once one exists, the field

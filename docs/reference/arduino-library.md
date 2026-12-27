@@ -10,13 +10,9 @@ the Arduino Library Manager.
    oliver). The U8G2GL ZIP names U8g2 as its dependency, but the IDE installs
    a library's dependencies only when the library itself comes from the
    Library Manager, never from a ZIP.
-2. **Get the ZIP**, `u8g2gl-runtime-<version>.zip`. Until releases carry it,
-   build it from a checkout of this repository (Node 22 or later):
-
-   ```console
-   $ node scripts/build-arduino-library.mjs
-   build/arduino-library/u8g2gl-runtime-0.29.9.zip: 166 entries, ...
-   ```
+2. **Get the ZIP.** On U8G2GL's
+   [releases page](https://github.com/cblabs-org/u8g2gl/releases), open the newest
+   **runtime** release and download `u8g2gl-runtime-<version>.zip`. Don't unzip it.
 
 3. **Add it**: **Sketch › Include Library › Add .ZIP Library…**, then choose
    the ZIP. The IDE installs it as `U8G2GL` in your sketchbook's `libraries/`

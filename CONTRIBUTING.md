@@ -55,10 +55,36 @@ Then set up the part you want to change:
 |---|---|---|
 | **Runtime**: the C++ library | `src/` | `cmake -B build && cmake --build build` |
 | **CLI and generator** | `cli/` | `cd cli && npm ci && npm run build` |
-| **Designer** | `designer/` | The CLI, then the rest of the [quickstart's install](docs/quickstart.md#1-install-the-cli): the toolchain, the renderer and the designer |
+| **Designer** | `designer/` | The CLI, then [the designer's own steps](#the-designer) |
 
-The first `cmake` run downloads GoogleTest. The designer needs Emscripten, about
-1.3 GB, which the CLI installs in your user cache folder.
+The first `cmake` run downloads GoogleTest.
+
+### The designer
+
+The designer draws with a WebAssembly build of the runtime, made with U8G2GL's own
+copy of Emscripten. With the CLI built, install that copy. It asks first and gives
+the size: about 1.3 GB, in your user cache folder.
+
+```bash
+node cli/dist/node/cli.js toolchain install
+```
+
+Build the renderer, then the designer:
+
+```bash
+npm run build:wasm
+```
+
+```bash
+(cd designer && npm ci && npm run build)
+```
+
+To use your build in place of the released one, make `u8g2gl` run it. This lasts for
+one terminal session; in another terminal, run it again from the clone:
+
+```bash
+alias u8g2gl="node $PWD/cli/dist/node/cli.js"
+```
 
 ## Test your change
 
