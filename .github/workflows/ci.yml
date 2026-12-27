@@ -1014,3 +1014,84 @@ jobs:
         run: cd designer && npm ci && npx playwright install --with-deps chromium
       - name: Landing page tests
         run: node --test landing/test/*.test.mjs scripts/hosting/generate-firebase-json.test.mjs
+
+  ci-gate:
+    # Single required status check for the main branch ruleset. Passes when
+    # every always-run job succeeded and every conditional job either succeeded
+    # or was skipped because `changes` found a documentation-only change.
+    # Aggregating here prevents skipped matrix jobs (such as
+    # xtensa-cross-compile) from deadlocking docs-only PRs and catches any
+    # unexpected skip caused by an upstream failure.
+    needs:
+      - changes
+      - cli-tests
+      - designer-static
+      - infra-checks
+      - landing
+      - designer-e2e
+      - cpp-tests
+      - wasm-tests
+      - designer-scenarios
+      - package
+      - determinism-check
+      - xtensa-cross-compile
+      - examples-arduino
+      - examples-platformio
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify all required CI jobs passed (or were legitimately skipped on docs-only PRs)
+        env:
+          CODE: ${{ needs.changes.outputs.code }}
+          R_CHANGES: ${{ needs.changes.result }}
+          R_CLI_TESTS: ${{ needs.cli-tests.result }}
+          R_DESIGNER_STATIC: ${{ needs.designer-static.result }}
+          R_INFRA_CHECKS: ${{ needs.infra-checks.result }}
+          R_LANDING: ${{ needs.landing.result }}
+          R_DESIGNER_E2E: ${{ needs.designer-e2e.result }}
+          R_CPP_TESTS: ${{ needs.cpp-tests.result }}
+          R_WASM_TESTS: ${{ needs.wasm-tests.result }}
+          R_DESIGNER_SCENARIOS: ${{ needs.designer-scenarios.result }}
+          R_PACKAGE: ${{ needs.package.result }}
+          R_DETERMINISM_CHECK: ${{ needs.determinism-check.result }}
+          R_XTENSA_CROSS_COMPILE: ${{ needs.xtensa-cross-compile.result }}
+          R_EXAMPLES_ARDUINO: ${{ needs.examples-arduino.result }}
+          R_EXAMPLES_PLATFORMIO: ${{ needs.examples-platformio.result }}
+        run: |
+          fail=0
+          check_always() {
+            name="$1"
+            res="$2"
+            echo "$name: $res"
+            if [ "$res" != "success" ]; then
+              echo "::error::$name ended '$res' (expected 'success')"
+              fail=1
+            fi
+          }
+          check_conditional() {
+            name="$1"
+            res="$2"
+            echo "$name: $res (changes.code='$CODE')"
+            if [ "$res" = "success" ]; then return 0; fi
+            if [ "$res" = "skipped" ] && [ "$CODE" = "false" ]; then return 0; fi
+            echo "::error::$name ended '$res' with changes.code='$CODE'"
+            fail=1
+          }
+
+          check_always changes "$R_CHANGES"
+          check_always cli-tests "$R_CLI_TESTS"
+          check_always designer-static "$R_DESIGNER_STATIC"
+          check_always infra-checks "$R_INFRA_CHECKS"
+          check_always landing "$R_LANDING"
+          check_always designer-e2e "$R_DESIGNER_E2E"
+
+          check_conditional cpp-tests "$R_CPP_TESTS"
+          check_conditional wasm-tests "$R_WASM_TESTS"
+          check_conditional designer-scenarios "$R_DESIGNER_SCENARIOS"
+          check_conditional package "$R_PACKAGE"
+          check_conditional determinism-check "$R_DETERMINISM_CHECK"
+          check_conditional xtensa-cross-compile "$R_XTENSA_CROSS_COMPILE"
+          check_conditional examples-arduino "$R_EXAMPLES_ARDUINO"
+          check_conditional examples-platformio "$R_EXAMPLES_PLATFORMIO"
+
+          exit "$fail"
