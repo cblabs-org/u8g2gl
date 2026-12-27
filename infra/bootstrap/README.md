@@ -16,6 +16,7 @@ Nothing here has been applied: it is written and tested offline.
 | `google_service_account.drift` | A read-only identity for the drift job (§13.3) |
 | `google_dns_managed_zone.zone`, `google_dns_record_set.record` (`dns.tf`) | A public zone per domain in ops, DNSSEC on, with every record the design names |
 | `github_repository_environment.production`, `.dev` (`github.tf`) | The environments, §13.5 and Q6 |
+| `github_repository_ruleset.main` (`github.tf`) | The `protect-main` branch ruleset (PRs with merge commits only, no deletion or force-push, `ci-gate` required) |
 
 Cost control (budgets, the topic, usage alerts and the kill-switch function) is
 [described below](#cost-control-h1b). **Not here yet:** the backup bucket (§13.1, `state.tf`
@@ -331,4 +332,4 @@ terraform test                     # mock providers
 | Cloud DNS zones and records for both domains | `google_dns_managed_zone.zone`, `google_dns_record_set.record` |
 | Budgets, Pub/Sub topics, kill-switch functions | **H1b**: `cost_control.tf`, `kill_switch.tf`, `services/kill-switch/` |
 | The backup bucket | **Not built**: H1b's work order does not include it (placeholder in `state.tf`) |
-| GitHub settings: the `production` environment, its reviewer, release-tag-only deploys | `github_repository_environment.production` and `github_repository_environment_deployment_policy.production_tags` |
+| GitHub settings: the `production` environment, its reviewer, release-tag-only deploys, and the `main` branch ruleset | `github_repository_environment.production`, `github_repository_environment_deployment_policy.production_tags`, and `github_repository_ruleset.main` |
