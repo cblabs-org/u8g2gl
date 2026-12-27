@@ -190,6 +190,12 @@ resource "google_cloud_run_v2_service" "events" {
     }
   }
 
+  # Cloud Run v2 API populates a top-level scaling block with zeros even when
+  # unset; revision-level template.scaling remains managed and drift-checked.
+  lifecycle {
+    ignore_changes = [scaling]
+  }
+
   depends_on = [
     # Before the first request there is, not after.
     google_logging_project_exclusion.events_requests,

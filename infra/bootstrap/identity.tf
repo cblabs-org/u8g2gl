@@ -55,6 +55,8 @@ locals {
 
   drift_folder_roles = [
     "roles/viewer",
+    # Viewer lacks resourcemanager.folders.get, which refreshing google_folder.u8g2gl needs.
+    "roles/resourcemanager.folderViewer",
     "roles/iam.securityReviewer",
     # The plans name a quota project (user_project_override), and using one
     # needs serviceusage.services.use, which Viewer lacks. It changes nothing.

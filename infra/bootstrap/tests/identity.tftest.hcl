@@ -225,7 +225,7 @@ run "no_deploy_account_holds_a_role_above_its_own_project" {
     error_message = "A folder role is held by an account other than the drift identity."
   }
   assert {
-    condition     = alltrue([for b in values(google_folder_iam_member.drift) : contains(["roles/viewer", "roles/iam.securityReviewer", "roles/serviceusage.serviceUsageConsumer"], b.role)])
+    condition     = alltrue([for b in values(google_folder_iam_member.drift) : contains(["roles/viewer", "roles/resourcemanager.folderViewer", "roles/iam.securityReviewer", "roles/serviceusage.serviceUsageConsumer"], b.role)])
     error_message = "The drift identity must stay read-only."
   }
 }
@@ -256,7 +256,7 @@ run "the_drift_account_can_plan_and_change_nothing" {
   command = apply
 
   assert {
-    condition     = toset(keys(google_folder_iam_member.drift)) == toset(["roles/viewer", "roles/iam.securityReviewer", "roles/serviceusage.serviceUsageConsumer"])
+    condition     = toset(keys(google_folder_iam_member.drift)) == toset(["roles/viewer", "roles/resourcemanager.folderViewer", "roles/iam.securityReviewer", "roles/serviceusage.serviceUsageConsumer"])
     error_message = "The drift identity's folder roles changed."
   }
   assert {
