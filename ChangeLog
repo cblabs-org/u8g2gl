@@ -336,6 +336,15 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.26: The hosted designer can open a folder on your computer, in Chrome
+    or Edge: the project in it, or a sketch's src/u8g2gl. Saving writes the
+    file you edited, never over a change another program made, and Generate
+    writes what u8g2gl generate writes. The folder is sent nowhere; the last
+    one can be reopened, and forgotten. A project with a newer schema opens
+    read-only. Offered on the development site and a local copy only, until
+    the beta opens. In every designer, u8g2gl design included, two quick
+    saves of one file no longer make a conflict of each other, and a file
+    deleted while you were editing it is written again when you save it.
   * 0.47.24: init --platformio pins the runtime release the package was built
     beside, so a new project no longer follows the repository's main. From a
     checkout it still does. The package asks for Node 22.12 or newer, the
