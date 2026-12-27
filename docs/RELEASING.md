@@ -129,7 +129,13 @@ git submodule update --init --checkout extern/u8g2
    only in the ref they pinned.
 
 4. **Build the Arduino library ZIP at the tag, and attach it** (see "The
-   Arduino library ZIP" below):
+   Arduino library ZIP" below). Pushing any non-`dev` `runtime-v*` tag runs
+   `.github/workflows/runtime-release.yml` automatically, which verifies the
+   tag, builds and host-compiles `u8g2gl-runtime-X.Y.Z.zip`, and opens (or
+   updates) a **draft** GitHub Release with generated notes from `ChangeLog`
+   for you to review and click Publish.
+
+   To build and attach it by hand instead:
 
    ```bash
    node scripts/build-arduino-library.mjs --host-compile
@@ -268,7 +274,16 @@ procedure do I follow?") for when infrastructure or secret updates apply.
    It must print `packing as cli-vX.Y.Z-beta.N`, `the installed CLI reports
    X.Y.Z-beta.N` and `generate stamps X.Y.Z-beta.N`, and end in `PASS`.
 
-4. **Pack, then publish the tarball:**
+4. **Pack, then publish the tarball.** Pushing any non-`dev` `cli-v*` tag
+   runs `.github/workflows/npm-release.yml`, which packs and checks the tarball
+   as the tag and uploads it as a workflow artifact. Once npm Trusted
+   Publishing is configured on `npmjs.com` (link `cblabs-org/u8g2gl`,
+   workflow `npm-release.yml`, environment `production`) and the repository
+   variable `NPM_RELEASE_ENABLED` is set to `true`, the `publish` job waits
+   for your `production` environment approval and publishes via OIDC with
+   `--provenance` (no stored `NPM_TOKEN`).
+
+   To publish by hand instead:
 
    ```bash
    mkdir -p tmp/release
