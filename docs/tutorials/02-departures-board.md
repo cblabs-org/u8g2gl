@@ -39,7 +39,8 @@ step uses, outlined; click one to see it full size.
 and go on to [step 1](#1-choose-the-display). The project is called
 `my_project`, where the steps say `departures`. Closing or reloading the tab loses
 it, so to stop and carry on later, press **Download .zip with generated code**,
-and open that file with **Open a zip…** when you come back.
+and open that file with **Open a zip…**, in the side bar's **Menu**, when you
+come back.
 Tutorial 1 lists
 [what else differs](01-first-screen.md#in-your-browser-or-on-your-own-machine).
 
@@ -74,7 +75,7 @@ SPI.
 1. On the canvas, press **Choose a display…**, type `ssd1322 256x64` in the
    search, pick `U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI`, and press
    **Use this display**.
-2. Click `screen_main.xml` in the Explorer, and save with **⌘⌥S** (Ctrl-Alt-S
+2. Click `screen_main.xml` in the Project panel, and save with **⌘⌥S** (Ctrl-Alt-S
    on Windows and Linux).
 
 <p>
@@ -104,7 +105,7 @@ bound to a subject, and a horizontal line under them.
 
 **How:**
 
-1. From the **Palette**, drag **Label** (under *Text*) to the top left corner
+1. From the **Add** panel, drag **Label** (under *Text*) to the top left corner
    of the board. Select it (`label_1`), and set **width** to `200` and
    **height** to `10`.
 2. In **bind_text**, press **Declare a subject…**, name it `station_name`,
@@ -120,8 +121,8 @@ bound to a subject, and a horizontal line under them.
 
 <p>
 <a href="img/departures/header.v7.png"><img src="img/departures/header.v7.png" width="240" alt="1. bind_text's Declare a subject… button, outlined"></a>
-<a href="img/departures/header.v11.png"><img src="img/departures/header.v11.png" width="240" alt="2. The Clock item in the Palette, outlined"></a>
-<a href="img/departures/header.v18.png"><img src="img/departures/header.v18.png" width="240" alt="3. The Horizontal line item in the Palette, outlined"></a>
+<a href="img/departures/header.v11.png"><img src="img/departures/header.v11.png" width="240" alt="2. The Clock item in the Add panel, outlined"></a>
+<a href="img/departures/header.v18.png"><img src="img/departures/header.v18.png" width="240" alt="3. The Horizontal line item in the Add panel, outlined"></a>
 <a href="img/departures/header.v22.png"><img src="img/departures/header.v22.png" width="240" alt="4. The canvas toolbar's live toggle, outlined"></a>
 </p>
 
@@ -156,7 +157,7 @@ and no text, font or subject.
 
 **What:** check what the clock is bound to, and see what else it can do.
 
-**How:** select `clock_1` in the Explorer and read **Properties**.
+**How:** select `clock_1` in the Project panel and read **Properties**.
 
 **Why:** the clock's **format** is `hh_mm` (the default) or `hh_mm_ss`,
 **secondary_font** draws the seconds in a second font, and **blink** turns the
@@ -179,7 +180,7 @@ departure row will use.
 
 **How:**
 
-1. In the Explorer, click `globals.xml`. Its form opens in place of the canvas.
+1. In the Project panel, click `globals.xml`. Its form opens in place of the canvas.
 2. Under **Styles**, press **+ Style**.
 3. In the new style's card, set **name** to `row_text`, and **font** to
    `u8g2_font_6x10_tr`.
@@ -218,24 +219,24 @@ place three times.
 
 **How:**
 
-1. In the Explorer, press **New widget…**.
+1. In the Project panel, press **New widget…**.
 2. Choose **Layout** as its kind, type `wd_service_row` as its name, and press
    **Create**.
 
 <p>
-<a href="img/departures/new-widget.v1.png"><img src="img/departures/new-widget.v1.png" width="240" alt="1. The New widget… button in the Explorer, outlined"></a>
+<a href="img/departures/new-widget.v1.png"><img src="img/departures/new-widget.v1.png" width="240" alt="1. The New widget… button in the Project panel, outlined"></a>
 <a href="img/departures/new-widget.v2.png"><img src="img/departures/new-widget.v2.png" width="240" alt="2. The Layout kind, chosen, outlined"></a>
 <a href="img/departures/new-widget.v3.png"><img src="img/departures/new-widget.v3.png" width="240" alt="3. The widget name field, wd_service_row typed, outlined"></a>
 </p>
 
 The canvas changes to **widget context**: its toolbar reads
 `widget wd_service_row`, and it shows the widget's own frame rather than a
-screen. The Explorer lists the widget under **Widgets**, marked `layout`.
+screen. The Project panel lists the widget under **Widgets**, marked `layout`.
 
 **Why:** a **widget** is an element you define yourself, in
 `widgets/wd_service_row/wd_service_row.xml`. A **layout** widget is made only
 of other elements, arranged in a `<view>`, with **props** that each place
-fills in. Once made, it appears in the Palette under *Project* and you place it
+fills in. Once made, it appears in the Add panel under *Project* and you place it
 like any built-in element. Layout + C++ and C++ widgets add a class of your
 own, which [tutorial 4](04-layout-cpp-widget.md) covers. See
 [Widgets](../reference/project-files.md#widgets).
@@ -339,7 +340,7 @@ The widget's file now reads:
 
 - **The labels are `label_2` to `label_5`, not `label_1` to `label_4`.** Names
   are numbered across the project, and the screen already has `label_1`. The
-  names don't matter here, but they're what the Explorer lists.
+  names don't matter here, but they're what the Project panel lists.
 - **The canvas shows nothing in the row.** Its labels are bound to props with
   no value yet; they show text once the widget is placed and its subjects have
   values.
@@ -354,8 +355,8 @@ subject of its own: `service_1_time` to `service_3_expected`, twelve in all.
 
 **How:** for each row:
 
-1. Click `screen_main.xml` in the Explorer to go back to the screen.
-2. From the Palette's *Project* group, drag **wd_service_row** to the left
+1. Click `screen_main.xml` in the Project panel to go back to the screen.
+2. From the Add panel's *Project* group, drag **wd_service_row** to the left
    edge at the row's y.
 3. Select it (`service_row_1`, `_2`, `_3`). **Properties** lists its four props
    under **Properties**, each with a subject dropdown.
@@ -366,7 +367,7 @@ subject of its own: `service_1_time` to `service_3_expected`, twelve in all.
 Then save with **⌘⌥S**.
 
 <p>
-<a href="img/departures/place-rows.v3.png"><img src="img/departures/place-rows.v3.png" width="240" alt="1. The wd_service_row item in the Palette's Project group, outlined"></a>
+<a href="img/departures/place-rows.v3.png"><img src="img/departures/place-rows.v3.png" width="240" alt="1. The wd_service_row item in the Add panel's Project group, outlined"></a>
 <a href="img/departures/place-rows.v6.png"><img src="img/departures/place-rows.v6.png" width="240" alt="2. The time prop's subject dropdown, outlined"></a>
 <a href="img/departures/place-rows.v7.png"><img src="img/departures/place-rows.v7.png" width="240" alt="3. The subject form, service_1_time typed, outlined"></a>
 <a href="img/departures/place-rows.v8.png"><img src="img/departures/place-rows.v8.png" width="240" alt="4. The Declare button, outlined"></a>
@@ -436,14 +437,14 @@ move: it's drawn in place, aligned like any label's.
 <!-- step: departures/sample-set -->
 ## 10. A sample set for the morning peak
 
-![The Sample data view: the set morning_peak, a value for every subject](img/departures/10-sample-set.png)
+![The Data panel: the set morning_peak, a value for every subject](img/departures/10-sample-set.png)
 
 **What:** a sample set called `morning_peak` with a value for each of the
 fifteen subjects.
 
 **How:**
 
-1. Open **Sample data** from the activity bar, press **New…**, name it
+1. Open **Data** in the side bar, press **New…**, name it
    `morning_peak` and press **Create**.
 2. Type each value into its row's **morning_peak** column and press Enter:
 
@@ -459,7 +460,7 @@ fifteen subjects.
 3. Save with **⌘⌥S**.
 
 <p>
-<a href="img/departures/sample-set.v1.png"><img src="img/departures/sample-set.v1.png" width="240" alt="1. The Sample data button in the activity bar, outlined"></a>
+<a href="img/departures/sample-set.v1.png"><img src="img/departures/sample-set.v1.png" width="240" alt="1. The Data button in the side bar, outlined"></a>
 <a href="img/departures/sample-set.v3.png"><img src="img/departures/sample-set.v3.png" width="240" alt="2. The new set name field, morning_peak typed, outlined"></a>
 <a href="img/departures/sample-set.v6.png"><img src="img/departures/sample-set.v6.png" width="240" alt="3. clock_time's morning_peak value, 27720, outlined"></a>
 </p>
@@ -486,7 +487,7 @@ longest values you must survive, and switch between them with the canvas's
 
 **How:**
 
-1. Open the **Explorer**, click `screen_main.xml`, then click the
+1. Open **Project** in the side bar, click `screen_main.xml`, then click the
    dark area around the display, so nothing is selected.
 2. In your browser, check that Problems is empty and press **Download .zip
    with generated code**. On your own machine, from the folder that holds

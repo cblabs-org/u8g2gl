@@ -40,7 +40,8 @@ step uses, outlined; click one to see it full size.
 and go on to [step 1](#1-choose-the-display). The project is called
 `my_project`, where the steps say `settings`. Closing or reloading the tab loses
 it, so to stop and carry on later, press **Download .zip with generated code**,
-and open that file with **Open a zip…** when you come back.
+and open that file with **Open a zip…**, in the side bar's **Menu**, when you
+come back.
 Tutorial 1 lists
 [what else differs](01-first-screen.md#in-your-browser-or-on-your-own-machine).
 
@@ -75,7 +76,7 @@ sketch at the end, in [Run it on your board](#run-it-on-your-board).
    `ssd1306 128x64`, pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C`, and press
    **Use this display**. Several names look alike and it isn't
    the first: add `noname hw_i2c` to the search to shorten the list.
-2. Click `screen_main.xml` in the Explorer and save with **⌘⌥S** (Ctrl-Alt-S
+2. Click `screen_main.xml` in the Project panel and save with **⌘⌥S** (Ctrl-Alt-S
    on Windows and Linux).
 3. Set the canvas toolbar's **Zoom** to **3×**.
 
@@ -98,7 +99,7 @@ style `selected` (inverted), and an int constant `margin`, 4.
 
 **How:**
 
-1. Click `globals.xml` in the Explorer. Its form opens in place of the
+1. Click `globals.xml` in the Project panel. Its form opens in place of the
    canvas.
 2. Press **+ Style**, click its suggested name and type `title`. Then set
    **font** to `u8g2_font_6x10_tr` and **align** to `center`. Most new names
@@ -142,22 +143,22 @@ The form writes:
 <!-- step: settings/screens -->
 ## 3. Two more screens
 
-![The Explorer: screen_about.xml, screen_brightness.xml and screen_main.xml](img/settings/03-screens.png)
+![The Project panel: screen_about.xml, screen_brightness.xml and screen_main.xml](img/settings/03-screens.png)
 
 **What:** add the screens `brightness` and `about` beside `main`.
 
-**How:** in the Explorer, press **New screen…**, type `brightness` and press
+**How:** in the Project panel, press **New screen…**, type `brightness` and press
 **Create**. Do the same for `about`.
 
 <p>
-<a href="img/settings/screens.v1.png"><img src="img/settings/screens.v1.png" width="240" alt="1. The New screen… button in the Explorer, outlined"></a>
+<a href="img/settings/screens.v1.png"><img src="img/settings/screens.v1.png" width="240" alt="1. The New screen… button in the Project panel, outlined"></a>
 <a href="img/settings/screens.v2.png"><img src="img/settings/screens.v2.png" width="240" alt="2. The screen name field, brightness typed, outlined"></a>
 <a href="img/settings/screens.v3.png"><img src="img/settings/screens.v3.png" width="240" alt="3. The Create button, outlined"></a>
 </p>
 
 **Why:** each screen is its own file, `screens/screen_<name>.xml`, and the
 firmware shows one at a time. The canvas shows the screen you click in the
-Explorer.
+Project panel.
 
 **Gotchas:**
 
@@ -174,7 +175,7 @@ Explorer.
 
 **How:**
 
-1. Click `screen_main.xml`. From the Palette, drag **Label** (under *Text*) to
+1. Click `screen_main.xml`. From the **Add** panel, drag **Label** (under *Text*) to
    the top left, set **width** `128`, **height** `10` and **text**
    `Brightwater`, set **style** to `title`, and reset **font** with its **↺**.
 2. Drag three **Button**s (under *Controls*) to the left edge at y 13, 26 and
@@ -236,7 +237,7 @@ defines; `ui.hpp` declares it for you. See [Events](../reference/attributes.md#e
 <a href="img/settings/focus-ring.v2.png"><img src="img/settings/focus-ring.v2.png" width="240" alt="2. The Add to ring button, outlined"></a>
 </p>
 
-The Explorer numbers each ring member 1, 2 and 3, and the screen gains:
+The Project panel numbers each ring member 1, 2 and 3, and the screen gains:
 
 ```xml
 <focus_ring wrap="true">
@@ -271,7 +272,7 @@ so the focused item draws inverted. See [Focus ring](../reference/attributes.md#
 
 **How:**
 
-1. Click `globals.xml` in the Explorer.
+1. Click `globals.xml` in the Project panel.
 2. Under **Subjects**, press **+ Enum subject**.
 3. In the new row, type the name `units`, type the **values**
    `metric,imperial` and press Enter, then choose `metric` as its **Initial
@@ -348,7 +349,7 @@ is the other flag: it takes an element out of the focus ring. See
 **Gotchas:**
 
 - **The two labels overlap on purpose.** On the canvas you see `deg C`,
-  because `units` starts at metric. Select the hidden one from the Explorer.
+  because `units` starts at metric. Select the hidden one from the Project panel.
 
 <!-- step: settings/brightness -->
 ## 8. The brightness screen: a bar and a switch
@@ -380,8 +381,8 @@ the ring.
 7. Save with **⌘⌥S**.
 
 <p>
-<a href="img/settings/brightness.v12.png"><img src="img/settings/brightness.v12.png" width="240" alt="1. The Progress bar item in the Palette, outlined"></a>
-<a href="img/settings/brightness.v21.png"><img src="img/settings/brightness.v21.png" width="240" alt="2. The Switch item in the Palette, outlined"></a>
+<a href="img/settings/brightness.v12.png"><img src="img/settings/brightness.v12.png" width="240" alt="1. The Progress bar item in the Add panel, outlined"></a>
+<a href="img/settings/brightness.v21.png"><img src="img/settings/brightness.v21.png" width="240" alt="2. The Switch item in the Add panel, outlined"></a>
 <a href="img/settings/brightness.v27.png"><img src="img/settings/brightness.v27.png" width="240" alt="3. The switch's bind_value Declare a subject… button, outlined"></a>
 <a href="img/settings/brightness.v58.png"><img src="img/settings/brightness.v58.png" width="240" alt="4. The ring member dropdown, switch_1 chosen, outlined"></a>
 </p>
@@ -419,7 +420,7 @@ way round a circle.
 
 **How:**
 
-1. From the Palette, drag **Arc** (under *Drawing*) to the right of
+1. From the Add panel, drag **Arc** (under *Drawing*) to the right of
    **Manual**. Set **x** `116`, **y** `36` and **radius** `8`. For an arc, x and
    y are the circle's centre.
 2. Save with **⌘⌥S**. The canvas shows a whole ring. The arc has two round
@@ -433,7 +434,7 @@ way round a circle.
 5. Save with **⌘⌥S**.
 
 <p>
-<a href="img/settings/dial.v2.png"><img src="img/settings/dial.v2.png" width="240" alt="1. The Arc item in the Palette, outlined"></a>
+<a href="img/settings/dial.v2.png"><img src="img/settings/dial.v2.png" width="240" alt="1. The Arc item in the Add panel, outlined"></a>
 <a href="img/settings/dial.v5.png"><img src="img/settings/dial.v5.png" width="240" alt="2. The radius field, 8 typed, outlined"></a>
 <a href="img/settings/dial.v6.png"><img src="img/settings/dial.v6.png" width="240" alt="3. The whole ring on the canvas, the end's round handle at its right, outlined"></a>
 <a href="img/settings/dial.v7.png"><img src="img/settings/dial.v7.png" width="240" alt="4. The quarter circle on the canvas, the start's round handle at its right, outlined"></a>
@@ -493,14 +494,14 @@ still needs its ring, or it ignores input and the user is stuck there.
 <!-- step: settings/sample-sets -->
 ## 11. Two sample sets
 
-![The Sample data view: the sets defaults and night](img/settings/11-sample-sets.png)
+![The Data panel: the sets defaults and night](img/settings/11-sample-sets.png)
 
 **What:** a sample set `defaults` (metric, brightness 70, automatic off) and a
 set `night` (imperial, 20, automatic on).
 
 **How:**
 
-1. Open **Sample data**, press **New…**, name it `defaults`, **Create**. Choose
+1. Open **Data** in the side bar, press **New…**, name it `defaults`, **Create**. Choose
    `metric` for `units`, type `70` for `brightness`, and leave
    `auto_brightness` **unticked**.
 2. Press **New…** again for `night`: `imperial`, `20`, and `auto_brightness`
@@ -508,7 +509,7 @@ set `night` (imperial, 20, automatic on).
 3. Save with **⌘⌥S**.
 
 <p>
-<a href="img/settings/sample-sets.v13.png"><img src="img/settings/sample-sets.v13.png" width="240" alt="1. The New… button in Sample data, outlined"></a>
+<a href="img/settings/sample-sets.v13.png"><img src="img/settings/sample-sets.v13.png" width="240" alt="1. The New… button in the Data panel, outlined"></a>
 <a href="img/settings/sample-sets.v14.png"><img src="img/settings/sample-sets.v14.png" width="240" alt="2. The new set name field, defaults typed, outlined"></a>
 <a href="img/settings/sample-sets.v16.png"><img src="img/settings/sample-sets.v16.png" width="240" alt="3. units' defaults value, metric chosen, outlined"></a>
 <a href="img/settings/sample-sets.v17.png"><img src="img/settings/sample-sets.v17.png" width="240" alt="4. brightness' defaults value, 70, outlined"></a>
@@ -542,7 +543,7 @@ The screen activates as it does on the device: focus goes to the first ring
 member, **Brightness**, which draws inverted.
 
 <p>
-<a href="img/settings/preview.v2.png"><img src="img/settings/preview.v2.png" width="240" alt="1. screen_main.xml in the Explorer, outlined"></a>
+<a href="img/settings/preview.v2.png"><img src="img/settings/preview.v2.png" width="240" alt="1. screen_main.xml in the Project panel, outlined"></a>
 <a href="img/settings/preview.v3.png"><img src="img/settings/preview.v3.png" width="240" alt="2. The Preview input button on the canvas toolbar, outlined"></a>
 </p>
 

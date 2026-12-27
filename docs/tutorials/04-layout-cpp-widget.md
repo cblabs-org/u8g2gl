@@ -75,7 +75,7 @@ u8g2gl toolchain install
 1. On the canvas, press **Choose a display…**, search for `ssd1306 128x64`,
    pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C`, and press
    **Use this display**. Adding `noname hw_i2c` to the search shortens the list.
-2. Click `screen_main.xml` in the Explorer, save with **⌘⌥S** (Ctrl-Alt-S on
+2. Click `screen_main.xml` in the Project panel, save with **⌘⌥S** (Ctrl-Alt-S on
    Windows and Linux), and set **Zoom** to **3×**.
 
 <p>
@@ -94,11 +94,11 @@ u8g2gl toolchain install
 
 **What:** a widget called `wd_zone_list` of the kind **Layout + C++**.
 
-**How:** in the Explorer, press **New widget…**, choose **Layout + C++**,
+**How:** in the Project panel, press **New widget…**, choose **Layout + C++**,
 type `wd_zone_list`, and press **Create**.
 
 <p>
-<a href="img/hybrid/new-widget.v1.png"><img src="img/hybrid/new-widget.v1.png" width="240" alt="1. The New widget… button in the Explorer, outlined"></a>
+<a href="img/hybrid/new-widget.v1.png"><img src="img/hybrid/new-widget.v1.png" width="240" alt="1. The New widget… button in the Project panel, outlined"></a>
 <a href="img/hybrid/new-widget.v2.png"><img src="img/hybrid/new-widget.v2.png" width="240" alt="2. The Layout + C++ kind, chosen, outlined"></a>
 <a href="img/hybrid/new-widget.v3.png"><img src="img/hybrid/new-widget.v3.png" width="240" alt="3. The widget name field, wd_zone_list typed, outlined"></a>
 </p>
@@ -110,7 +110,7 @@ type `wd_zone_list`, and press **Create**.
   `.cpp`, that can move, hide and rewrite those elements at run time.
 
 **New widget…** wrote all three files, the class as a stub that builds as it
-is. The Explorer lists the two source files under **Source**, and
+is. The Project panel lists the two source files under **Source**, and
 **Properties** offers each with **View source** and **Open in editor**.
 See [A layout + C++ widget](../reference/project-files.md#a-layout--c-widget).
 
@@ -144,7 +144,7 @@ Give `label_1` **long_mode** `scroll_circular`, **initial_delay_ms** `500` and
 names. Save with **⌘⌥S**.
 
 <p>
-<a href="img/hybrid/view.v4.png"><img src="img/hybrid/view.v4.png" width="240" alt="1. The view's first label in the Explorer, above the Source group, outlined"></a>
+<a href="img/hybrid/view.v4.png"><img src="img/hybrid/view.v4.png" width="240" alt="1. The view's first label in the Project panel, above the Source group, outlined"></a>
 <a href="img/hybrid/view.v9.png"><img src="img/hybrid/view.v9.png" width="240" alt="2. The header's text field, Zones typed, outlined"></a>
 <a href="img/hybrid/view.v16.png"><img src="img/hybrid/view.v16.png" width="240" alt="3. A name slot's text field, zone typed, outlined"></a>
 <a href="img/hybrid/view.v23.png"><img src="img/hybrid/view.v23.png" width="240" alt="4. A temperature slot's text field, -- typed, outlined"></a>
@@ -478,14 +478,14 @@ left-aligned for the name, and 44 right-aligned for the temperature.
 
 1. Click `screen_main.xml`. Drag a **Label** to the top left: **x** `0`,
    **y** `0`, **width** `128`, **height** `10`, **text** `Larkspur`.
-2. From the Palette's *Project* group, drag **wd_zone_list** to y 12. Select
+2. From the Add panel's *Project* group, drag **wd_zone_list** to y 12. Select
    it (`zone_list_1`).
 3. In its **`<column>` children** table, press **Add &lt;column&gt;**, and set
    **width** `84` and **align** `left`. Again: `44` and `right`.
 4. Save with **⌘⌥S**.
 
 <p>
-<a href="img/hybrid/place.v13.png"><img src="img/hybrid/place.v13.png" width="240" alt="1. The wd_zone_list item in the Palette's Project group, outlined"></a>
+<a href="img/hybrid/place.v13.png"><img src="img/hybrid/place.v13.png" width="240" alt="1. The wd_zone_list item in the Add panel's Project group, outlined"></a>
 <a href="img/hybrid/place.v16.png"><img src="img/hybrid/place.v16.png" width="240" alt="2. The Add &lt;column&gt; button, outlined"></a>
 <a href="img/hybrid/place.v17.png"><img src="img/hybrid/place.v17.png" width="240" alt="3. The first column's width, 84 typed, outlined"></a>
 <a href="img/hybrid/place.v21.png"><img src="img/hybrid/place.v21.png" width="240" alt="4. The second column's align, right pressed, outlined"></a>
@@ -507,13 +507,13 @@ from whatever it's given.
 <!-- step: hybrid/sample-rows -->
 ## 7. Sample rows
 
-![The Sample data view: the set spring, zone_list_1's five rows](img/hybrid/07-sample-rows.png)
+![The Data panel: the set spring, zone_list_1's five rows](img/hybrid/07-sample-rows.png)
 
 **What:** a sample set `spring` with five zones in `zone_list_1`'s rows.
 
 **How:**
 
-1. Open **Sample data**, press **New…**, name it `spring` and press
+1. Open **Data** in the side bar, press **New…**, name it `spring` and press
    **Create**.
 2. Under the set's rows, open `zone_list_1`. For each zone, press **+ Row**,
    then type its **name** and **temp**, each followed by Enter:
@@ -544,7 +544,7 @@ characters it holds against its `max_len`, such as *9 / 16*.
 
 **What:** look at the screen with the class running.
 
-**How:** open the **Explorer**, click `screen_main.xml`, click the dark
+**How:** open **Project** in the side bar, click `screen_main.xml`, click the dark
 area around the display, then make sure the canvas is **❚❚ frozen**.
 
 **Why:** the canvas runs your class, compiled into the editor build: it took

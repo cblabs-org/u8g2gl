@@ -188,7 +188,7 @@ Show each one at 240 pixels wide, linked to the full image, with alt text that
 names the control:
 
 ```markdown
-<a href="img/smoke/add-label.v2.png"><img src="img/smoke/add-label.v2.png" width="240" alt="1. The Label item in the Palette, outlined"></a>
+<a href="img/smoke/add-label.v2.png"><img src="img/smoke/add-label.v2.png" width="240" alt="1. The Label item in the Add panel, outlined"></a>
 ```
 
 Vignette numbers follow the steps a scenario takes, so a change to a step

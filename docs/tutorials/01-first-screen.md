@@ -48,12 +48,13 @@ the same, and so is every step in it.
 
 - **Closing or reloading the tab loses the project,** unless you downloaded it.
   To stop and carry on later, press **Download .zip with generated code**, above
-  the designer. When you come back, press **Open a zip…**, beside the Sample
-  menu, and choose that file. The download needs a display chosen
-  ([step 2](#2-choose-the-display)) and no errors in Problems.
+  the designer. When you come back, open **Menu** at the top of the side bar, on
+  the far left, choose **Open a zip…**, and give it that file. The download
+  needs a display chosen ([step 2](#2-choose-the-display)) and no errors in
+  Problems.
 - **Saving** (**⌘⌥S**) keeps your changes in the tab. Save where the steps say to.
-- The status bar always reads **editor Wasm: built-in renderer**. The canvas
-  shows the same pixels.
+- The status bar reads **editor Wasm: built-in renderer, all this project
+  needs**. The canvas shows the same pixels.
 - There is no terminal: skip the `u8g2gl` commands. The Problems panel checks
   the project, and the download generates the C++.
 
@@ -80,8 +81,7 @@ That is everything for tutorials 1 to 3. The designer doesn't imitate the displa
 it runs the real U8G2GL runtime, compiled to WebAssembly, and draws its
 framebuffer. That is why the canvas is pixel-exact. The package carries that build
 ready made, so there is nothing to compile until you write a widget in C++, in
-[tutorial 4](04-layout-cpp-widget.md). If the designer offers **Install
-toolchain…** before then, you can leave it.
+[tutorial 4](04-layout-cpp-widget.md).
 
 <!-- step: smoke/init -->
 ## 1. Start a project
@@ -164,7 +164,7 @@ I²C, and save.
 2. Under **Search the setup name**, type `ssd1306 128x64 noname hw_i2c`.
 3. Pick `U8G2_SSD1306_128X64_NONAME_F_HW_I2C` from the results, and press
    **Use this display** beneath them.
-4. In the Explorer on the left, click `screen_main.xml`, so the canvas shows
+4. In the Project panel on the left, click `screen_main.xml`, so the canvas shows
    the screen `main`.
 5. Save everything with **⌘⌥S** (Ctrl-Alt-S on Windows and Linux).
 6. Set the canvas toolbar's **Zoom** to **3×**, so the panel is big enough to
@@ -191,12 +191,12 @@ terminal ([CLI reference](../reference/cli.md#u8g2gl-find)).
 
 - **Your edits aren't saved until you save.** The designer never writes a file you
   didn't ask it to. A file with unsaved changes has a **●** after its name in
-  the Explorer, and the status bar shows **● N unsaved · Save**.
-- **The status bar may say "no toolchain".** An amber **editor Wasm: no
-  toolchain, project widgets are placeholders**, with **Install toolchain…**
-  beside it, is normal and stays there. It is about widgets written in C++, and
-  this project has none. The pictures were taken with the toolchain installed,
-  where it reads **editor Wasm: current** instead.
+  the Project panel, and the status bar shows **● N unsaved · Save**.
+- **The status bar may differ from the pictures.** It reads **editor Wasm:
+  built-in renderer, all this project needs**: nothing here is drawn by C++ of
+  your own, so there is nothing to compile. The pictures were taken with the
+  toolchain of [tutorial 4](04-layout-cpp-widget.md) installed, where it reads
+  **editor Wasm: current**.
 - **Zoom** only changes the view. *fit* picks the largest whole factor that
   fits the canvas, which for a 128×64 panel beside the other panels is often
   only 1× or 2×. Whole factors only, so every display pixel stays the same
@@ -212,19 +212,18 @@ wide.
 
 **How:**
 
-1. Open the **Palette** from the activity bar, the column of icons on the far
-   left.
+1. Open **Add** in the side bar, the column of buttons on the far left.
 2. Drag **Label** (under *Text*) onto the canvas, about 10 pixels in from the
    top left corner. The designer selects it, names it `label_1`, and opens it
    in **Properties** on the right.
-3. If it isn't selected, click `label_1` under `screen_main.xml` in the
-   Explorer.
+3. If it isn't selected, open **Project** in the side bar and click `label_1`
+   under `screen_main.xml`.
 4. In **Properties**, set **width** to `108` and press Enter.
 
 <p>
-<a href="img/smoke/add-label.v1.png"><img src="img/smoke/add-label.v1.png" width="240" alt="1. The Palette button in the activity bar, outlined"></a>
-<a href="img/smoke/add-label.v2.png"><img src="img/smoke/add-label.v2.png" width="240" alt="2. The Label item in the Palette, outlined"></a>
-<a href="img/smoke/add-label.v4.png"><img src="img/smoke/add-label.v4.png" width="240" alt="3. label_1 in the Explorer, outlined"></a>
+<a href="img/smoke/add-label.v1.png"><img src="img/smoke/add-label.v1.png" width="240" alt="1. The Add button in the side bar, outlined"></a>
+<a href="img/smoke/add-label.v2.png"><img src="img/smoke/add-label.v2.png" width="240" alt="2. The Label item in the Add panel, outlined"></a>
+<a href="img/smoke/add-label.v4.png"><img src="img/smoke/add-label.v4.png" width="240" alt="3. label_1 in the Project panel, outlined"></a>
 <a href="img/smoke/add-label.v5.png"><img src="img/smoke/add-label.v5.png" width="240" alt="4. The width field, 108 typed, outlined"></a>
 </p>
 
@@ -236,8 +235,8 @@ the new line selected:
 <u8g2gl_label name="label_1" x="10" y="10" width="108" height="10" font="u8g2_font_6x10_tr" />
 ```
 
-**Why:** everything on a screen is an **element**, one XML tag, and the
-Palette holds every element U8G2GL has. A label draws a line of text in a
+**Why:** everything on a screen is an **element**, one XML tag, and
+**Add** holds every element U8G2GL has. A label draws a line of text in a
 font. Its properties are the tag's attributes: the panel is generated from
 the element's manifest, so every field there is one the XML takes, with its
 help on the ⓘ. [The label's reference page](../reference/elements/u8g2gl_label.md)
@@ -341,20 +340,20 @@ is what the next step gives you.
 **Gotchas:**
 
 - **An empty label is easy to lose.** You can still find it: select
-  `label_1` in the Explorer, or press **⬚ Outlines** on the canvas toolbar to
+  `label_1` in the Project panel, or press **⬚ Outlines** on the canvas toolbar to
   draw every element's box.
 
 <!-- step: smoke/sample-set -->
 ## 6. Give the subject a sample value
 
-![The Sample data view: the set typical, with greeting set to Hello, Fernbrook](img/smoke/06-sample-set.png)
+![The Data panel: the set typical, with greeting set to Hello, Fernbrook](img/smoke/06-sample-set.png)
 
 **What:** make a **sample set** called `typical` that gives `greeting` the
 value `Hello, Fernbrook`.
 
 **How:**
 
-1. Open **Sample data** from the activity bar.
+1. Open **Data** in the side bar.
 2. Press **New…**, type `typical` as the set's name, and press **Create**.
    The new set is the active one.
 3. In the **Values** table, in the `greeting` row, type `Hello, Fernbrook` in
@@ -362,7 +361,7 @@ value `Hello, Fernbrook`.
 4. Save with **⌘⌥S**.
 
 <p>
-<a href="img/smoke/sample-set.v1.png"><img src="img/smoke/sample-set.v1.png" width="240" alt="1. The Sample data button in the activity bar, outlined"></a>
+<a href="img/smoke/sample-set.v1.png"><img src="img/smoke/sample-set.v1.png" width="240" alt="1. The Data button in the side bar, outlined"></a>
 <a href="img/smoke/sample-set.v2.png"><img src="img/smoke/sample-set.v2.png" width="240" alt="2. The New… button, outlined"></a>
 <a href="img/smoke/sample-set.v3.png"><img src="img/smoke/sample-set.v3.png" width="240" alt="3. The new set name field, typical typed, outlined"></a>
 <a href="img/smoke/sample-set.v5.png"><img src="img/smoke/sample-set.v5.png" width="240" alt="4. greeting's typical value, Hello, Fernbrook typed, outlined"></a>
@@ -401,13 +400,14 @@ and switch between them. See [Sample sets](../reference/project-files.md#sample-
 
 ![The canvas showing Hello, Fernbrook with the typical set](img/smoke/07-sample-shown.png)
 
-**What:** go back to the Explorer and look at the screen with its sample
+**What:** go back to the project's files and look at the screen with its sample
 value.
 
 **How:**
 
-1. Open the **Explorer** from the activity bar, so the canvas has its room
-   back.
+1. Open **Project** in the side bar, so the canvas has its room back.
+   (Pressing a view's button again closes its panel, which gives the canvas
+   more room still.)
 2. Click the dark area around the display, so nothing is selected and the
    label's handles are out of the way.
 

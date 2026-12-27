@@ -57,22 +57,21 @@ To build for a board at the end, you can start with a sketch instead:
 u8g2gl design smoke
 ```
 
-The designer opens in your browser. If it says **no toolchain** and offers to
-install one, leave it: that is only for widgets you write in C++. Then:
+The designer opens in your browser:
 
 1. **Choose the display.** On the canvas, press **Choose a display…**, type
    `ssd1306 128x64 noname hw_i2c` under **Search the setup name**, pick
    `U8G2_SSD1306_128X64_NONAME_F_HW_I2C`, and press **Use this
    display**. Press **⌘⌥S** (Ctrl-Alt-S on Windows and Linux) to save. Then
-   click `screen_main.xml` in the Explorer on the left, which brings the canvas
-   back.
-2. **Add a label.** Open the **Palette** in the activity bar on the left and
+   click `screen_main.xml` in the **Project** panel on the left, which brings the
+   canvas back.
+2. **Add a label.** Open **Add** in the side bar on the far left and
    drag **Label** onto the canvas, near its top left corner. In **Properties**
    on the right, set **width** to `108` and press Enter.
 3. **Bind its text to a subject.** Near the bottom of **Properties**, under **bind_text**, press
    **Declare a subject…**, replace the suggested name with `greeting`,
    and press **Declare**. Save with **⌘⌥S**.
-4. **Give it a sample value.** Open **Sample data** in the activity bar, press
+4. **Give it a sample value.** Open **Data** in the side bar, press
    **New…**, name the set `typical`, press **Create**, type
    `Hello, Fernbrook` in the `greeting` row and press Enter. Save with
    **⌘⌥S**.
