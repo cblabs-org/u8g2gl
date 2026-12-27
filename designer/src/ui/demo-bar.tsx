@@ -149,7 +149,7 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
       <button type="button" className="action" onClick={() => location.assign(openZipUrl(location.href))}>
         {OPEN_ZIP.action}
       </button>
-      {foldersOffered(location.hostname) ? (
+      {__U8G2GL_STATIC__ && foldersOffered(location.hostname) ? (
         <button type="button" className="action" onClick={() => location.assign(openFolderUrl(location.href))}>
           {OPEN_FOLDER}
         </button>
