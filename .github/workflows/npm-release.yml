@@ -5,16 +5,19 @@
 # File: .github/workflows/npm-release.yml
 # Purpose: On every non-`dev` `cli-v*` tag push, packs and tests the npm
 #          package as the tag, and (when `NPM_RELEASE_ENABLED == 'true'`)
-#          publishes it to npm via Trusted Publishing (OIDC) with provenance
+#          stages it on npm via Trusted Publishing (OIDC) with provenance
 #          and no stored `NPM_TOKEN` (docs/RELEASING.md).
 # Description: Keeps hosting-release.yml untouched (its filename is pinned in
 #              GCP WIF infra/bootstrap/identity.tf). The `build` job is
 #              read-only and always runs so the packed tarball is available as
 #              an artifact even before Trusted Publishing is enabled. The
 #              `publish` job requires the `production` environment approval
-#              (matching `tag_pattern = "cli-v*"` in infra/bootstrap/github.tf)
-#              and uses Node 24 without `registry-url` so npm's OIDC auth
-#              works without an empty `_authToken` in `.npmrc`.
+#              (matching `tag_pattern = "cli-v*"` in infra/bootstrap/github.tf),
+#              uses Node 24 without `registry-url` so npm's OIDC auth works
+#              without an empty `_authToken` in `.npmrc`, and runs
+#              `npm stage publish` (with `Allow npm publish` left unchecked on
+#              npmjs.com) so a release cannot go live until the owner approves
+#              it with their passkey in Staged Packages or `npm stage approve`.
 
 name: npm (release)
 on:
@@ -169,23 +172,30 @@ jobs:
         with:
           name: npm-tarball
           path: build/npm-release
-      # Node 24 ships npm >= 11.5.1, required for native OIDC Trusted Publishing.
+      # Node 24 ships npm >= 11.5.1; `npm stage publish` with OIDC needs >= 11.15.0.
       # Omit registry-url so setup-node does not write an empty _authToken to .npmrc.
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
-      - name: Verify npm supports OIDC Trusted Publishing (>= 11.5.1)
+      - name: Ensure npm supports staged publishing (>= 11.15.0)
         run: |
+          is_ok() {
+            node -e '
+              const [maj, min, pat] = process.argv[1].split(".").map(Number);
+              const ok = maj > 11 || (maj === 11 && (min > 15 || (min === 15 && pat >= 0)));
+              process.exit(ok ? 0 : 1);
+            ' "$1"
+          }
           NPM_VERSION=$(npm --version)
-          echo "npm $NPM_VERSION"
-          node -e '
-            const [maj, min, pat] = process.argv[1].split(".").map(Number);
-            const ok = maj > 11 || (maj === 11 && (min > 5 || (min === 5 && pat >= 1)));
-            if (!ok) {
-              console.error(`npm ${process.argv[1]} is older than 11.5.1 (required for OIDC Trusted Publishing)`);
-              process.exit(1);
-            }
-          ' "$NPM_VERSION"
+          echo "Detected npm $NPM_VERSION"
+          if ! is_ok "$NPM_VERSION"; then
+            echo "Upgrading npm to pinned 11.19.0 for npm stage publish + OIDC..."
+            npm install -g npm@11.19.0
+            NPM_VERSION=$(npm --version)
+            echo "Using npm $NPM_VERSION"
+          fi
+          is_ok "$NPM_VERSION" || { echo "::error::npm $NPM_VERSION is older than 11.15.0"; exit 1; }
+          npm stage publish --help >/dev/null
       - name: Verify u8g2gl.com/help is live
         run: curl -fsSL -o /dev/null https://u8g2gl.com/help
       - name: Verify tarball version and dist-tag
@@ -201,7 +211,19 @@ jobs:
             echo "::error::Tarball version ($ACTUAL_VERSION) does not match expected ($VERSION)"
             exit 1
           fi
-      - name: Publish to npm via Trusted Publishing (OIDC)
-        run: npm publish "build/npm-release/$TARBALL_NAME" --tag "$DIST_TAG" --access public --provenance
-      - name: Verify published dist-tags
-        run: npm view u8g2gl dist-tags
+      - name: Stage on npm via Trusted Publishing (OIDC)
+        run: npm stage publish "build/npm-release/$TARBALL_NAME" --tag "$DIST_TAG" --access public --provenance
+      - name: Next step — approve staged release
+        run: |
+          cat >> "$GITHUB_STEP_SUMMARY" <<EOF
+          ### Staged on npm: \`u8g2gl@$VERSION\` (dist-tag: \`$DIST_TAG\`)
+
+          Approve with your passkey to make it live:
+          - **Web:** https://www.npmjs.com/settings/cblabs/staged-packages
+          - **CLI:** \`npm stage list u8g2gl\` then \`npm stage approve <stage-id>\`
+
+          After approving, verify with:
+          \`\`\`sh
+          npm view u8g2gl dist-tags
+          \`\`\`
+          EOF
