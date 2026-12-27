@@ -8,4 +8,4 @@ designer_domain          = "design.u8g2gl.com"
 
 # The usage-events image this environment runs. Set it here, not in the local
 # file, or the drift check reports the service as one to delete (README.md).
-# events_image_digest = "sha256:..."
+events_image_digest = "sha256:452725bbd28f6cbe89a8de42fd09448e329c7318a861b4130e7c366e3c172d2d"
