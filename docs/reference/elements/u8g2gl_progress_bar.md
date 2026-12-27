@@ -7,7 +7,7 @@ A bar filled in proportion to a value, optionally animated and labelled with a p
 
 | | |
 |---|---|
-| Palette | Indicators › Progress bar |
+| In the designer | **Add** › Indicators › Progress bar |
 | Kind | Class `u8g2gl_progress_bar`, extends [`u8g2gl_obj`](u8g2gl_obj.md); always an object ([§6.3](../../design_spec.md#63-framework-elements-with-state)) |
 | Manifest | [`src/widgets/progress_bar/u8g2gl_progress_bar.xml`](../../../src/widgets/progress_bar/u8g2gl_progress_bar.xml) |
 | Header | [`src/widgets/progress_bar/u8g2gl_progress_bar.h`](../../../src/widgets/progress_bar/u8g2gl_progress_bar.h) |

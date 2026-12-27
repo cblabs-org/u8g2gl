@@ -7,7 +7,7 @@ A monochrome XBM image.
 
 | | |
 |---|---|
-| Palette | Images › Bitmap |
+| In the designer | **Add** › Images › Bitmap |
 | Kind | Class `u8g2gl_xbm`, extends [`u8g2gl_obj`](u8g2gl_obj.md); always an object ([§6.3](../../design_spec.md#63-framework-elements-with-state)) |
 | Manifest | [`src/widgets/xbm/u8g2gl_xbm.xml`](../../../src/widgets/xbm/u8g2gl_xbm.xml) |
 | Header | [`src/widgets/xbm/u8g2gl_xbm.h`](../../../src/widgets/xbm/u8g2gl_xbm.h) |

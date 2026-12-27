@@ -7,7 +7,7 @@ An on/off toggle showing a boolean value.
 
 | | |
 |---|---|
-| Palette | Controls › Switch |
+| In the designer | **Add** › Controls › Switch |
 | Kind | Class `u8g2gl_switch`, extends [`u8g2gl_obj`](u8g2gl_obj.md); always an object ([§6.3](../../design_spec.md#63-framework-elements-with-state)) |
 | Manifest | [`src/widgets/switch/u8g2gl_switch.xml`](../../../src/widgets/switch/u8g2gl_switch.xml) |
 | Header | [`src/widgets/switch/u8g2gl_switch.h`](../../../src/widgets/switch/u8g2gl_switch.h) |

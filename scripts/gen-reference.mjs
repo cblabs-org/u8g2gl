@@ -445,7 +445,7 @@ function kindRows(element, cli) {
   const rows = ['| | |', '|---|---|'];
   const api = effective.declared.api;
   if (api.label !== undefined) {
-    rows.push(`| Palette | ${api.category ?? '—'} › ${api.label} |`);
+    rows.push(`| In the designer | **Add** › ${api.category ?? '—'} › ${api.label} |`);
   }
   if (drawing) {
     rows.push(

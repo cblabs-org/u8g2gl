@@ -7,7 +7,7 @@ One line of text, clipped, cut short with dots, or scrolled when it is too long.
 
 | | |
 |---|---|
-| Palette | Text › Label |
+| In the designer | **Add** › Text › Label |
 | Kind | Class `u8g2gl_label`, extends [`u8g2gl_obj`](u8g2gl_obj.md); always an object ([§6.3](../../design_spec.md#63-framework-elements-with-state)) |
 | Manifest | [`src/widgets/label/u8g2gl_label.xml`](../../../src/widgets/label/u8g2gl_label.xml) |
 | Header | [`src/widgets/label/u8g2gl_label.h`](../../../src/widgets/label/u8g2gl_label.h) |

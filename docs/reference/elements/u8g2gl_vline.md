@@ -7,7 +7,7 @@ A vertical line of a given height.
 
 | | |
 |---|---|
-| Palette | Drawing › Vertical line |
+| In the designer | **Add** › Drawing › Vertical line |
 | Kind | Drawing element: compiles to a call to `u8g2gl_draw_vline()`, with no object and no RAM of its own ([§6.2](../../design_spec.md#62-the-drawing-set)) |
 | Manifest | [`src/draw/u8g2gl_vline.xml`](../../../src/draw/u8g2gl_vline.xml) |
 

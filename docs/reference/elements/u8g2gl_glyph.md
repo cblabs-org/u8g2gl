@@ -7,7 +7,7 @@ One character from a font, such as an icon: a fixed glyph, or one of a table cho
 
 | | |
 |---|---|
-| Palette | Images › Glyph |
+| In the designer | **Add** › Images › Glyph |
 | Kind | Class `u8g2gl_glyph`, extends [`u8g2gl_obj`](u8g2gl_obj.md); always an object ([§6.3](../../design_spec.md#63-framework-elements-with-state)) |
 | Manifest | [`src/widgets/glyph/u8g2gl_glyph.xml`](../../../src/widgets/glyph/u8g2gl_glyph.xml) |
 | Header | [`src/widgets/glyph/u8g2gl_glyph.h`](../../../src/widgets/glyph/u8g2gl_glyph.h) |
