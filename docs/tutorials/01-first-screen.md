@@ -632,6 +632,11 @@ replace each `FILL_IN_PIN` with a pin. `U8X8_PIN_NONE` leaves a pin to its
 default: no reset pin, and the board's own I²C pins, which on most ESP32 boards
 are GPIO 22 for the clock (SCL) and GPIO 21 for the data (SDA).
 
+If your board prints its pins as `D6` and `D7`, write them that way, not as
+numbers. On an Arduino Nano ESP32, or a board that follows its pinout, a plain
+`10` is pin D10 in the Arduino IDE but GPIO 10, which is pin D7, in PlatformIO.
+`D7` is the same pin in both.
+
 **5. Set the text.** Add `ui_set_greeting("Hello, Fernbrook");` at the end of
 `setup()`. The whole sketch is now:
 

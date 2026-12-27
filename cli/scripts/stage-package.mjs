@@ -36,7 +36,8 @@
  *                 tag's full version and the commit (package-copy.ts), and
  *                 copies in the repository's `THIRD-PARTY-NOTICES.md`, which
  *                 covers what they carry;
- *              5. writes the tag's full version into `package.json`, keeping
+ *              5. writes the tag's full version, and the runtime release the
+ *                 projects it starts will pin, into `package.json`, keeping
  *                 the committed file under build/ to restore.
  *              Run as `postpack` with `--clean`, it removes what it staged,
  *              all of which is git-ignored, and restores `package.json`.
@@ -142,7 +143,8 @@ function removeStaged() {
 // The full version to pack as, from the `cli-v*` release tag at HEAD: the
 // highest by precedence when several are (a stable promoted onto its beta's
 // commit), and only once scripts/release-version.mjs accepts it. With no tag,
-// refuses with the commands that would create one.
+// refuses with the commands that would create one. With it, the runtime
+// release the package pins (runtimeTagBeside), refused if there is none.
 async function releaseVersion() {
   const release = await import(pathToFileURL(join(REPO_ROOT, 'scripts', 'release-version.mjs')).href);
 
@@ -163,19 +165,29 @@ async function releaseVersion() {
   if (refusals.length > 0) {
     refuse(`release-version refuses ${chosen}:\n  - ${refusals.join('\n  - ')}`);
   }
-  return chosen.slice('cli-v'.length);
+
+  // --- Step 3: The runtime release the projects it starts will pin ---
+  const beside = release.runtimeTagBeside(chosen, { cwd: REPO_ROOT });
+  if (beside.tag === null) {
+    refuse(beside.refusals.join('\n  - '));
+  }
+  return { version: chosen.slice('cli-v'.length), runtimeTag: beside.tag };
 }
 
 // writePackedVersion
 // Stage 5 in the header's list: the packed package.json carries the tag's full
-// version. The committed file is kept first, so postpack can restore it.
-//   version — the tag's full version
-function writePackedVersion(version) {
+// version, and the runtime release `init --platformio` pins (read by
+// src/node/runtime-release.ts). The committed file is kept first, so postpack
+// can restore it.
+//   version    — the tag's full version
+//   runtimeTag — the runtime's release tag
+function writePackedVersion(version, runtimeTag) {
   const committed = readFileSync(PACKAGE_JSON, 'utf8');
   mkdirSync(dirname(PACKAGE_JSON_KEPT), { recursive: true });
   writeFileSync(PACKAGE_JSON_KEPT, committed);
   const manifest = JSON.parse(committed);
   manifest.version = version;
+  manifest.u8g2gl = { runtimeTag };
   writeFileSync(PACKAGE_JSON, `${JSON.stringify(manifest, null, 2)}\n`);
 }
 
@@ -315,7 +327,7 @@ async function main() {
 
   // --- Step 3: Preconditions, including the release tag at HEAD ---
   const commit = checkPreconditions();
-  const version = await releaseVersion();
+  const { version, runtimeTag } = await releaseVersion();
 
   // --- Step 4: Build and stage ---
   const designerDist = build();
@@ -331,7 +343,7 @@ async function main() {
   // --- Step 5: The packed package.json carries the tag's full version ---
   // Last, after the clean-tree check, because it is the one tracked file the
   // pack changes, and postpack puts it back.
-  writePackedVersion(version);
+  writePackedVersion(version, runtimeTag);
   log(`packing as ${version}`);
 }
 

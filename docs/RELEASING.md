@@ -225,6 +225,17 @@ as `docs/reference/arduino-library.md` says.
 
 ## Releasing the CLI
 
+**The runtime first.** The package pins the projects `init --platformio` starts
+to a runtime release: the highest tag of the runtime version in the files, at
+or before the commit being packed. Packing refuses when that version has no
+tag, or only one on a lower channel than the CLI's.
+
+**A CLI tag also releases the website.** Any `cli-v*` tag but a `dev` one starts
+`.github/workflows/hosting-release.yml`, which waits for your approval and then
+deploys the production site (`docs/hosting/runbook.md`, "The first release").
+Problem messages link to `https://u8g2gl.com/help`, so check that address opens
+before publishing to npm.
+
 1. **Choose and check the tag:**
 
    ```bash
@@ -264,6 +275,9 @@ as `docs/reference/arduino-library.md` says.
    npm publish tmp/release/u8g2gl-X.Y.Z.tgz --tag beta
    npm view u8g2gl dist-tags
    ```
+
+   For the very first publish, read the last line's answer: a new package has no
+   `latest` yet, and npm may set it to this version as well.
 
    **Publish the tarball, never the directory.** Packing writes the tag's full
    version into the packed `package.json` and restores the committed one

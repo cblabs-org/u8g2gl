@@ -336,6 +336,11 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.24: init --platformio pins the runtime release the package was built
+    beside, so a new project no longer follows the repository's main. From a
+    checkout it still does. The package asks for Node 22.12 or newer, the
+    oldest it is built and tested with, and names its homepage, repository
+    and issues.
   * 0.47.23: Generated styles are constants in flash. ui_styles.cpp holds each
     named style as a constant, ui_style_<name>, and works out every
     element's own combination, once for all that look the same; a screen's
