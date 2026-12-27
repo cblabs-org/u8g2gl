@@ -17,16 +17,20 @@
  *              IDE editing the same files beside the editor is exercised. Events may
  *              arrive synchronously or later; every event assertion waits up
  *              to `eventTimeoutMs`, and "no event" assertions wait `quietMs`.
+ *              The test runner is handed in too, because one implementation
+ *              needs a real browser's folder, so the designer's Playwright
+ *              suite runs this same file, where Vitest cannot be imported.
  *
  * Exports:
  * - ProjectFsFixture:        The filesystem under test, external-change hooks, disposal
  * - ProjectFsFactory:        Builds a fixture seeded with files
+ * - ContractRunner:          The test functions to register with: Vitest's or Playwright's
  * - ProjectFsContractOptions: Event timing for slower implementations
  * - INVALID_PATHS:           The lexical write-boundary cases, shared with the server's tests
  * - runProjectFsContract():  Register the suite
  */
 
-import { afterEach, describe, expect, it } from 'vitest';
+import type * as vitest from 'vitest';
 import type { ProjectFileSystem, ProjectFsEvent } from '../../src/core/project-fs/index.js';
 
 /** A filesystem under test, and the means to change its files from outside. */
@@ -42,6 +46,14 @@ export interface ProjectFsFixture {
 
 /** Builds a fresh fixture whose project holds exactly `files`. */
 export type ProjectFsFactory = (files: Readonly<Record<string, string>>) => Promise<ProjectFsFixture>;
+
+/** The runner's functions the suite registers with. Playwright's `test` and `expect` satisfy it. */
+export interface ContractRunner {
+  readonly describe: (title: string, body: () => void) => void;
+  readonly it: (title: string, body: () => Promise<void>) => void;
+  readonly afterEach: (body: () => Promise<void>) => void;
+  readonly expect: typeof vitest.expect;
+}
 
 /** Timing for implementations whose events are not synchronous. */
 export interface ProjectFsContractOptions {
@@ -132,12 +144,18 @@ function delay(ms: number): Promise<void> {
 /**
  * @brief Registers the `ProjectFileSystem` contract suite for one implementation.
  *
+ * @param runner  The test runner's functions.
  * @param name    Names the implementation in the suite title.
  * @param factory Builds a seeded fixture; called once per test, and the fixture
  *                is disposed after it.
  * @param options Event timing.
  */
-export function runProjectFsContract(name: string, factory: ProjectFsFactory, options: ProjectFsContractOptions = {}): void {
+export function runProjectFsContract(
+  { describe, it, afterEach, expect }: ContractRunner,
+  name: string,
+  factory: ProjectFsFactory,
+  options: ProjectFsContractOptions = {},
+): void {
   const eventTimeoutMs = options.eventTimeoutMs ?? 1000;
   const quietMs = options.quietMs ?? 150;
 
@@ -360,17 +378,16 @@ export function runProjectFsContract(name: string, factory: ProjectFsFactory, op
     });
 
     describe('the lexical path rule, applied before storage is touched', () => {
-      it.each(INVALID_PATHS.map((path) => [JSON.stringify(path), path]))(
-        'refuses %s on read, readBytes and write',
-        async (_label, path) => {
+      for (const path of INVALID_PATHS) {
+        it(`refuses ${JSON.stringify(path)} on read, readBytes and write`, async () => {
           const { fs } = await setup();
           const before = await fs.list();
           expect(await fs.read(path)).toMatchObject({ ok: false, code: 'invalid-path' });
           expect(await fs.readBytes(path)).toMatchObject({ ok: false, code: 'invalid-path' });
           expect(await fs.write(path, 'escaped\n')).toMatchObject({ ok: false, code: 'invalid-path' });
           expect(await fs.list()).toEqual(before);
-        },
-      );
+        });
+      }
     });
 
     describe('watch', () => {

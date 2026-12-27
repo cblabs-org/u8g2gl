@@ -30,6 +30,7 @@
  * - CLI_VERSION:           The version stamped into generated files
  * - loadMemoryProject():   The project model, assets and licence files
  * - generateProject():     Generate as `u8g2gl generate` does
+ * - assetPaths():          The files a project's globals.xml declares
  * - generatedPaths():      Where the generated files go in the project
  */
 
@@ -204,6 +205,16 @@ export async function generateProject(files: ProjectBytes, generatorVersion: str
 }
 
 /**
+ * @brief The project-relative path of every asset a `globals.xml` declares,
+ *        one outside the project left out, as {@link generateProject} reads them.
+ * @param globalsXml The file's text.
+ */
+export function assetPaths(globalsXml: string): readonly string[] {
+  const globals = globalsXml === '' ? undefined : parseGlobalsFile(globalsXml, 'globals.xml').value;
+  return globals === undefined ? [] : assetSources(globals).flatMap((src) => normalise(src) ?? []);
+}
+
+/**
  * @brief The directories generated code is written to, which a download of
  *        the project's own files leaves out: the output directory and the
  *        editor target's beside it.
@@ -235,6 +246,15 @@ function normalise(src: string): string | undefined {
   return src.startsWith('/') || parts.length === 0 ? undefined : parts.join('/');
 }
 
+// assetSources
+// Every declared asset's `src`, as written.
+function assetSources(globals: Globals): readonly string[] {
+  return [
+    ...(globals.images ?? []).map((image) => image.src),
+    ...(globals.fonts ?? []).flatMap((font) => (font.kind === 'bdf' ? [font.src] : [])),
+  ];
+}
+
 // readAssets
 // Every declared asset's bytes, keyed by `src` as written: an `<xbm>`'s, a
 // `<convert>`'s and a `<bdf>`'s. One outside the project or missing is left
@@ -243,11 +263,7 @@ function normalise(src: string): string | undefined {
 //   globals — the declarations
 function readAssets(files: ProjectBytes, globals: Globals): ReadonlyMap<string, Uint8Array> {
   const assets = new Map<string, Uint8Array>();
-  const sources = [
-    ...(globals.images ?? []).map((image) => image.src),
-    ...(globals.fonts ?? []).flatMap((font) => (font.kind === 'bdf' ? [font.src] : [])),
-  ];
-  for (const src of sources) {
+  for (const src of assetSources(globals)) {
     if (src === '' || assets.has(src)) continue;
     const path = normalise(src);
     const bytes = path === undefined ? undefined : files.get(path);

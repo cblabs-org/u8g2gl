@@ -32,6 +32,8 @@
  * - chosenSample():        The sample a page URL asks for, if any
  * - asksForZip():          Whether a page URL asks for the visitor's own zip
  * - openZipUrl():          The address that does
+ * - asksForFolder():       Whether a page URL asks for a folder on the author's computer
+ * - openFolderUrl():       The address that does
  * - sampleUrl():           The address of a sample
  * - openStaticProject():   Fetch and open the chosen project
  * - openZipProject():      Open a project the visitor's zip held
@@ -110,11 +112,24 @@ export function asksForZip(href: string): boolean {
  * @param href The page URL.
  */
 export function openZipUrl(href: string): string {
-  const url = new URL(href);
-  url.searchParams.delete('sample');
-  url.searchParams.set('open', 'zip');
-  url.hash = '';
-  return url.href;
+  return openUrl(href, 'zip');
+}
+
+/**
+ * @brief Whether a page URL asks for a folder (`?open=folder`). Only a host
+ *        that offers folders heeds it (`folder-switch.ts`).
+ * @param href The page URL.
+ */
+export function asksForFolder(href: string): boolean {
+  return new URL(href).searchParams.get('open') === 'folder';
+}
+
+/**
+ * @brief The address of the page that asks for a folder, campaign tags kept.
+ * @param href The page URL.
+ */
+export function openFolderUrl(href: string): string {
+  return openUrl(href, 'folder');
 }
 
 /**
@@ -159,6 +174,18 @@ export async function openStaticProject(href: string): Promise<StaticProject | {
 export async function openZipProject(files: Readonly<Record<string, Uint8Array>>, leftOut: number): Promise<StaticProject> {
   const fs = new InMemoryProjectFileSystem(files);
   return { fs, host: new StaticHost(fs, hostedUsage(thisPage())), id: OPENED_PROJECT, samples: await listSamples(), leftOut };
+}
+
+// openUrl
+// The address of a page that asks for a project of the author's own.
+//   href — the page URL
+//   what — `?open=`'s value
+function openUrl(href: string, what: 'zip' | 'folder'): string {
+  const url = new URL(href);
+  url.searchParams.delete('sample');
+  url.searchParams.set('open', what);
+  url.hash = '';
+  return url.href;
 }
 
 // listSamples

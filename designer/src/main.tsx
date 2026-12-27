@@ -21,7 +21,10 @@
  *                (`static/static-start.ts`), in demo mode: its chooser,
  *                its downloads and "Nothing is kept" (`static/demo-session.ts`,
  *                `ui/demo-bar.tsx`), and, only on the hosted site, its
- *                anonymous usage events (`static/demo-usage.ts`). A screen
+ *                anonymous usage events (`static/demo-usage.ts`); or, where
+ *                the host offers it (`static/folder-switch.ts`), a project in
+ *                a folder on the author's computer, which is no demo: it has
+ *                its own bar and session (`static/folder-session.ts`). A screen
  *                too small for the shell is told so first
  *                (`ui/small-screen.tsx`).
  *              Then it loads the documents and renders; Monaco is loaded once the
@@ -41,10 +44,13 @@ import './styles.css';
 import { loadMonaco } from './monaco/monaco';
 import type { DesignerHost } from './host/designer-host';
 import { ServedHost } from './host/served-host';
+import { StaticHost } from './host/static-host';
 import { readSession } from './session';
 import { DemoSession } from './static/demo-session';
 import { recordDemoUsage } from './static/demo-usage';
-import { asksForZip, openStaticProject, openZipProject, type SampleEntry, type StaticProject } from './static/static-start';
+import { foldersOffered } from './static/folder-switch';
+import type { OpenedFolder } from './static/open-folder';
+import { asksForFolder, asksForZip, openStaticProject, openZipProject, type SampleEntry, type StaticProject } from './static/static-start';
 import { App } from './ui/app';
 import type { OpenedZip } from './ui/open-zip-page';
 import { isSmallScreen, SmallScreenNotice } from './ui/small-screen';
@@ -73,6 +79,44 @@ async function openServed(): Promise<{ readonly fs: ProjectFileSystem; readonly 
   const fs = new ServedProjectFileSystem({ origin: session.origin, token: session.token });
   await fs.connect();
   return { fs, host: new ServedHost(session, fs) };
+}
+
+/** What the static designer opened: a project in memory, for the demo, or one in a folder. */
+type StaticStart = { readonly demo: StaticProject } | { readonly folder: OpenedFolder };
+
+// openStaticStart
+// The folder the author chooses, where the host offers folders and the page
+// asks for one; else what openStatic() opens.
+async function openStaticStart(): Promise<StaticStart | undefined> {
+  if (foldersOffered(location.hostname) && asksForFolder(location.href)) {
+    if (isSmallScreen()) await askOnSmallScreen(undefined);
+    return { folder: await askForFolder() };
+  }
+  const demo = await openStatic();
+  return demo === undefined ? undefined : { demo };
+}
+
+// askForFolder
+// Shows the page that asks for a folder and waits until a project opens. It
+// comes before the workspace for the zip page's reason, and in its own chunk.
+async function askForFolder(): Promise<OpenedFolder> {
+  const { OpenFolderPage } = await import('./ui/open-folder-page');
+  const root = createRoot(rootElement());
+  const folder = await new Promise<OpenedFolder>((resolve) => root.render(<OpenFolderPage onOpen={resolve} />));
+  root.unmount();
+  return folder;
+}
+
+// folderBar
+// The bar of a project in a folder, and the session behind it, in a chunk of
+// their own; following the folder starts once the documents are loaded.
+//   folder    — the folder, opened
+//   workspace — the workspace on it, loaded
+async function folderBar(folder: OpenedFolder, workspace: Workspace): Promise<React.JSX.Element> {
+  const [{ FolderSession }, { FolderBar }] = await Promise.all([import('./static/folder-session'), import('./ui/folder-bar')]);
+  const session = new FolderSession(folder, workspace);
+  void session.start();
+  return <FolderBar session={session} />;
 }
 
 // openStatic
@@ -128,10 +172,17 @@ async function askOnSmallScreen(sample: SampleEntry | undefined): Promise<void> 
 // Connects, loads and mounts.
 async function start(): Promise<void> {
   // --- Step 1 and 2: The project and its host, served or static ---
-  const staticProject = __U8G2GL_STATIC__ ? await openStatic() : undefined;
-  const opened = __U8G2GL_STATIC__ ? staticProject : await openServed();
+  const started = __U8G2GL_STATIC__ ? await openStaticStart() : undefined;
+  const staticProject = started !== undefined && 'demo' in started ? started.demo : undefined;
+  const folder = started !== undefined && 'folder' in started ? started.folder : undefined;
+  const opened = !__U8G2GL_STATIC__
+    ? await openServed()
+    : folder === undefined
+      ? staticProject
+      : { fs: folder.fs, host: new StaticHost((path, version) => folder.fs.removeSampleSet(path, version)) };
   if (opened === undefined) return;
   const workspace = new Workspace(opened.fs, opened.host);
+  workspace.documents.readOnly.set(folder?.readOnly);
   await workspace.documents.load();
   const projectText = workspace.documents.texts().get('u8g2gl.xml');
   const projectName = projectText === undefined ? '' : (parseProjectFile(projectText, 'u8g2gl.xml').value?.name ?? '');
@@ -144,7 +195,8 @@ async function start(): Promise<void> {
   document.title = projectName === '' ? 'u8g2gl design' : `${projectName} · u8g2gl design`;
 
   // --- Step 3: The shell ---
-  createRoot(rootElement()).render(<App workspace={workspace} demo={demo} />);
+  const bar = __U8G2GL_STATIC__ && folder !== undefined ? await folderBar(folder, workspace) : undefined;
+  createRoot(rootElement()).render(<App workspace={workspace} demo={demo} bar={bar} />);
   // The test build's hooks (test-hooks.ts). A production build defines the
   // flag as false, so this branch and the module it imports are removed. They
   // go in before start(), so the probe sees the first frame and the first key.

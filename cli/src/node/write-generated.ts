@@ -12,7 +12,10 @@
  *          written outside the output directory; nothing is deleted unless it
  *          carries the GENERATED marker; nothing is written at all for a result
  *          with errors.
- * Description: Planning and writing are separate. `planGeneratedWrite()` reads
+ * Description: The rules are the write plan's (`src/core/generator/write-plan.ts`),
+ *              which the designer shares; this is its disk half, with the
+ *              symlink check only a real filesystem can make.
+ *              Planning and writing are separate. `planGeneratedWrite()` reads
  *              the output directory and says what each file would do — created,
  *              updated, unchanged, or a stale generated file deleted — writing
  *              nothing; `generate --check` is exactly that plan (§16's CI check).
@@ -43,22 +46,11 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
-import {
-  isGeneratedContent,
-  type GeneratedFile,
-  type GenerateResult,
-} from '../core/generator/index.js';
+import type { GeneratedFile, GenerateResult } from '../core/generator/index.js';
+import { emptiedCandidates, planOutput, requireOutputPath, type FileAction, type FileChange } from '../core/generator/write-plan.js';
 import { compareCodeUnits } from '../core/order.js';
 
-/** What writing does to one output path. */
-export type FileAction = 'created' | 'updated' | 'unchanged' | 'deleted';
-
-/** One output path and its action. */
-export interface FileChange {
-  /** Path relative to the output directory, forward slashes. */
-  readonly path: string;
-  readonly action: FileAction;
-}
+export type { FileAction, FileChange };
 
 /** Whether `candidate` is `root` itself or lies beneath it. */
 function isWithin(root: string, candidate: string): boolean {
@@ -76,16 +68,12 @@ function isWithin(root: string, candidate: string): boolean {
 //   path   — the generated file's output-relative path
 function confinedPath(outDir: string, path: string): string {
   // --- Step 1: Lexical — reject anything that is not a plain relative path ---
-  const segments = path.split('/');
-  if (
-    path === '' ||
-    isAbsolute(path) ||
-    path.includes('\\') ||
-    segments.some((s) => s === '' || s === '.' || s === '..')
-  ) {
+  requireOutputPath(path);
+  // Windows also has absolute paths with no leading slash (`C:/x`).
+  if (isAbsolute(path)) {
     throw new Error(`Refusing to write '${path}': generated paths must be relative and stay inside the output directory.`);
   }
-  const absolute = resolve(outDir, ...segments);
+  const absolute = resolve(outDir, ...path.split('/'));
   if (!isWithin(outDir, absolute) || absolute === outDir) {
     throw new Error(`Refusing to write '${path}': it resolves outside the output directory.`);
   }
@@ -143,31 +131,16 @@ function listFiles(root: string, relative = ''): string[] {
  */
 export function planGeneratedWrite(outDir: string, files: readonly GeneratedFile[]): readonly FileChange[] {
   const root = resolve(outDir);
-
-  // --- Step 1: Each generated file against what is on disk ---
-  const changes: FileChange[] = files.map((file) => {
-    const destination = confinedPath(root, file.path);
-    if (!existsSync(destination)) {
-      return { path: file.path, action: 'created' };
-    }
-    const current = readFileSync(destination, 'utf-8');
-    return { path: file.path, action: current === file.content ? 'unchanged' : 'updated' };
+  // Every path is confined before anything is read, so one that would leave
+  // the directory is refused whatever the directory holds.
+  const destinations = new Map(files.map((file) => [file.path, confinedPath(root, file.path)]));
+  return planOutput(files, {
+    files: () => (existsSync(root) ? listFiles(root) : []),
+    textOf: (path) => {
+      const absolute = destinations.get(path) ?? join(root, ...path.split('/'));
+      return existsSync(absolute) ? readFileSync(absolute, 'utf-8') : undefined;
+    },
   });
-
-  // --- Step 2: Stale generated files — present, not regenerated, and stamped ---
-  if (existsSync(root)) {
-    const generatedPaths = new Set(files.map((f) => f.path));
-    for (const path of listFiles(root)) {
-      if (generatedPaths.has(path)) {
-        continue;
-      }
-      if (isGeneratedContent(readFileSync(join(root, ...path.split('/')), 'utf-8'))) {
-        changes.push({ path, action: 'deleted' });
-      }
-    }
-  }
-
-  return changes;
 }
 
 /**
@@ -202,12 +175,10 @@ export function writeGenerated(outDir: string, result: GenerateResult): readonly
   const contentByPath = new Map(result.files.map((f) => [f.path, f.content]));
 
   // --- Step 3: Apply ---
-  const emptied = new Set<string>();
   for (const change of changes) {
     const destination = join(root, ...change.path.split('/'));
     if (change.action === 'deleted') {
       unlinkSync(destination);
-      emptied.add(dirname(destination));
     } else if (change.action !== 'unchanged') {
       mkdirSync(dirname(destination), { recursive: true });
       writeFileSync(destination, contentByPath.get(change.path) ?? '', 'utf-8');
@@ -215,35 +186,11 @@ export function writeGenerated(outDir: string, result: GenerateResult): readonly
   }
 
   // --- Step 4: Remove the directories this run emptied, and only those ---
-  removeEmptiedDirectories(root, emptied);
-  return changes;
-}
-
-// removeEmptiedDirectories
-// Removes a directory only when **this run** emptied it, by deleting the last
-// generated file in it (PR-04 WO5b carry, closed in WO12). Without this, renaming
-// a screen out of a subdirectory left the directory behind for ever: its file was
-// deleted, so nothing regenerated into it and nothing ever looked at it again.
-//
-// "Only those" is the whole rule, and it is why this takes a set rather than
-// walking the tree for empty directories. A directory that was already empty
-// before the run is somebody else's — quite possibly a deliberate placeholder —
-// and §13.10's boundary is about what generation may touch, not merely about
-// where it may write. The cascade upward is still the writer's own doing: a parent
-// left empty by removing a child this run emptied was emptied by this run too.
-//   root    — the absolute output directory, which is never removed
-//   emptied — absolute directories a generated file was deleted from
-function removeEmptiedDirectories(root: string, emptied: ReadonlySet<string>): void {
-  // Deepest first, so a nested directory is gone before its parent is judged.
-  const deepestFirst = [...emptied].sort((a, b) => b.split(sep).length - a.split(sep).length);
-  for (const start of deepestFirst) {
-    let directory = start;
-    while (directory !== root && isWithin(root, directory) && existsSync(directory)) {
-      if (readdirSync(directory).length > 0) {
-        break;
-      }
-      rmdirSync(directory);
-      directory = dirname(directory);
+  for (const directory of emptiedCandidates(changes)) {
+    const absolute = join(root, ...directory.split('/'));
+    if (readdirSync(absolute).length === 0) {
+      rmdirSync(absolute);
     }
   }
+  return changes;
 }

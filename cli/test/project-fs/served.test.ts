@@ -19,7 +19,7 @@
 
 import { rmSync } from 'node:fs';
 import { join } from 'node:path';
-import { afterAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { ServedProjectFileSystem } from '../../src/core/project-fs/index.js';
 import { startDesignServer } from '../../src/node/design/design-server.js';
 import { makeTempDir, removeTempDirs, writeFiles } from '../node/design/temp-project.js';
@@ -30,6 +30,7 @@ import { untilWatcherLive } from './watcher-live.js';
 afterAll(removeTempDirs);
 
 runProjectFsContract(
+  { describe, it, afterEach, expect },
   'served',
   async (files) => {
     const root = makeTempDir('served-contract');

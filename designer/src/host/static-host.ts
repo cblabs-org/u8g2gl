@@ -18,9 +18,9 @@
  *              checked before any request, as the server checks it, so a
  *              request can only ever name a file of that directory.
  *
- *              Sample-set removal is the one service it keeps, because the
- *              project lives in memory here and needs no server to delete
- *              from: it checks the version, as the server's conditional
+ *              Sample-set removal is the one service it keeps. A project in
+ *              the author's folder deletes its own, and hands this the way. A
+ *              project in memory needs no server to delete from: it checks the version, as the server's conditional
  *              removal does, then removes the file through the in-memory file
  *              system's external-change path, which emits the `removed` event
  *              the server's watcher would.
@@ -38,6 +38,7 @@ import {
   type BuiltinFontAnswer,
   type DesignerHost,
   type HostCapabilities,
+  type SampleSetRemover,
   type UsageRecorder,
   type WasmLocation,
 } from './designer-host';
@@ -63,21 +64,16 @@ export class StaticHost implements DesignerHost {
   readonly files = undefined;
   readonly connection = undefined;
   readonly usage: UsageRecorder | undefined;
-  readonly removeSampleSet: (path: string, version: string) => Promise<{ readonly ok: boolean; readonly message?: string }>;
+  readonly removeSampleSet: SampleSetRemover;
 
   /**
-   * @param fs    The in-memory project the static designer edits.
+   * @param fs    The in-memory project the static designer edits, or, for
+   *              any other, how its sample sets are deleted.
    * @param usage Where usage events go: only the hosted demo has one (`usage-events.ts`).
    */
-  constructor(fs: InMemoryProjectFileSystem, usage?: UsageRecorder) {
+  constructor(fs: InMemoryProjectFileSystem | SampleSetRemover, usage?: UsageRecorder) {
     this.usage = usage;
-    this.removeSampleSet = async (path, version) => {
-      const current = await fs.readBytes(path);
-      if (!current.ok) return { ok: false, message: current.message };
-      if (current.version !== version) return { ok: false, message: `${path} changed since it was read` };
-      fs.simulateExternalRemove(path);
-      return { ok: true };
-    };
+    this.removeSampleSet = typeof fs === 'function' ? fs : removeFromMemory(fs);
     this.capabilities = capabilitiesOf(this);
   }
 
@@ -93,4 +89,17 @@ export class StaticHost implements DesignerHost {
       return { ok: false, kind: 'unreachable', reason: error instanceof Error ? error.message : String(error) };
     }
   }
+}
+
+// removeFromMemory
+// Deletes a file of an in-memory project at the version last read.
+//   fs — the project
+function removeFromMemory(fs: InMemoryProjectFileSystem): SampleSetRemover {
+  return async (path, version) => {
+    const current = await fs.readBytes(path);
+    if (!current.ok) return { ok: false, message: current.message };
+    if (current.version !== version) return { ok: false, message: `${path} changed since it was read` };
+    fs.simulateExternalRemove(path);
+    return { ok: true };
+  };
 }

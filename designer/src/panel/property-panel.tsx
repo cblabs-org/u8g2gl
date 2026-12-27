@@ -121,7 +121,9 @@ export function PropertyPanel(): React.JSX.Element {
   const view = useObservable(controller.view);
   // Until Monaco has loaded no document can take an edit (monaco/monaco.ts),
   // so one made here would be lost: the controls wait for it, disabled.
-  const editable = useObservable(monacoReady) !== undefined;
+  // A read-only project takes none at all.
+  const ready = useObservable(monacoReady) !== undefined;
+  const editable = useObservable(workspace.documents.readOnly) === undefined && ready;
 
   return (
     <aside className="property-panel" aria-label="Properties">
