@@ -189,16 +189,14 @@ terminal ([CLI reference](../reference/cli.md#u8g2gl-find)).
 
 **Gotchas:**
 
-- **Nothing is saved until you save.** The designer never writes a file you
+- **Your edits aren't saved until you save.** The designer never writes a file you
   didn't ask it to. A file with unsaved changes has a **●** after its name in
   the Explorer, and the status bar shows **● N unsaved · Save**.
-- **Save the display before you go on.** The canvas is drawn by a build of
-  your project, and that build is made from the files on disk. Until the
-  display is saved, the status bar still reads
-  **editor Wasm: waiting for a display**, even though the canvas already
-  shows the panel. After the save it reads **editor Wasm: no toolchain, project
-  widgets are placeholders**, or **editor Wasm: current** if you have installed
-  the toolchain. Either is fine: this project has no widgets of its own.
+- **The status bar may say "no toolchain".** An amber **editor Wasm: no
+  toolchain, project widgets are placeholders**, with **Install toolchain…**
+  beside it, is normal and stays there. It is about widgets written in C++, and
+  this project has none. The pictures were taken with the toolchain installed,
+  where it reads **editor Wasm: current** instead.
 - **Zoom** only changes the view. *fit* picks the largest whole factor that
   fits the canvas, which for a 128×64 panel beside the other panels is often
   only 1× or 2×. Whole factors only, so every display pixel stays the same
@@ -315,7 +313,8 @@ or an int subject through a `printf` format (`bind_text_fmt`). See
   build may change, so `generate`'s memory report lists this string's storage
   as *unmeasured* and says *declare max_len to see the figure*. Type any other
   value to fix the size and see it counted.
-- **"Save to rebuild."** Before you save, the canvas dims and says
+- **"Save to rebuild."** Only if you have installed the toolchain: before you
+  save, the canvas dims and says
   **The canvas's editor build is out of date for this scene: save to
   rebuild.** The build drawing the canvas was compiled for a project with no
   bindings, and this binding doesn't fit it. It is not an error, and Problems
@@ -329,8 +328,8 @@ or an int subject through a `printf` format (`bind_text_fmt`). See
 **What:** look at the canvas now that the binding is saved and the build has
 caught up.
 
-**How:** nothing to do. The status bar no longer says it is waiting, the
-Problems panel says **No problems.**, and the canvas is no longer dimmed.
+**How:** nothing to do. The Problems panel says **No problems.**, and the canvas
+shows an empty panel.
 
 **Why:** the label is drawn from `greeting`, and `greeting` is empty: it has
 no initial value in `globals.xml`, and the canvas isn't showing any sample
@@ -518,7 +517,7 @@ allocates memory at run time, so these sizes are the whole story. See
 
 **Gotchas:**
 
-- **The version line is the CLI's.** Yours prints the version you built.
+- **The version line is the CLI's.** Yours prints the version you installed.
 - **Regenerate after every change.** The designer doesn't run `generate` for
   you; in your browser, download again. `u8g2gl generate smoke --check` writes nothing and exits 1 if the
   committed files are stale, which is what to run in CI.
@@ -640,6 +639,14 @@ If your board prints its pins as `D6` and `D7`, write them that way, not as
 numbers. On an Arduino Nano ESP32, or a board that follows its pinout, a plain
 `10` is pin D10 in the Arduino IDE but GPIO 10, which is pin D7, in PlatformIO.
 `D7` is the same pin in both.
+
+**If the screen stays blank,** check the wiring, then the panel's I²C address. Most
+SSD1306 panels answer at `0x3C`, which is what U8g2 uses; some are set to `0x3D`.
+For one of those, add this line just before `display.begin();`:
+
+```cpp
+display.setI2CAddress(0x3D * 2);
+```
 
 **5. Set the text.** Add `ui_set_greeting("Hello, Fernbrook");` at the end of
 `setup()`. The whole sketch is now:
