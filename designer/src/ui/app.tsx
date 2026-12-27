@@ -4,15 +4,16 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/ui/app.tsx
- * Purpose: The designer's shell, laid out as ui_spec §6 draws it: the activity
- *          bar and the primary sidebar (the Explorer or the Palette) down the
+ * Purpose: The designer's shell, laid out as ui_spec §6 draws it: the side
+ *          bar and the panel it opens (Project, Add, Data or Fonts) down the
  *          left, the editor area — canvas beside the XML — in the middle, the
  *          property panel on the right, Problems and Output below, and the
  *          status bar along the bottom. Dockview owns the editor area and
  *          bottom panel, so tabs split, move and resize as in an IDE; the
  *          fixed chrome around it is plain React.
- * Description: The activity bar chooses the sidebar's view; the Explorer is
- *              shown first. On Dockview's ready event the default layout is
+ * Description: The side bar chooses the panel's view, or closes it, which
+ *              gives its width to the editor area; the choice is remembered
+ *              (`side-bar-state.ts`). On Dockview's ready event the default layout is
  *              built: canvas, then Problems and Output beneath it. Editor tabs
  *              open to the canvas's right, all in one group, when the
  *              workspace is asked to open a file; a file already open is
@@ -39,7 +40,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { DemoSession } from '../static/demo-session';
 import { Observable } from '../state/observable';
 import type { Workspace } from '../workspace';
-import { ActivityBar, type SidebarView } from './activity-bar';
+import { ActivityBar } from './activity-bar';
 import { CanvasPanel } from './canvas-panel';
 import { EditorPanel } from './editor-panel';
 import { Explorer } from './explorer';
@@ -56,6 +57,8 @@ import { SessionBanner } from './session-banner';
 import { MemberGuardDialog } from './member-guard-dialog';
 import { HandOffScreen } from './hand-off-screen';
 import { DemoBar, DemoContext } from './demo-bar';
+import { ProjectOfferContext, type ProjectOffer } from './project-menu';
+import { pressView, readSideBar, writeSideBar, type SideBarState } from './side-bar-state';
 import { useUnsavedGuard } from './use-unsaved-guard';
 import { Palette } from '../palette/palette';
 import { FontsView } from '../fonts/fonts-view';
@@ -91,18 +94,21 @@ export interface AppProps {
 export function App({ workspace, demo, bar }: AppProps): React.JSX.Element {
   countRender('App');
   const dock = useRef<DockviewApi | undefined>(undefined);
-  const [view, setView] = useState<SidebarView>('explorer');
+  const [sideBar, setSideBar] = useState<SideBarState>(() => readSideBar());
+  // What the bar above the shell offers, which the project menu shows.
+  const [offer] = useState(() => new Observable<ProjectOffer | undefined>(undefined));
 
-  // --- "Browse fonts…" from a font field opens the Fonts view, and the view
-  //     it came from comes back once the request is served or cancelled ---
+  // --- "Browse fonts…" from a font field opens the Fonts view, and what was
+  //     there, a closed panel included, comes back once the request is served
+  //     or cancelled. Not remembered: the author did not choose it ---
   useEffect(() => {
-    let previous: SidebarView | undefined;
+    let previous: SideBarState | undefined;
     return workspace.fontBrowse.subscribe(() => {
       const request = workspace.fontBrowse.get();
-      setView((current) => {
+      setSideBar((current) => {
         if (request !== undefined) {
-          if (current !== 'fonts') previous = current;
-          return 'fonts';
+          if (!current.open || current.view !== 'fonts') previous = current;
+          return { view: 'fonts', open: true };
         }
         const back = previous ?? current;
         previous = undefined;
@@ -194,6 +200,15 @@ export function App({ workspace, demo, bar }: AppProps): React.JSX.Element {
   // the demo's bar asks instead while there are changes not yet downloaded.
   useUnsavedGuard(demo === undefined ? workspace.documents.dirty : NOTHING_DIRTY);
 
+  // press
+  // A view's button: opens its panel, or closes it if it is the open one.
+  //   pressed — the view
+  const press = (pressed: SideBarState['view']): void => {
+    const next = pressView(sideBar, pressed);
+    setSideBar(next);
+    writeSideBar(next);
+  };
+
   // onReady
   // The default layout: the canvas, with Problems and Output tabbed beneath.
   const onReady = (event: DockviewReadyEvent): void => {
@@ -216,16 +231,18 @@ export function App({ workspace, demo, bar }: AppProps): React.JSX.Element {
     });
   };
 
+  const { view } = sideBar;
   return (
     <WorkspaceContext.Provider value={workspace}>
       <DemoContext.Provider value={demo}>
+      <ProjectOfferContext.Provider value={offer}>
       <div className="window">
         <SessionBanner />
         <DemoBar />
         {bar}
-        <div className="shell" data-sidebar={view}>
-          <ActivityBar active={view} onSelect={setView} />
-          {view === 'explorer' ? <Explorer /> : view === 'palette' ? <Palette /> : view === 'fonts' ? <FontsView /> : <SamplesView />}
+        <div className="shell" data-sidebar={sideBar.open ? view : 'closed'}>
+          <ActivityBar state={sideBar} onPress={press} />
+          {!sideBar.open ? null : view === 'explorer' ? <Explorer /> : view === 'palette' ? <Palette /> : view === 'fonts' ? <FontsView /> : <SamplesView />}
           <main className="editor-area">
             <DockviewReact components={COMPONENTS} onReady={onReady} theme={themeDark} />
           </main>
@@ -236,6 +253,7 @@ export function App({ workspace, demo, bar }: AppProps): React.JSX.Element {
         <ToolchainInstallDialog />
         <HandOffScreen />
       </div>
+      </ProjectOfferContext.Provider>
       </DemoContext.Provider>
     </WorkspaceContext.Provider>
   );

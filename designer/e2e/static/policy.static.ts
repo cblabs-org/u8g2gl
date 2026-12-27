@@ -30,6 +30,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { openScreen } from '../support/scenario-steps';
+import { viewButton } from '../support/side-bar';
 
 /** The script that writes firebase.json, whose header rules are under test. */
 const FIREBASE_JSON_SCRIPT = join(resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..'), 'scripts', 'hosting', 'generate-firebase-json.mjs');
@@ -137,11 +138,11 @@ test('under the §11.1 policy the Fonts view, the XML editor and generate-and-do
   await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });
 
   // --- Monaco and its worker ---
-  await page.getByRole('complementary', { name: 'Explorer' }).locator('.file[data-path="u8g2gl.xml"]').click();
+  await page.getByRole('complementary', { name: 'Project', exact: true }).locator('.file[data-path="u8g2gl.xml"]').click();
   await expect(page.locator('.editor-host[data-editor-path="u8g2gl.xml"] .monaco-editor')).toBeVisible({ timeout: 20_000 });
-  for (const view of ['Fonts', 'Explorer']) {
-    await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: view }).click();
-    await expect(page.getByRole('complementary', { name: view })).toBeVisible();
+  for (const view of ['Fonts', 'Project'] as const) {
+    await viewButton(page, view).click();
+    await expect(page.getByRole('complementary', { name: view, exact: true })).toBeVisible();
   }
 
   // --- The generator and bdfconv, in the page ---

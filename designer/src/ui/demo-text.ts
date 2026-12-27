@@ -7,13 +7,13 @@
  * Purpose: What demo mode says (H-1 H4), in one place, so the promise a
  *          visitor reads in the designer is the one the privacy notice makes
  *          (hosting_design §10), and a test can hold both to it.
- * Description: Plain constants: the always-visible note, the chooser's empty
- *              project, the "Keep this project" dialog's words, and the
+ * Description: Plain constants: the always-visible note, whether the changes
+ *              are downloaded, the "Keep this project" dialog's words, and the
  *              disabled "Join the beta" until the beta opens (§8.3).
  *
  * Exports:
  * - NOTHING_IS_KEPT:     The note on screen for the whole visit
- * - EMPTY_PROJECT_LABEL: The chooser's name for the empty project
+ * - DOWNLOAD_STATE:      Whether the project's changes are downloaded
  * - DOWNLOAD_GENERATED:  The download of the project and its generated code
  * - DOWNLOAD_PROJECT:    The download of the project's own files
  * - KEEP_PROJECT:        The "Keep this project" dialog's words
@@ -27,8 +27,12 @@
 /** The promise of §10, shown for the whole visit. */
 export const NOTHING_IS_KEPT = 'Nothing is kept. This project lives only in this tab.';
 
-/** The chooser's name for `u8g2gl init`'s empty project. */
-export const EMPTY_PROJECT_LABEL = 'Empty project';
+/** Whether the project's changes are downloaded, which is the demo's only way of keeping them. */
+export const DOWNLOAD_STATE = {
+  unchanged: 'No changes',
+  changed: 'Changes not downloaded',
+  downloaded: 'Downloaded',
+} as const;
 
 /** The download that runs the generator. */
 export const DOWNLOAD_GENERATED = 'Download .zip with generated code';
@@ -57,8 +61,6 @@ export const OPEN_ZIP = {
   drop: 'or drop it here',
   opening: 'Opening…',
   samples: 'Back to the samples',
-  /** The chooser's name for the project that was opened. */
-  project: 'Your project',
 } as const;
 
 /** "Open a folder…" (ui/open-folder-page.tsx, whose own words are in folder-text.ts). */

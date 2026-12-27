@@ -937,12 +937,13 @@ export class PanelController {
       placed: undefined,
     };
     const display = run.result.display;
+    const count = namedCstElements(cst).size;
     view.summary.set({
       title: `<${cst.root.name}>`,
       subtitle: run.result.screen ?? '',
       notes: [
         ...(display === undefined ? [] : [`Display ${display.width}×${display.height}`]),
-        `${namedCstElements(cst).size} elements. Select one on the canvas or in the XML to edit it.`,
+        `${count} element${count === 1 ? '' : 's'}. Select one on the canvas or in the XML to edit it.`,
       ],
       resize: undefined,
       problems: [],

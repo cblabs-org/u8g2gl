@@ -191,12 +191,12 @@ export async function chooseDisplay(page: Page, search: string, setup: string): 
 }
 
 // showView
-// Brings an activity-bar view to the sidebar, if it is not there already.
-//   view — the activity bar button's name: Explorer, Palette, Sample data, …
+// Brings a side-bar view to the sidebar, if it is not there already.
+//   view — the side bar button's name: Project, Add, Data or Fonts
 async function showView(page: Page, view: string): Promise<Locator> {
-  const region = page.getByRole('complementary', { name: view });
+  const region = page.getByRole('complementary', { name: view, exact: true });
   if (!(await region.isVisible())) {
-    await clickShown(page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: view }));
+    await clickShown(page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: view, exact: true }));
   }
   await expect(region).toBeVisible();
   return region;
@@ -204,7 +204,7 @@ async function showView(page: Page, view: string): Promise<Locator> {
 
 /** @brief Shows a screen on the canvas: its file clicked in the Explorer. */
 export async function openScreen(page: Page, screen: string): Promise<void> {
-  await showView(page, 'Explorer');
+  await showView(page, 'Project');
   await clickShown(page.locator(`.sidebar .file[data-path="screens/screen_${screen}.xml"]`), regionLocator(page, 'sidebar'));
   await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText(screen);
 }
@@ -245,7 +245,7 @@ function shownFile(shown: string): string {
  */
 export async function drop(page: Page, tag: string, x: number, y: number): Promise<string> {
   // --- Step 1: The tile, in view: a drag cannot start off screen ---
-  const palette = await showView(page, 'Palette');
+  const palette = await showView(page, 'Add');
   const tile = palette.locator(`.palette-tag[data-tag="${tag}"]`);
   await tile.scrollIntoViewIfNeeded();
   await vignette(tile, palette);
@@ -320,7 +320,7 @@ export async function dragOnCanvas(page: Page, from: readonly [number, number], 
 
 /** @brief Selects an element by name: its row clicked in the Explorer's element tree. */
 export async function select(page: Page, name: string): Promise<void> {
-  const explorer = await showView(page, 'Explorer');
+  const explorer = await showView(page, 'Project');
   await clickShown(explorer.getByRole('treeitem', { name, exact: true }).locator('.element-row').first(), explorer);
   await expect(page.getByRole('complementary', { name: 'Properties' }).locator('.panel-subtitle')).toHaveText(name);
 }
@@ -425,7 +425,7 @@ export async function declareSubject(page: Page, binding: string, name?: string,
 
 /** @brief "New screen…" from the Explorer: named, created, and shown on the canvas. */
 export async function newScreen(page: Page, name: string): Promise<void> {
-  await showView(page, 'Explorer');
+  await showView(page, 'Project');
   await clickShown(page.getByRole('button', { name: 'New screen…' }), regionLocator(page, 'sidebar'));
   const form = page.getByRole('form', { name: 'New screen' });
   await form.getByLabel('Screen name').fill(name);
@@ -443,7 +443,7 @@ export async function newScreen(page: Page, name: string): Promise<void> {
  *             default) or `C++`.
  */
 export async function newWidget(page: Page, name: string, kind: 'Layout' | 'Layout + C++' | 'C++' = 'Layout + C++'): Promise<void> {
-  await showView(page, 'Explorer');
+  await showView(page, 'Project');
   await clickShown(page.getByRole('button', { name: 'New widget…' }), regionLocator(page, 'sidebar'));
   const form = page.getByRole('form', { name: 'New widget' });
   await form.getByRole('radio', { name: kind, exact: true }).check();
@@ -540,7 +540,7 @@ export async function fromProp(page: Page, key: string, prop: string): Promise<v
  */
 export async function addStyle(page: Page, name: string, values: Readonly<Record<string, string>>): Promise<void> {
   // --- Step 1: globals.xml's form, + Style; the new card is the last ---
-  await showView(page, 'Explorer');
+  await showView(page, 'Project');
   await clickShown(page.locator('.sidebar .file[data-path="globals.xml"]'), regionLocator(page, 'sidebar'));
   const form = page.locator('.project-form[data-form-file="globals.xml"]');
   await expect(form).toBeVisible();
@@ -584,7 +584,7 @@ export async function addStyle(page: Page, name: string, values: Readonly<Record
 // globalsForm
 // globals.xml's form, opened from the Explorer.
 async function globalsForm(page: Page): Promise<Locator> {
-  await showView(page, 'Explorer');
+  await showView(page, 'Project');
   await clickShown(page.locator('.sidebar .file[data-path="globals.xml"]'), regionLocator(page, 'sidebar'));
   const form = page.locator('.project-form[data-form-file="globals.xml"]');
   await expect(form).toBeVisible();
@@ -706,7 +706,7 @@ export async function changeBuiltinFont(page: Page, from: string, to: string): P
 export async function replaceInSetText(page: Page, set: string, find: string, replace: string): Promise<void> {
   // --- Step 1: The set's file, in its tab ---
   const path = `samples/${set}.json`;
-  await showView(page, 'Explorer');
+  await showView(page, 'Project');
   await page.locator(`.sidebar .file[data-path="${path}"]`).click();
   const editor = page.locator(`.editor-host[data-editor-path="${path}"] .monaco-editor`);
   await expect(editor).toBeVisible();
@@ -882,7 +882,7 @@ export async function stopInputPreview(page: Page): Promise<void> {
  */
 export async function addSampleSet(page: Page, name: string, values: Readonly<Record<string, string>>): Promise<void> {
   // --- Step 1: New…, named, created: it is the active set ---
-  const view = await showView(page, 'Sample data');
+  const view = await showView(page, 'Data');
   await clickShown(view.getByRole('button', { name: 'New…' }), view);
   await view.getByRole('form', { name: 'New set' }).getByRole('textbox').fill(name);
   await vignette(view.getByRole('form', { name: 'New set' }).getByRole('textbox'), view);
@@ -1110,7 +1110,7 @@ export async function editInAuthorsEditor(scenario: Scenario, widget: string, so
  */
 export async function addSampleRows(page: Page, set: string, instance: string, rows: readonly Readonly<Record<string, string>>[]): Promise<void> {
   // --- Step 1: The set active, the instance's grid open ---
-  const view = await showView(page, 'Sample data');
+  const view = await showView(page, 'Data');
   const radio = view.getByRole('radio', { name: set });
   if ((await radio.getAttribute('aria-checked')) !== 'true') await clickShown(radio, view);
   await expect(radio).toHaveAttribute('aria-checked', 'true');
@@ -1279,7 +1279,7 @@ const SHOT_VIEWPORT = { width: 1400, height: 820 } as const;
  * rest would only repeat the last shot:
  * - `window`:     the whole designer
  * - `canvas`:     the canvas panel, its toolbar included
- * - `sidebar`:    the view beside the activity bar (Explorer, Palette, Sample data, …)
+ * - `sidebar`:    the view beside the side bar (Project, Add, Data, Fonts)
  * - `properties`: the Properties panel
  * - `editor`:     the editor area: the canvas and the panels docked with it
  * - `problems`:   the panel group holding Problems
@@ -1304,7 +1304,7 @@ function regionLocator(page: Page, region: Exclude<ShotRegion, 'window'>): Locat
     case 'canvas':
       return page.locator('.canvas-panel');
     case 'sidebar':
-      // The shell lays out the activity bar, then whichever view it shows.
+      // The shell lays out the side bar, then whichever view it shows.
       return page.locator('.shell > .activity-bar + *');
     case 'properties':
       return properties(page);

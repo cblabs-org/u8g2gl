@@ -12,7 +12,9 @@
  *          is, where it comes from, and where it goes.
  * Description: `InstallToolchainButton` renders only while the editor Wasm has
  *              no Emscripten (`no-emscripten`, not a missing source tree,
- *              which an install would not fix) and the installer has an offer;
+ *              which an install would not fix), the project has a widget
+ *              drawn by C++, which is what the canvas needs one for, and the
+ *              installer has an offer;
  *              during the install it is a disabled "Installing toolchain…".
  *              `ToolchainInstallDialog` renders while the installer is
  *              confirming: Install starts the install, Cancel (or Escape)
@@ -24,6 +26,7 @@
  */
 
 import { wantsToolchain } from '../toolchain/toolchain-installer';
+import { useCppWidgets } from './use-cpp-widgets';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 
@@ -36,7 +39,8 @@ export function InstallToolchainButton({ place }: { readonly place: 'status' | '
   const workspace = useWorkspace();
   const status = useObservable(workspace.wasm.status);
   const phase = useObservable(workspace.toolchain.phase);
-  if (!wantsToolchain(status) || (phase !== 'offer' && phase !== 'confirming' && phase !== 'installing')) return null;
+  const cppWidgets = useCppWidgets();
+  if (!cppWidgets || !wantsToolchain(status) || (phase !== 'offer' && phase !== 'confirming' && phase !== 'installing')) return null;
   const installing = phase === 'installing';
   return (
     <button

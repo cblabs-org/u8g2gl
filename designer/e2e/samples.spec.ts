@@ -267,14 +267,14 @@ test('a set file on disk fills the formation and the service list on the canvas,
 });
 
 /** The Sample data view. */
-const view = (page: Page) => page.getByRole('complementary', { name: 'Sample data' });
+const view = (page: Page) => page.getByRole('complementary', { name: 'Data', exact: true });
 
 /** One collection's section in the view. */
 const collection = (page: Page, element: string) => view(page).locator(`.sample-collection[data-collection="${element}"]`);
 
-/** @brief Opens the Sample data view from the activity bar. */
+/** @brief Opens the Sample data view from the side bar. */
 async function openView(page: Page): Promise<void> {
-  await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Sample data' }).click();
+  await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Data', exact: true }).click();
   await expect(view(page)).toBeVisible();
 }
 

@@ -14,7 +14,7 @@
 .project-form-host { position: absolute; inset: 0; z-index: 5; background: var(--bg); display: flex; flex-direction: column; }
 .project-form-scroll { flex: 1; overflow: auto; padding: 8px 16px 24px; font-size: 12px; }
 .project-form { max-width: 720px; min-width: 0; }
-.project-form-scroll { overflow-x: hidden; }
+.project-form-scroll { overflow-x: hidden; container: project-form / inline-size; }
 .project-form[data-readonly='true'] .form-section { opacity: 0.6; }
 
 .form-banner { margin: 0 0 8px; padding: 6px 10px; border: 1px solid var(--error); border-radius: 3px; color: var(--text); background: #3a1d1d; }
@@ -45,7 +45,7 @@
 .form-empty { margin: 0; color: var(--text-dim); font-style: italic; }
 .form-field .field-value[data-readonly='true'] { color: var(--text-dim); }
 .form-field .field-problem code,
-.form-field .field-reason code { font: 11px ui-monospace, Menlo, monospace; }
+.form-field .field-reason code { font: 11px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
 
 /* --- The display picker (u8g2gl.xml) --- */
 .display-picker { margin-top: 2px; }
@@ -55,9 +55,9 @@
 .display-picker .action { padding: 1px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--info); cursor: pointer; }
 .display-picker .action.primary { color: var(--text); border-color: var(--accent); }
 .display-steps { margin-top: 6px; padding: 6px; border: 1px solid var(--border); border-radius: 3px; background: var(--bg-sunken); }
-.display-search { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; color: var(--text-dim); }
-.display-search input { flex: 1; padding: 2px 5px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--text); font: 12px ui-monospace, Menlo, monospace; }
-.display-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.display-search { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-bottom: 6px; color: var(--text-dim); }
+.display-search input { flex: 1 1 120px; min-width: 0; padding: 2px 5px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--text); font: 12px ui-monospace, Menlo, monospace; }
+.display-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: 8px; }
 .display-column { min-width: 0; }
 .display-column h4 { margin: 0 0 3px; font-size: 11px; font-weight: 600; color: var(--text-dim); }
 .display-column select { width: 100%; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--text); font: 11px ui-monospace, Menlo, monospace; }
@@ -74,6 +74,19 @@
    every screen, which can be long, is below. */
 .display-steps > .display-candidate { position: sticky; top: 0; bottom: 0; z-index: 1; padding-bottom: 6px; background: var(--bg-sunken); border-bottom: 1px solid var(--border); }
 
+/* Beside the XML in a small window (1024 pixels wide, say) the form is about
+   200 pixels wide: its nested frames give their padding to the picker, and what
+   is too long for a line wraps instead of being cut off. */
+.display-steps { overflow-wrap: anywhere; }
+.display-column option { white-space: normal; }
+@container project-form (max-width: 360px) {
+  .project-form { margin: 0 -10px; }
+  .form-section, .form-item, .form-part { padding-left: 4px; padding-right: 4px; }
+  .display-steps { padding: 4px; }
+  /* Kept in view it would cover half of what is being chosen from, so it follows on, and is scrolled to. */
+  .display-steps > .display-candidate { position: static; }
+}
+
 /* --- The font picker (globals.xml): the display picker's look, a sample per row --- */
 .font-field .display-current { margin-top: 3px; align-items: center; }
 .font-field .action, .font-picker .action { padding: 1px 8px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--info); cursor: pointer; }
@@ -83,6 +96,7 @@
 .font-picker-title { font-size: 11px; font-weight: 600; color: var(--text-dim); }
 .font-filters { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-bottom: 6px; color: var(--text-dim); }
 .font-filters input { width: 3.5em; padding: 1px 4px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--text); font: 11px ui-monospace, Menlo, monospace; }
+.font-filters input[type='checkbox'] { width: auto; }
 .font-filters select { max-width: 220px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--text); font-size: 11px; }
 .font-options { display: flex; flex-direction: column; gap: 2px; max-height: 320px; overflow: auto; }
 .font-option { flex: none; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; max-width: 100%; overflow: hidden; padding: 3px 6px; text-align: left; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--text); cursor: pointer; }

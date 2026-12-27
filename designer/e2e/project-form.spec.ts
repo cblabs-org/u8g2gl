@@ -89,7 +89,7 @@ test('globals.xml: a subject is added and removed through the form, and the canv
 test('the Explorer lists each project file’s sections from the buffer; a row opens its section', async ({ page }) => {
   session = await startDesign();
   await openShell(page, session.url);
-  const explorer = page.getByRole('complementary', { name: 'Explorer' });
+  const explorer = page.getByRole('complementary', { name: 'Project', exact: true });
   await explorer.getByRole('button', { name: 'Show the sections of globals.xml' }).click();
   const globals = explorer.getByRole('tree', { name: 'Sections of globals.xml' });
   await expect.poll(() => labels(globals)).toEqual(['Subjects (7)', 'Fonts (2)', 'Images (0)', 'Styles (0)', 'Consts (0)']);

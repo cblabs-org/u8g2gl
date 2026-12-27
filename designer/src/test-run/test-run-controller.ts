@@ -164,6 +164,8 @@ export interface TestRunTarget {
   sampleSets(): ReadonlyArray<{ readonly name: string; readonly text: string }>;
   /** The set the canvas shows, if any: a mismatch with it can be overlaid on the canvas. */
   activeSampleSet(): string | undefined;
+  /** Whether the project has widgets drawn by C++ (ui/cpp-widgets.ts); a target that cannot tell has them. */
+  readonly cppWidgets?: () => boolean;
   /** Whether widget context shows the gallery: a widget's run then checks every tile. */
   readonly gallery: Source<boolean>;
   /** Subscribes to every content change; returns the unsubscribe. */
@@ -743,6 +745,7 @@ export class TestRunController {
     const first = run?.model?.project.targets[0];
     const availability = runAvailability({
       cannotBuild: status.kind === 'none' ? status.code : undefined,
+      cppWidgets: this.target.cppWidgets?.(),
       wasm: status.kind,
       placeholders: canvas.placeholders.length,
       wellFormed: this.target.wellFormed.get(),

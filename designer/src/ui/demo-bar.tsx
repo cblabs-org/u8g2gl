@@ -4,16 +4,16 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/ui/demo-bar.tsx
- * Purpose: Demo mode on screen (H-1 H4): a bar above the shell with the sample
- *          chooser, the note that nothing is kept (hosting_design §10), the
- *          download of the project with its generated code, and "Keep this
- *          project" (§8.3), whose dialog offers the same download and "Join
+ * Purpose: Demo mode on screen (H-1 H4): a bar above the shell with the
+ *          project's name, whether its changes are downloaded, the note that
+ *          nothing is kept (hosting_design §10), the download of the project
+ *          with its generated code, and "Keep this project" (§8.3), whose dialog offers the same download and "Join
  *          the beta", disabled until the beta opens. A warning before leaving
  *          the page while the project has changes not yet downloaded.
  * Description: Rendered only when the page has a demo session, which only the
- *              static start makes (`DemoContext`). The chooser navigates to
- *              `?sample=<id>`, so the URL names what is open and the browser's
- *              own leave-page prompt guards the visitor's work. A download is
+ *              static start makes (`DemoContext`). Opening another project and
+ *              the rest are the side bar's menu, to which this bar publishes
+ *              what the demo offers (`project-menu.ts`). A download is
  *              saved through a temporary object URL and an `<a download>`, all
  *              on the page's own origin. A refused generation downloads
  *              nothing: its diagnostics go to Output and the bar says so.
@@ -29,10 +29,9 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { DemoSession, DownloadOutcome } from '../static/demo-session';
-import { CHOSEN } from '../static/demo-usage';
-import { foldersOffered } from '../static/folder-switch';
-import { EMPTY_PROJECT, OPENED_PROJECT, openFolderUrl, openZipUrl, sampleUrl } from '../static/static-start';
-import { DOWNLOAD_GENERATED, EMPTY_PROJECT_LABEL, JOIN_BETA_SOON, KEEP_PROJECT, leftOutNote, NOTHING_IS_KEPT, OPEN_FOLDER, OPEN_ZIP } from './demo-text';
+import { projectOpenings } from '../static/project-openings';
+import { DOWNLOAD_GENERATED, DOWNLOAD_STATE, JOIN_BETA_SOON, KEEP_PROJECT, leftOutNote, NOTHING_IS_KEPT } from './demo-text';
+import { useProjectOffer } from './project-menu';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 
@@ -88,7 +87,10 @@ export function DemoBar(): React.JSX.Element | null {
 //   demo — the session
 function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
   const workspace = useWorkspace();
+  const name = useObservable(workspace.projectName);
   const edited = useObservable(demo.edited);
+  const downloaded = useObservable(demo.lastDownload)?.ok === true;
+  const unsaved = useObservable(workspace.documents.dirty).size > 0;
   const [keeping, setKeeping] = useState(false);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | undefined>(undefined);
@@ -126,34 +128,22 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
     }
   };
 
-  const choose = (id: string): void => {
-    const url = new URL(sampleUrl(location.href, id));
-    // Tells a choice from an arrival (demo-usage.ts), where anything records it.
-    if (workspace.host.usage !== undefined) url.hash = CHOSEN;
-    location.assign(url.href);
-  };
+  const downloadGenerated = (): Promise<void> => download(() => demo.downloadWithGenerated());
+
+  useProjectOffer({
+    place: 'demo',
+    openings: projectOpenings(demo.samples, workspace.host.usage !== undefined),
+    unsaved,
+    saveAll: () => void workspace.saveAll(),
+    download: busy ? undefined : () => void downloadGenerated(),
+  });
 
   return (
     <div className="demo-bar" role="region" aria-label="Demo">
-      <label className="demo-chooser">
-        Sample
-        <select aria-label="Sample" value={demo.sampleId} onChange={(event) => choose(event.target.value)}>
-          {demo.sampleId === OPENED_PROJECT ? <option value={OPENED_PROJECT}>{OPEN_ZIP.project}</option> : null}
-          {demo.samples.map((sample) => (
-            <option key={sample.id} value={sample.id}>
-              {sample.id === EMPTY_PROJECT ? EMPTY_PROJECT_LABEL : sample.name}
-            </option>
-          ))}
-        </select>
-      </label>
-      <button type="button" className="action" onClick={() => location.assign(openZipUrl(location.href))}>
-        {OPEN_ZIP.action}
-      </button>
-      {__U8G2GL_STATIC__ && foldersOffered(location.hostname) ? (
-        <button type="button" className="action" onClick={() => location.assign(openFolderUrl(location.href))}>
-          {OPEN_FOLDER}
-        </button>
-      ) : null}
+      <span className="project-name">{name}</span>
+      <span className="project-state" data-state={edited ? 'at-risk' : 'safe'}>
+        {edited ? DOWNLOAD_STATE.changed : downloaded ? DOWNLOAD_STATE.downloaded : DOWNLOAD_STATE.unchanged}
+      </span>
       <span className="demo-note" role="note">
         {NOTHING_IS_KEPT}
       </span>
@@ -164,18 +154,18 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
         </span>
       ) : null}
       <span className="demo-actions">
-        <button type="button" className="action" disabled={busy} onClick={() => void download(() => demo.downloadWithGenerated())}>
-          {DOWNLOAD_GENERATED}
-        </button>
-        <button type="button" className="action primary" onClick={() => setKeeping(true)}>
+        <button type="button" className="action quiet" onClick={() => setKeeping(true)}>
           {KEEP_PROJECT.title}
+        </button>
+        <button type="button" className="action primary" disabled={busy} onClick={() => void downloadGenerated()}>
+          {DOWNLOAD_GENERATED}
         </button>
       </span>
       {keeping ? (
         <KeepDialog
           busy={busy}
           onClose={() => setKeeping(false)}
-          onDownload={() => void download(() => demo.downloadWithGenerated()).then(() => setKeeping(false))}
+          onDownload={() => void downloadGenerated().then(() => setKeeping(false))}
         />
       ) : null}
     </div>

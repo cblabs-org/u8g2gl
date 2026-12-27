@@ -28,6 +28,7 @@ import { expect, test, type Page, type Request } from '@playwright/test';
 import { validateEvent } from '../../../services/events/src/validate';
 import { writeZip } from '../../src/static/zip-writer';
 import { openScreen, select, setField } from '../support/scenario-steps';
+import { chooseFromMenu } from '../support/side-bar';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const VERSION = (JSON.parse(readFileSync(join(REPO, 'cli', 'package.json'), 'utf8')) as { version: string }).version;
@@ -189,9 +190,9 @@ test('a visit sends each event once, as the service accepts them, and nothing el
   await page.getByRole('button', { name: 'Join the beta (coming soon)' }).click({ force: true });
   await page.keyboard.press('Escape');
 
-  // --- The empty project, from the chooser; the generator refuses it ---
-  await page.getByRole('combobox', { name: 'Sample', exact: true }).selectOption('empty');
-  await expect(page).toHaveURL(/sample=empty$/); // the chooser's mark is gone
+  // --- The empty project, from the menu; the generator refuses it ---
+  await chooseFromMenu(page, 'New');
+  await expect(page).toHaveURL(/sample=empty$/); // the choice's mark is gone
   await expect(page.locator('.sidebar .file').first()).toBeVisible();
   const bar = page.getByRole('region', { name: 'Demo' });
   await bar.getByRole('button', { name: 'Download .zip with generated code' }).click();

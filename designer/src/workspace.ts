@@ -90,6 +90,7 @@ import { EditorWasmController } from './wasm/editor-wasm-controller';
 import { ToolchainInstaller, wantsToolchain } from './toolchain/toolchain-installer';
 import type { FontBrowseRequest } from './fonts/font-browse';
 import { projectNeedsLocalBuild, type HandOffReason } from './ui/hand-off';
+import { hasCppWidgets } from './ui/cpp-widgets';
 
 /** A file to show, and optionally the position to put the caret at. */
 export interface OpenRequest {
@@ -280,6 +281,7 @@ export class Workspace {
       lastRun: this.loop.lastRun,
       wellFormed: this.loop.canvasEditing,
       canvas: this.loop.frameState,
+      cppWidgets: () => hasCppWidgets(this),
       settled: () => this.loop.settled(),
       restoreCanvas: () => this.loop.restoreAfterTestRun(),
       // Only the XML is staged. A sample set is not: the run sends each set

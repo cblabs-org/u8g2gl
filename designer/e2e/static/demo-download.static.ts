@@ -5,7 +5,7 @@
  *
  * File: designer/e2e/static/demo-download.static.ts
  * Purpose: Demo mode (H-1 H4) as a visitor meets it, in all three engines:
- *          the sample chooser, "Nothing is kept", "Keep this project" with
+ *          the project menu, "Nothing is kept", "Keep this project" with
  *          "Join the beta" disabled, the warning before leaving with changes,
  *          the hand-off's Download project, and the check that matters: for
  *          each bundled sample, open it, change it, download the zip, and its
@@ -32,6 +32,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { openScreen, select, setField } from '../support/scenario-steps';
+import { chooseFromMenu, openProjectMenu } from '../support/side-bar';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
@@ -177,20 +178,22 @@ test('a project with <bdf> fonts and an <xbm> image: bdfconv runs in the page, a
   expectGeneratedMatchesCli(root, 'bdf-and-xbm');
 });
 
-test('the demo bar: the chooser, "Nothing is kept", and Keep this project with Join the beta disabled @cross-browser', async ({ page, browserName }) => {
+test('the demo bar and its menu: the project, the openings, "Nothing is kept", and Keep this project with Join the beta disabled @cross-browser', async ({ page, browserName }) => {
   await openDemo(page, 'settings');
   const bar = page.getByRole('region', { name: 'Demo' });
   await expect(bar.getByRole('note')).toHaveText('Nothing is kept. This project lives only in this tab.');
-  const chooser = bar.getByRole('combobox', { name: 'Sample' });
-  await expect(chooser).toHaveValue('settings');
-  // The bundled samples in the index's order, then the empty project.
-  expect(await chooser.locator('option').evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value))).toEqual([
-    'smoke',
-    'departures',
-    'settings',
-    'empty',
+  await expect(bar.locator('.project-name')).toHaveText('settings');
+  await expect(bar.locator('.project-state')).toHaveText('No changes');
+  // The bundled samples in the index's order; the empty project is New.
+  const menu = await openProjectMenu(page);
+  await expect(menu.getByRole('menuitem')).toHaveText([
+    'New', 'Open a sample›', 'Open a zip…', 'Open a folder…', 'Save all', 'Download .zip with generated code',
   ]);
-  await expect(chooser.locator('option')).toHaveText(['First screen', 'Departures board', 'Settings menu', 'Empty project']);
+  await menu.getByRole('menuitem', { name: 'Open a sample' }).click();
+  await expect(page.getByRole('menu', { name: 'Open a sample' }).getByRole('menuitem')).toHaveText(['First screen', 'Departures board', 'Settings menu']);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
 
   // --- Keep this project: the download, and Join the beta, disabled ---
   await bar.getByRole('button', { name: 'Keep this project' }).click();
@@ -204,10 +207,13 @@ test('the demo bar: the chooser, "Nothing is kept", and Keep this project with J
   await page.keyboard.press('Escape');
   await expect(keep).toHaveCount(0);
 
-  // --- The chooser opens another sample, by the URL ---
-  await chooser.selectOption('empty');
+  // --- The menu opens another sample, and a new project, by the URL ---
+  await chooseFromMenu(page, 'Open a sample', 'First screen');
+  await expect(page).toHaveURL(/\?sample=smoke$/);
+  await expect(bar.locator('.project-name')).toHaveText('smoke');
+  await chooseFromMenu(page, 'New');
   await expect(page).toHaveURL(/\?sample=empty$/);
-  await expect(page.getByRole('region', { name: 'Demo' }).getByRole('combobox', { name: 'Sample' })).toHaveValue('empty');
+  await expect(bar.locator('.project-name')).toHaveText('my_project');
 });
 
 test('leaving with changes not downloaded asks first; after a download it does not @cross-browser', async ({ page }) => {
@@ -280,11 +286,12 @@ for (const sample of ['smoke', 'departures', 'settings']) {
     const download = (): Promise<void> => bar.getByRole('button', { name: 'Download .zip with generated code' }).click();
     await downloadAndUnpack(page, download, 'first');
 
-    // --- Opened again, from the bar ---
-    await bar.getByRole('button', { name: 'Open a zip…' }).click();
+    // --- Opened again, from the menu ---
+    await chooseFromMenu(page, 'Open a zip…');
     await chooseZip(page, savedZip('first'));
     await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });
-    await expect(page.getByRole('combobox', { name: 'Sample', exact: true })).toHaveValue('(zip)');
+    await expect(page).toHaveURL(/\?open=zip$/);
+    await expect(bar.locator('.project-name')).toHaveText(sample);
     await expect(page).toHaveTitle(new RegExp(sample));
 
     // --- The same project, and it can be edited and downloaded like any other ---
@@ -297,8 +304,8 @@ for (const sample of ['smoke', 'departures', 'settings']) {
     expect(readFileSync(join(root, 'screens', 'screen_main.xml'), 'utf8')).toMatch(/name="label_1"[^>]*y="3"|y="3"[^>]*name="label_1"/);
     expectGeneratedMatchesCli(root, sample);
 
-    // --- Back to the samples from the chooser ---
-    await page.getByRole('combobox', { name: 'Sample', exact: true }).selectOption('empty');
+    // --- On to a new project from the menu ---
+    await chooseFromMenu(page, 'New');
     await expect(page).toHaveURL(/\?sample=empty$/);
   });
 }
@@ -350,7 +357,7 @@ test('changes not downloaded are asked about before the zip page', async ({ page
     resolve(dialog.type());
     void dialog.dismiss();
   }));
-  await page.getByRole('region', { name: 'Demo' }).getByRole('button', { name: 'Open a zip…' }).click();
+  await chooseFromMenu(page, 'Open a zip…');
   expect(await asked).toBe('beforeunload');
   await expect(page.locator('.sidebar .file').first()).toBeVisible();
   await expect(page).toHaveURL(/sample=smoke/);

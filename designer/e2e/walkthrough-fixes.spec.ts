@@ -257,7 +257,7 @@ test('button_1 to button_3 and auto_brightness are readable in the Explorer, the
   }
 
   // --- The sample values: likewise ---
-  await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Sample data' }).click();
+  await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Data', exact: true }).click();
   const values = page.locator('.samples-table-wrap');
   const name = values.locator('tr[data-subject="auto_brightness"] th code');
   await expect(name).toHaveText('auto_brightness');

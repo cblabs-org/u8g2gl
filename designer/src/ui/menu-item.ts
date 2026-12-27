@@ -4,20 +4,23 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/ui/menu-item.ts
- * Purpose: The shape of a context menu's entries, apart from the component
+ * Purpose: The shape of a menu's entries, apart from the component
  *          that draws them, so a module that only says what a menu holds
- *          (`explorer-menu.ts`) — and its unit test — need no JSX.
+ *          (`explorer-menu.ts`, `project-menu.ts`) — and its unit test —
+ *          need no JSX.
  * Description: One type.
  *
  * Exports:
- * - MenuItem:  One entry: an action, or a submenu
+ * - MenuItem:  One entry: an action, a link, or a submenu
  */
 
-/** One menu entry: chosen with `onSelect`, or opening the submenu `items`. */
+/** One menu entry: chosen with `onSelect`, following `href`, or opening the submenu `items`. */
 export interface MenuItem {
   readonly label: string;
   /** What choosing the entry does; the menu closes first. */
   readonly onSelect?: () => void;
+  /** A page the entry opens in a new tab, which is told nothing of this one. */
+  readonly href?: string;
   /** A submenu, shown beside the entry. */
   readonly items?: readonly MenuItem[];
   /** A stable hook for tests and styles, as `data-item`. */
@@ -27,4 +30,6 @@ export interface MenuItem {
    * menu reads the same whether or not it applies now.
    */
   readonly disabled?: boolean;
+  /** Drawn with a line above it: it starts a group. */
+  readonly startsGroup?: boolean;
 }

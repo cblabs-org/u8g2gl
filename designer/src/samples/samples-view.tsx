@@ -33,6 +33,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
+import { VIEW_NAME } from '../ui/activity-views';
 import { countRender } from '../perf/render-count';
 import { focusSelected } from '../ui/select-name';
 import { useObservable } from '../ui/use-observable';
@@ -66,8 +67,8 @@ export function SamplesView(): React.JSX.Element {
   const activeName = active !== undefined && names.includes(active) ? active : undefined;
 
   return (
-    <aside className="sidebar samples-view" aria-label="Sample data">
-      <header className="sidebar-title">Sample data</header>
+    <aside className="sidebar samples-view" aria-label={VIEW_NAME.samples}>
+      <header className="sidebar-title">{VIEW_NAME.samples}</header>
       <SetBar workspace={workspace} names={names} active={activeName} shape={shape} />
       <ValuesTable workspace={workspace} shape={shape} names={names} />
       <Collections workspace={workspace} shape={shape} active={activeName} />

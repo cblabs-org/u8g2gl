@@ -18,7 +18,7 @@
  *                served host;
  *              - static (`npm run build:static`): opens a bundled sample, or
  *                an empty project, in memory, on the static host
- *                (`static/static-start.ts`), in demo mode: its chooser,
+ *                (`static/static-start.ts`), in demo mode: its samples,
  *                its downloads and "Nothing is kept" (`static/demo-session.ts`,
  *                `ui/demo-bar.tsx`), and, only on the hosted site, its
  *                anonymous usage events (`static/demo-usage.ts`); or, where
@@ -50,7 +50,7 @@ import { DemoSession } from './static/demo-session';
 import { recordDemoUsage } from './static/demo-usage';
 import { foldersOffered } from './static/folder-switch';
 import type { OpenedFolder } from './static/open-folder';
-import { asksForFolder, asksForZip, openStaticProject, openZipProject, type SampleEntry, type StaticProject } from './static/static-start';
+import { asksForFolder, asksForZip, listSamples, openStaticProject, openZipProject, type SampleEntry, type StaticProject } from './static/static-start';
 import { App } from './ui/app';
 import type { OpenedZip } from './ui/open-zip-page';
 import { isSmallScreen, SmallScreenNotice } from './ui/small-screen';
@@ -113,10 +113,10 @@ async function askForFolder(): Promise<OpenedFolder> {
 //   folder    — the folder, opened
 //   workspace — the workspace on it, loaded
 async function folderBar(folder: OpenedFolder, workspace: Workspace): Promise<React.JSX.Element> {
-  const [{ FolderSession }, { FolderBar }] = await Promise.all([import('./static/folder-session'), import('./ui/folder-bar')]);
+  const [{ FolderSession }, { FolderBar }, samples] = await Promise.all([import('./static/folder-session'), import('./ui/folder-bar'), listSamples()]);
   const session = new FolderSession(folder, workspace);
   void session.start();
-  return <FolderBar session={session} />;
+  return <FolderBar session={session} samples={samples} />;
 }
 
 // openStatic

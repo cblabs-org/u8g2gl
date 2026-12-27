@@ -45,7 +45,7 @@ async function undo(page: Page, file: string): Promise<void> {
 const fontsView = (page: Page) => page.getByRole('complementary', { name: 'Fonts' });
 
 // openFontsView
-// Opens the view from the activity bar.
+// Opens the view from the side bar.
 async function openFontsView(page: Page): Promise<void> {
   await page.locator('.activity-bar').getByRole('button', { name: 'Fonts' }).click();
   await expect(fontsView(page)).toBeVisible();

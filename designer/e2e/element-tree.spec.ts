@@ -49,19 +49,19 @@ test.afterEach(async () => {
 // tree
 // A screen's element tree in the Explorer.
 function tree(page: Page, label: string): Locator {
-  return page.getByRole('complementary', { name: 'Explorer' }).getByRole('tree', { name: `Elements of ${label}` });
+  return page.getByRole('complementary', { name: 'Project', exact: true }).getByRole('tree', { name: `Elements of ${label}` });
 }
 
 // item
 // An element row by name, anywhere in the Explorer.
 function item(page: Page, name: string): Locator {
-  return page.getByRole('complementary', { name: 'Explorer' }).getByRole('treeitem', { name, exact: true });
+  return page.getByRole('complementary', { name: 'Project', exact: true }).getByRole('treeitem', { name, exact: true });
 }
 
 // disclosure
 // A screen's ▸ / ▾ button.
 function disclosure(page: Page, label: string): Locator {
-  return page.getByRole('complementary', { name: 'Explorer' }).getByRole('button', { name: new RegExp(`the elements of ${label}$`) });
+  return page.getByRole('complementary', { name: 'Project', exact: true }).getByRole('button', { name: new RegExp(`the elements of ${label}$`) });
 }
 
 /** The screen the canvas draws, by its frame state. */
@@ -192,7 +192,7 @@ test('a canvas selection lights its row and scrolls it into view, keeping the ke
   // canvas's own selection gesture is then made through the workspace, which
   // is what the gesture calls, since the canvas is too small to aim at.
   await page.setViewportSize({ width: 1400, height: 240 });
-  await page.getByRole('complementary', { name: 'Explorer' }).evaluate((sidebar) => sidebar.scrollTo(0, 0));
+  await page.getByRole('complementary', { name: 'Project', exact: true }).evaluate((sidebar) => sidebar.scrollTo(0, 0));
   await expect(clock.locator('.element-row')).not.toBeInViewport();
   await page.evaluate((path) => (window as unknown as TestHandle).__u8g2gl.selection.select(path, ['sys_clock'], 'canvas'), SCREEN);
   await expect(clock).toHaveAttribute('aria-selected', 'true');

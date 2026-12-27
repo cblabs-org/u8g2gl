@@ -132,10 +132,10 @@ test('a layout + C++ widget’s <data> and static child are declared in the pane
   expect(hpp).not.toContain('add_column');
 
   // --- Placed on a screen: a column in the static-children table ---
-  await page.getByRole('button', { name: 'Explorer' }).click();
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
   await page.click(`.sidebar .file[data-path="${SCREEN}"]`);
   await expect(page.locator('.canvas-toolbar .screen-name')).not.toHaveText(/^widget /);
-  await page.getByRole('button', { name: 'Palette' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await dropTag(page, 'wd_board', 200, 20);
   await expect.poll(async () => bufferText(page, SCREEN)).toMatch(/<wd_board name="board_\d+"/);
   const instance = /<wd_board name="(board_\d+)"/.exec(await bufferText(page, SCREEN))![1]!;
@@ -146,8 +146,8 @@ test('a layout + C++ widget’s <data> and static child are declared in the pane
   await expect.poll(() => problemCount(page)).toBe(0);
 
   // --- And a row in the Sample data view ---
-  await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Sample data' }).click();
-  const view = page.getByRole('complementary', { name: 'Sample data' });
+  await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: 'Data', exact: true }).click();
+  const view = page.getByRole('complementary', { name: 'Data', exact: true });
   await view.getByRole('button', { name: 'New…' }).click();
   await view.getByRole('form', { name: 'New set' }).getByRole('textbox').fill('typical');
   await view.getByRole('button', { name: 'Create', exact: true }).click();

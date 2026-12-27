@@ -254,6 +254,14 @@ export function DisplayPicker({
   const found = useMemo(() => searchSetups(CATALOGUE, query), [query]);
   const chosen = candidate === undefined ? undefined : BY_SETUP.get(candidate);
 
+  // In a narrow pane the candidate is not kept in view by its style (form.css),
+  // so choosing one goes to its facts and "Use this display".
+  const candidateRow = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = candidateRow.current;
+    if (candidate !== undefined && row !== null && getComputedStyle(row).position === 'static') row.scrollIntoView({ block: 'nearest' });
+  }, [candidate]);
+
   const choose = (setup: string): void => {
     const picked = BY_SETUP.get(setup);
     if (picked !== undefined) {
@@ -336,7 +344,7 @@ export function DisplayPicker({
             </div>
           )}
           {chosen !== undefined && (
-            <div className="display-candidate" data-candidate={chosen.setup}>
+            <div ref={candidateRow} className="display-candidate" data-candidate={chosen.setup}>
               <p>
                 <code>{chosen.setup}</code>: {recordFacts(chosen, rotation)}
               </p>

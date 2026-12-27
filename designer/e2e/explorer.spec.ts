@@ -40,7 +40,7 @@ test('groups the project by what an author edits; a widget is one entry, opening
     files: { 'fonts/small.bdf': 'STARTFONT 2.1\nENDFONT\n', 'generated_editor/ui_editor_registry.cpp': '// GENERATED\n' },
   });
   await openShell(page, session.url);
-  const explorer = page.getByRole('complementary', { name: 'Explorer' });
+  const explorer = page.getByRole('complementary', { name: 'Project', exact: true });
 
   // --- The groups, in order, and what each lists ---
   await expect(explorer.locator('.file-group h2')).toHaveText(['Project', 'Screens', 'Widgets', 'Assets']);
@@ -61,7 +61,7 @@ test('groups the project by what an author edits; a widget is one entry, opening
 // row
 // An Explorer entry by the path it opens.
 function row(page: Page, path: string): Locator {
-  return page.getByRole('complementary', { name: 'Explorer' }).locator(`.file[data-path="${path}"]`);
+  return page.getByRole('complementary', { name: 'Project', exact: true }).locator(`.file[data-path="${path}"]`);
 }
 
 // menu

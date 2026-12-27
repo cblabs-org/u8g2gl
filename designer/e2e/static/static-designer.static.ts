@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { canvasPixels, dropTag } from '../support/shell';
 import { openScreen, select, setField } from '../support/scenario-steps';
+import { openProjectMenu, viewButton } from '../support/side-bar';
 
 /** The repository root. */
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
@@ -123,7 +124,7 @@ test('the properties wait for the XML editor, so an early edit is not lost @cros
 test('a label dropped from the Palette is as tall as its font @cross-browser', async ({ page }) => {
   await openStatic(page, 'smoke');
   await openScreen(page, 'main');
-  await page.getByRole('button', { name: 'Palette' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   // The drop selects what it inserted, so the panel shows the new label.
   await dropTag(page, 'u8g2gl_label', 10, 40);
   // The sample's one font, u8g2_font_6x10_tr, is 10 pixels tall.
@@ -149,7 +150,7 @@ test('the arc in the settings sample is drawn by the framework Wasm and redraws 
 test('what the static host cannot do is not on screen: Open, Reveal, the toolchain, Run @cross-browser', async ({ page }) => {
   await openStatic(page);
   // --- The Explorer's menu: no Open in editor, no Reveal; Copy path stays ---
-  const entry = page.getByRole('complementary', { name: 'Explorer' }).locator('.file[data-path="u8g2gl.xml"]');
+  const entry = page.getByRole('complementary', { name: 'Project', exact: true }).locator('.file[data-path="u8g2gl.xml"]');
   await entry.click({ button: 'right' });
   const items = page.getByRole('menu', { name: /actions$/ }).getByRole('menuitem');
   await expect(items).toHaveText(['Copy path']);
@@ -196,7 +197,7 @@ test('the project font, a built-in, is drawn from the static fonts @cross-browse
   await expect.poll(async () => Number(await page.locator('.canvas-frame').getAttribute('data-lit'))).toBeGreaterThan(0);
 });
 
-test('nothing leaves the page origin, with the XML editor, every view and the hand-off opened @cross-browser', async ({ page }) => {
+test('nothing leaves the page origin, with the XML editor, every view, both menus and the hand-off opened @cross-browser', async ({ page }) => {
   // The afterEach check is the assertion; this test opens everything a
   // visitor can open, so every lazily loaded part is fetched under it.
   await openStatic(page, 'settings');
@@ -204,12 +205,18 @@ test('nothing leaves the page origin, with the XML editor, every view and the ha
   const handOff = page.getByRole('dialog', { name: 'Run needs the local designer' });
   await expect(handOff).toBeVisible();
   await handOff.getByRole('button', { name: 'Continue in the browser' }).click();
-  await page.getByRole('complementary', { name: 'Explorer' }).locator('.file[data-path="u8g2gl.xml"]').click();
+  await page.getByRole('complementary', { name: 'Project', exact: true }).locator('.file[data-path="u8g2gl.xml"]').click();
   await expect(page.locator('.editor-host[data-editor-path="u8g2gl.xml"] .monaco-editor')).toBeVisible({ timeout: 20_000 });
-  for (const view of ['Palette', 'Fonts', 'Sample data', 'Explorer']) {
-    await page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name: view }).click();
-    await expect(page.getByRole('complementary', { name: view })).toBeVisible();
+  for (const view of ['Add', 'Fonts', 'Data', 'Project'] as const) {
+    await viewButton(page, view).click();
+    await expect(page.getByRole('complementary', { name: view, exact: true })).toBeVisible();
   }
+  // Help's links lead away, and only when one is chosen.
+  await openProjectMenu(page);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  await expect(page.getByRole('menu', { name: 'Help' })).toBeVisible();
+  await page.keyboard.press('Escape');
   await page.waitForLoadState('networkidle');
 });
 

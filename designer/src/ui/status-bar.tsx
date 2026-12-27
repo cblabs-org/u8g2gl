@@ -9,7 +9,8 @@
  *          with this project's own widgets — and, when it is not, why and what
  *          to do. Clicking it opens Output, where the builds are logged. When
  *          what is missing is an Emscripten, "Install toolchain…" sits beside
- *          it (toolchain-install.tsx).
+ *          it (toolchain-install.tsx). A project with nothing drawn by the
+ *          author's C++ needs neither, and is told only what draws it.
  * Description: Each item reads its own observable, so a change to one does not
  *              re-render the others. The selection geometry is its own
  *              component for that reason: a selection change, or a drag that
@@ -30,14 +31,12 @@
  *
  * Exports:
  * - StatusBar:          The component
- * - describeWasm():     The indicator's text for a state
  * - SelectionGeometry:  Its selection readout
  * - NotSaved:           Its failed-save item
  * - UnsavedSave:        Its "● N unsaved · Save" button
  * - TargetSwitcher:     The active target, and the switch between targets
  */
 
-import { NO_PROJECT_BUILD_CODE, type WasmStatus } from '../wasm/editor-wasm-controller';
 import { useSyncExternalStore } from 'react';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
@@ -47,39 +46,13 @@ import { describeUnsaved } from './save-status';
 import { orientedNote } from '../forms/display-picker-model';
 import { wantsToolchain } from '../toolchain/toolchain-installer';
 import { InstallToolchainButton } from './toolchain-install';
+import { useCppWidgets } from './use-cpp-widgets';
+import { describeWasm } from './wasm-status';
 import { HandOffStatus } from './hand-off-screen';
 import type { DisplayRecord } from '@u8g2gl/core/schema/display-record.js';
 
-/**
- * @brief The indicator's text: a glyph, the state, and the hash or reason.
- *
- * @param status       The controller's state.
- * @param placeholders How many elements the canvas shows as placeholders.
- * @param offered      Whether "Install toolchain…" is shown beside it, in
- *                     which case the text need not name the CLI command.
- */
-export function describeWasm(status: WasmStatus, placeholders: number, offered = false): string {
-  const shown = placeholders > 0 ? ` · ${placeholders} placeholder${placeholders === 1 ? '' : 's'}` : '';
-  switch (status.kind) {
-    case 'loading':
-      return '◌ editor Wasm: loading';
-    case 'building':
-      return `◐ editor Wasm: building the project renderer${shown}`;
-    case 'current':
-      return `● editor Wasm: current ${status.hash.slice(0, 8)}${shown}`;
-    case 'stale':
-      return `◐ editor Wasm: stale ${status.hash.slice(0, 8)}, rebuilding${shown}`;
-    case 'none':
-      if (status.code === NO_PROJECT_BUILD_CODE) return `○ editor Wasm: built-in renderer, C++ widgets are placeholders${shown}`;
-      return offered
-        ? '○ editor Wasm: no toolchain, project widgets are placeholders'
-        : `○ editor Wasm: no toolchain, project widgets are placeholders. Run 'u8g2gl toolchain install'`;
-    case 'waiting':
-      return `○ editor Wasm: waiting for a display${shown}`;
-    case 'failed':
-      return `✕ editor Wasm: build failed${status.hash !== undefined ? `, showing ${status.hash.slice(0, 8)}` : ''}${shown}`;
-  }
-}
+/** The indicator's tooltip where a project build would change nothing. */
+const NO_CPP_REASON = 'No widget here is drawn by your own C++, so the canvas needs no toolchain. Click for Output';
 
 /** @brief The status bar. */
 export function StatusBar({ onShowOutput }: { readonly onShowOutput: () => void }): React.JSX.Element {
@@ -92,11 +65,13 @@ export function StatusBar({ onShowOutput }: { readonly onShowOutput: () => void 
   const warnings = problems.filter((row) => row.severity === 'warning').length;
   const phase = useObservable(workspace.toolchain.phase);
   const offered = wantsToolchain(status) && (phase === 'offer' || phase === 'confirming' || phase === 'installing');
-  const reason = status.kind === 'none' || status.kind === 'failed' || status.kind === 'waiting' ? status.reason : undefined;
+  const cppWidgets = useCppWidgets();
+  const plain = status.kind === 'none' && !cppWidgets;
+  const reason = plain ? NO_CPP_REASON : status.kind === 'none' || status.kind === 'failed' || status.kind === 'waiting' ? status.reason : undefined;
   return (
     <footer className="status-bar">
-      <button type="button" className="status-item wasm" data-wasm={status.kind} title={reason ?? 'Open Output'} onClick={onShowOutput}>
-        {describeWasm(status, frame.placeholders.length, offered)}
+      <button type="button" className="status-item wasm" data-wasm={status.kind} data-plain={plain ? '' : undefined} title={reason ?? 'Open Output'} onClick={onShowOutput}>
+        {describeWasm(status, frame.placeholders.length, offered, cppWidgets)}
       </button>
       <InstallToolchainButton place="status" />
       <HandOffStatus />

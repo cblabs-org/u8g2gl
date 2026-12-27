@@ -33,6 +33,7 @@
  */
 
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { VIEW_NAME } from '../ui/activity-views';
 import { Icon } from '../icons/icon';
 import { Tooltip, tooltipTriggers, useTooltip } from '../ui/tooltip';
 import { useWorkspace } from '../ui/workspace-context';
@@ -148,8 +149,8 @@ export function Palette(): React.JSX.Element {
   const root = useRef<HTMLElement>(null);
 
   return (
-    <aside ref={root} className="sidebar palette" aria-label="Palette" onKeyDown={(event) => moveFocus(root.current, event)}>
-      <header className="sidebar-title">Palette</header>
+    <aside ref={root} className="sidebar palette" aria-label={VIEW_NAME.palette} onKeyDown={(event) => moveFocus(root.current, event)}>
+      <header className="sidebar-title">{VIEW_NAME.palette}</header>
       <input
         className="palette-filter"
         type="search"
