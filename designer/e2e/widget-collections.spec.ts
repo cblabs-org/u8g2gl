@@ -132,7 +132,6 @@ test('a layout + C++ widget’s <data> and static child are declared in the pane
   expect(hpp).not.toContain('add_column');
 
   // --- Placed on a screen: a column in the static-children table ---
-  await page.getByRole('button', { name: 'Project', exact: true }).click();
   await page.click(`.sidebar .file[data-path="${SCREEN}"]`);
   await expect(page.locator('.canvas-toolbar .screen-name')).not.toHaveText(/^widget /);
   await page.getByRole('button', { name: 'Add', exact: true }).click();

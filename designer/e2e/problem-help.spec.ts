@@ -106,7 +106,7 @@ test('however narrow the panel, no row runs past its edge @cross-browser', async
   await expect(fix).toBeVisible();
   // The shell's side columns are fixed, so the window sets the panel's width.
   // Dockview stops a group at 100 px, the narrowest the panel can be.
-  for (const [width, panel] of [[1400, 846], [900, 346], [654, 100]] as const) {
+  for (const [width, panel] of [[1420, 846], [920, 346], [674, 100]] as const) {
     await page.setViewportSize({ width, height: 820 });
     await expect.poll(async () => Math.round((await list.boundingBox())?.width ?? 0), { message: `the panel at a ${width} px window` }).toBe(panel);
     const past = await list.evaluate((element) => {
