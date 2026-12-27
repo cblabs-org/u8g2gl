@@ -10,7 +10,7 @@ behave as written, stop and tell the Principal Architect.
 
 | Task | What to run | Terraform / secrets needed? |
 |---|---|---|
-| **Normal runtime, CLI, or website release** | From the **repository root**, follow [RELEASING.md](../RELEASING.md): tag `runtime-v*` first (`runtime-release.yml` creates a draft GitHub Release with the Arduino ZIP), then `cli-v*` (approve `production` in `hosting-release.yml` and, once enabled, `npm-release.yml`) | No — neither Terraform nor drift secrets change |
+| **Normal runtime, CLI, or website release** | From the **repository root**, follow [RELEASING.md](../RELEASING.md): tag `runtime-v*` first (`runtime-release.yml` creates a draft GitHub Release with the Arduino ZIP), then `cli-v*` (approve `production` in `hosting-release.yml` and `npm-release.yml`, then approve the staged release with your passkey on npmjs.com) | No — neither Terraform nor drift secrets change |
 | **Usage events or `CAMPAIGN_TAGS` change** | Rebuild and push the container image as `u8g2gl-admin`, update `events_image_digest` in committed `infra/workload/{dev,prod}.tfvars`, apply `infra/workload`, merge the PR | Yes — `infra/workload` only (committed `.tfvars`) |
 | **Workload Terraform change (`dev` or `prod`)** | Switch backend (`terraform init -reconfigure -backend-config=backend-<env>.hcl -backend-config=bucket=u8g2gl-ops-tfstate`) and apply as keyless `u8g2gl-admin` (1h token max; scoped to `u8g2gl-dev`/`u8g2gl-prod` and `workload/*` state) | Yes — `infra/workload` only |
 | **Bootstrap Terraform or `owner.auto.tfvars` change** | Apply `infra/bootstrap` as owner identity with `GOOGLE_BILLING_PROJECT=u8g2gl-ops USER_PROJECT_OVERRIDE=true` (and write-scoped `GITHUB_TOKEN` when changing GitHub environments), then re-sync `gh secret set BOOTSTRAP_TFVARS < infra/bootstrap/owner.auto.tfvars` (and `ALERT_EMAIL` if changed) | Yes — re-sync secrets so `infra-drift.yml` stays green |
@@ -37,7 +37,7 @@ behave as written, stop and tell the Principal Architect.
 | `hosting-dev.yml` | every push to `main`, or by hand | dev deploy account | both dev sites, built from `main` |
 | `hosting-release.yml` | a `cli-v*` tag (not `dev`) | prod deploy account, **after you approve** | both prod sites; the designer assembled from the release archive |
 | `runtime-release.yml` | a `runtime-v*` tag (not `dev`) | `GITHUB_TOKEN` (no extra secrets) | a **draft** GitHub Release carrying the Arduino library ZIP and notes |
-| `npm-release.yml` | a `cli-v*` tag (not `dev`) | npm Trusted Publishing (OIDC), **after you approve** (when `NPM_RELEASE_ENABLED=true`) | the packed `u8g2gl` tarball to npm with `--provenance` |
+| `npm-release.yml` | a `cli-v*` tag (not `dev`) | npm Trusted Publishing (OIDC), **after you approve** (when `NPM_RELEASE_ENABLED=true`) | stages the packed `u8g2gl` tarball via `npm stage publish --provenance` for final passkey approval on npmjs.com |
 | `infra-drift.yml` | daily, or by hand | read-only drift identity | nothing: it runs `terraform plan` |
 
 You apply both Terraform roots yourself. No workflow applies anything.

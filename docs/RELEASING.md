@@ -276,12 +276,14 @@ procedure do I follow?") for when infrastructure or secret updates apply.
 
 4. **Pack, then publish the tarball.** Pushing any non-`dev` `cli-v*` tag
    runs `.github/workflows/npm-release.yml`, which packs and checks the tarball
-   as the tag and uploads it as a workflow artifact. Once npm Trusted
-   Publishing is configured on `npmjs.com` (link `cblabs-org/u8g2gl`,
-   workflow `npm-release.yml`, environment `production`) and the repository
-   variable `NPM_RELEASE_ENABLED` is set to `true`, the `publish` job waits
-   for your `production` environment approval and publishes via OIDC with
-   `--provenance` (no stored `NPM_TOKEN`).
+   as the tag and uploads it as a workflow artifact. With npm Trusted
+   Publishing configured on `npmjs.com` (`cblabs-org/u8g2gl`, workflow
+   `npm-release.yml`, environment `production`, **Allow npm publish** left
+   unchecked) and `NPM_RELEASE_ENABLED` set to `true`, the `publish` job waits
+   for your `production` environment approval and runs `npm stage publish` via
+   OIDC with `--provenance` (no stored `NPM_TOKEN`). You then approve the
+   staged package with your passkey on `npmjs.com` (**Staged Packages**) or via
+   `npm stage approve <stage-id>` to make it live.
 
    To publish by hand instead:
 
