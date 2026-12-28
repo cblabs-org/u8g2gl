@@ -4,8 +4,8 @@ Plan: [PLAN-U-5.md](PLAN-U-5.md). One PR per work order, `--base main`, merge co
 
 | WO | What | CLI | Status |
 |---|---|---|---|
-| WO1 | Side bar, Project menu, Help, the newcomer's three fixes, tutorials | 0.47.27 | Issued; starts when #206 is on main |
-| WO2 | Generate in the local designer | 0.47.28 | After WO1 |
+| WO1 | Side bar, Project menu, Help, the newcomer's three fixes, tutorials | 0.47.27 | Merged (#207) |
+| WO2 | Generate in the local designer | 0.47.28 | Issued 2026-12-28 |
 
 ## Status log
 
@@ -15,3 +15,4 @@ Plan: [PLAN-U-5.md](PLAN-U-5.md). One PR per work order, `--base main`, merge co
 | 2026-12-27 | **Owner approved both PRs.** Asked "Approve the side bar plan, both PRs, to start once the folder work is merged?", the owner replied, verbatim: "Approve both PRs". |
 | 2026-12-27 | WO1 built (CLI 0.47.27) and verified by the PA: CLI 4,629, designer unit 597, static Chromium 147, re-run; all 68 changed tutorial pictures compared with the old ones; the reference pages' "Palette" row renamed. |
 | 2026-12-27 | #207 CI: `designer-static` failed at 1024 px in all three engines. The check counted the Data table's own sideways scroll, which is by design and which Linux's wider fonts trigger. No product change; the test now checks the panel does not scroll and that the last field and the subject are both reachable. Proved with wide fonts in three engines. |
+| 2026-12-28 | #207 merged (dd2da1b4). WO2 issued under the approval of 2026-12-27 ("Approve both PRs"). |
