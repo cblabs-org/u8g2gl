@@ -9,7 +9,7 @@
 
 Last updated: 28 December 2026.
 
-This notice covers the U8G2GL website at u8g2gl.com, the hosted designer at design.u8g2gl.com, and its beta accounts, which are not open to the public yet. It does not cover the designer you run on your own machine with `npx u8g2gl design`. The [terms of service](terms.html) say what you can expect from us, and we from you.
+This notice covers the U8G2GL website at u8g2gl.com, the hosted designer at design.u8g2gl.com, and its beta accounts. It does not cover the designer you run on your own machine with `npx u8g2gl design`. The [terms of service](terms.html) say what you can expect from us, and we from you.
 
 ## Who is responsible
 
@@ -71,7 +71,7 @@ The designer sets no cookies, and it never loads Google Analytics.
 
 **View settings.** The designer may remember how you have set up your view, such as the sample set, target and canvas overlays you chose, in your browser's local storage. These stay on your device and are not sent to us.
 
-**Usage events.** The designer sends us a small record when something notable happens, such as opening the demo, choosing a sample, opening a zip of your own, making your first edit, downloading a project, being shown that something needs the local designer, or copying its command. A record holds:
+**Usage events.** The designer sends us a small record when something notable happens, such as opening the demo, choosing a sample, opening a zip of your own, making your first edit, downloading a project, being shown that something needs the local designer, copying its command, or pressing **Join the beta**. A record holds:
 
 - the name of the event, from a fixed list, and for some events one detail, also from a fixed list: which of our samples you opened, whether a download or a zip you opened worked, or why the local designer was suggested;
 - the designer's version;
@@ -81,7 +81,7 @@ The designer sets no cookies, and it never loads Google Analytics.
 
 It holds no identifier, no IP address, no browser identification string, no free text and no project names. Recording events stores nothing on your device. We cannot tell who sent a record, or link two records to the same person, and we keep them indefinitely. As with any web request, your IP address reaches Google's servers that host the designer and receive the events; we do not save it with the record, and we have turned off the request log that would otherwise keep it where the events are received. Our lawful basis is our legitimate interest in learning which parts of the designer are used and where people get stuck.
 
-The demo itself does not contact Google's analytics, sign-in or advertising services. The sign-in service is contacted only if you choose to sign in.
+The demo itself does not contact Google's analytics, sign-in or advertising services. The sign-in service is contacted only if you choose to sign in, or are already signed in.
 
 ## Beta accounts
 

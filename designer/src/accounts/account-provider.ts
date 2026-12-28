@@ -23,8 +23,8 @@
  * - AccountProvider:  The interface
  */
 
-/** The version of the terms of service a person agrees to. A draft until the owner approves them. */
-export const TERMS_VERSION = 'draft-1';
+/** The version of the terms of service a person agrees to: the one `docs/hosting/terms-of-service.md` names, which a unit test checks. */
+export const TERMS_VERSION = 'draft-2';
 
 /** The longest answer `infra/workload/firestore.rules` takes, in characters. */
 export const BUILDING_ON_MAX = 200;

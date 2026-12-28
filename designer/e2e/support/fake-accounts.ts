@@ -25,7 +25,7 @@
  */
 
 import type { Page } from '@playwright/test';
-import type { AccountProvider, Answers, Person, Profile } from '../../src/accounts/account-provider';
+import { TERMS_VERSION, type AccountProvider, type Answers, type Person, type Profile } from '../../src/accounts/account-provider';
 
 /** A profile with its dates as text, as storage keeps them. */
 type KeptProfile = Omit<Profile, 'createdAt' | 'termsAcceptedAt' | 'emailConsentAt'> & {
@@ -66,8 +66,9 @@ export const ANN_IS_MEMBER: Partial<FakeWorld> = {
 
 // openFake
 // The chunk's one export, run in the page; it can use nothing outside itself.
-//   key — where in the page's storage the accounts are
-async function openFake(key: string): Promise<AccountProvider> {
+//   key   — where in the page's storage the accounts are
+//   terms — the version of the terms agreed to on joining
+async function openFake(key: string, terms: string): Promise<AccountProvider> {
   const read = (): FakeWorld => JSON.parse(localStorage.getItem(key) ?? 'null') as FakeWorld;
   const change = (edit: (world: FakeWorld) => void): void => {
     const world = read();
@@ -129,7 +130,7 @@ async function openFake(key: string): Promise<AccountProvider> {
     },
     createProfile: async (answers) => {
       step('createProfile');
-      change((world) => (mine(world).profile = { ...answered(answers), createdAt: now(), termsVersion: 'draft-1', termsAcceptedAt: now() }));
+      change((world) => (mine(world).profile = { ...answered(answers), createdAt: now(), termsVersion: terms, termsAcceptedAt: now() }));
     },
     updateProfile: async (_before, answers) => {
       step('updateProfile');
@@ -176,7 +177,7 @@ export async function fakeAccounts(page: Page, start: Partial<FakeWorld> = {}): 
     [KEY, JSON.stringify({ ...EMPTY, ...start }), (start.current ?? null) !== null] as const,
   );
   await page.route(/\/assets\/firebase-provider-[^/]*\.js$/, (route) =>
-    route.fulfill({ contentType: 'text/javascript', body: `const open = ${openFake.toString()};\nexport const openProvider = () => open(${JSON.stringify(KEY)});\n` }),
+    route.fulfill({ contentType: 'text/javascript', body: `const open = ${openFake.toString()};\nexport const openProvider = () => open(${JSON.stringify(KEY)}, ${JSON.stringify(TERMS_VERSION)});\n` }),
   );
 }
 
