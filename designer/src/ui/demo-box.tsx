@@ -11,8 +11,10 @@
  * Description: Modal: the keyboard stays in it, Escape closes it, and what had
  *              the focus before has it again after. The download has the focus
  *              first, so Enter downloads. The box closes when the download
- *              ends, made or refused: a refusal is said in the bar and in
- *              Output, which it would cover.
+ *              is made. Refused, Generate's closes too, because the bar and
+ *              Output say why and it would cover them; the other two stay, and
+ *              offer the project without the C++, because an author who asked
+ *              to keep unfinished work must be able to.
  *
  * Exports:
  * - JoinBeta:  "Join the beta": disabled until the beta opens
@@ -22,7 +24,7 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import type { DemoBoxKind } from '../static/demo-session';
-import { DEMO_BOX, DOWNLOAD_GENERATED, IN_LOCAL_DESIGNER, JOIN_BETA_SOON } from './demo-text';
+import { DEMO_BOX, DOWNLOAD_GENERATED, DOWNLOAD_PROJECT, IN_LOCAL_DESIGNER, JOIN_BETA_SOON, NO_CODE_YET } from './demo-text';
 import { useWorkspace } from './workspace-context';
 
 /** @brief "Join the beta" (§8.3). Disabled, saying so, until the beta opens. */
@@ -48,15 +50,17 @@ export function JoinBeta({ open = false }: { readonly open?: boolean }): React.J
  * @param kind       What the author pressed, which chooses the words.
  * @param busy       A download is running.
  * @param onClose    Close it.
- * @param onDownload Download the project with its generated code.
+ * @param noCode     The generator refused the project: offer it without the C++.
+ * @param onDownload Make the download the box offers.
  */
 export function DemoBox(props: {
   readonly kind: DemoBoxKind;
   readonly busy: boolean;
+  readonly noCode: boolean;
   readonly onClose: () => void;
   readonly onDownload: () => void;
 }): React.JSX.Element {
-  const { busy, onClose, onDownload } = props;
+  const { busy, noCode, onClose, onDownload } = props;
   const box = useRef<HTMLDivElement>(null);
   const { title, body } = DEMO_BOX[props.kind];
 
@@ -68,6 +72,11 @@ export function DemoBox(props: {
       if (before instanceof HTMLElement && before.isConnected) before.focus();
     };
   }, []);
+
+  // --- Refused: the focus on the new offer, which a click in Safari does not leave there ---
+  useEffect(() => {
+    if (noCode) box.current?.querySelector<HTMLElement>('.primary')?.focus();
+  }, [noCode]);
 
   // --- Escape closes; Tab goes round inside ---
   useEffect(() => {
@@ -92,6 +101,7 @@ export function DemoBox(props: {
       <div ref={box} className="hand-off demo-box" role="dialog" aria-modal="true" aria-label={title} aria-describedby="demo-box-body">
         <h4>{title}</h4>
         <p id="demo-box-body">{body}</p>
+        {noCode ? <p role="alert">{NO_CODE_YET}</p> : null}
         <p>{IN_LOCAL_DESIGNER}</p>
         <div className="hand-off-actions">
           <JoinBeta />
@@ -99,7 +109,7 @@ export function DemoBox(props: {
             Cancel
           </button>
           <button type="button" className="action primary" aria-disabled={busy} onClick={busy ? undefined : onDownload}>
-            {DOWNLOAD_GENERATED}
+            {noCode ? DOWNLOAD_PROJECT : DOWNLOAD_GENERATED}
           </button>
         </div>
       </div>

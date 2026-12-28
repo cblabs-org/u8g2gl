@@ -21,6 +21,7 @@
  * - JOIN_BETA_SOON:      "Join the beta" while the beta is not open
  * - OPEN_ZIP:            "Open a zip…" and its page's words (H4c)
  * - OPEN_FOLDER:         "Open a folder…", where the host offers it (B1)
+ * - NO_CODE_YET:         Why the download would hold no generated code
  * - leftOutNote():       What of a zip was not opened
  * - SMALL_SCREEN_TEXT:   What a screen too small for the designer says (H9b)
  */
@@ -62,6 +63,15 @@ export const DEMO_BOX = {
       'with the C++ generated from it. When the beta opens, you’ll be able to open your own folder here and save straight into it.',
   },
 } as const;
+
+/**
+ * What Save and "Keep this project" say once the generator has refused the
+ * project: unfinished work is what most needs keeping, so it is offered
+ * without the C++ (`DOWNLOAD_PROJECT`).
+ */
+export const NO_CODE_YET =
+  'This project has errors, so its C++ can’t be generated yet; Output lists them. ' +
+  'You can still download the project without the C++, and carry on from the zip later.';
 
 /** The box's last line: how to carry on without the page. */
 export const IN_LOCAL_DESIGNER = 'In the local designer: unzip, then run npx u8g2gl design in the folder.';

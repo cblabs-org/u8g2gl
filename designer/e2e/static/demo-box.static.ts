@@ -102,6 +102,44 @@ test('a project the generator refuses: the box closes and the refusal is in the 
   await expect(page.locator('.dv-tab.dv-active-tab', { hasText: 'Output' })).toBeVisible();
 });
 
+test('Save keeps a project the generator refuses: the same box offers it without the C++, and the zip opens again @cross-browser', async ({ page }) => {
+  await page.goto('./?sample=empty');
+  await expect(bar(page)).toBeVisible();
+  await page.getByRole('button', { name: 'New screen…' }).click();
+  await page.keyboard.type('unfinished');
+  await page.keyboard.press('Enter');
+  await expect(statusSave(page)).toBeVisible();
+  await page.keyboard.press('ControlOrMeta+s');
+  const primary = saveBox(page).getByRole('button', { name: DOWNLOAD });
+  await expect(primary).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  // --- Refused: the box stays, says why, and Enter takes the project ---
+  await expect(saveBox(page).getByRole('alert')).toContainText('without the C++');
+  const project = saveBox(page).getByRole('button', { name: 'Download project', exact: true });
+  await expect(project).toBeFocused();
+  const zip = await downloaded(page, () => page.keyboard.press('Enter'));
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(bar(page).getByRole('alert')).toHaveCount(0);
+  await expect(statusSave(page)).toHaveCount(0);
+  expect(zip.toString('latin1')).toContain('screens/screen_unfinished.xml');
+  expect(zip.toString('latin1')).not.toContain('/generated/');
+
+  // --- The zip opens here again ---
+  await page.goto('./?open=zip');
+  await page.locator('input[type="file"]').setInputFiles({ name: 'unfinished.zip', mimeType: 'application/zip', buffer: zip });
+  await expect(page.getByRole('complementary', { name: 'Project', exact: true })).toContainText('screen_unfinished.xml');
+
+  // --- Cancelled after a refusal, the box starts afresh ---
+  await page.goto('./?sample=empty');
+  await bar(page).getByRole('button', { name: 'Keep this project' }).click();
+  await box(page, 'Keep this project').getByRole('button', { name: DOWNLOAD }).click();
+  await expect(box(page, 'Keep this project').getByRole('button', { name: 'Download project', exact: true })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await bar(page).getByRole('button', { name: 'Keep this project' }).click();
+  await expect(box(page, 'Keep this project').getByRole('button', { name: DOWNLOAD })).toBeFocused();
+});
+
 test('every Save opens the box, stays live until the changes are downloaded, and then waits for the next edit @cross-browser', async ({ page }) => {
   await openDemo(page, 'smoke');
 

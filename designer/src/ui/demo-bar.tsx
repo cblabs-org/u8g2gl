@@ -76,6 +76,7 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
   const box = useObservable(demo.box);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | undefined>(undefined);
+  const [noCode, setNoCode] = useState(false);
 
   // --- The leave-page warning, while the project has changes not downloaded ---
   useEffect(() => {
@@ -87,8 +88,9 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
 
   // download
   // Runs one download, reporting a refusal in the bar and its diagnostics in Output.
+  // Returns whether the generator refused the project.
   //   make — the download to run
-  const download = async (make: () => Promise<DownloadOutcome>): Promise<void> => {
+  const download = async (make: () => Promise<DownloadOutcome>): Promise<boolean> => {
     setBusy(true);
     setRefusal(undefined);
     try {
@@ -102,16 +104,29 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
           workspace.log(`${diagnostic.file}:${diagnostic.line}:${diagnostic.column}: ${diagnostic.severity}: ${diagnostic.message}`);
         }
         workspace.showOutput();
+        return true;
       }
     } catch (error) {
       setRefusal(`The download failed: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setBusy(false);
     }
+    return false;
   };
 
-  const closeBox = useCallback((): void => demo.box.set(undefined), [demo]);
-  const downloadGenerated = (): Promise<void> => download(() => demo.downloadWithGenerated());
+  const closeBox = useCallback((): void => {
+    setNoCode(false);
+    demo.box.set(undefined);
+  }, [demo]);
+  // fromBox
+  // The box's download. Refused, Save's and Keep's box stays, to offer the
+  // project without its C++; every other end closes it.
+  const fromBox = async (): Promise<void> => {
+    const refused = await (noCode ? download(() => demo.downloadProject()) : downloadGenerated());
+    if (refused && demo.box.get() !== 'generate') setNoCode(true);
+    else closeBox();
+  };
+  const downloadGenerated = (): Promise<boolean> => download(() => demo.downloadWithGenerated());
 
   useProjectOffer({
     place: 'demo',
@@ -145,7 +160,7 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
           {DOWNLOAD_GENERATED}
         </button>
       </span>
-      {box !== undefined ? <DemoBox key={box} kind={box} busy={busy} onClose={closeBox} onDownload={() => void downloadGenerated().then(closeBox)} /> : null}
+      {box !== undefined ? <DemoBox key={box} kind={box} busy={busy} noCode={noCode} onClose={closeBox} onDownload={() => void fromBox()} /> : null}
     </div>
   );
 }
