@@ -298,8 +298,8 @@ The form wrote two edits, one in each file:
 
 **Why:** a **subject** is a value your firmware owns and the UI watches. A
 **binding** connects an element's property to a subject: whenever the firmware
-sets `greeting`, the label redraws with the new text, and nothing else is
-redrawn or polled. `generate` turns the subject into a C++ setter,
+sets `greeting`, the screen is drawn again with the new text. Nothing is
+polled, and nothing is sent to the display until a value changes. `generate` turns the subject into a C++ setter,
 `ui_set_greeting()`. A label's `bind_text` takes a string subject as it is,
 or an int subject through a `printf` format (`bind_text_fmt`). See
 [Bindings](../reference/attributes.md#bindings) and
@@ -698,7 +698,7 @@ void setup() {
     ui_set_greeting("Hello, Fernbrook");
 }
 
-// ui_handler() redraws only what changed, and returns the ms it can wait.
+// ui_handler() draws the whole screen if anything changed, and returns the ms it can wait.
 void loop() {
     ui_handler(display);
 }
@@ -722,10 +722,10 @@ What each call does:
 - **`u8g2gl_set_active_screen()`** shows a screen. Nothing is drawn until one
   is active.
 - **`ui_set_greeting()`** is the setter `generate` made for your subject. Call
-  it whenever the value changes, from your firmware's loop; the label redraws
+  it whenever the value changes, from your firmware's loop; the new text shows
   on the next `ui_handler()`.
-- **`ui_handler(display)`** runs the UI: it redraws only when something
-  changed. It returns how many milliseconds it can wait before it needs
+- **`ui_handler(display)`** runs the UI. When anything has changed it draws
+  and sends the whole screen; otherwise it sends nothing. It returns how many milliseconds it can wait before it needs
   calling again, if your loop wants to sleep.
 
 **Gotchas:**

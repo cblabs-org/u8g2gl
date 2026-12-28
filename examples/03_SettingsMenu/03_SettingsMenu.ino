@@ -91,7 +91,7 @@ void setup() {
     ui_set_brightness(70);
 }
 
-// ui_handler() redraws only what changed, and returns the ms it can wait.
+// ui_handler() draws the whole screen if anything changed, and returns the ms it can wait.
 void loop() {
     read_buttons();
     ui_handler(display);
