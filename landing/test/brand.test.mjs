@@ -8,8 +8,8 @@
  * Purpose: Holds the landing site to the brand (docs/brand/): its values and
  *          logo files are the brand's own, displays are scaled by whole
  *          numbers, the page stays readable without light-dark(), nothing moves
- *          for someone who asks for that, and links into the designer are
- *          tagged with the button used.
+ *          for someone who asks for that, links into the designer are tagged
+ *          with the button used, and the copyright line is the brand's.
  *
  * Description: Run: node --test landing/test/*.test.mjs
  *              BROWSER=firefox or webkit picks another engine.
@@ -130,4 +130,13 @@ test('the link-preview image is 1200 by 630 and in the site', () => {
   const tag = read(LANDING, 'index.html').match(/property="og:image" content="https:\/\/u8g2gl\.com\/([^"]+)"/);
   const image = readFileSync(join(LANDING, tag[1]));
   assert.deepEqual([image.readUInt32BE(16), image.readUInt32BE(20)], [1200, 630]);
+});
+
+test('the owner is named by handle, with the full name once, in the privacy notice; no page claims a trading name', () => {
+  for (const page of ['index.html', 'privacy.html', 'terms.html']) {
+    const html = read(LANDING, page).replace(/<!--[\s\S]*?-->/g, '');
+    assert.ok(html.includes('© 2026 <a href="https://github.com/matthewmcneill">@matthewmcneill</a>.'), page);
+    assert.equal(html.split('McNeill').length - 1, page === 'privacy.html' ? 1 : 0, page);
+    assert.doesNotMatch(html, /trading as/, page);
+  }
 });

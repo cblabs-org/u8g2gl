@@ -23,7 +23,7 @@ They do not cover the U8G2GL software itself, including the designer you run on 
 
 ## Who we are
 
-U8G2GL is run by Matt McNeill, an individual trading as CB Labs. In these terms, "we" and "us" mean Matt McNeill. Write to [privacy@u8g2gl.com](mailto:privacy@u8g2gl.com) about anything in these terms.
+U8G2GL is run by [@matthewmcneill](https://github.com/matthewmcneill), an individual. U8G2GL is a free, open-source project, not a business. CB Labs is the name of the GitHub organisation that holds its code. In these terms, "we" and "us" mean @matthewmcneill. Write to [privacy@u8g2gl.com](mailto:privacy@u8g2gl.com) about anything in these terms.
 
 ## Your account
 

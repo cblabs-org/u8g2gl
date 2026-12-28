@@ -13,7 +13,7 @@ This notice covers the U8G2GL website at u8g2gl.com, the hosted designer at desi
 
 ## Who is responsible
 
-The data controller is Matt McNeill, an individual trading as CB Labs. CB Labs is a name, not a company.
+The data controller is Matt McNeill ([@matthewmcneill](https://github.com/matthewmcneill) on GitHub), an individual. U8G2GL is a free, open-source project, not a business. CB Labs is the name of the GitHub organisation that holds its code.
 
 For anything about your data, write to [privacy@u8g2gl.com](mailto:privacy@u8g2gl.com).
 

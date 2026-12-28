@@ -32,6 +32,7 @@ const EXTERNAL = [
   'https://firebase.google.com/support/privacy',
   'https://github.com/cblabs-org',
   'https://github.com/cblabs-org/u8g2gl/security/advisories/new',
+  'https://github.com/matthewmcneill',
   'https://github.com/olikraus',
   'https://github.com/olikraus/u8g2',
   'https://github.com/olikraus/u8g2/wiki',

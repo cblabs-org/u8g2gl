@@ -599,9 +599,10 @@ beta users). It is shared with the owner only.
 - **Beta with cloud projects:** "Your project is stored in your U8G2GL account, in London, until
   you delete it."
 
-**The data controller is the owner personally.** CB Labs is not a legal entity, only the name
-the owner works under, so the notices name the owner as an individual, trading as CB Labs. They
-give a dedicated contact address on the project's domain, such as `privacy@u8g2gl.com` through
+**The data controller is the owner personally.** CB Labs is not a legal entity. *Amended 2026-12-28
+(owner):* nor is it a trading name, only the name of the owner's GitHub organisation for public
+projects, so the notices name the owner as an individual, by GitHub handle with a link, and the privacy notice gives the full
+name once. They give a dedicated contact address on the project's domain, such as `privacy@u8g2gl.com` through
 the Workspace domain alias (§13.5), never a personal address. The ICO's register of fee payers is
 public and shows the payer's address, so if the fee applies the owner may want a business
 address rather than a home one.
