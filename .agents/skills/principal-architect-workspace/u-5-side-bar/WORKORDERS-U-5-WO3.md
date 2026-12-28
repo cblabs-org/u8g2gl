@@ -36,3 +36,24 @@ Present and absent in the right places; button and Menu do the same; busy, read-
 success and refusal feedback; keyboard; fits at 1024x768 with wide fonts too (CI's Linux fonts are wider
 than a Mac's). Note `test:static` serves `dist-static` (`npm run build:static`), the served suite
 `npm run build:e2e`, and the online scenarios `build:static-e2e`: rebuild the right one.
+
+# Amendment 1 (2026-12-28, owner's decision in PROJECT.md): Generate in the demo too
+Replaces "Not the demo" in point 2.
+
+- The demo's side bar has **Generate** in the same place, with the same look. It opens a box; it never
+  downloads by itself. The demo's Menu keeps "Download .zip with generated code" and gains no Generate.
+- The box, titled "Generate", says in plain words that the online demo can't write to your computer,
+  and that you can download a zip with the project and its generated C++ now, or, with the beta, open
+  your own folder and generate straight into it. It also gives the local designer's command, as
+  "Keep this project" does.
+- Its buttons: **Download .zip with generated code** (primary, focused), **Join the beta**, Cancel.
+  Join the beta is the existing component: disabled and "coming soon" until B3 opens sign-up. One place
+  must change for both boxes then. Nothing may suggest that sign-up works today.
+- One dialog component serves this and "Keep this project"; only the words differ. "Keep this project"
+  and the bar's blue Download stay as they are: the direct download gets no extra step.
+- The box doesn't open for a project with errors? It does: the download already says why it refuses.
+  Check that refusal is seen, not hidden behind the box.
+- No new usage event. The existing ones fire as they do for "Keep this project".
+- Tests: opens by mouse and keyboard; focus trapped and returned; Escape; the download is the same
+  bytes as the bar's; the beta button disabled; refusal visible; fits at 1024x768 with wide fonts.
+- Screenshots: `bar-demo.png` with the button, and `demo-generate-box.png`.
