@@ -1,6 +1,6 @@
 {
   "name": "u8g2gl",
-  "version": "0.47.33",
+  "version": "0.47.34",
   "description": "Visual designer and C++ generator for U8g2 monochrome displays, on ESP32, RP2040, STM32 and more",
   "keywords": [
     "u8g2",
@@ -45,6 +45,7 @@
     "dist/",
     "designer/",
     "framework/",
+    "skills/",
     "LICENSES/",
     "THIRD-PARTY-NOTICES.md"
   ],
@@ -54,6 +55,7 @@
     "postpack": "node scripts/stage-package.mjs --clean",
     "build:catalogue": "tsx src/node/build-catalogue.ts",
     "build:manifests": "tsx src/node/build-manifests.ts",
+    "build:element-help": "tsx src/node/build-element-help.ts",
     "build:runtime-version": "tsx src/node/build-runtime-version.ts",
     "build:bdfconv": "tsx src/node/build-bdfconv.ts",
     "build:font-samples": "tsx src/node/build-font-samples.ts",

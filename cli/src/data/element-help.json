@@ -1,0 +1,387 @@
+{
+  "commonAttributes": [
+    {
+      "name": "name",
+      "values": "Lowercase letters, digits and `_`, starting with a letter, unique in its screen",
+      "help": "The element's identity: its C++ variable (`ui_obj_<name>`), and how focus rings, sample sets and the designer refer to it. Every element needs one; `validate --fix-names` writes generated names in. No `__`, and nothing starting `u8g2gl_` or `ui_`."
+    },
+    {
+      "name": "right",
+      "values": "int",
+      "help": "Places the element horizontally by its distance from the container's right edge, instead of `x` (which measures from the left). `right=\"0\"` puts it flush against the right edge on a display of any width. Two of `x`, `width` and `right` fix the third; all three is an error. Rectangular elements only."
+    },
+    {
+      "name": "bottom",
+      "values": "int",
+      "help": "Places the element vertically by its distance from the container's bottom edge, instead of `y` (which measures from the top), on the same terms as `right`."
+    },
+    {
+      "name": "hcenter",
+      "values": "`true`, `false`",
+      "help": "`true` places the element horizontally in the middle of its container, instead of `x` or `right`. It needs a `width`. An odd remainder rounds down. Rectangular elements only."
+    },
+    {
+      "name": "vcenter",
+      "values": "`true`, `false`",
+      "help": "`true` places the element vertically in the middle of its container, instead of `y` or `bottom`, on the same terms as `hcenter`."
+    },
+    {
+      "name": "style",
+      "values": "A style name",
+      "help": "A named style to apply. It is applied first, then each `<style name>` child in order, so a later one wins; the element's own attributes win over all of them."
+    },
+    {
+      "name": "focus_style",
+      "values": "A style name",
+      "help": "A named style applied while the element has focus, and removed when it loses it. It decides the focused look alone: with none, a focused element draws inverted; a style that sets `invert` inverts it; one that does not (only a `border`, or a `font`) shows that style without inverting. Only a member of the screen's focus ring ever has focus, so on any other element, or on a drawing element, it is a warning (`U8G2GL_INERT_FOCUS_STYLE`)."
+    }
+  ],
+  "elementExamples": {
+    "u8g2gl_arc": {
+      "view": [
+        "<u8g2gl_arc name=\"ring\" x=\"12\" y=\"12\" radius=\"10\" />",
+        "<u8g2gl_arc name=\"dial\" x=\"44\" y=\"14\" radius=\"12\" start_angle=\"135\" end_angle=\"45\" arc_width=\"3\" />"
+      ]
+    },
+    "u8g2gl_box": {
+      "globals": [
+        "<subjects>",
+        "    <int name=\"level\" value=\"40\" />",
+        "</subjects>"
+      ],
+      "view": [
+        "<u8g2gl_box name=\"frame\" x=\"0\" y=\"0\" width=\"40\" height=\"16\" filled=\"false\" radius=\"3\" />",
+        "<u8g2gl_box name=\"level_bar\" x=\"4\" y=\"20\" height=\"6\" bind_width=\"level\" />"
+      ]
+    },
+    "u8g2gl_button": {
+      "globals": [
+        "<styles>",
+        "    <style name=\"selected\" invert=\"true\" />",
+        "</styles>",
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_6x10_tr\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_button name=\"ok\" x=\"0\" y=\"0\" width=\"40\" height=\"12\"",
+        "               font=\"u8g2_font_6x10_tr\" text=\"OK\" focus_style=\"selected\">",
+        "    <event_cb trigger=\"press\" callback=\"on_ok\" />",
+        "</u8g2gl_button>",
+        "<focus_ring>",
+        "    <focus name=\"ok\" />",
+        "</focus_ring>"
+      ]
+    },
+    "u8g2gl_circle": {
+      "view": [
+        "<u8g2gl_circle name=\"dot\" x=\"10\" y=\"10\" radius=\"5\" filled=\"true\" />",
+        "<u8g2gl_circle name=\"corner\" x=\"40\" y=\"10\" radius=\"8\" segments=\"upper_right\" />"
+      ]
+    },
+    "u8g2gl_clock": {
+      "globals": [
+        "<subjects>",
+        "    <time name=\"now\" />",
+        "</subjects>",
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_6x10_tr\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_clock name=\"clock\" right=\"0\" y=\"0\" width=\"40\" height=\"10\"",
+        "              font=\"u8g2_font_6x10_tr\" format=\"hh_mm\" bind_time=\"now\" />"
+      ]
+    },
+    "u8g2gl_ellipse": {
+      "view": [
+        "<u8g2gl_ellipse name=\"oval\" x=\"20\" y=\"10\" rx=\"16\" ry=\"6\" filled=\"true\" />"
+      ]
+    },
+    "u8g2gl_glyph": {
+      "globals": [
+        "<subjects>",
+        "    <enum name=\"weather\" values=\"sun,cloud,rain\" value=\"sun\" />",
+        "</subjects>",
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_open_iconic_weather_1x_t\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_glyph name=\"sky\" x=\"0\" y=\"0\" width=\"8\" height=\"8\"",
+        "              font=\"u8g2_font_open_iconic_weather_1x_t\"",
+        "              glyphs=\"E@D\" bind_index=\"weather\" />"
+      ]
+    },
+    "u8g2gl_hline": {
+      "view": [
+        "<u8g2gl_hline name=\"rule\" x=\"0\" y=\"11\" width=\"#screen_width\" />"
+      ]
+    },
+    "u8g2gl_label": {
+      "globals": [
+        "<subjects>",
+        "    <string name=\"station\" value=\"Ashby Road\" max_len=\"24\" />",
+        "    <int name=\"temperature\" value=\"21\" />",
+        "</subjects>",
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_6x10_tr\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_label name=\"title\" x=\"0\" y=\"0\" width=\"#screen_width\" height=\"10\"",
+        "              font=\"u8g2_font_6x10_tr\" text=\"Departures\" align=\"center\" />",
+        "<u8g2gl_label name=\"where\" x=\"0\" y=\"12\" width=\"60\" height=\"10\"",
+        "              font=\"u8g2_font_6x10_tr\" bind_text=\"station\" long_mode=\"scroll\" />",
+        "<u8g2gl_label name=\"temp\" right=\"0\" y=\"12\" width=\"30\" height=\"10\"",
+        "              font=\"u8g2_font_6x10_tr\" bind_text=\"temperature\" bind_text_fmt=\"%dC\" />"
+      ]
+    },
+    "u8g2gl_line": {
+      "view": [
+        "<u8g2gl_line name=\"slash\" x1=\"0\" y1=\"20\" x2=\"30\" y2=\"0\" />"
+      ]
+    },
+    "u8g2gl_log": {
+      "globals": [
+        "<subjects>",
+        "    <string name=\"boot_status\" max_len=\"24\" default=\"\" />",
+        "</subjects>",
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_5x7_mf\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_log name=\"console\" x=\"0\" y=\"0\" width=\"#screen_width\" height=\"#screen_height\"",
+        "            font=\"u8g2_font_5x7_mf\" columns=\"25\" rows=\"8\" bind_line=\"boot_status\" />"
+      ]
+    },
+    "u8g2gl_obj": {
+      "globals": [
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_6x10_tr\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_obj name=\"panel\" x=\"4\" y=\"4\" width=\"60\" height=\"24\" border=\"true\" radius=\"2\">",
+        "    <u8g2gl_label name=\"caption\" x=\"2\" y=\"2\" width=\"56\" height=\"10\"",
+        "                  font=\"u8g2_font_6x10_tr\" text=\"Inside\" />",
+        "</u8g2gl_obj>"
+      ]
+    },
+    "u8g2gl_pixel": {
+      "view": [
+        "<u8g2gl_pixel name=\"spot\" x=\"10\" y=\"10\" />"
+      ]
+    },
+    "u8g2gl_progress_bar": {
+      "globals": [
+        "<subjects>",
+        "    <int name=\"download\" value=\"40\" />",
+        "</subjects>",
+        "<fonts>",
+        "    <builtin name=\"u8g2_font_6x10_tr\" />",
+        "</fonts>"
+      ],
+      "view": [
+        "<u8g2gl_progress_bar name=\"progress\" x=\"0\" y=\"0\" width=\"80\" height=\"12\"",
+        "                     bind_value=\"download\" animate_duration_ms=\"250\"",
+        "                     show_percent_text=\"true\" font=\"u8g2_font_6x10_tr\" />"
+      ]
+    },
+    "u8g2gl_switch": {
+      "globals": [
+        "<subjects>",
+        "    <bool name=\"heater_on\" value=\"false\" />",
+        "</subjects>"
+      ],
+      "view": [
+        "<u8g2gl_switch name=\"heater\" x=\"0\" y=\"0\" width=\"16\" height=\"8\" bind_value=\"heater_on\" />",
+        "<focus_ring>",
+        "    <focus name=\"heater\" />",
+        "</focus_ring>"
+      ]
+    },
+    "u8g2gl_triangle": {
+      "view": [
+        "<u8g2gl_triangle name=\"arrow\" x0=\"0\" y0=\"0\" x1=\"8\" y1=\"6\" x2=\"0\" y2=\"12\" />"
+      ]
+    },
+    "u8g2gl_vline": {
+      "view": [
+        "<u8g2gl_vline name=\"divider\" x=\"64\" y=\"0\" height=\"#screen_height\" />"
+      ]
+    },
+    "u8g2gl_xbm": {
+      "globals": [
+        "<images>",
+        "    <xbm name=\"wifi\" src=\"assets/wifi.xbm\" />",
+        "</images>"
+      ],
+      "view": [
+        "<u8g2gl_xbm name=\"wifi_icon\" x=\"0\" y=\"0\" width=\"8\" height=\"8\" src=\"wifi\" />"
+      ]
+    }
+  },
+  "parts": [
+    {
+      "name": "events",
+      "description": "An event is a child element of a class-backed element, run on a trigger. `trigger` is one of `press`, `long_press`, `value_changed`, and `press` when absent. `press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>`. `value_changed` fires only on an element whose input changes its value: `u8g2gl_switch`, and elements extending it.",
+      "tags": [
+        {
+          "name": "screen_load_event",
+          "help": "`screen`: the `name` of a screen in the project. Opens it, remembering this one."
+        },
+        {
+          "name": "screen_back_event",
+          "help": "None but `trigger`. Returns to the screen that opened this one; does nothing when there is none."
+        },
+        {
+          "name": "event_cb",
+          "help": "`callback`: a C++ function you define, `void f(u8g2gl_obj& target, u8g2gl_trigger_t trigger)`, declared for you in `ui.hpp`."
+        }
+      ],
+      "attributes": [],
+      "example": [
+        "<u8g2gl_button name=\"btn_wifi\" x=\"0\" y=\"0\" width=\"128\" height=\"12\"",
+        "               font=\"u8g2_font_6x10_tr\" text=\"Wi-Fi\" focus_style=\"selected\">",
+        "    <event_cb trigger=\"press\" callback=\"on_wifi\" />",
+        "</u8g2gl_button>",
+        "<u8g2gl_button name=\"btn_back\" x=\"0\" y=\"14\" width=\"128\" height=\"12\"",
+        "               font=\"u8g2_font_6x10_tr\" text=\"Back\" focus_style=\"selected\">",
+        "    <screen_back_event trigger=\"press\" />",
+        "</u8g2gl_button>",
+        "<focus_ring wrap=\"true\">",
+        "    <focus name=\"btn_wifi\" />",
+        "    <focus name=\"btn_back\" />",
+        "</focus_ring>"
+      ]
+    },
+    {
+      "name": "conditions",
+      "description": "A condition is a child element that sets a flag on its parent while a subject compares true against `ref_value`, and clears it otherwise.",
+      "tags": [
+        {
+          "name": "bind_flag_if_eq",
+          "help": "Sets the flag while the subject `==` `ref_value`. Subject types: `int`, `bool`."
+        },
+        {
+          "name": "bind_flag_if_not_eq",
+          "help": "Sets the flag while the subject `!=` `ref_value`. Subject types: `int`, `bool`."
+        },
+        {
+          "name": "bind_flag_if_gt",
+          "help": "Sets the flag while the subject `>` `ref_value`. Subject types: `int`."
+        },
+        {
+          "name": "bind_flag_if_lt",
+          "help": "Sets the flag while the subject `<` `ref_value`. Subject types: `int`."
+        }
+      ],
+      "attributes": [
+        {
+          "name": "subject",
+          "help": "The subject's name, bare."
+        },
+        {
+          "name": "ref_value",
+          "help": "What it is compared with: an integer; for a bool subject `true`, `false`, `0` or `1`; for an enum subject one of its value names, or an index."
+        },
+        {
+          "name": "flag",
+          "help": "`hidden`, `disabled`. `disabled` needs an object, so a drawing element takes only the others."
+        }
+      ],
+      "example": [
+        "<u8g2gl_label name=\"offline\" x=\"0\" y=\"0\" width=\"60\" height=\"10\"",
+        "              font=\"u8g2_font_6x10_tr\" text=\"Offline\">",
+        "    <bind_flag_if_eq subject=\"online\" ref_value=\"true\" flag=\"hidden\" />",
+        "</u8g2gl_label>",
+        "<u8g2gl_hline name=\"rain_rule\" x=\"0\" y=\"12\" width=\"#screen_width\">",
+        "    <bind_flag_if_not_eq subject=\"weather\" ref_value=\"rain\" flag=\"hidden\" />",
+        "</u8g2gl_hline>",
+        "<u8g2gl_label name=\"high\" x=\"0\" y=\"14\" width=\"60\" height=\"10\"",
+        "              font=\"u8g2_font_6x10_tr\" text=\"High\">",
+        "    <bind_flag_if_lt subject=\"level\" ref_value=\"80\" flag=\"hidden\" />",
+        "</u8g2gl_label>"
+      ]
+    },
+    {
+      "name": "focus_ring",
+      "description": "A screen that takes input declares an explicit, ordered focus ring. Its stops are exactly the `<focus name>` entries written, in their order. Nothing joins on its own, and a screen with no `<focus_ring>` ignores input.",
+      "tags": [
+        {
+          "name": "focus_ring",
+          "help": "Inside `<view>` (or directly under `<screen>`). `wrap=\"false\"` stops at either end; absent, it wraps."
+        },
+        {
+          "name": "focus",
+          "help": "One stop: the `name` of an element written in this screen. Being a stop makes the element an object, so it must be class-backed."
+        }
+      ],
+      "attributes": [],
+      "example": [
+        "<u8g2gl_button name=\"btn_wifi\" x=\"0\" y=\"0\" width=\"128\" height=\"12\"",
+        "               font=\"u8g2_font_6x10_tr\" text=\"Wi-Fi\" focus_style=\"selected\">",
+        "    <event_cb trigger=\"press\" callback=\"on_wifi\" />",
+        "</u8g2gl_button>",
+        "<u8g2gl_button name=\"btn_back\" x=\"0\" y=\"14\" width=\"128\" height=\"12\"",
+        "               font=\"u8g2_font_6x10_tr\" text=\"Back\" focus_style=\"selected\">",
+        "    <screen_back_event trigger=\"press\" />",
+        "</u8g2gl_button>",
+        "<focus_ring wrap=\"true\">",
+        "    <focus name=\"btn_wifi\" />",
+        "    <focus name=\"btn_back\" />",
+        "</focus_ring>"
+      ]
+    }
+  ],
+  "projectExamples": {
+    "targets": [
+      "<targets>",
+      "    <target name=\"main\" ram_budget=\"8192\">",
+      "        <display setup=\"U8G2_SSD1306_128X64_NONAME_F_HW_I2C\" rotation=\"180\" />",
+      "    </target>",
+      "    <target name=\"wide\">",
+      "        <display setup=\"U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI\" />",
+      "    </target>",
+      "</targets>"
+    ],
+    "output": [
+      "<output dir=\"generated\" />"
+    ],
+    "consts": [
+      "<consts>",
+      "    <int name=\"header_height\" value=\"11\" />",
+      "    <string name=\"app_name\" value=\"Weather\" />",
+      "</consts>"
+    ],
+    "subjects": [
+      "<subjects>",
+      "    <int name=\"temperature\" value=\"21\" />",
+      "    <string name=\"station\" value=\"Ashby Road\" max_len=\"24\" />",
+      "    <bool name=\"online\" value=\"true\" />",
+      "    <time name=\"now\" />",
+      "    <enum name=\"weather\" values=\"clear,cloud,rain\" value=\"clear\" />",
+      "</subjects>"
+    ],
+    "styles": [
+      "<styles>",
+      "    <style name=\"header\" font=\"u8g2_font_6x10_tr\" draw_color=\"1\" />",
+      "    <style name=\"selected\" invert=\"true\" />",
+      "</styles>"
+    ],
+    "fonts": [
+      "<fonts>",
+      "    <builtin name=\"u8g2_font_6x10_tr\" />",
+      "    <bdf name=\"small_10\" src=\"fonts/small_10.bdf\" range=\"0x20-0x7E\" />",
+      "</fonts>"
+    ],
+    "images": [
+      "<images>",
+      "    <xbm name=\"wifi\" src=\"assets/wifi.xbm\" />",
+      "    <convert name=\"logo\" src=\"assets/logo.png\" width=\"16\" height=\"16\" mode=\"threshold\" />",
+      "</images>"
+    ]
+  }
+}

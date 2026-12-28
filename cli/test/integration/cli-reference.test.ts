@@ -47,6 +47,8 @@ const PARSERS: Readonly<Record<string, { readonly file: string; readonly fn: str
   validate: { file: 'cli.ts', fn: 'parseValidateArgs' },
   generate: { file: 'cli.ts', fn: 'parseGenerateArgs' },
   render: { file: 'render/render-command.ts', fn: 'parseRenderArgs' },
+  elements: { file: 'elements-command.ts', fn: 'parseElementsArgs' },
+  fonts: { file: 'fonts-command.ts', fn: 'parseFontsArgs' },
   find: { file: 'cli.ts', fn: 'parseFindArgs' },
   catalogue: null,
   display: { file: 'cli.ts', fn: 'parseDisplayArgs' },
