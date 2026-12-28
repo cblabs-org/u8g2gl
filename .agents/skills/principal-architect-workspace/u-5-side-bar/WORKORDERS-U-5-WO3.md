@@ -79,3 +79,73 @@ work is safe when it isn't.
 - Tests: each way in; enabled and disabled as above; cancel and come back; the bytes downloaded
   include the last edit; a folder and the local designer never show the box.
 - Screenshot: `demo-save-box.png`.
+
+# Completion Report (2026-12-28)
+
+Branch `u8g2gl-u5/wo3-generate-button`, not pushed. CLI 0.47.30. Amendments 1 and 2 included. No new
+dependency or usage event, and nothing outside the boundary changed.
+
+**Built.**
+
+- **Generate** under Menu, in the info colour, in all three places. In the local designer and a folder it
+  runs the Menu entry's own command (`generateButton()` beside `projectMenu()`, from one offer). The
+  folder's button at the top right is gone.
+- **States:** busy (turning icon, `aria-busy`, "Generating…" announced once), read-only and lost access,
+  each with its reason in the tooltip. A disabled button keeps the keyboard's focus.
+- **Result** in the local designer's status bar, announced: "✓ Generated: 8 files written", or "nothing
+  changed". A click opens Output. A refusal still opens Output by itself.
+- **The demo's box** (`demo-box.tsx`), one component for Keep, Generate and Save. Every general Save goes
+  through `DemoSession.save()`, and stays live until the changes are downloaded.
+
+**First visit** (Brotli): 1,234,322 B after WO2, 1,235,085 B now; limit 1,250,000.
+
+**Checks.**
+
+| Check | Result |
+|---|---|
+| Type-check; CLI lint | clean |
+| CLI suite | 4,677 passed |
+| Designer unit suite | 605 passed (3 new) |
+| Static suite, whole | 259 passed in three engines (18 new: 6 tests in each) |
+| Served suite, whole | 296 tests: 295 passed in the full run, 1 after the note below |
+| Production build, editing test | 3 passed |
+| Scenarios | 5 served, 3 online |
+| Anchors, UI-only, examples, reference, home paths, host seam, headers, test hooks and routes in the builds | clean |
+
+The full run's one failure was `palette.spec`, which lists the side bar's buttons and lacked Generate.
+Its list has it now, and the file passes.
+
+13 behaviours were each removed from the static build and a test seen to fail. One, a key still held
+after the box is closed, was missed at first; the test was strengthened, and now catches it.
+
+**Changed expectations** in existing tests: `generate.spec` and `generate.test` (a success no longer opens
+Output), `folder.static` (the button is in the side bar, and is disabled rather than absent when
+read-only), `demo-download.static` ("Save project…"), `project-menu.test` (the offer's shape),
+`palette.spec`. The scenarios' `saveAll()` closes the box with Escape online, as tutorial 1 now says.
+
+**Tutorial pictures.** All four scenarios were retaken and every changed picture compared. Seven changed
+and are committed: six show the side bar one button longer, and `smoke/08-validate` only another build
+number. `smoke/generate.v2` is new: the button. Two more changed only by timing (a fading scroll bar in
+`departures/04-style`; `hybrid/02-new-widget` taken after its build, not before) and keep the old picture.
+
+**Decisions.**
+
+- Below 520 px of height the bar's buttons are 44 px, not 52. At 450 px, the shortest window the designer
+  opens in, a folder's bar would otherwise leave no room for Account.
+- In the demo the status bar says "● Not downloaded · Save": a count of unsaved files would read 0.
+- Amendment 2 says the downloads save into the tab. They did not: they read unsaved edits without saving
+  them. They save now, or files would stay marked unsaved with every Save disabled.
+- An edit made while a download is being built still counts as not downloaded.
+- The box's download is filled blue and its buttons keep to one line, "Keep this project" included.
+- A read-only folder's Menu still has no Generate entry, as before; the button is there, disabled.
+
+**For the owner or a later work order.**
+
+- **Save can't save an unfinished project in the demo.** The box's one download runs the generator, which
+  refuses a project with an error or no display, so nothing is downloaded. "Download project", without the
+  C++, exists in the hand-off to the local designer; the Save box could offer it when generation is refused.
+- The order says the folder's bar keeps "open another folder". It had no such control; it is in the Menu.
+- "Stands out in both themes": the designer has only a dark one.
+
+**Not verified.** Real Safari; Windows and Linux; a screen reader; a real folder dialog (the tests stub the
+picker); the hosted site. Wide fonts were imitated with letter spacing.
