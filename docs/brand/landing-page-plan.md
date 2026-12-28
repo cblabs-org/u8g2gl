@@ -69,7 +69,8 @@ today's caption: "Edit the XML or drag on the canvas: the two stay in step."
 ### 4. Three ways in
 
 Cards, in this order: **Try it now**, **Use it locally**
-(`npx u8g2gl design`, with Copy), **Join the beta** (disabled until it opens).
+(`npx u8g2gl design`, with Copy), **Join the beta** (a link to the designer, which
+asks for the sign-in; it says what an account gives today, and nothing planned).
 Trying costs least, so it comes first and is the only primary button.
 
 Keep the present note that U8G2GL isn't on npm yet, with its link to the
@@ -159,7 +160,7 @@ affiliated with it.
 ## Knowing whether it works
 
 The links into the designer already carry campaign tags. Add `utm_content` to say
-which button was used: `hero`, `ways-in`, or `tutorial-1` to `tutorial-3`. That
+which button was used: `hero`, `ways-in`, `beta`, or `tutorial-1` to `tutorial-3`. That
 answers the useful question, which part of the page sends people on, with no
 extra tracking. Visits to the page itself are counted only for people who accept
 analytics, so compare proportions, not totals.

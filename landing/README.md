@@ -17,7 +17,7 @@ and leaves this file, `test/` and `scripts/` out of the upload.
 | `img/` | The tutorials' finished screens, a designer screenshot and the link-preview image |
 | `settings.js` | The one settings place: the base domain and the Analytics measurement ID, chosen by host name |
 | `consent.js` | The consent banner; Google Analytics loads only after Accept |
-| `site.js` | The "Try it now" campaign tags and the copy button |
+| `site.js` | The campaign tags on the links into the designer, and the copy button |
 
 How the page looks and what it says: [`docs/brand/`](../docs/brand/brand-guidelines.md).
 

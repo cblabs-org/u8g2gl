@@ -6,9 +6,9 @@
  * File: landing/site.js
  *
  * Purpose: The two things on the page that need a script besides consent:
- *          pointing the "Try it now" link at this environment's designer with
- *          its campaign tags, and the copy button. Neither stores anything or
- *          makes a request. Without scripts the link still goes to prod's
+ *          pointing the links into the designer at this environment's, with
+ *          their campaign tags, and the copy button. Neither stores anything or
+ *          makes a request. Without scripts the links still go to prod's
  *          designer and the command can be selected by hand.
  */
 (function () {

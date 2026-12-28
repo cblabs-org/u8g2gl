@@ -219,10 +219,15 @@ test('the designer links carry campaign tags, and pass a visitor’s own on', as
   const designer = (source, content) => `https://design.u8g2gl.com/?utm_source=${source}&utm_medium=landing&utm_campaign=try-it-now&utm_content=${content}`;
   const plain = await open();
   assert.deepEqual(await hrefs(plain.page), [designer('u8g2gl.com', 'hero'), designer('u8g2gl.com', 'ways-in')]);
+  // Joining asks for a folder, which is what the designer opens its sign-in box for.
+  const join = (page) => page.getByRole('link', { name: 'Join the beta', exact: true }).getAttribute('href');
+  const beta = (source) => designer(source, 'beta').replace('/?', '/?open=folder&');
+  assert.equal(await join(plain.page), beta('u8g2gl.com'));
   await plain.context.close();
 
   const tagged = await open(`${server.origin}/?utm_source=forum&utm_campaign=%3Cscript%3E&utm_content=theirs&email=a%40b.c`);
   assert.deepEqual(await hrefs(tagged.page), [designer('forum', 'hero'), designer('forum', 'ways-in')]);
+  assert.equal(await join(tagged.page), beta('forum'));
   await tagged.context.close();
 });
 
@@ -235,8 +240,8 @@ test('on the dev domain the links point at the dev designer', async () => {
   });
   const page = await context.newPage();
   await page.goto('https://dev.u8g2gl.com/');
-  const hosts = await page.getByRole('link', { name: 'Try it now' }).evaluateAll((all) => all.map((a) => new URL(a.href).hostname));
-  assert.deepEqual(hosts, ['design.dev.u8g2gl.com', 'design.dev.u8g2gl.com']);
+  const hosts = await page.getByRole('link', { name: /^(Try it now|Join the beta)$/ }).evaluateAll((all) => all.map((a) => new URL(a.href).hostname));
+  assert.deepEqual(hosts, ['design.dev.u8g2gl.com', 'design.dev.u8g2gl.com', 'design.dev.u8g2gl.com']);
   await page.goto('https://u8g2gl-dev-landing.web.app/');
   const webAppHosts = await page.getByRole('link', { name: 'Try it now' }).evaluateAll((all) => all.map((a) => new URL(a.href).hostname));
   assert.deepEqual(webAppHosts, ['design.dev.u8g2gl.com', 'design.dev.u8g2gl.com']);
