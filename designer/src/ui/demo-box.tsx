@@ -82,8 +82,11 @@ export function DemoBox(props: {
   const box = useRef<HTMLDivElement>(null);
   const { title, body, join, member } = DEMO_BOX[props.kind];
   const account = useAccount();
-  const joined = useObservable(account?.state ?? NOBODY).kind === 'member';
-  // The author's own folder is what the beta gives: joining, or for a member, opening one.
+  const { kind } = useObservable(account?.state ?? NOBODY);
+  // The author's own folder is what the beta gives: joining, or for a member,
+  // opening one. Someone the changed terms are waiting for has joined, and is
+  // asked about them on the way there.
+  const joined = kind === 'member' || kind === 'needs-terms';
   const beyond = account === undefined ? '' : ` ${joined ? member : join}`;
 
   // Refused, the focus goes to the new offer, which a click in Safari does not leave there.
@@ -111,7 +114,15 @@ export function DemoBox(props: {
         ) : null}
         <div className="hand-off-actions">
           {joined ? (
-            <button type="button" className="action" data-action="open-folder" onClick={props.openFolder}>
+            <button
+              type="button"
+              className="action"
+              data-action="open-folder"
+              onClick={() => {
+                onClose();
+                props.openFolder?.();
+              }}
+            >
               {OPEN_FOLDER}
             </button>
           ) : account === undefined ? null : (

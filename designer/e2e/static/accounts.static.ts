@@ -5,7 +5,7 @@
  *
  * File: designer/e2e/static/accounts.static.ts
  * Purpose: Accounts as a person meets them (H-1 B3), in all three engines:
- *          joining, coming back, not joining, every refusal in words, changing
+ *          joining, coming back, terms that have changed, not joining, every refusal in words, changing
  *          and seeing what is held, signing out, deleting, and what an account
  *          is for, a folder; with the open project untouched throughout. And
  *          the live designer's own address, before its sign-in is set up, and
@@ -19,8 +19,8 @@
  */
 
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
-import { TERMS_VERSION } from '../../src/accounts/account-provider';
-import { ANN, ANN_IS_MEMBER, fakeAccounts, setWorld, world } from '../support/fake-accounts';
+import { TERMS_CHANGE, TERMS_VERSION } from '../../src/accounts/account-provider';
+import { ANN, ANN_AGREED_BEFORE, ANN_IS_MEMBER, fakeAccounts, setWorld, world } from '../support/fake-accounts';
 import { openScreen, select, setField } from '../support/scenario-steps';
 import { chooseFromMenu, generateButton, openProjectMenu } from '../support/side-bar';
 
@@ -30,6 +30,7 @@ const me = (page: Page): Locator => bar(page).getByRole('button', { name: /^Your
 const box = (page: Page, name: string): Locator => page.getByRole('dialog', { name, exact: true });
 const signInBox = (page: Page): Locator => box(page, 'Sign in');
 const firstTime = (page: Page): Locator => box(page, 'Finish joining');
+const changedTerms = (page: Page): Locator => box(page, 'The terms have changed');
 const panel = (page: Page): Locator => box(page, 'Your account');
 
 /** What a site whose sign-in is not set up says, and that the demo goes on. */
@@ -203,6 +204,114 @@ test('not joining, by the button or by Escape, keeps nobody; and a tab closed at
   expect((await world(page)).accounts).toEqual({});
 });
 
+test('terms that have changed: asked on the next visit, by keyboard; agreeing changes only that, and the project stays @cross-browser', async ({ page }) => {
+  await fakeAccounts(page, ANN_AGREED_BEFORE);
+  await openDemo(page);
+  const agree = changedTerms(page).getByRole('checkbox', { name: /^I agree to the terms of service/ });
+  await expect(agree).toBeFocused();
+  await expect(agree).not.toBeChecked();
+  await expect(changedTerms(page).getByRole('checkbox'), 'nothing else is asked').toHaveCount(1);
+  await expect(changedTerms(page).getByRole('textbox')).toHaveCount(0);
+  await expect(changedTerms(page)).toContainText(TERMS_CHANGE.whatChanged);
+  await expect(changedTerms(page).getByRole('link', { name: 'terms of service' })).toHaveAttribute('href', 'https://dev.u8g2gl.com/terms.html');
+  await expect(changedTerms(page).getByRole('link', { name: 'Privacy notice' })).toHaveAttribute('href', 'https://dev.u8g2gl.com/privacy.html');
+
+  // --- Tab goes round inside; Escape changes nothing, and the demo goes on ---
+  const go = changedTerms(page).getByRole('button', { name: 'Agree', exact: true });
+  await page.keyboard.press('Shift+Tab');
+  await expect(go).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(agree).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const { accounts } = ANN_AGREED_BEFORE;
+  expect((await world(page)).accounts).toEqual(accounts);
+  await edit(page);
+
+  // --- Pressed: asked again, and not without the tick ---
+  await me(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(agree).toBeFocused();
+  await go.click();
+  await expect(changedTerms(page).getByRole('alert')).toHaveText('To go on, agree to the terms of service.');
+  await expect(agree).toBeFocused();
+  expect((await world(page)).calls).not.toContain('agreeToTerms');
+  await page.keyboard.press('Space');
+
+  // --- Not saved: said, with the tick still there ---
+  await setWorld(page, { faults: { agreeToTerms: 'unavailable' } });
+  await page.keyboard.press('Enter');
+  await expect(changedTerms(page).getByRole('alert')).toContainText('Check your connection');
+  await expect(agree).toBeChecked();
+  expect((await world(page)).accounts).toEqual(accounts);
+  await expect(go).toHaveAttribute('aria-disabled', 'false');
+  await agree.press('Enter');
+
+  // --- A member, with the rest of the profile as it was ---
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(me(page)).toBeFocused();
+  await stillEdited(page);
+  const { termsVersion, termsAcceptedAt, ...rest } = (await world(page)).accounts.ann?.profile ?? {};
+  const { termsVersion: _, termsAcceptedAt: before, ...unchanged } = accounts?.ann?.profile ?? {};
+  expect([termsVersion, rest]).toEqual([TERMS_VERSION, unchanged]);
+  expect(termsAcceptedAt).not.toBe(before);
+  await page.reload();
+  await expect(me(page)).toHaveText('A');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('terms that have changed, not agreed: signing out keeps the account, and deleting it asks as ever @cross-browser', async ({ page }) => {
+  await fakeAccounts(page, ANN_AGREED_BEFORE);
+  await openDemo(page);
+  await changedTerms(page).getByRole('button', { name: 'Not now' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.reload();
+  await expect(changedTerms(page), 'the next visit asks').toContainText('Your account is kept');
+  await changedTerms(page).getByRole('button', { name: 'Sign out' }).click();
+  await expect(signIn(page)).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect((await world(page)).accounts).toEqual(ANN_AGREED_BEFORE.accounts);
+
+  // --- Signing in asks; deleting is asked about, and can be thought better of ---
+  await signIn(page).click();
+  await press(page, 'GitHub');
+  await changedTerms(page).getByRole('button', { name: 'Delete my account…' }).click();
+  const ask = box(page, 'Delete your account?');
+  await ask.getByRole('button', { name: 'Keep my account' }).click();
+  await expect(changedTerms(page)).toBeVisible();
+  await changedTerms(page).getByRole('button', { name: 'Delete my account…' }).click();
+  await ask.getByRole('button', { name: 'Delete my account', exact: true }).click();
+  await expect(signIn(page)).toBeVisible();
+  expect((await world(page)).accounts).toEqual({});
+});
+
+test('terms that have changed: a folder waits for them, from Generate and by its address, and agreeing leads on to it', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium opens folders');
+  await fakeAccounts(page, ANN_AGREED_BEFORE);
+  const choose = page.getByRole('button', { name: 'Choose a folder…' });
+  for (const arrive of [
+    async () => {
+      await openDemo(page);
+      await changedTerms(page).getByRole('button', { name: 'Not now' }).click();
+      await generateButton(page).click();
+      await box(page, 'Generate').getByRole('button', { name: 'Open a folder…' }).click();
+    },
+    async () => {
+      await setWorld(page, ANN_AGREED_BEFORE);
+      await openDemo(page, './?open=folder');
+    },
+  ]) {
+    await arrive();
+    await expect(changedTerms(page)).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await expect(choose).toHaveCount(0);
+    await changedTerms(page).getByRole('checkbox').check();
+    await changedTerms(page).getByRole('button', { name: 'Agree', exact: true }).click();
+    await expect(choose).toBeVisible();
+    await expect(page).toHaveURL(/open=folder/);
+  }
+});
+
 test('every refusal is said in words, and the next press can still work @cross-browser', async ({ page }) => {
   await fakeAccounts(page);
   await openDemo(page);
@@ -235,7 +344,7 @@ test('the panel shows what is held, changes the answers, and turns emails on and
   await openDemo(page);
   await me(page).click();
   await expect(panel(page).getByRole('button', { name: 'Close' })).toBeFocused();
-  for (const held of ['Ann Example', 'ann@example.com', 'GitHub', '2026', 'version draft-1']) await expect(panel(page)).toContainText(held);
+  for (const held of ['Ann Example', 'ann@example.com', 'GitHub', '2026', `version ${TERMS_VERSION}`]) await expect(panel(page)).toContainText(held);
   await expect(panel(page).locator('img'), 'no picture from anywhere').toHaveCount(0);
   const answer = panel(page).getByRole('textbox', { name: 'What are you building on?' });
   const emails = panel(page).getByRole('checkbox', { name: 'Email me about the beta' });

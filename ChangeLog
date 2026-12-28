@@ -336,6 +336,10 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.38: On the hosted designer, a member is asked to agree again when the
+    terms of service change, with what changed in a sentence or two. Not
+    agreeing signs them out and keeps their account. No change to the commands
+    or to generated code.
   * 0.47.37: The beta opens on the hosted designer. Sign in with GitHub or
     Google to open a folder on your own computer, save into it and generate
     into it, in Chrome or Edge. The new guide, docs/hosted-folder.md, says how,

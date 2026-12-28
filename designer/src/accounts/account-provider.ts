@@ -8,12 +8,14 @@
  *          so the rest of it knows nothing of Firebase: the library is one
  *          file behind this interface (`firebase-provider.ts`), in a chunk of
  *          its own, and the browser tests put a pretend one in its place.
- * Description: Types and constants only. Every call that fails throws an error
+ * Description: Types, constants and one rule. Every call that fails throws an error
  *              whose `code` is Firebase's (`auth/popup-blocked`), which
  *              `account-problem.ts` turns into something to say.
  *
  * Exports:
  * - TERMS_VERSION:    The terms of service agreed to today
+ * - TERMS_CHANGE:     Who is asked to agree to them again, and what they are told
+ * - termsAgreed():    Whether agreeing to a version is agreeing to today's
  * - BUILDING_ON_MAX:  The longest answer to "What are you building on?"
  * - ProviderId:       Who can vouch for a person
  * - PROVIDER_NAMES:   Their names
@@ -25,6 +27,30 @@
 
 /** The version of the terms of service a person agrees to: the one `docs/hosting/terms-of-service.md` names, which a unit test checks. */
 export const TERMS_VERSION = 'draft-2';
+
+/**
+ * The choice made when the terms last changed: who is asked to agree again.
+ * Anyone who agreed to a version that is neither today's nor listed here is.
+ * A unit test fails until this names today's version, so that no change of the
+ * terms goes out without the choice.
+ */
+export const TERMS_CHANGE: { readonly to: string; readonly stillGood: readonly string[]; readonly whatChanged: string } = {
+  /** The version this choice is about. */
+  to: 'draft-2',
+  /**
+   * Earlier versions that count as agreeing to it. For a change that does not
+   * matter to a member, such as a spelling, add the version before and keep
+   * those listed; for one that does, empty the list.
+   */
+  stillGood: [],
+  /** Said to whoever is asked: everything that has changed for the oldest version still asked about, in a sentence or two. */
+  whatChanged: 'The beta is now open to everyone, and the terms say more clearly who runs U8G2GL. What you can expect from us, and we from you, is the same.',
+};
+
+/** @brief Whether somebody who agreed to a version of the terms need not be asked again. One nobody listed must ask. */
+export function termsAgreed(version: string): boolean {
+  return version === TERMS_VERSION || TERMS_CHANGE.stillGood.includes(version);
+}
 
 /** The longest answer `infra/workload/firestore.rules` takes, in characters. */
 export const BUILDING_ON_MAX = 200;
@@ -79,6 +105,8 @@ export interface AccountProvider {
   createProfile(answers: Answers): Promise<void>;
   /** Changes the answers, and nothing else. */
   updateProfile(before: Profile, answers: Answers): Promise<void>;
+  /** Records agreement to TERMS_VERSION as of now, and changes nothing else. */
+  agreeToTerms(): Promise<void>;
   /** Deletes the profile. There being none is no failure. */
   deleteProfile(): Promise<void>;
   /** Deletes the account itself, which the service allows only soon after signing in. */

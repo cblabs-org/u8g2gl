@@ -20,6 +20,7 @@
  * - ANN:             A person to sign in as
  * - fakeAccounts():  Put it in place, with accounts if given
  * - ANN_IS_MEMBER:   Accounts in which Ann has joined and is signed in
+ * - ANN_AGREED_BEFORE: The same, from before the terms changed
  * - world():         Read it
  * - setWorld():      Change it
  */
@@ -54,20 +55,26 @@ export const ANN: Person = { uid: 'ann', name: 'Ann Example', email: 'ann@exampl
 
 const EMPTY: FakeWorld = { accounts: {}, current: null, next: ANN, faults: {}, age: 0, calls: [] };
 
-export const ANN_IS_MEMBER: Partial<FakeWorld> = {
+// annWhoAgreedTo
+// Accounts in which Ann has joined and is signed in.
+//   termsVersion — the terms she agreed to
+const annWhoAgreedTo = (termsVersion: string): Partial<FakeWorld> => ({
   accounts: {
     ann: {
       person: ANN,
-      profile: { buildingOn: 'a clock', emailConsent: false, createdAt: '2026-12-01T12:00:00Z', termsVersion: 'draft-1', termsAcceptedAt: '2026-12-01T12:00:00Z' },
+      profile: { buildingOn: 'a clock', emailConsent: false, createdAt: '2026-12-01T12:00:00Z', termsVersion, termsAcceptedAt: '2026-12-01T12:00:00Z' },
     },
   },
   current: 'ann',
-};
+});
+
+export const ANN_IS_MEMBER = annWhoAgreedTo(TERMS_VERSION);
+export const ANN_AGREED_BEFORE = annWhoAgreedTo('draft-1');
 
 // openFake
 // The chunk's one export, run in the page; it can use nothing outside itself.
 //   key   — where in the page's storage the accounts are
-//   terms — the version of the terms agreed to on joining
+//   terms — the version of the terms agreed to
 async function openFake(key: string, terms: string): Promise<AccountProvider> {
   const read = (): FakeWorld => JSON.parse(localStorage.getItem(key) ?? 'null') as FakeWorld;
   const change = (edit: (world: FakeWorld) => void): void => {
@@ -139,6 +146,13 @@ async function openFake(key: string, terms: string): Promise<AccountProvider> {
         if (account.profile === undefined) return;
         const { emailConsentAt: _, ...rest } = account.profile;
         account.profile = { ...rest, ...answered(answers) };
+      });
+    },
+    agreeToTerms: async () => {
+      step('agreeToTerms');
+      change((world) => {
+        const account = mine(world);
+        if (account.profile !== undefined) account.profile = { ...account.profile, termsVersion: terms, termsAcceptedAt: now() };
       });
     },
     deleteProfile: async () => {
