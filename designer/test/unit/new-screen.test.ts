@@ -46,7 +46,7 @@ test('a new screen is screens/screen_<name>.xml, <screen name="<name>"> with an 
     text: '<?xml version="1.0" encoding="UTF-8"?>\n<screen name="home">\n    <view>\n    </view>\n</screen>\n',
   });
   // Byte for byte the screen init writes, but for its name.
-  const init = readFileSync(join(HERE, '..', '..', '..', 'cli', 'src', 'node', 'init-command.ts'), 'utf8');
+  const init = readFileSync(join(HERE, '..', '..', '..', 'cli', 'src', 'core', 'init', 'init-files.ts'), 'utf8');
   expect(init).toContain("'<?xml version=\"1.0\" encoding=\"UTF-8\"?>\\n' +\n        `<screen name=\"${SCREEN_NAME}\">\\n` +\n        '    <view>\\n' +\n        '    </view>\\n' +\n        '</screen>\\n'");
 });
 

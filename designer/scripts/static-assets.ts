@@ -34,7 +34,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 import type { Plugin } from 'vite';
 import { parseU8g2Fonts, U8G2_FONTS_FILE } from '../../cli/src/node/design/builtin-fonts.js';
-import { initFiles } from '../../cli/src/node/init-command.js';
+import { initFiles } from '../../cli/src/core/init/init-files.js';
 
 /** One bundled sample: its id, the name the demo gives it, its project folder and picture under the repository, and one line on what it shows. */
 interface StaticSample {

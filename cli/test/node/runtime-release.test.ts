@@ -9,7 +9,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
-import { layoutFiles, U8G2GL_LIB_DEP } from '../../src/node/init-command.js';
+import { layoutFiles, U8G2GL_LIB_DEP } from '../../src/core/init/init-files.js';
 import { packedRuntimeTag } from '../../src/node/runtime-release.js';
 
 const packed = (runtimeTag: unknown) => () => JSON.stringify({ version: '0.47.24-beta.1', u8g2gl: { runtimeTag } });

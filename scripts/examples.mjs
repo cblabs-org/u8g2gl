@@ -303,7 +303,7 @@ function platformioIni(example, initIni) {
  */
 export async function loadCli() {
   const dist = join(REPO, 'cli', 'dist');
-  if (!existsSync(join(dist, 'node', 'init-command.js'))) {
+  if (!existsSync(join(dist, 'core', 'init', 'init-files.js'))) {
     throw new Error(`the CLI is not built (${dist} is missing or old): run \`cd cli && npm run build\` first`);
   }
   const load = (path) => import(pathToFileURL(join(dist, path)).href);
@@ -311,7 +311,7 @@ export async function loadCli() {
     load('node/load-project.js'),
     load('core/generator/index.js'),
     load('core/assets/index.js'),
-    load('node/init-command.js'),
+    load('core/init/init-files.js'),
   ]);
   return { loadProject, generate, compileProjectAssets, layoutFiles };
 }
