@@ -22,7 +22,7 @@ import { loadPlaywright, startServer } from './server.mjs';
 
 const { [process.env.BROWSER ?? 'chromium']: engine } = loadPlaywright();
 
-const PAGES = ['index.html', 'privacy.html'];
+const PAGES = ['index.html', 'privacy.html', 'terms.html'];
 const SCHEMES = ['light', 'dark'];
 const WIDTHS = [320, 1280];
 
