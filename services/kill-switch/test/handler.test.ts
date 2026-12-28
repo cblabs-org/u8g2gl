@@ -25,29 +25,29 @@ describe('thresholds', () => {
     expect(g.calls).toEqual([]);
   });
 
-  it('step 2 at 120%: disables the designer site only, billing stays', async () => {
+  it('step 2 at 120%: disables the designer site and locks Firestore, billing stays', async () => {
     const g = new FakeGoogle();
     await handleMessage(budgetMessage(PROD_BUDGET, 120), makeDeps(g));
-    expect(g.calls).toEqual(['disable u8g2gl-prod/u8g2gl-prod-designer']);
+    expect(g.calls).toEqual(['disable u8g2gl-prod/u8g2gl-prod-designer', 'lock u8g2gl-prod']);
   });
 
   it('step 2 stays step 2 at 199%', async () => {
     const g = new FakeGoogle();
     await handleMessage(budgetMessage(PROD_BUDGET, 199), makeDeps(g));
-    expect(g.calls).toEqual(['disable u8g2gl-prod/u8g2gl-prod-designer']);
+    expect(g.calls).toEqual(['disable u8g2gl-prod/u8g2gl-prod-designer', 'lock u8g2gl-prod']);
   });
 
-  it('step 3 at 200%: disables the site, then unlinks billing, for that project only', async () => {
+  it('step 3 at 200%: disables the site, locks Firestore, then unlinks billing, for that project only', async () => {
     const g = new FakeGoogle();
     await handleMessage(budgetMessage(PROD_BUDGET, 200), makeDeps(g));
-    expect(g.calls).toEqual(['disable u8g2gl-prod/u8g2gl-prod-designer', 'unlink u8g2gl-prod']);
+    expect(g.calls).toEqual(['disable u8g2gl-prod/u8g2gl-prod-designer', 'lock u8g2gl-prod', 'unlink u8g2gl-prod']);
     expect(g.unlinked.has('u8g2gl-dev')).toBe(false);
   });
 
   it('a usage alert is step 2, never step 3', async () => {
     const g = new FakeGoogle();
     await handleMessage(usageMessage('u8g2gl-prod'), makeDeps(g));
-    expect(g.calls).toEqual(['disable u8g2gl-prod/u8g2gl-prod-designer']);
+    expect(g.calls).toEqual(['disable u8g2gl-prod/u8g2gl-prod-designer', 'lock u8g2gl-prod']);
   });
 
   it('a closed incident does nothing', async () => {
@@ -61,7 +61,24 @@ describe('thresholds', () => {
     const g = new FakeGoogle();
     g.failNext = 'hosting';
     await expect(handleMessage(budgetMessage(PROD_BUDGET, 250), makeDeps(g))).rejects.toThrow('hosting down');
-    expect(g.calls).toEqual(['unlink u8g2gl-prod']);
+    expect(g.calls).toEqual(['lock u8g2gl-prod', 'unlink u8g2gl-prod']);
+  });
+
+  it('a failed lock stops neither the site nor billing, and is retried', async () => {
+    const g = new FakeGoogle();
+    const deps = makeDeps(g);
+    g.failNext = 'rules';
+    await expect(handleMessage(budgetMessage(PROD_BUDGET, 250), deps)).rejects.toThrow('rules down');
+    expect(g.calls).toEqual(['disable u8g2gl-prod/u8g2gl-prod-designer', 'unlink u8g2gl-prod']);
+  });
+
+  it('a failed lock at step 2 succeeds when the message comes again', async () => {
+    const g = new FakeGoogle();
+    const deps = makeDeps(g);
+    g.failNext = 'rules';
+    await expect(handleMessage(usageMessage('u8g2gl-prod'), deps)).rejects.toThrow('rules down');
+    await handleMessage(usageMessage('u8g2gl-prod'), deps);
+    expect(g.calls).toEqual(['disable u8g2gl-prod/u8g2gl-prod-designer', 'lock u8g2gl-prod']);
   });
 });
 
@@ -100,8 +117,8 @@ describe('idempotence', () => {
     const deps = makeDeps(g);
     await handleMessage(budgetMessage(PROD_BUDGET, 200), deps);
     const out = await handleMessage(budgetMessage(PROD_BUDGET, 210), deps);
-    expect(g.calls).toHaveLength(2);
-    expect(out).toMatchObject({ result: 'done', steps: [{ status: 'already' }, { status: 'already' }] });
+    expect(g.calls).toHaveLength(3);
+    expect(out).toMatchObject({ result: 'done', steps: [{ status: 'already' }, { status: 'already' }, { status: 'already' }] });
   });
 
   it('a usage alert after the site is already disabled does nothing', async () => {
@@ -109,7 +126,7 @@ describe('idempotence', () => {
     const deps = makeDeps(g);
     await handleMessage(usageMessage('u8g2gl-prod'), deps);
     await handleMessage(usageMessage('u8g2gl-prod'), deps);
-    expect(g.calls).toHaveLength(1);
+    expect(g.calls).toHaveLength(2);
   });
 });
 
@@ -140,7 +157,7 @@ describe('dry run', () => {
     const deps = makeDeps(g);
     const out = await handleMessage(budgetMessage(DEV_BUDGET, 500, 10), deps);
     expect(g.calls).toEqual([]);
-    expect(out).toMatchObject({ steps: [{ status: 'dry-run' }, { status: 'dry-run' }] });
+    expect(out).toMatchObject({ steps: [{ status: 'dry-run' }, { status: 'dry-run' }, { status: 'dry-run' }] });
     expect(deps.logs.some((l) => l.message.startsWith('DRY RUN'))).toBe(true);
   });
 
@@ -148,7 +165,7 @@ describe('dry run', () => {
     const g = new FakeGoogle();
     await handleMessage(usageMessage('u8g2gl-dev'), makeDeps(g, makeConfig()));
     await handleMessage(usageMessage('u8g2gl-prod'), makeDeps(g, makeConfig()));
-    expect(g.calls).toEqual(['disable u8g2gl-prod/u8g2gl-prod-designer']);
+    expect(g.calls).toEqual(['disable u8g2gl-prod/u8g2gl-prod-designer', 'lock u8g2gl-prod']);
   });
 });
 
@@ -169,7 +186,7 @@ describe('failures', () => {
     g.failNext = 'hosting';
     const deps = makeDeps(g);
     const out = await handleMessage(budgetMessage(PROD_BUDGET, 250), deps);
-    expect(out).toMatchObject({ result: 'done', steps: [{ step: 'disable-site', status: 'failed' }, { step: 'unlink-billing', status: 'already' }] });
+    expect(out).toMatchObject({ result: 'done', steps: [{ step: 'disable-site', status: 'failed' }, { step: 'lock-firestore', status: 'done' }, { step: 'unlink-billing', status: 'already' }] });
     expect(deps.logs.some((l) => l.message === 'skipping retry: billing is already unlinked')).toBe(true);
   });
 });
