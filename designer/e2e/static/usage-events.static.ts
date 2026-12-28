@@ -185,10 +185,14 @@ test('a visit sends each event once, as the service accepts them, and nothing el
   await handOff.getByRole('button', { name: 'Continue in the browser' }).click();
   expect(names(visit).slice(4)).toEqual(['handoff_shown run', 'command_copied', 'project_downloaded ok']);
 
-  // --- Join the beta is disabled, so it sends nothing yet ---
+  // --- Join the beta is recorded; the sign-in box it opens, and Sign in itself, are not ---
   await page.getByRole('button', { name: 'Keep this project' }).click();
-  await page.getByRole('button', { name: 'Join the beta (coming soon)' }).click({ force: true });
+  await page.getByRole('button', { name: 'Join the beta', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Sign in', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
+  await page.keyboard.press('Escape');
+  expect(names(visit).slice(7)).toEqual(['join_beta_clicked']);
 
   // --- The empty project, from the menu; the generator refuses it ---
   await chooseFromMenu(page, 'New');
@@ -197,7 +201,7 @@ test('a visit sends each event once, as the service accepts them, and nothing el
   const bar = page.getByRole('region', { name: 'Demo' });
   await bar.getByRole('button', { name: 'Download .zip with generated code' }).click();
   await expect(bar.getByRole('alert')).toBeVisible();
-  await expect.poll(() => names(visit).slice(7)).toEqual(['sample_opened empty', 'project_downloaded refused']);
+  await expect.poll(() => names(visit).slice(8)).toEqual(['sample_opened empty', 'project_downloaded refused']);
 
   // --- What was sent: the service takes every one, and no request says who ---
   const family = { chromium: 'chrome', firefox: 'firefox', webkit: 'safari' }[browserName];
@@ -207,7 +211,7 @@ test('a visit sends each event once, as the service accepts them, and nothing el
   visit.events.forEach((event, i) => {
     expect(validateEvent(event, new Date()), JSON.stringify(event)).toMatchObject({
       version: VERSION, browser: family, utm_source: 'u8g2gl.com', utm_medium: 'landing', utm_campaign: 'try-it-now', utm_content: 'hero',
-      referrer_host: i < 7 ? site : null,
+      referrer_host: i < 8 ? site : null,
     });
   });
   for (const request of visit.requests) {

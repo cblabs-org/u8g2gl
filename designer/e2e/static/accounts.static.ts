@@ -8,7 +8,8 @@
  *          joining, coming back, not joining, every refusal in words, changing
  *          and seeing what is held, signing out, deleting, and what an account
  *          is for, a folder; with the open project untouched throughout. And
- *          the public demo, where there is no sign of any of it.
+ *          the live designer's own address, before its sign-in is set up, and
+ *          a copy at any other, where there is no sign of any of it.
  * Description: Against `dist-static/`, with pretend accounts in place of the
  *              sign-in library's chunk (`support/fake-accounts.ts`). One test
  *              loads the real library, to be told this copy has no settings.
@@ -18,6 +19,7 @@
  */
 
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { TERMS_VERSION } from '../../src/accounts/account-provider';
 import { ANN, ANN_IS_MEMBER, fakeAccounts, setWorld, world } from '../support/fake-accounts';
 import { openScreen, select, setField } from '../support/scenario-steps';
 import { chooseFromMenu, generateButton, openProjectMenu } from '../support/side-bar';
@@ -29,6 +31,9 @@ const box = (page: Page, name: string): Locator => page.getByRole('dialog', { na
 const signInBox = (page: Page): Locator => box(page, 'Sign in');
 const firstTime = (page: Page): Locator => box(page, 'Finish joining');
 const panel = (page: Page): Locator => box(page, 'Your account');
+
+/** What a site whose sign-in is not set up says, and that the demo goes on. */
+const NOT_SET_UP = 'Sign-in isn’t set up on this site. The demo still works without it: you can edit, and open and download zips.';
 
 /** Requests that left the page's origin, per test. */
 let offOrigin: string[] = [];
@@ -132,7 +137,7 @@ test('joining by keyboard: the box, the first-time step, and a member, with the 
   await stillEdited(page);
   await expect(page).toHaveURL(/\?sample=smoke$/);
   const { profile } = (await world(page)).accounts.ann ?? {};
-  expect(profile).toMatchObject({ buildingOn: 'an ESP32 clock', emailConsent: false, termsVersion: 'draft-1' });
+  expect(profile).toMatchObject({ buildingOn: 'an ESP32 clock', emailConsent: false, termsVersion: TERMS_VERSION });
   expect(profile).not.toHaveProperty('emailConsentAt');
   expect(await page.evaluate(() => localStorage.getItem('u8g2gl.signed-in'))).toBe('1');
 });
@@ -418,7 +423,7 @@ test('with the box or the library not to be had, the page says so and works on; 
 test('the real library, on a copy with no settings, says so in words @cross-browser', async ({ page }) => {
   await openDemo(page);
   await signIn(page).click();
-  await expect(signInBox(page).getByRole('alert')).toHaveText('Sign-in isn’t set up on this copy of the designer.');
+  await expect(signInBox(page).getByRole('alert')).toHaveText(NOT_SET_UP);
 });
 
 test('at 1024 by 768, with wide fonts, a long name and a refusal, Sign in is in view, and every box fits @cross-browser', async ({ page }) => {
@@ -454,39 +459,99 @@ test('at 1024 by 768, with wide fonts, a long name and a refusal, Sign in is in 
   await fits(panel(page));
 });
 
-test('the public demo has no sign of accounts, even for someone signed in elsewhere, and asks for nothing more @cross-browser', async ({ page, baseURL }) => {
-  // The public address, answered from the static server and never contacted.
-  const hosted = 'https://design.u8g2gl.com';
+// atHost
+// Answers one https address from the static server, contacting nobody, and
+// refuses every other. The page's own origin is then that address.
+//   host — its host name
+// Gives every address asked for, in order.
+async function atHost(page: Page, baseURL: string | undefined, host: string): Promise<string[]> {
   const asked: string[] = [];
-  await page.addInitScript(() => localStorage.setItem('u8g2gl.signed-in', '1'));
+  const local = new URL(baseURL ?? '');
   await page.context().route('**/*', async (route) => {
     const url = new URL(route.request().url());
     if (url.protocol === 'data:' || url.protocol === 'blob:') return route.continue();
     asked.push(url.href);
-    if (url.origin !== hosted) return route.abort();
+    if (url.host !== host) return route.abort();
     if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 204 });
-    const local = new URL(baseURL ?? '');
+    // As Hosting answers for a project with no sign-in set up.
+    if (url.pathname.startsWith('/__/')) return route.fulfill({ status: 404, contentType: 'text/html', body: '<title>Page Not Found</title>' });
     const response = await route.fetch({ url: `${local.origin}${url.pathname}${url.search}`, headers: { ...route.request().headers(), host: local.host } });
     return route.fulfill({ response });
   });
-  await openDemo(page, `${hosted}/?open=folder`);
+  return asked;
+}
+
+// leaveHost
+// Ends a test at another address: nothing left it, and what beforeEach saw is that address.
+async function leaveHost(page: Page, asked: readonly string[], host: string): Promise<void> {
+  expect(asked.filter((url) => new URL(url).host !== host), 'nothing leaves the page').toEqual([]);
+  offOrigin = [];
+  await page.context().unrouteAll({ behavior: 'ignoreErrors' });
+}
+
+test('the live designer offers accounts and fetches nothing of them unasked; with sign-in not set up it says so, and the demo works on @cross-browser', async ({ page, baseURL }) => {
+  const host = 'design.u8g2gl.com';
+  const asked = await atHost(page, baseURL, host);
+  const ofSignIn = (): string[] => asked.filter((url) => /firebase|account-box|\/__\//.test(url));
+  await openDemo(page, `https://${host}/?sample=smoke`);
+  await expect(signIn(page)).toBeVisible();
+  await expect((await openProjectMenu(page)).getByRole('menuitem', { name: /folder/ })).toHaveText(['New project in a folder…', 'Open a folder…']);
+  await page.keyboard.press('Escape');
+  await edit(page);
+  await page.waitForLoadState('networkidle');
+  expect(ofSignIn(), 'nothing of sign-in is fetched before it is asked for').toEqual([]);
+
+  // --- Join the beta: the box, the live site's own terms, and what still works ---
+  await generateButton(page).click();
+  await box(page, 'Generate').getByRole('button', { name: 'Join the beta', exact: true }).click();
+  await expect(signInBox(page).getByRole('link', { name: 'Terms of service' })).toHaveAttribute('href', 'https://u8g2gl.com/terms.html');
+  await expect(signInBox(page).getByRole('link', { name: 'Privacy notice' })).toHaveAttribute('href', 'https://u8g2gl.com/privacy.html');
+  await expect(signInBox(page).getByRole('link', { name: 'How to work in your own folder' })).toHaveAttribute('href', /\/docs\/hosted-folder\.md$/);
+  await expect(signInBox(page).getByRole('alert')).toHaveText(NOT_SET_UP);
+  expect(ofSignIn().filter((url) => url.endsWith('/__/firebase/init.json')), 'the settings are asked for, and are not there').toHaveLength(1);
+  // Pressing a provider says the same, and opens no window.
+  await press(page, 'GitHub');
+  await expect(signInBox(page).getByRole('alert')).toHaveText(NOT_SET_UP);
+  expect(page.context().pages()).toHaveLength(1);
+  await page.keyboard.press('Escape');
+
+  // --- The demo, as before ---
+  await stillEdited(page);
+  await generateButton(page).click();
+  const sketch = page.waitForEvent('download');
+  await box(page, 'Generate').getByRole('button', { name: 'Download Arduino sketch' }).click();
+  expect((await sketch).suggestedFilename()).toBe('smoke-arduino.zip');
+  await leaveHost(page, asked, host);
+});
+
+test('a copy at any other address is the demo alone: no sign of accounts or folders, even for someone signed in elsewhere @cross-browser', async ({ page, baseURL }) => {
+  // One that looks like the live designer, and is not.
+  const host = 'design.u8g2gl.com.example.org';
+  await page.addInitScript(() => localStorage.setItem('u8g2gl.signed-in', '1'));
+  const asked = await atHost(page, baseURL, host);
+  await openDemo(page, `https://${host}/?open=folder`);
   await expect(page.getByRole('button', { name: /sign in|your account/i })).toHaveCount(0);
   await expect((await openProjectMenu(page)).getByRole('menuitem', { name: /folder/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  await generateButton(page).click();
-  await expect(box(page, 'Generate')).toContainText('When the beta opens');
-  await expect(box(page, 'Generate').getByRole('button', { name: 'Join the beta (coming soon)' })).toBeDisabled();
+  const ways: ReadonlyArray<readonly [string, () => Promise<void>]> = [
+    ['Keep this project', () => bar(page).getByRole('button', { name: 'Keep this project' }).click()],
+    ['Generate', () => generateButton(page).click()],
+  ];
+  for (const [name, open] of ways) {
+    await open();
+    await expect(box(page, name)).toContainText('npx u8g2gl design');
+    await expect(box(page, name)).not.toContainText(/beta|account|folder here/i);
+    await expect(box(page, name).getByRole('button', { name: /beta|folder/i })).toHaveCount(0);
+    if (name !== 'Generate') await page.keyboard.press('Escape');
+  }
   // The sketch needs neither a folder nor an account.
   const sketch = page.waitForEvent('download');
   await box(page, 'Generate').getByRole('button', { name: 'Download Arduino sketch' }).click();
   expect((await sketch).suggestedFilename()).toBe('smoke-arduino.zip');
-  await page.goto(`${hosted}/?open=new-folder`);
+  await page.goto(`https://${host}/?open=new-folder`);
   await expect(bar(page)).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.waitForLoadState('networkidle');
-  expect(asked.filter((url) => !url.startsWith(`${hosted}/`)), 'nothing leaves the page').toEqual([]);
-  expect(asked.filter((url) => /firebase|account|__\//.test(url)), 'and nothing of sign-in is fetched').toEqual([]);
-  // The page's own origin here is not the test server's.
-  offOrigin = [];
-  await page.context().unrouteAll({ behavior: 'ignoreErrors' });
+  expect(asked.filter((url) => /firebase|account|__\//.test(url)), 'nothing of sign-in is fetched').toEqual([]);
+  await leaveHost(page, asked, host);
 });

@@ -93,13 +93,16 @@ export const DELETE = {
   finishAgain: 'Sign in and finish deleting',
 } as const;
 
+/** What a person can do while nobody can sign in: said with every problem that signing in cannot get past. */
+const STILL_WORKS = 'The demo still works without it: you can edit, and open and download zips.';
+
 /** @brief A problem, in words that say what to do. */
 export function problemText(problem: AccountProblem): string {
   switch (problem.kind) {
     case 'popup-blocked':
       return 'Your browser blocked the sign-in window. Allow pop-ups for this page, then try again.';
     case 'offline':
-      return 'The sign-in service couldn’t be reached. Check your connection, then try again.';
+      return `The sign-in service couldn’t be reached. Check your connection, then try again. ${STILL_WORKS}`;
     case 'sign-ups-closed':
       return 'New sign-ups are closed for now, so no account was made. If you already have one, sign in with the provider you used before.';
     case 'other-provider': {
@@ -117,11 +120,11 @@ export function problemText(problem: AccountProblem): string {
     case 'no-storage':
       return 'Your browser is blocking the storage sign-in needs. Allow this site to keep data, then try again.';
     case 'could-not-start':
-      return 'Sign-in couldn’t start. An ad blocker or a strict network may be blocking apis.google.com, which signing in needs with either provider.';
+      return `Sign-in couldn’t start. An ad blocker or a strict network may be blocking apis.google.com, which signing in needs with either provider. ${STILL_WORKS}`;
     case 'not-loaded':
-      return 'Sign-in couldn’t be loaded. Check your connection, then try again.';
+      return `Sign-in couldn’t be loaded. Check your connection, then try again. ${STILL_WORKS}`;
     case 'not-set-up':
-      return 'Sign-in isn’t set up on this copy of the designer.';
+      return `Sign-in isn’t set up on this site. ${STILL_WORKS}`;
     case 'folder-kept':
       return 'This browser couldn’t forget your last folder, so nothing else was done. Close other designer tabs, then try again.';
     case 'unknown':

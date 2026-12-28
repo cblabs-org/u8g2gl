@@ -557,8 +557,8 @@ test('a browser that cannot open folders says which can, and offers the zip and 
 });
 
 test('where folders are not offered the menu has no such entry, and ?open=folder is as if it were not there @cross-browser', async ({ page, baseURL }) => {
-  // The public demo's address, answered from the static server and never contacted.
-  const hosted = 'https://design.u8g2gl.com';
+  // Somebody's own copy, answered from the static server and never contacted.
+  const hosted = 'https://designer.example.org';
   await page.context().route('**/*', async (route) => {
     const url = new URL(route.request().url());
     if (url.protocol === 'data:' || url.protocol === 'blob:') return route.continue();
@@ -575,7 +575,7 @@ test('where folders are not offered the menu has no such entry, and ?open=folder
   const menu = await openProjectMenu(page);
   await expect(menu.getByRole('menuitem', { name: 'Open a zip…' })).toBeVisible();
   await expect(menu.getByRole('menuitem', { name: /folder/ })).toHaveCount(0);
-  // This origin is the page's own here, and the demo's visit is recorded as ever.
+  // This origin is the page's own here.
   requests = requests.filter((request) => !request.includes(`${hosted}/`));
   await page.context().unrouteAll({ behavior: 'ignoreErrors' });
 });

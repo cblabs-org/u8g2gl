@@ -9,7 +9,7 @@
  *          (hosting_design §10), and a test can hold both to it.
  * Description: Plain constants: the always-visible note, whether the changes
  *              are downloaded, the words of the demo's box, and
- *              "Join the beta", disabled where there are no accounts (§8.3).
+ *              "Join the beta" (§8.3).
  *
  * Exports:
  * - NOTHING_IS_KEPT:     The note on screen for the whole visit
@@ -20,7 +20,6 @@
  * - DEMO_BOX:            The box's words, for each thing that opens it
  * - IN_LOCAL_DESIGNER:   Its last line: how to carry on without the page
  * - JOIN_BETA:           "Join the beta"
- * - JOIN_BETA_SOON:      The same, while the beta is not open
  * - OPEN_ZIP:            "Open a zip…" and its page's words (H4c)
  * - OPEN_FOLDER:         "Open a folder…", where the host offers it (B1)
  * - NEW_IN_FOLDER:       "New project in a folder…", there too (B4)
@@ -50,9 +49,9 @@ export const DOWNLOAD_PROJECT = 'Download project';
 
 /**
  * The demo's box (§8.3): what the page cannot do, and what can be done
- * instead, for each thing that opens it. The body ends with one of three
- * sentences: `soon` where there are no accounts yet, `join` for a visitor who
- * can have one, and `member` for someone signed in.
+ * instead, for each thing that opens it. Where there are accounts the body
+ * ends with one of two sentences: `join` for a visitor, and `member` for
+ * someone signed in. Elsewhere it ends with neither.
  */
 export const DEMO_BOX = {
   keep: {
@@ -60,7 +59,6 @@ export const DEMO_BOX = {
     body:
       'This demo keeps nothing: closing or reloading the tab loses the project. Download it as a zip, ' +
       'with the C++ that u8g2gl generate writes, to carry on in the local designer or build it in your firmware.',
-    soon: '',
     join: 'With a free account, you can open your own folder here, in Chrome or Edge, and keep your work in it.',
     member: 'Or open your own folder, in Chrome or Edge, and keep your work in it.',
   },
@@ -69,7 +67,6 @@ export const DEMO_BOX = {
     body:
       'The online demo can’t write to your computer. You can download your project now, with the C++ generated from it: ' +
       'as a sketch that opens in the Arduino IDE, or as a zip for any other build.',
-    soon: 'When the beta opens, you’ll be able to open your own folder here and generate straight into it.',
     join: 'With a free account, you can open your own folder here, in Chrome or Edge, and generate straight into it.',
     member: 'Or open your own folder, in Chrome or Edge, and generate straight into it.',
   },
@@ -78,7 +75,6 @@ export const DEMO_BOX = {
     body:
       'The online demo can’t save to your computer, and closing or reloading the tab loses the project. You can download it as a zip now, ' +
       'with the C++ generated from it.',
-    soon: 'When the beta opens, you’ll be able to open your own folder here and save straight into it.',
     join: 'With a free account, you can open your own folder here, in Chrome or Edge, and save straight into it.',
     member: 'Or open your own folder, in Chrome or Edge, and save straight into it.',
   },
@@ -96,11 +92,8 @@ export const NO_CODE_YET =
 /** The box's last line: how to carry on without the page. */
 export const IN_LOCAL_DESIGNER = 'In the local designer: unzip, then run npx u8g2gl design in the folder.';
 
-/** "Join the beta", where there are accounts. */
+/** "Join the beta", shown only where there are accounts. */
 export const JOIN_BETA = 'Join the beta';
-
-/** "Join the beta" until it opens: shown, disabled, saying so. */
-export const JOIN_BETA_SOON = 'Join the beta (coming soon)';
 
 /** "Open a zip…" (ui/open-zip-page.tsx). */
 export const OPEN_ZIP = {
