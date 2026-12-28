@@ -7,8 +7,8 @@
  *
  * Purpose: Every link and file reference on the landing site leads somewhere:
  *          local files and anchors exist, and links into this repository on
- *          GitHub name files that are in the checkout. Also that privacy.html
- *          is the current build of the notice.
+ *          GitHub name files that are in the checkout. Also that the
+ *          privacy notice and the terms are the current builds of their sources.
  *
  * Description: Offline, so a fork or a flaky network cannot fail it: a GitHub
  *              `blob/main` link is checked against the working tree, which is
@@ -21,7 +21,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { render } from '../scripts/build-privacy.mjs';
+import { NOTICES, render } from '../scripts/build-notices.mjs';
 import { LANDING, REPO } from './server.mjs';
 
 const REPO_URL = 'https://github.com/cblabs-org/u8g2gl';
@@ -30,6 +30,7 @@ const REPO_URL = 'https://github.com/cblabs-org/u8g2gl';
 const EXTERNAL = [
   'https://firebase.google.com/support/privacy',
   'https://github.com/cblabs-org',
+  'https://github.com/cblabs-org/u8g2gl/security/advisories/new',
   'https://github.com/olikraus',
   'https://github.com/olikraus/u8g2',
   'https://github.com/olikraus/u8g2/wiki',
@@ -58,7 +59,7 @@ for (const page of pages) {
     for (const link of links) {
       if (link.startsWith('mailto:')) {
         assert.equal(link, 'mailto:privacy@u8g2gl.com');
-      } else if (link === REPO_URL) {
+      } else if (link === REPO_URL || EXTERNAL.includes(link)) {
         continue;
       } else if (link.startsWith(`${REPO_URL}/`)) {
         const match = link.slice(REPO_URL.length).match(/^\/(?:blob|tree)\/main\/([^#?]+)/);
@@ -66,7 +67,7 @@ for (const page of pages) {
       } else if (link.startsWith('https://design.u8g2gl.com/')) {
         continue;
       } else if (/^[a-z]+:/i.test(link)) {
-        assert.ok(EXTERNAL.includes(link), `unlisted outside link: ${link}`);
+        assert.fail(`unlisted outside link: ${link}`);
       } else {
         const [file, anchor] = link.split('#');
         const target = file === '' ? page : file;
@@ -77,9 +78,9 @@ for (const page of pages) {
   });
 }
 
-test('privacy.html is the current build of docs/hosting/privacy-notice.md', () => {
-  const markdown = readFileSync(join(REPO, 'docs', 'hosting', 'privacy-notice.md'), 'utf8');
-  assert.equal(readFileSync(join(LANDING, 'privacy.html'), 'utf8'), render(markdown));
+for (const notice of NOTICES) test(`${notice.page} is the current build of ${notice.source}`, () => {
+  const markdown = readFileSync(join(REPO, notice.source), 'utf8');
+  assert.equal(readFileSync(join(LANDING, notice.page), 'utf8'), render(markdown, notice));
 });
 
 test('the pages load nothing from another origin', () => {

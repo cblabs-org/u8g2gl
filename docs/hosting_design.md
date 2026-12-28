@@ -775,7 +775,7 @@ workload project has its own budget.
 | Step | Trigger | Action | Reversible |
 |---|---|---|---|
 | **1. Alert** | Budget at 50%, 90% and 100% of the monthly figure; Cloud Monitoring traffic alerts | Email the owner | — |
-| **2. Targeted stop** | Budget at 120%, **or** a usage alert (Hosting bytes sent, Storage bytes, function calls) past its threshold | **Hosting:** publish a `SITE_DISABLE` release of the `designer` site; the landing page stays up to explain. **Firestore and Storage:** switch the rules to read-only, then to deny-all. **Functions:** cap instances at 0 | Yes: redeploy, or restore the rules |
+| **2. Targeted stop** | Budget at 120%, **or** a usage alert (Hosting bytes sent, Storage bytes, function calls) past its threshold | **Hosting:** publish a `SITE_DISABLE` release of the `designer` site; the landing page stays up to explain. **Firestore:** release rules that refuse every client, in one step; the data is untouched. **Storage** (with cloud projects): the same. **Functions:** cap instances at 0 | Yes: redeploy the site, and re-apply `infra/workload` to put the rules back |
 | **3. Last resort** | Budget at 200% | **Unlink billing from that workload project only.** Everything in it stops, but the ops project, the backups and the other environment don't | Mostly. Re-link billing. Google may delete resources if billing stays off **[verify the timing]**, which is why backups are kept in the ops project |
 
 Budget data can arrive hours late, which is why step 2 also listens to near-real-time usage

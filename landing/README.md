@@ -9,6 +9,7 @@ and leaves this file, `test/` and `scripts/` out of the upload.
 |---|---|
 | `index.html` | The landing page |
 | `privacy.html` | **Generated** from [`docs/hosting/privacy-notice.md`](../docs/hosting/privacy-notice.md) |
+| `terms.html` | **Generated** from [`docs/hosting/terms-of-service.md`](../docs/hosting/terms-of-service.md) |
 | `tokens.css` | The brand's values, copied from [`docs/brand/tokens.css`](../docs/brand/tokens.css) |
 | `style.css` | The styles, built on the tokens |
 | `logo/` | Copies of the brand's logo files. **Read [`logo/README.md`](logo/README.md) before forking** |
@@ -21,10 +22,10 @@ How the page looks and what it says: [`docs/brand/`](../docs/brand/brand-guideli
 
 ## Changing it
 
-- **The notice:** edit the Markdown, then `node landing/scripts/build-privacy.mjs` and commit
-  both files. Only the owner removes the "Draft. Not reviewed by a lawyer." line.
+- **The privacy notice or the terms:** edit the Markdown, then
+  `node landing/scripts/build-notices.mjs` and commit both files. Only the owner removes the "Draft. Not reviewed by a lawyer." line.
 - **The header and footer** are written twice: in `index.html`, and in
-  `scripts/build-privacy.mjs` for the privacy page.
+  `scripts/build-notices.mjs` for the privacy page and the terms.
 - **The pictures:** `node landing/scripts/build-images.mjs` draws the screens from the tutorials'
   final frames (`test/scenarios/`) and the link-preview image. Run it when a frame changes, and
   commit the result.
