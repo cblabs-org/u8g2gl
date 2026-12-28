@@ -336,6 +336,14 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.33: New command, u8g2gl render: draws a project's screens to PNG
+    files, as the designer's canvas shows them, with no browser, compiler or
+    network. --screen draws one, --samples draws with a sample set's values
+    and rows, --at draws the screen that many milliseconds after it appears
+    (so scrolled text can be seen), --scale and --out choose the size and the
+    place. --json lists every element with its rectangle and whether it was
+    drawn. An element your own C++ draws is an empty box, and is named. Only
+    images render made are ever replaced.
   * 0.47.32: The hosted designer works for Arduino from end to end. Generate
     offers your project as an Arduino sketch: a zip with the .ino, for your
     display and first screen, the generated code, and a README with the

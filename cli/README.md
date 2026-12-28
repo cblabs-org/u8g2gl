@@ -36,6 +36,7 @@ install it as a development dependency.
 | `design [path]` | Open the project in the designer, in your browser |
 | `validate [path]` | Check the project and report every problem |
 | `generate [path]` | Validate, then write the generated C++ |
+| `render [path]` | Draw a project's screens to PNG files |
 | `find <query>` | Search U8G2's displays by name or by constraint |
 | `catalogue` | Summarise every display U8G2 supports |
 | `display <setup>` | One display's record, or the board code that constructs it |

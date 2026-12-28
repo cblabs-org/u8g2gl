@@ -21,7 +21,7 @@ import { galleryTiles } from '../../src/pipeline/gallery';
 import { frameChoiceOf, runTextPipeline, type TextPipelineResult } from '../../src/pipeline/live-pipeline';
 import { classifyProjectFile, ProjectModelCache } from '../../src/project/project-model';
 import { WidgetFrames, type FrameChoice } from '../../src/project/widget-frames';
-import { isSampleSetPath, validSetName } from '../../src/samples/sample-set';
+import { isSampleSetPath, validSetName } from '@u8g2gl/core/samples/sample-set.js';
 import { SavedFrames } from '../../src/samples/saved-frames';
 import {
   checkWidgetPreviews,

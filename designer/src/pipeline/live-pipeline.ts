@@ -76,7 +76,7 @@
  *              It also returns the subjects' declared values, which the
  *              caller applies after every scene, since a rebuild clears them.
  *              And it checks every sample set among the texts against the
- *              model it just built (`samples/sample-set.ts`), returning their
+ *              model it just built (core's `samples/sample-set.ts`), returning their
  *              problems and, for the active set, the subject values with the
  *              set's over them and the drawn screen's rows: what the canvas
  *              shows with that set. With no set active they are the declared
@@ -103,19 +103,17 @@
 
 import type { CompileProjectAssetsResult } from '@u8g2gl/core/assets/index.js';
 import { checkProject, finaliseDiagnostics, GENERATE_REFUSAL_POLICY } from '@u8g2gl/core/generator/index.js';
-import { describeScenes } from '@u8g2gl/core/generator/emit/scene.js';
 import { placeScreen, type Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
 import {
   computeCapacities,
   realiseScreens,
   type CollectionStorage,
-  type RealisedElement,
-  type RealisedScreen,
 } from '@u8g2gl/core/realise/index.js';
-import { createScreenPipeline, drawnExtent, findOrientedDisplay } from '@u8g2gl/core/resolver/index.js';
+import { createScreenPipeline, findOrientedDisplay } from '@u8g2gl/core/resolver/index.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { ProjectModel } from '@u8g2gl/core/generator/check-project.js';
-import { enumInitialIndex, isEnumSubject, type Globals } from '@u8g2gl/core/schema/globals.js';
+import { screenSteps, selectable, type DrawnStep, type Rect } from '@u8g2gl/core/canvas/drawn-elements.js';
+import { declaredValues, describeProjectScenes } from '@u8g2gl/core/canvas/screen-scene.js';
 import type { ProjectModelCache } from '../project/project-model';
 import { pickTarget } from '../project/active-target';
 import type { Target } from '@u8g2gl/core/schema/project.js';
@@ -130,8 +128,8 @@ import {
   sampleValuesJson,
   type AppliedSampleSet,
   type SampleRow,
-} from '../samples/sample-set';
-import { blocksOf, sampleShapeOf, type SampleShape } from '../samples/sample-shape';
+} from '@u8g2gl/core/samples/sample-set.js';
+import { blocksOf, sampleShapeOf, type SampleShape } from '@u8g2gl/core/samples/sample-shape.js';
 import {
   clampFrame,
   contentExtent,
@@ -161,13 +159,7 @@ import {
 import type { StaticChild } from '@u8g2gl/core/schema/widget-node.js';
 import { screenHasViews } from '../canvas/layout-only';
 
-/** A device-space rectangle. */
-export interface Rect {
-  readonly x: number;
-  readonly y: number;
-  readonly width: number;
-  readonly height: number;
-}
+export type { Rect };
 
 /** What `compileProjectAssets()` produced: the scene's fonts and images. */
 export type CompiledAssets = CompileProjectAssetsResult;
@@ -509,22 +501,14 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
         manifests: model.manifests,
       });
       storage = storageByName(capacities.collections, screen);
-      const described = describeScenes({
-        project: {
-          project: model.project,
-          globals: model.globals,
-          screens: model.screens,
-          capacities,
-          manifests: model.manifests,
-          images: input.assets.images,
-          compiledFonts: input.assets.fonts,
-          bdfLicenceFiles: new Map(),
-          stamp: '',
-        },
+      const described = describeProjectScenes({
+        model,
         realised: realisation.screens,
         resolved: pipeline.resolution.screens,
-        manifests: model.manifests,
-        generated: { source: 'u8g2gl.xml', schema: model.project.schema, generator: 'designer', target: target.name },
+        capacities,
+        assets: input.assets,
+        target: target.name,
+        generator: 'designer',
       });
       scene = JSON.stringify(described);
       views = screenHasViews(described, screen);
@@ -861,62 +845,6 @@ function storageByName(
   return byName;
 }
 
-// declaredValues
-// The subjects' declared `value`s as JSON for applySampleData: numbers for int
-// and time, an enum's index, booleans for bool, text otherwise. An undeclared value is left out,
-// so the subject keeps the runtime default the scene gave it.
-//   globals — the project's globals
-function declaredValues(globals: Globals): string {
-  const values: Record<string, string | number | boolean> = {};
-  for (const subject of globals.subjects ?? []) {
-    const value = subject.default;
-    if (value === undefined) continue;
-    if (isEnumSubject(subject)) {
-      // An enum subject is an int subject holding its value's index (§8.1).
-      const index = enumInitialIndex(subject);
-      if (index !== undefined) values[subject.name] = index;
-    } else if (subject.type === 'int' || subject.type === 'time') {
-      const number = Number(value);
-      if (Number.isFinite(number)) values[subject.name] = number;
-    } else if (subject.type === 'bool') {
-      values[subject.name] = value === 'true';
-    } else {
-      values[subject.name] = value;
-    }
-  }
-  return JSON.stringify(values);
-}
-
-/** One drawn element, as {@link selectable} reads it. */
-interface DrawnStep {
-  /** Its identifier in the scene. */
-  readonly identifier: string;
-  /** The element written in the shown file it belongs to; empty for none. */
-  readonly name: string;
-  /** Whether it is that element itself, rather than drawn inside it. */
-  readonly own: boolean;
-  readonly placement: Placement | undefined;
-}
-
-// screenSteps
-// A screen's draw order as drawn steps: each element belongs to the element
-// written in the screen, itself or the outermost composite instance it was
-// expanded through (ui_spec §8: a hit on a composite's child selects the
-// instance).
-//   realised   — the active screen's realisation, in draw order
-//   placements — placeScreen()'s placements for it
-function screenSteps(realised: RealisedScreen, placements: ReadonlyMap<RealisedElement, Placement>): DrawnStep[] {
-  return realised.drawOrder.map((step) => {
-    const outer = step.element.element.instantiation[0];
-    return {
-      identifier: step.element.identifier,
-      name: outer?.identifier ?? step.element.identifier,
-      own: outer === undefined,
-      placement: placements.get(step.element),
-    };
-  });
-}
-
 // previewSteps
 // A widget preview's draw order as drawn steps: each element belongs to the
 // element written in the manifest's <view>, located by `previewWidget()`. The
@@ -924,98 +852,4 @@ function screenSteps(realised: RealisedScreen, placements: ReadonlyMap<RealisedE
 //   elements — the preview's elements, in draw order
 function previewSteps(elements: readonly PreviewElement[]): DrawnStep[] {
   return elements.map((element) => ({ identifier: element.identifier, name: element.name, own: element.own, placement: element.placement }));
-}
-
-// selectable
-// The drawn frame's hit targets, selectable rectangles, each element's own
-// rectangle in its container's coordinates (`placed`), and the placements of
-// the elements written in the shown file. Each drawn element is a target of
-// the element written in the shown file it belongs to. An instance's
-// rectangle is its own when it has one, else the box around its children's;
-// an instance has no `placed` rectangle, having no geometry attributes of its
-// own to detach.
-//   steps — the drawn elements, in draw order, which is the targets' order
-function selectable(
-  steps: readonly DrawnStep[],
-): { bounds: Map<string, Rect>; placed: Map<string, Rect>; targets: HitTarget[]; placements: Map<string, Placement>; drawnBy: Map<string, string> } {
-  const targets: HitTarget[] = [];
-  const drawnBy = new Map<string, string>();
-  const own = new Map<string, Rect>();
-  const placed = new Map<string, Rect>();
-  const placementsOut = new Map<string, Placement>();
-  const drawn = new Map<string, Rect>();
-  for (const step of steps) {
-    const placement = step.placement;
-    const rect = placement === undefined ? undefined : rectangleOf(placement);
-    const name = step.name;
-    if (name !== '') drawnBy.set(step.identifier, name);
-    if (rect === undefined || name === '') continue;
-    targets.push({ name, rect });
-    if (step.own) {
-      own.set(name, rect);
-      if (placement !== undefined) {
-        // Relative to the container, as the attributes are written (§7.2).
-        placed.set(name, { ...rect, x: rect.x - placement.origin.x, y: rect.y - placement.origin.y });
-        placementsOut.set(name, placement);
-      }
-    } else {
-      const box = drawn.get(name);
-      drawn.set(name, box === undefined ? rect : union(box, rect));
-    }
-  }
-  const bounds = new Map(drawn);
-  for (const [name, rect] of own) bounds.set(name, rect);
-  return { bounds, placed, targets, placements: placementsOut, drawnBy };
-}
-
-// union
-// The smallest rectangle containing both.
-function union(a: Rect, b: Rect): Rect {
-  const x = Math.min(a.x, b.x);
-  const y = Math.min(a.y, b.y);
-  return { x, y, width: Math.max(a.x + a.width, b.x + b.width) - x, height: Math.max(a.y + a.height, b.y + b.height) - y };
-}
-
-// rectangleOf
-// One placed element's device-space rectangle. A rectangle element has x, y,
-// width and height once placed; a line or triangle has only endpoints, so its
-// rectangle is their box, one pixel wide where the points share an axis.
-// Anything else (a circle or an ellipse, placed by a centre and radii; an
-// hline or vline, which has one size) is boxed by what it draws, the
-// resolver's drawn extent, which reaches a radius from the centre only on the
-// sides its `segments` draw, and is one pixel thick on an axis the element only
-// starts on. That last path is a fallback only, so no element the first two
-// box changes its rectangle. Undefined for an element with no extent on an
-// axis, which nothing can hit.
-//   placement — the element's placement
-function rectangleOf(placement: Placement): Rect | undefined {
-  const { geometry, extras } = placement.absolute;
-  const x = geometry.x?.value;
-  const y = geometry.y?.value;
-  const width = geometry.width?.value;
-  const height = geometry.height?.value;
-  if (x !== undefined && y !== undefined && width !== undefined && height !== undefined) {
-    return { x, y, width, height };
-  }
-  const xs = extras.filter((e) => e.axis === 'horizontal' && e.coordinate !== undefined).map((e) => e.coordinate?.value ?? 0);
-  const ys = extras.filter((e) => e.axis === 'vertical' && e.coordinate !== undefined).map((e) => e.coordinate?.value ?? 0);
-  if (xs.length === 0 || ys.length === 0) return extentRectangle(placement);
-  const left = Math.min(...xs);
-  const top = Math.min(...ys);
-  return { x: left, y: top, width: Math.max(...xs) - left + 1, height: Math.max(...ys) - top + 1 };
-}
-
-// extentRectangle
-// The box of pixels an element draws (`drawnExtent()`), as a rectangle;
-// undefined when either axis is not known at build time or draws nothing.
-//   placement — the element's placement
-function extentRectangle(placement: Placement): Rect | undefined {
-  const { horizontal, vertical } = drawnExtent(placement.absolute, placement.manifest);
-  if (horizontal === undefined || vertical === undefined) return undefined;
-  return {
-    x: horizontal.min.value,
-    y: vertical.min.value,
-    width: horizontal.max.value - horizontal.min.value + 1,
-    height: vertical.max.value - vertical.min.value + 1,
-  };
 }

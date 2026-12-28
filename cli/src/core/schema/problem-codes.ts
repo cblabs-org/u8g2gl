@@ -44,6 +44,10 @@ export const COMMAND_CODES = {
    * a sketch: a sketch's `.ino` must be named after its folder.
    */
   INVALID_SKETCH_NAME: 'U8G2GL_INVALID_SKETCH_NAME',
+  /** `render --samples` named a sample set the project does not have. */
+  UNKNOWN_SAMPLE_SET: 'U8G2GL_UNKNOWN_SAMPLE_SET',
+  /** `render` would have to replace a file it did not make, or write through a link. */
+  RENDER_FILE_IN_THE_WAY: 'U8G2GL_RENDER_FILE_IN_THE_WAY',
 } as const;
 
 /** The codes of the builds the designer runs: the editor's and the test run's. */

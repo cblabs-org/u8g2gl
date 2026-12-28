@@ -1,0 +1,19 @@
+# AG-1: U8G2GL for AI agents
+
+Plan: [PLAN-AG-1.md](PLAN-AG-1.md). One PR per work order, `--base main`, merge commits.
+
+| WO | What | CLI | Status |
+|---|---|---|---|
+| WO1 | `u8g2gl render` | 0.47.33 | Built and verified 2026-12-28 |
+| WO2 | The agent guide; `elements` and `fonts` | next PATCH | Not issued |
+| WO3 | The proof with fresh agents, and its fixes | next PATCH if code changes | Not issued |
+
+## Status log
+
+| Date | Entry |
+|---|---|
+| 2026-12-28 | Raised by the owner: "how easy is it for an agent to build screens in lopaka ?". Asked "Plan making U8G2GL easy for AI agents to use?", the owner: "Yes, plan it". |
+| 2026-12-28 | **Order.** Offered a start after the beta opens, the owner: "I think we shoul dhave this when we post to the u8g2 forums.  We need a differentiator, first thing someone will say is Lopaka does that, why do we need yours.  It's a good question". So it comes before the post and ahead of H-1's B5. |
+| 2026-12-28 | **Owner approved all three PRs.** Asked "Approve all three PRs of the AI agents plan, starting now?", the owner replied, verbatim: "Approve, start now". WO1 issued: `WORKORDERS-AG-1-WO1.md`. |
+| 2026-12-28 | **Owner asked for a comparison with Lopaka** ("can you spin up a sub-agent to try and build departurs board in lopaka?", then "Yes, compare it" for the settings menu, where the PA added U8g2's MUI). Lopaka's editor needs an account, so its code was reconstructed. ESP32, handwritten lines / flash / RAM. Departures: Lopaka 83 / 310,376 / 26,076; U8G2GL 47 / 328,464 / 27,684. Settings: Lopaka 99 / 309,808 / 24,804; MUI 94 / 312,476 / 24,924; U8G2GL 60 / 330,284 / 25,644 (39 lines with U8g2's button reader). Saving code is a weak pitch. Findings for WO2: `ui_handler()` "redraws only what changed" is wrong (any change redraws the frame), and `docs/concept.md` is out of date on Lopaka and too harsh on MUI. |
+| 2026-12-28 | **WO1 built and verified by the PA** (CLI 0.47.33). Re-run: CLI 4,741, designer unit 698 (the pixel comparison with the canvas over 48 projects included), static 326 in three engines, accounts 18, online scenarios 3, script, hosting and landing checks 317. Tried by hand: samples, a later time, three screens, wrong names, a stranger's file and links in the way. PA additions: a stale path in the brand guidelines, and the manual says a picture shows no focus. |

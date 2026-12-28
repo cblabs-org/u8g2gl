@@ -3,7 +3,7 @@
  * Copyright (c) 2026 Matt McNeill (CB Labs)
  * SPDX-License-Identifier: MIT
  *
- * File: designer/src/samples/sample-set.ts
+ * File: src/core/samples/sample-set.ts
  * Purpose: The sample-set file format, `samples/<set>.json`, and its checks
  *          against the project (ui_spec §11). A set is data, never compiled:
  *          `generate` ignores `samples/`, and nothing in a set reaches the
@@ -77,10 +77,10 @@
  *     - collectionDataJson(): A screen's rows, as `applyCollectionData` takes them
  */
 
-import type { Diagnostic, Severity } from '@u8g2gl/core/schema/diagnostic.js';
-import { SAMPLE_CODES } from '@u8g2gl/core/schema/problem-codes.js';
-import { lineColumnAt, plainValue, readLocatedJson, type LocatedMember, type LocatedValue } from './located-json';
-import type { SampleBlock, SampleCollection, SampleField, SampleShape, SampleSubject } from './sample-shape';
+import type { Diagnostic, Severity } from '../schema/diagnostic.js';
+import { SAMPLE_CODES } from '../schema/problem-codes.js';
+import { lineColumnAt, plainValue, readLocatedJson, type LocatedMember, type LocatedValue } from './located-json.js';
+import type { SampleBlock, SampleCollection, SampleField, SampleShape, SampleSubject } from './sample-shape.js';
 
 /** The format version: the `u8g2gl_samples` member's value. */
 export const SAMPLE_SET_VERSION = 1;

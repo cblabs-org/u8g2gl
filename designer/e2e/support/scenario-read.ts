@@ -14,7 +14,7 @@
  * Description: Read functions only: none clicks, types or writes. The canvas
  *              frame is read from the frame canvas's backing store, which the
  *              designer fills one canvas pixel per device pixel with the
- *              editor Wasm's 1-bit frame (`canvas/framebuffer.ts`), so it is
+ *              editor Wasm's 1-bit frame (`canvas/framebuffer.ts` in core), so it is
  *              the editor's frame at native resolution, not the CSS-scaled
  *              picture. A pixel in any colour but the two the blit writes is
  *              refused, so a change in how the frame is drawn cannot pass as

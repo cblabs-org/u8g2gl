@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { frameCollectionData, runTextPipeline, type TextPipelineResult } from '../../src/pipeline/live-pipeline';
 import { classifyProjectFile, ProjectModelCache } from '../../src/project/project-model';
 import type { FrameChoice } from '../../src/project/widget-frames';
-import { SAMPLE_CODES } from '../../src/samples/sample-set';
+import { SAMPLE_CODES } from '@u8g2gl/core/samples/sample-set.js';
 import { SavedFrames } from '../../src/samples/saved-frames';
 import { readWidgetPreviewsDocument, WIDGET_PREVIEW_CODES, WIDGET_PREVIEWS_PATH } from '../../src/samples/widget-previews';
 

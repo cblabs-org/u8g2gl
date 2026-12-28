@@ -30,6 +30,7 @@
  * Exports:
  * - FileAction:             'created' | 'updated' | 'unchanged' | 'deleted'
  * - FileChange:             One output path and what happens to it
+ * - confinedPath():         A file's destination, refused if it could leave the output directory
  * - planGeneratedWrite():   What writing would do, writing nothing
  * - authorFilesInTheWay():  The files writing would replace that U8G2GL did not generate
  * - writeGenerated():       Write a generation result into the output directory
@@ -58,16 +59,19 @@ function isWithin(root: string, candidate: string): boolean {
   return candidate === root || candidate.startsWith(root + sep);
 }
 
-// confinedPath
-// The absolute destination of a generated file, or a thrown error if it could
-// land outside the output directory. Checked lexically (no absolute path, no
-// `..`/`.`/empty segment, no backslash) *and* physically (the nearest existing
-// ancestor resolves, through symlinks, inside the real output directory, and the
-// file itself is not a symlink). Throws because core never produces such a path:
-// reaching here is a programmer error, not a user one.
-//   outDir — absolute output directory
-//   path   — the generated file's output-relative path
-function confinedPath(outDir: string, path: string): string {
+/**
+ * @brief The absolute destination of a file this CLI writes into a folder, or a
+ *        thrown error if it could land outside it.
+ *
+ * Checked lexically (no absolute path, no `..`/`.`/empty segment, no backslash)
+ * *and* physically (the nearest existing ancestor resolves, through symlinks,
+ * inside the real folder, and the file itself is not a symlink).
+ *
+ * @param outDir Absolute output directory.
+ * @param path   The file's path in it.
+ * @throws Error for a path that could leave the folder.
+ */
+export function confinedPath(outDir: string, path: string): string {
   // --- Step 1: Lexical — reject anything that is not a plain relative path ---
   requireOutputPath(path);
   // Windows also has absolute paths with no leading slash (`C:/x`).

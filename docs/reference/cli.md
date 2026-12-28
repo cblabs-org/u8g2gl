@@ -17,6 +17,7 @@ marked `…`, and home-directory paths and session tokens are shortened.
 | [`design`](#u8g2gl-design) | Open a project in the designer, in your browser |
 | [`validate`](#u8g2gl-validate) | Check a project and report every problem |
 | [`generate`](#u8g2gl-generate) | Validate, then write the generated C++ |
+| [`render`](#u8g2gl-render) | Draw a project's screens to PNG files |
 | [`find`](#u8g2gl-find) | Search U8G2's displays by name or by constraint |
 | [`catalogue`](#u8g2gl-catalogue) | Summarise every display U8G2 supports |
 | [`display`](#u8g2gl-display) | One display's record, or the board code that constructs it |
@@ -60,7 +61,7 @@ Every command uses the same scheme:
 ### JSON output and diagnostics
 
 Under `--json`, the commands that read a project (`init`, `validate`,
-`generate`) report problems as a `diagnostics` array with `errors` and
+`generate`, `render`) report problems as a `diagnostics` array with `errors` and
 `warnings` counts. Each diagnostic is:
 
 ```json
@@ -273,8 +274,8 @@ destination. `u8g2gl toolchain install` does the same from a terminal.
 
 ### Finding the project
 
-`design`, `validate` and `generate` use the folder you name, or the current one
-with no `path`, when it has a `u8g2gl.xml`. When it has none but has
+`design`, `validate`, `generate` and `render` use the folder you name, or the
+current one with no `path`, when it has a `u8g2gl.xml`. When it has none but has
 `src/u8g2gl/u8g2gl.xml`, as a sketch from `init --arduino` or `--platformio`
 does, they use that folder and say so in one line on stderr (so `--json` output
 is still one object):
@@ -516,6 +517,96 @@ $ u8g2gl generate bad --taget main --json
   "errors": 1,
   "warnings": 0
 }
+```
+
+## `u8g2gl render`
+
+Draws a project's screens to PNG files, exactly as the designer's canvas shows
+them. It needs no browser, no compiler and no network, so a script, a code
+review or an AI agent can see a screen in well under a second.
+
+Nothing has the focus in these pictures, as on the canvas. A device highlights the
+first item of a screen's focus ring as soon as the screen appears.
+
+```
+u8g2gl render [path] [--screen <name>] [--samples <set>] [--at <ms>] [--scale <n>] [--out <path>] [--target <name>]
+```
+
+| Option | Default | Effect |
+|---|---|---|
+| `path` | `.` ([how the project is found](#finding-the-project)) | The project directory. |
+| `--screen <name>` | every screen | Draw only this screen, by its `name`. |
+| `--samples <set>` | none | Draw with the sample set `samples/<set>.json`: its values, and its rows on the screens it has rows for. Without it, each subject has the value `globals.xml` declares, and lists have no rows. |
+| `--at <ms>` | `0` | How long after the screen appears to draw it, in milliseconds, at most 600000 (ten minutes). |
+| `--scale <n>` | `4` | How many image pixels each display pixel is, across and down: a whole number from 1 to 16. Nothing is smoothed. |
+| `--out <path>` | `u8g2gl-render/` | Where to write, relative to where you run the command: a folder, which gets one `<screen>.png` for each screen, or one `.png` file when one screen is drawn. |
+| `--target <name>` | the first `<target>` in `u8g2gl.xml` | The target to draw for. |
+
+`render` runs the same checks as [`generate`](#u8g2gl-generate) and refuses what
+it refuses, with the same messages. A target needs a display: choose one in the
+designer's display picker, or write its `setup` in `u8g2gl.xml`
+([`display`](#u8g2gl-display) and [`find`](#u8g2gl-find) help you pick). A sample
+set that cannot be read is refused too. A value in it that does not fit the
+project is a warning, and that value is left out.
+
+**Your own C++.** An element drawn by a class you wrote is an empty box here,
+because drawing it takes a compiler. `render` names each one. The designer draws
+them once its [toolchain](#u8g2gl-toolchain) is installed.
+
+**Time.** `--at` never reads your computer's clock. `render` draws the screen at
+0 ms and then at every millisecond up to the one you ask for, as a device does
+when it runs the screen each time something is due. So a scrolling label
+and a clock are where a device has them that long after the screen appears. A clock starts at the value its subject has, and a scrolling
+label waits a moment before it moves. A long time takes longer to draw: a second
+or two for each minute on a busy screen.
+
+**Files.** `render` replaces only PNG files that it made, which it marks, and
+refuses to replace anything else or to write through a symbolic link. It checks
+every file before it writes the first, and never deletes one. The same project
+and options always give the same bytes.
+
+**Exit status:** 0 when every image was written; 1 if refused; 2 on a usage
+error, which includes one `.png` for several screens.
+
+**`--json`:**
+
+```json
+{ "target": "main", "samples": "morning_peak", "at": 0, "scale": 4,
+  "screens": [
+    { "name": "main", "source": "screens/screen_main.xml",
+      "file": "u8g2gl-render/main.png", "action": "created",
+      "width": 256, "height": 64,
+      "elements": [
+        { "name": "label_1", "tag": "u8g2gl_label",
+          "rect": { "x": 0, "y": 0, "width": 200, "height": 10 },
+          "status": "drawn" }
+      ],
+      "notes": [] }
+  ],
+  "diagnostics": [], "errors": 0, "warnings": 0 }
+```
+
+| Member | What it holds |
+|---|---|
+| `target` | The target drawn for. |
+| `samples` | The sample set, or `null` for none. |
+| `at`, `scale` | The time in milliseconds, and the scale. |
+| `screens[].name`, `source` | The screen, and the project file it is in. |
+| `screens[].file` | The image, relative to where the command ran. |
+| `screens[].action` | `created`, `updated` or `unchanged`. |
+| `screens[].width`, `height` | The display's size in pixels. The image is this times `scale`. |
+| `screens[].elements` | Each element written in the screen, in the order drawn. A widget made of other elements is one entry. |
+| `elements[].rect` | Where the element is, in display pixels from the top left, as the designer outlines it. It can reach past the display, and is `null` for an element with no size. |
+| `elements[].status` | `drawn`; `hidden`, when the data hides it; or `placeholder`, when your own C++ draws all or part of it, so an empty box stands in. |
+| `screens[].notes` | Sentences about what the image does not show as a device would: boxes in place of your own C++, a font that could not be loaded, or rows that were not applied. |
+
+When refused, `screens` is `[]`, `errors` is not 0, and the other members before
+`diagnostics` are absent.
+
+```console
+$ u8g2gl render examples/02_DeparturesBoard/src/u8g2gl --samples morning_peak
+Drew 1 screen(s) for target 'main' at 0 ms, with the sample set 'morning_peak':
+  created: u8g2gl-render/main.png (screen 'main', 256x64, image 1024x256)
 ```
 
 ## `u8g2gl find`

@@ -506,6 +506,7 @@ More: [values and sigils](attributes.md#values-and-sigils).
 `U8G2GL_UNKNOWN_SCREEN`, an error.
 
 A `<screen_load_event>` loads a screen the project does not have, or names none.
+`u8g2gl render` reports it too, for a `--screen` the project does not have.
 
 **Common cause:** the file's name in place of the screen's. The file
 `screen_settings.xml` holds `<screen name="settings">`, and the event wants
@@ -1530,6 +1531,36 @@ the files it writes.
 Otherwise choose another folder, or move the file the message names.
 
 More: [`u8g2gl init`](cli.md#u8g2gl-init).
+
+### UNKNOWN_SAMPLE_SET
+
+`U8G2GL_UNKNOWN_SAMPLE_SET`, an error, from `u8g2gl render --samples`.
+
+The project has no sample set of that name. Nothing was drawn.
+
+**Common cause:** a misspelt name, or the file's path in place of the set's name.
+
+**Fix:** use one of the names the message lists. The set `night` is the file
+`samples/night.json`. With no sets, leave out `--samples` to draw the values
+`globals.xml` declares, or make a set in the designer.
+
+More: [`u8g2gl render`](cli.md#u8g2gl-render).
+
+### RENDER_FILE_IN_THE_WAY
+
+`U8G2GL_RENDER_FILE_IN_THE_WAY`, an error, from `u8g2gl render`.
+
+`render` would have to replace something it did not make, or write through a
+link, and it never does. Nothing was written. The same code says that the folder
+or an image could not be written.
+
+**Common cause:** `--out` names a picture of your own, or a folder that holds
+one with a screen's name.
+
+**Fix:** move the file the message names, or choose another folder with `--out`.
+An image `render` made and another program saved again counts as yours.
+
+More: [`u8g2gl render`](cli.md#u8g2gl-render).
 
 ### INVALID_SKETCH_NAME
 

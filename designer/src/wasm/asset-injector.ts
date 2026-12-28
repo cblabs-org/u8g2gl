@@ -40,10 +40,11 @@
  *     - fontBytes():  One font's bytes, as it would be injected
  */
 
+import { injectAssets, projectFonts } from '@u8g2gl/core/canvas/inject-assets.js';
 import type { Globals } from '@u8g2gl/core/schema/globals.js';
 import type { CompiledAssets } from '../pipeline/live-pipeline';
 import type { DesignerHost } from '../host/designer-host';
-import type { EditorModule } from './editor-module';
+import type { EditorModule } from '@u8g2gl/core/canvas/editor-module.js';
 
 /**
  * What `prepare()` found:
@@ -104,17 +105,11 @@ export class AssetInjector {
 
     // --- Step 1: Every declared font's bytes, fetching a built-in not yet asked for ---
     let waiting = false;
-    const fonts: Array<readonly [string, Uint8Array]> = [];
-    for (const font of globals.fonts ?? []) {
-      if (font.kind === 'builtin') {
-        const held = this.builtin(font.name);
-        if (held instanceof Promise) waiting = true;
-        else if (held !== null) fonts.push([font.name, held]);
-      } else {
-        const bytes = compiled?.fonts.get(font.name)?.bytes;
-        if (bytes !== undefined) fonts.push([font.name, bytes]);
-      }
-    }
+    const fonts = projectFonts(globals, compiled, (name) => {
+      const held = this.builtin(name);
+      if (held instanceof Promise) waiting = true;
+      return held instanceof Uint8Array ? held : undefined;
+    });
     if (waiting) return 'waiting';
     const images = [...(compiled?.images ?? new Map<string, never>())].map(
       ([name, image]) => [name, image.width, image.height, this.bytesOf(image)] as const,
@@ -129,13 +124,7 @@ export class AssetInjector {
       this.injected.set(module, { globals, compiled, key });
       return 'ready';
     }
-    module.clearInjected();
-    for (const [name, bytes] of fonts) {
-      if (!module.injectFont(name, bytes)) this.log(`fonts: the editor Wasm refused '${name}': ${module.lastError()}`);
-    }
-    for (const [name, width, height, bytes] of images) {
-      if (!module.injectImage(name, width, height, bytes)) this.log(`images: the editor Wasm refused '${name}': ${module.lastError()}`);
-    }
+    for (const refusal of injectAssets(module, fonts, images)) this.log(refusal);
     this.injected.set(module, { globals, compiled, key });
     return 'ready';
   }

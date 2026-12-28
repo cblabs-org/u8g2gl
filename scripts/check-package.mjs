@@ -24,7 +24,8 @@
  *                 version (`0.15.2-beta.1`), not the committed core;
  *              4. on a copy of the departures fixture runs `validate` and
  *                 `generate`, confirming the generated header is stamped with
- *                 that version; checks that `init --platformio` pins the
+ *                 that version; draws its screens with `render` in an empty
+ *                 folder with no network; checks that `init --platformio` pins the
  *                 runtime release the package was built beside; then
  *                 `design --no-open`, and through the
  *                 design server checks the real designer is served at `/` and
@@ -482,6 +483,30 @@ async function main() {
     fail(`the generated header is not stamped '// generator: ${version}'`);
   }
   step(`generate stamps ${version}`);
+
+  // Its screens, drawn from an empty folder with every way out to the network
+  // closed, so the module and the fonts can only be the package's own.
+  step('render, in an empty folder with no network');
+  const empty = join(work, 'empty');
+  mkdirSync(empty);
+  const offline = join(work, 'offline.mjs');
+  writeFileSync(offline, `import net from 'node:net';
+const refuse = () => { throw new Error('render used the network'); };
+net.Socket.prototype.connect = refuse;
+globalThis.fetch = refuse;
+`);
+  const drawn = JSON.parse(run(process.execPath, ['--import', pathToFileURL(offline).href, cli, 'render', project, '--json'], { cwd: empty, env, quiet: true }));
+  for (const { name, file, elements, notes } of drawn.screens) {
+    // The fixture has C++ widgets, which are boxes here. Any other note, such
+    // as a font that could not be loaded, is a fault in the package.
+    const unexpected = notes.filter((note) => !note.startsWith('Drawn as empty boxes'));
+    if (!elements.some(({ status }) => status === 'drawn') || unexpected.length > 0 || readFileSync(join(empty, file)).toString('latin1', 1, 4) !== 'PNG') {
+      fail(`render did not draw screen '${name}' properly: ${JSON.stringify({ file, elements: elements.length, notes })}`);
+    }
+  }
+  if (drawn.screens.length === 0) {
+    fail('render drew no screens');
+  }
 
   // A new PlatformIO project pins the runtime release the package was built beside.
   step('init --platformio');

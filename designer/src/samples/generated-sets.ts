@@ -44,8 +44,8 @@
  */
 
 import { defaultCell } from './grid-rules';
-import { SAMPLE_SET_VERSION, type SampleCell, type SampleRow, type SampleScalar, type SampleSetDocument } from './sample-set';
-import type { SampleBlock, SampleField, SampleShape, SampleSubject } from './sample-shape';
+import { SAMPLE_SET_VERSION, type SampleCell, type SampleRow, type SampleScalar, type SampleSetDocument } from '@u8g2gl/core/samples/sample-set.js';
+import type { SampleBlock, SampleField, SampleShape, SampleSubject } from '@u8g2gl/core/samples/sample-shape.js';
 
 /** Which generated set. */
 export type GeneratedKind = 'empty' | 'one' | 'full';

@@ -31,7 +31,7 @@ import {
 } from '../../src/test-run/verdict';
 import { Observable } from '../../src/state/observable';
 import type { WasmStatus } from '../../src/wasm/editor-wasm-controller';
-import type { EditorModule } from '../../src/wasm/editor-module';
+import type { EditorModule } from '@u8g2gl/core/canvas/editor-module.js';
 import type { CompletedRun } from '../../src/pipeline/edit-loop';
 
 /** An 8 × 8 frame with the given pixels lit. */

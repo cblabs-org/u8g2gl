@@ -10,7 +10,7 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { blitFrame, countLit, LIT, UNLIT } from '../../src/canvas/framebuffer';
+import { blitFrame, countLit, LIT, UNLIT } from '@u8g2gl/core/canvas/framebuffer.js';
 
 test('bit y & 7 of byte x + (y >> 3) * width lights pixel (x, y)', () => {
   const width = 8;

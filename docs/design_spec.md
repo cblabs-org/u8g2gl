@@ -3275,6 +3275,7 @@ error: screens/screen_home.xml:14:32
 | `init` | Files written, the project's name and display (null without `--display`), and the next step; a refusal's diagnostic (`U8G2GL_INVALID_NAME`, `U8G2GL_UNKNOWN_DISPLAY`, or `U8G2GL_PROJECT_EXISTS` for a file already there) |
 | `validate` | Diagnostics with file, line, column, severity, code, message, suggestions |
 | `generate` | Files written, plus the §18 budget as structured figures |
+| `render` | Per screen: the PNG file written, the display size, notes, and each element's name, tag, rectangle in display pixels and whether it was drawn, hidden or a placeholder; plus the target, sample set, time and scale drawn |
 | `find` / `catalogue` | Display records per §5.2 |
 | `display` | One record per §5.2, and its constructor snippet (§16) |
 | `fonts` | Declared and built-in fonts with ranges and sizes |

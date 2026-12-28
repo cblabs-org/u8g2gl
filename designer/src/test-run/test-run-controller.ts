@@ -92,9 +92,9 @@ import { parseBuildFailure, TEST_RUN_BUILD_CODE } from '../pipeline/diagnostics'
 import type { CompletedRun } from '../pipeline/edit-loop';
 import type { DesignerHost } from '../host/designer-host';
 import { Observable } from '../state/observable';
-import type { EditorModule } from '../wasm/editor-module';
+import type { EditorModule } from '@u8g2gl/core/canvas/editor-module.js';
 import type { WasmStatus } from '../wasm/editor-wasm-controller';
-import { checkSampleSet, collectionDataJson, fitsScreen, sampleSetFit, sampleSetPath, sampleValuesJson, type AppliedSampleSet, type SampleSetFit } from '../samples/sample-set';
+import { checkSampleSet, collectionDataJson, fitsScreen, sampleSetFit, sampleSetPath, sampleValuesJson, type AppliedSampleSet, type SampleSetFit } from '@u8g2gl/core/samples/sample-set.js';
 import { PREVIEW_SCREEN_NAME } from '@u8g2gl/core/preview/index.js';
 import { findOrientedDisplay } from '@u8g2gl/core/resolver/index.js';
 import type { StaticChild } from '@u8g2gl/core/schema/widget-node.js';

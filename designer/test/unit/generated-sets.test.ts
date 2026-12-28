@@ -22,8 +22,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { CONVENTIONAL_SETS, conventionalSets, FALLBACK_GLYPH, generateSampleSet, widestGlyph, type TextMeasure } from '../../src/samples/generated-sets';
-import { checkSampleSet, serialiseSampleSet } from '../../src/samples/sample-set';
-import { sampleShapeOf } from '../../src/samples/sample-shape';
+import { checkSampleSet, serialiseSampleSet } from '@u8g2gl/core/samples/sample-set.js';
+import { sampleShapeOf } from '@u8g2gl/core/samples/sample-shape.js';
 import { classifyProjectFile, ProjectModelCache } from '../../src/project/project-model';
 
 const FIXTURE = resolve(dirname(fileURLToPath(import.meta.url)), '../../../cli/test/fixtures/departures-project');

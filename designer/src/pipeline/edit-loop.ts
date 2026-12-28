@@ -134,7 +134,8 @@ import type { Pixel } from '../test-run/verdict';
 import { DIAGNOSTIC_CODES } from '@u8g2gl/core/schema/diagnostic.js';
 import { loadedMonaco } from '../monaco/monaco';
 import type { CanvasView, OverlayRect } from '../canvas/canvas-view';
-import { countLit } from '../canvas/framebuffer';
+import { countLit } from '@u8g2gl/core/canvas/framebuffer.js';
+import { applyScreen } from '@u8g2gl/core/canvas/screen-scene.js';
 import { outlineRects, readOutlines, writeOutlines } from '../canvas/outlines';
 import { layoutOnlyCollectionData, layoutOnlyScene, readLayoutOnly, writeLayoutOnly } from '../canvas/layout-only';
 import { isLineShaped } from '../editing/line-ends';
@@ -142,7 +143,7 @@ import { ProjectAssets } from '../project/project-assets';
 import { ProjectModelCache } from '../project/project-model';
 import { Observable } from '../state/observable';
 import { AssetInjector, type InjectionState } from '../wasm/asset-injector';
-import type { EditorModule, InputState, Placeholder } from '../wasm/editor-module';
+import type { EditorModule, InputState, Placeholder } from '@u8g2gl/core/canvas/editor-module.js';
 import { isOutOfDateRefusal, OUT_OF_DATE_BANNER, type EditorWasmController } from '../wasm/editor-wasm-controller';
 import type { HitTarget } from '../selection/hit-test';
 import type { Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
@@ -151,7 +152,7 @@ import { innermostAt, namedElements } from '../documents/element-at';
 import { effectiveHidden } from '../canvas/design-hidden';
 import { markersByFile, sameProblems, toProblemRows, withoutBuildRepeats } from './diagnostics';
 import { BROWSER_FRAMES, FrameScheduler, type FrameSource } from './frame-scheduler';
-import { sampleSetPath } from '../samples/sample-set';
+import { sampleSetPath } from '@u8g2gl/core/samples/sample-set.js';
 import {
   runTextPipeline,
   TEXT_STAGES,
@@ -749,27 +750,28 @@ export class EditLoop {
       if (!previewing && this.preview.get() !== undefined) {
         this.endPreview('the text changed, so the preview ended');
       }
-      const applied =
-        previewing ||
-        (module.applyScene(layoutOnly ? layoutOnlyScene(result.scene) : result.scene) &&
-          module.selectScreen(result.screen) &&
-          module.applySampleData(result.sampleValues));
-      if (applied && !previewing) {
-        this.appliedScene = result.scene;
-        this.appliedLayoutOnly = layoutOnly;
-      }
-      // The active set's rows, which the rebuild just cleared. They were
-      // checked as the bridge checks them, so a refusal here means the loaded
-      // Wasm is older than its widgets' <data> (or lacks their class): the
-      // frame is drawn without rows rather than lost.
-      // Said in Output once per new refusal, not once per frame. Under Layout
-      // only a layout + C++ widget is its base, which takes no rows, so its
-      // rows are left out with the rest of its class's inputs.
-      if (applied && !previewing) {
-        const rows = layoutOnly ? layoutOnlyCollectionData(result.scene, result.screen, result.collectionData) : result.collectionData;
-        const refusal = rows === undefined || module.applyCollectionData(rows) ? undefined : module.lastError();
-        if (refusal !== undefined && refusal !== this.sampleRefusal) this.workspace.log(`the sample set's rows were not applied: ${refusal}`);
-        this.sampleRefusal = refusal;
+      // The active set's rows were checked as the bridge checks them, so a
+      // refusal here means the loaded Wasm is older than its widgets' <data>
+      // (or lacks their class): the frame is drawn without rows rather than
+      // lost. Said in Output once per new refusal, not once per frame. Under
+      // Layout only a layout + C++ widget is its base, which takes no rows, so
+      // its rows are left out with the rest of its class's inputs.
+      let applied = previewing;
+      if (!previewing) {
+        const outcome = applyScreen(module, {
+          scene: layoutOnly ? layoutOnlyScene(result.scene) : result.scene,
+          screen: result.screen,
+          values: result.sampleValues,
+          rows: layoutOnly ? layoutOnlyCollectionData(result.scene, result.screen, result.collectionData) : result.collectionData,
+        });
+        applied = outcome.applied;
+        if (applied) {
+          this.appliedScene = result.scene;
+          this.appliedLayoutOnly = layoutOnly;
+          const refusal = outcome.rowsRefusal;
+          if (refusal !== undefined && refusal !== this.sampleRefusal) this.workspace.log(`the sample set's rows were not applied: ${refusal}`);
+          this.sampleRefusal = refusal;
+        }
       }
       // After the apply, which forgets the set. Only this loop sets it: a test
       // run applies afresh and so renders the exported view.

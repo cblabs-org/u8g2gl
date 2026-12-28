@@ -61,7 +61,8 @@ import { parseBuildFailure } from '../pipeline/diagnostics';
 import { classifyProjectFile } from '../project/project-model';
 import type { DesignerHost, WasmLocation } from '../host/designer-host';
 import { Observable } from '../state/observable';
-import { loadEditorModule, type EditorModule } from './editor-module';
+import type { EditorModule } from '@u8g2gl/core/canvas/editor-module.js';
+import { loadEditorModule } from './editor-module';
 
 /** The editor Wasm indicator's state, as the status bar shows it. */
 export type WasmStatus =

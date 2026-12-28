@@ -30,7 +30,7 @@
 
 import { PREVIEW_INSTANCE_NAME, previewWidget, type WidgetFrame } from '@u8g2gl/core/preview/index.js';
 import type { StaticChild } from '@u8g2gl/core/schema/widget-node.js';
-import type { EditorModule } from '../wasm/editor-module';
+import type { EditorModule } from '@u8g2gl/core/canvas/editor-module.js';
 import { usageKey, type FrameChoice } from '../project/widget-frames';
 import { missingRequired, requiredText } from '../samples/widget-previews';
 import { frameCollectionData, frameCollections, savedFrameLabel, type CompiledAssets, type TextPipelineResult } from './live-pipeline';
