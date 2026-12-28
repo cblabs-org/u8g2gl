@@ -47,6 +47,7 @@ test('the local designer has no bar above it, and its menu saves all', async ({ 
   await expect(page.locator('.unsaved-save')).toBeVisible();
   await chooseFromMenu(page, 'Save all');
   await expect(page.locator('.unsaved-save')).toHaveCount(0);
+  await expect(page.getByRole('dialog'), 'only the demo has a box').toHaveCount(0);
 });
 
 test('a closed panel opens for "Browse fonts…", and is closed again once a font is chosen or the search given up', async ({ page }) => {

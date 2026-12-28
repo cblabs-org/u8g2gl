@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/e2e/generate.spec.ts
- * Purpose: Generate from the local designer's Menu (ui_spec §6, U-5 WO2): it
+ * Purpose: Generate in the local designer (ui_spec §6, U-5), from its button and
+ *          from the Menu: it
  *          saves first and writes byte for byte what `u8g2gl generate` writes;
  *          a conflict, a file of the author's own and a project with errors
  *          each write nothing and say why in Output; and the files it writes
@@ -23,7 +24,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { TestHandle } from '../src/test-hooks';
 import { REPO, startDesign, type DesignSession } from './support/design-session';
 import { bufferText, openFile, openShell, placeCaret } from './support/shell';
-import { chooseFromMenu, openProjectMenu } from './support/side-bar';
+import { chooseFromMenu, generateButton, openProjectMenu } from './support/side-bar';
 
 /** The first tutorial's project: one screen, one label, no widget. */
 const PROJECT = join(REPO, 'examples', '01_FirstScreen', 'src', 'u8g2gl');
@@ -65,8 +66,19 @@ test('Save and generate saves the edit, writes what the command writes, and says
   await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText(['Save all', 'Save and generate']);
   await page.keyboard.press('Escape');
 
-  // --- Step 1: From the menu; Output comes to the front with every file and the counts ---
-  await chooseFromMenu(page, 'Save and generate');
+  // --- Step 1: By the button, with the keyboard: the result shows with nothing opened, and focus stays ---
+  const button = generateButton(page);
+  await expect(button).toHaveAttribute('title', /^Save your unsaved edits/);
+  await button.focus();
+  await page.keyboard.press('Enter');
+  const result = page.locator('.status-bar').getByRole('status').filter({ hasText: 'Generated' });
+  await expect(result).toHaveText(/^✓ Generated: \d+ files written$/);
+  await expect(button).toBeFocused();
+  await expect(button).toHaveAttribute('title', /^Write the C\+\+/);
+  await expect(page.locator('.dv-tab.dv-active-tab', { hasText: 'Output' })).toHaveCount(0);
+
+  // --- Every file and the counts are in Output, which the result opens ---
+  await result.getByRole('button').click();
   await expect(output(page)).toBeVisible();
   await expect(output(page)).toContainText(/Generated into generated\/ for target 'main': (\d+) created, 0 updated, 0 unchanged, 0 deleted\./);
   await expect(output(page)).toContainText('created generated/ui.hpp');
@@ -83,8 +95,9 @@ test('Save and generate saves the edit, writes what the command writes, and says
   expect(Object.keys(written).length).toBeGreaterThan(5);
   expect(written).toEqual(filesUnder(join(copy, 'generated')));
 
-  // --- Step 3: Again, with nothing to do ---
+  // --- Step 3: Again, from the Menu, with nothing to do ---
   await chooseFromMenu(page, 'Generate');
+  await expect(result).toHaveText('✓ Generated: nothing changed');
   await expect(output(page)).toContainText(/0 created, 0 updated, \d+ unchanged, 0 deleted\./);
 });
 
@@ -107,7 +120,9 @@ test('an edit whose file changed on disk stops Generate before anything is writt
 test('a file of the author’s own is kept and named, and a project with errors writes nothing', async ({ page }) => {
   session = await startDesign({ fixture: PROJECT, remove: ['generated'], files: { 'generated/ui.hpp': '// my own\n' } });
   await openShell(page, session.url);
-  await chooseFromMenu(page, 'Generate');
+  await generateButton(page).click();
+  await expect(page.locator('.dv-tab.dv-active-tab', { hasText: 'Output' })).toBeVisible();
+  await expect(page.locator('.generated')).toHaveText('✕ Generate stopped: see Output');
   await expect(output(page)).toContainText('Nothing was written, because Generate would replace generated/ui.hpp, which U8G2GL did not generate.');
   expect(filesUnder(session.file('generated'))).toEqual({ 'ui.hpp': '// my own\n' });
 
@@ -117,6 +132,36 @@ test('a file of the author’s own is kept and named, and a project with errors 
   await expect(output(page)).toContainText(/screens\/screen_main\.xml:\d+:\d+: error: /);
   await expect(output(page)).toContainText(/Generation refused: \d+ error\(s\)\. Nothing was written; see Problems\./);
   expect(existsSync(session.file('generated'))).toBe(false);
+});
+
+test('while it runs the button says so, once, and a second press or the Menu starts nothing', async ({ page }) => {
+  session = await startDesign({ fixture: PROJECT, remove: ['generated'] });
+  await openShell(page, session.url);
+  // The answer is held back, so the running state lasts as long as the test looks at it.
+  let release = (): void => undefined;
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let asked = 0;
+  await page.route('**/api/build/generate', async (route) => {
+    asked += 1;
+    await held;
+    await route.continue();
+  });
+  const button = generateButton(page);
+  const spoken = page.locator('.activity-bar').getByRole('status');
+  await expect(spoken).toHaveText('');
+  await button.click();
+  await expect(button).toHaveAttribute('aria-busy', 'true');
+  await expect(button).toBeDisabled();
+  await expect(button.locator('[data-icon]')).toHaveAttribute('data-icon', 'loader-circle');
+  await expect(spoken).toHaveText('Generating…');
+  await button.click({ force: true });
+  await expect((await openProjectMenu(page)).getByRole('menuitem', { name: 'Generate' })).toHaveAttribute('aria-disabled', 'true');
+  await page.keyboard.press('Escape');
+  release();
+  await expect(page.locator('.generated')).toHaveText(/^✓ Generated: /);
+  await expect(button).toHaveAttribute('aria-busy', 'false');
+  await expect(spoken).toHaveText('');
+  expect(asked).toBe(1);
 });
 
 test('generated files reload no document and start no build, even in an output directory of their own', async ({ page }) => {
@@ -134,7 +179,7 @@ test('generated files reload no document and start no build, even in an output d
   const opened = await version();
 
   await chooseFromMenu(page, 'Generate');
-  await expect(output(page)).toContainText('Generated into firmware/ui/');
+  await expect(page.locator('.generated button')).toHaveAttribute('title', /^Generated into firmware\/ui\//);
   // Long enough for the watcher's events and for any build they would start.
   await page.waitForTimeout(1500);
   expect(await count('editor Wasm: building')).toBe(builds);

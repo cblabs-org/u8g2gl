@@ -12,18 +12,20 @@
  * Description: A project in a folder generates in the page
  *              (`static/folder-session.ts`); behind `u8g2gl design` the server
  *              does it, from the disk, so only the asking is here. The local
- *              designer has no bar to put an outcome in, so every outcome
- *              brings Output to the front.
+ *              designer has no bar to put an outcome in: the status bar has
+ *              it, in few words, and a refusal brings Output to the front.
  *
  * Exports:
  * - GenerateOutcome:    What Generate did
  * - refused():          An outcome with nothing written
  * - saveForGenerate():  Save every unsaved edit, or say why Generate must stop
  * - generatedSummary(): What was written, counted by action
+ * - generatedBriefly(): The same in a few words, for the status bar
  * - logOutcome():       An outcome in Output, a line for each file changed
  * - LocalGenerate:      Generate behind `u8g2gl design`
  *
  *     - busy:           Whether one is running
+ *     - outcome:        What the last one did
  *     - run():          Save, ask the server, and say what it did
  */
 
@@ -79,6 +81,20 @@ export function generatedSummary(into: string, changes: readonly FileChange[], w
   return `Generated into ${into}: ${count('created')}, ${count('updated')}, ${count('unchanged')}, ${count('deleted')}.${tail}`;
 }
 
+/**
+ * @brief What was written, in a few words: how many files, or that nothing changed.
+ * @param outcome A success; the full counts are its message.
+ */
+export function generatedBriefly({ changes }: Pick<GenerateOutcome, 'changes'>): string {
+  const deleted = changes.filter((change) => change.action === 'deleted').length;
+  const written = changes.filter((change) => change.action === 'created' || change.action === 'updated').length;
+  const parts = [
+    ...(written > 0 ? [`${written} ${written === 1 ? 'file' : 'files'} written`] : []),
+    ...(deleted > 0 ? [`${deleted} ${written > 0 ? '' : deleted === 1 ? 'file ' : 'files '}deleted`] : []),
+  ];
+  return `Generated: ${parts.length === 0 ? 'nothing changed' : parts.join(', ')}`;
+}
+
 /** @brief Puts an outcome in Output: each file changed, each diagnostic, then the sentence. */
 export function logOutcome(log: (line: string) => void, outcome: GenerateOutcome): void {
   for (const change of outcome.changes) if (change.action !== 'unchanged') log(`${change.action} ${outcome.outputDir}/${change.path}`);
@@ -88,8 +104,10 @@ export function logOutcome(log: (line: string) => void, outcome: GenerateOutcome
 
 /** Generate behind `u8g2gl design`: one at a time, and never lost without a word. */
 export class LocalGenerate {
-  /** Whether one is running; the menu's entry is disabled while it is. */
+  /** Whether one is running; the button and the menu's entry are disabled while it is. */
   readonly busy = new Observable(false);
+  /** What the last one did; undefined before the first, and while one is running. */
+  readonly outcome = new Observable<GenerateOutcome | undefined>(undefined);
 
   private readonly workspace: Pick<Workspace, 'documents' | 'saveAll' | 'log' | 'showOutput'>;
   private readonly generator: ProjectGenerator;
@@ -103,19 +121,22 @@ export class LocalGenerate {
     this.generator = generator;
   }
 
-  /** @brief Saves, generates, and says in Output what happened. Does nothing while one is running. */
+  /** @brief Saves, generates, and says what happened, in Output and as `outcome`. Does nothing while one is running. */
   async run(): Promise<void> {
     if (this.busy.get()) return;
     this.busy.set(true);
+    this.outcome.set(undefined);
+    let outcome: GenerateOutcome;
     try {
-      logOutcome((line) => this.workspace.log(line), await this.generate());
+      outcome = await this.generate();
     } catch (error) {
       // The server went away or refused: it may have written, so nothing is claimed.
-      this.workspace.log(`Generate stopped: ${error instanceof Error ? error.message : String(error)}`);
-    } finally {
-      this.busy.set(false);
-      this.workspace.showOutput();
+      outcome = refused(`Generate stopped: ${error instanceof Error ? error.message : String(error)}`);
     }
+    logOutcome((line) => this.workspace.log(line), outcome);
+    this.busy.set(false);
+    this.outcome.set(outcome);
+    if (!outcome.ok) this.workspace.showOutput();
   }
 
   // generate

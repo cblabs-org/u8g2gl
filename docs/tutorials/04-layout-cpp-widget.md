@@ -574,8 +574,8 @@ against, and how to tell a layout problem from a class one.
 
 **What:** check the project and write its C++.
 
-**How:** with **Layout only** off, press **Menu**, then **Generate**, or run these
-from the folder that holds `hybrid`. They also print the report:
+**How:** with **Layout only** off, press **Generate** in the side bar, or run
+these from the folder that holds `hybrid`. They also print the report:
 
 ```bash
 u8g2gl validate hybrid

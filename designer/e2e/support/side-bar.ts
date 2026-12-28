@@ -12,6 +12,7 @@
  * Exports:
  * - viewButton():       A view's button, by its name
  * - openProjectMenu():  Open the Menu
+ * - generateButton():   Generate, above the views
  * - chooseFromMenu():   Choose one of its entries, through a submenu if given two names
  */
 
@@ -20,6 +21,11 @@ import { expect, type Locator, type Page } from '@playwright/test';
 /** @brief A view's button. */
 export function viewButton(page: Page, name: 'Project' | 'Add' | 'Data' | 'Fonts'): Locator {
   return page.getByRole('navigation', { name: 'Views' }).getByRole('button', { name, exact: true });
+}
+
+/** @brief The bar's Generate button. */
+export function generateButton(page: Page): Locator {
+  return page.locator('.activity-bar').getByRole('button', { name: 'Generate', exact: true });
 }
 
 /** @brief Opens the project menu and returns it. */

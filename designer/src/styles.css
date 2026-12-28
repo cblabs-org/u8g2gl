@@ -85,6 +85,19 @@ button { font: inherit; color: inherit; }
 .activity.menu-open { background: var(--bg-raised); }
 .activity.active { color: var(--text); box-shadow: inset 2px 0 var(--accent); }
 .activity:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
+/* Generate is an action, not a view, and the one most worth finding: it alone has a colour of its own. */
+.activity.generate { color: var(--info); }
+.activity.generate:hover:not([aria-disabled='true']) { background: var(--bg-raised); }
+.activity.generate[aria-disabled='true'] { color: var(--text-dim); cursor: default; }
+.activity.generate[aria-busy='true'] { color: var(--info); cursor: progress; }
+@media (prefers-reduced-motion: no-preference) {
+  .activity.generate[aria-busy='true'] .icon { animation: working 1s linear infinite; }
+}
+@keyframes working { to { transform: rotate(1turn); } }
+/* The shortest window the designer opens in (small-screen.tsx), with a bar above it and an account button to come. */
+@media (max-height: 520px) { .activity { height: 44px; } }
+/* Read out, not shown. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .sidebar {
   grid-row: 1;
@@ -255,6 +268,10 @@ button { font: inherit; color: inherit; }
 .status-item.asset-note { color: var(--warning); max-width: 40ch; }
 .status-item.unsaved-save { cursor: pointer; border: 0; border-radius: 3px; background: var(--accent); color: #fff; padding: 0 8px; }
 .status-item.unsaved-save:hover { filter: brightness(1.15); }
+.generated { flex: none; }
+.generated .status-item { cursor: pointer; border: 0; background: none; padding: 0; }
+.generated .status-item[data-ok='true'] { color: var(--info); }
+.generated .status-item[data-ok='false'] { color: var(--error); }
 .status-item.not-saved { cursor: pointer; border: 0; background: none; padding: 0; color: var(--error); }
 
 /* --- Install toolchain…: the offer and its confirmation --- */
@@ -281,8 +298,13 @@ button { font: inherit; color: inherit; }
 .hand-off-command code { flex: 1; font: 12px ui-monospace, Menlo, monospace; }
 .hand-off-actions { display: flex; gap: 6px; justify-content: flex-end; }
 .hand-off .action { padding: 2px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--info); cursor: pointer; }
-.hand-off .action:disabled { color: var(--text-dim); cursor: default; }
+.hand-off .action:disabled, .hand-off .action[aria-disabled='true'] { color: var(--text-dim); cursor: default; }
 .hand-off .action.primary { color: var(--text); border-color: var(--accent); }
+/* The demo's box (ui/demo-box.tsx): room for its three buttons on one line, and wrapped whole where fonts are wider. */
+.hand-off.demo-box { max-width: 560px; }
+.demo-box .hand-off-actions { flex-wrap: wrap; }
+.demo-box .action { white-space: nowrap; }
+.demo-box .action.primary { background: var(--accent); color: #fff; }
 .hand-off-status { padding: 0; color: var(--info); background: none; border: 0; cursor: pointer; }
 
 /* --- Panels --- */

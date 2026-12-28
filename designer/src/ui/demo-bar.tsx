@@ -7,13 +7,14 @@
  * Purpose: Demo mode on screen (H-1 H4): a bar above the shell with the
  *          project's name, whether its changes are downloaded, the note that
  *          nothing is kept (hosting_design §10), the download of the project
- *          with its generated code, and "Keep this project" (§8.3), whose dialog offers the same download and "Join
- *          the beta", disabled until the beta opens. A warning before leaving
+ *          with its generated code, and "Keep this project" (§8.3), which
+ *          opens the demo's box (`demo-box.tsx`). A warning before leaving
  *          the page while the project has changes not yet downloaded.
  * Description: Rendered only when the page has a demo session, which only the
  *              static start makes (`DemoContext`). Opening another project and
  *              the rest are the side bar's menu, to which this bar publishes
- *              what the demo offers (`project-menu.ts`). A download is
+ *              what the demo offers (`project-menu.ts`). Generate and every
+ *              Save open the same box, which this bar shows. A download is
  *              saved through a temporary object URL and an `<a download>`, all
  *              on the page's own origin. A refused generation downloads
  *              nothing: its diagnostics go to Output and the bar says so.
@@ -22,15 +23,14 @@
  * - DemoContext:        The demo session, when the page has one
  * - useDemo():          It, or undefined
  * - saveDownload():     Hand a download's bytes to the browser
- * - DemoBar:            The bar, and the dialog it opens
- * - JoinBeta:           "Join the beta": disabled until the beta opens
+ * - DemoBar:            The bar, and the box
  */
 
-import { createContext, useContext, useEffect, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { DemoSession, DownloadOutcome } from '../static/demo-session';
 import { projectOpenings } from '../static/project-openings';
-import { DOWNLOAD_GENERATED, DOWNLOAD_STATE, JOIN_BETA_SOON, KEEP_PROJECT, leftOutNote, NOTHING_IS_KEPT } from './demo-text';
+import { DemoBox } from './demo-box';
+import { DEMO_BOX, DOWNLOAD_GENERATED, DOWNLOAD_STATE, leftOutNote, NOTHING_IS_KEPT } from './demo-text';
 import { useProjectOffer } from './project-menu';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
@@ -59,23 +59,6 @@ export function saveDownload(fileName: string, bytes: Uint8Array): void {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** @brief "Join the beta" (§8.3). Disabled, saying so, until the beta opens. */
-export function JoinBeta({ open = false }: { readonly open?: boolean }): React.JSX.Element {
-  const usage = useWorkspace().host.usage;
-  return (
-    <button
-      type="button"
-      className="action"
-      data-action="join-beta"
-      disabled={!open}
-      title={open ? 'Join the beta' : 'The beta is not open yet'}
-      onClick={() => usage?.record({ event: 'join_beta_clicked' })}
-    >
-      {open ? 'Join the beta' : JOIN_BETA_SOON}
-    </button>
-  );
-}
-
 /** @brief The demo's bar, on a page with a demo session; nothing otherwise. */
 export function DemoBar(): React.JSX.Element | null {
   const demo = useDemo();
@@ -90,10 +73,10 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
   const name = useObservable(workspace.projectName);
   const edited = useObservable(demo.edited);
   const downloaded = useObservable(demo.lastDownload)?.ok === true;
-  const unsaved = useObservable(workspace.documents.dirty).size > 0;
-  const [keeping, setKeeping] = useState(false);
+  const box = useObservable(demo.box);
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | undefined>(undefined);
+  const [noCode, setNoCode] = useState(false);
 
   // --- The leave-page warning, while the project has changes not downloaded ---
   useEffect(() => {
@@ -105,8 +88,9 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
 
   // download
   // Runs one download, reporting a refusal in the bar and its diagnostics in Output.
+  // Returns whether the generator refused the project.
   //   make — the download to run
-  const download = async (make: () => Promise<DownloadOutcome>): Promise<void> => {
+  const download = async (make: () => Promise<DownloadOutcome>): Promise<boolean> => {
     setBusy(true);
     setRefusal(undefined);
     try {
@@ -120,22 +104,37 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
           workspace.log(`${diagnostic.file}:${diagnostic.line}:${diagnostic.column}: ${diagnostic.severity}: ${diagnostic.message}`);
         }
         workspace.showOutput();
+        return true;
       }
     } catch (error) {
       setRefusal(`The download failed: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setBusy(false);
     }
+    return false;
   };
 
-  const downloadGenerated = (): Promise<void> => download(() => demo.downloadWithGenerated());
+  const closeBox = useCallback((): void => {
+    setNoCode(false);
+    demo.box.set(undefined);
+  }, [demo]);
+  // fromBox
+  // The box's download. Refused, Save's and Keep's box stays, to offer the
+  // project without its C++; every other end closes it.
+  const fromBox = async (): Promise<void> => {
+    const refused = await (noCode ? download(() => demo.downloadProject()) : downloadGenerated());
+    if (refused && demo.box.get() !== 'generate') setNoCode(true);
+    else closeBox();
+  };
+  const downloadGenerated = (): Promise<boolean> => download(() => demo.downloadWithGenerated());
 
   useProjectOffer({
     place: 'demo',
     openings: projectOpenings(demo.samples, workspace.host.usage !== undefined),
-    unsaved,
-    saveAll: () => void workspace.saveAll(),
+    unsaved: edited,
+    saveAll: () => void demo.save(() => workspace.saveAll()),
     download: busy ? undefined : () => void downloadGenerated(),
+    openGenerate: () => demo.box.set('generate'),
   });
 
   return (
@@ -154,56 +153,14 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
         </span>
       ) : null}
       <span className="demo-actions">
-        <button type="button" className="action quiet" onClick={() => setKeeping(true)}>
-          {KEEP_PROJECT.title}
+        <button type="button" className="action quiet" onClick={() => demo.box.set('keep')}>
+          {DEMO_BOX.keep.title}
         </button>
         <button type="button" className="action primary" disabled={busy} onClick={() => void downloadGenerated()}>
           {DOWNLOAD_GENERATED}
         </button>
       </span>
-      {keeping ? (
-        <KeepDialog
-          busy={busy}
-          onClose={() => setKeeping(false)}
-          onDownload={() => void downloadGenerated().then(() => setKeeping(false))}
-        />
-      ) : null}
+      {box !== undefined ? <DemoBox key={box} kind={box} busy={busy} noCode={noCode} onClose={closeBox} onDownload={() => void fromBox()} /> : null}
     </div>
-  );
-}
-
-// KeepDialog
-// "Keep this project": the download, and Join the beta, disabled.
-//   busy       — a download is running
-//   onClose    — close it
-//   onDownload — download the project with its generated code
-function KeepDialog({ busy, onClose, onDownload }: { readonly busy: boolean; readonly onClose: () => void; readonly onDownload: () => void }): React.JSX.Element {
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [onClose]);
-  // On the body, as the hand-off is at the window's end, so nothing the shell
-  // stacks above the bar can cover it.
-  return createPortal(
-    <div className="hand-off-backdrop">
-      <div className="hand-off" role="dialog" aria-modal="true" aria-label={KEEP_PROJECT.title}>
-        <h4>{KEEP_PROJECT.title}</h4>
-        <p>{KEEP_PROJECT.body}</p>
-        <p>{KEEP_PROJECT.local}</p>
-        <div className="hand-off-actions">
-          <JoinBeta />
-          <button type="button" className="action" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="button" className="action primary" autoFocus disabled={busy} onClick={onDownload}>
-            {DOWNLOAD_GENERATED}
-          </button>
-        </div>
-      </div>
-    </div>,
-    document.body,
   );
 }

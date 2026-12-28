@@ -24,6 +24,7 @@
  *              keystroke. The active target ([U-3]) is its own component as
  *              well: it re-renders only when the project's targets or the
  *              choice change, never on a keystroke that changes neither.
+ *              What the local designer's Generate last did is its own too.
  *              When the frame's fonts are not what the project declares — a
  *              font not loaded, drawn in the editor Wasm's fallback, or a
  *              module old enough to draw only the fonts it was built with —
@@ -33,6 +34,7 @@
  * - StatusBar:          The component
  * - SelectionGeometry:  Its selection readout
  * - NotSaved:           Its failed-save item
+ * - Generated:          What Generate last did, in the local designer
  * - UnsavedSave:        Its "● N unsaved · Save" button
  * - TargetSwitcher:     The active target, and the switch between targets
  */
@@ -42,7 +44,9 @@ import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
 import { describeNotSaved } from './session-status';
-import { describeUnsaved } from './save-status';
+import { describeUnsaved, NOT_DOWNLOADED } from './save-status';
+import { useSaving } from './use-saving';
+import { generatedBriefly, type LocalGenerate } from '../project/generate';
 import { orientedNote } from '../forms/display-picker-model';
 import { wantsToolchain } from '../toolchain/toolchain-installer';
 import { InstallToolchainButton } from './toolchain-install';
@@ -85,6 +89,7 @@ export function StatusBar({ onShowOutput }: { readonly onShowOutput: () => void 
       )}
       <UnsavedSave />
       <NotSaved onShowOutput={onShowOutput} />
+      {workspace.generate !== undefined && <Generated generate={workspace.generate} onShowOutput={onShowOutput} />}
       <span className="status-spacer" />
       <SelectionGeometry />
       <TargetSwitcher />
@@ -114,17 +119,39 @@ export function NotSaved({ onShowOutput }: { readonly onShowOutput: () => void }
 }
 
 /**
+ * @brief What Generate last did, until the next one starts: how many files it
+ *        wrote, or that it stopped. Announced, so the region is always there;
+ *        the counts are the tooltip, and a click opens Output, which has each file.
+ */
+export function Generated({ generate, onShowOutput }: { readonly generate: LocalGenerate; readonly onShowOutput: () => void }): React.JSX.Element {
+  countRender('Generated');
+  const outcome = useObservable(generate.outcome);
+  return (
+    <span className="generated" role="status">
+      {outcome !== undefined && (
+        <button type="button" className="status-item" data-ok={outcome.ok} title={`${outcome.message} Click for Output`} onClick={onShowOutput}>
+          {outcome.ok ? `✓ ${generatedBriefly(outcome)}` : '✕ Generate stopped: see Output'}
+        </button>
+      )}
+    </span>
+  );
+}
+
+/**
  * @brief "● N unsaved · Save" while any file is unsaved; nothing otherwise.
  *        A click saves every unsaved file; its tooltip lists them and the
- *        shortcuts.
+ *        shortcuts. In the demo it is there while changes are not downloaded,
+ *        and offers the download after saving.
  */
 export function UnsavedSave(): React.JSX.Element | null {
   countRender('UnsavedSave');
   const workspace = useWorkspace();
-  const text = describeUnsaved(useObservable(workspace.documents.dirty));
+  const save = useSaving();
+  const unsaved = describeUnsaved(useObservable(workspace.documents.dirty));
+  const text = save.demo === undefined ? unsaved : save.demo.edited ? NOT_DOWNLOADED : undefined;
   if (text === undefined) return null;
   return (
-    <button type="button" className="status-item unsaved-save" title={text.title} onClick={() => void workspace.saveAll()}>
+    <button type="button" className="status-item unsaved-save" title={text.title} onClick={() => save.run(() => workspace.saveAll())}>
       {text.label}
     </button>
   );

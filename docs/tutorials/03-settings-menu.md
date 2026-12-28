@@ -41,8 +41,8 @@ and go on to [step 1](#1-choose-the-display). The project is called
 `my_project`, where the steps say `settings`. Closing or reloading the tab loses
 it, so to stop and carry on later, press **Download .zip with generated code**,
 and open that file with **Open a zip…**, in the side bar's **Menu**, when you
-come back.
-Tutorial 1 lists
+come back. Saving there opens a box that offers the same zip: press **Escape** to
+carry on. Tutorial 1 lists
 [what else differs](01-first-screen.md#in-your-browser-or-on-your-own-machine).
 
 **On your own machine:** in a folder where you keep projects, run:
@@ -597,7 +597,7 @@ and Back returns to it, focus included.
 **How, in your browser:** check that Problems is empty, and press **Download
 .zip with generated code**.
 
-**How, on your own machine:** press **Menu**, then **Generate**, or run these from
+**How, on your own machine:** press **Generate** in the side bar, or run these from
 the folder that holds `settings`. They also print the report:
 
 ```bash

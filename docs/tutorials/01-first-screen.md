@@ -52,7 +52,10 @@ the same, and so is every step in it.
   the far left, choose **Open a zip…**, and give it that file. The download
   needs a display chosen ([step 2](#2-choose-the-display)) and no errors in
   Problems.
-- **Saving** (**⌘⌥S**) keeps your changes in the tab. Save where the steps say to.
+- **Saving** (**⌘⌥S**) can't reach your computer from here, so it opens a box
+  that offers the zip. Where a step says to save, press **Escape** to carry on,
+  or **Enter** to download what you have so far. The status bar shows
+  **● Not downloaded · Save** until you download.
 - The status bar reads **editor Wasm: built-in renderer, all this project
   needs**. The canvas shows the same pixels.
 - There is no terminal: skip the `u8g2gl` commands. The Problems panel checks
@@ -192,6 +195,7 @@ terminal ([CLI reference](../reference/cli.md#u8g2gl-find)).
 - **Your edits aren't saved until you save.** The designer never writes a file you
   didn't ask it to. A file with unsaved changes has a **●** after its name in
   the Project panel, and the status bar shows **● N unsaved · Save**.
+  In your browser it shows **● Not downloaded · Save** instead.
 - **The status bar may differ from the pictures.** It reads **editor Wasm:
   built-in renderer, all this project needs**: nothing here is drawn by C++ of
   your own, so there is nothing to compile. The pictures were taken with the
@@ -464,15 +468,22 @@ search for, and `validate --json` prints them for scripts. See
 
 **What:** write the C++ your firmware compiles.
 
-**How, in your browser:** press **Download .zip with generated code**, above the
-designer. The zip holds one folder, `my_project`: your project, and in
+**How, in your browser:** press **Generate**, in the side bar under **Menu**, then
+**Download .zip with generated code**. The blue button above the designer
+downloads the same zip. The zip holds one folder, `my_project`: your project, and in
 `generated/` the same C++ the command below writes. The report below is the
 command's alone.
 
-**How, on your own machine:** in the designer, press **Menu**, then
-**Generate** (**Save and generate** while you have unsaved edits). **Output**
-lists the files it wrote. Or run the command, from the folder that holds
-`smoke`. It writes the same files, and it is the one that prints the report:
+**How, on your own machine:** press **Generate**, in the side bar under
+**Menu**. It saves your edits first, and the status bar says how many files it
+wrote.
+
+<p>
+<a href="img/smoke/generate.v2.png"><img src="img/smoke/generate.v2.png" width="240" alt="1. The Generate button in the side bar, under Menu, outlined"></a>
+</p>
+
+Or run the command, from the folder that holds `smoke`. It writes the same
+files, prints the report, and is the one for scripts and CI:
 
 ```bash
 u8g2gl generate smoke
@@ -720,7 +731,7 @@ What each call does:
 **Gotchas:**
 
 - **After a change in the designer, generate again, then Verify**: press
-  **Generate** in its Menu, or run `u8g2gl generate`. The IDE can't do it for
+  **Generate** in its side bar, or run `u8g2gl generate`. The IDE can't do it for
   you. Nothing in the `.ino` needs changing unless the
   display does.
 - **`FILL_IN_DISPLAY` or `FILL_IN_PIN` in an error** means one is still in the
