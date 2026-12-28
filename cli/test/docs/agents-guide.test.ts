@@ -18,7 +18,11 @@
  *              and an XML, JSON or C++ block without one fails. Then both
  *              projects must validate with nothing to report, their pictures
  *              be there, and their sketches compile (syntax only, with the
- *              host's `c++`, skipped without one). It also holds the guide to
+ *              host's `c++`, skipped without one). Drawing needs the module
+ *              in build-wasm/, which CI's cli-tests job does not build: without
+ *              it the pictures are left out, and designer-static runs this file
+ *              again with U8G2GL_EXPECT_DRAWING=1, which never leaves them out.
+ *              It also holds the guide to
  *              its length, and checks every option and font it mentions, and
  *              the skill the package carries, which is this page.
  */
@@ -36,6 +40,7 @@ const REPO = resolve(__dirname, '../../..');
 const CLI = resolve(REPO, 'cli/dist/node/cli.js');
 const GUIDE = readFileSync(resolve(REPO, 'docs/agents.md'), 'utf8');
 const HAS_CXX = spawnSync('c++', ['--version']).status === 0;
+const DRAWS = process.env['U8G2GL_EXPECT_DRAWING'] === '1' || existsSync(resolve(REPO, 'build-wasm/wasm/u8g2gl_editor.wasm'));
 const MARKER = /^<!-- (file|above setup\(\)|end of setup\(\)|replace loop\(\)): (\S+) -->$/;
 
 /** One command the guide runs, and what it printed. */
@@ -104,7 +109,8 @@ describe('docs/agents.md', () => {
   it('shows only commands that work', () => {
     expect(ran.length).toBeGreaterThan(10);
     expect(ran.filter(({ command }) => !command.startsWith('u8g2gl '))).toEqual([]);
-    expect(ran.filter(({ code }) => code !== 0)).toEqual([]);
+    const tried = ran.filter(({ command }) => DRAWS || !command.startsWith('u8g2gl render '));
+    expect(tried.filter(({ code }) => code !== 0)).toEqual([]);
   });
 
   it('names only commands and options there are, in its text too', () => {
@@ -129,7 +135,7 @@ describe('docs/agents.md', () => {
     expect(readFileSync(join(folder, file), 'utf8')).toBe(readFileSync(join(fresh, file), 'utf8'));
   });
 
-  it('draws the pictures it says it draws', () => {
+  it.skipIf(!DRAWS)('draws the pictures it says it draws', () => {
     for (const picture of ['pictures/main.png', 'pictures/worst/main.png', 'running.png', 'later/main.png']) {
       expect(existsSync(join(folder, picture)), picture).toBe(true);
     }
