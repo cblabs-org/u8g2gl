@@ -3,28 +3,35 @@
  * Copyright (c) 2026 Matt McNeill (CB Labs)
  * SPDX-License-Identifier: MIT
  *
- * File: landing/scripts/build-privacy.mjs
+ * File: landing/scripts/build-notices.mjs
  *
- * Purpose: Writes landing/privacy.html from docs/hosting/privacy-notice.md, so
- *          the reviewed text and the published page cannot differ. The page is
- *          committed; deploying needs no build.
+ * Purpose: Writes landing/privacy.html and landing/terms.html from their
+ *          Markdown in docs/hosting/, so the reviewed text and the published
+ *          page cannot differ. The pages are committed; deploying needs no
+ *          build.
  *
  * Description: The header and footer are the landing page's, without its
- *              script-driven button. A converter for exactly the Markdown the notice uses: headings,
+ *              script-driven button. A converter for exactly the Markdown the notices use: headings,
  *              paragraphs, one-level lists, tables, block quotes, links, bold
  *              and code. No dependency. `--check` writes nothing and exits 1
- *              when the committed page is out of date.
- *              Usage: node landing/scripts/build-privacy.mjs [--check]
+ *              when a committed page is out of date.
+ *              Usage: node landing/scripts/build-notices.mjs [--check]
  *
  * Exports:
- * - render():  The whole page, from the notice's Markdown
+ * - NOTICES:   The pages: each one's file, source and title
+ * - render():  A whole page, from its notice's Markdown
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-const SOURCE = fileURLToPath(new URL('../../docs/hosting/privacy-notice.md', import.meta.url));
-const TARGET = fileURLToPath(new URL('../privacy.html', import.meta.url));
+/** The pages this writes, in the footer's order. */
+export const NOTICES = [
+  { page: 'privacy.html', source: 'docs/hosting/privacy-notice.md', title: 'Privacy and cookie notice' },
+  { page: 'terms.html', source: 'docs/hosting/terms-of-service.md', title: 'Terms of service' },
+];
+
+const REPO = new URL('../../', import.meta.url);
 
 // inline
 // Escapes a run of text, then applies code, bold and links.
@@ -65,11 +72,15 @@ function block(text) {
 }
 
 /**
- * The whole privacy page.
+ * One whole page.
  * @param {string} markdown The notice
+ * @param {{page: string, source: string, title: string}} notice Which of NOTICES it is
  * @returns {string}
  */
-export function render(markdown) {
+export function render(markdown, notice) {
+  const links = NOTICES
+    .map(({ page, title }) => `        <li><a href="${page}"${page === notice.page ? ' aria-current="page"' : ''}>${title}</a></li>`)
+    .join('\n');
   const body = markdown
     .replace(/<!--[\s\S]*?-->/g, '')
     .trim()
@@ -82,17 +93,17 @@ export function render(markdown) {
   Copyright (c) 2026 Matt McNeill (CB Labs)
   SPDX-License-Identifier: MIT
 
-  File: landing/privacy.html
+  File: landing/${notice.page}
 
-  Purpose: The privacy and cookie notice. Generated from
-           docs/hosting/privacy-notice.md by landing/scripts/build-privacy.mjs:
+  Purpose: ${notice.title}. Generated from
+           ${notice.source} by landing/scripts/build-notices.mjs:
            edit the Markdown, not this file.
 -->
 <html lang="en-GB">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Privacy and cookie notice: U8G2GL</title>
+  <title>${notice.title}: U8G2GL</title>
   <link rel="icon" href="logo/u8g2gl-icon-small.svg" type="image/svg+xml">
   <link rel="stylesheet" href="tokens.css">
   <link rel="stylesheet" href="style.css">
@@ -119,7 +130,7 @@ ${body}
   <footer>
     <div class="wrap">
       <ul>
-        <li><a href="privacy.html" aria-current="page">Privacy and cookie notice</a></li>
+${links}
         <li><a href="index.html">Back to the home page</a></li>
         <li><a href="mailto:privacy@u8g2gl.com">privacy@u8g2gl.com</a></li>
         <li><a href="https://github.com/cblabs-org/u8g2gl/blob/main/LICENSE">MIT licence</a></li>
@@ -136,16 +147,17 @@ ${body}
 }
 
 // main
-// Writes the page, or with --check compares it.
+// Writes the pages, or with --check compares them.
 function main() {
-  const page = render(readFileSync(SOURCE, 'utf8'));
-  if (!process.argv.includes('--check')) {
-    writeFileSync(TARGET, page);
-    return;
-  }
-  if (readFileSync(TARGET, 'utf8') !== page) {
-    console.error('landing/privacy.html is out of date: run node landing/scripts/build-privacy.mjs');
-    process.exit(1);
+  for (const notice of NOTICES) {
+    const target = fileURLToPath(new URL(`landing/${notice.page}`, REPO));
+    const html = render(readFileSync(new URL(notice.source, REPO), 'utf8'), notice);
+    if (!process.argv.includes('--check')) {
+      writeFileSync(target, html);
+    } else if (readFileSync(target, 'utf8') !== html) {
+      console.error(`landing/${notice.page} is out of date: run node landing/scripts/build-notices.mjs`);
+      process.exitCode = 1;
+    }
   }
 }
 
