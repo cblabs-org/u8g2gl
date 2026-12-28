@@ -343,7 +343,7 @@ Unreleased	tests only, no component version	U8G2GL
     up, the designer says what still works. A copy of the designer on any
     other site offers no account and no folder, and no longer mentions a beta.
     The terms of service are now draft 2. No change to the commands or to
-    generated code.
+    generated code. The designer has an icon in its browser tab.
   * 0.47.36: u8g2gl render --focus <element> draws a screen with the focus on
     that element, highlighted by the runtime's own code. --json records it.
   * 0.47.35: What tripped up agents that had only the package. u8g2gl elements

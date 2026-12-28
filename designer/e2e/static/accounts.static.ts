@@ -37,8 +37,11 @@ const NOT_SET_UP = 'Sign-in isn’t set up on this site. The demo still works wi
 
 /** Requests that left the page's origin, per test. */
 let offOrigin: string[] = [];
+/** The other address a test opened the page at, whose own requests are not outside ones, however late they come. */
+let visited: string | undefined;
 test.beforeEach(({ page, baseURL }) => {
   offOrigin = [];
+  visited = undefined;
   const own = new URL(baseURL ?? '').origin;
   page.on('request', (request) => {
     const url = new URL(request.url());
@@ -46,7 +49,7 @@ test.beforeEach(({ page, baseURL }) => {
   });
 });
 test.afterEach(async ({ page }) => {
-  expect(offOrigin, 'nothing leaves the page').toEqual([]);
+  expect(offOrigin.filter((url) => new URL(url).host !== visited), 'nothing leaves the page').toEqual([]);
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 });
 
@@ -482,10 +485,10 @@ async function atHost(page: Page, baseURL: string | undefined, host: string): Pr
 }
 
 // leaveHost
-// Ends a test at another address: nothing left it, and what beforeEach saw is that address.
+// Ends a test at another address: nothing left it, and afterEach allows that address.
 async function leaveHost(page: Page, asked: readonly string[], host: string): Promise<void> {
   expect(asked.filter((url) => new URL(url).host !== host), 'nothing leaves the page').toEqual([]);
-  offOrigin = [];
+  visited = host;
   await page.context().unrouteAll({ behavior: 'ignoreErrors' });
 }
 

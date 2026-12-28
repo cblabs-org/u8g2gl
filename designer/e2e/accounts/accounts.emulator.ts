@@ -163,6 +163,9 @@ test('a whole life: join, known after a reload, change, sign out, in again, dele
   expect(Object.keys(made ?? {}).sort()).toEqual(['buildingOn', 'createdAt', 'emailConsent', 'emailConsentAt', 'termsAcceptedAt', 'termsVersion']);
   expect(made).toMatchObject({ termsVersion: { stringValue: TERMS_VERSION }, buildingOn: { stringValue: 'a clock' }, emailConsent: { booleanValue: true } });
 
+  // --- The designer sets no cookies, as its privacy notice says ---
+  expect(await page.context().cookies(), 'cookies while signed in').toEqual([]);
+
   // --- The session is the browser's, not the page's ---
   await page.reload();
   await expect(me(page)).toHaveText('A');
