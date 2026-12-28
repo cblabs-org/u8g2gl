@@ -57,3 +57,25 @@ Replaces "Not the demo" in point 2.
 - Tests: opens by mouse and keyboard; focus trapped and returned; Escape; the download is the same
   bytes as the bar's; the beta button disabled; refusal visible; fits at 1024x768 with wide fonts.
 - Screenshots: `bar-demo.png` with the button, and `demo-generate-box.png`.
+
+# Amendment 2 (2026-12-28, owner's decision in PROJECT.md): Save in the demo says the same
+In the demo a save reaches only the tab's memory, so a Save that just goes grey tells an author their
+work is safe when it isn't.
+
+- **In the demo only**, the canvas toolbar's Save, the status bar's unsaved item, the Menu's Save all
+  and both save shortcuts first do today's save into the tab, then open the box of Amendment 1 with
+  its own title and words: "Save your project"; the online demo can't save to your computer; download
+  a zip now, or, with the beta, open a folder and save straight into it. Same buttons.
+- The Menu entry reads "Save project…" in the demo, and "Save all" elsewhere.
+- These are enabled while changes are **not downloaded**, not while a file is unsaved, so an author
+  who cancels can come back. After a download they are disabled until the next edit. With nothing to
+  save, a shortcut opens nothing.
+- In the box, Enter downloads and Escape closes, so the shortcut then Enter is a save. A held-down or
+  repeated shortcut opens one box.
+- Not changed: saving a sample set or a frame by name, which are steps of editing; Generate and
+  Download, which save into the tab without a box; and everything in a folder or the local designer.
+- One dialog component still serves all three: keep, generate, save.
+- The online tutorials and scenarios change where a step saves. Their words must match what happens.
+- Tests: each way in; enabled and disabled as above; cancel and come back; the bytes downloaded
+  include the last edit; a folder and the local designer never show the box.
+- Screenshot: `demo-save-box.png`.
