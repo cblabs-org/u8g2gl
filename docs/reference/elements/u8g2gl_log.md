@@ -7,7 +7,7 @@ A scrolling text console: lines append, wrap and scroll the oldest away, like a 
 
 | | |
 |---|---|
-| Palette | Text › Log |
+| In the designer | **Add** › Text › Log |
 | Kind | Class `u8g2gl_log`, extends [`u8g2gl_obj`](u8g2gl_obj.md); always an object ([§6.3](../../design_spec.md#63-framework-elements-with-state)) |
 | Manifest | [`src/widgets/log/u8g2gl_log.xml`](../../../src/widgets/log/u8g2gl_log.xml) |
 | Header | [`src/widgets/log/u8g2gl_log.h`](../../../src/widgets/log/u8g2gl_log.h) |

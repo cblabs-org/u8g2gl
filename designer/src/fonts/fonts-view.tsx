@@ -42,6 +42,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import FONT_NAMES from '@u8g2gl/data/u8g2-fonts.json' with { type: 'json' };
 import type { FontDecl } from '@u8g2gl/core/schema/globals.js';
+import { VIEW_NAME } from '../ui/activity-views';
 import { blitFrame } from '../canvas/framebuffer';
 import { FontPicker } from '../forms/font-picker';
 import { declareBuiltinFont } from '../forms/form-controller';
@@ -155,8 +156,8 @@ export function FontsView(): React.JSX.Element {
   };
 
   return (
-    <aside className="sidebar fonts-view" aria-label="Fonts">
-      <header className="sidebar-title">Fonts</header>
+    <aside className="sidebar fonts-view" aria-label={VIEW_NAME.fonts}>
+      <header className="sidebar-title">{VIEW_NAME.fonts}</header>
       {request !== undefined && (
         <div className="fonts-request" role="status">
           Choosing the font for <code>{request.target}</code>.{' '}

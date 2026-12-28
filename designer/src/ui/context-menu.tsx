@@ -4,26 +4,26 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/ui/context-menu.tsx
- * Purpose: A context menu that behaves as a desktop one does, from the mouse
- *          and from the keyboard alike: the Explorer's right-click menu is
- *          the first user, and the keyboard path is not an afterthought,
+ * Purpose: A menu that behaves as a desktop one does, from the mouse and from
+ *          the keyboard alike: the Explorer's right-click menu, and the side
+ *          bar's Menu and Help. The keyboard path is not an afterthought,
  *          because a menu reachable only by right-click shuts out anyone who
- *          does not use a mouse. Generic over its items, so the Explorer says
- *          what its menu holds and nothing here knows about files.
- * Description: A fixed-position `role="menu"` of `role="menuitem"` buttons,
- *              nested one level per submenu. Focus moves into the menu when it
+ *          does not use a mouse. Generic over its items, so its opener says
+ *          what the menu holds and nothing here knows about files.
+ * Description: A fixed-position `role="menu"` of `role="menuitem"` buttons and
+ *              links, nested one level per submenu. Focus moves into the menu when it
  *              opens. ↑/↓ move (wrapping), Home/End jump, → or Enter opens a
  *              submenu, ← or Escape closes one, Escape at the top closes the
  *              menu, and Enter or a click chooses. A pointer-down anywhere
- *              outside the menu, or focus leaving the window, closes it. The
- *              opener decides where focus returns, since only it knows what
- *              invoked the menu.
+ *              outside the menu and the button that opened it, or focus
+ *              leaving the window, closes it. The opener decides where focus
+ *              returns, since only it knows what invoked the menu.
  *
  * Exports:
  * - ContextMenu:  The component (its items are `MenuItem`s, `menu-item.ts`)
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { MenuItem } from './menu-item';
 
 /** The {@link ContextMenu}'s properties. */
@@ -35,6 +35,11 @@ interface ContextMenuProps {
   /** Where the menu's top-left corner goes, in viewport pixels. */
   readonly x: number;
   readonly y: number;
+  /**
+   * The button that opened the menu, if one did: pressing it again is its own
+   * business, so it does not count as a press outside.
+   */
+  readonly opener?: RefObject<HTMLElement | null>;
   /**
    * Called when the menu closes. `refocus` is true when it closed from the
    * menu itself (chosen, Escape, Tab), so focus should go back to what opened
@@ -48,14 +53,15 @@ interface ContextMenuProps {
 /** @brief A context menu at (x, y). */
 export function ContextMenu(props: ContextMenuProps): React.JSX.Element {
   const root = useRef<HTMLDivElement>(null);
-  const { onClose } = props;
+  const { onClose, opener } = props;
 
   // Dismissal: a pointer-down outside, or the window losing focus. Capture
   // phase, so a click that lands on something that stops propagation still
   // closes the menu first.
   useEffect(() => {
     const onPointerDown = (event: PointerEvent): void => {
-      if (root.current !== null && !root.current.contains(event.target as Node)) onClose(false);
+      const target = event.target as Node;
+      if (root.current !== null && !root.current.contains(target) && opener?.current?.contains(target) !== true) onClose(false);
     };
     const onBlur = (): void => onClose(false);
     window.addEventListener('pointerdown', onPointerDown, { capture: true });
@@ -64,7 +70,7 @@ export function ContextMenu(props: ContextMenuProps): React.JSX.Element {
       window.removeEventListener('pointerdown', onPointerDown, { capture: true });
       window.removeEventListener('blur', onBlur);
     };
-  }, [onClose]);
+  }, [onClose, opener]);
 
   const close = (): void => onClose(true);
   return (
@@ -97,7 +103,7 @@ interface MenuListProps {
 function MenuList(props: MenuListProps): React.JSX.Element {
   const { items, onClose, onBack, autoFocus } = props;
   const list = useRef<HTMLDivElement>(null);
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const buttons = useRef<(HTMLElement | null)[]>([]);
   const [open, setOpen] = useState<{ readonly index: number; readonly focus: boolean } | undefined>(undefined);
   const [position, setPosition] = useState({ x: props.x, y: props.y });
 
@@ -123,12 +129,18 @@ function MenuList(props: MenuListProps): React.JSX.Element {
   };
 
   // choose
-  // Opens an item's submenu, or closes the menu and runs its action.
+  // Opens an item's submenu, or closes the menu and runs its action. A link is
+  // followed by the browser: from a click it already is, and from the keyboard
+  // the click is made here, which comes back as one.
   const choose = (index: number, fromKeyboard: boolean): void => {
     const item = items[index];
     if (item === undefined || item.disabled === true) return;
     if (item.items !== undefined) {
       setOpen({ index, focus: fromKeyboard });
+      return;
+    }
+    if (item.href !== undefined && fromKeyboard) {
+      buttons.current[index]?.click();
       return;
     }
     onClose();
@@ -188,31 +200,43 @@ function MenuList(props: MenuListProps): React.JSX.Element {
       style={{ left: position.x, top: position.y }}
       onKeyDown={onKeyDown}
     >
-      {items.map((item, index) => (
-        <button
-          key={item.id ?? item.label}
-          ref={(button) => {
-            buttons.current[index] = button;
-          }}
-          type="button"
-          role="menuitem"
-          tabIndex={-1}
-          className="context-menu-item"
-          data-item={item.id}
-          aria-disabled={item.disabled === true ? true : undefined}
-          aria-haspopup={item.items !== undefined ? 'menu' : undefined}
-          aria-expanded={item.items !== undefined ? open?.index === index : undefined}
-          onClick={() => choose(index, false)}
-          onPointerEnter={() => {
+      {items.map((item, index) => {
+        const shared = {
+          ref: (element: HTMLElement | null) => {
+            buttons.current[index] = element;
+          },
+          role: 'menuitem',
+          tabIndex: -1,
+          className: 'context-menu-item',
+          'data-item': item.id,
+          onClick: () => choose(index, false),
+          onPointerEnter: () => {
             buttons.current[index]?.focus();
-            if (item.items !== undefined) setOpen({ index, focus: false });
-            else setOpen(undefined);
-          }}
-        >
-          {item.label}
-          {item.items !== undefined && <span className="context-menu-arrow">›</span>}
-        </button>
-      ))}
+            setOpen(item.items !== undefined ? { index, focus: false } : undefined);
+          },
+        };
+        return (
+          <Fragment key={item.id ?? item.label}>
+            {item.startsGroup === true && index > 0 && <div role="separator" className="context-menu-line" />}
+            {item.href !== undefined ? (
+              <a {...shared} href={item.href} target="_blank" rel="noopener noreferrer">
+                {item.label}
+              </a>
+            ) : (
+              <button
+                {...shared}
+                type="button"
+                aria-disabled={item.disabled === true ? true : undefined}
+                aria-haspopup={item.items !== undefined ? 'menu' : undefined}
+                aria-expanded={item.items !== undefined ? open?.index === index : undefined}
+              >
+                {item.label}
+                {item.items !== undefined && <span className="context-menu-arrow" aria-hidden="true">›</span>}
+              </button>
+            )}
+          </Fragment>
+        );
+      })}
       {sub?.items !== undefined && anchor !== undefined && open !== undefined && (
         // The submenu sits inside this level's element, so its keys would
         // bubble here; it handles its own, and this wrapper stops the rest.

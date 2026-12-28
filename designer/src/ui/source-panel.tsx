@@ -24,6 +24,7 @@
 
 import type { IDockviewPanelProps } from 'dockview-react';
 import { useEffect, useRef, useState } from 'react';
+import { VIEW_NAME } from './activity-views';
 import { loadMonaco, monacoReady, THEME } from '../monaco/monaco';
 import { isCppSource, sourceTitle } from './file-actions';
 import { useObservable } from './use-observable';
@@ -79,7 +80,7 @@ export function SourcePanel(props: IDockviewPanelProps<SourcePanelParams>): Reac
         value:
           workspace.documents.readOnly.get() ??
           (workspace.host.capabilities.openInEditor
-            ? 'The designer does not edit C++. Use Open in editor from the Explorer.'
+            ? `The designer does not edit C++. Use Open in editor from the ${VIEW_NAME.explorer} view.`
             : 'The designer does not edit C++.'),
       },
       automaticLayout: true,

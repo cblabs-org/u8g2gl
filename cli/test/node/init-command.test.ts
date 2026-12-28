@@ -18,7 +18,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { initFiles, parseInitArgs, PIOARDUINO_PLATFORM, runInitCommand, type InitArgs } from '../../src/node/init-command.js';
+import { cliCommand, initFiles, parseInitArgs, PIOARDUINO_PLATFORM, runInitCommand, type InitArgs } from '../../src/node/init-command.js';
 import { loadProject } from '../../src/node/load-project.js';
 import { checkProject, generate } from '../../src/core/generator/index.js';
 import { compileProjectAssets } from '../../src/core/assets/index.js';
@@ -107,6 +107,50 @@ describe('initFiles(): the exact text written', () => {
 
   it('names the display on the target when there is one', () => {
     expect(initFiles('p', SETUP)[0]?.text).toContain(`        <target name="main" setup="${SETUP}" />\n`);
+  });
+});
+
+describe('cliCommand()', () => {
+  // installed
+  // The path this module has under npx's cache, whose package.json holds `manifest`.
+  const installed = (manifest: string | undefined): string => {
+    const cache = join(makeTempDir('npx'), '_npx', 'a1b2c3');
+    mkdirSync(cache, { recursive: true });
+    if (manifest !== undefined) writeFileSync(join(cache, 'package.json'), manifest);
+    return join(cache, 'node_modules', 'u8g2gl', 'dist', 'node', 'init-command.js');
+  };
+  const asked = (...packages: unknown[]): string => installed(JSON.stringify({ _npx: { packages } }));
+
+  it('is u8g2gl for an installed CLI and for a checkout', () => {
+    expect(cliCommand()).toBe('u8g2gl');
+    expect(cliCommand('/usr/local/lib/node_modules/u8g2gl/dist/node/init-command.js')).toBe('u8g2gl');
+    expect(cliCommand('/srv/proj/node_modules/u8g2gl/dist/node/init-command.js')).toBe('u8g2gl');
+  });
+
+  it('under npx names the tag or version npx was given', () => {
+    expect(cliCommand(asked('u8g2gl@beta'))).toBe('npx u8g2gl@beta');
+    expect(cliCommand(asked('other@1', 'u8g2gl@0.47.27-beta.1'))).toBe('npx u8g2gl@0.47.27-beta.1');
+  });
+
+  it('under npx with none, or none that can be trusted, says latest', () => {
+    const none = [asked('u8g2gl'), asked('u8g2gl@^1 || $(x)'), asked(7), installed('{}'), installed('null'), installed('not json'), installed(undefined)];
+    for (const path of none) expect(cliCommand(path), path).toBe('npx u8g2gl@latest');
+  });
+
+  it('knows npx on Windows by its separators', () => {
+    expect(cliCommand('C:\\npm-cache\\_npx\\a1b2\\node_modules\\u8g2gl\\dist\\node\\init-command.js')).toBe('npx u8g2gl@latest');
+  });
+
+  it('is what the next step says, in text and in JSON', () => {
+    const cwd = makeTempDir('init');
+    const out: string[] = [];
+    const io = { out: (line: string) => out.push(line), err: () => undefined };
+    const args: InitArgs = { dir: 'board', name: undefined, display: undefined, layout: 'plain' };
+    expect(runInitCommand(args, false, io, cwd, 'npx u8g2gl@beta')).toBe(0);
+    expect(out.at(-1)).toBe('Next: npx u8g2gl@beta design board');
+    out.length = 0;
+    expect(runInitCommand({ ...args, dir: 'other' }, true, io, cwd, 'npx u8g2gl@beta')).toBe(0);
+    expect(JSON.parse(out.join('\n'))).toMatchObject({ next: 'npx u8g2gl@beta design other' });
   });
 });
 

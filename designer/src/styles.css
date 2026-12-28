@@ -42,14 +42,18 @@ button { font: inherit; color: inherit; }
 .session-banner { flex: none; }
 .session-banner code { font-family: ui-monospace, Menlo, monospace; }
 
-/* --- The ui_spec §6 grid: activity bar, sidebar, editor area, property panel; status bar below --- */
+/* --- The ui_spec §6 grid: side bar, its panel, editor area, property panel; status bar below --- */
 .shell {
   display: grid;
-  grid-template-columns: 44px 230px 1fr 280px;
+  /* The panel's width; a view that needs another sets it, and a closed one has none. */
+  --panel-width: 230px;
+  grid-template-columns: 64px var(--panel-width) 1fr 280px;
   grid-template-rows: 1fr 24px;
   flex: 1;
   min-height: 0;
 }
+
+.shell[data-sidebar='closed'] { grid-template-columns: 64px 1fr 280px; }
 
 .activity-bar {
   grid-row: 1;
@@ -58,20 +62,29 @@ button { font: inherit; color: inherit; }
   background: var(--bg-sunken);
   border-right: 1px solid var(--border);
 }
+.activity-group, .activity-foot { display: flex; flex-direction: column; }
+.activity-foot { margin-top: auto; }
+.activity-line { flex: none; height: 1px; margin: 4px 12px; background: var(--border); }
 .activity {
-  height: 44px;
+  height: 52px;
   flex: none;
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 4px;
+  padding: 0;
   border: 0;
   background: none;
   color: var(--text-dim);
+  font-size: 11px;
+  line-height: 1;
   cursor: pointer;
 }
-.activity:not(:disabled):hover { color: var(--text); }
+.activity:hover, .activity.menu-open { color: var(--text); }
+.activity.menu-open { background: var(--bg-raised); }
 .activity.active { color: var(--text); box-shadow: inset 2px 0 var(--accent); }
-.activity:disabled { opacity: 0.35; cursor: default; }
+.activity:focus-visible { outline: 1px solid var(--accent); outline-offset: -2px; }
 
 .sidebar {
   grid-row: 1;
@@ -211,8 +224,11 @@ button { font: inherit; color: inherit; }
   background: none;
   text-align: left;
   white-space: nowrap;
+  color: inherit;
+  text-decoration: none;
   cursor: pointer;
 }
+.context-menu-line { height: 1px; margin: 4px 0; background: var(--border); }
 .context-menu-item:focus { outline: none; background: #2f3a4d; }
 .context-menu-item[aria-expanded='true'] { background: #2c3036; }
 .context-menu-item[aria-disabled='true'] { color: var(--text-dim); cursor: default; }
@@ -235,7 +251,7 @@ button { font: inherit; color: inherit; }
 .status-item { overflow: hidden; text-overflow: ellipsis; }
 .status-item.wasm { cursor: pointer; border: 0; background: none; padding: 0; }
 .status-item.wasm[data-wasm='failed'] { color: var(--error); }
-.status-item.wasm[data-wasm='none'] { color: var(--warning); }
+.status-item.wasm[data-wasm='none']:not([data-plain]) { color: var(--warning); }
 .status-item.asset-note { color: var(--warning); max-width: 40ch; }
 .status-item.unsaved-save { cursor: pointer; border: 0; border-radius: 3px; background: var(--accent); color: #fff; padding: 0 8px; }
 .status-item.unsaved-save:hover { filter: brightness(1.15); }
@@ -487,11 +503,17 @@ button { font: inherit; color: inherit; }
 .new-widget-kind { display: flex; gap: 10px; margin: 0; padding: 0; border: none; }
 .new-widget-kind legend { float: left; margin-right: 4px; padding: 0; }
 
-/* Demo mode (ui/demo-bar.tsx, H-1 H4): the chooser, "Nothing is kept" and the downloads, above the shell. */
+/* Demo mode (ui/demo-bar.tsx, H-1 H4): the project, "Nothing is kept" and the download, above the shell. */
 .demo-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 4px 10px; background: var(--bg-sunken); border-bottom: 1px solid var(--border); color: var(--text); font-size: 12px; }
-.demo-chooser { display: flex; align-items: center; gap: 6px; color: var(--text-dim); }
-.demo-note { color: var(--text); font-weight: 600; }
-.demo-bar .action { flex: none; white-space: nowrap; }
+.project-name { font-weight: 600; }
+.project-state { color: var(--text-dim); }
+.project-state[data-state='at-risk'] { color: var(--warning); }
+.demo-note { color: var(--text); }
+.demo-bar .action { flex: none; white-space: nowrap; padding: 2px 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 3px; color: var(--text); cursor: pointer; }
+.demo-bar .action.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.demo-bar .action.primary:hover:not(:disabled) { filter: brightness(1.15); }
+.demo-bar .action.quiet { border-color: transparent; background: none; color: var(--info); }
+.demo-bar .action:disabled { opacity: 0.5; cursor: default; }
 .demo-left-out { color: var(--text-dim); }
 .demo-refusal { color: var(--error, #f48771); }
 .demo-actions { flex: none; margin-left: auto; display: flex; gap: 6px; }
@@ -510,7 +532,6 @@ button { font: inherit; color: inherit; }
 .open-folder-last { display: flex; flex-wrap: wrap; gap: 12px; }
 
 /* A project in the author's folder (ui/folder-bar.tsx, H-1 B1): the demo bar's place and look. */
-.folder-name { font-weight: 600; }
 .folder-read-only { color: var(--warning, #cca700); }
 
 /* The demo on a phone (ui/small-screen.tsx, H-1 H9b): one column in place of the shell. */

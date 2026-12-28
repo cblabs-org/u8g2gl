@@ -222,7 +222,7 @@ test('a label dropped into a project with no font declares the default font in g
   await fixMain(page);
   await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
   await page.getByRole('button', { name: /live/ }).click();
-  await page.getByRole('button', { name: 'Palette' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await dropTag(page, 'u8g2gl_label', 10, 10);
   await expect.poll(() => bufferText(page, MAIN)).toMatch(new RegExp(`<u8g2gl_label name="label_1" [^>]*font="${FONT}"`));
   await expect(page.locator('.canvas-tip')).toBeHidden();

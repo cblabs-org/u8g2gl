@@ -40,5 +40,8 @@ export const FOLDER_BAR = {
   saveAndGenerateTitle: 'Save your unsaved edits, then write the C++ into the project’s output folder, as u8g2gl generate does',
   allow: 'Allow the folder again',
   retry: 'Try again',
-  another: 'Open another folder…',
+  saved: 'Saved',
+  unsaved: 'Unsaved changes',
+  forgotten: 'This browser has forgotten the folder. The project stays open until you leave the page.',
+  reopened: 'The folder was read again. Your unsaved edits are still here.',
 } as const;

@@ -52,7 +52,7 @@ test.afterEach(async () => {
 // entry
 // A Widgets entry's list item, by the path its row opens.
 function entry(page: Page, path: string): Locator {
-  return page.getByRole('complementary', { name: 'Explorer' }).locator('li.screen-entry', { has: page.locator(`.file[data-path="${path}"]`) });
+  return page.getByRole('complementary', { name: 'Project', exact: true }).locator('li.screen-entry', { has: page.locator(`.file[data-path="${path}"]`) });
 }
 
 // expand
@@ -159,7 +159,7 @@ test('a C++ widget shows a banner above its frame, with View source; a layout wi
 
 test('a folder under widgets/ with no manifest is shared code under Widgets, its files its Source, and not under Other files', async ({ page }) => {
   await openShell(page, session.url);
-  const explorer = page.getByRole('complementary', { name: 'Explorer' });
+  const explorer = page.getByRole('complementary', { name: 'Project', exact: true });
   const group = (title: string): Locator => explorer.locator('.file-group').filter({ has: page.getByRole('heading', { name: title }) });
   const shared = group('Widgets').locator(`.file[data-path="${SHARED}"]`);
   await expect(shared.locator('.file-label')).toHaveText('db_legacy');

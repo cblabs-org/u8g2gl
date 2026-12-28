@@ -71,7 +71,7 @@ test('init with no display, then design: choose a display from the canvas, and t
   await expect(wasm(page)).toHaveText('○ editor Wasm: waiting for a display');
   await expect.poll(() => problems(page)).toEqual([['U8G2GL_TARGET_NO_DISPLAY', 'warning']]);
   // The Explorer lists the target, though it has no display to describe.
-  const explorer = page.getByRole('complementary', { name: 'Explorer' });
+  const explorer = page.getByRole('complementary', { name: 'Project', exact: true });
   await explorer.getByRole('button', { name: 'Show the sections of u8g2gl.xml' }).click();
   const sections = explorer.getByRole('tree', { name: 'Sections of u8g2gl.xml' });
   await expect(sections.getByRole('treeitem', { name: 'main' })).toBeVisible();
@@ -101,7 +101,7 @@ test('init with no display, then design: choose a display from the canvas, and t
 
   // --- A label dropped from the Palette is accepted: the default font is declared ---
   await page.getByRole('button', { name: /live/ }).click();
-  await page.getByRole('button', { name: 'Palette' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   const screen = await bufferText(page, SCREEN);
   await dropTag(page, 'u8g2gl_label', 10, 10);
   await expect.poll(() => bufferText(page, SCREEN)).not.toBe(screen);

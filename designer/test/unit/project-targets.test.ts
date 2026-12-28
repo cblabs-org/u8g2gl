@@ -16,7 +16,7 @@ import { expect, test } from '@playwright/test';
 import { CATALOGUE } from '@u8g2gl/data/catalogue.js';
 import { applyEdits } from '@u8g2gl/core/cst/index.js';
 import type { Target } from '@u8g2gl/core/schema/project.js';
-import { controllerOptions, rotationLabel, searchSetups, variantOptions, wiringOptions } from '../../src/forms/display-picker-model';
+import { controllerOptions, rotationLabel, searchSetups, variantLabel, variantOptions, wiringOptions } from '../../src/forms/display-picker-model';
 import { formEdit } from '../../src/forms/form-edits';
 import { candidateTexts, outsideElements } from '../../src/forms/impact-preview';
 import { ACTIVE_TARGET_KEY, ActiveTarget, pickTarget } from '../../src/project/active-target';
@@ -113,4 +113,12 @@ test('the last target cannot be removed; one of two can', () => {
   expect(refused.refused).toContain('at least one target');
   const two = one.replace('</targets>', '<target name="b" setup="T" /></targets>');
   expect(applyEdits(two, formEdit('u8g2gl.xml', two, { kind: 'remove', item: 'u8g2gl.xml>targets#1' }).edits)).toBe(one);
+});
+
+test('a variant is listed by its size and the rest of its name: never twice the same, and short enough for the narrowest picker', () => {
+  const labels = controllerOptions(CATALOGUE).map((c) => variantOptions(CATALOGUE, c.controller).map(variantLabel));
+  expect(variantOptions(CATALOGUE, 'SSD1306').map(variantLabel)).toContain('128×64 NONAME');
+  for (const rows of labels) expect(new Set(rows).size).toBe(rows.length);
+  // 171 px of an 11 px monospace face, less the row's own padding.
+  expect(Math.max(...labels.flat().map((label) => label.length))).toBeLessThanOrEqual(24);
 });

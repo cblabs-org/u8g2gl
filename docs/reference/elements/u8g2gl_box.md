@@ -7,7 +7,7 @@ A filled or outlined rectangle, optionally with rounded corners.
 
 | | |
 |---|---|
-| Palette | Drawing › Box |
+| In the designer | **Add** › Drawing › Box |
 | Kind | Drawing element: compiles to a call to `u8g2gl_draw_box()`, with no object and no RAM of its own ([§6.2](../../design_spec.md#62-the-drawing-set)) |
 | Manifest | [`src/draw/u8g2gl_box.xml`](../../../src/draw/u8g2gl_box.xml) |
 

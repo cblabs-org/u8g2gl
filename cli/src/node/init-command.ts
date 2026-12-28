@@ -47,12 +47,14 @@
  * - U8G2GL_LIB_DEP:      The runtime library, by its repository, as `lib_deps` names it
  * - isSketchName():      Whether a folder name is one the Arduino IDE opens as a sketch
  * - layoutFiles():       Every file a layout writes, relative to the folder
+ * - cliCommand():        How the author runs this CLI: by name, or through npx
  * - InitCommandIo:       Where output goes
  * - runInitCommand():    Run it; returns the exit code
  */
 
-import { existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { starterSketch } from '../core/catalogue/snippet.js';
 import { DEFAULT_LABEL_FONT } from '../core/fonts/index.js';
 import type { DisplayRecord } from '../core/schema/display-record.js';
@@ -105,6 +107,9 @@ export interface InitCommandIo {
   readonly out: (line: string) => void;
   readonly err: (line: string) => void;
 }
+
+/** This package's name on npm, and its command. */
+const PACKAGE = 'u8g2gl';
 
 /** One file `init` writes. */
 export interface InitFile {
@@ -286,6 +291,43 @@ export function layoutFiles(
   ];
 }
 
+/**
+ * @brief How the author runs this CLI, for a command they will paste.
+ *
+ * Through npx there is no `u8g2gl` command to run, so it is `npx u8g2gl@<tag>`.
+ * npx keeps each package it runs in its cache, at
+ * `_npx/<hash>/node_modules/<package>`, and records what was asked for in
+ * `_npx/<hash>/package.json`, so where this file is says which it was. (npm's
+ * environment variables do not: any script an npx command starts has them too.)
+ *
+ * @param modulePath This module's file.
+ * @return `u8g2gl`, or `npx u8g2gl@` with the tag or version npx was given, `latest` when it was given none.
+ */
+export function cliCommand(modulePath: string = fileURLToPath(import.meta.url)): string {
+  const cached = /^(.*[\\/]_npx[\\/][^\\/]+)[\\/]node_modules[\\/]/.exec(modulePath)?.[1];
+  if (cached === undefined) return PACKAGE;
+  return `npx ${PACKAGE}@${npxVersion(join(cached, 'package.json')) ?? 'latest'}`;
+}
+
+// npxVersion
+// The tag or version npx was asked for; undefined when it was none, or when
+// npx did not say. Only what can stand in a command unquoted counts.
+//   manifest — the package.json npx wrote beside its cached node_modules
+function npxVersion(manifest: string): string | undefined {
+  try {
+    const written = JSON.parse(readFileSync(manifest, 'utf8')) as { readonly _npx?: { readonly packages?: unknown } } | null;
+    const packages = written?._npx?.packages;
+    if (!Array.isArray(packages)) return undefined;
+    for (const spec of packages) {
+      const version = typeof spec === 'string' ? /^u8g2gl@([A-Za-z0-9][A-Za-z0-9._-]*)$/.exec(spec)?.[1] : undefined;
+      if (version !== undefined) return version;
+    }
+  } catch {
+    // Not there, or not JSON: npx did not say.
+  }
+  return undefined;
+}
+
 // shellWord
 // A folder as the next-step command should spell it: as typed, quoted only
 // when the shell would split it.
@@ -322,9 +364,10 @@ function refusal(code: string, message: string, extra: Partial<Diagnostic> = {})
  * @param json Whether `--json` was given.
  * @param io   Where output goes.
  * @param cwd  The folder `dir` is relative to.
+ * @param command How the author runs this CLI, for the next step.
  * @return The exit code.
  */
-export function runInitCommand(args: InitArgs, json: boolean, io: InitCommandIo, cwd: string): number {
+export function runInitCommand(args: InitArgs, json: boolean, io: InitCommandIo, cwd: string, command: string = cliCommand()): number {
   const root = resolve(cwd, args.dir);
   const refuse = (diagnostic: Diagnostic): number => {
     if (json) {
@@ -412,7 +455,7 @@ export function runInitCommand(args: InitArgs, json: boolean, io: InitCommandIo,
   // Every layout's next step names the folder init was given: the commands find
   // a sketch layout's src/u8g2gl/ inside it (find-project.ts).
   const folder = shellWord(args.dir);
-  const next = `u8g2gl design ${folder}`;
+  const next = `${command} design ${folder}`;
   if (json) {
     io.out(
       JSON.stringify(

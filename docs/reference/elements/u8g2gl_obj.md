@@ -7,7 +7,7 @@ The base element: a positioned, styled rectangle that can hold other elements.
 
 | | |
 |---|---|
-| Palette | Layout › Object |
+| In the designer | **Add** › Layout › Object |
 | Kind | Class `u8g2gl_obj`, the base every class-backed element extends; an object when something must hold on to it ([§6.1](../../design_spec.md#61-how-an-element-is-realised)) |
 | Manifest | [`src/core/u8g2gl_obj.xml`](../../../src/core/u8g2gl_obj.xml) |
 | Header | [`src/core/u8g2gl_obj.h`](../../../src/core/u8g2gl_obj.h) |

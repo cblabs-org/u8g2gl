@@ -55,7 +55,7 @@ test.afterEach(async () => {
 // entry
 // A Widgets entry's list item, by the path its row opens.
 function entry(page: Page, path: string): Locator {
-  return page.getByRole('complementary', { name: 'Explorer' }).locator('li.screen-entry', { has: page.locator(`.file[data-path="${path}"]`) });
+  return page.getByRole('complementary', { name: 'Project', exact: true }).locator('li.screen-entry', { has: page.locator(`.file[data-path="${path}"]`) });
 }
 
 // expand

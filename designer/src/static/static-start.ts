@@ -35,6 +35,7 @@
  * - asksForFolder():       Whether a page URL asks for a folder on the author's computer
  * - openFolderUrl():       The address that does
  * - sampleUrl():           The address of a sample
+ * - listSamples():         Every bundled sample, the empty project last
  * - openStaticProject():   Fetch and open the chosen project
  * - openZipProject():      Open a project the visitor's zip held
  */
@@ -188,9 +189,8 @@ function openUrl(href: string, what: 'zip' | 'folder'): string {
   return url.href;
 }
 
-// listSamples
-// Every sample the build bundles, the empty project last.
-async function listSamples(): Promise<SampleEntry[]> {
+/** @brief Every sample the build bundles, the empty project last; the empty project alone when the list cannot be had. */
+export async function listSamples(): Promise<SampleEntry[]> {
   const index = await fetchJson<SampleIndex>(SAMPLE_INDEX);
   return [...(index?.samples ?? []), { id: EMPTY_PROJECT, name: 'Empty project', description: "u8g2gl init's project" }];
 }

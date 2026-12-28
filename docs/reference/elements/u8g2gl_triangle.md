@@ -7,7 +7,7 @@ A triangle between three points, filled or outlined.
 
 | | |
 |---|---|
-| Palette | Drawing › Triangle |
+| In the designer | **Add** › Drawing › Triangle |
 | Kind | Drawing element: compiles to a call to `u8g2gl_draw_triangle()`, with no object and no RAM of its own ([§6.2](../../design_spec.md#62-the-drawing-set)) |
 | Manifest | [`src/draw/u8g2gl_triangle.xml`](../../../src/draw/u8g2gl_triangle.xml) |
 

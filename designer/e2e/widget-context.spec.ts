@@ -176,14 +176,14 @@ test('a drag keeps right=, as a one-line edit to the manifest, and the screen th
 
 test('a Palette drop lands in the widget’s <view>, shows in its Explorer tree, and Delete and undo take it back', async ({ page }) => {
   await openWidget(page);
-  await page.getByRole('button', { name: 'Palette' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await dropTag(page, 'u8g2gl_box', 40, 1);
   await expect.poll(async () => bufferText(page, WIDGET)).toContain('<u8g2gl_box name="box_1" x="40" y="1"');
   const added = await bufferText(page, WIDGET);
   expect(added.indexOf('box_1')).toBeGreaterThan(added.indexOf('<view>'));
   expect(added.indexOf('box_1')).toBeLessThan(added.indexOf('</view>'));
 
-  await page.getByRole('button', { name: 'Explorer' }).click();
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
   const entry = page.locator('.sidebar li', { has: page.locator(`.file[data-path="${WIDGET}"]`) });
   // The widget on the canvas expands when first shown, as a screen does.
   await expect(entry.locator('.disclosure')).toHaveAttribute('aria-expanded', 'true');

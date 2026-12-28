@@ -68,6 +68,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { VIEW_NAME } from './activity-views';
 import { paletteIcon } from '../palette/palette-icons';
 import { ContextMenu } from './context-menu';
 import { ElementTreeView } from './element-tree-view';
@@ -207,8 +208,8 @@ export function Explorer(): React.JSX.Element {
     openMenu(event, `${entry.label} actions`, entryMenu(entry, group, hostPlatform(), commands));
 
   return (
-    <aside className="sidebar" aria-label="Explorer">
-      <header className="sidebar-title">Explorer{name !== '' ? ` · ${name}` : ''}</header>
+    <aside className="sidebar" aria-label={VIEW_NAME.explorer}>
+      <header className="sidebar-title">{VIEW_NAME.explorer}{name !== '' ? ` · ${name}` : ''}</header>
       {groupFiles(withGlobals(files)).map((group) => (
         <section key={group.title} className="file-group">
           <h2>{group.title}</h2>

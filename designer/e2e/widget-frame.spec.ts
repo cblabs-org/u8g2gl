@@ -70,7 +70,7 @@ test('the free frame starts at the cap, and a drop or drag past its edge grows i
   await shrinkTo(page, 60, 30);
 
   // A drop near the right edge: the 16×8 box reaches 71, and the frame grows to it.
-  await page.getByRole('button', { name: 'Palette' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await dropTag(page, 'u8g2gl_box', 55, 4);
   await expect.poll(async () => bufferText(page, WIDGET)).toContain('x="55" y="4" width="16" height="8"');
   await expect.poll(() => display(page)).toEqual({ width: 71, height: 30 });

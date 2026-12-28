@@ -57,7 +57,7 @@ test.afterEach(async () => {
 // item
 // An element row by name, anywhere in the Explorer.
 function item(page: Page, name: string): Locator {
-  return page.getByRole('complementary', { name: 'Explorer' }).getByRole('treeitem', { name, exact: true });
+  return page.getByRole('complementary', { name: 'Project', exact: true }).getByRole('treeitem', { name, exact: true });
 }
 
 // eye

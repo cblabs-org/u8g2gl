@@ -7,7 +7,7 @@ A circle or filled disc, whole or in quarters.
 
 | | |
 |---|---|
-| Palette | Drawing › Circle |
+| In the designer | **Add** › Drawing › Circle |
 | Kind | Drawing element: compiles to a call to `u8g2gl_draw_circle()`, with no object and no RAM of its own ([§6.2](../../design_spec.md#62-the-drawing-set)) |
 | Manifest | [`src/draw/u8g2gl_circle.xml`](../../../src/draw/u8g2gl_circle.xml) |
 

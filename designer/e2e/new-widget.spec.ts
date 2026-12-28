@@ -68,15 +68,15 @@ test('New widget… writes the manifest, opens it on its free frame, and the Pal
 
   // Laid out from the Palette, into its <view>: a 16×8 box at 2,2, not at
   // the corner, so it reaches 18×10.
-  await page.getByRole('button', { name: 'Palette' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await dropTag(page, 'u8g2gl_box', 2, 2);
   await expect.poll(async () => bufferText(page, PATH)).toMatch(/<view>\s*<u8g2gl_box name="box_\d+" x="2" y="2" width="16" height="8"/);
 
   // Placed on a screen from the Palette straight away.
-  await page.getByRole('button', { name: 'Explorer' }).click();
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
   await page.click(`.sidebar .file[data-path="${SCREEN}"]`);
   await expect(page.locator('.canvas-toolbar .screen-name')).not.toHaveText(/^widget /);
-  await page.getByRole('button', { name: 'Palette' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await expect(page.locator('.palette-tag[data-tag="wd_clockface"]')).toBeVisible();
   // Sized from its content's reach, 18×10, so the box fits inside it.
   await dropTag(page, 'wd_clockface', 200, 20);

@@ -7,7 +7,7 @@ An ellipse, outlined or filled, whole or in quarters.
 
 | | |
 |---|---|
-| Palette | Drawing › Ellipse |
+| In the designer | **Add** › Drawing › Ellipse |
 | Kind | Drawing element: compiles to a call to `u8g2gl_draw_ellipse()`, with no object and no RAM of its own ([§6.2](../../design_spec.md#62-the-drawing-set)) |
 | Manifest | [`src/draw/u8g2gl_ellipse.xml`](../../../src/draw/u8g2gl_ellipse.xml) |
 

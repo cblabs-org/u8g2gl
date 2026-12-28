@@ -7,7 +7,7 @@ A bordered button with a text caption.
 
 | | |
 |---|---|
-| Palette | Controls › Button |
+| In the designer | **Add** › Controls › Button |
 | Kind | Class `u8g2gl_button`, extends [`u8g2gl_obj`](u8g2gl_obj.md); always an object ([§6.3](../../design_spec.md#63-framework-elements-with-state)) |
 | Manifest | [`src/widgets/button/u8g2gl_button.xml`](../../../src/widgets/button/u8g2gl_button.xml) |
 | Header | [`src/widgets/button/u8g2gl_button.h`](../../../src/widgets/button/u8g2gl_button.h) |

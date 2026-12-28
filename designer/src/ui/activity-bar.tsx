@@ -4,58 +4,131 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/ui/activity-bar.tsx
- * Purpose: The activity bar of ui_spec §6: the column of views down the left
- *          edge, which chooses what the primary sidebar shows. The Explorer and
- *          the Palette exist in this release; the others are shown, disabled,
- *          so the layout is the one the specification draws and a person can
- *          see what is coming rather than finding it missing.
- * Description: Draws `ACTIVITY_VIEWS` as icon buttons. The shell owns which
- *              view is active and passes it in; a click on a ready view asks
- *              the shell to show it. Each icon is a Lucide `<Icon>`, which takes
- *              the button's text colour, so the active and disabled states read
- *              through the same colour and opacity rules as the text did.
+ * Purpose: The side bar of ui_spec §6, down the left edge: the project's menu,
+ *          the views the panel beside it can show, and Help. Every button has
+ *          its name under its icon, because an icon alone is a guess.
+ * Description: The shell owns which view is shown and whether its panel is
+ *              open, and passes both in; a click on a view reports it, and the
+ *              shell decides what that does (`side-bar-state.ts`). The two
+ *              menus open to the right of their buttons. The project menu's
+ *              contents come from the bar above the shell, which publishes
+ *              what it offers (`project-menu.ts`); where there is no such bar,
+ *              in the local designer, Save all is what works.
  *
  * Exports:
- * - SidebarView:  The views the primary sidebar can show (from activity-views)
  * - ActivityBar:  The component
  */
 
+import { useCallback, useContext, useRef, useState } from 'react';
 import { Icon } from '../icons/icon';
 import { countRender } from '../perf/render-count';
+import { Observable } from '../state/observable';
 import { ACTIVITY_VIEWS, type SidebarView } from './activity-views';
+import { ContextMenu } from './context-menu';
+import { HELP_MENU } from './help-menu';
+import type { MenuItem } from './menu-item';
+import { PROJECT_MENU, projectMenu, ProjectOfferContext, type ProjectOffer } from './project-menu';
+import type { SideBarState } from './side-bar-state';
+import { useObservable } from './use-observable';
+import { useWorkspace } from './workspace-context';
 
-export type { SidebarView } from './activity-views';
+/** The icon's size in CSS pixels, above its name. */
+const ICON_SIZE = 22;
 
-/** The icon's size in CSS pixels: Lucide's own 24-pixel grid, centred in the 44-pixel bar. */
-const ICON_SIZE = 24;
+/** Stands in for a bar's offer where there is no bar. */
+const NO_OFFER = new Observable<ProjectOffer | undefined>(undefined);
 
 /**
- * @brief The activity bar.
+ * @brief The side bar.
  *
- * @param active   The view the sidebar shows.
- * @param onSelect Called with a ready view the user chose.
+ * @param state   The view the panel shows, and whether it is open.
+ * @param onPress Called with the view whose button was pressed.
  */
-export function ActivityBar({ active, onSelect }: { readonly active: SidebarView; readonly onSelect: (view: SidebarView) => void }): React.JSX.Element {
+export function ActivityBar({ state, onPress }: { readonly state: SideBarState; readonly onPress: (view: SidebarView) => void }): React.JSX.Element {
   countRender('ActivityBar');
   return (
-    <nav className="activity-bar" aria-label="Views">
-      {ACTIVITY_VIEWS.map((view) => (
-        <button
-          key={view.id}
-          type="button"
-          className={view.id === active ? 'activity active' : 'activity'}
-          title={view.ready ? view.label : `${view.label}: not in this release`}
-          aria-label={view.label}
-          aria-pressed={view.id === active}
-          disabled={!view.ready}
-          data-view={view.id}
-          onClick={() => {
-            if (view.id === 'explorer' || view.id === 'palette' || view.id === 'fonts' || view.id === 'samples') onSelect(view.id);
-          }}
-        >
-          <Icon name={view.icon} size={ICON_SIZE} />
-        </button>
-      ))}
-    </nav>
+    <div className="activity-bar">
+      <ProjectMenuButton />
+      <div className="activity-line" />
+      <nav className="activity-group" aria-label="Views">
+        {ACTIVITY_VIEWS.map((view) => {
+          const open = state.open && state.view === view.id;
+          return (
+            <button
+              key={view.id}
+              type="button"
+              className={open ? 'activity active' : 'activity'}
+              title={view.hint}
+              aria-expanded={open}
+              data-view={view.id}
+              onClick={() => onPress(view.id)}
+            >
+              <Icon name={view.icon} size={ICON_SIZE} />
+              {view.label}
+            </button>
+          );
+        })}
+      </nav>
+      {/* What is about the author and the designer, not the project, stands apart at the foot; an account belongs here too. */}
+      <div className="activity-foot">
+        <MenuButton name="Help" icon="circle-question-mark" hint="The manual, and where to report a problem" menu="Help" items={HELP_MENU} />
+      </div>
+    </div>
+  );
+}
+
+// ProjectMenuButton
+// The project menu, for what the bar above the shell offers. A component of
+// its own, so an edit that makes a file unsaved re-renders this and not the bar.
+function ProjectMenuButton(): React.JSX.Element {
+  const workspace = useWorkspace();
+  const offer = useObservable(useContext(ProjectOfferContext) ?? NO_OFFER);
+  const unsaved = useObservable(workspace.documents.dirty).size > 0;
+  const items = projectMenu(offer ?? { place: 'local', unsaved, saveAll: () => void workspace.saveAll() });
+  return <MenuButton name="Menu" icon="menu" hint="Open, save and export the project" menu={PROJECT_MENU.name} items={items} />;
+}
+
+// MenuButton
+// A button of the bar that opens a menu beside it; pressing it again closes it.
+//   name  — the name under the icon
+//   icon  — its Lucide name
+//   hint  — its tooltip
+//   menu  — the menu's own accessible name
+//   items — what the menu holds
+function MenuButton(props: {
+  readonly name: string;
+  readonly icon: string;
+  readonly hint: string;
+  readonly menu: string;
+  readonly items: readonly MenuItem[];
+}): React.JSX.Element {
+  const button = useRef<HTMLButtonElement>(null);
+  const [at, setAt] = useState<{ readonly x: number; readonly y: number } | undefined>(undefined);
+  const close = useCallback((refocus: boolean): void => {
+    setAt(undefined);
+    if (refocus) button.current?.focus();
+  }, []);
+
+  const toggle = (): void => {
+    const box = button.current?.getBoundingClientRect();
+    setAt(at !== undefined || box === undefined ? undefined : { x: box.right + 2, y: box.top + 2 });
+  };
+
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        className={at !== undefined ? 'activity menu-open' : 'activity'}
+        title={props.hint}
+        aria-haspopup="menu"
+        aria-expanded={at !== undefined}
+        onClick={toggle}
+      >
+        <Icon name={props.icon} size={ICON_SIZE} />
+        {props.name}
+      </button>
+      {at !== undefined && <ContextMenu label={props.menu} items={props.items} x={at.x} y={at.y} opener={button} onClose={close} />}
+    </>
   );
 }

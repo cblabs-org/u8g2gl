@@ -234,6 +234,12 @@ export interface RunInputs {
    * build queue), or undefined when it can.
    */
   readonly cannotBuild: string | undefined;
+  /**
+   * Whether the project has widgets drawn by C++. Only then does the designer
+   * offer to install a toolchain, so only then may the reason name the offer.
+   * Undefined counts as true.
+   */
+  readonly cppWidgets?: boolean | undefined;
   /** The editor-Wasm indicator's state (EditorWasmController). */
   readonly wasm: 'loading' | 'building' | 'current' | 'stale' | 'none' | 'waiting' | 'failed';
   /** Elements the canvas draws as placeholders. */
@@ -283,6 +289,9 @@ export function runAvailability(inputs: RunInputs): RunAvailability {
     return { state: 'unavailable', reason: 'no U8G2GL source tree beside this CLI (an npm install): the test run cannot be built' };
   }
   if (inputs.cannotBuild !== undefined || inputs.wasm === 'none') {
+    if (inputs.cppWidgets === false) {
+      return { state: 'unavailable', reason: "no toolchain: Run compiles the firmware, and needs one. 'u8g2gl toolchain install' sets it up" };
+    }
     return { state: 'unavailable', reason: "no toolchain: Install toolchain… or 'u8g2gl toolchain install' sets one up ('u8g2gl toolchain status' says what is missing)" };
   }
   if (inputs.wasm === 'loading' || inputs.wasm === 'building' || inputs.wasm === 'stale') {

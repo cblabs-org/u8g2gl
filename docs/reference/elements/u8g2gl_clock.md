@@ -7,7 +7,7 @@ A time of day shown as text in a chosen format, with an optional blinking colon.
 
 | | |
 |---|---|
-| Palette | Text › Clock |
+| In the designer | **Add** › Text › Clock |
 | Kind | Class `u8g2gl_clock`, extends [`u8g2gl_obj`](u8g2gl_obj.md); always an object ([§6.3](../../design_spec.md#63-framework-elements-with-state)) |
 | Manifest | [`src/widgets/clock/u8g2gl_clock.xml`](../../../src/widgets/clock/u8g2gl_clock.xml) |
 | Header | [`src/widgets/clock/u8g2gl_clock.h`](../../../src/widgets/clock/u8g2gl_clock.h) |

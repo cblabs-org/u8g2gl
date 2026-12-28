@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/e2e/palette.spec.ts
- * Purpose: The Palette in the real shell (ui_spec §6): the activity bar
+ * Purpose: The Palette in the real shell (ui_spec §6): the side bar
  *          draws a Lucide icon for every view, and switches the primary
  *          sidebar between the Explorer and the Palette; the Palette lists
  *          the departures project's elements in their three groups, filed by
@@ -33,55 +33,49 @@ test.afterEach(async () => {
   session = undefined;
 });
 
-test('the activity bar draws a Lucide icon for every view, none of them the fallback, and keeps its labels and states', async ({ page }) => {
+test('the side bar draws a Lucide icon and a name for every button, none of them the fallback, and says which view is open', async ({ page }) => {
   session = await startDesign();
   await openShell(page, session.url);
 
-  // --- One icon per view, each a named symbol, none marked missing ---
-  const bar = page.getByRole('navigation', { name: 'Views' });
-  const icons = await bar.locator('button.activity').evaluateAll((buttons) =>
+  // --- One icon per button, each a named symbol, its name under it ---
+  const icons = await page.locator('.activity-bar button.activity').evaluateAll((buttons) =>
     buttons.map((button) => ({
-      label: button.getAttribute('aria-label'),
+      name: button.textContent ?? '',
       icon: button.querySelector('svg.icon')?.getAttribute('data-icon') ?? null,
       missing: button.querySelector('svg.icon')?.hasAttribute('data-icon-missing') ?? null,
-      text: button.textContent ?? '',
-      disabled: (button as HTMLButtonElement).disabled,
     })),
   );
   expect(icons).toEqual([
-    { label: 'Explorer', icon: 'files', missing: false, text: '', disabled: false },
-    { label: 'Palette', icon: 'shapes', missing: false, text: '', disabled: false },
-    { label: 'Assets', icon: 'image', missing: false, text: '', disabled: true },
-    { label: 'Fonts', icon: 'type', missing: false, text: '', disabled: false },
-    { label: 'Sample data', icon: 'database', missing: false, text: '', disabled: false },
-    { label: 'Flow', icon: 'workflow', missing: false, text: '', disabled: true },
-    { label: 'Search', icon: 'search', missing: false, text: '', disabled: true },
+    { name: 'Menu', icon: 'menu', missing: false },
+    { name: 'Project', icon: 'folder-tree', missing: false },
+    { name: 'Add', icon: 'square-plus', missing: false },
+    { name: 'Data', icon: 'table', missing: false },
+    { name: 'Fonts', icon: 'type', missing: false },
+    { name: 'Help', icon: 'circle-question-mark', missing: false },
   ]);
-  await expect(bar.locator('[data-icon-missing]')).toHaveCount(0);
 
-  // --- The pressed state follows the view, and the tooltips are unchanged ---
-  await expect(bar.getByRole('button', { name: 'Explorer' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(bar.getByRole('button', { name: 'Fonts' })).toHaveAttribute('title', 'Fonts');
-  await expect(bar.getByRole('button', { name: 'Assets' })).toHaveAttribute('title', 'Assets: not in this release');
-  await bar.getByRole('button', { name: 'Palette' }).click();
-  await expect(bar.getByRole('button', { name: 'Palette' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(bar.getByRole('button', { name: 'Explorer' })).toHaveAttribute('aria-pressed', 'false');
+  // --- Which view is open follows the click ---
+  const bar = page.getByRole('navigation', { name: 'Views' });
+  await expect(bar.getByRole('button', { name: 'Project', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await bar.getByRole('button', { name: 'Add', exact: true }).click();
+  await expect(bar.getByRole('button', { name: 'Add', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect(bar.getByRole('button', { name: 'Project', exact: true })).toHaveAttribute('aria-expanded', 'false');
 });
 
-test('the activity bar shows the Palette: three groups from the manifests, filed by category, and a filter that narrows them', async ({ page }) => {
+test('the side bar shows the Palette: three groups from the manifests, filed by category, and a filter that narrows them', async ({ page }) => {
   session = await startDesign();
   // The icons come from one sprite, served under the token path like the rest.
-  // The activity bar draws from it too, so it arrives with the shell.
+  // The side bar draws from it too, so it arrives with the shell.
   const sprite = page.waitForResponse((response) => /\/assets\/lucide-sprite-[^/]+\.svg$/.test(new URL(response.url()).pathname));
   await openShell(page, session.url);
 
   // --- The Palette replaces the Explorer in the sidebar, and back ---
-  await page.getByRole('button', { name: 'Palette' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   expect((await sprite).status()).toBe(200);
   expect((await sprite).headers()['content-type']).toBe('image/svg+xml');
-  const palette = page.getByRole('complementary', { name: 'Palette' });
+  const palette = page.getByRole('complementary', { name: 'Add', exact: true });
   await expect(palette).toBeVisible();
-  await expect(page.getByRole('complementary', { name: 'Explorer' })).toHaveCount(0);
+  await expect(page.getByRole('complementary', { name: 'Project', exact: true })).toHaveCount(0);
   await expect(palette.locator('.palette-group h2')).toHaveText(['Framework', 'Project', 'Drawing']);
   const tags = (group: string): Promise<string[]> =>
     palette.locator(`[data-group="${group}"] .palette-tag`).evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-tag') ?? ''));
@@ -146,7 +140,7 @@ test('the activity bar shows the Palette: three groups from the manifests, filed
   await filter.fill('zzz');
   await expect(palette.locator('.palette-note')).toHaveText(/No element matches/);
 
-  await page.getByRole('button', { name: 'Explorer' }).click();
+  await page.getByRole('button', { name: 'Project', exact: true }).click();
   await expect(page.locator('.sidebar .file').first()).toBeVisible();
 });
 
@@ -156,8 +150,8 @@ test('the Palette does not re-render on a keystroke or a drag, and does when its
   await openFile(page, SCREEN);
   await page.getByRole('button', { name: /live/ }).click();
   await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
-  await page.getByRole('button', { name: 'Palette' }).click();
-  const palette = page.getByRole('complementary', { name: 'Palette' });
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  const palette = page.getByRole('complementary', { name: 'Add', exact: true });
   await expect(palette.locator('.palette-tag[data-tag="wd_service_list"]')).toBeVisible();
   const renders = async (): Promise<number> => (await page.evaluate(() => (window as unknown as TestHandle).__u8g2glRenders())).Palette ?? 0;
   // Settle: the Wasm status and the first frames have rendered what they will.
@@ -205,7 +199,7 @@ test('a tag dropped on the canvas is inserted at the drop point as one new line,
   await openShell(page, session.url);
   await openFile(page, SCREEN);
   await page.getByRole('button', { name: /live/ }).click();
-  await page.getByRole('button', { name: 'Palette' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   const before = await bufferText(page, SCREEN);
 
   await dropTag(page, 'u8g2gl_label', 100, 30);
@@ -227,7 +221,7 @@ test('a drop that would not validate writes nothing, and the canvas says why', a
   session = await startDesign();
   await openShell(page, session.url);
   await openFile(page, SCREEN);
-  await page.getByRole('button', { name: 'Palette' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   const before = await bufferText(page, SCREEN);
   // The departures project declares no image, so an xbm has no src to name.
   await dropTag(page, 'u8g2gl_xbm', 100, 30);
@@ -251,7 +245,7 @@ test('a drop on an element that has children inserts into it, relative to its co
   session = await startDesign({ files: { [groups]: text } });
   await openShell(page, session.url);
   await openFile(page, groups);
-  await page.getByRole('button', { name: 'Palette' }).click();
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
   await dropTag(page, 'u8g2gl_box', 60, 30);
   await expect.poll(() => bufferText(page, groups)).not.toBe(text);
   const lines = (await bufferText(page, groups)).split('\n');

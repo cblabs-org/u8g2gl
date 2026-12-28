@@ -7,7 +7,7 @@ An arc of a circle, drawn clockwise from a start angle to an end angle, optional
 
 | | |
 |---|---|
-| Palette | Drawing › Arc |
+| In the designer | **Add** › Drawing › Arc |
 | Kind | Drawing element: compiles to a call to `u8g2gl_draw_arc()`, with no object and no RAM of its own ([§6.2](../../design_spec.md#62-the-drawing-set)) |
 | Manifest | [`src/draw/u8g2gl_arc.xml`](../../../src/draw/u8g2gl_arc.xml) |
 
