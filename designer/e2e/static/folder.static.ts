@@ -140,8 +140,8 @@ async function outside(page: Page, files: Readonly<Record<string, string | null>
 
 // folder
 // Every file in the folder, read back through a handle of the test's own. The
-// browser swaps a saved file into its place, so a file listed may be gone when it
-// is read: then the whole folder is read again.
+// browser swaps a saved file into its place, so a file listed may be gone, or no
+// longer the one opened, when it is read: then the whole folder is read again.
 async function folder(page: Page): Promise<Record<string, string>> {
   return page.evaluate(async () => {
     let files: Record<string, string> = {};
@@ -158,7 +158,8 @@ async function folder(page: Page): Promise<Record<string, string>> {
         await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('sketch'), '');
         return files;
       } catch (cause) {
-        if (left === 0 || !(cause instanceof DOMException) || cause.name !== 'NotFoundError') throw cause;
+        const swapped = cause instanceof DOMException && (cause.name === 'NotFoundError' || cause.name === 'NotReadableError');
+        if (left === 0 || !swapped) throw cause;
         await new Promise((resolve) => setTimeout(resolve, 10));
       }
     }
