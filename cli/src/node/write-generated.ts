@@ -90,7 +90,9 @@ function confinedPath(outDir: string, path: string): string {
       throw new Error(`Refusing to write '${path}': a symlink leads outside the output directory.`);
     }
   }
-  if (existsSync(absolute) && lstatSync(absolute).isSymbolicLink()) {
+  // Asked of the link itself: existsSync() follows it, and calls one whose target
+  // is missing absent, yet writing would create that target.
+  if (lstatSync(absolute, { throwIfNoEntry: false })?.isSymbolicLink() === true) {
     throw new Error(`Refusing to write '${path}': the destination is a symlink.`);
   }
   return absolute;
