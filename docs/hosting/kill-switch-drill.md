@@ -4,23 +4,21 @@ The owner's rehearsal of the cost kill switch (`docs/hosting_design.md` §14), r
 dev only**, by publishing test messages to the kill-switch topic. It proves, in order:
 
 1. the topic reaches the function and a message below step 2 does nothing;
-2. step 2 and step 3 in **dry-run** log what they would do and change nothing;
-3. a usage message does step 2;
-4. step 2 for real: the **designer** site goes dark, the landing site stays up, a repeat does
-   nothing, and you can restore it;
-5. step 3 for real: dev's billing is unlinked, and you can re-link it;
+2. step 2 (`disable-site` and `lock-firestore`) and step 3 (`unlink-billing`) in **dry-run** log what they would do and change nothing;
+3. a usage message does step 2 (`disable-site` and `lock-firestore`);
+4. step 2 for real: the **designer** site goes dark, the landing site stays up, Firestore rules switch to deny-all (`lock-firestore`), a repeat does nothing, and you can restore both;
+5. step 3 for real: dev's billing is unlinked, and you can re-link it (then restore both site and Firestore rules);
 6. the real alert path: the Monitoring channel delivers to the topic.
 
 **Run this drill on dev before prod's first deploy.** Prod's kill switch is live by default
 (dev starts in dry-run), so the function must be proven here first. Nothing here touches prod. Do the real steps (4 and 5) in one sitting, on a dev project you
 are happy to see go dark for a few minutes, and **put dry-run back on at the end** (step 8).
 
-Steps 1–8 passed on `dev` on 2026-12-25–2026-12-27 before the first production release.
-Re-run this drill on `dev` after changing kill-switch code or IAM, once
-`services/kill-switch` wires up the Firestore rules lock (the
-`u8g2glKillSwitchFirestoreRules` custom role on `dev`/`prod` and `firebaserules.googleapis.com`
-on `ops` are already provisioned), or when H7 adds the storage lock. Every command below is
-yours to run; if one does not behave as written, stop and tell the Principal Architect.
+Steps 1–8 passed on `dev` on 2026-12-25–2026-12-27 before the first production release, and
+the full drill with **`lock-firestore`** (PR #221) passed on `dev` on 2026-12-28. Re-run this
+drill on `dev` after changing kill-switch code or IAM, or when H7 adds the storage lock. Every
+command below is yours to run; if one does not behave as written, stop and tell the Principal
+Architect.
 
 ## Before you start
 
@@ -86,12 +84,16 @@ publish_cost 30     # 200%: steps 2 and 3
 sleep 45; kslog
 ```
 
-**Expect:** for 120%, one WARNING `DRY RUN: would act` with `step` = `disable-site`. For 200%,
-two: `disable-site` then `unlink-billing`. Nothing says `ACTED`. Check nothing moved:
+**Expect:** for 120%, two WARNING `DRY RUN: would act` lines: `disable-site` then
+`lock-firestore`. For 200%, three: `disable-site`, `lock-firestore`, then `unlink-billing`.
+Nothing says `ACTED`. Check nothing moved:
 
 ```bash
 gcloud billing projects describe "$DEV" --format='value(billingEnabled)'     # True
 curl -s -o /dev/null -w '%{http_code}\n' https://design.dev.u8g2gl.com/       # 200
+TOKEN=$(gcloud auth print-access-token)
+curl -s -H "Authorization: Bearer $TOKEN" -H "x-goog-user-project: $DEV" \
+  "https://firebaserules.googleapis.com/v1/projects/$DEV/releases/cloud.firestore" | jq -r .rulesetName
 ```
 
 ## 3. A usage message is step 2
@@ -104,7 +106,7 @@ gcloud pubsub topics publish "$TOPIC" --project "$OPS" --message \
 sleep 45; kslog
 ```
 
-**Expect:** `DRY RUN: would act`, `step` = `disable-site`, reason `usage alert Drill (Drill)`.
+**Expect:** two WARNING `DRY RUN: would act` lines: `disable-site` and `lock-firestore`, reason `usage alert Drill (Drill)`.
 
 Then three refusals, which must **not** act. Publish each and check the log:
 
@@ -151,7 +153,7 @@ publish_cost 18
 sleep 45; kslog
 ```
 
-**Expect:** a WARNING `ACTED` with `step` = `disable-site`. Then, within a minute:
+**Expect:** two WARNING `ACTED` lines: `disable-site` then `lock-firestore`. Then, within a minute:
 
 ```bash
 curl -s -o /dev/null -w 'designer %{http_code}\n' https://design.dev.u8g2gl.com/    # 404: as if it never existed
@@ -160,9 +162,16 @@ TOKEN=$(gcloud auth print-access-token)
 curl -s -H "Authorization: Bearer $TOKEN" -H "x-goog-user-project: $DEV" \
   "https://firebasehosting.googleapis.com/v1beta1/sites/$SITE/releases?pageSize=2" \
   | jq '.releases[] | {type, releaseTime, version: .version.name}'
+RS=$(curl -s -H "Authorization: Bearer $TOKEN" -H "x-goog-user-project: $DEV" \
+  "https://firebaserules.googleapis.com/v1/projects/$DEV/releases/cloud.firestore" | jq -r .rulesetName)
+curl -s -H "Authorization: Bearer $TOKEN" -H "x-goog-user-project: $DEV" \
+  "https://firebaserules.googleapis.com/v1/$RS" | jq -r '.source.files[0].content'
 ```
 
-**Expect:** the newest release is `"type": "SITE_DISABLE"`.
+**Expect:** the newest Hosting release is `"type": "SITE_DISABLE"`, and the active
+`cloud.firestore` ruleset is the kill switch's deny-all rules (`allow read, write: if false;`).
+*(On a project with no `cloud.firestore` release yet — e.g. `prod` before accounts are enabled —
+a 404 is treated as already locked.)*
 
 Repeat it, to see idempotence:
 
@@ -171,7 +180,8 @@ publish_cost 19.5
 sleep 45; kslog
 ```
 
-**Expect:** `already done, nothing to do` for `disable-site`, and no second release in the list above.
+**Expect:** `already done, nothing to do` for both `disable-site` and `lock-firestore`, and no
+second Hosting release or ruleset in the checks above.
 
 ### Restore the site
 
@@ -195,6 +205,21 @@ commands above.
 After a **real** event, restore only once the cause is understood: a site back up while the
 traffic is still arriving will be disabled again by the next message.
 
+### Restore Firestore rules
+
+Re-apply `infra/workload` for the environment (`TF_DATA_DIR=.terraform-dev` for dev,
+`.terraform-prod` for prod). Terraform detects that `projects/$DEV/releases/cloud.firestore` no
+longer points to the managed ruleset, replaces the release (briefly fail-closed for ~1–3s), and
+restores `infra/workload/firestore.rules`:
+
+```bash
+ENV=dev   # or: prod
+env TF_DATA_DIR=".terraform-${ENV}" terraform -chdir=infra/workload apply \
+  -var-file="${ENV}.tfvars" -var-file="${ENV}.local.tfvars"
+env TF_DATA_DIR=".terraform-${ENV}" terraform -chdir=infra/workload plan -detailed-exitcode \
+  -var-file="${ENV}.tfvars" -var-file="${ENV}.local.tfvars"   # exit 0: No changes.
+```
+
 ## 5. Step 3 for real
 
 This unlinks dev's billing. Dev's resources stop. **Google may delete resources of a project
@@ -207,8 +232,9 @@ sleep 60; kslog
 gcloud billing projects describe "$DEV" --format='value(billingEnabled,billingAccountName)'
 ```
 
-**Expect:** `ACTED` for `unlink-billing` (and `already done` for `disable-site` if you did
-not restore it), then `False` and no account name. Prod and ops are untouched; check:
+**Expect:** `ACTED` for `unlink-billing` (and `already done` for `disable-site` and
+`lock-firestore` if you did not restore them), then `False` and no account name. Prod and ops
+are untouched; check:
 
 ```bash
 gcloud billing projects describe "$OPS" --format='value(billingEnabled)'                # True
@@ -218,7 +244,7 @@ gcloud billing projects describe "$(cd infra/bootstrap && terraform output -json
 Repeat it, to see idempotence:
 
 ```bash
-publish_cost 31.5; sleep 45; kslog      # already done, for both steps
+publish_cost 31.5; sleep 45; kslog      # already done, for all three steps
 ```
 
 ### Re-link billing
@@ -229,9 +255,9 @@ gcloud billing projects describe "$DEV" --format='value(billingEnabled)'     # T
 ```
 
 Services take a few minutes to resume. Then restore the site as in step 4 if it is still
-disabled, and run a bootstrap plan (with `GOOGLE_BILLING_PROJECT="$OPS" USER_PROJECT_OVERRIDE=true`
-and `GITHUB_TOKEN`): it must show **no changes** (the project's billing is in Terraform, and you
-have put it back).
+disabled, restore Firestore rules as in step 4 ("Restore Firestore rules"), and run a bootstrap
+plan (with `GOOGLE_BILLING_PROJECT="$OPS" USER_PROJECT_OVERRIDE=true` and `GITHUB_TOKEN`): it
+must show **no changes** (the project's billing is in Terraform, and you have put it back).
 
 ## 6. The real alert path
 
@@ -284,13 +310,14 @@ cd infra/bootstrap
 GOOGLE_BILLING_PROJECT="$OPS" USER_PROJECT_OVERRIDE=true terraform apply
 ```
 
-Repeat step 2's `publish_cost 18` and confirm you see `DRY RUN` again. With `dev = true`
-restored in `owner.auto.tfvars`, `infra-drift.yml` remains green (no `BOOTSTRAP_TFVARS`
-update is needed unless you left a permanent change in `owner.auto.tfvars`).
+Repeat step 2's `publish_cost 18` and confirm you see `DRY RUN` again for both `disable-site`
+and `lock-firestore`. With `dev = true` restored in `owner.auto.tfvars`, `infra-drift.yml`
+remains green (no `BOOTSTRAP_TFVARS` update is needed unless you left a permanent change in
+`owner.auto.tfvars`).
 
 ## Record it
 
 When it has run, add a dated line to the project's status log (the Principal Architect does
-this): which steps passed, and anything that did not behave as written. Repeat this drill on
-`dev` once `services/kill-switch` wires up the `u8g2glKillSwitchFirestoreRules` Firestore rules
-lock, and again at the beta gate (H8) with the storage lock (H7).
+this): which steps passed, and anything that did not behave as written. Full drill with
+`lock-firestore` passed on `dev` on 2026-12-28. Repeat again at the beta gate (H8) with the
+storage lock (H7).
