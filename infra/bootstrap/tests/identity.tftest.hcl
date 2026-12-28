@@ -263,6 +263,20 @@ run "the_drift_account_can_plan_and_change_nothing" {
     condition     = google_billing_account_iam_member.drift.role == "roles/billing.viewer" && google_billing_account_iam_member.drift.billing_account_id == "ABCDEF-123456-ABCDEF" && google_billing_account_iam_member.drift.member == "serviceAccount:${google_service_account.drift.email}"
     error_message = "The drift identity must read the billing account's budgets, as a viewer only."
   }
+  assert {
+    condition     = toset(keys(google_project_iam_member.drift_oauth_secrets)) == toset(["dev", "prod"])
+    error_message = "The drift identity gets OAuth secret read access on both workload projects."
+  }
+  assert {
+    condition = alltrue([for k, b in google_project_iam_member.drift_oauth_secrets :
+      b.role == "roles/secretmanager.secretAccessor" &&
+      b.member == "serviceAccount:${google_service_account.drift.email}" &&
+      b.project == google_project.workload[k].project_id &&
+      strcontains(b.condition[0].expression, "secrets/github-oauth-client-secret") &&
+      strcontains(b.condition[0].expression, "secrets/google-oauth-client-secret")
+    ])
+    error_message = "OAuth secret access must be conditioned strictly to github-oauth-client-secret and google-oauth-client-secret."
+  }
 }
 
 run "the_drift_account_is_reachable_only_from_its_own_workflow" {

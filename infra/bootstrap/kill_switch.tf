@@ -22,6 +22,16 @@ locals {
     "resourcemanager.projects.get", # read billingInfo before unlinking
   ]
 
+  # B2: lets the kill switch create and activate a locked-down Firestore
+  # ruleset release on each workload project, and nothing wider (no delete, no
+  # document access, no roles/firebaserules.admin).
+  kill_switch_firestore_rules_permissions = [
+    "firebaserules.rulesets.create", # upload the locked-down Firestore ruleset
+    "firebaserules.rulesets.get",    # inspect active ruleset for idempotence
+    "firebaserules.releases.get",    # read the current cloud.firestore release
+    "firebaserules.releases.update", # point cloud.firestore to the locked-down ruleset
+  ]
+
   # Least-privilege build roles: avoids cloudbuild.builds.builder, which can
   # write/delete objects in the ops Terraform state bucket.
   kill_switch_build_roles = ["roles/logging.logWriter", "roles/artifactregistry.writer"]
@@ -83,6 +93,24 @@ resource "google_project_iam_member" "kill_switch_hosting" {
 
   project = google_project.workload[each.key].project_id
   role    = google_project_iam_custom_role.kill_switch_hosting[each.key].name
+  member  = "serviceAccount:${google_service_account.kill_switch.email}"
+}
+
+resource "google_project_iam_custom_role" "kill_switch_firestore_rules" {
+  for_each = local.workload_envs
+
+  project     = google_project.workload[each.key].project_id
+  role_id     = "u8g2glKillSwitchFirestoreRules"
+  title       = "U8G2GL kill switch: replace Firestore rules"
+  description = "Create and activate a Firestore security ruleset release. Nothing wider."
+  permissions = local.kill_switch_firestore_rules_permissions
+}
+
+resource "google_project_iam_member" "kill_switch_firestore_rules" {
+  for_each = local.workload_envs
+
+  project = google_project.workload[each.key].project_id
+  role    = google_project_iam_custom_role.kill_switch_firestore_rules[each.key].name
   member  = "serviceAccount:${google_service_account.kill_switch.email}"
 }
 
@@ -256,4 +284,9 @@ output "kill_switch_service_account" {
 output "kill_switch_budget_names" {
   description = "Budget display names, which is how a budget message names its project."
   value       = local.budget_names
+}
+
+output "kill_switch_firestore_rules_roles" {
+  description = "Custom IAM role names granting the kill switch permission to replace Firestore rules."
+  value       = { for env, r in google_project_iam_custom_role.kill_switch_firestore_rules : env => r.name }
 }

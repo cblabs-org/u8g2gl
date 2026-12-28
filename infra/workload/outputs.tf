@@ -72,3 +72,26 @@ output "alert_notification_channel" {
   description = "The notification channel uptime alerts use. H6 and H7 attach their own policies to it."
   value       = google_monitoring_notification_channel.owner.name
 }
+
+output "firebase_web_config" {
+  description = "Public Firebase web SDK config for the designer (authDomain uses the designer's own domain). Null when enable_accounts is false."
+  value = var.enable_accounts ? {
+    apiKey     = data.google_firebase_web_app_config.designer[0].api_key
+    authDomain = var.designer_domain
+    projectId  = var.project_id
+    appId      = google_firebase_web_app.designer.app_id
+  } : null
+}
+
+output "firestore_rules_release" {
+  description = "The Firestore rules release name (updated by the kill switch when locking Firestore)."
+  value       = try(google_firebaserules_release.firestore[0].name, "")
+}
+
+output "firestore_backup_retention" {
+  description = "Configured Firestore backup schedule retention durations."
+  value = {
+    daily  = var.firestore_daily_backup_retention
+    weekly = var.firestore_weekly_backup_retention
+  }
+}
