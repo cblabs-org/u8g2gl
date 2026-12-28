@@ -272,7 +272,7 @@ Render Options:
 
 Elements Options:
   u8g2gl elements                              Every element, then what else you write: events,
-                                               conditions, the focus ring, subjects, styles, fonts...
+                                               conditions, the focus ring, widgets, samples, subjects...
   u8g2gl elements <name>                       One of them: its attributes with their types and
                                                defaults, its bindings and events, what may go
                                                inside it, and an example

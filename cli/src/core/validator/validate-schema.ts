@@ -80,6 +80,7 @@ import {
   STYLE_PROPERTIES,
   enumValueIndex,
   isEnumSubject,
+  utf8ByteLength,
   type StyleDecl,
   type SubjectDecl,
   type SubjectType,
@@ -470,7 +471,7 @@ function checkSubjectValue(subject: SubjectDecl): Diagnostic | undefined {
       if (subject.maxLen === undefined) {
         return undefined;
       }
-      const bytes = new TextEncoder().encode(declared).length;
+      const bytes = utf8ByteLength(declared);
       if (bytes <= subject.maxLen) {
         return undefined;
       }

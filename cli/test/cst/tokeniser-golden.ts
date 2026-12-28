@@ -123,6 +123,11 @@
  *              `u8g2gl_obj.xml`'s help for `padding` and `valign`, saying which
  *              elements use them, is another: two single-line `help` values
  *              change, and each element's end column moves in the same way.
+ *              Two more say what `invert` does, in `u8g2gl_obj.xml`, a
+ *              single-line value again, and how the two scrolling modes differ,
+ *              in `u8g2gl_label.xml`: `long_mode`'s `help` changes and is
+ *              three lines longer, so its element ends at a new column and
+ *              every location after it moves down three lines.
  *
  * Exports:
  *   Golden shapes:

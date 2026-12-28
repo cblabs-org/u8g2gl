@@ -197,24 +197,26 @@ test('an unknown field, a wrong type, a value out of min/max or not in values is
   expect(applied.rows.get(SCREEN)).toEqual({ formation: { carriages: [{ ...CARRIAGE, number: 3 }] } });
 });
 
-test('a string over max_len (from the instance’s props, in characters) and an array over its repeat are problems', () => {
+test('a string over max_len (from the instance’s props, in bytes) and an array over its repeat are problems', () => {
   const long = 'x'.repeat(25);
   const rows = [
     { cells: ['10:15', long] }, // [0] cell over max_cell_chars (24)
     { cells: ['a', 'b', 'c', 'd', 'e', 'f', 'g'] }, // [1] seven cells, repeat is max_cols 6
     { cells: 'not an array' }, // [2]
-    { cells: ['é'.repeat(24)] }, // [3] 24 characters, 48 bytes: clean
-    {}, // [4] a repeated field left out is every cell blank: clean
+    { cells: ['é'.repeat(12)] }, // [3] 12 characters, 24 bytes: clean
+    { cells: ['é'.repeat(13)] }, // [4] 13 characters, 26 bytes: over
+    {}, // [5] a repeated field left out is every cell blank: clean
   ];
   const { problems, applied } = checkSampleSet(SET, setText({ values: { platform: '123456789' }, rows: { [SCREEN]: { services: rows } } }), SHAPE);
   const at = 'rows["screens/screen_departures.xml"].services';
   expect(problems.map((p) => p.message)).toEqual([
-    "values.platform: 9 characters, over the subject's max_len of 8",
-    `${at}[0].cells[1]: 25 characters, over the field's max_len of 24`,
+    "values.platform: 9 bytes, over the subject's max_len of 8; ignored, so the value declared in globals.xml is drawn",
+    `${at}[0].cells[1]: 25 bytes, over the field's max_len of 24`,
     `${at}[1].cells[6]: 7 values, more than its repeat of 6`,
     `${at}[2].cells: must be an array of strings: the field repeats`,
+    `${at}[4].cells[0]: 26 bytes, over the field's max_len of 24`,
   ]);
-  expect(applied.rows.get(SCREEN)).toEqual({ services: { rows: [{ cells: ['é'.repeat(24)] }, {}] } });
+  expect(applied.rows.get(SCREEN)).toEqual({ services: { rows: [{ cells: ['é'.repeat(12)] }, {}] } });
   // The cell at fault is where the problem points.
   const text = setText({ rows: { [SCREEN]: { services: [{ cells: ['ok', long] }] } } });
   const [problem] = checkSampleSet(SET, text, SHAPE).problems;
@@ -235,9 +237,9 @@ test('rows beyond the instance’s capacity are one problem, and the rows within
 test('wrong subject value types are problems; the set’s values go over the initial ones and the rest are inherited', () => {
   const { problems, applied } = checkSampleSet(SET, setText({ values: { platform: 4, box_fill: 'eight', system_time: -1, row0_dest: 'Reading' } }), SHAPE);
   expect(problems.map((p) => p.message)).toEqual([
-    'values.platform: must be a string: platform is a string subject',
-    'values.box_fill: must be an integer: box_fill is an int subject',
-    'values.system_time: must be a whole number of seconds: system_time is a time subject',
+    'values.platform: must be a string: platform is a string subject; ignored, so the value declared in globals.xml is drawn',
+    'values.box_fill: must be an integer: box_fill is an int subject; ignored, so the value declared in globals.xml is drawn',
+    'values.system_time: must be a whole number of seconds: system_time is a time subject; ignored, so the value declared in globals.xml is drawn',
   ]);
   const merged = JSON.parse(sampleValuesJson(JSON.stringify({ platform: '9', row0_dest: 'London Paddington', box_fill: 8 }), applied, SHAPE.subjects)) as Record<string, unknown>;
   expect(merged).toEqual({ platform: '9', row0_dest: 'Reading', box_fill: 8 });
@@ -247,9 +249,9 @@ test('an enum subject takes one of its value names: a number or an unknown name 
   const weather = { name: 'weather', type: 'int', initial: 'clear', maxLen: undefined, values: ['none', 'clear', 'rain'], fonts: [] } as const;
   const shape: SampleShape = { ...SHAPE, subjects: [...SHAPE.subjects, weather] };
   const wrong = checkSampleSet(SET, setText({ values: { weather: 2 } }), shape);
-  expect(wrong.problems.map((p) => p.message)).toEqual(["values.weather: must be one of none, clear, rain: weather is an enum subject, set by a value's name"]);
+  expect(wrong.problems.map((p) => p.message)).toEqual(["values.weather: must be one of none, clear, rain: weather is an enum subject, set by a value's name; ignored, so the value declared in globals.xml is drawn"]);
   const unknown = checkSampleSet(SET, setText({ values: { weather: 'snow' } }), shape);
-  expect(unknown.problems.map((p) => p.message)).toEqual(["values.weather: 'snow' is not a value of weather: one of none, clear, rain"]);
+  expect(unknown.problems.map((p) => p.message)).toEqual(["values.weather: 'snow' is not a value of weather: one of none, clear, rain; ignored, so the value declared in globals.xml is drawn"]);
   const { problems, applied } = checkSampleSet(SET, setText({ values: { weather: 'rain' } }), shape);
   expect(problems).toEqual([]);
   expect(applied.values).toEqual({ weather: 'rain' });

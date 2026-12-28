@@ -195,7 +195,7 @@ The values your firmware sets at run time, which bound elements redraw from
 |---|---|---|---|
 | `name` | all | yes | Unique in the project. Bindings name it bare: `bind_text="station"`. |
 | `value` | all | no | The value the firmware boots with, compiled in. `default` is read too. |
-| `max_len` | `<string>` | no | Characters it holds, not counting the terminator; default 32. The framework allocates `max_len + 1` bytes, and a longer value is cut short at run time ([§8.2](../design_spec.md#82-string-subject-storage)). `maxLen` is read too. |
+| `max_len` | `<string>` | no | Bytes of text it holds, not counting the terminator; default 32. A letter such as `é`, or `°`, takes two. The framework allocates `max_len + 1` bytes, and a longer value is cut short at run time ([§8.2](../design_spec.md#82-string-subject-storage)). `maxLen` is read too. |
 | `values` | `<enum>` | yes | Its values, comma-separated: at least two, each a C identifier, none twice. The first is 0; reordering them changes what each index means. |
 
 An enum subject is an int subject at run time, so it binds wherever an int one
@@ -426,8 +426,12 @@ manifest into `widgets/` is refused: built-ins cannot be shadowed.
 
 Design-time values for the canvas and the designer's test runs: one JSON file
 per set, `samples/<set>.json` ([ui_spec §11](../ui_spec.md#11-sample-data)). They
-are **never compiled**, and `validate` and `generate` ignore them; the designer
-checks them and reports problems in its Problems panel. This set is for the
+are **never compiled**, and `validate` and `generate` ignore them; `u8g2gl render
+--samples` and the designer check them, and report a value or row that does not
+suit. Such a row is left out; for a subject, the value declared in `globals.xml`
+is drawn, so a text over its `max_len` is not the text in the picture.
+
+This set is for the
 `globals.xml` above, with the `wd_meter` above placed on the home screen as
 `meter`:
 

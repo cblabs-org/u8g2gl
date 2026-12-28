@@ -8,8 +8,9 @@
  * Purpose: Carries into the CLI the parts of the element reference that no
  *          manifest and no schema table holds, so `u8g2gl elements` can say
  *          them where there is no manual: an example of each element, the help
- *          of the attributes every element takes, and what the events, the
- *          conditions and the focus ring do. It copies what the reference
+ *          of the attributes every element takes, what the events, the
+ *          conditions and the focus ring do, and what goes in a widget's file
+ *          and a sample set. It copies what the reference
  *          already says, so the two cannot disagree.
  * Description: Element examples and common-attribute help come from the tables
  *              scripts/gen-reference.mjs exports. The rest is read from the
@@ -106,6 +107,66 @@ function projectSections(lines: readonly string[]): Record<string, string[]> {
   return sections;
 }
 
+// subsection
+// A section's text under one `###` heading, up to the next.
+//   text    — the section
+//   heading — the heading's words
+function subsection(text: string, heading: string): string {
+  const found = text.split('\n### ').find((part) => part.startsWith(`${heading}\n`));
+  if (found === undefined) throw new Error(`No '### ${heading}' where one was expected.`);
+  return `\n${found}`;
+}
+
+// widgetsPart
+// A project's own elements: the three kinds, the manifest's tags, a prop's
+// types, and the reference's layout widget and C++ widget with rows, each with
+// its use in a screen.
+//   paragraphs — a section's prose
+function widgetsPart(paragraphs: (text: string) => string[]): PartHelp {
+  const text = section('project-files.md', 'Widgets');
+  const layout = subsection(text, 'A layout widget');
+  const cpp = subsection(text, 'A C++ widget');
+  const kinds = rows(text.slice(0, text.indexOf('\n### ')), /^\*\*(.+)\*\*$/).map(({ name, help }) => `${name} (${help})`);
+  return {
+    name: 'widgets',
+    file: 'widgets/<name>/<name>.xml',
+    description: [`${paragraphs(text)[0] ?? ''} ${kinds.join('; ')}.`, paragraphs(layout)[0] ?? ''].join(' '),
+    tags: rows(subsection(text, 'The manifest'), /^`<(\w+)>`$/).map(({ name, help, rest }) => ({
+      name,
+      help: `${rest[0] ?? ''}${help === '—' ? '' : ` Attributes: ${help}.`}`,
+    })),
+    attributes: [],
+    members: { title: "A <prop>'s type", rows: rows(section('elements/common.md', 'Types'), /^`(\w+)`$/).map(({ name, help }) => ({ name, help })) },
+    example: [
+      ...firstExample(layout, 'widget'),
+      '',
+      '<!-- In a screen: -->',
+      ...firstExample(layout, 'view'),
+      '',
+      '<!-- One that takes rows, in <data>; its drawing is a C++ class: -->',
+      ...firstExample(cpp, 'widget'),
+    ],
+  };
+}
+
+// samplesPart
+// A sample set: its members, and the reference's example of one.
+//   paragraphs — a section's prose
+function samplesPart(paragraphs: (text: string) => string[]): PartHelp {
+  const text = section('project-files.md', 'Sample sets');
+  const example = /```json\n([\s\S]*?)\n```/.exec(text)?.[1];
+  if (example === undefined) throw new Error('No sample set where one was expected.');
+  return {
+    name: 'samples',
+    file: 'samples/<set>.json',
+    description: paragraphs(text)[0] ?? '',
+    tags: [],
+    attributes: [],
+    members: { title: 'Members', rows: rows(text, /^`(\w+)`$/).map(({ name, help }) => ({ name, help })) },
+    example: example.split('\n'),
+  };
+}
+
 /**
  * @brief What `src/data/element-help.json` should hold, read from the reference.
  *
@@ -125,6 +186,7 @@ export async function buildElementHelp(): Promise<ElementHelp> {
   const parts: PartHelp[] = [
     {
       name: 'events',
+      file: 'screen',
       description: paragraphs(events).join(' '),
       tags: named(events, /^`<(\w+)>`$/),
       attributes: [],
@@ -132,6 +194,7 @@ export async function buildElementHelp(): Promise<ElementHelp> {
     },
     {
       name: 'conditions',
+      file: 'screen',
       description: paragraphs(conditions).join(' ').replace(/:$/, '.'),
       tags: rows(conditions, /^`<(bind_\w+)>`$/).map(({ name, help, rest }) => ({
         name,
@@ -142,11 +205,14 @@ export async function buildElementHelp(): Promise<ElementHelp> {
     },
     {
       name: 'focus_ring',
+      file: 'screen',
       description: paragraphs(ring)[0] ?? '',
       tags: named(ring, /^`<(\w+) \w+>`$/),
       attributes: [],
       example: firstExample(ring, 'view'),
     },
+    widgetsPart(paragraphs),
+    samplesPart(paragraphs),
   ];
 
   // --- Step 2: The project files' sections, one example each ---

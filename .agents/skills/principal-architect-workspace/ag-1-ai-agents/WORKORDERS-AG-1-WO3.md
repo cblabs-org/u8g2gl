@@ -62,3 +62,7 @@ The guide stays under 2,500 words, and does not use the two test subjects as exa
 
 **Investigate and report; do not build:** `render --focus <name>`; a command giving a text's width in a font; one
 listing a font's icons with their codes. For each: what exists already, roughly how big, any risk.
+
+**Amendment (2026-12-28, by the PA, on the worker's question).** Also in the boundary: the `invert` help in
+`src/core/u8g2gl_obj.xml` and its generated docs (fix 9); and in `designer/src`, only the `max_len` wording and counting
+in the subject forms, the sample grid and pasting, with their tests, using one byte count from `cli/src/core` (fix 2).

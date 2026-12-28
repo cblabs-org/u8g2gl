@@ -207,6 +207,9 @@ function list(registry: ManifestRegistry, context: ElementsContext): void {
       'Also in a screen:',
       ...table(partsOf('screen')),
       '',
+      'In files of their own:',
+      ...table([...partsOf('widgets/<name>/<name>.xml'), ...partsOf('samples/<set>.json')]),
+      '',
       'In globals.xml:',
       ...table(partsOf('globals.xml')),
       '',
@@ -273,6 +276,7 @@ function partText(part: PartDescription): string {
     `${part.name}, in ${part.file === 'screen' ? 'a screen' : part.file}`,
     part.description,
     ...part.tags.flatMap(({ tag, help, attributes }) => ['', `<${tag}>  ${help}`, ...table(attributeRows(attributes))]),
-    ...block('Example', part.example.map((line) => `  ${line}`)),
+    ...(part.members === undefined ? [] : block(part.members.title, table(part.members.rows.map(({ name, help }) => [name, help])))),
+    ...block('Example', part.example.map((line) => `  ${line}`.trimEnd())),
   ].join('\n');
 }

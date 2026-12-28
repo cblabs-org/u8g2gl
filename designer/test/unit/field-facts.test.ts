@@ -58,6 +58,7 @@ test('the framework label’s long_mode reads as the manifest declares it: user 
   // Help spans lines in the XML; the tooltip shows it with its whitespace collapsed.
   expect(longMode?.help?.replace(/\s+/g, ' ')).toBe(
     'Overflow behaviour when text exceeds the widget width: clip hard-clips at the bounds; dots draws as many whole characters as fit, then an ellipsis, ' +
-      'aligned as fitting text is; scroll and scroll_circular marquee the text. Labels are single-line, so there is no wrap.',
+      'aligned as fitting text is; scroll slides the text to its end and back again; scroll_circular runs it round one way, as a news ticker does. ' +
+      'Under those two, text that fits stays still, centred unless align says otherwise. Labels are single-line, so there is no wrap.',
   );
 });

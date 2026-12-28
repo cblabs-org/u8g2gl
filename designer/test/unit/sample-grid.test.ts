@@ -6,7 +6,7 @@
  * File: designer/test/unit/sample-grid.test.ts
  * Purpose: The Sample data view's grid value rules and its paste mapping
  *          (ruling 7): a new row's defaults, a number held to min/max, a string
- *          counted in characters against max_len, a repeated field's cells;
+ *          counted in bytes against max_len, a repeated field's cells;
  *          and pasted JSON or CSV mapped onto fields by name, with every
  *          refused value reported by row and field while the accepted rows
  *          still land, quoted commas, quotes and line breaks included.
@@ -73,10 +73,11 @@ test('a typed number outside min..max is refused with the reason; inside, rounde
   expect(numberProblem(field('free', 'int'), '1e6')).toBeUndefined();
 });
 
-test('a string is counted in characters against max_len, and one over it is flagged but kept', () => {
+test('a string is counted in bytes against max_len, and one over it is flagged but kept', () => {
   const cells = ROWS.fields[0] as SampleField;
   expect(stringCount(cells, 'Reading')).toEqual({ label: '7 / 24', over: false });
-  expect(stringCount(cells, 'é'.repeat(24))).toEqual({ label: '24 / 24', over: false });
+  expect(stringCount(cells, 'é'.repeat(12))).toEqual({ label: '24 / 24', over: false });
+  expect(stringCount(cells, 'é'.repeat(13))).toEqual({ label: '26 / 24', over: true });
   expect(stringCount(cells, 'x'.repeat(25))).toEqual({ label: '25 / 24', over: true });
   expect(stringCount(field('free', 'string'), 'abc')).toEqual({ label: '3', over: false });
   expect(capacityLabel(8, 12)).toBe('8 / 12');
@@ -142,7 +143,7 @@ test('a service list’s cells come from a repeated bare column or indexed ones,
   expect(repeated.rows).toEqual([{ cells: ['10:15', 'Reading, Platform 3', '3', 'On time'] }]);
   const indexed = pasteRows(`cells[1],cells.0\nOxford,10:32\n${'x'.repeat(25)},10:40\n`, ROWS, 10);
   expect(indexed.rows).toEqual([{ cells: ['10:32', 'Oxford'] }]);
-  expect(indexed.rejected).toEqual([{ row: 2, field: 'cells[1]', reason: "25 characters, over the max_len of 24" }]);
+  expect(indexed.rejected).toEqual([{ row: 2, field: 'cells[1]', reason: "25 bytes, over the max_len of 24" }]);
   const beyond = pasteRows('cells[4]\nx\n', ROWS, 10);
   expect(beyond.rejected).toEqual([{ row: 1, field: 'cells[4]', reason: 'beyond its repeat of 4' }]);
 });

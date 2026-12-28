@@ -440,7 +440,7 @@
     },
     {
       "file": "src/widgets/label/u8g2gl_label.xml",
-      "sha256": "f576238a1da527a6a467cc3a9dc3ee22008d817b98167f4bfb345a35f54a5446",
+      "sha256": "3c3952ac9c3329b5b3c342bbe45e3790dbbbc837339d39a21e9d0bd0a80b2829",
       "diagnostics": []
     },
     {
@@ -450,7 +450,7 @@
     },
     {
       "file": "src/core/u8g2gl_obj.xml",
-      "sha256": "e5579bccd1befea13a1d98b6afd272da499a5940531e6bc8316029bcec3a49b5",
+      "sha256": "a6f029d8839a01618ea2a09ece6c1c0fd3fb85e3a423f69717fb6923df41dde6",
       "diagnostics": []
     },
     {

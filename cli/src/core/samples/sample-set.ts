@@ -78,6 +78,7 @@
  */
 
 import type { Diagnostic, Severity } from '../schema/diagnostic.js';
+import { utf8ByteLength } from '../schema/globals.js';
 import { SAMPLE_CODES } from '../schema/problem-codes.js';
 import { lineColumnAt, plainValue, readLocatedJson, type LocatedMember, type LocatedValue } from './located-json.js';
 import type { SampleBlock, SampleCollection, SampleField, SampleShape, SampleSubject } from './sample-shape.js';
@@ -325,7 +326,7 @@ export function checkSampleSet(file: string, text: string, shape: SampleShape): 
         const value = plainValue(entry.value);
         const problem = subjectValueProblem(subject, value);
         if (problem !== undefined) {
-          report('warning', SAMPLE_CODES.VALUE, entry.value.offset, ['values', entry.key], problem);
+          report('warning', SAMPLE_CODES.VALUE, entry.value.offset, ['values', entry.key], `${problem}; ignored, so the value declared in globals.xml is drawn`);
           continue;
         }
         values[entry.key] = value as SampleScalar;
@@ -374,7 +375,7 @@ export function checkSampleSet(file: string, text: string, shape: SampleShape): 
  *
  * int: an integer in `int32_t`; time: a non-negative integer; bool: true or
  * false; string: a string no longer than the subject's `max_len`, counted in
- * characters; enum: the name of one of its values, never a number (§8.1).
+ * UTF-8 bytes; enum: the name of one of its values, never a number (§8.1).
  */
 export function subjectValueProblem(subject: SampleSubject, value: unknown): string | undefined {
   if (subject.values !== undefined) {
@@ -395,9 +396,9 @@ export function subjectValueProblem(subject: SampleSubject, value: unknown): str
       return typeof value === 'boolean' ? undefined : `must be true or false: ${subject.name} is a bool subject`;
     case 'string': {
       if (typeof value !== 'string') return `must be a string: ${subject.name} is a string subject`;
-      const length = characters(value);
+      const length = utf8ByteLength(value);
       return subject.maxLen !== undefined && length > subject.maxLen
-        ? `${length} characters, over the subject's max_len of ${subject.maxLen}`
+        ? `${length} bytes, over the subject's max_len of ${subject.maxLen}`
         : undefined;
     }
   }
@@ -409,7 +410,7 @@ export function subjectValueProblem(subject: SampleSubject, value: unknown): str
  * A repeated field is an array of strings no longer than its `repeat`, each no
  * longer than `max_len`; an int field an integer within `min`..`max`; a bool
  * true or false; an enum one of its values; a string no longer than its
- * `max_len`, counted in characters. A message names the offending item of a
+ * `max_len`, counted in UTF-8 bytes. A message names the offending item of a
  * repeated field with `[i]` first, so a caller can extend the path.
  *
  * @return The reason, and for a repeated field the index of the item at fault.
@@ -620,8 +621,8 @@ function scalarFieldProblem(field: SampleField, value: unknown): string | undefi
       return field.values.includes(value) ? undefined : `'${value}' is not one of ${field.values.join(', ')}`;
     default: {
       if (typeof value !== 'string') return 'must be a string';
-      const length = characters(value);
-      return field.maxLen !== undefined && length > field.maxLen ? `${length} characters, over the field's max_len of ${field.maxLen}` : undefined;
+      const length = utf8ByteLength(value);
+      return field.maxLen !== undefined && length > field.maxLen ? `${length} bytes, over the field's max_len of ${field.maxLen}` : undefined;
     }
   }
 }
@@ -630,12 +631,6 @@ function scalarFieldProblem(field: SampleField, value: unknown): string | undefi
 // An object's member by key.
 function member(object: Extract<LocatedValue, { kind: 'object' }>, key: string): LocatedMember | undefined {
   return object.members.find((m) => m.key === key);
-}
-
-// characters
-// A string's length in characters (code points), as max_len counts them.
-function characters(text: string): number {
-  return [...text].length;
 }
 
 // isRecord

@@ -144,15 +144,15 @@ export function suggestSubjectName(element: string | undefined, field: string, t
 
 /**
  * @brief What a string's `max_len` costs, in the `globals.xml` form's words:
- *        `max_len` characters and the terminator, in RAM (§8.2).
+ *        `max_len` bytes and the terminator, in RAM (§8.2).
  *
  * @param maxLen The `max_len` as typed.
- * @return `"33 bytes of RAM: max_len characters and the terminator"`, or
+ * @return `"33 bytes of RAM: max_len bytes and the terminator"`, or
  *         undefined for a value that is not a count.
  */
 export function stringCostText(maxLen: string): string | undefined {
   const count = maxLenCount(maxLen);
-  return count === undefined ? undefined : `${count + 1} bytes of RAM: max_len characters and the terminator`;
+  return count === undefined ? undefined : `${count + 1} bytes of RAM: max_len bytes and the terminator`;
 }
 
 /**
@@ -177,7 +177,7 @@ export function checkDeclaration(declaration: SubjectDeclaration, accepted: read
   // --- Step 3: A string's capacity, written only when not the default ---
   if (declaration.type !== 'string') return { ok: true, name, type: declaration.type, values: { name } };
   const count = maxLenCount(declaration.maxLen);
-  if (count === undefined || count < 1) return { ok: false, reason: 'max_len must be a whole number of characters, at least 1.' };
+  if (count === undefined || count < 1) return { ok: false, reason: 'max_len must be a whole number of bytes, at least 1.' };
   const maxLen = String(count);
   return { ok: true, name, type: 'string', values: maxLen === MAX_STRING_LEN_DEFAULT ? { name } : { name, max_len: maxLen } };
 }

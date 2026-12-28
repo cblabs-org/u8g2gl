@@ -25,7 +25,7 @@ The base element: a positioned, styled rectangle that can hold other elements.
 | `disabled` | [bool](common.md#types) | `false` | `true`, `false` | true disables the element: a focus ring skips it, so it is never focused and takes no press. Nothing else about it changes. |
 | `font` | [font](common.md#types) | — | a font name | The font its text is drawn in: the name of a font declared in globals.xml. Only an element that draws text uses it. |
 | `draw_color` | [color](common.md#types) | `1` | `0`, `1`, `xor` | What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts it. |
-| `invert` | [bool](common.md#types) | `false` | `true`, `false` | true swaps foreground and background, so the element draws light on dark. |
+| `invert` | [bool](common.md#types) | `false` | `true`, `false` | true swaps foreground and background: the element's whole box is filled, and its content drawn dark on it. |
 | `padding` | [int](common.md#types) | `0` |  | Space in pixels between a button's side and its text, when the text is left or right aligned. Other elements ignore it. |
 | `border` | [bool](common.md#types) | `false` | `true`, `false` | true draws a one-pixel outline on its box, with corners from radius. |
 | `radius` | [int](common.md#types) | `0` |  | Corner radius in pixels; 2 × radius may not exceed the smaller of width and height |

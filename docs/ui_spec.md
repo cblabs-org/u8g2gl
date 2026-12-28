@@ -809,7 +809,7 @@ An element bound to a subject with no sample value renders a visible placeholder
 | An element the screen does not have | `U8G2GL_SAMPLE_UNKNOWN_ELEMENT` | warning |
 | An element whose manifest declares no `<data>` (or several) | `U8G2GL_SAMPLE_NO_DATA` | warning |
 | A field the `<data>` does not declare | `U8G2GL_SAMPLE_UNKNOWN_FIELD` | warning |
-| A wrong type, a value outside `min`/`max` or not in `values`, a string over its `max_len` (resolved from the instance's props, counted in characters), an array longer than its `repeat`, a missing field | `U8G2GL_SAMPLE_VALUE` | warning |
+| A wrong type, a value outside `min`/`max` or not in `values`, a string over its `max_len` (resolved from the instance's props, counted in UTF-8 bytes), an array longer than its `repeat`, a missing field | `U8G2GL_SAMPLE_VALUE` | warning |
 | Rows beyond the instance's capacity | `U8G2GL_SAMPLE_CAPACITY` | warning |
 
 A set that does not parse, or has an unknown version, applies nothing. Otherwise **the parts that check clean still apply**: a bad value is left out (its subject inherits), a bad row is left out, rows beyond the capacity are left out. What reaches the bridge has been checked as the bridge checks it, so the canvas never loses its frame to a bad set. A set's problems never block a build or hatch the canvas: a set is never compiled.
