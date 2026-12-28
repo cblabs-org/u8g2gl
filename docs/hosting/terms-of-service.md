@@ -8,9 +8,9 @@
 
 > **Draft. Not reviewed by a lawyer.**
 
-Version: draft 1, 28 December 2026.
+Version: draft 2, 28 December 2026.
 
-These terms cover the hosted designer at design.u8g2gl.com and the beta account you can use with it. The beta is not open to the public yet.
+These terms cover the hosted designer at design.u8g2gl.com and the beta account you can use with it.
 
 They do not cover the U8G2GL software itself, including the designer you run on your own computer. That is free and open source, under the [MIT licence](https://github.com/cblabs-org/u8g2gl/blob/main/LICENSE).
 
@@ -23,7 +23,7 @@ They do not cover the U8G2GL software itself, including the designer you run on 
 
 ## Who we are
 
-U8G2GL is run by Matt McNeill, an individual trading as CB Labs. In these terms, "we" and "us" mean Matt McNeill. Write to [privacy@u8g2gl.com](mailto:privacy@u8g2gl.com) about anything in these terms.
+U8G2GL is run by [@matthewmcneill](https://github.com/matthewmcneill), an individual. U8G2GL is a free, open-source project, not a business. CB Labs is the name of the GitHub organisation that holds its code. In these terms, "we" and "us" mean @matthewmcneill. Write to [privacy@u8g2gl.com](mailto:privacy@u8g2gl.com) about anything in these terms.
 
 ## Your account
 

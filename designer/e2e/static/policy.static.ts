@@ -193,3 +193,16 @@ test('under the §11.1 policy a Problems row’s Learn more opens the manual in 
   await expect(await opened).toHaveURL('https://u8g2gl.com/help#target_no_display');
   expect(await page.evaluate(() => window.__policyViolations)).toEqual([]);
 });
+
+test('the tab’s icon is there, and the policy lets it be drawn @cross-browser', async ({ page, baseURL, browserName }) => {
+  await servedUnderPolicy(page, baseURL ?? '', browserName);
+  await page.goto('./');
+  const icon = await page.evaluate(async () => {
+    const link = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    const image = new Image();
+    image.src = link?.href ?? '';
+    await image.decode();
+    return { type: link?.type, drawn: image.naturalWidth > 0 };
+  });
+  expect(icon).toEqual({ type: 'image/svg+xml', drawn: true });
+});

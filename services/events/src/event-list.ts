@@ -52,7 +52,7 @@ export const EVENTS = {
   handoff_shown: { reason: ['cpp_widget', 'run'] },
   /** The hand-off's npx command was copied. */
   command_copied: {},
-  /** "Join the beta" was pressed. Nothing sends it until the beta opens. */
+  /** "Join the beta" was pressed. */
   join_beta_clicked: {},
 } as const;
 
@@ -74,7 +74,7 @@ export const CAMPAIGN_TAGS = {
   utm_source: ['u8g2gl.com', 'github', 'npm'],
   utm_medium: ['landing', 'readme'],
   utm_campaign: ['try-it-now'],
-  utm_content: ['hero', 'ways-in', 'tutorial-1', 'tutorial-2', 'tutorial-3'],
+  utm_content: ['hero', 'ways-in', 'beta', 'tutorial-1', 'tutorial-2', 'tutorial-3'],
 } as const;
 
 export type EventName = keyof typeof EVENTS;

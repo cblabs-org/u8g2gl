@@ -140,7 +140,6 @@ footer ul a, .linklike { color: var(--text); }
 .button:hover { border-color: var(--text); background: var(--surface); }
 .button.primary { border-color: var(--action); background: var(--action); color: var(--on-action); }
 .button.primary:hover { background: var(--action); background: color-mix(in srgb, var(--action) 88%, var(--text)); }
-.button:disabled { border-style: dashed; border-color: var(--control); background: transparent; color: var(--muted); cursor: default; }
 
 /* --- The display ---
    A panel in its bezel, scaled by whole numbers only: the width steps with the
@@ -210,7 +209,7 @@ pre { padding: var(--s3); overflow-x: auto; border: 1px solid var(--line); borde
 /* Three across or one, never two and an orphan. */
 @media (min-width: 60rem) { .cards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .status:not(:empty) { margin-top: var(--s2); }
-.command ~ .note:last-child { margin-top: var(--s3); }
+.command ~ .note:last-child, .action > .button + .note { margin-top: var(--s3); }
 
 #learn + .note { margin-top: var(--s2); }
 .tutorials { display: grid; gap: var(--s5) var(--s4); margin-top: var(--s5); }

@@ -8,6 +8,7 @@ Where to find things, by what you want to do. New here? Start with the
 | | |
 |---|---|
 | [Quickstart](quickstart.md) | From an empty folder to C++ for your first screen |
+| [Work in your own folder](hosted-folder.md) | The designer in your browser, saving into a folder on your computer, with nothing to install |
 | [Tutorial 1: your first screen](tutorials/01-first-screen.md) | One label your firmware sets, with the why of each step |
 | [Tutorial 2: a departures board](tutorials/02-departures-board.md) | A clock, a scrolling message and a widget of your own |
 | [Tutorial 3: a settings menu](tutorials/03-settings-menu.md) | Several screens, worked with buttons |

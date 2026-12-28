@@ -118,8 +118,10 @@ MIT licence. [`logo/README.md`](logo/README.md) has the terms.
 
 ### CB Labs, the maker
 
-CB Labs is the owner's trading name. **It is not a company, so never call it
-one**, and never write "Ltd", "Inc." or "team". No personal email or home
+CB Labs is the name of the owner's GitHub organisation for public projects. **It
+is not a company or a business, so never call it one**, and never write "Ltd",
+"Inc." or "team". Where a page names the owner, it is by GitHub handle, linked to
+the profile; only the privacy notice also gives the full name, once. No personal email or home
 address appears anywhere.
 
 U8G2GL leads and CB Labs signs. The credit appears twice on a page:
@@ -127,7 +129,8 @@ U8G2GL leads and CB Labs signs. The credit appears twice on a page:
 - **Header:** after the wordmark, a hairline, then "by", the leaf mark at 20 px
   and "CB Labs" in muted text.
 - **Footer:** "Made by" and the full logo at 32 px, then the line
-  "© 2026 Matt McNeill, trading as CB Labs."
+  "© 2026 @matthewmcneill", with the handle linked to
+  `https://github.com/matthewmcneill`.
 
 **Both link to `https://github.com/cblabs-org`.** This is the one place that
 address is decided. It may change later, so when it does, change it here first,

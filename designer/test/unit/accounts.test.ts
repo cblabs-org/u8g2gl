@@ -16,10 +16,11 @@
  * Exports: none; Playwright runner tests.
  */
 
+import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { libraryProblems, type BuiltChunk } from '../../scripts/accounts-chunk';
 import { problemOf, type ProblemKind } from '../../src/accounts/account-problem';
-import type { AccountProvider, Answers, Person, Profile } from '../../src/accounts/account-provider';
+import { TERMS_VERSION, type AccountProvider, type Answers, type Person, type Profile } from '../../src/accounts/account-provider';
 import { AccountSession, SIGNED_IN_FLAG } from '../../src/accounts/account-session';
 import { problemText } from '../../src/accounts/account-text';
 import { accountsOffered, landingSite } from '../../src/accounts/accounts-switch';
@@ -29,7 +30,7 @@ const ANSWERS: Answers = { buildingOn: 'a clock', emailConsent: false };
 const profileOf = (answers: Answers): Profile => ({
   ...answers,
   createdAt: new Date(1),
-  termsVersion: 'draft-1',
+  termsVersion: TERMS_VERSION,
   termsAcceptedAt: new Date(1),
   emailConsentAt: answers.emailConsent ? new Date(1) : undefined,
 });
@@ -146,15 +147,28 @@ test.afterEach(() => {
   Reflect.deleteProperty(globalThis, 'window');
 });
 
-test('only this computer and the development site have accounts, and each host its own landing site', () => {
+test('the hosted designer, its development site and this computer have accounts, and nowhere else; each host has its own landing site', () => {
   for (const host of ['localhost', '127.0.0.1', 'design.dev.u8g2gl.com']) {
     expect(accountsOffered(host), host).toBe(true);
     expect(landingSite(host), host).toBe('https://dev.u8g2gl.com');
   }
-  for (const host of ['design.u8g2gl.com', 'u8g2gl.com', 'dev.u8g2gl.com', 'design.dev.u8g2gl.com.example.org', 'xlocalhost', '']) {
+  expect(accountsOffered('design.u8g2gl.com')).toBe(true);
+  expect(landingSite('design.u8g2gl.com')).toBe('https://u8g2gl.com');
+  // Look-alikes, the project's other addresses, and a copy somewhere else.
+  const others = [
+    'design.u8g2gl.com.example.org', 'design.dev.u8g2gl.com.example.org', 'xdesign.u8g2gl.com', 'design-u8g2gl.com', 'a.design.u8g2gl.com', 'design.u8g2gl.co',
+    'u8g2gl.com', 'www.u8g2gl.com', 'dev.u8g2gl.com', 'u8g2gl-prod-designer.web.app', 'designer.example.org', 'xlocalhost', '192.168.1.20', '',
+  ];
+  for (const host of others) {
     expect(accountsOffered(host), host).toBe(false);
     expect(landingSite(host), host).toBe('https://u8g2gl.com');
   }
+});
+
+test('the terms agreed to are the ones published', () => {
+  const terms = readFileSync(new URL('../../../docs/hosting/terms-of-service.md', import.meta.url), 'utf8');
+  const [, version] = /^Version: ([^,]+), \d{1,2} \w+ \d{4}\.$/m.exec(terms) ?? [];
+  expect(version?.replaceAll(' ', '-')).toBe(TERMS_VERSION);
 });
 
 test('nothing is loaded until the box is opened, or for somebody who has signed in here before', async () => {
@@ -193,7 +207,7 @@ test('joining: signed in without a profile is not a member; agreeing makes one; 
   expect(session.showing()).toBe(true);
   expect(went, 'not a member yet').toBe(0);
   await session.join({ buildingOn: 'a clock', emailConsent: true });
-  expect(session.state.get()).toMatchObject({ kind: 'member', profile: { buildingOn: 'a clock', emailConsent: true, termsVersion: 'draft-1' } });
+  expect(session.state.get()).toMatchObject({ kind: 'member', profile: { buildingOn: 'a clock', emailConsent: true, termsVersion: TERMS_VERSION } });
   expect(went, 'and on to the folder').toBe(1);
   expect(session.showing()).toBe(false);
   expect([...world.kept]).toEqual([[SIGNED_IN_FLAG, '1']]);
@@ -440,6 +454,8 @@ test('every problem has words that say what to do; what the author did on purpos
     const text = problem === undefined ? '' : problemText(problem);
     expect(text, code).toMatch(words);
     expect(text, `${code}: no raw code`).not.toContain('/');
+    // With no sign-in to be had, what can still be done.
+    if (['offline', 'could-not-start', 'not-loaded', 'not-set-up'].includes(kind)) expect(text, code).toContain('The demo still works without it: you can edit, and open and download zips.');
   }
 
   // --- The same email with the other provider: which to use ---

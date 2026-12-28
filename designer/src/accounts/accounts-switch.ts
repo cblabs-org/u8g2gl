@@ -5,9 +5,9 @@
  *
  * File: designer/src/accounts/accounts-switch.ts
  * Purpose: Whether this page has accounts, and so folders, which need one
- *          (H-1 B3): the development site and a local copy do; everywhere
- *          else, the public demo above all, the page is as if neither existed.
- *          One function, so opening the beta changes one list.
+ *          (H-1 B3): the hosted designer, its development site and a local
+ *          copy do. A copy anywhere else has no sign-in service behind it, so
+ *          there the page is the demo alone, as if neither existed.
  * Description: By host name alone. It is not a protection: a folder opens only
  *              when its owner picks it, and nothing in it is sent anywhere;
  *              an account is guarded by the service that holds it.
@@ -21,6 +21,9 @@
 /** This computer: a local copy of the static designer. */
 const LOCAL_HOSTS: readonly string[] = ['localhost', '127.0.0.1'];
 
+/** The hosted designer. */
+const LIVE_HOST = 'design.u8g2gl.com';
+
 /** The development site. */
 const DEV_HOST = 'design.dev.u8g2gl.com';
 
@@ -29,7 +32,7 @@ const DEV_HOST = 'design.dev.u8g2gl.com';
  * @param hostname `location.hostname`, with no port.
  */
 export function accountsOffered(hostname: string): boolean {
-  return hostname === DEV_HOST || LOCAL_HOSTS.includes(hostname);
+  return hostname === LIVE_HOST || hostname === DEV_HOST || LOCAL_HOSTS.includes(hostname);
 }
 
 /**

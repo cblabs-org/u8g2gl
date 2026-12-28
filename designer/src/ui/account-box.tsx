@@ -26,6 +26,7 @@ import { BUILDING_ON_MAX, PROVIDER_NAMES, type Answers, type Person, type Profil
 import type { AccountSession } from '../accounts/account-session';
 import { ACCOUNT, DELETE, FIRST_TIME, LINKS, problemText, SIGN_IN, SIGN_OUT, UNREAD } from '../accounts/account-text';
 import { foldersSupported, landingSite } from '../accounts/accounts-switch';
+import { FolderGuideLink } from './folder-guide-link';
 import { useModal } from './use-modal';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
@@ -151,6 +152,9 @@ function SignIn({ account, onClose }: { readonly account: AccountSession; readon
       </div>
       <p className="account-status" role="status">
         {busy === 'connect' ? SIGN_IN.connecting : busy === 'sign-in' ? SIGN_IN.waiting : SIGN_IN.newHere}
+      </p>
+      <p>
+        <FolderGuideLink />
       </p>
       <Actions links={['privacy', 'terms']}>
         <Act onPress={onClose}>Cancel</Act>

@@ -1,6 +1,6 @@
 {
   "name": "u8g2gl",
-  "version": "0.47.36",
+  "version": "0.47.37",
   "description": "Visual designer and C++ generator for U8g2 monochrome displays, on ESP32, RP2040, STM32 and more",
   "keywords": [
     "u8g2",

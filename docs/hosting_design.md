@@ -2,6 +2,10 @@
 
 **Status:** Demo phase implemented in the repository (H1–H5, H9a/H9c; offline-tested only, not
 yet applied to real GCP or GitHub). Beta phase (H6–H8, H10) planned.
+**Status, 2026-12-28:** the line above is the design's date. Since then the demo has gone live, and
+**beta phase 1** is built: accounts, and a folder on the author's own computer (H-1 B2 to B5). Cloud
+projects and email links are not. Sections 3, 4, 7, 8, 11.1 and 18 carry dated notes where what was
+built differs from the design, which is otherwise kept as it was decided.
 **Date:** 2026-12-23.
 **Scope:** a landing page and a hosted, no-install designer on the owner's domains, running on
 Google Cloud.
@@ -102,6 +106,14 @@ The validator, generator, font and image compilers and the display catalogue alr
 browser, because the CLI is isomorphic. `InMemoryProjectFileSystem` already exists
 (`cli/src/core/project-fs/`). There is no File System Access or browser-storage code yet.
 
+**Built (H-1 B2 and B4, 2026-12-28), where it differs from the table:**
+
+- `DirectoryProjectFileSystem` is the File System Access code.
+- **File-change events** in a folder come from `FileSystemObserver` where the browser has it.
+  Elsewhere, and as well, the designer looks again when its tab comes back into view. There is no
+  "reload from disk" action to press.
+- **Generate** writes into the folder, as the local designer does; the demo's gives a zip.
+
 ---
 
 ## 4. Capabilities by stage
@@ -141,6 +153,11 @@ links to the releases page and pins nothing.
 **The hand-off to the local designer** is one designed screen, not an error. It says what the
 user is missing (C++ widgets, Run), gives the `npx u8g2gl design` command for their project, and
 offers a zip download of the project. A cloud project can be downloaded the same way.
+
+**Beta phase 1, as opened (H-1 B5, 2026-12-28).** The two beta columns are true today except for
+cloud projects. In Chrome and Edge the beta keeps a project in the author's own folder. In Firefox
+and Safari it keeps nothing yet: the designer says so before anyone signs up, and the demo's zips
+and the local designer are the ways to keep work.
 
 ---
 
@@ -293,6 +310,18 @@ two implementations and chooses one at run time.
 | `DirectoryProjectFileSystem` (new) | Beta, Chromium | File System Access API. The user picks a folder, and the designer reads and writes it in place, next to their firmware, git and IDE. The folder handle is stored in IndexedDB so it can be reopened. Chrome's persistent permission ("allow on every visit") avoids a prompt each session **[verify]** |
 | `CloudProjectFileSystem` (new) | Beta, any browser | The master copy is in the user's account. A local IndexedDB copy is only a **cache**, so if Safari deletes it after seven days without use, it reloads from the cloud |
 
+**Beta phase 1 (H-1 B2 to B5, 2026-12-28).** The first two are built, and the third is phase 2, with
+all of §7.1 and the cloud half of §7.2. So, today:
+
+- "Join the beta" signs the visitor in and saves nothing. The open project stays in the tab, and
+  can be downloaded; a folder is opened or started next.
+- A folder needs an account by the owner's choice (B1), not for any technical reason. **No file in it,
+  and no name of one, is sent to the server.**
+- The browser keeps only the last folder's handle, in IndexedDB, to offer **Reopen**. Signing out and
+  **Forget this folder** both remove it.
+- A project with a newer schema opens read-only, as §7.2 says. That is checked before every write,
+  because git can bring a newer one at any time.
+
 ### 7.1 Cloud project layout
 
 - **Firestore** `users/{uid}`: the profile (§8.8).
@@ -353,8 +382,9 @@ their own projects with it; they just can't silently downgrade one a newer versi
 ## 8. Identity
 
 **What beta phase 1 built (H-1 B3, 2026-12-28).** Accounts exist, for one purpose: opening a folder
-on your own computer (B1). They are on the development site and local copies, and off in production
-until the owner opens the beta (`designer/src/accounts/accounts-switch.ts`). Where this section
+on your own computer (B1). They were first on the development site and local copies only. Since
+H-1 B5 they are on `design.u8g2gl.com` too, which is what opens the beta
+(`designer/src/accounts/accounts-switch.ts`). A copy at any other address has none. Where this section
 differs from the rest of §8, this is what is true now:
 
 - **GitHub and Google only.** No email link (§8.6), so no App Check for it.
@@ -376,6 +406,12 @@ differs from the rest of §8, this is what is true now:
   `identitytoolkit`, `securetoken` and `firestore.googleapis.com` for connections. That is the
   measured list that §11.1 asks for. `npm run test:accounts` in `designer/` runs the real library
   under it, against Google's emulators.
+- **A site whose sign-in is not set up says so** (B5), and that the demo and its zips still work. So a
+  designer released before its environment is ready is a demo with a polite refusal, not a broken page.
+- **A change of terms asks nobody again yet** (B5). The profile records the version agreed to, but the
+  designer does not compare it with the current one.
+- **Not built:** the warning emails and the deletion of inactive accounts (§8.9). The first can fall
+  due three years after the beta opens.
 
 ### 8.1 Provider
 
@@ -563,9 +599,10 @@ beta users). It is shared with the owner only.
 - **Beta with cloud projects:** "Your project is stored in your U8G2GL account, in London, until
   you delete it."
 
-**The data controller is the owner personally.** CB Labs is not a legal entity, only the name
-the owner works under, so the notices name the owner as an individual, trading as CB Labs. They
-give a dedicated contact address on the project's domain, such as `privacy@u8g2gl.com` through
+**The data controller is the owner personally.** CB Labs is not a legal entity. *Amended 2026-12-28
+(owner):* nor is it a trading name, only the name of the owner's GitHub organisation for public
+projects, so the notices name the owner as an individual, by GitHub handle with a link, and the privacy notice gives the full
+name once. They give a dedicated contact address on the project's domain, such as `privacy@u8g2gl.com` through
 the Workspace domain alias (§13.5), never a personal address. The ICO's register of fee payers is
 public and shows the payer's address, so if the fee applies the owner may want a business
 address rather than a home one.
@@ -628,6 +665,15 @@ Cross-Origin-Opener-Policy: same-origin-allow-popups      # sign-in pop-ups
 
 The exact list of Google endpoints is to be measured in the hardening work order, not copied from
 here.
+
+**What is sent (H-1 B3 and B5, 2026-12-28).** `scripts/hosting/generate-firebase-json.mjs` is the
+list, and its tests hold it to the block above minus every outside source. With `--accounts true` it
+adds only what signing in was measured to need: `https://apis.google.com` in `script-src`, and
+`identitytoolkit`, `securetoken` and `firestore.googleapis.com` in `connect-src`. Compared with the
+block above there is no reCAPTCHA and no App Check, because there is no email link, and no Cloud
+Storage, because there are no cloud projects. Sign-in's own frame is on the page's own domain (§8.5),
+so `frame-src` stays `'self'`. Production must be deployed with `--accounts true` for the beta to
+open; without it, sign-in can't start and the designer says so.
 
 **Demo users never contact Google.** The Firebase SDK is loaded only when someone chooses to sign
 in, or when a signed-in session already exists. The policy allows those endpoints, but the demo
@@ -894,10 +940,10 @@ A short runbook in the repository:
 
 | Decision or plan | Effect |
 |---|---|
-| ui_spec `[UD-2]` (served first, static deferred) | **Needs a third amendment**, recording the owner's reopening (about 2026-12-18) and this design. Served mode is unchanged. Static mode becomes the hosted designer, with real folders in Chromium and cloud projects in all browsers |
-| `[UD-2]`'s original "Static: Chromium only" | Superseded. The demo and cloud projects work in every browser; only folder mode is Chromium-only |
+| ui_spec `[UD-2]` (served first, static deferred) | **Needs a third amendment**, recording the owner's reopening (about 2026-12-18) and this design. Served mode is unchanged. Static mode becomes the hosted designer, with real folders in Chromium and cloud projects in all browsers. *Amended 2026-12-28 (H-1 B5), as built: the demo and folders. Cloud projects are phase 2* |
+| `[UD-2]`'s original "Static: Chromium only" | Superseded. The demo and cloud projects work in every browser; only folder mode is Chromium-only. *2026-12-28: with cloud projects not built, keeping work in another browser means a zip or the local designer* |
 | D-1 documentation | The landing page's Learn section lists the tutorials (§5.3). **Q20, decided:** D-1 stays local-first now, starting each tutorial with `npx u8g2gl init` and `design`, because that is what exists; its one change now is that each tutorial's **opening step is self-contained** (get a designer open with a new project), so a hosted start can be swapped in without rewriting the rest. When the demo exists, H9b gives tutorials 1–3 a "Start in your browser" route **alongside** the local one, makes each finished project a demo sample, and runs the tutorial scenarios against the static build in CI as well. Tutorial 4 (a layout + C++ widget) stays local-only and says why. The README gets a "Try it in your browser" link |
-| A-1 Arduino IDE support | **Gates the beta programme (Q14).** WO2 (the ZIP library) and WO3 (the sketch layout) must land before H10, and the beta opens only once CI compiles a sketch downloaded from the hosted build (WO4's job, extended) |
+| A-1 Arduino IDE support | **Gates the beta programme (Q14).** WO2 (the ZIP library) and WO3 (the sketch layout) must land before H10, and the beta opens only once CI compiles a sketch downloaded from the hosted build (WO4's job, extended). *Met 2026-12-28 (H-1 B4), §4* |
 | `.agents/rules/03-versioning.md` | No change. The hosted designer reuses `cli-v*` tags. A short note says deploys follow tags |
 | "Agents never deploy" | Unchanged. Deploys run only in CI, with the owner's approval. Agents never hold deploy credentials, and no long-lived credential exists |
 | IndexCreator | Nothing is reused as code. The patterns are reused as listed in §8.4 and §13.4 |

@@ -6,7 +6,8 @@
  * File: designer/src/ui/demo-box.tsx
  * Purpose: The demo's one box (ui_spec §6): what the online page cannot do,
  *          and the two ways on: a download, and the author's own folder, which
- *          takes an account (`account-box.tsx`).
+ *          takes an account (`account-box.tsx`). A copy of the designer with
+ *          no accounts offers the download alone.
  *          "Keep this project", Generate and Save all open it, with words of
  *          their own (`DEMO_BOX`), so what sign-up changes is changed once.
  * Description: Modal: the keyboard stays in it, Escape closes it, and what had
@@ -20,7 +21,6 @@
  *              to keep unfinished work must be able to.
  *
  * Exports:
- * - JoinBeta:  "Join the beta": disabled where there are no accounts
  * - DemoBox:   The box
  */
 
@@ -30,30 +30,27 @@ import type { AccountState } from '../accounts/account-session';
 import { Observable } from '../state/observable';
 import type { DemoBoxKind } from '../static/demo-session';
 import { useAccount } from './account-button';
-import { DEMO_BOX, DOWNLOAD_GENERATED, DOWNLOAD_PROJECT, DOWNLOAD_SKETCH, IN_LOCAL_DESIGNER, JOIN_BETA, JOIN_BETA_SOON, NO_CODE_YET, OPEN_FOLDER } from './demo-text';
+import { DEMO_BOX, DOWNLOAD_GENERATED, DOWNLOAD_PROJECT, DOWNLOAD_SKETCH, IN_LOCAL_DESIGNER, JOIN_BETA, NO_CODE_YET, OPEN_FOLDER } from './demo-text';
 import { useModal } from './use-modal';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 
-/**
- * @brief "Join the beta" (§8.3).
- * @param onJoin What it does; undefined where there are no accounts, and then it is disabled, saying so.
- */
-export function JoinBeta({ onJoin }: { readonly onJoin: (() => void) | undefined }): React.JSX.Element {
+// JoinBeta
+// "Join the beta" (§8.3), recorded where visits are.
+//   onJoin — what it does
+function JoinBeta({ onJoin }: { readonly onJoin: () => void }): React.JSX.Element {
   const usage = useWorkspace().host.usage;
   return (
     <button
       type="button"
       className="action"
       data-action="join-beta"
-      disabled={onJoin === undefined}
-      title={onJoin === undefined ? 'The beta is not open yet' : JOIN_BETA}
       onClick={() => {
         usage?.record({ event: 'join_beta_clicked' });
-        onJoin?.();
+        onJoin();
       }}
     >
-      {onJoin === undefined ? JOIN_BETA_SOON : JOIN_BETA}
+      {JOIN_BETA}
     </button>
   );
 }
@@ -83,15 +80,11 @@ export function DemoBox(props: {
 }): React.JSX.Element {
   const { busy, noCode, onClose, onDownload, onDownloadSketch } = props;
   const box = useRef<HTMLDivElement>(null);
-  const { title, body, soon, join, member } = DEMO_BOX[props.kind];
+  const { title, body, join, member } = DEMO_BOX[props.kind];
   const account = useAccount();
   const joined = useObservable(account?.state ?? NOBODY).kind === 'member';
   // The author's own folder is what the beta gives: joining, or for a member, opening one.
-  const beyond = account === undefined ? soon : joined ? member : join;
-  const joinBeta = (): void => {
-    onClose();
-    account?.openBox();
-  };
+  const beyond = account === undefined ? '' : ` ${joined ? member : join}`;
 
   // Refused, the focus goes to the new offer, which a click in Safari does not leave there.
   useModal(box, noCode ? 'no-code' : 'code', onClose);
@@ -103,7 +96,7 @@ export function DemoBox(props: {
     <div className="hand-off-backdrop">
       <div ref={box} className="hand-off demo-box" role="dialog" aria-modal="true" aria-label={title} aria-describedby="demo-box-body">
         <h4>{title}</h4>
-        <p id="demo-box-body">{beyond === '' ? body : `${body} ${beyond}`}</p>
+        <p id="demo-box-body">{body + beyond}</p>
         {noCode ? <p role="alert">{NO_CODE_YET}</p> : null}
         <p>{IN_LOCAL_DESIGNER}</p>
         {props.kind === 'generate' ? (
@@ -121,8 +114,13 @@ export function DemoBox(props: {
             <button type="button" className="action" data-action="open-folder" onClick={props.openFolder}>
               {OPEN_FOLDER}
             </button>
-          ) : (
-            <JoinBeta onJoin={account === undefined ? undefined : joinBeta} />
+          ) : account === undefined ? null : (
+            <JoinBeta
+              onJoin={() => {
+                onClose();
+                account.openBox();
+              }}
+            />
           )}
           <button type="button" className="action" onClick={onClose}>
             Cancel

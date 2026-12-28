@@ -336,6 +336,14 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.37: The beta opens on the hosted designer. Sign in with GitHub or
+    Google to open a folder on your own computer, save into it and generate
+    into it, in Chrome or Edge. The new guide, docs/hosted-folder.md, says how,
+    and the designer links to it. If sign-in can't be reached, or isn't set
+    up, the designer says what still works. A copy of the designer on any
+    other site offers no account and no folder, and no longer mentions a beta.
+    The terms of service are now draft 2. No change to the commands or to
+    generated code. The designer has an icon in its browser tab.
   * 0.47.36: u8g2gl render --focus <element> draws a screen with the focus on
     that element, highlighted by the runtime's own code. --json records it.
   * 0.47.35: What tripped up agents that had only the package. u8g2gl elements

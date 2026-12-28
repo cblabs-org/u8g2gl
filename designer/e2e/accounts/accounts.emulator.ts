@@ -24,6 +24,7 @@
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { TERMS_VERSION } from '../../src/accounts/account-provider';
 
 const PROJECT = 'demo-u8g2gl-accounts';
 /** scripts/accounts-emulators.mjs starts them here. */
@@ -160,7 +161,10 @@ test('a whole life: join, known after a reload, change, sign out, in again, dele
   await becomeMember(page, { buildingOn: 'a clock', emails: true });
   const [made] = await profiles(page);
   expect(Object.keys(made ?? {}).sort()).toEqual(['buildingOn', 'createdAt', 'emailConsent', 'emailConsentAt', 'termsAcceptedAt', 'termsVersion']);
-  expect(made).toMatchObject({ termsVersion: { stringValue: 'draft-1' }, buildingOn: { stringValue: 'a clock' }, emailConsent: { booleanValue: true } });
+  expect(made).toMatchObject({ termsVersion: { stringValue: TERMS_VERSION }, buildingOn: { stringValue: 'a clock' }, emailConsent: { booleanValue: true } });
+
+  // --- The designer sets no cookies, as its privacy notice says ---
+  expect(await page.context().cookies(), 'cookies while signed in').toEqual([]);
 
   // --- The session is the browser's, not the page's ---
   await page.reload();
@@ -169,7 +173,7 @@ test('a whole life: join, known after a reload, change, sign out, in again, dele
   // --- Consent withdrawn takes its date with it, and an answer emptied is gone ---
   await me(page).click();
   const panel = box(page, 'Your account');
-  for (const held of ['Ann Example', 'ann@example.com', 'GitHub', 'version draft-1']) await expect(panel).toContainText(held);
+  for (const held of ['Ann Example', 'ann@example.com', 'GitHub', `version ${TERMS_VERSION}`]) await expect(panel).toContainText(held);
   await panel.getByRole('textbox').fill('');
   await panel.getByRole('checkbox').uncheck();
   await panel.getByRole('button', { name: 'Save changes' }).click();
