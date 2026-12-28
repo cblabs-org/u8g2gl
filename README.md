@@ -73,6 +73,7 @@ in the Arduino IDE or PlatformIO.
 | [Bindings, styles and events](docs/reference/attributes.md) | Making a screen live |
 | [Customise with C++](docs/reference/customising-with-cpp.md) | Changing the screen from your sketch, with recipes |
 | [Command line](docs/reference/cli.md) | Every `u8g2gl` command |
+| [Guide for coding agents](docs/agents.md) | Everything an AI agent needs to build a screen with the command line |
 | [Arduino library](docs/reference/arduino-library.md) | Using the runtime from the Arduino IDE |
 | [All the documentation](docs/README.md) | Everything written down, by what you want to do |
 

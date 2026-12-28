@@ -513,6 +513,11 @@ jobs:
           node scripts/with-toolchain.mjs cmake --build build-wasm -j$(nproc) --target u8g2gl_editor
       - name: Build the static designer
         run: cd designer && npm ci && npm run build:static
+      - name: The agent guide's commands, its pictures included
+        # cli-tests runs this file too, without the module that draws.
+        env:
+          U8G2GL_EXPECT_DRAWING: '1'
+        run: cd cli && npx vitest run test/docs/agents-guide.test.ts
       - name: The static build carries no test hook and no server route
         run: |
           if grep -rlE '__u8g2gl|installTestHooks|u8g2gl:key-to-blit|u8g2gl:drag-to-blit|u8g2gl:flip-harness-pixel|E2E-TEST-BUILD' designer/dist-static/assets designer/dist-static/index.html; then

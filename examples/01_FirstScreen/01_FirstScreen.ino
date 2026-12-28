@@ -48,7 +48,7 @@ void setup() {
     ui_set_greeting("Hello, Fernbrook");
 }
 
-// ui_handler() redraws only what changed, and returns the ms it can wait.
+// ui_handler() draws the whole screen if anything changed, and returns the ms it can wait.
 void loop() {
     ui_handler(display);
 }

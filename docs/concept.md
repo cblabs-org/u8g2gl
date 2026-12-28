@@ -41,7 +41,7 @@ AI-assisted authoring is a welcome second-order effect — a schema good enough 
 
 Nobody has built a declarative-to-codegen pipeline with a visual designer for U8G2. Two readings of that:
 
-- **Lopaka** (~1700 stars) is the most successful tool in the space and is a *drawing tool* — it generates flat procedural code with no bindings, components, multi-screen support or reuse, and no project format to round-trip. Its popularity shows appetite for visual U8G2 tooling; its limits show what is missing.
+- **Lopaka** (~1700 stars) is the most successful tool in the space. It now has several screens, variables, animations, clickable prototypes and access for AI agents, but it is still a *drawing tool* at heart: its U8g2 guide says it does not generate navigation or application state (checked on its site, 2026-12-28). Its popularity shows appetite for visual U8G2 tooling; what it leaves to be written by hand shows what is missing.
 - **PixelUI** paused development and **UiUiUi** remains niche — 39 stars, and no commits since October 2023 (checked 2026-09-18). Both offered structure without visual tooling; neither found an audience. That is at least consistent with the reading that *structure alone* is not what people want — visual tooling is.
 
 The addressable audience is still genuinely small: people who need monochrome specifically and have UI complex enough to justify a framework. Industrial HMI, e-paper dashboards, departure boards. This should be treated as a project built primarily for its author, with wider use as upside — but the thing being built for the author is the editor, not the pipeline underneath it.
@@ -97,18 +97,18 @@ departures-board is the acceptance test. [design_spec.md §20](design_spec.md) m
 
 | Tool | Type | Strengths | Gaps |
 |---|---|---|---|
-| **[Lopaka](https://lopaka.app/)** | Web visual editor | Drag-and-drop, generates U8G2 code, image→XBM, also targets Flipper Zero | Static layout only — no bindings, components, multi-screen, or reuse |
+| **[Lopaka](https://lopaka.app/)** | Web visual editor | Drag-and-drop, generates U8G2 code, image→XBM, also targets Flipper Zero; several screens, variables, animations, clickable prototypes, agent access | Its U8g2 guide says it does not generate navigation or application state (checked 2026-12-28) |
 | **[DisplayKit](https://cifertech.github.io/DisplayKit/)** | Web designer | Multi-screen, JSON export, U8G2 + TFT_eSPI, image and animation tools | Early; no composition, no binding, flat Arduino output |
 | **[tcMenu Designer](https://www.thecoderscorner.com/products/arduino-libraries/tc-menu/)** | Desktop/web designer | Industrial-grade menu system, native U8G2 plugin, remote control | Menu/form only — no freeform layout or custom visual widgets |
 | **[GUIslice Builder](https://github.com/ImpulseAdventure/GUIslice)** | Java desktop builder | Proves desktop builders can target MCUs | Optimised for colour touchscreens, imperative callbacks |
 
-**Relationship to Lopaka: complementary, not competitive.** Lopaka is a drawing tool; U8G2GL is a framework. A Lopaka→U8G2GL XML importer would be a genuinely useful bridge and a cheap way to reach an existing audience.
+**Relationship to Lopaka: complementary, not competitive.** Lopaka draws screens, and leaves the code that moves between them and keeps their state to you; U8G2GL is a framework that generates both. A Lopaka→U8G2GL XML importer would be a genuinely useful bridge and a cheap way to reach an existing audience.
 
 ### 4.2 U8G2 widget frameworks
 
 | Library | Approach | Strengths | Gaps |
 |---|---|---|---|
-| **[MUI](https://github.com/olikraus/u8g2/wiki/muiref)** (official) | Menu/form system in U8G2 | <0.5 KB RAM, PROGMEM menus, official | Menus only, no general layout, no tooling |
+| **[MUI](https://github.com/olikraus/u8g2/wiki/muiref)** (official) | Menu/form system in U8G2 | <0.5 KB RAM, PROGMEM menus, official; places fields anywhere on the display and takes custom ones (checked 2026-12-28) | Built around forms and menus, laid out by hand in code; no visual tooling |
 | **[UiUiUi](https://github.com/dirkhillbrecht/UiUiUi)** | Static widget framework | Zero heap, automatic layout, partial redraws that send only changed 8×8 tiles | C++ only, no declarative layer or editor. v0.9.2; dormant since October 2023 |
 | **[PixelUI](https://github.com/Lawrence-Link/PixelUI)** | Component framework | View stack, animation, fixed-point math | **Development paused** |
 | **[GEM](https://github.com/Spirik/GEM)** | Menu library | Multi-level graphic menus | Menu only |

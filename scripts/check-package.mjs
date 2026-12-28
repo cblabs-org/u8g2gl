@@ -25,7 +25,8 @@
  *              4. on a copy of the departures fixture runs `validate` and
  *                 `generate`, confirming the generated header is stamped with
  *                 that version; draws its screens with `render` in an empty
- *                 folder with no network; checks that `init --platformio` pins the
+ *                 folder with no network; looks up an element and a font, and
+ *                 that `--help` names the guide the package carries; checks that `init --platformio` pins the
  *                 runtime release the package was built beside; then
  *                 `design --no-open`, and through the
  *                 design server checks the real designer is served at `/` and
@@ -84,6 +85,7 @@ const ALLOWED = [
   /^LICENSE$/,
   /^THIRD-PARTY-NOTICES\.md$/,
   /^LICENSES\/[^/]+\.txt$/,
+  /^skills\/u8g2gl\/SKILL\.md$/,
   /^dist\/.+/,
   /^designer\/.+/,
   /^framework\/(CMakeLists\.txt|STAMP\.json)$/,
@@ -229,7 +231,7 @@ function checkFileList(paths, u8g2Files) {
   if (missingC.length > 0) {
     fail(`the tarball lacks U8G2 sources a build compiles:\n  ${missingC.join('\n  ')}`);
   }
-  for (const required of ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'LICENSES/u8g2-BSD-2-Clause.txt', 'designer/index.html',
+  for (const required of ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'LICENSES/u8g2-BSD-2-Clause.txt', 'skills/u8g2gl/SKILL.md', 'designer/index.html',
     'designer/framework-wasm/u8g2gl_editor.wasm', 'framework/STAMP.json', 'designer/STAMP.json', 'framework/extern/u8g2/csrc/u8g2_fonts.c']) {
     if (!paths.includes(required)) {
       fail(`the tarball has no ${required}`);
@@ -506,6 +508,18 @@ globalThis.fetch = refuse;
   }
   if (drawn.screens.length === 0) {
     fail('render drew no screens');
+  }
+
+  // What an agent with only the package looks things up in.
+  step('elements, fonts and the guide');
+  const label = JSON.parse(run(process.execPath, [cli, 'elements', 'u8g2gl_label', '--json'], { cwd: empty, env, quiet: true }));
+  const fonts = JSON.parse(run(process.execPath, [cli, 'fonts', '--height', '10', '--json'], { cwd: empty, env, quiet: true }));
+  if (label.element?.example === undefined || fonts.length === 0) {
+    fail('elements or fonts gave nothing from the installed package');
+  }
+  const skill = join(packageDir, 'skills', 'u8g2gl', 'SKILL.md');
+  if (!existsSync(skill) || !run(process.execPath, [cli, '--help'], { cwd: empty, env, quiet: true }).trimEnd().split('\n').at(-1).includes(skill)) {
+    fail(`--help does not end by naming the guide at ${skill}`);
   }
 
   // A new PlatformIO project pins the runtime release the package was built beside.

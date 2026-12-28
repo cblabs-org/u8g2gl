@@ -18,6 +18,8 @@ marked `…`, and home-directory paths and session tokens are shortened.
 | [`validate`](#u8g2gl-validate) | Check a project and report every problem |
 | [`generate`](#u8g2gl-generate) | Validate, then write the generated C++ |
 | [`render`](#u8g2gl-render) | Draw a project's screens to PNG files |
+| [`elements`](#u8g2gl-elements) | What a screen can hold, and what each element takes |
+| [`fonts`](#u8g2gl-fonts) | U8G2's built-in fonts, by height and character set |
 | [`find`](#u8g2gl-find) | Search U8G2's displays by name or by constraint |
 | [`catalogue`](#u8g2gl-catalogue) | Summarise every display U8G2 supports |
 | [`display`](#u8g2gl-display) | One display's record, or the board code that constructs it |
@@ -609,6 +611,80 @@ Drew 1 screen(s) for target 'main' at 0 ms, with the sample set 'morning_peak':
   created: u8g2gl-render/main.png (screen 'main', 256x64, image 1024x256)
 ```
 
+## `u8g2gl elements`
+
+Says what you can write, from the installed package: the same facts as
+[the element pages](elements/README.md), with no manual open.
+
+```
+u8g2gl elements [name]
+```
+
+With no name it lists every element a screen can hold, then the other things
+you write: events, conditions and the focus ring in a screen, the sections of
+`globals.xml`, and those of `u8g2gl.xml`. With a name it gives that one's
+attributes, each with its type, its default or that it is required, and what it
+does; the bindings and events it takes; what may go inside it; and a short
+example that validates. A name is an element (`u8g2gl_label`), a section
+(`subjects`) or any tag in one (`event_cb`).
+
+Run it in a project's folder ([how the project is found](#finding-the-project))
+and it includes the project's own widgets, with their properties. The example
+of a widget is the first place your screens use it.
+
+**Exit status:** 0; 1 for a name nothing has, with the nearest ones; 2 on a
+usage error.
+
+**`--json`:** without a name,
+`{ "elements": [{ "name", "origin", "description" }], "parts": [{ "name", "file", "description", "tags" }] }`,
+where `origin` is `framework`, or `project` for your own widgets. With a name,
+`{ "element": { … } }`, or `{ "parts": [ … ] }` for something that is not an
+element: a tag can be in two sections, as `<string>` is. For a name nothing
+has, `element` is `null`, with `diagnostics`, `errors` and `warnings`.
+
+```console
+$ u8g2gl elements progres_bar
+Error: Nothing is named 'progres_bar'. Did you mean: u8g2gl_progress_bar?
+```
+
+## `u8g2gl fonts`
+
+Lists the fonts built into U8G2, so that you can choose one that fits.
+
+```
+u8g2gl fonts [--height <px>|<min>-<max>] [--charset <name>]
+```
+
+| Option | Default | Effect |
+|---|---|---|
+| `--height <px>` | any | Only fonts this tall, or in a range such as `8-12`. |
+| `--charset <name>` | any | Only fonts with this character set: `full` (characters 32 to 255, with accents and `°`), `reduced` (ASCII only), `uppercase`, `numbers` or `extended`, or one such as `greek` or `cyrillic`. A wrong name lists them all. |
+
+With neither option it shows a short list of good fonts to start with. `--json`
+always gives every match.
+
+**Height** is in pixels, from the top of the font's tallest character to the
+bottom of its lowest. A label at least that tall cuts none of them off. The number
+in a font's name is often smaller: `u8g2_font_logisoso24_tn` is 29 pixels tall.
+
+**What a name does not say is not guessed.** The character set, and whether every
+character is equally wide, come from U8G2's naming scheme.
+
+**`--json`:** an array of `{ "name", "height", "charset", "fixedWidth", "large" }`.
+`charset` is `null` when the name does not say. `fixedWidth` is `true`, or `null`
+when the name does not say. `large` marks a font that needs
+`U8G2_USE_LARGE_FONTS` defined in your build.
+
+```console
+$ u8g2gl fonts --height 10 --charset full
+8 font(s):
+
+Height  Font                        Character set  Fixed width
+10      u8g2_font_6x10_mf           full           yes
+10      u8g2_font_6x10_tf           full           not stated
+…
+```
+
 ## `u8g2gl find`
 
 Searches U8G2's display catalogue. It has three modes.
@@ -810,7 +886,7 @@ void setup() {
     u8g2gl_set_active_screen(&ui_screen_main);
 }
 
-// ui_handler() redraws only what changed, and returns the ms it can wait.
+// ui_handler() draws the whole screen if anything changed, and returns the ms it can wait.
 void loop() {
     ui_handler(display);
 }

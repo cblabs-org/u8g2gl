@@ -336,6 +336,14 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.34: U8G2GL can be used by a coding agent with only the package. New
+    command, u8g2gl elements: every element a screen can hold and everything
+    else you write, and for one of them its attributes, bindings, events and
+    an example, your own widgets included. New command, u8g2gl fonts: U8G2's
+    built-in fonts by height and character set. The package carries a guide
+    for agents, docs/agents.md, as skills/u8g2gl/SKILL.md, and --help says
+    where it is. The starter sketch's comment on ui_handler() is corrected: it
+    draws the whole screen when anything has changed.
   * 0.47.33: New command, u8g2gl render: draws a project's screens to PNG
     files, as the designer's canvas shows them, with no browser, compiler or
     network. --screen draws one, --samples draws with a sample set's values

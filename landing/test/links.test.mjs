@@ -7,7 +7,8 @@
  *
  * Purpose: Every link and file reference on the landing site leads somewhere:
  *          local files and anchors exist, and links into this repository on
- *          GitHub name files that are in the checkout. Also that the
+ *          GitHub name files that are in the checkout. llms.txt is held to the
+ *          same, and to the form agents expect of it. Also that the
  *          privacy notice and the terms are the current builds of their sources.
  *
  * Description: Offline, so a fork or a flaky network cannot fail it: a GitHub
@@ -22,7 +23,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { NOTICES, render } from '../scripts/build-notices.mjs';
-import { LANDING, REPO } from './server.mjs';
+import { LANDING, readSiteFile, REPO } from './server.mjs';
 
 const REPO_URL = 'https://github.com/cblabs-org/u8g2gl';
 
@@ -36,6 +37,13 @@ const EXTERNAL = [
   'https://github.com/olikraus/u8g2/wiki',
   'https://ico.org.uk/make-a-complaint/',
 ];
+
+// inRepository
+// Whether a link into this repository on GitHub names something in the checkout.
+function inRepository(link) {
+  const match = link.slice(REPO_URL.length).match(/^\/(?:blob|tree)\/main\/([^#?]+)/);
+  return match !== null && existsSync(join(REPO, match[1]));
+}
 
 const pages = readdirSync(LANDING).filter((name) => name.endsWith('.html'));
 
@@ -62,8 +70,7 @@ for (const page of pages) {
       } else if (link === REPO_URL || EXTERNAL.includes(link)) {
         continue;
       } else if (link.startsWith(`${REPO_URL}/`)) {
-        const match = link.slice(REPO_URL.length).match(/^\/(?:blob|tree)\/main\/([^#?]+)/);
-        assert.ok(match && existsSync(join(REPO, match[1])), `not in the repository: ${link}`);
+        assert.ok(inRepository(link), `not in the repository: ${link}`);
       } else if (link.startsWith('https://design.u8g2gl.com/')) {
         continue;
       } else if (/^[a-z]+:/i.test(link)) {
@@ -77,6 +84,16 @@ for (const page of pages) {
     }
   });
 }
+
+test('llms.txt has its form, is served as text, and every link leads somewhere', () => {
+  const { body, type } = readSiteFile('/llms.txt');
+  const text = body.toString('utf8');
+  assert.equal(type, 'text/plain; charset=utf-8');
+  assert.match(text, /^# U8G2GL\n\n> \S.*\n/);
+  const links = [...text.matchAll(/\]\(([^)]+)\)/g)].map((m) => m[1]);
+  assert.ok(links.includes(`${REPO_URL}/blob/main/docs/agents.md`));
+  for (const link of links) assert.ok(link === REPO_URL || inRepository(link), `not in the repository: ${link}`);
+});
 
 for (const notice of NOTICES) test(`${notice.page} is the current build of ${notice.source}`, () => {
   const markdown = readFileSync(join(REPO, notice.source), 'utf8');

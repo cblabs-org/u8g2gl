@@ -12,8 +12,9 @@
  *          toolchain the design server builds with.
  * Description: Command parser and subcommand router supporting global flags
  *              (--json, --no-color, --version, --help) and subcommands (init,
- *              validate, generate, render, find, catalogue, display, design, toolchain).
- *              `init` lives in `init-command.ts`, and resolves `--display`
+ *              validate, generate, render, elements, fonts, find, catalogue, display, design,
+ *              toolchain). `elements` and `fonts`, which answer what can be written, are
+ *              in `elements-command.ts` and `fonts-command.ts`. `init` lives in `init-command.ts`, and resolves `--display`
  *              through `display-setup.ts`, as `display` does.
  *              `display <setup> --snippet` prints `constructorSnippet()`'s
  *              text byte for byte, the same the designer shows ([D-22]). `design` lives in
@@ -81,12 +82,15 @@ import { loadProject, type LoadedProject } from './load-project.js';
 import { buildGenerated, widgetSourceErrors, withWidgetErrors } from './build-generated.js';
 import { lookupSetup } from './display-setup.js';
 import { parseInitArgs, runInitCommand } from './init-command.js';
+import { agentGuideLine } from './agent-guide.js';
+import { parseElementsArgs, runElementsCommand } from './elements-command.js';
+import { parseFontsArgs, runFontsCommand } from './fonts-command.js';
 import { DEFAULT_FOLDER, DEFAULT_SCALE, MAX_AT_MS, MAX_SCALE, parseRenderArgs, runRenderCommand } from './render/render-command.js';
 import { planGeneratedWrite, writeGenerated, type FileChange } from './write-generated.js';
 import { findProject } from './find-project.js';
 
 /** List of recognized subcommands for U8G2GL CLI. */
-const KNOWN_COMMANDS = ['init', 'validate', 'find', 'catalogue', 'display', 'generate', 'render', 'design', 'toolchain'] as const;
+const KNOWN_COMMANDS = ['init', 'validate', 'find', 'catalogue', 'display', 'generate', 'render', 'elements', 'fonts', 'design', 'toolchain'] as const;
 
 // The editor target's default directory is the firmware output directory with
 // EDITOR_OUTPUT_SUFFIX after it (PR-04 WO11), from core/schema/project-layout.ts,
@@ -158,6 +162,8 @@ Commands:
   validate   Validate a U8G2GL XML project or file against the schema
   generate   Validate a project and write its generated C++ files
   render     Draw a project's screens to PNG files
+  elements   What a screen can hold, and what each element takes
+  fonts      U8G2's built-in fonts, by height and character set
   find       Query the display catalogue for matching displays
   catalogue  Display summary from the display catalogue
   display    One display's record, or the board-side code that constructs it
@@ -264,6 +270,31 @@ Render Options:
           action is created | updated | unchanged; status is drawn | hidden |
           placeholder; rect is in display pixels. Refused: "screens" is []
 
+Elements Options:
+  u8g2gl elements                              Every element, then what else you write: events,
+                                               conditions, the focus ring, subjects, styles, fonts...
+  u8g2gl elements <name>                       One of them: its attributes with their types and
+                                               defaults, its bindings and events, what may go
+                                               inside it, and an example
+  Run in a project's folder, it includes the project's own widgets. An unknown
+  name exits 1 with the nearest.
+  --json: { "elements": [{ "name", "origin", "description" }],
+            "parts": [{ "name", "file", "description", "tags" }] }; with a name,
+          { "element": {...} } or { "parts": [{...}] }; unknown:
+          { "element": null, "diagnostics": [...], "errors": 1, "warnings": 0 }
+
+Fonts Options:
+  u8g2gl fonts                                 A few good fonts to start with, by size
+    --height <px>     Only fonts this tall, or a range such as 8-12. Height is
+                      from the top of the tallest character to the bottom of
+                      the lowest, not the number in the font's name
+    --charset <name>  Only fonts with this character set: full (has accents and
+                      the degree sign), reduced (ASCII), uppercase, numbers,
+                      extended, or one such as greek or cyrillic
+  --json: an array of every match, { "name", "height", "charset", "fixedWidth",
+          "large" }; fixedWidth is true or, when the font's name does
+          not say, null, as charset then is
+
 Design Options:
   u8g2gl design [path]                         Start the design server for a project (default: .)
     --port <n>    Port to listen on (default: any free port)
@@ -345,7 +376,8 @@ Find Options:
   --json: identify and source: an array of display records; compare:
           { "setups", "notFound", "records", "differences" }, and for an unknown
           setup "records": [] with "diagnostics", "errors", "warnings"
-`);
+
+${agentGuideLine()}`);
 }
 
 /**
@@ -1368,6 +1400,29 @@ export async function runCli(rawArgs: readonly string[]): Promise<void> {
       color: useColor,
       generatorVersion: generatorVersionOrExit(json),
     });
+    return;
+  }
+
+  if (subcommand === 'elements') {
+    const parsed = parseElementsArgs(subcommandArgs);
+    if ('error' in parsed) {
+      exitWithUsageError(json, parsed.error, 'elements');
+    }
+    process.exitCode = runElementsCommand(parsed, {
+      out: (line) => console.log(line),
+      err: (line) => console.error(line),
+      cwd: process.cwd(),
+      json,
+    });
+    return;
+  }
+
+  if (subcommand === 'fonts') {
+    const parsed = parseFontsArgs(subcommandArgs);
+    if ('error' in parsed) {
+      exitWithUsageError(json, parsed.error, 'fonts');
+    }
+    runFontsCommand(parsed, json, (line) => console.log(line));
     return;
   }
 

@@ -28,7 +28,7 @@ const cliDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const repoLicence = resolve(cliDir, '../LICENSE');
 
 /** The `files` entries `prepack` stages, absent from a checkout until it runs. */
-const STAGED_ENTRIES = ['designer/', 'framework/', 'THIRD-PARTY-NOTICES.md'];
+const STAGED_ENTRIES = ['designer/', 'framework/', 'skills/', 'THIRD-PARTY-NOTICES.md'];
 
 /** Runs `npm pack --dry-run --json` without its scripts and returns the paths it would publish. */
 function packedPaths(): string[] {

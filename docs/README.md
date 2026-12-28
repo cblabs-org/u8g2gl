@@ -12,6 +12,7 @@ Where to find things, by what you want to do. New here? Start with the
 | [Tutorial 2: a departures board](tutorials/02-departures-board.md) | A clock, a scrolling message and a widget of your own |
 | [Tutorial 3: a settings menu](tutorials/03-settings-menu.md) | Several screens, worked with buttons |
 | [Tutorial 4: a layout + C++ widget](tutorials/04-layout-cpp-widget.md) | A list your own C++ class fills |
+| [Guide for coding agents](agents.md) | Everything an AI agent needs to build a screen with the command line |
 | [Examples](../examples/README.md) | Each tutorial's finished project, for the Arduino IDE and PlatformIO |
 
 ## Look something up

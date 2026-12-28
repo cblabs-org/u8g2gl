@@ -1,0 +1,30 @@
+# U8G2GL
+
+> U8G2GL builds user interfaces for monochrome displays driven by U8g2 on ESP32, RP2040, STM32 and other boards. Screens are XML files. The `u8g2gl` command checks them, draws them to PNG files and generates heap-free C++ for the Arduino IDE or PlatformIO. There is a visual designer for the same files. It is free, open source (MIT) and in beta.
+
+A coding agent needs only the guide below and the command: `npm install -g u8g2gl@beta`. The package carries the guide too, as `skills/u8g2gl/SKILL.md`.
+
+## Guide
+
+- [U8G2GL for coding agents](https://github.com/cblabs-org/u8g2gl/blob/main/docs/agents.md): the steps to follow, two complete projects, and the mistakes to avoid
+
+## Reference
+
+- [Command line](https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/cli.md): every command and option, and its JSON output
+- [Elements](https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/elements/README.md): labels, buttons, clocks and shapes, one page each
+- [Project files](https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/project-files.md): what goes in each XML file
+- [Attributes, bindings and events](https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/attributes.md): layout, live values, styles and focus
+- [Messages explained](https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/messages.md): what each error and warning means, and its fix
+- [Customise with C++](https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/customising-with-cpp.md): changing the screen from a sketch
+
+## Tutorials
+
+- [Your first screen](https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/01-first-screen.md)
+- [A departures board](https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/02-departures-board.md)
+- [A settings menu](https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/03-settings-menu.md)
+- [A layout and C++ widget](https://github.com/cblabs-org/u8g2gl/blob/main/docs/tutorials/04-layout-cpp-widget.md)
+
+## Optional
+
+- [Everything written down](https://github.com/cblabs-org/u8g2gl/blob/main/docs/README.md)
+- [Source code](https://github.com/cblabs-org/u8g2gl)
