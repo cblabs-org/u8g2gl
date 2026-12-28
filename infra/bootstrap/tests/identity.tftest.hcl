@@ -225,7 +225,7 @@ run "no_deploy_account_holds_a_role_above_its_own_project" {
     error_message = "A folder role is held by an account other than the drift identity."
   }
   assert {
-    condition     = alltrue([for b in values(google_folder_iam_member.drift) : contains(["roles/viewer", "roles/resourcemanager.folderViewer", "roles/iam.securityReviewer", "roles/serviceusage.serviceUsageConsumer"], b.role)])
+    condition     = alltrue([for b in values(google_folder_iam_member.drift) : contains(["roles/viewer", "roles/resourcemanager.folderViewer", "roles/iam.securityReviewer", "roles/serviceusage.serviceUsageConsumer", "roles/firebaserules.viewer"], b.role)])
     error_message = "The drift identity must stay read-only."
   }
 }
@@ -256,7 +256,7 @@ run "the_drift_account_can_plan_and_change_nothing" {
   command = apply
 
   assert {
-    condition     = toset(keys(google_folder_iam_member.drift)) == toset(["roles/viewer", "roles/resourcemanager.folderViewer", "roles/iam.securityReviewer", "roles/serviceusage.serviceUsageConsumer"])
+    condition     = toset(keys(google_folder_iam_member.drift)) == toset(["roles/viewer", "roles/resourcemanager.folderViewer", "roles/iam.securityReviewer", "roles/serviceusage.serviceUsageConsumer", "roles/firebaserules.viewer"])
     error_message = "The drift identity's folder roles changed."
   }
   assert {
@@ -276,6 +276,25 @@ run "the_drift_account_can_plan_and_change_nothing" {
       strcontains(b.condition[0].expression, "secrets/google-oauth-client-secret")
     ])
     error_message = "OAuth secret access must be conditioned strictly to github-oauth-client-secret and google-oauth-client-secret."
+  }
+  assert {
+    condition     = toset(keys(google_project_iam_custom_role.drift_idp_secret)) == toset(["dev", "prod"])
+    error_message = "The drift IdP secret reader custom role must exist on both dev and prod."
+  }
+  assert {
+    condition = alltrue([for k, r in google_project_iam_custom_role.drift_idp_secret :
+      r.role_id == "u8g2glDriftIdpSecret" &&
+      toset(r.permissions) == toset(["firebaseauth.configs.getSecret"])
+    ])
+    error_message = "u8g2glDriftIdpSecret must hold only firebaseauth.configs.getSecret."
+  }
+  assert {
+    condition = toset(keys(google_project_iam_member.drift_idp_secret)) == toset(["dev", "prod"]) && alltrue([for k, b in google_project_iam_member.drift_idp_secret :
+      b.project == google_project.workload[k].project_id &&
+      b.member == "serviceAccount:${google_service_account.drift.email}" &&
+      b.role == google_project_iam_custom_role.drift_idp_secret[k].name
+    ])
+    error_message = "u8g2glDriftIdpSecret must be bound only to gha-drift on dev and prod."
   }
 }
 
