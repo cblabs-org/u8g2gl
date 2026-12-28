@@ -560,6 +560,7 @@ export const DIAGNOSTIC_CODES = {
    * or names none at all. The generator emits the target as a pointer to its
    * descriptor, so an unknown one cannot be built. An error, located at the
    * event, naming the element and the target, with near-match suggestions.
+   * Also `render --screen` naming no screen, which has no file to locate.
    */
   UNKNOWN_SCREEN: 'U8G2GL_UNKNOWN_SCREEN',
   /**

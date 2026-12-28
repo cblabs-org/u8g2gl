@@ -12,14 +12,15 @@
  *          toolchain the design server builds with.
  * Description: Command parser and subcommand router supporting global flags
  *              (--json, --no-color, --version, --help) and subcommands (init,
- *              validate, generate, find, catalogue, display, design, toolchain).
+ *              validate, generate, render, find, catalogue, display, design, toolchain).
  *              `init` lives in `init-command.ts`, and resolves `--display`
  *              through `display-setup.ts`, as `display` does.
  *              `display <setup> --snippet` prints `constructorSnippet()`'s
  *              text byte for byte, the same the designer shows ([D-22]). `design` lives in
  *              `design/design-command.ts` and `toolchain` in
  *              `toolchain/toolchain-command.ts`; this file only parses and
- *              dispatches them. `validate` and `generate` share one load
+ *              dispatches them, and `render`, which draws a project's screens to
+ *              PNG files, in `render/render-command.ts`. `validate` and `generate` share one load
  *              path (load-project.ts) and one validation (checkProject), differing
  *              only in the not-yet-supported severity: `validate` warns, `generate`
  *              refuses (PR-04 decision 1). `validate --fix-names` writes generated
@@ -80,11 +81,12 @@ import { loadProject, type LoadedProject } from './load-project.js';
 import { buildGenerated, widgetSourceErrors, withWidgetErrors } from './build-generated.js';
 import { lookupSetup } from './display-setup.js';
 import { parseInitArgs, runInitCommand } from './init-command.js';
+import { DEFAULT_FOLDER, DEFAULT_SCALE, MAX_AT_MS, MAX_SCALE, parseRenderArgs, runRenderCommand } from './render/render-command.js';
 import { planGeneratedWrite, writeGenerated, type FileChange } from './write-generated.js';
 import { findProject } from './find-project.js';
 
 /** List of recognized subcommands for U8G2GL CLI. */
-const KNOWN_COMMANDS = ['init', 'validate', 'find', 'catalogue', 'display', 'generate', 'design', 'toolchain'] as const;
+const KNOWN_COMMANDS = ['init', 'validate', 'find', 'catalogue', 'display', 'generate', 'render', 'design', 'toolchain'] as const;
 
 // The editor target's default directory is the firmware output directory with
 // EDITOR_OUTPUT_SUFFIX after it (PR-04 WO11), from core/schema/project-layout.ts,
@@ -155,6 +157,7 @@ Commands:
   init       Start a new project: write a minimal one that validates
   validate   Validate a U8G2GL XML project or file against the schema
   generate   Validate a project and write its generated C++ files
+  render     Draw a project's screens to PNG files
   find       Query the display catalogue for matching displays
   catalogue  Display summary from the display catalogue
   display    One display's record, or the board-side code that constructs it
@@ -189,8 +192,8 @@ Init Options:
           display is null without --display; refused: "files" is [] and exit 1
 
 Validate Options:
-  validate, generate and design take a project folder (default: the current
-  one). When it has no u8g2gl.xml but has src/u8g2gl/u8g2gl.xml (an init
+  validate, generate, render and design take a project folder (default: the
+  current one). When it has no u8g2gl.xml but has src/u8g2gl/u8g2gl.xml (an init
   --arduino or --platformio sketch), they use that folder, saying so in one
   line on stderr.
 
@@ -238,6 +241,28 @@ Generate Options:
           breaking change. "help" is the address of the code's entry in the
           manual. A usage error under --json is JSON too, with code
           U8G2GL_USAGE and exit status 2.
+
+Render Options:
+  u8g2gl render [path]                         Draw every screen to a PNG file (default: .)
+    --screen <name>  Draw only this screen
+    --samples <set>  Draw with the values and rows of samples/<set>.json
+                     (default: the values globals.xml declares, and no rows)
+    --at <ms>        How long after the screen appears to draw it, in
+                     milliseconds (default: 0, at most ${MAX_AT_MS})
+    --scale <n>      Image pixels to a display pixel, 1 to ${MAX_SCALE} (default: ${DEFAULT_SCALE})
+    --out <path>     A folder, or one .png file when one screen is drawn
+                     (default: ${DEFAULT_FOLDER}/ in the current folder)
+    --target <name>  Target to draw for (default: the first <target>)
+  Draws what the designer's canvas shows, without a browser or a compiler. A
+  project 'generate' refuses is refused, with the same problems. An element your
+  own C++ draws is an empty box here, and is named. Only PNG files render made
+  are replaced. The same project and options always give the same file.
+  --json: { "target", "samples", "at", "scale", "screens": [{ "name", "source",
+            "file", "action", "width", "height", "elements": [{ "name", "tag",
+            "rect": { "x", "y", "width", "height" }, "status" }], "notes" }],
+            "diagnostics": [...], "errors": N, "warnings": N }
+          action is created | updated | unchanged; status is drawn | hidden |
+          placeholder; rect is in display pixels. Refused: "screens" is []
 
 Design Options:
   u8g2gl design [path]                         Start the design server for a project (default: .)
@@ -1326,6 +1351,23 @@ export async function runCli(rawArgs: readonly string[]): Promise<void> {
 
   if (subcommand === 'generate') {
     await handleGenerateCommand(subcommandArgs, json, useColor);
+    return;
+  }
+
+  if (subcommand === 'render') {
+    const parsed = parseRenderArgs(subcommandArgs);
+    if ('error' in parsed) {
+      exitWithUsageError(json, parsed.error, 'render');
+    }
+    const loaded = loadOrExit(projectPath(parsed.path), json, { screens: [] });
+    process.exitCode = await runRenderCommand(loaded, parsed, {
+      out: (line) => console.log(line),
+      err: (line) => console.error(line),
+      cwd: process.cwd(),
+      json,
+      color: useColor,
+      generatorVersion: generatorVersionOrExit(json),
+    });
     return;
   }
 

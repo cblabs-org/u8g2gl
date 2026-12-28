@@ -14,7 +14,7 @@
  *              copy: it is read once per frame and must not cost an allocation
  *              per frame. Finding and starting the module is the caller's:
  *              the designer fetches it (`designer/src/wasm/editor-module.ts`),
- *              the CLI reads it from disk (`src/node/framework-wasm.ts`).
+ *              the CLI reads it from disk (`src/node/render/framework-wasm.ts`).
  *
  * Exports:
  * - Placeholder:          An element drawn as a placeholder, and why
