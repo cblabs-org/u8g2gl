@@ -25,6 +25,8 @@ import assert from 'node:assert/strict';
 import {
   ARDUINO_PINS,
   compileArduino,
+  compileSketches,
+  fillInPins,
   compilePlatformio,
   exampleFolders,
   judgeWarnings,
@@ -217,6 +219,69 @@ describe('compileArduino', () => {
   });
 });
 
+// ─── The designer's sketches ────────────────────────────────────────────────
+
+const INO = `// Replace each FILL_IN_PIN with your board's pin; the build stops until you do.
+#define DISPLAY_CS    FILL_IN_PIN  // GPIO wired to the panel's CS
+#define DISPLAY_RESET FILL_IN_PIN  // GPIO wired to the panel's RESET
+`;
+
+test('fillInPins() replaces the placeholders, each with a pin of its own, and nothing else', () => {
+  assert.equal(fillInPins(INO), INO.replace('CS    FILL_IN_PIN', 'CS    12').replace('RESET FILL_IN_PIN', 'RESET 13'));
+  assert.equal(fillInPins('void setup() {}\n'), 'void setup() {}\n');
+});
+
+describe('compileSketches', () => {
+  const zipDir = () => join(work, 'zips');
+
+  /** Zips given by name, each a map of path to text, and arduino-cli stood in for; unzip is the real one. */
+  const compileZips = (zips, compile) => {
+    rmSync(zipDir(), { recursive: true, force: true });
+    mkdirSync(zipDir(), { recursive: true });
+    for (const [name, files] of Object.entries(zips)) {
+      const from = join(work, 'zip-from', name);
+      rmSync(from, { recursive: true, force: true });
+      for (const [path, text] of Object.entries(files)) {
+        mkdirSync(dirname(join(from, path)), { recursive: true });
+        writeFileSync(join(from, path), text);
+      }
+      const zipped = spawnSync('zip', ['-qr', join(zipDir(), `${name}.zip`), '.'], { cwd: from });
+      assert.equal(zipped.status, 0);
+    }
+    const fake = fakeArduino({ compile });
+    const run = (command, args) => {
+      if (command !== 'unzip') return fake.run(command, args);
+      const result = spawnSync(command, args, { encoding: 'utf8' });
+      return { ok: result.status === 0, stdout: result.stdout, output: result.stdout + result.stderr };
+    };
+    return captured(() => compileSketches({ zipDir: zipDir(), outDir: join(work, 'sk'), run }));
+  };
+
+  test('compiles each zip\'s own sketch, its pins filled in, and prints its sizes', () => {
+    const seen = {};
+    const [ok, printed] = compileZips({ 'a-arduino': { 'a/a.ino': INO, 'a/README.md': 'FILL_IN_PIN' }, 'b-arduino': { 'b/b.ino': INO } }, (sketch) => {
+      seen[sketch] = readFileSync(join(sketch, `${sketch.at(-1)}.ino`), 'utf8');
+      return { output: 'Sketch uses 1234 bytes (1%) of program storage space.\nGlobal variables use 56 bytes (0%) of dynamic memory.\n' };
+    });
+    assert.equal(ok, true, printed);
+    const a = join(work, 'sk', 'sketches', 'a-arduino', 'a');
+    assert.deepEqual(seen, { [a]: fillInPins(INO), [join(work, 'sk', 'sketches', 'b-arduino', 'b')]: fillInPins(INO) });
+    assert.equal(readFileSync(join(a, 'README.md'), 'utf8'), 'FILL_IN_PIN');
+    assert.match(printed, /ok {3}a: 1234 bytes of flash, 56 of RAM/);
+  });
+
+  test('a warning in a sketch fails: the code is ours', () => {
+    const [ok] = compileZips({ 'a-arduino': { 'a/a.ino': INO } }, (sketch) => ({ output: `${sketch}/src/u8g2gl/generated/ui.cpp:3:1: warning: unused` }));
+    assert.equal(ok, false);
+  });
+
+  test('refuses no zips, and one that is not a sketch\'s folder', () => {
+    assert.throws(() => compileZips({}), /holds no zips/);
+    assert.throws(() => compileZips({ x: { 'a/b.ino': INO } }), /not one folder with a sketch/);
+    assert.throws(() => compileZips({ x: { 'a/a.ino': INO, 'b/b.ino': INO } }), /not one folder with a sketch/);
+  });
+});
+
 // ─── PlatformIO ─────────────────────────────────────────────────────────────
 
 /**
@@ -324,7 +389,7 @@ describe('pins', () => {
   });
 
   test('an unknown command or option is a usage error', () => {
-    for (const args of [[], ['other'], ['arduino', '--jobs', '0'], ['platformio', '--out'], ['pins', 'x']]) {
+    for (const args of [[], ['other'], ['arduino', '--jobs', '0'], ['platformio', '--out'], ['pins', 'x'], ['sketches'], ['arduino', '--zips', 'x']]) {
       const result = spawnSync(process.execPath, [SCRIPT, ...args], { encoding: 'utf8' });
       assert.equal(result.status, 2, args.join(' '));
     }

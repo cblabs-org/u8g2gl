@@ -7,12 +7,13 @@
  * File: scripts/compile-examples.mjs
  * Purpose: Compiles every shipped example for a real ESP32, the two ways a
  *          user does: with arduino-cli from the installed library ZIP, and
- *          with PlatformIO. The examples are the first U8G2GL code most people
+ *          with PlatformIO; and the sketches the hosted designer downloads,
+ *          as their author would. They are the first U8G2GL code most people
  *          build, and the host tests cannot see what only a real core and
- *          compiler reject. CI's examples-arduino and examples-platformio jobs
- *          run it; it runs the same by hand.
- * Description: Both commands take the examples from examples/, never from a
- *              list, and fail when there are none. Each example must compile,
+ *          compiler reject. CI's examples-arduino, sketches-arduino and
+ *          examples-platformio jobs run it; it runs the same by hand.
+ * Description: The examples come from examples/, never from a list, and none
+ *              at all is a failure. Each must compile,
  *              and must print no compiler warning except one located in U8g2
  *              or the installed core and toolchain, which are not ours to fix.
  *              A warning that names no file counts as ours: the tools are
@@ -25,6 +26,11 @@
  *              someone's own sketchbook. The core and U8g2 must already be
  *              installed at the versions in ARDUINO_PINS.
  *
+ *              sketches does the same with every zip in a folder, as
+ *              designer/e2e/static/sketch-zip.static.ts keeps them. Each is
+ *              unpacked, and its pins filled in as a person would: a number in
+ *              place of each FILL_IN_PIN, and nothing else touched.
+ *
  *              platformio builds copies, because an example's lib_deps names
  *              GitHub's main: the copy's names this checkout, and the exact
  *              U8g2. It then reads the firmware's debug information, which
@@ -32,6 +38,7 @@
  *
  *              Usage: node scripts/compile-examples.mjs pins
  *                     node scripts/compile-examples.mjs arduino [--out <dir>] [--jobs <n>]
+ *                     node scripts/compile-examples.mjs sketches --zips <dir> [--out <dir>] [--jobs <n>]
  *                     node scripts/compile-examples.mjs platformio [--out <dir>] [--jobs <n>]
  *              pins prints ARDUINO_PINS as name=value lines, for a CI step's
  *              output. --out defaults to build/examples/ (git-ignored).
@@ -46,6 +53,8 @@
  *
  *     Arduino:
  *     - compileArduino():        Install the ZIP and compile every example from it
+ *     - fillInPins():            A sketch with its pin placeholders replaced
+ *     - compileSketches():       Install the ZIP and compile the designer's sketches with it
  *
  *     PlatformIO:
  *     - platformioIniForCheckout(): An example's platformio.ini, told to use a checkout's runtime
@@ -78,6 +87,10 @@ const FQBN = `${ESP32_CORE}:esp32`;
 /** The sketch that includes nothing but the umbrella header. */
 const ONLY_INCLUDE = 'OnlyInclude';
 const ONLY_INCLUDE_INO = '#include <u8g2gl.h>\n\nvoid setup() {}\nvoid loop() {}\n';
+/** What a starter sketch has where a pin goes: PIN_PLACEHOLDER in cli/src/core/catalogue/snippet.ts. */
+const PIN = /^(#define DISPLAY_\w+ +)FILL_IN_PIN\b/gm;
+/** The first GPIO given to a sketch's pins; each takes the next. Nothing runs, so any valid ones do. */
+const FIRST_PIN = 12;
 /** A compiler or linker diagnostic: its source, if it names one, then the message. */
 const WARNING = /^(?:(.+?):(?:(\d+):)?(?:\d+:)? )?warning: /i;
 /** Output of a full verbose build fits many times over. */
@@ -157,7 +170,9 @@ function report(name, build, where, check = () => []) {
   ];
   const others = warnings.foreign.length > 0 ? `, ${warnings.foreign.length} warning(s) in U8g2 or the core, not counted` : '';
   if (problems.length === 0) {
-    console.log(`  ok   ${name}${others}`);
+    const [flash, ram] = [/^Sketch uses (\d+) bytes/m, /^Global variables use (\d+) bytes/m].map((size) => size.exec(build.output)?.[1]);
+    const sizes = flash === undefined || ram === undefined ? '' : `: ${flash} bytes of flash, ${ram} of RAM`;
+    console.log(`  ok   ${name}${sizes}${others}`);
     return true;
   }
   console.log(build.output.replace(/^/gm, '       '));
@@ -188,16 +203,15 @@ function installedLibrary(run, name) {
 }
 
 /**
- * Build the ZIP, install it as a user does, and compile every example from the
- * installed library, then a sketch with only <u8g2gl.h>.
- * @param {{ repoRoot?: string, outDir: string, jobs?: number, run?: typeof runCommand }} options
- *        jobs: compiler processes at once; arduino-cli's own choice by default
- * @returns {boolean} whether all of them passed; each is reported as it finishes
- * @throws when there is nothing to compile, or the tools are not as pinned
+ * Build the library ZIP and install it as a user does.
+ * @param {{ repoRoot: string, outDir: string, run: typeof runCommand }} options
+ * @returns {{ libraries: string, foreign: string[] }} where libraries are
+ *          installed, and the directories whose warnings don't count
+ * @throws when there is no sketchbook of our own, the tools are not as pinned,
+ *         or the ZIP does not install
  */
-export function compileArduino({ repoRoot = REPO, outDir, jobs, run = runCommand }) {
-  // --- Step 1: Something to compile, a sketchbook of our own, and the pinned tools ---
-  const folders = exampleFolders(repoRoot);
+function installLibrary({ repoRoot, outDir, run }) {
+  // --- Step 1: A sketchbook of our own, and the pinned tools ---
   const userDir = process.env.ARDUINO_DIRECTORIES_USER;
   if (!userDir) {
     throw new Error('set ARDUINO_DIRECTORIES_USER to a folder of its own first: the library is installed there, over any U8G2GL already in it');
@@ -216,16 +230,18 @@ export function compileArduino({ repoRoot = REPO, outDir, jobs, run = runCommand
   const installed = installedLibrary(run, LIBRARY_FOLDER);
   if (installed !== version) throw new Error(`arduino-cli lists ${LIBRARY_FOLDER} ${installed ?? 'nowhere'} after installing ${version}`);
   console.log(`${LIBRARY_FOLDER} ${version} installed from its ZIP; ${ESP32_CORE} ${core}, U8g2 ${u8g2}`);
-
-  // --- Step 3: The sketches: the installed examples, and the one-include one ---
   const libraries = join(userDir, 'libraries');
-  const onlyInclude = join(outDir, ONLY_INCLUDE);
-  mkdirSync(onlyInclude, { recursive: true });
-  writeFileSync(join(onlyInclude, `${ONLY_INCLUDE}.ino`), ONLY_INCLUDE_INO);
-  const sketches = [...folders.map((folder) => join(libraries, LIBRARY_FOLDER, EXAMPLES_DIR, folder)), onlyInclude];
+  return { libraries, foreign: [join(dataDir, 'packages'), join(libraries, 'U8g2')] };
+}
 
-  // --- Step 4: Compile each from nothing: arduino-cli prints no warning for an object it reuses ---
-  const foreign = [join(dataDir, 'packages'), join(libraries, 'U8g2')];
+/**
+ * Compile sketches against the installed library, each from nothing:
+ * arduino-cli prints no warning for an object it reuses.
+ * @param {string[]} sketches  their folders
+ * @param {{ outDir: string, foreign: string[], jobs?: number, run: typeof runCommand }} options
+ * @returns {boolean} whether all of them passed
+ */
+function compileEach(sketches, { outDir, foreign, jobs, run }) {
   return summarise('arduino-cli', sketches.map((sketch) => {
     const name = sketch.split(sep).at(-1);
     const buildPath = join(outDir, 'arduino', name);
@@ -236,6 +252,63 @@ export function compileArduino({ repoRoot = REPO, outDir, jobs, run = runCommand
     ]);
     return report(name, build, { cwd: sketch, foreign });
   }));
+}
+
+/**
+ * Install the library ZIP and compile every example from the installed
+ * library, then a sketch with only <u8g2gl.h>.
+ * @param {{ repoRoot?: string, outDir: string, jobs?: number, run?: typeof runCommand }} options
+ *        jobs: compiler processes at once; arduino-cli's own choice by default
+ * @returns {boolean} whether all of them passed; each is reported as it finishes
+ * @throws when there is nothing to compile, or as installLibrary()
+ */
+export function compileArduino({ repoRoot = REPO, outDir, jobs, run = runCommand }) {
+  const folders = exampleFolders(repoRoot);
+  const { libraries, foreign } = installLibrary({ repoRoot, outDir, run });
+  const onlyInclude = join(outDir, ONLY_INCLUDE);
+  mkdirSync(onlyInclude, { recursive: true });
+  writeFileSync(join(onlyInclude, `${ONLY_INCLUDE}.ino`), ONLY_INCLUDE_INO);
+  const sketches = [...folders.map((folder) => join(libraries, LIBRARY_FOLDER, EXAMPLES_DIR, folder)), onlyInclude];
+  return compileEach(sketches, { outDir, foreign, jobs, run });
+}
+
+/**
+ * A sketch with a pin in place of each placeholder, and nothing else changed.
+ * @param {string} ino  the sketch
+ * @returns {string}
+ */
+export function fillInPins(ino) {
+  let pin = FIRST_PIN;
+  return ino.replace(PIN, (_, before) => `${before}${pin++}`);
+}
+
+/**
+ * Install the library ZIP and compile every sketch zip in a folder with it.
+ * @param {{ zipDir: string, repoRoot?: string, outDir: string, jobs?: number, run?: typeof runCommand }} options
+ * @returns {boolean} whether all of them passed; each is reported as it finishes
+ * @throws when there is no zip, one does not hold one sketch folder, or as
+ *         installLibrary()
+ */
+export function compileSketches({ zipDir, repoRoot = REPO, outDir, jobs, run = runCommand }) {
+  // --- Step 1: Unpack each, and fill in its pins ---
+  const zips = existsSync(zipDir) ? readdirSync(zipDir).filter((name) => name.endsWith('.zip')).sort() : [];
+  if (zips.length === 0) throw new Error(`${zipDir} holds no zips: there is nothing to compile`);
+  const sketches = zips.map((zip) => {
+    const unpacked = join(outDir, 'sketches', zip.slice(0, -'.zip'.length));
+    rmSync(unpacked, { recursive: true, force: true });
+    mkdirSync(unpacked, { recursive: true });
+    const unzip = run('unzip', ['-q', join(zipDir, zip), '-d', unpacked]);
+    if (!unzip.ok) throw new Error(`${zip} does not unpack:\n${unzip.output}`);
+    const [name, ...others] = readdirSync(unpacked);
+    const ino = join(unpacked, name ?? '', `${name}.ino`);
+    if (others.length > 0 || !existsSync(ino)) throw new Error(`${zip} is not one folder with a sketch of its name`);
+    writeFileSync(ino, fillInPins(readFileSync(ino, 'utf8')));
+    return join(unpacked, name);
+  });
+
+  // --- Step 2: Compile them ---
+  const { foreign } = installLibrary({ repoRoot, outDir, run });
+  return compileEach(sketches, { outDir, foreign, jobs, run });
 }
 
 // ─── PlatformIO ─────────────────────────────────────────────────────────────
@@ -320,7 +393,7 @@ export function compilePlatformio({ repoRoot = REPO, outDir, jobs, run = runComm
 
 // ─── Command line ───────────────────────────────────────────────────────────
 
-const USAGE = 'usage: node scripts/compile-examples.mjs pins | (arduino | platformio) [--out <dir>] [--jobs <n>]';
+const USAGE = 'usage: node scripts/compile-examples.mjs pins | (arduino | sketches --zips <dir> | platformio) [--out <dir>] [--jobs <n>]';
 
 // main
 // Runs one command and returns the exit status.
@@ -330,14 +403,15 @@ function main([command, ...rest]) {
     for (const [name, version] of Object.entries(ARDUINO_PINS)) console.log(`${name}=${version}`);
     return 0;
   }
-  const compile = { arduino: compileArduino, platformio: compilePlatformio }[command];
+  const compile = { arduino: compileArduino, sketches: compileSketches, platformio: compilePlatformio }[command];
   const options = { outDir: join(REPO, 'build', 'examples') };
   for (let i = 0; i < rest.length; i += 2) {
     if (rest[i] === '--out' && rest[i + 1]) options.outDir = resolve(rest[i + 1]);
     else if (rest[i] === '--jobs' && /^[1-9]\d*$/.test(rest[i + 1] ?? '')) options.jobs = Number(rest[i + 1]);
+    else if (rest[i] === '--zips' && rest[i + 1] && command === 'sketches') options.zipDir = resolve(rest[i + 1]);
     else options.bad = true;
   }
-  if (compile === undefined || options.bad) {
+  if (compile === undefined || options.bad || (command === 'sketches' && options.zipDir === undefined)) {
     console.error(USAGE);
     return 2;
   }
