@@ -2,7 +2,9 @@
 
 The Terraform root the **owner** runs, once and then when the foundations change. It
 creates what the workload layer stands on. Design: `docs/hosting_design.md` §13.
-Nothing here has been applied: it is written and tested offline.
+Applied and verified live on 2026-12-25–2026-12-27; remote state lives in
+`gs://u8g2gl-ops-tfstate/bootstrap/default.tfstate` (`backend.tf` is committed) and
+daily drift is checked by `.github/workflows/infra-drift.yml`.
 
 ## What it creates
 
@@ -55,19 +57,31 @@ workflow needs a role (Identity Platform, Firestore, BigQuery, functions) adds i
 | Role | Account | Why |
 |---|---|---|
 | `roles/firebasehosting.admin` | dev and prod | Release to the two Hosting sites, and read the newest release to see that the kill switch has not disabled a site |
-| `roles/run.viewer` | dev and prod | Look up the usage-events service, so Hosting can route `/api/events` to it. Read only. Google's pages don't state the exact need **[verify at the first deploy with the route on; remove it if the deploy works without]** |
+| `roles/run.viewer` | dev and prod | Look up the usage-events service, so Hosting can route `/api/events` to it. Read only; verified working in dev and prod with `HOSTING_EVENTS_REWRITE=true` |
 | `roles/storage.objectCreator` **(conditioned)** | prod | Add a build to the release archive bucket. It cannot replace or delete an object |
 | `roles/storage.objectViewer` **(conditioned)** | prod | Read the whole archive back, to assemble the site |
 
 The two archive roles are limited by an IAM condition to `<prod project>-release-archive`.
 No deploy account can grant roles, so none can widen its own access.
 
-The **drift identity** holds `roles/viewer` and `roles/iam.securityReviewer` on the folder
-(Viewer cannot read IAM policies, which a plan must), `roles/serviceusage.serviceUsageConsumer`
-there too (the plans name a quota project), `roles/billing.viewer` on the **billing account**
-(budgets live there, outside the folder) and `roles/storage.objectViewer` on
-the state bucket. It reads state without writing it, so the drift job runs
-`terraform plan -detailed-exitcode -lock=false`.
+The **drift identity** (`gha-drift@u8g2gl-ops.iam.gserviceaccount.com`) holds
+`roles/viewer`, `roles/resourcemanager.folderViewer`, `roles/iam.securityReviewer`
+(Viewer cannot read IAM policies, which a plan must) and
+`roles/serviceusage.serviceUsageConsumer` (the plans name a quota project) on the
+folder, `roles/billing.viewer` on the **billing account** (budgets live there, outside
+the folder), and `roles/storage.objectViewer` on the state bucket. It reads state
+without writing it, so the drift job runs `terraform plan -detailed-exitcode -lock=false`.
+
+### Day-to-day workload admin (`u8g2gl-admin`)
+
+Owner credentials are reserved for `infra/bootstrap` (folder, billing, budgets, WIF,
+kill switch, GitHub environments and ruleset). Day-to-day operations on
+`infra/workload`, Cloud Build, BigQuery and dev drills use a dedicated keyless service
+account, **`u8g2gl-admin@u8g2gl-ops.iam.gserviceaccount.com`**, created once in
+`u8g2gl-ops` with short-lived access tokens (1 hour maximum, registered in Key Manager
+with no key file on disk). Its IAM grants are scoped strictly to `u8g2gl-dev`,
+`u8g2gl-prod`, and the `workload/` prefix of `u8g2gl-ops-tfstate` — never `ops`,
+billing, or `bootstrap/` state.
 
 ## Cost control (H1b)
 
@@ -105,8 +119,8 @@ Three service accounts in ops. Only the first does anything:
 `roles/firebasehosting.admin`, which also creates and deletes sites. Firebase Hosting exposes
 `firebasehosting.sites.*` IAM permissions (not `firebasehosting.releases.*`), so the role uses
 `firebasehosting.sites.update` and `firebasehosting.sites.get` alongside
-`resourcemanager.projects.get`. Verify during the first dev drill that it covers
-`sites.releases.list` and `sites.releases.create`. `roles/billing.projectManager` also
+`resourcemanager.projects.get`. Verified during the dev kill-switch drill (Steps 1–8) to
+cover `sites.releases.list` and `sites.releases.create`. `roles/billing.projectManager` also
 carries the permission to *re-link* billing; no predefined role is narrower, and a custom role
 holding `deleteBillingAssignment` alone would be a second thing to verify.
 
@@ -176,8 +190,8 @@ field, move it into this root.
 ### Run the drill on dev before prod's first deploy
 
 Prod's kill switch is **live** by default (`kill_switch_dry_run`: prod `false`, dev `true`), by the
-owner's decision. Run `docs/hosting/kill-switch-drill.md` on dev **before prod's first
-deploy**, so the function is proven before it can act on real money.
+owner's decision. `docs/hosting/kill-switch-drill.md` passed Steps 1–8 on dev before the first
+prod release; re-run it on any new environment or after changing kill-switch code or IAM.
 
 ### First apply of cost control
 
@@ -220,13 +234,13 @@ Everything the bootstrap cannot create (§13.5), in the order it is needed.
 | 3 | Find the organisation ID | `gcloud organizations list` |
 | 4 | Grant yourself the creator roles | A one-time grant, made as the Workspace super-admin, because the bootstrap cannot grant its own runner its rights (see below) |
 | 5a | Find the repository's immutable IDs | `gh api repos/OWNER/REPO --jq '.id, .owner.id'` prints the repository ID, then the owner ID. They go in `github_repository_id` and `github_owner_id`, which have no defaults |
-| 5 | Make a GitHub token | A fine-grained token for this repository with **Administration: read and write** (environments need it), exported as `GITHUB_TOKEN` for the apply only. It is never stored, and never written to a file |
+| 5 | Make a GitHub token | A fine-grained token for this repository with **Administration: Read and write** (covers both environments and the `protect-main` branch ruleset), exported as `GITHUB_TOKEN` on **every** bootstrap `plan` and `apply`. It is never committed or stored in Terraform |
 | 6 | Write your values | `cp terraform.tfvars.example owner.auto.tfvars`, then fill it in. `*.auto.tfvars` is git-ignored |
 | 7 | First run | The commands below |
 | 8 | Add the Workspace alias | In the Workspace admin console, add `u8g2gl.com` as a domain alias. Google shows a verification TXT value: put it in `workspace_verification_txt` and apply again. The MX, SPF and DMARC records are already managed here |
 | 9 | Point the registrar at Cloud DNS | For each domain, set the name servers to the `name_servers` output. Then add the `ds_records` output at the registrar to switch DNSSEC on. Do this **once** for each domain. **If the domains already host live email/DKIM at an external registrar (e.g. Squarespace), keep that registrar authoritative** and add Firebase's `dns_required_updates` records there directly instead of switching NS |
-| 10 | Accept the Firebase terms | If Terraform cannot (§13.5, "verify"), H2 says exactly where to click |
-| 11 | After H2 | Put Firebase's A records into `hosting_a_records` (and any verification or challenge records into `additional_records`), then apply again |
+| 10 | Accept the Firebase terms | Verified on dev and prod; if a new project fails on terms in `infra/workload`, open `https://console.firebase.google.com` and accept them for that project |
+| 11 | After H2 *(Cloud DNS path only)* | Skip this when an external registrar (e.g. Squarespace) stays authoritative for DNS/email. If using Cloud DNS, put Firebase's A records into `hosting_a_records` (and any verification or challenge records into `additional_records`), then apply again |
 
 ### Step 4: the creator roles
 
@@ -262,7 +276,16 @@ gcloud auth application-default login
 export GITHUB_TOKEN=...            # step 5; this shell only
 
 terraform init
-terraform plan                     # read it: three projects, a folder, a bucket, DNS
+
+# On a brand-new bootstrap, enable the ops APIs first (before setting
+# GOOGLE_BILLING_PROJECT, because u8g2gl-ops does not exist yet).
+terraform apply -target=google_project_service.ops
+
+# The Budgets API requires a quota project for user credentials.
+export GOOGLE_BILLING_PROJECT=u8g2gl-ops
+export USER_PROJECT_OVERRIDE=true
+
+terraform plan                     # read it: three projects, a folder, a bucket, DNS, GitHub rules
 terraform apply
 
 # Move the state into the bucket it just created.
@@ -276,16 +299,35 @@ Once `terraform plan` shows no changes, remove the local `terraform.tfstate` and
 
 ## Later runs
 
+`backend.tf` is committed, so a fresh checkout connects directly to remote state.
+Both `GOOGLE_BILLING_PROJECT` and `GITHUB_TOKEN` are required on **every** bootstrap
+`plan` and `apply` (the Budgets API needs a quota project, and `github.tf` refreshes
+the environments and the `protect-main` branch ruleset):
+
 ```bash
 cd infra/bootstrap
-export GITHUB_TOKEN=...
-terraform plan
-terraform apply
+gcloud auth application-default login          # owner account
+export GOOGLE_BILLING_PROJECT=u8g2gl-ops
+export USER_PROJECT_OVERRIDE=true
+export GITHUB_TOKEN=...                        # fine-grained PAT: Administration R/W
+
+terraform init -input=false -lockfile=readonly
+terraform plan -input=false -out=tfplan
+# Inspect the plan carefully before applying:
+terraform apply -input=false tfplan
+rm -f tfplan
 ```
 
-Run it after: a Workspace verification value arrives (step 8), H2 supplies Firebase's
-addresses (step 11), or cost control lands (its first-apply notes are above). The
-`terraform output` command prints `name_servers`, `ds_records`, `project_ids`,
+Run it after: a change to `infra/bootstrap/`, a Workspace verification value (step 8),
+Firebase DNS updates under Cloud DNS (step 11), or a change to `owner.auto.tfvars`.
+**Whenever you change `owner.auto.tfvars`, re-sync the drift secret immediately** so
+`infra-drift.yml` stays green:
+
+```bash
+gh secret set BOOTSTRAP_TFVARS < infra/bootstrap/owner.auto.tfvars
+```
+
+The `terraform output` command prints `name_servers`, `ds_records`, `project_ids`,
 `state_bucket`, `workload_identity_provider` and the service account emails the workflows
 need.
 
@@ -316,7 +358,8 @@ terraform test                     # mock providers
 | The owner's Folder Creator, Project Creator and Billing Account Administrator grants | The bootstrap cannot grant its own runner its rights | Step 4 |
 | The GitHub token that applies this root | It is the owner's credential and is never stored | Step 5 |
 | `u8g2gl.com` as a Workspace domain alias | The Workspace admin console | Step 8 (its DNS records are managed here) |
-| The Firebase terms of service for a new project | **Unverified** whether `google_firebase_project` covers it | Step 10, resolved in H2 |
+| The Firebase terms of service for a new project | Verified on dev and prod; console acceptance may still be required for a brand-new project | Step 10 |
+| The keyless `u8g2gl-admin` service account and its Key Manager registration | One-time setup outside bootstrap so day-to-day workload/Cloud Build/BigQuery commands avoid owner credentials | "Day-to-day workload admin (`u8g2gl-admin`)" above |
 | The GitHub OAuth apps, one per environment, and their secrets | The GitHub provider cannot create OAuth apps | Before H6, with its own steps |
 
 ## §13.1 bootstrap items, traced
