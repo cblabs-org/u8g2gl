@@ -36,6 +36,7 @@ const TYPES = {
   '.png': 'image/png',
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
 /** The landing site has no dependencies of its own: Playwright is the designer's. */

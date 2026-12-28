@@ -37,6 +37,8 @@ install it as a development dependency.
 | `validate [path]` | Check the project and report every problem |
 | `generate [path]` | Validate, then write the generated C++ |
 | `render [path]` | Draw a project's screens to PNG files |
+| `elements [name]` | What a screen can hold, and what each element takes |
+| `fonts` | U8G2's built-in fonts, by height and character set |
 | `find <query>` | Search U8G2's displays by name or by constraint |
 | `catalogue` | Summarise every display U8G2 supports |
 | `display <setup>` | One display's record, or the board code that constructs it |
@@ -45,6 +47,8 @@ install it as a development dependency.
 Every command and option, its exit status, its `--json` output and examples
 are in the [CLI reference](https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/cli.md).
 `u8g2gl --help` prints a summary.
+
+Coding agents have a [guide of their own](https://github.com/cblabs-org/u8g2gl/blob/main/docs/agents.md), which this package carries as `skills/u8g2gl/SKILL.md`.
 
 ## The toolchain for project widgets and Run
 

@@ -10,6 +10,7 @@ and leaves this file, `test/` and `scripts/` out of the upload.
 | `index.html` | The landing page |
 | `privacy.html` | **Generated** from [`docs/hosting/privacy-notice.md`](../docs/hosting/privacy-notice.md) |
 | `terms.html` | **Generated** from [`docs/hosting/terms-of-service.md`](../docs/hosting/terms-of-service.md) |
+| `llms.txt` | What U8G2GL is and where its documentation is, for AI agents ([the form](https://llmstxt.org/)) |
 | `tokens.css` | The brand's values, copied from [`docs/brand/tokens.css`](../docs/brand/tokens.css) |
 | `style.css` | The styles, built on the tokens |
 | `logo/` | Copies of the brand's logo files. **Read [`logo/README.md`](logo/README.md) before forking** |
