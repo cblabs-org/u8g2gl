@@ -66,6 +66,9 @@ locals {
     # The plans name a quota project (user_project_override), and using one
     # needs serviceusage.services.use, which Viewer lacks. It changes nothing.
     "roles/serviceusage.serviceUsageConsumer",
+    # Viewer lacks firebaserules.rulesets.get and firebaserules.releases.get,
+    # which refreshing google_firebaserules_ruleset and _release needs.
+    "roles/firebaserules.viewer",
   ]
 }
 
@@ -216,6 +219,29 @@ resource "google_project_iam_member" "drift_oauth_secrets" {
       "resource.name == 'projects/${google_project.workload[each.key].number}/secrets/${name}' || resource.name.startsWith('projects/${google_project.workload[each.key].number}/secrets/${name}/')"
     ])
   }
+}
+
+# Read-only Identity Platform IdP client_secret access so infra-drift.yml can
+# compare live OAuth provider secrets against Secret Manager without granting
+# identitytoolkit.admin or disabling drift checks on client_secret.
+resource "google_project_iam_custom_role" "drift_idp_secret" {
+  for_each = local.workload_envs
+
+  project     = google_project.workload[each.key].project_id
+  role_id     = "u8g2glDriftIdpSecret"
+  title       = "U8G2GL drift: read Identity Platform IdP secrets"
+  description = "Read-only firebaseauth.configs.getSecret for Terraform drift plans."
+  permissions = ["firebaseauth.configs.getSecret"]
+
+  depends_on = [google_project_service.workload]
+}
+
+resource "google_project_iam_member" "drift_idp_secret" {
+  for_each = local.workload_envs
+
+  project = google_project.workload[each.key].project_id
+  role    = google_project_iam_custom_role.drift_idp_secret[each.key].name
+  member  = "serviceAccount:${google_service_account.drift.email}"
 }
 
 # H1b: the kill-switch function's identity is in kill_switch.tf.
