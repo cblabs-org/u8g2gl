@@ -15,15 +15,17 @@ dev only**, by publishing test messages to the kill-switch topic. It proves, in 
 (dev starts in dry-run), so the function must be proven here first. Nothing here touches prod. Do the real steps (4 and 5) in one sitting, on a dev project you
 are happy to see go dark for a few minutes, and **put dry-run back on at the end** (step 8).
 
-An agent wrote this; it has not been run. Every command below is yours to run. If one does not
-behave as written, stop and tell the Principal Architect: that is exactly what the drill is for.
+Steps 1–8 passed on `dev` on 2026-12-25–2026-12-27 before the first production release.
+Re-run this drill on `dev` after changing kill-switch code or IAM, or when H7 adds the storage
+lock. Every command below is yours to run; if one does not behave as written, stop and tell the
+Principal Architect.
 
 ## Before you start
 
 You need: the bootstrap applied with cost control (`infra/bootstrap/README.md`, "Cost
-control"); `gcloud` signed in as you; `jq`; and the dev designer's address (`design.dev.u8g2gl.com`
-once H2 and H5 have run; until then step 4's site checks have nothing to look at, so do
-steps 1 to 3 and 6 only, and come back).
+control"); `gcloud` signed in as you (or `u8g2gl-admin` for non-bootstrap commands);
+`GITHUB_TOKEN` (fine-grained PAT, Administration: Read and write) for any bootstrap
+`terraform apply`; `jq`; and the live dev designer address (`https://design.dev.u8g2gl.com`).
 
 ```bash
 cd infra/bootstrap
@@ -87,7 +89,7 @@ two: `disable-site` then `unlink-billing`. Nothing says `ACTED`. Check nothing m
 
 ```bash
 gcloud billing projects describe "$DEV" --format='value(billingEnabled)'     # True
-curl -s -o /dev/null -w '%{http_code}\n' https://design.dev.u8g2gl.com/       # 200 (once deployed)
+curl -s -o /dev/null -w '%{http_code}\n' https://design.dev.u8g2gl.com/       # 200
 ```
 
 ## 3. A usage message is step 2
@@ -128,7 +130,9 @@ kill_switch_dry_run = { prod = false, dev = false }
 ```
 
 ```bash
-cd infra/bootstrap && terraform apply     # read the plan: only the function's environment changes
+# Requires GITHUB_TOKEN (Administration R/W) exported in this shell.
+cd infra/bootstrap
+GOOGLE_BILLING_PROJECT="$OPS" USER_PROJECT_OVERRIDE=true terraform apply     # read the plan: only the function's environment changes
 ```
 
 Look at the live site first, so you know what you are about to break:
@@ -223,8 +227,9 @@ gcloud billing projects describe "$DEV" --format='value(billingEnabled)'     # T
 ```
 
 Services take a few minutes to resume. Then restore the site as in step 4 if it is still
-disabled, and run `terraform plan` in `infra/bootstrap`: it must show **no changes** (the
-project's billing is in Terraform, and you have put it back).
+disabled, and run a bootstrap plan (with `GOOGLE_BILLING_PROJECT="$OPS" USER_PROJECT_OVERRIDE=true`
+and `GITHUB_TOKEN`): it must show **no changes** (the project's billing is in Terraform, and you
+have put it back).
 
 ## 6. The real alert path
 
@@ -243,13 +248,15 @@ The labelled path, from a real policy, is proved when a policy actually fires. T
 dev without traffic, lower a threshold for ten minutes:
 
 ```bash
+# Requires GITHUB_TOKEN (Administration R/W) exported in this shell.
 cd infra/bootstrap
-terraform apply -var 'usage_thresholds={prod={hosting_bytes_per_hour=26843545600,storage_bytes=107374182400,function_requests_per_hour=100000},dev={hosting_bytes_per_hour=5368709120,storage_bytes=10737418240,function_requests_per_hour=1}}'
+GOOGLE_BILLING_PROJECT="$OPS" USER_PROJECT_OVERRIDE=true \
+  terraform apply -var 'usage_thresholds={prod={hosting_bytes_per_hour=26843545600,storage_bytes=107374182400,function_requests_per_hour=100000},dev={hosting_bytes_per_hour=5368709120,storage_bytes=10737418240,function_requests_per_hour=1}}'
 ```
 
-Then call any dev function a few times (or open the designer, once H2 is applied). **Expect**,
+Then call the dev `events` service a few times (or open `https://design.dev.u8g2gl.com`). **Expect**,
 within the metric's delay (minutes for function requests; see the README on Hosting), an email
-and a `usage alert ... Function requests, dev` line in the log. Then `terraform apply` again
+and a `usage alert ... Function requests, dev` line in the log. Then run the same `terraform apply`
 without `-var` to put the threshold back.
 
 If the label is missing from a real incident, the function drops it with the reason above and
@@ -269,7 +276,15 @@ was taken from documentation, not observed.
 kill_switch_dry_run = { prod = false, dev = true }
 ```
 
-`terraform apply`, then repeat step 2's `publish_cost 18` and see `DRY RUN` again.
+```bash
+# Requires GITHUB_TOKEN (Administration R/W) exported in this shell.
+cd infra/bootstrap
+GOOGLE_BILLING_PROJECT="$OPS" USER_PROJECT_OVERRIDE=true terraform apply
+```
+
+Repeat step 2's `publish_cost 18` and confirm you see `DRY RUN` again. With `dev = true`
+restored in `owner.auto.tfvars`, `infra-drift.yml` remains green (no `BOOTSTRAP_TFVARS`
+update is needed unless you left a permanent change in `owner.auto.tfvars`).
 
 ## Record it
 

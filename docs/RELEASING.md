@@ -9,8 +9,8 @@ procedure.
 
 | Component | What it is | Released by | Consumers get it from |
 |---|---|---|---|
-| **runtime** | The PlatformIO library: `src/`, `library.json`; and the same sources as an Arduino IDE library ZIP | A `runtime-v*` tag | PlatformIO, pinned to the tag; the Arduino IDE, from the ZIP attached to the release |
-| **cli** | The npm package `u8g2gl`: the generator, the designer, the editor Wasm and the staged framework sources | A `cli-v*` tag, then `npm publish` | npm (`npx u8g2gl`) |
+| **runtime** | The PlatformIO library: `src/`, `library.json`; and the same sources as an Arduino IDE library ZIP | A `runtime-v*` tag (`runtime-release.yml` opens a draft GitHub Release) | PlatformIO, pinned to the tag; the Arduino IDE, from the ZIP attached to the release |
+| **cli** | The npm package `u8g2gl`: the generator, the designer, the editor Wasm and the staged framework sources | A `cli-v*` tag (`npm-release.yml` stages via OIDC + `--provenance`; manual `npm publish` is fallback) | npm (`npx u8g2gl`) |
 
 Each has its own version. The **core**, `MAJOR.MINOR.PATCH`, is committed in
 the component's files:
@@ -30,12 +30,12 @@ It is never a commit.
 
 ## The tiers
 
-| Tier | Example | Who tags | npm |
+| Tier | Example | Who tags | npm (`npm-release.yml` dist-tag) |
 |---|---|---|---|
 | dev | `runtime-v0.11.2-dev.1` | Agents, for an in-flight build or a downstream pin | Never published |
-| beta | `cli-v0.15.2-beta.1` | The owner, after the PR merges | `npm publish <tarball> --tag beta` |
-| rc | `cli-v0.15.2-rc.1` | The owner, optionally | `npm publish <tarball> --tag rc` |
-| stable | `cli-v0.15.2` | The owner, once the beta is validated | `npm publish <tarball>` (`latest`) |
+| beta | `cli-v0.15.2-beta.1` | The owner, after the PR merges | `--tag beta` |
+| rc | `cli-v0.15.2-rc.1` | The owner, optionally | `--tag rc` |
+| stable | `cli-v0.15.2` | The owner, once the beta is validated | `--tag latest` (or omit `--tag` manually) |
 
 Within one PATCH, precedence is `dev < beta < rc < stable`. Once a PATCH has a
 beta, its dev tags are superseded and new work targets the next PATCH.
@@ -66,9 +66,16 @@ node scripts/check-package.mjs
 npm run build:wasm
 ```
 
-Pushing a `runtime-v*` or `cli-v*` tag runs `.github/workflows/release-tag.yml`:
-the tag check for every tag, and `check-package.mjs` for a `cli-v*` tag. It
-publishes nothing.
+### Release workflows
+
+Pushing a tag triggers these workflows automatically (none require stored npm tokens):
+
+| Workflow | Trigger | What it does | Approval gate |
+|---|---|---|---|
+| `.github/workflows/release-tag.yml` | Any `runtime-v*` or `cli-v*` tag (including `dev`) | Runs `release-version.mjs check`, and `check-package.mjs` for `cli-v*`. Read-only; publishes nothing | None |
+| `.github/workflows/runtime-release.yml` | Non-`dev` `runtime-v*` tag | Builds and host-compiles `u8g2gl-runtime-X.Y.Z.zip` and opens/updates a **draft** GitHub Release with notes from `ChangeLog` | You review and click **Publish** on GitHub |
+| `.github/workflows/hosting-release.yml` | Non-`dev` `cli-v*` tag | Builds the static designer from the packed Wasm, rehearses it in the Hosting emulator, then deploys `u8g2gl.com` and `design.u8g2gl.com` | GitHub `production` environment approval |
+| `.github/workflows/npm-release.yml` | Non-`dev` `cli-v*` tag | Packs and checks the tarball, verifies `https://u8g2gl.com/help`, and (with `NPM_RELEASE_ENABLED=true`) runs `npm stage publish --provenance` via OIDC | GitHub `production` environment approval, then passkey approval in npm **Staged Packages** |
 
 Both scripts work from git and the committed files. Run them from a checkout
 with the submodule checked out, including its tags:
@@ -76,6 +83,23 @@ with the submodule checked out, including its tags:
 ```bash
 git submodule update --init --checkout extern/u8g2
 ```
+
+## Quick walkthrough: cutting a beta or stable release
+
+1. **Prepare:** confirm `main`'s CI (`ci-gate`) is green, `ChangeLog` has entries for the PATCH(es), and you are at a clean checkout of `main`'s tip with `extern/u8g2` checked out (see "Before any release" below).
+2. **Release the runtime (whenever the runtime version changed):**
+   - `node scripts/release-version.mjs next runtime beta` (or `rc` / `stable` when promoting).
+   - `git tag -a <tag> -m "runtime <version>" && node scripts/release-version.mjs check <tag> && git push origin <tag>`.
+   - Wait for **Release tag** and **Runtime (release)** to turn green, then review and click **Publish** on the draft GitHub Release carrying `u8g2gl-runtime-X.Y.Z.zip`.
+3. **Tag and push the CLI:**
+   - `node scripts/release-version.mjs next cli beta` (or `rc` / `stable` when promoting).
+   - `git tag -a <tag> -m "cli <version>" && node scripts/release-version.mjs check <tag> && git push origin <tag>`.
+   - Wait for **Release tag**, **Hosting (release)** (`build` and `rehearsal`), and **npm (release)** (`build`).
+4. **Deploy the production websites:** review the `rehearsal` job in **Hosting (release)**, approve the `production` environment, wait for the smoke test, and confirm `https://u8g2gl.com/help` responds.
+5. **Stage and approve on npm:** approve the `production` environment in **npm (release)** (runs `npm stage publish --tag <beta|rc|latest> --provenance`), then approve the staged release with your passkey at <https://www.npmjs.com/settings/cblabs/staged-packages> (or `npm stage list u8g2gl` → `npm stage approve <stage-id>`). Verify with `npm view u8g2gl dist-tags`.
+
+Push release tags one at a time and let each run finish. GitHub keeps only one `production`
+job waiting per workflow; a third cancels the second.
 
 ## Before any release
 
@@ -262,10 +286,12 @@ procedure do I follow?") for when infrastructure or secret updates apply.
    The "Release tag" workflow checks the tag, then packs the CLI as it and
    checks the installed package.
 
-3. **Check the package locally, at the tag.** The script finds U8G2GL's
-   managed Emscripten itself, through `scripts/with-toolchain.mjs`; nothing is
-   sourced and nothing need be on `PATH`. If `node cli/dist/node/cli.js
-   toolchain status` says there is none, run `toolchain install` once first.
+3. **Check the package locally, at the tag *(optional when using `npm-release.yml`, required before a manual publish)*.**
+   Both `release-tag.yml` and `npm-release.yml` run `check-package.mjs` in CI. To run it
+   locally, the script finds U8G2GL's managed Emscripten itself through
+   `scripts/with-toolchain.mjs`; nothing is sourced and nothing need be on `PATH`. If
+   `node cli/dist/node/cli.js toolchain status` says there is none, run `toolchain install`
+   once first.
 
    ```bash
    node scripts/check-package.mjs
@@ -274,18 +300,18 @@ procedure do I follow?") for when infrastructure or secret updates apply.
    It must print `packing as cli-vX.Y.Z-beta.N`, `the installed CLI reports
    X.Y.Z-beta.N` and `generate stamps X.Y.Z-beta.N`, and end in `PASS`.
 
-4. **Pack, then publish the tarball.** Pushing any non-`dev` `cli-v*` tag
-   runs `.github/workflows/npm-release.yml`, which packs and checks the tarball
-   as the tag and uploads it as a workflow artifact. With npm Trusted
-   Publishing configured on `npmjs.com` (`cblabs-org/u8g2gl`, workflow
-   `npm-release.yml`, environment `production`, **Allow npm publish** left
-   unchecked) and `NPM_RELEASE_ENABLED` set to `true`, the `publish` job waits
-   for your `production` environment approval and runs `npm stage publish` via
-   OIDC with `--provenance` (no stored `NPM_TOKEN`). You then approve the
-   staged package with your passkey on `npmjs.com` (**Staged Packages**) or via
-   `npm stage approve <stage-id>` to make it live.
+4. **Publish via `npm-release.yml` (standard path):** pushing any non-`dev` `cli-v*` tag
+   starts `.github/workflows/npm-release.yml`, which packs and checks the tarball as the tag
+   and uploads it as a workflow artifact. With npm Trusted Publishing configured on `npmjs.com`
+   (`cblabs-org/u8g2gl`, workflow `npm-release.yml`, environment `production`, **Allow npm
+   publish** left unchecked) and `NPM_RELEASE_ENABLED` set to `true` (already configured), the
+   `publish` job waits for your `production` environment approval, confirms
+   `https://u8g2gl.com/help` responds, and runs `npm stage publish` via OIDC with
+   `--provenance` (no stored `NPM_TOKEN`). You then approve the staged package with your passkey
+   at <https://www.npmjs.com/settings/cblabs/staged-packages> (or `npm stage list u8g2gl` →
+   `npm stage approve <stage-id>`), and verify with `npm view u8g2gl dist-tags`.
 
-   To publish by hand instead:
+   **Manual fallback** (only if `npm-release.yml` is disabled or unavailable):
 
    ```bash
    mkdir -p tmp/release
@@ -328,10 +354,18 @@ node scripts/release-version.mjs check runtime-vX.Y.Z
 git push origin runtime-vX.Y.Z
 ```
 
-For the CLI, tag and push `cli-vX.Y.Z` the same way, wait for CI, then pack
-and publish **again**, without `--tag`. npm versions are immutable and the
-channel is in the version string, so the stable package is a fresh pack of the
-same commit, and `check-package.mjs` checks it again:
+- Pushing `runtime-vX.Y.Z` triggers **Runtime (release)**, which opens a **draft** stable
+  GitHub Release (no `--prerelease`) with `u8g2gl-runtime-X.Y.Z.zip`. Review and click
+  **Publish**.
+- For the CLI, tag and push `cli-vX.Y.Z` the same way. **Hosting (release)** deploys the
+  production sites after approval, and **npm (release)** stages the freshly packed stable
+  tarball to `latest` via `npm stage publish --tag latest --provenance` after approval; approve
+  it with your passkey on npmjs.com (**Staged Packages**) and verify with
+  `npm view u8g2gl dist-tags`.
+
+**Manual fallback for npm** (if `npm-release.yml` is unavailable — npm versions are immutable
+and the channel is in the version string, so the stable package is a fresh pack of the same
+commit, without `--tag`):
 
 ```bash
 node scripts/check-package.mjs        # packing as cli-vX.Y.Z
@@ -422,16 +456,23 @@ node scripts/release-version.mjs next cli beta        # cli-v0.15.2-beta.1
 git tag -a cli-v0.15.2-beta.1 -m "cli 0.15.2-beta.1"
 node scripts/release-version.mjs check cli-v0.15.2-beta.1
 
-# Push both, and wait for both "Release tag" runs to go green
-git push origin runtime-v0.11.1-beta.1 cli-v0.15.2-beta.1
+# Push the runtime tag first; wait for "Release tag" and "Runtime (release)" to go green,
+# then review and publish the draft GitHub Release carrying the Arduino ZIP.
+git push origin runtime-v0.11.1-beta.1
 
-# Check, pack and publish the CLI beta (with the managed Emscripten installed)
-node scripts/check-package.mjs
-mkdir -p tmp/release
-(cd cli && npm pack --pack-destination ../tmp/release)
-tar -xOzf tmp/release/u8g2gl-0.15.2.tgz package/package.json | grep '"version"'
-npm publish tmp/release/u8g2gl-0.15.2.tgz --tag beta
+# Then push the CLI tag; wait for "Release tag", "Hosting (release)" and "npm (release)".
+# Approve "production" in both Hosting (release) and npm (release), then approve the
+# staged package with your passkey at https://www.npmjs.com/settings/cblabs/staged-packages.
+git push origin cli-v0.15.2-beta.1
 npm view u8g2gl dist-tags
+
+# Manual fallback for npm (only if npm-release.yml is unavailable):
+# node scripts/check-package.mjs
+# mkdir -p tmp/release
+# (cd cli && npm pack --pack-destination ../tmp/release)
+# tar -xOzf tmp/release/u8g2gl-0.15.2.tgz package/package.json | grep '"version"'
+# npm publish tmp/release/u8g2gl-0.15.2.tgz --tag beta
+# npm view u8g2gl dist-tags
 ```
 
 A PlatformIO consumer then pins:
@@ -457,14 +498,19 @@ git checkout --detach cli-v0.15.2-beta.1
 git tag -a cli-v0.15.2 -m "cli 0.15.2"
 node scripts/release-version.mjs check cli-v0.15.2
 
-git push origin runtime-v0.11.1 cli-v0.15.2
-
-# Re-check, re-pack and publish the stable CLI to latest
-node scripts/check-package.mjs
-rm -rf tmp/release && mkdir -p tmp/release
-(cd cli && npm pack --pack-destination ../tmp/release)
-npm publish tmp/release/u8g2gl-0.15.2.tgz
+# Push runtime first (publish the draft stable GitHub Release), then CLI (approve
+# "production" in Hosting (release) and npm (release), then approve the staged
+# package on npmjs.com to move "latest").
+git push origin runtime-v0.11.1
+git push origin cli-v0.15.2
 npm view u8g2gl dist-tags
+
+# Manual fallback for npm (only if npm-release.yml is unavailable):
+# node scripts/check-package.mjs
+# rm -rf tmp/release && mkdir -p tmp/release
+# (cd cli && npm pack --pack-destination ../tmp/release)
+# npm publish tmp/release/u8g2gl-0.15.2.tgz
+# npm view u8g2gl dist-tags
 
 git checkout main
 ```
