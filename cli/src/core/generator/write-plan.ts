@@ -22,6 +22,8 @@
  * - OutputDirectory:        What the plan asks of the directory as it is now
  * - requireOutputPath():    Refuse a path that could leave the output directory
  * - planOutput():           What writing would do
+ * - authorFilesReplaced():  The files a plan would overwrite that U8G2GL did not generate
+ * - authorFilesRefusal():   What Generate says when there are any
  * - emptiedCandidates():    The directories a plan's deletions may leave empty
  */
 
@@ -89,6 +91,39 @@ export function planOutput(files: readonly GeneratedFile[], output: OutputDirect
     }
   }
   return changes;
+}
+
+/**
+ * @brief The files a plan would overwrite that carry no GENERATED marker: an
+ *        author's own, in the way of a generated one.
+ *
+ * `u8g2gl generate` replaces them, because it was typed by somebody who can see
+ * the directory. A Generate button must not, so the designer asks this first
+ * and stops. An empty file holds no work, and is what a write cut off part-way
+ * leaves, so it is not one.
+ *
+ * @param changes The plan.
+ * @param textOf  A file's text as the plan read it; undefined when it does not exist.
+ * @return Their output-relative paths, in the plan's order.
+ */
+export function authorFilesReplaced(changes: readonly FileChange[], textOf: OutputDirectory['textOf']): readonly string[] {
+  return changes
+    .filter(({ path, action }) => {
+      const text = textOf(path) ?? '';
+      return action === 'updated' && text !== '' && !isGeneratedContent(text);
+    })
+    .map(({ path }) => path);
+}
+
+/**
+ * @brief What Generate says when {@link authorFilesReplaced} found some.
+ *
+ * @param outputDir The project's output directory, project-relative.
+ * @param paths     The files, output-relative; at least one.
+ */
+export function authorFilesRefusal(outputDir: string, paths: readonly string[]): string {
+  const names = paths.map((path) => `${outputDir}/${path}`).join(', ');
+  return `Nothing was written, because Generate would replace ${names}, which U8G2GL did not generate. Move or rename ${paths.length === 1 ? 'it' : 'them'}, then generate again.`;
 }
 
 /**

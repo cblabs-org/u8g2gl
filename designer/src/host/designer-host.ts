@@ -28,6 +28,8 @@
  * - BuiltinFontAnswer:   A built-in font's bytes, or why there are none
  * - HostOutcome:         An action that succeeded, or why it did not
  * - BuildService:        The project build queue: a project's editor Wasm and Run's firmware
+ * - ProjectGenerated:    What the host's Generate did, or why it did nothing
+ * - ProjectGenerator:    Generate, on the host: the C++ `u8g2gl generate` writes
  * - TestRunReports:      Where Run's bug report is saved
  * - ToolchainService:    "Install toolchain…"'s status and install
  * - FileOpener:          Open in editor, Reveal in Finder
@@ -40,7 +42,9 @@
  * - capabilitiesOf():    The capabilities a set of services adds up to
  */
 
+import type { FileChange } from '@u8g2gl/core/generator/write-plan.js';
 import type { ConnectionState } from '@u8g2gl/core/project-fs/served-project-file-system.js';
+import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { UsageEvent } from '../../../services/events/src/event-list';
 
 /**
@@ -51,6 +55,8 @@ import type { UsageEvent } from '../../../services/events/src/event-list';
 export interface HostCapabilities {
   /** A project's own editor Wasm, built from its C++ widgets. */
   readonly projectWasm: boolean;
+  /** Generate: the project's C++, written into its output directory. */
+  readonly generate: boolean;
   /** Run: the firmware target compared with the canvas, and its bug report. */
   readonly testRun: boolean;
   /** "Install toolchain…": the managed Emscripten. */
@@ -102,6 +108,33 @@ export interface BuildService {
   record(id: string): Promise<unknown>;
   /** @brief Where a succeeded `editor-wasm` build's module is fetched from. */
   editorWasm(buildId: string): WasmLocation;
+}
+
+/** What the host's Generate did, or why it did nothing. */
+export type ProjectGenerated =
+  | {
+      readonly ok: true;
+      /** The output directory, project-relative. */
+      readonly outputDir: string;
+      /** The target generated for. */
+      readonly target: string;
+      /** Every output file and what happened to it, the unchanged ones included. */
+      readonly changes: readonly FileChange[];
+      readonly warnings: number;
+    }
+  | { readonly ok: false; readonly message: string; readonly diagnostics: readonly Diagnostic[] };
+
+/**
+ * Generate, on the host's machine, from the files on its disk. It is given
+ * nothing: which project, and where its output goes, are the host's to know.
+ */
+export interface ProjectGenerator {
+  /**
+   * @brief Generates and writes, once whatever else is building has finished.
+   * @param onWaiting Called once if it has to wait.
+   * @throws Error when the host cannot be asked, or fails; it may have written.
+   */
+  generate(onWaiting: () => void): Promise<ProjectGenerated>;
 }
 
 /** Where Run's bug report for a mismatch is saved. */
@@ -173,6 +206,7 @@ export const BUNDLED_FRAMEWORK_WASM: WasmLocation = {
 /** The services a host may have; each is undefined where the host has none. */
 export interface HostServices {
   readonly builds: BuildService | undefined;
+  readonly generator: ProjectGenerator | undefined;
   readonly testRunReports: TestRunReports | undefined;
   readonly toolchain: ToolchainService | undefined;
   readonly files: FileOpener | undefined;
@@ -203,6 +237,7 @@ export interface DesignerHost extends HostServices {
 export function capabilitiesOf(services: HostServices): HostCapabilities {
   return {
     projectWasm: services.builds !== undefined,
+    generate: services.generator !== undefined,
     testRun: services.builds !== undefined && services.testRunReports !== undefined,
     toolchain: services.toolchain !== undefined,
     openInEditor: services.files !== undefined,

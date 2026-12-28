@@ -34,8 +34,6 @@ export const FOLDER_PAGE = {
 
 /** The bar above the shell (ui/folder-bar.tsx). */
 export const FOLDER_BAR = {
-  generate: 'Generate',
-  saveAndGenerate: 'Save and generate',
   generateTitle: 'Write the C++ into the project’s output folder, as u8g2gl generate does',
   saveAndGenerateTitle: 'Save your unsaved edits, then write the C++ into the project’s output folder, as u8g2gl generate does',
   allow: 'Allow the folder again',

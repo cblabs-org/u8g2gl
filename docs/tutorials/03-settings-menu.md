@@ -597,7 +597,8 @@ and Back returns to it, focus included.
 **How, in your browser:** check that Problems is empty, and press **Download
 .zip with generated code**.
 
-**How, on your own machine:** from the folder that holds `settings`, run:
+**How, on your own machine:** press **Menu**, then **Generate**, or run these from
+the folder that holds `settings`. They also print the report:
 
 ```bash
 u8g2gl validate settings

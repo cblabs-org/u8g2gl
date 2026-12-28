@@ -20,7 +20,6 @@
  *              hold a build tree of any size beside the project.
  *
  * Exports:
- * - GenerateOutcome:   What Generate did
  * - FolderSession:     The session
  *
  *     - name:          The folder chosen
@@ -31,27 +30,14 @@
  *     - generate():    Save, generate, write
  */
 
-import type { FileChange } from '@u8g2gl/core/generator/write-plan.js';
 import type { DirectoryProjectFileSystem, FolderProblem } from '@u8g2gl/core/project-fs/directory-project-file-system.js';
 import { PROJECT_FILE } from '@u8g2gl/core/project-fs/project-folder.js';
-import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import { GLOBALS_PATH } from '../forms/globals-file';
+import { generatedSummary, refused, saveForGenerate, type GenerateOutcome } from '../project/generate';
 import { Observable } from '../state/observable';
 import type { Workspace } from '../workspace';
 import { assetPaths, generateProject } from './demo-generate';
 import { allowFolder, type OpenedFolder } from './open-folder';
-
-/** What Generate did: every output file and its action, or why it stopped. */
-export interface GenerateOutcome {
-  readonly ok: boolean;
-  readonly message: string;
-  /** Written or found right, output-relative; on a failure, what was done before it. */
-  readonly changes: readonly FileChange[];
-  /** The output directory; empty when it was not reached. */
-  readonly outputDir: string;
-  /** Why the generator refused, if it did. */
-  readonly diagnostics: readonly Diagnostic[];
-}
 
 /** Whether the generator reads a file's content, declared assets apart. */
 const READ_BY_GENERATOR = /^(?:u8g2gl\.xml|globals\.xml|(?:screens|widgets)\/.*)$/;
@@ -119,31 +105,23 @@ export class FolderSession {
 
   /** @brief Saves every unsaved edit, generates, and writes the result into the folder. */
   async generate(): Promise<GenerateOutcome> {
-    const { documents } = this.workspace;
-    const readOnly = documents.readOnly.get();
+    const readOnly = this.workspace.documents.readOnly.get();
     if (readOnly !== undefined) return refused(readOnly);
 
     // --- Step 1: Save, but only if every edit can be ---
-    const blocked = await documents.unsavedConflicts();
-    if (blocked.length > 0) {
-      return refused(
-        `Nothing was written: ${blocked.join(', ')} changed or was deleted in the folder while you were editing. ` +
-          'Open it and choose which version to keep, or save it, then generate again.',
-      );
-    }
-    const unsaved = [...(await this.workspace.saveAll())].filter(([, outcome]) => outcome !== 'saved' && outcome !== 'unchanged');
-    if (unsaved.length > 0) return refused(`Nothing was generated: ${unsaved.map(([path]) => path).join(', ')} could not be saved; see Output.`);
+    const stopped = await saveForGenerate(this.workspace, 'in the folder');
+    if (stopped !== undefined) return refused(stopped);
 
     // --- Step 2: Generate from the folder's own files, as the CLI does ---
     const generated = await generateProject(await this.generatorFiles());
     if (!generated.ok) {
-      return { ...refused(`Generation refused: ${generated.errors} error(s). Nothing was written; see Problems.`), diagnostics: generated.diagnostics };
+      return refused(`Generation refused: ${generated.errors} error(s). Nothing was written; see Problems.`, generated.diagnostics);
     }
 
     // --- Step 3: Write by the CLI's plan ---
     const { outputDir } = generated;
     const written = await this.fs.writeOutput(outputDir, generated.files);
-    if (written.ok) return { ok: true, message: summary(outputDir, written.changes, generated.warnings), changes: written.changes, outputDir, diagnostics: [] };
+    if (written.ok) return { ok: true, message: generatedSummary(`${outputDir}/`, written.changes, generated.warnings), changes: written.changes, outputDir, diagnostics: [] };
     const done = written.changes.filter((change) => change.action !== 'unchanged').length;
     const partial = done === 0 ? '' : ` ${done} generated file(s) had been written before that; generate again to finish.`;
     return { ...refused(`Generate stopped. ${written.message}${partial}`), changes: written.changes, outputDir };
@@ -169,18 +147,4 @@ export class FolderSession {
     if (globals !== undefined) for (const path of assetPaths(new TextDecoder().decode(globals))) await read(path);
     return files;
   }
-}
-
-// refused
-// An outcome with nothing written.
-function refused(message: string): GenerateOutcome {
-  return { ok: false, message, changes: [], outputDir: '', diagnostics: [] };
-}
-
-// summary
-// What was written, counted by action.
-function summary(outputDir: string, changes: readonly FileChange[], warnings: number): string {
-  const count = (action: FileChange['action']): string => `${changes.filter((change) => change.action === action).length} ${action}`;
-  const tail = warnings === 0 ? '' : ` ${warnings} warning(s); see Problems.`;
-  return `Generated into ${outputDir}/: ${count('created')}, ${count('updated')}, ${count('unchanged')}, ${count('deleted')}.${tail}`;
 }

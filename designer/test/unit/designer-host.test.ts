@@ -34,6 +34,7 @@ const SESSION = { origin: 'http://127.0.0.1:5441', token: 'a'.repeat(64) };
 test('the served host has every capability; the static host only sample-set removal', () => {
   expect(new ServedHost(SESSION).capabilities).toEqual({
     projectWasm: true,
+    generate: true,
     testRun: true,
     toolchain: true,
     openInEditor: true,
@@ -43,6 +44,7 @@ test('the served host has every capability; the static host only sample-set remo
   const host = new StaticHost(new InMemoryProjectFileSystem());
   expect(host.capabilities).toEqual({
     projectWasm: false,
+    generate: false,
     testRun: false,
     toolchain: false,
     openInEditor: false,

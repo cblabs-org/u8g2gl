@@ -13,7 +13,7 @@
  *              menus open to the right of their buttons. The project menu's
  *              contents come from the bar above the shell, which publishes
  *              what it offers (`project-menu.ts`); where there is no such bar,
- *              in the local designer, Save all is what works.
+ *              in the local designer, Save all and Generate are what work.
  *
  * Exports:
  * - ActivityBar:  The component
@@ -27,13 +27,16 @@ import { ACTIVITY_VIEWS, type SidebarView } from './activity-views';
 import { ContextMenu } from './context-menu';
 import { HELP_MENU } from './help-menu';
 import type { MenuItem } from './menu-item';
-import { PROJECT_MENU, projectMenu, ProjectOfferContext, type ProjectOffer } from './project-menu';
+import { generateLabel, PROJECT_MENU, projectMenu, ProjectOfferContext, type ProjectOffer } from './project-menu';
 import type { SideBarState } from './side-bar-state';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 
 /** The icon's size in CSS pixels, above its name. */
 const ICON_SIZE = 22;
+
+/** Stands in for a Generate that is never running, where the host has none. */
+const NEVER_BUSY = new Observable(false);
 
 /** Stands in for a bar's offer where there is no bar. */
 const NO_OFFER = new Observable<ProjectOffer | undefined>(undefined);
@@ -84,7 +87,16 @@ function ProjectMenuButton(): React.JSX.Element {
   const workspace = useWorkspace();
   const offer = useObservable(useContext(ProjectOfferContext) ?? NO_OFFER);
   const unsaved = useObservable(workspace.documents.dirty).size > 0;
-  const items = projectMenu(offer ?? { place: 'local', unsaved, saveAll: () => void workspace.saveAll() });
+  const { generate } = workspace;
+  const busy = useObservable(generate?.busy ?? NEVER_BUSY);
+  const items = projectMenu(
+    offer ?? {
+      place: 'local',
+      unsaved,
+      saveAll: () => void workspace.saveAll(),
+      generate: generate && { label: generateLabel(unsaved), run: busy ? undefined : () => void generate.run() },
+    },
+  );
   return <MenuButton name="Menu" icon="menu" hint="Open, save and export the project" menu={PROJECT_MENU.name} items={items} />;
 }
 

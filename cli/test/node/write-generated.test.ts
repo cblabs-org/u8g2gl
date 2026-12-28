@@ -91,6 +91,15 @@ describe('writeGenerated (PR-04 WO5b)', () => {
     expect(readdirSync(outside)).toEqual([]);
   });
 
+  it('never creates the missing target of a symlink where a generated file goes', () => {
+    const { out, outside } = sandbox();
+    mkdirSync(out);
+    symlinkSync(join(outside, 'not-there.h'), join(out, 'ui.h'));
+
+    expect(() => writeGenerated(out, ok([stamped('ui.h')]))).toThrow(/symlink/);
+    expect(readdirSync(outside)).toEqual([]);
+  });
+
   it('never writes through a symlink that leads out of the output directory', () => {
     const { out, outside } = sandbox();
     mkdirSync(out);

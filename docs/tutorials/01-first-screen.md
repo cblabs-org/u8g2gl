@@ -469,7 +469,10 @@ designer. The zip holds one folder, `my_project`: your project, and in
 `generated/` the same C++ the command below writes. The report below is the
 command's alone.
 
-**How, on your own machine:** from the folder that holds `smoke`:
+**How, on your own machine:** in the designer, press **Menu**, then
+**Generate** (**Save and generate** while you have unsaved edits). **Output**
+lists the files it wrote. Or run the command, from the folder that holds
+`smoke`. It writes the same files, and it is the one that prints the report:
 
 ```bash
 u8g2gl generate smoke
@@ -518,9 +521,10 @@ allocates memory at run time, so these sizes are the whole story. See
 **Gotchas:**
 
 - **The version line is the CLI's.** Yours prints the version you installed.
-- **Regenerate after every change.** The designer doesn't run `generate` for
-  you; in your browser, download again. `u8g2gl generate smoke --check` writes nothing and exits 1 if the
-  committed files are stale, which is what to run in CI.
+- **Regenerate after every change.** Saving doesn't do it for you: press
+  **Generate** again or, in your browser, download again.
+  `u8g2gl generate smoke --check` writes nothing and exits 1 if the committed
+  files are stale, which is what to run in CI.
 
 ## What `generate` wrote
 
@@ -715,8 +719,9 @@ What each call does:
 
 **Gotchas:**
 
-- **After a change in the designer, run `u8g2gl generate`, then Verify.** The
-  IDE can't run it for you. Nothing in the `.ino` needs changing unless the
+- **After a change in the designer, generate again, then Verify**: press
+  **Generate** in its Menu, or run `u8g2gl generate`. The IDE can't do it for
+  you. Nothing in the `.ino` needs changing unless the
   display does.
 - **`FILL_IN_DISPLAY` or `FILL_IN_PIN` in an error** means one is still in the
   sketch. They stop the build on purpose.

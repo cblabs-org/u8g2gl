@@ -41,15 +41,19 @@
  *     Handing a file to another program:
  *     - locate():             An existing project source file's absolute path
  *
+ *     Generate:
+ *     - locateOutput():       The project's output directory, if it may be written
+ *
  *     Shared with the watcher:
  *     - absolutePath():       A project-relative path on disk
  *     - listFiles():          The same walk `list()` does, as a plain array
  */
 
 import { lstatSync, mkdirSync, readdirSync, readFileSync, realpathSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { compareCodeUnits } from '../../core/order.js';
 import { contentVersion } from '../../core/project-fs/content-version.js';
+import { isForeignPath } from '../../core/project-fs/ignored-paths.js';
 import { checkProjectPath, refusedPathMessage } from '../../core/project-fs/project-path-rule.js';
 import type {
   BytesFile,
@@ -247,6 +251,38 @@ export class DiskProject {
       return error('unavailable', `'${path}' could not be removed: ${cause instanceof Error ? cause.message : String(cause)}`);
     }
     return { ok: true, path };
+  }
+
+  /**
+   * @brief The project's `<output dir>` on disk, if Generate may write there.
+   *
+   * The generator's own directories are exactly what the editor may not
+   * write, so `write()`'s ignored paths do not apply. What does: the lexical
+   * rule, the real-path rule, and that no part of the path, as written or once
+   * symlinks are followed, is another tool's directory. Compared without
+   * regard to case, because on a case-insensitive disk `.GIT` is `.git`.
+   *
+   * @param dir The output directory, normalised (`outputDirOf()`); need not exist.
+   * @return The absolute path, or `invalid-path` or `outside-project`.
+   */
+  locateOutput(dir: string): { readonly ok: true; readonly absolute: string } | ProjectFsError {
+    const check = checkProjectPath(dir);
+    if (!check.ok) {
+      return error('invalid-path', refusedPathMessage(dir, check.reason));
+    }
+    const absolute = this.absolutePath(dir);
+    if (!this.writeStaysInside(absolute)) {
+      return error('outside-project', `the project's output directory '${dir}' leads outside the project directory.`);
+    }
+    let existing = absolute;
+    while (!entryExists(existing)) {
+      existing = dirname(existing);
+    }
+    const real = relative(realpathSync(this.root), realpathSync(existing)).split(sep);
+    if ([...dir.split('/'), ...real].some((segment) => isForeignPath(`${segment.toLowerCase()}/`))) {
+      return error('outside-project', `the project's output directory '${dir}' belongs to another tool.`);
+    }
+    return { ok: true, absolute };
   }
 
   /** @brief Every project source file, sorted (§13.9). */

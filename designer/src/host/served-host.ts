@@ -38,6 +38,8 @@ import {
   type HostCapabilities,
   type HostConnection,
   type HostOutcome,
+  type ProjectGenerated,
+  type ProjectGenerator,
   type SampleSetRemover,
   type TestRunReports,
   type ToolchainService,
@@ -56,11 +58,18 @@ export const TOOLCHAIN_INSTALL_ROUTE = '/api/toolchain/install';
 /** The design server's bug-report route. */
 export const TEST_RUN_REPORT_PATH = '/api/test-run/report';
 
+/** The design server's job that writes the project's C++ (`cli/src/node/design/generate-job.ts`). */
+const GENERATE_JOB = 'generate';
+
+/** How often a running Generate's record is polled. */
+const GENERATE_POLL_MS = 100;
+
 /** The design server as the designer's host: one session, its token on every request. */
 export class ServedHost implements DesignerHost {
   readonly capabilities: HostCapabilities;
   readonly frameworkWasm: WasmLocation = BUNDLED_FRAMEWORK_WASM;
   readonly builds: BuildService;
+  readonly generator: ProjectGenerator;
   readonly testRunReports: TestRunReports;
   readonly toolchain: ToolchainService;
   readonly files: FileOpener;
@@ -88,6 +97,7 @@ export class ServedHost implements DesignerHost {
         return { loader: `${base}/u8g2gl_editor.js`, wasm: `${base}/u8g2gl_editor.wasm`, headers: this.authorisation() };
       },
     };
+    this.generator = { generate: (onWaiting) => this.generate(onWaiting) };
     this.testRunReports = { save: (report) => this.saveReport(report) };
     this.toolchain = {
       status: (request) => this.post(TOOLCHAIN_ROUTE, request),
@@ -168,6 +178,26 @@ export class ServedHost implements DesignerHost {
     } catch (cause) {
       return { ok: false, message: cause instanceof Error ? cause.message : String(cause) };
     }
+  }
+
+  // generate
+  // One `generate` job, polled to its end. It is sent no body: the server
+  // refuses one, so that nothing here can say what is written or where.
+  //   onWaiting — called once if another job is running first
+  private async generate(onWaiting: () => void): Promise<ProjectGenerated> {
+    type Record = { readonly id: string; readonly status: string; readonly result?: ProjectGenerated; readonly error?: string };
+    let record = (await this.builds.submit(GENERATE_JOB)) as Record;
+    let waited = false;
+    while (record.status === 'queued' || record.status === 'running') {
+      await new Promise((resolve) => setTimeout(resolve, GENERATE_POLL_MS));
+      record = (await this.builds.record(record.id)) as Record;
+      if (record.status === 'queued' && !waited) {
+        waited = true;
+        onWaiting();
+      }
+    }
+    if (record.result === undefined) throw new Error(record.error ?? 'the design server gave no result');
+    return record.result;
   }
 
   // saveReport
