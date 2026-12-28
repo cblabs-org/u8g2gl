@@ -25,6 +25,12 @@ resource "google_identity_platform_config" "this" {
   autodelete_anonymous_users = false
   authorized_domains         = local.auth_authorized_domains
 
+  # Server returns multi_tenant { allow_tenants = false } by default; pin it
+  # explicitly so Terraform drift checks remain clean.
+  multi_tenant {
+    allow_tenants = false
+  }
+
   sign_in {
     # One account per email address (hosting_design.md 8.4): prevents silently
     # creating duplicate UIDs when someone signs in with both GitHub and Google.
