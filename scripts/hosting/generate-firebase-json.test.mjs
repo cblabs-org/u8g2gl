@@ -12,7 +12,8 @@
  *              11.1. The demo differs from it in exactly one way: every
  *              `https://` source is removed (the demo never contacts Google),
  *              so the test applies that one rule to the document's policy and
- *              compares the result directive by directive. Every other header
+ *              compares the result directive by directive; what accounts add is
+ *              checked against that. Every other header
  *              must match the document's text exactly. Also checked: caching
  *              (immutable for hashed files, revalidate for pages, and no path
  *              under both), the landing site's policy and its `/designer` and `/help`
@@ -27,7 +28,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { DESIGNER_CSP, buildFirebaseJson, parseArgs } from './generate-firebase-json.mjs';
+import { ACCOUNTS_CSP, DESIGNER_CSP, buildFirebaseJson, parseArgs } from './generate-firebase-json.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = join(here, '..', '..');
@@ -109,6 +110,25 @@ test('the designer policy names no outside origin', () => {
   assert.ok(!policy['script-src'].includes("'unsafe-eval'"));
   assert.ok(!policy['script-src'].includes("'unsafe-inline'"));
   assert.deepEqual(policy['frame-ancestors'], ["'none'"]);
+});
+
+test('accounts, only when asked for, add four origins to the designer policy and change nothing else', () => {
+  const sites = { landingSite: 'landing-site', designerSite: 'designer-site', designerOrigin: 'https://design.example.com' };
+  assert.deepEqual(buildFirebaseJson({ ...sites, accounts: 'false' }), config);
+  const on = buildFirebaseJson({ ...sites, ...parseArgs(['--accounts', 'true']), out: undefined });
+  assert.equal(headerValue(on.hosting[1], '**', 'Content-Security-Policy'), ACCOUNTS_CSP);
+  assert.deepEqual(JSON.parse(JSON.stringify(on).replaceAll(ACCOUNTS_CSP, DESIGNER_CSP)), config);
+  const before = directives(DESIGNER_CSP);
+  const after = directives(ACCOUNTS_CSP);
+  assert.deepEqual(Object.keys(after), Object.keys(before));
+  const added = Object.keys(after).flatMap((name) => after[name].filter((source) => !before[name].includes(source)).map((source) => `${name} ${source}`));
+  assert.deepEqual(added, [
+    'script-src https://apis.google.com',
+    'connect-src https://identitytoolkit.googleapis.com',
+    'connect-src https://securetoken.googleapis.com',
+    'connect-src https://firestore.googleapis.com',
+  ]);
+  for (const name of Object.keys(before)) for (const source of before[name]) assert.ok(after[name].includes(source), `${name} ${source}`);
 });
 
 test('hashed files and versioned built-in fonts are immutable for a year; pages, samples and fixed-name files revalidate', () => {
@@ -240,6 +260,7 @@ test('bad inputs are refused', () => {
   assert.throws(() => buildFirebaseJson({ ...ok, designerOrigin: 'http://design.example.com' }), /https origin/);
   assert.throws(() => buildFirebaseJson({ ...ok, designerOrigin: 'https://design.example.com/' }), /https origin/);
   assert.throws(() => buildFirebaseJson({ ...ok, eventsRewrite: 'yes' }), /true or false/);
+  assert.throws(() => buildFirebaseJson({ ...ok, accounts: 'yes' }), /true or false/);
   assert.throws(() => buildFirebaseJson({ ...ok, noindex: 'yes' }), /true or false/);
   assert.throws(() => parseArgs(['--landing-sit', 'x']), /Unknown/);
 });
