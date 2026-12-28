@@ -80,8 +80,11 @@ The designer opens in your browser:
 
 ## 4. Generate the C++
 
-Stop the designer with Ctrl-C, or use another terminal. Then, from the folder that
-holds `smoke`:
+In the designer, press **Menu**, then **Generate**. It saves your edits and writes
+the C++ into `smoke/generated/`, and **Output** lists the files.
+
+Or use the commands, which are also what to run in CI. Stop the designer with
+Ctrl-C, or use another terminal. Then, from the folder that holds `smoke`:
 
 ```bash
 u8g2gl validate smoke

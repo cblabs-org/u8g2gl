@@ -336,6 +336,11 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.28: u8g2gl design can generate: Menu, then Generate, saves your edits
+    and writes what u8g2gl generate writes, into the project's output
+    directory, and Output says what became of each file. It never replaces a
+    file U8G2GL did not generate, and stops if a file you were editing changed
+    on disk. The generate command and generated code do not change.
   * 0.47.27: The designer's side bar has names under its icons: Menu, Project,
     Add, Data, Fonts and Help. Menu opens, saves and exports the project, with
     what works where the project is; Help links to the manual. Pressing the

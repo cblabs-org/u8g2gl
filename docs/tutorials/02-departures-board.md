@@ -490,8 +490,9 @@ longest values you must survive, and switch between them with the canvas's
 1. Open **Project** in the side bar, click `screen_main.xml`, then click the
    dark area around the display, so nothing is selected.
 2. In your browser, check that Problems is empty and press **Download .zip
-   with generated code**. On your own machine, from the folder that holds
-   `departures`, run:
+   with generated code**. On your own machine, press **Menu**, then
+   **Generate**, or run these from the folder that holds `departures`. They
+   also print the report below:
 
 ```bash
 u8g2gl validate departures
