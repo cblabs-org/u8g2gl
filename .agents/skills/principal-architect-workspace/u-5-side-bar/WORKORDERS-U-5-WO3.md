@@ -123,8 +123,8 @@ Output), `folder.static` (the button is in the side bar, and is disabled rather 
 read-only), `demo-download.static` ("Save project…"), `project-menu.test` (the offer's shape),
 `palette.spec`. The scenarios' `saveAll()` closes the box with Escape online, as tutorial 1 now says.
 
-**Tutorial pictures.** All four scenarios were retaken and every changed picture compared. Seven changed
-and are committed: six show the side bar one button longer, and `smoke/08-validate` only another build
+**Tutorial pictures.** All four scenarios were retaken and every changed picture compared. Six changed
+and are committed: five show the side bar one button longer, and `smoke/08-validate` only another build
 number. `smoke/generate.v2` is new: the button. Two more changed only by timing (a fading scroll bar in
 `departures/04-style`; `hybrid/02-new-widget` taken after its build, not before) and keep the old picture.
 
