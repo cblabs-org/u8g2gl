@@ -114,9 +114,10 @@ browser, because the CLI is isomorphic. `InMemoryProjectFileSystem` already exis
 | Layout-only project widgets (no C++) | ✅ | ✅ | ✅ | ✅ |
 | **C++ widgets on the canvas** | ❌ shown as placeholders, with "open in the local designer" | ❌ the same | ❌ the same | ✅ |
 | **Run** | ❌ points to `npx` | ❌ points to `npx` | ❌ points to `npx` | ✅ |
+| New project in the user's own folder, as an Arduino sketch or for PlatformIO | ❌ | ✅ writes what `init` writes (H-1 B4) | ❌ the browser can't open folders | `init --arduino` or `--platformio` |
 | Generate C++ and download a zip | ✅ | ✅ | ✅ | writes `generated/` |
 | Open a downloaded zip again | ✅ `?open=zip` (H4c) | ✅ | ✅ | unzip it, and open the folder |
-| Download as an Arduino sketch | ✅ (H10, needs A-1 WO2 and WO3) | ✅ | ✅ | ✅ through `init`'s Arduino layout (A-1 WO3) |
+| Download as an Arduino sketch | ✅ (H10, built as H-1 B4) | ✅ | ✅ | ✅ through `init`'s Arduino layout (A-1 WO3) |
 | Keeps the project | ❌ in memory only, says so | ✅ the user's own folder | ✅ cloud project | ✅ the user's folder |
 | Cloud projects | ❌ | ✅ optional | ✅ the way to keep work | ❌ not in H-1 (Q15); the hand-off's "Download project" moves work across |
 | Works offline | ❌ | ❌ install the local designer (Q16) | ❌ the same | ✅ |
@@ -127,8 +128,15 @@ flattened ZIP library exists (WO2) they have no runtime to compile against. "Wor
 not assumed: CI downloads a sketch from the hosted build and compiles it with `arduino-cli` for an
 ESP32 against that release's ZIP library, extending A-1 WO4's job. The sketch is the `.ino`, the
 generated files in A-1 WO3's layout, and a short README naming the two libraries to install
-(U8G2GL's ZIP and U8G2). The demo may go live before then, saying Arduino support comes with the
-beta; PlatformIO users already have a full path through the zip download and the registry.
+(U8G2GL's ZIP and U8G2).
+
+**Built 2026-12-28 (H-1 B4).** The Generate box offers the sketch, on the demo too. CI's
+`designer-static` job downloads sketches from the static build in a browser, and
+`sketches-arduino` compiles those zips, with only their pins filled in, for an ESP32 against the
+ZIP library built from the same commit; one of them has a C++ widget. The README links to the
+runtime's release, and a new PlatformIO project pins it, when the static build runs in a full
+checkout with the CLI's release tag at HEAD and the runtime's tag at or before it. Any other build
+links to the releases page and pins nothing.
 
 **The hand-off to the local designer** is one designed screen, not an error. It says what the
 user is missing (C++ widgets, Run), gives the `npx u8g2gl design` command for their project, and
@@ -943,7 +951,7 @@ left it.
 | H7 | **Project storage:** `DirectoryProjectFileSystem` (Chromium), `CloudProjectFileSystem` with Firestore and Storage, the rules and their emulator tests, conflict handling, backups | H6 |
 | H8 | **Hardening and launch readiness:** security policy measured and tightened, a test that the demo makes no outside requests, the full privacy notice, the terms of use and the record of processing (Q19), the runbook, a restore test, an end-to-end kill-switch drill | All |
 | H9 | **Docs and specs:** the `[UD-2]` amendment, the landing page content, and the tutorials' browser route: "Start in your browser" for tutorials 1–3, their finished projects as demo samples, and their scenarios run against the static build (Q20) | Q3; the tutorial parts need H3 and H4 |
-| H10 | **Download as an Arduino sketch:** the `.ino`, the generated files in A-1 WO3's layout and a README naming the libraries; a CI job that downloads one from the dev build and compiles it with `arduino-cli` for an ESP32 against the release's ZIP library | H3, A-1 WO2 and WO3 |
+| H10 | **Download as an Arduino sketch** (built as H-1 B4, 2026-12-28; §4): the `.ino`, the generated files in A-1 WO3's layout and a README naming the libraries; a CI job that downloads them from the static build of the same commit and compiles them with `arduino-cli` for an ESP32 against that commit's ZIP library | H3, A-1 WO2 and WO3 |
 
 H3 and H1 can start in parallel. The demo (H1 to H5) can launch before the beta programme (H6 to
 H8 and H10), if the owner wants the demo public sooner. **The beta programme opens only when H10's
