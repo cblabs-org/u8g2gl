@@ -46,8 +46,7 @@ designer then write the same bytes. `u8g2gl init`'s output does not change by on
   existing cache. Use at least two projects: one simple, one with a C++ widget. The widget one must compile too.
 - Fill in the pins as a person would, by replacing the placeholder, and nothing else.
 - Add the job to `ci-gate`'s `needs`, `env` and script in the same change. Every action stays pinned by SHA.
-- Compile it here too: source `tmp/arduino-cli/env.sh` in the main checkout
-  (`/Users/mcneillm/Documents/Projects/U8G2GL`), which has the core and U8g2. Download nothing.
+- Compile it here too: source `tmp/arduino-cli/env.sh` in the main checkout, which has the core and U8g2. Download nothing.
 
 ## Strict Boundary Box
 May change: `cli/`, `designer/`, `scripts/` (not `scripts/hosting/`), `.github/workflows/ci.yml` (item 4 only),
