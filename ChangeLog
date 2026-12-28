@@ -336,6 +336,12 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.30: Generate has a button of its own in the designer's side bar, for
+    u8g2gl design and for a folder opened in the hosted designer, whose button
+    at the top right it replaces. u8g2gl design shows the result in the status
+    bar. In the online demo, Generate and Save open a box that says the page
+    can't write to your computer and offers the download; Save stays live
+    until the changes are downloaded. Generated code does not change.
   * 0.47.29: The designer never saves into another tool's directory (.git,
     node_modules), whatever case it is written in, however deep it is, or if
     a symlink leads there. This covers u8g2gl design and a folder opened in

@@ -80,10 +80,11 @@ The designer opens in your browser:
 
 ## 4. Generate the C++
 
-In the designer, press **Menu**, then **Generate**. It saves your edits and writes
-the C++ into `smoke/generated/`, and **Output** lists the files.
+In the designer, press **Generate**, in the side bar under **Menu**. It saves your
+edits and writes the C++ into `smoke/generated/`. The status bar says how many
+files it wrote.
 
-Or use the commands, which are also what to run in CI. Stop the designer with
+Or use the commands, which are also what to run in scripts and CI. Stop the designer with
 Ctrl-C, or use another terminal. Then, from the folder that holds `smoke`:
 
 ```bash

@@ -226,14 +226,14 @@ commit. Running `design` a second time on the same project attaches to the
 running server and prints its URL, so a lost tab is one command away. Ctrl-C
 stops the server and removes the lock.
 
-**Menu**, then **Generate**, in the designer writes what
+**Generate**, in the designer's side bar and its **Menu**, writes what
 [`u8g2gl generate`](#u8g2gl-generate) writes for the first target, byte for
-byte, into the project's output directory. It saves your edits first, and
-**Output** says what became of each file. It is stricter than the command: it
+byte, into the project's output directory. It saves your edits first. The status
+bar says how many files it wrote, and **Output** what became of each. It is stricter than the command: it
 writes nothing if a file in its way has no `GENERATED` header, and names the
 file; and it refuses an output directory that a symlink takes outside the
 project, or that is in `.git` or `node_modules`. For another target, `--out` or
-`--check`, and in CI, use the command.
+`--check`, and in scripts and CI, use the command.
 
 **Exit status:** 0 when stopped by Ctrl-C or after attaching; 1 when the folder
 is not a project or the server cannot start; 2 on a usage error.
@@ -413,8 +413,8 @@ It shows the first three causes and a count; `--json` has them all. It covers
 the design only, since your C++ can link more. What each feature costs is in
 [Optional features](optional-features.md).
 
-In the designer that [`design`](#u8g2gl-design) serves, **Menu**, then
-**Generate**, writes the same files. In CI, use this command.
+In the designer that [`design`](#u8g2gl-design) serves, **Generate** in the side
+bar writes the same files. In scripts and CI, use this command.
 
 Like every command, `generate` refuses an unknown option rather than ignoring
 a typo.
