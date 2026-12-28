@@ -28,7 +28,7 @@ import { makeTempDir, removeTempDirs, writeFiles } from '../design/temp-project.
 
 afterAll(removeTempDirs);
 
-const DEFAULTS: RenderArgs = { path: undefined, target: undefined, screen: undefined, samples: undefined, at: 0, scale: DEFAULT_SCALE, out: DEFAULT_FOLDER };
+const DEFAULTS: RenderArgs = { path: undefined, target: undefined, screen: undefined, focus: undefined, samples: undefined, at: 0, scale: DEFAULT_SCALE, out: DEFAULT_FOLDER };
 const SETUP = 'U8G2_SSD1306_128X64_NONAME_F_HW_I2C';
 /** Ten display pixels by two, the first and last lit. */
 const FRAME: Frame = { buffer: Uint8Array.from({ length: 16 }, (_, x) => (x === 0 ? 1 : x === 9 ? 2 : 0)), width: 10, height: 2 };
@@ -74,6 +74,7 @@ describe('parseRenderArgs()', () => {
     [[], {}],
     [['proj'], { path: 'proj' }],
     [['--screen', 'home', 'proj', '--samples', 'night'], { path: 'proj', screen: 'home', samples: 'night' }],
+    [['proj', '--focus', 'eggs'], { path: 'proj', focus: 'eggs' }],
     [['--at', '0', '--scale', '1'], { at: 0, scale: 1 }],
     [['--at', String(MAX_AT_MS), '--scale', String(MAX_SCALE)], { at: MAX_AT_MS, scale: MAX_SCALE }],
     [['--out', 'pictures', '--target', 'small'], { out: 'pictures', target: 'small' }],
@@ -89,6 +90,7 @@ describe('parseRenderArgs()', () => {
     [['--scale', 'big'], /--scale takes a whole number/],
     [['--at', '-1'], /--at requires a value/],
     [['--screen'], /--screen requires a value/],
+    [['--focus', '--json'], /--focus requires a value/],
     [['--frame'], /Unknown option for render: --frame/],
     [['a', 'b'], /render takes one path; got 'a' and 'b'/],
   ])('refuses %j', (args, message) => {
@@ -140,6 +142,46 @@ describe('what render refuses', () => {
     const { code, err } = await refusal(project({ 'samples/night.json': '{\n  "values": oops\n}' }), { samples: 'night' });
     expect(code).toBe(1);
     expect(err).toMatch(/samples\/night\.json:2:/);
+  });
+
+  describe('--focus', () => {
+    const FONT = 'font="u8g2_font_6x10_tr"';
+    // button
+    // A button on its own line of the screen.
+    const button = (name: string): string => `    <u8g2gl_button name="${name}" x="0" y="0" width="60" height="12" ${FONT} text="Go" />\n`;
+    const root = project({
+      'globals.xml': '<globals>\n  <fonts>\n    <builtin name="u8g2_font_6x10_tr" />\n  </fonts>\n</globals>\n',
+      'widgets/wd_card/wd_card.xml': `<widget name="wd_card">\n  <view width="60" height="12">\n${button('inner')}  </view>\n</widget>\n`,
+      'screens/screen_home.xml':
+        `<screen name="home">\n  <view>\n${button('start')}${button('back')}${button('spare')}` +
+        '    <u8g2gl_hline name="rule" x="0" y="20" width="60" />\n    <wd_card name="card" x="0" y="30" width="60" height="12" />\n' +
+        '    <focus_ring>\n      <focus name="start" />\n      <focus name="back" />\n    </focus_ring>\n  </view>\n</screen>\n',
+      'screens/screen_menu.xml': `<screen name="menu">\n  <view>\n${button('back')}    <focus_ring>\n      <focus name="back" />\n    </focus_ring>\n  </view>\n</screen>\n`,
+      'screens/screen_plain.xml': `<screen name="plain">\n  <view>\n${button('alone')}  </view>\n</screen>\n`,
+    });
+
+    it.each([
+      ['a misspelling', { focus: 'strat' }, "Unknown element 'strat'. Did you mean: start? The focus ring of the project has: start, back."],
+      ['a misspelling on one screen', { focus: 'bck', screen: 'menu' }, "Unknown element 'bck'. Did you mean: back? The focus ring of screen 'menu' has: back."],
+      ['one that is on another screen', { focus: 'start', screen: 'menu' }, "Screen 'menu' has no element 'start'. It is in the focus ring of: home."],
+      ['one not in the ring', { focus: 'spare' }, `'spare' is not in the focus ring of screen 'home', so it never has the focus. Add it to the <focus_ring>, with <focus name="spare" />.`],
+      ['one on a screen with no ring', { focus: 'alone' }, `'alone' is not in the focus ring of screen 'plain', so it never has the focus. Add a <focus_ring> to its <view>, with <focus name="alone" />.`],
+      ['anything on a screen with no ring', { focus: 'start2', screen: 'plain' }, "Nothing can have the focus, because screen 'plain' has no focus ring. Add a <focus_ring> to a screen's <view>, listing the elements the buttons move through."],
+      ['a shape', { focus: 'rule' }, "'rule' on screen 'home' is a <u8g2gl_hline>, a shape, which cannot have the focus."],
+      ['one inside a widget', { focus: 'inner' }, "'inner' is inside the widget 'card' on screen 'home'. A focus ring holds only elements written in the screen, so give the focus to 'card', with a focus_style that has a border."],
+    ])('refuses %s', async (_what, args, message) => {
+      expect(await refusal(root, args)).toMatchObject({ code: 1, err: `Error: ${message}` });
+      const { code, out } = await refusal(root, args, true);
+      expect(code).toBe(1);
+      expect(JSON.parse(out)).toMatchObject({ screens: [], errors: 1, diagnostics: [{ code: 'U8G2GL_CANNOT_FOCUS', file: '', message }] });
+    });
+
+    it('refuses a name several screens have, as a usage error, and one screen settles it', async () => {
+      expect(await refusal(root, { focus: 'back' })).toMatchObject({ code: 2, err: "Error: The focus ring of 2 screens has 'back': home, menu. Add --screen <name> to say which to draw." });
+      // As far as the module, which is not there: the screen was found, and it is one, so one file will do.
+      expect((await refusal(root, { focus: 'back', screen: 'menu', out: 'one.png' })).err).toMatch(/missing the module/);
+      expect((await refusal(root, { focus: 'start', out: 'one.png' })).err).toMatch(/missing the module/);
+    });
   });
 
   it('refuses one file for several screens, as a usage error', async () => {

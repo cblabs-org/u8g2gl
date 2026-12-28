@@ -527,17 +527,19 @@ Draws a project's screens to PNG files, exactly as the designer's canvas shows
 them. It needs no browser, no compiler and no network, so a script, a code
 review or an AI agent can see a screen in well under a second.
 
-Nothing has the focus in these pictures, as on the canvas. A device highlights the
-first item of a screen's focus ring as soon as the screen appears.
+Nothing has the focus in these pictures, as on the canvas, unless you ask with
+`--focus`. A device highlights the first item of a screen's focus ring as soon as
+the screen appears.
 
 ```
-u8g2gl render [path] [--screen <name>] [--samples <set>] [--at <ms>] [--scale <n>] [--out <path>] [--target <name>]
+u8g2gl render [path] [--screen <name>] [--focus <element>] [--samples <set>] [--at <ms>] [--scale <n>] [--out <path>] [--target <name>]
 ```
 
 | Option | Default | Effect |
 |---|---|---|
 | `path` | `.` ([how the project is found](#finding-the-project)) | The project directory. |
 | `--screen <name>` | every screen | Draw only this screen, by its `name`. |
+| `--focus <element>` | none | Draw one screen with the focus on this element, by its `name`: the screen whose focus ring has it, or the one `--screen` names. |
 | `--samples <set>` | none | Draw with the sample set `samples/<set>.json`: its values, and its rows on the screens it has rows for. Without it, each subject has the value `globals.xml` declares, and lists have no rows. |
 | `--at <ms>` | `0` | How long after the screen appears to draw it, in milliseconds, at most 600000 (ten minutes). |
 | `--scale <n>` | `4` | How many image pixels each display pixel is, across and down: a whole number from 1 to 16. Nothing is smoothed. |
@@ -555,6 +557,14 @@ project is a warning, and that value is left out.
 because drawing it takes a compiler. `render` names each one. The designer draws
 them once its [toolchain](#u8g2gl-toolchain) is installed.
 
+**Focus.** `--focus` moves the focus as a device does, so the element has its
+`focus_style`, or is inverted without one. A widget made of other elements draws
+nothing itself, so it shows the focus only with a `focus_style` that has a
+`border`. Nothing is pressed, so no value
+changes. It is refused for an element that is not in the screen's `<focus_ring>`,
+or that is hidden or disabled with the values being drawn. When several screens
+have the name in their rings, add `--screen`.
+
 **Time.** `--at` never reads your computer's clock. `render` draws the screen at
 0 ms and then at every millisecond up to the one you ask for, as a device does
 when it runs the screen each time something is due. So a scrolling label
@@ -568,12 +578,13 @@ every file before it writes the first, and never deletes one. The same project
 and options always give the same bytes.
 
 **Exit status:** 0 when every image was written; 1 if refused; 2 on a usage
-error, which includes one `.png` for several screens.
+error, which includes one `.png` for several screens, and a `--focus` name that several
+screens have.
 
 **`--json`:**
 
 ```json
-{ "target": "main", "samples": "morning_peak", "at": 0, "scale": 4,
+{ "target": "main", "focus": null, "samples": "morning_peak", "at": 0, "scale": 4,
   "screens": [
     { "name": "main", "source": "screens/screen_main.xml",
       "file": "u8g2gl-render/main.png", "action": "created",
@@ -591,6 +602,7 @@ error, which includes one `.png` for several screens.
 | Member | What it holds |
 |---|---|
 | `target` | The target drawn for. |
+| `focus` | The element with the focus, or `null` for none. |
 | `samples` | The sample set, or `null` for none. |
 | `at`, `scale` | The time in milliseconds, and the scale. |
 | `screens[].name`, `source` | The screen, and the project file it is in. |

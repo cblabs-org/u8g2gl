@@ -336,6 +336,8 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.36: u8g2gl render --focus <element> draws a screen with the focus on
+    that element, highlighted by the runtime's own code. --json records it.
   * 0.47.35: What tripped up agents that had only the package. u8g2gl elements
     describes a widget's file (elements widgets) and a sample set (elements
     samples). A string's max_len is bytes, as it always was on the device: the

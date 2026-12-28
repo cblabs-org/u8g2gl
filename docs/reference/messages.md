@@ -1546,6 +1546,24 @@ The project has no sample set of that name. Nothing was drawn.
 
 More: [`u8g2gl render`](cli.md#u8g2gl-render).
 
+### CANNOT_FOCUS
+
+`U8G2GL_CANNOT_FOCUS`, an error, from `u8g2gl render --focus`.
+
+The element cannot have the focus, on the device or in a picture. Nothing was
+drawn. The message says which of the causes below it is.
+
+**Common cause:** a misspelt name, or an element that its screen's
+`<focus_ring>` does not list. A shape, and an element inside a widget, can never
+be listed. An element that is hidden or disabled with the values being drawn is
+passed over, as on the device.
+
+**Fix:** use a name the message lists, or add a `<focus>` for the element to its
+screen's `<focus_ring>`. For a hidden or disabled one, draw with values that show
+it: `--samples`, or the values in `globals.xml`.
+
+More: [`u8g2gl render`](cli.md#u8g2gl-render).
+
 ### RENDER_FILE_IN_THE_WAY
 
 `U8G2GL_RENDER_FILE_IN_THE_WAY`, an error, from `u8g2gl render`.
