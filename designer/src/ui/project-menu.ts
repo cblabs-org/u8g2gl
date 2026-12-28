@@ -21,6 +21,7 @@
  * - Openings:             The other projects a place can open
  * - ProjectOffer:         What a place offers
  * - PROJECT_MENU:         The entries' words
+ * - generateLabel():      Generate's own, which says when it saves first
  * - projectMenu():        The menu for an offer
  * - ProjectOfferContext:  Where the shown bar publishes its offer
  * - useProjectOffer():    Publish it
@@ -51,7 +52,11 @@ interface Saving {
 
 /** What a place offers: the demo's tab, a folder of the author's, or the local designer. */
 export type ProjectOffer =
-  | (Saving & { readonly place: 'local' })
+  | (Saving & {
+      readonly place: 'local';
+      /** Undefined where the host cannot generate; the command, itself undefined while one is running. */
+      readonly generate: { readonly label: string; readonly run: (() => void) | undefined } | undefined;
+    })
   | (Saving & {
       readonly place: 'demo';
       readonly openings: Openings;
@@ -78,7 +83,17 @@ export const PROJECT_MENU = {
   sample: 'Open a sample',
   saveAll: 'Save all',
   forget: 'Forget this folder',
+  generate: 'Generate',
+  saveAndGenerate: 'Save and generate',
 } as const;
+
+/**
+ * @brief Generate's label: with unsaved edits, it says it saves them first.
+ * @param unsaved Whether any file has unsaved changes.
+ */
+export function generateLabel(unsaved: boolean): string {
+  return unsaved ? PROJECT_MENU.saveAndGenerate : PROJECT_MENU.generate;
+}
 
 /**
  * @brief The menu for what a place offers, top to bottom: open something else,
@@ -86,7 +101,7 @@ export const PROJECT_MENU = {
  */
 export function projectMenu(offer: ProjectOffer): readonly MenuItem[] {
   const save: MenuItem = { id: 'save-all', label: PROJECT_MENU.saveAll, disabled: !offer.unsaved, onSelect: offer.saveAll };
-  if (offer.place === 'local') return [save];
+  if (offer.place === 'local') return offer.generate === undefined ? [save] : [save, generateItem(offer.generate)];
 
   // --- Step 1: The openings, the same in every place that has them ---
   const { samples, openSample, openZip, openFolder } = offer.openings;
@@ -110,7 +125,7 @@ export function projectMenu(offer: ProjectOffer): readonly MenuItem[] {
   items.push({ id: 'reopen', label: `Reopen ${offer.folder}`, startsGroup: true, ...command(offer.reopen) });
   if (offer.forget !== undefined) items.push({ id: 'forget', label: PROJECT_MENU.forget, onSelect: offer.forget });
   items.push({ ...save, startsGroup: true });
-  if (offer.generate !== 'read-only') items.push({ id: 'generate', label: offer.generate.label, ...command(offer.generate.run) });
+  if (offer.generate !== 'read-only') items.push(generateItem(offer.generate));
   return items;
 }
 
@@ -126,6 +141,12 @@ export function useProjectOffer(offer: ProjectOffer): void {
   // After every render: a bar renders only when something it offers may have changed.
   useEffect(() => target?.set(offer));
   useEffect(() => () => target?.set(undefined), [target]);
+}
+
+// generateItem
+// Generate's entry, in the places that have it.
+function generateItem(generate: { readonly label: string; readonly run: (() => void) | undefined }): MenuItem {
+  return { id: 'generate', label: generate.label, ...command(generate.run) };
 }
 
 // command

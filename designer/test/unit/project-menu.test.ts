@@ -15,7 +15,7 @@
 import { expect, test } from '@playwright/test';
 import { HELP_MENU } from '../../src/ui/help-menu';
 import type { MenuItem } from '../../src/ui/menu-item';
-import { projectMenu, type Openings, type ProjectOffer } from '../../src/ui/project-menu';
+import { generateLabel, projectMenu, type Openings, type ProjectOffer } from '../../src/ui/project-menu';
 
 /** Every command called, in order. */
 let called: string[] = [];
@@ -62,8 +62,16 @@ test('a folder offers the same openings, its own, Save all and Generate', () => 
   ]);
 });
 
-test('the local designer offers Save all', () => {
-  expect(labels(projectMenu({ place: 'local', unsaved: true, saveAll: call('save') }))).toEqual(['Save all']);
+test('the local designer offers Save all and Generate, one at a time, and nothing that leaves the project', () => {
+  const local = { place: 'local', unsaved: true, saveAll: call('save'), generate: { label: generateLabel(true), run: call('generate') } } as const;
+  const menu = projectMenu(local);
+  expect(labels(menu)).toEqual(['Save all', 'Save and generate']);
+  for (const item of menu) item.onSelect?.();
+  expect(called).toEqual(['save', 'generate']);
+  const running = projectMenu({ ...local, unsaved: false, generate: { label: generateLabel(false), run: undefined } });
+  expect(labels(running)).toEqual(['Save all', 'Generate']);
+  expect(disabled(running)).toEqual(['Save all', 'Generate']);
+  expect(labels(projectMenu({ ...local, generate: undefined }))).toEqual(['Save all']);
 });
 
 test('each entry calls the command it names', () => {

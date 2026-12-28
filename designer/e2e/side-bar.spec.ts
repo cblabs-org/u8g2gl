@@ -34,9 +34,9 @@ test('the local designer has no bar above it, and its menu saves all', async ({ 
   session = await startDesign({ fixture: NO_CPP });
   await openShell(page, session.url);
   await expect(page.locator('.demo-bar')).toHaveCount(0);
-  const save = (await openProjectMenu(page)).getByRole('menuitem');
-  await expect(save).toHaveText(['Save all']);
-  await expect(save).toHaveAttribute('aria-disabled', 'true');
+  const entries = (await openProjectMenu(page)).getByRole('menuitem');
+  await expect(entries).toHaveText(['Save all', 'Generate']);
+  await expect(entries.first()).toHaveAttribute('aria-disabled', 'true');
   await page.keyboard.press('Escape');
 
   await openFile(page, SCREEN);

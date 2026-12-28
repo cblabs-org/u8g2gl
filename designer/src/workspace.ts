@@ -39,6 +39,7 @@
  *     - wasm, loop:     The editor Wasm and the edit loop
  *     - toolchain:      "Install toolchain…": the offer, its confirmation and the install
  *     - testRun:        Run and its parity verdict
+ *     - generate:       Generate behind `u8g2gl design`, where the host has it
  *     - memberGuard:    Asks before an edit renames or removes a member a widget's C++ uses
  *     - formHighlight:  The range of the project-file form's focused section, for the XML
  *     - formCaret:      Where the XML caret is in a project file, for its form
@@ -82,6 +83,7 @@ import type { ProblemRow } from './pipeline/diagnostics';
 import { EditLoop } from './pipeline/edit-loop';
 import { MemberGuard } from './editing/member-guard';
 import { classifyProjectFile } from './project/project-model';
+import { LocalGenerate } from './project/generate';
 import { SelectionModel } from './selection/selection-model';
 import { Observable } from './state/observable';
 import { TestRunController } from './test-run/test-run-controller';
@@ -216,6 +218,8 @@ export class Workspace {
   readonly loop: EditLoop;
   /** Run: the firmware target checked against the live canvas. */
   readonly testRun: TestRunController;
+  /** Generate on the host, from the project menu; undefined where the host has none (a folder's is its own bar's). */
+  readonly generate: LocalGenerate | undefined;
   /**
    * The guard on renaming or deleting an element a layout + C++ widget's class
    * uses by name: the canvas and the panel ask it before writing such an edit.
@@ -308,6 +312,7 @@ export class Workspace {
       onEdit: (listener) => this.documents.onDidChangeContent(() => listener()),
       log: (line) => this.log(line),
     });
+    this.generate = host.generator === undefined ? undefined : new LocalGenerate(this, host.generator);
     this.loop.addDiagnosticSource(this.testRun.diagnostics);
     this.testRun.mismatch.subscribe(() => this.loop.showDiff(this.testRun.mismatch.get()?.pixels));
   }

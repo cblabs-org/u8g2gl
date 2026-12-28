@@ -20,12 +20,13 @@
  */
 
 import { useState } from 'react';
-import type { FolderSession, GenerateOutcome } from '../static/folder-session';
+import { logOutcome, type GenerateOutcome } from '../project/generate';
+import type { FolderSession } from '../static/folder-session';
 import { forgetFolder } from '../static/last-folder';
 import { projectOpenings } from '../static/project-openings';
 import type { SampleEntry } from '../static/static-start';
 import { FOLDER_BAR, FOLDER_PAGE, STAYS_IN_FOLDER } from './folder-text';
-import { useProjectOffer } from './project-menu';
+import { generateLabel, useProjectOffer } from './project-menu';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 
@@ -60,11 +61,7 @@ export function FolderBar({ session, samples }: { readonly session: FolderSessio
   const generate = async (): Promise<void> => {
     setOutcome(undefined);
     const result = await session.generate();
-    for (const change of result.changes) if (change.action !== 'unchanged') workspace.log(`${change.action} ${result.outputDir}/${change.path}`);
-    for (const diagnostic of result.diagnostics) {
-      workspace.log(`${diagnostic.file}:${diagnostic.line}:${diagnostic.column}: ${diagnostic.severity}: ${diagnostic.message}`);
-    }
-    workspace.log(result.message);
+    logOutcome((line) => workspace.log(line), result);
     if (!result.ok) workspace.showOutput();
     setOutcome(result);
   };
@@ -88,7 +85,7 @@ export function FolderBar({ session, samples }: { readonly session: FolderSessio
     }
   };
 
-  const generateLabel = unsaved ? FOLDER_BAR.saveAndGenerate : FOLDER_BAR.generate;
+  const label = generateLabel(unsaved);
   const canGenerate = !busy && problem === undefined;
   useProjectOffer({
     place: 'folder',
@@ -98,7 +95,7 @@ export function FolderBar({ session, samples }: { readonly session: FolderSessio
     folder: session.name,
     reopen: busy ? undefined : () => void run(reopen),
     forget: forgotten ? undefined : () => void run(forget),
-    generate: readOnly !== undefined ? 'read-only' : { label: generateLabel, run: canGenerate ? () => void run(generate) : undefined },
+    generate: readOnly !== undefined ? 'read-only' : { label, run: canGenerate ? () => void run(generate) : undefined },
   });
 
   return (
@@ -137,7 +134,7 @@ export function FolderBar({ session, samples }: { readonly session: FolderSessio
             title={unsaved ? FOLDER_BAR.saveAndGenerateTitle : FOLDER_BAR.generateTitle}
             onClick={() => void run(generate)}
           >
-            {generateLabel}
+            {label}
           </button>
         ) : null}
       </span>

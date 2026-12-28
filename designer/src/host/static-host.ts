@@ -59,6 +59,7 @@ export class StaticHost implements DesignerHost {
   readonly capabilities: HostCapabilities;
   readonly frameworkWasm: WasmLocation = BUNDLED_FRAMEWORK_WASM;
   readonly builds = undefined;
+  readonly generator = undefined;
   readonly testRunReports = undefined;
   readonly toolchain = undefined;
   readonly files = undefined;
