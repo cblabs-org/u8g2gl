@@ -551,6 +551,79 @@ jobs:
           path: designer/test-results/
           if-no-files-found: ignore
 
+  designer-accounts:
+    # The accounts emulator suite (H-1 B3): the real Firebase Auth and
+    # Firestore sign-in library driven by Playwright in Chromium, Firefox and
+    # WebKit against Google's Auth and Firestore emulators holding
+    # infra/workload/firestore.rules. Needs Java (pre-installed on
+    # ubuntu-latest) and network access to apis.google.com. Skipped when
+    # `changes` finds a documentation-only change.
+    needs: changes
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Init U8G2 submodule
+        # .gitmodules sets update = none; override with --checkout
+        run: git submodule update --init --checkout extern/u8g2
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Verify Java is available (for the Firestore emulator)
+        run: java -version
+      - name: Install and build the CLI
+        # First: the toolchain is installed by the built CLI, and the pin is read from it.
+        run: cd cli && npm ci && npm run build
+      - name: Read the Emscripten pin
+        # From cli/src/node/toolchain/toolchain-paths.ts, through the built CLI,
+        # so the pin and the cache directory live in one place: never repeated here.
+        id: pin
+        run: |
+          node --input-type=module -e "
+            import { homedir } from 'node:os';
+            const p = await import('./cli/dist/node/toolchain/toolchain-paths.js');
+            const root = p.managedLayout(p.toolchainCacheRoot(process.platform, process.env, homedir()), process.platform).root;
+            console.log('version=' + p.EMSCRIPTEN_VERSION);
+            console.log('commit=' + p.EMSDK_COMMIT);
+            console.log('root=' + root);
+          " >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+      - name: Cache Emscripten
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ steps.pin.outputs.root }}
+          key: emsdk-${{ runner.os }}-${{ steps.pin.outputs.version }}-${{ steps.pin.outputs.commit }}
+      - name: Install Emscripten (u8g2gl toolchain install)
+        # On a cache hit it finds the complete install and downloads nothing.
+        run: |
+          node cli/dist/node/cli.js toolchain install --yes
+          node cli/dist/node/cli.js toolchain status
+      - name: Verify the managed install is the pinned commit
+        # On a cache hit too: a cache is only as trustworthy as its key.
+        run: |
+          HEAD_COMMIT=$(git -C "${{ steps.pin.outputs.root }}" rev-parse HEAD)
+          if [ "$HEAD_COMMIT" != "${{ steps.pin.outputs.commit }}" ]; then
+            echo "::error::emsdk is at $HEAD_COMMIT, not the pinned ${{ steps.pin.outputs.commit }}"
+            exit 1
+          fi
+      - name: Build the framework editor Wasm
+        run: |
+          node scripts/with-toolchain.mjs emcmake cmake -B build-wasm -DCMAKE_BUILD_TYPE=Release
+          node scripts/with-toolchain.mjs cmake --build build-wasm -j$(nproc) --target u8g2gl_editor
+      - name: Install the pinned Firebase CLI
+        run: cd scripts/hosting/deploy-tools && npm ci --ignore-scripts --no-audit --no-fund
+      - name: Install designer dependencies and Playwright browsers
+        run: cd designer && npm ci && npx playwright install --with-deps chromium firefox webkit
+      - name: Build static-e2e and run the accounts emulator suite
+        run: cd designer && npm run build:static-e2e && npm run test:accounts
+      - name: Upload the accounts emulator results
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: designer-accounts-results
+          path: designer/test-results/
+          if-no-files-found: ignore
+
   package:
     # The npm package, packed and installed as a user gets it, then used:
     # scripts/check-package.mjs packs the CLI (prepack builds the framework
@@ -1104,6 +1177,7 @@ jobs:
       - changes
       - cli-tests
       - designer-static
+      - designer-accounts
       - infra-checks
       - landing
       - designer-e2e
@@ -1125,6 +1199,7 @@ jobs:
           R_CHANGES: ${{ needs.changes.result }}
           R_CLI_TESTS: ${{ needs.cli-tests.result }}
           R_DESIGNER_STATIC: ${{ needs.designer-static.result }}
+          R_DESIGNER_ACCOUNTS: ${{ needs.designer-accounts.result }}
           R_INFRA_CHECKS: ${{ needs.infra-checks.result }}
           R_LANDING: ${{ needs.landing.result }}
           R_DESIGNER_E2E: ${{ needs.designer-e2e.result }}
@@ -1168,6 +1243,7 @@ jobs:
           check_conditional cpp-tests "$R_CPP_TESTS"
           check_conditional wasm-tests "$R_WASM_TESTS"
           check_conditional designer-scenarios "$R_DESIGNER_SCENARIOS"
+          check_conditional designer-accounts "$R_DESIGNER_ACCOUNTS"
           check_conditional package "$R_PACKAGE"
           check_conditional determinism-check "$R_DETERMINISM_CHECK"
           check_conditional xtensa-cross-compile "$R_XTENSA_CROSS_COMPILE"

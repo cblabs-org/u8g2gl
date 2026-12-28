@@ -15,7 +15,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
 import { isDisabled } from './check-live-release.mjs';
-import { DESIGNER_CSP } from './generate-firebase-json.mjs';
+import { ACCOUNTS_CSP, DESIGNER_CSP } from './generate-firebase-json.mjs';
 import { createTarGz, fetchBuilds, publishBuild, storageClient } from './release-archive.mjs';
 import { checkSites } from './smoke-test.mjs';
 
@@ -116,6 +116,10 @@ function sites(csp) {
 test('the smoke test passes on two good sites and names what is wrong', async () => {
   const at = { landing: 'https://l.example', designer: 'https://d.example' };
   assert.deepEqual(await checkSites({ ...at, paths: ['/v0.47.2/'], fetch: sites(DESIGNER_CSP) }), []);
+  assert.deepEqual(await checkSites({ ...at, accounts: true, fetch: sites(ACCOUNTS_CSP) }), []);
+  assert.deepEqual(await checkSites({ ...at, accounts: 'true', fetch: sites(ACCOUNTS_CSP) }), []);
+  assert.match((await checkSites({ ...at, accounts: true, fetch: sites(DESIGNER_CSP) })).join(), /policy/);
+  assert.match((await checkSites({ ...at, accounts: false, fetch: sites(ACCOUNTS_CSP) })).join(), /policy/);
   assert.match((await checkSites({ ...at, fetch: sites('default-src *') })).join(), /policy/);
   assert.match((await checkSites({ ...at, paths: ['/gone/'], fetch: sites(DESIGNER_CSP) })).join(), /404/);
 });

@@ -167,7 +167,8 @@ jobs:
           --landing-site "$PROJECT_ID-landing" --designer-site "$PROJECT_ID-designer"
           --designer-origin https://design.dev.u8g2gl.com
           --landing-public landing --designer-public designer
-          --events-rewrite "$EVENTS_REWRITE" --noindex true --out build/hosting/firebase.json
+          --events-rewrite "$EVENTS_REWRITE" --accounts true --noindex true
+          --out build/hosting/firebase.json
       - name: Deploy both sites
         run: >
           scripts/hosting/deploy-tools/node_modules/.bin/firebase deploy --only hosting
@@ -178,4 +179,4 @@ jobs:
           node scripts/hosting/smoke-test.mjs
           --landing "https://$PROJECT_ID-landing.web.app"
           --designer "https://$PROJECT_ID-designer.web.app"
-          --path "/v$VERSION/"
+          --path "/v$VERSION/" --accounts true
