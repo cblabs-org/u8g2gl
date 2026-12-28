@@ -205,7 +205,7 @@ export function normaliseRotation(rotation: string | undefined): Rotation | unde
 }
 
 /**
- * A string subject's usable characters when `max_len` is absent (§5.3): the
+ * A string subject's length in bytes when `max_len` is absent (§5.3): the
  * runtime's `U8G2GL_MAX_STRING_LEN`, which the generator names rather than
  * copies, so this is the value shown, not one emitted.
  */
@@ -447,7 +447,7 @@ function subjectElement(tag: 'int' | 'string' | 'bool' | 'time', label: string, 
       required: false,
       default: MAX_STRING_LEN_DEFAULT,
       help:
-        'How many characters the string holds, not counting its terminator. The framework owns the buffer and allocates ' +
+        'How many bytes of text the string holds, not counting its terminator: a letter such as é, or °, takes two. The framework owns the buffer and allocates ' +
         'max_len + 1 bytes, which the budget report counts; a longer value is cut short at run time.',
       alternatives: [{ element: 'subject-string', name: 'maxLen' }],
     });

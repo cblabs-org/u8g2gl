@@ -5,8 +5,8 @@ Plan: [PLAN-AG-1.md](PLAN-AG-1.md). One PR per work order, `--base main`, merge 
 | WO | What | CLI | Status |
 |---|---|---|---|
 | WO1 | `u8g2gl render` | 0.47.33 | #229 open |
-| WO2 | The agent guide; `elements` and `fonts` | 0.47.34 | Built and verified 2026-12-28 |
-| WO3 | The proof with fresh agents, and its fixes | next PATCH if code changes | Not issued |
+| WO2 | The agent guide; `elements` and `fonts` | 0.47.34 | #230 merged |
+| WO3 | The proof with fresh agents, and its fixes | 0.47.35 | Built and verified 2026-12-28 |
 
 ## Status log
 
@@ -19,3 +19,7 @@ Plan: [PLAN-AG-1.md](PLAN-AG-1.md). One PR per work order, `--base main`, merge 
 | 2026-12-28 | **WO1 built and verified by the PA** (CLI 0.47.33). Re-run: CLI 4,741, designer unit 698 (the pixel comparison with the canvas over 48 projects included), static 326 in three engines, accounts 18, online scenarios 3, script, hosting and landing checks 317. Tried by hand: samples, a later time, three screens, wrong names, a stranger's file and links in the way. PA additions: a stale path in the brand guidelines, and the manual says a picture shows no focus. |
 | 2026-12-28 | **WO2 issued** under the approval of all three PRs ("Approve, start now"): `WORKORDERS-AG-1-WO2.md`. It also corrects the wording the comparison found wrong, as the PA told the owner it would. |
 | 2026-12-28 | **WO2 built and verified by the PA** (CLI 0.47.34). The guide is 1,942 words. The PA followed it word for word with a script: both projects validate, render and generate, and both compile for an ESP32 (cold store 326,740 bytes of flash, kitchen timer 328,456). Re-run: CLI 4,791, designer unit 698, static 326, online scenarios 3, scripts 244, landing and hosting 74, `check-package`. Two validator gaps found, not fixed: `%f` in `bind_text_fmt` on an int subject passes, and a sample value over 32 bytes on a string with no `max_len` is not reported. |
+| 2026-12-28 | #228 and #229 merged. #230's CI failed: the guide's test draws pictures, and `cli-tests` has no drawing module. The drawing checks now run in `designer-static`, which has it. **WO3 issued** under the approval of all three PRs: `WORKORDERS-AG-1-WO3.md`. |
+| 2026-12-28 | **WO3 round 1:** three departures boards and one settings menu, by agents new to U8G2GL with only the package and its guide. All four validate, compile for an ESP32 and meet their description, in 2 to 4.5 minutes each. Eleven guide and help faults found; fixes issued in `WORKORDERS-AG-1-WO3.md`. |
+| 2026-12-28 | **Owner on the post:** lead with the designer for U8g2, similar in approach to LVGL, with an agent designing and a person tweaking by eye; mention open source, runs locally, a web editor for simpler screens, the command line, and custom widgets. |
+| 2026-12-28 | **WO3 round 2 passed** (0.47.35): one departures board and one settings menu by new agents, no tool errors, both compile. #230 merged. Verified by the PA: CLI 4,792, designer unit 698, scripts, hosting and landing 318, tutorial scenarios 5 with four pictures retaken, the guide's projects compiled for an ESP32. |

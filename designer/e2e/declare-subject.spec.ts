@@ -151,9 +151,9 @@ test('no globals.xml: the binding offers Declare a subject… alone, which creat
   await expect(form.getByLabel('Subject type').locator('option')).toHaveText(['string', 'int']);
   await expect(form.getByLabel('Subject type')).toHaveValue('string');
   await expect(form.getByLabel('max_len')).toHaveValue('32');
-  await expect(form.locator('.declare-subject-cost')).toHaveText('33 bytes of RAM: max_len characters and the terminator');
+  await expect(form.locator('.declare-subject-cost')).toHaveText('33 bytes of RAM: max_len bytes and the terminator');
   await form.getByLabel('max_len').fill('20');
-  await expect(form.locator('.declare-subject-cost')).toHaveText('21 bytes of RAM: max_len characters and the terminator');
+  await expect(form.locator('.declare-subject-cost')).toHaveText('21 bytes of RAM: max_len bytes and the terminator');
   await expect(form.getByRole('alert')).toHaveCount(0);
   // Opening and filling it wrote nothing.
   expect(read(GLOBALS)).toBeUndefined();

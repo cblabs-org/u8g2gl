@@ -3,7 +3,7 @@
     {
       "name": "name",
       "values": "Lowercase letters, digits and `_`, starting with a letter, unique in its screen",
-      "help": "The element's identity: its C++ variable (`ui_obj_<name>`), and how focus rings, sample sets and the designer refer to it. Every element needs one; `validate --fix-names` writes generated names in. No `__`, and nothing starting `u8g2gl_` or `ui_`."
+      "help": "The element's identity: its C++ variable (`ui_<screen>_<name>`), and how focus rings, sample sets and the designer refer to it. Every element needs one; `validate --fix-names` writes generated names in. No `__`, and nothing starting `u8g2gl_` or `ui_`."
     },
     {
       "name": "right",
@@ -226,6 +226,7 @@
   "parts": [
     {
       "name": "events",
+      "file": "screen",
       "description": "An event is a child element of a class-backed element, run on a trigger. `trigger` is one of `press`, `long_press`, `value_changed`, and `press` when absent. `press` and `long_press` reach only the focused element, so only a member of the screen's `<focus_ring>`. `value_changed` fires only on an element whose input changes its value: `u8g2gl_switch`, and elements extending it.",
       "tags": [
         {
@@ -259,6 +260,7 @@
     },
     {
       "name": "conditions",
+      "file": "screen",
       "description": "A condition is a child element that sets a flag on its parent while a subject compares true against `ref_value`, and clears it otherwise.",
       "tags": [
         {
@@ -308,6 +310,7 @@
     },
     {
       "name": "focus_ring",
+      "file": "screen",
       "description": "A screen that takes input declares an explicit, ordered focus ring. Its stops are exactly the `<focus name>` entries written, in their order. Nothing joins on its own, and a screen with no `<focus_ring>` ignores input.",
       "tags": [
         {
@@ -333,6 +336,165 @@
         "    <focus name=\"btn_wifi\" />",
         "    <focus name=\"btn_back\" />",
         "</focus_ring>"
+      ]
+    },
+    {
+      "name": "widgets",
+      "file": "widgets/<name>/<name>.xml",
+      "description": "Your own elements, each in `widgets/<name>/<name>.xml`. A widget is used exactly as a built-in is, by its tag. Name it plainly or with `wd_`; `u8g2gl_` and `ui_` are reserved. There are three kinds: Layout (a `<view>`, no `extends`); C++ (`extends`, no `<view>`); Layout + C++ (a `<view>` and `extends`). A `<view>` of other elements. A `$name` inside it is one of the widget's own props, substituted where the widget is used; `#parent_width` and `#parent_height` are the size it is given.",
+      "tags": [
+        {
+          "name": "widget",
+          "help": "The root. `name` is the tag and the C++ class. `extends` names the class it derives from. Attributes: `name` (required), `extends`."
+        },
+        {
+          "name": "api",
+          "help": "What the element accepts. The four attributes are for the designer's Add panel only, never inherited and never in generated code: `label` up to 32 characters, `category` up to 24, `description` one line up to 120, and `icon` a Lucide icon name. Attributes: `label`, `category`, `description`, `icon`."
+        },
+        {
+          "name": "prop",
+          "help": "One attribute the element takes. `type` is one of the types; an `enum` lists `values`, and `emit` spells its C++ enumerator (`U8G2GL_ALIGN_{VALUE^^}`). `setter` names the class's method; `draw` instead names a free drawing function, for a drawing element of your own. With neither, a C++ widget's prop calls `set_<name>`, and a layout or layout + C++ widget's is a template parameter only, substituted for `$name`. Attributes: `name`, `type`, `default`, `required`, `values`, `emit`, `setter`, `draw`, `help`."
+        },
+        {
+          "name": "bind",
+          "help": "One binding: `type` is the subject type it takes. `setter` names the class's bind method; `prop` instead has the generator write it, calling that prop's setter (layout + C++ only). A geometry binding must be called `bind_x`, `bind_y`, `bind_width` or `bind_height`. Attributes: `name`, `type`, `setter`, `prop`, `fmt`."
+        },
+        {
+          "name": "element",
+          "help": "A static child: configuration the widget takes as child elements (`<tick>`), passed to `access` once per child, in order, when it is built. Not an element: no name, no geometry. C++ kinds only. Attributes: `name`, `access`, `help`."
+        },
+        {
+          "name": "arg",
+          "help": "One argument of a static child, in the method's order: `int`, `bool`, `string` or `enum`. Every one is required where the child is written. Attributes: `name`, `type`, `values`, `emit`, `max_len`, `help`."
+        },
+        {
+          "name": "data",
+          "help": "Rows the widget takes at run time, through `begin()`, `access` once per row, and `commit()`. `capacity` is a number or one of its int props. C++ kinds only. Attributes: `name`, `access`, `capacity`, `help`."
+        },
+        {
+          "name": "field",
+          "help": "One argument of a row, in the method's order. Attributes: `name`, `type`, `min`, `max`, `values`, `max_len`, `repeat`, `help`."
+        },
+        {
+          "name": "view",
+          "help": "A layout widget's elements."
+        }
+      ],
+      "attributes": [],
+      "members": {
+        "title": "A <prop>'s type",
+        "rows": [
+          {
+            "name": "int",
+            "help": "A whole number: `12`, a constant `#name`, or integer arithmetic over them (`#screen_width - 8`), resolved at build time. Coordinates must fit `int16_t`."
+          },
+          {
+            "name": "bool",
+            "help": "`true` or `false`, nothing else."
+          },
+          {
+            "name": "string",
+            "help": "Text, or a string constant `#name`; escaped for you in the generated C++."
+          },
+          {
+            "name": "enum",
+            "help": "One of the values listed for the property."
+          },
+          {
+            "name": "font",
+            "help": "The name of a font declared in `globals.xml` `<fonts>`, such as `u8g2_font_6x10_tr`."
+          },
+          {
+            "name": "image",
+            "help": "The name of an image declared in `globals.xml` `<images>`."
+          },
+          {
+            "name": "color",
+            "help": "A draw colour: `0` clears pixels, `1` sets them, `xor` inverts what is beneath."
+          },
+          {
+            "name": "subject",
+            "help": "The name of a subject declared in `globals.xml` `<subjects>`. Used by widget props, not by built-ins."
+          },
+          {
+            "name": "style",
+            "help": "The name of a style declared in a `<styles>` block in scope."
+          }
+        ]
+      },
+      "example": [
+        "<widget name=\"title_bar\">",
+        "    <api label=\"Title bar\" category=\"Layout\" description=\"A title over a rule.\">",
+        "        <prop name=\"title\" type=\"string\" default=\"Home\" help=\"The text shown.\" />",
+        "        <prop name=\"font\" type=\"font\" default=\"u8g2_font_6x10_tr\" />",
+        "    </api>",
+        "    <view>",
+        "        <u8g2gl_label name=\"title\" x=\"0\" y=\"0\" width=\"#parent_width\" height=\"#parent_height - 1\"",
+        "                      font=\"$font\" text=\"$title\" />",
+        "        <u8g2gl_hline name=\"rule\" x=\"0\" y=\"#parent_height - 1\" width=\"#parent_width\" />",
+        "    </view>",
+        "</widget>",
+        "",
+        "<!-- In a screen: -->",
+        "<title_bar name=\"bar\" x=\"0\" y=\"0\" width=\"#screen_width\" height=\"11\" title=\"Settings\" />",
+        "",
+        "<!-- One that takes rows, in <data>; its drawing is a C++ class: -->",
+        "<widget name=\"wd_meter\" extends=\"u8g2gl_obj\">",
+        "    <api label=\"Meter\" category=\"Indicators\" icon=\"gauge\"",
+        "         description=\"A needle over a scale, with labelled ticks.\">",
+        "        <prop name=\"max\" type=\"int\" default=\"100\" setter=\"set_max\" help=\"The full-scale value.\" />",
+        "        <prop name=\"max_ticks\" type=\"int\" default=\"8\" help=\"How many ticks fit. Sizes RAM.\" />",
+        "        <bind name=\"bind_level\" type=\"int\" setter=\"bind_level\" />",
+        "        <element name=\"tick\" access=\"add_tick\" help=\"One labelled tick, left to right.\">",
+        "            <arg name=\"at\" type=\"int\" help=\"Where it sits on the scale.\" />",
+        "            <arg name=\"label\" type=\"string\" max_len=\"4\" help=\"Its label.\" />",
+        "        </element>",
+        "        <data name=\"readings\" access=\"add_reading\" capacity=\"max_ticks\" help=\"Recent readings.\">",
+        "            <field name=\"value\" type=\"int\" min=\"0\" max=\"100\" />",
+        "            <field name=\"note\" type=\"string\" max_len=\"8\" />",
+        "        </data>",
+        "    </api>",
+        "</widget>"
+      ]
+    },
+    {
+      "name": "samples",
+      "file": "samples/<set>.json",
+      "description": "Design-time values for the canvas and the designer's test runs: one JSON file per set, `samples/<set>.json`. They are never compiled, and `validate` and `generate` ignore them; `u8g2gl render --samples` and the designer check them, and report a value or row that does not suit. Such a row is left out; for a subject, the value declared in `globals.xml` is drawn, so a text over its `max_len` is not the text in the picture.",
+      "tags": [],
+      "attributes": [],
+      "members": {
+        "title": "Members",
+        "rows": [
+          {
+            "name": "u8g2gl_samples",
+            "help": "The format version, `1`. Required."
+          },
+          {
+            "name": "screens",
+            "help": "Optional: the screen files the set belongs to, project-relative. Without it, the set fits the screens its `rows` name; with neither, every screen."
+          },
+          {
+            "name": "values",
+            "help": "By subject name: a string, a number (an int, or a time in seconds) or a boolean, by the subject's type. An enum subject takes one of its value names. A subject left out keeps its initial value. A time subject's value runs: it is the time at the frame the set is applied."
+          },
+          {
+            "name": "rows",
+            "help": "By screen file, then element name: the rows of an element whose manifest declares one `<data>`, each an object keyed by its `<field>` names. A `repeat` field is an array of strings."
+          }
+        ]
+      },
+      "example": [
+        "{",
+        "  \"u8g2gl_samples\": 1,",
+        "  \"screens\": [\"screens/screen_home.xml\"],",
+        "  \"values\": { \"station\": \"Kingsbury Junction\", \"temperature\": -3, \"online\": false, \"weather\": \"rain\" },",
+        "  \"rows\": {",
+        "    \"screens/screen_home.xml\": {",
+        "      \"meter\": [ { \"value\": 40, \"note\": \"steady\" } ]",
+        "    }",
+        "  }",
+        "}"
       ]
     }
   ],

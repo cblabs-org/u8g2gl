@@ -13,7 +13,7 @@
  * Description: A number typed into an int cell is held to the field's `min`
  *              and `max` rather than refused, as a spin box would, so a grid
  *              edit can never write a value the set's checks reject. A string
- *              is counted in characters, as `max_len` counts them; the grid
+ *              is counted in UTF-8 bytes, as `max_len` counts them; the grid
  *              shows the count and marks a string over it, but keeps what was
  *              typed, because cutting an author's text silently is worse than
  *              a visible warning. A repeated field is an array, shown as
@@ -24,7 +24,6 @@
  * - newRow():          A row of defaults for a `<data>` block
  * - heldInteger():     A typed number held to a field's bounds
  * - numberProblem():   Why a typed number is outside an int field's bounds, if it is
- * - characterCount():  A string's length in characters
  * - stringCount():     A string cell's count against its max_len
  * - repeatedCells():   A repeated field's cells, as many as it repeats
  * - withRepeatedCell(): A repeated field's array with one cell written
@@ -33,6 +32,7 @@
 
 import type { SampleCell, SampleRow } from '@u8g2gl/core/samples/sample-set.js';
 import type { SampleBlock, SampleField } from '@u8g2gl/core/samples/sample-shape.js';
+import { utf8ByteLength } from '@u8g2gl/core/schema/globals.js';
 
 /**
  * @brief A field's value in a new row: an int's `min`, or 0 held to its
@@ -103,17 +103,12 @@ export function numberProblem(field: SampleField, text: string): string | undefi
   return `${text.trim()} is ${where}, so it is not written`;
 }
 
-/** @brief A string's length in characters (code points), as `max_len` counts them. */
-export function characterCount(text: string): number {
-  return [...text].length;
-}
-
 /**
  * @brief A string cell's count against its `max_len`: what the grid shows
  *        beside it (`12 / 24`), and whether it is over.
  */
 export function stringCount(field: SampleField, text: string): { readonly label: string; readonly over: boolean } {
-  const length = characterCount(text);
+  const length = utf8ByteLength(text);
   if (field.maxLen === undefined) return { label: String(length), over: false };
   return { label: `${length} / ${field.maxLen}`, over: length > field.maxLen };
 }

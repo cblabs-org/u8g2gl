@@ -336,6 +336,14 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.35: What tripped up agents that had only the package. u8g2gl elements
+    describes a widget's file (elements widgets) and a sample set (elements
+    samples). A string's max_len is bytes, as it always was on the device: the
+    help and the designer say so, and sample values and pasted rows are counted
+    that way. A sample value that does not suit its subject says that the
+    declared value is drawn. The help tells scroll from scroll_circular and
+    says what invert does. More in the agent guide: a clock, text over a
+    highlighted button, conditions on a widget, buttons that change a value.
   * 0.47.34: U8G2GL can be used by a coding agent with only the package. New
     command, u8g2gl elements: every element a screen can hold and everything
     else you write, and for one of them its attributes, bindings, events and

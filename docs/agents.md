@@ -88,6 +88,7 @@ Replace `globals.xml`. A **subject** is a value your sketch sets while it runs. 
         <int name="temp_3" value="-18" />
         <bool name="alarm_3" value="true" />
         <string name="message" value="Freezer door open for 4 minutes" max_len="60" />
+        <int name="rooms" value="3" />
     </subjects>
     <fonts>
         <builtin name="u8g2_font_6x10_tf" />
@@ -130,12 +131,17 @@ the screen passed in.
         <u8g2gl_hline name="rule" x="0" y="14" width="#screen_width" />
         <room_row name="row_1" x="0" y="17" width="#screen_width" height="10" room="room_1" temp="temp_1" alarm="alarm_1" />
         <room_row name="row_2" x="0" y="28" width="#screen_width" height="10" room="room_2" temp="temp_2" alarm="alarm_2" />
-        <room_row name="row_3" x="0" y="39" width="#screen_width" height="10" room="room_3" temp="temp_3" alarm="alarm_3" />
+        <room_row name="row_3" x="0" y="39" width="#screen_width" height="10" room="room_3" temp="temp_3" alarm="alarm_3">
+            <bind_flag_if_lt subject="rooms" ref_value="3" flag="hidden" />
+        </room_row>
         <u8g2gl_label name="message" x="0" bottom="0" width="#screen_width" height="10" style="body"
-                      bind_text="message" long_mode="scroll" />
+                      bind_text="message" long_mode="scroll_circular" />
     </view>
 </screen>
 ```
+
+A condition works on a widget as on any element: here the third row goes when
+`rooms` is below 3.
 
 A set of samples draws the same screen with other values. Use one to try the
 longest text and the largest number:
@@ -153,7 +159,9 @@ u8g2gl generate coldstore
 ```
 
 In `coldstore.ino`, set each `FILL_IN_PIN` to the board's pin, or to `U8X8_PIN_NONE`
-for a reset or I2C pin that is the board's default. Then replace `loop()`.
+for a reset or I2C pin that is the board's default. Hardware SPI (`HW_SPI` in the
+name) always uses the board's own SPI clock and data pins: wire the display to
+those; the sketch does not ask for them. Then replace `loop()`.
 `read_temperature()` stands for your own sensor code:
 
 <!-- replace loop(): coldstore/coldstore.ino -->
@@ -190,6 +198,7 @@ u8g2gl init kitchen --platformio --display U8G2_SSD1306_128X64_NONAME_F_HW_I2C
         <string name="time_left" value="7:00" max_len="5" />
         <int name="percent" value="35" />
         <bool name="sound" value="true" />
+        <time name="now" value="43200" />
     </subjects>
     <fonts>
         <builtin name="u8g2_font_6x12_tf" />
@@ -197,6 +206,7 @@ u8g2gl init kitchen --platformio --display U8G2_SSD1306_128X64_NONAME_F_HW_I2C
     </fonts>
     <styles>
         <style name="item" font="u8g2_font_6x12_tf" align="left" padding="2" />
+        <style name="on_item" font="u8g2_font_6x12_tf" align="right" font_mode="transparent" draw_color="xor" />
         <style name="selected" invert="true" />
     </styles>
 </globals>
@@ -206,7 +216,8 @@ u8g2gl init kitchen --platformio --display U8G2_SSD1306_128X64_NONAME_F_HW_I2C
 ```xml
 <screen name="main">
     <view>
-        <u8g2gl_label name="title" x="2" y="0" width="120" height="12" style="item" text="Kitchen timer" />
+        <u8g2gl_label name="title" x="2" y="0" width="84" height="12" style="item" text="Kitchen timer" />
+        <u8g2gl_clock name="time" right="2" y="0" width="30" height="12" style="item" bind_time="now" />
         <u8g2gl_button name="tea" x="0" y="15" width="#screen_width" height="14" style="item" border_width="0"
                        focus_style="selected" text="Tea">
             <event_cb callback="on_start" />
@@ -217,6 +228,8 @@ u8g2gl init kitchen --platformio --display U8G2_SSD1306_128X64_NONAME_F_HW_I2C
             <event_cb callback="on_start" />
             <screen_load_event screen="running" />
         </u8g2gl_button>
+        <u8g2gl_label name="tea_time" right="2" y="16" width="40" height="12" style="on_item" text="4 min" />
+        <u8g2gl_label name="eggs_time" right="2" y="31" width="40" height="12" style="on_item" text="7 min" />
         <u8g2gl_label name="sound_label" x="2" y="48" width="60" height="12" style="item" text="Sound" />
         <u8g2gl_switch name="sound_switch" right="2" y="49" width="20" height="10" bind_value="sound" />
         <focus_ring>
@@ -258,6 +271,8 @@ U8G2GL does not read pins. Your sketch sends it events: `BUTTON_PREV`,
 
 <!-- above setup(): kitchen/src/main.cpp -->
 ```cpp
+#include <time.h>
+
 // Each button joins its pin to GND when pressed.
 struct button { uint8_t pin; u8g2gl_event_t event; bool down; uint32_t changed; };
 static button buttons[] = {
@@ -274,6 +289,18 @@ void on_start(u8g2gl_obj& target, u8g2gl_trigger_t) {
     ui_set_cooking(tea ? "Tea" : "Eggs");
     length_ms = (tea ? 4 : 7) * 60000UL;
     started = millis();
+}
+
+// Unix time is UTC; a clock element shows what it is given, so give it local time.
+static void update_clock() {
+    const time_t utc = time(nullptr);
+    if (utc < 1700000000) {  // nothing has set the time yet
+        ui_set_now(U8G2GL_TIME_UNKNOWN);  // shows --:--
+        return;
+    }
+    struct tm local;
+    localtime_r(&utc, &local);
+    ui_set_now(local.tm_hour * 3600UL + local.tm_min * 60 + local.tm_sec);
 }
 ```
 
@@ -295,8 +322,17 @@ void loop() {
         if (down == b.down || now - b.changed < 30) continue;  // no change, or contact bounce
         b.down = down;
         b.changed = now;
-        if (down) ui_dispatch(b.event);
+        if (!down) continue;
+        const bool running = u8g2gl_get_active_screen() == &ui_screen_running;
+        if (running && b.event == U8G2GL_EVENT_BUTTON_PREV) {
+            length_ms += 60000UL;  // up: a minute more
+        } else if (running && b.event == U8G2GL_EVENT_BUTTON_NEXT) {
+            if (length_ms > 60000UL) length_ms -= 60000UL;
+        } else {
+            ui_dispatch(b.event);
+        }
     }
+    update_clock();
     if (length_ms > 0) {
         const uint32_t gone = now - started < length_ms ? now - started : length_ms;
         const unsigned left = (length_ms - gone) / 1000;
@@ -309,6 +345,18 @@ void loop() {
 }
 ```
 
+- **Up and down only move the highlight.** To make them change a value, do as the
+  running screen does: ask which screen is active, and change the value yourself
+  instead of calling `ui_dispatch()`.
+- **Events run in the order written, and stop at one that changes screen.** Put
+  `<event_cb>` before `<screen_load_event>` or `<screen_back_event>`.
+- **Going back** puts the highlight on the item it left from.
+- **Set the time once** in your sketch, or the clock stays at `--:--`. On an ESP32
+  with Wi-Fi: `configTzTime("GMT0BST,M3.5.0/1,M10.5.0", "pool.ntp.org")`, with your
+  own time zone. The runtime's `u8g2gl_wall_clock` can replace `update_clock()`:
+  it is a timer that calls a function of yours on each new second and sets the
+  subject.
+
 ## What agents get wrong
 
 **Only the picture shows these.** `validate` passes them all.
@@ -320,8 +368,15 @@ void loop() {
 - **A missing character is not drawn.** `_tr` fonts are ASCII only: no `°` or `é`.
   Use `_tf`. `_tn` fonts have only digits and `* + , - . / :`.
 - **Text is cut off at the element's edge.** Allow for the longest value, not
-  today's: 6 pixels a character in a `6x10` font. Or set `long_mode` to `dots` or
-  `scroll`.
+  today's: 6 pixels a character in a `6x10` font. A cut letter can look like
+  another one: `12B` cut short reads as `12E`. Or set `long_mode`: `dots` shortens
+  the text; `scroll_circular` runs it round one way, which suits a message line;
+  `scroll` slides it to its end and back. Text that fits a scrolling label is
+  centred unless you set `align`.
+- **Text over a highlighted button disappears into it.** Only the button inverts.
+  Give what you draw over it `font_mode="transparent" draw_color="xor"`, as
+  `on_item` does, and write it after the button. To see it, set `invert="true"` on
+  the button for one `render`, then take it out.
 - **Nothing is laid out for you.** There are no rows, columns or wrapping.
   Every element needs a position and a size, and overlaps are not reported.
 - **A list has a fixed number of rows.** Write the most it can have, and hide the
@@ -330,6 +385,8 @@ void loop() {
   for each value with a condition, or a string.
 - **A subject has no decimals.** For `21.5`, format it in your sketch and set a
   string subject. `bind_text_fmt` formats a whole number, so never write `%f` in it.
+- **A clock is wider than its text.** Its digits sit in fixed columns with gaps
+  between them, so allow about 10 pixels more than a label would need, and look.
 - **A `<u8g2gl_clock>` shows a time of day** from a time subject, in seconds of
   local time. For a countdown, use a string, as above.
 
@@ -348,18 +405,21 @@ void loop() {
 
 **These fail later.**
 
-- **Give every string subject a `max_len`.** Without one it holds 32 bytes, and the
-  device cuts longer text though the picture shows it all. `°` and `é` are two
-  bytes.
+- **Give every string subject a `max_len`,** in bytes: `°` and `é` take two. The
+  device cuts longer text. The picture does not show that: with no `max_len` (32
+  bytes) it shows the whole text, and with one, a sample value that is too long is
+  ignored and the declared value drawn. Read what `render` prints.
 - An element's own attribute wins over its `style`.
 - **A screen with no `<focus_ring>` ignores every button.** List each item in
   order. Every screen has its own, the second one included.
 - Every `callback` in the XML must be a function in your sketch, or it does not link.
-- To change screens from C++, call `u8g2gl_set_active_screen(&ui_screen_running)`.
+- To change screens from C++, call `u8g2gl_screen_load(&ui_screen_running)`, which
+  remembers the way back, or `u8g2gl_screen_back()`.
 
 ## What a picture does not show
 
-- **Focus.** On the device the first item in the ring is highlighted at once.
+- **Focus.** On the device the first item in the ring is highlighted at once. Use
+  `invert="true"`, as above, to see one highlighted.
 - **Your own C++.** A widget with a C++ class is an empty box, and `render` says so.
 - **Movement.** `render --at 5000` draws the screen five seconds in, so use it to
   see text scroll.
@@ -370,6 +430,8 @@ void loop() {
 ```sh
 u8g2gl elements
 u8g2gl elements subjects
+u8g2gl elements widgets
+u8g2gl elements samples
 u8g2gl fonts --height 12 --charset full
 u8g2gl render coldstore --at 5000 --out later
 ```

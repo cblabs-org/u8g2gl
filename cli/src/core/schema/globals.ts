@@ -17,6 +17,7 @@
  * - SubjectType: Scalar subject data type ('int' | 'string' | 'bool' | 'time')
  * - SubjectDecl: Reactive observable subject declaration
  * - SubjectAttributeLocations: Where an enum subject's `values` and `value` were written
+ * - utf8ByteLength(): A text's length as `max_len` counts it
  * - isEnumSubject(): Whether a subject is an enum subject (an `<enum>`, §8.1)
  * - enumValueIndex(): A value name's index in an enum subject, if it has the name
  * - enumInitialIndex(): The index an enum subject boots with
@@ -74,6 +75,17 @@ export interface ConstDecl {
 }
 
 /**
+ * @brief A text's length as `max_len` counts it: UTF-8 bytes, because the
+ *        runtime copies bytes into a buffer of `max_len + 1` (§8.2).
+ *
+ * @param text The text.
+ * @return Its bytes, without a terminator.
+ */
+export function utf8ByteLength(text: string): number {
+  return new TextEncoder().encode(text).length;
+}
+
+/**
  * Primitive scalar data type supported by reactive subjects (§8.1).
  */
 export type SubjectType = 'int' | 'string' | 'bool' | 'time';
@@ -90,7 +102,8 @@ export interface SubjectDecl {
   /** Optional initial default value. */
   readonly default?: string;
   /**
-   * Maximum usable string characters for 'string' subjects (excluding null terminator).
+   * Maximum bytes of UTF-8 text for 'string' subjects (excluding null terminator):
+   * compare with {@link utf8ByteLength}.
    * Per §8.2, framework allocates `maxLen + 1` bytes of static storage.
    */
   readonly maxLen?: number;

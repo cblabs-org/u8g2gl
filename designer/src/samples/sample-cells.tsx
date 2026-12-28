@@ -298,7 +298,7 @@ function StringCell({
           }
         }}
       />
-      <span className="sample-count" title={field.maxLen === undefined ? 'Characters' : `Characters, against the max_len of ${field.maxLen}`}>
+      <span className="sample-count" title={field.maxLen === undefined ? 'Bytes' : `Bytes, against the max_len of ${field.maxLen}`}>
         {count.label}
       </span>
     </span>

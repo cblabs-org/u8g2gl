@@ -50,7 +50,7 @@ const NONE: readonly ProblemRow[] = [];
 const INITIAL_VALUE_HELP = 'The value the firmware boots with. It is compiled in: the device starts with it until the application calls ui_set_<name>().';
 
 /**
- * @brief The bytes a string subject's buffer takes: `max_len` characters and
+ * @brief The bytes a string subject's buffer takes: `max_len` bytes of text and
  *        the terminator (§8.2). Undefined for a value that is not a count.
  *
  * @param maxLen The `max_len` as written, or the vocabulary's default.
@@ -202,7 +202,7 @@ export function SubjectsTable({
                   <td data-column="max_len">
                     {cell(item, 'max_len')}
                     {cost !== undefined && (
-                      <span className="subject-cost" data-bytes={cost} title="max_len characters and the terminator, in RAM">
+                      <span className="subject-cost" data-bytes={cost} title="max_len bytes and the terminator, in RAM">
                         {cost} bytes
                       </span>
                     )}

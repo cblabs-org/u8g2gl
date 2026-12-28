@@ -85,7 +85,7 @@ test('a declaration is refused, naming why, before anything is written', () => {
   // A type the binding does not take.
   expect(reason('fresh', 'bool', '32', ['int', 'string'])).toBe('This binding does not take a bool subject.');
   // A string's max_len: a whole number, at least 1.
-  for (const bad of ['', 'ten', '-1', '0', '1.5']) expect(reason('fresh', 'string', bad)).toBe('max_len must be a whole number of characters, at least 1.');
+  for (const bad of ['', 'ten', '-1', '0', '1.5']) expect(reason('fresh', 'string', bad)).toBe('max_len must be a whole number of bytes, at least 1.');
   // max_len is a string's only: any other type ignores it.
   expect(reason('fresh', 'int', 'ten')).toBeUndefined();
   expect(reason(' fresh ')).toBeUndefined();
@@ -101,8 +101,8 @@ test('the types offered are the binding’s own, as the vocabulary declares subj
 });
 
 test('a string’s max_len shows what its buffer costs, as the globals.xml form says it', () => {
-  expect(stringCostText('32')).toBe('33 bytes of RAM: max_len characters and the terminator');
-  expect(stringCostText(' 8 ')).toBe('9 bytes of RAM: max_len characters and the terminator');
+  expect(stringCostText('32')).toBe('33 bytes of RAM: max_len bytes and the terminator');
+  expect(stringCostText(' 8 ')).toBe('9 bytes of RAM: max_len bytes and the terminator');
   expect(stringCostText('8x')).toBeUndefined();
   expect(stringCostText('')).toBeUndefined();
 });

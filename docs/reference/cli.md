@@ -621,8 +621,9 @@ u8g2gl elements [name]
 ```
 
 With no name it lists every element a screen can hold, then the other things
-you write: events, conditions and the focus ring in a screen, the sections of
-`globals.xml`, and those of `u8g2gl.xml`. With a name it gives that one's
+you write: events, conditions and the focus ring in a screen, a widget's file
+(`widgets`), a set of sample values (`samples`), the sections of `globals.xml`,
+and those of `u8g2gl.xml`. With a name it gives that one's
 attributes, each with its type, its default or that it is required, and what it
 does; the bindings and events it takes; what may go inside it; and a short
 example that validates. A name is an element (`u8g2gl_label`), a section

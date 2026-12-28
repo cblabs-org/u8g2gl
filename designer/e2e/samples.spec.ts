@@ -365,7 +365,7 @@ test('CSV pasted into the service list lands its good rows, names every refused 
   await collection(page, 'services').getByRole('button', { name: 'Add rows' }).click();
   const report = collection(page, 'services').locator('.sample-paste-report');
   await expect(report).toHaveAttribute('data-added', '2');
-  await expect(report.locator('.sample-paste-rejected li')).toHaveText(['row 2, cells[1]: 25 characters, over the max_len of 24']);
+  await expect(report.locator('.sample-paste-rejected li')).toHaveText(['row 2, cells[1]: 25 bytes, over the max_len of 24']);
   await expect(collection(page, 'services').locator('.sample-capacity')).toHaveText('2 / 10');
   await expect(collection(page, 'services').getByRole('textbox', { name: 'cells[1] of row 1' })).toHaveValue('Reading, P3');
   await expect.poll(() => litIn(page, SERVICES)).toBeGreaterThan(20);

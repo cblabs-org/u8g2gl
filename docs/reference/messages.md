@@ -1824,10 +1824,11 @@ More: [the manifest](project-files.md#the-manifest).
 `U8G2GL_SAMPLE_VALUE`, a warning.
 
 A value does not suit its subject or field, or a row has a field missing. That
-value or row is left out.
+row is left out; for a subject, the value declared in `globals.xml` is drawn, so
+the picture does not show the one you gave.
 
 **Common cause:** a number in quotes, an enum's number in place of its name, a
-value outside the field's `min` and `max`, or text longer than its `max_len`.
+value outside the field's `min` and `max`, or text longer than its `max_len`, which counts bytes: `é` and `°` take two each.
 
 **Fix:** match the type: `"level": 40`, `"online": true`, `"weather": "rain"`.
 Give every field of a row a value; only a field that repeats may be left out.

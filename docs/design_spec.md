@@ -1128,7 +1128,7 @@ the access method, in its parameter order:
 |---|---|---|
 | `type="int"` | `min`, `max` | `int32_t` |
 | `type="bool"` | — | `bool` |
-| `type="string"` | `max_len`: usable characters, as a string subject's | `const char*` |
+| `type="string"` | `max_len`: bytes of text, as a string subject's | `const char*` |
 | `type="enum"` | `values` | `const char*`: the text, which the widget interprets |
 | `repeat="N"` on a string field | — | `const char* const*` and `size_t`: the array and its count |
 
@@ -1758,7 +1758,7 @@ Reordering `values` changes what each index means: an application that stores or
 
 Setting a string subject **copies** into a framework-owned fixed buffer sized by `max_len`. The caller's buffer may be freed or reused immediately.
 
-**`max_len` is usable characters, excluding the terminator.** The framework allocates `max_len + 1` bytes. A subject declared `max_len="16"` therefore stores up to 16 visible characters and costs 17 bytes. This was ambiguous in v0.2 and produced a real off-by-one in the first implementation, which read it as total buffer bytes; the wording is now explicit because the value appears in the §18 budget report and in generated storage declarations, where an off-by-one is silent.
+**`max_len` is bytes of UTF-8 text, excluding the terminator.** The framework allocates `max_len + 1` bytes. A subject declared `max_len="16"` therefore stores up to 16 ASCII characters, fewer when some take two bytes or more, and costs 17 bytes. This was ambiguous in v0.2 and produced a real off-by-one in the first implementation, which read it as total buffer bytes; the wording is now explicit because the value appears in the §18 budget report and in generated storage declarations, where an off-by-one is silent.
 
 **The declared value sizes the allocation, not merely the truncation point.** A generator emitting storage for a string subject must emit exactly `max_len + 1` bytes; a runtime that allocates a fixed maximum regardless of the declaration makes the §18 budget report untrue, which §1.3 forbids.
 

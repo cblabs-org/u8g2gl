@@ -19,6 +19,7 @@
  *
  * Exports:
  * - ElementExample, PartHelp, ElementHelp: The shape of element-help.json
+ * - PartFile:            Where a part is written
  * - AttributeDescription, BindingDescription, EventDescription,
  *   StaticChildDescription, ElementDescription: One element, described
  * - PartDescription:     Something an author writes that is not an element
@@ -42,19 +43,30 @@ export interface ElementExample {
   readonly view: readonly string[];
 }
 
+/** Where a part is written. */
+export type PartFile = 'screen' | 'globals.xml' | 'u8g2gl.xml' | 'widgets/<name>/<name>.xml' | 'samples/<set>.json';
+
 /** A name and what it means. */
 interface NamedHelp {
   readonly name: string;
   readonly help: string;
 }
 
-/** A part of a screen that is not an element, as the reference describes it. */
+/** Names a part has that are not tags: a type, or a key of a JSON file. */
+interface PartMembers {
+  readonly title: string;
+  readonly rows: readonly NamedHelp[];
+}
+
+/** Something an author writes that is not an element, as the reference describes it. */
 export interface PartHelp {
   readonly name: string;
+  readonly file: PartFile;
   readonly description: string;
   readonly tags: readonly NamedHelp[];
   /** Attributes every one of the tags takes. */
   readonly attributes: readonly NamedHelp[];
+  readonly members?: PartMembers;
   readonly example: readonly string[];
 }
 
@@ -144,10 +156,10 @@ export interface PartTag {
 /** Something an author writes that is not an element. */
 export interface PartDescription {
   readonly name: string;
-  /** Where it is written. */
-  readonly file: 'screen' | 'globals.xml' | 'u8g2gl.xml';
+  readonly file: PartFile;
   readonly description: string;
   readonly tags: readonly PartTag[];
+  readonly members?: PartMembers;
   readonly example: readonly string[];
 }
 
@@ -286,18 +298,19 @@ function descendants(element: VocabularyElement): VocabularyElement[] {
   return vocabularyChildren(element.id).flatMap((child) => [child, ...descendants(child)]);
 }
 
-/** Every part, in the order an author meets them: a screen's, then globals.xml's, then u8g2gl.xml's. */
+/** Every part: a screen's, a widget's and a sample set's, then globals.xml's, then u8g2gl.xml's. */
 export const PROJECT_PARTS: readonly PartDescription[] = [
   ...HELP.parts.map(
     (part): PartDescription => ({
       name: part.name,
-      file: 'screen',
+      file: part.file,
       description: part.description,
       tags: part.tags.map(({ name, help }) => ({
         tag: name,
         help,
         attributes: part.attributes.map((attribute) => ({ name: attribute.name, type: 'string', required: true, help: attribute.help })),
       })),
+      ...(part.members !== undefined ? { members: part.members } : {}),
       example: part.example,
     }),
   ),

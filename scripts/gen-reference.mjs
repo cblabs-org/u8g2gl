@@ -91,7 +91,7 @@ const PROP_TYPES = {
 export const COMMON_ATTRIBUTE_HELP = {
   name: {
     values: 'Lowercase letters, digits and `_`, starting with a letter, unique in its screen',
-    help: 'The element\'s identity: its C++ variable (`ui_obj_<name>`), and how focus rings, sample sets and the designer refer to it. Every element needs one; `validate --fix-names` writes generated names in. No `__`, and nothing starting `u8g2gl_` or `ui_`.',
+    help: 'The element\'s identity: its C++ variable (`ui_<screen>_<name>`), and how focus rings, sample sets and the designer refer to it. Every element needs one; `validate --fix-names` writes generated names in. No `__`, and nothing starting `u8g2gl_` or `ui_`.',
     spec: '#134-identifier-mangling',
   },
   right: {

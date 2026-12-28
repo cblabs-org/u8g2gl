@@ -126,7 +126,8 @@ test('a property’s help is in a tooltip, on its ⓘ and its name, with its fac
   const tooltip = page.getByRole('tooltip');
   const helpText =
     'Overflow behaviour when text exceeds the widget width: clip hard-clips at the bounds; dots draws as many whole characters as fit, then an ellipsis, ' +
-    'aligned as fitting text is; scroll and scroll_circular marquee the text. Labels are single-line, so there is no wrap.';
+    'aligned as fitting text is; scroll slides the text to its end and back again; scroll_circular runs it round one way, as a news ticker does. ' +
+    'Under those two, text that fits stays still, centred unless align says otherwise. Labels are single-line, so there is no wrap.';
   const facts = 'enum · clip | dots | scroll | scroll_circular · default clip';
 
   // --- No help inline under any field; each field's ⓘ is after its name ---

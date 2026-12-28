@@ -35,9 +35,10 @@
  * - parseCsv():       CSV text as rows of fields
  */
 
-import { characterCount, defaultCell } from './grid-rules';
+import { defaultCell } from './grid-rules';
 import type { SampleCell, SampleRow } from '@u8g2gl/core/samples/sample-set.js';
 import type { SampleBlock, SampleField } from '@u8g2gl/core/samples/sample-shape.js';
+import { utf8ByteLength } from '@u8g2gl/core/schema/globals.js';
 
 /** One refused value (a field of a row) or row (no field: over capacity, not an object). */
 export interface PasteRejection {
@@ -320,8 +321,8 @@ function convert(field: SampleField, raw: unknown): { readonly value: string | n
     default: {
       if (typeof raw !== 'string' && typeof raw !== 'number' && typeof raw !== 'boolean') return { reason: 'not a string' };
       const text = String(raw);
-      const length = characterCount(text);
-      if (field.maxLen !== undefined && length > field.maxLen) return { reason: `${length} characters, over the max_len of ${field.maxLen}` };
+      const length = utf8ByteLength(text);
+      if (field.maxLen !== undefined && length > field.maxLen) return { reason: `${length} bytes, over the max_len of ${field.maxLen}` };
       return { value: text };
     }
   }

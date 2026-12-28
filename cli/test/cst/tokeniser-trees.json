@@ -14757,11 +14757,11 @@
   },
   {
    "file": "src/widgets/label/u8g2gl_label.xml",
-   "sha256": "f576238a1da527a6a467cc3a9dc3ee22008d817b98167f4bfb345a35f54a5446",
+   "sha256": "3c3952ac9c3329b5b3c342bbe45e3790dbbbc837339d39a21e9d0bd0a80b2829",
    "root": {
     "name": "widget",
     "loc": "2:1",
-    "endLoc": "45:1",
+    "endLoc": "48:1",
     "attributes": [
      [
       "name",
@@ -14781,7 +14781,7 @@
      {
       "name": "api",
       "loc": "3:3",
-      "endLoc": "44:3",
+      "endLoc": "47:3",
       "attributes": [
        [
         "label",
@@ -14995,7 +14995,7 @@
        {
         "name": "prop",
         "loc": "16:5",
-        "endLoc": "22:97",
+        "endLoc": "25:63",
         "attributes": [
          [
           "name",
@@ -15035,7 +15035,7 @@
          ],
          [
           "help",
-          "Overflow behaviour when text exceeds the widget width:\n                clip hard-clips at the bounds; dots draws as many whole characters\n                as fit, then an ellipsis, aligned as fitting text is; scroll and\n                scroll_circular marquee the text. Labels are single-line, so there is no wrap.",
+          "Overflow behaviour when text exceeds the widget width:\n                clip hard-clips at the bounds; dots draws as many whole characters\n                as fit, then an ellipsis, aligned as fitting text is; scroll slides\n                the text to its end and back again; scroll_circular runs it\n                round one way, as a news ticker does. Under those two, text\n                that fits stays still, centred unless align says otherwise.\n                Labels are single-line, so there is no wrap.",
           "19:17",
           "19:11"
          ]
@@ -15045,75 +15045,36 @@
        },
        {
         "name": "prop",
-        "loc": "23:5",
-        "endLoc": "25:76",
+        "loc": "26:5",
+        "endLoc": "28:76",
         "attributes": [
          [
           "name",
           "scroll_px_per_sec",
-          "23:17",
-          "23:11"
-         ],
-         [
-          "type",
-          "int",
-          "23:42",
-          "23:36"
-         ],
-         [
-          "setter",
-          "set_scroll_px_per_sec",
-          "23:55",
-          "23:47"
-         ],
-         [
-          "default",
-          "25",
-          "23:87",
-          "23:78"
-         ],
-         [
-          "help",
-          "Marquee scroll speed in pixels per second. Unused, and not\n                generated, unless long_mode is scroll or scroll_circular.",
-          "24:17",
-          "24:11"
-         ]
-        ],
-        "comments": [],
-        "children": []
-       },
-       {
-        "name": "prop",
-        "loc": "26:5",
-        "endLoc": "29:35",
-        "attributes": [
-         [
-          "name",
-          "initial_delay_ms",
           "26:17",
           "26:11"
          ],
          [
           "type",
           "int",
-          "26:41",
-          "26:35"
+          "26:42",
+          "26:36"
          ],
          [
           "setter",
-          "set_initial_delay_ms",
-          "26:54",
-          "26:46"
+          "set_scroll_px_per_sec",
+          "26:55",
+          "26:47"
          ],
          [
           "default",
-          "3000",
-          "26:85",
-          "26:76"
+          "25",
+          "26:87",
+          "26:78"
          ],
          [
           "help",
-          "Initial pause delay in milliseconds before scrolling starts.\n                Unused, and not generated, unless long_mode is scroll or\n                scroll_circular.",
+          "Marquee scroll speed in pixels per second. Unused, and not\n                generated, unless long_mode is scroll or scroll_circular.",
           "27:17",
           "27:11"
          ]
@@ -15123,38 +15084,77 @@
        },
        {
         "name": "prop",
-        "loc": "30:5",
-        "endLoc": "33:65",
+        "loc": "29:5",
+        "endLoc": "32:35",
+        "attributes": [
+         [
+          "name",
+          "initial_delay_ms",
+          "29:17",
+          "29:11"
+         ],
+         [
+          "type",
+          "int",
+          "29:41",
+          "29:35"
+         ],
+         [
+          "setter",
+          "set_initial_delay_ms",
+          "29:54",
+          "29:46"
+         ],
+         [
+          "default",
+          "3000",
+          "29:85",
+          "29:76"
+         ],
+         [
+          "help",
+          "Initial pause delay in milliseconds before scrolling starts.\n                Unused, and not generated, unless long_mode is scroll or\n                scroll_circular.",
+          "30:17",
+          "30:11"
+         ]
+        ],
+        "comments": [],
+        "children": []
+       },
+       {
+        "name": "prop",
+        "loc": "33:5",
+        "endLoc": "36:65",
         "attributes": [
          [
           "name",
           "static_dwell_ms",
-          "30:17",
-          "30:11"
+          "33:17",
+          "33:11"
          ],
          [
           "type",
           "int",
-          "30:40",
-          "30:34"
+          "33:40",
+          "33:34"
          ],
          [
           "setter",
           "set_static_dwell_ms",
-          "30:53",
-          "30:45"
+          "33:53",
+          "33:45"
          ],
          [
           "default",
           "5000",
-          "30:83",
-          "30:74"
+          "33:83",
+          "33:74"
          ],
          [
           "help",
           "Dwell duration in milliseconds for text that fits within\n                bounds before signalling completion. Unused, and not generated,\n                unless long_mode is scroll or scroll_circular.",
-          "31:17",
-          "31:11"
+          "34:17",
+          "34:11"
          ]
         ],
         "comments": [],
@@ -15162,38 +15162,38 @@
        },
        {
         "name": "bind",
-        "loc": "34:5",
-        "endLoc": "35:97",
+        "loc": "37:5",
+        "endLoc": "38:97",
         "attributes": [
          [
           "name",
           "bind_text",
-          "34:17",
-          "34:11"
+          "37:17",
+          "37:11"
          ],
          [
           "type",
           "string",
-          "34:34",
-          "34:28"
+          "37:34",
+          "37:28"
          ],
          [
           "setter",
           "bind_text",
-          "34:50",
-          "34:42"
+          "37:50",
+          "37:42"
          ],
          [
           "fmt",
           "bind_text_fmt",
-          "35:16",
-          "35:11"
+          "38:16",
+          "38:11"
          ],
          [
           "help",
           "Sets the text shown to a string subject's value, as it is.",
-          "35:37",
-          "35:31"
+          "38:37",
+          "38:31"
          ]
         ],
         "comments": [],
@@ -15201,38 +15201,38 @@
        },
        {
         "name": "bind",
-        "loc": "36:5",
-        "endLoc": "37:132",
+        "loc": "39:5",
+        "endLoc": "40:132",
         "attributes": [
          [
           "name",
           "bind_text",
-          "36:17",
-          "36:11"
+          "39:17",
+          "39:11"
          ],
          [
           "type",
           "int",
-          "36:34",
-          "36:28"
+          "39:34",
+          "39:28"
          ],
          [
           "setter",
           "bind_text",
-          "36:47",
-          "36:39"
+          "39:47",
+          "39:39"
          ],
          [
           "fmt",
           "bind_text_fmt",
-          "37:16",
-          "37:11"
+          "40:16",
+          "40:11"
          ],
          [
           "help",
           "Sets the text shown to an int subject's value, formatted by bind_text_fmt, or %d without one.",
-          "37:37",
-          "37:31"
+          "40:37",
+          "40:31"
          ]
         ],
         "comments": [],
@@ -15240,20 +15240,20 @@
        },
        {
         "name": "event",
-        "loc": "38:5",
-        "endLoc": "38:180",
+        "loc": "41:5",
+        "endLoc": "41:180",
         "attributes": [
          [
           "name",
           "scroll_cycle",
-          "38:18",
-          "38:12"
+          "41:18",
+          "41:12"
          ],
          [
           "help",
           "A scroll completed a cycle: scroll_circular text wrapped round, scroll text is back at its start, or text that fits ended a static_dwell_ms.",
-          "38:38",
-          "38:32"
+          "41:38",
+          "41:32"
          ]
         ],
         "comments": [],
@@ -15261,20 +15261,20 @@
        },
        {
         "name": "event",
-        "loc": "39:5",
-        "endLoc": "39:115",
+        "loc": "42:5",
+        "endLoc": "42:115",
         "attributes": [
          [
           "name",
           "overflow_changed",
-          "39:18",
-          "39:12"
+          "42:18",
+          "42:12"
          ],
          [
           "help",
           "Its text started or stopped being wider than its box, in any long_mode.",
-          "39:42",
-          "39:36"
+          "42:42",
+          "42:36"
          ]
         ],
         "comments": [],
@@ -15282,32 +15282,32 @@
        },
        {
         "name": "variant",
-        "loc": "42:5",
-        "endLoc": "43:73",
+        "loc": "45:5",
+        "endLoc": "46:73",
         "attributes": [
          [
           "class",
           "u8g2gl_scroll_label",
-          "42:21",
-          "42:14"
+          "45:21",
+          "45:14"
          ],
          [
           "when",
           "long_mode",
-          "42:48",
-          "42:42"
+          "45:48",
+          "45:42"
          ],
          [
           "values",
           "scroll,scroll_circular",
-          "42:67",
-          "42:59"
+          "45:67",
+          "45:59"
          ],
          [
           "props",
           "scroll_px_per_sec,initial_delay_ms,static_dwell_ms",
-          "43:21",
-          "43:14"
+          "46:21",
+          "46:14"
          ]
         ],
         "comments": [],
@@ -15530,7 +15530,7 @@
   },
   {
    "file": "src/core/u8g2gl_obj.xml",
-   "sha256": "e5579bccd1befea13a1d98b6afd272da499a5940531e6bc8316029bcec3a49b5",
+   "sha256": "a6f029d8839a01618ea2a09ece6c1c0fd3fb85e3a423f69717fb6923df41dde6",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -15915,7 +15915,7 @@
        {
         "name": "prop",
         "loc": "13:5",
-        "endLoc": "13:154",
+        "endLoc": "13:187",
         "attributes": [
          [
           "name",
@@ -15943,7 +15943,7 @@
          ],
          [
           "help",
-          "true swaps foreground and background, so the element draws light on dark.",
+          "true swaps foreground and background: the element's whole box is filled, and its content drawn dark on it.",
           "13:79",
           "13:73"
          ]

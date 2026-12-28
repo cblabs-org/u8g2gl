@@ -122,6 +122,17 @@ describe('u8g2gl elements', () => {
     expect(parts.map(({ name }) => name).sort()).toEqual(['consts', 'subjects']);
   });
 
+  it('describes a widget file, with a prop\'s types and rows, and a sample set', () => {
+    const widgets = run('widgets', EMPTY).out;
+    expect(run('field', EMPTY).out).toBe(widgets);
+    for (const tag of ['widget', 'api', 'prop', 'bind', 'element', 'arg', 'data', 'field', 'view']) expect(widgets).toContain(`\n<${tag}>  `);
+    for (const type of ['int', 'bool', 'string', 'enum', 'font', 'image', 'color', 'subject', 'style']) expect(widgets).toMatch(new RegExp(`^  ${type} +\\S`, 'm'));
+    expect(widgets).toContain('<title_bar name="bar"');
+    const { parts } = JSON.parse(run('samples', EMPTY, true).out) as { parts: { file: string; members: { rows: { name: string }[] }; example: string[] }[] };
+    expect(parts[0]?.file).toBe('samples/<set>.json');
+    expect(parts[0]?.members.rows.map(({ name }) => name)).toEqual(Object.keys(JSON.parse(parts[0]?.example.join('\n') ?? '') as object));
+  });
+
   it.each([
     ['label', 'u8g2gl_label'],
     ['lable', 'u8g2gl_label'],
