@@ -338,8 +338,9 @@ void loop() {
 - Every element needs a `name`: lower case, digits and `_`, no hyphens.
 - Every label and button needs a `font`, its own or its style's, and every font must be
   declared in `globals.xml` under its full name.
-- `bind_…` takes a subject's bare name: no `$`, `#`, braces or arithmetic. Plain
-  attributes can use arithmetic on constants: `#screen_width - 8`.
+- `bind_…` takes a subject's bare name, or `$name` inside a widget: no `#`, braces
+  or arithmetic. Plain attributes can use arithmetic on constants:
+  `#screen_width - 8`.
 - `$name` works only inside a widget. `#name` is a constant.
 - Shapes take their own attributes: a line has `x1 y1 x2 y2`, and shapes cannot be
   styled, focused or pressed. Look them up.
