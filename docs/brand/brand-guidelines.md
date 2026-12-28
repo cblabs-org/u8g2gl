@@ -169,7 +169,7 @@ full second version on warm paper, not an inversion.
 | `--lit` / `--unlit` | `#ffd84f` / `#141414` | the same | Display art |
 
 `--lit` and `--unlit` are the designer's own canvas colours
-(`designer/src/canvas/framebuffer.ts`). If those change, these change with them.
+(`cli/src/core/canvas/framebuffer.ts`). If those change, these change with them.
 
 **Contrast.** WCAG AA asks for 4.5:1 for text and 3:1 for control edges and
 graphics. The lowest figure for each colour across `--bg`, `--surface` and

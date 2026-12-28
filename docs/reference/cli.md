@@ -525,6 +525,9 @@ Draws a project's screens to PNG files, exactly as the designer's canvas shows
 them. It needs no browser, no compiler and no network, so a script, a code
 review or an AI agent can see a screen in well under a second.
 
+Nothing has the focus in these pictures, as on the canvas. A device highlights the
+first item of a screen's focus ring as soon as the screen appears.
+
 ```
 u8g2gl render [path] [--screen <name>] [--samples <set>] [--at <ms>] [--scale <n>] [--out <path>] [--target <name>]
 ```
