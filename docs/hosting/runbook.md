@@ -37,10 +37,11 @@ behave as written, stop and tell the Principal Architect.
 - **Verified milestones:** First prod release `runtime-v0.29.10-beta.1` / `cli-v0.47.24-beta.1`
   (`hosting-release.yml` run `52163894277`), second beta release `cli-v0.47.30-beta.1` (with
   npm `latest` updated and `0.47.24-beta.1` deprecated), GitHub Private Vulnerability Reporting
-  enabled, dev kill-switch drill Steps 1–8 passed, B2 accounts & Firestore live on `dev`
-  (including live `allow_signups = false` sign-in and self-delete verification; `prod` remains
-  `enable_accounts = false`), and `infra-drift.yml` 3/3 green (run `52320548366`, zero leaked
-  secrets).
+  enabled, dev kill-switch drill Steps 1–8 passed (re-verified on 2026-12-28 with
+  `lock-firestore` from PR #221), B2 accounts & Firestore live on `dev` (including live
+  `allow_signups = false` verification and `https://dev.u8g2gl.com/terms.html` from PR #222;
+  `prod` remains `enable_accounts = false`), and `infra-drift.yml` 3/3 green (run `52320548366`,
+  zero leaked secrets).
 
 ## What deploys what
 
@@ -238,9 +239,9 @@ still arriving is disabled again.
 | Step | What happened | Restore |
 |---|---|---|
 | 1 | An email only | Nothing to restore |
-| 2 | The designer site is disabled | Dev: `gh workflow run hosting-dev.yml --ref main -f restore=true`. Prod: publish the previous release again, as in the drill, "Restore the site" |
-| 3 | The project's billing is unlinked | `gcloud billing projects link <project> --billing-account <account>`, then step 2's restore, then `terraform plan` in `infra/bootstrap` (no changes) |
-| Firestore / storage lock | `u8g2glKillSwitchFirestoreRules` (4 permissions on `dev`/`prod`) and `firebaserules.googleapis.com` (on `ops`) are provisioned to replace the `cloud.firestore` release; `services/kill-switch` wiring is next | Saved-project storage lock remains deferred (H7) |
+| 2 | The designer site is disabled (`disable-site`) **and** Firestore rules are replaced with deny-all (`lock-firestore`, no client access; no data changed) | **Site:** Dev: `gh workflow run hosting-dev.yml --ref main -f restore=true`. Prod: publish the previous release again, as in the drill, "Restore the site". **Firestore rules:** re-apply `infra/workload` (`TF_DATA_DIR=.terraform-<env>`) as in the drill, "Restore Firestore rules" (replaces `cloud.firestore`, ~1–3s fail-closed), then confirm `terraform plan -detailed-exitcode` exits `0` |
+| 3 | The project's billing is unlinked (`unlink-billing`, after step 2) | `gcloud billing projects link <project> --billing-account <account>`, then step 2's site and Firestore-rules restores, then `terraform plan` in `infra/bootstrap` and `infra/workload` (no changes) |
+| Firestore lock | Live and drilled on `dev` (PR #221); skipped safely (404) when no `cloud.firestore` release exists (e.g. `prod` before accounts are enabled) | Saved-project storage lock remains deferred (H7) |
 
 The deploy workflows **refuse** to deploy over a disabled site: a push to dev and a release both
 stop. So restore prod first, then re-run a release that stopped.
@@ -381,9 +382,11 @@ Terraform and `infra-drift.yml` (masked as `(sensitive value)`).
 2. **Google Auth Platform** (in `<project>`):
    - **App name:** `U8G2GL (Dev)` on dev, `U8G2GL` on prod.
    - **Branding:** use a transparent PNG logo (120×120 px, ≤ 1 MB) exported from
-     `docs/brand/logo/u8g2gl-icon.svg` to avoid white corners. The privacy policy link
-     (`https://u8g2gl.com/privacy.html`) is optional while dev is in Testing mode, but required
-     before publishing prod; the terms of service link is optional. Complete/verify the branding
+     `docs/brand/logo/u8g2gl-icon.svg` to avoid white corners. Privacy policy
+     (`https://u8g2gl.com/privacy.html`) and terms of service (`https://u8g2gl.com/terms.html`)
+     links are optional while dev is in Testing mode, but **before prod accounts go live**
+     (once drafts are finalised and shipped via a CLI release), add both URLs on the prod
+     Google Auth Platform Branding page and publish the app. Complete/verify the branding
      details before moving on to Audience or publishing.
    - **Data Access:** request only the basic non-sensitive scopes (`userinfo.email`,
      `userinfo.profile`, `openid`). Add no sensitive or restricted scopes.
