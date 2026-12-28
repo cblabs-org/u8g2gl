@@ -31,6 +31,7 @@
  * - FileAction:             'created' | 'updated' | 'unchanged' | 'deleted'
  * - FileChange:             One output path and what happens to it
  * - planGeneratedWrite():   What writing would do, writing nothing
+ * - authorFilesInTheWay():  The files writing would replace that U8G2GL did not generate
  * - writeGenerated():       Write a generation result into the output directory
  */
 
@@ -47,7 +48,7 @@ import {
 } from 'node:fs';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import type { GeneratedFile, GenerateResult } from '../core/generator/index.js';
-import { emptiedCandidates, planOutput, requireOutputPath, type FileAction, type FileChange } from '../core/generator/write-plan.js';
+import { authorFilesReplaced, emptiedCandidates, planOutput, requireOutputPath, type FileAction, type FileChange } from '../core/generator/write-plan.js';
 import { compareCodeUnits } from '../core/order.js';
 
 export type { FileAction, FileChange };
@@ -140,6 +141,23 @@ export function planGeneratedWrite(outDir: string, files: readonly GeneratedFile
       const absolute = destinations.get(path) ?? join(root, ...path.split('/'));
       return existsSync(absolute) ? readFileSync(absolute, 'utf-8') : undefined;
     },
+  });
+}
+
+/**
+ * @brief The files writing `files` into `outDir` would replace that U8G2GL did
+ *        not generate, for a caller that must not replace them.
+ *
+ * @param outDir Output directory; need not exist.
+ * @param files  Generated files.
+ * @return Their output-relative paths; empty when nothing of the author's is in the way.
+ * @throws Error if any path could land outside `outDir`, as {@link planGeneratedWrite}.
+ */
+export function authorFilesInTheWay(outDir: string, files: readonly GeneratedFile[]): readonly string[] {
+  const root = resolve(outDir);
+  return authorFilesReplaced(planGeneratedWrite(root, files), (path) => {
+    const absolute = join(root, ...path.split('/'));
+    return existsSync(absolute) ? readFileSync(absolute, 'utf-8') : undefined;
   });
 }
 

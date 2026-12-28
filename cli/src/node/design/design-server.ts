@@ -38,7 +38,9 @@
  *                                          source and asset types
  *              - `POST /api/reveal`        `{ path }`: show it in the file
  *                                          manager
- *              - `POST /api/build/<job>`   queue a build; 202 with its record
+ *              - `POST /api/build/<job>`   queue a build; 202 with its record.
+ *                                          `generate` writes the project's C++
+ *                                          and takes no body (generate-job.ts)
  *              - `GET /api/build/<id>`     a build's record
  *              - `GET /api/editor-wasm/<id>/<file>` the editor Wasm a
  *                                          succeeded `editor-wasm` build made

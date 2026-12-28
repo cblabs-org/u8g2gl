@@ -24,9 +24,8 @@
  *              only in the not-yet-supported severity: `validate` warns, `generate`
  *              refuses (PR-04 decision 1). `validate --fix-names` writes generated
  *              element names back; `generate` never invents identity (ui_spec §16.1).
- *              `generate` first runs the asynchronous asset step
- *              (`compileProjectAssets()`: every `<bdf>` compiled, every image
- *              produced) and hands its result to the synchronous `generate()`.
+ *              What `generate` builds comes from `build-generated.ts`, which
+ *              the designer's Generate calls too, so the two write one C++.
  *              `generate --target-kind editor` ([UD-4]) writes the editor target —
  *              the registry unit and the scene description — from the same
  *              validated build the firmware units come from, into
@@ -40,15 +39,15 @@
 import { existsSync } from 'node:fs';
 import { relative, resolve, sep } from 'node:path';
 import { CATALOGUE } from '../data/catalogue.js';
-import { checkProject, generate, hasProjectModel, type GenerateResult } from '../core/generator/index.js';
-import { compileProjectAssets, type CompileProjectAssetsResult } from '../core/assets/index.js';
+import { checkProject, hasProjectModel, type GenerateResult } from '../core/generator/index.js';
+import type { CompileProjectAssetsResult } from '../core/assets/index.js';
 import { emitEditorFiles, TARGET_KINDS, type TargetKind } from '../core/generator/emit/index.js';
 import { buildGenerateReport, type GenerateReport } from '../core/generator/report/index.js';
 import { findTargetDisplay } from '../core/resolver/index.js';
 import { formatBudgetReport } from './format-budget.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../core/schema/diagnostic.js';
 import { COMMAND_CODES } from '../core/schema/problem-codes.js';
-import { checkViewBaseIncludes, checkWidgetAssetSymbols, compareDiagnostics, type CheckedTarget } from '../core/validator/index.js';
+import type { CheckedTarget } from '../core/validator/index.js';
 import {
   identifyDisplay,
   sourceDisplay,
@@ -78,7 +77,7 @@ import { fixMissingNames, type NameFixRecord } from './fix-names.js';
 import { staleBuildMessage } from './build-check.js';
 import { getGeneratorVersion } from './generator-version.js';
 import { loadProject, type LoadedProject } from './load-project.js';
-import { readWidgetSources } from './design/build/prepare-build.js';
+import { buildGenerated, widgetSourceErrors, withWidgetErrors } from './build-generated.js';
 import { lookupSetup } from './display-setup.js';
 import { parseInitArgs, runInitCommand } from './init-command.js';
 import { planGeneratedWrite, writeGenerated, type FileChange } from './write-generated.js';
@@ -854,29 +853,6 @@ function handleValidateCommand(args: readonly string[], json: boolean, useColor:
   process.exit(0);
 }
 
-// widgetSourceErrors
-// The rules over the project's own widget sources, as the designer's editor
-// build runs them, so a widget cannot pass here and fail only there: the asset
-// rule (U8G2GL_WIDGET_ASSET_SYMBOL) and the view-base include rule
-// (U8G2GL_VIEW_BASE_INCLUDE, A-1 WO3). None for a lone file, which has no widgets.
-//   loaded — the loaded project
-function widgetSourceErrors(loaded: LoadedProject): Diagnostic[] {
-  if (loaded.projectRoot === undefined) return [];
-  const sources = readWidgetSources(loaded.projectRoot);
-  return [
-    ...checkWidgetAssetSymbols(sources),
-    ...checkViewBaseIncludes(sources, loaded.model.manifests, outputDirOf(loaded.model.project)),
-  ];
-}
-
-// withWidgetErrors
-// A command's diagnostics with the widget rule's added, in §13.9's order.
-//   diagnostics  — the project's own
-//   widgetErrors — from widgetSourceErrors()
-function withWidgetErrors(diagnostics: readonly Diagnostic[], widgetErrors: readonly Diagnostic[]): readonly Diagnostic[] {
-  return widgetErrors.length === 0 ? diagnostics : [...diagnostics, ...widgetErrors].sort(compareDiagnostics);
-}
-
 // describeCheckedTarget
 // The line `validate` prints naming the target geometry was checked against
 // (PR-04 WO7b): `generate --target` checks another, so the author must be able
@@ -1150,26 +1126,8 @@ async function handleGenerateCommand(args: readonly string[], json: boolean, use
   // --- Step 1: Load, compile every <bdf> font and produce every image, validate and lay out — all or nothing ---
   const loaded = loadOrExit(options.path, json, { files: [] });
   const generatorVersion = generatorVersionOrExit(json);
-  // Asynchronous, so it runs before the synchronous generate(). The same
-  // result is passed to generate(), the editor target and the budget report, so
-  // all three read one set of compiled fonts and images.
-  const compiledAssets: CompileProjectAssetsResult = await compileProjectAssets({
-    globals: loaded.model.globals,
-    assets: loaded.assets,
-  });
-  const result = generate({
-    ...loaded.model,
-    ...(options.target !== undefined ? { target: options.target } : {}),
-    generatorVersion,
-    compiledAssets,
-    bdfLicenceFiles: loaded.bdfLicenceFiles,
-  });
-  const { warnings } = result;
-  // A widget naming a generated font or image refuses generation, as it
-  // refuses the designer's editor build.
-  const widgetErrors = widgetSourceErrors(loaded);
-  const diagnostics = withWidgetErrors(result.diagnostics, widgetErrors);
-  const errors = result.errors + widgetErrors.length;
+  const build = await buildGenerated(loaded, { generatorVersion, ...(options.target !== undefined ? { target: options.target } : {}) });
+  const { result, compiledAssets, diagnostics, errors, warnings } = build;
   // The editor target is emitted from this very build — its realisation,
   // resolution and capacities — and only when the firmware emission it shares a
   // model with succeeded, so it can never describe a document `generate` refuses.
