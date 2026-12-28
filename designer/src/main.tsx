@@ -55,7 +55,7 @@ import { DemoSession } from './static/demo-session';
 import { recordDemoUsage } from './static/demo-usage';
 import { forgetFolder } from './static/last-folder';
 import type { OpenedFolder } from './static/open-folder';
-import { asksForFolder, asksForZip, listSamples, openFolderUrl, openStaticProject, openZipProject, sampleUrl, type SampleEntry, type StaticProject } from './static/static-start';
+import { asksForFolder, asksForNewFolder, asksForZip, listSamples, openFolderUrl, openStaticProject, openZipProject, sampleUrl, type SampleEntry, type StaticProject } from './static/static-start';
 import { App } from './ui/app';
 import type { OpenedZip } from './ui/open-zip-page';
 import { isSmallScreen, SmallScreenNotice } from './ui/small-screen';
@@ -91,17 +91,24 @@ async function openServed(): Promise<{ readonly fs: ProjectFileSystem; readonly 
 type StaticStart = { readonly demo: StaticProject } | { readonly folder: OpenedFolder };
 
 // openStaticStart
-// The folder the author chooses, where the page asks for one and they have an
-// account; else what openStatic() opens. A browser that has no folders gets
-// the page all the same, which says so: nobody should sign up to learn it.
+// The folder the author chooses, where the page asks for one, to open or to
+// start a project in, and they have an account; else what openStatic() opens.
+// A browser that has no folders gets the page all the same, which says so:
+// nobody should sign up to learn it.
 //   account — the page's account, undefined where there are none
 async function openStaticStart(account: AccountSession | undefined): Promise<StaticStart | undefined> {
-  if (account !== undefined && asksForFolder(location.href) && (!foldersSupported() || (await signedInMember(account)))) {
+  if (account !== undefined && wantsFolder() && (!foldersSupported() || (await signedInMember(account)))) {
     if (isSmallScreen()) await askOnSmallScreen(undefined);
     return { folder: await askForFolder() };
   }
   const demo = await openStatic();
   return demo === undefined ? undefined : { demo };
+}
+
+// wantsFolder
+// Whether the address asks for a folder, with a project in it or for a new one.
+function wantsFolder(): boolean {
+  return asksForFolder(location.href) || asksForNewFolder(location.href);
 }
 
 // signedInMember
@@ -156,12 +163,15 @@ function leaveFolder(): void {
 
 // askForFolder
 // Shows the page that asks for a folder and waits until a project opens. It
-// comes before the workspace for the zip page's reason, and in its own chunk.
+// comes before the workspace for the zip page's reason, and in its own chunk;
+// so does the page that starts a project in one.
 async function askForFolder(): Promise<OpenedFolder> {
-  const { OpenFolderPage } = await import('./ui/open-folder-page');
+  const Page = asksForNewFolder(location.href) ? (await import('./ui/new-folder-page')).NewFolderPage : (await import('./ui/open-folder-page')).OpenFolderPage;
   const root = createRoot(rootElement());
-  const folder = await new Promise<OpenedFolder>((resolve) => root.render(<OpenFolderPage onOpen={resolve} />));
+  const folder = await new Promise<OpenedFolder>((resolve) => root.render(<Page onOpen={resolve} />));
   root.unmount();
+  // The project is there now, so a reload offers to reopen it, not to make it again.
+  if (asksForNewFolder(location.href)) history.replaceState(history.state, '', openFolderUrl(location.href));
   return folder;
 }
 
@@ -268,8 +278,8 @@ async function start(): Promise<void> {
   if (__U8G2GL_STATIC__ && demo !== undefined) recordDemoUsage(workspace, demo);
   workspace.start();
   // Asked for a folder without an account: the demo, and the box that leads there.
-  if (__U8G2GL_STATIC__ && account !== undefined && folder === undefined && asksForFolder(location.href)) {
-    account.openBox(() => location.assign(openFolderUrl(location.href)));
+  if (__U8G2GL_STATIC__ && account !== undefined && folder === undefined && wantsFolder()) {
+    account.openBox(() => location.reload());
   }
 
   // --- Step 4: Monaco, once the canvas has drawn its first frame ---

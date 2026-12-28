@@ -53,8 +53,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import { defineConfig, type Plugin } from 'vite';
+import { defineConfig, type Plugin, type UserConfig } from 'vite';
 import { accountsChunk } from './scripts/accounts-chunk.js';
+import { firstVisit } from './scripts/first-visit.js';
+import { runtimeTagOfBuild } from './scripts/runtime-tag.js';
 import { staticAssets } from './scripts/static-assets.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -131,7 +133,10 @@ function outDirOf(mode: string): string {
   return mode === STATIC_E2E_MODE ? STATIC_E2E_OUT_DIR : 'dist';
 }
 
-export default defineConfig(({ mode }) => ({
+/** What every visitor to the static designer loads. */
+const FIRST_VISIT = firstVisit();
+
+export default defineConfig(async ({ mode }): Promise<UserConfig> => ({
   // Relative, so the bundle works under /app/<token>/ (see the file header),
   // and the static build under any path a site gives it (/beta/, /vX.Y.Z/).
   base: './',
@@ -139,13 +144,15 @@ export default defineConfig(({ mode }) => ({
     __U8G2GL_TEST_HOOKS__: JSON.stringify(HOOKED_MODES.includes(mode)),
     __U8G2GL_STATIC__: JSON.stringify(STATIC_MODES.includes(mode)),
     __U8G2GL_CLI_VERSION__: JSON.stringify(CLI_VERSION),
+    // Only the static designer starts projects that name a release.
+    __U8G2GL_RUNTIME_TAG__: JSON.stringify(STATIC_MODES.includes(mode) ? await runtimeTagOfBuild(resolve(here, '..'), console.warn) : undefined) ?? 'undefined',
   },
   plugins: [
     react(),
     frameworkWasm(resolve(process.env.U8G2GL_FRAMEWORK_WASM_DIR ?? join(here, '..', 'build-wasm', 'wasm'))),
     accountsChunk(STATIC_MODES.includes(mode)),
     ...(HOOKED_MODES.includes(mode) ? [e2eMarker()] : []),
-    ...(STATIC_MODES.includes(mode) ? [staticAssets(resolve(here, '..'))] : []),
+    ...(STATIC_MODES.includes(mode) ? [staticAssets(resolve(here, '..')), FIRST_VISIT.plugin] : []),
   ],
   resolve: {
     alias: {
@@ -160,6 +167,7 @@ export default defineConfig(({ mode }) => ({
     // and say nothing about this application.
     chunkSizeWarningLimit: 8000,
     sourcemap: false,
+    ...(STATIC_MODES.includes(mode) ? { rolldownOptions: { output: { codeSplitting: { groups: [FIRST_VISIT.group] } } } } : {}),
   },
   worker: {
     format: 'es',

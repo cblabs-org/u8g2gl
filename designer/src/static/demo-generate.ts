@@ -37,6 +37,7 @@
 import { CATALOGUE } from '@u8g2gl/data/catalogue.js';
 import { FRAMEWORK_MANIFESTS } from '@u8g2gl/data/manifests.js';
 import { compileProjectAssets } from '@u8g2gl/core/assets/index.js';
+import { projectInputOf } from '@u8g2gl/core/generator/emit/screen-model.js';
 import { generate, type GeneratedFile, type ProjectModel } from '@u8g2gl/core/generator/index.js';
 import { buildManifestRegistry, parseFrameworkManifests } from '@u8g2gl/core/manifest/index.js';
 import { compareCodeUnits } from '@u8g2gl/core/order.js';
@@ -87,7 +88,15 @@ export interface MemoryProject {
 
 /** What generating gives: the files `generate` would write, or the diagnostics that refused it. */
 export type GenerationOutcome =
-  | { readonly ok: true; readonly outputDir: string; readonly files: readonly GeneratedFile[]; readonly warnings: number }
+  | {
+      readonly ok: true;
+      readonly model: ProjectModel;
+      /** The `<event_cb>` functions the application must define. */
+      readonly callbacks: readonly string[];
+      readonly outputDir: string;
+      readonly files: readonly GeneratedFile[];
+      readonly warnings: number;
+    }
   | { readonly ok: false; readonly errors: number; readonly diagnostics: readonly Diagnostic[] };
 
 /**
@@ -201,7 +210,8 @@ export async function generateProject(files: ProjectBytes, generatorVersion: str
     const diagnostics = widgetErrors.length === 0 ? result.diagnostics : [...result.diagnostics, ...widgetErrors].sort(compareDiagnostics);
     return { ok: false, errors, diagnostics };
   }
-  return { ok: true, outputDir: outputDirOf(loaded.model.project), files: result.files, warnings: result.warnings };
+  const { callbacks } = projectInputOf(result.realised);
+  return { ok: true, model: loaded.model, callbacks, outputDir: outputDirOf(loaded.model.project), files: result.files, warnings: result.warnings };
 }
 
 /**

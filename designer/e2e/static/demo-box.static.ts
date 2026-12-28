@@ -22,6 +22,7 @@ import { openScreen, select, setField } from '../support/scenario-steps';
 import { chooseFromMenu, generateButton, openProjectMenu } from '../support/side-bar';
 
 const DOWNLOAD = 'Download .zip with generated code';
+const SKETCH = 'Download Arduino sketch';
 
 const box = (page: Page, name: string): Locator => page.getByRole('dialog', { name, exact: true });
 const saveBox = (page: Page): Locator => box(page, 'Save your project');
@@ -53,7 +54,7 @@ async function downloaded(page: Page, start: () => Promise<void>): Promise<Buffe
   return readFileSync(await (await download).path());
 }
 
-test('Generate opens the box, by mouse and by keyboard; focus stays in it and goes back; the zip is the bar’s @cross-browser', async ({ page }) => {
+test('Generate opens the box, by mouse and by keyboard; focus stays in it and goes back; its zip is the bar’s, and its sketch the menu’s @cross-browser', async ({ page }) => {
   await openDemo(page, 'smoke');
   const generate = generateButton(page);
   await expect(generate).toHaveAttribute('aria-haspopup', 'dialog');
@@ -70,9 +71,10 @@ test('Generate opens the box, by mouse and by keyboard; focus stays in it and go
   // --- The keyboard: in, round, out, and back on the button ---
   await generate.focus();
   await page.keyboard.press('Enter');
-  const primary = open.getByRole('button', { name: DOWNLOAD });
+  const primary = open.getByRole('button', { name: SKETCH });
+  const zip = open.getByRole('button', { name: DOWNLOAD });
   await expect(primary).toBeFocused();
-  for (const stop of [join, open.getByRole('button', { name: 'Cancel' }), primary]) {
+  for (const stop of [zip, join, open.getByRole('button', { name: 'Cancel' }), primary]) {
     await page.keyboard.press('Tab');
     await expect(stop).toBeFocused();
   }
@@ -82,9 +84,20 @@ test('Generate opens the box, by mouse and by keyboard; focus stays in it and go
   await expect(open).toHaveCount(0);
   await expect(generate).toBeFocused();
 
-  // --- Enter downloads, and the bytes are the bar's own ---
+  // --- Enter downloads the sketch, the menu's own ---
   await page.keyboard.press('Enter');
   await expect(primary).toBeFocused();
+  const sketch = await downloaded(page, () => page.keyboard.press('Enter'));
+  await expect(open).toHaveCount(0);
+  await expect(generate).toBeFocused();
+  expect(sketch.equals(await downloaded(page, () => chooseFromMenu(page, SKETCH)))).toBe(true);
+
+  // --- The next is the zip, and the bytes are the bar's own ---
+  await generate.focus();
+  await page.keyboard.press('Enter');
+  await expect(primary).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(zip).toBeFocused();
   const fromBox = await downloaded(page, () => page.keyboard.press('Enter'));
   await expect(open).toHaveCount(0);
   await expect(generate).toBeFocused();
@@ -94,13 +107,15 @@ test('Generate opens the box, by mouse and by keyboard; focus stays in it and go
 });
 
 test('a project the generator refuses: the box closes and the refusal is in the bar and in Output @cross-browser', async ({ page }) => {
-  await page.goto('./?sample=empty');
-  await expect(bar(page)).toBeVisible();
-  await generateButton(page).click();
-  await box(page, 'Generate').getByRole('button', { name: DOWNLOAD }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-  await expect(bar(page).getByRole('alert')).toContainText('Nothing was downloaded');
-  await expect(page.locator('.dv-tab.dv-active-tab', { hasText: 'Output' })).toBeVisible();
+  for (const name of [SKETCH, DOWNLOAD]) {
+    await page.goto('./?sample=empty');
+    await expect(bar(page)).toBeVisible();
+    await generateButton(page).click();
+    await box(page, 'Generate').getByRole('button', { name }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(bar(page).getByRole('alert')).toHaveText('Generation refused: 1 error(s). Nothing was downloaded; see Problems.');
+    await expect(page.locator('.dv-tab.dv-active-tab', { hasText: 'Output' })).toBeVisible();
+  }
 });
 
 test('Save keeps a project the generator refuses: the same box offers it without the C++, and the zip opens again @cross-browser', async ({ page }) => {

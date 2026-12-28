@@ -11,12 +11,9 @@
  *          schema, reopening and forgetting, and Generate, whose folder is
  *          `u8g2gl generate`'s byte for byte. And where folders are not
  *          offered, or the browser has none, nothing on the page pretends.
- * Description: The browser's picker cannot be driven, so it is stubbed to
- *              give a folder in the page's private storage
- *              (`navigator.storage`): a real handle on the real API, and never
- *              a real folder of anybody's. "Another program" is the test,
- *              writing through a handle of its own. A withdrawn permission is
- *              the handles' own calls refusing as Chromium's do. Folder tests
+ * Description: On a stubbed picker's folder (`support/stub-folder.ts`).
+ *              "Another program" is the test, writing through a handle of its
+ *              own. Folder tests
  *              run in Chromium, the only engine of the three that opens
  *              folders; the other two show what their visitors see.
  *
@@ -28,9 +25,9 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { ANN_IS_MEMBER, fakeAccounts } from '../support/fake-accounts';
 import { openScreen, select, setField } from '../support/scenario-steps';
 import { chooseFromMenu, generateButton, openProjectMenu } from '../support/side-bar';
+import { folder, outside, stubPicker, type StubWindow } from '../support/stub-folder';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
@@ -48,16 +45,6 @@ const MARKER = readFileSync(join(PROJECT, 'generated', 'ui.cpp'), 'utf8').split(
 /** Files by path, as text. */
 type Files = Readonly<Record<string, string>>;
 
-/** What the stub leaves on the page for a test to turn. */
-interface StubWindow {
-  /** The picker fails as when the author closes it or refuses permission. */
-  refusePicker: boolean;
-  /** Every handle refuses, as when permission is withdrawn. */
-  denied: boolean;
-  /** What asking again answers. */
-  answer: PermissionState;
-}
-
 /** Requests that left the page's origin, and any to a service, per test. */
 let requests: string[] = [];
 
@@ -74,97 +61,6 @@ test.beforeEach(async ({ page, baseURL }) => {
 test.afterEach(() => {
   expect(requests, 'nothing of the project is sent anywhere (hosting_design §11.1)').toEqual([]);
 });
-
-// stubPicker
-// Gives every page of the test a picker that answers with the folder
-// `sketch` in private storage, and handles whose permission a test controls;
-// and a member signed in, because a folder takes an account (accounts.static.ts).
-async function stubPicker(page: Page): Promise<void> {
-  await fakeAccounts(page, ANN_IS_MEMBER);
-  await page.addInitScript(() => {
-    const state = window as unknown as StubWindow & { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> };
-    state.refusePicker = false;
-    state.denied = false;
-    state.answer = 'granted';
-    state.showDirectoryPicker = async () => {
-      if (state.refusePicker) throw new DOMException('The user aborted a request.', 'AbortError');
-      return (await navigator.storage.getDirectory()).getDirectoryHandle('sketch', { create: true });
-    };
-    const guard = (type: { prototype: object }, names: readonly string[]): void => {
-      for (const name of names) {
-        const methods = type.prototype as Record<string, (...args: unknown[]) => unknown>;
-        const original = methods[name];
-        if (original === undefined) throw new Error(`no ${name} to stub`);
-        methods[name] = function (this: unknown, ...args: unknown[]) {
-          // `entries` answers with an iterator, whose first step refuses.
-          if (state.denied) {
-            const refusal = new DOMException('The request is not allowed.', 'NotAllowedError');
-            return name === 'entries' ? { [Symbol.asyncIterator]: () => ({ next: () => Promise.reject(refusal) }) } : Promise.reject(refusal);
-          }
-          return original.apply(this, args);
-        };
-      }
-    };
-    guard(FileSystemFileHandle, ['getFile', 'createWritable']);
-    guard(FileSystemDirectoryHandle, ['entries', 'getDirectoryHandle', 'getFileHandle', 'removeEntry']);
-    Object.assign(FileSystemHandle.prototype, {
-      queryPermission: async () => (state.denied ? 'prompt' : 'granted'),
-      requestPermission: async () => {
-        if (state.answer === 'granted') state.denied = false;
-        return state.answer;
-      },
-    });
-  });
-}
-
-// outside
-// Another program writes files in the folder, or deletes those given as null.
-async function outside(page: Page, files: Readonly<Record<string, string | null>>): Promise<void> {
-  await page.evaluate(async (entries) => {
-    const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('sketch', { create: true });
-    for (const [path, text] of Object.entries(entries)) {
-      const parts = path.split('/');
-      const name = parts.pop() ?? '';
-      let directory = root;
-      for (const part of parts) directory = await directory.getDirectoryHandle(part, { create: true });
-      if (text === null) {
-        await directory.removeEntry(name);
-        continue;
-      }
-      const writable = await (await directory.getFileHandle(name, { create: true })).createWritable();
-      await writable.write(text);
-      await writable.close();
-    }
-  }, files);
-}
-
-// folder
-// Every file in the folder, read back through a handle of the test's own. The
-// browser swaps a saved file into its place, so a file listed may be gone, or no
-// longer the one opened, when it is read: then the whole folder is read again.
-async function folder(page: Page): Promise<Record<string, string>> {
-  return page.evaluate(async () => {
-    let files: Record<string, string> = {};
-    const walk = async (directory: FileSystemDirectoryHandle, prefix: string): Promise<void> => {
-      const entries = (directory as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries();
-      for await (const [name, entry] of entries) {
-        if (entry.kind === 'directory') await walk(entry as FileSystemDirectoryHandle, `${prefix}${name}/`);
-        else files[prefix + name] = await (await (entry as FileSystemFileHandle).getFile()).text();
-      }
-    };
-    for (let left = 20; ; left -= 1) {
-      try {
-        files = {};
-        await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('sketch'), '');
-        return files;
-      } catch (cause) {
-        const swapped = cause instanceof DOMException && (cause.name === 'NotFoundError' || cause.name === 'NotReadableError');
-        if (left === 0 || !swapped) throw cause;
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      }
-    }
-  });
-}
 
 // filesOf
 // Every file of a folder on disk, as text, by `/` path relative to it.
@@ -468,7 +364,7 @@ test.describe('in a browser that opens folders', () => {
     const state = bar(page).locator('.project-state');
     await expect(state).toHaveText('Saved');
     await expect(bar(page).getByRole('button')).toHaveText(['A']); // the account, and nothing else
-    const entries = ['New', 'Open a sample›', 'Open a zip…', 'Open a folder…', 'Reopen sketch', 'Forget this folder', 'Save all'];
+    const entries = ['New', 'New project in a folder…', 'Open a sample›', 'Open a zip…', 'Open a folder…', 'Reopen sketch', 'Forget this folder', 'Save all'];
     await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText([...entries, 'Generate']);
     await page.keyboard.press('Escape');
 
@@ -678,7 +574,7 @@ test('where folders are not offered the menu has no such entry, and ?open=folder
   await expect(demo.locator('.project-name')).toHaveText('smoke');
   const menu = await openProjectMenu(page);
   await expect(menu.getByRole('menuitem', { name: 'Open a zip…' })).toBeVisible();
-  await expect(menu.getByRole('menuitem', { name: 'Open a folder…' })).toHaveCount(0);
+  await expect(menu.getByRole('menuitem', { name: /folder/ })).toHaveCount(0);
   // This origin is the page's own here, and the demo's visit is recorded as ever.
   requests = requests.filter((request) => !request.includes(`${hosted}/`));
   await page.context().unrouteAll({ behavior: 'ignoreErrors' });

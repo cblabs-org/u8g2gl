@@ -35,8 +35,9 @@ const OPENINGS: Openings = {
   openSample: (id) => void called.push(`sample ${id}`),
   openZip: call('zip'),
   openFolder: call('folder'),
+  newFolder: call('new folder'),
 };
-const DEMO = { place: 'demo', openings: OPENINGS, unsaved: true, saveAll: call('save'), download: call('download'), openGenerate: call('box') } as const satisfies ProjectOffer;
+const DEMO = { place: 'demo', openings: OPENINGS, unsaved: true, saveAll: call('save'), downloadSketch: call('sketch'), download: call('download'), openGenerate: call('box') } as const satisfies ProjectOffer;
 const FOLDER = {
   place: 'folder',
   openings: OPENINGS,
@@ -51,16 +52,18 @@ const FOLDER = {
 const labels = (items: readonly MenuItem[]): string[] => items.map((item) => item.label);
 const disabled = (items: readonly MenuItem[]): string[] => labels(items.filter((item) => item.disabled === true));
 
-test('the demo offers every opening, Save project… and the download, and no Generate', () => {
+test('the demo offers every opening, Save project… and the downloads, the sketch first, and no Generate', () => {
   const menu = projectMenu(DEMO);
-  expect(labels(menu)).toEqual(['New', 'Open a sample', 'Open a zip…', 'Open a folder…', 'Save project…', 'Download .zip with generated code']);
-  expect(labels(menu[1]?.items ?? [])).toEqual(['First screen', 'Departures board']);
+  expect(labels(menu)).toEqual([
+    'New', 'New project in a folder…', 'Open a sample', 'Open a zip…', 'Open a folder…', 'Save project…', 'Download Arduino sketch', 'Download .zip with generated code',
+  ]);
+  expect(labels(menu[2]?.items ?? [])).toEqual(['First screen', 'Departures board']);
   expect(disabled(menu)).toEqual([]);
 });
 
 test('a folder offers the same openings, its own, Save all and Generate', () => {
   expect(labels(projectMenu(FOLDER))).toEqual([
-    'New', 'Open a sample', 'Open a zip…', 'Open a folder…', 'Reopen my_sketch', 'Forget this folder', 'Save all', 'Save and generate',
+    'New', 'New project in a folder…', 'Open a sample', 'Open a zip…', 'Open a folder…', 'Reopen my_sketch', 'Forget this folder', 'Save all', 'Save and generate',
   ]);
 });
 
@@ -78,19 +81,20 @@ test('the local designer offers Save all and Generate, one at a time, and nothin
 
 test('each entry calls the command it names', () => {
   for (const item of projectMenu(DEMO)) item.onSelect?.();
-  for (const item of projectMenu(DEMO)[1]?.items ?? []) item.onSelect?.();
-  expect(called).toEqual(['sample empty', 'zip', 'folder', 'save', 'download', 'sample smoke', 'sample departures']);
+  for (const item of projectMenu(DEMO)[2]?.items ?? []) item.onSelect?.();
+  expect(called).toEqual(['sample empty', 'new folder', 'zip', 'folder', 'save', 'sketch', 'download', 'sample smoke', 'sample departures']);
   called = [];
   for (const item of projectMenu(FOLDER)) item.onSelect?.();
-  expect(called).toEqual(['sample empty', 'zip', 'folder', 'reopen', 'forget', 'save', 'generate']);
+  expect(called).toEqual(['sample empty', 'new folder', 'zip', 'folder', 'reopen', 'forget', 'save', 'generate']);
 });
 
 test('an entry with nothing to do is disabled, and one that cannot apply is not there', () => {
-  expect(disabled(projectMenu({ ...DEMO, unsaved: false, download: undefined }))).toEqual(['Save project…', 'Download .zip with generated code']);
+  expect(disabled(projectMenu({ ...DEMO, unsaved: false, downloadSketch: undefined, download: undefined }))).toEqual(['Save project…', 'Download Arduino sketch', 'Download .zip with generated code']);
   for (const generate of [{ state: 'busy' }, { state: 'waiting' }, { state: 'no-access', why: 'gone' }] as const) {
     expect(disabled(projectMenu({ ...FOLDER, unsaved: false, reopen: undefined, generate }))).toEqual(['Reopen my_sketch', 'Save all', 'Generate']);
   }
-  expect(labels(projectMenu({ ...DEMO, openings: { ...OPENINGS, openFolder: undefined } }))).not.toContain('Open a folder…');
+  const noFolders = labels(projectMenu({ ...DEMO, openings: { ...OPENINGS, openFolder: undefined, newFolder: undefined } }));
+  expect(noFolders.filter((label) => /folder/.test(label))).toEqual([]);
   expect(labels(projectMenu({ ...DEMO, openings: { ...OPENINGS, samples: [] } }))).not.toContain('Open a sample');
   const readOnly = labels(projectMenu({ ...FOLDER, forget: undefined, generate: { state: 'read-only', why: 'newer' } }));
   expect(readOnly).not.toContain('Forget this folder');

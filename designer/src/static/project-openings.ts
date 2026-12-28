@@ -5,8 +5,9 @@
  *
  * File: designer/src/static/project-openings.ts
  * Purpose: Opening another project from the static designer: a sample, the
- *          empty project, a zip or a folder. The demo and a project in a
- *          folder offer the same ones, so they are made in one place.
+ *          empty project, a zip, a folder, or a new project in one. The demo and
+ *          a project in a folder offer the same ones, so they are made in one
+ *          place.
  * Description: Each goes to an address (`static-start.ts`), so the URL names
  *              what is open, and the browser's own leave-page prompt, which
  *              the page arms while work would be lost, guards every one.
@@ -18,7 +19,7 @@
 import type { AccountSession } from '../accounts/account-session';
 import type { Openings } from '../ui/project-menu';
 import { CHOSEN } from './demo-usage';
-import { openFolderUrl, openZipUrl, sampleUrl, type SampleEntry } from './static-start';
+import { newFolderUrl, openFolderUrl, openZipUrl, sampleUrl, type SampleEntry } from './static-start';
 
 /**
  * @brief The openings, on this page.
@@ -29,6 +30,9 @@ import { openFolderUrl, openZipUrl, sampleUrl, type SampleEntry } from './static
  *                 there are none, and then no folder is offered.
  */
 export function projectOpenings(samples: ReadonlyArray<Pick<SampleEntry, 'id' | 'name'>>, recorded: boolean, account: AccountSession | undefined): Openings {
+  // toFolder
+  // Goes to one of the pages that ask for a folder, an account first.
+  const toFolder = (address: (href: string) => string) => (account === undefined ? undefined : () => account.forFolder(() => location.assign(address(location.href))));
   return {
     samples,
     openSample: (id) => {
@@ -38,6 +42,7 @@ export function projectOpenings(samples: ReadonlyArray<Pick<SampleEntry, 'id' | 
       location.assign(recorded && url !== location.href ? url + CHOSEN : url);
     },
     openZip: () => location.assign(openZipUrl(location.href)),
-    openFolder: account === undefined ? undefined : () => account.forFolder(() => location.assign(openFolderUrl(location.href))),
+    openFolder: toFolder(openFolderUrl),
+    newFolder: toFolder(newFolderUrl),
   };
 }

@@ -329,9 +329,13 @@ test('a folder takes an account: asked for signed out, it opens once joined; a b
     await signIn(page).click();
     await expect(signInBox(page)).toContainText('This browser can’t open a folder');
     await page.keyboard.press('Escape');
-    await chooseFromMenu(page, 'Open a folder…');
-    await expect(page.getByRole('heading', { name: 'Open a folder' })).toBeVisible();
-    await expect(page.locator('main')).toContainText('Chrome and Edge can');
+    for (const [entry, heading] of [['Open a folder…', 'Open a folder'], ['New project in a folder…', 'New project in a folder']] as const) {
+      await openDemo(page);
+      await chooseFromMenu(page, entry);
+      await expect(page.getByRole('heading', { name: heading })).toBeVisible();
+      await expect(page.locator('main')).toContainText('Chrome and Edge can');
+      await expect(page.getByRole('button')).toHaveCount(0);
+    }
     return;
   }
   await chooseFromMenu(page, 'Open a folder…');
@@ -351,6 +355,29 @@ test('a folder takes an account: asked for signed out, it opens once joined; a b
   await expect(page.getByRole('button', { name: 'Choose a folder…' })).toHaveCount(0);
   await press(page, 'GitHub');
   await expect(page.getByRole('button', { name: 'Choose a folder…' })).toBeVisible();
+});
+
+test('a new project in a folder takes an account too, from the menu and by its address, and signing in leads on to it', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chromium opens folders');
+  await fakeAccounts(page, { ...ANN_IS_MEMBER, current: null });
+  const heading = page.getByRole('heading', { name: 'New project in a folder' });
+  for (const arrive of [
+    async () => {
+      await openDemo(page);
+      await chooseFromMenu(page, 'New project in a folder…');
+    },
+    async () => {
+      await setWorld(page, { current: null });
+      await openDemo(page, './?open=new-folder');
+    },
+  ]) {
+    await arrive();
+    await expect(signInBox(page)).toBeVisible();
+    await expect(heading).toHaveCount(0);
+    await press(page, 'GitHub');
+    await expect(heading).toBeVisible();
+    await expect(page).toHaveURL(/open=new-folder/);
+  }
 });
 
 test('an account that cannot be read says so, and can be tried again @cross-browser', async ({ page }) => {
@@ -444,11 +471,18 @@ test('the public demo has no sign of accounts, even for someone signed in elsewh
   });
   await openDemo(page, `${hosted}/?open=folder`);
   await expect(page.getByRole('button', { name: /sign in|your account/i })).toHaveCount(0);
-  await expect((await openProjectMenu(page)).getByRole('menuitem', { name: 'Open a folder…' })).toHaveCount(0);
+  await expect((await openProjectMenu(page)).getByRole('menuitem', { name: /folder/ })).toHaveCount(0);
   await page.keyboard.press('Escape');
   await generateButton(page).click();
   await expect(box(page, 'Generate')).toContainText('When the beta opens');
   await expect(box(page, 'Generate').getByRole('button', { name: 'Join the beta (coming soon)' })).toBeDisabled();
+  // The sketch needs neither a folder nor an account.
+  const sketch = page.waitForEvent('download');
+  await box(page, 'Generate').getByRole('button', { name: 'Download Arduino sketch' }).click();
+  expect((await sketch).suggestedFilename()).toBe('smoke-arduino.zip');
+  await page.goto(`${hosted}/?open=new-folder`);
+  await expect(bar(page)).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.waitForLoadState('networkidle');
   expect(asked.filter((url) => !url.startsWith(`${hosted}/`)), 'nothing leaves the page').toEqual([]);
   expect(asked.filter((url) => /firebase|account|__\//.test(url)), 'and nothing of sign-in is fetched').toEqual([]);

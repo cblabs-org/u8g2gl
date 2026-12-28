@@ -60,6 +60,8 @@ test('the menu is worked from the keyboard: arrows, Home, End, a submenu, Escape
   expect(await focused(page)).toBe('Download .zip with generated code');
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowDown');
+  expect(await focused(page)).toBe('New project in a folder…');
+  await page.keyboard.press('ArrowDown');
   expect(await focused(page)).toBe('Open a sample›');
   await page.keyboard.press('ArrowRight');
   await expect.poll(() => focused(page)).toBe('First screen');

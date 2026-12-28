@@ -13,6 +13,8 @@
  * Exports:
  * - STAYS_IN_FOLDER: The note on screen while a folder is open
  * - FOLDER_PAGE:     The words of the page that asks for a folder
+ * - NEW_FOLDER_PAGE: The words of the page that starts a project in one
+ * - nextStepOf():    What the bar says of a project made just now
  * - FOLDER_BAR:      The words of the bar above the shell
  */
 
@@ -31,6 +33,31 @@ export const FOLDER_PAGE = {
   local: 'Or, in any browser, run the local designer in your project’s folder:',
   zip: 'Open a zip instead',
 } as const;
+
+/** The page that starts a project in a folder (ui/new-folder-page.tsx). */
+export const NEW_FOLDER_PAGE = {
+  title: 'New project in a folder',
+  layouts: 'What will you build it with?',
+  arduino: 'Arduino sketch',
+  arduinoAbout: 'Opens in the Arduino IDE. The sketch takes the folder’s name.',
+  platformio: 'PlatformIO',
+  platformioAbout: 'Has a platformio.ini for an ESP32, and src/main.cpp.',
+  body: 'Then choose the folder for it. The window your browser opens can make a new one. Nothing already in the folder is changed.',
+  choose: 'Choose a folder…',
+  creating: 'Creating…',
+  openInstead: 'Open that project',
+  existing: 'Open a folder with a project in it',
+  local: 'Or start one from the command line, in its folder:',
+  localCommand: 'npx u8g2gl init --arduino',
+} as const;
+
+/**
+ * @brief What the bar says of a project made just now, whose starter waits for a display.
+ * @param starter The file to complete, such as `clock.ino`.
+ */
+export function nextStepOf(starter: string): string {
+  return `Project created. Next, choose a display. Then copy its pins and constructor from u8g2gl.xml into ${starter}, in place of FILL_IN_DISPLAY.`;
+}
 
 /** The bar above the shell (ui/folder-bar.tsx). */
 export const FOLDER_BAR = {

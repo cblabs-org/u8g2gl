@@ -7,9 +7,9 @@
  * Purpose: Demo mode's state (H-1 H4, hosting_design §4, §8.3, §10): which
  *          sample is open, whether the visitor has changed it since it was
  *          opened or last downloaded (nothing is kept, so a change is at risk
- *          until then), the two downloads, the project with its generated
- *          code and the project alone, and the box that offers one, which is
- *          what Generate and Save can do here.
+ *          until then), the three downloads, the project with its generated
+ *          code, the same as an Arduino sketch, and the project alone, and the
+ *          box that offers them, which is what Generate and Save can do here.
  * Description: A project's files are read from the in-memory file system,
  *              after saving every unsaved buffer into it, so a download holds
  *              what the visitor sees and leaves nothing unsaved; a buffer that
@@ -17,7 +17,7 @@
  *              comes from `generateProject()`, the CLI's own pipeline, and is
  *              written under the project's `<output dir>`, as `generate`
  *              writes it. Each archive has one top folder, named after the
- *              project, so it unpacks into one folder. Either download leaves
+ *              project, so it unpacks into one folder. Every download leaves
  *              the generated directories of the project itself out, so the
  *              files in it are the ones generation made now.
  *
@@ -33,6 +33,7 @@
  *     - save():            Save in the tab, then open the box
  *     - projectFiles():    The project's files, unsaved edits included
  *     - downloadWithGenerated(): The project and its generated code, as a zip
+ *     - downloadSketch():  The same, as a sketch for the Arduino IDE
  *     - downloadProject(): The project's own files, as a zip
  *
  * - archiveName():     The top folder and file name for a project name
@@ -42,7 +43,7 @@ import type { ProjectFileSystem } from '@u8g2gl/core/project-fs/project-file-sys
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { ProjectDocuments } from '../documents/project-documents';
 import { Observable } from '../state/observable';
-import { generatedPaths, generateProject } from './demo-generate';
+import { generatedPaths, generateProject, type GenerationOutcome } from './demo-generate';
 import { writeZip, type ZipEntry } from './zip-writer';
 
 /** One sample the chooser offers. */
@@ -171,26 +172,52 @@ export class DemoSession {
    *        CLI writes nothing then.
    */
   async downloadWithGenerated(): Promise<DownloadOutcome> {
-    const changes = await this.saveIntoTab();
-    const files = await this.projectFiles();
-    const generated = await generateProject(files);
-    if (!generated.ok) {
-      this.lastDownload.set({ ok: false });
-      return {
-        ok: false,
-        message: `Generation refused: ${generated.errors} error(s). Nothing was downloaded; see Problems.`,
-        diagnostics: generated.diagnostics,
-      };
-    }
-    const encoder = new TextEncoder();
-    const out = generated.files.map((file) => [`${generated.outputDir}/${file.path}`, encoder.encode(file.content)] as const);
-    return this.archive([...files, ...out], '', changes);
+    const { changes, files, generated } = await this.generate();
+    if (!generated.ok) return this.refuse(generated);
+    return this.archive(archiveName(this.projectName()), files, '', changes);
+  }
+
+  /**
+   * @brief The project and its generated code as a sketch the Arduino IDE
+   *        opens, with the starter and what to install; nothing when the
+   *        generator refuses the project.
+   */
+  async downloadSketch(): Promise<DownloadOutcome> {
+    const { changes, files, generated } = await this.generate();
+    if (!generated.ok) return this.refuse(generated);
+    // Its own chunk: most visitors never ask for a sketch.
+    const { sketchFiles, sketchNameOf } = await import('./sketch-zip');
+    const name = sketchNameOf(archiveName(this.projectName()));
+    return this.archive(name, sketchFiles(name, generated, files), '-arduino', changes);
   }
 
   /** @brief The project's own files, as a zip, with no generated code. */
   async downloadProject(): Promise<DownloadOutcome> {
     const changes = await this.saveIntoTab();
-    return this.archive([...(await this.projectFiles())], '-project', changes);
+    return this.archive(archiveName(this.projectName()), await this.projectFiles(), '-project', changes);
+  }
+
+  // generate
+  // Saves into the tab and generates. `files` is the project's own files with,
+  // when the generator took it, the generated ones in its output directory.
+  private async generate(): Promise<{ readonly changes: number; readonly files: Map<string, Uint8Array>; readonly generated: GenerationOutcome }> {
+    const changes = await this.saveIntoTab();
+    const files = await this.projectFiles();
+    const generated = await generateProject(files);
+    const encoder = new TextEncoder();
+    if (generated.ok) for (const file of generated.files) files.set(`${generated.outputDir}/${file.path}`, encoder.encode(file.content));
+    return { changes, files, generated };
+  }
+
+  // refuse
+  // A download the generator refused.
+  private refuse(generated: Extract<GenerationOutcome, { readonly ok: false }>): DownloadOutcome {
+    this.lastDownload.set({ ok: false });
+    return {
+      ok: false,
+      message: `Generation refused: ${generated.errors} error(s). Nothing was downloaded; see Problems.`,
+      diagnostics: generated.diagnostics,
+    };
   }
 
   // saveIntoTab
@@ -204,11 +231,11 @@ export class DemoSession {
   // archive
   // The zip of some files under one top folder, and its file name. Taking it
   // keeps the work, so the leave-page warning stands down until the next edit.
+  //   top    — the folder's name, and the file name's stem
   //   files  — path and bytes, in archive order after sorting
-  //   suffix — after the project's name in the file name
+  //   suffix — after the stem in the file name
   //   changes — the count of changes the files hold
-  private archive(files: ReadonlyArray<readonly [string, Uint8Array]>, suffix: string, changes: number): DownloadOutcome {
-    const top = archiveName(this.projectName());
+  private archive(top: string, files: ReadonlyMap<string, Uint8Array>, suffix: string, changes: number): DownloadOutcome {
     const entries: ZipEntry[] = [...files]
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([path, bytes]) => ({ path: `${top}/${path}`, bytes }));

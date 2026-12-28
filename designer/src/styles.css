@@ -304,6 +304,7 @@ button { font: inherit; color: inherit; }
 .hand-off.demo-box { max-width: 560px; }
 .demo-box .hand-off-actions { flex-wrap: wrap; }
 .demo-box .action { white-space: nowrap; }
+.demo-box-downloads { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .demo-box .action.primary { background: var(--accent); color: #fff; }
 .hand-off-status { padding: 0; color: var(--info); background: none; border: 0; cursor: pointer; }
 
@@ -542,6 +543,7 @@ button { font: inherit; color: inherit; }
 
 /* The account (ui/account-button.tsx, account-box.tsx, H-1 B3): at the bar's far right whatever else is on it. */
 .demo-bar > :not(.account-place, .demo-actions) { min-width: 0; }
+.demo-bar .project-state { min-width: min-content; }
 .demo-bar .project-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .account-place { flex: none; display: flex; align-items: center; gap: 6px; }
 .demo-bar > :not(.demo-actions) + .account-place { margin-left: auto; }
@@ -581,6 +583,12 @@ button { font: inherit; color: inherit; }
 .open-zip a { color: inherit; }
 
 .open-folder-last { display: flex; flex-wrap: wrap; gap: 12px; }
+/* A new project in a folder (ui/new-folder-page.tsx, H-1 B4): what it is built with. */
+.new-folder-layouts { margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 8px; }
+.new-folder-layouts legend { margin: 0 0 8px; padding: 0; }
+.new-folder-layouts label { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; cursor: pointer; }
+.new-folder-layouts input { flex: none; width: 18px; height: 18px; margin: 3px 0 0; accent-color: var(--accent); }
+.new-folder-layouts small { display: block; color: var(--text-dim); font-size: 14px; }
 
 /* A project in the author's folder (ui/folder-bar.tsx, H-1 B1): the demo bar's place and look. */
 .folder-read-only { color: var(--warning, #cca700); }

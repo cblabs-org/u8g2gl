@@ -35,7 +35,7 @@
 import { createContext, useContext, useEffect } from 'react';
 import type { Observable } from '../state/observable';
 import { EMPTY_PROJECT } from '../static/static-start';
-import { DOWNLOAD_GENERATED, OPEN_FOLDER, OPEN_ZIP } from './demo-text';
+import { DOWNLOAD_GENERATED, DOWNLOAD_SKETCH, NEW_IN_FOLDER, OPEN_FOLDER, OPEN_ZIP } from './demo-text';
 import type { MenuItem } from './menu-item';
 
 /** The other projects a place can open; each leaves this one, which asks first if work would be lost. */
@@ -46,6 +46,8 @@ export interface Openings {
   readonly openZip: () => void;
   /** Undefined where the host does not offer folders. */
   readonly openFolder: (() => void) | undefined;
+  /** A new project in a folder of the author's; undefined where the host does not offer folders. */
+  readonly newFolder: (() => void) | undefined;
 }
 
 /** What every place offers. */
@@ -75,9 +77,10 @@ export type ProjectOffer =
   | (Saving & {
       readonly place: 'demo';
       readonly openings: Openings;
-      /** Undefined while a download is being made. */
+      /** Both undefined while a download is being made. */
+      readonly downloadSketch: (() => void) | undefined;
       readonly download: (() => void) | undefined;
-      /** Opens the box that says the page cannot write, and offers the download. */
+      /** Opens the box that says the page cannot write, and offers the downloads. */
       readonly openGenerate: () => void;
     })
   | (Saving & {
@@ -147,8 +150,9 @@ export function projectMenu(offer: ProjectOffer): readonly MenuItem[] {
   if (offer.place === 'local') return offer.generate === undefined ? [save] : [save, generateItem(offer.generate, offer.unsaved)];
 
   // --- Step 1: The openings, the same in every place that has them ---
-  const { samples, openSample, openZip, openFolder } = offer.openings;
+  const { samples, openSample, openZip, openFolder, newFolder } = offer.openings;
   const items: MenuItem[] = [{ id: 'new', label: PROJECT_MENU.create, onSelect: () => openSample(EMPTY_PROJECT) }];
+  if (newFolder !== undefined) items.push({ id: 'new-folder', label: NEW_IN_FOLDER, onSelect: newFolder });
   // The empty project is New. Without the others' list there is nothing to choose from.
   const named = samples.filter((sample) => sample.id !== EMPTY_PROJECT);
   if (named.length > 0) {
@@ -163,7 +167,12 @@ export function projectMenu(offer: ProjectOffer): readonly MenuItem[] {
 
   // --- Step 2: What this project's own place adds ---
   if (offer.place === 'demo') {
-    return [...items, { ...save, startsGroup: true }, { id: 'download', label: DOWNLOAD_GENERATED, ...command(offer.download) }];
+    return [
+      ...items,
+      { ...save, startsGroup: true },
+      { id: 'download-sketch', label: DOWNLOAD_SKETCH, ...command(offer.downloadSketch) },
+      { id: 'download', label: DOWNLOAD_GENERATED, ...command(offer.download) },
+    ];
   }
   items.push({ id: 'reopen', label: `Reopen ${offer.folder}`, startsGroup: true, ...command(offer.reopen) });
   if (offer.forget !== undefined) items.push({ id: 'forget', label: PROJECT_MENU.forget, onSelect: offer.forget });

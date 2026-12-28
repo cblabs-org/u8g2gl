@@ -44,7 +44,9 @@ export function FolderBar({ session, samples }: { readonly session: FolderSessio
   const problem = useObservable(session.problem);
   const [running, setRunning] = useState<'generate' | 'folder' | undefined>(undefined);
   const busy = running !== undefined;
-  const [outcome, setOutcome] = useState<Pick<GenerateOutcome, 'ok' | 'message'> | undefined>(undefined);
+  const [outcome, setOutcome] = useState<Pick<GenerateOutcome, 'ok' | 'message'> | undefined>(
+    session.nextStep === undefined ? undefined : { ok: true, message: session.nextStep },
+  );
   const [refusal, setRefusal] = useState<string | undefined>(undefined);
   const [forgotten, setForgotten] = useState(false);
 

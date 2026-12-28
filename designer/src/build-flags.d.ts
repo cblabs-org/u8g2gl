@@ -11,6 +11,7 @@
  * - __U8G2GL_TEST_HOOKS__:  True only in the end-to-end test build (`--mode e2e`)
  * - __U8G2GL_STATIC__:      True only in the static build (`--mode static`)
  * - __U8G2GL_CLI_VERSION__: The CLI version the designer was built beside
+ * - __U8G2GL_RUNTIME_TAG__: The runtime release a static build pins, in a release
  */
 
 /**
@@ -30,3 +31,9 @@ declare const __U8G2GL_STATIC__: boolean;
  * `u8g2gl generate` from the same checkout stamps into generated files.
  */
 declare const __U8G2GL_CLI_VERSION__: string;
+
+/**
+ * The runtime's release tag beside the CLI release being built, for the
+ * projects the static designer starts; undefined in any other build.
+ */
+declare const __U8G2GL_RUNTIME_TAG__: string | undefined;

@@ -40,6 +40,7 @@
 
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CATALOGUE } from '@u8g2gl/data/catalogue.js';
+import { firstScreenOf } from '@u8g2gl/core/catalogue/snippet.js';
 import type { DisplayRecord } from '@u8g2gl/core/schema/display-record.js';
 import { blitFrame } from '../canvas/framebuffer';
 import { useObservable } from '../ui/use-observable';
@@ -159,8 +160,8 @@ const COPIED_MS = 1500;
  * well as copied, and is never written to the project.
  */
 function SnippetPanel({ node, workspace }: { readonly node: FormNode; readonly workspace: Workspace }): React.JSX.Element | null {
-  // setup() activates the project's first screen, as init's starter does.
-  const snippet = targetSnippet(node, workspace.loop.lastRun.get()?.result.model.screens[0]?.name);
+  const screens = workspace.loop.lastRun.get()?.result.model.screens ?? [];
+  const snippet = targetSnippet(node, firstScreenOf(screens.map((screen) => screen.name)));
   const [copied, setCopied] = useState<'copied' | 'refused' | undefined>(undefined);
   // The confirmation is for the text that was copied: a new snippet clears it.
   const text = snippet?.text;
