@@ -114,6 +114,9 @@ tutorial 1, explains each line of the starter.
 **Forget this folder**, on the same page and in **Menu**, makes the browser forget
 it. Your files aren't touched.
 
+If the terms of service have changed, the designer asks you to agree to them before
+you open a folder. If you'd rather not, sign out: your account is kept.
+
 ## Sign out, or delete your account
 
 Press the button with your initial, at the top right.
