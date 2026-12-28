@@ -308,7 +308,7 @@ or an int subject through a `printf` format (`bind_text_fmt`). See
 **Gotchas:**
 
 - **A string subject costs RAM, sized by `max_len`.** The form shows it as you
-  type: *33 bytes of RAM: max_len characters and the terminator*. The buffer
+  type: *33 bytes of RAM: max_len bytes and the terminator*. The buffer
   is allocated once at build time and never grows. A longer value is cut short
   at run time, never overflows.
 - **Leaving `max_len` at 32 writes no `max_len` at all.** The subject then

@@ -66,3 +66,15 @@ listing a font's icons with their codes. For each: what exists already, roughly 
 **Amendment (2026-12-28, by the PA, on the worker's question).** Also in the boundary: the `invert` help in
 `src/core/u8g2gl_obj.xml` and its generated docs (fix 9); and in `designer/src`, only the `max_len` wording and counting
 in the subject forms, the sample grid and pasting, with their tests, using one byte count from `cli/src/core` (fix 2).
+
+## Round 2 (2026-12-28), new agents, the corrected guide (0.47.35)
+
+| Run | Tool errors met | Validate | Compiles | Flash / RAM | Time | Renders |
+|---|---|---|---|---|---|---|
+| Departures | none (one shell slip) | clean | yes | 339,748 / 28,236 | 2 min 31 s | 18 |
+| Settings | none | clean | yes | 344,040 / 25,876 | 2 min 2 s | 7 |
+
+Neither repeated a round 1 fault. The settings agent used the guide's highlight and changing-a-value patterns as
+written, in half the time of round 1's. New: the help named the wrong C++ variable (`ui_obj_`), and a clock is wider
+than the same text in a label. Both fixed in the text. Still wanted by both: a drawn focus, a text's width in a font,
+a chart of an icon font. The worker found all three possible without changing the runtime; they are for the owner.

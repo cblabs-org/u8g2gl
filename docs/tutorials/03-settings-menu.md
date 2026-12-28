@@ -133,7 +133,7 @@ The form writes:
 
 - `title` will centre each screen's heading.
 - `selected` is a **focus style**: what an element looks like while it has
-  focus. Inverted, a focused item is drawn light on dark, the usual way a
+  focus. Inverted, a focused item is drawn dark on a lit box, the usual way a
   small monochrome menu shows where you are.
 - A **constant** is a name for a number you'd otherwise repeat. Any field takes
   `#margin` in place of `4`, and changing the constant moves everything that

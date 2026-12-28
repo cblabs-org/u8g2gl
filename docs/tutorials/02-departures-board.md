@@ -423,12 +423,13 @@ than the board, bound to a string subject `message` of up to 64 characters.
 often longer. `scroll_circular` runs the text across the label and round
 again; `scroll` is the other way to marquee it. Each waits `initial_delay_ms`
 before it starts, and moves at `scroll_px_per_sec`. Text that fits doesn't
-move: it's drawn in place, aligned like any label's.
+move: it's drawn in place, centred unless you set `align`.
 
 **Gotchas:**
 
 - **A value longer than `max_len` is cut off.** The subject's buffer holds
-  `max_len` characters, and a longer value is cut to fit, never overflowing.
+  `max_len` bytes (`é` and `°` take two), and a longer value is cut to fit, never
+  overflowing.
   The default, 32, is too short for a message, so this one takes 64 (65 bytes
   of RAM, which the form shows as you type).
 - **The canvas is frozen**, so the message sits still at its start. Press

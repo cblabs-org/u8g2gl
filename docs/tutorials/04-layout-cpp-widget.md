@@ -530,7 +530,7 @@ from whatever it's given.
 **Why:** rows are sample data like values: they stand in for what the
 firmware will add, so the canvas shows the class at work. Five rows is more
 than three slots, so the list has a second page. Each cell shows how many
-characters it holds against its `max_len`, such as *9 / 16*.
+bytes it holds against its `max_len`, such as *9 / 16*.
 
 **Gotchas:**
 
