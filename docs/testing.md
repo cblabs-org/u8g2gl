@@ -27,17 +27,29 @@ The designer e2e suite runs as four shards side by side
 job reporting for all four. Locally, `npm run test:e2e -- --shard=2/4` runs one
 shard.
 
-**A documentation-only PR skips the heavy jobs** (C++, Wasm, designer e2e,
-scenarios, package, xtensa, determinism); they show as skipped. The first job,
+**A documentation-only PR skips the heavy jobs** (C++, Wasm, designer e2e
+shards, scenarios, package, determinism, xtensa and both example builds); they
+show as skipped. The first job,
 `changes`, runs [`scripts/ci-changes.mjs`](../scripts/ci-changes.mjs), which
 calls a change documentation only when every file is under `docs/` or
 `.agents/`, is the root `ChangeLog` or `LICENSE`, or is a `.md` file outside the
 code trees (`src/`, `include/`, `cli/src/`, `cli/test/`, `designer/src/`,
 `designer/e2e/`, `wasm/`, `test/`, `extern/`). Anything else, a push to `main`,
 or a base it cannot resolve runs everything, as does a failure of `changes`
-itself. `cli-tests` (which holds the documentation checks) and `infra-checks`
-always run. Check a branch's decision with
+itself. These always run: `changes`, `cli-tests` (which holds the documentation
+checks), `designer-static`, `landing`, `infra-checks`, the `designer-e2e`
+reporting job and `ci-gate`. Check a branch's decision with
 `node scripts/ci-changes.mjs --base origin/main`.
+
+**`ci-gate` is the one check `main` requires** (the `protect-main` ruleset). It
+passes when every job that always runs succeeded and every other job succeeded
+or was skipped, and it accepts a skip only when `changes` reported `code=false`.
+It fails if `changes` failed, even when everything else passed.
+
+**A new or renamed job in `ci.yml` goes into `ci-gate` in the same PR**: its
+`needs:` list, its `R_…` result under `env:`, and a `check_always` or
+`check_conditional` line in its script. Leave out a new job and its failure
+won't block a merge.
 
 **Run suites one at a time.** Two at once share CPU, the managed Emscripten and
 ports, and turn a slow wait into a false failure.
