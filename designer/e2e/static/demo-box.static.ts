@@ -159,15 +159,15 @@ test('a held shortcut opens one box, and does not reopen it once closed; a direc
   await openDemo(page, 'smoke');
   await moveLabel(page, '3');
   // Auto-repeat, as a held key sends it.
-  const hold = (times: number): Promise<void> =>
-    page.evaluate((count) => {
-      for (let i = 0; i < count; i += 1) {
-        document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', ctrlKey: true, repeat: i > 0, bubbles: true, cancelable: true }));
-      }
-    }, times);
-  await hold(8);
+  const press = (repeat: boolean): Promise<void> =>
+    page.evaluate((again) => {
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 's', code: 'KeyS', ctrlKey: true, repeat: again, bubbles: true, cancelable: true }));
+    }, repeat);
+  await press(false);
+  for (let i = 0; i < 8; i += 1) await press(true);
   await expect(page.getByRole('dialog')).toHaveCount(1);
   await page.keyboard.press('Escape');
+  for (let i = 0; i < 8; i += 1) await press(true);
   await page.waitForTimeout(300);
   await expect(page.getByRole('dialog')).toHaveCount(0);
 

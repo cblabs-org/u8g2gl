@@ -47,6 +47,7 @@ test('the side bar draws a Lucide icon and a name for every button, none of them
   );
   expect(icons).toEqual([
     { name: 'Menu', icon: 'menu', missing: false },
+    { name: 'Generate', icon: 'file-code', missing: false },
     { name: 'Project', icon: 'folder-tree', missing: false },
     { name: 'Add', icon: 'square-plus', missing: false },
     { name: 'Data', icon: 'table', missing: false },
