@@ -10,24 +10,25 @@
  * Description: Plain HTTP, no browser. A failing check is retried for a while,
  *              because a release takes a moment to reach every edge.
  *              Usage: node scripts/hosting/smoke-test.mjs
- *                       --landing URL --designer URL [--path /vX.Y.Z/]...
+ *                       --landing URL --designer URL [--path /vX.Y.Z/]... [--accounts true|false]
  *
  * Exports:
  * - checkSites():      One pass over both sites; returns what is wrong
  */
 
 import { pathToFileURL } from 'node:url';
-import { DESIGNER_CSP } from './generate-firebase-json.mjs';
+import { ACCOUNTS_CSP, DESIGNER_CSP } from './generate-firebase-json.mjs';
 
 // checkDesigner
 // What is wrong with one designer page and what it loads.
-//   url  — the page's address, ending in /
-//   send — fetch
-async function checkDesigner(url, send) {
+//   url         — the page's address, ending in /
+//   expectedCsp — the Content-Security-Policy header the page must send
+//   send        — fetch
+async function checkDesigner(url, expectedCsp, send) {
   const page = await send(url);
   if (page.status !== 200) return [`${url} answered ${page.status}`];
   const problems = [];
-  if (page.headers.get('content-security-policy') !== DESIGNER_CSP) problems.push(`${url} has not the designer's policy`);
+  if (page.headers.get('content-security-policy') !== expectedCsp) problems.push(`${url} has not the designer's policy`);
   const html = await page.text();
   if (!html.includes('<div id="root">')) problems.push(`${url} is not the designer's page`);
   const script = /<script[^>]+src="([^"]+)"/.exec(html)?.[1];
@@ -42,11 +43,15 @@ async function checkDesigner(url, send) {
 }
 
 /** Every problem with the two sites; an empty list means both answer. */
-export async function checkSites({ landing, designer, paths = [], fetch: send = fetch }) {
+export async function checkSites({ landing, designer, paths = [], accounts = false, fetch: send = fetch }) {
+  if (accounts !== false && accounts !== true && accounts !== 'false' && accounts !== 'true') {
+    throw new Error(`--accounts must be true or false (got ${accounts})`);
+  }
+  const expectedCsp = (accounts === true || accounts === 'true') ? ACCOUNTS_CSP : DESIGNER_CSP;
   const problems = [];
   const home = await send(new URL('/', landing));
   if (home.status !== 200) problems.push(`${landing} answered ${home.status}`);
-  for (const path of ['/', ...paths]) problems.push(...await checkDesigner(new URL(path, designer).href, send));
+  for (const path of ['/', ...paths]) problems.push(...await checkDesigner(new URL(path, designer).href, expectedCsp, send));
   return problems;
 }
 
