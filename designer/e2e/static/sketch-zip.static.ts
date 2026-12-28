@@ -156,7 +156,10 @@ test('a simple project: the starter is init’s own, and the zip opens here agai
   const parent = test.info().outputPath('init');
   mkdirSync(parent, { recursive: true });
   execFileSync(process.execPath, [CLI, 'init', 'smoke', '--arduino', '--display', display], { cwd: parent, stdio: 'pipe' });
-  expect(ino).toBe(readFileSync(join(parent, 'smoke', 'smoke.ino'), 'utf8'));
+  // But for the comment at the top: here the generated code is there already.
+  const code = (text: string | undefined): string | undefined => text?.slice(text.indexOf('#include'));
+  expect(code(ino)).toBe(code(readFileSync(join(parent, 'smoke', 'smoke.ino'), 'utf8')));
+  expect(ino).not.toContain('u8g2gl generate');
 
   await chooseFromMenu(page, 'Open a zip…');
   await page.locator('input[type="file"]').setInputFiles(zip);

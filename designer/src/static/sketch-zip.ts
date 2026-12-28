@@ -73,6 +73,7 @@ export function sketchFiles(name: string, source: SketchSource, files: ReadonlyM
     firstScreen,
     uiPath: `${SKETCH_PROJECT_DIR}/${source.outputDir}/ui.hpp`,
     callbacks: source.callbacks,
+    withGenerated: true,
   });
   const encoder = new TextEncoder();
   return new Map([

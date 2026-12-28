@@ -329,6 +329,8 @@ export interface StarterInput {
    * has none.
    */
   readonly callbacks?: readonly string[];
+  /** Whether the generated code comes with the sketch, as in a download; init's comes later. */
+  readonly withGenerated?: boolean;
 }
 
 /**
@@ -348,10 +350,18 @@ export function starterSketch(input: StarterInput): string {
       ? `// The sketch for this U8G2GL project (target '${input.targetName}', ${display}).`
       : `// main.cpp for this U8G2GL project (target '${input.targetName}', ${display}).`,
     '//',
-    '// The UI is the U8G2GL project in src/u8g2gl/. Run `u8g2gl design` here to',
-    '// edit it, and `u8g2gl generate` here before building, so the generated code',
-    '// this includes exists; both find src/u8g2gl/ on their own.',
-    '// This file is yours: init wrote it once and never touches it again.',
+    ...(input.withGenerated === true
+      ? [
+          '// The UI is the U8G2GL project in src/u8g2gl/, and the C++ generated from it',
+          '// is there too, ready to build. If you change the project, generate it again.',
+          '// This file is yours to edit. A new download starts it afresh, so keep yours.',
+        ]
+      : [
+          '// The UI is the U8G2GL project in src/u8g2gl/. Run `u8g2gl design` here to',
+          '// edit it, and `u8g2gl generate` here before building, so the generated code',
+          '// this includes exists; both find src/u8g2gl/ on their own.',
+          '// This file is yours: init wrote it once and never touches it again.',
+        ]),
     '',
     ...bodyLines(
       input.record,
