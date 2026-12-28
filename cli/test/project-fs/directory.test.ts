@@ -445,3 +445,86 @@ describe('writeOutput()', () => {
     expect(disk.text(SCREEN)).toBe('as read\n');
   });
 });
+
+describe('createFiles(): a new project, all of it or none', () => {
+  const FILES = [
+    { path: 'src/u8g2gl/u8g2gl.xml', text: `<u8g2gl schema="${CURRENT_SCHEMA_VERSION}" name="a"/>` },
+    { path: 'src/u8g2gl/screens/screen_main.xml', text: '<screen/>' },
+    { path: 'board.ino', text: 'void loop() {}' },
+  ];
+  const start = (files: Readonly<Record<string, string>> = {}): { disk: MemoryDisk; fs: DirectoryProjectFileSystem } => {
+    const disk = new MemoryDisk(files);
+    return { disk, fs: new DirectoryProjectFileSystem(disk.root('board'), { createObserver: () => undefined }) };
+  };
+
+  it('writes every file, beside what the folder holds already', async () => {
+    const { disk, fs } = start({ 'notes.txt': 'mine' });
+    expect(await fs.createFiles(FILES)).toEqual({ ok: true });
+    for (const { path, text } of FILES) expect(disk.text(path)).toBe(text);
+    expect(disk.text('notes.txt')).toBe('mine');
+  });
+
+  it('names everything in the way, and then writes nothing', async () => {
+    const { disk, fs } = start({ 'board.ino': 'mine', 'src/u8g2gl/screens/screen_main.xml': '' });
+    expect(await fs.createFiles(FILES)).toEqual({ ok: false, present: ['src/u8g2gl/screens/screen_main.xml', 'board.ino'] });
+    expect(disk.paths()).toEqual(['board.ino', 'src/u8g2gl/screens/screen_main.xml']);
+  });
+
+  it('a file where a folder must be, and a folder with a file\'s name, are in the way too', async () => {
+    const { disk, fs } = start({ src: 'a file' });
+    disk.makeDirectory('board.ino');
+    expect(await fs.createFiles(FILES)).toEqual({ ok: false, present: ['src', 'board.ino'] });
+    expect(disk.paths()).toEqual(['src']);
+  });
+
+  it.each([
+    ['writable', 'NoModificationAllowedError'],
+    ['write', 'QuotaExceededError'],
+    ['close', 'QuotaExceededError'],
+    ['makeFile', 'NotAllowedError'],
+  ] as const)('%s fails on the last file: the folder is as it was', async (operation, error) => {
+    const { disk, fs } = start({ 'notes.txt': 'mine' });
+    const events: ProjectFsEvent[] = [];
+    fs.watch((event) => events.push(event));
+    disk.fail(operation, 'board.ino', error);
+    const outcome = await fs.createFiles(FILES);
+    expect(outcome).toMatchObject({ ok: false, left: [] });
+    expect('message' in outcome ? outcome.message : '').toContain("'board.ino' could not be written");
+    expect(disk.paths()).toEqual(['notes.txt']);
+    expect(disk.folders()).toEqual([]);
+    // Whoever watches hears that what was added has gone again.
+    const paths = (kind: string): string[] => events.filter((event) => event.kind === kind).map((event) => event.path).sort();
+    expect(paths('removed')).toEqual(paths('added'));
+  });
+
+  it('a file made meanwhile is not replaced, and stays', async () => {
+    const { disk, fs } = start();
+    disk.before('makeFile', 'src/u8g2gl/screens/screen_main.xml', () => disk.write('board.ino', 'theirs'));
+    expect(await fs.createFiles(FILES)).toMatchObject({ ok: false, left: [] });
+    expect(disk.paths()).toEqual(['board.ino']);
+    expect(disk.text('board.ino')).toBe('theirs');
+  });
+
+  it('what somebody changed since it was written stays, and is named', async () => {
+    const { disk, fs } = start();
+    disk.fail('makeFile', 'board.ino', 'QuotaExceededError');
+    disk.before('makeFile', 'board.ino', () => disk.write('src/u8g2gl/u8g2gl.xml', 'edited'));
+    const outcome = await fs.createFiles(FILES);
+    expect(outcome).toMatchObject({ ok: false, left: ['src', 'src/u8g2gl', 'src/u8g2gl/u8g2gl.xml'] });
+    expect(disk.paths()).toEqual(['src/u8g2gl/u8g2gl.xml']);
+    expect(disk.text('src/u8g2gl/u8g2gl.xml')).toBe('edited');
+  });
+
+  it('a folder that cannot be read is written nothing', async () => {
+    const { disk, fs } = start();
+    disk.permission = 'prompt';
+    expect(await fs.createFiles(FILES)).toMatchObject({ ok: false, message: expect.stringContaining('nothing was written') as string });
+    disk.permission = 'granted';
+    expect(disk.paths()).toEqual([]);
+  });
+
+  it('a path out of the folder is a programmer error', async () => {
+    const { fs } = start();
+    await expect(fs.createFiles([{ path: '../a', text: '' }])).rejects.toThrow();
+  });
+});
