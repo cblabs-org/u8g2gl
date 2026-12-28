@@ -16,9 +16,11 @@ dev only**, by publishing test messages to the kill-switch topic. It proves, in 
 are happy to see go dark for a few minutes, and **put dry-run back on at the end** (step 8).
 
 Steps 1–8 passed on `dev` on 2026-12-25–2026-12-27 before the first production release.
-Re-run this drill on `dev` after changing kill-switch code or IAM, or when H7 adds the storage
-lock. Every command below is yours to run; if one does not behave as written, stop and tell the
-Principal Architect.
+Re-run this drill on `dev` after changing kill-switch code or IAM, once
+`services/kill-switch` wires up the Firestore rules lock (the
+`u8g2glKillSwitchFirestoreRules` custom role on `dev`/`prod` and `firebaserules.googleapis.com`
+on `ops` are already provisioned), or when H7 adds the storage lock. Every command below is
+yours to run; if one does not behave as written, stop and tell the Principal Architect.
 
 ## Before you start
 
@@ -289,5 +291,6 @@ update is needed unless you left a permanent change in `owner.auto.tfvars`).
 ## Record it
 
 When it has run, add a dated line to the project's status log (the Principal Architect does
-this): which steps passed, and anything that did not behave as written. The beta gate (H8)
-repeats this drill with the storage lock (H7) in it.
+this): which steps passed, and anything that did not behave as written. Repeat this drill on
+`dev` once `services/kill-switch` wires up the `u8g2glKillSwitchFirestoreRules` Firestore rules
+lock, and again at the beta gate (H8) with the storage lock (H7).

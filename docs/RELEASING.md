@@ -311,6 +311,16 @@ procedure do I follow?") for when infrastructure or secret updates apply.
    at <https://www.npmjs.com/settings/cblabs/staged-packages> (or `npm stage list u8g2gl` →
    `npm stage approve <stage-id>`), and verify with `npm view u8g2gl dist-tags`.
 
+   When running manual npm CLI dist-tag commands with 2FA/passkey, authenticate via
+   `npm login --auth-type=web`. As an explicit-owner-approval exception only (for example,
+   when moving `latest` off an older beta that carries a security fault):
+
+   ```bash
+   npm dist-tag add u8g2gl@<version> latest
+   npm deprecate u8g2gl@<old-version> "Please use a newer beta"
+   npm view u8g2gl dist-tags
+   ```
+
    **Manual fallback** (only if `npm-release.yml` is disabled or unavailable):
 
    ```bash

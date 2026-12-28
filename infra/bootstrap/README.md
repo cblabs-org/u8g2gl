@@ -2,7 +2,7 @@
 
 The Terraform root the **owner** runs, once and then when the foundations change. It
 creates what the workload layer stands on. Design: `docs/hosting_design.md` §13.
-Applied and verified live on 2026-12-25–2026-12-27; remote state lives in
+Applied and verified live on 2026-12-25–2026-12-28; remote state lives in
 `gs://u8g2gl-ops-tfstate/bootstrap/default.tfstate` (`backend.tf` is committed) and
 daily drift is checked by `.github/workflows/infra-drift.yml`.
 
@@ -66,10 +66,17 @@ No deploy account can grant roles, so none can widen its own access.
 
 The **drift identity** (`gha-drift@u8g2gl-ops.iam.gserviceaccount.com`) holds
 `roles/viewer`, `roles/resourcemanager.folderViewer`, `roles/iam.securityReviewer`
-(Viewer cannot read IAM policies, which a plan must) and
-`roles/serviceusage.serviceUsageConsumer` (the plans name a quota project) on the
-folder, `roles/billing.viewer` on the **billing account** (budgets live there, outside
-the folder), and `roles/storage.objectViewer` on the state bucket. It reads state
+(Viewer cannot read IAM policies, which a plan must),
+`roles/serviceusage.serviceUsageConsumer` (the plans name a quota project), and
+`roles/firebaserules.viewer` (Viewer lacks `firebaserules.rulesets.get` and
+`firebaserules.releases.get`) on the folder; `roles/billing.viewer` on the
+**billing account** (budgets live there, outside the folder);
+`roles/storage.objectViewer` on the state bucket; and, on both `dev` and `prod`,
+`roles/secretmanager.secretAccessor` conditioned strictly to
+`github-oauth-client-secret` and `google-oauth-client-secret` (using numeric project
+numbers) plus the 1-permission custom role `u8g2glDriftIdpSecret`
+(`firebaseauth.configs.getSecret` only, so Terraform can compare Identity Platform
+OAuth secrets against Secret Manager without `ignore_changes`). It reads state
 without writing it, so the drift job runs `terraform plan -detailed-exitcode -lock=false`.
 
 ### Day-to-day workload admin (`u8g2gl-admin`)
@@ -111,18 +118,22 @@ Three service accounts in ops. Only the first does anything:
 
 | Account | Holds | Why |
 |---|---|---|
-| `kill-switch` (the function runs as it) | On **each workload project**: the custom role `u8g2glKillSwitchHosting` (`firebasehosting.sites.update`, `firebasehosting.sites.get`, `resourcemanager.projects.get`) and the predefined `roles/billing.projectManager`. **Nothing on ops, and nothing on the topic** | Publish a `SITE_DISABLE` release and read the newest release (so a repeat is a no-op); read the project's billing info and unlink it (`resourcemanager.projects.deleteBillingAssignment`). It needs no read on the topic: Eventarc delivers the message to it |
+| `kill-switch` (the function runs as it) | On **each workload project**: the custom role `u8g2glKillSwitchHosting` (`firebasehosting.sites.update`, `firebasehosting.sites.get`, `resourcemanager.projects.get`), the custom role `u8g2glKillSwitchFirestoreRules` (`firebaserules.rulesets.create`, `firebaserules.rulesets.get`, `firebaserules.releases.get`, `firebaserules.releases.update`), and the predefined `roles/billing.projectManager`. **Nothing on ops, and nothing on the topic** | Publish a `SITE_DISABLE` release and read the newest release (so a repeat is a no-op); replace the `cloud.firestore` security rules release and nothing wider; read the project's billing info and unlink it (`resourcemanager.projects.deleteBillingAssignment`). It needs no read on the topic: Eventarc delivers the message to it |
 | `kill-switch-trigger` | `roles/eventarc.eventReceiver` on ops; `roles/run.invoker` on the function | A Cloud Run function cannot be triggered by Pub/Sub without an account that may invoke it |
 | `kill-switch-build` | `roles/logging.logWriter` and `roles/artifactregistry.writer` on ops, plus `roles/storage.objectViewer` conditioned to `kill-switch-src` and `gcf-v2-*`/`run-sources-*` | Cloud Build builds the function (`npm install`, `tsc`) without access to the `ops` Terraform state bucket |
 
-**The custom role** exists because the only predefined role for Hosting writes is
-`roles/firebasehosting.admin`, which also creates and deletes sites. Firebase Hosting exposes
-`firebasehosting.sites.*` IAM permissions (not `firebasehosting.releases.*`), so the role uses
-`firebasehosting.sites.update` and `firebasehosting.sites.get` alongside
-`resourcemanager.projects.get`. Verified during the dev kill-switch drill (Steps 1–8) to
-cover `sites.releases.list` and `sites.releases.create`. `roles/billing.projectManager` also
-carries the permission to *re-link* billing; no predefined role is narrower, and a custom role
-holding `deleteBillingAssignment` alone would be a second thing to verify.
+**The custom roles** exist because the predefined roles are wider than needed:
+`roles/firebasehosting.admin` also creates and deletes sites, and `roles/firebaserules.admin`
+grants broader rules management. Firebase Hosting exposes `firebasehosting.sites.*` IAM
+permissions (not `firebasehosting.releases.*`), so `u8g2glKillSwitchHosting` uses
+`firebasehosting.sites.update`, `firebasehosting.sites.get`, and
+`resourcemanager.projects.get` (verified during the dev kill-switch drill, Steps 1–8, to
+cover `sites.releases.list` and `sites.releases.create`). `u8g2glKillSwitchFirestoreRules`
+grants only the four `firebaserules` permissions needed to create and activate a ruleset
+release (`firebaserules.googleapis.com` is also enabled on `u8g2gl-ops`).
+`roles/billing.projectManager` also carries the permission to *re-link* billing; no
+predefined role is narrower, and a custom role holding `deleteBillingAssignment` alone
+would be a second thing to verify.
 
 ### Where each step's data comes from
 
@@ -218,7 +229,7 @@ You will have an email (steps 1 and 2: the budget or usage alert) and a log line
 |---|---|---|---|
 | **Step 2**: the designer site is disabled | `gcloud logging read 'resource.type="cloud_run_revision" AND resource.labels.service_name="kill-switch"' --project OPS --freshness=1d`: an `ACTED` line, `step: disable-site`, with the reason. The site returns 404; the landing page is up | **Why** the spend rose: Billing, Reports, by service, for that project, and Hosting's usage page. Do not restore while the traffic is still arriving: the next message disables it again | Publish the previous release back: `docs/hosting/kill-switch-drill.md`, "Restore the site", or, in dev, run `hosting-dev.yml` with `restore` (`docs/hosting/runbook.md`) |
 | **Step 3**: the project's billing is unlinked | `ACTED`, `step: unlink-billing`; `gcloud billing projects describe PROJECT` shows `billingEnabled: false`. Everything in that project has stopped; ops, backups and the other environment have not | The cause, as above. **Act within the hours Google allows before resources may be deleted [verify the timing, §14]** | `gcloud billing projects link PROJECT --billing-account ACCOUNT`; services resume in minutes; then restore the site as above and run `terraform plan` (it must be clean) |
-| The function itself failed | An `ERROR` `step failed` line, with the HTTP status. Pub/Sub redelivers, so a transient fault clears itself | If it repeats, the function's roles or the API enablement (ops needs `firebasehosting` and `cloudbilling` enabled) | Fix and let the redelivery land, or publish the message again by hand (it is idempotent) |
+| The function itself failed | An `ERROR` `step failed` line, with the HTTP status. Pub/Sub redelivers, so a transient fault clears itself | If it repeats, the function's roles or the API enablement (ops needs `firebasehosting`, `firebaserules`, and `cloudbilling` enabled) | Fix and let the redelivery land, or publish the message again by hand (it is idempotent) |
 
 A budget's spend resets at the start of the month, but nothing re-enables a disabled site or an
 unlinked project for you. That is deliberate.
@@ -360,7 +371,7 @@ terraform test                     # mock providers
 | `u8g2gl.com` as a Workspace domain alias | The Workspace admin console | Step 8 (its DNS records are managed here) |
 | The Firebase terms of service for a new project | Verified on dev and prod; console acceptance may still be required for a brand-new project | Step 10 |
 | The keyless `u8g2gl-admin` service account and its Key Manager registration | One-time setup outside bootstrap so day-to-day workload/Cloud Build/BigQuery commands avoid owner credentials | "Day-to-day workload admin (`u8g2gl-admin`)" above |
-| The GitHub OAuth apps, one per environment, and their secrets | The GitHub provider cannot create OAuth apps | Before H6, with its own steps |
+| The GitHub OAuth Apps, Google Auth Platform consent screen/Web Clients, and Secret Manager secret versions | External consoles; secrets are stored as `github-oauth-client-secret` and `google-oauth-client-secret` in each project's Secret Manager | Live on `dev`; deferred on `prod` (`docs/hosting/runbook.md`, "Accounts and OAuth secrets") |
 
 ## §13.1 bootstrap items, traced
 
