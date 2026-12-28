@@ -7,13 +7,13 @@
  * Purpose: The bar above the shell while a project is open from the author's
  *          folder (H-1 B1): which folder, whether the project is saved, that
  *          it stays there, whether it can be edited and still be reached, and
- *          Generate, with what it did.
+ *          what Generate did.
  * Description: Takes the demo bar's place, in a chunk of its own, so a visitor
- *              to the demo never fetches it. With unsaved edits the button
- *              says it saves first. Each file written is a line in Output; the
- *              bar gives the counts. What else a folder offers, reopening and
- *              forgetting it among them, is the side bar's menu, to which this
- *              bar publishes it (`project-menu.ts`).
+ *              to the demo never fetches it. Each file written is a line in
+ *              Output; the bar gives the counts. The commands themselves,
+ *              Generate, reopening and forgetting the folder among them, are in
+ *              the side bar, to which this bar publishes them
+ *              (`project-menu.ts`).
  *
  * Exports:
  * - FolderBar: The bar
@@ -26,7 +26,7 @@ import { forgetFolder } from '../static/last-folder';
 import { projectOpenings } from '../static/project-openings';
 import type { SampleEntry } from '../static/static-start';
 import { FOLDER_BAR, FOLDER_PAGE, STAYS_IN_FOLDER } from './folder-text';
-import { generateLabel, useProjectOffer } from './project-menu';
+import { useProjectOffer, type GenerateOffer } from './project-menu';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 
@@ -40,21 +40,24 @@ export function FolderBar({ session, samples }: { readonly session: FolderSessio
   const unsaved = useObservable(workspace.documents.dirty).size > 0;
   const readOnly = useObservable(workspace.documents.readOnly);
   const problem = useObservable(session.problem);
-  const [busy, setBusy] = useState(false);
+  const [running, setRunning] = useState<'generate' | 'folder' | undefined>(undefined);
+  const busy = running !== undefined;
   const [outcome, setOutcome] = useState<Pick<GenerateOutcome, 'ok' | 'message'> | undefined>(undefined);
   const [refusal, setRefusal] = useState<string | undefined>(undefined);
   const [forgotten, setForgotten] = useState(false);
 
   // run
   // Runs one action at a time; whatever it throws is shown, never lost.
-  const run = async (action: () => Promise<void>): Promise<void> => {
-    setBusy(true);
+  //   action — what to run
+  //   what   — whether it is Generate, or a command about the folder itself
+  const run = async (action: () => Promise<void>, what: 'generate' | 'folder' = 'folder'): Promise<void> => {
+    setRunning(what);
     try {
       await action();
     } catch (error) {
       setOutcome({ ok: false, message: error instanceof Error ? error.message : String(error) });
     } finally {
-      setBusy(false);
+      setRunning(undefined);
     }
   };
 
@@ -85,8 +88,15 @@ export function FolderBar({ session, samples }: { readonly session: FolderSessio
     }
   };
 
-  const label = generateLabel(unsaved);
-  const canGenerate = !busy && problem === undefined;
+  // offerGenerate
+  // Generate, or why it can't run: what lasts is said before what will pass.
+  const offerGenerate = (): GenerateOffer => {
+    if (readOnly !== undefined) return { state: 'read-only', why: readOnly };
+    if (running === 'generate') return { state: 'busy' };
+    if (problem !== undefined) return { state: 'no-access', why: problem.message };
+    return busy ? { state: 'waiting' } : { state: 'ready', run: () => void run(generate, 'generate') };
+  };
+
   useProjectOffer({
     place: 'folder',
     openings: projectOpenings(samples, false),
@@ -95,7 +105,7 @@ export function FolderBar({ session, samples }: { readonly session: FolderSessio
     folder: session.name,
     reopen: busy ? undefined : () => void run(reopen),
     forget: forgotten ? undefined : () => void run(forget),
-    generate: readOnly !== undefined ? 'read-only' : { label, run: canGenerate ? () => void run(generate) : undefined },
+    generate: offerGenerate(),
   });
 
   return (
@@ -125,19 +135,6 @@ export function FolderBar({ session, samples }: { readonly session: FolderSessio
           {outcome.message}
         </span>
       )}
-      <span className="demo-actions">
-        {readOnly === undefined ? (
-          <button
-            type="button"
-            className="action primary"
-            disabled={!canGenerate}
-            title={unsaved ? FOLDER_BAR.saveAndGenerateTitle : FOLDER_BAR.generateTitle}
-            onClick={() => void run(generate)}
-          >
-            {label}
-          </button>
-        ) : null}
-      </span>
     </div>
   );
 }

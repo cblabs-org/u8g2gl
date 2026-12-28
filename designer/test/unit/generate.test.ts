@@ -7,7 +7,7 @@
  * Purpose: Generate in the local designer (U-5 WO2), the page's half: it saves
  *          before it asks, asks for nothing when an edit cannot be saved, runs
  *          one at a time, tells the server nothing of where to write, and puts
- *          every outcome in Output.
+ *          every outcome in Output, which comes to the front for a refusal alone.
  * Description: The workspace is a record of what was called, in order; the
  *              server is a scripted `fetch`, put back after each test.
  *
@@ -17,7 +17,7 @@
 import { expect, test } from '@playwright/test';
 import type { ProjectGenerated, ProjectGenerator } from '../../src/host/designer-host';
 import { ServedHost } from '../../src/host/served-host';
-import { LocalGenerate } from '../../src/project/generate';
+import { generatedBriefly, LocalGenerate } from '../../src/project/generate';
 import type { Workspace } from '../../src/workspace';
 
 const realFetch = globalThis.fetch;
@@ -62,8 +62,8 @@ test('it saves, then asks, then says what was created, updated, unchanged and de
     'look', 'save', 'ask',
     'log updated generated/ui.hpp', 'log created generated/ui_new.cpp', 'log deleted generated/ui_old.cpp',
     "log Generated into generated/ for target 'main': 1 created, 1 updated, 1 unchanged, 1 deleted.",
-    'show Output',
   ]);
+  expect(generate.outcome.get()).toMatchObject({ ok: true, changes: WRITTEN.ok ? WRITTEN.changes : [] });
   expect(generate.busy.get()).toBe(false);
 });
 
@@ -87,6 +87,16 @@ test("a refusal is in Output with the project's diagnostics, and a lost server c
   await lost.generate.run();
   expect(lost.steps.slice(3)).toEqual(['log Generate stopped: Failed to fetch', 'show Output']);
   expect(lost.generate.busy.get()).toBe(false);
+  expect(lost.generate.outcome.get()?.ok).toBe(false);
+});
+
+test('in few words: what was written and deleted, or that nothing changed', () => {
+  const file = (action: 'created' | 'updated' | 'unchanged' | 'deleted') => ({ path: 'ui.cpp', action });
+  const words = (...actions: Parameters<typeof file>[0][]): string => generatedBriefly({ changes: actions.map(file) });
+  expect(words('unchanged', 'unchanged')).toBe('Generated: nothing changed');
+  expect(words('created')).toBe('Generated: 1 file written');
+  expect(words('created', 'updated', 'unchanged', 'deleted')).toBe('Generated: 2 files written, 1 deleted');
+  expect(words('deleted')).toBe('Generated: 1 file deleted');
 });
 
 test('a second press while one runs asks for nothing', async () => {
@@ -94,6 +104,7 @@ test('a second press while one runs asks for nothing', async () => {
   const { steps, generate } = scene({ answer: () => new Promise((resolve) => (finish = resolve)) });
   const first = generate.run();
   expect(generate.busy.get()).toBe(true);
+  expect(generate.outcome.get(), 'the last result does not stand beside a new run').toBeUndefined();
   await generate.run();
   await expect.poll(() => steps.filter((step) => step === 'ask').length).toBe(1);
   finish(WRITTEN);

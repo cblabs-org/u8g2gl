@@ -29,7 +29,7 @@ import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { openScreen, select, setField } from '../support/scenario-steps';
-import { chooseFromMenu, openProjectMenu } from '../support/side-bar';
+import { chooseFromMenu, generateButton, openProjectMenu } from '../support/side-bar';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const CLI = join(REPO, 'cli', 'dist', 'node', 'cli.js');
@@ -362,7 +362,9 @@ test.describe('in a browser that opens folders', () => {
     });
     await save(page);
     await expect(bar(page).getByRole('alert')).toContainText("no longer lets the designer use the folder 'sketch'");
-    await expect(bar(page).getByRole('button', { name: 'Save and generate' })).toBeDisabled();
+    await expect(generateButton(page)).toBeDisabled();
+    await expect(generateButton(page)).toHaveAttribute('title', /no longer lets the designer use the folder/);
+    await expect(generateButton(page)).toHaveAttribute('aria-busy', 'false');
     expect(await asksToLeave(page), 'the edit is still unsaved').toBe(true);
 
     await bar(page).getByRole('button', { name: 'Allow the folder again' }).click();
@@ -381,7 +383,9 @@ test.describe('in a browser that opens folders', () => {
     await choose(page);
     await expect(bar(page)).toContainText('This project uses schema 99.0, newer than this designer');
     await expect(bar(page)).toContainText('read-only');
-    await expect(bar(page).getByRole('button', { name: /[Gg]enerate/ })).toHaveCount(0);
+    await expect(generateButton(page)).toBeDisabled();
+    await expect(generateButton(page)).toHaveAttribute('title', /^This project uses schema 99\.0/);
+    await generateButton(page).click({ force: true });
 
     // --- Its files open to read, and take no typing ---
     await page.locator(`.sidebar .file[data-path="${SCREEN}"]`).click();
@@ -449,6 +453,7 @@ test.describe('in a browser that opens folders', () => {
     await openedWith(page, files);
     const state = bar(page).locator('.project-state');
     await expect(state).toHaveText('Saved');
+    await expect(bar(page).getByRole('button')).toHaveCount(0);
     const entries = ['New', 'Open a sample›', 'Open a zip…', 'Open a folder…', 'Reopen sketch', 'Forget this folder', 'Save all'];
     await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText([...entries, 'Generate']);
     await page.keyboard.press('Escape');
@@ -472,6 +477,7 @@ test.describe('in a browser that opens folders', () => {
     // --- Save all, then Generate ---
     await chooseFromMenu(page, 'Save all');
     await expect(state).toHaveText('Saved');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
     expect(await folder(page)).toEqual({ ...files, [SCREEN]: withY('7') });
     await chooseFromMenu(page, 'Generate');
     await expect(bar(page).getByRole('status')).toContainText(/^Generated into generated\//, { timeout: 20_000 });
@@ -524,7 +530,7 @@ test.describe('in a browser that opens folders', () => {
       // --- With an unsaved edit where the project has the example's screen ---
       const edited = project === PROJECT;
       if (edited) await moveLabel(page, '7');
-      await bar(page).getByRole('button', { name: edited ? 'Save and generate' : 'Generate', exact: true }).click();
+      await generateButton(page).click();
       const status = bar(page).getByRole('status');
       await expect(status).toContainText(/^Generated into generated\/: \d+ created, 0 updated, 0 unchanged, 2 deleted\./, { timeout: 20_000 });
 
@@ -543,7 +549,7 @@ test.describe('in a browser that opens folders', () => {
       expect(await folder(page)).toEqual(expected);
 
       // --- Again: nothing to do ---
-      await bar(page).getByRole('button', { name: 'Generate', exact: true }).click();
+      await generateButton(page).click();
       await expect(status).toContainText(/: 0 created, 0 updated, \d+ unchanged, 0 deleted\./);
       expect(await folder(page)).toEqual(expected);
     });
@@ -557,7 +563,7 @@ test.describe('in a browser that opens folders', () => {
     // --- Changed by another program, unnoticed until Generate looks ---
     await moveLabel(page, '7');
     await outside(page, { [SCREEN]: withY('22') });
-    await bar(page).getByRole('button', { name: 'Save and generate' }).click();
+    await generateButton(page).click();
     await expect(bar(page).getByRole('alert')).toContainText(`Nothing was written: ${SCREEN} changed`);
     await expect(page.locator('.conflict-bar')).toBeVisible();
     expect(await folder(page)).toEqual({ ...files, [SCREEN]: withY('22') });
@@ -565,7 +571,7 @@ test.describe('in a browser that opens folders', () => {
     // --- Answered, but the author has a ui.cpp of their own where one would go ---
     await page.locator('.conflict-bar').getByRole('button', { name: 'Take theirs' }).click();
     await outside(page, { 'generated/ui.cpp': '// mine\n' });
-    await bar(page).getByRole('button', { name: 'Generate', exact: true }).click();
+    await generateButton(page).click();
     await expect(bar(page).getByRole('alert')).toContainText('generated/ui.cpp, which U8G2GL did not generate');
     expect(await folder(page)).toEqual({ ...files, [SCREEN]: withY('22'), 'generated/ui.cpp': '// mine\n' });
   });
@@ -577,7 +583,7 @@ test.describe('in a browser that opens folders', () => {
     await page.goto('./?open=folder');
     await outside(page, files);
     await choose(page);
-    await bar(page).getByRole('button', { name: 'Generate', exact: true }).click();
+    await generateButton(page).click();
     await expect(page.locator('.dv-tab.dv-active-tab', { hasText: 'Output' })).toBeVisible();
     await expect(bar(page).getByRole('alert')).toContainText(/Generation refused: \d+ error\(s\)\. Nothing was written/);
     expect(await folder(page)).toEqual(files);

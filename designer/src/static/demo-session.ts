@@ -7,11 +7,13 @@
  * Purpose: Demo mode's state (H-1 H4, hosting_design §4, §8.3, §10): which
  *          sample is open, whether the visitor has changed it since it was
  *          opened or last downloaded (nothing is kept, so a change is at risk
- *          until then), and the two downloads, the project with its generated
- *          code and the project alone.
+ *          until then), the two downloads, the project with its generated
+ *          code and the project alone, and the box that offers one, which is
+ *          what Generate and Save can do here.
  * Description: A project's files are read from the in-memory file system,
- *              with each unsaved buffer's text in place of its saved one, so
- *              a download holds what the visitor sees. The generated code
+ *              after saving every unsaved buffer into it, so a download holds
+ *              what the visitor sees and leaves nothing unsaved; a buffer that
+ *              could not be saved is read as it is. The generated code
  *              comes from `generateProject()`, the CLI's own pipeline, and is
  *              written under the project's `<output dir>`, as `generate`
  *              writes it. Each archive has one top folder, named after the
@@ -21,11 +23,14 @@
  *
  * Exports:
  * - DemoSample:        One sample the chooser offers
+ * - DemoBoxKind:       What the visitor pressed that opened the box
  * - DownloadOutcome:   A download made, or why not
  * - DemoSession:       The demo's state and downloads
  *
  *     - edited:            Changed since it was opened or last downloaded
  *     - lastDownload:      How the last download asked for went
+ *     - box:               The box on screen, if any
+ *     - save():            Save in the tab, then open the box
  *     - projectFiles():    The project's files, unsaved edits included
  *     - downloadWithGenerated(): The project and its generated code, as a zip
  *     - downloadProject(): The project's own files, as a zip
@@ -45,6 +50,9 @@ export interface DemoSample {
   readonly id: string;
   readonly name: string;
 }
+
+/** What the visitor pressed that opened the box, which chooses its words. */
+export type DemoBoxKind = 'keep' | 'generate' | 'save';
 
 /** A download made, with its file name, or why there is none. */
 export type DownloadOutcome =
@@ -76,6 +84,11 @@ export class DemoSession {
   /** Whether the last download asked for was made or refused: a new object each time, so each one notifies. */
   readonly lastDownload = new Observable<{ readonly ok: boolean } | undefined>(undefined);
 
+  /** The box on screen, if any (ui/demo-box.tsx). */
+  readonly box = new Observable<DemoBoxKind | undefined>(undefined);
+
+  /** Counts the changes, so that one made while a download is being built is not taken for downloaded. */
+  private changes = 0;
   private readonly fs: ProjectFileSystem;
   private readonly documents: ProjectDocuments;
   private readonly projectName: () => string;
@@ -103,8 +116,24 @@ export class DemoSession {
     this.projectName = projectName;
     this.leftOut = leftOut;
     // Any edit, and any file made or removed (a new screen, a deleted set).
-    documents.onDidChangeContent(() => this.edited.set(true));
-    documents.files.subscribe(() => this.edited.set(true));
+    const changed = (): void => {
+      this.changes += 1;
+      this.edited.set(true);
+    };
+    documents.onDidChangeContent(changed);
+    documents.files.subscribe(changed);
+  }
+
+  /**
+   * @brief Every general Save in the demo: into the tab, as elsewhere, and
+   *        then the box, because the tab is not a place that keeps it. With
+   *        nothing changed since the last download it does nothing.
+   * @param intoTab The save itself.
+   */
+  async save(intoTab: () => Promise<unknown>): Promise<void> {
+    if (!this.edited.get() || this.box.get() !== undefined) return;
+    await intoTab();
+    if (this.box.get() === undefined) this.box.set('save');
   }
 
   /**
@@ -142,6 +171,7 @@ export class DemoSession {
    *        CLI writes nothing then.
    */
   async downloadWithGenerated(): Promise<DownloadOutcome> {
+    const changes = await this.saveIntoTab();
     const files = await this.projectFiles();
     const generated = await generateProject(files);
     if (!generated.ok) {
@@ -154,12 +184,21 @@ export class DemoSession {
     }
     const encoder = new TextEncoder();
     const out = generated.files.map((file) => [`${generated.outputDir}/${file.path}`, encoder.encode(file.content)] as const);
-    return this.archive([...files, ...out], '');
+    return this.archive([...files, ...out], '', changes);
   }
 
   /** @brief The project's own files, as a zip, with no generated code. */
   async downloadProject(): Promise<DownloadOutcome> {
-    return this.archive([...(await this.projectFiles())], '-project');
+    const changes = await this.saveIntoTab();
+    return this.archive([...(await this.projectFiles())], '-project', changes);
+  }
+
+  // saveIntoTab
+  // Saves every unsaved buffer, so that nothing says "unsaved" of work the
+  // download holds. Returns the count of changes the download will hold.
+  private async saveIntoTab(): Promise<number> {
+    for (const path of [...this.documents.dirty.get()].sort()) await this.documents.save(path);
+    return this.changes;
   }
 
   // archive
@@ -167,13 +206,14 @@ export class DemoSession {
   // keeps the work, so the leave-page warning stands down until the next edit.
   //   files  — path and bytes, in archive order after sorting
   //   suffix — after the project's name in the file name
-  private archive(files: ReadonlyArray<readonly [string, Uint8Array]>, suffix: string): DownloadOutcome {
+  //   changes — the count of changes the files hold
+  private archive(files: ReadonlyArray<readonly [string, Uint8Array]>, suffix: string, changes: number): DownloadOutcome {
     const top = archiveName(this.projectName());
     const entries: ZipEntry[] = [...files]
       .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
       .map(([path, bytes]) => ({ path: `${top}/${path}`, bytes }));
     const bytes = writeZip(entries);
-    this.edited.set(false);
+    if (changes === this.changes) this.edited.set(false);
     this.lastDownload.set({ ok: true });
     return { ok: true, fileName: `${top}${suffix}.zip`, bytes };
   }

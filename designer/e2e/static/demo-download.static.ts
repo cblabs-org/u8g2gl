@@ -187,7 +187,7 @@ test('the demo bar and its menu: the project, the openings, "Nothing is kept", a
   // The bundled samples in the index's order; the empty project is New.
   const menu = await openProjectMenu(page);
   await expect(menu.getByRole('menuitem')).toHaveText([
-    'New', 'Open a sample›', 'Open a zip…', 'Open a folder…', 'Save all', 'Download .zip with generated code',
+    'New', 'Open a sample›', 'Open a zip…', 'Open a folder…', 'Save project…', 'Download .zip with generated code',
   ]);
   await menu.getByRole('menuitem', { name: 'Open a sample' }).click();
   await expect(page.getByRole('menu', { name: 'Open a sample' }).getByRole('menuitem')).toHaveText(['First screen', 'Departures board', 'Settings menu']);

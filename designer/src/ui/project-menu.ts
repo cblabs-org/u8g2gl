@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/src/ui/project-menu.ts
- * Purpose: What the side bar's Menu holds (ui_spec §6): what can be done with
+ * Purpose: What the side bar's Menu holds (ui_spec §6), and its Generate button: what can be done with
  *          the whole project, in one place, and only what works where the
  *          project is — in the demo's tab, in a folder of the author's, or
  *          behind `u8g2gl design`. One pure function, so what each place
@@ -15,13 +15,18 @@
  *              whose offer the button makes itself. The commands are the ones
  *              those places already had, with their own warnings. An entry
  *              that would do nothing now, such as Save all with nothing
- *              unsaved, keeps its place, disabled.
+ *              unsaved, keeps its place, disabled. Generate is one offer with
+ *              two controls: the menu's entry and the bar's button run the
+ *              same command, and only the button has room to say why it can't.
  *
  * Exports:
  * - Openings:             The other projects a place can open
+ * - GenerateOffer:        Generate, or why it cannot run now
  * - ProjectOffer:         What a place offers
  * - PROJECT_MENU:         The entries' words
- * - generateLabel():      Generate's own, which says when it saves first
+ * - GENERATE_HINT:        The Generate button's tooltips
+ * - GenerateButtonState:  What the Generate button shows
+ * - generateButton():     That, for an offer
  * - projectMenu():        The menu for an offer
  * - ProjectOfferContext:  Where the shown bar publishes its offer
  * - useProjectOffer():    Publish it
@@ -45,23 +50,35 @@ export interface Openings {
 
 /** What every place offers. */
 interface Saving {
-  /** Whether any file has unsaved changes. */
+  /** Whether there is anything to save: a file with unsaved changes or, in the demo, any change not downloaded. */
   readonly unsaved: boolean;
   readonly saveAll: () => void;
 }
+
+/** Generate, or why it cannot run now. */
+export type GenerateOffer =
+  | { readonly state: 'ready'; readonly run: () => void }
+  /** It is running. */
+  | { readonly state: 'busy' }
+  /** Another command has the project for a moment. */
+  | { readonly state: 'waiting' }
+  /** It can't run until the author does something, which `why` says. */
+  | { readonly state: 'no-access' | 'read-only'; readonly why: string };
 
 /** What a place offers: the demo's tab, a folder of the author's, or the local designer. */
 export type ProjectOffer =
   | (Saving & {
       readonly place: 'local';
-      /** Undefined where the host cannot generate; the command, itself undefined while one is running. */
-      readonly generate: { readonly label: string; readonly run: (() => void) | undefined } | undefined;
+      /** Undefined where the host cannot generate. */
+      readonly generate: GenerateOffer | undefined;
     })
   | (Saving & {
       readonly place: 'demo';
       readonly openings: Openings;
       /** Undefined while a download is being made. */
       readonly download: (() => void) | undefined;
+      /** Opens the box that says the page cannot write, and offers the download. */
+      readonly openGenerate: () => void;
     })
   | (Saving & {
       readonly place: 'folder';
@@ -72,8 +89,7 @@ export type ProjectOffer =
       readonly reopen: (() => void) | undefined;
       /** Undefined once the browser has been told to forget it. */
       readonly forget: (() => void) | undefined;
-      /** Why there is no Generate, or the command, itself undefined while it cannot run. */
-      readonly generate: 'read-only' | { readonly label: string; readonly run: (() => void) | undefined };
+      readonly generate: GenerateOffer;
     });
 
 /** The entries' words, where no other control has them already. */
@@ -82,17 +98,44 @@ export const PROJECT_MENU = {
   create: 'New',
   sample: 'Open a sample',
   saveAll: 'Save all',
+  saveProject: 'Save project…',
   forget: 'Forget this folder',
   generate: 'Generate',
   saveAndGenerate: 'Save and generate',
 } as const;
 
+/** The Generate button's tooltips; a place that can't generate gives its own reason. */
+export const GENERATE_HINT = {
+  ready: 'Write the C++ into the project’s output folder, as u8g2gl generate does',
+  unsaved: 'Save your unsaved edits, then write the C++ into the project’s output folder, as u8g2gl generate does',
+  busy: 'Generating…',
+  waiting: 'Available again in a moment',
+  demo: 'Get the C++ your firmware compiles',
+} as const;
+
+/** What the side bar's Generate button shows. */
+export interface GenerateButtonState {
+  readonly hint: string;
+  readonly busy: boolean;
+  /** Whether it opens a box instead of generating. */
+  readonly opensBox: boolean;
+  /** Undefined while it cannot run. */
+  readonly run: (() => void) | undefined;
+}
+
 /**
- * @brief Generate's label: with unsaved edits, it says it saves them first.
- * @param unsaved Whether any file has unsaved changes.
+ * @brief The side bar's Generate button for what a place offers.
+ *        In the demo, which has nowhere to write, it opens the box that says so.
+ * @return Undefined where the host cannot generate.
  */
-export function generateLabel(unsaved: boolean): string {
-  return unsaved ? PROJECT_MENU.saveAndGenerate : PROJECT_MENU.generate;
+export function generateButton(offer: ProjectOffer): GenerateButtonState | undefined {
+  if (offer.place === 'demo') return { hint: GENERATE_HINT.demo, busy: false, opensBox: true, run: offer.openGenerate };
+  const { generate } = offer;
+  if (generate === undefined) return undefined;
+  const shown = { busy: generate.state === 'busy', opensBox: false, run: undefined };
+  if (generate.state === 'ready') return { ...shown, hint: offer.unsaved ? GENERATE_HINT.unsaved : GENERATE_HINT.ready, run: generate.run };
+  if (generate.state === 'busy' || generate.state === 'waiting') return { ...shown, hint: GENERATE_HINT[generate.state] };
+  return { ...shown, hint: generate.why };
 }
 
 /**
@@ -100,8 +143,8 @@ export function generateLabel(unsaved: boolean): string {
  *        save this, then what makes code of it.
  */
 export function projectMenu(offer: ProjectOffer): readonly MenuItem[] {
-  const save: MenuItem = { id: 'save-all', label: PROJECT_MENU.saveAll, disabled: !offer.unsaved, onSelect: offer.saveAll };
-  if (offer.place === 'local') return offer.generate === undefined ? [save] : [save, generateItem(offer.generate)];
+  const save: MenuItem = { id: 'save-all', label: offer.place === 'demo' ? PROJECT_MENU.saveProject : PROJECT_MENU.saveAll, disabled: !offer.unsaved, onSelect: offer.saveAll };
+  if (offer.place === 'local') return offer.generate === undefined ? [save] : [save, generateItem(offer.generate, offer.unsaved)];
 
   // --- Step 1: The openings, the same in every place that has them ---
   const { samples, openSample, openZip, openFolder } = offer.openings;
@@ -125,7 +168,7 @@ export function projectMenu(offer: ProjectOffer): readonly MenuItem[] {
   items.push({ id: 'reopen', label: `Reopen ${offer.folder}`, startsGroup: true, ...command(offer.reopen) });
   if (offer.forget !== undefined) items.push({ id: 'forget', label: PROJECT_MENU.forget, onSelect: offer.forget });
   items.push({ ...save, startsGroup: true });
-  if (offer.generate !== 'read-only') items.push(generateItem(offer.generate));
+  if (offer.generate.state !== 'read-only') items.push(generateItem(offer.generate, offer.unsaved));
   return items;
 }
 
@@ -144,9 +187,11 @@ export function useProjectOffer(offer: ProjectOffer): void {
 }
 
 // generateItem
-// Generate's entry, in the places that have it.
-function generateItem(generate: { readonly label: string; readonly run: (() => void) | undefined }): MenuItem {
-  return { id: 'generate', label: generate.label, ...command(generate.run) };
+// Generate's entry, in the places that have it. With unsaved edits, it says it saves them first.
+//   generate — what the place offers
+//   unsaved  — whether any file has unsaved changes
+function generateItem(generate: GenerateOffer, unsaved: boolean): MenuItem {
+  return { id: 'generate', label: unsaved ? PROJECT_MENU.saveAndGenerate : PROJECT_MENU.generate, ...command(generate.state === 'ready' ? generate.run : undefined) };
 }
 
 // command

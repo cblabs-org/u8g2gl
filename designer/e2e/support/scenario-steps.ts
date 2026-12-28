@@ -68,6 +68,7 @@
  * - CanvasZoom:        A choice in the canvas toolbar's Zoom dropdown
  * - setZoom():         The canvas toolbar's Zoom, chosen, and the canvas drawn at it
  * - saveAll():         ⌘⌥S / Ctrl-Alt-S, then wait until nothing is unsaved
+ * - showGenerate():    The side bar's Generate button, photographed and not pressed
  * - freezeCanvas():    The canvas's live/frozen toggle, to frozen
  * - milestone():       Problems empty, the editor build current, the frame not stale
  *
@@ -1195,14 +1196,34 @@ export async function setZoom(page: Page, zoom: CanvasZoom): Promise<void> {
 
 /**
  * @brief Saves every unsaved file as an author does, with ⌘⌥S (Ctrl-Alt-S on
- *        other platforms; the designer takes either), and waits until the
- *        status bar shows nothing unsaved.
+ *        other platforms; the designer takes either), and waits until nothing
+ *        is unsaved. Online that also opens the box that offers the download,
+ *        which Escape closes, as the tutorials say.
  */
 export async function saveAll(page: Page): Promise<void> {
   expect(await unsavedFiles(page), 'something to save').not.toEqual([]);
   await page.keyboard.press('ControlOrMeta+Alt+KeyS');
-  await expect(page.locator('.status-item.unsaved-save')).toHaveCount(0);
+  if (ONLINE) {
+    const box = page.getByRole('dialog', { name: 'Save your project' });
+    await expect(box).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(box).toHaveCount(0);
+  } else {
+    await expect(page.locator('.status-item.unsaved-save')).toHaveCount(0);
+  }
   expect(await unsavedFiles(page)).toEqual([]);
+}
+
+/**
+ * @brief Photographs the side bar's Generate button for the tutorial. It is not
+ *        pressed: the end state has already generated with the command, and
+ *        what the button writes is generate.spec.ts's. Online the button
+ *        opens the box instead, and there is no picture to take.
+ */
+export async function showGenerate(page: Page): Promise<void> {
+  const button = page.locator('.activity-bar').getByRole('button', { name: 'Generate', exact: true });
+  await expect(button).toBeEnabled();
+  await vignette(button, page.locator('.shell'));
 }
 
 /**

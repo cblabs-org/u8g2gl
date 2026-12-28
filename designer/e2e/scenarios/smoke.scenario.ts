@@ -41,6 +41,7 @@ import {
   selectNothing,
   setField,
   setZoom,
+  showGenerate,
   tutorialShot,
   type Scenario,
 } from '../support/scenario-steps';
@@ -96,5 +97,6 @@ test('smoke: init, a display, a label bound to a declared subject, a sample set,
 
   // --- Pinned: validated and generated, the final frame the firmware draws too ---
   await endState(scenario, 'smoke');
+  await showGenerate(page);
   await tutorialShot(scenario, 'generate', { region: 'canvas' });
 });

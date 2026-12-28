@@ -158,6 +158,8 @@ export function App({ workspace, demo, bar }: AppProps): React.JSX.Element {
   // Below: Run overrides it, and the Run button's tooltip says so.
   // The S key is matched by its code as well as its character, because with
   // Option held a Mac keyboard reports the character ß, not s.
+  // In the demo a save then opens its box, once however long the key is held,
+  // and not over another question already on screen.
   useEffect(() => {
     const onKey = (event: KeyboardEvent): void => {
       if (!(event.metaKey || event.ctrlKey) || event.shiftKey) return;
@@ -165,7 +167,10 @@ export function App({ workspace, demo, bar }: AppProps): React.JSX.Element {
       if (isS) {
         event.preventDefault();
         event.stopPropagation();
-        void (event.altKey ? workspace.saveAll() : workspace.saveActive());
+        const save = (): Promise<unknown> => (event.altKey ? workspace.saveAll() : workspace.saveActive());
+        const asked = workspace.handOff.get() !== undefined || workspace.memberGuard.question.get() !== undefined;
+        if (demo === undefined || asked) void save();
+        else if (!event.repeat) void demo.save(save);
       } else if (event.key === 'Enter' && !event.altKey) {
         event.preventDefault();
         event.stopPropagation();
@@ -174,7 +179,7 @@ export function App({ workspace, demo, bar }: AppProps): React.JSX.Element {
     };
     window.addEventListener('keydown', onKey, { capture: true });
     return () => window.removeEventListener('keydown', onKey, { capture: true });
-  }, [workspace]);
+  }, [workspace, demo]);
 
   // --- ⌥] / Alt+] and ⌥[ / Alt+[ anywhere cycle the canvas's sample set ---
   // Matched by code, because with Option held a Mac keyboard reports another

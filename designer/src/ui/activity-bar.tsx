@@ -5,13 +5,13 @@
  *
  * File: designer/src/ui/activity-bar.tsx
  * Purpose: The side bar of ui_spec §6, down the left edge: the project's menu,
- *          the views the panel beside it can show, and Help. Every button has
+ *          Generate, the views the panel beside it can show, and Help. Every button has
  *          its name under its icon, because an icon alone is a guess.
  * Description: The shell owns which view is shown and whether its panel is
  *              open, and passes both in; a click on a view reports it, and the
  *              shell decides what that does (`side-bar-state.ts`). The two
  *              menus open to the right of their buttons. The project menu's
- *              contents come from the bar above the shell, which publishes
+ *              contents, and Generate, come from the bar above the shell, which publishes
  *              what it offers (`project-menu.ts`); where there is no such bar,
  *              in the local designer, Save all and Generate are what work.
  *
@@ -27,7 +27,7 @@ import { ACTIVITY_VIEWS, type SidebarView } from './activity-views';
 import { ContextMenu } from './context-menu';
 import { HELP_MENU } from './help-menu';
 import type { MenuItem } from './menu-item';
-import { generateLabel, PROJECT_MENU, projectMenu, ProjectOfferContext, type ProjectOffer } from './project-menu';
+import { GENERATE_HINT, generateButton, PROJECT_MENU, projectMenu, ProjectOfferContext, type ProjectOffer } from './project-menu';
 import type { SideBarState } from './side-bar-state';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
@@ -52,6 +52,7 @@ export function ActivityBar({ state, onPress }: { readonly state: SideBarState; 
   return (
     <div className="activity-bar">
       <ProjectMenuButton />
+      <GenerateButton />
       <div className="activity-line" />
       <nav className="activity-group" aria-label="Views">
         {ACTIVITY_VIEWS.map((view) => {
@@ -80,24 +81,53 @@ export function ActivityBar({ state, onPress }: { readonly state: SideBarState; 
   );
 }
 
-// ProjectMenuButton
-// The project menu, for what the bar above the shell offers. A component of
-// its own, so an edit that makes a file unsaved re-renders this and not the bar.
-function ProjectMenuButton(): React.JSX.Element {
+// useOffer
+// What the project's place offers: what the bar above the shell published, or,
+// where there is no such bar, the local designer's own. Read by the two
+// components that show it, so an edit that makes a file unsaved re-renders
+// them and not the bar.
+function useOffer(): ProjectOffer {
   const workspace = useWorkspace();
   const offer = useObservable(useContext(ProjectOfferContext) ?? NO_OFFER);
   const unsaved = useObservable(workspace.documents.dirty).size > 0;
   const { generate } = workspace;
   const busy = useObservable(generate?.busy ?? NEVER_BUSY);
-  const items = projectMenu(
+  return (
     offer ?? {
       place: 'local',
       unsaved,
       saveAll: () => void workspace.saveAll(),
-      generate: generate && { label: generateLabel(unsaved), run: busy ? undefined : () => void generate.run() },
-    },
+      generate: generate && (busy ? { state: 'busy' } : { state: 'ready', run: () => void generate.run() }),
+    }
   );
-  return <MenuButton name="Menu" icon="menu" hint="Open, save and export the project" menu={PROJECT_MENU.name} items={items} />;
+}
+
+// ProjectMenuButton
+// The project menu, for what the project's place offers.
+function ProjectMenuButton(): React.JSX.Element {
+  return <MenuButton name="Menu" icon="menu" hint="Open, save and export the project" menu={PROJECT_MENU.name} items={projectMenu(useOffer())} />;
+}
+
+// GenerateButton
+// The menu's Generate, one press away, or in the demo the box that says what
+// can be done instead; nothing where the host cannot generate. While
+// it can't run it is aria-disabled rather than disabled, so that it keeps the
+// keyboard's focus through a run and its tooltip can be reached to say why.
+function GenerateButton(): React.JSX.Element | null {
+  const shown = generateButton(useOffer());
+  if (shown === undefined) return null;
+  const { hint, busy, opensBox, run } = shown;
+  return (
+    <>
+      <button type="button" className="activity generate" title={hint} aria-disabled={run === undefined} aria-busy={busy} aria-haspopup={opensBox ? 'dialog' : undefined} onClick={run}>
+        <Icon name={busy ? 'loader-circle' : 'file-code'} size={ICON_SIZE} />
+        {PROJECT_MENU.generate}
+      </button>
+      <span className="visually-hidden" role="status">
+        {busy ? GENERATE_HINT.busy : ''}
+      </span>
+    </>
+  );
 }
 
 // MenuButton

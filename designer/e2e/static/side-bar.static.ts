@@ -148,6 +148,39 @@ test('a sample with no C++ says the built-in renderer is all it needs, with no w
   await expect(page.getByRole('button', { name: /Install/ })).toHaveCount(0);
 });
 
+test('the side bar fits: Generate above the line, Help in reach, and room for one more, down to the shortest window, with wide fonts @cross-browser', async ({ page }) => {
+  await openDemo(page, 'smoke');
+  // Letter spacing widens every font alike, so this does not depend on which are installed.
+  await page.addStyleTag({ content: '* { letter-spacing: 1px !important; }' });
+  for (const size of [SMALL_WINDOW, { width: 1024, height: 450 }]) {
+    await page.setViewportSize(size);
+    const fit = await page.evaluate(() => {
+      const bar = document.querySelector('.activity-bar');
+      const buttons = Array.from(document.querySelectorAll<HTMLElement>('.activity'));
+      const cut = buttons.filter((button) => {
+        const text = document.createRange();
+        text.selectNodeContents(button);
+        const [inner, outer] = [text.getBoundingClientRect(), button.getBoundingClientRect()];
+        return inner.left < outer.left || inner.right > outer.right || inner.top < outer.top || inner.bottom > outer.bottom;
+      });
+      const [help, last] = [buttons.at(-1)?.getBoundingClientRect(), buttons.at(-2)?.getBoundingClientRect()];
+      const line = document.querySelector('.activity-line')?.getBoundingClientRect();
+      return {
+        names: buttons.map((button) => button.textContent),
+        cut: cut.map((button) => button.textContent),
+        lineAfterGenerate: line !== undefined && line.top >= (buttons[1]?.getBoundingClientRect().bottom ?? Infinity),
+        spare: (help?.top ?? 0) - (last?.bottom ?? 0) - (help?.height ?? 0),
+        over: (help?.bottom ?? Infinity) - (bar?.getBoundingClientRect().bottom ?? 0),
+      };
+    });
+    expect(fit.names).toEqual(['Menu', 'Generate', 'Project', 'Add', 'Data', 'Fonts', 'Help']);
+    expect(fit.cut).toEqual([]);
+    expect(fit.lineAfterGenerate).toBe(true);
+    expect(fit.spare, `room for an account at ${size.height}`).toBeGreaterThanOrEqual(0);
+    expect(fit.over).toBeLessThanOrEqual(0);
+  }
+});
+
 test('at 1024 by 768 the bar, the Fonts and Data panels and the display picker fit @cross-browser', async ({ page }) => {
   await page.setViewportSize(SMALL_WINDOW);
   await openDemo(page, 'departures');

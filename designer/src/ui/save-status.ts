@@ -18,6 +18,7 @@
  * - SAVE_ALL_SHORTCUT:    ⌘⌥S, as the tooltips write it
  * - UnsavedText:          The status bar's Save button: its label and tooltip
  * - describeUnsaved():    That text for the dirty paths, if any
+ * - NOT_DOWNLOADED:       That text in the demo, where a save is a download
  * - saveTarget():         The file ⌘S saves
  */
 
@@ -54,6 +55,12 @@ export function describeUnsaved(dirty: Iterable<string>): UnsavedText | undefine
     ].join('\n'),
   };
 }
+
+/** The same button in the demo, while the project has changes not downloaded: saving in the tab keeps nothing. */
+export const NOT_DOWNLOADED: UnsavedText = {
+  label: '● Not downloaded · Save',
+  title: `Save the project: ${SAVE_SHORTCUT}, or ${SAVE_ALL_SHORTCUT}. This page keeps nothing, so it offers a download.`,
+};
 
 /**
  * @brief The file ⌘S saves: the active editor tab's, else the canvas's.

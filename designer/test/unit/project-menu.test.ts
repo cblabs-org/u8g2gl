@@ -6,8 +6,10 @@
  * File: designer/test/unit/project-menu.test.ts
  * Purpose: What the side bar's two menus hold (ui_spec §6): the project menu
  *          in the demo, in a folder and in the local designer, each entry
- *          calling the command it names, and Help's links.
- * Description: `projectMenu()` is a pure function of what a place offers.
+ *          calling the command it names, and Help's links; and what the
+ *          Generate button above them says and does in each place.
+ * Description: `projectMenu()` and `generateButton()` are pure functions of
+ *              what a place offers.
  *
  * Exports: none; Playwright runner tests.
  */
@@ -15,7 +17,7 @@
 import { expect, test } from '@playwright/test';
 import { HELP_MENU } from '../../src/ui/help-menu';
 import type { MenuItem } from '../../src/ui/menu-item';
-import { generateLabel, projectMenu, type Openings, type ProjectOffer } from '../../src/ui/project-menu';
+import { GENERATE_HINT, generateButton, projectMenu, type Openings, type ProjectOffer } from '../../src/ui/project-menu';
 
 /** Every command called, in order. */
 let called: string[] = [];
@@ -34,7 +36,7 @@ const OPENINGS: Openings = {
   openZip: call('zip'),
   openFolder: call('folder'),
 };
-const DEMO = { place: 'demo', openings: OPENINGS, unsaved: true, saveAll: call('save'), download: call('download') } as const satisfies ProjectOffer;
+const DEMO = { place: 'demo', openings: OPENINGS, unsaved: true, saveAll: call('save'), download: call('download'), openGenerate: call('box') } as const satisfies ProjectOffer;
 const FOLDER = {
   place: 'folder',
   openings: OPENINGS,
@@ -43,15 +45,15 @@ const FOLDER = {
   folder: 'my_sketch',
   reopen: call('reopen'),
   forget: call('forget'),
-  generate: { label: 'Save and generate', run: call('generate') },
+  generate: { state: 'ready', run: call('generate') },
 } as const satisfies ProjectOffer;
 
 const labels = (items: readonly MenuItem[]): string[] => items.map((item) => item.label);
 const disabled = (items: readonly MenuItem[]): string[] => labels(items.filter((item) => item.disabled === true));
 
-test('the demo offers every opening, Save all and the download', () => {
+test('the demo offers every opening, Save project… and the download, and no Generate', () => {
   const menu = projectMenu(DEMO);
-  expect(labels(menu)).toEqual(['New', 'Open a sample', 'Open a zip…', 'Open a folder…', 'Save all', 'Download .zip with generated code']);
+  expect(labels(menu)).toEqual(['New', 'Open a sample', 'Open a zip…', 'Open a folder…', 'Save project…', 'Download .zip with generated code']);
   expect(labels(menu[1]?.items ?? [])).toEqual(['First screen', 'Departures board']);
   expect(disabled(menu)).toEqual([]);
 });
@@ -63,12 +65,12 @@ test('a folder offers the same openings, its own, Save all and Generate', () => 
 });
 
 test('the local designer offers Save all and Generate, one at a time, and nothing that leaves the project', () => {
-  const local = { place: 'local', unsaved: true, saveAll: call('save'), generate: { label: generateLabel(true), run: call('generate') } } as const;
+  const local = { place: 'local', unsaved: true, saveAll: call('save'), generate: { state: 'ready', run: call('generate') } } as const;
   const menu = projectMenu(local);
   expect(labels(menu)).toEqual(['Save all', 'Save and generate']);
   for (const item of menu) item.onSelect?.();
   expect(called).toEqual(['save', 'generate']);
-  const running = projectMenu({ ...local, unsaved: false, generate: { label: generateLabel(false), run: undefined } });
+  const running = projectMenu({ ...local, unsaved: false, generate: { state: 'busy' } });
   expect(labels(running)).toEqual(['Save all', 'Generate']);
   expect(disabled(running)).toEqual(['Save all', 'Generate']);
   expect(labels(projectMenu({ ...local, generate: undefined }))).toEqual(['Save all']);
@@ -84,13 +86,32 @@ test('each entry calls the command it names', () => {
 });
 
 test('an entry with nothing to do is disabled, and one that cannot apply is not there', () => {
-  expect(disabled(projectMenu({ ...DEMO, unsaved: false, download: undefined }))).toEqual(['Save all', 'Download .zip with generated code']);
-  expect(disabled(projectMenu({ ...FOLDER, reopen: undefined, generate: { label: 'Generate', run: undefined } }))).toEqual(['Reopen my_sketch', 'Generate']);
+  expect(disabled(projectMenu({ ...DEMO, unsaved: false, download: undefined }))).toEqual(['Save project…', 'Download .zip with generated code']);
+  for (const generate of [{ state: 'busy' }, { state: 'waiting' }, { state: 'no-access', why: 'gone' }] as const) {
+    expect(disabled(projectMenu({ ...FOLDER, unsaved: false, reopen: undefined, generate }))).toEqual(['Reopen my_sketch', 'Save all', 'Generate']);
+  }
   expect(labels(projectMenu({ ...DEMO, openings: { ...OPENINGS, openFolder: undefined } }))).not.toContain('Open a folder…');
   expect(labels(projectMenu({ ...DEMO, openings: { ...OPENINGS, samples: [] } }))).not.toContain('Open a sample');
-  const readOnly = labels(projectMenu({ ...FOLDER, forget: undefined, generate: 'read-only' }));
+  const readOnly = labels(projectMenu({ ...FOLDER, forget: undefined, generate: { state: 'read-only', why: 'newer' } }));
   expect(readOnly).not.toContain('Forget this folder');
   expect(readOnly.at(-1)).toBe('Save all');
+});
+
+test('the Generate button runs what the menu runs, says when it saves first, and why it cannot run', () => {
+  const button = generateButton(FOLDER);
+  expect(button).toEqual({ hint: GENERATE_HINT.unsaved, busy: false, opensBox: false, run: FOLDER.generate.run });
+  expect(projectMenu(FOLDER).at(-1)?.onSelect).toBe(button?.run);
+  expect(generateButton({ ...FOLDER, unsaved: false })?.hint).toBe(GENERATE_HINT.ready);
+  expect(generateButton({ ...FOLDER, generate: { state: 'busy' } })).toEqual({ hint: GENERATE_HINT.busy, busy: true, opensBox: false, run: undefined });
+  expect(generateButton({ ...FOLDER, generate: { state: 'waiting' } })).toMatchObject({ busy: false, run: undefined });
+  for (const state of ['read-only', 'no-access'] as const) {
+    expect(generateButton({ ...FOLDER, generate: { state, why: 'because' } })).toEqual({ hint: 'because', busy: false, opensBox: false, run: undefined });
+  }
+});
+
+test('in the demo the Generate button opens the box, and a host that cannot generate has no button', () => {
+  expect(generateButton(DEMO)).toEqual({ hint: GENERATE_HINT.demo, busy: false, opensBox: true, run: DEMO.openGenerate });
+  expect(generateButton({ place: 'local', unsaved: false, saveAll: call('save'), generate: undefined })).toBeUndefined();
 });
 
 test('Help is links, all to the manual or the repository', () => {
