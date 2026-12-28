@@ -48,6 +48,8 @@ export class FolderSession {
   readonly name: string;
   /** Where the project is in it: `''`, or `src/u8g2gl`. */
   readonly within: string;
+  /** What to do next, in a project made just now. */
+  readonly nextStep: string | undefined;
   /** Why the folder cannot be used, while it cannot. */
   readonly problem: Observable<FolderProblem | undefined>;
 
@@ -65,6 +67,7 @@ export class FolderSession {
     this.workspace = workspace;
     this.name = folder.chosen.name;
     this.within = folder.within;
+    this.nextStep = folder.nextStep;
     this.problem = new Observable(this.fs.problem);
     this.fs.onProblemChange((problem) => {
       this.problem.set(problem);

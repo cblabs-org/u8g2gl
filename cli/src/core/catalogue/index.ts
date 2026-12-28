@@ -14,7 +14,7 @@
  * - editDistance, findClosest from ./edit-distance.js
  * - identifyDisplay, sourceDisplay, compareDisplays, enumerateDisplays from ./query.js
  * - All query parameter and result interfaces
- * - PIN_PLACEHOLDER, pinMacro, constructorSnippet from ./snippet.js
+ * - PIN_PLACEHOLDER, pinMacro, constructorSnippet, starterSketch, firstScreenOf from ./snippet.js
  * - fontFacts, FONT_BOXES, FONT_SETS and their types from ./font-facts.js
  * - LARGE_FONTS_MACRO, LARGE_FONTS, isLargeFont from ./large-fonts.js
  */

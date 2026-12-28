@@ -146,6 +146,10 @@ library, which that header needs. Without `--display`, the starter constructs
 constructor `display --snippet` prints. `init` writes the starter once and never
 touches it again.
 
+The hosted designer writes the same files from **New project in a folder…**, and
+its **Download Arduino sketch** gives the project you have open in the
+`--arduino` layout, generated code included.
+
 Given the sketch folder, or run inside it, `design`, `validate` and `generate`
 find `src/u8g2gl/` on their own ([below](#finding-the-project)).
 

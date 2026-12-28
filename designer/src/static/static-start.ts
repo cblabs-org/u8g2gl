@@ -34,6 +34,8 @@
  * - openZipUrl():          The address that does
  * - asksForFolder():       Whether a page URL asks for a folder on the author's computer
  * - openFolderUrl():       The address that does
+ * - asksForNewFolder():    Whether a page URL asks for a new project in a folder
+ * - newFolderUrl():        The address that does
  * - sampleUrl():           The address of a sample
  * - listSamples():         Every bundled sample, the empty project last
  * - openStaticProject():   Fetch and open the chosen project
@@ -134,6 +136,23 @@ export function openFolderUrl(href: string): string {
 }
 
 /**
+ * @brief Whether a page URL asks for a new project in a folder
+ *        (`?open=new-folder`), which the same hosts heed.
+ * @param href The page URL.
+ */
+export function asksForNewFolder(href: string): boolean {
+  return new URL(href).searchParams.get('open') === 'new-folder';
+}
+
+/**
+ * @brief The address of the page that starts a project in a folder, campaign tags kept.
+ * @param href The page URL.
+ */
+export function newFolderUrl(href: string): string {
+  return openUrl(href, 'new-folder');
+}
+
+/**
  * @brief The address of a sample, campaign tags kept.
  * @param href The page URL.
  * @param id   The sample; the first one when omitted.
@@ -181,7 +200,7 @@ export async function openZipProject(files: Readonly<Record<string, Uint8Array>>
 // The address of a page that asks for a project of the author's own.
 //   href — the page URL
 //   what — `?open=`'s value
-function openUrl(href: string, what: 'zip' | 'folder'): string {
+function openUrl(href: string, what: 'zip' | 'folder' | 'new-folder'): string {
   const url = new URL(href);
   url.searchParams.delete('sample');
   url.searchParams.set('open', what);

@@ -36,13 +36,15 @@
  *              `u8g2gl.xml` is read before each write, not once at opening,
  *              because git can bring a newer one at any time.
  *
- *              Two things are deleted, and no other: a sample set, on request,
- *              and generated files the write plan calls stale.
+ *              Three things are deleted, and no other: a sample set, on
+ *              request; generated files the write plan calls stale; and what
+ *              an attempt to start a project wrote, when it fails part-way.
  *
  * Exports:
  * - SAMPLE_SET_PATH:              `samples/<set>.json`, the one file an author can delete
  * - FolderProblem:                Why the whole folder cannot be used
  * - OutputOutcome:                What writing generated files did
+ * - CreateOutcome:                What starting a project did
  * - DirectoryProjectFsOptions:    How to make an observer
  * - DirectoryProjectFileSystem:   The implementation
  *
@@ -59,6 +61,7 @@
  *     Beyond the contract:
  *     - removeSampleSet():        Delete a sample set at the version last read
  *     - writeOutput():            Write generated files as `u8g2gl generate` does
+ *     - createFiles():            Write a new project's files, all of them or none
  *     - readOnlyReason():         Why nothing may be written, if so
  *     - problem:                  Why the folder cannot be used, while it cannot
  *     - onProblemChange():        Subscribe to that; returns the unsubscribe
@@ -106,6 +109,14 @@ export type OutputOutcome =
   /** Stopped, with why; `changes` are those made before it stopped, usually none. */
   | { readonly ok: false; readonly message: string; readonly changes: readonly FileChange[] };
 
+/** What {@link DirectoryProjectFileSystem.createFiles} did. */
+export type CreateOutcome =
+  | { readonly ok: true }
+  /** Nothing was written: these are there already, a file or a folder. */
+  | { readonly ok: false; readonly present: readonly string[] }
+  /** Stopped, with why. `left` is what could not be taken back, usually nothing. */
+  | { readonly ok: false; readonly message: string; readonly left: readonly string[] };
+
 /** Options for {@link DirectoryProjectFileSystem}. */
 export interface DirectoryProjectFsOptions {
   /** Defaults to the browser's `FileSystemObserver`, where there is one. */
@@ -136,6 +147,9 @@ interface Seen {
 interface Made {
   readonly parent: DirectoryHandleLike;
   readonly name: string;
+  readonly path: string;
+  /** What was written into it; undefined for a folder, and for a file still empty. */
+  readonly version?: string;
 }
 
 /** Thrown inside, and always caught: the folder itself is not there. */
@@ -340,6 +354,78 @@ export class DirectoryProjectFileSystem extends GuardedProjectFileSystem {
     return this.oneAtATime(() => this.writeOutputNow(outputDir, files));
   }
 
+  /**
+   * @brief Writes a new project's files, all of them or none.
+   *
+   * Every place is looked at before anything is written, and each write only
+   * ever makes a file. If one fails, those before it are removed, unless
+   * another program has changed them since, and so are the folders made for them.
+   *
+   * @param files Project-relative paths and their text.
+   * @throws Error for a path that could leave the folder: the caller's own
+   *         words, so that is a programmer error.
+   */
+  async createFiles(files: ReadonlyArray<{ readonly path: string; readonly text: string }>): Promise<CreateOutcome> {
+    for (const { path } of files) {
+      const check = checkProjectPath(path);
+      if (!check.ok) throw new Error(refusedPathMessage(path, check.reason));
+    }
+    return this.oneAtATime(async () => {
+      // --- Step 1: Nothing may be in the way ---
+      const present = new Set<string>();
+      try {
+        for (const { path } of files) {
+          const taken = await this.occupied(path);
+          if (taken !== undefined) present.add(taken);
+        }
+      } catch (cause) {
+        return { ok: false, message: this.failure('The folder could not be read, so nothing was written', cause).message, left: [] };
+      }
+      if (present.size > 0) return { ok: false, present: [...present] };
+
+      // --- Step 2: Make each; at the first failure, undo them all ---
+      const made: Made[] = [];
+      const encoder = new TextEncoder();
+      for (const { path, text } of files) {
+        const result = await this.writeNow(path, encoder.encode(text), null, made);
+        if (!result.ok) {
+          const left = await this.takeBack(made);
+          for (const { path: gone, version } of made) {
+            if (version === undefined || left.includes(gone)) continue;
+            this.seen.delete(gone);
+            if (!isIgnoredPath(gone)) this.emit({ kind: 'removed', path: gone });
+          }
+          return { ok: false, message: result.message, left };
+        }
+      }
+      return { ok: true };
+    });
+  }
+
+  // occupied
+  // What stops a file being made at `path`: the file or folder that has its
+  // name, or a file where one of its folders would be. Undefined for nothing.
+  private async occupied(path: string): Promise<string | undefined> {
+    const segments = path.split('/');
+    const name = segments.pop() ?? '';
+    let directory = this.root;
+    let at = '';
+    try {
+      for (const segment of segments) {
+        at = at === '' ? segment : `${at}/${segment}`;
+        directory = await directory.getDirectoryHandle(segment);
+      }
+      at = path;
+      await directory.getFileHandle(name);
+    } catch (cause) {
+      if (nameOf(cause) === 'TypeMismatchError') return at;
+      if (nameOf(cause) !== 'NotFoundError') throw cause;
+      await this.requireRoot();
+      return undefined;
+    }
+    return path;
+  }
+
   // writeOutputNow
   // writeOutput(), with its turn taken.
   private async writeOutputNow(outputDir: string, files: readonly GeneratedFile[]): Promise<OutputOutcome> {
@@ -405,7 +491,9 @@ export class DirectoryProjectFileSystem extends GuardedProjectFileSystem {
   //   path     — checked, and allowed
   //   bytes    — the new content
   //   expected — as WriteOptions.expectedVersion
-  private async writeNow(path: string, bytes: Uint8Array, expected: string | null | undefined): Promise<ProjectFsResult<WriteOutcome>> {
+  //   kept     — given what a write that succeeds made, for a caller that may
+  //              still have to take it back
+  private async writeNow(path: string, bytes: Uint8Array, expected: string | null | undefined, kept?: Made[]): Promise<ProjectFsResult<WriteOutcome>> {
     const made: Made[] = [];
     let created = false;
     try {
@@ -422,7 +510,7 @@ export class DirectoryProjectFileSystem extends GuardedProjectFileSystem {
       created = before === null;
       // Making a file leaves an empty one at once. `made` takes it back on failure.
       const handle = await directory.getFileHandle(name, { create: created });
-      if (created) made.push({ parent: directory, name });
+      if (created) made.push({ parent: directory, name, path });
       const writable = await handle.createWritable({ keepExistingData: false, mode: 'exclusive' });
       try {
         await writable.write(new Uint8Array(bytes));
@@ -448,6 +536,7 @@ export class DirectoryProjectFileSystem extends GuardedProjectFileSystem {
     }
 
     // --- Step 4: Tell the watchers, once: the next scan finds what `seen` says ---
+    kept?.push(...made.map((entry) => (entry.path === path ? { ...entry, version: contentVersion(bytes) } : entry)));
     this.setProblem(undefined);
     if (!isIgnoredPath(path)) this.emit({ kind: created ? 'added' : 'changed', path });
     return { ok: true, path, version: contentVersion(bytes), created };
@@ -509,14 +598,14 @@ export class DirectoryProjectFileSystem extends GuardedProjectFileSystem {
   // The folder at `segments`, making what is missing and noting each in `made`.
   private async makeDirectories(segments: readonly string[], made: Made[]): Promise<DirectoryHandleLike> {
     let directory = this.root;
-    for (const name of segments) {
+    for (const [index, name] of segments.entries()) {
       let next: DirectoryHandleLike;
       try {
         next = await directory.getDirectoryHandle(name);
       } catch (cause) {
         if (nameOf(cause) !== 'NotFoundError') throw cause;
         next = await directory.getDirectoryHandle(name, { create: true });
-        made.push({ parent: directory, name });
+        made.push({ parent: directory, name, path: segments.slice(0, index + 1).join('/') });
       }
       directory = next;
     }
@@ -524,21 +613,26 @@ export class DirectoryProjectFileSystem extends GuardedProjectFileSystem {
   }
 
   // takeBack
-  // Undoes what a failed write made: its placeholder, if still empty, and
-  // each folder, if still empty. Anything another program put there stays.
-  private async takeBack(made: readonly Made[]): Promise<void> {
-    for (const { parent, name } of [...made].reverse()) {
+  // Undoes what a failed write made: each file, if it is still empty or as it
+  // was written, and each folder, if still empty. Anything another program put
+  // there stays. Returns the paths that are still there.
+  private async takeBack(made: readonly Made[]): Promise<string[]> {
+    const left: string[] = [];
+    for (const { parent, name, path, version } of [...made].reverse()) {
       try {
-        const file = await parent.getFileHandle(name).then((handle) => handle.getFile(), (cause: unknown) => {
+        const found = await parent.getFileHandle(name).then(contentsOf, (cause: unknown) => {
           if (nameOf(cause) === 'TypeMismatchError') return undefined;
           throw cause;
         });
         // A folder: removeEntry refuses one with anything in it.
-        if (file === undefined || file.size === 0) await parent.removeEntry(name);
-      } catch {
-        // Left as it is: an empty file or folder harms nothing.
+        if (found === undefined || found.bytes.length === 0 || contentVersion(found.bytes) === version) await parent.removeEntry(name);
+        else left.unshift(path);
+      } catch (cause) {
+        // Left as it is, unless it has gone already.
+        if (!isAbsent(cause)) left.unshift(path);
       }
     }
+    return left;
   }
 
   // contentOf

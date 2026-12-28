@@ -122,21 +122,24 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
     setNoCode(false);
     demo.box.set(undefined);
   }, [demo]);
+  const downloadGenerated = (): Promise<boolean> => download(() => demo.downloadWithGenerated());
+  const downloadSketch = (): Promise<boolean> => download(() => demo.downloadSketch());
   // fromBox
   // The box's download. Refused, Save's and Keep's box stays, to offer the
   // project without its C++; every other end closes it.
-  const fromBox = async (): Promise<void> => {
-    const refused = await (noCode ? download(() => demo.downloadProject()) : downloadGenerated());
+  //   make — the download pressed; the box's own when it offers one
+  const fromBox = async (make: () => Promise<boolean> = noCode ? () => download(() => demo.downloadProject()) : downloadGenerated): Promise<void> => {
+    const refused = await make();
     if (refused && demo.box.get() !== 'generate') setNoCode(true);
     else closeBox();
   };
-  const downloadGenerated = (): Promise<boolean> => download(() => demo.downloadWithGenerated());
 
   useProjectOffer({
     place: 'demo',
     openings,
     unsaved: edited,
     saveAll: () => void demo.save(() => workspace.saveAll()),
+    downloadSketch: busy ? undefined : () => void downloadSketch(),
     download: busy ? undefined : () => void downloadGenerated(),
     openGenerate: () => demo.box.set('generate'),
   });
@@ -165,7 +168,18 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
         </button>
       </span>
       <AccountButton />
-      {box !== undefined ? <DemoBox key={box} kind={box} busy={busy} noCode={noCode} openFolder={openings.openFolder} onClose={closeBox} onDownload={() => void fromBox()} /> : null}
+      {box !== undefined ? (
+        <DemoBox
+          key={box}
+          kind={box}
+          busy={busy}
+          noCode={noCode}
+          openFolder={openings.openFolder}
+          onClose={closeBox}
+          onDownload={() => void fromBox()}
+          onDownloadSketch={() => void fromBox(downloadSketch)}
+        />
+      ) : null}
     </div>
   );
 }

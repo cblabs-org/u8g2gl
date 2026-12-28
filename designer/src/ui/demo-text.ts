@@ -15,6 +15,7 @@
  * - NOTHING_IS_KEPT:     The note on screen for the whole visit
  * - DOWNLOAD_STATE:      Whether the project's changes are downloaded
  * - DOWNLOAD_GENERATED:  The download of the project and its generated code
+ * - DOWNLOAD_SKETCH:     The same, as a sketch for the Arduino IDE
  * - DOWNLOAD_PROJECT:    The download of the project's own files
  * - DEMO_BOX:            The box's words, for each thing that opens it
  * - IN_LOCAL_DESIGNER:   Its last line: how to carry on without the page
@@ -22,6 +23,7 @@
  * - JOIN_BETA_SOON:      The same, while the beta is not open
  * - OPEN_ZIP:            "Open a zip…" and its page's words (H4c)
  * - OPEN_FOLDER:         "Open a folder…", where the host offers it (B1)
+ * - NEW_IN_FOLDER:       "New project in a folder…", there too (B4)
  * - NO_CODE_YET:         Why the download would hold no generated code
  * - leftOutNote():       What of a zip was not opened
  * - SMALL_SCREEN_TEXT:   What a screen too small for the designer says (H9b)
@@ -39,6 +41,9 @@ export const DOWNLOAD_STATE = {
 
 /** The download that runs the generator. */
 export const DOWNLOAD_GENERATED = 'Download .zip with generated code';
+
+/** The download of a sketch, with the project, its generated code and a starter (static/sketch-zip.ts). */
+export const DOWNLOAD_SKETCH = 'Download Arduino sketch';
 
 /** The download of the project's own files, as the hand-off offers it. */
 export const DOWNLOAD_PROJECT = 'Download project';
@@ -62,7 +67,8 @@ export const DEMO_BOX = {
   generate: {
     title: 'Generate',
     body:
-      'The online demo can’t write to your computer. You can download a zip now, with your project and the C++ generated from it.',
+      'The online demo can’t write to your computer. You can download your project now, with the C++ generated from it: ' +
+      'as a sketch that opens in the Arduino IDE, or as a zip for any other build.',
     soon: 'When the beta opens, you’ll be able to open your own folder here and generate straight into it.',
     join: 'With a free account, you can open your own folder here, in Chrome or Edge, and generate straight into it.',
     member: 'Or open your own folder, in Chrome or Edge, and generate straight into it.',
@@ -109,6 +115,9 @@ export const OPEN_ZIP = {
 
 /** "Open a folder…" (ui/open-folder-page.tsx, whose own words are in folder-text.ts). */
 export const OPEN_FOLDER = 'Open a folder…';
+
+/** "New project in a folder…" (ui/new-folder-page.tsx). */
+export const NEW_IN_FOLDER = 'New project in a folder…';
 
 /**
  * @brief What the bar says of a zip that held more than the project.

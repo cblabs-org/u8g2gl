@@ -16,7 +16,9 @@
  * - FolderOutcome:      One, or why not
  * - pickFolder():       Ask the author for a folder
  * - allowFolder():      Ask for permission to a folder already known
+ * - projectIn():        Where a folder's project is, if it has one
  * - openFolder():       The project in a folder
+ * - folderFailure():    Why a folder could not be read, in words
  */
 
 import { DirectoryProjectFileSystem } from '@u8g2gl/core/project-fs/directory-project-file-system.js';
@@ -33,6 +35,16 @@ export interface OpenedFolder {
   readonly fs: DirectoryProjectFileSystem;
   /** Why it is read-only; undefined when it can be edited. */
   readonly readOnly: string | undefined;
+  /** What the bar says first: the next step, for a project made just now. */
+  readonly nextStep?: string;
+}
+
+/** Where a project is in the folder the author chose. */
+interface ProjectPlace {
+  /** `''` for the folder itself, or `src/u8g2gl`. */
+  readonly within: string;
+  /** The project's own folder. */
+  readonly directory: DirectoryHandleLike;
 }
 
 /** A folder or a project, or the sentence that says why there is none. */
@@ -79,15 +91,27 @@ export async function allowFolder(folder: DirectoryHandleLike): Promise<FolderOu
 }
 
 /**
+ * @brief Where a folder's project is, by the CLI's own rule.
+ * @param chosen The folder, with permission granted.
+ * @return Undefined when it has none.
+ * @throws What the browser gives for a folder it cannot read (see {@link folderFailure}).
+ */
+export async function projectIn(chosen: DirectoryHandleLike): Promise<ProjectPlace | undefined> {
+  const sketch = await directoryAt(chosen, SKETCH_PROJECT_DIR);
+  const within = projectFolder(await hasProject(chosen), sketch !== undefined && (await hasProject(sketch)));
+  if (within === undefined) return undefined;
+  return { within, directory: within === '' || sketch === undefined ? chosen : sketch };
+}
+
+/**
  * @brief Finds the project in a folder and records its files.
  * @param chosen The folder, with permission granted.
  */
 export async function openFolder(chosen: DirectoryHandleLike): Promise<FolderOutcome<OpenedFolder>> {
   try {
-    // --- Step 1: Where the project is, by the CLI's own rule ---
-    const sketch = await directoryAt(chosen, SKETCH_PROJECT_DIR);
-    const within = projectFolder(await hasProject(chosen), sketch !== undefined && (await hasProject(sketch)));
-    if (within === undefined) {
+    // --- Step 1: Where the project is ---
+    const place = await projectIn(chosen);
+    if (place === undefined) {
       return {
         ok: false,
         message:
@@ -97,16 +121,25 @@ export async function openFolder(chosen: DirectoryHandleLike): Promise<FolderOut
     }
 
     // --- Step 2: Its files as they are now, and whether it may be edited ---
-    const fs = new DirectoryProjectFileSystem(within === '' || sketch === undefined ? chosen : sketch);
+    const fs = new DirectoryProjectFileSystem(place.directory);
     const opened = await fs.open();
     if (!opened.ok) return { ok: false, message: opened.message };
-    return { ok: true, value: { chosen, within, fs, readOnly: await fs.readOnlyReason() } };
+    return { ok: true, value: { chosen, within: place.within, fs, readOnly: await fs.readOnlyReason() } };
   } catch (cause) {
-    if (cause instanceof Error && cause.name === 'NotFoundError') {
-      return { ok: false, message: `The folder “${chosen.name}” is not where it was: it was moved, renamed or deleted. Choose it again.` };
-    }
-    return { ok: false, message: `The folder “${chosen.name}” could not be read: ${messageOf(cause)}` };
+    return { ok: false, message: folderFailure(chosen, cause) };
   }
+}
+
+/**
+ * @brief Why a folder could not be read, in words.
+ * @param chosen The folder.
+ * @param cause  What was thrown.
+ */
+export function folderFailure(chosen: DirectoryHandleLike, cause: unknown): string {
+  if (cause instanceof Error && cause.name === 'NotFoundError') {
+    return `The folder “${chosen.name}” is not where it was: it was moved, renamed or deleted. Choose it again.`;
+  }
+  return `The folder “${chosen.name}” could not be read: ${messageOf(cause)}`;
 }
 
 // directoryAt

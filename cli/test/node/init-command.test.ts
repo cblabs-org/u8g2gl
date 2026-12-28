@@ -18,7 +18,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
-import { cliCommand, initFiles, parseInitArgs, PIOARDUINO_PLATFORM, runInitCommand, type InitArgs } from '../../src/node/init-command.js';
+import { cliCommand, parseInitArgs, runInitCommand, type InitArgs } from '../../src/node/init-command.js';
+import { initFiles, PIOARDUINO_PLATFORM } from '../../src/core/init/init-files.js';
 import { loadProject } from '../../src/node/load-project.js';
 import { checkProject, generate } from '../../src/core/generator/index.js';
 import { compileProjectAssets } from '../../src/core/assets/index.js';

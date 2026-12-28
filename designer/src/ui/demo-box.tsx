@@ -5,13 +5,15 @@
  *
  * File: designer/src/ui/demo-box.tsx
  * Purpose: The demo's one box (ui_spec §6): what the online page cannot do,
- *          and the two ways on: the download, and the author's own folder, which
+ *          and the two ways on: a download, and the author's own folder, which
  *          takes an account (`account-box.tsx`).
  *          "Keep this project", Generate and Save all open it, with words of
  *          their own (`DEMO_BOX`), so what sign-up changes is changed once.
  * Description: Modal: the keyboard stays in it, Escape closes it, and what had
  *              the focus before has it again after. The download has the focus
- *              first, so Enter downloads. The box closes when the download
+ *              first, so Enter downloads. Generate's has two, the sketch for
+ *              the Arduino IDE first, because the C++ is what was asked for and
+ *              that is where most of it goes. The box closes when the download
  *              is made. Refused, Generate's closes too, because the bar and
  *              Output say why and it would cover them; the other two stay, and
  *              offer the project without the C++, because an author who asked
@@ -28,7 +30,7 @@ import type { AccountState } from '../accounts/account-session';
 import { Observable } from '../state/observable';
 import type { DemoBoxKind } from '../static/demo-session';
 import { useAccount } from './account-button';
-import { DEMO_BOX, DOWNLOAD_GENERATED, DOWNLOAD_PROJECT, IN_LOCAL_DESIGNER, JOIN_BETA, JOIN_BETA_SOON, NO_CODE_YET, OPEN_FOLDER } from './demo-text';
+import { DEMO_BOX, DOWNLOAD_GENERATED, DOWNLOAD_PROJECT, DOWNLOAD_SKETCH, IN_LOCAL_DESIGNER, JOIN_BETA, JOIN_BETA_SOON, NO_CODE_YET, OPEN_FOLDER } from './demo-text';
 import { useModal } from './use-modal';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
@@ -68,6 +70,7 @@ const NOBODY = new Observable<AccountState>({ kind: 'signed-out' });
  * @param openFolder Opens the author's own folder; undefined where there are no accounts.
  * @param noCode     The generator refused the project: offer it without the C++.
  * @param onDownload Make the download the box offers.
+ * @param onDownloadSketch Make the Arduino sketch, which only Generate's box offers.
  */
 export function DemoBox(props: {
   readonly kind: DemoBoxKind;
@@ -76,8 +79,9 @@ export function DemoBox(props: {
   readonly openFolder: (() => void) | undefined;
   readonly onClose: () => void;
   readonly onDownload: () => void;
+  readonly onDownloadSketch: () => void;
 }): React.JSX.Element {
-  const { busy, noCode, onClose, onDownload } = props;
+  const { busy, noCode, onClose, onDownload, onDownloadSketch } = props;
   const box = useRef<HTMLDivElement>(null);
   const { title, body, soon, join, member } = DEMO_BOX[props.kind];
   const account = useAccount();
@@ -102,6 +106,16 @@ export function DemoBox(props: {
         <p id="demo-box-body">{beyond === '' ? body : `${body} ${beyond}`}</p>
         {noCode ? <p role="alert">{NO_CODE_YET}</p> : null}
         <p>{IN_LOCAL_DESIGNER}</p>
+        {props.kind === 'generate' ? (
+          <div className="demo-box-downloads">
+            <button type="button" className="action primary" aria-disabled={busy} onClick={busy ? undefined : onDownloadSketch}>
+              {DOWNLOAD_SKETCH}
+            </button>
+            <button type="button" className="action" aria-disabled={busy} onClick={busy ? undefined : onDownload}>
+              {DOWNLOAD_GENERATED}
+            </button>
+          </div>
+        ) : null}
         <div className="hand-off-actions">
           {joined ? (
             <button type="button" className="action" data-action="open-folder" onClick={props.openFolder}>
@@ -113,9 +127,11 @@ export function DemoBox(props: {
           <button type="button" className="action" onClick={onClose}>
             Cancel
           </button>
-          <button type="button" className="action primary" aria-disabled={busy} onClick={busy ? undefined : onDownload}>
-            {noCode ? DOWNLOAD_PROJECT : DOWNLOAD_GENERATED}
-          </button>
+          {props.kind === 'generate' ? null : (
+            <button type="button" className="action primary" aria-disabled={busy} onClick={busy ? undefined : onDownload}>
+              {noCode ? DOWNLOAD_PROJECT : DOWNLOAD_GENERATED}
+            </button>
+          )}
         </div>
       </div>
     </div>,

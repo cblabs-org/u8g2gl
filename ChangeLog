@@ -336,6 +336,14 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.32: The hosted designer works for Arduino from end to end. Generate
+    offers your project as an Arduino sketch: a zip with the .ino, for your
+    display and first screen, the generated code, and a README with the
+    libraries to install. Where accounts are, New project in a folder makes an
+    Arduino sketch or a PlatformIO project in a folder you choose, with the
+    files u8g2gl init writes, and never over one of yours. The designer's
+    constructor code starts on the screen named main, where there is one, not
+    on the first by file name. Generated code does not change.
   * 0.47.31: The hosted designer has accounts, on its development site only:
     sign in with GitHub or Google to open a folder on your own computer, see
     and change what is held, sign out, and delete the account. The public

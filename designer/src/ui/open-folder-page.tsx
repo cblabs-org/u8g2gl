@@ -22,8 +22,8 @@ import { useEffect, useRef, useState } from 'react';
 import { foldersSupported } from '../accounts/accounts-switch';
 import { forgetFolder, rememberedFolder, rememberFolder } from '../static/last-folder';
 import { allowFolder, openFolder, pickFolder, type FolderOutcome, type OpenedFolder } from '../static/open-folder';
-import { openZipUrl, sampleUrl } from '../static/static-start';
-import { OPEN_ZIP } from './demo-text';
+import { newFolderUrl, openZipUrl, sampleUrl } from '../static/static-start';
+import { NEW_IN_FOLDER, OPEN_ZIP } from './demo-text';
 import { FOLDER_PAGE } from './folder-text';
 import { LOCAL_DESIGN_COMMAND } from './hand-off';
 
@@ -103,6 +103,7 @@ export function OpenFolderPage({ onOpen }: { readonly onOpen: (folder: OpenedFol
             {refusal}
           </p>
         ) : null}
+        <a href={newFolderUrl(location.href)}>{NEW_IN_FOLDER}</a>
         <a href={openZipUrl(location.href)}>{FOLDER_PAGE.zip}</a>
         <a href={sampleUrl(location.href)}>{OPEN_ZIP.samples}</a>
       </div>

@@ -529,7 +529,16 @@ jobs:
       - name: Install Playwright's browsers
         run: cd designer && npx playwright install --with-deps chromium firefox webkit
       - name: Static designer tests, the size limit included
+        # Keeps the Arduino sketches it downloads, for sketches-arduino.
+        env:
+          U8G2GL_SKETCH_ZIPS: ${{ github.workspace }}/tmp/sketch-zips
         run: cd designer && npm run test:static
+      - name: Upload the downloaded Arduino sketches
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: arduino-sketches
+          path: tmp/sketch-zips/
+          if-no-files-found: error
       - name: Tutorials 1 to 3, followed in the online designer (H-1 H9b)
         # The scenario tests' own files, on the static designer with the
         # read-only test hook: from the empty project to the downloaded zip.
@@ -926,6 +935,66 @@ jobs:
       - name: Compile every example from the installed library ZIP
         run: node scripts/compile-examples.mjs arduino
 
+  sketches-arduino:
+    # The Arduino sketches a visitor downloads from the hosted designer,
+    # compiled for an ESP32: the very zips designer-static's browser test
+    # downloaded, one with a C++ widget among them, with their pins filled in
+    # and nothing else changed, against the library ZIP built from this commit.
+    # The tools, pins, cache and warnings rule are examples-arduino's.
+    needs: [changes, designer-static]
+    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.designer-static.result == 'success' }}
+    runs-on: ubuntu-latest
+    env:
+      ARDUINO_CLI_VERSION: "1.6.0"
+      # From the release's own 1.6.0-checksums.txt.
+      ARDUINO_CLI_SHA256: 321ee249f44c78053234fec0f36101092bc6021bf24939e15e0cc2449c5ed250
+      ARDUINO_DIRECTORIES_DATA: ${{ github.workspace }}/tmp/arduino-cli/data
+      ARDUINO_DIRECTORIES_DOWNLOADS: ${{ github.workspace }}/tmp/arduino-cli/downloads
+      ARDUINO_DIRECTORIES_USER: ${{ github.workspace }}/tmp/arduino-cli/user
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Install arduino-cli (pinned version and checksum)
+        run: |
+          curl -sSfLo arduino-cli.tar.gz "https://github.com/arduino/arduino-cli/releases/download/v${ARDUINO_CLI_VERSION}/arduino-cli_${ARDUINO_CLI_VERSION}_Linux_64bit.tar.gz"
+          echo "${ARDUINO_CLI_SHA256}  arduino-cli.tar.gz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/bin"
+          tar -xzf arduino-cli.tar.gz -C "$RUNNER_TEMP/bin" arduino-cli
+          rm arduino-cli.tar.gz
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+      - name: Read the core and U8g2 pins
+        # From the script, which refuses any other version: never repeated here.
+        id: pins
+        run: node scripts/compile-examples.mjs pins | tee -a "$GITHUB_OUTPUT"
+      - name: Cache the ESP32 core and U8g2
+        id: cache
+        # Not the downloaded archives: they are as large again, and are not
+        # needed once unpacked.
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            tmp/arduino-cli/data
+            tmp/arduino-cli/user/libraries/U8g2
+          key: arduino-${{ runner.os }}-cli-${{ env.ARDUINO_CLI_VERSION }}-esp32-${{ steps.pins.outputs.core }}-u8g2-${{ steps.pins.outputs.u8g2 }}
+      - name: Install the ESP32 core and U8g2
+        # Arduino's package and library indexes are signed, and carry a SHA-256
+        # for every archive; arduino-cli checks both.
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          arduino-cli core update-index
+          arduino-cli core install "esp32:esp32@${{ steps.pins.outputs.core }}"
+          arduino-cli lib update-index
+          arduino-cli lib install "U8g2@${{ steps.pins.outputs.u8g2 }}"
+      - name: Download the sketches designer-static kept
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: arduino-sketches
+          path: tmp/sketch-zips
+      - name: Compile each sketch with the library ZIP
+        run: node scripts/compile-examples.mjs sketches --zips tmp/sketch-zips
+
   examples-platformio:
     # Every shipped example, built with PlatformIO on the platform its
     # platformio.ini pins. The committed file fetches the runtime from GitHub's
@@ -1119,6 +1188,7 @@ jobs:
       - determinism-check
       - xtensa-cross-compile
       - examples-arduino
+      - sketches-arduino
       - examples-platformio
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
@@ -1140,6 +1210,7 @@ jobs:
           R_DETERMINISM_CHECK: ${{ needs.determinism-check.result }}
           R_XTENSA_CROSS_COMPILE: ${{ needs.xtensa-cross-compile.result }}
           R_EXAMPLES_ARDUINO: ${{ needs.examples-arduino.result }}
+          R_SKETCHES_ARDUINO: ${{ needs.sketches-arduino.result }}
           R_EXAMPLES_PLATFORMIO: ${{ needs.examples-platformio.result }}
         run: |
           fail=0
@@ -1177,6 +1248,7 @@ jobs:
           check_conditional determinism-check "$R_DETERMINISM_CHECK"
           check_conditional xtensa-cross-compile "$R_XTENSA_CROSS_COMPILE"
           check_conditional examples-arduino "$R_EXAMPLES_ARDUINO"
+          check_conditional sketches-arduino "$R_SKETCHES_ARDUINO"
           check_conditional examples-platformio "$R_EXAMPLES_PLATFORMIO"
 
           exit "$fail"
