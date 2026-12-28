@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { constructorSnippet, pinMacro, PIN_PLACEHOLDER } from '../../src/core/catalogue/index.js';
+import { constructorSnippet, firstScreenOf, pinMacro, PIN_PLACEHOLDER, starterSketch } from '../../src/core/catalogue/index.js';
 import type { DisplayRecord } from '../../src/core/schema/index.js';
 import { CATALOGUE } from '../../src/data/catalogue.js';
 
@@ -136,5 +136,23 @@ describe('constructorSnippet() properties', () => {
     expect(constructorSnippet(record('U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI'), 'R0', 'main', 'home')).toContain(
       'u8g2gl_set_active_screen(&ui_screen_home);',
     );
+  });
+});
+
+describe('firstScreenOf()', () => {
+  it('is the screen init makes, wherever it sorts; else the first; else init\'s', () => {
+    expect(firstScreenOf(['about', 'brightness', 'main'])).toBe('main');
+    expect(firstScreenOf(['home', 'settings'])).toBe('home');
+    expect(firstScreenOf([])).toBe('main');
+  });
+});
+
+describe('starterSketch()', () => {
+  it('defines each function the events call, before setup(), and is unchanged without any', () => {
+    const input = { kind: 'arduino', record: undefined, rotation: undefined, targetName: 'main', firstScreen: 'main', uiPath: 'src/u8g2gl/generated/ui.hpp' } as const;
+    const plain = starterSketch(input);
+    expect(starterSketch({ ...input, callbacks: [] })).toBe(plain);
+    const functions = "// Your project's events call these. Write what each one does.\nvoid on_a(u8g2gl_obj&, u8g2gl_trigger_t) {\n}\n\nvoid on_b(u8g2gl_obj&, u8g2gl_trigger_t) {\n}\n\n";
+    expect(starterSketch({ ...input, callbacks: ['on_a', 'on_b'] })).toBe(plain.replace('void setup() {', () => `${functions}void setup() {`));
   });
 });
