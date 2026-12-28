@@ -11,7 +11,8 @@ board is needed until the very end.
 To look round first with nothing to install, open
 [the designer in your browser](https://design.u8g2gl.com/?sample=smoke&utm_source=github&utm_medium=readme&utm_campaign=try-it-now&utm_content=tutorial-1).
 [Tutorial 1](tutorials/01-first-screen.md) can be followed there from start to
-finish.
+finish. To use it on a project of your own, see
+[Work in your own folder](hosted-folder.md).
 
 ## 1. Install the CLI
 

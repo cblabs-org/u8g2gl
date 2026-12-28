@@ -25,6 +25,7 @@ import { createProject, starterOf, type NewProjectLayout } from '../static/new-p
 import { openFolder, pickFolder, type OpenedFolder } from '../static/open-folder';
 import { openFolderUrl, sampleUrl } from '../static/static-start';
 import { OPEN_ZIP } from './demo-text';
+import { FolderGuideLink } from './folder-guide-link';
 import { FOLDER_PAGE, NEW_FOLDER_PAGE, nextStepOf, STAYS_IN_FOLDER } from './folder-text';
 
 /** The layouts as the page offers them, the first one chosen. */
@@ -126,6 +127,7 @@ export function NewFolderPage({ onOpen }: { readonly onOpen: (folder: OpenedFold
           </button>
         ) : null}
         <a href={openFolderUrl(location.href)}>{NEW_FOLDER_PAGE.existing}</a>
+        <FolderGuideLink />
         <a href={sampleUrl(location.href)}>{OPEN_ZIP.samples}</a>
       </div>
     </main>

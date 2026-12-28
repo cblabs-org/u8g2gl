@@ -12,6 +12,7 @@
  *
  * Exports:
  * - STAYS_IN_FOLDER: The note on screen while a folder is open
+ * - FOLDER_GUIDE:    The guide to working in a folder: its link
  * - FOLDER_PAGE:     The words of the page that asks for a folder
  * - NEW_FOLDER_PAGE: The words of the page that starts a project in one
  * - nextStepOf():    What the bar says of a project made just now
@@ -20,6 +21,13 @@
 
 /** The promise of §10 for a folder, shown while one is open. */
 export const STAYS_IN_FOLDER = 'Your project stays in your folder, on your machine.';
+
+/** The guide to working in a folder (ui/folder-guide-link.tsx). */
+export const FOLDER_GUIDE = {
+  name: 'How to work in your own folder',
+  newTab: '(opens in a new tab)',
+  href: 'https://github.com/cblabs-org/u8g2gl/blob/main/docs/hosted-folder.md',
+} as const;
 
 /** The page that asks for a folder (ui/open-folder-page.tsx). */
 export const FOLDER_PAGE = {
