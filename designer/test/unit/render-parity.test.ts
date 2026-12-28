@@ -19,6 +19,8 @@
  *              Projects are found, not listed, so a new fixture is covered
  *              when it is added. One that `generate` refuses must be refused
  *              by `render` with the same problems.
+ *              A screen drawn with `--focus` is compared with the designer's own
+ *              input preview, moved to the same stop.
  *              Needs `build-wasm/` and `cli/dist/`, which CI's designer job
  *              builds before the unit tests.
  */
@@ -48,6 +50,9 @@ const LATER_MS = 5000;
 /** Where projects live, and folders in them that are not projects' own. */
 const PROJECT_ROOTS = ['examples', 'test', 'cli/test'];
 const SKIPPED = new Set(['node_modules', 'generated', 'generated_editor', '.pio', 'build', 'expected']);
+
+/** `U8G2GL_EVENT_BUTTON_NEXT`. */
+const BUTTON_NEXT = 7;
 
 /** One element as `render --json` reports it. */
 interface ReportedElement {
@@ -200,6 +205,30 @@ class Designer {
 
   /** The canvas showing a screen with a set, or none: when it appears, then after `LATER_MS`. */
   async frames(screenFile: string, set: string | undefined): Promise<readonly [CanvasFrame, CanvasFrame]> {
+    await this.show(screenFile, set);
+    return this.firstAndLater(0);
+  }
+
+  /**
+   * The same with the input preview running, moved on until an element has the
+   * focus. The preview starts on a screen already drawn at 0 ms, so its first
+   * frame is at 1 ms: a second one at 0 would start a scrolling label early.
+   */
+  async focused(screenFile: string, set: string | undefined, element: string): Promise<readonly [CanvasFrame, CanvasFrame]> {
+    await this.show(screenFile, set);
+    const { loop } = this.workspace;
+    expect(loop.startPreview()).toBe(true);
+    for (let moves = 0; moves < 20 && loop.preview.get()?.focused !== element; moves++) loop.dispatch(BUTTON_NEXT);
+    expect(loop.preview.get()).toMatchObject({ focused: element, depth: 0, callbacks: [] });
+    this.page.frame(1);
+    const frames = this.firstAndLater(1);
+    loop.stopPreview();
+    return frames;
+  }
+
+  // show
+  // Puts a screen with a set, or none, on the canvas at 0 ms.
+  private async show(screenFile: string, set: string | undefined): Promise<void> {
     const { loop, activeFile, activeSampleSet } = this.workspace;
     activeFile.set(screenFile);
     activeSampleSet.showScreen(screenFile);
@@ -212,8 +241,13 @@ class Designer {
     }
     loop.requestRun();
     this.page.frame(0);
+  }
+
+  // firstAndLater
+  // The frame there is, drawn at `drawn` ms, and the one after `LATER_MS`.
+  private firstAndLater(drawn: number): readonly [CanvasFrame, CanvasFrame] {
     const first = this.read();
-    for (let ms = 1; ms <= LATER_MS; ms++) this.page.frame(ms);
+    for (let ms = drawn + 1; ms <= LATER_MS; ms++) this.page.frame(ms);
     return [first, this.read()];
   }
 
@@ -325,6 +359,35 @@ for (const project of PROJECTS) {
           expectSame(later, (reports[1] as Report).screens[i] as Report['screens'][number], `${what}, ${LATER_MS} ms`);
         }
       }
+    });
+  });
+}
+
+// Rings that wrap and do not; styles named and default; a switch; a stop of each kind.
+for (const [project, least] of [
+  ['test/input_menu', 5],
+  ['test/scenarios/greenhouse/project', 14],
+  ['examples/03_SettingsMenu/src/u8g2gl', 4],
+] as const) {
+  test(`${project}: --focus draws the input preview's frame, at every stop`, async () => {
+    test.setTimeout(120_000);
+    await open(project, async (designer, folder) => {
+      const { screens } = run(['render', project, '--scale', '1', '--out', join(folder, 'none')]).report;
+      let stops = 0;
+      for (const { name, source, file } of screens) {
+        const xml = readFileSync(join(REPOSITORY, project, source), 'utf8');
+        for (const [, element = ''] of xml.matchAll(/<focus name="(\w+)"/g)) {
+          stops++;
+          const frames = await designer.focused(source, undefined, element);
+          for (const [i, at] of [1, LATER_MS].entries()) {
+            const { status, report } = run(['render', project, '--scale', '1', '--screen', name, '--focus', element, '--at', String(at), '--out', join(folder, `${element}-${at}`)]);
+            expect(status, JSON.stringify(report.diagnostics)).toBe(0);
+            expectSame(frames[i] as CanvasFrame, report.screens[0] as Report['screens'][number], `${name}, ${element}, ${at} ms`);
+            if (at === 1) expect(readFileSync(resolve(REPOSITORY, report.screens[0]?.file ?? '')).equals(readFileSync(resolve(REPOSITORY, file))), `${element} is highlighted`).toBe(false);
+          }
+        }
+      }
+      expect(stops).toBeGreaterThanOrEqual(least);
     });
   });
 }

@@ -6,7 +6,8 @@ Plan: [PLAN-AG-1.md](PLAN-AG-1.md). One PR per work order, `--base main`, merge 
 |---|---|---|---|
 | WO1 | `u8g2gl render` | 0.47.33 | #229 open |
 | WO2 | The agent guide; `elements` and `fonts` | 0.47.34 | #230 merged |
-| WO3 | The proof with fresh agents, and its fixes | 0.47.35 | Built and verified 2026-12-28 |
+| WO3 | The proof with fresh agents, and its fixes | 0.47.35 | #231 open |
+| WO4 | `render --focus` | 0.47.36 | Built and verified 2026-12-28 |
 
 ## Status log
 
@@ -23,3 +24,5 @@ Plan: [PLAN-AG-1.md](PLAN-AG-1.md). One PR per work order, `--base main`, merge 
 | 2026-12-28 | **WO3 round 1:** three departures boards and one settings menu, by agents new to U8G2GL with only the package and its guide. All four validate, compile for an ESP32 and meet their description, in 2 to 4.5 minutes each. Eleven guide and help faults found; fixes issued in `WORKORDERS-AG-1-WO3.md`. |
 | 2026-12-28 | **Owner on the post:** lead with the designer for U8g2, similar in approach to LVGL, with an agent designing and a person tweaking by eye; mention open source, runs locally, a web editor for simpler screens, the command line, and custom widgets. |
 | 2026-12-28 | **WO3 round 2 passed** (0.47.35): one departures board and one settings menu by new agents, no tool errors, both compile. #230 merged. Verified by the PA: CLI 4,792, designer unit 698, scripts, hosting and landing 318, tutorial scenarios 5 with four pictures retaken, the guide's projects compiled for an ESP32. |
+| 2026-12-28 | **Owner approved a focus option:** asked "Add a focus option to u8g2gl render before the release?", the owner replied "Yes, add it". `WORKORDERS-AG-1-WO4.md`, its own PR after #231. The release follows it. |
+| 2026-12-28 | **WO4 built and verified by the PA** (0.47.36). Without `--focus`, 18 pictures of five projects are byte for byte those of 0.47.35. Re-run: CLI 4,803, designer unit 703 (every stop of three projects against the designer's input preview), scripts, hosting and landing 318, `check-package`. An element inside a layout widget cannot be focused, because a focus ring holds only elements written in the screen: refused with that reason. |

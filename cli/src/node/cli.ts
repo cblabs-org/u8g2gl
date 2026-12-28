@@ -251,6 +251,8 @@ Generate Options:
 Render Options:
   u8g2gl render [path]                         Draw every screen to a PNG file (default: .)
     --screen <name>  Draw only this screen
+    --focus <name>   Draw the screen whose focus ring has this element, with the
+                     focus on it (default: nothing has the focus)
     --samples <set>  Draw with the values and rows of samples/<set>.json
                      (default: the values globals.xml declares, and no rows)
     --at <ms>        How long after the screen appears to draw it, in
@@ -263,9 +265,10 @@ Render Options:
   project 'generate' refuses is refused, with the same problems. An element your
   own C++ draws is an empty box here, and is named. Only PNG files render made
   are replaced. The same project and options always give the same file.
-  --json: { "target", "samples", "at", "scale", "screens": [{ "name", "source",
-            "file", "action", "width", "height", "elements": [{ "name", "tag",
-            "rect": { "x", "y", "width", "height" }, "status" }], "notes" }],
+  --json: { "target", "focus", "samples", "at", "scale",
+            "screens": [{ "name", "source", "file", "action", "width", "height",
+            "elements": [{ "name", "tag", "rect": { "x", "y", "width", "height" },
+            "status" }], "notes" }],
             "diagnostics": [...], "errors": N, "warnings": N }
           action is created | updated | unchanged; status is drawn | hidden |
           placeholder; rect is in display pixels. Refused: "screens" is []

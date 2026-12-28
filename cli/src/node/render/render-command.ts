@@ -10,7 +10,8 @@
  * Description: `parseRenderArgs` turns the command line into options.
  *              `runRenderCommand` builds the project exactly as `generate`
  *              does, so it refuses what `generate` refuses; finds the screens
- *              and the sample set asked for; draws them (`draw-screens.ts`);
+ *              and the sample set asked for, and the screen with the
+ *              element to focus (`focus-target.ts`); draws them (`draw-screens.ts`);
  *              checks every destination, then writes (`write-images.ts`). It
  *              returns the exit code rather than exiting, so it can be tested.
  *
@@ -36,7 +37,8 @@ import { BuiltinFontSource } from '../design/builtin-fonts.js';
 import { formatDiagnostics } from '../format-diagnostic.js';
 import { jsonDiagnostics } from '../json-diagnostics.js';
 import type { LoadedProject } from '../load-project.js';
-import { drawScreens, type DrawnScreen } from './draw-screens.js';
+import { CannotFocusError, drawScreens, type DrawnScreen } from './draw-screens.js';
+import { findFocusTarget } from './focus-target.js';
 import { BrokenInstallError, loadFrameworkWasm, locateFrameworkWasm, type FrameworkWasmLookup } from './framework-wasm.js';
 import { encodePng } from './png.js';
 import { InTheWayError, planImage, writeImages, type PlannedImage } from './write-images.js';
@@ -57,6 +59,8 @@ export interface RenderArgs {
   readonly target: string | undefined;
   /** The one screen to draw; every screen when undefined. */
   readonly screen: string | undefined;
+  /** The element to draw with the focus; nothing has it when undefined. */
+  readonly focus: string | undefined;
   /** The sample set to draw with; the declared values when undefined. */
   readonly samples: string | undefined;
   /** Milliseconds after the screen appears. */
@@ -86,8 +90,8 @@ interface DrawnFile {
 }
 
 /**
- * @brief Parses `render [dir] [--screen <name>] [--samples <set>] [--at <ms>]
- *        [--scale <n>] [--out <path>] [--target <name>]`.
+ * @brief Parses `render [dir] [--screen <name>] [--focus <element>] [--samples <set>]
+ *        [--at <ms>] [--scale <n>] [--out <path>] [--target <name>]`.
  *
  * @param args Subcommand arguments, global flags already removed.
  * @return The options, or `{ error }` with the message for a usage error.
@@ -96,6 +100,7 @@ export function parseRenderArgs(args: readonly string[]): RenderArgs | { readonl
   let path: string | undefined;
   let target: string | undefined;
   let screen: string | undefined;
+  let focus: string | undefined;
   let samples: string | undefined;
   let out: string = DEFAULT_FOLDER;
   let at = 0;
@@ -107,11 +112,12 @@ export function parseRenderArgs(args: readonly string[]): RenderArgs | { readonl
       path = arg;
       continue;
     }
-    const known = ['--screen', '--samples', '--at', '--scale', '--out', '--target'];
+    const known = ['--screen', '--focus', '--samples', '--at', '--scale', '--out', '--target'];
     if (!known.includes(arg)) return { error: `Unknown option for render: ${arg}` };
     const value = args[++i];
     if (value === undefined || value.startsWith('-')) return { error: `${arg} requires a value.` };
     if (arg === '--screen') screen = value;
+    else if (arg === '--focus') focus = value;
     else if (arg === '--samples') samples = value;
     else if (arg === '--out') out = value;
     else if (arg === '--target') target = value;
@@ -123,7 +129,7 @@ export function parseRenderArgs(args: readonly string[]): RenderArgs | { readonl
       else scale = number;
     }
   }
-  return { path, target, screen, samples, at, scale, out };
+  return { path, target, screen, focus, samples, at, scale, out };
 }
 
 /**
@@ -151,9 +157,16 @@ export async function runRenderCommand(loaded: LoadedProject, args: RenderArgs, 
   if (args.screen !== undefined && !names.includes(args.screen)) {
     return refuseCommand(context, DIAGNOSTIC_CODES.UNKNOWN_SCREEN, unknownName('screen', args.screen, names));
   }
-  const screens = args.screen === undefined ? names : [args.screen];
+  let screens = args.screen === undefined ? names : [args.screen];
   if (screens.length === 0) {
     return refuseCommand(context, DIAGNOSTIC_CODES.UNKNOWN_SCREEN, 'The project has no screens to draw.');
+  }
+  if (args.focus !== undefined) {
+    const target = findFocusTarget(model, build.result.realised ?? [], args.focus, args.screen);
+    if ('refusal' in target) {
+      return target.ambiguous ? refuseCommand(context, COMMAND_CODES.USAGE, target.refusal, 2) : refuseCommand(context, COMMAND_CODES.CANNOT_FOCUS, target.refusal);
+    }
+    screens = [target.screen];
   }
   const set = readSampleSet(loaded, loaded.projectRoot, args.samples);
   if ('unknown' in set) return refuseCommand(context, COMMAND_CODES.UNKNOWN_SAMPLE_SET, set.unknown);
@@ -178,13 +191,14 @@ export async function runRenderCommand(loaded: LoadedProject, args: RenderArgs, 
   let files: DrawnFile[];
   try {
     const module = await loadFrameworkWasm(locateFrameworkWasm(context.wasm));
-    const drawn = drawScreens(module, { model, build, screens, samples: set.applied, at: args.at, builtinFont: builtinFonts() });
+    const drawn = drawScreens(module, { model, build, screens, focus: args.focus, samples: set.applied, at: args.at, builtinFont: builtinFonts() });
     files = drawn.map((screen) => {
       const name = single ? basename(args.out) : `${screen.name}.png`;
       return { screen, image: planImage(folder, name, encodePng(screen.frame, args.scale), context.cwd) };
     });
     writeImages(folder, files.map((file) => file.image));
   } catch (error) {
+    if (error instanceof CannotFocusError) return refuseCommand(context, COMMAND_CODES.CANNOT_FOCUS, error.message);
     if (error instanceof InTheWayError) return refuseCommand(context, COMMAND_CODES.RENDER_FILE_IN_THE_WAY, error.message);
     if (error instanceof BrokenInstallError) return refuseInstall(context, error.message);
     throw error;
@@ -196,6 +210,7 @@ export async function runRenderCommand(loaded: LoadedProject, args: RenderArgs, 
       JSON.stringify(
         {
           target: build.result.target,
+          focus: args.focus ?? null,
           samples: args.samples ?? null,
           at: args.at,
           scale: args.scale,
@@ -219,8 +234,9 @@ export async function runRenderCommand(loaded: LoadedProject, args: RenderArgs, 
     );
     return 0;
   }
+  const withFocus = args.focus === undefined ? '' : `, with the focus on '${args.focus}'`;
   const withSet = args.samples === undefined ? '' : `, with the sample set '${args.samples}'`;
-  context.out(`Drew ${files.length} screen(s) for target '${build.result.target}' at ${args.at} ms${withSet}:`);
+  context.out(`Drew ${files.length} screen(s) for target '${build.result.target}' at ${args.at} ms${withFocus}${withSet}:`);
   for (const { screen, image } of files) {
     const { width, height } = screen.frame;
     context.out(`  ${image.action}: ${image.label} (screen '${screen.name}', ${width}x${height}, image ${width * args.scale}x${height * args.scale})`);

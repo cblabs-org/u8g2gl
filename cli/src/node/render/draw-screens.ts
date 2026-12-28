@@ -19,11 +19,18 @@
  *              leave fast scrolling behind where a device has it. The wall
  *              clock is never read.
  *
+ *              Focus: with an element to focus, the module runs the device's
+ *              own input code before the first frame. The screen takes the
+ *              focus as it does when it appears, and "next" events move it, so
+ *              the highlight is the runtime's, and an element that cannot take
+ *              the focus is one the runtime passes over.
+ *
  * Exports:
  * - DrawInput:        A built project, the data to show and the time to draw
  * - ElementStatus:    Whether an element was drawn
  * - DrawnElement:     One element written in a screen: where it is, and whether it was drawn
  * - DrawnScreen:      One screen's frame, its elements and what to say about it
+ * - CannotFocusError: The element to focus is hidden or disabled
  * - drawScreens():    Draw them
  */
 
@@ -40,6 +47,9 @@ import { sampleShapeOf } from '../../core/samples/sample-shape.js';
 import type { GeneratedBuild } from '../build-generated.js';
 import type { Frame } from './png.js';
 
+/** `U8G2GL_EVENT_BUTTON_NEXT` (src/core/u8g2gl_types.h): moves the focus on, and does nothing else. */
+const BUTTON_NEXT = 7;
+
 /** A built project, the data to show and the time to draw. */
 export interface DrawInput {
   readonly model: ProjectModel;
@@ -47,6 +57,8 @@ export interface DrawInput {
   readonly build: GeneratedBuild;
   /** The screens to draw, by name. */
   readonly screens: readonly string[];
+  /** The element to give the focus, in the ring of each of `screens`; none has it when undefined. */
+  readonly focus: string | undefined;
   readonly samples: AppliedSampleSet;
   /** Milliseconds after the screen appears. */
   readonly at: number;
@@ -82,11 +94,15 @@ export interface DrawnScreen {
   readonly notes: readonly string[];
 }
 
+/** The element to focus is hidden or disabled with the data drawn, so a device passes over it. */
+export class CannotFocusError extends Error {}
+
 /**
  * @brief Draws screens, one after another, in a started module.
  *
  * @param module The framework's editor Wasm.
  * @param input  What to draw.
+ * @throws CannotFocusError when `focus` is hidden or disabled.
  * @throws Error when the module refuses a screen the build accepted, which is
  *         a fault in U8G2GL.
  */
@@ -112,6 +128,7 @@ export function drawScreens(module: EditorModule, input: DrawInput): DrawnScreen
     const source = model.screens[index]?.loc?.file ?? '';
     const { applied, rowsRefusal } = applyScreen(module, { scene, screen: name, values, rows: collectionDataJson(input.samples, source) });
     if (!applied) throw new Error(`The module that draws screens refused '${name}': ${module.lastError()}. This is a fault in u8g2gl, not in your project.`);
+    if (input.focus !== undefined) giveFocus(module, name, input.focus, model.screens[index]?.view.focusRing?.entries.length ?? 0);
     const frame = frameAt(module, name, input.at);
 
     // --- Step 3: What was drawn, and what the picture leaves out ---
@@ -136,6 +153,26 @@ export function drawScreens(module: EditorModule, input: DrawInput): DrawnScreen
       ],
     };
   });
+}
+
+// giveFocus
+// Moves the focus to an element as a device's buttons do. The input preview is
+// left on, because stopping it takes the focus away; the next scene ends it.
+//   module — holding the screen and its data, with nothing drawn yet
+//   screen — the screen, for an error
+//   name   — an element in its ring
+//   stops  — how many the ring has, so how many moves can be needed
+function giveFocus(module: EditorModule, screen: string, name: string, stops: number): void {
+  if (!module.setPreview(true)) throw new Error(`The module that draws screens could not focus '${name}': ${module.lastError()}`);
+  for (let moves = 0; moves < stops && module.inputState()?.focused !== name; moves++) {
+    if (module.dispatchEvent(BUTTON_NEXT) !== 1) break;
+  }
+  if (module.inputState()?.focused !== name) {
+    throw new CannotFocusError(
+      `'${name}' on screen '${screen}' is hidden or disabled with the values drawn, so a device passes over it. ` +
+        'Draw it with values that show and enable it: choose a sample set with --samples, or change them in globals.xml.',
+    );
+  }
 }
 
 // frameAt
