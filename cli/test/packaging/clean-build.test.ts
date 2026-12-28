@@ -5,13 +5,15 @@
  *
  * File: test/packaging/clean-build.test.ts
  * Purpose: Protects the rule that `npm run build` starts from an empty dist/, so
- *          a file whose source was removed can never be shipped stale.
+ *          a file whose source was removed can never be shipped stale, and
+ *          ends with commands that can be run.
  * Description: Runs scripts/clean-dist.mjs against a throwaway directory and
- *              checks that package.json's build script runs it before tsc.
+ *              checks that package.json's build script runs it before tsc;
+ *              runs scripts/record-build.mjs in a throwaway package.
  */
 
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
 
@@ -47,5 +49,27 @@ describe('npm run build starts from an empty dist/', () => {
     const pkg = JSON.parse(readFileSync(join(cliRoot, 'package.json'), 'utf8')) as { scripts: Record<string, string> };
 
     expect(pkg.scripts['build']).toBe('node scripts/clean-dist.mjs && tsc && node scripts/record-build.mjs');
+  });
+});
+
+describe('npm run build leaves the commands runnable', () => {
+  it.skipIf(process.platform === 'win32')('gives each command in package.json permission to run', () => {
+    mkdirSync(join(cliRoot, 'tmp'), { recursive: true });
+    const dir = mkdtempSync(join(cliRoot, 'tmp/record-build-'));
+    tempDirs.push(dir);
+    const { bin } = JSON.parse(readFileSync(join(cliRoot, 'package.json'), 'utf8')) as { bin: Record<string, string> };
+    cpSync(join(cliRoot, 'package.json'), join(dir, 'package.json'));
+    cpSync(join(cliRoot, 'scripts/record-build.mjs'), join(dir, 'scripts/record-build.mjs'));
+    // As tsc writes them: readable, not executable.
+    for (const command of Object.values(bin)) {
+      mkdirSync(join(dir, command, '..'), { recursive: true });
+      writeFileSync(join(dir, command), '#!/usr/bin/env node\n');
+      chmodSync(join(dir, command), 0o644);
+    }
+
+    execFileSync(process.execPath, [join(dir, 'scripts/record-build.mjs')]);
+
+    expect(Object.keys(bin)).toContain('u8g2gl');
+    for (const command of Object.values(bin)) expect(statSync(join(dir, command)).mode & 0o111, command).toBe(0o111);
   });
 });
