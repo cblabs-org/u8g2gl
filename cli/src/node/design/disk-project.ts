@@ -69,8 +69,8 @@ import { isIgnoredPath } from './ignored-paths.js';
 /**
  * A sample set's path, `samples/<set>.json`, one level deep: the designer's
  * file format for sample data (ui_spec §11), and the only kind of file the
- * design server removes. The designer's `samples/sample-set.ts` holds the same
- * rule; the two sides share no module, and the rule is one line.
+ * design server removes. Core's `isSampleSetPath()` is narrower: it leaves out
+ * the saved widget frames, which sit beside the sets but are not one.
  */
 export const SAMPLE_SET_PATH = /^samples\/[^/]+\.json$/;
 

@@ -3,7 +3,7 @@
  * Copyright (c) 2026 Matt McNeill (CB Labs)
  * SPDX-License-Identifier: MIT
  *
- * File: designer/src/canvas/framebuffer.ts
+ * File: src/core/canvas/framebuffer.ts
  * Purpose: Converts the 1-bit frame the editor Wasm draws into the RGBA pixels
  *          a `<canvas>` takes. It is the last step before the blit, runs every
  *          frame, and must agree with U8G2 about where each pixel is, or the

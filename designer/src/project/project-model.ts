@@ -45,7 +45,7 @@ import { CATALOGUE } from '@u8g2gl/data/catalogue.js';
 import { FRAMEWORK_MANIFESTS } from '@u8g2gl/data/manifests.js';
 import type { ProjectModel } from '@u8g2gl/core/generator/check-project.js';
 import { buildManifestRegistry, parseFrameworkManifests, type ManifestRegistry } from '@u8g2gl/core/manifest/index.js';
-import { isSampleSetPath, WIDGET_PREVIEWS_PATH } from '../samples/sample-set';
+import { isSampleSetPath, WIDGET_PREVIEWS_PATH } from '@u8g2gl/core/samples/sample-set.js';
 import {
   parseGlobalsFile,
   parseProjectFile,

@@ -44,7 +44,7 @@ import { pasteRows, type PasteResult } from './paste-rows';
 import { CONVENTIONAL_SETS, conventionalSets, FALLBACK_GLYPH, generateSampleSet, type GeneratedKind, type TextMeasure } from './generated-sets';
 import { FieldCell, SubjectValueCell } from './sample-cells';
 import { rowsIn, withRows, withValue } from './sample-sets';
-import type { SampleBlock, SampleCollection, SampleShape } from './sample-shape';
+import type { SampleBlock, SampleCollection, SampleShape } from '@u8g2gl/core/samples/sample-shape.js';
 import './samples.css';
 
 /** A shape with nothing in it, until the first run. */

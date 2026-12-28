@@ -23,7 +23,7 @@ import { expect, test } from '@playwright/test';
 import { toolchainAvailable, PROJECT_FIXTURE, startDesign, type DesignSession } from './support/design-session';
 import { bufferText, canvasPixels, frameInfo, nextFrames, openFile, openShell, placeCaret } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
-import type { Placeholder } from '../src/wasm/editor-module';
+import type { Placeholder } from '@u8g2gl/core/canvas/editor-module.js';
 
 const SCREEN = 'screens/screen_departures.xml';
 

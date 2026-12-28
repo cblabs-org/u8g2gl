@@ -37,7 +37,7 @@
 import type { CompiledAssets, Rect } from '../pipeline/live-pipeline';
 import { runTextPipeline } from '../pipeline/live-pipeline';
 import { ProjectModelCache } from '../project/project-model';
-import type { EditorModule } from '../wasm/editor-module';
+import type { EditorModule } from '@u8g2gl/core/canvas/editor-module.js';
 import { applyEdits } from '@u8g2gl/core/cst/index.js';
 import { formEdit } from './form-edits';
 

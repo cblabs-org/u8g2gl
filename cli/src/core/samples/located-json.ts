@@ -3,7 +3,7 @@
  * Copyright (c) 2026 Matt McNeill (CB Labs)
  * SPDX-License-Identifier: MIT
  *
- * File: designer/src/samples/located-json.ts
+ * File: src/core/samples/located-json.ts
  * Purpose: Reads a sample set's JSON text into values that remember where they
  *          were written, so each problem a set has can be put on the line and
  *          column of the value at fault, in Problems and as a Monaco marker on

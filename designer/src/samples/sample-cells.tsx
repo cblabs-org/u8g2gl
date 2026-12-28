@@ -29,8 +29,8 @@
 
 import { useEffect, useState } from 'react';
 import { heldInteger, numberProblem, repeatedCells, stringCount, withRepeatedCell } from './grid-rules';
-import { subjectValueProblem } from './sample-set';
-import type { SampleField, SampleSubject } from './sample-shape';
+import { subjectValueProblem } from '@u8g2gl/core/samples/sample-set.js';
+import type { SampleField, SampleSubject } from '@u8g2gl/core/samples/sample-shape.js';
 import './samples.css';
 
 /**

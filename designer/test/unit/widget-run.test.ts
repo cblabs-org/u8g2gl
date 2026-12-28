@@ -28,7 +28,7 @@ import { Observable } from '../../src/state/observable';
 import { TestRunController, type TestRunTarget } from '../../src/test-run/test-run-controller';
 import { cropFrame, placeFrame, runAvailability, TEST_RUN_TIMES, type CaseVerdict, type RunInputs } from '../../src/test-run/verdict';
 import type { CompletedRun } from '../../src/pipeline/edit-loop';
-import type { EditorModule } from '../../src/wasm/editor-module';
+import type { EditorModule } from '@u8g2gl/core/canvas/editor-module.js';
 import type { WasmStatus } from '../../src/wasm/editor-wasm-controller';
 
 const METER = 'widgets/wd_meter/wd_meter.xml';

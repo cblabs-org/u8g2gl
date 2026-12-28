@@ -31,8 +31,8 @@
  * - capacityLabel():   "8 / 12", or "8" when unbounded
  */
 
-import type { SampleCell, SampleRow } from './sample-set';
-import type { SampleBlock, SampleField } from './sample-shape';
+import type { SampleCell, SampleRow } from '@u8g2gl/core/samples/sample-set.js';
+import type { SampleBlock, SampleField } from '@u8g2gl/core/samples/sample-shape.js';
 
 /**
  * @brief A field's value in a new row: an int's `min`, or 0 held to its

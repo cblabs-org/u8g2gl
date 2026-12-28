@@ -22,7 +22,7 @@ import { expect, test } from '@playwright/test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { lineColumnAt, readLocatedJson } from '../../src/samples/located-json';
+import { lineColumnAt, readLocatedJson } from '@u8g2gl/core/samples/located-json.js';
 import {
   checkSampleSet,
   collectionDataJson,
@@ -38,9 +38,9 @@ import {
   sampleValuesJson,
   serialiseSampleSet,
   validSetName,
-} from '../../src/samples/sample-set';
+} from '@u8g2gl/core/samples/sample-set.js';
 import { ACTIVE_SAMPLE_SET_KEY, ActiveSampleSet } from '../../src/samples/active-sample-set';
-import { sampleShapeOf, type SampleShape } from '../../src/samples/sample-shape';
+import { sampleShapeOf, type SampleShape } from '@u8g2gl/core/samples/sample-shape.js';
 import { runTextPipeline } from '../../src/pipeline/live-pipeline';
 import { classifyProjectFile, ProjectModelCache } from '../../src/project/project-model';
 

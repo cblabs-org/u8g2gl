@@ -36,8 +36,8 @@
  */
 
 import { characterCount, defaultCell } from './grid-rules';
-import type { SampleCell, SampleRow } from './sample-set';
-import type { SampleBlock, SampleField } from './sample-shape';
+import type { SampleCell, SampleRow } from '@u8g2gl/core/samples/sample-set.js';
+import type { SampleBlock, SampleField } from '@u8g2gl/core/samples/sample-shape.js';
 
 /** One refused value (a field of a row) or row (no field: over capacity, not an object). */
 export interface PasteRejection {

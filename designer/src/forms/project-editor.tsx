@@ -42,7 +42,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { CATALOGUE } from '@u8g2gl/data/catalogue.js';
 import { firstScreenOf } from '@u8g2gl/core/catalogue/snippet.js';
 import type { DisplayRecord } from '@u8g2gl/core/schema/display-record.js';
-import { blitFrame } from '../canvas/framebuffer';
+import { blitFrame } from '@u8g2gl/core/canvas/framebuffer.js';
 import { useObservable } from '../ui/use-observable';
 import type { Workspace } from '../workspace';
 import {

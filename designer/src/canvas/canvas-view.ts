@@ -52,7 +52,7 @@
  *     - setStale():    Dim the frame while the document has an error
  */
 
-import { blitFrame } from './framebuffer';
+import { blitFrame } from '@u8g2gl/core/canvas/framebuffer.js';
 
 /**
  * A rectangle, in whichever pixels its use says: device pixels for what is

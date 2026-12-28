@@ -3,7 +3,7 @@
  * Copyright (c) 2026 Matt McNeill (CB Labs)
  * SPDX-License-Identifier: MIT
  *
- * File: designer/src/samples/sample-shape.ts
+ * File: src/core/samples/sample-shape.ts
  * Purpose: What a sample set can hold, read from the project: its subjects,
  *          and every collection instance on every screen with the typed
  *          fields its manifest's `<data>` declares (schema 0.7, design_spec
@@ -35,10 +35,10 @@
  * - enumValues():      An enum field's values as a list
  */
 
-import type { ProjectModel } from '@u8g2gl/core/generator/check-project.js';
-import type { Globals, SubjectType } from '@u8g2gl/core/schema/globals.js';
-import { dataCountOf, type PropType, type WidgetData, type WidgetDataField } from '@u8g2gl/core/schema/widget-manifest.js';
-import type { WidgetNode, WidgetNodeChild } from '@u8g2gl/core/schema/widget-node.js';
+import type { ProjectModel } from '../generator/check-project.js';
+import type { Globals, SubjectType } from '../schema/globals.js';
+import { dataCountOf, type PropType, type WidgetData, type WidgetDataField } from '../schema/widget-manifest.js';
+import type { WidgetNode, WidgetNodeChild } from '../schema/widget-node.js';
 
 /** A subject a set may give a value, as `globals.xml` declares it. */
 export interface SampleSubject {

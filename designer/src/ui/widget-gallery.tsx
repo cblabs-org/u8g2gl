@@ -28,7 +28,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PREVIEW_SCREEN_NAME } from '@u8g2gl/core/preview/index.js';
-import { blitFrame, countLit } from '../canvas/framebuffer';
+import { blitFrame, countLit } from '@u8g2gl/core/canvas/framebuffer.js';
 import { galleryTiles, renderTiles, type GalleryTile, type TileFrame } from '../pipeline/gallery';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';

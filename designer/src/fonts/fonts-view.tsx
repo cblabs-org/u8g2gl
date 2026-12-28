@@ -43,7 +43,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import FONT_NAMES from '@u8g2gl/data/u8g2-fonts.json' with { type: 'json' };
 import type { FontDecl } from '@u8g2gl/core/schema/globals.js';
 import { VIEW_NAME } from '../ui/activity-views';
-import { blitFrame } from '../canvas/framebuffer';
+import { blitFrame } from '@u8g2gl/core/canvas/framebuffer.js';
 import { FontPicker } from '../forms/font-picker';
 import { declareBuiltinFont } from '../forms/form-controller';
 import { countRender } from '../perf/render-count';

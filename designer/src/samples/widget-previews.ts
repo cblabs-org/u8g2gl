@@ -91,10 +91,10 @@ import { previewFrameCap, type WidgetFrame } from '@u8g2gl/core/preview/index.js
 import type { Diagnostic, Severity } from '@u8g2gl/core/schema/diagnostic.js';
 import { WIDGET_PREVIEW_CODES } from '@u8g2gl/core/schema/problem-codes.js';
 import type { PropType } from '@u8g2gl/core/schema/widget-manifest.js';
-import { lineColumnAt, plainValue, readLocatedJson, type LocatedMember, type LocatedValue } from './located-json';
-import { enumValues } from './sample-shape';
-import { checkRows, jsonPath, WIDGET_PREVIEWS_PATH, type SampleRow } from './sample-set';
-import type { SampleBlock } from './sample-shape';
+import { lineColumnAt, plainValue, readLocatedJson, type LocatedMember, type LocatedValue } from '@u8g2gl/core/samples/located-json.js';
+import { enumValues } from '@u8g2gl/core/samples/sample-shape.js';
+import { checkRows, jsonPath, WIDGET_PREVIEWS_PATH, type SampleRow } from '@u8g2gl/core/samples/sample-set.js';
+import type { SampleBlock } from '@u8g2gl/core/samples/sample-shape.js';
 
 export { WIDGET_PREVIEWS_PATH };
 

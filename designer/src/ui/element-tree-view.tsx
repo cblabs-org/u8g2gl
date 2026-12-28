@@ -71,7 +71,7 @@ import { countRender } from '../perf/render-count';
 import type { RuntimeHidden } from '../pipeline/edit-loop';
 import { NO_SELECTION, type Selection } from '../selection/selection-model';
 import type { Observable } from '../state/observable';
-import type { EditorModule } from '../wasm/editor-module';
+import type { EditorModule } from '@u8g2gl/core/canvas/editor-module.js';
 import { isCppSource } from './file-actions';
 
 /** The {@link ElementTreeView}'s properties. */

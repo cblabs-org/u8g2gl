@@ -17,7 +17,7 @@
 import { expect, test } from '@playwright/test';
 import { capacityLabel, defaultCell, heldInteger, newRow, numberProblem, repeatedCells, stringCount, withRepeatedCell } from '../../src/samples/grid-rules';
 import { parseCsv, pasteRows } from '../../src/samples/paste-rows';
-import type { SampleBlock, SampleField } from '../../src/samples/sample-shape';
+import type { SampleBlock, SampleField } from '@u8g2gl/core/samples/sample-shape.js';
 
 // field
 // A field with every bound unset unless given.

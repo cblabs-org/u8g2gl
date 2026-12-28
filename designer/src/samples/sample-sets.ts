@@ -73,7 +73,7 @@ import {
   validSetName,
   type SampleSetDocument,
   type SampleSetFit,
-} from './sample-set';
+} from '@u8g2gl/core/samples/sample-set.js';
 
 /** A pure change to a set's document: returns the new document. */
 export type SetChange = (document: SampleSetDocument) => SampleSetDocument;
