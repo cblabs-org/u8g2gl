@@ -147,6 +147,9 @@ export class DiskProject {
     if (!isFile(absolute)) {
       return error('not-found', `'${path}' does not exist.`);
     }
+    if (this.leadsToForeign(absolute)) {
+      return error('outside-project', `'${path}' leads into another tool's directory.`);
+    }
     let real: string;
     try {
       real = realpathSync(absolute);
@@ -183,6 +186,10 @@ export class DiskProject {
     const absolute = this.absolutePath(path);
     if (!this.writeStaysInside(absolute)) {
       return error('outside-project', `'${path}' resolves outside the project directory.`);
+    }
+
+    if (this.leadsToForeign(absolute)) {
+      return error('outside-project', `'${path}' leads into another tool's directory.`);
     }
 
     // --- Step 3: The version check — the editor must never silently overwrite ---
@@ -259,8 +266,7 @@ export class DiskProject {
    * The generator's own directories are exactly what the editor may not
    * write, so `write()`'s ignored paths do not apply. What does: the lexical
    * rule, the real-path rule, and that no part of the path, as written or once
-   * symlinks are followed, is another tool's directory. Compared without
-   * regard to case, because on a case-insensitive disk `.GIT` is `.git`.
+   * symlinks are followed, is another tool's directory.
    *
    * @param dir The output directory, normalised (`outputDirOf()`); need not exist.
    * @return The absolute path, or `invalid-path` or `outside-project`.
@@ -274,12 +280,7 @@ export class DiskProject {
     if (!this.writeStaysInside(absolute)) {
       return error('outside-project', `the project's output directory '${dir}' leads outside the project directory.`);
     }
-    let existing = absolute;
-    while (!entryExists(existing)) {
-      existing = dirname(existing);
-    }
-    const real = relative(realpathSync(this.root), realpathSync(existing)).split(sep);
-    if ([...dir.split('/'), ...real].some((segment) => isForeignPath(`${segment.toLowerCase()}/`))) {
+    if (isForeignPath(`${dir}/`) || this.leadsToForeign(absolute)) {
       return error('outside-project', `the project's output directory '${dir}' belongs to another tool.`);
     }
     return { ok: true, absolute };
@@ -323,6 +324,20 @@ export class DiskProject {
     };
     walk(this.root, '');
     return files.sort(compareCodeUnits);
+  }
+
+  // leadsToForeign
+  // Whether a path really lies in another tool's directory, whatever it is
+  // called: a symlink inside the project to `.git`, or a short name Windows
+  // gives it. The native real path is asked for because it alone answers with
+  // the names the disk holds.
+  //   absolute — a path writeStaysInside() or isInsideProject() accepted; need not exist
+  private leadsToForeign(absolute: string): boolean {
+    let existing = absolute;
+    while (!entryExists(existing)) {
+      existing = dirname(existing);
+    }
+    return isForeignPath(relative(realpathSync.native(this.root), realpathSync.native(existing)).split(sep).join('/'));
   }
 
   // writeStaysInside
