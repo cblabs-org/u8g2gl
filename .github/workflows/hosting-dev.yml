@@ -179,4 +179,4 @@ jobs:
           node scripts/hosting/smoke-test.mjs
           --landing "https://$PROJECT_ID-landing.web.app"
           --designer "https://$PROJECT_ID-designer.web.app"
-          --path "/v$VERSION/"
+          --path "/v$VERSION/" --accounts true
