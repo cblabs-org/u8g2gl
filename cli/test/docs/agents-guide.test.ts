@@ -136,7 +136,7 @@ describe('docs/agents.md', () => {
   });
 
   it.skipIf(!DRAWS)('draws the pictures it says it draws', () => {
-    for (const picture of ['pictures/main.png', 'pictures/worst/main.png', 'running.png', 'later/main.png']) {
+    for (const picture of ['pictures/main.png', 'pictures/worst/main.png', 'running.png', 'eggs.png', 'later/main.png']) {
       expect(existsSync(join(folder, picture)), picture).toBe(true);
     }
   });

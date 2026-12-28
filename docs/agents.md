@@ -262,6 +262,7 @@ u8g2gl init kitchen --platformio --display U8G2_SSD1306_128X64_NONAME_F_HW_I2C
 ```sh
 u8g2gl validate kitchen --json
 u8g2gl render kitchen --screen running --out running.png
+u8g2gl render kitchen --focus eggs --out eggs.png
 u8g2gl generate kitchen
 ```
 
@@ -375,8 +376,8 @@ void loop() {
   centred unless you set `align`.
 - **Text over a highlighted button disappears into it.** Only the button inverts.
   Give what you draw over it `font_mode="transparent" draw_color="xor"`, as
-  `on_item` does, and write it after the button. To see it, set `invert="true"` on
-  the button for one `render`, then take it out.
+  `on_item` does, and write it after the button. See it with
+  `render --focus`.
 - **Nothing is laid out for you.** There are no rows, columns or wrapping.
   Every element needs a position and a size, and overlaps are not reported.
 - **A list has a fixed number of rows.** Write the most it can have, and hide the
@@ -418,8 +419,8 @@ void loop() {
 
 ## What a picture does not show
 
-- **Focus.** On the device the first item in the ring is highlighted at once. Use
-  `invert="true"`, as above, to see one highlighted.
+- **Focus.** On the device the first item in the ring is highlighted at once. A
+  picture has none highlighted unless you add `--focus <name>`.
 - **Your own C++.** A widget with a C++ class is an empty box, and `render` says so.
 - **Movement.** `render --at 5000` draws the screen five seconds in, so use it to
   see text scroll.
