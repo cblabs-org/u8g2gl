@@ -6,9 +6,9 @@
  * File: services/kill-switch/src/handler.ts
  * Purpose: The decision and the ladder (hosting_design.md 14). Given one
  *          message it works out which workload project it concerns, how far
- *          past budget that project is, and which of the two actions follow:
- *          step 2 (disable the designer site) at 120% of budget or on a usage
- *          alert, step 3 (unlink billing) at 200%. It is the single place that
+ *          past budget that project is, and which actions follow: step 2
+ *          (disable the designer site and lock Firestore) at 120% of budget or
+ *          on a usage alert, step 3 (unlink billing) at 200%. It is the single place that
  *          enforces "never the ops project, never outside the allow-list".
  *
  * Description: handleMessage() is pure orchestration over injected clients and
@@ -25,7 +25,7 @@
  */
 
 import { findTargetByBudget, findTargetByProject, type KillSwitchConfig, type KillSwitchTarget } from './config.js';
-import type { BillingClient, HostingClient } from './google-api.js';
+import type { BillingClient, HostingClient, RulesClient } from './google-api.js';
 import { parseMessage, type Trigger } from './messages.js';
 
 export interface Logger {
@@ -35,11 +35,15 @@ export interface Logger {
 export interface Deps {
   readonly config: KillSwitchConfig;
   readonly hosting: HostingClient;
+  readonly rules: RulesClient;
   readonly billing: BillingClient;
   readonly logger: Logger;
 }
 
-type Step = 'disable-site' | 'unlink-billing';
+type Step = 'disable-site' | 'lock-firestore' | 'unlink-billing';
+
+/** Step 2 of the ladder: the site goes dark, and nobody still holding a sign-in can use Firestore directly. */
+const STEP_TWO: readonly Step[] = ['disable-site', 'lock-firestore'];
 
 /** What handleMessage did. */
 export type Outcome =
@@ -60,10 +64,28 @@ function resolveTarget(trigger: Trigger, config: KillSwitchConfig): KillSwitchTa
 
 /** The steps a trigger calls for, in order. Step 3 is always preceded by step 2. */
 function stepsFor(trigger: Trigger, config: KillSwitchConfig): Step[] {
-  if (trigger.kind === 'usage') return ['disable-site'];
-  if (trigger.ratio >= config.stepThreeRatio) return ['disable-site', 'unlink-billing'];
-  if (trigger.ratio >= config.stepTwoRatio) return ['disable-site'];
+  if (trigger.kind === 'usage') return [...STEP_TWO];
+  if (trigger.ratio >= config.stepThreeRatio) return [...STEP_TWO, 'unlink-billing'];
+  if (trigger.ratio >= config.stepTwoRatio) return [...STEP_TWO];
   return [];
+}
+
+/** Whether Google already shows a step as done. */
+async function isDone(step: Step, target: KillSwitchTarget, deps: Deps): Promise<boolean> {
+  switch (step) {
+    case 'disable-site': return deps.hosting.isSiteDisabled(target.projectId, target.designerSiteId);
+    case 'lock-firestore': return deps.rules.isFirestoreLocked(target.projectId);
+    case 'unlink-billing': return !(await deps.billing.isBillingEnabled(target.projectId));
+  }
+}
+
+/** Do one step. */
+async function act(step: Step, target: KillSwitchTarget, reason: string, deps: Deps): Promise<void> {
+  switch (step) {
+    case 'disable-site': return deps.hosting.disableSite(target.projectId, target.designerSiteId, `Disabled by the kill switch: ${reason}`);
+    case 'lock-firestore': return deps.rules.lockFirestore(target.projectId);
+    case 'unlink-billing': return deps.billing.unlinkBilling(target.projectId);
+  }
 }
 
 /**
@@ -73,7 +95,7 @@ function stepsFor(trigger: Trigger, config: KillSwitchConfig): Step[] {
  * @throws Error only when a real action failed against Google, so the message is redelivered.
  */
 export async function handleMessage(base64Data: string | undefined, deps: Deps): Promise<Outcome> {
-  const { config, hosting, billing, logger } = deps;
+  const { config, logger } = deps;
 
   // Step 1: parse. A bad message is dropped here and never retried.
   const trigger = parseMessage(base64Data);
@@ -105,26 +127,19 @@ export async function handleMessage(base64Data: string | undefined, deps: Deps):
   for (const step of steps) {
     const fields = { projectId: target.projectId, step, reason };
     try {
-      const alreadyDone = step === 'disable-site'
-        ? await hosting.isSiteDisabled(target.projectId, target.designerSiteId)
-        : !(await billing.isBillingEnabled(target.projectId));
-      if (alreadyDone) {
+      if (await isDone(step, target, deps)) {
         logger.log('INFO', 'already done, nothing to do', fields);
         results.push({ step, status: 'already' });
       } else if (target.dryRun) {
         logger.log('WARNING', 'DRY RUN: would act', fields);
         results.push({ step, status: 'dry-run' });
       } else {
-        if (step === 'disable-site') {
-          await hosting.disableSite(target.projectId, target.designerSiteId, `Disabled by the kill switch: ${reason}`);
-        } else {
-          await billing.unlinkBilling(target.projectId);
-        }
+        await act(step, target, reason, deps);
         logger.log('WARNING', 'ACTED', fields);
         results.push({ step, status: 'done' });
       }
     } catch (err) {
-      // Keep going: a failed step 2 must not stop step 3.
+      // Keep going: one failed action must not stop the ones after it.
       failure = err;
       logger.log('ERROR', 'step failed', { ...fields, error: err instanceof Error ? err.message : String(err) });
       results.push({ step, status: 'failed' });
@@ -132,11 +147,10 @@ export async function handleMessage(base64Data: string | undefined, deps: Deps):
   }
 
   // Step 5: surface a real failure so the platform redelivers, unless step 3
-  // confirmed billing is already unlinked (in which case a disable-site error
-  // is expected and retrying would loop on every budget notification).
-  const disableResult = results.find((r) => r.step === 'disable-site');
+  // confirmed billing is already unlinked (in which case an error from the
+  // others is expected and retrying would loop on every budget notification).
   const unlinkResult = results.find((r) => r.step === 'unlink-billing');
-  if (failure !== undefined && disableResult?.status === 'failed' && unlinkResult?.status === 'already') {
+  if (failure !== undefined && unlinkResult?.status === 'already') {
     logger.log('WARNING', 'skipping retry: billing is already unlinked', { projectId: target.projectId, reason });
     return { result: 'done', projectId: target.projectId, steps: results };
   }

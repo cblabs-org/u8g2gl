@@ -4,18 +4,18 @@
  * SPDX-License-Identifier: MIT
  *
  * File: services/kill-switch/test/helpers.ts
- * Purpose: Fakes shared by the tests: in-memory Hosting and Billing clients that
+ * Purpose: Fakes shared by the tests: in-memory Google clients that
  *          keep real state (so idempotence is exercised, not assumed), a
  *          recording logger, a standard configuration and message builders.
  *
  * Exports:
  * - makeConfig(), budgetMessage(), usageMessage(), rawMessage(): fixtures
- * - FakeGoogle: in-memory Hosting and Billing with a call log
+ * - FakeGoogle: in-memory Hosting, Firestore rules and Billing with a call log
  * - makeDeps(): Deps wired to a FakeGoogle
  */
 
 import type { KillSwitchConfig } from '../src/config.js';
-import type { BillingClient, HostingClient } from '../src/google-api.js';
+import type { BillingClient, HostingClient, RulesClient } from '../src/google-api.js';
 import type { Deps, Logger } from '../src/handler.js';
 
 export function makeConfig(over: { prodDryRun?: boolean; devDryRun?: boolean } = {}): KillSwitchConfig {
@@ -48,11 +48,12 @@ export function usageMessage(project: string, state = 'open'): string {
 }
 
 /** In-memory Google with real state and a call log. */
-export class FakeGoogle implements HostingClient, BillingClient {
+export class FakeGoogle implements HostingClient, RulesClient, BillingClient {
   readonly calls: string[] = [];
   readonly disabledSites = new Set<string>();
+  readonly locked = new Set<string>();
   readonly unlinked = new Set<string>();
-  failNext: 'hosting' | 'billing' | undefined;
+  failNext: 'hosting' | 'rules' | 'billing' | undefined;
 
   async isSiteDisabled(projectId: string, siteId: string): Promise<boolean> {
     return this.disabledSites.has(`${projectId}/${siteId}`);
@@ -61,6 +62,14 @@ export class FakeGoogle implements HostingClient, BillingClient {
     if (this.failNext === 'hosting') { this.failNext = undefined; throw new Error('hosting down'); }
     this.calls.push(`disable ${projectId}/${siteId}`);
     this.disabledSites.add(`${projectId}/${siteId}`);
+  }
+  async isFirestoreLocked(projectId: string): Promise<boolean> {
+    return this.locked.has(projectId);
+  }
+  async lockFirestore(projectId: string): Promise<void> {
+    if (this.failNext === 'rules') { this.failNext = undefined; throw new Error('rules down'); }
+    this.calls.push(`lock ${projectId}`);
+    this.locked.add(projectId);
   }
   async isBillingEnabled(projectId: string): Promise<boolean> {
     return !this.unlinked.has(projectId);
@@ -75,5 +84,5 @@ export class FakeGoogle implements HostingClient, BillingClient {
 export function makeDeps(google: FakeGoogle, config = makeConfig()): Deps & { logs: { severity: string; message: string }[] } {
   const logs: { severity: string; message: string }[] = [];
   const logger: Logger = { log: (severity, message) => { logs.push({ severity, message }); } };
-  return { config, hosting: google, billing: google, logger, logs };
+  return { config, hosting: google, rules: google, billing: google, logger, logs };
 }

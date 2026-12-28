@@ -15,7 +15,7 @@
 
 import * as functions from '@google-cloud/functions-framework';
 import { loadConfig } from './config.js';
-import { createAuthRequester, createBillingClient, createHostingClient } from './google-api.js';
+import { createAuthRequester, createBillingClient, createHostingClient, createRulesClient } from './google-api.js';
 import { handleMessage, type Logger } from './handler.js';
 
 /** Structured logs: Cloud Logging reads severity and message from JSON on stdout. */
@@ -28,7 +28,7 @@ const logger: Logger = {
 // Throws at cold start on a bad configuration, on purpose (see config.ts).
 const config = loadConfig();
 const send = createAuthRequester();
-const deps = { config, hosting: createHostingClient(send), billing: createBillingClient(send), logger };
+const deps = { config, hosting: createHostingClient(send), rules: createRulesClient(send), billing: createBillingClient(send), logger };
 
 interface PubSubEventData {
   readonly message?: { readonly data?: string };

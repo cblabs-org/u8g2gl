@@ -4,20 +4,22 @@
  * SPDX-License-Identifier: MIT
  *
  * File: services/kill-switch/src/google-api.ts
- * Purpose: The only code that talks to Google. The two actions the kill switch
- *          can take (disable one Hosting site, unlink one project's billing)
- *          are each a REST call, made directly so the service needs no SDK
- *          beyond google-auth-library. Keeping them behind two small interfaces
- *          lets every test fake Google entirely.
+ * Purpose: The only code that talks to Google. The three actions the kill
+ *          switch can take (disable one Hosting site, lock one project's
+ *          Firestore, unlink one project's billing) are REST calls, made
+ *          directly so the service needs no SDK beyond google-auth-library.
+ *          Keeping them behind small interfaces lets every test fake Google
+ *          entirely.
  *
- * Description: HostingClient and BillingClient, and their REST implementations.
+ * Description: HostingClient, RulesClient and BillingClient, and their REST implementations.
  *              Each action first reads the current state so that a repeated
  *              message does nothing more (idempotence is a read, not a memory).
  *
  * Exports:
  * - HttpRequest, HttpRequester: The one-call transport the clients are built on
- * - HostingClient, BillingClient: What the handler needs from Google
- * - createHostingClient(), createBillingClient(): REST implementations
+ * - HostingClient, RulesClient, BillingClient: What the handler needs from Google
+ * - LOCKED_RULES: The Firestore rules that refuse every client
+ * - createHostingClient(), createRulesClient(), createBillingClient(): REST implementations
  * - createAuthRequester(): HttpRequester backed by Application Default Credentials
  */
 
@@ -25,7 +27,7 @@ import { GoogleAuth } from 'google-auth-library';
 
 /** One REST call. */
 export interface HttpRequest {
-  readonly method: 'GET' | 'POST' | 'PUT';
+  readonly method: 'GET' | 'POST' | 'PUT' | 'PATCH';
   readonly url: string;
   readonly body?: unknown;
 }
@@ -40,6 +42,13 @@ export interface HostingClient {
   disableSite(projectId: string, siteId: string, message: string): Promise<void>;
 }
 
+export interface RulesClient {
+  /** True when no client can reach the project's Firestore: locked already, or no rules were ever released. */
+  isFirestoreLocked(projectId: string): Promise<boolean>;
+  /** Replace the project's Firestore rules with ones that refuse every client. */
+  lockFirestore(projectId: string): Promise<void>;
+}
+
 export interface BillingClient {
   /** True when the project has a billing account attached and enabled. */
   isBillingEnabled(projectId: string): Promise<boolean>;
@@ -49,6 +58,19 @@ export interface BillingClient {
 
 const HOSTING = 'https://firebasehosting.googleapis.com/v1beta1';
 const BILLING = 'https://cloudbilling.googleapis.com/v1';
+const RULES = 'https://firebaserules.googleapis.com/v1';
+
+/** The rules that refuse every client. Data is untouched, and restoring is releasing the old rules again. */
+export const LOCKED_RULES = `rules_version = '2';
+// Released by the U8G2GL kill switch: every client is refused. No data is changed.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
+`;
 
 /** Throw on an unexpected status; the handler turns it into a retry. */
 function expectOk(what: string, status: number): void {
@@ -80,6 +102,47 @@ export function createHostingClient(send: HttpRequester): HostingClient {
       expectOk('Disabling the site', res.status);
     },
   };
+}
+
+/** Firebase Rules REST client, for the one release Firestore obeys. */
+export function createRulesClient(send: HttpRequester): RulesClient {
+  const releaseName = (projectId: string): string => `projects/${projectId}/releases/cloud.firestore`;
+  return {
+    async isFirestoreLocked(projectId) {
+      // With no release there is nothing to lock: Firestore refuses clients until rules are released.
+      const release = await send({ method: 'GET', url: `${RULES}/${releaseName(projectId)}` });
+      if (release.status === 404) return true;
+      expectOk('Reading the Firestore rules release', release.status);
+      // Compared by content, not by name: a ruleset's name says nothing about what it allows.
+      const ruleset = await send({ method: 'GET', url: `${RULES}/${rulesetName(release.data, 'rulesetName')}` });
+      expectOk('Reading the Firestore rules', ruleset.status);
+      const files = field(field(ruleset.data, 'source'), 'files');
+      return Array.isArray(files) && files.length === 1 && field(files[0], 'content') === LOCKED_RULES;
+    },
+    async lockFirestore(projectId) {
+      // Rules can't be edited in place: upload a ruleset, then point the release at it.
+      const created = await send({
+        method: 'POST',
+        url: `${RULES}/projects/${projectId}/rulesets`,
+        body: { source: { files: [{ name: 'firestore.rules', content: LOCKED_RULES }] } },
+      });
+      expectOk('Uploading the locked Firestore rules', created.status);
+      const name = releaseName(projectId);
+      const released = await send({
+        method: 'PATCH',
+        url: `${RULES}/${name}`,
+        body: { release: { name, rulesetName: rulesetName(created.data, 'name') } },
+      });
+      expectOk('Releasing the locked Firestore rules', released.status);
+    },
+  };
+}
+
+/** A ruleset's resource name from a reply, or a failure: without it the next call would go astray. */
+function rulesetName(data: unknown, from: string): string {
+  const name = field(data, from);
+  if (typeof name !== 'string' || !/^projects\/[^/]+\/rulesets\/[^/]+$/.test(name)) throw new Error('Google returned no ruleset name');
+  return name;
 }
 
 /** Cloud Billing REST client. */
