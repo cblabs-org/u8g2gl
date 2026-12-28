@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/test/unit/folder.test.ts
- * Purpose: The rules of opening a folder that need no browser (H-1 B1): which
- *          hosts offer it, the page's addresses, which assets Generate reads,
+ * Purpose: The rules of opening a folder that need no browser (H-1 B1): the
+ *          page's addresses, which assets Generate reads,
  *          and what the hand-off says to an author whose project is already in
  *          a folder.
  * Description: Pure functions.
@@ -15,16 +15,8 @@
 
 import { expect, test } from '@playwright/test';
 import { assetPaths } from '../../src/static/demo-generate';
-import { foldersOffered } from '../../src/static/folder-switch';
 import { asksForFolder, asksForZip, openFolderUrl, openZipUrl, sampleUrl } from '../../src/static/static-start';
 import { handOffText } from '../../src/ui/hand-off';
-
-test('only this computer and the development site offer folders', () => {
-  for (const host of ['localhost', '127.0.0.1', 'design.dev.u8g2gl.com']) expect(foldersOffered(host), host).toBe(true);
-  for (const host of ['design.u8g2gl.com', 'u8g2gl.com', 'dev.u8g2gl.com', 'design.dev.u8g2gl.com.example.org', 'xlocalhost', '']) {
-    expect(foldersOffered(host), host).toBe(false);
-  }
-});
 
 test('the folder page has an address, which replaces the sample and keeps campaign tags', () => {
   const url = openFolderUrl('https://design.example/?sample=smoke&utm_source=x#chosen');

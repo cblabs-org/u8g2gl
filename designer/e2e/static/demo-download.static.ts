@@ -6,7 +6,7 @@
  * File: designer/e2e/static/demo-download.static.ts
  * Purpose: Demo mode (H-1 H4) as a visitor meets it, in all three engines:
  *          the project menu, "Nothing is kept", "Keep this project" with
- *          "Join the beta" disabled, the warning before leaving with changes,
+ *          "Join the beta", the warning before leaving with changes,
  *          the hand-off's Download project, and the check that matters: for
  *          each bundled sample, open it, change it, download the zip, and its
  *          `generated/` equals what the CLI's `u8g2gl generate` writes for the
@@ -178,7 +178,7 @@ test('a project with <bdf> fonts and an <xbm> image: bdfconv runs in the page, a
   expectGeneratedMatchesCli(root, 'bdf-and-xbm');
 });
 
-test('the demo bar and its menu: the project, the openings, "Nothing is kept", and Keep this project with Join the beta disabled @cross-browser', async ({ page, browserName }) => {
+test('the demo bar and its menu: the project, the openings, "Nothing is kept", and Keep this project with Join the beta @cross-browser', async ({ page, browserName }) => {
   await openDemo(page, 'settings');
   const bar = page.getByRole('region', { name: 'Demo' });
   await expect(bar.getByRole('note')).toHaveText('Nothing is kept. This project lives only in this tab.');
@@ -195,11 +195,11 @@ test('the demo bar and its menu: the project, the openings, "Nothing is kept", a
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
 
-  // --- Keep this project: the download, and Join the beta, disabled ---
+  // --- Keep this project: the download, and Join the beta ---
   await bar.getByRole('button', { name: 'Keep this project' }).click();
   const keep = page.getByRole('dialog', { name: 'Keep this project' });
   await expect(keep).toBeVisible();
-  await expect(keep.getByRole('button', { name: 'Join the beta (coming soon)' })).toBeDisabled();
+  await expect(keep.getByRole('button', { name: 'Join the beta', exact: true })).toBeEnabled();
   await expect(keep.getByRole('button', { name: 'Download .zip with generated code' })).toBeEnabled();
   const shot = test.info().outputPath(`demo-${browserName}.png`);
   await page.screenshot({ path: shot });

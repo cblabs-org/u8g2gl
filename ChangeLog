@@ -336,6 +336,11 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.31: The hosted designer has accounts, on its development site only:
+    sign in with GitHub or Google to open a folder on your own computer, see
+    and change what is held, sign out, and delete the account. The public
+    demo and u8g2gl design are as they were, and neither has the sign-in
+    library. Generated code does not change.
   * 0.47.30: Generate has a button of its own in the designer's side bar, for
     u8g2gl design and for a folder opened in the hosted designer, whose button
     at the top right it replaces. u8g2gl design shows the result in the status

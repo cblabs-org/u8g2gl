@@ -540,6 +540,35 @@ button { font: inherit; color: inherit; }
 .demo-refusal { color: var(--error, #f48771); }
 .demo-actions { flex: none; margin-left: auto; display: flex; gap: 6px; }
 
+/* The account (ui/account-button.tsx, account-box.tsx, H-1 B3): at the bar's far right whatever else is on it. */
+.demo-bar > :not(.account-place, .demo-actions) { min-width: 0; }
+.demo-bar .project-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.account-place { flex: none; display: flex; align-items: center; gap: 6px; }
+.demo-bar > :not(.demo-actions) + .account-place { margin-left: auto; }
+.demo-bar .account-button { border-color: var(--info); color: var(--info); }
+.demo-bar .account-button.signed-in { width: 22px; height: 22px; padding: 0; border-radius: 50%; border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 600; line-height: 1; }
+.hand-off.account-box { width: 480px; max-width: calc(100vw - 32px); max-height: calc(100vh - 32px); overflow: auto; }
+.account-box strong { color: var(--text); }
+.account-box a { color: var(--info); }
+.account-providers { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; }
+.account-box .account-providers .action { padding: 8px 12px; color: var(--text); border-color: var(--accent); }
+.hand-off .account-status { font-size: 12px; }
+.hand-off .account-problem { color: var(--error); }
+.hand-off .account-warning { color: var(--warning); }
+.account-field { display: block; margin-top: 12px; }
+.account-field textarea { display: block; width: 100%; margin: 4px 0; padding: 4px 6px; resize: vertical; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--border); border-radius: 3px; }
+.account-tick { display: flex; align-items: flex-start; gap: 6px; margin: 8px 0 4px; }
+.account-tick input { flex: none; margin: 2px 0 0; }
+.account-held { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; margin: 0; }
+.account-held dt { color: var(--text-dim); }
+.account-held dd { margin: 0; overflow-wrap: anywhere; }
+.account-save { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; }
+.account-panel .account-links { flex-basis: 100%; }
+.account-links { margin-right: auto; align-self: center; display: flex; gap: 12px; }
+.account-box .action.primary-look { background: var(--accent); border-color: var(--accent); color: #fff; }
+.account-box .action.danger { color: var(--error); border-color: var(--error); }
+.account-box .action:focus-visible, .account-box a:focus-visible, .account-box input:focus-visible, .account-box textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
 /* "Open a zip" (ui/open-zip-page.tsx, H-1 H4c): a page before the shell, all of it a place to drop a zip. */
 .open-zip { box-sizing: border-box; height: 100%; overflow: auto; padding: 32px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text); font-size: 16px; line-height: 1.5; }
 .open-zip-card { box-sizing: border-box; width: 100%; max-width: 520px; padding: 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 16px; border: 1px dashed var(--border); border-radius: 12px; }

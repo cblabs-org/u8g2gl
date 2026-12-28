@@ -7,8 +7,9 @@
  * Purpose: Demo mode on screen (H-1 H4): a bar above the shell with the
  *          project's name, whether its changes are downloaded, the note that
  *          nothing is kept (hosting_design §10), the download of the project
- *          with its generated code, and "Keep this project" (§8.3), which
- *          opens the demo's box (`demo-box.tsx`). A warning before leaving
+ *          with its generated code, "Keep this project" (§8.3), which opens
+ *          the demo's box (`demo-box.tsx`), and at the far right, where there
+ *          are accounts, Sign in (`account-button.tsx`). A warning before leaving
  *          the page while the project has changes not yet downloaded.
  * Description: Rendered only when the page has a demo session, which only the
  *              static start makes (`DemoContext`). Opening another project and
@@ -29,6 +30,7 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { DemoSession, DownloadOutcome } from '../static/demo-session';
 import { projectOpenings } from '../static/project-openings';
+import { AccountButton, useAccount } from './account-button';
 import { DemoBox } from './demo-box';
 import { DEMO_BOX, DOWNLOAD_GENERATED, DOWNLOAD_STATE, leftOutNote, NOTHING_IS_KEPT } from './demo-text';
 import { useProjectOffer } from './project-menu';
@@ -70,6 +72,8 @@ export function DemoBar(): React.JSX.Element | null {
 //   demo — the session
 function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
   const workspace = useWorkspace();
+  const account = useAccount();
+  const openings = projectOpenings(demo.samples, workspace.host.usage !== undefined, account);
   const name = useObservable(workspace.projectName);
   const edited = useObservable(demo.edited);
   const downloaded = useObservable(demo.lastDownload)?.ok === true;
@@ -130,7 +134,7 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
 
   useProjectOffer({
     place: 'demo',
-    openings: projectOpenings(demo.samples, workspace.host.usage !== undefined),
+    openings,
     unsaved: edited,
     saveAll: () => void demo.save(() => workspace.saveAll()),
     download: busy ? undefined : () => void downloadGenerated(),
@@ -160,7 +164,8 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
           {DOWNLOAD_GENERATED}
         </button>
       </span>
-      {box !== undefined ? <DemoBox key={box} kind={box} busy={busy} noCode={noCode} onClose={closeBox} onDownload={() => void fromBox()} /> : null}
+      <AccountButton />
+      {box !== undefined ? <DemoBox key={box} kind={box} busy={busy} noCode={noCode} openFolder={openings.openFolder} onClose={closeBox} onDownload={() => void fromBox()} /> : null}
     </div>
   );
 }

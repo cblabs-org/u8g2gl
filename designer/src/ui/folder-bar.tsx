@@ -25,6 +25,7 @@ import type { FolderSession } from '../static/folder-session';
 import { forgetFolder } from '../static/last-folder';
 import { projectOpenings } from '../static/project-openings';
 import type { SampleEntry } from '../static/static-start';
+import { AccountButton, useAccount } from './account-button';
 import { FOLDER_BAR, FOLDER_PAGE, STAYS_IN_FOLDER } from './folder-text';
 import { useProjectOffer, type GenerateOffer } from './project-menu';
 import { useObservable } from './use-observable';
@@ -37,6 +38,7 @@ import { useWorkspace } from './workspace-context';
  */
 export function FolderBar({ session, samples }: { readonly session: FolderSession; readonly samples: readonly SampleEntry[] }): React.JSX.Element {
   const workspace = useWorkspace();
+  const account = useAccount();
   const unsaved = useObservable(workspace.documents.dirty).size > 0;
   const readOnly = useObservable(workspace.documents.readOnly);
   const problem = useObservable(session.problem);
@@ -99,7 +101,7 @@ export function FolderBar({ session, samples }: { readonly session: FolderSessio
 
   useProjectOffer({
     place: 'folder',
-    openings: projectOpenings(samples, false),
+    openings: projectOpenings(samples, false, account),
     unsaved,
     saveAll: () => void workspace.saveAll(),
     folder: session.name,
@@ -135,6 +137,7 @@ export function FolderBar({ session, samples }: { readonly session: FolderSessio
           {outcome.message}
         </span>
       )}
+      <AccountButton />
     </div>
   );
 }

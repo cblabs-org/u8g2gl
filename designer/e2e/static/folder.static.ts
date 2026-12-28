@@ -28,6 +28,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, wri
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { ANN_IS_MEMBER, fakeAccounts } from '../support/fake-accounts';
 import { openScreen, select, setField } from '../support/scenario-steps';
 import { chooseFromMenu, generateButton, openProjectMenu } from '../support/side-bar';
 
@@ -76,8 +77,10 @@ test.afterEach(() => {
 
 // stubPicker
 // Gives every page of the test a picker that answers with the folder
-// `sketch` in private storage, and handles whose permission a test controls.
+// `sketch` in private storage, and handles whose permission a test controls;
+// and a member signed in, because a folder takes an account (accounts.static.ts).
 async function stubPicker(page: Page): Promise<void> {
+  await fakeAccounts(page, ANN_IS_MEMBER);
   await page.addInitScript(() => {
     const state = window as unknown as StubWindow & { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> };
     state.refusePicker = false;
@@ -453,7 +456,7 @@ test.describe('in a browser that opens folders', () => {
     await openedWith(page, files);
     const state = bar(page).locator('.project-state');
     await expect(state).toHaveText('Saved');
-    await expect(bar(page).getByRole('button')).toHaveCount(0);
+    await expect(bar(page).getByRole('button')).toHaveText(['A']); // the account, and nothing else
     const entries = ['New', 'Open a sample›', 'Open a zip…', 'Open a folder…', 'Reopen sketch', 'Forget this folder', 'Save all'];
     await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText([...entries, 'Generate']);
     await page.keyboard.press('Escape');
@@ -487,6 +490,51 @@ test.describe('in a browser that opens folders', () => {
     await expect(bar(page).getByRole('status')).toContainText('forgotten');
     expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
     await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText([...entries.filter((entry) => !entry.startsWith('Forget')), 'Generate']);
+  });
+
+  test('signing out leaves the folder and forgets it; with unsaved changes it asks first', async ({ page }) => {
+    const files = filesOf(PROJECT);
+    await openedWith(page, files);
+    const me = bar(page).getByRole('button', { name: /^Your account/ });
+    await moveLabel(page, '7');
+    await me.click();
+    await page.getByRole('dialog', { name: 'Your account' }).getByRole('button', { name: 'Sign out' }).click();
+    const ask = page.getByRole('dialog', { name: 'Sign out?' });
+    await expect(ask).toContainText('unsaved changes');
+
+    // --- Not after all: still signed in, the edit still there ---
+    await expect(ask.getByRole('button', { name: 'Go back' })).toBeFocused();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(bar(page).locator('.project-state')).toHaveText('Unsaved changes');
+    expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(1);
+
+    // --- Out: the browser does not ask a second time ---
+    const asked: string[] = [];
+    page.on('dialog', (dialog) => {
+      asked.push(dialog.type());
+      void dialog.accept();
+    });
+    await me.click();
+    await page.getByRole('dialog', { name: 'Your account' }).getByRole('button', { name: 'Sign out' }).click();
+    await ask.getByRole('button', { name: 'Sign out and lose them' }).click();
+    const demo = page.getByRole('region', { name: 'Demo' });
+    await expect(demo.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+    await expect(bar(page)).toHaveCount(0);
+    expect(asked).toEqual([]);
+    expect(await folder(page), 'nothing in the folder was touched').toEqual(files);
+    expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
+  });
+
+  test('deleting the account leaves the folder as it was, and goes to the demo', async ({ page }) => {
+    const files = filesOf(PROJECT);
+    await openedWith(page, files);
+    await bar(page).getByRole('button', { name: /^Your account/ }).click();
+    await page.getByRole('dialog', { name: 'Your account' }).getByRole('button', { name: 'Delete my account…' }).click();
+    await page.getByRole('dialog', { name: 'Delete your account?' }).getByRole('button', { name: 'Delete my account' }).click();
+    await expect(page.getByRole('region', { name: 'Demo' }).getByRole('button', { name: 'Sign in', exact: true })).toBeVisible();
+    expect(await folder(page)).toEqual(files);
   });
 
   test('a last folder that has gone is said, and is not made again', async ({ page }) => {

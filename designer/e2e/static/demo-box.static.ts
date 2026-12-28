@@ -60,9 +60,10 @@ test('Generate opens the box, by mouse and by keyboard; focus stays in it and go
   await generate.click();
   const open = box(page, 'Generate');
   await expect(open).toContainText('can’t write to your computer');
-  await expect(open).toContainText('When the beta opens');
+  await expect(open).toContainText('With a free account');
   await expect(open).toContainText('npx u8g2gl design');
-  await expect(open.getByRole('button', { name: 'Join the beta (coming soon)' })).toBeDisabled();
+  const join = open.getByRole('button', { name: 'Join the beta', exact: true });
+  await expect(join).toBeEnabled(); // what it opens is accounts.static.ts's, and the public demo's too
   await open.getByRole('button', { name: 'Cancel' }).click();
   await expect(open).toHaveCount(0);
 
@@ -71,10 +72,10 @@ test('Generate opens the box, by mouse and by keyboard; focus stays in it and go
   await page.keyboard.press('Enter');
   const primary = open.getByRole('button', { name: DOWNLOAD });
   await expect(primary).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(open.getByRole('button', { name: 'Cancel' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(primary).toBeFocused();
+  for (const stop of [join, open.getByRole('button', { name: 'Cancel' }), primary]) {
+    await page.keyboard.press('Tab');
+    await expect(stop).toBeFocused();
+  }
   await page.keyboard.press('Shift+Tab');
   await expect(open.getByRole('button', { name: 'Cancel' })).toBeFocused();
   await page.keyboard.press('Escape');

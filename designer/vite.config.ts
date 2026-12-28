@@ -24,6 +24,10 @@
  *              the build warns and the designer reports that it has no
  *              framework renderer.
  *
+ *              Every build checks where the sign-in library went
+ *              (scripts/accounts-chunk.ts): nowhere in the served designer, and
+ *              in the static one only where a visitor never fetches it.
+ *
  *              Three builds, by Vite mode:
  *              - `vite build` (production): `__U8G2GL_TEST_HOOKS__` is `false`,
  *                so the test hooks and the input probes are removed.
@@ -50,6 +54,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { accountsChunk } from './scripts/accounts-chunk.js';
 import { staticAssets } from './scripts/static-assets.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -138,6 +143,7 @@ export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     frameworkWasm(resolve(process.env.U8G2GL_FRAMEWORK_WASM_DIR ?? join(here, '..', 'build-wasm', 'wasm'))),
+    accountsChunk(STATIC_MODES.includes(mode)),
     ...(HOOKED_MODES.includes(mode) ? [e2eMarker()] : []),
     ...(STATIC_MODES.includes(mode) ? [staticAssets(resolve(here, '..'))] : []),
   ],
