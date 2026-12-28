@@ -304,7 +304,8 @@ describe('what may be written and deleted', () => {
     expect(await fs.list()).toEqual(new DiskProject(dir).list());
   });
 
-  it.each(['.git/hooks/pre-commit', 'node_modules/a.js', 'generated/ui.cpp', 'generated_editor/ui.cpp', '.u8g2gl-design.lock'])('the editor cannot write %s', async (path) => {
+  it.each(['.git/hooks/pre-commit', 'node_modules/a.js', 'generated/ui.cpp', 'generated_editor/ui.cpp', '.u8g2gl-design.lock',
+    '.GIT/hooks/pre-commit', '.Git/config', '.git./config', 'vendor/lib/.git/hooks/pre-commit', 'Node_Modules/x/index.js', 'widgets/node_modules/x.js'])('the editor cannot write %s', async (path) => {
     const { disk, fs } = await opened();
     expect(await fs.write(path, 'x')).toMatchObject({ ok: false, code: 'outside-project' });
     expect(disk.text(path)).toBeUndefined();
@@ -431,7 +432,7 @@ describe('writeOutput()', () => {
     disk.fail('read', 'generated/hand_written.cpp', 'NotReadableError');
     const before = disk.paths();
     expect(await fs.writeOutput('generated', FILES)).toMatchObject({ ok: false, changes: [] });
-    for (const dir of ['.git', '.git/hooks', 'node_modules', '..', '../elsewhere', '/tmp']) expect(await fs.writeOutput(dir, FILES)).toMatchObject({ ok: false, changes: [] });
+    for (const dir of ['.git', '.git/hooks', '.GIT/hooks', 'vendor/.git', 'node_modules', '..', '../elsewhere', '/tmp']) expect(await fs.writeOutput(dir, FILES)).toMatchObject({ ok: false, changes: [] });
     expect(disk.paths()).toEqual(before);
     await expect(fs.writeOutput('generated', [stamped('../ui.hpp')])).rejects.toThrow(/Refusing to write/);
   });

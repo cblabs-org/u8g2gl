@@ -14,8 +14,12 @@
  *          server's own state. Watching them would flood the editor with
  *          events it has no use for, and letting the editor write them would
  *          let a token holder plant a git hook.
- * Description: A path is ignored when its first segment is one of the ignored
- *              directories, or it is the lock file at the project root.
+ * Description: A path is ignored when its first segment is one of the
+ *              generator's directories, when any segment is another tool's
+ *              directory, or when it is the lock file at the project root.
+ *              Another tool's names are compared as a disk that ignores case
+ *              would, whatever the disk: `.GIT` is `.git` on most Macs and on
+ *              Windows. Names only: a symlink is the disk project's to follow.
  *
  * Exports:
  * - LOCK_FILE_NAME:       The design server's lock file, at the project root
@@ -33,7 +37,7 @@ export const LOCK_FILE_NAME = '.u8g2gl-design.lock';
 /** Top-level directories the generator writes. */
 const GENERATED_DIRECTORIES: readonly string[] = ['generated', 'generated_editor'];
 
-/** Top-level directories that belong to other tools. */
+/** Directories that belong to other tools, at any depth: a submodule or a nested checkout has its own `.git`. */
 const FOREIGN_DIRECTORIES: readonly string[] = ['.git', 'node_modules'];
 
 /**
@@ -56,7 +60,15 @@ export function isIgnoredPath(path: string): boolean {
  * @param path Project-relative, `/`-separated.
  */
 export function isForeignPath(path: string): boolean {
-  return path === LOCK_FILE_NAME || FOREIGN_DIRECTORIES.includes(firstSegment(path));
+  const segments = path.split('/').map(asDiskReads);
+  return (segments.length === 1 && segments[0] === LOCK_FILE_NAME) || segments.some((segment) => FOREIGN_DIRECTORIES.includes(segment));
+}
+
+// asDiskReads
+// A name as the least particular disk reads it: case ignored, and Windows'
+// dropped trailing dots and spaces dropped.
+function asDiskReads(name: string): string {
+  return name.toLowerCase().replace(/[. ]+$/, '');
 }
 
 // firstSegment

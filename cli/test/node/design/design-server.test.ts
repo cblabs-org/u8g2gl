@@ -287,6 +287,26 @@ describe('no write escapes the project', () => {
     expect((await api('/api/file?path=link.xml')).status).toBe(403);
   });
 
+  it('refuses a write or an open through a symlink into another tool’s directory', async () => {
+    await start({ '.git/config': '[core]\n' });
+    symlinkSync(join(root, '.git'), join(root, 'shortcut'));
+    symlinkSync(join(root, '.git', 'config'), join(root, 'settings.xml'));
+    for (const path of ['shortcut/hooks/pre-commit', 'shortcut/config', 'settings.xml']) {
+      const response = await api(`/api/file?path=${encodeURIComponent(path)}`, { method: 'PUT', body: 'x\n' });
+      expect(response.status, path).toBe(403);
+    }
+    expect(readFileSync(join(root, '.git', 'config'), 'utf8')).toBe('[core]\n');
+    expect(readdirSync(join(root, '.git'))).toEqual(['config']);
+    expect((await api('/api/open', { method: 'POST', body: JSON.stringify({ path: 'settings.xml' }) })).status).toBe(403);
+  });
+
+  it('still writes names that only resemble another tool’s', async () => {
+    await start();
+    for (const path of ['.gitignore', '.github/notes.md', 'docs/git/x.md', 'my_node_modules/x.md']) {
+      expect((await api(`/api/file?path=${encodeURIComponent(path)}`, { method: 'PUT', body: 'x\n' })).status, path).toBe(200);
+    }
+  });
+
   it('still writes through a symlink that stays inside the project', async () => {
     await start({ 'screens/real.xml': 'old\n' });
     symlinkSync(join(root, 'screens', 'real.xml'), join(root, 'alias.xml'));
@@ -295,7 +315,8 @@ describe('no write escapes the project', () => {
     expect(readFileSync(join(root, 'screens', 'real.xml'), 'utf8')).toBe('new\n');
   });
 
-  it.each(['.git/hooks/pre-commit', 'node_modules/x/index.js', 'generated/ui.cpp', 'generated_editor/ui_editor_registry.cpp', LOCK_FILE_NAME])(
+  it.each(['.git/hooks/pre-commit', 'node_modules/x/index.js', 'generated/ui.cpp', 'generated_editor/ui_editor_registry.cpp', LOCK_FILE_NAME, LOCK_FILE_NAME.toUpperCase(),
+    '.GIT/hooks/pre-commit', '.Git/config', '.git./config', 'vendor/lib/.git/hooks/pre-commit', 'Node_Modules/x/index.js', 'widgets/node_modules/x.js'])(
     'refuses a write to %s, which is not project source',
     async (path) => {
       await start();
@@ -681,6 +702,7 @@ describe('open in editor and reveal', () => {
     ['a drive path', { path: 'C:/Windows/win.ini' }, 400],
     ['an ignored path (generated/)', { path: 'generated/ui.cpp' }, 403],
     ['an ignored path (.git/)', { path: '.git/config' }, 403],
+    ['another tool’s directory in capitals', { path: '.GIT/config' }, 403],
     ['the lock file', { path: LOCK_FILE_NAME }, 403],
     ['a missing file', { path: 'widgets/wd_a/nope.cpp' }, 404],
     ['a directory', { path: 'widgets/wd_a' }, 404],

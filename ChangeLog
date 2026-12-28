@@ -336,6 +336,10 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.29: The designer never saves into another tool's directory (.git,
+    node_modules), whatever case it is written in, however deep it is, or if
+    a symlink leads there. This covers u8g2gl design and a folder opened in
+    the hosted designer. Generated code does not change.
   * 0.47.28: u8g2gl design can generate: Menu, then Generate, saves your edits
     and writes what u8g2gl generate writes, into the project's output
     directory, and Output says what became of each file. It never replaces a
