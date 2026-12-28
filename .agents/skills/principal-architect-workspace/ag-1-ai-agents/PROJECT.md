@@ -4,8 +4,8 @@ Plan: [PLAN-AG-1.md](PLAN-AG-1.md). One PR per work order, `--base main`, merge 
 
 | WO | What | CLI | Status |
 |---|---|---|---|
-| WO1 | `u8g2gl render` | 0.47.33 | Built and verified 2026-12-28 |
-| WO2 | The agent guide; `elements` and `fonts` | next PATCH | Not issued |
+| WO1 | `u8g2gl render` | 0.47.33 | #229 open |
+| WO2 | The agent guide; `elements` and `fonts` | 0.47.34 | Issued 2026-12-28 |
 | WO3 | The proof with fresh agents, and its fixes | next PATCH if code changes | Not issued |
 
 ## Status log
@@ -17,3 +17,4 @@ Plan: [PLAN-AG-1.md](PLAN-AG-1.md). One PR per work order, `--base main`, merge 
 | 2026-12-28 | **Owner approved all three PRs.** Asked "Approve all three PRs of the AI agents plan, starting now?", the owner replied, verbatim: "Approve, start now". WO1 issued: `WORKORDERS-AG-1-WO1.md`. |
 | 2026-12-28 | **Owner asked for a comparison with Lopaka** ("can you spin up a sub-agent to try and build departurs board in lopaka?", then "Yes, compare it" for the settings menu, where the PA added U8g2's MUI). Lopaka's editor needs an account, so its code was reconstructed. ESP32, handwritten lines / flash / RAM. Departures: Lopaka 83 / 310,376 / 26,076; U8G2GL 47 / 328,464 / 27,684. Settings: Lopaka 99 / 309,808 / 24,804; MUI 94 / 312,476 / 24,924; U8G2GL 60 / 330,284 / 25,644 (39 lines with U8g2's button reader). Saving code is a weak pitch. Findings for WO2: `ui_handler()` "redraws only what changed" is wrong (any change redraws the frame), and `docs/concept.md` is out of date on Lopaka and too harsh on MUI. |
 | 2026-12-28 | **WO1 built and verified by the PA** (CLI 0.47.33). Re-run: CLI 4,741, designer unit 698 (the pixel comparison with the canvas over 48 projects included), static 326 in three engines, accounts 18, online scenarios 3, script, hosting and landing checks 317. Tried by hand: samples, a later time, three screens, wrong names, a stranger's file and links in the way. PA additions: a stale path in the brand guidelines, and the manual says a picture shows no focus. |
+| 2026-12-28 | **WO2 issued** under the approval of all three PRs ("Approve, start now"): `WORKORDERS-AG-1-WO2.md`. It also corrects the wording the comparison found wrong, as the PA told the owner it would. |
