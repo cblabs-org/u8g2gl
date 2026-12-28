@@ -11,29 +11,37 @@ behave as written, stop and tell the Principal Architect.
 | Task | What to run | Terraform / secrets needed? |
 |---|---|---|
 | **Normal runtime, CLI, or website release** | From the **repository root**, follow [RELEASING.md](../RELEASING.md): tag `runtime-v*` first (`runtime-release.yml` creates a draft GitHub Release with the Arduino ZIP), then `cli-v*` (approve `production` in `hosting-release.yml` and `npm-release.yml`, then approve the staged release with your passkey on npmjs.com) | No — neither Terraform nor drift secrets change |
-| **Usage events or `CAMPAIGN_TAGS` change** | Rebuild and push the container image as `u8g2gl-admin`, update `events_image_digest` in committed `infra/workload/{dev,prod}.tfvars`, apply `infra/workload`, merge the PR | Yes — `infra/workload` only (committed `.tfvars`) |
-| **Workload Terraform change (`dev` or `prod`)** | Switch backend (`terraform init -reconfigure -backend-config=backend-<env>.hcl -backend-config=bucket=u8g2gl-ops-tfstate`) and apply as keyless `u8g2gl-admin` (1h token max; scoped to `u8g2gl-dev`/`u8g2gl-prod` and `workload/*` state) | Yes — `infra/workload` only |
-| **Bootstrap Terraform or `owner.auto.tfvars` change** | Apply `infra/bootstrap` as owner identity with `GOOGLE_BILLING_PROJECT=u8g2gl-ops USER_PROJECT_OVERRIDE=true` (and write-scoped `GITHUB_TOKEN` when changing GitHub environments), then re-sync `gh secret set BOOTSTRAP_TFVARS < infra/bootstrap/owner.auto.tfvars` (and `ALERT_EMAIL` if changed) | Yes — re-sync secrets so `infra-drift.yml` stays green |
+| **Usage events or `CAMPAIGN_TAGS` change** | Merge the `services/events/` PR, rebuild and push the container image as `u8g2gl-admin` (`infra/workload/README.md`, "Usage events"), update `events_image_digest` in committed `infra/workload/{dev,prod}.tfvars`, apply `infra/workload` (`TF_DATA_DIR=.terraform-<env>`), merge the `.tfvars` PR, and confirm `infra-drift.yml` is green | Yes — `infra/workload` only (committed `.tfvars`) |
+| **Workload Terraform change (`dev` or `prod`)** | Use `TF_DATA_DIR=.terraform-<env>` with `terraform init -backend-config=backend-<env>.hcl -backend-config=bucket=u8g2gl-ops-tfstate -lockfile=readonly` and apply as keyless `u8g2gl-admin` (1h token max; scoped to `u8g2gl-dev`/`u8g2gl-prod` and `workload/*` state) | Yes — `infra/workload` only |
+| **Bootstrap Terraform or `owner.auto.tfvars` change** | Apply `infra/bootstrap` as owner identity with `GOOGLE_BILLING_PROJECT=u8g2gl-ops USER_PROJECT_OVERRIDE=true` and write-scoped `GITHUB_TOKEN` (required on **every** bootstrap `plan`/`apply`, because `github.tf` manages environments and `protect-main`). Re-sync `gh secret set BOOTSTRAP_TFVARS < infra/bootstrap/owner.auto.tfvars` whenever `owner.auto.tfvars` changes | Yes — re-sync secrets so `infra-drift.yml` stays green |
 | **Rollback or kill-switch recovery** | Jump to [Roll back a release](#roll-back-a-release) or [After the kill switch](#after-the-kill-switch) | Only if re-linking billing |
 
 ### Verified setup notes
 
 - **Identity split:** Owner identity is reserved for `infra/bootstrap` (org, billing, folder,
-  GitHub environments). Day-to-day `infra/workload`, Cloud Build, BigQuery, and kill-switch drill
-  commands run via the keyless `u8g2gl-admin` service account (1h max token lifetime, registered
-  in Key Manager), scoped only to `u8g2gl-dev`, `u8g2gl-prod`, and `workload/*` state.
+  GitHub environments, and the `protect-main` branch ruleset). Day-to-day `infra/workload`,
+  Cloud Build, BigQuery, and kill-switch drill commands run via the keyless `u8g2gl-admin` service
+  account (1h max token lifetime, registered in Key Manager), scoped only to `u8g2gl-dev`,
+  `u8g2gl-prod`, and `workload/*` state.
 - **External DNS:** Authoritative DNS for `u8g2gl.com` and `u8g2gl.org` remains on Squarespace
   to preserve live email/MX/SPF/DKIM records. Firebase Hosting custom domains use direct A, TXT,
   and CNAME records; the Cloud DNS zones in `u8g2gl-ops` are unused, and
   `BOOTSTRAP_DNS_TFVARS_JSON` is intentionally unset.
+- **Branch protection & automated releases:** `main` is protected by the `protect-main` ruleset
+  (ID `30656171`, managed in `infra/bootstrap/github.tf`): pull requests required with merge
+  commits only, no deletion or force-push, no second reviewer required, and the `ci-gate` status
+  check from GitHub Actions required (docs-only PRs pass cleanly when heavy jobs are skipped).
+  `allow_update_branch` is enabled. Automated draft GitHub Releases (`runtime-release.yml`) and
+  OIDC staged npm publishing (`npm-release.yml`, `NPM_RELEASE_ENABLED=true`) are live.
 - **Verified milestones:** First prod release `runtime-v0.29.10-beta.1` / `cli-v0.47.24-beta.1`
   (`hosting-release.yml` run `52163894277`), dev kill-switch drill Steps 1–8 passed, and
-  `infra-drift.yml` 3/3 green (`bootstrap`, `workload (dev)`, `workload (prod)`, run `52164947903`).
+  `infra-drift.yml` 3/3 green including `protect-main` (run `52179476857`).
 
 ## What deploys what
 
 | Workflow | When | As | Deploys |
 |---|---|---|---|
+| `release-tag.yml` | any `runtime-v*` or `cli-v*` tag (including `dev`) | read-only (`GITHUB_TOKEN`) | nothing: runs tag checks and, for `cli-v*`, `check-package.mjs` |
 | `hosting-dev.yml` | every push to `main`, or by hand | dev deploy account | both dev sites, built from `main` |
 | `hosting-release.yml` | a `cli-v*` tag (not `dev`) | prod deploy account, **after you approve** | both prod sites; the designer assembled from the release archive |
 | `runtime-release.yml` | a `runtime-v*` tag (not `dev`) | `GITHUB_TOKEN` (no extra secrets) | a **draft** GitHub Release carrying the Arduino library ZIP and notes |
@@ -41,6 +49,52 @@ behave as written, stop and tell the Principal Architect.
 | `infra-drift.yml` | daily, or by hand | read-only drift identity | nothing: it runs `terraform plan` |
 
 You apply both Terraform roots yourself. No workflow applies anything.
+
+## GitHub variables, secrets, and environments
+
+Complete inventory of what GitHub Actions expects. Set values with `gh variable set` or
+`gh secret set`.
+
+### Environments
+
+| Environment | Protection | Allowed refs |
+|---|---|---|
+| `dev` | No reviewer | Branch `main` |
+| `production` | Owner required reviewer | Tag pattern `cli-v*` |
+
+Both environments are managed by `infra/bootstrap/github.tf`, alongside the `protect-main`
+branch ruleset.
+
+### Repository variables
+
+| Variable | Purpose | Live value |
+|---|---|---|
+| `GCP_WORKLOAD_IDENTITY_PROVIDER` | WIF provider resource name (`terraform output -raw workload_identity_provider`) | Set |
+| `GCP_OPS_PROJECT_ID` | Ops project ID for drift checks (`u8g2gl-ops`) | `u8g2gl-ops` |
+| `GCP_DEV_PROJECT_ID` | Dev project ID for drift checks (`u8g2gl-dev`) | `u8g2gl-dev` |
+| `GCP_PROD_PROJECT_ID` | Prod project ID for drift checks (`u8g2gl-prod`) | `u8g2gl-prod` |
+| `GCP_DRIFT_SERVICE_ACCOUNT` | Read-only drift SA email (`gha-drift@u8g2gl-ops.iam.gserviceaccount.com`) | Set |
+| `GCP_STATE_BUCKET` | Remote Terraform state bucket (`u8g2gl-ops-tfstate`) | `u8g2gl-ops-tfstate` |
+| `HOSTING_DEV_ENABLED` | Enables `hosting-dev.yml` deploys on `main` | `true` |
+| `HOSTING_DRIFT_ENABLED` | Enables daily/manual `infra-drift.yml` runs | `true` |
+| `NPM_RELEASE_ENABLED` | Enables `npm-release.yml`'s `publish` job (OIDC `npm stage publish`) | `true` |
+
+### Environment variables (`dev` and `production`)
+
+| Variable | Purpose | Live value |
+|---|---|---|
+| `GCP_PROJECT_ID` | Target workload project ID | `u8g2gl-dev` / `u8g2gl-prod` |
+| `GCP_DEPLOY_SERVICE_ACCOUNT` | Deploy SA email (`gha-deploy@<project>.iam.gserviceaccount.com`) | Set |
+| `HOSTING_EVENTS_REWRITE` | Adds the `/api/events` rewrite to `firebase.json` | `true` / `true` |
+
+### Repository secrets
+
+| Secret | Purpose | Notes |
+|---|---|---|
+| `BOOTSTRAP_TFVARS` | Contents of `infra/bootstrap/owner.auto.tfvars` | Re-sync whenever `owner.auto.tfvars` changes |
+| `ALERT_EMAIL` | Workload `alert_email` for `infra-drift.yml` | Re-sync if changed |
+| `DRIFT_GITHUB_TOKEN` | Fine-grained PAT with **Administration: Read** on this repo | Required so `infra-drift.yml` can read environments and `protect-main` |
+| `BOOTSTRAP_DNS_TFVARS_JSON` | Contents of `infra/bootstrap/hosting-dns.auto.tfvars.json` | **Cloud DNS path only** — intentionally unset under external DNS (Squarespace) |
 
 Two limits to know:
 
@@ -80,20 +134,13 @@ gh run watch
 
 The run is good when its smoke test passes. Then look yourself:
 
-- `https://<dev project>-landing.web.app` shows the landing page (a bare placeholder until
-  `landing/` is merged);
-- `https://<dev project>-designer.web.app` and `.../v<version>/` show the designer.
+- `https://<dev project>-landing.web.app` (and `https://dev.u8g2gl.com`) shows the landing page;
+- `https://<dev project>-designer.web.app` (and `https://design.dev.u8g2gl.com`) and `.../v<version>/` show the designer.
 
-Record the date and the run's link in the project's status log (ask the Principal Architect).
-The first real dev deploy succeeded on 2026-12-25
-(run `51851930117`) with `roles/firebasehosting.admin` and `roles/run.viewer` (no HTTP 403s).
-External-DNS CNAME verification worked for `dev.u8g2gl.com` and `design.dev.u8g2gl.com` while
-keeping Squarespace DNS authoritative for email/DKIM.
-
-If the deploy step is refused with HTTP 403, note the permission it names. The two likely
-missing roles are `roles/serviceusage.serviceUsageConsumer` and `roles/browser`; add the one it
-needs to `deploy_roles` in `infra/bootstrap/identity.tf` through the Principal Architect, not by
-hand.
+The first real dev deploy succeeded on 2026-12-25 (run `51851930117`) with
+`roles/firebasehosting.admin` and `roles/run.viewer` (no HTTP 403s). External-DNS verification
+worked for `dev.u8g2gl.com` and `design.dev.u8g2gl.com` while keeping Squarespace DNS
+authoritative for email/DKIM.
 
 ## The first release
 
@@ -106,11 +153,17 @@ PROD=$(terraform output -json project_ids | jq -r .prod)
 cd ../..
 gh variable set GCP_DEPLOY_SERVICE_ACCOUNT --env production --body "$PROD_SA"
 gh variable set GCP_PROJECT_ID --env production --body "$PROD"
+gh variable set NPM_RELEASE_ENABLED --body true     # once npm Trusted Publishing is linked
 ```
 
 The prod workload must be applied, and the kill-switch drill run on dev. Creating the tag is
-yours (`docs/RELEASING.md`). When the run reaches **production**, GitHub asks for your approval:
-read the `build` and `rehearsal` jobs first.
+yours (`docs/RELEASING.md`). Pushing a non-`dev` `cli-v*` tag starts **both**
+`hosting-release.yml` and `npm-release.yml`, and both pause at the `production` environment
+for your approval:
+
+- In `hosting-release.yml`, review the `build` and `rehearsal` jobs before approving.
+- In `npm-release.yml`, approve to run `npm stage publish --provenance`, then complete passkey
+  approval under **Staged Packages** on npmjs.com (`docs/RELEASING.md`).
 
 Push release tags one at a time, and let each run finish. GitHub keeps only one production job
 waiting; a third cancels the second. A cancelled build is not in the archive: run it again.
@@ -240,11 +293,16 @@ and the privacy notice would be wrong.
 The service keeps a campaign tag only if it is on a list, and stores anything else as `other`,
 because a stranger can put anything in an address. To add one:
 
-1. Add its values to `CAMPAIGN_TAGS` in `services/events/src/event-list.ts`, by pull request. Never
-   a value that could stand for one person.
-2. Apply the workload root, which rebuilds the service. Do this **before** the links go out: an
-   event already stored as `other` cannot be mended.
-3. Link to `https://design.u8g2gl.com/?utm_source=...&utm_medium=...&utm_campaign=...`.
+1. Add its values to `CAMPAIGN_TAGS` in `services/events/src/event-list.ts` and merge the PR.
+   Never add a value that could stand for one person.
+2. Build and push the updated `events` container image as `u8g2gl-admin` — `dev` first, then
+   `prod` — and read each new `sha256:...` digest (`infra/workload/README.md`, "Usage events").
+   Terraform does **not** build the container image.
+3. Update `events_image_digest` in committed `infra/workload/dev.tfvars` and `prod.tfvars`,
+   apply each environment (`TF_DATA_DIR=.terraform-<env>`), merge the `.tfvars` PR, and confirm
+   `infra-drift.yml` is green. Do this **before** the links go out: an event already stored as
+   `other` cannot be mended.
+4. Link to `https://design.u8g2gl.com/?utm_source=...&utm_medium=...&utm_campaign=...`.
 
 The designer itself needs no release: it passes the tags on as they are.
 
@@ -281,16 +339,19 @@ for env in ops dev prod; do
     --body "$(terraform output -json project_ids | jq -r .$env)"
 done
 gh secret set BOOTSTRAP_TFVARS < owner.auto.tfvars
-gh secret set BOOTSTRAP_DNS_TFVARS_JSON < hosting-dns.auto.tfvars.json
+# Cloud DNS path only (omit when keeping external DNS such as Squarespace):
+# gh secret set BOOTSTRAP_DNS_TFVARS_JSON < hosting-dns.auto.tfvars.json
 gh secret set ALERT_EMAIL          # the workload's alert_email
+gh secret set DRIFT_GITHUB_TOKEN   # fine-grained PAT with Administration: Read
 gh variable set HOSTING_DRIFT_ENABLED --body true
 gh workflow run infra-drift.yml --ref main
 ```
 
 **Set the secrets again whenever you change those files**, or the job reports your own change as
 drift. **`DRIFT_GITHUB_TOKEN` is required** for the bootstrap drift job: create a fine-grained token
-with read access to this repository's Administration (environments) and store it as the secret
-`DRIFT_GITHUB_TOKEN`. The default `github.token` cannot read repository environments.
+with read access to this repository's **Administration** (covers both environments and the
+`protect-main` branch ruleset) and store it as the secret `DRIFT_GITHUB_TOKEN`. The default
+`github.token` cannot read repository environments or rulesets.
 
 The repository is public, so the plan in a failed run's log is public. Secrets are masked;
 resource names and settings are not.

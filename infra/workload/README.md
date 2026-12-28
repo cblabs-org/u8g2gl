@@ -13,8 +13,9 @@ few roles the usage-events service needs, on this project: a test
 are **published by the bootstrap root**; this root only says which records it
 needs ([the hand-over](#the-dns-hand-over-between-the-two-roots)).
 
-**Nothing here was applied or planned against a real provider.** The first
-`plan` and `apply` are yours, on dev, below.
+Applied and verified live on both `dev` and `prod` on 2026-12-25–2026-12-27; remote
+state lives in `gs://u8g2gl-ops-tfstate/workload/dev` and `workload/prod`, and daily
+drift is checked by `.github/workflows/infra-drift.yml`.
 
 ## What it builds, per environment
 
@@ -33,16 +34,17 @@ needs ([the hand-over](#the-dns-hand-over-between-the-two-roots)).
 
 1. **The bootstrap is applied** (`infra/bootstrap/README.md`), so the workload
    projects exist with their APIs enabled and billing linked.
-2. **You can act in the dev project.** Your own account, as the bootstrap's
-   owner, is enough: `gcloud auth application-default login`.
+2. **You have workload credentials.** Day-to-day applies, Cloud Build and BigQuery run
+   as the keyless **`u8g2gl-admin@u8g2gl-ops.iam.gserviceaccount.com`** service account
+   (1h max token, scoped to `u8g2gl-dev`, `u8g2gl-prod`, and `workload/*` state; see
+   `infra/bootstrap/README.md`). For first-time setup on a brand-new project, your owner
+   account (`gcloud auth application-default login`) also works.
 3. **Accept the Firebase terms** if the console asks (open
-   `https://console.firebase.google.com`, choose the dev project). Terraform
-   cannot accept them (`docs/hosting_design.md` 13.5; unverified whether
-   `google_firebase_project` covers it: if the first apply fails on terms,
-   this is why).
+   `https://console.firebase.google.com`, choose the project). Verified on dev and prod;
+   if a brand-new project fails on terms, accept them there and re-apply.
 4. **Two files, per environment, in `infra/workload/`.** `dev.tfvars` and
-   `prod.tfvars` (committed) hold the public domain names. Your own values go in
-   a git-ignored file:
+   `prod.tfvars` (committed) hold the public domain names and `events_image_digest`.
+   Your own values go in a git-ignored file:
 
    ```bash
    cp local.tfvars.example dev.local.tfvars
@@ -59,11 +61,12 @@ needs ([the hand-over](#the-dns-hand-over-between-the-two-roots)).
 ```bash
 cd infra/workload
 export TF_DATA_DIR=.terraform-dev          # one working directory per environment
-STATE_BUCKET=$(cd ../bootstrap && terraform output -raw state_bucket)
+STATE_BUCKET=$(terraform -chdir=../bootstrap output -raw state_bucket)
 
-terraform init -backend-config=backend-dev.hcl -backend-config="bucket=${STATE_BUCKET}"
+terraform init -backend-config=backend-dev.hcl -backend-config="bucket=${STATE_BUCKET}" -lockfile=readonly
 terraform plan  -var-file=dev.tfvars -var-file=dev.local.tfvars -var alerts_enabled=false -out=../../tmp/workload-dev.tfplan
 terraform apply ../../tmp/workload-dev.tfplan
+rm -f ../../tmp/workload-dev.tfplan
 ```
 
 `alerts_enabled=false` for now: until DNS points at Hosting and a site has been
@@ -72,14 +75,60 @@ deployed, every check fails and the alert would fire. Turn it on at the end
 
 Prod is the same, with `TF_DATA_DIR=.terraform-prod`, `backend-prod.hcl`,
 `prod.tfvars` and `prod.local.tfvars`. **Do not apply prod until dev has run
-through the hand-over once.**
+through the hand-over and kill-switch drill once.**
+
+## Day-to-day plan and apply (dev or prod)
+
+Keep one `TF_DATA_DIR` per environment (`.terraform-dev` and `.terraform-prod`, both
+git-ignored) so switching between `dev` and `prod` never overwrites the other
+environment's backend cache:
+
+```bash
+ENV=dev                                    # or: prod
+cd infra/workload
+export TF_DATA_DIR=".terraform-${ENV}"
+
+terraform init -backend-config="backend-${ENV}.hcl" -backend-config="bucket=u8g2gl-ops-tfstate" -lockfile=readonly
+terraform plan -input=false -var-file="${ENV}.tfvars" -var-file="${ENV}.local.tfvars" -out="../../tmp/workload-${ENV}.tfplan"
+# Inspect the plan carefully before applying:
+terraform apply -input=false "../../tmp/workload-${ENV}.tfplan"
+rm -f "../../tmp/workload-${ENV}.tfplan"
+```
+
+Run as `u8g2gl-admin` (for example via Key Manager's credential injection). Apply
+`dev` first, verify it, then apply `prod`. Commit and merge any change to
+`dev.tfvars` or `prod.tfvars` so `infra-drift.yml` matches the live state.
 
 ## The DNS hand-over between the two roots
 
 The two roots never read each other's state. The records Firebase needs (its
 ownership TXT, its certificate challenge, the Hosting addresses) are only known
-after the custom domains exist, and they are published by the bootstrap root,
-which owns the zones. The order, for an environment:
+after the custom domains exist. Use **one** of the two paths below:
+
+### Path A: External DNS (live setup — Squarespace)
+
+`u8g2gl.com` and `u8g2gl.org` remain authoritative on Squarespace to preserve live
+email/MX/SPF/DKIM records.
+
+1. **Apply the workload root** (with `wait_dns_verification = false`, the default).
+2. **Read the records Firebase wants:**
+
+   ```bash
+   TF_DATA_DIR=.terraform-dev terraform -chdir=infra/workload output dns_required_updates
+   # and for prod:
+   TF_DATA_DIR=.terraform-prod terraform -chdir=infra/workload output dns_required_updates
+   ```
+
+3. **Add those A, TXT and CNAME records at Squarespace** (leaving existing MX, SPF,
+   DKIM and DMARC email records intact). Skip `hosting-dns.auto.tfvars.json` and leave
+   `BOOTSTRAP_DNS_TFVARS_JSON` unset in GitHub.
+4. **Verify in Firebase:** re-run `terraform plan` / `apply` in `infra/workload` and
+   check `output custom_domains` until each `host_state` and `ownership_state` is
+   active/verified.
+5. **Turn alerts on:** drop `-var alerts_enabled=false` (default is `true`) and apply
+   after the first deploy has put pages on both sites.
+
+### Path B: Cloud DNS (if delegating domains to `u8g2gl-ops`)
 
 1. **Apply the workload root.** The custom domains are created and wait for DNS
    (`wait_dns_verification = false`, so this does not block).
@@ -96,7 +145,9 @@ which owns the zones. The order, for an environment:
    challenge CNAMEs, already quoted, dot-terminated and placed in the right
    zone).
 3. **Give it to the bootstrap root.** Merge the environments you have applied
-   into one git-ignored variables file there, then re-apply bootstrap:
+   into one git-ignored variables file there, then re-apply bootstrap (with
+   `GOOGLE_BILLING_PROJECT=u8g2gl-ops USER_PROJECT_OVERRIDE=true` and
+   `GITHUB_TOKEN`):
 
    ```bash
    jq -s '{hosting_a_records: (map(.hosting_a_records) | add),
@@ -104,6 +155,7 @@ which owns the zones. The order, for an environment:
      ../../tmp/dns-dev.json ../../tmp/dns-prod.json \
      > ../bootstrap/hosting-dns.auto.tfvars.json
    cd ../bootstrap && terraform apply
+   gh secret set BOOTSTRAP_DNS_TFVARS_JSON < hosting-dns.auto.tfvars.json
    ```
 
    (With only dev applied, pass just `dns-dev.json`.) Re-merge both files every
@@ -115,7 +167,7 @@ which owns the zones. The order, for an environment:
    `ownership_state`. Verification and the certificate can take from minutes to a
    few hours after the records resolve.
 5. **Turn the alert on:** `-var alerts_enabled=true` (it defaults to on, so just
-   drop the override), after the first deploy (H5) has put a page on both sites.
+   drop the override), after the first deploy has put a page on both sites.
 
 What `bootstrap_dns_inputs` deliberately leaves out: an **A record at a `www`
 name** (bootstrap already publishes `www` as a CNAME to the apex, and a name
@@ -139,26 +191,40 @@ one may carry, is `services/events/src/event-list.ts`.
 | `usage.funnel_daily`, `usage.funnel_steps` | Views for the Looker Studio report: a row per day, version and campaign, and the same with a row per step |
 | `Remove identifiers after 13 months` (scheduled query) | Off until `analytics_export_dataset` is set. For Google Analytics' export only: our own events have no identifier. Records stripped tables in `_stripped_tables` so history is not re-scanned daily |
 
-To turn it on: apply once (creates Artifact Registry, IAM, BigQuery, and log exclusion), build and
-push the container image, then set `events_image_digest` and apply again (see the runbook,
-`docs/hosting/runbook.md`, "Turn on usage events"):
+To deploy or update the `events` container (run as `u8g2gl-admin`, `dev` first, then
+`prod`; see also `docs/hosting/runbook.md`, "Turn on usage events"):
 
-```bash
-REPO=$(terraform -chdir=infra/workload output -raw events_repository)
-BUILD_SA=$(terraform -chdir=infra/workload output -raw events_build_service_account)
-gcloud builds submit services/events \
-  --project "$PROJECT" \
-  --region europe-west2 \
-  --config services/events/cloudbuild.yaml \
-  --service-account "projects/$PROJECT/serviceAccounts/$BUILD_SA" \
-  --substitutions "_IMAGE=$REPO/events:latest"
-gcloud artifacts docker images describe "$REPO/events:latest" --format='value(image_summary.digest)'
-```
+1. **First time only:** apply `infra/workload` once to create Artifact Registry, IAM,
+   BigQuery, and the log exclusion.
+2. **Build and push the image**, and read its immutable digest:
 
-**Save the digest in the committed `dev.tfvars` or `prod.tfvars`**, as
-`events_image_digest = "sha256:..."`, and merge that change. It is not a secret, and each
-environment has its own. Never put it in the git-ignored `*.local.tfvars`: the drift check reads
-only the committed file, so it would report that the service should be deleted.
+   ```bash
+   ENV=dev                                    # or: prod
+   export TF_DATA_DIR=".terraform-${ENV}"
+   PROJECT="u8g2gl-${ENV}"
+   REPO=$(terraform -chdir=infra/workload output -raw events_repository)
+   BUILD_SA=$(terraform -chdir=infra/workload output -raw events_build_service_account)
+
+   gcloud builds submit services/events \
+     --project "$PROJECT" \
+     --region europe-west2 \
+     --config services/events/cloudbuild.yaml \
+     --service-account "projects/$PROJECT/serviceAccounts/$BUILD_SA" \
+     --substitutions "_IMAGE=$REPO/events:latest"
+
+   gcloud artifacts docker images describe "$REPO/events:latest" \
+     --project "$PROJECT" \
+     --format='value(image_summary.digest)'
+   ```
+
+3. **Save the digest in the committed `infra/workload/dev.tfvars` or `prod.tfvars`**
+   as `events_image_digest = "sha256:..."`. It is not a secret, and each environment
+   has its own. Never put it in the git-ignored `*.local.tfvars`: the drift check reads
+   only the committed file, so it would report that the service should be deleted.
+4. **Apply `infra/workload`** for that environment ("Day-to-day plan and apply" above)
+   so Cloud Run rolls out the new image digest.
+5. **Commit and merge** the updated `.tfvars` file, then confirm `infra-drift.yml` is
+   green.
 
 ### The most it can cost
 
@@ -219,7 +285,8 @@ Organisations made since May 2024 have a policy, "Domain restricted sharing"
 
 ### Check it on dev
 
-None of this SQL has run against BigQuery. After "Turn on usage events" on dev, in this folder:
+These BigQuery queries were verified on `dev` and `prod` (2026-12-27). Re-run them after
+changing `services/events` or the SQL views:
 
 ```bash
 DEV=<dev project>
@@ -275,13 +342,14 @@ apiece, which stays inside BigQuery's free terabyte a month for about nine years
 - The spend cap on the usage-events service (above).
 - Accept the Firebase terms of service (above).
 - Anything about the sign-in handler, Identity Platform or OAuth: H6.
-- Deploy site content or headers: H5 does, from `firebase.json`, generated by
+- Deploy site content or headers: `.github/workflows/hosting-dev.yml` and
+  `hosting-release.yml` do this using `firebase.json` generated by
   `scripts/hosting/generate-firebase-json.mjs`:
 
   ```bash
-  node scripts/hosting/generate-firebase-json.mjs \
-    --landing-site "$(terraform -chdir=infra/workload output -json hosting_site_ids | jq -r .landing)" \
-    --designer-site "$(terraform -chdir=infra/workload output -json hosting_site_ids | jq -r .designer)" \
+  TF_DATA_DIR=.terraform-prod node scripts/hosting/generate-firebase-json.mjs \
+    --landing-site "$(TF_DATA_DIR=.terraform-prod terraform -chdir=infra/workload output -json hosting_site_ids | jq -r .landing)" \
+    --designer-site "$(TF_DATA_DIR=.terraform-prod terraform -chdir=infra/workload output -json hosting_site_ids | jq -r .designer)" \
     --designer-origin https://design.u8g2gl.com
   ```
 
@@ -289,9 +357,11 @@ apiece, which stays inside BigQuery's free terabyte a month for about nine years
 
 ## Who applies this root
 
-You do, with your own credentials. The deploy accounts hold no role for it and cannot grant
-roles (`infra/bootstrap/README.md`, "Roles"); their workflows release site content only. A
-work order that has CI apply this root must add the roles it needs to `deploy_roles` then.
+Day-to-day applies run as the keyless **`u8g2gl-admin`** service account (1h max token,
+scoped to `u8g2gl-dev`, `u8g2gl-prod`, and `workload/*` state; see
+`infra/bootstrap/README.md`). Your owner account also works for first-time setup. The
+GitHub deploy accounts (`gha-deploy`) hold no role for Terraform and cannot grant
+roles (`infra/bootstrap/README.md`, "Roles"); their workflows release site content only.
 
 ## Checks (offline, no credentials)
 
