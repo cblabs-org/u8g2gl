@@ -3,7 +3,7 @@
 What the owner does to deploy, roll back and restore the hosted designer
 (`docs/hosting_design.md` §12, §14, §16.3). Bootstrap, dev and prod workloads, the dev kill-switch
 drill, usage events, drift checks, and the first production release (`cli-v0.47.24-beta.1`) were
-run and verified against Google Cloud and GitHub on 2026-12-25–2026-12-27. If a command does not
+run and verified against Google Cloud and GitHub on 2026-12-25–2026-12-28. If a command does not
 behave as written, stop and tell the Principal Architect.
 
 ## Quick reference: which procedure do I follow?
@@ -14,6 +14,7 @@ behave as written, stop and tell the Principal Architect.
 | **Usage events or `CAMPAIGN_TAGS` change** | Merge the `services/events/` PR, rebuild and push the container image as `u8g2gl-admin` (`infra/workload/README.md`, "Usage events"), update `events_image_digest` in committed `infra/workload/{dev,prod}.tfvars`, apply `infra/workload` (`TF_DATA_DIR=.terraform-<env>`), merge the `.tfvars` PR, and confirm `infra-drift.yml` is green | Yes — `infra/workload` only (committed `.tfvars`) |
 | **Workload Terraform change (`dev` or `prod`)** | Use `TF_DATA_DIR=.terraform-<env>` with `terraform init -backend-config=backend-<env>.hcl -backend-config=bucket=u8g2gl-ops-tfstate -lockfile=readonly` and apply as keyless `u8g2gl-admin` (1h token max; scoped to `u8g2gl-dev`/`u8g2gl-prod` and `workload/*` state) | Yes — `infra/workload` only |
 | **Bootstrap Terraform or `owner.auto.tfvars` change** | Apply `infra/bootstrap` as owner identity with `GOOGLE_BILLING_PROJECT=u8g2gl-ops USER_PROJECT_OVERRIDE=true` and write-scoped `GITHUB_TOKEN` (required on **every** bootstrap `plan`/`apply`, because `github.tf` manages environments and `protect-main`). Re-sync `gh secret set BOOTSTRAP_TFVARS < infra/bootstrap/owner.auto.tfvars` whenever `owner.auto.tfvars` changes | Yes — re-sync secrets so `infra-drift.yml` stays green |
+| **Enable accounts, rotate OAuth secrets, or toggle `allow_signups`** | See [Accounts and OAuth secrets](#accounts-and-oauth-secrets) | Yes — Secret Manager + `infra/workload` (`dev.tfvars` / `prod.tfvars`) |
 | **Rollback or kill-switch recovery** | Jump to [Roll back a release](#roll-back-a-release) or [After the kill switch](#after-the-kill-switch) | Only if re-linking billing |
 
 ### Verified setup notes
@@ -34,8 +35,12 @@ behave as written, stop and tell the Principal Architect.
   `allow_update_branch` is enabled. Automated draft GitHub Releases (`runtime-release.yml`) and
   OIDC staged npm publishing (`npm-release.yml`, `NPM_RELEASE_ENABLED=true`) are live.
 - **Verified milestones:** First prod release `runtime-v0.29.10-beta.1` / `cli-v0.47.24-beta.1`
-  (`hosting-release.yml` run `52163894277`), dev kill-switch drill Steps 1–8 passed, and
-  `infra-drift.yml` 3/3 green including `protect-main` (run `52179476857`).
+  (`hosting-release.yml` run `52163894277`), second beta release `cli-v0.47.30-beta.1` (with
+  npm `latest` updated and `0.47.24-beta.1` deprecated), GitHub Private Vulnerability Reporting
+  enabled, dev kill-switch drill Steps 1–8 passed, B2 accounts & Firestore live on `dev`
+  (including live `allow_signups = false` sign-in and self-delete verification; `prod` remains
+  `enable_accounts = false`), and `infra-drift.yml` 3/3 green (run `52320548366`, zero leaked
+  secrets).
 
 ## What deploys what
 
@@ -235,7 +240,7 @@ still arriving is disabled again.
 | 1 | An email only | Nothing to restore |
 | 2 | The designer site is disabled | Dev: `gh workflow run hosting-dev.yml --ref main -f restore=true`. Prod: publish the previous release again, as in the drill, "Restore the site" |
 | 3 | The project's billing is unlinked | `gcloud billing projects link <project> --billing-account <account>`, then step 2's restore, then `terraform plan` in `infra/bootstrap` (no changes) |
-| Storage lock | Not built yet | H7 writes it |
+| Firestore / storage lock | `u8g2glKillSwitchFirestoreRules` (4 permissions on `dev`/`prod`) and `firebaserules.googleapis.com` (on `ops`) are provisioned to replace the `cloud.firestore` release; `services/kill-switch` wiring is next | Saved-project storage lock remains deferred (H7) |
 
 The deploy workflows **refuse** to deploy over a disabled site: a push to dev and a release both
 stop. So restore prod first, then re-run a release that stopped.
@@ -390,6 +395,19 @@ Terraform and `infra-drift.yml` (masked as `(sensitive value)`).
      Client Secret in `<project>` Secret Manager as `google-oauth-client-secret`.
 3. Enable `enable_accounts = true` and `alert_on_auth_handler = true` in `<env>.tfvars`, apply
    `infra/workload` for that environment (`TF_DATA_DIR=.terraform-<env>`), and merge the PR.
+4. Capture the public web SDK config and confirm drift is clean:
+
+   ```bash
+   TF_DATA_DIR=.terraform-<env> terraform -chdir=infra/workload output -json firebase_web_config
+   gh workflow run infra-drift.yml --ref main
+   ```
+
+Key settings (enforced in `infra/workload/auth.tf` and `firestore.tf`):
+
+- **`allow_duplicate_emails = false`:** enforces one account per email address across GitHub and
+  Google so an untrusted GitHub login cannot hijack a Google-verified email.
+- **Firestore backup retention:** daily backups kept `604800s` (7 days) and weekly Sunday backups
+  kept `2419200s` (28 days) — **28 days maximum retention** for the privacy notice.
 
 ### Rotate an OAuth secret
 
