@@ -139,10 +139,12 @@ async function outside(page: Page, files: Readonly<Record<string, string | null>
 }
 
 // folder
-// Every file in the folder, read back through a handle of the test's own.
+// Every file in the folder, read back through a handle of the test's own. The
+// browser swaps a saved file into its place, so a file listed may be gone when it
+// is read: then the whole folder is read again.
 async function folder(page: Page): Promise<Record<string, string>> {
   return page.evaluate(async () => {
-    const files: Record<string, string> = {};
+    let files: Record<string, string> = {};
     const walk = async (directory: FileSystemDirectoryHandle, prefix: string): Promise<void> => {
       const entries = (directory as unknown as { entries(): AsyncIterable<[string, FileSystemHandle]> }).entries();
       for await (const [name, entry] of entries) {
@@ -150,8 +152,16 @@ async function folder(page: Page): Promise<Record<string, string>> {
         else files[prefix + name] = await (await (entry as FileSystemFileHandle).getFile()).text();
       }
     };
-    await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('sketch'), '');
-    return files;
+    for (let left = 20; ; left -= 1) {
+      try {
+        files = {};
+        await walk(await (await navigator.storage.getDirectory()).getDirectoryHandle('sketch'), '');
+        return files;
+      } catch (cause) {
+        if (left === 0 || !(cause instanceof DOMException) || cause.name !== 'NotFoundError') throw cause;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    }
   });
 }
 
