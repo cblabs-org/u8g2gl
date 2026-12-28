@@ -356,6 +356,55 @@ with read access to this repository's **Administration** (covers both environmen
 The repository is public, so the plan in a failed run's log is public. Secrets are masked;
 resource names and settings are not.
 
-## Rotate the GitHub OAuth secret
+## Accounts and OAuth secrets
 
-Nothing to rotate yet: sign-in arrives with H6, which writes this section.
+Beta phase 1 accounts use Identity Platform with GitHub and Google sign-in only (no passwords,
+email links, phone, or anonymous accounts). Public client IDs live in the committed
+`infra/workload/<env>.tfvars`; client secrets live in that environment's Google Secret Manager
+(`github-oauth-client-secret` and `google-oauth-client-secret`) and are read directly by
+Terraform and `infra-drift.yml` (masked as `(sensitive value)`).
+
+### Set up OAuth apps for an environment
+
+1. **GitHub OAuth App** (under the `cblabs-org` organisation):
+   - Homepage URL: `https://<designer_domain>` (`https://design.dev.u8g2gl.com` on dev,
+     `https://design.u8g2gl.com` on prod).
+   - Authorisation callback URL: `https://<designer_domain>/__/auth/handler`.
+   - Leave Device Flow unchecked.
+   - Commit the public Client ID in `<env>.tfvars` as `github_oauth_client_id` and store the
+     Client Secret in `<project>` Secret Manager as `github-oauth-client-secret`.
+2. **Google Auth Platform** (in `<project>`):
+   - **App name:** `U8G2GL (Dev)` on dev, `U8G2GL` on prod.
+   - **Branding:** use a transparent PNG logo (120×120 px, ≤ 1 MB) exported from
+     `docs/brand/logo/u8g2gl-icon.svg` to avoid white corners. The privacy policy link
+     (`https://u8g2gl.com/privacy.html`) is optional while dev is in Testing mode, but required
+     before publishing prod; the terms of service link is optional. Complete/verify the branding
+     details before moving on to Audience or publishing.
+   - **Data Access:** request only the basic non-sensitive scopes (`userinfo.email`,
+     `userinfo.profile`, `openid`). Add no sensitive or restricted scopes.
+   - **Audience:** add test users on dev (or publish once branding is verified).
+   - **Client (Web application):** authorised JavaScript origins `https://<designer_domain>`
+     (plus `http://localhost` on dev); authorised redirect URI
+     `https://<designer_domain>/__/auth/handler`.
+   - Commit the public Client ID in `<env>.tfvars` as `google_oauth_client_id` and store the
+     Client Secret in `<project>` Secret Manager as `google-oauth-client-secret`.
+3. Enable `enable_accounts = true` and `alert_on_auth_handler = true` in `<env>.tfvars`, apply
+   `infra/workload` for that environment (`TF_DATA_DIR=.terraform-<env>`), and merge the PR.
+
+### Rotate an OAuth secret
+
+1. Generate a new client secret on the GitHub OAuth App or Google Web OAuth client.
+2. Add it as a new enabled version on `github-oauth-client-secret` or
+   `google-oauth-client-secret` in `<project>` Secret Manager.
+3. Run `terraform apply` in `infra/workload` for that environment (`TF_DATA_DIR=.terraform-<env>`)
+   so Identity Platform loads the latest version.
+4. Disable and destroy the old Secret Manager version and revoke the old secret in GitHub or
+   Google Cloud.
+
+### Close or reopen new sign-ups
+
+Set `allow_signups = false` in `infra/workload/<env>.tfvars` (or pass `-var allow_signups=false`
+for a temporary toggle) and apply `infra/workload` for that environment. While closed, Identity
+Platform sets `disabled_user_signup = true` and keeps `disabled_user_deletion = false`, so new
+account creation is blocked while existing users can still sign in and delete their own accounts.
+Restore `allow_signups = true` and apply again to reopen.
