@@ -1,0 +1,61 @@
+rules_version = '2';
+
+// U8G2GL — declarative UI for U8G2 monochrome displays
+// Copyright (c) 2026 Matt McNeill (CB Labs)
+// SPDX-License-Identifier: MIT
+//
+// File: infra/workload/firestore.rules
+// Purpose: Firestore security rules for beta phase 1 accounts (B2).
+//          Denies everything except users/{uid}, readable/writable/deletable
+//          only by that signed-in user, with fixed fields and sizes.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function validProfile(d) {
+      return d.keys().hasOnly([
+          'createdAt',
+          'termsVersion',
+          'termsAcceptedAt',
+          'buildingOn',
+          'emailConsent',
+          'emailConsentAt',
+        ])
+        && d.keys().hasAll([
+          'createdAt',
+          'termsVersion',
+          'termsAcceptedAt',
+          'emailConsent',
+        ])
+        && d.createdAt is timestamp
+        && d.termsVersion is string
+        && d.termsVersion.size() > 0
+        && d.termsVersion.size() <= 20
+        && d.termsAcceptedAt is timestamp
+        && (!('buildingOn' in d) || (d.buildingOn is string && d.buildingOn.size() <= 200))
+        && d.emailConsent is bool
+        && (
+          (d.emailConsent == true && 'emailConsentAt' in d && d.emailConsentAt is timestamp)
+          || (d.emailConsent == false && !('emailConsentAt' in d))
+        );
+    }
+
+    match /users/{uid} {
+      allow list: if false;
+      allow get, delete: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

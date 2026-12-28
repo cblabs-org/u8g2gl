@@ -977,6 +977,15 @@ jobs:
           terraform test
           cd ../..
           node --test infra/workload/tests/*.test.mjs scripts/hosting/*.test.mjs
+      - name: Firestore security rules (emulator tests)
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          (cd scripts/hosting/deploy-tools && npm ci --ignore-scripts --no-audit --no-fund)
+          (cd infra/workload/tests/firestore-rules && npm ci --ignore-scripts --no-audit --no-fund)
+          scripts/hosting/deploy-tools/node_modules/.bin/firebase emulators:exec --only firestore \
+            --project demo-u8g2gl-rules \
+            --config infra/workload/firebase.firestore-test.json \
+            "node --test infra/workload/tests/firestore-rules/firestore-rules.test.mjs"
       - name: Kill switch (lint, type-check, tests)
         # The function the bootstrap deploys; every Google API is faked.
         if: steps.changed.outputs.run == 'true'

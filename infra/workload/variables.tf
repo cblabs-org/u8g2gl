@@ -107,3 +107,61 @@ variable "analytics_export_dataset" {
     error_message = "analytics_export_dataset must be analytics_ and the property's number, or empty."
   }
 }
+
+# ─── Accounts and Firestore (B2) ───────────────────────────────────────────
+
+variable "enable_accounts" {
+  description = "Enables Identity Platform (GitHub + Google only), the Firestore (default) database in London, scheduled backups, and Firestore security rules. Keep false until the environment's OAuth apps and Secret Manager secrets exist."
+  type        = bool
+  default     = false
+}
+
+variable "allow_signups" {
+  description = "Whether new users may create accounts. When false, Identity Platform sets disabled_user_signup = true while keeping disabled_user_deletion = false so existing users can still sign in and delete their own accounts."
+  type        = bool
+  default     = true
+}
+
+variable "github_oauth_client_id" {
+  description = "Public Client ID of this environment's GitHub OAuth App. Empty skips configuring the GitHub IdP."
+  type        = string
+  default     = ""
+}
+
+variable "google_oauth_client_id" {
+  description = "Public Client ID of this environment's Google Web OAuth client. Empty skips configuring the Google IdP."
+  type        = string
+  default     = ""
+}
+
+variable "github_oauth_secret_id" {
+  description = "Secret Manager secret ID in this project holding the GitHub OAuth App client secret."
+  type        = string
+  default     = "github-oauth-client-secret"
+}
+
+variable "google_oauth_secret_id" {
+  description = "Secret Manager secret ID in this project holding the Google Web OAuth client secret."
+  type        = string
+  default     = "google-oauth-client-secret"
+}
+
+variable "firestore_daily_backup_retention" {
+  description = "Retention duration for daily Firestore backups (seconds, e.g. 604800s = 7 days)."
+  type        = string
+  default     = "604800s"
+  validation {
+    condition     = can(regex("^[0-9]+s$", var.firestore_daily_backup_retention))
+    error_message = "firestore_daily_backup_retention must be a duration in seconds ending in 's' (e.g. 604800s)."
+  }
+}
+
+variable "firestore_weekly_backup_retention" {
+  description = "Retention duration for weekly Firestore backups (seconds, e.g. 2419200s = 28 days / 4 weeks; max 14 weeks = 8467200s)."
+  type        = string
+  default     = "2419200s"
+  validation {
+    condition     = can(regex("^[0-9]+s$", var.firestore_weekly_backup_retention))
+    error_message = "firestore_weekly_backup_retention must be a duration in seconds ending in 's' (e.g. 2419200s)."
+  }
+}

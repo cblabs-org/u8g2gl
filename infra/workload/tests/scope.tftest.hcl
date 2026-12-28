@@ -8,8 +8,19 @@ mock_provider "google" {
       number = "123456789012"
     }
   }
+  mock_data "google_secret_manager_secret_version" {
+    defaults = {
+      secret_data = "mock-secret"
+    }
+  }
 }
-mock_provider "google-beta" {}
+mock_provider "google-beta" {
+  mock_data "google_firebase_web_app_config" {
+    defaults = {
+      api_key = "mock-api-key"
+    }
+  }
+}
 
 override_resource {
   target = google_service_account.strip
@@ -27,8 +38,11 @@ variables {
   designer_domain     = "design.dev.u8g2gl.com"
   events_image_digest = "sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
 
-  # On, so that the job's resources exist to be checked.
+  # On, so that the job's and account resources exist to be checked.
   analytics_export_dataset = "analytics_123456789"
+  enable_accounts          = true
+  github_oauth_client_id   = "gh-client-id"
+  google_oauth_client_id   = "google-client-id"
 }
 
 run "every_resource_is_in_the_workload_project" {
@@ -67,6 +81,14 @@ run "every_resource_is_in_the_workload_project" {
       [google_project_iam_member.strip_jobs[0].project == "u8g2gl-test"],
       [google_bigquery_dataset_iam_member.strip_export[0].project == "u8g2gl-test"],
       [google_bigquery_data_transfer_config.strip[0].project == "u8g2gl-test"],
+      [google_identity_platform_config.this[0].project == "u8g2gl-test"],
+      [google_identity_platform_default_supported_idp_config.github[0].project == "u8g2gl-test"],
+      [google_identity_platform_default_supported_idp_config.google[0].project == "u8g2gl-test"],
+      [google_firestore_database.default[0].project == "u8g2gl-test"],
+      [google_firestore_backup_schedule.daily[0].project == "u8g2gl-test"],
+      [google_firestore_backup_schedule.weekly[0].project == "u8g2gl-test"],
+      [google_firebaserules_ruleset.firestore[0].project == "u8g2gl-test"],
+      [google_firebaserules_release.firestore[0].project == "u8g2gl-test"],
     ))
     error_message = "Every resource must belong to the workload project, never ops."
   }

@@ -122,10 +122,10 @@ run "the_deploy_accounts_cannot_enable_apis_so_the_workload_ones_are_on" {
     error_message = "The workload projects need Firebase Hosting enabled."
   }
   assert {
-    # firebasehosting is the one exception: the kill-switch function calls it as
-    # an ops account, and a call needs the API enabled in the caller's project
-    # (H1b, kill_switch.tf). Enabling an API creates nothing.
-    condition     = length(setintersection(toset([for s in values(google_project_service.ops) : s.service]), toset(["firebaserules.googleapis.com", "firebaseappcheck.googleapis.com", "identitytoolkit.googleapis.com", "firestore.googleapis.com", "firebase.googleapis.com"]))) == 0
+    # firebasehosting and firebaserules are the two exceptions: the kill-switch
+    # function calls both as an ops account, and a call needs the API enabled in
+    # the caller's project (H1b/B2, kill_switch.tf). Enabling an API creates nothing.
+    condition     = length(setintersection(toset([for s in values(google_project_service.ops) : s.service]), toset(["firebaseappcheck.googleapis.com", "identitytoolkit.googleapis.com", "firestore.googleapis.com", "firebase.googleapis.com"]))) == 0
     error_message = "Ops must not get workload APIs."
   }
 }

@@ -83,8 +83,16 @@ run "the_function_account_holds_only_the_two_permissions_on_each_workload_projec
     error_message = "Unlinking billing is the predefined Project Billing Manager role."
   }
   assert {
-    condition     = alltrue([for m in concat(values(google_project_iam_member.kill_switch_hosting), values(google_project_iam_member.kill_switch_billing)) : m.member == "serviceAccount:kill-switch@u8g2gl-ops.iam.gserviceaccount.com"])
-    error_message = "Both roles are held by the function's account."
+    condition     = alltrue([for m in concat(values(google_project_iam_member.kill_switch_hosting), values(google_project_iam_member.kill_switch_firestore_rules), values(google_project_iam_member.kill_switch_billing)) : m.member == "serviceAccount:kill-switch@u8g2gl-ops.iam.gserviceaccount.com"])
+    error_message = "All kill-switch roles are held by the function's account."
+  }
+  assert {
+    condition     = toset(google_project_iam_custom_role.kill_switch_firestore_rules["dev"].permissions) == toset(["firebaserules.rulesets.create", "firebaserules.rulesets.get", "firebaserules.releases.get", "firebaserules.releases.update"]) && toset(google_project_iam_custom_role.kill_switch_firestore_rules["prod"].permissions) == toset(["firebaserules.rulesets.create", "firebaserules.rulesets.get", "firebaserules.releases.get", "firebaserules.releases.update"])
+    error_message = "The Firestore rules role must contain exactly the four create/get/update permissions and nothing wider."
+  }
+  assert {
+    condition     = alltrue([for p in google_project_iam_custom_role.kill_switch_firestore_rules["dev"].permissions : !strcontains(p, "delete")])
+    error_message = "The Firestore rules role must not allow deletion."
   }
 }
 
@@ -92,11 +100,11 @@ run "the_function_account_has_nothing_on_ops_and_each_binding_stays_in_its_own_p
   command = apply
 
   assert {
-    condition     = alltrue([for m in concat(values(google_project_iam_member.kill_switch_hosting), values(google_project_iam_member.kill_switch_billing)) : m.project != "u8g2gl-ops"])
+    condition     = alltrue([for m in concat(values(google_project_iam_member.kill_switch_hosting), values(google_project_iam_member.kill_switch_firestore_rules), values(google_project_iam_member.kill_switch_billing)) : m.project != "u8g2gl-ops"])
     error_message = "The function must have no role on the ops project."
   }
   assert {
-    condition     = google_project_iam_member.kill_switch_hosting["prod"].project == "u8g2gl-prod" && google_project_iam_member.kill_switch_hosting["dev"].project == "u8g2gl-dev" && google_project_iam_member.kill_switch_billing["prod"].project == "u8g2gl-prod" && google_project_iam_member.kill_switch_billing["dev"].project == "u8g2gl-dev"
+    condition     = google_project_iam_member.kill_switch_hosting["prod"].project == "u8g2gl-prod" && google_project_iam_member.kill_switch_hosting["dev"].project == "u8g2gl-dev" && google_project_iam_member.kill_switch_firestore_rules["prod"].project == "u8g2gl-prod" && google_project_iam_member.kill_switch_firestore_rules["dev"].project == "u8g2gl-dev" && google_project_iam_member.kill_switch_billing["prod"].project == "u8g2gl-prod" && google_project_iam_member.kill_switch_billing["dev"].project == "u8g2gl-dev"
     error_message = "Each environment's roles are on that project only."
   }
   # The trigger and build accounts are separate, so the function's own account
@@ -132,6 +140,7 @@ run "the_deploy_accounts_cannot_touch_the_budgets_topic_function_or_identity" {
         [for x in values(google_project_iam_member.kill_switch_build) : x.member],
         [google_cloud_run_service_iam_member.kill_switch_trigger_invoker.member, google_pubsub_topic_iam_member.monitoring_publisher.member],
         [for x in values(google_project_iam_member.kill_switch_hosting) : x.member],
+        [for x in values(google_project_iam_member.kill_switch_firestore_rules) : x.member],
         [for x in values(google_project_iam_member.kill_switch_billing) : x.member],
       ) : strcontains(m, "gha-deploy")
     ])

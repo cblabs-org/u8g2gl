@@ -53,6 +53,11 @@ locals {
   archive_roles  = ["roles/storage.objectCreator", "roles/storage.objectViewer"]
   archive_bucket = "projects/_/buckets/${local.project_ids.prod}-release-archive"
 
+  # B2: the only Secret Manager secrets the drift identity may read, so
+  # infra-drift.yml can plan Identity Platform directly without duplicating
+  # OAuth client secrets into GitHub Secrets.
+  oauth_secret_names = ["github-oauth-client-secret", "google-oauth-client-secret"]
+
   drift_folder_roles = [
     "roles/viewer",
     # Viewer lacks resourcemanager.folders.get, which refreshing google_folder.u8g2gl needs.
@@ -192,6 +197,25 @@ resource "google_storage_bucket_iam_member" "drift_state_reader" {
   bucket = google_storage_bucket.state.name
   role   = "roles/storage.objectViewer"
   member = "serviceAccount:${google_service_account.drift.email}"
+}
+
+# Read-only access to the OAuth client secrets in each workload project so
+# infra-drift.yml can plan Identity Platform with zero duplicated GitHub Secrets.
+resource "google_project_iam_member" "drift_oauth_secrets" {
+  for_each = local.workload_envs
+
+  project = google_project.workload[each.key].project_id
+  role    = "roles/secretmanager.secretAccessor"
+  member  = "serviceAccount:${google_service_account.drift.email}"
+
+  condition {
+    title       = "OAuth client secrets only"
+    description = "Read-only access to the GitHub and Google OAuth client secrets for Terraform drift plans."
+    expression = join(" || ", [
+      for name in local.oauth_secret_names :
+      "resource.name == 'projects/${google_project.workload[each.key].number}/secrets/${name}' || resource.name.startsWith('projects/${google_project.workload[each.key].number}/secrets/${name}/')"
+    ])
+  }
 }
 
 # H1b: the kill-switch function's identity is in kill_switch.tf.

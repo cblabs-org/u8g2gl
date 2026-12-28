@@ -1,0 +1,14 @@
+{
+  "name": "u8g2gl-firestore-rules-tests",
+  "private": true,
+  "type": "module",
+  "description": "Emulator tests for infra/workload/firestore.rules (B2).",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "6.0.0",
+    "firebase": "13.5.1"
+  }
+}
