@@ -15,9 +15,9 @@
  * - projectOpenings():  The openings, on this page
  */
 
+import type { AccountSession } from '../accounts/account-session';
 import type { Openings } from '../ui/project-menu';
 import { CHOSEN } from './demo-usage';
-import { foldersOffered } from './folder-switch';
 import { openFolderUrl, openZipUrl, sampleUrl, type SampleEntry } from './static-start';
 
 /**
@@ -25,8 +25,10 @@ import { openFolderUrl, openZipUrl, sampleUrl, type SampleEntry } from './static
  * @param samples  What the build bundles, the empty project last.
  * @param recorded Whether this page's visits are recorded: a choice is then
  *                 marked, to tell it from an arrival (demo-usage.ts).
+ * @param account  The page's account, which a folder needs; undefined where
+ *                 there are none, and then no folder is offered.
  */
-export function projectOpenings(samples: ReadonlyArray<Pick<SampleEntry, 'id' | 'name'>>, recorded: boolean): Openings {
+export function projectOpenings(samples: ReadonlyArray<Pick<SampleEntry, 'id' | 'name'>>, recorded: boolean, account: AccountSession | undefined): Openings {
   return {
     samples,
     openSample: (id) => {
@@ -36,7 +38,6 @@ export function projectOpenings(samples: ReadonlyArray<Pick<SampleEntry, 'id' | 
       location.assign(recorded && url !== location.href ? url + CHOSEN : url);
     },
     openZip: () => location.assign(openZipUrl(location.href)),
-    // The build's own test first, so the local designer carries no hosted name.
-    openFolder: __U8G2GL_STATIC__ && foldersOffered(location.hostname) ? () => location.assign(openFolderUrl(location.href)) : undefined,
+    openFolder: account === undefined ? undefined : () => account.forFolder(() => location.assign(openFolderUrl(location.href))),
   };
 }

@@ -39,6 +39,16 @@ table does not name, or a version here drifts from the lock file.
 `@types/trusted-types`, also in that tree, is TypeScript type declarations
 only: no code from it reaches the bundle, so it is not redistributed.
 
+## The hosted designer's sign-in
+
+Only the designer hosted at `design.u8g2gl.com` and its development site carry
+this. It is **not** in the npm package, which has no accounts:
+`designer/scripts/accounts-chunk.ts` keeps it out of the served build.
+
+| Package | Version | Licence | How U8G2GL uses it |
+|---|---|---|---|
+| [`firebase`](https://github.com/firebase/firebase-js-sdk) (`app`, `auth`, `firestore/lite`) | 13.5.1 | Apache-2.0 | Signing in and the account's profile, in a file of its own that is fetched only when somebody signs in |
+
 ## Icons: Lucide, vendored
 
 The designer draws its icons from [Lucide](https://lucide.dev), **vendored**:

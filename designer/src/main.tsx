@@ -22,9 +22,10 @@
  *                its downloads and "Nothing is kept" (`static/demo-session.ts`,
  *                `ui/demo-bar.tsx`), and, only on the hosted site, its
  *                anonymous usage events (`static/demo-usage.ts`); or, where
- *                the host offers it (`static/folder-switch.ts`), a project in
- *                a folder on the author's computer, which is no demo: it has
- *                its own bar and session (`static/folder-session.ts`). A screen
+ *                the host has accounts (`accounts/accounts-switch.ts`) and the
+ *                author one, a project in a folder on the author's computer,
+ *                which is no demo: it has its own bar and session
+ *                (`static/folder-session.ts`). A screen
  *                too small for the shell is told so first
  *                (`ui/small-screen.tsx`).
  *              Then it loads the documents and renders; Monaco is loaded once the
@@ -46,14 +47,19 @@ import type { DesignerHost } from './host/designer-host';
 import { ServedHost } from './host/served-host';
 import { StaticHost } from './host/static-host';
 import { readSession } from './session';
+import type { AccountProvider } from './accounts/account-provider';
+import { AccountSession } from './accounts/account-session';
+import { accountsOffered, foldersSupported } from './accounts/accounts-switch';
+import { loadChunk } from './accounts/load-chunk';
 import { DemoSession } from './static/demo-session';
 import { recordDemoUsage } from './static/demo-usage';
-import { foldersOffered } from './static/folder-switch';
+import { forgetFolder } from './static/last-folder';
 import type { OpenedFolder } from './static/open-folder';
-import { asksForFolder, asksForZip, listSamples, openStaticProject, openZipProject, type SampleEntry, type StaticProject } from './static/static-start';
+import { asksForFolder, asksForZip, listSamples, openFolderUrl, openStaticProject, openZipProject, sampleUrl, type SampleEntry, type StaticProject } from './static/static-start';
 import { App } from './ui/app';
 import type { OpenedZip } from './ui/open-zip-page';
 import { isSmallScreen, SmallScreenNotice } from './ui/small-screen';
+import { leaveUnasked } from './ui/use-unsaved-guard';
 import { Workspace } from './workspace';
 
 // fail
@@ -85,15 +91,67 @@ async function openServed(): Promise<{ readonly fs: ProjectFileSystem; readonly 
 type StaticStart = { readonly demo: StaticProject } | { readonly folder: OpenedFolder };
 
 // openStaticStart
-// The folder the author chooses, where the host offers folders and the page
-// asks for one; else what openStatic() opens.
-async function openStaticStart(): Promise<StaticStart | undefined> {
-  if (foldersOffered(location.hostname) && asksForFolder(location.href)) {
+// The folder the author chooses, where the page asks for one and they have an
+// account; else what openStatic() opens. A browser that has no folders gets
+// the page all the same, which says so: nobody should sign up to learn it.
+//   account — the page's account, undefined where there are none
+async function openStaticStart(account: AccountSession | undefined): Promise<StaticStart | undefined> {
+  if (account !== undefined && asksForFolder(location.href) && (!foldersSupported() || (await signedInMember(account)))) {
     if (isSmallScreen()) await askOnSmallScreen(undefined);
     return { folder: await askForFolder() };
   }
   const demo = await openStatic();
   return demo === undefined ? undefined : { demo };
+}
+
+// signedInMember
+// Whether the author has an account, saying so while that is found out.
+async function signedInMember(account: AccountSession): Promise<boolean> {
+  if (account.state.get().kind === 'checking') rootElement().textContent = 'Checking your account…';
+  return (await account.settled()).kind === 'member';
+}
+
+// openAccount
+// The page's account, where the host has accounts. Nothing is fetched unless
+// somebody has signed in here before.
+function openAccount(): AccountSession | undefined {
+  if (!accountsOffered(location.hostname)) return undefined;
+  const account = new AccountSession({
+    load: loadProvider,
+    storage: ownStorage(),
+    forgetFolder,
+    online: () => navigator.onLine,
+    now: () => performance.now(),
+  });
+  account.resume();
+  return account;
+}
+
+// loadProvider
+// The sign-in library, from its own chunk, ready.
+async function loadProvider(): Promise<AccountProvider> {
+  const { openProvider } = await loadChunk('firebase-provider', () => import('./accounts/firebase-provider')).catch(() => {
+    throw Object.assign(new Error('the sign-in library was not loaded'), { code: 'library/not-loaded' });
+  });
+  return openProvider();
+}
+
+// ownStorage
+// The page's storage, or null where even asking for it is refused.
+function ownStorage(): Storage | null {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// leaveFolder
+// Goes from a member's folder to the demo, without the browser's own question:
+// the account's box has asked it.
+function leaveFolder(): void {
+  leaveUnasked();
+  location.assign(sampleUrl(location.href));
 }
 
 // askForFolder
@@ -172,7 +230,8 @@ async function askOnSmallScreen(sample: SampleEntry | undefined): Promise<void> 
 // Connects, loads and mounts.
 async function start(): Promise<void> {
   // --- Step 1 and 2: The project and its host, served or static ---
-  const started = __U8G2GL_STATIC__ ? await openStaticStart() : undefined;
+  const account = __U8G2GL_STATIC__ ? openAccount() : undefined;
+  const started = __U8G2GL_STATIC__ ? await openStaticStart(account) : undefined;
   const staticProject = started !== undefined && 'demo' in started ? started.demo : undefined;
   const folder = started !== undefined && 'folder' in started ? started.folder : undefined;
   const opened = !__U8G2GL_STATIC__
@@ -196,7 +255,8 @@ async function start(): Promise<void> {
 
   // --- Step 3: The shell ---
   const bar = __U8G2GL_STATIC__ && folder !== undefined ? await folderBar(folder, workspace) : undefined;
-  createRoot(rootElement()).render(<App workspace={workspace} demo={demo} bar={bar} />);
+  if (__U8G2GL_STATIC__ && account !== undefined && folder !== undefined) account.leaveProject = leaveFolder;
+  createRoot(rootElement()).render(<App workspace={workspace} demo={demo} account={account} bar={bar} />);
   // The test build's hooks (test-hooks.ts). A production build defines the
   // flag as false, so this branch and the module it imports are removed. They
   // go in before start(), so the probe sees the first frame and the first key.
@@ -207,6 +267,10 @@ async function start(): Promise<void> {
   // Before start(), which can open the hand-off: the hosted demo's usage events (§9).
   if (__U8G2GL_STATIC__ && demo !== undefined) recordDemoUsage(workspace, demo);
   workspace.start();
+  // Asked for a folder without an account: the demo, and the box that leads there.
+  if (__U8G2GL_STATIC__ && account !== undefined && folder === undefined && asksForFolder(location.href)) {
+    account.openBox(() => location.assign(openFolderUrl(location.href)));
+  }
 
   // --- Step 4: Monaco, once the canvas has drawn its first frame ---
   // The shell and the canvas need none of Monaco, which is most of the code,

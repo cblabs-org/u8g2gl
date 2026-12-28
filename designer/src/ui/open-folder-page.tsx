@@ -19,8 +19,9 @@
 
 import type { DirectoryHandleLike } from '@u8g2gl/core/project-fs/directory-handles.js';
 import { useEffect, useRef, useState } from 'react';
+import { foldersSupported } from '../accounts/accounts-switch';
 import { forgetFolder, rememberedFolder, rememberFolder } from '../static/last-folder';
-import { allowFolder, foldersSupported, openFolder, pickFolder, type FolderOutcome, type OpenedFolder } from '../static/open-folder';
+import { allowFolder, openFolder, pickFolder, type FolderOutcome, type OpenedFolder } from '../static/open-folder';
 import { openZipUrl, sampleUrl } from '../static/static-start';
 import { OPEN_ZIP } from './demo-text';
 import { FOLDER_PAGE } from './folder-text';

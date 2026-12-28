@@ -28,7 +28,9 @@
  *              guard's question (`member-guard-dialog.tsx`) shows over it all
  *              while one is open. On the static designer's demo, the demo's
  *              bar (`demo-bar.tsx`) sits above the shell, and on a project
- *              open from a folder, that folder's (`folder-bar.tsx`).
+ *              open from a folder, that folder's (`folder-bar.tsx`). Where
+ *              there are accounts, either bar has the account's button, and
+ *              its box shows over the shell (`account-button.tsx`).
  *
  * Exports:
  * - AppProps:  What it shows
@@ -37,9 +39,11 @@
 
 import { DockviewReact, themeDark, type DockviewApi, type DockviewReadyEvent } from 'dockview-react';
 import { useEffect, useRef, useState } from 'react';
+import type { AccountSession } from '../accounts/account-session';
 import type { DemoSession } from '../static/demo-session';
 import { Observable } from '../state/observable';
 import type { Workspace } from '../workspace';
+import { AccountBoxHost, AccountContext } from './account-button';
 import { ActivityBar } from './activity-bar';
 import { CanvasPanel } from './canvas-panel';
 import { EditorPanel } from './editor-panel';
@@ -86,12 +90,14 @@ export interface AppProps {
   readonly workspace: Workspace;
   /** The demo session, on the static designer's demo. */
   readonly demo?: DemoSession | undefined;
+  /** The page's account, where there are accounts. */
+  readonly account?: AccountSession | undefined;
   /** Another bar above the shell; handed in, so its code is loaded only where it is used. */
   readonly bar?: React.ReactNode;
 }
 
 /** @brief The designer shell. */
-export function App({ workspace, demo, bar }: AppProps): React.JSX.Element {
+export function App({ workspace, demo, account, bar }: AppProps): React.JSX.Element {
   countRender('App');
   const dock = useRef<DockviewApi | undefined>(undefined);
   const [sideBar, setSideBar] = useState<SideBarState>(() => readSideBar());
@@ -168,18 +174,18 @@ export function App({ workspace, demo, bar }: AppProps): React.JSX.Element {
         event.preventDefault();
         event.stopPropagation();
         const save = (): Promise<unknown> => (event.altKey ? workspace.saveAll() : workspace.saveActive());
-        const asked = workspace.handOff.get() !== undefined || workspace.memberGuard.question.get() !== undefined;
+        const asked = workspace.handOff.get() !== undefined || workspace.memberGuard.question.get() !== undefined || account?.showing() === true;
         if (demo === undefined || asked) void save();
         else if (!event.repeat) void demo.save(save);
       } else if (event.key === 'Enter' && !event.altKey) {
         event.preventDefault();
         event.stopPropagation();
-        workspace.testRun.run();
+        if (account?.showing() !== true) workspace.testRun.run();
       }
     };
     window.addEventListener('keydown', onKey, { capture: true });
     return () => window.removeEventListener('keydown', onKey, { capture: true });
-  }, [workspace, demo]);
+  }, [workspace, demo, account]);
 
   // --- ⌥] / Alt+] and ⌥[ / Alt+[ anywhere cycle the canvas's sample set ---
   // Matched by code, because with Option held a Mac keyboard reports another
@@ -240,6 +246,7 @@ export function App({ workspace, demo, bar }: AppProps): React.JSX.Element {
   return (
     <WorkspaceContext.Provider value={workspace}>
       <DemoContext.Provider value={demo}>
+      <AccountContext.Provider value={account}>
       <ProjectOfferContext.Provider value={offer}>
       <div className="window">
         <SessionBanner />
@@ -257,8 +264,10 @@ export function App({ workspace, demo, bar }: AppProps): React.JSX.Element {
         <MemberGuardDialog />
         <ToolchainInstallDialog />
         <HandOffScreen />
+        {__U8G2GL_STATIC__ && account !== undefined ? <AccountBoxHost account={account} /> : null}
       </div>
       </ProjectOfferContext.Provider>
+      </AccountContext.Provider>
       </DemoContext.Provider>
     </WorkspaceContext.Provider>
   );

@@ -10,19 +10,33 @@
  * Description: A hook owning one `beforeunload` listener, which gets the
  *              browser's own "Leave site?" prompt. It is armed exactly while
  *              the dirty set is non-empty, so with nothing unsaved it never
- *              nags, and it is removed when the component unmounts.
+ *              nags, and it is removed when the component unmounts. A page that
+ *              has asked in its own words stands it down first; another
+ *              listener could not, because the browser runs them all in the
+ *              order they were added.
  *
  * Exports:
  * - useUnsavedGuard():  Arm the prompt while anything is unsaved
+ * - leaveUnasked():     Stand it down: the author has already said yes
  */
 
 import { useEffect } from 'react';
 import type { Observable } from '../state/observable';
 
+/** Whether the author has already agreed to lose what is unsaved. */
+let agreed = false;
+
+/** @brief Stands the prompt down for good. Call it only just before leaving the page. */
+export function leaveUnasked(): void {
+  agreed = true;
+}
+
 /** @brief Arms the browser's leave-page prompt while `dirty` is non-empty. */
 export function useUnsavedGuard(dirty: Observable<ReadonlySet<string>>): void {
   useEffect(() => {
-    const guard = (event: BeforeUnloadEvent): void => event.preventDefault();
+    const guard = (event: BeforeUnloadEvent): void => {
+      if (!agreed) event.preventDefault();
+    };
     let armed = false;
     // update
     // Adds or removes the listener when the dirty set crosses empty.

@@ -38,6 +38,7 @@
     "playwright.production.config.ts",
     "playwright.static.config.ts",
     "playwright.online.config.ts",
+    "playwright.accounts.config.ts",
     "e2e-production"
   ]
 }

@@ -16,6 +16,7 @@
     "test:e2e": "playwright test --config playwright.config.ts --project chromium --project firefox --project webkit",
     "test:scenarios": "node --test ../scripts/check-tutorial-anchors.test.mjs && node ../scripts/check-tutorial-anchors.mjs && node ../scripts/check-scenario-ui-only.mjs && playwright test --config playwright.config.ts --project scenarios",
     "test:scenarios:online": "playwright test --config playwright.online.config.ts",
+    "test:accounts": "node scripts/accounts-emulators.mjs",
     "test:e2e:production": "playwright test --config playwright.production.config.ts",
     "test:static": "node scripts/check-host-seam.mjs && playwright test --config playwright.static.config.ts"
   },
@@ -33,6 +34,7 @@
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.2",
+    "firebase": "13.5.1",
     "typescript": "5.9.3",
     "vite": "8.3.8"
   },

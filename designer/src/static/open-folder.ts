@@ -14,7 +14,6 @@
  * Exports:
  * - OpenedFolder:       A project in a folder, ready to load
  * - FolderOutcome:      One, or why not
- * - foldersSupported(): Whether this browser can open a folder
  * - pickFolder():       Ask the author for a folder
  * - allowFolder():      Ask for permission to a folder already known
  * - openFolder():       The project in a folder
@@ -46,11 +45,6 @@ type Picker = (options: { readonly mode: 'readwrite'; readonly id: string }) => 
 // The browser's folder picker, where it has one.
 function picker(): Picker | undefined {
   return (window as { showDirectoryPicker?: Picker }).showDirectoryPicker;
-}
-
-/** @brief Whether this browser can open a folder: today, Chrome and Edge on a computer. */
-export function foldersSupported(): boolean {
-  return picker() !== undefined;
 }
 
 /**

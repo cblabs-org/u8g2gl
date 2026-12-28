@@ -10,7 +10,9 @@
  *          workflows only have to name the two site IDs.
  * Description: The designer's headers are 11.1's for the demo: the policy
  *              names no origin but its own, because the demo never contacts
- *              Google (H8 widens it for the beta). Cache rules are by path:
+ *              Google. Where there are accounts (H-1 B3), asked for with
+ *              `--accounts true`, it also names the four origins signing in
+ *              and the profile need, and no more. Cache rules are by path:
  *              Vite's hashed files under `assets/` are immutable for a year,
  *              and everything that can change under a fixed name (pages, the
  *              framework Wasm) revalidates, at `/` and at every `/vX.Y.Z/`.
@@ -26,10 +28,12 @@
  *                       --landing-site ID --designer-site ID
  *                       --designer-origin https://design.example.com
  *                       [--landing-public DIR] [--designer-public DIR]
- *                       [--events-rewrite true|false] [--noindex true|false] [--out FILE]
+ *                       [--events-rewrite true|false] [--accounts true|false]
+ *                       [--noindex true|false] [--out FILE]
  *
  * Exports:
  * - DESIGNER_CSP:         The designer's Content-Security-Policy value (demo)
+ * - ACCOUNTS_CSP:         The same, where there are accounts
  * - LANDING_CSP:          The landing site's policy (its files and Google Analytics)
  * - HELP_PAGE:            Where `/help` forwards to
  * - designerHeaders():    The designer's header rules
@@ -63,10 +67,44 @@ const DESIGNER_CSP_DIRECTIVES = [
   ["upgrade-insecure-requests", ""],
 ];
 
+/**
+ * What accounts add to the designer's policy (H-1 B3): each origin, with what
+ * it is for. The sign-in frame and window are on the page's own domain, under
+ * `/__/auth/`, so `frame-src 'self'` already covers them.
+ */
+const ACCOUNTS_SOURCES = {
+  "script-src": [
+    // Google's loader, which the sign-in library uses to talk to its frame,
+    // for GitHub as much as for Google. It cannot be served from here. On a
+    // sample of visits it also tries to send Google a usage ping
+    // (`connect-src`, /js/gen_204); that is left blocked, as signing in does
+    // not need it.
+    "https://apis.google.com",
+  ],
+  "connect-src": [
+    // Identity Platform: finishing a sign-in, reading and deleting the account.
+    "https://identitytoolkit.googleapis.com",
+    // Renewing the hour-long sign-in token.
+    "https://securetoken.googleapis.com",
+    // The profile, `users/{uid}`.
+    "https://firestore.googleapis.com",
+  ],
+};
+
+// policyOf
+// The designer's policy, as one header value.
+//   added — sources to add, by directive
+function policyOf(added) {
+  return DESIGNER_CSP_DIRECTIVES
+    .map(([name, value]) => [name, value, ...(added[name] ?? [])].filter((part) => part !== "").join(" "))
+    .join("; ");
+}
+
 /** The designer's policy for the demo: its own origin and nothing else. */
-export const DESIGNER_CSP = DESIGNER_CSP_DIRECTIVES
-  .map(([name, value]) => (value === "" ? name : `${name} ${value}`))
-  .join("; ");
+export const DESIGNER_CSP = policyOf({});
+
+/** The designer's policy where there are accounts. */
+export const ACCOUNTS_CSP = policyOf(ACCOUNTS_SOURCES);
 
 /**
  * The landing page's policy: its own files, and Google Analytics, which the
@@ -120,12 +158,12 @@ function asHeaders(pairs) {
  * The designer's header rules: security headers on every path, then cache
  * rules that share no path with one another.
  */
-export function designerHeaders({ noindex = false } = {}) {
+export function designerHeaders({ noindex = false, accounts = false } = {}) {
   return [
     {
       source: "**",
       headers: asHeaders([
-        ["Content-Security-Policy", DESIGNER_CSP],
+        ["Content-Security-Policy", accounts ? ACCOUNTS_CSP : DESIGNER_CSP],
         ...COMMON_HEADERS,
         ["Cross-Origin-Opener-Policy", "same-origin-allow-popups"],
         ...(noindex ? [["X-Robots-Tag", "noindex, nofollow"]] : []),
@@ -172,9 +210,11 @@ export function landingHeaders({ noindex = false } = {}) {
 /**
  * The whole firebase.json: one `hosting` entry per site, each named by site
  * ID so a single file serves both deploys. `eventsRewrite` is "true" once the
- * environment has its usage-events service; `noindex` is "true" on dev sites.
+ * environment has its usage-events service, `accounts` once its designer has
+ * accounts (designer/src/accounts/accounts-switch.ts); `noindex` is "true" on
+ * dev sites.
  */
-export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, landingPublic, designerPublic, eventsRewrite = "false", noindex = "false" }) {
+export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, landingPublic, designerPublic, eventsRewrite = "false", accounts = "false", noindex = "false" }) {
   for (const [name, value] of Object.entries({ landingSite, designerSite, designerOrigin })) {
     if (typeof value !== "string" || value === "") throw new Error(`${name} is required`);
   }
@@ -183,6 +223,7 @@ export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, l
   }
   // Settings typed by hand in GitHub/workflows: anything but the two words is a mistake.
   if (eventsRewrite !== "true" && eventsRewrite !== "false") throw new Error("eventsRewrite must be true or false");
+  if (accounts !== "true" && accounts !== "false") throw new Error("accounts must be true or false");
   if (noindex !== "true" && noindex !== "false") throw new Error("noindex must be true or false");
   const isNoindex = noindex === "true";
   return {
@@ -205,7 +246,7 @@ export function buildFirebaseJson({ landingSite, designerSite, designerOrigin, l
         site: designerSite,
         public: designerPublic ?? "build/hosting/designer",
         ignore: ["firebase.json", "**/.*", "**/node_modules/**"],
-        headers: designerHeaders({ noindex: isNoindex }),
+        headers: designerHeaders({ noindex: isNoindex, accounts: accounts === "true" }),
         ...(eventsRewrite === "true" ? { rewrites: [EVENTS_REWRITE] } : {}),
       },
     ],
@@ -224,6 +265,7 @@ export function parseArgs(argv) {
     "--landing-public": "landingPublic",
     "--designer-public": "designerPublic",
     "--events-rewrite": "eventsRewrite",
+    "--accounts": "accounts",
     "--noindex": "noindex",
     "--out": "out",
   };

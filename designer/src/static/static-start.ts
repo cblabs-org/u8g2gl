@@ -118,7 +118,7 @@ export function openZipUrl(href: string): string {
 
 /**
  * @brief Whether a page URL asks for a folder (`?open=folder`). Only a host
- *        that offers folders heeds it (`folder-switch.ts`).
+ *        that has accounts heeds it (`accounts/accounts-switch.ts`).
  * @param href The page URL.
  */
 export function asksForFolder(href: string): boolean {

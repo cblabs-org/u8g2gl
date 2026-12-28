@@ -344,6 +344,31 @@ their own projects with it; they just can't silently downgrade one a newer versi
 
 ## 8. Identity
 
+**What beta phase 1 built (H-1 B3, 2026-12-28).** Accounts exist, for one purpose: opening a folder
+on your own computer (B1). They are on the development site and local copies, and off in production
+until the owner opens the beta (`designer/src/accounts/accounts-switch.ts`). Where this section
+differs from the rest of §8, this is what is true now:
+
+- **GitHub and Google only.** No email link (§8.6), so no App Check for it.
+- **The designer does it all**, with Google's library (`firebase`, the auth and the smaller Firestore
+  parts), in a script of its own that is fetched only when someone presses *Sign in* or has signed in
+  in that browser before. A build fails if the library is anywhere else, or in the npm package.
+- **No key in the repository.** The project's public settings come from `/__/firebase/init.json` on
+  the page's own site, with the sign-in domain replaced by the page's own (§8.5).
+- **There are no cloud projects yet**, so nothing is saved to an account. The open project is not
+  touched by signing in, which is a pop-up.
+- **The profile is `users/{uid}`**: when it was made, the version of the terms of service agreed to
+  and when, the answer to "What are you building on?" if given, and consent to emails with its date.
+  An account with no profile is someone who has not agreed; they see the first-time step, and leaving
+  it deletes the account.
+- **Deletion is done by the page**, not by a function (§8.9): a fresh sign-in if the last is more than
+  a few minutes old, then the profile, then the account.
+- **The response headers** allow Google only where accounts are on
+  (`generate-firebase-json.mjs --accounts true`): `apis.google.com` for scripts, and
+  `identitytoolkit`, `securetoken` and `firestore.googleapis.com` for connections. That is the
+  measured list that §11.1 asks for. `npm run test:accounts` in `designer/` runs the real library
+  under it, against Google's emulators.
+
 ### 8.1 Provider
 
 **Identity Platform**, the upgraded Firebase Auth. It is configured entirely through Terraform

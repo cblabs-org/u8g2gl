@@ -1,0 +1,458 @@
+/**
+ * U8G2GL — declarative UI for U8G2 monochrome displays
+ * Copyright (c) 2026 Matt McNeill (CB Labs)
+ * SPDX-License-Identifier: MIT
+ *
+ * File: designer/e2e/static/accounts.static.ts
+ * Purpose: Accounts as a person meets them (H-1 B3), in all three engines:
+ *          joining, coming back, not joining, every refusal in words, changing
+ *          and seeing what is held, signing out, deleting, and what an account
+ *          is for, a folder; with the open project untouched throughout. And
+ *          the public demo, where there is no sign of any of it.
+ * Description: Against `dist-static/`, with pretend accounts in place of the
+ *              sign-in library's chunk (`support/fake-accounts.ts`). One test
+ *              loads the real library, to be told this copy has no settings.
+ *              A folder's own side of signing out is in folder.static.ts.
+ *
+ * Exports: none; Playwright tests.
+ */
+
+import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { ANN, ANN_IS_MEMBER, fakeAccounts, setWorld, world } from '../support/fake-accounts';
+import { openScreen, select, setField } from '../support/scenario-steps';
+import { chooseFromMenu, generateButton, openProjectMenu } from '../support/side-bar';
+
+const bar = (page: Page): Locator => page.getByRole('region', { name: 'Demo' });
+const signIn = (page: Page): Locator => bar(page).getByRole('button', { name: 'Sign in', exact: true });
+const me = (page: Page): Locator => bar(page).getByRole('button', { name: /^Your account/ });
+const box = (page: Page, name: string): Locator => page.getByRole('dialog', { name, exact: true });
+const signInBox = (page: Page): Locator => box(page, 'Sign in');
+const firstTime = (page: Page): Locator => box(page, 'Finish joining');
+const panel = (page: Page): Locator => box(page, 'Your account');
+
+/** Requests that left the page's origin, per test. */
+let offOrigin: string[] = [];
+test.beforeEach(({ page, baseURL }) => {
+  offOrigin = [];
+  const own = new URL(baseURL ?? '').origin;
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (url.protocol !== 'data:' && url.protocol !== 'blob:' && url.origin !== own) offOrigin.push(request.url());
+  });
+});
+test.afterEach(async ({ page }) => {
+  expect(offOrigin, 'nothing leaves the page').toEqual([]);
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+});
+
+// openDemo
+// Loads the demo and waits for its first live frame.
+async function openDemo(page: Page, address = './?sample=smoke'): Promise<void> {
+  await page.goto(address);
+  await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false', { timeout: 20_000 });
+}
+
+// edited
+// An edit, and what shows that it is still there.
+async function edit(page: Page): Promise<void> {
+  await openScreen(page, 'main');
+  await select(page, 'label_1');
+  await setField(page, 'y', '3');
+}
+async function stillEdited(page: Page): Promise<void> {
+  await expect(page.getByRole('complementary', { name: 'Properties' }).getByRole('textbox', { name: 'y', exact: true })).toHaveValue('3');
+  await expect(bar(page).locator('.project-state')).toHaveText('Changes not downloaded');
+}
+
+// press
+// One of the box's providers, once it can be pressed.
+async function press(page: Page, provider: 'GitHub' | 'Google'): Promise<void> {
+  const button = signInBox(page).getByRole('button', { name: `Continue with ${provider}` });
+  await expect(button).toHaveAttribute('aria-disabled', 'false');
+  await button.click();
+}
+
+test('joining by keyboard: the box, the first-time step, and a member, with the open project as it was @cross-browser', async ({ page }) => {
+  await fakeAccounts(page);
+  await openDemo(page);
+  await edit(page);
+  expect((await world(page)).calls, 'nothing of sign-in is loaded before it is asked for').toEqual([]);
+
+  // --- The box: focus in, round, out by Escape and back ---
+  await signIn(page).focus();
+  await page.keyboard.press('Enter');
+  const github = signInBox(page).getByRole('button', { name: 'Continue with GitHub' });
+  await expect(github).toBeFocused();
+  await expect(github).toHaveAttribute('aria-disabled', 'false');
+  await expect(signInBox(page)).toContainText('Your project stays on your computer');
+  await expect(signInBox(page)).not.toContainText(/email link/i);
+  for (const [name, href] of [['Privacy notice', 'privacy'], ['Terms of service', 'terms']] as const) {
+    const link = signInBox(page).getByRole('link', { name });
+    await expect(link).toHaveAttribute('href', `https://dev.u8g2gl.com/${href}.html`);
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noopener');
+  }
+  await page.keyboard.press('Shift+Tab');
+  await expect(signInBox(page).getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(github).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(signIn(page)).toBeFocused();
+
+  // --- In, and the first-time step ---
+  await page.keyboard.press('Enter');
+  await expect(github).toBeFocused();
+  await expect(github).toHaveAttribute('aria-disabled', 'false');
+  await page.keyboard.press('Enter');
+  const answer = firstTime(page).getByRole('textbox', { name: 'What are you building on?' });
+  await expect(answer).toBeFocused();
+  await expect(firstTime(page)).toContainText('Ann Example');
+  await expect(answer).toHaveAttribute('maxlength', '200');
+  const emails = firstTime(page).getByRole('checkbox', { name: 'Email me about the beta' });
+  const agree = firstTime(page).getByRole('checkbox', { name: /^I agree to the terms of service/ });
+  await expect(emails).not.toBeChecked();
+  await expect(agree).not.toBeChecked();
+  await expect(firstTime(page).getByRole('link', { name: 'terms of service' })).toHaveAttribute('href', 'https://dev.u8g2gl.com/terms.html');
+  await page.keyboard.type('  an ESP32 clock ');
+
+  // --- Not without agreeing ---
+  await firstTime(page).getByRole('button', { name: 'Join the beta' }).click();
+  await expect(firstTime(page).getByRole('alert')).toContainText('agree to the terms of service');
+  await expect(agree).toBeFocused();
+  expect((await world(page)).calls).not.toContain('createProfile');
+  await page.keyboard.press('Space');
+  await expect(agree).toBeChecked();
+  await page.keyboard.press('Enter');
+
+  // --- A member: the initial, the focus on it, and nothing of theirs moved ---
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(me(page)).toHaveText('A');
+  await expect(me(page)).toBeFocused();
+  await stillEdited(page);
+  await expect(page).toHaveURL(/\?sample=smoke$/);
+  const { profile } = (await world(page)).accounts.ann ?? {};
+  expect(profile).toMatchObject({ buildingOn: 'an ESP32 clock', emailConsent: false, termsVersion: 'draft-1' });
+  expect(profile).not.toHaveProperty('emailConsentAt');
+  expect(await page.evaluate(() => localStorage.getItem('u8g2gl.signed-in'))).toBe('1');
+});
+
+test('coming back: known on the next visit with nothing asked, and one press after signing out @cross-browser', async ({ page }) => {
+  await fakeAccounts(page, ANN_IS_MEMBER);
+  await openDemo(page);
+  await expect(me(page)).toHaveText('A');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  await me(page).click();
+  await panel(page).getByRole('button', { name: 'Sign out' }).click();
+  await expect(signIn(page)).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(await page.evaluate(() => localStorage.getItem('u8g2gl.signed-in'))).toBeNull();
+  expect((await world(page)).accounts.ann?.profile, 'signing out deletes nothing').toBeDefined();
+
+  await signIn(page).click();
+  await press(page, 'Google');
+  await expect(me(page)).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // --- And signed out, the next visit loads nothing ---
+  await me(page).click();
+  await panel(page).getByRole('button', { name: 'Sign out' }).click();
+  await expect(signIn(page)).toBeVisible();
+  await setWorld(page, { calls: [] });
+  await page.reload();
+  await expect(signIn(page)).toBeVisible();
+  await page.waitForLoadState('networkidle');
+  expect((await world(page)).calls).toEqual([]);
+});
+
+test('not joining, by the button or by Escape, keeps nobody; and a tab closed at that step finds it again @cross-browser', async ({ page }) => {
+  await fakeAccounts(page);
+  await openDemo(page);
+  for (const leave of [() => firstTime(page).getByRole('button', { name: 'Don’t join' }).click(), () => page.keyboard.press('Escape')]) {
+    await signIn(page).click();
+    await press(page, 'GitHub');
+    await expect(firstTime(page)).toBeVisible();
+    expect(Object.keys((await world(page)).accounts)).toEqual(['ann']);
+    await leave();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(signIn(page)).toBeVisible();
+    expect((await world(page)).accounts).toEqual({});
+  }
+
+  await signIn(page).click();
+  await press(page, 'GitHub');
+  await expect(firstTime(page)).toBeVisible();
+  await page.reload();
+  await expect(firstTime(page)).toBeVisible();
+
+  // --- A failure to delete is said, and the step stays ---
+  await setWorld(page, { faults: { deleteAccount: 'auth/network-request-failed' } });
+  await firstTime(page).getByRole('button', { name: 'Don’t join' }).click();
+  await expect(firstTime(page).getByRole('alert')).toContainText('Check your connection');
+  await firstTime(page).getByRole('button', { name: 'Don’t join' }).click();
+  await expect(signIn(page)).toBeVisible();
+  expect((await world(page)).accounts).toEqual({});
+});
+
+test('every refusal is said in words, and the next press can still work @cross-browser', async ({ page }) => {
+  await fakeAccounts(page);
+  await openDemo(page);
+  await signIn(page).click();
+  const alert = signInBox(page).getByRole('alert');
+  for (const [provider, code, words] of [
+    ['GitHub', 'auth/popup-blocked', 'Allow pop-ups for this page'],
+    ['GitHub', 'auth/network-request-failed', 'Check your connection'],
+    ['GitHub', 'auth/admin-restricted-operation', 'New sign-ups are closed'],
+    ['GitHub', 'auth/account-exists-with-different-credential', 'Choose Continue with Google'],
+    ['Google', 'auth/account-exists-with-different-credential', 'Choose Continue with GitHub'],
+  ] as const) {
+    await setWorld(page, { faults: { [`signIn ${provider.toLowerCase()}`]: code } });
+    await press(page, provider);
+    await expect(alert, code).toContainText(words);
+    await expect(alert, code).not.toContainText('auth/');
+  }
+
+  // --- A window the person closed: nothing said, and what was said before is gone ---
+  await setWorld(page, { faults: { 'signIn github': 'auth/popup-closed-by-user' } });
+  await press(page, 'GitHub');
+  await expect(alert).toHaveCount(0);
+  await expect(signInBox(page).getByRole('status')).toContainText('New here?');
+  await press(page, 'GitHub');
+  await expect(firstTime(page)).toBeVisible();
+});
+
+test('the panel shows what is held, changes the answers, and turns emails on and off @cross-browser', async ({ page }) => {
+  await fakeAccounts(page, ANN_IS_MEMBER);
+  await openDemo(page);
+  await me(page).click();
+  await expect(panel(page).getByRole('button', { name: 'Close' })).toBeFocused();
+  for (const held of ['Ann Example', 'ann@example.com', 'GitHub', '2026', 'version draft-1']) await expect(panel(page)).toContainText(held);
+  await expect(panel(page).locator('img'), 'no picture from anywhere').toHaveCount(0);
+  const answer = panel(page).getByRole('textbox', { name: 'What are you building on?' });
+  const emails = panel(page).getByRole('checkbox', { name: 'Email me about the beta' });
+  const save = panel(page).getByRole('button', { name: 'Save changes' });
+  await expect(answer).toHaveValue('a clock');
+  await expect(save).toHaveAttribute('aria-disabled', 'true');
+
+  await answer.fill('a lamp');
+  await emails.check();
+  await save.click();
+  await expect(panel(page).getByRole('status')).toHaveText('Saved');
+  await expect(panel(page)).toContainText('Emails agreed');
+  expect((await world(page)).accounts.ann?.profile).toMatchObject({ buildingOn: 'a lamp', emailConsent: true, emailConsentAt: expect.any(String) });
+
+  await emails.uncheck();
+  await save.click();
+  await expect(panel(page)).not.toContainText('Emails agreed');
+  expect((await world(page)).accounts.ann?.profile).not.toHaveProperty('emailConsentAt');
+
+  // --- Not saved: said, and the change is still there to save ---
+  await setWorld(page, { faults: { updateProfile: 'unavailable' } });
+  await answer.fill('a door');
+  await save.click();
+  await expect(panel(page).getByRole('alert')).toContainText('Check your connection');
+  await expect(answer).toHaveValue('a door');
+  await expect(save).toHaveAttribute('aria-disabled', 'false');
+});
+
+test('deleting asks, signs in again when it is long ago, and says what is left when it stops part-way @cross-browser', async ({ page }) => {
+  await fakeAccounts(page, { ...ANN_IS_MEMBER, age: 9000 });
+  await openDemo(page);
+  await edit(page);
+  await me(page).click();
+  await panel(page).getByRole('button', { name: 'Delete my account…' }).click();
+  const ask = box(page, 'Delete your account?');
+  await expect(ask.getByRole('button', { name: 'Keep my account' })).toBeFocused();
+  await expect(ask).toContainText('sign in once more');
+
+  // --- Escape goes back to the panel, with nothing deleted ---
+  await page.keyboard.press('Escape');
+  await expect(panel(page)).toBeVisible();
+  await panel(page).getByRole('button', { name: 'Delete my account…' }).click();
+
+  // --- Stopped after the answers ---
+  await setWorld(page, { faults: { deleteAccount: 'auth/network-request-failed' }, calls: [] });
+  await ask.getByRole('button', { name: 'Sign in and delete my account' }).click();
+  const half = box(page, 'Your account is not fully deleted');
+  await expect(half).toContainText('Your answers are deleted. Your name, email and sign-in are not, yet.');
+  await expect(half.getByRole('alert')).toContainText('Check your connection');
+  expect((await world(page)).calls.filter((call) => call !== 'readProfile')).toEqual(['signInAgain', 'deleteProfile', 'deleteAccount']);
+
+  // --- Closed, found again, and finished ---
+  await half.getByRole('button', { name: 'Close' }).click();
+  await me(page).click();
+  await half.getByRole('button', { name: 'Finish deleting' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(signIn(page)).toBeVisible();
+  expect((await world(page)).accounts).toEqual({});
+  await stillEdited(page);
+});
+
+test('Generate, Save and Keep offer the beta, which opens the same box; to a member they offer a folder @cross-browser', async ({ page }) => {
+  await fakeAccounts(page);
+  await openDemo(page);
+  await edit(page);
+  const ways: ReadonlyArray<readonly [string, () => Promise<void>]> = [
+    ['Generate', () => generateButton(page).click()],
+    ['Save your project', () => page.keyboard.press('ControlOrMeta+s')],
+    ['Keep this project', () => bar(page).getByRole('button', { name: 'Keep this project' }).click()],
+  ];
+  for (const [name, open] of ways) {
+    await open();
+    await expect(box(page, name)).toContainText('With a free account');
+    await box(page, name).getByRole('button', { name: 'Join the beta', exact: true }).click();
+    await expect(signInBox(page)).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    // The save shortcut opens nothing over it.
+    await page.keyboard.press('ControlOrMeta+s');
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  }
+  await stillEdited(page);
+
+  await setWorld(page, ANN_IS_MEMBER);
+  await signIn(page).click();
+  await expect(panel(page), 'signed in in another tab').toBeVisible();
+  await page.keyboard.press('Escape');
+  await generateButton(page).click();
+  await expect(box(page, 'Generate').getByRole('button', { name: 'Join the beta' })).toHaveCount(0);
+  await expect(box(page, 'Generate').getByRole('button', { name: 'Open a folder…' })).toBeVisible();
+});
+
+test('a folder takes an account: asked for signed out, it opens once joined; a browser without folders says so first @cross-browser', async ({ page, browserName }) => {
+  await fakeAccounts(page);
+  await openDemo(page);
+  if (browserName !== 'chromium') {
+    // Nobody signs up to learn that their browser cannot do it.
+    await signIn(page).click();
+    await expect(signInBox(page)).toContainText('This browser can’t open a folder');
+    await page.keyboard.press('Escape');
+    await chooseFromMenu(page, 'Open a folder…');
+    await expect(page.getByRole('heading', { name: 'Open a folder' })).toBeVisible();
+    await expect(page.locator('main')).toContainText('Chrome and Edge can');
+    return;
+  }
+  await chooseFromMenu(page, 'Open a folder…');
+  await expect(signInBox(page)).toBeVisible();
+  await expect(signInBox(page)).not.toContainText('can’t open a folder');
+  await press(page, 'GitHub');
+  await firstTime(page).getByRole('checkbox', { name: /^I agree/ }).check();
+  await firstTime(page).getByRole('button', { name: 'Join the beta' }).click();
+  await expect(page).toHaveURL(/open=folder/);
+  await expect(page.getByRole('button', { name: 'Choose a folder…' })).toBeVisible();
+
+  // --- The folder's own address, signed out: the demo, and the box ---
+  await setWorld(page, { current: null });
+  await page.goto('./?open=folder');
+  await expect(bar(page)).toBeVisible();
+  await expect(signInBox(page)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Choose a folder…' })).toHaveCount(0);
+  await press(page, 'GitHub');
+  await expect(page.getByRole('button', { name: 'Choose a folder…' })).toBeVisible();
+});
+
+test('an account that cannot be read says so, and can be tried again @cross-browser', async ({ page }) => {
+  await fakeAccounts(page, { ...ANN_IS_MEMBER, faults: { readProfile: 'unavailable' } });
+  await openDemo(page);
+  await expect(me(page)).toBeVisible();
+  await me(page).click();
+  await expect(panel(page)).toContainText('couldn’t be read');
+  await expect(panel(page).getByRole('alert')).toContainText('Check your connection');
+  await panel(page).getByRole('button', { name: 'Try again' }).click();
+  await expect(panel(page)).toContainText('ann@example.com');
+});
+
+test('with the box or the library not to be had, the page says so and works on; once it is, the next press works @cross-browser', async ({ page }) => {
+  await fakeAccounts(page);
+  await openDemo(page);
+  await edit(page);
+  const refuse = (route: Route): Promise<void> => route.abort();
+  const [chunkOfBox, chunkOfLibrary] = [/\/assets\/account-box-[^/]*\.js$/, /\/assets\/firebase-provider-[^/]*\.js$/];
+  await page.route(chunkOfBox, refuse);
+  await page.route(chunkOfLibrary, refuse);
+  await signIn(page).click();
+  await expect(bar(page).getByRole('alert')).toContainText('Sign-in couldn’t be loaded');
+  await stillEdited(page);
+
+  // --- The box, but not the library: the box says it ---
+  await page.unroute(chunkOfBox, refuse);
+  await signIn(page).click();
+  await expect(signInBox(page).getByRole('alert')).toContainText('couldn’t be loaded');
+  await expect(bar(page).getByRole('alert')).toHaveCount(0);
+
+  // --- Both, with no reload: Safari would remember the failures (load-chunk.ts) ---
+  await page.unroute(chunkOfLibrary, refuse);
+  await press(page, 'GitHub');
+  await expect(firstTime(page)).toBeVisible();
+});
+
+test('the real library, on a copy with no settings, says so in words @cross-browser', async ({ page }) => {
+  await openDemo(page);
+  await signIn(page).click();
+  await expect(signInBox(page).getByRole('alert')).toHaveText('Sign-in isn’t set up on this copy of the designer.');
+});
+
+test('at 1024 by 768, with wide fonts, a long name and a refusal, Sign in is in view, and every box fits @cross-browser', async ({ page }) => {
+  await fakeAccounts(page, { next: { ...ANN, name: 'Annabel Wilhelmina Featherstonehaugh-Example', email: `${'long'.repeat(14)}@example.com` } });
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await openDemo(page, './?sample=empty').catch(() => undefined);
+  await expect(bar(page)).toBeVisible();
+  // Letter spacing widens every font alike, so this does not depend on which are installed.
+  await page.addStyleTag({ content: '* { letter-spacing: 1px !important; }' });
+  await expect(signIn(page)).toBeInViewport({ ratio: 1 });
+  await bar(page).getByRole('button', { name: 'Download .zip with generated code' }).click();
+  await expect(bar(page).getByRole('alert')).toBeVisible();
+  await expect(signIn(page)).toBeInViewport({ ratio: 1 });
+  const right = async (button: Locator): Promise<number> => {
+    const at = await button.boundingBox();
+    return 1024 - (at?.x ?? 0) - (at?.width ?? 0);
+  };
+  expect(await right(signIn(page)), 'at the far right').toBeLessThan(16);
+
+  const fits = async (dialog: Locator): Promise<void> => {
+    await expect(dialog).toBeInViewport({ ratio: 1 });
+    expect(await dialog.evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+  };
+  await signIn(page).click();
+  await fits(signInBox(page));
+  await press(page, 'GitHub');
+  await fits(firstTime(page));
+  await firstTime(page).getByRole('checkbox', { name: /^I agree/ }).check();
+  await firstTime(page).getByRole('button', { name: 'Join the beta' }).click();
+  await expect(me(page)).toBeInViewport({ ratio: 1 });
+  expect(await right(me(page))).toBeLessThan(16);
+  await me(page).click();
+  await fits(panel(page));
+});
+
+test('the public demo has no sign of accounts, even for someone signed in elsewhere, and asks for nothing more @cross-browser', async ({ page, baseURL }) => {
+  // The public address, answered from the static server and never contacted.
+  const hosted = 'https://design.u8g2gl.com';
+  const asked: string[] = [];
+  await page.addInitScript(() => localStorage.setItem('u8g2gl.signed-in', '1'));
+  await page.context().route('**/*', async (route) => {
+    const url = new URL(route.request().url());
+    if (url.protocol === 'data:' || url.protocol === 'blob:') return route.continue();
+    asked.push(url.href);
+    if (url.origin !== hosted) return route.abort();
+    if (url.pathname.startsWith('/api/')) return route.fulfill({ status: 204 });
+    const local = new URL(baseURL ?? '');
+    const response = await route.fetch({ url: `${local.origin}${url.pathname}${url.search}`, headers: { ...route.request().headers(), host: local.host } });
+    return route.fulfill({ response });
+  });
+  await openDemo(page, `${hosted}/?open=folder`);
+  await expect(page.getByRole('button', { name: /sign in|your account/i })).toHaveCount(0);
+  await expect((await openProjectMenu(page)).getByRole('menuitem', { name: 'Open a folder…' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await generateButton(page).click();
+  await expect(box(page, 'Generate')).toContainText('When the beta opens');
+  await expect(box(page, 'Generate').getByRole('button', { name: 'Join the beta (coming soon)' })).toBeDisabled();
+  await page.waitForLoadState('networkidle');
+  expect(asked.filter((url) => !url.startsWith(`${hosted}/`)), 'nothing leaves the page').toEqual([]);
+  expect(asked.filter((url) => /firebase|account|__\//.test(url)), 'and nothing of sign-in is fetched').toEqual([]);
+  // The page's own origin here is not the test server's.
+  offOrigin = [];
+  await page.context().unrouteAll({ behavior: 'ignoreErrors' });
+});
