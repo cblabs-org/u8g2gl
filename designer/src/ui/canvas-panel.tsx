@@ -336,15 +336,16 @@ function OutOfDateBanner({ banner }: { readonly banner: string }): React.JSX.Ele
  */
 function MissingViewPrompt(): React.JSX.Element | null {
   const workspace = useWorkspace();
-  const active = useObservable(workspace.activeFile);
+  const opened = useObservable(workspace.shownFile);
   const drawn = useObservable(workspace.canvasFile);
   const problems = useObservable(workspace.problems);
   const lacks = (path: string): boolean => problems.some((row) => row.file === path && isMissingView(row, workspace.documents.textOf(path)));
-  // The screen the canvas is showing: the active file when it is a screen,
-  // else the one last drawn. With neither, as on a first load where no screen
-  // could be drawn, the first screen Problems reports with no <view>, so the
-  // canvas says why it is blank. This picks the message, never the screen drawn.
-  const shown = active !== undefined && classifyProjectFile(active) === 'screen' ? active : drawn;
+  // The screen the canvas is showing: the one last opened, unless a widget was
+  // opened since or its file has gone, else the one last drawn. With neither,
+  // as on a first load where no screen could be drawn, the first screen
+  // Problems reports with no <view>, so the canvas says why it is blank. This
+  // picks the message, never the screen drawn.
+  const shown = opened !== undefined && classifyProjectFile(opened) === 'screen' && workspace.documents.textOf(opened) !== undefined ? opened : drawn;
   const file = shown ?? problems.find((row) => lacks(row.file))?.file;
   if (file === undefined || !lacks(file)) return null;
   return (

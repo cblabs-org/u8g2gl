@@ -120,5 +120,5 @@ about, ask them: the log can't say.
 
 ## Older designers
 
-A released designer from before 0.47.39 reads a refusal as "Sign-in couldn't start", which blames an ad
+A released designer from before 0.47.40 reads a refusal as "Sign-in couldn't start", which blames an ad
 blocker. It refuses just the same.

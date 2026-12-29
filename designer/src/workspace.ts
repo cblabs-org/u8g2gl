@@ -27,6 +27,7 @@
  *     - host:           What serves the designer: its services and capabilities
  *     - connection:     Whether the design server can be reached (always, for a host with no server)
  *     - documents, activeFile, selection, problems, output, projectName
+ *     - shownFile:      The screen or widget the author last opened, which the canvas is to show
  *     - canvasFile:     The file the canvas draws: a screen, or a widget manifest in widget context
  *     - elementTrees:   Each screen's and widget's element rows, for the Explorer
  *     - projectSections: Each project file's section rows, for the Explorer
@@ -110,8 +111,15 @@ export class Workspace {
   readonly host: DesignerHost;
   /** The project's documents. */
   readonly documents: ProjectDocuments;
-  /** The project file the editor shows, if any; the canvas shows its screen, or its widget. */
+  /** The project file the editor shows, if any: any document, not only a screen. */
   readonly activeFile = new Observable<string | undefined>(undefined);
+  /**
+   * The screen or widget manifest the author last opened, which is what the
+   * canvas is to show; undefined until one is opened, when it shows the first
+   * screen. It is not `activeFile`, because a file with no screen of its own
+   * (a sample set, `globals.xml`) opens without changing what is shown.
+   */
+  readonly shownFile = new Observable<string | undefined>(undefined);
   /**
    * The file the canvas last drew, if any — a screen, or a widget manifest in
    * widget context (ui_spec §7.2): what its Save button and a ⌘S with no
@@ -257,6 +265,13 @@ export class Workspace {
     this.selection.current.subscribe(() => {
       const selection = this.selection.current.get();
       if (selection.origin !== 'text' && selection.file !== undefined) this.openFile({ path: selection.file });
+    });
+    // Only a screen or a widget has something to show, so any other file, or
+    // no file once the last tab closes, leaves the canvas as it was.
+    this.activeFile.subscribe(() => {
+      const active = this.activeFile.get();
+      const kind = active === undefined ? undefined : classifyProjectFile(active);
+      if (kind === 'screen' || kind === 'widget') this.shownFile.set(active);
     });
     this.wasm = new EditorWasmController(host, (line) => this.log(line));
     // The offer is asked for when the editor Wasm reports no Emscripten, and

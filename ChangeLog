@@ -336,14 +336,17 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
-  * 0.47.39: On the hosted designer's development site, accounts can be kept
+  * 0.47.40: On the hosted designer's development site, accounts can be kept
     to invited people. Someone who isn't invited is told so, and that the
     demo still works and the live designer is open to everyone. No change to
     the commands or to generated code.
+  * 0.47.39: In the designer, opening a sample set, globals.xml or
+    u8g2gl.xml no longer changes the screen on the canvas (issue 214). It
+    stays on the screen or widget last opened. No change to generated code.
   * 0.47.38: On the hosted designer, a member is asked to agree again when the
-    terms of service change, with what changed in a sentence or two. Not
-    agreeing signs them out and keeps their account. No change to the commands
-    or to generated code.
+    terms of service change, with what changed in a sentence or two. Until
+    they agree they cannot open a folder; the demo still works, and signing
+    out keeps their account. No change to the commands or to generated code.
   * 0.47.37: The beta opens on the hosted designer. Sign in with GitHub or
     Google to open a folder on your own computer, save into it and generate
     into it, in Chrome or Edge. The new guide, docs/hosted-folder.md, says how,
