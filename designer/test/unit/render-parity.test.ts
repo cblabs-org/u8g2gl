@@ -47,6 +47,9 @@ const CLI = join(REPOSITORY, 'cli/dist/node/cli.js');
 const WASM_DIR = join(REPOSITORY, 'build-wasm/wasm');
 /** When the later frame is taken: past the pause a scrolling label starts with, so it has moved. */
 const LATER_MS = 5000;
+/** Turns of the page, 5 ms apart, a screen always gets to settle, and the most it gets while its assets compile (10 s). */
+const SETTLE_TURNS = 5;
+const MAX_TURNS = 2000;
 /** Where projects live, and folders in them that are not projects' own. */
 const PROJECT_ROOTS = ['examples', 'test', 'cli/test'];
 const SKIPPED = new Set(['node_modules', 'generated', 'generated_editor', '.pio', 'build', 'expected']);
@@ -234,8 +237,10 @@ class Designer {
     activeFile.set(screenFile);
     activeSampleSet.showScreen(screenFile);
     activeSampleSet.choose(set);
-    // Fonts and compiled assets arrive between frames, each booking a run.
-    for (let settled = 0; settled < 5; settled++) {
+    // Fonts and compiled assets arrive between frames, each booking a run. The
+    // frame is stale until the last has: at once here, much later on a busy
+    // machine. One still stale at the limit is reported by read().
+    for (let turns = 0; turns < SETTLE_TURNS || (loop.frameState.get().stale && turns < MAX_TURNS); turns++) {
       loop.requestRun();
       this.page.frame(0);
       await new Promise((done) => setTimeout(done, 5));
