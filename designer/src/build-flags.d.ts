@@ -11,6 +11,7 @@
  * - __U8G2GL_TEST_HOOKS__:  True only in the end-to-end test build (`--mode e2e`)
  * - __U8G2GL_STATIC__:      True only in the static build (`--mode static`)
  * - __U8G2GL_CLI_VERSION__: The CLI version the designer was built beside
+ * - __U8G2GL_BUILD__:       The release and commit the designer was built from
  * - __U8G2GL_RUNTIME_TAG__: The runtime release a static build pins, in a release
  */
 
@@ -31,6 +32,13 @@ declare const __U8G2GL_STATIC__: boolean;
  * `u8g2gl generate` from the same checkout stamps into generated files.
  */
 declare const __U8G2GL_CLI_VERSION__: string;
+
+/**
+ * The release and the commit this build was made from (`scripts/build-id.ts`):
+ * for a person to read, never for generated files or usage events, which carry
+ * `__U8G2GL_CLI_VERSION__`.
+ */
+declare const __U8G2GL_BUILD__: { readonly release?: string; readonly commit?: string };
 
 /**
  * The runtime's release tag beside the CLI release being built, for the

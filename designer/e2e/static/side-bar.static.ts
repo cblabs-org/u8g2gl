@@ -83,8 +83,10 @@ test('the button closes the menu it opened, and Help is links that open apart fr
   await expect(menu).toHaveCount(0);
 
   await page.getByRole('button', { name: 'Help', exact: true }).click();
-  const links = page.getByRole('menu', { name: 'Help' }).getByRole('menuitem');
-  await expect(links).toHaveText(['Quickstart', 'Tutorials', 'Reference', 'Messages explained', 'Report a problem']);
+  const entries = page.getByRole('menu', { name: 'Help' }).getByRole('menuitem');
+  await expect(entries).toHaveText(['Quickstart', 'Tutorials', 'Reference', 'Messages explained', 'About U8G2GL']);
+  const links = entries.and(page.locator('a'));
+  await expect(links).toHaveCount(4);
   for (const link of await links.all()) {
     await expect(link).toHaveAttribute('target', '_blank');
     await expect(link).toHaveAttribute('rel', /noopener/);
@@ -150,7 +152,7 @@ test('a sample with no C++ says the built-in renderer is all it needs, with no w
   await expect(page.getByRole('button', { name: /Install/ })).toHaveCount(0);
 });
 
-test('the side bar fits: Generate above the line, Help in reach, and room for one more, down to the shortest window, with wide fonts @cross-browser', async ({ page }) => {
+test('the side bar fits: Generate above the line, Feedback and Help in reach at the foot, down to the shortest window, with wide fonts @cross-browser', async ({ page }) => {
   await openDemo(page, 'smoke');
   // Letter spacing widens every font alike, so this does not depend on which are installed.
   await page.addStyleTag({ content: '* { letter-spacing: 1px !important; }' });
@@ -165,20 +167,20 @@ test('the side bar fits: Generate above the line, Help in reach, and room for on
         const [inner, outer] = [text.getBoundingClientRect(), button.getBoundingClientRect()];
         return inner.left < outer.left || inner.right > outer.right || inner.top < outer.top || inner.bottom > outer.bottom;
       });
-      const [help, last] = [buttons.at(-1)?.getBoundingClientRect(), buttons.at(-2)?.getBoundingClientRect()];
+      const [help, feedback, last] = [-1, -2, -3].map((at) => buttons.at(at)?.getBoundingClientRect());
       const line = document.querySelector('.activity-line')?.getBoundingClientRect();
       return {
         names: buttons.map((button) => button.textContent),
         cut: cut.map((button) => button.textContent),
         lineAfterGenerate: line !== undefined && line.top >= (buttons[1]?.getBoundingClientRect().bottom ?? Infinity),
-        spare: (help?.top ?? 0) - (last?.bottom ?? 0) - (help?.height ?? 0),
+        spare: (feedback?.top ?? 0) - (last?.bottom ?? 0),
         over: (help?.bottom ?? Infinity) - (bar?.getBoundingClientRect().bottom ?? 0),
       };
     });
-    expect(fit.names).toEqual(['Menu', 'Generate', 'Project', 'Add', 'Data', 'Fonts', 'Help']);
+    expect(fit.names).toEqual(['Menu', 'Generate', 'Project', 'Add', 'Data', 'Fonts', 'Feedback', 'Help']);
     expect(fit.cut).toEqual([]);
     expect(fit.lineAfterGenerate).toBe(true);
-    expect(fit.spare, `room for an account at ${size.height}`).toBeGreaterThanOrEqual(0);
+    expect(fit.spare, `the foot is clear of the views at ${size.height}`).toBeGreaterThanOrEqual(0);
     expect(fit.over).toBeLessThanOrEqual(0);
   }
 });

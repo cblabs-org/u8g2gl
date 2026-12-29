@@ -1,0 +1,27 @@
+# U8G2GL — declarative UI for U8G2 monochrome displays
+# Copyright (c) 2026 Matt McNeill (CB Labs)
+# SPDX-License-Identifier: MIT
+#
+# File: .github/ISSUE_TEMPLATE/feature.yml
+# Purpose: The form the designer's Feedback opens for a suggestion. Its fields
+#          and label are as bug.yml's.
+
+name: Suggest a feature
+description: Something U8G2GL or its designer could do
+labels: [enhancement]
+body:
+  - type: textarea
+    id: wanted
+    attributes:
+      label: What would you like to do?
+      description: What you're making, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Version details
+      description: The designer's Feedback menu fills this in, in case it's there in a newer version.
+  - type: markdown
+    attributes:
+      value: Issues are public. Please leave out anything private.

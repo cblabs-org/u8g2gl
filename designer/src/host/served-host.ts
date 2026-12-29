@@ -28,6 +28,7 @@
 
 import { EXPECTED_VERSION_HEADER, type ServedProjectFileSystem } from '@u8g2gl/core/project-fs/served-project-file-system.js';
 import type { DesignSession } from '../session';
+import { UNPACKED_BUILD, type DesignerBuild } from './build-facts';
 import {
   BUNDLED_FRAMEWORK_WASM,
   capabilitiesOf,
@@ -67,6 +68,7 @@ const GENERATE_POLL_MS = 100;
 /** The design server as the designer's host: one session, its token on every request. */
 export class ServedHost implements DesignerHost {
   readonly capabilities: HostCapabilities;
+  readonly build: DesignerBuild;
   readonly frameworkWasm: WasmLocation = BUNDLED_FRAMEWORK_WASM;
   readonly builds: BuildService;
   readonly generator: ProjectGenerator;
@@ -84,8 +86,10 @@ export class ServedHost implements DesignerHost {
    * @param session The server this page came from, and its token.
    * @param fs      The served project file system, whose event stream is the
    *                connection state; omitted, the host reports none.
+   * @param build   Which build this is; omitted, a checkout's.
    */
-  constructor(session: DesignSession, fs?: ServedProjectFileSystem) {
+  constructor(session: DesignSession, fs?: ServedProjectFileSystem, build: DesignerBuild = UNPACKED_BUILD) {
+    this.build = build;
     this.session = session;
     this.connection = fs === undefined ? undefined : { get: () => fs.connection, onChange: (listener) => fs.onConnectionChange(listener) };
     this.builds = {

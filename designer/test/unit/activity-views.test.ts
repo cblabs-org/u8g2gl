@@ -15,7 +15,7 @@ import { FALLBACK_ICON, resolveIcon } from '../../src/icons/icon-names';
 import { ACTIVITY_VIEWS } from '../../src/ui/activity-views';
 
 test('every icon of the side bar resolves, and none is the fallback', () => {
-  for (const icon of [...ACTIVITY_VIEWS.map((view) => view.icon), 'menu', 'file-code', 'loader-circle', 'circle-question-mark']) {
+  for (const icon of [...ACTIVITY_VIEWS.map((view) => view.icon), 'menu', 'file-code', 'loader-circle', 'message-square', 'circle-question-mark']) {
     const symbol = resolveIcon(icon);
     expect(symbol, icon).toBeDefined();
     expect(symbol, icon).not.toBe(FALLBACK_ICON);
