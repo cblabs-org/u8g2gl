@@ -12,6 +12,18 @@ updates:
       interval: weekly
 
   - package-ecosystem: npm
+    directory: /services/account-gate
+    schedule:
+      interval: weekly
+    groups:
+      account-gate-deps:
+        patterns:
+          - "*"
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: npm
     directory: /services/events
     schedule:
       interval: weekly

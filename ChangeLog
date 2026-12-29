@@ -336,6 +336,10 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.40: On the hosted designer's development site, accounts can be kept
+    to invited people. Someone who isn't invited is told so, and that the
+    demo still works and the live designer is open to everyone. No change to
+    the commands or to generated code.
   * 0.47.39: In the designer, opening a sample set, globals.xml or
     u8g2gl.xml no longer changes the screen on the canvas (issue 214). It
     stays on the screen or widget last opened. No change to generated code.

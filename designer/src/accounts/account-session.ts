@@ -253,7 +253,17 @@ export class AccountSession {
     if (state.kind === 'unread' && !state.isNew) return this.signOut();
     if (state.kind !== 'needs-profile' && state.kind !== 'unread') return;
     await this.run('leave', async (provider) => {
-      await this.freshSignIn(provider);
+      try {
+        await this.freshSignIn(provider);
+      } catch (cause) {
+        // No longer invited, so never able to finish this step or leave it: signed out, and told why.
+        if (problemOf(cause, true)?.kind === 'not-invited') {
+          await provider.signOut();
+          this.signedOut();
+          this.box.set(true);
+        }
+        throw cause;
+      }
       await this.deleteAccountOnly(provider);
       this.signedOut();
       this.closeBox();

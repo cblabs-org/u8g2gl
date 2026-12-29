@@ -1,0 +1,27 @@
+{
+  "name": "u8g2gl-account-gate",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Says who may have an account on the development site (hosting_design.md section 8.3)",
+  "license": "MIT",
+  "author": "Matt McNeill (CB Labs)",
+  "type": "module",
+  "main": "dist/index.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "start": "node dist/index.js",
+    "test": "vitest run",
+    "lint": "eslint . && tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "20.19.43",
+    "@typescript-eslint/eslint-plugin": "8.77.0",
+    "@typescript-eslint/parser": "8.77.0",
+    "eslint": "9.39.5",
+    "typescript": "5.9.3",
+    "vitest": "4.1.12"
+  }
+}

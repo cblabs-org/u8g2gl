@@ -1152,6 +1152,16 @@ jobs:
           npm run lint
           npm run build
           npm test
+      - name: Account gate (lint, type-check, tests)
+        # Who may have an account on the development site. The tests sign
+        # their own tokens; Google is not contacted.
+        if: steps.changed.outputs.run == 'true'
+        run: |
+          cd services/account-gate
+          npm ci
+          npm run lint
+          npm run build
+          npm test
 
   landing:
     # The landing page (H-1 H9a, docs/hosting_design.md §5.3): consent before
