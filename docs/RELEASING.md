@@ -32,10 +32,10 @@ It is never a commit.
 
 | Tier | Example | Who tags | npm (`npm-release.yml` dist-tag) |
 |---|---|---|---|
-| dev | `runtime-v0.11.2-dev.1` | Agents, for an in-flight build or a downstream pin | Never published |
-| beta | `cli-v0.15.2-beta.1` | The owner, after the PR merges | `--tag beta` |
-| rc | `cli-v0.15.2-rc.1` | The owner, optionally | `--tag rc` |
-| stable | `cli-v0.15.2` | The owner, once the beta is validated | `--tag latest` (or omit `--tag` manually) |
+| dev | `runtime-v1.0.1-dev.1` | Agents, for an in-flight build or a downstream pin | Never published |
+| beta | `cli-v1.0.0-beta.1` | The owner, after the PR merges | `--tag beta` |
+| rc | `cli-v1.0.0-rc.1` | The owner, optionally | `--tag rc` |
+| stable | `cli-v1.0.0` | The owner, once the beta is validated | `--tag latest` (or omit `--tag` manually) |
 
 Within one PATCH, precedence is `dev < beta < rc < stable`. Once a PATCH has a
 beta, its dev tags are superseded and new work targets the next PATCH.
@@ -405,10 +405,10 @@ A downstream project that needs an unreleased commit pins a `dev` tag, never a
 bare SHA (`.agents/rules/04-branch-hygiene.md`):
 
 ```bash
-node scripts/release-version.mjs next runtime dev     # e.g. runtime-v0.11.2-dev.1
-git tag runtime-v0.11.2-dev.1
-node scripts/release-version.mjs check runtime-v0.11.2-dev.1
-git push origin runtime-v0.11.2-dev.1
+node scripts/release-version.mjs next runtime dev     # e.g. runtime-v1.0.1-dev.1
+git tag runtime-v1.0.1-dev.1
+node scripts/release-version.mjs check runtime-v1.0.1-dev.1
+git push origin runtime-v1.0.1-dev.1
 ```
 
 Agents may do this without asking, but only in a PATCH that has no beta, rc or
@@ -438,7 +438,7 @@ project, never a person's email address.
 
 Each release's notes, wherever they are published, state:
 
-- the component and full version (`runtime 0.11.1-beta.1`);
+- the component and full version (`runtime 1.0.0-beta.1`);
 - the U8G2 release it was built and tested against, from `check`'s output;
 - for the CLI, the runtime version it was built beside, which it requires
   (`cli/src/data/runtime-version.json`);
@@ -447,41 +447,40 @@ Each release's notes, wherever they are published, state:
 A GitHub Release is made for a runtime tag only to carry the Arduino library
 ZIP ("Releasing the runtime", step 4); the CLI has none yet.
 
-## Worked example: the first pre-releases
+## Worked example: cutting a pre-release
 
-VER-1 sets runtime **0.11.1** and CLI **0.15.2**, the first versions under this
-scheme. After VER-1 merges, at `main`'s tip:
+From a clean checkout of `main`'s tip (for example, the `1.0.0` pre-releases):
 
 ```bash
 git checkout main && git pull --ff-only
 git submodule update --init --checkout extern/u8g2
 
 # The runtime
-node scripts/release-version.mjs next runtime beta    # runtime-v0.11.1-beta.1
-git tag -a runtime-v0.11.1-beta.1 -m "runtime 0.11.1-beta.1"
-node scripts/release-version.mjs check runtime-v0.11.1-beta.1
+node scripts/release-version.mjs next runtime beta    # runtime-v1.0.0-beta.1
+git tag -a runtime-v1.0.0-beta.1 -m "runtime 1.0.0-beta.1"
+node scripts/release-version.mjs check runtime-v1.0.0-beta.1
 
 # The CLI
-node scripts/release-version.mjs next cli beta        # cli-v0.15.2-beta.1
-git tag -a cli-v0.15.2-beta.1 -m "cli 0.15.2-beta.1"
-node scripts/release-version.mjs check cli-v0.15.2-beta.1
+node scripts/release-version.mjs next cli beta        # cli-v1.0.0-beta.1
+git tag -a cli-v1.0.0-beta.1 -m "cli 1.0.0-beta.1"
+node scripts/release-version.mjs check cli-v1.0.0-beta.1
 
 # Push the runtime tag first; wait for "Release tag" and "Runtime (release)" to go green,
 # then review and publish the draft GitHub Release carrying the Arduino ZIP.
-git push origin runtime-v0.11.1-beta.1
+git push origin runtime-v1.0.0-beta.1
 
 # Then push the CLI tag; wait for "Release tag", "Hosting (release)" and "npm (release)".
 # Approve "production" in both Hosting (release) and npm (release), then approve the
 # staged package with your passkey at https://www.npmjs.com/settings/cblabs/staged-packages.
-git push origin cli-v0.15.2-beta.1
+git push origin cli-v1.0.0-beta.1
 npm view u8g2gl dist-tags
 
 # Manual fallback for npm (only if npm-release.yml is unavailable):
 # node scripts/check-package.mjs
 # mkdir -p tmp/release
 # (cd cli && npm pack --pack-destination ../tmp/release)
-# tar -xOzf tmp/release/u8g2gl-0.15.2.tgz package/package.json | grep '"version"'
-# npm publish tmp/release/u8g2gl-0.15.2.tgz --tag beta
+# tar -xOzf tmp/release/u8g2gl-1.0.0.tgz package/package.json | grep '"version"'
+# npm publish tmp/release/u8g2gl-1.0.0.tgz --tag beta
 # npm view u8g2gl dist-tags
 ```
 
@@ -489,7 +488,7 @@ A PlatformIO consumer then pins:
 
 ```ini
 lib_deps =
-    https://github.com/cblabs-org/u8g2gl.git#runtime-v0.11.1-beta.1
+    https://github.com/cblabs-org/u8g2gl.git#runtime-v1.0.0-beta.1
 ```
 
 ## Worked example: promotion to stable
@@ -498,33 +497,33 @@ When both betas are validated:
 
 ```bash
 # The runtime
-git checkout --detach runtime-v0.11.1-beta.1
+git checkout --detach runtime-v1.0.0-beta.1
 git submodule update --checkout extern/u8g2
-git tag -a runtime-v0.11.1 -m "runtime 0.11.1"
-node scripts/release-version.mjs check runtime-v0.11.1
+git tag -a runtime-v1.0.0 -m "runtime 1.0.0"
+node scripts/release-version.mjs check runtime-v1.0.0
 
 # The CLI
-git checkout --detach cli-v0.15.2-beta.1
-git tag -a cli-v0.15.2 -m "cli 0.15.2"
-node scripts/release-version.mjs check cli-v0.15.2
+git checkout --detach cli-v1.0.0-beta.1
+git tag -a cli-v1.0.0 -m "cli 1.0.0"
+node scripts/release-version.mjs check cli-v1.0.0
 
 # Push runtime first (publish the draft stable GitHub Release), then CLI (approve
 # "production" in Hosting (release) and npm (release), then approve the staged
 # package on npmjs.com to move "latest").
-git push origin runtime-v0.11.1
-git push origin cli-v0.15.2
+git push origin runtime-v1.0.0
+git push origin cli-v1.0.0
 npm view u8g2gl dist-tags
 
 # Manual fallback for npm (only if npm-release.yml is unavailable):
 # node scripts/check-package.mjs
 # rm -rf tmp/release && mkdir -p tmp/release
 # (cd cli && npm pack --pack-destination ../tmp/release)
-# npm publish tmp/release/u8g2gl-0.15.2.tgz
+# npm publish tmp/release/u8g2gl-1.0.0.tgz
 # npm view u8g2gl dist-tags
 
 git checkout main
 ```
 
-The two betas are at the same commit after VER-1, so the two checkouts above
-land on one commit. They are written separately because the components are
-promoted separately in general.
+The two betas are at the same commit, so the two checkouts above land on one
+commit. They are written separately because the components are promoted
+separately in general.

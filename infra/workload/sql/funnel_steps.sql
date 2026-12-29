@@ -16,5 +16,5 @@ CROSS JOIN UNNEST([
   STRUCT(3, 'Project downloaded', downloads),
   STRUCT(4, 'Hand-off shown', handoffs_shown),
   STRUCT(5, 'Command copied', commands_copied),
-  STRUCT(6, 'Join the beta clicked', join_beta_clicks)
+  STRUCT(6, 'Create a free account clicked', join_beta_clicks)
 ]) AS step
