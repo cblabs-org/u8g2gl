@@ -18,10 +18,12 @@
  * - TokenError:      Thrown for it
  * - SignIn:          What a good token says
  * - Expected:        Whom a token must be from and for
+ * - signInOf():      What a token's claims say, once they are believed
  * - createVerifier(): The check
  */
 
 import { verify as verifySignature } from 'node:crypto';
+import type { Person } from './allow-list.js';
 import type { KeySource } from './google-keys.js';
 
 export type TokenFault = 'not-a-token' | 'wrong-algorithm' | 'unknown-key' | 'bad-signature' | 'wrong-issuer' | 'wrong-audience' | 'expired' | 'not-yet-valid' | 'wrong-event';
@@ -39,11 +41,9 @@ export class TokenError extends Error {
   }
 }
 
-/** Someone signing in, or making an account first. Their address is still to be judged. */
-export interface SignIn {
+/** Someone signing in, or making an account first. */
+export interface SignIn extends Person {
   readonly event: 'beforeCreate' | 'beforeSignIn';
-  readonly email: unknown;
-  readonly emailVerified: unknown;
 }
 
 export interface Expected {
@@ -66,6 +66,49 @@ function decoded(part: string): Record<string, unknown> {
     // Said below, without the parser's error, which quotes the text.
   }
   throw new TokenError('not-a-token');
+}
+
+// githubIdIn
+// The ID of the GitHub account signing in, by the two claims that hold it:
+// GitHub's own details of whoever just signed in, and the account's linked
+// GitHub identity, of which it has at most one. Either will do, as neither is
+// promised in every token; two that differ settle nothing.
+function githubIdIn(claims: Record<string, unknown>, linked: unknown): string | undefined {
+  const found = new Set<string>();
+  const add = (id: unknown): void => {
+    if (typeof id === 'string' || Number.isSafeInteger(id)) found.add(String(id));
+  };
+  const details = claims['raw_user_info'];
+  if (typeof details === 'string') {
+    try {
+      add((JSON.parse(details) as { id?: unknown } | null)?.id);
+    } catch {
+      // Not JSON, so it says nothing.
+    }
+  }
+  for (const identity of Array.isArray(linked) ? (linked as ({ provider_id?: unknown; uid?: unknown } | null)[]) : []) {
+    if (identity?.provider_id === 'github.com') add(identity.uid);
+  }
+  return found.size === 1 ? [...found][0] : undefined;
+}
+
+/**
+ * What a token's claims say of the sign-in. `sign_in_method` is the provider
+ * being used now, in both events; the linked identities are only what the
+ * account has, so on their own they never make a sign-in GitHub's.
+ * @param claims Claims already believed
+ * @throws TokenError for an event that is neither of the two
+ */
+export function signInOf(claims: Record<string, unknown>): SignIn {
+  const event = claims['event_type'];
+  if (event !== 'beforeCreate' && event !== 'beforeSignIn') throw new TokenError('wrong-event');
+  const user = (claims['user_record'] ?? {}) as { email?: unknown; email_verified?: unknown; provider_data?: unknown };
+  return {
+    event,
+    email: user.email,
+    emailVerified: user.email_verified,
+    ...(claims['sign_in_method'] === 'github.com' ? { github: { id: githubIdIn(claims, user.provider_data) } } : {}),
+  };
 }
 
 /**
@@ -97,9 +140,6 @@ export function createVerifier(keys: KeySource, expected: Expected, now: () => n
     if (typeof iat !== 'number' || iat > seconds + CLOCK_SKEW_SECONDS) throw new TokenError('not-yet-valid');
 
     // --- Step 3: One of the two events, and the person ---
-    const event = claims['event_type'];
-    if (event !== 'beforeCreate' && event !== 'beforeSignIn') throw new TokenError('wrong-event');
-    const user = (claims['user_record'] ?? {}) as { email?: unknown; email_verified?: unknown };
-    return { event, email: user.email, emailVerified: user.email_verified };
+    return signInOf(claims);
   };
 }

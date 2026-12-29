@@ -11,6 +11,7 @@
  * - KEY_ID, PROJECT, AUDIENCE, NOW: What a good token here has
  * - ours, strangers: Two key pairs; only the first is "Google's"
  * - claims():        A good token's claims, with changes
+ * - byGithub():      The same for a sign-in with GitHub
  * - unsigned():      The first two parts of a token
  * - signed():        A whole token
  */
@@ -37,6 +38,21 @@ export function claims(changes: Record<string, unknown> = {}): Record<string, un
     user_record: { uid: 'uid-of-ann', email: 'ann@example.com', email_verified: true, display_name: 'Ann Example' },
     ...changes,
   };
+}
+
+/**
+ * A sign-in with GitHub, whose address Firebase never calls verified.
+ *   id      — in GitHub's own details, a number there
+ *   linked  — the account's linked identities, by provider and ID
+ *   changes — to the claims
+ */
+export function byGithub(id: unknown, linked: Record<string, string>, changes: Record<string, unknown> = {}): Record<string, unknown> {
+  return claims({
+    sign_in_method: 'github.com',
+    raw_user_info: JSON.stringify({ login: 'ann', id, email: null }),
+    user_record: { uid: 'uid-of-ann', email: 'ann@example.com', email_verified: false, provider_data: Object.entries(linked).map(([provider_id, uid]) => ({ provider_id, uid })) },
+    ...changes,
+  });
 }
 
 export function unsigned(payload: unknown, header: unknown = { alg: 'RS256', kid: KEY_ID, typ: 'JWT' }): string {

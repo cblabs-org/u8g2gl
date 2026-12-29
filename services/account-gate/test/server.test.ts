@@ -20,7 +20,7 @@ import type { LogLine } from '../src/handler.js';
 import { NOT_INVITED } from '../src/refusal.js';
 import { createGateServer } from '../src/server.js';
 import { createVerifier } from '../src/token.js';
-import { AUDIENCE, claims, KEY_ID, NOW, ours, PROJECT, signed, strangers, unsigned } from './tokens.js';
+import { AUDIENCE, byGithub, claims, KEY_ID, NOW, ours, PROJECT, signed, strangers, unsigned } from './tokens.js';
 
 const INDEX = fileURLToPath(new URL('../dist/index.js', import.meta.url));
 
@@ -75,7 +75,7 @@ it('lets a listed person make an account and sign in, changing nothing about the
 
 it.each<[string, Record<string, unknown>, string]>([
   ['somebody not listed', person('eve@example.com'), 'not-listed'],
-  ['a listed address nobody verified, as GitHub’s are', person('ann@example.com', false), 'unverified-address'],
+  ['a listed address nobody verified', person('ann@example.com', false), 'unverified-address'],
   ['somebody with no address', person(undefined), 'no-address'],
   ['a token with nobody in it', claims({ user_record: undefined }), 'no-address'],
 ])('refuses %s by the word the designer knows, and logs only a code', async (_name, payload, code) => {
@@ -84,7 +84,21 @@ it.each<[string, Record<string, unknown>, string]>([
   expect(logs).toEqual([{ severity: 'INFO', message: 'Refused at beforeSignIn', code }]);
 });
 
-it.each([undefined, '', 'ann@example.com; bob'])('refuses even Ann when the list is %j, and says so as an error', async (list) => {
+it.each<[string, Record<string, unknown>, string | undefined]>([
+  ['a listed GitHub account', byGithub(1001, { 'github.com': '1001' }), undefined],
+  ['a GitHub account not listed', byGithub(1002, { 'github.com': '1002' }), 'not-listed'],
+  ['Google, though a listed GitHub account is linked', byGithub(1001, { 'github.com': '1001', 'google.com': '2002' }, { sign_in_method: 'google.com' }), 'unverified-address'],
+  ['Google, by an account with the listed GitHub number', byGithub(1001, { 'google.com': '1001' }, { sign_in_method: 'google.com' }), 'unverified-address'],
+  ['GitHub, when only the linked Google account has the listed number', byGithub(1002, { 'google.com': '1001', 'github.com': '1002' }), 'not-listed'],
+  ['GitHub, when the token does not settle which account', byGithub(1001, { 'github.com': '1002' }), 'no-github-id'],
+])('with only github:1001 listed, for both events: %s', async (_name, payload, code) => {
+  const { logs, ask } = await start({ list: 'github:1001' });
+  for (const event of ['beforeCreate', 'beforeSignIn']) expect(await ask(signed({ ...payload, event_type: event }))).toEqual(code === undefined ? { status: 200, body: {} } : REFUSED);
+  expect(logs.map((line) => line.code)).toEqual(code === undefined ? [] : [code, code]);
+  expect(JSON.stringify(logs)).not.toMatch(/1001|1002|2002|ann/);
+});
+
+it.each([undefined, '', 'ann@example.com; bob', 'ann@example.com, github:ann'])('refuses even Ann when the list is %j, and says so as an error', async (list) => {
   const { logs, ask } = await start({ list: list as string });
   expect(await ask(signed(claims()))).toEqual(REFUSED);
   expect(logs).toMatchObject([{ severity: 'ERROR', code: 'bad-list' }]);
@@ -142,14 +156,14 @@ function run(env: Record<string, string>): { output: () => string; exited: Promi
 }
 
 it('starts with a list it cannot use, and says which entry without quoting it', async () => {
-  const { output } = run({ GATE_PROJECT_ID: PROJECT, GATE_AUDIENCE: AUDIENCE, GATE_ALLOWED_EMAILS: 'ann@example.com\nbob-secret' });
+  const { output } = run({ GATE_PROJECT_ID: PROJECT, GATE_AUDIENCE: AUDIENCE, GATE_ALLOWED: 'ann@example.com\nbob-secret' });
   await expect.poll(output, { timeout: 15_000 }).toContain('account gate listening');
-  expect(output()).toContain('GATE_ALLOWED_EMAILS is malformed, at entry 2, so everyone will be refused');
+  expect(output()).toContain('GATE_ALLOWED is malformed, at entry 2, so everyone will be refused');
   expect(output()).not.toMatch(/ann|bob/);
 }, 20_000);
 
 it('does not start without its project and address', async () => {
-  const { output, exited } = run({ GATE_ALLOWED_EMAILS: 'ann@example.com', GATE_PROJECT_ID: PROJECT });
+  const { output, exited } = run({ GATE_ALLOWED: 'ann@example.com', GATE_PROJECT_ID: PROJECT });
   expect(await exited).not.toBe(0);
   expect(output()).toContain('GATE_PROJECT_ID and GATE_AUDIENCE must be set');
 }, 20_000);

@@ -29,6 +29,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { readList } from '../../../services/account-gate/src/allow-list';
 import { createGateServer } from '../../../services/account-gate/src/server';
+import { signInOf } from '../../../services/account-gate/src/token';
 import { TERMS_VERSION } from '../../src/accounts/account-provider';
 
 const PROJECT = 'demo-u8g2gl-accounts';
@@ -308,9 +309,9 @@ async function throughGate(page: Page, listed: string, work: (list: (text: strin
     list: readList(listed),
     log: () => undefined,
     verify: async (token: string) => {
-      const claims = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')) as { event_type: 'beforeCreate' | 'beforeSignIn'; user_record: { email?: string; email_verified?: boolean } };
-      asked.push(claims.event_type);
-      return { event: claims.event_type, email: claims.user_record.email, emailVerified: claims.user_record.email_verified };
+      const signIn = signInOf(JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')) as Record<string, unknown>);
+      asked.push(signIn.event);
+      return signIn;
     },
   };
   let gate = createGateServer(deps);
@@ -377,6 +378,40 @@ test('the account gate: a stranger is told and has no account; a listed person j
     expect([await accounts(page), (await profiles(page)).length], 'their account is still there, for its keeper to delete').toEqual([1, 1]);
   });
   expect(asked).toEqual(['beforeCreate', 'beforeCreate', 'beforeSignIn', 'beforeSignIn']);
+});
+
+test('the account gate: a GitHub account is let in by its ID, and Google is not by the same number', async ({ page }) => {
+  const id = '5'.repeat(40);
+  // The emulator's window makes up a provider's ID from random digits: these ones, here.
+  const withId = async (popup: Page): Promise<Page> => {
+    await popup.evaluate(() => void (Math.random = () => 0.5));
+    return popup;
+  };
+  const asked = await throughGate(page, 'github:1001', async (list) => {
+    const alert = box(page, 'Sign in').getByRole('alert');
+    await signIn(page).click();
+    await asAnn(await withId(await openWindow(page, 'GitHub')), true);
+    await expect(alert).toContainText('Accounts here are for invited people');
+    expect(await accounts(page)).toBe(0);
+
+    await list(`github:${id}`);
+    await asAnn(await withId(await openWindow(page, 'Google')), true);
+    await expect(box(page, 'Sign in').getByRole('status')).toContainText('New here?');
+    await expect(alert).toContainText('Accounts here are for invited people');
+    expect(await accounts(page)).toBe(0);
+
+    // --- By GitHub: made, out, and in again ---
+    await asAnn(await withId(await openWindow(page, 'GitHub')), true);
+    const step = box(page, 'Finish joining');
+    await step.getByRole('checkbox', { name: /^I agree/ }).check();
+    await step.getByRole('button', { name: 'Join the beta' }).click();
+    await me(page).click();
+    await box(page, 'Your account').getByRole('button', { name: 'Sign out' }).click();
+    await signIn(page).click();
+    await asAnn(await openWindow(page, 'GitHub'), false);
+    await expect(me(page)).toHaveText('A');
+  });
+  expect(asked).toEqual(['beforeCreate', 'beforeCreate', 'beforeCreate', 'beforeSignIn', 'beforeSignIn']);
 });
 
 test('with Google’s loader blocked, as an ad blocker may, the box says what is blocked', async ({ page }) => {

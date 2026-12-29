@@ -677,6 +677,7 @@ test('someone the account gate turned away is told so, by the word in the librar
     const text = problem === undefined ? '' : problemText(problem);
     for (const words of [/^Accounts here are for invited people\./, /The demo still works/, /The live designer is open to everyone, at design\.u8g2gl\.com\.$/]) expect(text).toMatch(words);
     expect(text).not.toContain(NOT_INVITED);
+    expect(text, 'either provider may be the one').not.toMatch(/Google|GitHub/);
   }
 
   // --- The library's own internal error, and a gate that is broken rather than refusing ---

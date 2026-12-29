@@ -6,7 +6,7 @@
  * File: services/account-gate/src/handler.ts
  * Purpose: Answers Identity Platform's one question, "may this person go on?",
  *          before an account is made and before each sign-in. Only a checked
- *          token and a listed address give a yes; every other path, a failure
+ *          token and a listed person give a yes; every other path, a failure
  *          of its own included, is a no.
  * Description: The request and the answers have the shapes of Firebase's
  *              callable functions: `{ data: { jwt } }` in, `{}` for yes, and
@@ -130,7 +130,7 @@ export function createHandler({ verify, list, log, now = Date.now }: Deps): (req
     }
 
     // --- Step 3: Whether the person is listed ---
-    const refused = whyRefused(list, signIn.email, signIn.emailVerified);
+    const refused = whyRefused(list, signIn);
     if (refused === undefined) return YES;
     log(
       refused === 'bad-list'

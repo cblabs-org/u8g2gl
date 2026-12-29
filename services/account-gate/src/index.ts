@@ -27,10 +27,10 @@ const projectId = process.env['GATE_PROJECT_ID'];
 const audience = process.env['GATE_AUDIENCE'];
 if (!projectId || !audience) throw new Error('GATE_PROJECT_ID and GATE_AUDIENCE must be set');
 
-const list = readList(process.env['GATE_ALLOWED_EMAILS']);
+const list = readList(process.env['GATE_ALLOWED']);
 if ('fault' in list) {
   const where = list.fault === 'malformed' ? `, at entry ${list.entry}` : '';
-  log({ severity: 'ERROR', message: `GATE_ALLOWED_EMAILS is ${list.fault}${where}, so everyone will be refused`, code: 'bad-list' });
+  log({ severity: 'ERROR', message: `GATE_ALLOWED is ${list.fault}${where}, so everyone will be refused`, code: 'bad-list' });
 }
 
 const port = Number(process.env['PORT'] ?? 8080);

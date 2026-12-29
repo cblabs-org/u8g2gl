@@ -10,7 +10,7 @@
 import { createHmac } from 'node:crypto';
 import { expect, it } from 'vitest';
 import { createVerifier, TokenError } from '../src/token.js';
-import { AUDIENCE, claims, KEY_ID, NOW, ours, PROJECT, signed, strangers, unsigned } from './tokens.js';
+import { AUDIENCE, byGithub, claims, KEY_ID, NOW, ours, PROJECT, signed, strangers, unsigned } from './tokens.js';
 
 const verify = createVerifier({ find: async (id) => (id === KEY_ID ? ours.publicKey : undefined) }, { projectId: PROJECT, audience: AUDIENCE }, () => NOW);
 
@@ -23,6 +23,23 @@ it.each(['beforeCreate', 'beforeSignIn'])('believes a good token for %s', async 
 
 it('gives a missing person as nobody, for the list to refuse', async () => {
   expect(await verify(signed(claims({ user_record: undefined })))).toEqual({ event: 'beforeSignIn', email: undefined, emailVerified: undefined });
+});
+
+it.each<[string, Record<string, unknown>, unknown]>([
+  ['in both claims', byGithub(1001, { 'github.com': '1001' }), { id: '1001' }],
+  ['only in GitHub’s details', byGithub(1001, {}), { id: '1001' }],
+  ['only as a linked identity', byGithub(undefined, { 'github.com': '1001' }), { id: '1001' }],
+  ['beside another provider’s', byGithub(1001, { 'google.com': '2002', 'github.com': '1001' }), { id: '1001' }],
+  ['two that differ', byGithub(1001, { 'github.com': '1002' }), { id: undefined }],
+  ['only another provider’s', byGithub(undefined, { 'google.com': '1001' }), { id: undefined }],
+  ['an object', byGithub({ id: 1001 }, {}), { id: undefined }],
+  ['a number too long to be exact', byGithub(2 ** 60, {}), { id: undefined }],
+  ['details that are not JSON', byGithub(1, {}, { raw_user_info: 'x' }), { id: undefined }],
+  ['no person at all', byGithub(1, {}, { raw_user_info: 'null', user_record: undefined }), { id: undefined }],
+  ['a sign-in with Google, GitHub linked', byGithub(1001, { 'github.com': '1001' }, { sign_in_method: 'google.com' }), undefined],
+  ['a sign-in by no named provider', byGithub(1001, { 'github.com': '1001' }, { sign_in_method: undefined }), undefined],
+])('reads the GitHub account signing in, in both events: %s', async (_name, payload, github) => {
+  for (const event of ['beforeCreate', 'beforeSignIn']) expect((await verify(signed({ ...payload, event_type: event }))).github).toEqual(github);
 });
 
 const good = signed(claims());
