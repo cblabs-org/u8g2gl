@@ -32,8 +32,10 @@ one. The refusal's log code says which it was: `unverified-address` or `not-list
   boost, not the 0.167 that `events` has, and leave concurrency above 1. If the first sign-in after a
   quiet spell fails, set one minimum instance.
 - **Outbound access** to `www.googleapis.com` is needed, for Google's public keys.
-- **Cost control:** the bootstrap's Cloud Run request alert counts every service but `events`, so it will
-  count this one. Someone flooding it can use up its one instance and so block sign-in on dev.
+- **Leave it out of the "Function requests" alert** (`infra/bootstrap/cost_control.tf`). That alert switches
+  the designer off, and today it counts every Cloud Run service but `events`. This address is public too, so
+  a stranger flooding it could take the dev site down. Give it an alert that only emails, as `events` has.
+  Its one instance is what limits its cost; a flood could still block sign-in on dev while it lasts.
 
 ## Environment variables
 
