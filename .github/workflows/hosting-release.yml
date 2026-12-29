@@ -146,10 +146,10 @@ jobs:
           node scripts/hosting/generate-firebase-json.mjs \
             --landing-site demo-u8g2gl-landing --designer-site demo-u8g2gl-designer \
             --designer-origin https://design.u8g2gl.com \
-            --landing-public landing --designer-public designer --out build/hosting/firebase.json
+            --landing-public landing --designer-public designer --accounts true --out build/hosting/firebase.json
           scripts/hosting/deploy-tools/node_modules/.bin/firebase emulators:exec --only hosting \
             --project demo-u8g2gl --config build/hosting/firebase.json \
-            "node '$GITHUB_WORKSPACE/scripts/hosting/smoke-test.mjs' --landing http://127.0.0.1:5000 --designer http://127.0.0.1:5005 --path '/v$VERSION/'"
+            "node '$GITHUB_WORKSPACE/scripts/hosting/smoke-test.mjs' --landing http://127.0.0.1:5000 --designer http://127.0.0.1:5005 --path '/v$VERSION/' --accounts true"
 
   production:
     needs: [build, rehearsal]
@@ -210,7 +210,7 @@ jobs:
           --landing-site "$PROJECT_ID-landing" --designer-site "$PROJECT_ID-designer"
           --designer-origin https://design.u8g2gl.com
           --landing-public landing --designer-public designer
-          --events-rewrite "$EVENTS_REWRITE" --out build/hosting/firebase.json
+          --events-rewrite "$EVENTS_REWRITE" --accounts true --out build/hosting/firebase.json
       - name: Deploy both sites
         run: >
           scripts/hosting/deploy-tools/node_modules/.bin/firebase deploy --only hosting
@@ -221,4 +221,4 @@ jobs:
           node scripts/hosting/smoke-test.mjs
           --landing "https://$PROJECT_ID-landing.web.app"
           --designer "https://$PROJECT_ID-designer.web.app"
-          --path "/v${GITHUB_REF_NAME#cli-v}/"
+          --path "/v${GITHUB_REF_NAME#cli-v}/" --accounts true

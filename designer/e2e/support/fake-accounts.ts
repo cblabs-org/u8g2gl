@@ -43,7 +43,7 @@ export interface FakeWorld {
   current: string | null;
   /** Who signs in next, whichever provider is pressed. */
   next: Person;
-  /** The next call of each name throws its code. */
+  /** The next call of each name throws this: a code, and after a space whatever else its message says. */
   faults: Record<string, string>;
   /** Seconds since the last sign-in. */
   age: number;
@@ -83,12 +83,12 @@ async function openFake(key: string, terms: string): Promise<AccountProvider> {
     localStorage.setItem(key, JSON.stringify(world));
   };
   const step = (name: string): void => {
-    const code = read().faults[name];
+    const fault = read().faults[name];
     change((world) => {
       world.calls.push(name);
       delete world.faults[name];
     });
-    if (code !== undefined) throw Object.assign(new Error(code), { code });
+    if (fault !== undefined) throw Object.assign(new Error(fault), { code: fault.split(' ')[0] });
   };
   const mine = (world: FakeWorld): { person: Person; profile?: KeptProfile } => {
     const account = world.accounts[world.current ?? ''];

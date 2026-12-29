@@ -17,9 +17,14 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import { expect, test } from '@playwright/test';
+import { deleteApp, initializeApp } from 'firebase/app';
+import { connectAuthEmulator, GoogleAuthProvider, initializeAuth, signInWithCredential } from 'firebase/auth';
 import { libraryProblems, type BuiltChunk } from '../../scripts/accounts-chunk';
-import { problemOf, type ProblemKind } from '../../src/accounts/account-problem';
+import { NOT_INVITED as GATE_WORD, NOT_INVITED_MESSAGE } from '../../../services/account-gate/src/refusal';
+import { NOT_INVITED, problemOf, type ProblemKind } from '../../src/accounts/account-problem';
 import { TERMS_CHANGE, TERMS_VERSION, termsAgreed, type AccountProvider, type Answers, type Person, type Profile } from '../../src/accounts/account-provider';
 import { AccountSession, SIGNED_IN_FLAG } from '../../src/accounts/account-session';
 import { problemText } from '../../src/accounts/account-text';
@@ -36,7 +41,8 @@ const profileOf = (answers: Answers): Profile => ({
 });
 /** Ann's profile from before the terms changed: a different version, date and answers. */
 const OLDER: Profile = { ...profileOf({ buildingOn: 'a lamp', emailConsent: true }), termsVersion: 'draft-1', termsAcceptedAt: new Date(0) };
-const failure = (code: string): Error => Object.assign(new Error(code), { code });
+/** An error with a code; anything after a space is only in its message. */
+const failure = (text: string): Error => Object.assign(new Error(text), { code: text.split(' ')[0] });
 
 /** The provider, with a memory of accounts, and faults to order. */
 class PretendProvider implements AccountProvider {
@@ -630,6 +636,87 @@ test('every problem has words that say what to do; what the author did on purpos
   const bare = problemOf(new Error('x'), true);
   expect(bare === undefined ? '' : problemText(bare)).not.toContain('(');
   for (const code of ['auth/internal-error', 'auth/never-heard-of-it']) expect(problemOf(failure(code), false)?.kind).toBe('offline');
+});
+
+// thrownFor
+// What Google's own library throws when the sign-in service answers with an error, over real HTTP.
+//   message — the service's message; undefined for an answer the library makes an internal error of by itself
+async function thrownFor(message: string | undefined): Promise<unknown> {
+  const server = createServer((request, response) => {
+    request.resume();
+    response.writeHead(message === undefined ? 200 : 400, { 'content-type': 'application/json' }).end(JSON.stringify(message === undefined ? {} : { error: { code: 400, message } }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const app = initializeApp({ apiKey: 'not-a-key', projectId: 'demo' }, 'thrown-for');
+  try {
+    const auth = initializeAuth(app);
+    connectAuthEmulator(auth, `http://127.0.0.1:${(server.address() as AddressInfo).port}`, { disableWarnings: true });
+    const thrown: unknown = await signInWithCredential(auth, GoogleAuthProvider.credential('x')).then(() => undefined, (cause: unknown) => cause);
+    expect(auth.currentUser, 'nobody is signed in').toBeNull();
+    return thrown;
+  } finally {
+    await deleteApp(app);
+    server.closeAllConnections();
+    server.close();
+  }
+}
+
+test('someone the account gate turned away is told so, by the word in the library’s own error; its other internal errors are not that', async () => {
+  expect(NOT_INVITED).toBe(GATE_WORD);
+
+  // --- As Google documents the service's answer, and as its emulator gives it ---
+  const answers = [
+    `BLOCKING_FUNCTION_ERROR_RESPONSE : HTTP Cloud Function returned an error. Code: 403, Status: "PERMISSION_DENIED", Message: "${NOT_INVITED_MESSAGE}"`,
+    `BLOCKING_FUNCTION_ERROR_RESPONSE : ((HTTP request to https://gate.example.com returned HTTP error 403: {"error":{"status":"PERMISSION_DENIED","message":"${NOT_INVITED_MESSAGE}"}}))`,
+  ];
+  for (const answer of answers) {
+    const thrown = await thrownFor(answer);
+    expect(thrown).toMatchObject({ code: 'auth/internal-error', message: `Firebase: ${answer.replace('BLOCKING_FUNCTION_ERROR_RESPONSE : ', '')} (auth/internal-error).` });
+    const problem = problemOf(thrown, true);
+    expect(problem).toEqual({ kind: 'not-invited', code: 'auth/internal-error' });
+    const text = problem === undefined ? '' : problemText(problem);
+    for (const words of [/^Accounts here are for invited people\./, /The demo still works/, /The live designer is open to everyone, at design\.u8g2gl\.com\.$/]) expect(text).toMatch(words);
+    expect(text).not.toContain(NOT_INVITED);
+    expect(text, 'either provider may be the one').not.toMatch(/Google|GitHub/);
+  }
+
+  // --- The library's own internal error, and a gate that is broken rather than refusing ---
+  expect(problemOf(await thrownFor(undefined), true)).toEqual({ kind: 'could-not-start', code: 'auth/internal-error' });
+  const broken = await thrownFor('BLOCKING_FUNCTION_ERROR_RESPONSE : HTTP Cloud Function returned an error. Code: 503, Status: "UNAVAILABLE", Message: "Unavailable"');
+  expect(problemOf(broken, true)?.kind).toBe('could-not-start');
+});
+
+const TURNED_AWAY = `auth/internal-error ${NOT_INVITED}`;
+
+test('someone not invited is left signed out, and the browser keeps no sign of them', async () => {
+  const { session, provider, world } = setUp();
+  provider.faults.set('signIn', TURNED_AWAY);
+  await session.signIn('google');
+  expect([session.state.get().kind, session.problem.get()?.kind, session.busy.get()]).toEqual(['signed-out', 'not-invited', undefined]);
+  expect([world.kept.size, provider.accounts.size]).toEqual([0, 0]);
+});
+
+test('someone no longer invited is not held at the first-time step: refused the sign-in that leaving needs, they are signed out and told', async () => {
+  const { session, provider, world } = setUp();
+  await session.signIn('google');
+  world.now = 600_000;
+  provider.faults.set('signInAgain', 'auth/popup-blocked');
+  await session.leave();
+  expect([session.state.get().kind, provider.person], 'any other refusal can be tried again').toEqual(['needs-profile', ANN]);
+  provider.faults.set('signInAgain', TURNED_AWAY);
+  await session.leave();
+  expect([session.state.get().kind, session.showing(), session.problem.get()?.kind]).toEqual(['signed-out', true, 'not-invited']);
+  expect([provider.person, world.kept.size]).toEqual([undefined, 0]);
+  expect(provider.calls).not.toContain('deleteAccount');
+});
+
+test('a member no longer invited who asks to delete is told, with nothing deleted', async () => {
+  const { session, provider, world } = await member();
+  world.now = 600_000;
+  provider.faults.set('signInAgain', TURNED_AWAY);
+  await session.deleteAccount();
+  expect([session.state.get().kind, session.problem.get()?.kind]).toEqual(['member', 'not-invited']);
+  expect(provider.profiles.size).toBe(1);
 });
 
 test('a build may have the sign-in library only where a visitor never fetches it', () => {

@@ -1,0 +1,15 @@
+# U8G2GL — declarative UI for U8G2 monochrome displays
+# Copyright (c) 2026 Matt McNeill (CB Labs)
+# SPDX-License-Identifier: MIT
+#
+# File: services/account-gate/cloudbuild.yaml
+# Purpose: Builds and pushes the account gate's container image. Submit it as a
+#          build service account that can write to its registry and nothing else.
+
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '-t', '${_IMAGE}', '.']
+images:
+  - '${_IMAGE}'
+options:
+  logging: CLOUD_LOGGING_ONLY
