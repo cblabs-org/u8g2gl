@@ -2716,7 +2716,8 @@ icon, else its category's, else a generic one ([ui_spec.md §6](ui_spec.md)).
 
 | `<prop>` type | XML value | Emitted C++ | Validation |
 |---|---|---|---|
-| `int` | `12`, `#const`, expression | `int32_t` literal — **`int16_t` for coordinates** | Resolved to a literal at build time (§7.2). A **resolved coordinate** must fit `int16_t`, then is bounds-checked against its container |
+| `int` | `12`, `#const`, expression | `int32_t` literal — **`int16_t` for coordinates** | Resolved to a literal at build time (§7.2). A **resolved coordinate** must fit `int16_t`, then is bounds-checked against its container. A manifest's `min` and `max` bound any other, and are written wherever the setter holds less than `int32_t` |
+| `time` | Unix seconds, `0` to `4294967295` | `uint32_t` literal | As far as a `<time>` subject reaches (*V-1 WO2B*) |
 | `bool` | `true` / `false` | `true` / `false` | — |
 | `string` | text | `"..."` escaped, `PROGMEM` where the setter takes a `__FlashStringHelper` | Escaped for C++ string literals |
 | `enum` | one of `values` | enumerator via `emit` pattern | Must be a member of `values` |

@@ -56,7 +56,7 @@ import { isElementNode, namedStyles, type WidgetNode, type WidgetNodeChild } fro
 import { checkStaticChildren } from './static-child-rules.js';
 import { isDrawingElement, OBJECT_ONLY_FLAGS, type EffectiveManifest } from '../manifest/manifest-registry.js';
 import { findClosest } from '../catalogue/edit-distance.js';
-import { BOOLEAN_VALUES, booleanValueError, enumValueError } from './value-rules.js';
+import { BOOLEAN_VALUES, booleanValueError, enumValueError, numberBoundsError } from './value-rules.js';
 import { GEOMETRY_BINDINGS, INT32_MAX, INT32_MIN, isRectangular, walkExpanded } from '../resolver/index.js';
 import type { PropDef } from '../schema/widget-manifest.js';
 import {
@@ -484,7 +484,7 @@ function checkStyleOverride(node: WidgetNode, name: string, value: string, prop:
     case 'int': {
       const literal = /^-?\d+$/.test(value.trim()) ? Number(value.trim()) : undefined;
       if (literal !== undefined && literal >= INT32_MIN && literal <= INT32_MAX) {
-        return undefined;
+        return numberBoundsError(prop, value, `'${attribute}' on ${describeNode(node)}`, loc);
       }
       return createPropDiagnostic(
         DIAGNOSTIC_CODES.TYPE_MISMATCH,

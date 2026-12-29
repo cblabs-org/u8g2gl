@@ -767,7 +767,8 @@ An element is where it cannot be, or a number is outside its limits.
 **Common cause:** a position before the left or top edge (`x="-8"`), a negative
 size, or an element that runs past the edge of the element it is inside. Also: a
 `radius` more than half the element's shorter side, an arc's angle outside 0 to
-360, or a value outside a prop's `min` and `max`.
+360, or a value outside the range its page gives: a progress bar's `value` is 0 to
+100, `padding` is never negative, and a string subject's `max_len` is 1 to 65534.
 
 **Fix:** bring it inside the limits the message gives. A child can be sized by
 its container:

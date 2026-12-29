@@ -88,6 +88,10 @@ test('an int field accepts integers and #-expressions as typed, and refuses the 
   expect(intDraftError('abc')).toMatch(/integer/);
   expect(intDraftError('')).toMatch(/integer/);
   expect(intDraftError('2147483648')).toMatch(/int32_t/);
+  // A field's own bounds are the ones that count, and a time's pass int32_t.
+  expect(intDraftError('-1', { min: 0, max: 100 })).toBe('From 0 to 100.');
+  expect(intDraftError('0', { min: 1 })).toBe('At least 1.');
+  expect(intDraftError('4294967295', { min: 0, max: 4294967295 })).toBeUndefined();
 });
 
 test('a label’s valign is committed as one attribute, rewritten in place, and reset away', () => {

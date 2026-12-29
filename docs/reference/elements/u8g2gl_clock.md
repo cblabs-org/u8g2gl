@@ -16,7 +16,7 @@ A time of day shown as text in a chosen format, with an optional blinking colon.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `time` | [int](common.md#types) | `0` |  | The time shown until bind_time drives it, in Unix seconds of local time: no time zone is applied. |
+| `time` | [time](common.md#types) | `0` | 0 to 4294967295 | The time shown until bind_time drives it, in Unix seconds of local time: no time zone is applied. 4294967295 shows --:--. |
 | `format` | [enum](common.md#types) | `hh_mm` | `hh_mm`, `hh_mm_ss` | Clock display format: HH:MM or HH:MM:SS. |
 | `font` | [font](common.md#types) | **required** | a font name | Primary U8G2 font for hours and minutes. |
 | `secondary_font` | [font](common.md#types) | — | a font name | Secondary U8G2 font for seconds digits. |

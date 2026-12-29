@@ -59,7 +59,7 @@ import type { EffectiveManifest, ManifestRegistry } from '@u8g2gl/core/manifest/
 import { createScreenPipeline, findOrientedDisplay, type ResolvedElement } from '@u8g2gl/core/resolver/index.js';
 import { contentExtent, previewFrameCap, previewWidget, widgetUsages } from '@u8g2gl/core/preview/index.js';
 import type { Globals } from '@u8g2gl/core/schema/globals.js';
-import type { PropDef } from '@u8g2gl/core/schema/widget-manifest.js';
+import { propBoundsOf, type PropDef } from '@u8g2gl/core/schema/widget-manifest.js';
 import { DEFAULT_LABEL_FONT } from '@u8g2gl/core/fonts/index.js';
 import { nextElementName, projectNames } from '../documents/element-names';
 import { fontHeight } from '../fonts/font-height';
@@ -178,7 +178,9 @@ function innermostContainer(element: CstElement, registry: ManifestRegistry, bou
 function simplestValue(prop: PropDef, globals: Globals): string | undefined {
   switch (prop.type) {
     case 'int':
-      return '0';
+    case 'time':
+      // The number nearest 0 that the prop takes.
+      return String(Math.max(0, propBoundsOf(prop).min ?? 0));
     case 'bool':
       return 'false';
     case 'enum':

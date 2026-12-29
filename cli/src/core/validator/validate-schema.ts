@@ -79,6 +79,7 @@ import {
   COLOR_VALUES,
   enumValueIndex,
   isEnumSubject,
+  TIME_MAX,
   utf8ByteLength,
   type StyleDecl,
   type SubjectDecl,
@@ -86,9 +87,9 @@ import {
 } from '../schema/globals.js';
 import { convertDeclProblems } from '../images/convert-decl.js';
 import { findClosest } from '../catalogue/edit-distance.js';
-import { booleanValueError, enumValueError } from './value-rules.js';
+import { booleanValueError, enumValueError, numberBoundsError } from './value-rules.js';
 import { CURRENT_SCHEMA_VERSION, schemaMigration } from '../schema/schema-version.js';
-import { ROTATION_VALUES } from '../schema/project-vocabulary.js';
+import { integerRangeProblem, ROTATION_VALUES, vocabularyElement } from '../schema/project-vocabulary.js';
 import { iconValueProblem } from './icon-rules.js';
 import { checkDataDeclarations } from './data-rules.js';
 import { checkElementDeclarations } from './static-child-rules.js';
@@ -124,6 +125,7 @@ const GENERATED_IDENTIFIER_PREFIX = 'ui_';
 
 const VALID_PROP_TYPES: ReadonlySet<PropType> = new Set([
   'int',
+  'time',
   'bool',
   'string',
   'enum',
@@ -301,6 +303,28 @@ function checkPropBounds(prop: PropDef, owner: string): Diagnostic[] {
   return out;
 }
 
+// checkRange
+// The OUT_OF_BOUNDS diagnostic for a number of the project files outside the
+// range the vocabulary gives its attribute, which the designer's form refuses too.
+//   elementId — the vocabulary element's id
+//   attribute — its attribute
+//   value     — the number written, if it is
+//   owner     — prose naming what carries it: "subject 'station'"
+//   loc       — where it is
+function checkRange(
+  elementId: string,
+  attribute: string,
+  value: number | undefined,
+  owner: string,
+  loc: SourceLocation | undefined,
+): Diagnostic | undefined {
+  const type = vocabularyElement(elementId)?.attributes.find((candidate) => candidate.name === attribute)?.type;
+  const problem = type === undefined || value === undefined ? undefined : integerRangeProblem(type, value);
+  return problem === undefined
+    ? undefined
+    : createDiagnostic(DIAGNOSTIC_CODES.OUT_OF_BOUNDS, `${attribute}="${value}" on ${owner} ${problem}.`, loc, String(value));
+}
+
 // checkStyleValues
 // Every style property a `<style>` writes, against the `u8g2gl_obj` prop of the
 // same name — the prop the style is applied through (§10, `emit/styles.ts`), and
@@ -312,7 +336,8 @@ function checkPropBounds(prop: PropDef, owner: string): Diagnostic[] {
 // This replaces four sets Pass 1 kept for `draw_color`, `align`, `font_mode` and
 // `bitmap_mode` — a second spelling of what the manifest already declares, which
 // also ran on global styles only. A `font` is Pass 2's (UNKNOWN_FONT); an `int`
-// is the parser's, which reports a non-integer where it reads it.
+// that is no integer is the parser's, which reports it where it reads it, and
+// one outside its prop's bounds is refused here.
 //   style     — the declaration, with its properties as written
 //   manifests — the registry, for the root class's props
 function checkStyleValues(style: StyleDecl, manifests: ValidateInput['manifests']): Diagnostic[] {
@@ -335,16 +360,13 @@ function checkStyleValues(style: StyleDecl, manifests: ValidateInput['manifests'
           ? enumValueError(value, (prop.values ?? '').split(',').map((member) => member.trim()), attribute, owner, at)
           : prop.type === 'color'
             ? enumValueError(value, COLOR_VALUES, attribute, owner, at)
-            : undefined;
+            : numberBoundsError(prop, value, `'${attribute}' on ${owner}`, at);
     if (diagnostic !== undefined) {
       diagnostics.push(diagnostic);
     }
   }
   return diagnostics;
 }
-
-/** The range of a `<time>` subject: Unix seconds, held as `uint32_t` (`set_time`). */
-const TIME_MAX = 4294967295;
 
 // checkSubjectValue
 // A subject's initial `value` against its declared type (§8.1), and a string's
@@ -508,15 +530,14 @@ function checkEnumSubject(subject: SubjectDecl): readonly Diagnostic[] {
 }
 
 /**
- * The subject type a prop of each type can be bound to (§13.2, §8.4). Only three
- * prop types have a subject type of their own; a `time` subject has no prop to
- * match, because it is consumed by a method (`bind_time`), never written to a
- * prop. Props of any other type (enum, font, image, style, color) are not bound
+ * The subject type a prop of each type can be bound to (§13.2, §8.4). Props of
+ * any other type (enum, font, image, style, color) are not bound
  * to a subject by a drawing manifest, so a `<bind>` naming one is left to the
  * author rather than guessed at.
  */
 const SUBJECT_TYPE_OF_PROP: Readonly<Partial<Record<PropType, SubjectType>>> = {
   int: 'int',
+  time: 'time',
   bool: 'bool',
   string: 'string',
 };
@@ -864,6 +885,11 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
           });
         }
 
+        const budgetDiagnostic = checkRange('target', 'ram_budget', target.ramBudget, `target '${target.name}'`, target.loc);
+        if (budgetDiagnostic) {
+          diagnostics.push(budgetDiagnostic);
+        }
+
         if (target.rotation && !VALID_ROTATIONS.has(target.rotation)) {
           diagnostics.push(
             createDiagnostic(
@@ -1048,6 +1074,10 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
             Array.from(VALID_SUBJECT_TYPES),
           ),
         );
+      }
+      const rangeDiagnostic = checkRange('subject-string', 'max_len', s.maxLen, `subject '${s.name}'`, s.loc);
+      if (rangeDiagnostic) {
+        diagnostics.push(rangeDiagnostic);
       }
       const valueDiagnostic = checkSubjectValue(s);
       if (valueDiagnostic) {

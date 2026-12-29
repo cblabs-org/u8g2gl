@@ -54,7 +54,7 @@
 
 import { isDrawingElement, ROOT_CLASS_MANIFEST, type EffectiveManifest, type ManifestOrigin } from '@u8g2gl/core/manifest/index.js';
 import { COLOR_VALUES } from '@u8g2gl/core/schema/globals.js';
-import type { PropType } from '@u8g2gl/core/schema/widget-manifest.js';
+import { isNumberProp, propBoundsOf, type PropType } from '@u8g2gl/core/schema/widget-manifest.js';
 
 /** Whether a field is a `<prop>` or a `<bind>` attribute. */
 export type FieldKind = 'prop' | 'binding';
@@ -70,6 +70,8 @@ export interface FieldSpec {
   readonly subjectTypes: readonly string[];
   /** An enum's members, or the draw colours; empty otherwise. */
   readonly options: readonly string[];
+  /** A number's inclusive bounds, where its manifest or its type gives any. */
+  readonly bounds?: { readonly min?: number; readonly max?: number };
   /** The manifest's default, shown greyed while the attribute is not written. */
   readonly default: string | undefined;
   readonly required: boolean;
@@ -170,6 +172,7 @@ export function panelLayout(manifest: EffectiveManifest): PanelLayout {
     type: prop.type,
     subjectTypes: [],
     options: optionsOf(prop.type, prop.values),
+    ...(isNumberProp(prop) ? { bounds: propBoundsOf(prop) } : {}),
     default: prop.default,
     required: prop.required === true,
     help: prop.help,

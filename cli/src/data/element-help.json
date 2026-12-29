@@ -353,7 +353,7 @@
         },
         {
           "name": "prop",
-          "help": "One attribute the element takes. `type` is one of the types; an `enum` lists `values`, and `emit` spells its C++ enumerator (`U8G2GL_ALIGN_{VALUE^^}`). `setter` names the class's method; `draw` instead names a free drawing function, for a drawing element of your own. With neither, a C++ widget's prop calls `set_<name>`, and a layout or layout + C++ widget's is a template parameter only, substituted for `$name`. Attributes: `name`, `type`, `default`, `required`, `values`, `emit`, `setter`, `draw`, `help`."
+          "help": "One attribute the element takes. `type` is one of the types; `min` and `max` bound an `int`: declare them when your setter takes less than an `int32_t`. An `enum` lists `values`, and `emit` spells its C++ enumerator (`U8G2GL_ALIGN_{VALUE^^}`). `setter` names the class's method; `draw` instead names a free drawing function, for a drawing element of your own. With neither, a C++ widget's prop calls `set_<name>`, and a layout or layout + C++ widget's is a template parameter only, substituted for `$name`. Attributes: `name`, `type`, `default`, `required`, `min`, `max`, `values`, `emit`, `setter`, `draw`, `fixed_width`, `help`."
         },
         {
           "name": "bind",
@@ -387,6 +387,10 @@
           {
             "name": "int",
             "help": "A whole number: `12`, a constant `#name`, or integer arithmetic over them (`#screen_width - 8`), resolved at build time. Coordinates must fit `int16_t`."
+          },
+          {
+            "name": "time",
+            "help": "A time in Unix seconds, `0` to `4294967295`. A clock shows the last as `--:--`."
           },
           {
             "name": "bool",

@@ -96,6 +96,7 @@ What a property's value may be, by the type its page gives ([§13.2](../../desig
 | Type | Value |
 |---|---|
 | `int` | A whole number: `12`, a constant `#name`, or integer arithmetic over them (`#screen_width - 8`), resolved at build time. Coordinates must fit `int16_t`. |
+| `time` | A time in Unix seconds, `0` to `4294967295`. A clock shows the last as `--:--`. |
 | `bool` | `true` or `false`, nothing else. |
 | `string` | Text, or a string constant `#name`; escaped for you in the generated C++. |
 | `enum` | One of the values listed for the property. |

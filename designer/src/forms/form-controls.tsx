@@ -37,6 +37,7 @@ import { useState, type ReactNode } from 'react';
 import type { ProblemRow } from '../pipeline/diagnostics';
 import { useSelectOnEntry } from '../ui/select-name';
 import { leftOf, Tooltip, tooltipTriggers, useTooltip, type TooltipAt } from '../ui/tooltip';
+import { integerRangeProblem } from '@u8g2gl/core/schema/index.js';
 import type { FormField } from './form-model';
 import { fieldFacts, NO_OPTIONS, type FormOptions } from './form-options';
 import { SEGMENTED_MAX } from '../panel/editors';
@@ -136,6 +137,17 @@ export function FieldControl({
   );
 }
 
+// integerDraftError
+// Why an integer field refuses a draft: it is no whole number, or outside the
+// attribute's range. An empty draft removes the attribute, as elsewhere.
+function integerDraftError(field: FormField, draft: string): string | undefined {
+  if (draft === '') return undefined;
+  const { name, type } = field.attribute;
+  if (!/^-?\d+$/.test(draft.trim())) return `${name} is a whole number`;
+  const problem = integerRangeProblem(type, Number(draft));
+  return problem === undefined ? undefined : `${name} ${problem}`;
+}
+
 // Control
 // The control for a field's type.
 function Control(props: ControlProps): React.JSX.Element {
@@ -146,7 +158,7 @@ function Control(props: ControlProps): React.JSX.Element {
     case 'enum':
       return type.values.length <= SEGMENTED_MAX ? <SegmentedControl {...props} values={type.values} /> : <ChoiceControl {...props} values={type.values} />;
     case 'int':
-      return <TextControl {...props} check={(draft) => (/^-?\d+$/.test(draft.trim()) || draft === '' ? undefined : `${props.field.attribute.name} is a whole number`)} />;
+      return <TextControl {...props} check={(draft) => integerDraftError(props.field, draft)} />;
     case 'reference':
       switch (type.to) {
         case 'font':

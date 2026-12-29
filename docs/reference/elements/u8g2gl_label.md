@@ -21,9 +21,9 @@ One line of text, clipped, cut short with dots, or scrolled when it is too long.
 | `align` | [enum](common.md#types) | `left` | `left`, `center`, `right` | Horizontal text alignment within bounds. |
 | `valign` | [enum](common.md#types) | `center` | `top`, `center`, `bottom` | Vertical text alignment within bounds: the top or bottom of the font's glyph box at the label's edge, or centred. A style property, as align is. |
 | `long_mode` | [enum](common.md#types) | `clip` | `clip`, `dots`, `scroll`, `scroll_circular` | Overflow behaviour when text exceeds the widget width: clip hard-clips at the bounds; dots draws as many whole characters as fit, then an ellipsis, aligned as fitting text is; scroll slides the text to its end and back again; scroll_circular runs it round one way, as a news ticker does. Under those two, text that fits stays still, centred unless align says otherwise. Labels are single-line, so there is no wrap. |
-| `scroll_px_per_sec` | [int](common.md#types) | `25` |  | Marquee scroll speed in pixels per second. Unused, and not generated, unless long_mode is scroll or scroll_circular. |
-| `initial_delay_ms` | [int](common.md#types) | `3000` |  | Initial pause delay in milliseconds before scrolling starts. Unused, and not generated, unless long_mode is scroll or scroll_circular. |
-| `static_dwell_ms` | [int](common.md#types) | `5000` |  | Dwell duration in milliseconds for text that fits within bounds before signalling completion. Unused, and not generated, unless long_mode is scroll or scroll_circular. |
+| `scroll_px_per_sec` | [int](common.md#types) | `25` | 0 to 255 | Marquee scroll speed in pixels per second. Unused, and not generated, unless long_mode is scroll or scroll_circular. |
+| `initial_delay_ms` | [int](common.md#types) | `3000` | 0 to 65535 | Initial pause delay in milliseconds before scrolling starts. Unused, and not generated, unless long_mode is scroll or scroll_circular. |
+| `static_dwell_ms` | [int](common.md#types) | `5000` | 0 to 65535 | Dwell duration in milliseconds for text that fits within bounds before signalling completion. Unused, and not generated, unless long_mode is scroll or scroll_circular. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `border`, `radius`, `font_mode`, `bitmap_mode`.
 

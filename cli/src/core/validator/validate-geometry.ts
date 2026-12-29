@@ -101,7 +101,7 @@
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import type { WidgetNode } from '../schema/widget-node.js';
-import { propBoundsOf, propBoundsText } from '../schema/widget-manifest.js';
+import { numberBoundsError } from './value-rules.js';
 import {
   ARC_ANGLE_MAX,
   ARC_ANGLE_MIN,
@@ -913,10 +913,10 @@ function representableAlong(element: ResolvedElement, axis: GeometryAxis): boole
 // a `$prop` written where nothing can substitute it, and a value whose
 // container or target is simply unknown.
 //
-// Deliberately **not** held to `int16_t`, and not bounds-checked: §13.2 gives
+// Deliberately **not** held to `int16_t`, nor to the container: §13.2 gives
 // that width to a *coordinate* and leaves other `int` properties at `int32_t`
-// (which `set_time(uint32_t)` needs), and a scroll speed has no container to lie
-// inside. The evaluator's own int32 range check is the whole type rule.
+// and a scroll speed has no container to lie inside. The evaluator's own int32
+// range check, and the bounds the prop declares, are the whole type rule.
 //   element         — the resolved element
 //   context         — resolution context, for the display
 //   templateSourced — whether the element was copied from a composite's `<view>`
@@ -938,17 +938,17 @@ function checkProperties(
       // instance of u8g2gl_log with columns="0" would lay out no grid.
       const prop = manifest?.api.props.find((candidate) => candidate.name === property.attribute);
       const value = property.value?.value;
-      const { min, max } = prop !== undefined ? propBoundsOf(prop) : {};
-      if (prop !== undefined && value !== undefined && ((min !== undefined && value < min) || (max !== undefined && value > max))) {
-        emit(
-          node,
-          createGeomDiagnostic(
-            DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
-            `'${property.attribute}' on ${describeNode(node)} is ${value}, outside its bounds, ${propBoundsText(prop)}.`,
-            node.attributeLocs?.[property.attribute] ?? node.loc,
-            String(value),
-          ),
-        );
+      const diagnostic =
+        prop !== undefined && value !== undefined
+          ? numberBoundsError(
+              prop,
+              String(value),
+              `'${property.attribute}' on ${describeNode(node)}`,
+              node.attributeLocs?.[property.attribute] ?? node.loc,
+            )
+          : undefined;
+      if (diagnostic !== undefined) {
+        emit(node, diagnostic);
       }
       continue;
     }

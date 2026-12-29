@@ -154,7 +154,7 @@ describe('carry 2 — non-coordinate int props are evaluated (WO8a finding 5)', 
     // 40000 does not fit int16_t but is a perfectly good int property, so it is
     // accepted here while the same value in `width` would be refused.
     expect(
-      diagnosticsFor({ screenBody: `<u8g2gl_label name="l" ${LABEL} scroll_px_per_sec="40000" />` }),
+      diagnosticsFor({ screenBody: `<u8g2gl_label name="l" ${LABEL} initial_delay_ms="40000" />` }),
     ).toEqual([]);
     expect(
       withCode(

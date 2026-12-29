@@ -37,6 +37,8 @@
  * - MIRROR_ROTATIONS:       The two mirror rotations, which schema 0.7 added
  * - normaliseRotation():    The U8G2 rotation any accepted spelling means
  * - MAX_STRING_LEN_DEFAULT: A string subject's capacity when `max_len` is absent
+ * - MAX_STRING_LEN_LIMIT:   The longest a string subject may be
+ * - integerRangeProblem():  What is wrong with an integer outside its attribute's range
  * - PROJECT_VOCABULARY:     Every element of both files
  * - vocabularyElement():    One element by id
  * - vocabularyChildren():   An element's child elements, in table order
@@ -50,6 +52,7 @@ import {
   COLOR_VALUES,
   FONT_MODE_VALUES,
   STYLE_PROPERTIES,
+  TIME_MAX,
   TEXT_ALIGN_VALUES,
   TEXT_VALIGN_VALUES,
   type StyleProperty,
@@ -68,7 +71,7 @@ export type ReferenceKind = 'display-setup' | 'font' | 'subject' | 'style' | 'im
 /** An attribute's value type. */
 export type VocabularyValueType =
   | { readonly kind: 'string' }
-  | { readonly kind: 'int' }
+  | { readonly kind: 'int'; readonly min?: number; readonly max?: number }
   | { readonly kind: 'bool' }
   | { readonly kind: 'enum'; readonly values: readonly string[] }
   | { readonly kind: 'reference'; readonly to: ReferenceKind };
@@ -190,6 +193,27 @@ export function normaliseRotation(rotation: string | undefined): Rotation | unde
  */
 export const MAX_STRING_LEN_DEFAULT = '32';
 
+/**
+ * The longest a string subject may be: the runtime counts `max_len + 1` bytes
+ * in a `uint16_t`.
+ */
+export const MAX_STRING_LEN_LIMIT = 65534;
+
+/**
+ * @brief Why an integer is outside its attribute's range, as "must be at least
+ *        1"; undefined when it is inside, or the attribute has none.
+ *
+ * @param type  The attribute's value type.
+ * @param value The integer written.
+ */
+export function integerRangeProblem(type: VocabularyValueType, value: number): string | undefined {
+  if (type.kind !== 'int') return undefined;
+  const { min, max } = type;
+  if ((min === undefined || value >= min) && (max === undefined || value <= max)) return undefined;
+  if (min !== undefined && max !== undefined) return `must be from ${min} to ${max}`;
+  return min !== undefined ? `must be at least ${min}` : `must be at most ${max}`;
+}
+
 // --- Shared attribute shapes ------------------------------------------------
 
 // nameAttribute
@@ -271,7 +295,7 @@ const PROJECT_ELEMENTS: readonly VocabularyElement[] = [
       },
       {
         name: 'ram_budget',
-        type: { kind: 'int' },
+        type: { kind: 'int', min: 0 },
         required: false,
         help:
           "RAM in bytes this target can spare for the UI. The budget report compares the project's static RAM with it " +
@@ -378,7 +402,7 @@ function styleValueType(property: StyleProperty): VocabularyValueType {
     case 'bitmapMode':
       return { kind: 'enum', values: BITMAP_MODE_VALUES };
     default:
-      return property.kind === 'bool' ? { kind: 'bool' } : { kind: 'int' };
+      return property.kind === 'bool' ? { kind: 'bool' } : { kind: 'int', ...property.range };
   }
 }
 
@@ -410,7 +434,7 @@ function subjectElement(tag: 'int' | 'string' | 'bool' | 'time', label: string, 
   if (tag === 'string') {
     attributes.push({
       name: 'max_len',
-      type: { kind: 'int' },
+      type: { kind: 'int', min: 1, max: MAX_STRING_LEN_LIMIT },
       required: false,
       default: MAX_STRING_LEN_DEFAULT,
       help:
@@ -506,7 +530,7 @@ const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
   subjectElement('int', 'Int subject', { kind: 'int' }, 'A 32-bit signed integer.'),
   subjectElement('string', 'String subject', { kind: 'string' }, 'It must fit max_len.'),
   subjectElement('bool', 'Bool subject', { kind: 'bool' }, 'true or false.'),
-  subjectElement('time', 'Time subject', { kind: 'int' }, 'Unix seconds; a clock draws it.'),
+  subjectElement('time', 'Time subject', { kind: 'int', min: 0, max: TIME_MAX }, 'Unix seconds; a clock draws it.'),
   enumSubjectElement(),
   groupElement('fonts', 'Fonts', 'The fonts styles and elements may use.'),
   {
@@ -579,13 +603,13 @@ const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
       { name: 'src', type: { kind: 'reference', to: 'path' }, required: true, help: 'The PNG file, relative to the project.' },
       {
         name: 'width',
-        type: { kind: 'int' },
+        type: { kind: 'int', min: 1 },
         required: true,
         help: 'The image\'s width in pixels. It declares what the file is; a PNG of another size is refused, never resampled.',
       },
       {
         name: 'height',
-        type: { kind: 'int' },
+        type: { kind: 'int', min: 1 },
         required: true,
         help: 'The image\'s height in pixels. It declares what the file is; a PNG of another size is refused, never resampled.',
       },
@@ -598,7 +622,7 @@ const GLOBALS_ELEMENTS: readonly VocabularyElement[] = [
       },
       {
         name: 'threshold',
-        type: { kind: 'int' },
+        type: { kind: 'int', min: 0, max: 255 },
         required: false,
         default: String(DEFAULT_THRESHOLD),
         help: 'For threshold mode: a pixel whose luminance is below this, 0 to 255, is drawn.',

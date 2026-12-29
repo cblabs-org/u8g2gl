@@ -48,7 +48,7 @@ import { booleanValueError, enumValueError } from './value-rules.js';
 export const STATIC_ARG_TYPES: readonly PropType[] = DATA_FIELD_TYPES;
 
 /** Every `PropType`, so an arg type outside them is unknown rather than merely refused. */
-const PROP_TYPES: readonly PropType[] = ['int', 'bool', 'string', 'enum', 'font', 'image', 'subject', 'style', 'color'];
+const PROP_TYPES: readonly PropType[] = ['int', 'time', 'bool', 'string', 'enum', 'font', 'image', 'subject', 'style', 'color'];
 
 /** A C++ identifier, as an access method must be. */
 const CPP_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;

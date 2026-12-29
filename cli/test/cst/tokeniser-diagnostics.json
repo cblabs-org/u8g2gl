@@ -410,7 +410,7 @@
     },
     {
       "file": "src/widgets/button/u8g2gl_button.xml",
-      "sha256": "5e92b5bb9b0e8b29059664723976e9d31bbb1640ddba64cf11b3e94d17bc95d5",
+      "sha256": "65be189cca60d63311ca4ef877082c5c024ca07b7779ba6041553aadaab6f13a",
       "diagnostics": []
     },
     {
@@ -420,7 +420,7 @@
     },
     {
       "file": "src/widgets/clock/u8g2gl_clock.xml",
-      "sha256": "1bb74631263ee8c5e1a02ca73a60672adab5ef2c20ceede13e5d76f4b2b3522d",
+      "sha256": "c3c3bfe08442f1f1ab91588a67b1123ca5e83867a2f76dd17d1b3e29abc8b8d3",
       "diagnostics": []
     },
     {
@@ -430,7 +430,7 @@
     },
     {
       "file": "src/widgets/glyph/u8g2gl_glyph.xml",
-      "sha256": "1d613f04ab8a0bcd258873426ba6bd9c639e1300e87983acdecaa437c323ac37",
+      "sha256": "447c69fc24ec31ebc0b2e68c01aefad08844d2c1d84ec2ec3e6b6ade986ad68b",
       "diagnostics": []
     },
     {
@@ -440,7 +440,7 @@
     },
     {
       "file": "src/widgets/label/u8g2gl_label.xml",
-      "sha256": "3c3952ac9c3329b5b3c342bbe45e3790dbbbc837339d39a21e9d0bd0a80b2829",
+      "sha256": "0ac982fe198cea197b8c188c260887f3bcf35845670155d9eebdda064218b9c8",
       "diagnostics": []
     },
     {
@@ -450,7 +450,7 @@
     },
     {
       "file": "src/core/u8g2gl_obj.xml",
-      "sha256": "a6f029d8839a01618ea2a09ece6c1c0fd3fb85e3a423f69717fb6923df41dde6",
+      "sha256": "093628b0c72afef0e8334908e3e455fe95a979ba21df9a2ba9bd64d93d137be2",
       "diagnostics": []
     },
     {
@@ -460,7 +460,7 @@
     },
     {
       "file": "src/widgets/progress_bar/u8g2gl_progress_bar.xml",
-      "sha256": "99f17ef64f4f67e692dac25549346db52cc11cdc0cc287222b57dd511ee0c3d3",
+      "sha256": "88c101b527091b954218444194732bedd71ac7bff0e64f3b5af8ce7a2b9834a7",
       "diagnostics": []
     },
     {

@@ -69,6 +69,7 @@ export function FieldEditor(props: EditorProps & { readonly options: Observable<
   const { spec } = props;
   switch (spec.type) {
     case 'int':
+    case 'time':
       return <IntEditor {...props} />;
     case 'bool':
       return <BoolEditor {...props} />;
@@ -132,7 +133,7 @@ function TextEditor({ spec, field, commit, disabled, check, steppers }: EditorPr
   );
 }
 
-/** @brief An int: the typed field, with ±1 steppers that each commit. */
+/** @brief An int or a time: the typed field, with ±1 steppers that each commit. */
 function IntEditor(props: EditorProps): React.JSX.Element {
   const { spec, field, commit, disabled } = props;
   // Steps from the written value, else the default, else 0; an expression has no step.
@@ -142,17 +143,19 @@ function IntEditor(props: EditorProps): React.JSX.Element {
   const step = (delta: number): void => {
     if (literal !== undefined) commit(String(literal + delta));
   };
+  // A step the field would refuse is not offered.
+  const stepRefused = (delta: number): boolean => literal === undefined || intDraftError(String(literal + delta), spec.bounds) !== undefined;
   const steppers = (
     <>
-      <button type="button" className="stepper" aria-label={`${spec.key} − 1`} title={why} disabled={disabled || literal === undefined || field.mixed} onClick={() => step(-1)}>
+      <button type="button" className="stepper" aria-label={`${spec.key} − 1`} title={why} disabled={disabled || field.mixed || stepRefused(-1)} onClick={() => step(-1)}>
         −
       </button>
-      <button type="button" className="stepper" aria-label={`${spec.key} + 1`} title={why} disabled={disabled || literal === undefined || field.mixed} onClick={() => step(1)}>
+      <button type="button" className="stepper" aria-label={`${spec.key} + 1`} title={why} disabled={disabled || field.mixed || stepRefused(1)} onClick={() => step(1)}>
         +
       </button>
     </>
   );
-  return <TextEditor {...props} check={intDraftError} steppers={steppers} />;
+  return <TextEditor {...props} check={(draft) => intDraftError(draft, spec.bounds)} steppers={steppers} />;
 }
 
 // --- Choices ----------------------------------------------------------------

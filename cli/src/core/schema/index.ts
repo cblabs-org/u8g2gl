@@ -89,7 +89,9 @@
  *   - PROJECT_VOCABULARY: Every element and attribute of u8g2gl.xml and globals.xml
  *   - VocabularyElement, VocabularyAttribute, VocabularyValueType: Its shapes
  *   - ReferenceKind, VocabularyFile: Its parts
- *   - ROTATION_VALUES, MIRROR_ROTATIONS, ROTATION_DEGREES, MAX_STRING_LEN_DEFAULT: Values it offers
+ *   - ROTATION_VALUES, MIRROR_ROTATIONS, ROTATION_DEGREES, MAX_STRING_LEN_DEFAULT,
+ *     MAX_STRING_LEN_LIMIT: Values it offers
+ *   - integerRangeProblem(): What is wrong with an integer outside its attribute's range
  *   - Rotation, normaliseRotation(): A rotation in U8G2's spelling, from any accepted one
  *   - vocabularyElement(), vocabularyChildren(), vocabularyRoots(): Lookups
  *
@@ -161,6 +163,8 @@ export {
   ROTATION_DEGREES,
   normaliseRotation,
   MAX_STRING_LEN_DEFAULT,
+  MAX_STRING_LEN_LIMIT,
+  integerRangeProblem,
   vocabularyElement,
   vocabularyChildren,
   vocabularyRoots,

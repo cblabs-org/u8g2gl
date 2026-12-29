@@ -16,7 +16,7 @@ One character from a font, such as an icon: a fixed glyph, or one of a table cho
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `glyph` | [int](common.md#types) | — |  | The glyph's 16-bit codepoint in the font. glyphs, when written, is drawn instead. With neither, nothing is drawn. |
+| `glyph` | [int](common.md#types) | — | 0 to 65535 | The glyph's 16-bit codepoint in the font. glyphs, when written, is drawn instead. With neither, nothing is drawn. |
 | `glyphs` | [string](common.md#types) | — |  | A table of glyphs, one per character, which index chooses from: index 0 is the first. Write the characters themselves, any UTF-8 the font has. A space draws nothing. When written, it is drawn instead of glyph. |
 | `index` | [int](common.md#types) | `0` |  | Which of glyphs is drawn, from 0. Outside the table, nothing is drawn. bind_index drives it from an int or enum subject. |
 | `font` | [font](common.md#types) | **required** | a font name | U8G2 font containing the glyph. |

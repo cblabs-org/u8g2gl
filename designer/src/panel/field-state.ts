@@ -129,12 +129,20 @@ export function isIntegerLiteral(value: string): boolean {
  *        validation); undefined when it is acceptable.
  *
  * An integer within `int32_t`, or an expression over integers and
- * `#constants` (§7.2), which the validator evaluates once committed.
+ * `#constants` (§7.2), which the validator evaluates once committed. An
+ * integer outside the field's own bounds is refused too.
+ *
+ * @param draft  The text typed.
+ * @param bounds The field's inclusive bounds (`FieldSpec.bounds`).
  */
-export function intDraftError(draft: string): string | undefined {
+export function intDraftError(draft: string, bounds: NonNullable<FieldSpec['bounds']> = {}): string | undefined {
   const text = draft.trim();
   if (/^-?[0-9]+$/.test(text)) {
     const value = Number(text);
+    const { min, max } = bounds;
+    if (min !== undefined && value < min) return max === undefined ? `At least ${min}.` : `From ${min} to ${max}.`;
+    if (max !== undefined && value > max) return min === undefined ? `At most ${max}.` : `From ${min} to ${max}.`;
+    if (max !== undefined && min !== undefined) return undefined;
     return value >= INT32_MIN && value <= INT32_MAX ? undefined : 'Outside int32_t, which an int property is.';
   }
   if (/^[#$A-Za-z0-9_+\-*/()\s]+$/.test(text) && /[#$]/.test(text)) return undefined;

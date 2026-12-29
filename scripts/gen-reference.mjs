@@ -71,6 +71,7 @@ const REGENERATE = '`cd cli && npm run build && cd .. && node scripts/gen-refere
  */
 const PROP_TYPES = {
   int: 'A whole number: `12`, a constant `#name`, or integer arithmetic over them (`#screen_width - 8`), resolved at build time. Coordinates must fit `int16_t`.',
+  time: 'A time in Unix seconds, `0` to `4294967295`. A clock shows the last as `--:--`.',
   bool: '`true` or `false`, nothing else.',
   string: 'Text, or a string constant `#name`; escaped for you in the generated C++.',
   enum: 'One of the values listed for the property.',
@@ -402,6 +403,8 @@ function valuesOf(prop, cli) {
       if (prop.min !== undefined && prop.max !== undefined) return `${prop.min} to ${prop.max}`;
       if (prop.min !== undefined) return `at least ${prop.min}`;
       return prop.max !== undefined ? `at most ${prop.max}` : '';
+    case 'time':
+      return '0 to 4294967295';
     case 'image':
       return 'an image name';
     default:

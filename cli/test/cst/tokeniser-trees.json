@@ -13059,7 +13059,7 @@
   },
   {
    "file": "src/widgets/button/u8g2gl_button.xml",
-   "sha256": "5e92b5bb9b0e8b29059664723976e9d31bbb1640ddba64cf11b3e94d17bc95d5",
+   "sha256": "65be189cca60d63311ca4ef877082c5c024ca07b7779ba6041553aadaab6f13a",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13218,6 +13218,18 @@
           "1",
           "8:77",
           "8:68"
+         ],
+         [
+          "min",
+          "0",
+          "8:85",
+          "8:80"
+         ],
+         [
+          "max",
+          "255",
+          "8:93",
+          "8:88"
          ],
          [
           "help",
@@ -13629,7 +13641,7 @@
   },
   {
    "file": "src/widgets/clock/u8g2gl_clock.xml",
-   "sha256": "1bb74631263ee8c5e1a02ca73a60672adab5ef2c20ceede13e5d76f4b2b3522d",
+   "sha256": "c3c3bfe08442f1f1ab91588a67b1123ca5e83867a2f76dd17d1b3e29abc8b8d3",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13685,7 +13697,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "5:116",
+        "endLoc": "5:140",
         "attributes": [
          [
           "name",
@@ -13695,25 +13707,25 @@
          ],
          [
           "type",
-          "int",
+          "time",
           "4:29",
           "4:23"
          ],
          [
           "setter",
           "set_time",
-          "4:42",
-          "4:34"
+          "4:43",
+          "4:35"
          ],
          [
           "default",
           "0",
-          "4:61",
-          "4:52"
+          "4:62",
+          "4:53"
          ],
          [
           "help",
-          "The time shown until bind_time drives it, in Unix seconds of local time: no time zone is applied.",
+          "The time shown until bind_time drives it, in Unix seconds of local time: no time zone is applied. 4294967295 shows --:--.",
           "5:17",
           "5:11"
          ]
@@ -14319,7 +14331,7 @@
   },
   {
    "file": "src/widgets/glyph/u8g2gl_glyph.xml",
-   "sha256": "1d613f04ab8a0bcd258873426ba6bd9c639e1300e87983acdecaa437c323ac37",
+   "sha256": "447c69fc24ec31ebc0b2e68c01aefad08844d2c1d84ec2ec3e6b6ade986ad68b",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -14394,6 +14406,18 @@
           "set_glyph",
           "4:43",
           "4:35"
+         ],
+         [
+          "min",
+          "0",
+          "4:59",
+          "4:54"
+         ],
+         [
+          "max",
+          "65535",
+          "4:67",
+          "4:62"
          ],
          [
           "help",
@@ -14808,7 +14832,7 @@
   },
   {
    "file": "src/widgets/label/u8g2gl_label.xml",
-   "sha256": "3c3952ac9c3329b5b3c342bbe45e3790dbbbc837339d39a21e9d0bd0a80b2829",
+   "sha256": "0ac982fe198cea197b8c188c260887f3bcf35845670155d9eebdda064218b9c8",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -15124,6 +15148,18 @@
           "26:78"
          ],
          [
+          "min",
+          "0",
+          "26:96",
+          "26:91"
+         ],
+         [
+          "max",
+          "255",
+          "26:104",
+          "26:99"
+         ],
+         [
           "help",
           "Marquee scroll speed in pixels per second. Unused, and not\n                generated, unless long_mode is scroll or scroll_circular.",
           "27:17",
@@ -15163,6 +15199,18 @@
           "29:76"
          ],
          [
+          "min",
+          "0",
+          "29:96",
+          "29:91"
+         ],
+         [
+          "max",
+          "65535",
+          "29:104",
+          "29:99"
+         ],
+         [
           "help",
           "Initial pause delay in milliseconds before scrolling starts.\n                Unused, and not generated, unless long_mode is scroll or\n                scroll_circular.",
           "30:17",
@@ -15200,6 +15248,18 @@
           "5000",
           "33:83",
           "33:74"
+         ],
+         [
+          "min",
+          "0",
+          "33:94",
+          "33:89"
+         ],
+         [
+          "max",
+          "65535",
+          "33:102",
+          "33:97"
          ],
          [
           "help",
@@ -15581,7 +15641,7 @@
   },
   {
    "file": "src/core/u8g2gl_obj.xml",
-   "sha256": "a6f029d8839a01618ea2a09ece6c1c0fd3fb85e3a423f69717fb6923df41dde6",
+   "sha256": "093628b0c72afef0e8334908e3e455fe95a979ba21df9a2ba9bd64d93d137be2",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -16005,7 +16065,7 @@
        {
         "name": "prop",
         "loc": "14:5",
-        "endLoc": "14:197",
+        "endLoc": "14:217",
         "attributes": [
          [
           "name",
@@ -16032,10 +16092,22 @@
           "14:58"
          ],
          [
+          "min",
+          "0",
+          "14:75",
+          "14:70"
+         ],
+         [
+          "max",
+          "32767",
+          "14:83",
+          "14:78"
+         ],
+         [
           "help",
           "Space in pixels between a button's side and its text, when the text is left or right aligned. Other elements ignore it.",
-          "14:76",
-          "14:70"
+          "14:96",
+          "14:90"
          ]
         ],
         "comments": [],
@@ -16083,7 +16155,7 @@
        {
         "name": "prop",
         "loc": "16:5",
-        "endLoc": "16:158",
+        "endLoc": "16:176",
         "attributes": [
          [
           "name",
@@ -16110,10 +16182,22 @@
           "16:56"
          ],
          [
+          "min",
+          "0",
+          "16:73",
+          "16:68"
+         ],
+         [
+          "max",
+          "255",
+          "16:81",
+          "16:76"
+         ],
+         [
           "help",
           "Corner radius in pixels; 2 × radius may not exceed the smaller of width and height",
-          "16:74",
-          "16:68"
+          "16:92",
+          "16:86"
          ]
         ],
         "comments": [],
@@ -16732,7 +16816,7 @@
   },
   {
    "file": "src/widgets/progress_bar/u8g2gl_progress_bar.xml",
-   "sha256": "99f17ef64f4f67e692dac25549346db52cc11cdc0cc287222b57dd511ee0c3d3",
+   "sha256": "88c101b527091b954218444194732bedd71ac7bff0e64f3b5af8ce7a2b9834a7",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -16813,6 +16897,18 @@
           "0",
           "4:63",
           "4:54"
+         ],
+         [
+          "min",
+          "0",
+          "4:71",
+          "4:66"
+         ],
+         [
+          "max",
+          "100",
+          "4:79",
+          "4:74"
          ],
          [
           "help",
@@ -16942,6 +17038,18 @@
           "0",
           "12:91",
           "12:82"
+         ],
+         [
+          "min",
+          "0",
+          "12:99",
+          "12:94"
+         ],
+         [
+          "max",
+          "65535",
+          "12:107",
+          "12:102"
          ],
          [
           "help",

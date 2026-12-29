@@ -17,6 +17,7 @@
  * - SubjectType: Scalar subject data type ('int' | 'string' | 'bool' | 'time')
  * - SubjectDecl: Reactive observable subject declaration
  * - SubjectAttributeLocations: Where an enum subject's `values` and `value` were written
+ * - TIME_MAX: The latest time a `<time>` subject or a `time` prop holds
  * - utf8ByteLength(): A text's length as `max_len` counts it
  * - isEnumSubject(): Whether a subject is an enum subject (an `<enum>`, §8.1)
  * - enumValueIndex(): A value name's index in an enum subject, if it has the name
@@ -89,6 +90,9 @@ export function utf8ByteLength(text: string): number {
  * Primitive scalar data type supported by reactive subjects (§8.1).
  */
 export type SubjectType = 'int' | 'string' | 'bool' | 'time';
+
+/** The latest time, in Unix seconds, that a `<time>` subject or a `time` prop holds: `uint32_t`'s largest. */
+export const TIME_MAX = 4294967295;
 
 /**
  * Reactive data subject declaration (§8).
@@ -290,6 +294,8 @@ export interface StyleProperty {
   readonly setter: string;
   /** How the parser reads it: text, a `true`/`false` switch, or an integer. */
   readonly kind: 'text' | 'bool' | 'int';
+  /** An `int`'s range, as the `u8g2gl_obj` prop of the same name declares it. */
+  readonly range?: { readonly min: number; readonly max: number };
 }
 
 /**
@@ -302,9 +308,9 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   { key: 'font', attribute: 'font', setter: 'set_font', kind: 'text' },
   { key: 'drawColor', attribute: 'draw_color', setter: 'set_draw_color', kind: 'text' },
   { key: 'invert', attribute: 'invert', setter: 'set_invert', kind: 'bool' },
-  { key: 'padding', attribute: 'padding', setter: 'set_padding', kind: 'int' },
+  { key: 'padding', attribute: 'padding', setter: 'set_padding', kind: 'int', range: { min: 0, max: 32767 } },
   { key: 'border', attribute: 'border', setter: 'set_border', kind: 'bool' },
-  { key: 'radius', attribute: 'radius', setter: 'set_radius', kind: 'int' },
+  { key: 'radius', attribute: 'radius', setter: 'set_radius', kind: 'int', range: { min: 0, max: 255 } },
   { key: 'align', attribute: 'align', setter: 'set_align', kind: 'text' },
   { key: 'valign', attribute: 'valign', setter: 'set_valign', kind: 'text' },
   { key: 'fontMode', attribute: 'font_mode', setter: 'set_font_mode', kind: 'text' },
