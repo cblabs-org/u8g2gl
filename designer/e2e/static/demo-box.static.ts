@@ -88,9 +88,16 @@ test('Generate opens the box, by mouse and by keyboard; focus stays in it and go
   await page.keyboard.press('Enter');
   await expect(primary).toBeFocused();
   const sketch = await downloaded(page, () => page.keyboard.press('Enter'));
+  // What to install follows, from either way in; Escape leaves it, and the focus goes back.
+  const install = page.getByRole('dialog', { name: 'Before you compile' });
+  await expect(install).toBeVisible();
   await expect(open).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await expect(install).toHaveCount(0);
   await expect(generate).toBeFocused();
   expect(sketch.equals(await downloaded(page, () => chooseFromMenu(page, SKETCH)))).toBe(true);
+  await install.getByRole('button', { name: 'Got it' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   // --- The next is the zip, and the bytes are the bar's own ---
   await generate.focus();

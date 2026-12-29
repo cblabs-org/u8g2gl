@@ -3,6 +3,19 @@
  * Copyright (c) 2026 Matt McNeill (CB Labs)
  * SPDX-License-Identifier: MIT
  *
+ * BEFORE YOU COMPILE: this sketch needs two libraries.
+ *
+ *   1. U8g2, by oliver
+ *      In the Arduino IDE: Tools > Manage Libraries, search for "U8g2", Install.
+ *
+ *   2. U8G2GL
+ *      Download u8g2gl-runtime-<version>.zip from
+ *      https://github.com/cblabs-org/u8g2gl/releases
+ *      Don't unzip it. Then: Sketch > Include Library > Add .ZIP Library.
+ *      Updating? Delete the old U8G2GL folder from Arduino/libraries first.
+ *
+ * "U8g2lib.h: No such file or directory" means 1 is missing; "u8g2gl.h", 2.
+ *
  * Example 4: a layout + C++ widget
  *
  * A list of greenhouse zones that turns its own pages. The list is a widget

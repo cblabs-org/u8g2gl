@@ -619,6 +619,19 @@ ui_main_zone_list_1_zones.commit();
 
 ## Run it on your board
 
+> **Using the Arduino IDE? Install two libraries first.** You need to do this only once:
+>
+> 1. **U8g2**, by oliver: choose **Tools › Manage Libraries…**, search for `U8g2` and
+>    press **Install**.
+> 2. **U8G2GL**: on the [releases page](https://github.com/cblabs-org/u8g2gl/releases),
+>    open the newest **runtime** release and download `u8g2gl-runtime-<version>.zip`.
+>    Don't unzip it. Then choose **Sketch › Include Library › Add .ZIP Library…** and
+>    pick that file.
+>
+> To update U8G2GL, or if the IDE reports an error, see
+> [Installing the Arduino library](../reference/arduino-library.md#update-it).
+> PlatformIO fetches both libraries itself.
+
 **To see it running first,** build the finished project,
 [`examples/04_LayoutCppWidget`](../../examples/04_LayoutCppWidget/): in the Arduino IDE, open
 **File › Examples › U8G2GL › 04_LayoutCppWidget**; in PlatformIO, open the folder.

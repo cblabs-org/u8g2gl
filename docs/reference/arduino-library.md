@@ -18,8 +18,23 @@ the Arduino Library Manager.
    the ZIP. The IDE installs it as `U8G2GL` in your sketchbook's `libraries/`
    folder.
 
-To update, add the newer ZIP the same way, or delete the `U8G2GL` folder from
-`libraries/` and add it again.
+### Update it
+
+The IDE doesn't put a new ZIP over an old copy, so delete the old one first:
+
+1. Quit the Arduino IDE.
+2. Delete the `U8G2GL` folder from your sketchbook's `libraries/` folder, usually
+   `Documents/Arduino/libraries`. Leave `U8g2` where it is.
+3. Open the IDE and add the newer ZIP, as above.
+
+### If something goes wrong
+
+| The IDE says | What to do |
+|---|---|
+| `U8g2lib.h: No such file or directory` | U8g2 is missing. It's a separate library, which the ZIP doesn't bring: step 1 |
+| `u8g2gl.h: No such file or directory` | U8G2GL is missing: steps 2 and 3 |
+| `Library U8G2GL is already installed, but with a different version` | Delete the old copy first: [Update it](#update-it) |
+| `U8G2GL runtime too old or mismatched` | The library is older than the sketch needs, or for another major version: [Update it](#update-it) |
 
 ## Try an example
 

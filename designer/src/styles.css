@@ -305,6 +305,12 @@ button { font: inherit; color: inherit; }
 .hand-off.demo-box { max-width: 560px; }
 .demo-box .hand-off-actions { flex-wrap: wrap; }
 .demo-box .action { white-space: nowrap; }
+/* What to install, once a sketch is downloaded (ui/sketch-box.tsx). */
+.sketch-box ol { margin: 0 0 10px; padding-left: 20px; color: var(--text-dim); line-height: 1.45; }
+.sketch-box li { margin: 0 0 6px; }
+.sketch-box strong { color: var(--text); }
+.sketch-box a { color: var(--info); overflow-wrap: anywhere; }
+.sketch-box .action.primary { background: var(--accent); color: #fff; }
 .demo-box-downloads { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
 .demo-box .action.primary { background: var(--accent); color: #fff; }
 /* "Replace your changes?" (ui/replace-dialog.tsx). A long path wraps rather than widening the box. */

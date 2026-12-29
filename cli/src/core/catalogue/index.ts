@@ -14,6 +14,7 @@
  * - editDistance, findClosest from ./edit-distance.js
  * - identifyDisplay, sourceDisplay, compareDisplays, enumerateDisplays from ./query.js
  * - All query parameter and result interfaces
+ * - RUNTIME_RELEASES, runtimeZip, runtimeVersionNeeded, arduinoLibraryLines from ./arduino-libraries.js
  * - PIN_PLACEHOLDER, pinMacro, constructorSnippet, starterSketch, firstScreenOf from ./snippet.js
  * - fontFacts, FONT_BOXES, FONT_SETS and their types from ./font-facts.js
  * - LARGE_FONTS_MACRO, LARGE_FONTS, isLargeFont from ./large-fonts.js
@@ -21,6 +22,7 @@
 
 export * from './edit-distance.js';
 export * from './query.js';
+export * from './arduino-libraries.js';
 export * from './snippet.js';
 export * from './font-facts.js';
 export * from './large-fonts.js';

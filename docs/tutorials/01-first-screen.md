@@ -562,6 +562,19 @@ IDE, which can't run a generator, sees the same code. See
 
 ## Run it on your board
 
+> **Using the Arduino IDE? Install two libraries first.** You need to do this only once:
+>
+> 1. **U8g2**, by oliver: choose **Tools › Manage Libraries…**, search for `U8g2` and
+>    press **Install**.
+> 2. **U8G2GL**: on the [releases page](https://github.com/cblabs-org/u8g2gl/releases),
+>    open the newest **runtime** release and download `u8g2gl-runtime-<version>.zip`.
+>    Don't unzip it. Then choose **Sketch › Include Library › Add .ZIP Library…** and
+>    pick that file.
+>
+> To update U8G2GL, or if the IDE reports an error, see
+> [Installing the Arduino library](../reference/arduino-library.md#update-it).
+> PlatformIO fetches both libraries itself.
+
 **To see it running first,** build the finished project,
 [`examples/01_FirstScreen`](../../examples/01_FirstScreen/): in the Arduino IDE, open
 **File › Examples › U8G2GL › 01_FirstScreen**; in PlatformIO, open the folder.
@@ -602,10 +615,10 @@ to change too.
 
 ### Arduino IDE
 
-**1. Install what the IDE needs, once.** The U8g2 and U8G2GL libraries, as
-[Installing the Arduino library](../reference/arduino-library.md#install-it)
-shows, and support for your board: for an ESP32, open **Tools › Board › Boards
-Manager…** and install **esp32** by Espressif Systems.
+**1. Install what the IDE needs, once.** The two libraries, as the note at the
+start of [this section](#run-it-on-your-board) shows, and support for your board:
+for an ESP32, open **Tools › Board › Boards Manager…** and install **esp32** by
+Espressif Systems.
 
 **2. Have the project in a sketch.** If you started with `init --arduino`, it
 already is: go to step 3. If you started with plain `init`, stop the designer

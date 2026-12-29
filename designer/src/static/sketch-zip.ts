@@ -22,6 +22,7 @@
  * - sketchReadme():  README.md's text
  */
 
+import { runtimeVersionNeeded, runtimeZip } from '@u8g2gl/core/catalogue/arduino-libraries.js';
 import { firstScreenOf, PIN_PLACEHOLDER, starterSketch } from '@u8g2gl/core/catalogue/snippet.js';
 import type { ProjectModel } from '@u8g2gl/core/generator/index.js';
 import { SKETCH_PROJECT_DIR } from '@u8g2gl/core/project-fs/project-folder.js';
@@ -30,9 +31,6 @@ import { RUNTIME_TAG } from './runtime-tag';
 
 /** The longest sketch name the Arduino IDE takes. */
 const MAX_SKETCH_NAME = 63;
-
-/** Where the runtime's library ZIPs are. */
-const RELEASES = 'https://github.com/cblabs-org/u8g2gl/releases';
 
 /** What a sketch is made from: a project that generated. */
 export interface SketchSource {
@@ -74,6 +72,7 @@ export function sketchFiles(name: string, source: SketchSource, files: ReadonlyM
     uiPath: `${SKETCH_PROJECT_DIR}/${source.outputDir}/ui.hpp`,
     callbacks: source.callbacks,
     withGenerated: true,
+    runtimeTag: RUNTIME_TAG,
   });
   const encoder = new TextEncoder();
   return new Map([
@@ -90,17 +89,20 @@ export function sketchFiles(name: string, source: SketchSource, files: ReadonlyM
  * @param tag     That runtime's release, where the build knows it.
  */
 export function sketchReadme(name: string, runtime: typeof RUNTIME_VERSION, tag: string | undefined): string {
-  const version = `${runtime.major}.${runtime.minor}.${runtime.patch}`;
-  const where = tag === undefined ? RELEASES : `${RELEASES}/tag/${tag}`;
+  const zip = runtimeZip(tag);
   return `# ${name}
 
 A sketch for the Arduino IDE. The display's project is in \`${SKETCH_PROJECT_DIR}/\`,
 with the C++ generated from it.
 
-1. In the IDE's Library Manager, install **U8g2**.
-2. Install the **U8G2GL** library, version ${version} or a later ${runtime.major}.x. Download
-   \`u8g2gl-runtime-<version>.zip\` from
-   <${where}>
+It needs two libraries. U8G2GL draws with U8g2, but adding U8G2GL's ZIP doesn't
+install U8g2.
+
+1. Install **U8g2**, by oliver: in the IDE choose **Tools > Manage Libraries…**
+   and search for \`U8g2\`.
+2. Install **U8G2GL**, ${runtimeVersionNeeded(runtime)}. Download
+   \`${zip.file}\` from
+   <${zip.url}>
    and don't unzip it. In the IDE choose **Sketch > Include Library > Add .ZIP
    Library…**, then that file.
 3. Open \`${name}.ino\` and replace each \`${PIN_PLACEHOLDER}\` with the pin your
@@ -110,5 +112,12 @@ with the C++ generated from it.
 If your board is an Arduino Nano ESP32, write its pins as they are printed on
 it, such as \`D7\`. A plain \`10\` is pin D10 in the Arduino IDE but GPIO 10,
 which is pin D7, in PlatformIO.
+
+## If the IDE reports an error
+
+- \`U8g2lib.h: No such file or directory\`: U8g2 isn't installed. See step 1.
+- \`u8g2gl.h: No such file or directory\`: U8G2GL isn't installed. See step 2.
+- \`Library U8G2GL is already installed, but with a different version\`: quit the
+  IDE, delete the \`U8G2GL\` folder from \`Arduino/libraries\`, then do step 2 again.
 `;
 }

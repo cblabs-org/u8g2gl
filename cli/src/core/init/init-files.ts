@@ -183,7 +183,7 @@ function platformioIni(runtimeTag: string | undefined): string {
  * @param name       The project's name.
  * @param record     The display's record, or undefined for none yet.
  * @param sketchName The folder's own name: the `.ino` is named after it.
- * @param runtimeTag The runtime release `platformio.ini` pins, or undefined for none (a checkout).
+ * @param runtimeTag The runtime release `platformio.ini` pins and the `.ino` links to, or undefined for none (a checkout).
  * @return The project files first, then the layout's own, in writing order.
  */
 export function layoutFiles(
@@ -208,7 +208,7 @@ export function layoutFiles(
   // for an .ino, from src/ for main.cpp. <output dir> is init's default.
   const generated = `${SKETCH_PROJECT_DIR}/${DEFAULT_OUTPUT_DIR}/ui.hpp`;
   if (layout === 'arduino') {
-    return [...nested, { path: `${sketchName}.ino`, text: starterSketch({ ...starter, kind: 'arduino', uiPath: generated }) }];
+    return [...nested, { path: `${sketchName}.ino`, text: starterSketch({ ...starter, kind: 'arduino', uiPath: generated, runtimeTag }) }];
   }
   return [
     ...nested,
