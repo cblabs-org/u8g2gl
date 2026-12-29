@@ -43,6 +43,7 @@ import { createRoot } from 'react-dom/client';
 import 'dockview-react/dist/styles/dockview.css';
 import './styles.css';
 import { loadMonaco } from './monaco/monaco';
+import { localBuild } from './host/build-facts';
 import type { DesignerHost } from './host/designer-host';
 import { ServedHost } from './host/served-host';
 import { StaticHost } from './host/static-host';
@@ -83,8 +84,8 @@ async function openServed(): Promise<{ readonly fs: ProjectFileSystem; readonly 
     return undefined;
   }
   const fs = new ServedProjectFileSystem({ origin: session.origin, token: session.token });
-  await fs.connect();
-  return { fs, host: new ServedHost(session, fs) };
+  const [build] = await Promise.all([localBuild(), fs.connect()]);
+  return { fs, host: new ServedHost(session, fs, build) };
 }
 
 /** What the static designer opened: a project in memory, for the demo, or one in a folder. */

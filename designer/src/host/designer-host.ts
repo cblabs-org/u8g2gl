@@ -37,7 +37,7 @@
  * - HostConnection:      Whether the host can be reached, and its changes
  * - UsageRecorder:       Records an anonymous usage event
  * - HostServices:        The optional services a host has
- * - DesignerHost:        A host: its services, its capabilities, fonts and the framework Wasm
+ * - DesignerHost:        A host: its services, its capabilities, its build, fonts and the framework Wasm
  * - BUNDLED_FRAMEWORK_WASM: The framework editor Wasm bundled beside the application
  * - capabilitiesOf():    The capabilities a set of services adds up to
  */
@@ -46,6 +46,7 @@ import type { EditedFile, FileChange, StoppedToAsk } from '@u8g2gl/core/generato
 import type { ConnectionState } from '@u8g2gl/core/project-fs/served-project-file-system.js';
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { UsageEvent } from '../../../services/events/src/event-list';
+import type { DesignerBuild } from './build-facts';
 
 /**
  * Which of the host's services exist. The UI hides what is absent (hosting
@@ -226,6 +227,8 @@ export interface HostServices {
 export interface DesignerHost extends HostServices {
   /** Which services exist, as the UI reads it. */
   readonly capabilities: HostCapabilities;
+  /** Which build of the designer this is, for a person to read; nothing branches on it. */
+  readonly build: DesignerBuild;
   /** The framework editor Wasm, which every host has: built-in elements draw everywhere. */
   readonly frameworkWasm: WasmLocation;
   /**

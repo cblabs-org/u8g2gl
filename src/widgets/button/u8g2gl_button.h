@@ -53,7 +53,8 @@ public:
     /**
      * @brief Default constructor.
      *
-     * Constructs a button with null text and default object coordinates and flags. Conforms to the §13.7 declarative contract.
+     * Constructs a button with null text and default object coordinates and
+     * flags. Conforms to the §13.7 declarative contract.
      */
     u8g2gl_button();
 

@@ -55,6 +55,7 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin, type UserConfig } from 'vite';
 import { accountsChunk } from './scripts/accounts-chunk.js';
+import { buildIdOf } from './scripts/build-id.js';
 import { firstVisit } from './scripts/first-visit.js';
 import { runtimeTagOfBuild } from './scripts/runtime-tag.js';
 import { staticAssets } from './scripts/static-assets.js';
@@ -144,6 +145,7 @@ export default defineConfig(async ({ mode }): Promise<UserConfig> => ({
     __U8G2GL_TEST_HOOKS__: JSON.stringify(HOOKED_MODES.includes(mode)),
     __U8G2GL_STATIC__: JSON.stringify(STATIC_MODES.includes(mode)),
     __U8G2GL_CLI_VERSION__: JSON.stringify(CLI_VERSION),
+    __U8G2GL_BUILD__: JSON.stringify(await buildIdOf(resolve(here, '..'))),
     // Only the static designer starts projects that name a release.
     __U8G2GL_RUNTIME_TAG__: JSON.stringify(STATIC_MODES.includes(mode) ? await runtimeTagOfBuild(resolve(here, '..'), console.warn) : undefined) ?? 'undefined',
   },

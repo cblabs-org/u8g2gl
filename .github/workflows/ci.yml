@@ -5,6 +5,14 @@ on:
   pull_request:
     branches: [main]
 
+# A new commit on a pull request cancels the run of the one before it. Each run
+# on main is a group of its own, so none is cancelled or replaced in the queue.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Every job has a time limit, well above its longest normal run;
+# without one a stuck job holds its pull request for six hours.
 jobs:
   changes:
     # Decides whether this change can touch what the heavy jobs test, so a
@@ -14,6 +22,7 @@ jobs:
     # code=true. The heavy jobs run unless the output is exactly 'false', so
     # if this job fails or is cancelled they run anyway.
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       code: ${{ steps.classify.outputs.code }}
     steps:
@@ -35,6 +44,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -53,6 +63,7 @@ jobs:
     # Build and run the CLI test suite, and the documentation checks. Always
     # runs, documentation-only changes included.
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -81,7 +92,7 @@ jobs:
         # The rule that lets a documentation-only PR skip the heavy jobs. Its
         # tests run here, in a job that always runs, so a rule that has
         # started calling code documentation fails every PR.
-        run: node --test scripts/ci-changes.test.mjs
+        run: node --test scripts/ci-changes.test.mjs scripts/install-test-browsers.test.mjs
       - name: Tutorial markers match their scenarios' anchors
         # Docs-facing and cheap, so it runs here, on documentation-only PRs
         # too. The tests first, as for the checks above.
@@ -127,6 +138,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Init U8G2 submodule
@@ -245,6 +257,7 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Init U8G2 submodule
@@ -298,7 +311,7 @@ jobs:
       - name: Build the designer (end-to-end test build)
         run: cd designer && npm ci && npm run build:e2e
       - name: Install Playwright's browsers
-        run: cd designer && npx playwright install --with-deps chromium firefox webkit
+        run: cd designer && bash ../scripts/install-test-browsers.sh chromium firefox webkit
       - name: Designer unit tests
         if: matrix.shard == 1
         run: cd designer && npm run test:unit
@@ -337,6 +350,7 @@ jobs:
     needs: [changes, designer-e2e-shard]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Every shard passed, or the change is documentation only
         env:
@@ -365,6 +379,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Init U8G2 submodule
@@ -421,7 +436,7 @@ jobs:
       - name: Build the designer (end-to-end test build)
         run: cd designer && npm ci && npm run build:e2e
       - name: Install Playwright's Chromium
-        run: cd designer && npx playwright install --with-deps chromium
+        run: cd designer && bash ../scripts/install-test-browsers.sh chromium
       - name: Scenario tests
         # Through with-toolchain, as designer-e2e runs. A skip would mean no
         # toolchain was found, which here is a broken job, so the report's
@@ -460,6 +475,7 @@ jobs:
     # u8g2gl generate on the zip's own files (demo-download.static.ts),
     # which is why the CLI is built first; unzip is the runner's own.
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Init U8G2 submodule
@@ -532,7 +548,7 @@ jobs:
             exit 1
           fi
       - name: Install Playwright's browsers
-        run: cd designer && npx playwright install --with-deps chromium firefox webkit
+        run: cd designer && bash ../scripts/install-test-browsers.sh chromium firefox webkit
       - name: Static designer tests, the size limit included
         # Keeps the Arduino sketches it downloads, for sketches-arduino.
         env:
@@ -566,6 +582,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Init U8G2 submodule
@@ -618,7 +635,7 @@ jobs:
       - name: Install the pinned Firebase CLI
         run: cd scripts/hosting/deploy-tools && npm ci --ignore-scripts --no-audit --no-fund
       - name: Install designer dependencies and Playwright browsers
-        run: cd designer && npm ci && npx playwright install --with-deps chromium firefox webkit
+        run: cd designer && npm ci && bash ../scripts/install-test-browsers.sh chromium firefox webkit
       - name: Build static-e2e and run the accounts emulator suite
         run: cd designer && npm run build:static-e2e && npm run test:accounts
       - name: Upload the accounts emulator results
@@ -643,6 +660,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Init U8G2 submodule
@@ -716,6 +734,7 @@ jobs:
     needs: [changes, cli-tests]
     if: ${{ !cancelled() && needs.cli-tests.result == 'success' && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -837,6 +856,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       matrix:
         include:
@@ -894,6 +914,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     env:
       ARDUINO_CLI_VERSION: "1.6.0"
       # From the release's own 1.6.0-checksums.txt.
@@ -949,6 +970,7 @@ jobs:
     needs: [changes, designer-static]
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' && needs.designer-static.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     env:
       ARDUINO_CLI_VERSION: "1.6.0"
       # From the release's own 1.6.0-checksums.txt.
@@ -1010,6 +1032,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -1035,6 +1058,7 @@ jobs:
     # No credentials and no cloud access: mock providers only. The only
     # network use is downloading the pinned tools and providers.
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       TERRAFORM_VERSION: "1.15.3"
       TERRAFORM_SHA256: c3d4b579064745a5f7e918125db23b12ba52a8a7287adb9f32c49d637e02e3bf
@@ -1171,13 +1195,14 @@ jobs:
     # edited notice breaks it. Google is never contacted: the tests stand in
     # for gtag.js. Playwright is the designer's; landing/ has no dependencies.
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
       - name: Install Playwright and Chromium (from the designer's lock file)
-        run: cd designer && npm ci && npx playwright install --with-deps chromium
+        run: cd designer && npm ci && bash ../scripts/install-test-browsers.sh chromium
       - name: Landing page tests
         run: node --test landing/test/*.test.mjs scripts/hosting/generate-firebase-json.test.mjs
 
@@ -1207,6 +1232,7 @@ jobs:
       - examples-platformio
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Verify all required CI jobs passed (or were legitimately skipped on docs-only PRs)
         env:

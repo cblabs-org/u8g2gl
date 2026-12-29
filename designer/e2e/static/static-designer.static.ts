@@ -197,7 +197,7 @@ test('the project font, a built-in, is drawn from the static fonts @cross-browse
   await expect.poll(async () => Number(await page.locator('.canvas-frame').getAttribute('data-lit'))).toBeGreaterThan(0);
 });
 
-test('nothing leaves the page origin, with the XML editor, every view, both menus and the hand-off opened @cross-browser', async ({ page }) => {
+test('nothing leaves the page origin, with the XML editor, every view, every menu, About and the hand-off opened @cross-browser', async ({ page }) => {
   // The afterEach check is the assertion; this test opens everything a
   // visitor can open, so every lazily loaded part is fetched under it.
   await openStatic(page, 'settings');
@@ -211,11 +211,15 @@ test('nothing leaves the page origin, with the XML editor, every view, both menu
     await viewButton(page, view).click();
     await expect(page.getByRole('complementary', { name: view, exact: true })).toBeVisible();
   }
-  // Help's links lead away, and only when one is chosen.
+  // Help's and Feedback's links lead away, and only when one is chosen.
   await openProjectMenu(page);
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Help', exact: true }).click();
-  await expect(page.getByRole('menu', { name: 'Help' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'About U8G2GL' }).click();
+  await expect(page.getByRole('dialog', { name: 'About U8G2GL' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Feedback', exact: true }).click();
+  await expect(page.getByRole('menu', { name: 'Feedback' })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.waitForLoadState('networkidle');
 });

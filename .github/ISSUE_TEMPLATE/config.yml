@@ -1,0 +1,13 @@
+# U8G2GL — declarative UI for U8G2 monochrome displays
+# Copyright (c) 2026 Matt McNeill (CB Labs)
+# SPDX-License-Identifier: MIT
+#
+# File: .github/ISSUE_TEMPLATE/config.yml
+# Purpose: What GitHub offers beside the two forms: a blank issue, and the
+#          private way to report a security problem.
+
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/cblabs-org/u8g2gl/security/advisories/new
+    about: Please report it privately here, not in a public issue
