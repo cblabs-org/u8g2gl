@@ -158,3 +158,11 @@ some other way and passed.
 4. **Feed the scenarios.** Any path the walk-through took that no scenario
    covers is added to one (or a new scenario is proposed). A blocker goes to the
    owner before it is fixed.
+
+## Two suites that must not run together
+
+The CLI's tests (`cd cli && npm test`) rebuild `cli/dist` as they start, and the
+designer's unit tests (`cd designer && npm run test:unit`) run the CLI from there.
+Run together in one checkout, a designer test can find the CLI missing, and fails
+with "Unexpected end of JSON input". Run one after the other. CI runs them in
+separate jobs.

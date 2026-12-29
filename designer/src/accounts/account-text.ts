@@ -12,6 +12,7 @@
  * Exports:
  * - SIGN_IN:       The sign-in box
  * - FIRST_TIME:    The first-time step
+ * - TERMS_CHANGED: The step for a member who agreed to older terms
  * - UNREAD:        An account that could not be read
  * - ACCOUNT:       The account panel
  * - SIGN_OUT:      The question before signing out of a folder with unsaved changes
@@ -46,6 +47,16 @@ export const FIRST_TIME = {
   join: 'Join the beta',
   leave: 'Don’t join',
   leaveHint: 'If you don’t join, the account just made is deleted.',
+} as const;
+
+export const TERMS_CHANGED = {
+  title: 'The terms have changed',
+  body: 'The terms of service have changed since you agreed to them.',
+  until: 'Until you agree, you can’t open a folder here. The demo still works, and so do its zips.',
+  mustAgree: 'To go on, agree to the terms of service.',
+  agree: 'Agree',
+  notNow: 'Not now',
+  outHint: 'If you don’t agree, sign out. Your account is kept, and you’ll be asked again when you sign in.',
 } as const;
 
 export const UNREAD = {

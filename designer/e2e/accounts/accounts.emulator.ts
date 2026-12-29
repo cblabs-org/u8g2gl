@@ -200,6 +200,48 @@ test('a whole life: join, known after a reload, change, sign out, in again, dele
   expect([...hosts].sort()).toEqual(['apis.google.com', 'firestore.googleapis.com', 'identitytoolkit.googleapis.com', 'securetoken.googleapis.com', 'the page’s own /__/auth/']);
 });
 
+// asIfAgreedTo
+// Changes the terms the one profile agreed to, past the rules, as a new version of them would.
+async function asIfAgreedTo(page: Page, version: string): Promise<void> {
+  const collection = `${FIRESTORE}/v1/projects/${PROJECT}/databases/(default)/documents/users`;
+  const headers = { authorization: 'Bearer owner' };
+  const { documents = [] } = (await (await page.request.get(collection, { headers })).json()) as { documents?: Array<{ name: string }> };
+  const response = await page.request.patch(`${FIRESTORE}/v1/${documents[0]?.name}?updateMask.fieldPaths=termsVersion`, {
+    headers,
+    data: { fields: { termsVersion: { stringValue: version } } },
+  });
+  expect(response.ok()).toBe(true);
+}
+
+test('terms that have changed: the rules let a member agree, which changes two fields; one who does not still has an account', async ({ page }) => {
+  await becomeMember(page, { buildingOn: 'a clock', emails: true });
+  await asIfAgreedTo(page, 'draft-1');
+  const [before] = await profiles(page);
+  await page.reload();
+  const step = box(page, 'The terms have changed');
+  await expect(step).toBeVisible();
+
+  // --- Not agreed: signed out, with everything kept ---
+  await step.getByRole('button', { name: 'Sign out' }).click();
+  await expect(signIn(page)).toBeVisible();
+  expect(await accounts(page)).toBe(1);
+  expect(await profiles(page)).toEqual([before]);
+
+  // --- In again, and agreed ---
+  await signIn(page).click();
+  await asAnn(await openWindow(page, 'GitHub'), false);
+  await step.getByRole('checkbox', { name: /^I agree/ }).check();
+  await step.getByRole('button', { name: 'Agree', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(me(page)).toHaveText('A');
+  const [after] = await profiles(page);
+  expect(after).toEqual({ ...before, termsVersion: { stringValue: TERMS_VERSION }, termsAcceptedAt: after?.termsAcceptedAt });
+  expect(after?.termsAcceptedAt).not.toEqual(before?.termsAcceptedAt);
+  await page.reload();
+  await expect(me(page)).toHaveText('A');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
 test('not joining leaves no account', async ({ page }) => {
   await signIn(page).click();
   await asAnn(await openWindow(page, 'Google'), true);

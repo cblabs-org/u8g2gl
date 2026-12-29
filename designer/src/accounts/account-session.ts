@@ -5,11 +5,12 @@
  *
  * File: designer/src/accounts/account-session.ts
  * Purpose: The account as this page knows it (H-1 B3): nobody signed in,
- *          someone who has yet to agree to the terms, or a member; and
- *          everything that moves between them. Its one promise to a visitor is
- *          that nothing is fetched or contacted until they ask to sign in, or
- *          have signed in here before; its one promise to a member is that
- *          deleting leaves nothing half done without saying so.
+ *          someone who has yet to agree to the terms, a member who agreed to
+ *          older ones, or a member; and everything that moves between them.
+ *          Its one promise to a visitor is that nothing is fetched or
+ *          contacted until they ask to sign in, or have signed in here before;
+ *          its one promise to a member is that deleting leaves nothing half
+ *          done without saying so.
  * Description: Holds no Firebase: the provider (`account-provider.ts`) is
  *              loaded by a function given to it, the first time it is needed.
  *              That a session exists is kept as one word in this browser's
@@ -20,6 +21,12 @@
  *              it deletes the account. Deleting asks for a fresh sign-in
  *              first when the service would, because the service refuses only
  *              at the last step, when the profile would already be gone.
+ *
+ *              Someone whose profile has older terms (`termsAgreed()`) has an
+ *              account and is no member until they agree. The box opens on that
+ *              step whenever it is found out, and closing it changes nothing.
+ *              Opening it again reads the profile afresh, as they may have
+ *              agreed in another tab.
  *
  * Exports:
  * - SIGNED_IN_FLAG:  The storage key of "somebody has signed in here"
@@ -41,6 +48,7 @@
  *     - forFolder():      Go to a folder, signing in first if need be
  *     - signIn():         With a provider
  *     - join():           Agree, and make the profile
+ *     - agreeToTerms():   Agree to terms that have changed
  *     - leave():          Do not agree: delete the account just made
  *     - retry():          Read the account again
  *     - saveAnswers():    Change the profile
@@ -51,7 +59,7 @@
 
 import { Observable } from '../state/observable';
 import { codeOf, problemOf, type AccountProblem } from './account-problem';
-import type { AccountProvider, Answers, Person, Profile, ProviderId } from './account-provider';
+import { termsAgreed, type AccountProvider, type Answers, type Person, type Profile, type ProviderId } from './account-provider';
 import { foldersSupported } from './accounts-switch';
 
 /** Kept while somebody is signed in in this browser. Its value says nothing of who. */
@@ -72,12 +80,14 @@ export type AccountState =
   | { readonly kind: 'unread'; readonly isNew: boolean }
   /** Signed in, with no profile: they have not agreed to the terms. */
   | { readonly kind: 'needs-profile'; readonly person: Person }
+  /** They have an account, and the terms have changed since they agreed. */
+  | { readonly kind: 'needs-terms'; readonly person: Person; readonly profile: Profile }
   | { readonly kind: 'member'; readonly person: Person; readonly profile: Profile }
   /** The profile is deleted and the account is not, yet. */
   | { readonly kind: 'half-deleted'; readonly person: Person };
 
 /** What is running, for the box to show; one at a time. */
-export type AccountTask = 'connect' | 'sign-in' | 'join' | 'leave' | 'save' | 'sign-out' | 'delete';
+export type AccountTask = 'connect' | 'sign-in' | 'join' | 'agree' | 'leave' | 'save' | 'sign-out' | 'delete';
 
 /** What the session is made of; a unit test gives its own. */
 export interface AccountParts {
@@ -93,6 +103,13 @@ export interface AccountParts {
 }
 
 const SIGNED_OUT: AccountState = { kind: 'signed-out' };
+
+// stateOf
+// The state of someone signed in, by their profile and the terms it says they agreed to.
+function stateOf(person: Person, profile: Profile | undefined): AccountState {
+  if (profile === undefined) return { kind: 'needs-profile', person };
+  return { kind: termsAgreed(profile.termsVersion) ? 'member' : 'needs-terms', person, profile };
+}
 
 /** The account, as this page knows it. */
 export class AccountSession {
@@ -156,7 +173,9 @@ export class AccountSession {
     this.box.set(true);
     // The library is had before a provider is pressed, or the browser may take
     // the pop-up, which has to wait for it, for one nobody asked for.
-    if (this.state.get().kind === 'signed-out' && this.busy.get() === undefined) void this.run('connect', () => this.look());
+    // And someone asked about the terms may have agreed in another tab.
+    const { kind } = this.state.get();
+    if ((kind === 'signed-out' || kind === 'needs-terms') && this.busy.get() === undefined) void this.run('connect', () => this.look());
   }
 
   /** @brief Closes the box. The first-time step has its own way out, `leave()`. */
@@ -207,8 +226,24 @@ export class AccountSession {
       else await provider.updateProfile(made, answers);
       const profile = await provider.readProfile();
       if (profile === undefined) throw new Error('the profile made is not there');
-      this.state.set({ kind: 'member', person: state.person, profile });
-      this.arrive();
+      this.found(state.person, profile);
+      if (this.state.get().kind === 'member') this.arrive();
+    });
+  }
+
+  /** @brief Someone who agreed to older terms agrees to today's; their answers stay as they are. */
+  async agreeToTerms(): Promise<void> {
+    const state = this.state.get();
+    if (state.kind !== 'needs-terms') return;
+    await this.run('agree', async (provider) => {
+      // Asked first: an earlier try, or another tab, may have done it, and the date is then that one's.
+      let profile = await provider.readProfile();
+      if (profile !== undefined && !termsAgreed(profile.termsVersion)) {
+        await provider.agreeToTerms();
+        profile = await provider.readProfile();
+      }
+      this.found(state.person, profile);
+      if (this.state.get().kind === 'member') this.arrive();
     });
   }
 
@@ -275,13 +310,13 @@ export class AccountSession {
    */
   async deleteAccount(): Promise<void> {
     const state = this.state.get();
-    if (state.kind !== 'member' && state.kind !== 'half-deleted') return;
+    if (state.kind !== 'member' && state.kind !== 'needs-terms' && state.kind !== 'half-deleted') return;
     await this.run('delete', async (provider) => {
       // --- Step 1: Anything that can refuse, before anything is deleted ---
       await this.freshSignIn(provider);
       await this.forgetFolder();
       // --- Step 2: The profile, which only its owner can delete, so while there is one ---
-      if (state.kind === 'member') {
+      if (state.kind !== 'half-deleted') {
         await provider.deleteProfile();
         this.state.set({ kind: 'half-deleted', person: state.person });
       }
@@ -346,19 +381,29 @@ export class AccountSession {
   }
 
   // admit
-  // The state for someone signed in, by whether they have a profile.
+  // Reads the profile of someone signed in, and takes it from there.
   private async admit(person: Person, isNew: boolean): Promise<void> {
     this.flag(true);
     try {
       const profile = await (await this.connected()).readProfile();
-      this.state.set(profile === undefined ? { kind: 'needs-profile', person } : { kind: 'member', person, profile });
+      this.found(person, profile);
       // Someone who left this step by closing the tab, and now may leave it properly.
       if (profile === undefined && this.parts.now() >= this.recentUntil) void this.prepareDelete();
     } catch (cause) {
       // Not the same as having no profile: nobody is asked to join twice for want of a connection.
-      this.state.set({ kind: 'unread', isNew });
+      // Someone being asked about the terms goes on being asked.
+      if (this.state.get().kind !== 'needs-terms') this.state.set({ kind: 'unread', isNew });
       throw cause;
     }
+  }
+
+  // found
+  // The state for someone signed in, now that their profile is read. Older
+  // terms open the box, the first time that is found.
+  private found(person: Person, profile: Profile | undefined): void {
+    const asked = this.state.get().kind === 'needs-terms';
+    this.state.set(stateOf(person, profile));
+    if (!asked && this.state.get().kind === 'needs-terms') this.box.set(true);
   }
 
   // arrive
@@ -381,8 +426,9 @@ export class AccountSession {
     if ('person' in state && state.person.uid === person.uid) return;
     try {
       const profile = await (await this.connected()).readProfile();
-      // Without one, the first-time step is on screen in the other tab, not here.
-      if (profile !== undefined) this.state.set({ kind: 'member', person, profile });
+      // Without one, the first-time step is on screen in the other tab, not here;
+      // and so is the question about the terms, until something here needs a member.
+      if (profile !== undefined) this.state.set(stateOf(person, profile));
     } catch {
       // Found out when the box is opened.
     }

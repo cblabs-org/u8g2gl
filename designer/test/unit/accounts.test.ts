@@ -5,7 +5,7 @@
  *
  * File: designer/test/unit/accounts.test.ts
  * Purpose: The account's rules that need no browser (H-1 B3): which hosts have
- *          accounts; that nothing is loaded until it is needed; who is a
+ *          accounts; who is asked again when the terms change; that nothing is loaded until it is needed; who is a
  *          member and who has yet to agree; that leaving the first-time step
  *          keeps nobody; the order of a deletion and what a failure part-way
  *          leaves; what is said of every problem; and where a build may put
@@ -20,7 +20,7 @@ import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { libraryProblems, type BuiltChunk } from '../../scripts/accounts-chunk';
 import { problemOf, type ProblemKind } from '../../src/accounts/account-problem';
-import { TERMS_VERSION, type AccountProvider, type Answers, type Person, type Profile } from '../../src/accounts/account-provider';
+import { TERMS_CHANGE, TERMS_VERSION, termsAgreed, type AccountProvider, type Answers, type Person, type Profile } from '../../src/accounts/account-provider';
 import { AccountSession, SIGNED_IN_FLAG } from '../../src/accounts/account-session';
 import { problemText } from '../../src/accounts/account-text';
 import { accountsOffered, landingSite } from '../../src/accounts/accounts-switch';
@@ -34,6 +34,8 @@ const profileOf = (answers: Answers): Profile => ({
   termsAcceptedAt: new Date(1),
   emailConsentAt: answers.emailConsent ? new Date(1) : undefined,
 });
+/** Ann's profile from before the terms changed: a different version, date and answers. */
+const OLDER: Profile = { ...profileOf({ buildingOn: 'a lamp', emailConsent: true }), termsVersion: 'draft-1', termsAcceptedAt: new Date(0) };
 const failure = (code: string): Error => Object.assign(new Error(code), { code });
 
 /** The provider, with a memory of accounts, and faults to order. */
@@ -90,6 +92,11 @@ class PretendProvider implements AccountProvider {
     this.step('updateProfile');
     this.profiles.set(this.uid(), profileOf(answers));
   }
+  async agreeToTerms(): Promise<void> {
+    this.step('agreeToTerms');
+    const before = this.profiles.get(this.uid());
+    if (before !== undefined) this.profiles.set(this.uid(), { ...before, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date(2) });
+  }
   async deleteProfile(): Promise<void> {
     this.step('deleteProfile');
     this.profiles.delete(this.uid());
@@ -141,6 +148,17 @@ async function member() {
   return made;
 }
 
+// agreedBefore
+// A session in which Ann has an account that agreed to older terms.
+//   signedIn — whether she is still signed in in this browser, and the page has just opened
+function agreedBefore(signedIn: boolean) {
+  const made = setUp(signedIn);
+  made.provider.accounts.add(ANN.uid);
+  made.provider.profiles.set(ANN.uid, OLDER);
+  if (signedIn) made.provider.person = ANN;
+  return made;
+}
+
 // The browser's folder picker, which this process has none of.
 const withFolders = (): void => void Object.assign(globalThis, { window: { showDirectoryPicker: () => undefined } });
 test.afterEach(() => {
@@ -169,6 +187,16 @@ test('the terms agreed to are the ones published', () => {
   const terms = readFileSync(new URL('../../../docs/hosting/terms-of-service.md', import.meta.url), 'utf8');
   const [, version] = /^Version: ([^,]+), \d{1,2} \w+ \d{4}\.$/m.exec(terms) ?? [];
   expect(version?.replaceAll(' ', '-')).toBe(TERMS_VERSION);
+  // The longest the database's rules take.
+  expect(TERMS_VERSION.length).toBeLessThanOrEqual(20);
+});
+
+test('whoever changes the terms has chosen who is asked again; anything nobody listed is asked', () => {
+  expect(TERMS_CHANGE.to, 'choose in TERMS_CHANGE who is asked about the new version').toBe(TERMS_VERSION);
+  expect(TERMS_CHANGE.whatChanged).toMatch(/^[A-Z].*\.$/);
+  expect(termsAgreed(TERMS_VERSION)).toBe(true);
+  for (const good of TERMS_CHANGE.stillGood) expect(termsAgreed(good), good).toBe(true);
+  for (const other of ['draft-1', 'draft-99', '', 'undefined', TERMS_VERSION.toUpperCase()]) expect(termsAgreed(other), other).toBe(false);
 });
 
 test('nothing is loaded until the box is opened, or for somebody who has signed in here before', async () => {
@@ -254,6 +282,138 @@ test('a browser without folders is not asked to sign in for one', () => {
   let went = 0;
   session.forFolder(() => (went += 1));
   expect([went, session.showing(), world.loads]).toEqual([1, false, 0]);
+});
+
+test('older terms: asked on signing in and on a later visit; no member until they agree; only the terms change, and on to the folder', async () => {
+  for (const signedIn of [false, true]) {
+    const { session, provider } = agreedBefore(signedIn);
+    withFolders();
+    let went = 0;
+    if (signedIn) {
+      session.resume();
+      await session.settled();
+      expect(session.showing(), 'asked without being pressed').toBe(true);
+    } else {
+      await session.signIn('github');
+    }
+    expect(session.state.get()).toEqual({ kind: 'needs-terms', person: ANN, profile: OLDER });
+    await expect.poll(() => session.busy.get()).toBeUndefined();
+    session.forFolder(() => (went += 1));
+    await expect.poll(() => session.busy.get()).toBeUndefined();
+    expect([went, session.showing()], 'the folder waits').toEqual([0, true]);
+
+    await session.agreeToTerms();
+    const agreed = { ...OLDER, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date(2) };
+    expect(session.state.get()).toEqual({ kind: 'member', person: ANN, profile: agreed });
+    expect(provider.profiles.get(ANN.uid)).toEqual(agreed);
+    expect([went, session.showing()]).toEqual([1, false]);
+    expect(provider.calls.filter((call) => /^(create|update|delete)/.test(call))).toEqual([]);
+  }
+});
+
+test('older terms, not now: closing changes nothing, and it is asked again when pressed and on the next visit', async () => {
+  const { session, provider, world } = agreedBefore(true);
+  session.resume();
+  await session.settled();
+  await expect.poll(() => session.busy.get()).toBeUndefined();
+  session.closeBox();
+  expect([session.showing(), session.state.get().kind, world.kept.size]).toEqual([false, 'needs-terms', 1]);
+  // Closed again while the profile is being read afresh: it stays closed.
+  session.openBox();
+  session.closeBox();
+  await expect.poll(() => session.busy.get()).toBeUndefined();
+  expect([session.showing(), session.state.get().kind]).toEqual([false, 'needs-terms']);
+  session.openBox();
+  expect(session.showing()).toBe(true);
+  expect(provider.profiles.get(ANN.uid)).toBe(OLDER);
+});
+
+test('older terms, not agreed: signing out keeps the account and its answers; signing in asks again', async () => {
+  const { session, provider, world } = agreedBefore(false);
+  await session.signIn('github');
+  // Leaving is the first-time step's, which deletes. It does nothing here.
+  await session.leave();
+  expect(session.state.get().kind).toBe('needs-terms');
+  await session.signOut();
+  expect([session.state.get().kind, session.showing(), world.kept.size]).toEqual(['signed-out', false, 0]);
+  expect([provider.accounts.size, provider.profiles.get(ANN.uid)]).toEqual([1, OLDER]);
+  expect(provider.calls.filter((call) => call.startsWith('delete'))).toEqual([]);
+  await session.signIn('google');
+  expect(session.state.get().kind).toBe('needs-terms');
+});
+
+test('older terms: the account can be deleted from there, as from the panel', async () => {
+  const { session, provider } = agreedBefore(true);
+  provider.age = 600;
+  session.resume();
+  await session.settled();
+  await expect.poll(() => session.busy.get()).toBeUndefined();
+  await session.prepareDelete();
+  provider.calls.length = 0;
+  await session.deleteAccount();
+  expect(provider.calls).toEqual(['signInAgain', 'forgetFolder', 'deleteProfile', 'deleteAccount']);
+  expect([session.state.get().kind, provider.accounts.size, provider.profiles.size]).toEqual(['signed-out', 0, 0]);
+});
+
+test('older terms, with no connection: said, nothing lost, and the next try works without agreeing twice', async () => {
+  const { session, provider } = agreedBefore(false);
+  await session.signIn('github');
+  withFolders();
+  let went = 0;
+
+  // --- Read afresh on the way to a folder, and not reached: still asked, not "could not be read" ---
+  provider.faults.set('readProfile', 'unavailable');
+  session.forFolder(() => (went += 1));
+  await expect.poll(() => session.busy.get()).toBeUndefined();
+  expect([session.state.get().kind, session.problem.get()?.kind, session.showing()]).toEqual(['needs-terms', 'offline', true]);
+
+  // --- The write refused ---
+  provider.faults.set('agreeToTerms', 'unavailable');
+  await session.agreeToTerms();
+  expect([session.state.get().kind, session.problem.get()?.kind, provider.profiles.get(ANN.uid)]).toEqual(['needs-terms', 'offline', OLDER]);
+
+  // --- Written, and the answer lost ---
+  provider.calls.length = 0;
+  const read = provider.readProfile.bind(provider);
+  let reads = 0;
+  provider.readProfile = async () => {
+    reads += 1;
+    if (reads === 2) throw failure('unavailable');
+    return read();
+  };
+  await session.agreeToTerms();
+  expect([session.state.get().kind, session.problem.get()?.kind, went]).toEqual(['needs-terms', 'offline', 0]);
+  await session.agreeToTerms();
+  expect(provider.calls.filter((call) => call === 'agreeToTerms')).toHaveLength(1);
+  expect([session.state.get().kind, session.problem.get(), went]).toEqual(['member', undefined, 1]);
+});
+
+test('older terms, agreed in another tab: pressing agree here writes nothing, and asking for a folder goes straight on', async () => {
+  const elsewhere = { ...OLDER, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date(3) };
+  for (const how of ['agree', 'folder'] as const) {
+    const { session, provider } = agreedBefore(false);
+    await session.signIn('github');
+    provider.profiles.set(ANN.uid, elsewhere);
+    withFolders();
+    let went = 0;
+    if (how === 'agree') await session.agreeToTerms();
+    else session.forFolder(() => (went += 1));
+    await expect.poll(() => session.state.get()).toEqual({ kind: 'member', person: ANN, profile: elsewhere });
+    expect([provider.calls.includes('agreeToTerms'), went, session.showing()]).toEqual([false, how === 'folder' ? 1 : 0, false]);
+  }
+
+  // --- Signed out in another tab: signed out here too, with the step gone ---
+  const { session, provider } = agreedBefore(false);
+  await session.signIn('github');
+  session.closeBox();
+  provider.changed(undefined);
+  expect([session.state.get().kind, session.showing()]).toEqual(['signed-out', false]);
+
+  // --- Signed in in another tab, which is asking: known here, and not asked twice ---
+  provider.person = ANN;
+  provider.changed(ANN);
+  await expect.poll(() => session.state.get().kind).toBe('needs-terms');
+  expect(session.showing()).toBe(false);
 });
 
 test('leaving the first-time step deletes the account; a failure says so and can be tried again', async () => {

@@ -1,7 +1,15 @@
 <!--
   Source of landing/terms.html. After a change, run
   node landing/scripts/build-notices.mjs and commit both files.
-  A change people must agree to again also needs a new TERMS_VERSION in the designer.
+
+  Any change to the terms' words gets a new version and date below, and the same
+  version in TERMS_VERSION and TERMS_CHANGE, in
+  designer/src/accounts/account-provider.ts. There you choose who is asked:
+  - A change that matters to a member: empty `stillGood`, and say in
+    `whatChanged` what is different. Every member is asked to agree again.
+  - A change that doesn't, such as a spelling: add the version before to
+    `stillGood`, and keep those listed. Its members are not asked.
+  The designer's unit tests fail until the choice names the new version.
 -->
 
 # Terms of service

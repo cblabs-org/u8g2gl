@@ -408,8 +408,10 @@ differs from the rest of §8, this is what is true now:
   under it, against Google's emulators.
 - **A site whose sign-in is not set up says so** (B5), and that the demo and its zips still work. So a
   designer released before its environment is ready is a demo with a polite refusal, not a broken page.
-- **A change of terms asks nobody again yet** (B5). The profile records the version agreed to, but the
-  designer does not compare it with the current one.
+- **A change of terms asks members again** (B6). A profile whose version is neither today's nor listed
+  as still good is not a member's until they agree. Agreeing writes the version and its date, and
+  nothing else; declining signs out and keeps the account. Who is asked is chosen beside
+  `TERMS_VERSION`, in `designer/src/accounts/account-provider.ts`, and the unit tests fail until it is.
 - **Not built:** the warning emails and the deletion of inactive accounts (§8.9). The first can fall
   due three years after the beta opens.
 

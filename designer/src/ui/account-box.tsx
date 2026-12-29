@@ -5,12 +5,13 @@
  *
  * File: designer/src/ui/account-box.tsx
  * Purpose: The account's one box (H-1 B3, ui_spec §6): signing in, the
- *          first-time step, the account panel, and the questions before
- *          signing out and deleting. What it shows follows the account's
+ *          first-time step, terms that have changed, the account panel, and
+ *          the questions before signing out and deleting. What it shows follows the account's
  *          state (`account-session.ts`), so there is no step it can be on that
  *          the account is not.
  * Description: Modal, by `use-modal.ts`. Escape closes it, and in the
- *              first-time step means not joining. While something runs its
+ *              first-time step means not joining; from changed terms it changes
+ *              nothing, so the account asks another time. While something runs its
  *              buttons are aria-disabled rather than disabled, so the focus
  *              stays; the sign-in buttons stay live while a window is open, so
  *              an author who lost it can press again. The terms and the notice
@@ -22,9 +23,9 @@
 
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { BUILDING_ON_MAX, PROVIDER_NAMES, type Answers, type Person, type Profile, type ProviderId } from '../accounts/account-provider';
+import { BUILDING_ON_MAX, PROVIDER_NAMES, TERMS_CHANGE, type Answers, type Person, type Profile, type ProviderId } from '../accounts/account-provider';
 import type { AccountSession } from '../accounts/account-session';
-import { ACCOUNT, DELETE, FIRST_TIME, LINKS, problemText, SIGN_IN, SIGN_OUT, UNREAD } from '../accounts/account-text';
+import { ACCOUNT, DELETE, FIRST_TIME, LINKS, problemText, SIGN_IN, SIGN_OUT, TERMS_CHANGED, UNREAD } from '../accounts/account-text';
 import { foldersSupported, landingSite } from '../accounts/accounts-switch';
 import { FolderGuideLink } from './folder-guide-link';
 import { useModal } from './use-modal';
@@ -51,13 +52,13 @@ export function AccountBox({ account }: { readonly account: AccountSession }): R
   const unsaved = useObservable(useWorkspace().documents.dirty).size > 0;
   const box = useRef<HTMLDivElement>(null);
   const [question, setQuestion] = useState<Question | undefined>(undefined);
-  const asked = state.kind === 'member' ? question : undefined;
+  const asked = state.kind === 'member' || state.kind === 'needs-terms' ? question : undefined;
 
   const close = useCallback((): void => {
     if (account.state.get().kind !== 'needs-profile') account.closeBox();
     else if (account.busy.get() === undefined) void account.leave();
   }, [account]);
-  // Escape on a question goes back to the panel it was asked from.
+  // Escape on a question goes back to where it was asked from.
   const escape = useCallback((): void => {
     if (asked === undefined) close();
     else if (account.busy.get() === undefined) setQuestion(undefined);
@@ -66,6 +67,7 @@ export function AccountBox({ account }: { readonly account: AccountSession }): R
 
   // What the page would lose: only a folder's project closes with the account.
   const losing = unsaved && account.leaveProject !== undefined;
+  const signOut = (): void => (losing ? setQuestion('sign-out') : void account.signOut());
 
   // --- What the state calls for ---
   let title: string;
@@ -95,6 +97,9 @@ export function AccountBox({ account }: { readonly account: AccountSession }): R
         </Actions>
       </>
     );
+  } else if (state.kind === 'needs-terms') {
+    title = TERMS_CHANGED.title;
+    content = <ChangedTerms account={account} onClose={close} onSignOut={signOut} onDelete={() => setQuestion('delete')} />;
   } else if (state.kind === 'member') {
     title = ACCOUNT.title;
     content = (
@@ -103,7 +108,7 @@ export function AccountBox({ account }: { readonly account: AccountSession }): R
         person={state.person}
         profile={state.profile}
         onClose={close}
-        onSignOut={() => (losing ? setQuestion('sign-out') : void account.signOut())}
+        onSignOut={signOut}
         onDelete={() => setQuestion('delete')}
       />
     );
@@ -168,33 +173,119 @@ function SignIn({ account, onClose }: { readonly account: AccountSession; readon
 function FirstTime({ account, person }: { readonly account: AccountSession; readonly person: Person }): React.JSX.Element {
   const busy = useObservable(account.busy) !== undefined;
   const [answers, setAnswers] = useState<Answers>({ buildingOn: '', emailConsent: false });
+  return (
+    <AgreeForm
+      busy={busy}
+      mustAgree={FIRST_TIME.mustAgree}
+      onAgree={() => void account.join(tidy(answers))}
+      before={
+        <>
+          <p>
+            {FIRST_TIME.hello} <strong>{person.name || person.email || PROVIDER_NAMES[person.providers[0] ?? 'github']}</strong>.
+          </p>
+          <AnswerFields first answers={answers} onChange={setAnswers} />
+        </>
+      }
+    >
+      <p className="account-status">{FIRST_TIME.leaveHint}</p>
+      <Actions links={['privacy']}>
+        <Act busy={busy} onPress={() => void account.leave()}>
+          {FIRST_TIME.leave}
+        </Act>
+        <button type="submit" className="action primary-look" aria-disabled={busy}>
+          {FIRST_TIME.join}
+        </button>
+      </Actions>
+    </AgreeForm>
+  );
+}
+
+// ChangedTerms
+// The step for someone who agreed to older terms: what changed, agreeing, and
+// the ways not to. None of them but deleting, which asks, loses the account.
+function ChangedTerms(props: {
+  readonly account: AccountSession;
+  readonly onClose: () => void;
+  readonly onSignOut: () => void;
+  readonly onDelete: () => void;
+}): React.JSX.Element {
+  const { account } = props;
+  const busy = useObservable(account.busy) !== undefined;
+  return (
+    <AgreeForm
+      first
+      busy={busy}
+      mustAgree={TERMS_CHANGED.mustAgree}
+      onAgree={() => void account.agreeToTerms()}
+      before={
+        <>
+          <p>
+            {TERMS_CHANGED.body} {TERMS_CHANGE.whatChanged}
+          </p>
+          <p>{TERMS_CHANGED.until}</p>
+        </>
+      }
+    >
+      <p className="account-status">{TERMS_CHANGED.outHint}</p>
+      <p>
+        <Outside page="privacy" />
+      </p>
+      <Actions>
+        <Act busy={busy} onPress={props.onDelete}>
+          {ACCOUNT.remove}
+        </Act>
+        <Act busy={busy} onPress={props.onSignOut}>
+          {ACCOUNT.signOut}
+        </Act>
+        <Act onPress={props.onClose}>{TERMS_CHANGED.notNow}</Act>
+        <button type="submit" className="action primary-look" aria-disabled={busy}>
+          {TERMS_CHANGED.agree}
+        </button>
+      </Actions>
+    </AgreeForm>
+  );
+}
+
+// AgreeForm
+// A form that goes nowhere until its box, "I agree to the terms of service", is
+// ticked: pressed without it, it says so and puts the focus there.
+//   first     — whether the box has the focus when shown
+//   mustAgree — what it says then
+//   before    — what stands above the box
+//   children  — what stands below it, the submit button included
+function AgreeForm(props: {
+  readonly first?: boolean;
+  readonly busy: boolean;
+  readonly mustAgree: string;
+  readonly onAgree: () => void;
+  readonly before: React.ReactNode;
+  readonly children: React.ReactNode;
+}): React.JSX.Element {
   const [agreed, setAgreed] = useState(false);
   const [reminded, setReminded] = useState(false);
   const agree = useRef<HTMLInputElement>(null);
 
-  const join = (event: FormEvent): void => {
+  const submit = (event: FormEvent): void => {
     event.preventDefault();
-    if (busy) return;
+    if (props.busy) return;
     if (!agreed) {
       setReminded(true);
       agree.current?.focus();
       return;
     }
-    void account.join(tidy(answers));
+    props.onAgree();
   };
 
   return (
-    <form onSubmit={join}>
-      <p>
-        {FIRST_TIME.hello} <strong>{person.name || person.email || PROVIDER_NAMES[person.providers[0] ?? 'github']}</strong>.
-      </p>
-      <AnswerFields first answers={answers} onChange={setAnswers} />
+    <form onSubmit={submit}>
+      {props.before}
       <label className="account-tick">
         <input
           ref={agree}
           type="checkbox"
           checked={agreed}
           aria-required="true"
+          data-first-focus={props.first === true ? '' : undefined}
           aria-invalid={reminded && !agreed}
           aria-describedby={reminded && !agreed ? 'account-must-agree' : undefined}
           onChange={(event) => setAgreed(event.target.checked)}
@@ -205,18 +296,10 @@ function FirstTime({ account, person }: { readonly account: AccountSession; read
       </label>
       {reminded && !agreed ? (
         <p id="account-must-agree" className="account-problem" role="alert">
-          {FIRST_TIME.mustAgree}
+          {props.mustAgree}
         </p>
       ) : null}
-      <p className="account-status">{FIRST_TIME.leaveHint}</p>
-      <Actions links={['privacy']}>
-        <Act busy={busy} onPress={() => void account.leave()}>
-          {FIRST_TIME.leave}
-        </Act>
-        <button type="submit" className="action primary-look" aria-disabled={busy}>
-          {FIRST_TIME.join}
-        </button>
-      </Actions>
+      {props.children}
     </form>
   );
 }
