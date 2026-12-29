@@ -310,6 +310,32 @@ describe('realisation — the rule is evaluated whole, not short-circuited', () 
   });
 });
 
+// --- Conditions on a flag the element sets itself (§8.4) --------------------
+
+describe('realisation — a condition beside a literal true makes no binding', () => {
+  const label = (attributes: string): RealisedElement =>
+    byIdentifier(
+      realise(
+        [
+          `        <u8g2gl_label name="lbl" x="0" y="0" width="40" height="10" font="${FONT}" text="Hi"${attributes}>`,
+          '            <bind_flag_if_eq subject="wifi_connected" ref_value="false" flag="hidden" />',
+          '            <bind_flag_if_eq subject="wifi_connected" ref_value="false" flag="disabled" />',
+          '        </u8g2gl_label>',
+        ].join('\n'),
+      ),
+      'lbl',
+    );
+
+  it('and the other flag keeps its own', () => {
+    expect(label(' hidden="true"').bindings.map((binding) => binding.flag)).toEqual(['disabled']);
+    expect(label(' disabled="true"').bindings.map((binding) => binding.flag)).toEqual(['hidden']);
+  });
+
+  it('while a literal false changes nothing', () => {
+    expect(label(' hidden="false"').bindings.map((binding) => binding.flag)).toEqual(['hidden', 'disabled']);
+  });
+});
+
 // --- Build-time ancestor visibility (§13.5) --------------------------------
 
 describe('realisation — a draw-call element resolves its visibility at build time', () => {

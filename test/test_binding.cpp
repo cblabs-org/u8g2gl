@@ -26,7 +26,8 @@
  *              without. With it a full subject stops the program (an overflow
  *              means a sizing bug, §13), so each deliberate overflow here is a
  *              death test; without it, a plain return-value check. The same
- *              holds for a binding past the per-object cap.
+ *              holds for a binding past the per-object cap. Also, what several
+ *              conditions on one flag mean.
  */
 #include <gtest/gtest.h>
 #include "core/u8g2gl_config.h"
@@ -247,4 +248,78 @@ TEST(BindingInvariant, NullSubjectConsumesNothing) {
     EXPECT_FALSE(sw.bind_value(nullptr));
     EXPECT_FALSE(clock.bind_text(static_cast<u8g2gl_subject_int_base*>(nullptr)));
     expect_remaining_slots(clock, U8G2GL_MAX_BINDINGS_PER_OBJ);
+}
+
+// --- Several conditions on one flag: set while any holds ---
+
+TEST(FlagConditions, TheFlagIsSetWhileAnyHoldsWhicheverChangedLast) {
+    bool_subject on(false);
+    int_subject n(0);
+    u8g2gl_obj obj;
+    ASSERT_TRUE(obj.bind_flag_if_eq(&on, true, U8G2GL_FLAG_HIDDEN));
+    ASSERT_TRUE(obj.bind_flag_if_eq(&n, 1, U8G2GL_FLAG_HIDDEN));
+
+    // Every move between the four states, each reached by one subject changing,
+    // against the guard a drawn shape with the same two conditions compiles to.
+    const struct { bool on; int32_t n; } states[] = {
+        {false, 1}, {true, 1}, {true, 0}, {true, 1}, {false, 1}, {false, 0}, {true, 0}, {false, 0},
+    };
+    EXPECT_FALSE(obj.is_hidden());
+    for (const auto& state : states) {
+        on.set(state.on);
+        n.set(state.n);
+        const bool shape_is_drawn = on.get() != true && n.get() != 1;
+        EXPECT_EQ(obj.is_hidden(), !shape_is_drawn) << "on " << state.on << ", n " << state.n;
+    }
+}
+
+TEST(FlagConditions, AreEvaluatedTogetherWhenBound) {
+    bool_subject on(true);
+    int_subject n(0);
+    u8g2gl_obj obj;
+    ASSERT_TRUE(obj.bind_flag_if_eq(&on, true, U8G2GL_FLAG_HIDDEN));
+    ASSERT_TRUE(obj.bind_flag_if_eq(&n, 1, U8G2GL_FLAG_HIDDEN));
+    EXPECT_TRUE(obj.is_hidden()) << "the second condition does not hold, and must not undo the first";
+}
+
+TEST(FlagConditions, OfOneFlagOrObjectLeaveTheOthersAlone) {
+    u8g2gl_subject_int_n<3> n(1);
+    u8g2gl_obj obj;
+    u8g2gl_obj other;
+    ASSERT_TRUE(obj.bind_flag_if_eq(&n, 1, U8G2GL_FLAG_HIDDEN));
+    ASSERT_TRUE(obj.bind_flag_if_eq(&n, 2, U8G2GL_FLAG_DISABLED));
+    ASSERT_TRUE(other.bind_flag_if_eq(&n, 3, U8G2GL_FLAG_HIDDEN));
+    EXPECT_TRUE(obj.is_hidden());
+    EXPECT_FALSE(obj.is_disabled());
+    EXPECT_FALSE(other.is_hidden());
+    n.set(2);
+    EXPECT_FALSE(obj.is_hidden());
+    EXPECT_TRUE(obj.is_disabled());
+    n.set(3);
+    EXPECT_FALSE(obj.is_disabled());
+    EXPECT_TRUE(other.is_hidden());
+}
+
+// A text or value binding shares the pool, and its slot is not a condition.
+TEST(FlagConditions, IgnoreTheObjectsOtherBindings) {
+    int_subject n(1);
+    u8g2gl_progress_bar bar;
+    ASSERT_TRUE(bar.bind_value(&n));
+    ASSERT_TRUE(bar.bind_flag_if_eq(&n, 1, U8G2GL_FLAG_HIDDEN));
+    EXPECT_TRUE(bar.is_hidden());
+    n.set(0);
+    EXPECT_FALSE(bar.is_hidden());
+}
+
+// What the program sets lasts until a condition's subject next changes.
+TEST(FlagConditions, DecideOverSetHiddenAtTheNextChange) {
+    int_subject n(0);
+    u8g2gl_obj obj;
+    ASSERT_TRUE(obj.bind_flag_if_eq(&n, 1, U8G2GL_FLAG_HIDDEN));
+    obj.set_hidden(true);
+    EXPECT_TRUE(obj.is_hidden());
+    n.set(0);  // not a change
+    EXPECT_TRUE(obj.is_hidden());
+    n.set(2);
+    EXPECT_FALSE(obj.is_hidden());
 }

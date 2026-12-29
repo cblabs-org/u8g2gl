@@ -98,6 +98,12 @@ Unreleased	tests only, no component version	U8G2GL
     feed the scenarios.
 
 2026-12-25	runtime v0.29.xx	U8G2GL
+  * 0.29.11: Names and behaviour to keep until 2.0.
+    CHANGED: several conditions on one flag (bind_flag_if_eq() and the
+    rest) set it while any of them holds, as they do for a drawn shape.
+    Until now each set or cleared the flag by itself, so the last one to
+    run won. No RAM.
+    Built and tested against U8G2 2.36.18.
   * 0.29.10: Styles are constants in flash. An element holds two pointers in
     place of a style of its own, so each one uses 16 bytes less RAM on a
     32-bit target: a label is 36 bytes (was 52), a scrolling label 52 (was
@@ -336,6 +342,10 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.43: For runtime 0.29.11, before 1.0 makes its names a promise.
+    A condition beside hidden="true" or disabled="true" on the same flag does
+    nothing, which is now the warning U8G2GL_INERT_ATTRIBUTE, and generates no
+    binding.
   * 0.47.42: Project files are checked in full, before 1.0 makes that a promise.
     An attribute, element or text the CLI does not read is an error, with the
     likely word. Each word has one spelling, and only schema 0.7 is accepted;

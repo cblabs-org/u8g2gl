@@ -1821,6 +1821,8 @@ Note the asymmetry this creates with the drawing set — a bound `<u8g2gl_box>` 
 
 Variants: `bind_flag_if_eq`, `_if_not_eq`, `_if_gt`, `_if_lt`. Flags: `hidden`, `disabled`.
 
+**Several conditions on one flag: it is set while any of them holds** (*2026-12-29, V-1 WO2c*), for an object and a drawn shape alike. An object's conditions are found again in the binding pool when one of their subjects changes, so this costs no RAM; before, each set or cleared the flag by itself and the last to run won. A literal `hidden="true"` or `disabled="true"` always holds, so a condition beside it on the same flag is reported (`U8G2GL_INERT_ATTRIBUTE`) and generates no binding. A call to `set_hidden()` or `set_disabled()` on an object with conditions on that flag lasts until one of their subjects next changes.
+
 An int subject takes all four variants and an integer `ref_value`; an enum subject (§8.1), being one, takes them too, and its `ref_value` may also name one of its values. A bool subject takes `_if_eq` and `_if_not_eq`, and its `ref_value` is `true` or `false`; the generator always emits it as a C++ `bool`, `0` as `false` and `1` as `true` (§13.8).
 
 **C++ callback escape hatch:**

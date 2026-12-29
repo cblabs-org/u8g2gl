@@ -702,7 +702,8 @@ and its flag. Only the variants the subject's type takes are offered: all four
 bool. The reference is offered by name where it has one — an enum subject's
 values, a bool's `true` and `false` — and typed for an int, committed on Enter or
 on leaving the field. The flag is `hidden` or `disabled`; a drawing element,
-which has no object, is offered `hidden` only. **Add condition** appends
+which has no object, is offered `hidden` only. Several rows on one flag set it
+while any of them holds (§8.4). **Add condition** appends
 `<bind_flag_if_eq subject="…" ref_value="…" flag="hidden" />` on the first
 subject, its reference the enum's first value, `true`, or 0. Choosing a subject
 whose type does not take the row's variant or reference moves them to ones it

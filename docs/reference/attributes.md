@@ -306,6 +306,15 @@ The four directives and their subject types are tabulated in
   subject only for equality, and a string or time subject not at all.
 - For an enum subject, `ref_value` may name a value; the generator compares
   its index.
+- **Several conditions on one flag: the flag is set while any of them holds.**
+  An element with two conditions on `hidden` is hidden when either is true, and
+  shown when neither is. Their order does not matter.
+- `hidden="true"` and `disabled="true"` always hold, so a condition beside one
+  on the same flag does nothing, which is the warning
+  [`U8G2GL_INERT_ATTRIBUTE`](messages.md#inert_attribute).
+- What C++ sets with `set_hidden()` or `set_disabled()` lasts until the subject
+  of one of the element's conditions on that flag next changes. Then the
+  conditions decide again.
 
 <!-- check: view -->
 ```xml

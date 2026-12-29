@@ -372,6 +372,12 @@ public:
      * binding — so unlike the flag-binding path, nothing else guarantees a
      * repaint here. Marks the frame dirty if the flag's value actually changes.
      *
+     * **On an element with conditions on `hidden`, the conditions decide.** What
+     * is set here lasts until the subject of one of them next changes; the flag
+     * is then what the conditions say (bind_flag_if_eq()). So use one way or the
+     * other for an element. To hide one for a reason of the program's own, give
+     * it another condition, on a subject the program sets.
+     *
      * @param h true to hide the object, false to show it.
      */
     void set_hidden(bool h);
@@ -380,8 +386,9 @@ public:
     /**
      * @brief Set or clear U8G2GL_FLAG_DISABLED.
      *
-     * Public API called imperatively, same reasoning as set_hidden(). Marks the
-     * frame dirty if the flag's value actually changes.
+     * Public API called imperatively, same reasoning as set_hidden(), and the
+     * same rule on an element with conditions on `disabled`. Marks the frame
+     * dirty if the flag's value actually changes.
      *
      * @param d true to disable the object, false to enable it.
      */
@@ -592,15 +599,18 @@ public:
     bool bind_height(u8g2gl_subject_int_base* subject);
 
     /**
-     * @brief Conditionally set or clear a flag based on a subject's value.
+     * @brief Set a flag while a subject's value meets a condition.
      *
+     * An object may have several conditions on one flag, on one subject or
+     * many: the flag is set while **any** of them holds, and clear when none
+     * does, whatever order they were made in and their subjects change in.
      * Evaluated once immediately, so the flag is correct before the first frame.
      *
      * @pre A binding pool is set: generated ui_init() sets one, and hand-written
      *      code calls U8G2GL_SET_BINDING_POOL(n) first.
      * @param subject   Subject to observe. Must outlive this object.
      * @param ref_value Value to compare against.
-     * @param flag      Flag to set/clear (e.g., U8G2GL_FLAG_HIDDEN).
+     * @param flag      The flag (e.g., U8G2GL_FLAG_HIDDEN).
      * @return false if @p subject is null, no binding pool is set, or the pool
      *         or the subject's observer capacity is exhausted; no binding is
      *         registered.

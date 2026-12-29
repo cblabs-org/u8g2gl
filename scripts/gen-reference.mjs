@@ -831,7 +831,7 @@ function conditionSection(cli) {
   const lines = [
     '## Conditions',
     '',
-    `A condition is a child element that sets a flag on its parent while a subject compares true against \`ref_value\`, and clears it otherwise ([§8.4](${SPEC}#84-binding-forms), [how they work](${ATTRIBUTES}#conditions)):`,
+    `A condition is a child element that sets a flag on its parent while a subject compares true against \`ref_value\`, and clears it otherwise ([§8.4](${SPEC}#84-binding-forms), [how they work](${ATTRIBUTES}#conditions)). With several on one flag, it is set while any of them holds:`,
     '',
     `<!-- check: none (one condition on its own; ${ATTRIBUTES} runs whole ones) -->`,
     '```xml',

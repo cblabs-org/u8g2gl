@@ -75,6 +75,28 @@ describe('an attribute with no effect on its element', () => {
   });
 });
 
+describe('a condition on a flag its element sets itself', () => {
+  const globals = `${FONT}<subjects><bool name="on" value="false" /></subjects>`;
+  const condition = (flag: string): string => `<bind_flag_if_eq subject="on" ref_value="true" flag="${flag}" />`;
+
+  it.each(['hidden', 'disabled'])('is a warning beside %s="true"', (flag) => {
+    const found = checkSmall({ globals, view: `<u8g2gl_label ${TEXT} ${flag}="true">${condition(flag)}</u8g2gl_label>` });
+    expect(found.map((d) => [d.severity, d.code, d.offendingText])).toEqual([['warning', 'U8G2GL_INERT_ATTRIBUTE', 'bind_flag_if_eq']]);
+    expect(found[0]?.message).toBe(
+      `<bind_flag_if_eq> has no effect on <u8g2gl_label> 'a': ${flag}="true" always holds. ` +
+        `Remove one of them: remove ${flag}="true" to let the condition decide.`,
+    );
+  });
+
+  it.each([
+    ['beside false', `<u8g2gl_label ${TEXT} hidden="false">${condition('hidden')}</u8g2gl_label>`],
+    ['on the other flag', `<u8g2gl_label ${TEXT} hidden="true">${condition('disabled')}</u8g2gl_label>`],
+    ['beside another condition', `<u8g2gl_label ${TEXT}>${condition('hidden')}${condition('hidden')}</u8g2gl_label>`],
+  ])('is not %s', (_, view) => {
+    expect(said(view, [], globals)).toEqual([]);
+  });
+});
+
 describe('two attributes of which one can be drawn', () => {
   it('refuses glyph beside glyphs', () => {
     expect(said(`<u8g2gl_glyph ${TEXT} glyph="65" glyphs="AB" />`)).toEqual(['error OVERCONSTRAINED glyph']);

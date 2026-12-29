@@ -261,7 +261,7 @@
     {
       "name": "conditions",
       "file": "screen",
-      "description": "A condition is a child element that sets a flag on its parent while a subject compares true against `ref_value`, and clears it otherwise.",
+      "description": "A condition is a child element that sets a flag on its parent while a subject compares true against `ref_value`, and clears it otherwise. With several on one flag, it is set while any of them holds.",
       "tags": [
         {
           "name": "bind_flag_if_eq",

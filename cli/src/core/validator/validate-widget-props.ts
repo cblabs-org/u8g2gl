@@ -53,7 +53,7 @@ import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import { compareCodeUnits } from '../order.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { isElementNode, namedStyles, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
-import { exclusiveAttributes, inertAttributes } from './inert-attributes.js';
+import { exclusiveAttributes, inertAttributes, inertConditions } from './inert-attributes.js';
 import { checkStaticChildren } from './static-child-rules.js';
 import { isDrawingElement, OBJECT_ONLY_FLAGS, type EffectiveManifest, type ManifestRegistry } from '../manifest/manifest-registry.js';
 import { findClosest } from '../catalogue/edit-distance.js';
@@ -341,7 +341,7 @@ function checkInstanceProps(
   diagnostics.push(...checkStyles(node, manifest, atScreenLevel));
 
   // --- Step 4e: Attributes that do nothing here, and pairs that cannot both be written ---
-  diagnostics.push(...inertAttributes(node, manifest, manifests), ...exclusiveAttributes(node, manifest));
+  diagnostics.push(...inertAttributes(node, manifest, manifests), ...inertConditions(node), ...exclusiveAttributes(node, manifest));
 
   // --- Step 5: Flag directives must name a flag the element can carry ---
   // §8.4 fixes the flag set, so it is not declared per element; the registry

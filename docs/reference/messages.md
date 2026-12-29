@@ -1172,17 +1172,19 @@ More: [focus ring](attributes.md#focus-ring).
 
 `U8G2GL_INERT_ATTRIBUTE`, a warning.
 
-An attribute does nothing on the element it is written on.
+An attribute, or a condition, does nothing on the element it is written on.
 
 **Common cause:** every element with a box takes the same style properties, but
 each uses only those its drawing needs. `padding` moves a button's text and
 nothing else, and a switch has no text for `font` or `align`. A label's
 scrolling attributes are used only when its `long_mode` is `scroll` or
-`scroll_circular`.
+`scroll_circular`. A condition does nothing beside `hidden="true"` or
+`disabled="true"` for the same flag, because the flag is then always set.
 
 **Fix:** remove the attribute. A later minor version may give it an effect,
 which would then change your screen. A named style may set a property some of
-its elements do not use: that is not reported.
+its elements do not use: that is not reported. For a condition, remove
+whichever of the two you do not want: usually the `hidden="true"`.
 
 More: each element's page in the [element reference](elements/README.md) lists
 what it does not use.

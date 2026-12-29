@@ -230,7 +230,9 @@ the button is no longer highlighted. `set_locked(false);` brings the bar back.
 - Hiding an element hides everything inside it.
 - If a value decides whether an element shows, let the design do it with a
   [condition](attributes.md#conditions), as `flame` does. Use one way or the
-  other for an element, not both.
+  other for an element, not both: `set_hidden()` lasts only until the value
+  behind one of its conditions changes. For a reason of your own, add a second
+  condition on a value you set. An element is hidden while any condition holds.
 
 ### Switch to an alert style and back
 

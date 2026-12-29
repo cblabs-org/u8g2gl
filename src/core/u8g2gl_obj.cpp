@@ -85,8 +85,9 @@
  * - s_combine_styles_:                 combine_styles(), once a style is applied or focused
  * - u8g2gl_focus_style_of():           A focused object's focus style, from the active ring
  * - u8g2gl_pool_in_use():              Whether any slot holds a binding
- * - u8g2gl_evaluate_binding():         Apply one flag binding
- * - u8g2gl_on_binding_flag_change():   The flag bindings' observer callback
+ * - u8g2gl_condition_holds():          Whether one flag binding's condition holds now
+ * - u8g2gl_on_binding_flag_change():   The flag bindings' observer callback: sets the
+ *                                      flag while any of the object's conditions holds
  * - u8g2gl_find_text_binding():        The object's text binding, if any
  * - u8g2gl_allocate_binding():         Claim a slot, within the per-object cap
  * - u8g2gl_register_value_binding():   Claim a slot and an observer without calling back;
@@ -222,7 +223,7 @@ bool u8g2gl_obj::has_flag(uint8_t flag) const {
 // u8g2gl_obj::set_hidden
 // Live defect fix (PR-3R WO1): this is public API reachable from imperative
 // code (obj->set_hidden(true)), not only from the flag-binding path, where
-// u8g2gl_evaluate_binding() already calls mark_dirty() on every evaluation.
+// u8g2gl_on_binding_flag_change() already calls mark_dirty() every time.
 // Without the guard below, hiding or showing a static object left the frame
 // dirty flag untouched, so §11.2's gate skipped sendBuffer() and the display
 // never updated.
@@ -630,7 +631,7 @@ bool u8g2gl_obj::offer_child_event(u8g2gl_trigger_t event) {
 //
 // The cost is type erasure: one pool must hold bindings to several subject
 // types, so the subject is stored as void* alongside a u8g2gl_subject_type_t
-// saying what it really is. That tag is how u8g2gl_evaluate_binding() casts
+// saying what it really is. That tag is how u8g2gl_condition_holds() casts
 // back safely. This is deliberate and contained — the public bind_* overloads
 // are fully typed, so a caller never sees the erasure and cannot get it wrong.
 //
@@ -758,43 +759,58 @@ bool u8g2gl_set_binding_pool(u8g2gl_binding_slot* slots, size_t count, uint8_t p
     return true;
 }
 
-// u8g2gl_evaluate_binding
-// Applies one flag binding: reads the subject's current value, compares it, and
-// sets or clears the object's flag accordingly. This is where the pool's type
-// erasure is undone — subject_type says what the void* really is, and the cast
-// back must match it.
-//   b — the binding slot; a free slot is ignored
-static void u8g2gl_evaluate_binding(u8g2gl_binding_desc* b) {
-    if (!b || !b->obj) {
+// u8g2gl_condition_holds
+// Whether one condition holds now: its subject's value against its ref_value.
+// This is where the pool's type erasure is undone: subject_type says what the
+// void* really is, and the cast back must match it.
+//   b — a flag binding's slot, in use
+static bool u8g2gl_condition_holds(const u8g2gl_binding_desc& b) {
+    int32_t val = 0;
+    if (b.subject_type == U8G2GL_SUBJECT_INT) {
+        val = static_cast<const u8g2gl_subject_int_base*>(b.subject)->get();
+    } else if (b.subject_type == U8G2GL_SUBJECT_BOOL) {
+        val = static_cast<const u8g2gl_subject_bool_base*>(b.subject)->get() ? 1 : 0;
+    } else {
+        return false;
+    }
+    switch (b.op) {
+        case U8G2GL_BIND_OP_EQ: return val == b.ref_value;
+        case U8G2GL_BIND_OP_NOT_EQ: return val != b.ref_value;
+        case U8G2GL_BIND_OP_GT: return val > b.ref_value;
+        case U8G2GL_BIND_OP_LT: return val < b.ref_value;
+    }
+    return false;
+}
+
+// u8g2gl_on_binding_flag_change
+// Observer callback for flag bindings, called with the slot whose subject
+// changed. The flag is set when any of the object's conditions on it holds and
+// clear when none does, so all of them are read again, not the changed one
+// alone: one condition letting go must not show what another still hides. The
+// pool is scanned for them, so no object or slot stores anything for it.
+//   user_data — the u8g2gl_binding_desc registered with the subject
+static void u8g2gl_on_binding_flag_change(void* user_data) {
+    // --- Step 1: Nothing to do for a slot freed since ---
+    const auto* changed = static_cast<const u8g2gl_binding_desc*>(user_data);
+    if (changed == nullptr || changed->obj == nullptr) {
         return;
     }
-    bool condition_met = false;
-    if (b->subject_type == U8G2GL_SUBJECT_INT) {
-        auto* s = static_cast<u8g2gl_subject_int_base*>(b->subject);
-        int32_t val = s->get();
-        switch (b->op) {
-            case U8G2GL_BIND_OP_EQ: condition_met = (val == b->ref_value); break;
-            case U8G2GL_BIND_OP_NOT_EQ: condition_met = (val != b->ref_value); break;
-            case U8G2GL_BIND_OP_GT: condition_met = (val > b->ref_value); break;
-            case U8G2GL_BIND_OP_LT: condition_met = (val < b->ref_value); break;
-        }
-    } else if (b->subject_type == U8G2GL_SUBJECT_BOOL) {
-        auto* s = static_cast<u8g2gl_subject_bool_base*>(b->subject);
-        int32_t val = s->get() ? 1 : 0;
-        switch (b->op) {
-            case U8G2GL_BIND_OP_EQ: condition_met = (val == b->ref_value); break;
-            case U8G2GL_BIND_OP_NOT_EQ: condition_met = (val != b->ref_value); break;
-            case U8G2GL_BIND_OP_GT: condition_met = (val > b->ref_value); break;
-            case U8G2GL_BIND_OP_LT: condition_met = (val < b->ref_value); break;
+
+    // --- Step 2: Does any of the object's conditions on this flag hold? ---
+    // `is_text` is read before `cb`, which a text binding's slot does not have.
+    // A slot's `flag` may name more than one bit, so the answer is kept per bit.
+    uint8_t held = 0;
+    for (size_t i = 0; i < s_pool_count; ++i) {
+        const u8g2gl_binding_desc& b = s_pool[i];
+        if (b.obj == changed->obj && !b.is_text && b.cb == u8g2gl_on_binding_flag_change &&
+            (b.flag & changed->flag) != 0 && u8g2gl_condition_holds(b)) {
+            held = static_cast<uint8_t>(held | b.flag);
         }
     }
+    changed->obj->set_flag(static_cast<uint8_t>(changed->flag & held));
+    changed->obj->clear_flag(static_cast<uint8_t>(changed->flag & ~held));
 
-    if (condition_met) {
-        b->obj->set_flag(b->flag);
-    } else {
-        b->obj->clear_flag(b->flag);
-    }
-
+    // --- Step 3: Draw again ---
     // Marks dirty whenever the subject changed, even if the flag's value did
     // not — a subject going 5 -> 6 under an "if greater than 3" binding leaves
     // the flag set but still schedules a frame. Comparing the previous flag
@@ -802,17 +818,7 @@ static void u8g2gl_evaluate_binding(u8g2gl_binding_desc* b) {
     // branch on every notification to save a redraw that only occurs when a
     // bound value is changing anyway, and a changing value usually means
     // something else on screen needs repainting too.
-    b->obj->mark_dirty();
-}
-
-// u8g2gl_on_binding_flag_change
-// Observer callback for flag bindings. Subjects deliver a void* context rather
-// than a std::function, so the binding slot itself is passed as the context and
-// recovered here.
-//   user_data — the u8g2gl_binding_desc registered with the subject
-static void u8g2gl_on_binding_flag_change(void* user_data) {
-    auto* b = static_cast<u8g2gl_binding_desc*>(user_data);
-    u8g2gl_evaluate_binding(b);
+    changed->obj->mark_dirty();
 }
 
 // u8g2gl_obj::on_text_bound
@@ -984,7 +990,7 @@ u8g2gl_obj::~u8g2gl_obj() {
 //   type      — which subject type `subject` points to, for the cast back
 //   op        — comparison applied against ref_value
 //   ref_value — value compared against the subject's current value
-//   flag      — flag set when the comparison holds, cleared when it does not
+//   flag      — flag set while this or another of the object's conditions on it holds
 bool u8g2gl_obj::add_flag_binding(void* subject, u8g2gl_subject_type_t type, u8g2gl_binding_op_t op, int32_t ref_value, uint8_t flag) {
     if (!subject) {
         return false;
@@ -1028,7 +1034,7 @@ bool u8g2gl_obj::add_flag_binding(void* subject, u8g2gl_subject_type_t type, u8g
     // Without this the flag stays at its default until the subject next
     // changes, so a screen bound to an already-correct value would render wrong
     // on its first frame and silently fix itself later.
-    u8g2gl_evaluate_binding(slot);
+    u8g2gl_on_binding_flag_change(slot);
     return true;
 }
 
@@ -1054,7 +1060,7 @@ bool u8g2gl_obj::bind_flag_if_lt(u8g2gl_subject_int_base* subject, int32_t ref_v
 }
 
 // A bool subject's binding stores its reference as 0 or 1, the value its
-// get() compares equal to (u8g2gl_evaluate_binding()).
+// get() compares equal to (u8g2gl_condition_holds()).
 bool u8g2gl_obj::bind_flag_if_eq(u8g2gl_subject_bool_base* subject, bool ref_value, uint8_t flag) {
     return add_flag_binding(subject, U8G2GL_SUBJECT_BOOL, U8G2GL_BIND_OP_EQ, ref_value ? 1 : 0, flag);
 }

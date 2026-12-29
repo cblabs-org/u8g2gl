@@ -17,6 +17,7 @@
  * - BindingChild: Reactive data binding or conditional flag directive
  * - FLAG_COMPARISONS: The runtime's `bind_flag_if_*` overload set (§8.4), the one table
  * - FLAG_CONDITION_PREFIX: What every condition's tag starts with
+ * - flagAlwaysSet(): Whether an element sets a flag itself, so its conditions on it do nothing
  * - ACTION_TAGS: The event elements, and the attributes each one reads
  * - EventTrigger: Input interaction trigger ('press' | 'long_press' | 'value_changed')
  * - EventChild: Action handler attached to an element
@@ -146,6 +147,22 @@ export const FLAG_COMPARISONS: Readonly<
 
 /** What every condition's tag starts with; the rest names the comparison. */
 export const FLAG_CONDITION_PREFIX = 'bind_flag_if_';
+
+/**
+ * @brief Whether an element sets @p flag itself, with `hidden="true"` or
+ *        `disabled="true"`.
+ *
+ * A flag is set while any condition on it holds, and the attribute always
+ * does, so a condition beside it changes nothing: validation says so and
+ * generation makes no binding for it. The flags are the attributes' names.
+ *
+ * @param node The element.
+ * @param flag A condition's `flag`.
+ */
+export function flagAlwaysSet(node: Pick<WidgetNode, 'attributes'>, flag: string | undefined): boolean {
+  // The parser reads `hidden` into a boolean and leaves `disabled` as text.
+  return flag !== undefined && String(node.attributes[flag]) === 'true';
+}
 
 /**
  * Semantic user input interaction trigger (§12.3).
