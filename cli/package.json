@@ -1,6 +1,6 @@
 {
   "name": "u8g2gl",
-  "version": "0.47.45",
+  "version": "0.47.46",
   "description": "Visual designer and C++ generator for U8g2 monochrome displays, on ESP32, RP2040, STM32 and more",
   "keywords": [
     "u8g2",
@@ -29,20 +29,11 @@
   "bin": {
     "u8g2gl": "./dist/node/cli.js"
   },
-  "main": "./dist/core/index.js",
-  "types": "./dist/core/index.d.ts",
-  "exports": {
-    ".": {
-      "types": "./dist/core/index.d.ts",
-      "default": "./dist/core/index.js"
-    },
-    "./node": {
-      "types": "./dist/node/cli.d.ts",
-      "default": "./dist/node/cli.js"
-    }
-  },
+  "exports": {},
   "files": [
     "dist/",
+    "!dist/browser/",
+    "!dist/core/index.js",
     "designer/",
     "framework/",
     "skills/",

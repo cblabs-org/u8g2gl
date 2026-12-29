@@ -11,7 +11,8 @@
  *              `runFontsCommand` prints the fonts that match. With no filter
  *              the text is a short list of starting fonts, because two thousand
  *              names help nobody at a terminal; `--json` always gives every
- *              match. The data is core/catalogue/font-list.ts's.
+ *              match, as `{ "fonts": [...] }`, a font without what its name
+ *              does not say. The data is core/catalogue/font-list.ts's.
  *
  * Exports:
  * - FontsArgs:         The parsed command line
@@ -69,7 +70,7 @@ export function parseFontsArgs(args: readonly string[]): FontsArgs | { readonly 
  * @brief Prints the built-in fonts that match.
  *
  * @param args From {@link parseFontsArgs}.
- * @param json Whether to print JSON: an array of every match.
+ * @param json Whether to print JSON: one object with every match.
  * @param out  Where a line goes.
  */
 export function runFontsCommand(args: FontsArgs, json: boolean, out: (line: string) => void): void {
@@ -78,7 +79,12 @@ export function runFontsCommand(args: FontsArgs, json: boolean, out: (line: stri
     (font) => (height === undefined || (font.height >= height.min && font.height <= height.max)) && (charset === undefined || font.charset === charset),
   );
   if (json) {
-    out(JSON.stringify(matches, null, 2));
+    const fonts = matches.map(({ charset: set, fixedWidth, ...font }) => ({
+      ...font,
+      ...(set === null ? {} : { charset: set }),
+      ...(fixedWidth === null ? {} : { fixedWidth }),
+    }));
+    out(JSON.stringify({ fonts }, null, 2));
     return;
   }
   const unfiltered = height === undefined && charset === undefined;

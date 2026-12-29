@@ -365,6 +365,25 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.46: What a script reads can grow without breaking it, before 1.0 makes
+    it a promise (docs/reference/compatibility.md).
+    CHANGED: with --json every command prints one object, on success and on
+    failure. find and catalogue print { "displays": [...] } and fonts
+    { "fonts": [...] }, not bare lists; find --compare's records are displays
+    too; --version prints { "version" } and --help { "usage" }.
+    CHANGED: what went wrong is always in diagnostics. The error field that
+    design, toolchain and a broken install printed is gone; their codes are
+    U8G2GL_COMMAND_FAILED, U8G2GL_NO_TOOLCHAIN and U8G2GL_BROKEN_INSTALL. A
+    design server that cannot start now says so in JSON too.
+    CHANGED: a field with nothing to say is left out, not null or empty: the
+    place of a problem in no file, a display not chosen, and a capacity's
+    macro. offendingText is no longer printed.
+    CHANGED: exit status 2 is every command used wrongly, and only that: an
+    unknown command (was 1) and an --editor that cannot be read (was 1)
+    included. U8G2GL_USAGE_ERROR is gone; the web designer says
+    U8G2GL_MISSING_FILE, as the command line does.
+    CHANGED: the npm package is the command and nothing else. Its files cannot
+    be imported, and its type declarations and source maps are left out.
   * 0.47.45: Generate asks before it replaces a generated file you have
     edited, in the local designer and in a folder. Every generated file has
     a new line, its fingerprint, which is how an edit is noticed, so

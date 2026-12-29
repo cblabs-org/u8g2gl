@@ -36,15 +36,19 @@ describe('u8g2gl fonts', () => {
     for (const name of STARTING_FONTS) expect(text).toContain(name);
     expect(text.match(/u8g2_font_/g)).toHaveLength(STARTING_FONTS.length);
     expect(text).toContain('u8g2gl fonts --json');
-    expect(JSON.parse(run([], true))).toHaveLength(names.length);
+    const { fonts } = JSON.parse(run([], true)) as { fonts: object[] };
+    expect(fonts).toHaveLength(names.length);
+    // What a name does not say is left out, never null.
+    expect(fonts.flatMap((font) => Object.values(font))).not.toContain(null);
   });
 
   it('filters by height, a range and a character set', () => {
     type Font = (typeof BUILTIN_FONTS)[number];
-    const ten = JSON.parse(run(['--height', '10', '--charset', 'full'], true)) as Font[];
+    const json = (args: string[]): Font[] => (JSON.parse(run(args, true)) as { fonts: Font[] }).fonts;
+    const ten = json(['--height', '10', '--charset', 'full']);
     expect(ten.map(({ name }) => name)).toContain('u8g2_font_6x10_tf');
     expect(ten.every((font) => font.height === 10 && font.charset === 'full')).toBe(true);
-    const range = JSON.parse(run(['--height', '8-12'], true)) as Font[];
+    const range = json(['--height', '8-12']);
     expect([range[0]?.height, range.at(-1)?.height]).toEqual([8, 12]);
     // The number in the name is not the height.
     expect(BUILTIN_FONTS.find(({ name }) => name === 'u8g2_font_logisoso24_tn')?.height).toBe(29);

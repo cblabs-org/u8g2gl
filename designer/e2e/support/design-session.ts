@@ -205,7 +205,8 @@ export async function startDesign(options: StartOptions = {}): Promise<DesignSes
 
 /** The parts of the built CLI's `toolchain status --json` the sessions read. */
 interface ToolchainStatusJson {
-  readonly selected: { readonly source: 'managed' | 'path'; readonly envScript?: string } | null;
+  /** Absent when there is none. */
+  readonly selected?: { readonly source: 'managed' | 'path'; readonly envScript?: string };
   readonly managed: { readonly root: string };
 }
 
@@ -218,13 +219,13 @@ function toolchainStatus(env: NodeJS.ProcessEnv): ToolchainStatusJson {
   return JSON.parse(result.stdout) as ToolchainStatusJson;
 }
 
-/** The runner's selection, read once: undefined until asked. */
-let runnerSelection: ToolchainStatusJson['selected'] | undefined;
+/** The runner's selection, read once: undefined until asked, null for none. */
+let runnerSelection: NonNullable<ToolchainStatusJson['selected']> | null | undefined;
 
 // runnerToolchain
 // The Emscripten the built CLI selects for the runner, or null for none.
-function runnerToolchain(): ToolchainStatusJson['selected'] {
-  runnerSelection ??= existsSync(CLI) ? toolchainStatus(process.env).selected : null;
+function runnerToolchain(): NonNullable<ToolchainStatusJson['selected']> | null {
+  runnerSelection ??= (existsSync(CLI) ? toolchainStatus(process.env).selected : undefined) ?? null;
   return runnerSelection;
 }
 

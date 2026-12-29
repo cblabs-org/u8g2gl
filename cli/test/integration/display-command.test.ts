@@ -103,13 +103,10 @@ describe('u8g2gl display refuses what it cannot answer', () => {
     const res = await run(['--json', 'display', 'U8G2_SSD1306_128X64_NONAME_F_HW_I2X', '--snippet']);
     expect(res.code).toBe(1);
     const parsed = JSON.parse(res.stdout) as {
-      display: unknown;
-      snippet: unknown;
       diagnostics: { code: string; suggestions: string[] }[];
       errors: number;
     };
-    expect(parsed.display).toBeNull();
-    expect(parsed.snippet).toBeNull();
+    expect(Object.keys(parsed)).toEqual(['diagnostics', 'errors', 'warnings']);
     expect(parsed.errors).toBe(1);
     expect(parsed.diagnostics[0]?.code).toBe(DIAGNOSTIC_CODES.UNKNOWN_DISPLAY);
     expect(parsed.diagnostics[0]?.suggestions[0]).toBe(SSD1306_I2C);

@@ -568,7 +568,7 @@ function bindingPoolLine(capacities: Capacities): BudgetLine {
 function capacityEntries(capacities: Capacities): readonly CapacityEntry[] {
   return [
     {
-      macro: '', // Sizes nothing, so the header does not define it
+      // No macro: it sizes nothing, so the header does not define one.
       label: 'objects, busiest screen',
       value: capacities.maxObjectsPerScreen,
       // The only figure with a fixed ceiling: uint8_t parent indices ([A-3]).
@@ -588,7 +588,7 @@ function capacityEntries(capacities: Capacities): readonly CapacityEntry[] {
       names: [],
     },
     {
-      macro: '', // As the objects row: a style is a constant in flash
+      // No macro, as the objects row: a style is a constant in flash.
       label: 'styles',
       value: capacities.styles,
       names: capacities.styleNames,

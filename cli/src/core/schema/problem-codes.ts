@@ -33,10 +33,18 @@ import { DIAGNOSTIC_CODES } from './diagnostic.js';
 
 /** The codes of a command refusing to run, or warning of what it did: nothing in a project is at fault. */
 export const COMMAND_CODES = {
-  /** A command was called wrongly: a misspelt option, a missing value, an unknown command. */
+  /**
+   * A command was called wrongly: a misspelt option, a missing or unreadable
+   * value, an unknown command. The only code there is for that, and the only
+   * one that goes with exit status 2.
+   */
   USAGE: 'U8G2GL_USAGE',
-  /** The designer in the browser was asked to generate files it cannot load as a project. */
-  USAGE_ERROR: 'U8G2GL_USAGE_ERROR',
+  /** The machine or the system stopped a command: a port in use, a folder it may not write to. */
+  COMMAND_FAILED: 'U8G2GL_COMMAND_FAILED',
+  /** This copy of u8g2gl is incomplete, or older than the source beside it. */
+  BROKEN_INSTALL: 'U8G2GL_BROKEN_INSTALL',
+  /** There is no Emscripten of the kind asked for, or `toolchain install` did not install one. */
+  NO_TOOLCHAIN: 'U8G2GL_NO_TOOLCHAIN',
   /** `init` would have to replace something that is already there. */
   PROJECT_EXISTS: 'U8G2GL_PROJECT_EXISTS',
   /**

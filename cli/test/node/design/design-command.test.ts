@@ -432,8 +432,10 @@ describe('u8g2gl design — the built CLI', () => {
     expect(run.status).toBe(1);
     expect(run.stderr).toBe(`u8g2gl design: '${empty}' is not a U8G2GL project: it has no u8g2gl.xml. Start one with: u8g2gl init ${empty}\n`);
     const json = spawnSync(process.execPath, [CLI, 'design', empty, '--no-open', '--json'], { encoding: 'utf8' });
-    expect(JSON.parse(json.stdout)).toEqual({
-      error: `'${empty}' is not a U8G2GL project: it has no u8g2gl.xml. Start one with: u8g2gl init ${empty}`,
+    expect(json.status).toBe(1);
+    expect(JSON.parse(json.stdout)).toMatchObject({
+      errors: 1,
+      diagnostics: [{ code: 'U8G2GL_MISSING_FILE', file: 'u8g2gl.xml', message: `'${empty}' is not a U8G2GL project: it has no u8g2gl.xml. Start one with: u8g2gl init ${empty}` }],
     });
   });
 });

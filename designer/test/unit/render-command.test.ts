@@ -51,7 +51,6 @@ test('--json has the documented shape, and nothing else', () => {
   const report = JSON.parse(stdout) as { screens: { elements: { name: string }[] }[] };
   expect(report).toEqual({
     target: 'main',
-    focus: null,
     samples: 'morning_peak',
     at: 0,
     scale: 4,

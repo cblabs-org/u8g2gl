@@ -43,7 +43,10 @@
 
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { DIAGNOSTIC_CODES, type Diagnostic } from '../../core/schema/diagnostic.js';
+import { COMMAND_CODES } from '../../core/schema/problem-codes.js';
 import { findProject } from '../find-project.js';
+import { commandProblem, jsonFailure } from '../json-diagnostics.js';
 import { registerEditorWasmJob } from './build/editor-wasm-job.js';
 import { registerGenerateJob } from './generate-job.js';
 import { registerTestRun } from './test-run/register-test-run.js';
@@ -90,8 +93,9 @@ export type DesignSession =
  * @brief Parses the `design` subcommand's arguments (global flags already removed).
  *
  * @param args The arguments after `design`.
- * @param env  The environment `U8G2GL_TOOLCHAIN` is read from; an unknown
- *             value there is a usage error, as an unknown `--toolchain` is.
+ * @param env  The environment `U8G2GL_TOOLCHAIN` and `U8G2GL_EDITOR` are read
+ *             from; a value there that cannot be used is a usage error, as it
+ *             is for `--toolchain` and `--editor`.
  * @return The options, or `{ error }` describing the first problem.
  */
 export function parseDesignArgs(
@@ -136,6 +140,12 @@ export function parseDesignArgs(
   const toolchain = resolveToolchainRequest(toolchainFlag, env);
   if ('error' in toolchain) {
     return toolchain;
+  }
+  // Split here only to refuse a command that cannot be: a wrong value on the
+  // command line is a usage error, found before any server starts.
+  const command = resolveEditorCommand(editor, env);
+  if (command !== undefined && 'error' in command) {
+    return command;
   }
   // The folder given, or the current one, or the src/u8g2gl/ of the sketch it is.
   const found = findProject(projectDir, process.cwd());
@@ -256,7 +266,7 @@ export async function startOnSteadyPort(options: DesignServerOptions, steady: nu
  * attached }`), opens the browser unless `--no-open`, and for a started server
  * stays running until SIGINT or SIGTERM, then closes, removes the lock and
  * exits 0. Attaching exits 0 at once. A directory without u8g2gl.xml exits 1,
- * naming `u8g2gl init` as the next step.
+ * naming `u8g2gl init` as the next step, and so does a server that cannot start.
  * A project in a git work tree that does not ignore the lock gets one warning
  * on stderr first.
  *
@@ -275,12 +285,7 @@ export async function runDesignCommand(args: DesignArgs, json: boolean): Promise
     const message =
       `'${args.projectDir}' is not a U8G2GL project: it has no u8g2gl.xml. ` +
       `Start one with: u8g2gl init ${args.projectDir}`;
-    if (json) {
-      console.log(JSON.stringify({ error: message }));
-    } else {
-      console.error(`u8g2gl design: ${message}`);
-    }
-    process.exit(1);
+    exitFailed({ code: DIAGNOSTIC_CODES.MISSING_FILE, severity: 'error', file: 'u8g2gl.xml', line: 1, column: 1, message }, json);
   }
 
   // --- Step 2: Warn, once, if git would offer the lock (and its token) for commit ---
@@ -293,16 +298,14 @@ export async function runDesignCommand(args: DesignArgs, json: boolean): Promise
   // --- Step 3: The editor command, split once, before any request can arrive ---
   const editor = resolveEditorCommand(args.editor, process.env);
   if (editor !== undefined && 'error' in editor) {
-    console.error(`u8g2gl design: ${editor.error}`);
-    process.exit(1);
+    throw new Error(editor.error); // parseDesignArgs() refuses it first.
   }
   const opener = new FileOpener(editor !== undefined ? { editor } : {});
 
   // --- Step 4: Attach to the running server, or start one ---
   const session = await startOrAttach(projectRoot, args.port, opener, args.toolchain);
   if (session.kind === 'failed') {
-    console.error(`u8g2gl design: ${session.message}`);
-    process.exit(1);
+    exitFailed(commandProblem(COMMAND_CODES.COMMAND_FAILED, session.message), json);
   }
 
   // --- Step 5: A started server's signal handlers, before anything is printed ---
@@ -334,6 +337,19 @@ export async function runDesignCommand(args: DesignArgs, json: boolean): Promise
     process.exit(0);
   }
   // A started server keeps the process alive until a signal ends it.
+}
+
+// exitFailed
+// Reports why no designer was started, and exits 1.
+//   problem — what is wrong
+//   json    — whether --json was given
+function exitFailed(problem: Diagnostic, json: boolean): never {
+  if (json) {
+    console.log(JSON.stringify(jsonFailure([problem]), null, 2));
+  } else {
+    console.error(`u8g2gl design: ${problem.message}`);
+  }
+  process.exit(1);
 }
 
 // installShutdown

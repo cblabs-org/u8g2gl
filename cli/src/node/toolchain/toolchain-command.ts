@@ -14,7 +14,8 @@
  *              path) and `U8G2GL_TOOLCHAIN` (the CLI reports its errors as
  *              usage errors). `runToolchainCommand`
  *              detects or installs through the injected host and prints prose,
- *              or one JSON object under `--json`. It returns the exit code
+ *              or one JSON object under `--json`, which ends with the problem
+ *              when there is no toolchain. It returns the exit code
  *              rather than exiting, so it can be tested.
  *
  * Exports:
@@ -37,6 +38,8 @@ import {
   type ToolchainStatus,
 } from './detect-toolchain.js';
 import { installToolchain, type InstallOutcome } from './install-toolchain.js';
+import { COMMAND_CODES } from '../../core/schema/problem-codes.js';
+import { commandProblem, jsonFailure } from '../json-diagnostics.js';
 import type { ToolchainHost } from './toolchain-host.js';
 import { EMSCRIPTEN_VERSION } from './toolchain-paths.js';
 
@@ -157,7 +160,8 @@ export async function runToolchainCommand(
   const status = await detectToolchain(host, cacheRoot, args.request);
   const selected = status.selected;
   if (json) {
-    io.out(JSON.stringify(args.verb === 'path' ? (selected === undefined ? { error: noToolchainMessage(status) } : describe(selected)) : statusJson(status)));
+    const answer = args.verb === 'status' ? statusJson(status) : selected === undefined ? {} : describe(selected);
+    io.out(JSON.stringify(selected === undefined ? noToolchain(noToolchainMessage(status), answer) : answer));
     return selected === undefined ? 1 : 0;
   }
   if (args.verb === 'path') {
@@ -179,6 +183,7 @@ export async function runToolchainCommand(
 /**
  * @brief Asks a yes/no question on the terminal; anything but y/yes is no.
  *
+ * Asked on stderr, so that `--json` leaves one object alone on stdout.
  * Without a terminal there is nobody to ask, so the answer is no and the
  * caller is told to pass `--yes`.
  */
@@ -187,7 +192,7 @@ export function terminalConfirm(question: string): Promise<boolean> {
     console.error(`${question}\nNo terminal to ask on; pass --yes to install without asking.`);
     return Promise.resolve(false);
   }
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  const rl = createInterface({ input: process.stdin, output: process.stderr });
   return new Promise((resolve) => {
     rl.question(`${question} [y/N] `, (answer) => {
       rl.close();
@@ -197,17 +202,25 @@ export function terminalConfirm(question: string): Promise<boolean> {
 }
 
 // outcomeJson
-// `install --json`'s object: the outcome, plus the toolchain or the error.
+// `install --json`'s object: the outcome, plus the toolchain or the problem.
 function outcomeJson(outcome: InstallOutcome): Record<string, unknown> {
   switch (outcome.kind) {
     case 'already':
     case 'installed':
       return { outcome: outcome.kind, toolchain: describe(outcome.toolchain) };
     case 'failed':
-      return { outcome: 'failed', error: outcome.message };
+      return noToolchain(outcome.message, { outcome: 'failed' });
     case 'declined':
-      return { outcome: 'declined' };
+      return noToolchain('Nothing was installed: the question was not answered yes. Pass --yes to install without asking.', { outcome: 'declined' });
   }
+}
+
+// noToolchain
+// The object that says there is no toolchain to use.
+//   message — why, and what to do
+//   answer  — the command's own fields, which come first
+function noToolchain(message: string, answer: Record<string, unknown>): Record<string, unknown> {
+  return jsonFailure([commandProblem(COMMAND_CODES.NO_TOOLCHAIN, message)], answer);
 }
 
 // describe
@@ -224,22 +237,26 @@ function describe(toolchain: SelectedToolchain): Record<string, string> {
 // statusJson
 // Everything detection found, for `status --json`: the same facts as the
 // prose, so a script never has to parse it. `reason` is why the selected
-// toolchain is used, or what to do when there is none.
+// toolchain is used; when there is none, the problem says what to do. What was
+// not found is left out.
 function statusJson(status: ToolchainStatus): Record<string, unknown> {
+  const { selected, onPath } = status;
+  const reason = selectionReason(status);
   return {
     required: EMSCRIPTEN_VERSION,
     request: status.request,
-    selected: status.selected === undefined ? null : describe(status.selected),
-    reason: selectionReason(status) ?? noToolchainMessage(status),
-    path:
-      status.onPath === undefined
-        ? null
-        : {
-            emxx: status.onPath.emxx,
-            version: status.onPath.version ?? null,
-            used: status.selected?.source === 'path',
+    ...(selected === undefined ? {} : { selected: describe(selected) }),
+    ...(reason === undefined ? {} : { reason }),
+    ...(onPath === undefined
+      ? {}
+      : {
+          path: {
+            emxx: onPath.emxx,
+            ...(onPath.version === undefined ? {} : { version: onPath.version }),
+            used: selected?.source === 'path',
             ignored: status.pathIgnored,
           },
+        }),
     managed: {
       root: status.managed.layout.root,
       installed: status.managed.installed,

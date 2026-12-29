@@ -41,7 +41,7 @@ import { DIAGNOSTIC_CODES } from '../core/schema/diagnostic.js';
 import { isElementNode, type WidgetNode, type WidgetNodeChild } from '../core/schema/widget-node.js';
 import { FRAMEWORK_MANIFESTS } from '../data/manifests.js';
 import { findProject } from './find-project.js';
-import { jsonDiagnostics } from './json-diagnostics.js';
+import { commandProblem, jsonFailure } from './json-diagnostics.js';
 import { loadProject, type LoadedProject } from './load-project.js';
 
 /** The parsed `elements` command line. */
@@ -160,8 +160,7 @@ function refuseUnknown(name: string, registry: ManifestRegistry, context: Elemen
   const hint = suggestions.length > 0 ? `Did you mean: ${suggestions.join(', ')}?` : "Run 'u8g2gl elements' for them all.";
   const message = `Nothing is named '${name}'. ${hint}`;
   if (context.json) {
-    const diagnostic = { code: DIAGNOSTIC_CODES.UNKNOWN_WIDGET, severity: 'error' as const, file: '', line: 1, column: 1, message, suggestions };
-    context.out(JSON.stringify({ element: null, diagnostics: jsonDiagnostics([diagnostic]), errors: 1, warnings: 0 }, null, 2));
+    context.out(JSON.stringify(jsonFailure([{ ...commandProblem(DIAGNOSTIC_CODES.UNKNOWN_WIDGET, message), suggestions }]), null, 2));
   } else {
     context.err(`Error: ${message}`);
   }

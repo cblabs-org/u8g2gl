@@ -357,23 +357,20 @@ describe('U8G2GL CLI End-to-End Integration', () => {
     expect(res.stdout).toContain('128x64');
   });
 
-  it('u8g2gl find "SSD1306 128x64 i2c" --json -> valid JSON array', async () => {
+  it('u8g2gl find "SSD1306 128x64 i2c" --json -> one object with the displays', async () => {
     const res = await runCliSubprocess(['find', 'SSD1306 128x64 i2c', '--json']);
 
     expect(res.code).toBe(0);
-    const parsed = JSON.parse(res.stdout);
-    expect(Array.isArray(parsed)).toBe(true);
-    expect(parsed.length).toBeGreaterThan(0);
-    expect(parsed[0].controller).toBe('SSD1306');
+    const { displays } = JSON.parse(res.stdout) as { displays: { controller: string }[] };
+    expect(displays[0]?.controller).toBe('SSD1306');
   });
 
-  it('u8g2gl catalogue --json -> valid JSON, array length > 100', async () => {
+  it('u8g2gl catalogue --json -> one object with every display', async () => {
     const res = await runCliSubprocess(['catalogue', '--json']);
 
     expect(res.code).toBe(0);
-    const parsed = JSON.parse(res.stdout);
-    expect(Array.isArray(parsed)).toBe(true);
-    expect(parsed.length).toBeGreaterThan(100);
+    const { displays } = JSON.parse(res.stdout) as { displays: unknown[] };
+    expect(displays.length).toBeGreaterThan(100);
   });
 
   it('u8g2gl --version -> prints version matching package.json', async () => {
@@ -396,12 +393,12 @@ describe('U8G2GL CLI End-to-End Integration', () => {
     expect(res.stdout).toContain('catalogue');
   });
 
-  it('u8g2gl nonexistent -> exit 1, error message', async () => {
+  it('u8g2gl nonexistent -> a usage error, exit 2', async () => {
     const res = await runCliSubprocess(['nonexistent']);
 
-    expect(res.code).toBe(1);
-    expect(res.stderr).toContain('Unknown command: nonexistent');
-    expect(res.stderr).toContain('Available commands: init, validate, find, catalogue');
+    expect(res.code).toBe(2);
+    expect(res.stderr).toContain("Unknown command 'nonexistent'. Commands: init, validate, find, catalogue");
+    expect(res.stderr).toContain("Run 'u8g2gl --help' for the commands.");
   });
 });
 

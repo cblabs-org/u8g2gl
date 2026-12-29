@@ -88,7 +88,7 @@ describe('§18.1 capacities agree with the generated header, exactly ([D-21])', 
   // an array and is floored at 1, because a zero-length array is ill-formed in
   // standard C++, while the budget reports the true 0 (the integration test
   // covers that project). Everywhere else the two must agree exactly.
-  for (const entry of report.capacity.entries.filter(({ macro }) => macro !== '')) {
+  for (const entry of report.capacity.entries.filter(({ macro }) => macro !== undefined)) {
     it(`${entry.macro} matches the emitted #define`, () => {
       const match = new RegExp(`^#define ${entry.macro} (\\d+)$`, 'm').exec(configHeader);
       expect(match, `${entry.macro} is not defined in the emitted header`).not.toBeNull();

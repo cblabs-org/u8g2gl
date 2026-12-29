@@ -63,7 +63,7 @@ import { ROTATION_VALUES } from '../core/schema/project-vocabulary.js';
 import { EDITOR_OUTPUT_SUFFIX, editorOutputDirOf, outputDirOf } from '../core/schema/project-layout.js';
 import type { BusFamily } from '../core/schema/display-record.js';
 import { formatDiagnostics } from './format-diagnostic.js';
-import { jsonDiagnostics } from './json-diagnostics.js';
+import { commandProblem, jsonDiagnostics, jsonFailure } from './json-diagnostics.js';
 import {
   formatIdentifyResult,
   formatSourceResult,
@@ -143,19 +143,28 @@ function generatorVersionOrExit(json: boolean): string {
 //   json    — whether --json was given
 //   message — what is wrong, and how to put it right
 function exitWithBrokenInstall(json: boolean, message: string): never {
+  exitWithProblem(json, commandProblem(COMMAND_CODES.BROKEN_INSTALL, message));
+}
+
+// exitWithProblem
+// Reports one problem that stopped a command, and exits 1.
+//   json    — whether --json was given
+//   problem — what is wrong
+//   answer  — the command's own fields that a failure still carries
+function exitWithProblem(json: boolean, problem: Diagnostic, answer: object = {}): never {
   if (json) {
-    console.log(JSON.stringify({ files: [], diagnostics: [], errors: 1, warnings: 0, error: message }, null, 2));
+    console.log(JSON.stringify(jsonFailure([problem], answer), null, 2));
   } else {
-    console.error(message);
+    console.error(`Error: ${problem.message}`);
   }
   process.exit(1);
 }
 
 /**
- * @brief Prints CLI usage help to stdout.
+ * @brief The CLI's usage help, as `--help` prints it.
  */
-function printUsage(): void {
-  console.log(`Usage: u8g2gl [options] <command> [command-options]
+function usageText(): string {
+  return `Usage: u8g2gl [options] <command> [command-options]
 
 Commands:
   init       Start a new project: write a minimal one that validates
@@ -171,10 +180,17 @@ Commands:
   toolchain  Show, locate or install the Emscripten the designer builds with
 
 Global Options:
-  --json      Format output as JSON
+  --json      Print one JSON object on stdout, and nothing else there. What went
+              wrong is always "diagnostics": [{ "code", "severity", "file",
+              "line", "column", "message", "suggestions", "help" }], with
+              "errors" and "warnings" counts. A field with nothing to say is
+              left out.
   --no-color  Disable ANSI colour output
   --version, -v   Show version number
   --help, -h      Show help
+
+Exit status: 0 done; 1 the project or the work failed; 2 the command was used
+wrongly (code U8G2GL_USAGE).
 
 Init Options:
   u8g2gl init [dir]                            Write u8g2gl.xml, globals.xml and
@@ -195,7 +211,7 @@ Init Options:
   u8g2gl design <dir>.
   --json: { "files": [{ "path", "action" }], "diagnostics": [...], "errors": N,
             "warnings": N, "project": { "dir", "name", "display", "layout" }, "next" }
-          display is null without --display; refused: "files" is [] and exit 1
+          no "display" without --display; refused: "files" is [] and exit 1
 
 Validate Options:
   validate, generate, render and design take a project folder (default: the
@@ -247,8 +263,7 @@ Generate Options:
           "file", "line", "column" }] }, some with a "note".
           Diagnostic "code" values are a public, stable API: renaming one is a
           breaking change. "help" is the address of the code's entry in the
-          manual. A usage error under --json is JSON too, with code
-          U8G2GL_USAGE and exit status 2.
+          manual.
 
 Render Options:
   u8g2gl render [path]                         Draw every screen to a PNG file (default: .)
@@ -267,9 +282,9 @@ Render Options:
   project 'generate' refuses is refused, with the same problems. An element your
   own C++ draws is an empty box here, and is named. Only PNG files render made
   are replaced. The same project and options always give the same file.
-  --json: { "target", "focus", "samples", "at", "scale",
+  --json: { "target", "focus"?, "samples"?, "at", "scale",
             "screens": [{ "name", "source", "file", "action", "width", "height",
-            "elements": [{ "name", "tag", "rect": { "x", "y", "width", "height" },
+            "elements": [{ "name", "tag", "rect"?: { "x", "y", "width", "height" },
             "status" }], "notes" }],
             "diagnostics": [...], "errors": N, "warnings": N }
           action is created | updated | unchanged; status is drawn | hidden |
@@ -285,8 +300,7 @@ Elements Options:
   name exits 1 with the nearest.
   --json: { "elements": [{ "name", "origin", "description" }],
             "parts": [{ "name", "file", "description", "tags" }] }; with a name,
-          { "element": {...} } or { "parts": [{...}] }; unknown:
-          { "element": null, "diagnostics": [...], "errors": 1, "warnings": 0 }
+          { "element": {...} } or { "parts": [{...}] }
 
 Fonts Options:
   u8g2gl fonts                                 A few good fonts to start with, by size
@@ -296,9 +310,9 @@ Fonts Options:
     --charset <name>  Only fonts with this character set: full (has accents and
                       the degree sign), reduced (ASCII), uppercase, numbers,
                       extended, or one such as greek or cyrillic
-  --json: an array of every match, { "name", "height", "charset", "fixedWidth",
-          "large" }; fixedWidth is true or, when the font's name does
-          not say, null, as charset then is
+  --json: { "fonts": [{ "name", "height", "charset"?, "fixedWidth"?, "large" }] },
+          every match; charset and fixedWidth (true) are there only when the
+          font's name says
 
 Design Options:
   u8g2gl design [path]                         Start the design server for a project (default: .)
@@ -319,7 +333,8 @@ Design Options:
   Listens on 127.0.0.1 only. The printed URL carries a per-session token;
   requests without it are refused. A second 'design' in the same project
   attaches to the running server and prints its URL. Ctrl-C stops it.
-  --json: one line { "url", "port", "pid", "attached" }; not a project: { "error" }
+  --json: { "url", "port", "pid", "attached" }, on one line, as the server
+          keeps running
 
 Toolchain Options:
   u8g2gl toolchain status                      Which Emscripten the designer would use, and why
@@ -335,9 +350,10 @@ Toolchain Options:
   exactly the pinned version; neither falls back to the other. status and path
   exit 1 when the one asked for is missing. An emsdk you installed yourself is
   never modified.
-  --json: status { "required", "selected", "request", "reason", "path", "managed", "notes" };
+  --json: status { "required", "request", "selected"?, "reason"?, "path"?, "managed", "notes" };
           path { "source", "version", "emxx", "envScript"? };
-          install { "outcome": "already" | "installed" | "declined" | "failed", ... }
+          install { "outcome": "already" | "installed" | "declined" | "failed",
+          "toolchain"? }. Exit 1 adds "diagnostics", code U8G2GL_NO_TOOLCHAIN
 
 Display Options:
   u8g2gl display <setup>                       The record: controller, native size, bus and
@@ -355,14 +371,14 @@ Display Options:
     --screen <name>    The screen setup() makes active (default main)
   Pins and bus are configured by your firmware's board; U8G2GL describes the
   panel. An unknown setup exits 1 with the nearest catalogued names.
-  --json: { "display": {...}, "snippet": "..." }; unknown setup:
-          { "display": null, "snippet": null, "diagnostics": [...], "errors": 1, "warnings": 0 }
+  --json: { "display": {...}, "snippet": "..." }
 
 Catalogue Options:
   u8g2gl catalogue                             Every catalogued display, summarised per controller:
                                                its buses, setup count and geometries. Any argument
                                                is a usage error (exit 2).
-  --json: an array of every display record, as 'find' and 'display' give them
+  --json: { "displays": [...] }, every display record, as 'find' and 'display'
+          give them
 
 Find Options:
   u8g2gl find <query>                          Free-text search (identify mode)
@@ -379,11 +395,11 @@ Find Options:
   other words only rank it. A query and constraints together, --compare with a
   constraint, an unknown option or an unreadable value is a usage error (exit 2).
   An unknown --compare setup exits 1 with the nearest catalogued names.
-  --json: identify and source: an array of display records; compare:
-          { "setups", "notFound", "records", "differences" }, and for an unknown
-          setup "records": [] with "diagnostics", "errors", "warnings"
+  --json: identify and source: { "displays": [...] }; compare:
+          { "setups", "displays", "differences" }, or for an unknown setup
+          { "setups", "notFound" } and the diagnostics
 
-${agentGuideLine()}`);
+${agentGuideLine()}`;
 }
 
 /**
@@ -430,7 +446,7 @@ function handleCatalogueCommand(args: readonly string[], json: boolean, useColor
   const displays = enumerateDisplays(CATALOGUE);
 
   if (json) {
-    console.log(JSON.stringify(displays, null, 2));
+    console.log(JSON.stringify({ displays }, null, 2));
     return;
   }
 
@@ -588,7 +604,7 @@ function handleFindCommand(args: readonly string[], json: boolean, useColor: boo
       if (json) {
         console.log(
           JSON.stringify(
-            { ...compareResult, records: [], differences: {}, diagnostics: jsonDiagnostics(diagnostics), errors: diagnostics.length, warnings: 0 },
+            jsonFailure(diagnostics, { setups: compareResult.setups, notFound: compareResult.notFound }),
             null,
             2,
           ),
@@ -602,7 +618,8 @@ function handleFindCommand(args: readonly string[], json: boolean, useColor: boo
     }
 
     if (json) {
-      console.log(JSON.stringify(compareResult, null, 2));
+      const { setups, records: displays, differences } = compareResult;
+      console.log(JSON.stringify({ setups, displays, differences }, null, 2));
       return;
     }
 
@@ -615,8 +632,8 @@ function handleFindCommand(args: readonly string[], json: boolean, useColor: boo
     const sourceResult = sourceDisplay(CATALOGUE, parsed.constraints);
 
     if (json) {
-      // Machine-readable contract: array of matched DisplayRecord entries (§15.3)
-      console.log(JSON.stringify(sourceResult.matches.map((m) => m.record), null, 2));
+      // Machine-readable contract: the matched DisplayRecord entries (§15.3)
+      console.log(JSON.stringify({ displays: sourceResult.matches.map((m) => m.record) }, null, 2));
       return;
     }
 
@@ -628,8 +645,8 @@ function handleFindCommand(args: readonly string[], json: boolean, useColor: boo
   const result = identifyDisplay(CATALOGUE, parsed.query);
 
   if (json) {
-    // Machine-readable contract: array of matched DisplayRecord entries (§15.3, [D-16])
-    console.log(JSON.stringify(result.matches, null, 2));
+    // Machine-readable contract: the matched DisplayRecord entries (§15.3, [D-16])
+    console.log(JSON.stringify({ displays: result.matches }, null, 2));
     return;
   }
 
@@ -707,13 +724,7 @@ function handleDisplayCommand(args: readonly string[], json: boolean, useColor: 
 
   // --- Step 2: An unknown setup is refused with the near misses ---
   if ('diagnostic' in found) {
-    const { diagnostic } = found;
-    if (json) {
-      console.log(JSON.stringify({ display: null, snippet: null, diagnostics: jsonDiagnostics([diagnostic]), errors: 1, warnings: 0 }, null, 2));
-    } else {
-      console.error(`Error: ${diagnostic.message}`);
-    }
-    process.exit(1);
+    exitWithProblem(json, found.diagnostic);
   }
 
   // --- Step 3: The record, the snippet, or both as JSON ---
@@ -743,15 +754,7 @@ function exitWithFatal(
   message: string,
   jsonExtra: Record<string, unknown> = {},
 ): never {
-  if (json) {
-    const diagnostic: Diagnostic = { code: DIAGNOSTIC_CODES.MISSING_FILE, severity: 'error', file, line: 1, column: 1, message };
-    console.log(
-      JSON.stringify({ ...jsonExtra, diagnostics: jsonDiagnostics([diagnostic]), errors: 1, warnings: 0 }, null, 2),
-    );
-  } else {
-    console.error(`Error: ${message}`);
-  }
-  process.exit(1);
+  exitWithProblem(json, { code: DIAGNOSTIC_CODES.MISSING_FILE, severity: 'error', file, line: 1, column: 1, message }, jsonExtra);
 }
 
 // loadOrExit
@@ -956,30 +959,19 @@ function isTargetKind(value: string): value is TargetKind {
 }
 
 // exitWithUsageError
-// A usage error — a mistyped flag, a missing value, two paths — in the
-// command's own JSON shape under `--json`, or two lines on stderr without it.
-// Exits 2 either way, which is the status a usage error has always had; only the
-// *shape* of the report changes, so a caller reading the status is unaffected
-// ([D-16], PR-04 WO5b carry closed in WO12).
+// A usage error — an unknown command, a mistyped flag, a missing value, two
+// paths — as one object under `--json`, the same for every command, or two
+// lines on stderr without it. Exits 2 either way ([D-16]).
 //   json    — whether --json was given
 //   message — what was wrong with the command line
-//   command — the command whose options the second line points at
-function exitWithUsageError(json: boolean, message: string, command = 'generate'): never {
+//   command — the command whose options the second line points at; the list of
+//             commands when absent
+function exitWithUsageError(json: boolean, message: string, command?: string): never {
   if (json) {
-    const diagnostic: Diagnostic = {
-      code: COMMAND_CODES.USAGE,
-      severity: 'error',
-      // No file: the fault is in the command line, not in the project. An empty
-      // path says so, rather than blaming whichever file happened to be named.
-      file: '',
-      line: 1,
-      column: 1,
-      message,
-    };
-    console.log(JSON.stringify({ files: [], diagnostics: jsonDiagnostics([diagnostic]), errors: 1, warnings: 0 }, null, 2));
+    console.log(JSON.stringify(jsonFailure([commandProblem(COMMAND_CODES.USAGE, message)]), null, 2));
   } else {
     console.error(`Error: ${message}`);
-    console.error(`Run 'u8g2gl --help' for ${command}'s options.`);
+    console.error(`Run 'u8g2gl --help' for ${command === undefined ? 'the commands' : `${command}'s options`}.`);
   }
   process.exit(2);
 }
@@ -998,7 +990,7 @@ function parseGenerateArgs(args: readonly string[], json: boolean): GenerateArgs
   let check = false;
   let targetKind: TargetKind = 'firmware';
 
-  const usageError = (message: string): never => exitWithUsageError(json, message);
+  const usageError = (message: string): never => exitWithUsageError(json, message, 'generate');
 
   for (let i = 0; i < args.length; i++) {
     const arg = args[i] ?? '';
@@ -1200,7 +1192,8 @@ function reportFor(
  * is no longer emitted.
  *
  * A **usage error** under `--json` is JSON too, never prose on stderr:
- * `{ "files": [], "diagnostics": [{ "code": "U8G2GL_USAGE", … }], … }` with exit 2.
+ * `{ "diagnostics": [{ "code": "U8G2GL_USAGE", … }], "errors": 1, "warnings": 0 }`
+ * with exit 2, as every command's is.
  *
  * A generated file somebody had edited is replaced like any other, and named in
  * a `U8G2GL_EDITED_FILE_REPLACED` warning; it never changes the exit status.
@@ -1259,7 +1252,7 @@ async function handleGenerateCommand(args: readonly string[], json: boolean, use
     edited = editedFilesReplaced(outDir, written.files).map(({ path }) => path);
     changes = options.check ? planGeneratedWrite(outDir, written.files) : writeGenerated(outDir, written);
   } catch (err) {
-    exitWithFatal(json, outLabel, err instanceof Error ? err.message : String(err), { files: [] });
+    exitWithProblem(json, commandProblem(COMMAND_CODES.COMMAND_FAILED, err instanceof Error ? err.message : String(err)), { files: [] });
   }
   const drift = changes.filter((c) => c.action !== 'unchanged');
   const inProject = relative(loaded.projectRoot, outDir).split(sep).join('/');
@@ -1317,8 +1310,8 @@ async function handleGenerateCommand(args: readonly string[], json: boolean, use
  * Parses raw argument vector, handles global flags, and dispatches
  * to known subcommands. Exits the process with an appropriate status code:
  * - 0: Success
- * - 1: Execution error or unknown command
- * - 2: Usage error (missing arguments or invalid flags)
+ * - 1: The project or the work failed
+ * - 2: Usage error (an unknown command, option or value, or a missing argument)
  *
  * @param rawArgs Command-line arguments (excluding node binary and script path).
  */
@@ -1361,7 +1354,7 @@ export async function runCli(rawArgs: readonly string[]): Promise<void> {
 
   // --- Step 2: Handle global informational flags ---
   if (showHelp) {
-    printUsage();
+    console.log(json ? JSON.stringify({ usage: usageText() }, null, 2) : usageText());
     return;
   }
 
@@ -1370,7 +1363,8 @@ export async function runCli(rawArgs: readonly string[]): Promise<void> {
   const staleBuild = staleBuildMessage();
 
   if (showVersion) {
-    console.log(generatorVersionOrExit(json));
+    const version = generatorVersionOrExit(json);
+    console.log(json ? JSON.stringify({ version }, null, 2) : version);
     if (staleBuild !== undefined) {
       console.error(`Warning: ${staleBuild}`);
     }
@@ -1384,12 +1378,12 @@ export async function runCli(rawArgs: readonly string[]): Promise<void> {
       // parses, so the refusal takes the JSON shape here too ([D-16]).
       exitWithUsageError(true, 'No command given. Commands: ' + KNOWN_COMMANDS.join(', ') + '.');
     }
-    printUsage();
+    console.log(usageText());
     process.exit(2);
   }
 
   if (staleBuild !== undefined) {
-    exitWithBrokenInstall(json, `Error: ${staleBuild}`);
+    exitWithBrokenInstall(json, staleBuild);
   }
 
   // --- Step 4: Dispatch subcommand ---
@@ -1494,30 +1488,28 @@ export async function runCli(rawArgs: readonly string[]): Promise<void> {
   }
 
   // --- Step 5: Handle unknown subcommand ---
-  if (json) {
-    // Exit 1, as an unknown command always has: only the shape changes ([D-16]).
-    const diagnostic: Diagnostic = {
-      code: COMMAND_CODES.USAGE,
-      severity: 'error',
-      file: '',
-      line: 1,
-      column: 1,
-      message: `Unknown command '${subcommand}'. Commands: ${KNOWN_COMMANDS.join(', ')}.`,
-    };
-    console.log(JSON.stringify({ diagnostics: jsonDiagnostics([diagnostic]), errors: 1, warnings: 0 }, null, 2));
-    process.exit(1);
-  }
-  console.error(`Unknown command: ${subcommand}`);
-  console.error(`Available commands: ${KNOWN_COMMANDS.join(', ')}`);
-  process.exit(1);
+  exitWithUsageError(json, `Unknown command '${subcommand}'. Commands: ${KNOWN_COMMANDS.join(', ')}.`);
 }
 
-// Execute immediately when invoked from CLI. Every path inside runCli() exits
-// the process itself (process.exit()) on both success and a user-facing
-// refusal, so this catch only ever fires for a genuine bug — an exception
-// that escaped every handler — and exists so that case is reported rather
-// than becoming a silent, unhandled rejection.
-runCli(process.argv.slice(2)).catch((error: unknown) => {
-  console.error(error instanceof Error ? error.stack ?? error.message : String(error));
-  process.exit(1);
-});
+// exitWithUnexpected
+// Reports an exception no command handled, and exits 1. One the system raised,
+// such as a port in use or a folder that cannot be written, says all there is
+// to say; any other is a fault in u8g2gl, so its stack goes to stderr, where
+// it can be copied into a report.
+//   error — what was thrown
+//   json  — whether --json was given
+function exitWithUnexpected(error: unknown, json: boolean): never {
+  const message = error instanceof Error ? error.message : String(error);
+  const fromSystem = error instanceof Error && 'syscall' in error;
+  if (!fromSystem && error instanceof Error && error.stack !== undefined) {
+    console.error(error.stack);
+    if (!json) process.exit(1);
+  }
+  exitWithProblem(json, commandProblem(COMMAND_CODES.COMMAND_FAILED, message));
+}
+
+// Execute immediately when invoked from CLI. A command reports its own
+// refusals, so this catch is for what it did not expect: a system error, or a
+// fault in u8g2gl.
+const commandLine = process.argv.slice(2);
+runCli(commandLine).catch((error: unknown) => exitWithUnexpected(error, commandLine.includes('--json')));

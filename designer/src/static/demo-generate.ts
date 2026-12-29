@@ -50,9 +50,8 @@ import {
   staticChildNamesOf,
 } from '@u8g2gl/core/parser/index.js';
 import { COMPONENT_REMOVED_MIGRATION } from '@u8g2gl/core/parser/parse-widget-manifest.js';
-import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
+import { DIAGNOSTIC_CODES, type Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { Globals } from '@u8g2gl/core/schema/globals.js';
-import { COMMAND_CODES } from '@u8g2gl/core/schema/problem-codes.js';
 import { editorOutputDirOf, outputDirOf } from '@u8g2gl/core/schema/project-layout.js';
 import type { U8g2glProject } from '@u8g2gl/core/schema/project.js';
 import type { Screen } from '@u8g2gl/core/schema/screen.js';
@@ -197,7 +196,7 @@ export async function generateProject(files: ProjectBytes, generatorVersion: str
     return {
       ok: false,
       errors: 1,
-      diagnostics: [{ code: COMMAND_CODES.USAGE_ERROR, severity: 'error', file: 'u8g2gl.xml', line: 1, column: 1, message: loaded.error }],
+      diagnostics: [{ code: DIAGNOSTIC_CODES.MISSING_FILE, severity: 'error', file: 'u8g2gl.xml', line: 1, column: 1, message: loaded.error }],
     };
   }
   const compiledAssets = await compileProjectAssets({ globals: loaded.model.globals, assets: loaded.assets });

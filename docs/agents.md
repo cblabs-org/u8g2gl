@@ -24,7 +24,9 @@ For a plain menu on a board with only a few KB of RAM, use
 3. **Write the XML.** Look up what you are about to use:
    `u8g2gl elements u8g2gl_label`, `u8g2gl fonts --height 8-12`.
 4. **Check it** with `validate --json`. Fix every error and run it again: some
-   checks run only once the earlier ones pass.
+   checks run only once the earlier ones pass. Every command takes `--json`: one
+   object on stdout, with what went wrong in `diagnostics`. Exit status 1 means
+   the project or the work failed, 2 that you wrote the command wrongly.
 5. **Draw it** with `render`, and **look at the PNG**. `validate` cannot tell you
    that text is cut off or that two elements overlap.
 6. **Generate the C++** with `generate`.

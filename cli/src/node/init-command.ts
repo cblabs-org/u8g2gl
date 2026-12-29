@@ -42,7 +42,7 @@ import { COMMAND_CODES } from '../core/schema/problem-codes.js';
 import { checkNameRule } from '../core/validator/validate-identifiers.js';
 import { lookupSetup } from './display-setup.js';
 import { SKETCH_PROJECT_DIR } from './find-project.js';
-import { jsonDiagnostics } from './json-diagnostics.js';
+import { commandProblem, jsonFailure } from './json-diagnostics.js';
 import { packedRuntimeTag } from './runtime-release.js';
 
 /** The parsed `init` command line. */
@@ -163,7 +163,7 @@ function shellWord(dir: string): string {
 //   message — what was refused, and why
 //   extra   — further fields, such as the offending text
 function refusal(code: string, message: string, extra: Partial<Diagnostic> = {}): Diagnostic {
-  return { code, severity: 'error', file: '', line: 1, column: 1, message, ...extra };
+  return { ...commandProblem(code, message), ...extra };
 }
 
 /**
@@ -176,8 +176,8 @@ function refusal(code: string, message: string, extra: Partial<Diagnostic> = {})
  *
  * `--json` prints one object, as `generate` does:
  * `{ "files": [{ "path", "action": "created" }], "diagnostics": [], "errors": 0,
- * "warnings": 0, "project": { "dir", "name", "display" }, "next" }` —
- * `display` is null without `--display`. Refused:
+ * "warnings": 0, "project": { "dir", "name", "display"?, "layout" }, "next" }` —
+ * no `display` without `--display`. Refused:
  * `{ "files": [], "diagnostics": [...], "errors": 1, "warnings": 0 }`.
  *
  * @param args Parsed arguments.
@@ -191,7 +191,7 @@ export function runInitCommand(args: InitArgs, json: boolean, io: InitCommandIo,
   const root = resolve(cwd, args.dir);
   const refuse = (diagnostic: Diagnostic): number => {
     if (json) {
-      io.out(JSON.stringify({ files: [], diagnostics: jsonDiagnostics([diagnostic]), errors: 1, warnings: 0 }, null, 2));
+      io.out(JSON.stringify(jsonFailure([diagnostic], { files: [] }), null, 2));
     } else {
       io.err(`u8g2gl init: ${diagnostic.message}`);
     }
@@ -283,7 +283,7 @@ export function runInitCommand(args: InitArgs, json: boolean, io: InitCommandIo,
           diagnostics: [],
           errors: 0,
           warnings: 0,
-          project: { dir: args.dir, name, display: setup ?? null, layout: args.layout },
+          project: { dir: args.dir, name, ...(setup === undefined ? {} : { display: setup }), layout: args.layout },
           next,
         },
         null,

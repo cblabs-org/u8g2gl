@@ -105,7 +105,7 @@ describe('a CLI run from a source checkout', () => {
     STALE[1]!.make();
     const result = run('validate', FIXTURE, '--json');
     expect(result).toMatchObject({ status: 1, stderr: '' });
-    expect(JSON.parse(result.stdout)).toMatchObject({ diagnostics: [], errors: 1, error: expect.stringContaining('out of date') as string });
+    expect(JSON.parse(result.stdout)).toMatchObject({ errors: 1, diagnostics: [{ code: 'U8G2GL_BROKEN_INSTALL', message: expect.stringContaining('out of date') as string }] });
   });
 });
 

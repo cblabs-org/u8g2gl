@@ -50,7 +50,7 @@ describe('the npm package carries its licence', () => {
 
   it('lists no file in `files` that does not exist, other than what prepack stages', () => {
     const pkg = JSON.parse(readFileSync(resolve(cliDir, 'package.json'), 'utf8')) as { files: string[] };
-    const missing = pkg.files.filter((f) => !STAGED_ENTRIES.includes(f) && !existsSync(resolve(cliDir, f)));
+    const missing = pkg.files.filter((f) => !f.startsWith('!') && !STAGED_ENTRIES.includes(f) && !existsSync(resolve(cliDir, f)));
     expect(missing).toEqual([]);
     expect(pkg.files).toEqual(expect.arrayContaining(STAGED_ENTRIES));
   });
