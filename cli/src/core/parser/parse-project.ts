@@ -12,9 +12,9 @@
  *              every version with U8G2GL_REMOVED_ATTRIBUTE, which says where
  *              the wiring belongs instead ([D-22]). Everything else the file may
  *              not say is refused by the check every file has
- *              (check-vocabulary.ts). A `<target>` with no
- *              `setup` is read with `setup` empty: it has no display yet,
- *              which the validator reports, not the parser.
+ *              (check-vocabulary.ts). A `<target>` with no `setup`, on its
+ *              `<display>` or itself, is read with `setup` empty: it has no
+ *              display yet, which the validator reports, not the parser.
  *
  * Exports:
  * - parseProject: Transform a parsed RawXmlElement into a U8g2glProject model
@@ -118,7 +118,11 @@ function parseTarget(
 
   const displayEl = takeSection(targetEl, 'display', filename, diagnostics);
 
-  const setupAttr = displayEl ? getAttribute(displayEl, 'setup') : undefined;
+  // A display written on the <target>, where every CLI before 1.0 put it, is
+  // refused (check-vocabulary.ts) but still understood: the project is checked,
+  // and the designer draws it, at the size its author meant, and nothing says
+  // the target has no display when the error says where to move it.
+  const setupAttr = (displayEl ? getAttribute(displayEl, 'setup') : undefined) ?? getAttribute(targetEl, 'setup');
 
   // A target may name no display yet (§5.1): a new project's has none until
   // the designer's display picker sets one. That is not a parse error, which
@@ -126,7 +130,7 @@ function parseTarget(
   // (U8G2GL_TARGET_NO_DISPLAY) and `generate` refuses. No display is `''`.
   const setup = setupAttr?.value ?? '';
 
-  const rotation = displayEl ? getAttributeValue(displayEl, 'rotation') : undefined;
+  const rotation = (displayEl ? getAttributeValue(displayEl, 'rotation') : undefined) ?? getAttributeValue(targetEl, 'rotation');
   const ramBudget = getNumberAttribute(targetEl, 'ram_budget', filename, diagnostics);
 
   // The pins and <bus> are refused, never read (schema 0.7, [D-22]).

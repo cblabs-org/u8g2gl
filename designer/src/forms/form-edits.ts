@@ -18,7 +18,9 @@
  *              step, and reads the form again; the steps never show, because
  *              only the final difference is returned.
  *
- *              A new value goes on its field's element, created if need be.
+ *              A new value goes on its field's element, created if need be. An
+ *              edit of a display also moves onto it the setup and rotation an
+ *              older project wrote on the target, which are refused there.
  *
  * Exports:
  * - FormChange:      What the form asks for
@@ -43,6 +45,7 @@ import {
   type TextEdit,
 } from '@u8g2gl/core/cst/index.js';
 import { vocabularyChildren, vocabularyElement, type VocabularyAttribute, type VocabularyElement } from '@u8g2gl/core/schema/index.js';
+import { movedAttributes } from '@u8g2gl/core/schema/file-vocabulary.js';
 import { buildFormModel, findList, findNode, type FormField, type FormFile, type FormList, type FormModel, type FormNode } from './form-model';
 
 /** What the form asks for. */
@@ -190,6 +193,31 @@ function setField(file: FormFile, text: string, key: string, value: string | und
   return setField(file, ensureWritten(file, text, node.key), key, value);
 }
 
+// settleMoved
+// The text with what a part's element once held for it moved onto the part: a
+// `setup` and `rotation` on a `<target>`, now refused there, go on its
+// `<display>`, unless that says them already. So one edit of the display
+// leaves a project that is right, not one with the old words still in it.
+//   nodeKey — the part being edited; anything else is left alone
+function settleMoved(file: FormFile, text: string, nodeKey: string): string {
+  const part = findNode(read(file, text), nodeKey);
+  const parentKey = parentKeyOf(nodeKey);
+  const parentId = part === undefined ? undefined : findNode(read(file, text), parentKey)?.element.id;
+  if (part === undefined || parentId === undefined) return text;
+  let out = text;
+  for (const name of movedAttributes(parentId, part.element.tag)) {
+    // --- Step 1: Off the element around it ---
+    const model = read(file, out);
+    const old = findNode(model, parentKey)?.cst?.attributes.find((attribute) => attribute.name === name);
+    if (old === undefined) continue;
+    const field = findNode(model, nodeKey)?.fields.find((candidate) => candidate.attribute.name === name);
+    out = applyEdits(out, removeAttribute(model.cst, old));
+    // --- Step 2: Onto the part, unless it has its own ---
+    if (field !== undefined && field.stranded !== undefined) out = setField(file, out, field.key, field.stranded);
+  }
+  return out;
+}
+
 // --- Lists ------------------------------------------------------------------------
 
 /**
@@ -320,7 +348,7 @@ function moveItem(file: FormFile, text: string, key: string, delta: -1 | 1): str
 export function formEdit(file: FormFile, text: string, change: FormChange): FormEditResult {
   switch (change.kind) {
     case 'set':
-      return { edits: minimalEdit(text, setField(file, text, change.field, change.value)) };
+      return { edits: minimalEdit(text, setField(file, settleMoved(file, text, change.field.slice(0, change.field.indexOf('|'))), change.field, change.value)) };
     case 'add':
       return { edits: minimalEdit(text, addItem(file, text, change.list, change.itemKind, change.values ?? {})) };
     case 'remove': {

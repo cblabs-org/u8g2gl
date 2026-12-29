@@ -129,13 +129,34 @@ describe('a retired word is refused with what to write now', () => {
     ['globals', '<globals><subjects><int name="a" default="4" /></subjects></globals>', "Unknown attribute 'default' on <int>: write 'value'.", ['value']],
     ['globals', '<globals><subjects><enum name="a" values="x,y" default="x" /></subjects></globals>', "Unknown attribute 'default' on <enum>: write 'value'.", ['value']],
     ['globals', '<globals><styles><style name="a" drawColor="1" /></styles></globals>', "Unknown attribute 'drawColor' on <style>: write 'draw_color'.", ['draw_color']],
-    ['project', '<u8g2gl><targets><target name="a" setup="S" /></targets></u8g2gl>', "Unknown attribute 'setup' on <target>: write it on the target's <display>.", undefined],
+    ['project', '<u8g2gl><targets><target name="a" setup="S" /></targets></u8g2gl>', `Unknown attribute 'setup' on <target>: write <display setup="S" /> inside the <target> and remove it here.`, undefined],
     ['project', '<u8g2gl><target name="a" /></u8g2gl>', "Unknown element '<target>' in <u8g2gl>: write it inside <targets>", undefined],
     ['screen', '<screen name="s"><view><focus_ring><entry name="a" /></focus_ring></view></screen>', "Unknown element '<entry>' in <focus_ring>: write <focus>", ['focus']],
     ['screen', '<screen name="s"><view><u8g2gl_box name="b"><bind_flag_if_eq subject="a" value="1" flag="hidden" /></u8g2gl_box></view></screen>', "Unknown attribute 'value' on <bind_flag_if_eq>: write 'ref_value'.", ['ref_value']],
     ['widget', '<widget name="w" extends="u8g2gl_obj"><api><prop name="a" type="int" animated="true" /></api></widget>', "Unknown attribute 'animated' on <prop>: remove it, as it never had any effect.", undefined],
   ])('%s: %s', (root, xml, message, suggestions) => {
     expect(found(root, xml)).toEqual([message, suggestions]);
+  });
+});
+
+describe('a display written on its <target>, as init wrote it before 1.0', () => {
+  // read
+  // The one target of a project, and everything the parser says of it.
+  const read = (target: string) => {
+    const { value, diagnostics } = parseProjectFile(`<u8g2gl schema="0.7" name="p" version="1"><targets>${target}</targets></u8g2gl>`, 'u8g2gl.xml');
+    return { target: value?.targets[0], messages: diagnostics.map((d) => d.message) };
+  };
+
+  it.each([
+    ['setup alone', '<target name="a" setup="S" />', `Unknown attribute 'setup' on <target>: write <display setup="S" /> inside the <target> and remove it here.`, 'S', undefined],
+    ['both, in either order', '<target rotation="R2" name="a" setup="S" />', `Unknown attributes 'rotation' and 'setup' on <target>: write <display setup="S" rotation="R2" /> inside the <target> and remove them here.`, 'S', 'R2'],
+    ['a value is written as XML again', '<target name="a" setup="S&amp;&quot;" />', `Unknown attribute 'setup' on <target>: write <display setup="S&amp;&quot;" /> inside the <target> and remove it here.`, 'S&"', undefined],
+    ['beside a <display> without it', '<target name="a" setup="S"><display rotation="R1" /></target>', `Unknown attribute 'setup' on <target>: replace the <target>'s <display> with <display rotation="R1" setup="S" /> and remove it here.`, 'S', 'R1'],
+    ['beside a <display> that says it, which wins', '<target name="a" setup="S" rotation="R2"><display setup="T" rotation="R1" /></target>', `Unknown attributes 'setup' and 'rotation' on <target>: remove them, as the <target>'s <display> says them already.`, 'T', 'R1'],
+  ])('%s: one error, and the display is still understood', (_name, xml, message, setup, rotation) => {
+    const { target, messages } = read(xml);
+    expect(messages).toEqual([message]);
+    expect([target?.setup, target?.rotation]).toEqual([setup, rotation]);
   });
 });
 

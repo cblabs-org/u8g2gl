@@ -591,6 +591,28 @@ Three others are worth knowing:
 **Fix:** correct the spelling, or remove the attribute. Each element's page lists
 what it takes.
 
+**A project made by `u8g2gl init` before 1.0** wrote the display on the target:
+
+<!-- check: none (what an earlier version wrote) -->
+```xml
+<target name="main" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R2" />
+```
+
+It goes on a `<display>` inside the target now. The message gives the line to
+write, with your own values. In the designer, open `u8g2gl.xml` and press **Move
+it to `<display>`**, or choose any display.
+
+<!-- check: project -->
+```xml
+<u8g2gl schema="0.7" name="weather-station" version="1.0.0">
+    <targets>
+        <target name="main">
+            <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R2" />
+        </target>
+    </targets>
+</u8g2gl>
+```
+
 More: [built-in elements](elements/README.md) and
 [common attributes](elements/common.md).
 

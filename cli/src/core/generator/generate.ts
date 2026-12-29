@@ -222,7 +222,7 @@ function refuseNoDisplay(diagnostics: readonly Diagnostic[], target: Target): re
       ...at,
       message:
         `'generate' needs a display. Target '${target.name}' has no display yet: ` +
-        `choose one in the designer's display picker, or set setup.`,
+        `choose one in the designer's display picker, or write <display setup="U8G2_…" /> inside the <target>.`,
       offendingText: '<target',
     },
   ];

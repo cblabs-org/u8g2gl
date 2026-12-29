@@ -242,8 +242,7 @@ export const DIAGNOSTIC_CODES = {
    */
   UNKNOWN_TARGET: 'U8G2GL_UNKNOWN_TARGET',
   /**
-   * A `<target>` names no display yet: neither `setup` nor `<display setup>`
-   * is written (§5.1). A new project starts this way, so the display can be
+   * A `<target>` names no display yet: it has no `<display setup>` (§5.1). A new project starts this way, so the display can be
    * chosen in the designer's display picker rather than typed from memory.
    *
    * **Emitted at two severities**, as `NOT_YET_SUPPORTED` is: `validate` (and

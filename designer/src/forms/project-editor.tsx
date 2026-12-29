@@ -83,8 +83,13 @@ function setupOf(node: FormNode): {
   readonly record: DisplayRecord | undefined;
   readonly rotation: string | undefined;
 } {
-  const setup = node.fields.find((field) => field.attribute.name === 'setup')?.value;
-  const rotation = node.fields.find((field) => field.attribute.name === 'rotation')?.value;
+  // One still written on the target moves here with the first edit, so it counts.
+  const says = (name: string): string | undefined => {
+    const field = node.fields.find((candidate) => candidate.attribute.name === name);
+    return field?.value ?? field?.stranded;
+  };
+  const setup = says('setup');
+  const rotation = says('rotation');
   return { setup, record: setup === undefined ? undefined : BY_SETUP.get(setup), rotation };
 }
 
@@ -222,6 +227,20 @@ function OutputExample({ workspace, section }: { readonly workspace: Workspace; 
   );
 }
 
+// MoveToDisplay
+// The one-press fix for a value an older project wrote on the `<target>`: it
+// goes on the `<display>`, with whatever else belongs there (form-edits.ts).
+//   field  — the display's field; nothing is shown unless its value is stranded
+//   commit — writes the field
+function MoveToDisplay({ field, commit }: { readonly field: FormField; readonly commit: (value: string | undefined) => void }): React.JSX.Element | null {
+  if (field.stranded === undefined) return null;
+  return (
+    <button type="button" className="action primary" onClick={() => commit(field.stranded)}>
+      Move it to &lt;display&gt;
+    </button>
+  );
+}
+
 /** @brief The display picker: the current display, then controller, size and wiring, or a search. */
 export function DisplayPicker({
   workspace,
@@ -235,7 +254,9 @@ export function DisplayPicker({
   readonly commit: (value: string | undefined) => void;
 }): React.JSX.Element {
   const current = field.value;
-  const record = current === undefined ? undefined : BY_SETUP.get(current);
+  // The project's display as the canvas draws it, which may still be written on the target.
+  const shown = current ?? field.stranded;
+  const record = shown === undefined ? undefined : BY_SETUP.get(shown);
   const { rotation } = setupOf(node);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -276,12 +297,13 @@ export function DisplayPicker({
   return (
     <div className="display-picker" data-setup={current ?? ''}>
       <div className="display-current">
-        <code className="display-setup">{current ?? 'no display'}</code>
+        <code className="display-setup">{shown ?? 'no display'}</code>
         {record !== undefined ? (
           <span className="display-facts">{recordFacts(record, rotation)}</span>
-        ) : current !== undefined ? (
+        ) : shown !== undefined ? (
           <span className="field-problem warning">The catalogue has no setup of this name.</span>
         ) : null}
+        <MoveToDisplay field={field} commit={commit} />
         <button type="button" className="action" aria-expanded={open} onClick={() => setOpen(!open)}>
           {open ? 'Close' : 'Change display…'}
         </button>
@@ -491,7 +513,7 @@ function RotationField({
   readonly commit: (value: string | undefined) => void;
   readonly schema: string | undefined;
 }): React.JSX.Element {
-  const written = field.value;
+  const written = field.value ?? field.stranded;
   const { record } = setupOf(node);
   // Pending is the candidate awaiting confirmation; `{ value: undefined }` is
   // a pending "not set", distinct from nothing pending.
@@ -520,6 +542,7 @@ function RotationField({
           </option>
         ))}
       </select>
+      <MoveToDisplay field={field} commit={commit} />
       <p className="field-reason" data-help="rotation">
         Mirrored left–right or top–bottom is for a panel seen through reflective or head-up-display glass, and needs schema 0.7. Rotation is how the board
         constructs the display (<code>U8G2GL_TARGET_ROTATION</code>), not the controller's flip mode (<code>setFlipMode()</code>), which is your

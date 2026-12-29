@@ -69,7 +69,7 @@ describe('u8g2gl init, then validate and generate', () => {
     expect(validate.code).toBe(0);
     expect(validate.stdout).toBe(
       'warning: u8g2gl.xml:4:9\n' +
-        "   Target 'main' has no display yet: choose one in the designer's display picker, or set setup.\n" +
+        "   Target 'main' has no display yet: choose one in the designer's display picker, or write <display setup=\"U8G2_…\" /> inside the <target>.\n" +
         '   |\n' +
         ' 4 |         <target name="main" />\n' +
         '   |         ^^^^^^^\n' +
@@ -86,7 +86,7 @@ describe('u8g2gl init, then validate and generate', () => {
     const generate = cli(['generate', 'board'], cwd);
     expect(generate.code).toBe(1);
     expect(generate.stderr).toContain(
-      "error: u8g2gl.xml:4:9\n   'generate' needs a display. Target 'main' has no display yet: choose one in the designer's display picker, or set setup.\n",
+      "error: u8g2gl.xml:4:9\n   'generate' needs a display. Target 'main' has no display yet: choose one in the designer's display picker, or write <display setup=\"U8G2_…\" /> inside the <target>.\n",
     );
     expect(generate.stderr).toContain('Generation refused: 1 error(s), 0 warning(s). Nothing was written.');
     expect(existsSync(join(cwd, 'board', 'generated'))).toBe(false);

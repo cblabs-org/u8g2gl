@@ -28,6 +28,7 @@
  * - tagRule():           One rule by id
  * - elementChildRule():  The rule for a view element's child that is not itself an element
  * - RetiredWord:         A word once read, and what to write now
+ * - movedAttributes():   The attributes of a tag that are written on a child of it now
  * - retiredAttribute():  The retired attribute of a tag, if it is one
  * - retiredElement():    The retired child of a tag, if it is one
  */
@@ -135,6 +136,8 @@ export interface RetiredWord {
   readonly remedy: string;
   /** The word to write in its place, when putting that there is the whole fix. */
   readonly instead?: string;
+  /** The child tag it is written on now, for a word that moved and kept its name. */
+  readonly movedTo?: string;
 }
 
 // respelt
@@ -157,8 +160,8 @@ const RETIRED_ATTRIBUTES: readonly RetiredWord[] = [
   respelt(['style'], 'bitmapMode', 'bitmap_mode'),
   respelt(['condition'], 'value', 'ref_value'),
   respelt(['condition'], 'refValue', 'ref_value'),
-  { on: ['target'], name: 'setup', remedy: "write it on the target's <display>" },
-  { on: ['target'], name: 'rotation', remedy: "write it on the target's <display>" },
+  { on: ['target'], name: 'setup', movedTo: 'display', remedy: "write it on the target's <display>" },
+  { on: ['target'], name: 'rotation', movedTo: 'display', remedy: "write it on the target's <display>" },
   { on: ['display'], name: 'ram_budget', remedy: 'write it on the <target>' },
   { on: ['display'], name: 'ramBudget', remedy: "write it on the <target>, as 'ram_budget'" },
   { on: ['style'], name: 'truncate', remedy: "'truncate' is removed: use long_mode=\"clip\"" },
@@ -176,6 +179,11 @@ const RETIRED_ELEMENTS: readonly RetiredWord[] = [
 /** @brief The retired attribute @p name of the tag with rule @p id, or undefined. */
 export function retiredAttribute(id: string, name: string): RetiredWord | undefined {
   return RETIRED_ATTRIBUTES.find((word) => word.name === name && word.on.includes(id));
+}
+
+/** @brief The attributes once read on the tag with rule @p id and now on its child @p tag, in order. */
+export function movedAttributes(id: string, tag: string): readonly string[] {
+  return RETIRED_ATTRIBUTES.filter((word) => word.movedTo === tag && word.on.includes(id)).map((word) => word.name);
 }
 
 /** @brief The retired child @p tag of the tag with rule @p id, or undefined. */

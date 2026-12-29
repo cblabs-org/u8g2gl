@@ -141,12 +141,30 @@ test('a multi-line item moves with its children, re-indented where it lands', ()
   );
 });
 
-test('a spelling the parser refuses is not a value: a new one is written beside it, where the parser reads it', () => {
-  const text = '<u8g2gl schema="0.7" name="p" version="1"><targets><target name="a" setup="S"><display rotation="R2" /></target></targets></u8g2gl>';
-  expect(value(form('u8g2gl.xml', text), SETUP0)).toBeUndefined();
-  const after = change('u8g2gl.xml', text, { kind: 'set', field: SETUP0, value: 'T' });
-  expect(after).toBe(text.replace('rotation="R2"', 'rotation="R2" setup="T"'));
+/** A project with one target, as `init` once wrote it or as given. */
+const projectOf = (target: string): string => `<u8g2gl schema="0.7" name="p" version="1">\n  <targets>\n    ${target}\n  </targets>\n</u8g2gl>\n`;
+const ROTATION0 = SETUP0.replace(/setup$/, 'rotation');
+
+test('a display written on its target is not a value, but the field knows what it says', () => {
+  const field = allNodes(form('u8g2gl.xml', projectOf('<target name="a" setup="S" rotation="R2" />'))).flatMap((node) => node.fields).find((f) => f.key === SETUP0);
+  expect([field?.value, field?.stranded]).toEqual([undefined, 'S']);
 });
+
+for (const [what, target, field, next, setup, rotation] of [
+  ['the same display moves it', '<target name="a" setup="S" rotation="R2" />', SETUP0, 'S', 'S', 'R2'],
+  ['another display keeps the rotation', '<target name="a" setup="S" rotation="R2" />', SETUP0, 'T', 'T', 'R2'],
+  ['a new rotation keeps the display', '<target name="a" setup="S" />', ROTATION0, 'R1', 'S', 'R1'],
+  ['the rotation unset keeps the display', '<target name="a" setup="S" rotation="R2" />', ROTATION0, undefined, 'S', undefined],
+  ['a <display> already there is added to', '<target name="a" setup="S"><display rotation="R2" /></target>', SETUP0, 'T', 'T', 'R2'],
+  ['what the <display> says wins', '<target name="a" setup="S" rotation="R1"><display setup="X" rotation="R2" /></target>', SETUP0, 'T', 'T', 'R2'],
+] as const) {
+  test(`one edit takes a display off its target: ${what}`, () => {
+    const after = change('u8g2gl.xml', projectOf(target), { kind: 'set', field, value: next });
+    const parsed = parseProjectFile(after, 'u8g2gl.xml');
+    expect(parsed.diagnostics).toEqual([]);
+    expect(parsed.value?.targets.map((t) => [t.name, t.setup, t.rotation])).toEqual([['a', setup, rotation]]);
+  });
+}
 
 test('text that is not well-formed has no form, and says why', () => {
   const reading = buildFormModel('globals.xml', '<globals><subjects></globals>');

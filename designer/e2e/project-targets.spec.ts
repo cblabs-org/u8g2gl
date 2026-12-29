@@ -196,3 +196,38 @@ test('the Output section shows what generate would write, from the fields as the
   await expect(example).toContainText('src/ui/ui_screen_departures.cpp');
   await expect(example).toContainText('ui_screen_departures_init()');
 });
+
+test('a project whose display is written on its target is drawn, says what is wrong, and one press fixes it', async ({ page }) => {
+  // What `u8g2gl init --display` wrote before 1.0, with a rotation added.
+  const line = `<target name="main" setup="${I2C}" rotation="R1" />`;
+  const project = `<?xml version="1.0" encoding="UTF-8"?>
+<u8g2gl schema="0.7" name="probe" version="1.0.0">
+    <targets>
+        ${line}
+    </targets>
+    <output dir="generated" />
+</u8g2gl>
+`;
+  session = await startDesign({ files: { 'u8g2gl.xml': project } });
+  await openShell(page, session.url);
+  // --- Meanwhile the canvas draws it at the size it means ---
+  await expect(canvasSize(page)).toHaveText('64×128');
+  await openFile(page, 'u8g2gl.xml');
+  const picker = form(page).locator('.display-picker').first();
+  await expect(picker.locator('.display-setup')).toHaveText(I2C);
+  await expect(form(page)).toContainText(`write <display setup="${I2C}" rotation="R1" /> inside the <target>`);
+
+  // --- One press moves both, as one undo stop ---
+  await picker.getByRole('button', { name: 'Move it to <display>' }).click();
+  await expect.poll(() => bufferText(page, 'u8g2gl.xml')).toMatch(new RegExp(`<target name="main">\\s*<display setup="${I2C}" rotation="R1" />\\s*</target>`));
+  await expect(form(page)).not.toContainText('Unknown attribute');
+  await expect(canvasSize(page)).toHaveText('64×128');
+  await page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.documents.modelOf('u8g2gl.xml')?.undo());
+  await expect.poll(() => bufferText(page, 'u8g2gl.xml')).toBe(project);
+
+  // --- Choosing another display fixes it too, keeping the rotation ---
+  await pickDisplay(page, 'ssd1322 256x64 4w_hw_spi', SPI);
+  await form(page).getByRole('button', { name: 'Use this display' }).click();
+  await expect.poll(() => bufferText(page, 'u8g2gl.xml')).toMatch(new RegExp(`<target name="main">\\s*<display setup="${SPI}" rotation="R1" />\\s*</target>`));
+  await expect(canvasSize(page)).toHaveText('64×256');
+});

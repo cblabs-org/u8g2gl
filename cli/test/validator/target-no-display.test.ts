@@ -23,7 +23,7 @@ import { CATALOGUE } from '../../src/data/catalogue.js';
 import { frameworkRegistry } from '../helpers/manifest-registry.js';
 
 const SETUP = 'U8G2_SSD1306_128X64_NONAME_F_HW_I2C';
-const MESSAGE = "Target 'main' has no display yet: choose one in the designer's display picker, or set setup.";
+const MESSAGE = "Target 'main' has no display yet: choose one in the designer's display picker, or write <display setup=\"U8G2_…\" /> inside the <target>.";
 
 // projectXml
 // A u8g2gl.xml whose targets are the given lines.
@@ -114,6 +114,28 @@ describe('a <target> with no display yet (§5.1)', () => {
     expect(findTargetDisplay(target, CATALOGUE)).toBeUndefined();
     expect(findOrientedDisplay(target, CATALOGUE)).toBeUndefined();
     expect(previewFrameCap({ project, catalogue: CATALOGUE })).toEqual(previewFrameCap({ project: { ...project, targets: [] }, catalogue: CATALOGUE }));
+  });
+});
+
+describe('a <target> whose display is written on itself, which is refused', () => {
+  const xml = projectXml(`        <target name="main" setup="${SETUP}" rotation="R1" />`);
+  const only = [{ code: DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE, severity: 'error', line: 4, column: 29 }];
+
+  it('is one error, never also a target with no display, and is checked at the size it means', () => {
+    const checked = checkProject(model(xml), 'warning');
+    expect(summary(checked.diagnostics)).toEqual(only);
+    expect(checked.checkedTarget).toMatchObject({ name: 'main', setup: SETUP, display: { width: 64, height: 128 } });
+  });
+
+  it('generate says the same one thing and writes nothing', () => {
+    const result = generate({ ...model(xml), generatorVersion: '1.0.0' });
+    expect(result.files).toEqual([]);
+    expect(summary(result.diagnostics)).toEqual(only);
+  });
+
+  it('with a rotation only, the target really has no display, so both are said', () => {
+    const checked = checkProject(model(projectXml('        <target name="main" rotation="R1" />')), 'warning');
+    expect(checked.diagnostics.map((d) => d.code).sort()).toEqual([DIAGNOSTIC_CODES.TARGET_NO_DISPLAY, DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE].sort());
   });
 });
 

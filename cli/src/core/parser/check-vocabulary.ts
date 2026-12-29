@@ -27,9 +27,11 @@
  */
 
 import { findClosest } from '../catalogue/edit-distance.js';
+import { encodeAttributeValue } from '../cst/entities.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import {
   elementChildRule,
+  movedAttributes,
   retiredAttribute,
   retiredElement,
   tagRule,
@@ -139,6 +141,10 @@ function checkAttributes(element: RawXmlElement, rule: TagRule, walk: Walk): voi
       continue;
     }
     const retired = retiredAttribute(rule.id, attribute.name);
+    if (retired?.movedTo !== undefined) {
+      reportMoved(element, rule, retired.movedTo, attribute, walk);
+      continue;
+    }
     const suggestions = retired === undefined ? findClosest(attribute.name, rule.attributes) : suggestionOf(retired.instead);
     walk.diagnostics.push({
       code: DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
@@ -151,6 +157,46 @@ function checkAttributes(element: RawXmlElement, rule: TagRule, walk: Walk): voi
       ...(suggestions.length > 0 ? { suggestions } : {}),
     });
   }
+}
+
+// reportMoved
+// One UNKNOWN_ATTRIBUTE for all the attributes of a tag that belong on a child
+// of it now, at the first: they are one mistake with one fix, so the message
+// is the child to write, with the author's own values. What the child already
+// says is kept, since that is what is read.
+//   element   — as written
+//   rule      — its rule
+//   tag       — the child the attributes are written on now
+//   attribute — the one being looked at; only the first reports
+//   walk      — the file's walk
+function reportMoved(element: RawXmlElement, rule: TagRule, tag: string, attribute: RawXmlElement['attributes'][number], walk: Walk): void {
+  const names = movedAttributes(rule.id, tag);
+  const moved = element.attributes.filter((candidate) => names.includes(candidate.name));
+  if (moved[0] !== attribute) {
+    return;
+  }
+  const child = element.children.find((candidate) => candidate.name === tag);
+  const values = [...(child?.attributes ?? [])];
+  for (const candidate of [...moved].sort((a, b) => names.indexOf(a.name) - names.indexOf(b.name))) {
+    if (!values.some((value) => value.name === candidate.name)) values.push(candidate);
+  }
+  const written = `<${tag}${values.map((value) => ` ${value.name}="${encodeAttributeValue(value.value, '"')}"`).join('')} />`;
+  const those = moved.length === 1 ? 'it' : 'them';
+  const fix =
+    child === undefined
+      ? `write ${written} inside the <${element.name}> and remove ${those} here`
+      : values.length === child.attributes.length
+        ? `remove ${those}, as the <${element.name}>'s <${tag}> says ${those} already`
+        : `replace the <${element.name}>'s <${tag}> with ${written} and remove ${those} here`;
+  walk.diagnostics.push({
+    code: DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
+    severity: 'error',
+    file: walk.filename,
+    line: attribute.nameLoc.line,
+    column: attribute.nameLoc.column,
+    message: `Unknown attribute${moved.length === 1 ? '' : 's'} ${moved.map((m) => `'${m.name}'`).join(' and ')} on <${element.name}>: ${fix}.`,
+    offendingText: attribute.name,
+  });
 }
 
 // checkText

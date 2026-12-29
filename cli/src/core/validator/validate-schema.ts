@@ -882,7 +882,7 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
           diagnostics.push({
             ...createDiagnostic(
               DIAGNOSTIC_CODES.TARGET_NO_DISPLAY,
-              `Target '${target.name}' has no display yet: choose one in the designer's display picker, or set setup.`,
+              `Target '${target.name}' has no display yet: choose one in the designer's display picker, or write <display setup="U8G2_…" /> inside the <target>.`,
               target.loc,
               // The tag is what the location points at, so the caret spans it.
               '<target',

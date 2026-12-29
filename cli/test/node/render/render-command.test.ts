@@ -103,7 +103,7 @@ describe('what render refuses', () => {
     const root = project({ 'u8g2gl.xml': '<u8g2gl schema="0.7" name="board" version="1.0.0">\n  <targets>\n    <target name="main" />\n  </targets>\n</u8g2gl>\n' });
     const { code, err } = await refusal(root, {});
     expect(code).toBe(1);
-    expect(err).toMatch(/Target 'main' has no display yet: choose one in the designer's display picker, or set setup/);
+    expect(err).toMatch(/Target 'main' has no display yet: choose one in the designer's display picker, or write <display setup="U8G2_…" \/> inside the <target>/);
     expect(err).toMatch(/Nothing was drawn: 1 error\(s\)/);
   });
 

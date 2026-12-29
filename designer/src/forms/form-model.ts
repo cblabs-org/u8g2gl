@@ -49,6 +49,7 @@ import {
   type VocabularyElement,
   type VocabularyFile,
 } from '@u8g2gl/core/schema/index.js';
+import { movedAttributes } from '@u8g2gl/core/schema/file-vocabulary.js';
 
 /** The project files that have a form. */
 export type FormFile = VocabularyFile;
@@ -69,6 +70,12 @@ export interface FormField {
   readonly attribute: VocabularyAttribute;
   /** The value the parser reads, decoded; undefined when it is not written. */
   readonly value: string | undefined;
+  /**
+   * What the element around this one says instead, where the word was once
+   * written and is now refused (`setup` on a `<target>`), when this one does
+   * not say it. A form edit here moves it (form-edits.ts).
+   */
+  readonly stranded?: string;
   /** Where that value is written. */
   readonly at: FieldPlace | undefined;
 }
@@ -147,15 +154,26 @@ function elementChildren(element: CstElement | undefined): CstElement[] {
   return element === undefined ? [] : element.children.filter((child): child is CstElement => child.kind === 'element');
 }
 
+/** The element a part is written inside, which may still say what is the part's to say. */
+interface AroundNode {
+  readonly id: string;
+  readonly cst: CstElement | undefined;
+}
+
 // readField
 // One attribute's field: its value, and where it is, when its element writes it.
-function readField(nodeKey: string, element: VocabularyElement, attribute: VocabularyAttribute, host: CstElement | undefined): FormField {
+function readField(nodeKey: string, element: VocabularyElement, attribute: VocabularyAttribute, host: CstElement | undefined, around: AroundNode | undefined): FormField {
   const written: CstAttribute | undefined = host?.attributes.find((a) => a.name === attribute.name);
+  const stranded =
+    written === undefined && around !== undefined && movedAttributes(around.id, element.tag).includes(attribute.name)
+      ? around.cst?.attributes.find((a) => a.name === attribute.name)?.value
+      : undefined;
   return {
     key: `${nodeKey}|${element.id}/${attribute.name}`,
     elementId: element.id,
     attribute,
     value: written?.value,
+    ...(stranded !== undefined ? { stranded } : {}),
     at: written === undefined ? undefined : { start: written.start, end: written.end },
   };
 }
@@ -175,7 +193,7 @@ function repeatingKinds(id: string): VocabularyElement[] {
 // readNode
 // One element's node: its fields, its non-repeating children as parts, and a
 // list per container child.
-function readNode(element: VocabularyElement, cst: CstElement | undefined, key: string, extra: Partial<FormNode> = {}): FormNode {
+function readNode(element: VocabularyElement, cst: CstElement | undefined, key: string, extra: Partial<FormNode> = {}, around?: AroundNode): FormNode {
   const parts: FormNode[] = [];
   const lists: FormList[] = [];
   for (const child of vocabularyChildren(element.id).filter((c) => c.parent === element.id)) {
@@ -184,7 +202,7 @@ function readNode(element: VocabularyElement, cst: CstElement | undefined, key: 
       lists.push(readList(child, cst, `${key}>${child.id}`));
     } else {
       const childCst = elementChildren(cst).find((c) => c.name === child.tag);
-      parts.push(readNode(child, childCst, `${key}>${child.id}`));
+      parts.push(readNode(child, childCst, `${key}>${child.id}`, {}, { id: element.id, cst }));
     }
   }
   return {
@@ -193,7 +211,7 @@ function readNode(element: VocabularyElement, cst: CstElement | undefined, key: 
     present: cst !== undefined,
     range: rangeOf(cst),
     cst,
-    fields: element.attributes.map((attribute) => readField(key, element, attribute, cst)),
+    fields: element.attributes.map((attribute) => readField(key, element, attribute, cst, around)),
     parts,
     lists,
     ...extra,
