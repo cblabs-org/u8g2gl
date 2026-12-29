@@ -26,9 +26,11 @@ test('a sketch is always named as the Arduino IDE’s rule wants', () => {
 
 test('the README names both libraries, the version, where it is, and the pin to fill in', () => {
   const release = sketchReadme('clock', RUNTIME, 'runtime-v1.2.3');
-  expect(release).toContain('install **U8g2**');
+  expect(release).toContain('Install **U8g2**, by oliver');
   expect(release).toContain('version 1.2.3 or a later 1.x');
-  expect(release).toContain('<https://github.com/cblabs-org/u8g2gl/releases/tag/runtime-v1.2.3>');
+  expect(release).toContain('<https://github.com/cblabs-org/u8g2gl/releases/download/runtime-v1.2.3/u8g2gl-runtime-1.2.3.zip>');
+  // The errors an author without one of them, or with an old one, sees.
+  for (const error of ['U8g2lib.h: No such file', 'u8g2gl.h: No such file', 'already installed, but with a different version']) expect(release).toContain(error);
   expect(release).toContain('Open `clock.ino` and replace each `FILL_IN_PIN`');
   expect(release).toContain('Nano ESP32');
   // A build that is no release cannot name one.

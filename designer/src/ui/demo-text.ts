@@ -18,6 +18,7 @@
  * - DOWNLOAD_SKETCH:     The same, as a sketch for the Arduino IDE
  * - DOWNLOAD_PROJECT:    The download of the project's own files
  * - DEMO_BOX:            The box's words, for each thing that opens it
+ * - SKETCH_BOX:          What is said once a sketch is downloaded (sketch-box.tsx)
  * - IN_LOCAL_DESIGNER:   Its last line: how to carry on without the page
  * - CREATE_ACCOUNT:      "Create a free account"
  * - OPEN_ZIP:            "Open a zip…" and its page's words (H4c)
@@ -88,6 +89,14 @@ export const DEMO_BOX = {
 export const NO_CODE_YET =
   'This project has errors, so its C++ can’t be generated yet; Output lists them. ' +
   'You can still download the project without the C++, and carry on from the zip later.';
+
+/** Once a sketch is downloaded (ui/sketch-box.tsx): what the IDE needs before it compiles. */
+export const SKETCH_BOX = {
+  title: 'Before you compile',
+  body: 'Your sketch has been downloaded. It needs two libraries in the Arduino IDE. If you have them already, you can skip this.',
+  after: 'Then unzip the sketch, open its .ino file and fill in your pins. These steps are at the top of that file too.',
+  close: 'Got it',
+} as const;
 
 /** The box's last line: how to carry on without the page. */
 export const IN_LOCAL_DESIGNER = 'In the local designer: unzip, then run npx u8g2gl design in the folder.';

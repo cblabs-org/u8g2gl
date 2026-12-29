@@ -18,7 +18,8 @@
  *              Save open the same box, which this bar shows. A download is
  *              saved through a temporary object URL and an `<a download>`, all
  *              on the page's own origin. A refused generation downloads
- *              nothing: its diagnostics go to Output and the bar says so.
+ *              nothing: its diagnostics go to Output and the bar says so. A
+ *              sketch's is followed by what to install (`sketch-box.tsx`).
  *
  * Exports:
  * - DemoContext:        The demo session, when the page has one
@@ -34,6 +35,7 @@ import { AccountButton, useAccount } from './account-button';
 import { DemoBox } from './demo-box';
 import { DEMO_BOX, DOWNLOAD_GENERATED, DOWNLOAD_STATE, leftOutNote, NOTHING_IS_KEPT } from './demo-text';
 import { useProjectOffer } from './project-menu';
+import { SketchBox } from './sketch-box';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 
@@ -81,6 +83,7 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
   const [busy, setBusy] = useState(false);
   const [refusal, setRefusal] = useState<string | undefined>(undefined);
   const [noCode, setNoCode] = useState(false);
+  const [sketchMade, setSketchMade] = useState(false);
 
   // --- The leave-page warning, while the project has changes not downloaded ---
   useEffect(() => {
@@ -94,7 +97,8 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
   // Runs one download, reporting a refusal in the bar and its diagnostics in Output.
   // Returns whether the generator refused the project.
   //   make — the download to run
-  const download = async (make: () => Promise<DownloadOutcome>): Promise<boolean> => {
+  //   then — what to do once it is made
+  const download = async (make: () => Promise<DownloadOutcome>, then?: () => void): Promise<boolean> => {
     setBusy(true);
     setRefusal(undefined);
     try {
@@ -102,6 +106,7 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
       if (outcome.ok) {
         saveDownload(outcome.fileName, outcome.bytes);
         workspace.log(`downloaded ${outcome.fileName}`);
+        then?.();
       } else {
         setRefusal(outcome.message);
         for (const diagnostic of outcome.diagnostics) {
@@ -122,8 +127,9 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
     setNoCode(false);
     demo.box.set(undefined);
   }, [demo]);
+  const closeSketchBox = useCallback((): void => setSketchMade(false), []);
   const downloadGenerated = (): Promise<boolean> => download(() => demo.downloadWithGenerated());
-  const downloadSketch = (): Promise<boolean> => download(() => demo.downloadSketch());
+  const downloadSketch = (): Promise<boolean> => download(() => demo.downloadSketch(), () => setSketchMade(true));
   // fromBox
   // The box's download. Refused, Save's and Keep's box stays, to offer the
   // project without its C++; every other end closes it.
@@ -180,6 +186,7 @@ function Bar({ demo }: { readonly demo: DemoSession }): React.JSX.Element {
           onDownloadSketch={() => void fromBox(downloadSketch)}
         />
       ) : null}
+      {sketchMade && box === undefined ? <SketchBox onClose={closeSketchBox} /> : null}
     </div>
   );
 }

@@ -124,6 +124,14 @@ async function download(page: Page, click: () => Promise<void>, as: string): Pro
 async function sketchOf(page: Page, name: string): Promise<{ readonly files: Record<string, string>; readonly ino: string; readonly zip: string }> {
   await generateButton(page).click();
   const sketch = await download(page, () => box(page).getByRole('button', { name: 'Download Arduino sketch' }).click(), 'sketch');
+  // What to install, said once the sketch is made; Got it has the focus.
+  const install = page.getByRole('dialog', { name: 'Before you compile' });
+  await expect(install.getByRole('listitem')).toHaveText([/^U8g2, by oliver/, new RegExp(`^U8G2GL, version ${RUNTIME.major}\\.${RUNTIME.minor}\\.${RUNTIME.patch} or a later`)]);
+  await expect(install.getByRole('link')).toHaveAttribute('href', /^https:\/\/github\.com\/cblabs-org\/u8g2gl\/releases/);
+  await expect(install.getByRole('button', { name: 'Got it' })).toBeFocused();
+  const said = test.info().outputPath('before-you-compile.png');
+  await page.screenshot({ path: said });
+  await page.keyboard.press('Enter');
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(bar(page).locator('.project-state')).toHaveText('Downloaded');
   expect(sketch.zip).toMatch(new RegExp(`/${name}-arduino\\.zip$`));
@@ -135,6 +143,7 @@ async function sketchOf(page: Page, name: string): Promise<{ readonly files: Rec
   expect(readme).toContain(`${RUNTIME.major}.${RUNTIME.minor}.${RUNTIME.patch}`);
   expect(readme).toContain('https://github.com/cblabs-org/u8g2gl/releases');
   expect(readme).toContain(`${name}.ino`);
+  expect(ino?.startsWith('// BEFORE YOU COMPILE: this sketch needs two libraries.\n')).toBe(true);
 
   const keep = process.env.U8G2GL_SKETCH_ZIPS;
   if (keep !== undefined && keep !== '' && test.info().project.name === 'chromium') {

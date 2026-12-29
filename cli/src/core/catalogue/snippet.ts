@@ -67,6 +67,7 @@ import { TARGET_ROTATION_MACRO } from '../generator/emit/ui-hpp.js';
 import { screenDescriptorIdentifier, UI_DISPLAY_MATCHES_FUNCTION, UI_INIT_FUNCTION } from '../resolver/mangle.js';
 import type { DisplayRecord } from '../schema/display-record.js';
 import { normaliseRotation } from '../schema/project-vocabulary.js';
+import { arduinoLibraryLines } from './arduino-libraries.js';
 
 /**
  * The value every pin macro is defined to until the author fills it in. It is
@@ -331,12 +332,16 @@ export interface StarterInput {
   readonly callbacks?: readonly string[];
   /** Whether the generated code comes with the sketch, as in a download; init's comes later. */
   readonly withGenerated?: boolean;
+  /** The runtime's release, which an `.ino`'s comment links to; undefined for a build that is no release. */
+  readonly runtimeTag?: string | undefined;
 }
 
 /**
  * @brief The starter `.ino` or `main.cpp` that `u8g2gl init --arduino` or
  *        `--platformio` writes: {@link constructorSnippet}'s code, with the
- *        generated `ui.hpp` included by its path from the starter.
+ *        generated `ui.hpp` included by its path from the starter. An `.ino`
+ *        starts with the two libraries to install (`arduinoLibraryLines()`);
+ *        `platformio.ini` lists them for a `main.cpp`.
  *
  * @param input The kind, the display (or none yet), and where `ui.hpp` is.
  * @return The file's text, newline-terminated and deterministic.
@@ -346,6 +351,7 @@ export function starterSketch(input: StarterInput): string {
   const configPath = input.uiPath.slice(0, input.uiPath.lastIndexOf('/') + 1) + GENERATED_CONFIG_HEADER;
   const display = input.record === undefined ? 'no display yet' : input.record.setup;
   const lines: string[] = [
+    ...(input.kind === 'arduino' ? [...arduinoLibraryLines(input.runtimeTag), ''].map((line) => (line === '' ? '//' : `// ${line}`)) : []),
     input.kind === 'arduino'
       ? `// The sketch for this U8G2GL project (target '${input.targetName}', ${display}).`
       : `// main.cpp for this U8G2GL project (target '${input.targetName}', ${display}).`,

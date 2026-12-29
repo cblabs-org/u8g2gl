@@ -245,12 +245,14 @@ export function assembleSketch(starter, blocks) {
   return code;
 }
 
-/** The comment at the top of an example's sketch. */
-function sketchHeader(example, number) {
+/** The comment at the top of an example's sketch; `libraries` is arduinoLibraryLines(). */
+function sketchHeader(example, number, libraries) {
   const lines = [
     'U8G2GL — declarative UI for U8G2 monochrome displays',
     'Copyright (c) 2026 Matt McNeill (CB Labs)',
     'SPDX-License-Identifier: MIT',
+    '',
+    ...libraries,
     '',
     `Example ${number}: ${example.title}`,
     '',
@@ -298,7 +300,7 @@ function platformioIni(example, initIni) {
 
 /**
  * The built CLI's modules this script uses.
- * @returns {Promise<object>} loadProject, generate, compileProjectAssets and layoutFiles
+ * @returns {Promise<object>} loadProject, generate, compileProjectAssets, layoutFiles and arduinoLibraryLines
  * @throws naming the build command when the CLI has not been built
  */
 export async function loadCli() {
@@ -307,13 +309,14 @@ export async function loadCli() {
     throw new Error(`the CLI is not built (${dist} is missing or old): run \`cd cli && npm run build\` first`);
   }
   const load = (path) => import(pathToFileURL(join(dist, path)).href);
-  const [{ loadProject }, { generate }, { compileProjectAssets }, { layoutFiles }] = await Promise.all([
+  const [{ loadProject }, { generate }, { compileProjectAssets }, { layoutFiles }, { arduinoLibraryLines }] = await Promise.all([
     load('node/load-project.js'),
     load('core/generator/index.js'),
     load('core/assets/index.js'),
     load('core/init/init-files.js'),
+    load('core/catalogue/arduino-libraries.js'),
   ]);
-  return { loadProject, generate, compileProjectAssets, layoutFiles };
+  return { loadProject, generate, compileProjectAssets, layoutFiles, arduinoLibraryLines };
 }
 
 /**
@@ -326,6 +329,9 @@ export async function loadCli() {
  */
 export async function expectedExamples(cli, repoRoot = REPO) {
   const expected = new Map();
+  // No version or release: a runtime release then rewrites no example, and
+  // whoever opened one from the IDE's menu has the library already.
+  const libraries = cli.arduinoLibraryLines(undefined, null);
   for (const [index, example] of EXAMPLES.entries()) {
     const folder = `${EXAMPLES_DIR}/${example.folder}`;
     const add = (path, content, from) => expected.set(`${folder}/${path}`, { bytes: Buffer.from(content), from });
@@ -361,7 +367,7 @@ export async function expectedExamples(cli, repoRoot = REPO) {
     } catch (error) {
       throw new Error(`${tutorial}: ${error.message}`);
     }
-    add(`${example.folder}.ino`, `${sketchHeader(example, index + 1)}${code}`, `the sketch ${tutorial} builds`);
+    add(`${example.folder}.ino`, `${sketchHeader(example, index + 1, libraries)}${code}`, `the sketch ${tutorial} builds`);
 
     // --- Step 4: PlatformIO's project file ---
     add('platformio.ini', platformioIni(example, layout('platformio', 'platformio.ini')), 'the environment init --platformio writes');

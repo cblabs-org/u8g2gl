@@ -390,6 +390,10 @@ Unreleased	tests only, no component version	U8G2GL
     its question about emails is asked again.
     Generated code moves in its version stamps, its schema guard with the comment
     above it, and its runtime floor (rules/03).
+    An Arduino sketch now starts with the two libraries to install, U8g2 and
+    U8G2GL, where each comes from and what the IDE's errors mean: init's, a
+    download's and the examples'. The hosted designer says it too once a sketch
+    is downloaded, with a link to the ZIP the sketch was written for.
 
 2026-12-25	cli v0.47.xx	U8G2GL
   * 0.47.46: What a script reads can grow without breaking it, before 1.0 makes

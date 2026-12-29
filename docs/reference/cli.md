@@ -163,7 +163,8 @@ defaults. The `__has_include` round it keeps it out until the IDE has found the
 library, which that header needs. Without `--display`, the starter constructs
 `FILL_IN_DISPLAY`, which stops the build by name until you paste the
 constructor `display --snippet` prints. `init` writes the starter once and never
-touches it again.
+touches it again. An `.ino` starts with the two libraries to install, U8g2 and
+U8G2GL, and where each comes from; for PlatformIO, `platformio.ini` lists them.
 
 The hosted designer writes the same files from **New project in a folder…**, and
 its **Download Arduino sketch** gives the project you have open in the
