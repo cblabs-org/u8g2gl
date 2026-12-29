@@ -365,6 +365,12 @@ joined name is checked too.
 **Fix:** use lowercase letters, digits and single underscores, starting with a
 letter: `rule_1`, `on_time`.
 
+**Reserved for screens.** A screen may not be called `dispatch`, `display`,
+`event`, `font`, `get`, `handler`, `image`, `init`, `screen`, `set`, `style`,
+`styles`, `subject` or `subjects`. An element's handle is
+`ui_<screen>_<element>`, and U8G2GL keeps those starts for its own functions, so
+that a new one never meets a name of yours. `display_page` is fine.
+
 More: [identity and layout](elements/common.md#identity-and-layout).
 
 ### DUPLICATE_NAME

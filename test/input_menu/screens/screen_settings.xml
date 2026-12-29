@@ -3,7 +3,7 @@
     <view>
         <u8g2gl_button name="btn_display" x="0" y="0" width="80" height="14"
                        font="u8g2_font_6x10_mr" text="Display">
-            <screen_load_event trigger="press" screen="display" />
+            <screen_load_event trigger="press" screen="panel" />
         </u8g2gl_button>
 
         <u8g2gl_label name="lbl_wifi" x="0" y="17" width="60" height="12"

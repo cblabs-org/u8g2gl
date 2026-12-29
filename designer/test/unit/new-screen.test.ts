@@ -80,6 +80,7 @@ test('a name New screen… cannot use is refused, naming why, before anything is
   expect(refused('2nd')).toContain('Names must match [a-z][a-z0-9_]*');
   expect(refused('a__b')).toContain('double underscores');
   expect(refused('u8g2gl_home')).toContain("Invalid name 'u8g2gl_home'");
+  expect(refused('display')).toContain('It is reserved');
   expect(refused('class')).toContain("Invalid name 'class'");
   // A name a screen already has, whatever its file is called, and one with no <view>.
   expect(refused('main')).toBe("A screen is already named 'main'.");

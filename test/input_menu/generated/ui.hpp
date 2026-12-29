@@ -91,18 +91,18 @@ class u8g2gl_switch;
 
 // --- Screens ---
 
-// screen 'display'
-void ui_screen_display_init();
-void ui_screen_display_activate();
-void ui_screen_display_deactivate();
-uint32_t ui_screen_display_tick(uint32_t now_ms);
-void ui_screen_display_render(U8G2& display);
-extern u8g2gl_screen ui_screen_display;
-// Its named objects, each bound to its static in ui_screen_display.cpp:
-extern u8g2gl_label& ui_display_title;
-extern u8g2gl_label& ui_display_lbl_wifi;
-extern u8g2gl_switch& ui_display_sw_wifi;
-extern u8g2gl_button& ui_display_btn_back;
+// screen 'panel'
+void ui_screen_panel_init();
+void ui_screen_panel_activate();
+void ui_screen_panel_deactivate();
+uint32_t ui_screen_panel_tick(uint32_t now_ms);
+void ui_screen_panel_render(U8G2& display);
+extern u8g2gl_screen ui_screen_panel;
+// Its named objects, each bound to its static in ui_screen_panel.cpp:
+extern u8g2gl_label& ui_panel_title;
+extern u8g2gl_label& ui_panel_lbl_wifi;
+extern u8g2gl_switch& ui_panel_sw_wifi;
+extern u8g2gl_button& ui_panel_btn_back;
 
 // screen 'settings'
 void ui_screen_settings_init();

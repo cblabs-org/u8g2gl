@@ -177,13 +177,13 @@ std::string focused_name() {
     if (focused == &ui_settings_sw_wifi) return "sw_wifi";
     if (focused == &ui_settings_btn_reset) return "btn_reset";
     if (focused == &ui_settings_lbl_about) return "lbl_about";
-    if (focused == &ui_display_btn_back) return "btn_back";
+    if (focused == &ui_panel_btn_back) return "btn_back";
     return focused == nullptr ? "" : "?";
 }
 
 std::string screen_name() {
     const u8g2gl_screen* active = u8g2gl_get_active_screen();
-    return active == &ui_screen_settings ? "settings" : active == &ui_screen_display ? "display" : "";
+    return active == &ui_screen_settings ? "settings" : active == &ui_screen_panel ? "panel" : "";
 }
 
 // run_firmware

@@ -47,6 +47,8 @@
  *
  * Exports:
  * - RESERVED_IDENTIFIER_PREFIXES:     §13.4's reserved prefixes
+ * - RESERVED_SCREEN_NAMES:            Names kept from screens for later functions
+ * - RUNTIME_HANDLER_IN_PERIOD_FUNCTION: The runtime's `ui_handler_run_in_period`
  * - CPP_KEYWORDS:                     §13.4's reserved keywords (re-exported from schema/cpp-keywords.ts)
  * - SCREEN_FUNCTIONS, SCREEN_TABLES:  Suffixes of each screen's generated symbols
  * - DESC_TABLE:                       The suffix of a screen's constant descriptor
@@ -253,6 +255,32 @@ export const LOOKS_TABLE = 'ui_looks';
  */
 export const RUNTIME_HANDLER_FUNCTION = 'ui_handler';
 
+/** `ui_handler_run_in_period()` — the runtime's too, for an application's own timer. */
+export const RUNTIME_HANDLER_IN_PERIOD_FUNCTION = 'ui_handler_run_in_period';
+
+/**
+ * Names a screen may not have. An element's handle is `ui_<screen>_<element>`,
+ * so these keep `ui_<name>_…` free of handles: a function or family U8G2GL adds
+ * later starts with one of these, and so cannot meet a name in a project that
+ * exists. A new fixed `ui_` name must start with one of them.
+ */
+export const RESERVED_SCREEN_NAMES: readonly string[] = [
+  'dispatch',
+  'display',
+  'event',
+  'font',
+  'get',
+  'handler',
+  'image',
+  'init',
+  'screen',
+  'set',
+  'style',
+  'styles',
+  'subject',
+  'subjects',
+];
+
 /**
  * Every fixed, project-level name in the `ui_` namespace, with what it is: the
  * generated functions a project always has (§13.7), the editor target's
@@ -267,6 +295,7 @@ const FIXED_IDENTIFIERS: readonly { readonly identifier: string; readonly descri
   { identifier: LOOKS_TABLE, description: 'the generated table of styles, ui_looks' },
   { identifier: EDITOR_REGISTRY_FUNCTION, description: 'the editor registry' },
   { identifier: RUNTIME_HANDLER_FUNCTION, description: "the runtime's ui_handler()" },
+  { identifier: RUNTIME_HANDLER_IN_PERIOD_FUNCTION, description: "the runtime's ui_handler_run_in_period()" },
   { identifier: UI_DISPATCH_FUNCTION, description: 'the generated ui_dispatch()' },
 ];
 

@@ -246,7 +246,8 @@ The bitmaps elements may draw ([§14.2](../design_spec.md#142-images)).
 One file per screen, `screens/screen_<name>.xml`
 ([§5.4](../design_spec.md#54-screen-files)). The file must be named
 `screen_*.xml`; the screen's name, which events and generated functions use, is
-its `name` attribute.
+its `name` attribute. A few names, such as `display` and `event`, are
+[reserved](messages.md#invalid_name).
 
 <!-- check: screen -->
 ```xml

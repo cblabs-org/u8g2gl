@@ -37,7 +37,7 @@
  *   integer port of U8G2's u8g2_draw_arc
  * - GeometryAttribute, GeometryBinding, GEOMETRY_BINDINGS, geometryBindingNamed,
  *   geometryBindingFor, isPositionBinding, PositionBinding, boundGeometryOf (geometry-bindings.ts) — [D-20]'s one table
- * - RESERVED_IDENTIFIER_PREFIXES, CPP_KEYWORDS, SCREEN_FUNCTIONS, SCREEN_TABLES,
+ * - RESERVED_IDENTIFIER_PREFIXES, RESERVED_SCREEN_NAMES, CPP_KEYWORDS, SCREEN_FUNCTIONS, SCREEN_TABLES,
  *   the fixed `ui_` names (UI_INIT_FUNCTION, UI_DISPLAY_MATCHES_FUNCTION, …),
  *   IdentifierKind, IdentifierSource, MangledIdentifier, ScreenIdentifiers,
  *   IdentifierTable, MangleInput, the per-kind spelling helpers and
@@ -141,6 +141,7 @@ export {
 } from './geometry-bindings.js';
 export {
   RESERVED_IDENTIFIER_PREFIXES,
+  RESERVED_SCREEN_NAMES,
   CPP_KEYWORDS,
   SCREEN_FUNCTIONS,
   SCREEN_TABLES,

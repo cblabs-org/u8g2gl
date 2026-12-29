@@ -27,8 +27,8 @@ constexpr u8g2gl_style ui_style_selected = u8g2gl_style()
 // An element's named styles, its style_ overrides and its own attributes, worked
 // out when the project was generated. Elements that look the same share one.
 constexpr u8g2gl_style ui_looks[] = {
-    // [0] display.title, display.lbl_wifi, display.btn_back, settings.btn_display,
-    //     settings.lbl_wifi, settings.btn_reset
+    // [0] panel.title, panel.lbl_wifi, panel.btn_back, settings.btn_display, settings.lbl_wifi,
+    //     settings.btn_reset
     u8g2gl_style()
         .with_font(ui_font_u8g2_font_6x10_mr),
     // [1] settings.lbl_about

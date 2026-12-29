@@ -899,6 +899,7 @@ describe('the collision table is total (WO10 f5, WO11 f6)', () => {
       'ui_looks',
       'ui_editor_registry',
       'ui_handler',
+      'ui_handler_run_in_period',
       'ui_dispatch',
     ]);
     // Spelled once: no core source but mangle.ts writes any of them as a literal.
