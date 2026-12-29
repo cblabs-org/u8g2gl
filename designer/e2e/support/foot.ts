@@ -12,7 +12,6 @@
  *
  * Exports:
  * - committedVersion():  The version in cli/package.json
- * - commitBuilt():       The commit the designer is built from
  * - stubClipboard():     Keep what is copied, or refuse it, in the page
  * - copied():            What was copied last
  * - openAbout():         Open Help's About from the keyboard
@@ -21,7 +20,6 @@
  * - expectFeedback():    The Feedback menu, and that its links carry the facts alone
  */
 
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, type Locator, type Page } from '@playwright/test';
@@ -30,11 +28,6 @@ import { REPO } from './design-session';
 /** @brief The version in cli/package.json, which a checkout's CLI prints. */
 export function committedVersion(): string {
   return (JSON.parse(readFileSync(join(REPO, 'cli', 'package.json'), 'utf8')) as { version: string }).version;
-}
-
-/** @brief The checkout's commit, as a build made from it shows it. */
-export function commitBuilt(): string {
-  return execFileSync('git', ['rev-parse', '--short=8', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).trim();
 }
 
 /** @brief Before the page loads: keeps what it copies, or refuses to copy. */

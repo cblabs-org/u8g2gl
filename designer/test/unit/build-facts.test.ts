@@ -14,8 +14,11 @@
  * Exports: none; Playwright runner tests.
  */
 
+import { execFileSync } from 'node:child_process';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { expect, test } from '@playwright/test';
-import { releaseOf } from '../../scripts/build-id';
+import { buildIdOf, releaseOf } from '../../scripts/build-id';
 import { buildFacts, factsText, type DesignerBuild } from '../../src/host/build-facts';
 
 const MAC_SAFARI = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15';
@@ -63,6 +66,12 @@ test('the release is the tag being built, or the highest at the commit', () => {
   expect(releaseOf(tags, building('runtime-v0.29.11'))).toBe('0.47.44');
   expect(releaseOf(tags, {})).toBe('0.47.44');
   expect(releaseOf([], building('main', 'branch'))).toBeUndefined();
+});
+
+test("a build gives its checkout's commit", async () => {
+  const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
+  const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repo, encoding: 'utf8' }).trim();
+  expect((await buildIdOf(repo)).commit).toBe(head.slice(0, 8));
 });
 
 test('the local designer is a release only as its package says, and a checkout asks for nothing', async () => {

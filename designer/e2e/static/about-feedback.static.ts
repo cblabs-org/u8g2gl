@@ -13,7 +13,7 @@
  */
 
 import { expect, test, type Page } from '@playwright/test';
-import { commitBuilt, committedVersion, copied, expectAboutKeyboard, expectFeedback, factsShown, openAbout, stubClipboard } from '../support/foot';
+import { committedVersion, copied, expectAboutKeyboard, expectFeedback, factsShown, openAbout, stubClipboard } from '../support/foot';
 
 // openDemo
 // Loads the demo and waits for its first live frame.
@@ -27,7 +27,10 @@ test('About tells one build from the next, Copy details copies it, and Feedback 
   await openDemo(page);
   const box = await openAbout(page);
   const facts = await factsShown(box);
-  expect(facts).toMatchObject({ Version: committedVersion(), Build: commitBuilt(), Designer: 'hosted' });
+  expect(facts.Designer).toBe('hosted');
+  // Built at a release's tag it gives the tag's version, and needs no commit.
+  if (facts.Build === undefined) expect(facts.Version?.split('-')[0]).toBe(committedVersion());
+  else expect([facts.Version, facts.Build]).toEqual([committedVersion(), expect.stringMatching(/^[0-9a-f]{8}$/)]);
   await box.getByRole('button', { name: 'Copy details' }).click();
   await expect(box.getByRole('status')).toHaveText('Copied to the clipboard.');
   const details = (await copied(page)) ?? '';
