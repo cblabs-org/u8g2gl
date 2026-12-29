@@ -220,12 +220,12 @@ u8g2gl init kitchen --platformio --display U8G2_SSD1306_128X64_NONAME_F_HW_I2C
     <view>
         <u8g2gl_label name="title" x="2" y="0" width="84" height="12" style="item" text="Kitchen timer" />
         <u8g2gl_clock name="time" right="2" y="0" width="30" height="12" style="item" bind_time="now" />
-        <u8g2gl_button name="tea" x="0" y="15" width="#screen_width" height="14" style="item" border_width="0"
+        <u8g2gl_button name="tea" x="0" y="15" width="#screen_width" height="14" style="item" border="0"
                        focus_style="selected" text="Tea">
             <event_cb callback="on_start" />
             <screen_load_event screen="running" />
         </u8g2gl_button>
-        <u8g2gl_button name="eggs" x="0" y="30" width="#screen_width" height="14" style="item" border_width="0"
+        <u8g2gl_button name="eggs" x="0" y="30" width="#screen_width" height="14" style="item" border="0"
                        focus_style="selected" text="Eggs">
             <event_cb callback="on_start" />
             <screen_load_event screen="running" />
@@ -367,7 +367,7 @@ void loop() {
 - **A font's name is not its height.** `helvB08_tf` is 13 pixels tall and
   `logisoso24_tn` is 29. Text in a shorter element loses its top or bottom.
   `u8g2gl fonts` gives the real height. A button needs 4 pixels
-  more for its border, or `border_width="0"`; `border="false"` does not remove it.
+  more for its border, or `border="0"`.
 - **A missing character is not drawn.** `_tr` fonts are ASCII only: no `°` or `é`.
   Use `_tf`. `_tn` fonts have only digits and `* + , - . / :`.
 - **Text is cut off at the element's edge.** Allow for the longest value, not

@@ -180,7 +180,7 @@ describe('the precedence: attribute > style_radius > the last named style in sco
   });
 
   it('the later of two named styles wins, and only a style that declares radius takes part', () => {
-    const both = '<style name="big" radius="10" /><style name="small" radius="3" /><style name="plain" border="true" />';
+    const both = '<style name="big" radius="10" /><style name="small" radius="3" /><style name="plain" border="1" />';
     const lateSmall = sw('style="big"').replace('/>', '><style name="small" /></u8g2gl_switch>');
     expect(bounds(run(lateSmall, { globalStyles: both }))).toEqual([]);
     const lateBig = sw('style="small"').replace('/>', '><style name="big" /></u8g2gl_switch>');

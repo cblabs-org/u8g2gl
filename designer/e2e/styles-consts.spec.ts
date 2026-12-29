@@ -28,7 +28,7 @@ import { bufferText, openFile, openShell } from './support/shell';
 
 const GLOBALS = readFileSync(join(PROJECT_FIXTURE, 'globals.xml'), 'utf8').replace(
   '</globals>',
-  '    <styles>\n        <style name="boxed" border="true" padding="1" />\n    </styles>\n\n    <consts>\n        <int name="gap" value="2" />\n    </consts>\n</globals>',
+  '    <styles>\n        <style name="boxed" border="1" padding="1" />\n    </styles>\n\n    <consts>\n        <int name="gap" value="2" />\n    </consts>\n</globals>',
 );
 const SCREEN = 'screens/screen_departures.xml';
 const SCREEN_TEXT = readFileSync(join(PROJECT_FIXTURE, ...SCREEN.split('/')), 'utf8').replace(
@@ -65,8 +65,8 @@ test('a style card shows its preview, users and radius bound, and captions the b
   const card = form(page).locator('.form-item[data-element="style"]');
   await expect(card.locator('canvas[data-style-preview="boxed"][data-part="label"]')).not.toHaveAttribute('data-drawn', '0');
   await expect(card.locator('.style-sample figcaption')).toHaveText([
-    /^Label: font, draw colour, font mode, alignment, vertical alignment, and border \(a one-pixel outline, rounded by radius\)$/,
-    /^Button: .*invert.*radius.*padding.*border, which its own border_width frame stands in for when border_width is above 0$/,
+    /^Label: font, draw colour, font mode, alignment, vertical alignment, and border \(its width in pixels, rounded by radius\)$/,
+    /^Button: .*invert.*radius.*padding.*border, which is 1 when the style leaves it unset$/,
   ]);
   await expect(card.locator('.style-facts .field-problem')).toHaveCount(0);
   await expect(card.locator('.globals-users button')).toHaveText(['departures.plat_label']);
@@ -87,7 +87,7 @@ test('an invert edit and a radius edit each show on the button sample', async ({
   let drawn = Number(await button.getAttribute('data-drawn'));
   let before = await previewOf(page, 'boxed', 'button');
   await card.locator('.form-field[data-field="style/invert"]').getByRole('switch', { name: 'invert' }).click();
-  await expect.poll(() => bufferText(page, 'globals.xml')).toContain('<style name="boxed" border="true" padding="1" invert="true" />');
+  await expect.poll(() => bufferText(page, 'globals.xml')).toContain('<style name="boxed" border="1" padding="1" invert="true" />');
   await expect.poll(async () => Number(await button.getAttribute('data-drawn'))).toBeGreaterThan(drawn);
   await expect.poll(() => previewOf(page, 'boxed', 'button')).not.toBe(before);
 
@@ -117,7 +117,7 @@ test('a style’s valign is a field as align is: bottom writes the attribute and
   const buttonBefore = await previewOf(page, 'boxed', 'button');
 
   await valign.getByRole('button', { name: 'bottom', exact: true }).click();
-  await expect.poll(() => bufferText(page, 'globals.xml')).toContain('<style name="boxed" border="true" padding="1" valign="bottom" />');
+  await expect.poll(() => bufferText(page, 'globals.xml')).toContain('<style name="boxed" border="1" padding="1" valign="bottom" />');
   await expect.poll(async () => Number(await label.getAttribute('data-drawn'))).toBeGreaterThan(drawn);
   await expect.poll(() => previewOf(page, 'boxed', 'label')).not.toBe(labelBefore);
   // Only a label draws by valign: the button's pixels are as they were.

@@ -200,9 +200,6 @@ struct three_buttons {
         a.set_coords(0, 0, 40, 12);
         b.set_coords(0, 14, 40, 12);
         c.set_coords(0, 28, 40, 12);
-        a.set_border_width(1);
-        b.set_border_width(1);
-        c.set_border_width(1);
         t.objs = {&a, &b, &c};
         t.set_ring(ring.data(), 3, wrap);
     }
@@ -706,7 +703,7 @@ TEST_F(Input, FocusStyleIsAppliedOnFocusAndUndonePixelForPixel) {
     // item has one of its own, which the generator leaves out of the focus style.
     static constexpr u8g2gl_style base = u8g2gl_style().with_font(u8g2_font_6x10_tf).with_padding(2);
     static constexpr u8g2gl_style own = u8g2gl_style().with_font(u8g2_font_6x10_tf).with_padding(2).with_radius(1);
-    static constexpr u8g2gl_style selected = u8g2gl_style().with_border(true).with_padding(6);
+    static constexpr u8g2gl_style selected = u8g2gl_style().with_border(1).with_padding(6);
 
     u8g2gl_label item, other;
     item.set_coords(4, 4, 60, 14);
@@ -730,7 +727,7 @@ TEST_F(Input, FocusStyleIsAppliedOnFocusAndUndonePixelForPixel) {
     u8g2gl_set_active_screen(&t.screen);
     u8g2gl_dispatch(U8G2GL_EVENT_ENCODER_CW);
     ASSERT_EQ(u8g2gl_get_focused(), &item);
-    EXPECT_TRUE(item.get_resolved_style().border);
+    EXPECT_EQ(item.get_resolved_style().border, 1);
     EXPECT_EQ(item.get_resolved_style().padding, 6);
     EXPECT_EQ(item.get_resolved_style().get_radius(), 1);
     const frame_t focused = real.render(t.screen);
@@ -741,7 +738,7 @@ TEST_F(Input, FocusStyleIsAppliedOnFocusAndUndonePixelForPixel) {
     reference.set_coords(4, 4, 60, 14);
     reference.set_font(u8g2_font_6x10_tf);
     reference.set_padding(6);
-    reference.set_border(true);
+    reference.set_border(1);
     reference.set_radius(1);
     reference.set_text("Wi-Fi");
     test_screen<2> by_hand;
@@ -760,7 +757,7 @@ TEST_F(Input, FocusStyleIsAppliedOnFocusAndUndonePixelForPixel) {
     EXPECT_EQ(after.font, style_before.font);
     EXPECT_EQ(after.padding, 2);
     EXPECT_EQ(after.get_radius(), 1);
-    EXPECT_FALSE(after.border);
+    EXPECT_EQ(after.border, 0);
     // `other` now holds focus with no focus style, so it inverts (§12.2,
     // runtime 0.28.3); the item's pixels are compared once nothing is focused.
     u8g2gl_set_active_screen(nullptr);
@@ -769,7 +766,7 @@ TEST_F(Input, FocusStyleIsAppliedOnFocusAndUndonePixelForPixel) {
 
 TEST_F(Input, ASetterCalledWhileFocusedSurvivesTheRestore) {
     u8g2gl_style selected;
-    selected.set_border(true);
+    selected.set_border(1);
     styled<u8g2gl_label> item;
     item.set_coords(0, 0, 40, 12);
     test_screen<1> t;
@@ -779,7 +776,7 @@ TEST_F(Input, ASetterCalledWhileFocusedSurvivesTheRestore) {
     u8g2gl_set_active_screen(&t.screen);
     item.set_padding(5);
     u8g2gl_set_active_screen(nullptr);
-    EXPECT_FALSE(item.get_resolved_style().border);
+    EXPECT_EQ(item.get_resolved_style().border, 0);
     EXPECT_EQ(item.get_resolved_style().padding, 5);
 }
 
@@ -789,8 +786,6 @@ TEST_F(Input, AFocusedButtonDrawsInverted) {
     u8g2gl_button plain, styled;
     plain.set_coords(10, 10, 50, 14);
     styled.set_coords(10, 10, 50, 14);
-    plain.set_border_width(1);
-    styled.set_border_width(1);
     u8g2gl_style invert;
     invert.set_invert(true);
     styled.apply_style(invert);
@@ -816,7 +811,6 @@ TEST_F(Input, AFocusedButtonDrawsInverted) {
 TEST_F(Input, AnInvertStyledButtonIsUnchangedByFocus) {
     u8g2gl_button styled;
     styled.set_coords(10, 10, 50, 14);
-    styled.set_border_width(1);
     u8g2gl_style invert;
     invert.set_invert(true);
     styled.apply_style(invert);
@@ -836,7 +830,6 @@ TEST_F(Input, AnInvertStyledButtonIsUnchangedByFocus) {
 TEST_F(Input, ADisabledButtonIsNeverDrawnFocused) {
     u8g2gl_button b;
     b.set_coords(10, 10, 50, 14);
-    b.set_border_width(1);
     test_screen<1> t;
     t.objs = {&b};
     real_display real;

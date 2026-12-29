@@ -385,7 +385,7 @@ const STYLE_PROPERTY_HELP: Readonly<Record<StylePropertyKey, string>> = {
   drawColor: 'The pixel value drawn: 1 sets pixels, 0 clears them, xor inverts what is beneath.',
   invert: 'Inverts the element\'s whole box, as a selection highlight does.',
   padding: 'Space in pixels between a button\'s side and its text, when the text is left or right aligned. Other elements ignore it.',
-  border: 'Draws a one-pixel outline around the element.',
+  border: 'Width in pixels of a frame on the element\'s box; 0 draws none, also on a button or a progress bar, which otherwise have one of 1. Half the box or more fills it.',
   radius: 'Rounds the corners, in pixels. Twice the radius may not exceed the smaller of the element\'s width and height.',
   align: 'Horizontal alignment of text within the element\'s width.',
   valign: 'Vertical alignment of text within the element\'s height: top, center or bottom. Labels and glyphs draw by it; other elements ignore it.',

@@ -21,7 +21,7 @@
 
 #include "../use_feature.h"
 
-static constexpr u8g2gl_style framed = u8g2gl_style().with_radius(0).with_border(true);
+static constexpr u8g2gl_style framed = u8g2gl_style().with_radius(0).with_border(1);
 
 void use_feature(U8G2& display, u8g2gl_screen& screen) {
     (void)display;

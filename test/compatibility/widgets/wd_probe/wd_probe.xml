@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A class: a binding of its own, rows and a buffer the generator sizes. -->
+<widget name="wd_probe" extends="u8g2gl_obj">
+    <api label="Probe" category="Test" description="Uses everything a widget class may use." icon="ruler">
+        <prop name="capacity" type="int" default="2" help="How many rows it holds." />
+        <prop name="step" type="int" default="1" setter="set_step" help="Pixels for each row." />
+        <bind name="bind_level" type="int" setter="bind_level" help="How far it is filled." />
+        <bind name="bind_text" type="string" setter="bind_text" help="The words it shows." />
+        <data name="items" access="add_item" capacity="capacity" help="Its rows.">
+            <field name="label" type="string" max_len="8" help="The row's words." />
+            <field name="amount" type="int" help="The row's number." />
+        </data>
+        <buffer name="scratch" bytes="16" help="16 bytes of its own." />
+        <event name="press" help="When it is pressed." />
+    </api>
+</widget>

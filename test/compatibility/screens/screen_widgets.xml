@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The project's own elements: a class, a layout with a class, a layout. -->
+<screen name="widgets">
+    <view>
+        <wd_probe name="probe" x="0" y="0" width="60" height="20" font="u8g2_font_6x10_tf" capacity="3" step="2"
+                  bind_level="level" bind_text="caption">
+            <event_cb trigger="press" callback="on_menu" />
+            <screen_back_event trigger="long_press" />
+        </wd_probe>
+        <wd_panel name="panel" x="64" y="0" width="64" height="24" start="1" />
+        <wd_pair name="pair" x="0" y="30" width="128" height="12" heading="Level" shown="level" />
+        <focus_ring wrap="false">
+            <focus name="probe" />
+        </focus_ring>
+    </view>
+</screen>

@@ -51,9 +51,10 @@
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import { compareCodeUnits } from '../order.js';
+import { retiredAttribute, retiredValue } from '../schema/file-vocabulary.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { isElementNode, namedStyles, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
-import { exclusiveAttributes, inertAttributes } from './inert-attributes.js';
+import { exclusiveAttributes, inertAttributes, inertConditions } from './inert-attributes.js';
 import { checkStaticChildren } from './static-child-rules.js';
 import { isDrawingElement, OBJECT_ONLY_FLAGS, type EffectiveManifest, type ManifestRegistry } from '../manifest/manifest-registry.js';
 import { findClosest } from '../catalogue/edit-distance.js';
@@ -278,13 +279,17 @@ function checkInstanceProps(
     if (declaredNames.has(attrName)) {
       continue;
     }
+    // The element's own, or one it had from the element it extends.
+    const retired = manifest.chain.map((tag) => retiredAttribute(tag, attrName)).find((word) => word !== undefined);
     diagnostics.push(
       createPropDiagnostic(
         DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
-        unknownAttributeMessage(attrName, node.tag, manifest, bindingOwners(attrName)),
+        retired === undefined
+          ? unknownAttributeMessage(attrName, node.tag, manifest, bindingOwners(attrName))
+          : `Unknown attribute '${attrName}' on <${node.tag}>: ${retired.remedy}.`,
         node.attributeNameLocs?.[attrName] ?? node.loc,
         attrName,
-        findClosest(attrName, [...COMMON_ATTRIBUTES, ...declaredNames]),
+        retired?.instead === undefined ? findClosest(attrName, [...COMMON_ATTRIBUTES, ...declaredNames]) : [retired.instead],
       ),
     );
   }
@@ -341,7 +346,7 @@ function checkInstanceProps(
   diagnostics.push(...checkStyles(node, manifest, atScreenLevel));
 
   // --- Step 4e: Attributes that do nothing here, and pairs that cannot both be written ---
-  diagnostics.push(...inertAttributes(node, manifest, manifests), ...exclusiveAttributes(node, manifest));
+  diagnostics.push(...inertAttributes(node, manifest, manifests), ...inertConditions(node), ...exclusiveAttributes(node, manifest));
 
   // --- Step 5: Flag directives must name a flag the element can carry ---
   // §8.4 fixes the flag set, so it is not declared per element; the registry
@@ -491,6 +496,16 @@ function checkStyleOverride(node: WidgetNode, name: string, value: string, prop:
       const literal = /^-?\d+$/.test(value.trim()) ? Number(value.trim()) : undefined;
       if (literal !== undefined && literal >= INT32_MIN && literal <= INT32_MAX) {
         return numberBoundsError(prop, value, `'${attribute}' on ${describeNode(node)}`, loc);
+      }
+      const retired = retiredValue(attribute, value);
+      if (retired !== undefined) {
+        return createPropDiagnostic(
+          DIAGNOSTIC_CODES.TYPE_MISMATCH,
+          `'${attribute}' on ${describeNode(node)} ${retired.why}.`,
+          loc,
+          value,
+          [retired.instead],
+        );
       }
       return createPropDiagnostic(
         DIAGNOSTIC_CODES.TYPE_MISMATCH,

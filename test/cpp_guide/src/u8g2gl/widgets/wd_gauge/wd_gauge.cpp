@@ -11,9 +11,9 @@ void wd_gauge::set_level(int32_t level) {
 
 void wd_gauge::render(U8G2& display) {
     display.setDrawColor(1);
-    display.drawFrame(get_x(), get_y(), get_w(), get_h());
-    const int32_t filled = (get_w() - 4) * level_ / 100;
+    display.drawFrame(get_x(), get_y(), get_width(), get_height());
+    const int32_t filled = (get_width() - 4) * level_ / 100;
     if (filled > 0) {
-        display.drawBox(get_x() + 2, get_y() + 2, filled, get_h() - 4);
+        display.drawBox(get_x() + 2, get_y() + 2, filled, get_height() - 4);
     }
 }

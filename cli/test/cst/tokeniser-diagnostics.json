@@ -157,7 +157,7 @@
     },
     {
       "file": "cli/test/generator/fixtures/emit-project/globals.xml",
-      "sha256": "82ae6d15ff1cf0516b7ec3fc767c8e1ed7bd30679fcbcda834dd96eaf36f1d6c",
+      "sha256": "4b3a1a6eec70788be036fe03f1492b6c9f6550ffa18e4d3d88d81533ff11ed26",
       "diagnostics": []
     },
     {
@@ -410,7 +410,7 @@
     },
     {
       "file": "src/widgets/button/u8g2gl_button.xml",
-      "sha256": "9805ecc56db14de09d14889c9fa48a78619932bd289331c5046f027f4ea2661d",
+      "sha256": "9a066047df8eefe41a93f736b56b687982ae4bdd37bdfb0ec2a54e006951c86f",
       "diagnostics": []
     },
     {
@@ -450,7 +450,7 @@
     },
     {
       "file": "src/core/u8g2gl_obj.xml",
-      "sha256": "fda5e22a628265b1327a27fcf28fc47e8e3ad32ab0205870aae0c2e94a93d522",
+      "sha256": "b4000438216ac0cca22f2e8633de2c53bafe318050402a888f0d44325554fb6e",
       "diagnostics": []
     },
     {
@@ -460,7 +460,7 @@
     },
     {
       "file": "src/widgets/progress_bar/u8g2gl_progress_bar.xml",
-      "sha256": "e373d2d7b36fd050e0e7cc28c6d5a7bf2bc909f713360b06a44efeded2c99ae0",
+      "sha256": "7411c45940a19bfa270a2d305ef7cb95383c23e0ce3f6f6eb19d1470b44fdaa6",
       "diagnostics": []
     },
     {

@@ -142,7 +142,7 @@ u8g2gl_rect u8g2gl_content_clip(
 
     // --- Step 1: Start from the object's own bounds ---
     const u8g2gl_obj* self = objs[index];
-    u8g2gl_rect clip{self->get_x(), self->get_y(), self->get_w(), self->get_h()};
+    u8g2gl_rect clip{self->get_x(), self->get_y(), self->get_width(), self->get_height()};
 
     // --- Step 2: Intersect with each ancestor in turn, walking upward ---
     uint8_t curr = (parents != nullptr) ? parents[index] : self->get_parent_index();
@@ -159,7 +159,7 @@ u8g2gl_rect u8g2gl_content_clip(
         }
 
         u8g2gl_rect ancestor_rect{
-            ancestor->get_x(), ancestor->get_y(), ancestor->get_w(), ancestor->get_h()
+            ancestor->get_x(), ancestor->get_y(), ancestor->get_width(), ancestor->get_height()
         };
         clip = u8g2gl_rect_intersect(clip, ancestor_rect);
 

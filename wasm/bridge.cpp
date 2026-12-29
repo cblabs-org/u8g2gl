@@ -286,8 +286,8 @@ public:
     void render(U8G2& display) override {
         const int16_t x = get_x();
         const int16_t y = get_y();
-        const int16_t w = get_w();
-        const int16_t h = get_h();
+        const int16_t w = get_width();
+        const int16_t h = get_height();
         if (w <= 0 || h <= 0) {
             return;
         }
@@ -1055,7 +1055,7 @@ bool style_from(const scene_json& style, u8g2gl_style* out) {
         } else if (name == "invert") {
             out->set_invert(truth);
         } else if (name == "border") {
-            out->set_border(truth);
+            out->set_border(static_cast<int16_t>(std::atoi(text.c_str())));
         } else if (name == "padding") {
             out->set_padding(static_cast<int16_t>(std::atoi(text.c_str())));
         } else if (name == "radius") {

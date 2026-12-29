@@ -41,7 +41,7 @@ class spill_widget : public u8g2gl_obj {
 public:
     void render(U8G2& display) override {
         display.setDrawColor(1);
-        u8g2gl_draw_box(display, get_x(), get_y(), 100, get_h(), true, 0);
+        u8g2gl_draw_box(display, get_x(), get_y(), 100, get_height(), true, 0);
     }
 };
 

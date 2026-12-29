@@ -9,7 +9,7 @@
  * File: test/test_style_border.cpp
  *
  * Purpose: Proves, in real U8G2 pixels, that a style's `border` draws what §10
- *          promises: a one-pixel frame on the element's own box, in its draw
+ *          promises: a frame of that width on the element's own box, in its draw
  *          colour and corner radius, for every element, by the framework rather
  *          than by each widget. The schema, the manifests and the designer all
  *          said `border` drew an outline long before the runtime drew one, so
@@ -21,21 +21,23 @@
  *              test_ambient_state.cpp does, and draws into a 128x64 full buffer
  *              through u8g2gl_render_object() and u8g2gl_repaint_object().
  *              Covers:
- *              - every element type: `border` false draws no outline; true adds
- *                exactly the frame on its box and nothing else, or nothing at
- *                all for an element that frames its own box;
+ *              - every element type: `border` 0 draws no outline; 1 adds
+ *                exactly the frame on its box and nothing else; an element
+ *                with a border of its own by default draws the same at 1;
  *              - the three ways `border` is set (attribute, `style_border`,
- *                named style) draw the same, and the element's own `false`
- *                beats a named style's `true`;
+ *                named style) draw the same, and the element's own 0
+ *                beats a named style's 1;
  *              - a corner radius at the §10 bound and one past it, clamped;
  *              - an outline partly off the display, and one partly outside a
  *                container's clip;
  *              - a container's child drawing over the container's outline;
- *              - the button at border_width 0, 1 and 2 under draw colours 0, 1
- *                and xor: its own frame stands in for the outline, once;
- *              - the progress bar and the switch under the same colours, at
- *                radius 0 and above: their tracks frame the box, so `border`
- *                changes nothing and the frame survives xor;
+ *              - every width on a square box under draw colours 0, 1 and xor:
+ *                exactly the pixels within that width of the edge, for an
+ *                element the framework outlines, a button and a progress bar;
+ *              - thick rounded borders have no unlit pixel inside them;
+ *              - a border of half the box or more fills it;
+ *              - the switch under the same colours, at radius 0 and above: its
+ *                track frames the box, so `border` changes nothing;
  *              - the repaint path drawing the frame path's outline;
  *              - the caller's draw colour surviving both paths.
  */
@@ -180,12 +182,10 @@ frame_t reference_frame(real_display& real, int16_t x, int16_t y, int16_t w, int
 }
 
 // Every element type the runtime ships, by the class generated code constructs.
-// The button appears twice because its border_width decides the outcome.
 enum element_kind : uint8_t {
     KIND_OBJ,
     KIND_LABEL,
-    KIND_BUTTON_WIDTH_0,
-    KIND_BUTTON_WIDTH_1,
+    KIND_BUTTON,
     KIND_SWITCH,
     KIND_PROGRESS_BAR,
     KIND_CLOCK,
@@ -194,16 +194,14 @@ enum element_kind : uint8_t {
 };
 
 const element_kind kAllKinds[] = {
-    KIND_OBJ,    KIND_LABEL,        KIND_BUTTON_WIDTH_0, KIND_BUTTON_WIDTH_1, KIND_SWITCH,
-    KIND_PROGRESS_BAR, KIND_CLOCK, KIND_XBM,            KIND_GLYPH,
+    KIND_OBJ, KIND_LABEL, KIND_BUTTON, KIND_SWITCH, KIND_PROGRESS_BAR, KIND_CLOCK, KIND_XBM, KIND_GLYPH,
 };
 
 const char* kind_name(element_kind k) {
     switch (k) {
         case KIND_OBJ: return "u8g2gl_obj";
         case KIND_LABEL: return "u8g2gl_label";
-        case KIND_BUTTON_WIDTH_0: return "u8g2gl_button border_width=0";
-        case KIND_BUTTON_WIDTH_1: return "u8g2gl_button border_width=1";
+        case KIND_BUTTON: return "u8g2gl_button";
         case KIND_SWITCH: return "u8g2gl_switch";
         case KIND_PROGRESS_BAR: return "u8g2gl_progress_bar";
         case KIND_CLOCK: return "u8g2gl_clock";
@@ -238,12 +236,10 @@ u8g2gl_obj& make_element(element_set& set, element_kind kind) {
             set.label.set_font(u8g2_font_6x10_tf);
             set.label.set_text("Hi");
             return set.label;
-        case KIND_BUTTON_WIDTH_0:
-        case KIND_BUTTON_WIDTH_1:
+        case KIND_BUTTON:
             set.button.set_coords(kX, kY, kW, kH);
             set.button.set_font(u8g2_font_6x10_tf);
             set.button.set_text("OK");
-            set.button.set_border_width(kind == KIND_BUTTON_WIDTH_0 ? 0 : 1);
             return set.button;
         case KIND_SWITCH:
             set.sw.set_coords(kX, kY, kW, kH);
@@ -274,7 +270,7 @@ u8g2gl_obj& make_element(element_set& set, element_kind kind) {
 
 }  // namespace
 
-// --- Every element type: false draws nothing, true adds exactly the frame ---
+// --- Every element type: 0 draws nothing, 1 adds exactly the frame ---
 
 TEST(StyleBorder, EveryElementTypeAddsExactlyItsBoxFrameAndNothingElse) {
     real_display real;
@@ -284,39 +280,42 @@ TEST(StyleBorder, EveryElementTypeAddsExactlyItsBoxFrameAndNothingElse) {
         // --- Step 1: The element with no `border` written at all ---
         element_set unset_set;
         u8g2gl_obj& unset = make_element(unset_set, kind);
-        const frame_t plain = render_one(real, unset);
+        const frame_t unstyled = render_one(real, unset);
 
-        // --- Step 2: `border` false draws exactly the same ---
+        // --- Step 2: `border` 0, and 1 ---
         element_set off_set;
         u8g2gl_obj& off = make_element(off_set, kind);
-        const u8g2gl_style no_border = u8g2gl_style().with_border(false);
+        const u8g2gl_style no_border = u8g2gl_style().with_border(0);
         off.apply_style(no_border);
-        EXPECT_EQ(render_one(real, off), plain) << "border=false must draw no outline";
+        const frame_t plain = render_one(real, off);
 
-        // --- Step 3: `border` true adds the frame on its box, and only that ---
         element_set on_set;
         u8g2gl_obj& on = make_element(on_set, kind);
-        const u8g2gl_style border = u8g2gl_style().with_border(true);
+        const u8g2gl_style border = u8g2gl_style().with_border(1);
         on.apply_style(border);
         const frame_t bordered = render_one(real, on);
 
-        // An element that frames its own box (the framing button, the progress
-        // bar, the switch) skips the outline, so `border` changes nothing.
-        const bool frames_itself = kind == KIND_BUTTON_WIDTH_1 || kind == KIND_PROGRESS_BAR ||
-                                   kind == KIND_SWITCH;
-        EXPECT_EQ(on.draws_own_outline(), frames_itself);
-        if (frames_itself) {
+        // --- Step 3: Unset is the element's own default ---
+        // The switch's track is its frame at any `border`. A button and a bar
+        // are at 1 by default, the rest at 0.
+        const bool defaults_to_one = kind == KIND_BUTTON || kind == KIND_PROGRESS_BAR;
+        EXPECT_EQ(on.draws_own_outline(), defaults_to_one || kind == KIND_SWITCH);
+        EXPECT_EQ(unstyled, defaults_to_one ? bordered : plain);
+        if (kind == KIND_SWITCH) {
             EXPECT_EQ(bordered, plain);
             continue;
         }
-        const frame_t outline = reference_frame(real, on.get_x(), on.get_y(), on.get_w(),
-                                                on.get_h(), 0);
+        if (kind == KIND_PROGRESS_BAR) {
+            continue;  // its fill moves inside the border: test_progress_frame.cpp
+        }
+        const frame_t outline = reference_frame(real, on.get_x(), on.get_y(), on.get_width(),
+                                                on.get_height(), 0);
         EXPECT_EQ(bordered, frame_union(plain, outline));
 
         // The frame is the square one on the box, by an independent reckoning.
         for (int y = 0; y < kDisplayHeight; ++y) {
             for (int x = 0; x < kDisplayWidth; ++x) {
-                if (on_square_frame(x, y, on.get_x(), on.get_y(), on.get_w(), on.get_h())) {
+                if (on_square_frame(x, y, on.get_x(), on.get_y(), on.get_width(), on.get_height())) {
                     ASSERT_TRUE(pixel(bordered, x, y)) << "frame pixel (" << x << ", " << y << ")";
                 }
             }
@@ -333,10 +332,10 @@ TEST(StyleBorder, AttributeStyleBorderAndNamedStyleDrawTheSameOutline) {
     // look; a style applied in C++ goes over it.
     styled<u8g2gl_label> by_attribute;
     by_attribute.set_coords(kX, kY, kW, kH);
-    by_attribute.set_border(true);
+    by_attribute.set_border(1);
 
     u8g2gl_style named;
-    named.set_border(true);
+    named.set_border(1);
     u8g2gl_label by_style;
     by_style.set_coords(kX, kY, kW, kH);
     by_style.apply_style(named);
@@ -345,11 +344,11 @@ TEST(StyleBorder, AttributeStyleBorderAndNamedStyleDrawTheSameOutline) {
     EXPECT_EQ(render_one(real, by_attribute), expected);
     EXPECT_EQ(render_one(real, by_style), expected);
 
-    // border="false" is a value and not an absence: it beats the look's true.
-    static constexpr u8g2gl_style no_border = u8g2gl_style().with_border(false);
+    // border="0" is a value and not an absence: it beats the look's 1.
+    static constexpr u8g2gl_style no_border = u8g2gl_style().with_border(0);
     styled<u8g2gl_label> overridden;
     overridden.set_coords(kX, kY, kW, kH);
-    overridden.set_border(true);
+    overridden.set_border(1);
     overridden.apply_style(no_border);
     const frame_t blank = reference_frame(real, kX, kY, 0, 0, 0);
     EXPECT_EQ(render_one(real, overridden), blank);
@@ -364,7 +363,7 @@ TEST(StyleBorder, RadiusAtTheBoundIsHonouredAndPastItIsClamped) {
 
     styled<u8g2gl_obj> at_bound;
     at_bound.set_coords(kX, kY, kW, kH);
-    at_bound.set_border(true);
+    at_bound.set_border(1);
     at_bound.set_radius(kBound);
     const frame_t drawn_at_bound = render_one(real, at_bound);
     EXPECT_EQ(drawn_at_bound, reference_frame(real, kX, kY, kW, kH, kBound));
@@ -376,7 +375,7 @@ TEST(StyleBorder, RadiusAtTheBoundIsHonouredAndPastItIsClamped) {
 
     styled<u8g2gl_obj> past_bound;
     past_bound.set_coords(kX, kY, kW, kH);
-    past_bound.set_border(true);
+    past_bound.set_border(1);
     past_bound.set_radius(kBound + 5);
     EXPECT_EQ(render_one(real, past_bound), drawn_at_bound)
         << "a radius past the bound is clamped to it, not drawn outside the box";
@@ -398,7 +397,7 @@ TEST(StyleBorder, OutlinePartlyOffTheLeftAndTopEdgesDrawsItsVisiblePart) {
     real_display real;
     styled<u8g2gl_obj> obj;
     obj.set_coords(-5, -3, 20, 10);
-    obj.set_border(true);
+    obj.set_border(1);
     const frame_t drawn = render_one(real, obj);
 
     int lit = 0;
@@ -420,7 +419,7 @@ TEST(StyleBorder, OutlinePartlyOutsideItsContainerIsClippedToTheContainer) {
     container.set_coords(20, 10, 30, 20);
     styled<u8g2gl_obj> child;
     child.set_coords(40, 15, 20, 10);
-    child.set_border(true);
+    child.set_border(1);
     u8g2gl_obj* const objs[] = {&container, &child};
     const uint8_t parents[] = {U8G2GL_NO_PARENT, 0};
     const frame_t drawn = render_scene(real, objs, parents, 2);
@@ -443,7 +442,7 @@ TEST(StyleBorder, ContainerChildDrawsOverTheContainerOutline) {
     real_display real;
     styled<u8g2gl_obj> container;
     container.set_coords(kX, kY, kW, kH);
-    container.set_border(true);
+    container.set_border(1);
 
     // A solid bitmap in draw colour 0 over the container's top-left corner:
     // drawn after the container, it clears the outline where it overlaps.
@@ -465,47 +464,106 @@ TEST(StyleBorder, ContainerChildDrawsOverTheContainerOutline) {
     }
 }
 
-// --- The button: its own frame stands in for the outline (B2a) ---
+// --- Every width, whoever draws it ---
 
-TEST(StyleBorder, ButtonFrameAppearsExactlyOnceAtEveryBorderWidthAndColour) {
+// within_edge
+// Whether (x, y) is in the sweep's box and fewer than `width` pixels from its
+// edge: a square border, worked out independently of how it is drawn.
+bool within_edge(int x, int y, int width) {
+    const bool in_box = x >= kX && x < kX + kW && y >= kY && y < kY + kH;
+    const bool in_middle = x >= kX + width && x < kX + kW - width && y >= kY + width && y < kY + kH - width;
+    return in_box && !in_middle;
+}
+
+TEST(StyleBorder, ASquareBorderIsEveryPixelWithinItsWidthOfTheEdge) {
     real_display real;
     const u8g2gl_color_t colours[] = {U8G2GL_COLOR_0, U8G2GL_COLOR_1, U8G2GL_COLOR_XOR};
     for (const u8g2gl_color_t colour : colours) {
         // Colour 0 can only show on a lit buffer; 1 and xor on an empty one.
         const bool lit = colour == U8G2GL_COLOR_0;
-        for (uint8_t width = 0; width <= 2; ++width) {
-            SCOPED_TRACE(testing::Message() << "colour " << static_cast<int>(colour)
-                                            << " border_width " << static_cast<int>(width));
-            styled<u8g2gl_button> without;
-            without.set_coords(kX, kY, kW, kH);
-            without.set_border_width(width);
-            without.set_draw_color(colour);
-            const frame_t plain = render_one(real, without, lit);
-
-            styled<u8g2gl_button> with;
-            with.set_coords(kX, kY, kW, kH);
-            with.set_border_width(width);
-            with.set_draw_color(colour);
-            with.set_border(true);
-            const frame_t bordered = render_one(real, with, lit);
-
-            if (width == 0) {
-                // No frame of its own, so the framework draws the outline: the
-                // pixels of one frame drawn alone in this colour.
-                EXPECT_FALSE(with.draws_own_outline());
-                EXPECT_EQ(bordered, reference_frame(real, kX, kY, kW, kH, 0,
-                                                    static_cast<uint8_t>(colour), lit));
-                EXPECT_NE(bordered, plain);
-            } else {
-                // Its own frame already is the outline: `border` changes nothing,
-                // so the frame is drawn once, and under xor it is not cancelled.
-                EXPECT_TRUE(with.draws_own_outline());
-                EXPECT_EQ(bordered, plain);
+        // 8 is half the box's height, so from there on the box is filled.
+        for (const int16_t width : {0, 1, 2, 5, 7, 8, 9, 255}) {
+            SCOPED_TRACE(testing::Message() << "colour " << static_cast<int>(colour) << " border " << width);
+            u8g2gl_obj outlined;
+            u8g2gl_button button;
+            u8g2gl_progress_bar bar;
+            const u8g2gl_style style = u8g2gl_style().with_border(width).with_draw_color(colour);
+            for (u8g2gl_obj* obj : {static_cast<u8g2gl_obj*>(&outlined), static_cast<u8g2gl_obj*>(&button),
+                                    static_cast<u8g2gl_obj*>(&bar)}) {
+                obj->set_coords(kX, kY, kW, kH);
+                obj->apply_style(style);
+                const frame_t drawn = render_one(real, *obj, lit);
+                int wrong = 0;
+                for (int y = 0; y < kDisplayHeight; ++y) {
+                    for (int x = 0; x < kDisplayWidth; ++x) {
+                        wrong += pixel(drawn, x, y) != (within_edge(x, y, width) != lit) ? 1 : 0;
+                    }
+                }
+                EXPECT_EQ(wrong, 0);
             }
+        }
+    }
+}
 
-            // Either way the middle of the top edge shows the frame: lit, or
-            // cleared under colour 0. Under xor a second pass would clear it.
-            EXPECT_EQ(pixel(bordered, kX + kW / 2, kY), !lit);
+// Two U8G2 circles whose radii differ by one leave pixels unlit between them,
+// so a thick rounded border drawn as circles alone is speckled. The unlit
+// pixels of the box must be its corners, outside the rounding, and its middle,
+// all reachable from the centre.
+TEST(StyleBorder, AThickRoundedBorderHasNoHoles) {
+    real_display real;
+    for (int16_t w = 5; w <= 40; w = static_cast<int16_t>(w + 5)) {
+        for (int16_t h = 4; h <= 24; ++h) {
+            for (int16_t radius = 1; radius <= 13; ++radius) {
+                for (int16_t border = 1; border <= 6; ++border) {
+                    // --- Step 1: The bordered box, and the same box filled ---
+                    u8g2gl_obj obj;
+                    obj.set_coords(kX, kY, w, h);
+                    const u8g2gl_style style = u8g2gl_style().with_border(border).with_radius(radius);
+                    obj.apply_style(style);
+                    const frame_t drawn = render_one(real, obj);
+                    real.begin(false);
+                    u8g2gl_draw_box(real.display(), kX, kY, w, h, true, radius);
+                    const frame_t filled = real.snapshot();
+
+                    // --- Step 2: What the centre reaches without crossing it ---
+                    std::array<std::array<bool, 64>, 64> open{};
+                    std::array<std::array<int, 2>, 64 * 64> queue{};
+                    size_t queued = 0;
+                    const int cx = kX + w / 2;
+                    const int cy = kY + h / 2;
+                    if (!pixel(drawn, cx, cy)) {
+                        open[cy][cx] = true;
+                        queue[queued++] = {cx, cy};
+                    }
+                    while (queued > 0) {
+                        const std::array<int, 2> at = queue[--queued];
+                        const int around[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+                        for (const auto& step : around) {
+                            const int x = at[0] + step[0];
+                            const int y = at[1] + step[1];
+                            if (x >= 0 && x < 64 && y >= 0 && y < 64 && !open[y][x] && !pixel(drawn, x, y)) {
+                                open[y][x] = true;
+                                queue[queued++] = {x, y};
+                            }
+                        }
+                    }
+
+                    // --- Step 3: Nothing outside the rounded box, no hole in it ---
+                    int outside = 0;
+                    int holes = 0;
+                    for (int y = 0; y < 64; ++y) {
+                        for (int x = 0; x < 64; ++x) {
+                            outside += pixel(drawn, x, y) && !pixel(filled, x, y) ? 1 : 0;
+                            holes += pixel(filled, x, y) && !pixel(drawn, x, y) && !open[y][x] ? 1 : 0;
+                        }
+                    }
+                    ASSERT_EQ(outside, 0) << w << "x" << h << " radius " << radius << " border " << border;
+                    ASSERT_EQ(holes, 0) << w << "x" << h << " radius " << radius << " border " << border;
+                    if (2 * border >= (w < h ? w : h)) {
+                        ASSERT_EQ(drawn, filled) << w << "x" << h << " radius " << radius << " border " << border;
+                    }
+                }
+            }
         }
     }
 }
@@ -519,9 +577,9 @@ TEST(StyleBorder, SquareFramesInXorHaveTheirCorners) {
     real_display real;
     u8g2gl_button button;  // its border is 1 pixel wide by default
     styled<u8g2gl_obj> outlined;
-    outlined.set_border(true);
+    outlined.set_border(1);
     styled<u8g2gl_obj> negative_radius;
-    negative_radius.set_border(true);
+    negative_radius.set_border(1);
     negative_radius.set_radius(-1);
     const u8g2gl_style in_xor = u8g2gl_style().with_draw_color(U8G2GL_COLOR_XOR);
     u8g2gl_obj* const drawn[] = {&button, &outlined, &negative_radius};
@@ -545,13 +603,13 @@ TEST(StyleBorder, SquareFramesInXorHaveTheirCorners) {
     EXPECT_TRUE(pixel(line, kX + kW - 1, kY));
 }
 
-// --- The progress bar and the switch: their own track stands in for it ---
+// --- The switch: its own track stands in for it ---
 
-TEST(StyleBorder, ProgressBarAndSwitchFrameTheirOwnBoxAtEveryColourAndRadius) {
+TEST(StyleBorder, TheSwitchFramesItsOwnBoxAtEveryColourAndRadius) {
     real_display real;
     const u8g2gl_color_t colours[] = {U8G2GL_COLOR_0, U8G2GL_COLOR_1, U8G2GL_COLOR_XOR};
     const int16_t radii[] = {0, 3};
-    const element_kind kinds[] = {KIND_PROGRESS_BAR, KIND_SWITCH};
+    const element_kind kinds[] = {KIND_SWITCH};
     for (const element_kind kind : kinds) {
         for (const u8g2gl_color_t colour : colours) {
             // Colour 0 can only show on a lit buffer; 1 and xor on an empty one.
@@ -561,13 +619,13 @@ TEST(StyleBorder, ProgressBarAndSwitchFrameTheirOwnBoxAtEveryColourAndRadius) {
                                                 << static_cast<int>(colour) << " radius " << radius);
                 element_set without_set;
                 u8g2gl_obj& without = make_element(without_set, kind);
-                const u8g2gl_style off = u8g2gl_style().with_draw_color(colour).with_radius(radius).with_border(false);
+                const u8g2gl_style off = u8g2gl_style().with_draw_color(colour).with_radius(radius).with_border(0);
                 without.apply_style(off);
                 const frame_t plain = render_one(real, without, lit);
 
                 element_set with_set;
                 u8g2gl_obj& with = make_element(with_set, kind);
-                const u8g2gl_style on = u8g2gl_style(off).with_border(true);
+                const u8g2gl_style on = u8g2gl_style(off).with_border(1);
                 with.apply_style(on);
                 const frame_t bordered = render_one(real, with, lit);
 
@@ -596,7 +654,7 @@ TEST(StyleBorder, RepaintDrawsTheSameOutlineAsTheFramePath) {
         label.set_font(u8g2_font_6x10_tf);
         label.set_text("Hi");
         label.set_radius(radius);
-        label.set_border(true);
+        label.set_border(1);
 
         const frame_t framed = render_one(real, label);
 
@@ -628,7 +686,7 @@ TEST(StyleBorder, CallerDrawColourIsUnchangedAfterEitherPath) {
     styled<u8g2gl_obj> obj;
     obj.set_coords(kX, kY, kW, kH);
     obj.set_draw_color(U8G2GL_COLOR_XOR);
-    obj.set_border(true);
+    obj.set_border(1);
     u8g2gl_obj* const objs[] = {&obj};
     const uint8_t parents[] = {U8G2GL_NO_PARENT};
 

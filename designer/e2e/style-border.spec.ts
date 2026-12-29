@@ -4,17 +4,17 @@
  * SPDX-License-Identifier: MIT
  *
  * File: designer/e2e/style-border.spec.ts
- * Purpose: A panel's `border="true"` draws its outline on the canvas, end to
+ * Purpose: A panel's `border="1"` draws its outline on the canvas, end to
  *          end (design_spec §10). The case that mattered most when `border`
  *          was stored and never drawn: an author outlined a container, saw
  *          nothing, and had no diagnostic. The preview is the runtime ([D-9]),
  *          so this is the runtime's outline seen where the author looks.
  * Description: The departures project plus one screen holding an empty
- *              80×40 `<u8g2gl_obj>` with `border="true"`, frozen, with no
+ *              80×40 `<u8g2gl_obj>` with `border="1"`, frozen, with no
  *              toolchain so the framework Wasm draws it. Every pixel of the
  *              frame canvas is read: the box's one-pixel frame is lit and
  *              nothing else is, so the frame's lit count is the frame's
- *              perimeter. Writing `border="false"` leaves nothing lit.
+ *              perimeter. Writing `border="0"` leaves nothing lit.
  */
 
 import { expect, test, type Page } from '@playwright/test';
@@ -29,7 +29,7 @@ const TEXT = [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<screen name="panel">',
   '    <view>',
-  `        <u8g2gl_obj name="panel" x="${PANEL.x}" y="${PANEL.y}" width="${PANEL.width}" height="${PANEL.height}" border="true" />`,
+  `        <u8g2gl_obj name="panel" x="${PANEL.x}" y="${PANEL.y}" width="${PANEL.width}" height="${PANEL.height}" border="1" />`,
   '    </view>',
   '</screen>',
   '',
@@ -71,7 +71,7 @@ function perimeter(box: typeof PANEL): string[] {
   return out;
 }
 
-test('a panel with border="true" draws its one-pixel outline on the canvas, and border="false" draws none', async ({ page }) => {
+test('a panel with border="1" draws its one-pixel outline on the canvas, and border="0" draws none', async ({ page }) => {
   session = await startDesign({ files: { [SCREEN]: TEXT }, toolchain: false });
   await openShell(page, session.url);
   await openFile(page, SCREEN);
@@ -80,15 +80,15 @@ test('a panel with border="true" draws its one-pixel outline on the canvas, and 
   await expect(page.locator('.canvas-frame')).toHaveAttribute('data-stale', 'false');
   await nextFrames(page, 2);
 
-  // --- border="true": exactly the box's frame is lit ---
+  // --- border="1": exactly the box's frame is lit ---
   const frame = perimeter(PANEL);
   await expect.poll(async () => (await frameInfo(page)).lit).toBe(frame.length);
   expect(await litPixels(page)).toEqual(frame);
 
-  // --- border="false": the panel draws nothing at all ---
+  // --- border="0": the panel draws nothing at all ---
   await page.evaluate((path) => {
     const model = (window as unknown as TestHandle).__u8g2gl.documents.modelOf(path);
-    model?.setValue(model.getValue().replace('border="true"', 'border="false"'));
+    model?.setValue(model.getValue().replace('border="1"', 'border="0"'));
   }, SCREEN);
   await expect.poll(async () => (await frameInfo(page)).lit).toBe(0);
   await nextFrames(page, 2);

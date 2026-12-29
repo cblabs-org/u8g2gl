@@ -14,7 +14,9 @@
  *              the parsers' source then hold the table to them the other way:
  *              every attribute and child tag a parser reads by name is in it.
  *              Last, each retired word names what to write now, and a value
- *              that is neither true nor false is refused, not guessed.
+ *              that is neither true nor false is refused, not guessed. A border
+ *              was three words and is one, so its old ones say the width to write,
+ *              wherever a border can be.
  */
 
 import { readdirSync, readFileSync } from 'node:fs';
@@ -23,6 +25,7 @@ import { describe, expect, it } from 'vitest';
 import { parseGlobalsFile, parseProjectFile, parseScreenFile, parseWidgetManifestFile } from '../../src/core/parser/index.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../../src/core/schema/diagnostic.js';
 import { FILE_VOCABULARY, elementChildRule, type TagRule } from '../../src/core/schema/file-vocabulary.js';
+import { problemsOf } from '../helpers/small-project.js';
 
 /** Each file's root rule and parser. A manifest is parsed as the framework's, which may hold a `<variant>`. */
 const PARSERS: Readonly<Record<string, (xml: string) => { readonly diagnostics: readonly Diagnostic[] }>> = {
@@ -170,5 +173,31 @@ describe('a true or false value that is neither is refused, not guessed', () => 
     expect(rest).toEqual([]);
     expect(d).toMatchObject({ code: DIAGNOSTIC_CODES.INVALID_ENUM_VALUE, severity: 'error', suggestions: ['true', 'false'] });
     expect(d?.message).toContain(`'${name}'`);
+  });
+});
+
+describe('a border is a width in pixels, and each word it had before 1.0 says so', () => {
+  const AT = 'name="a" x="0" y="0" width="40" height="12"';
+  const FONT = 'font="u8g2_font_6x10_tr"';
+  const FONTS = '<fonts><builtin name="u8g2_font_6x10_tr" /></fonts>';
+  const width = (attribute: string, value: string) => (value === 'true' ? `write ${attribute}="1", not ${attribute}="true".` : `write ${attribute}="0", not ${attribute}="false".`);
+
+  it.each([
+    [`<u8g2gl_button ${AT} ${FONT} border_width="2" />`, "Unknown attribute 'border_width' on <u8g2gl_button>: write 'border'."],
+    [`<u8g2gl_progress_bar ${AT} frame="false" />`, "Unknown attribute 'frame' on <u8g2gl_progress_bar>: write 'border', a width in pixels: 0 for none, 1 as it starts."],
+  ])('%s', (view, message) => {
+    expect(problemsOf({ globals: FONTS, view })).toEqual([`UNKNOWN_ATTRIBUTE: ${message}`]);
+  });
+
+  it.each(['true', 'false'])('border="%s", on an element, over a style, and in a style', (value) => {
+    expect(problemsOf({ view: `<u8g2gl_obj ${AT} border="${value}" />` })).toEqual([
+      `TYPE_MISMATCH: 'border' on <u8g2gl_obj> 'a' is a width in pixels: ${width('border', value)}`,
+    ]);
+    expect(problemsOf({ view: `<u8g2gl_obj ${AT} style_border="${value}" />` })).toEqual([
+      `TYPE_MISMATCH: 'style_border' on <u8g2gl_obj> 'a' is a width in pixels: ${width('style_border', value)}`,
+    ]);
+    expect(problemsOf({ globals: `<styles><style name="s" border="${value}" /></styles>` })).toEqual([
+      `TYPE_MISMATCH: 'border' on <style> is a width in pixels: ${width('border', value)}`,
+    ]);
   });
 });

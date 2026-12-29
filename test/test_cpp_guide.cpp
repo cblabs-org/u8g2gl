@@ -224,7 +224,7 @@ TEST_F(CppGuideRecipe, MovedAndResizedFromTheTopLeftOfTheScreen) {
     make_room_for_icon();
     const auto moved = frame();
     EXPECT_EQ(count(moved, 0, 0, 20, 14), 0);
-    EXPECT_EQ(ui_main_status.get_x() + ui_main_status.get_w(), 128);
+    EXPECT_EQ(ui_main_status.get_x() + ui_main_status.get_width(), 128);
     for (int x = 0; x < 108; ++x) {
         for (int y = 0; y < 14; ++y) {
             ASSERT_EQ(lit(moved, x + 20, y), lit(designed_, x, y)) << x << "," << y;
@@ -274,7 +274,7 @@ TEST_F(CppGuideRecipe, AFontStyleDrawsInTheOtherFontAndItFits) {
     embolden_status();
     EXPECT_NE(frame(), designed_);
     EXPECT_EQ(ui_main_status.get_resolved_style().font, u8g2_font_6x13B_tr);
-    EXPECT_LE(text_height(u8g2_font_6x13B_tr), ui_main_status.get_h());
+    EXPECT_LE(text_height(u8g2_font_6x13B_tr), ui_main_status.get_height());
     EXPECT_EQ(text_height(u8g2_font_6x10_tr), 9);  // the page's figure for the design's own font
 }
 
@@ -295,7 +295,7 @@ TEST_F(CppGuideRecipe, ABorderMakesNoRoomForItself) {
     ui_main_status.set_coords(0, 0, 128, 10);
     EXPECT_FALSE(clear_of_frame(frame(), 0, 0, 128, 10));
     // And text at the left edge shares the frame's column, padding or no padding.
-    static constexpr u8g2gl_style at_left = u8g2gl_style().with_border(true);
+    static constexpr u8g2gl_style at_left = u8g2gl_style().with_border(1);
     static constexpr u8g2gl_style padded = at_left.with_padding(3);
     ui_main_status.set_coords(0, 0, 128, 14);
     ui_main_status.apply_style(at_left);
@@ -384,7 +384,7 @@ TEST_F(CppGuideLimit, ASecondAppliedStyleReplacesTheFirst) {
     ui_main_reading.apply_style(ui_style_alert);
     ui_main_reading.apply_style(kFramed);
     EXPECT_FALSE(ui_main_reading.get_resolved_style().invert);
-    EXPECT_TRUE(ui_main_reading.get_resolved_style().border);
+    EXPECT_EQ(ui_main_reading.get_resolved_style().border, 1);
 }
 
 TEST_F(CppGuideLimit, SetTextOnABoundLabelShowsNothing) {

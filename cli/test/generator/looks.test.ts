@@ -72,14 +72,14 @@ function looks(result: GenerateResult): Readonly<Record<string, string>> {
 describe('an element’s look (§10)', () => {
   it('takes a later named style over an earlier one, an override over both, and its own attribute over all', () => {
     const result = project(
-      '<style name="a" align="left" padding="1" border="true" /><style name="b" align="right" padding="2" />',
+      '<style name="a" align="left" padding="1" border="1" /><style name="b" align="right" padding="2" />',
       `<u8g2gl_obj name="l" ${AT} style="a" style_padding="3" padding="4"><style name="b" /></u8g2gl_obj>
        <u8g2gl_obj name="m" ${AT} style="a" style_padding="3"><style name="b" /></u8g2gl_obj>
        <u8g2gl_obj name="n" ${AT} style="b"><style name="a" /></u8g2gl_obj>`,
     );
     expect(table(result)).toEqual([
-      ['home.l', ['.with_padding(4)', '.with_border(true)', '.with_align(U8G2GL_ALIGN_RIGHT)']],
-      ['home.m', ['.with_padding(3)', '.with_border(true)', '.with_align(U8G2GL_ALIGN_RIGHT)']],
+      ['home.l', ['.with_padding(4)', '.with_border(1)', '.with_align(U8G2GL_ALIGN_RIGHT)']],
+      ['home.m', ['.with_padding(3)', '.with_border(1)', '.with_align(U8G2GL_ALIGN_RIGHT)']],
     ]);
     // `n`: a sets again every property b sets, so it looks exactly like a.
     expect(looks(result)).toEqual({ l: 'ui_looks[0]', m: 'ui_looks[1]', n: 'ui_style_a' });
@@ -130,7 +130,7 @@ describe('what a ring entry points at (§12.2)', () => {
     const button = (name: string, rest: string): string =>
       `<u8g2gl_button name="${name}" ${AT} font="${FONT}" text="${name}" ${rest} />`;
     const result = project(
-      '<style name="hot" border="true" padding="3" />',
+      '<style name="hot" border="1" padding="3" />',
       button('a', 'focus_style="hot"') +
         button('b', 'focus_style="hot" padding="1"') +
         button('c', 'focus_style="hot" padding="3"') +
@@ -140,6 +140,6 @@ describe('what a ring entry points at (§12.2)', () => {
     );
     // b's own padding="1" still beats the focus style's 3; c agrees with it.
     expect(ring(result)).toEqual(['&ui_style_hot', '&ui_looks[2]', '&ui_style_hot', 'nullptr']);
-    expect(table(result)[2]).toEqual(['home.b when focused: hot without padding', ['.with_border(true)']]);
+    expect(table(result)[2]).toEqual(['home.b when focused: hot without padding', ['.with_border(1)']]);
   });
 });

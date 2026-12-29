@@ -7,7 +7,7 @@
 <widget name="wd_ticker" extends="u8g2gl_obj">
     <api label="Ticker" category="Indicators" description="A message whose cycles its class counts." />
     <view>
-        <u8g2gl_obj name="frame" x="0" y="0" width="80" height="14" border="true">
+        <u8g2gl_obj name="frame" x="0" y="0" width="80" height="14" border="1">
             <u8g2gl_label name="message" x="2" y="2" width="76" height="10"
                           font="u8g2_font_6x10_mr" text="Hi" long_mode="scroll_circular"
                           initial_delay_ms="200" static_dwell_ms="300" />

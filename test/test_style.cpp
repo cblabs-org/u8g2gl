@@ -50,7 +50,7 @@ constexpr u8g2gl_style kBuilt = u8g2gl_style()
                                     .with_draw_color(U8G2GL_COLOR_0)
                                     .with_invert(true)
                                     .with_padding(4)
-                                    .with_border(true)
+                                    .with_border(1)
                                     .with_radius(3)
                                     .with_align(U8G2GL_ALIGN_RIGHT)
                                     .with_valign(U8G2GL_VALIGN_BOTTOM)
@@ -62,7 +62,7 @@ static_assert(kBuilt.font == dummy_font_a && kBuilt.draw_color == U8G2GL_COLOR_0
               kBuilt.bitmap_mode == U8G2GL_BITMAP_MODE_TRANSPARENT);
 // A radius carries the function that draws it; no radius, or 0, carries none.
 static_assert(kBuilt.get_rounded_box() != nullptr);
-static_assert(u8g2gl_style().with_border(true).get_rounded_box() == nullptr);
+static_assert(u8g2gl_style().with_border(1).get_rounded_box() == nullptr);
 static_assert(u8g2gl_style().with_radius(0).get_rounded_box() == nullptr);
 static_assert(u8g2gl_style().with_radius(0).has(U8G2GL_STYLE_RADIUS));
 
@@ -86,7 +86,7 @@ TEST(Style, BuiltByTheCompilerEqualsSetOneByOne) {
     s.set_draw_color(U8G2GL_COLOR_0);
     s.set_invert(true);
     s.set_padding(4);
-    s.set_border(true);
+    s.set_border(1);
     s.set_radius(3);
     s.set_align(U8G2GL_ALIGN_RIGHT);
     s.set_valign(U8G2GL_VALIGN_BOTTOM);
@@ -138,7 +138,7 @@ TEST(Style, SetAllProperties) {
     s.set_draw_color(U8G2GL_COLOR_0);
     s.set_invert(true);
     s.set_padding(4);
-    s.set_border(true);
+    s.set_border(1);
     s.set_radius(3);
     s.set_align(U8G2GL_ALIGN_RIGHT);
     s.set_font_mode(U8G2GL_FONT_MODE_TRANSPARENT);
@@ -172,7 +172,7 @@ TEST(Style, SetAllProperties) {
     EXPECT_EQ(s.draw_color, U8G2GL_COLOR_0);
     EXPECT_TRUE(s.invert);
     EXPECT_EQ(s.padding, 4);
-    EXPECT_TRUE(s.border);
+    EXPECT_EQ(s.border, 1);
     EXPECT_EQ(s.get_radius(), 3);
     EXPECT_EQ(s.align, U8G2GL_ALIGN_RIGHT);
     EXPECT_EQ(s.font_mode, U8G2GL_FONT_MODE_TRANSPARENT);
@@ -195,7 +195,7 @@ TEST(Style, Clear) {
     EXPECT_EQ(s.draw_color, U8G2GL_COLOR_1);
     EXPECT_FALSE(s.invert);
     EXPECT_EQ(s.padding, 0);
-    EXPECT_FALSE(s.border);
+    EXPECT_EQ(s.border, 0);
     EXPECT_EQ(s.get_radius(), 0);
     EXPECT_EQ(s.align, U8G2GL_ALIGN_LEFT);
     EXPECT_EQ(s.font_mode, U8G2GL_FONT_MODE_SOLID);
@@ -287,7 +287,7 @@ TEST(Style, MultipleMerges) {
 
     u8g2gl_style style2;
     style2.set_align(U8G2GL_ALIGN_RIGHT);
-    style2.set_border(true);
+    style2.set_border(1);
 
     base.merge_from(style1);
     base.merge_from(style2);
@@ -297,7 +297,7 @@ TEST(Style, MultipleMerges) {
     // Non-overlapping properties accumulate
     EXPECT_EQ(base.font, dummy_font_a);
     EXPECT_EQ(base.padding, 5);
-    EXPECT_TRUE(base.border);
+    EXPECT_EQ(base.border, 1);
 
     EXPECT_TRUE(base.has(U8G2GL_STYLE_FONT));
     EXPECT_TRUE(base.has(U8G2GL_STYLE_ALIGN));
@@ -325,20 +325,20 @@ TEST(ObjStyle, ApplyStyle) {
 TEST(ObjStyle, AppliedStyleGoesOverTheLookAndComesOff) {
     static constexpr u8g2gl_style look =
         u8g2gl_style().with_font(dummy_font_a).with_align(U8G2GL_ALIGN_LEFT).with_padding(2);
-    static constexpr u8g2gl_style alert = u8g2gl_style().with_align(U8G2GL_ALIGN_RIGHT).with_border(true);
+    static constexpr u8g2gl_style alert = u8g2gl_style().with_align(U8G2GL_ALIGN_RIGHT).with_border(1);
     u8g2gl_obj obj;
     obj.set_look(look);
     obj.apply_style(alert);
     EXPECT_EQ(obj.get_resolved_style().font, dummy_font_a);
     EXPECT_EQ(obj.get_resolved_style().align, U8G2GL_ALIGN_RIGHT);
     EXPECT_EQ(obj.get_resolved_style().padding, 2);
-    EXPECT_TRUE(obj.get_resolved_style().border);
+    EXPECT_EQ(obj.get_resolved_style().border, 1);
 
     obj.clear_dirty();
     obj.clear_style();
     EXPECT_TRUE(obj.is_dirty());
     EXPECT_EQ(obj.get_resolved_style().align, U8G2GL_ALIGN_LEFT);
-    EXPECT_FALSE(obj.get_resolved_style().border);
+    EXPECT_EQ(obj.get_resolved_style().border, 0);
 
     obj.clear_dirty();
     obj.clear_style();  // nothing applied: nothing to redraw
@@ -348,7 +348,7 @@ TEST(ObjStyle, AppliedStyleGoesOverTheLookAndComesOff) {
 // One applied style at a time: the second replaces the first, wholly.
 TEST(ObjStyle, ASecondAppliedStyleReplacesTheFirst) {
     static constexpr u8g2gl_style first = u8g2gl_style().with_font(dummy_font_a).with_padding(2);
-    static constexpr u8g2gl_style second = u8g2gl_style().with_border(true);
+    static constexpr u8g2gl_style second = u8g2gl_style().with_border(1);
     u8g2gl_obj obj;
     obj.apply_style(first);
     obj.apply_style(second);
@@ -398,7 +398,7 @@ TEST(ObjStyle, TwoResolvedStylesHeldAtOnceAreIndependent) {
 // The focus style goes over both, only while focused, and nothing is left behind.
 TEST(ObjStyle, FocusStyleGoesOverTheAppliedStyleOnlyWhileFocused) {
     static constexpr u8g2gl_style look = u8g2gl_style().with_valign(U8G2GL_VALIGN_BOTTOM).with_padding(1);
-    static constexpr u8g2gl_style applied = u8g2gl_style().with_valign(U8G2GL_VALIGN_CENTER).with_border(true);
+    static constexpr u8g2gl_style applied = u8g2gl_style().with_valign(U8G2GL_VALIGN_CENTER).with_border(1);
     static constexpr u8g2gl_style focus = u8g2gl_style().with_valign(U8G2GL_VALIGN_TOP);
     u8g2gl_obj obj;
     obj.set_look(look);
@@ -406,7 +406,7 @@ TEST(ObjStyle, FocusStyleGoesOverTheAppliedStyleOnlyWhileFocused) {
     {
         const alone_in_focus focused(obj, &focus);
         EXPECT_EQ(obj.get_resolved_style().valign, U8G2GL_VALIGN_TOP);
-        EXPECT_TRUE(obj.get_resolved_style().border);
+        EXPECT_EQ(obj.get_resolved_style().border, 1);
         obj.clear_style();
         EXPECT_EQ(obj.get_resolved_style().valign, U8G2GL_VALIGN_TOP);
     }

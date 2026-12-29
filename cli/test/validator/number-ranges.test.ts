@@ -70,7 +70,9 @@ describe('a value past an end is refused where it is written', () => {
   it.each([
     [`<u8g2gl_progress_bar name="a" ${AT} value="@" />`, 0, 100],
     [`<u8g2gl_progress_bar name="a" ${AT} animate_duration_ms="@" />`, 0, 65535],
-    [`<u8g2gl_button name="a" ${AT} ${FONT} border_width="@" />`, 0, 255],
+    [`<u8g2gl_button name="a" ${AT} ${FONT} border="@" />`, 0, 255],
+    [`<u8g2gl_progress_bar name="a" ${AT} border="@" />`, 0, 255],
+    [`<u8g2gl_obj name="a" ${AT} style_border="@" />`, 0, 255],
     [`<u8g2gl_button name="a" ${AT} ${FONT} padding="@" />`, 0, 32767],
     [`<u8g2gl_button name="a" ${AT} ${FONT} style_padding="@" />`, 0, 32767],
     [`<u8g2gl_glyph name="a" ${AT} ${FONT} glyph="@" />`, 0, 65535],
@@ -90,8 +92,9 @@ describe('a value past an end is refused where it is written', () => {
     expect(problemsOf({ globals: `<consts><int name="noon" value="43200" /></consts>${globals}`, view })).toEqual([]);
   });
 
-  it('a style’s padding and radius', () => {
-    expect(problemsOf({ globals: '<styles><style name="s" padding="-1" radius="256" /></styles>' })).toEqual([
+  it('a style’s border, padding and radius', () => {
+    expect(problemsOf({ globals: '<styles><style name="s" border="256" padding="-1" radius="256" /></styles>' })).toEqual([
+      "OUT_OF_BOUNDS: 'border' on <style> 's' is 256, outside its bounds, 0 to 255.",
       "OUT_OF_BOUNDS: 'padding' on <style> 's' is -1, outside its bounds, 0 to 32767.",
       "OUT_OF_BOUNDS: 'radius' on <style> 's' is 256, outside its bounds, 0 to 255.",
     ]);

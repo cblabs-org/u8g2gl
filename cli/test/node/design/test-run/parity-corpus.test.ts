@@ -109,7 +109,8 @@ const CORPUS: readonly CorpusProject[] = [
   // manifests carried palette metadata: the validator still accepts 0.4.
   { name: 'widget probe', dir: join(__dirname, 'fixtures', 'widget-probe') },
   // A style's `border` outline (§10) on a container with a child over it, a
-  // rounded label, a named style, xor, and buttons at border_width 0 and 1.
+  // rounded label, a named style, xor, buttons with no border and their own, and
+  // wider borders.
   // Each lit pixel is on one element's outline, away from its text; each unlit
   // one is a corner a radius rounds off.
   {
@@ -121,10 +122,18 @@ const CORPUS: readonly CorpusProject[] = [
         [123, 7], // rounded: right edge
         [123, 22], // styled (named style): right edge
         [59, 40], // xored: right edge, under xor
-        [91, 39], // bare (border_width 0): the framework's outline
-        [123, 39], // framed_button (border_width 1): its own frame, once
+        [123, 39], // framed_button: the border it has by default
+        [2, 55], [35, 55], [18, 50], // thick: three pixels in, on each side
+        [2, 51], [3, 50], // thick: between the layers' corner arcs
+        [41, 55], [60, 49], // thick_button: two pixels in
+        [85, 53], [86, 53], [100, 53], // thick_bar: its border, then its fill
       ],
-      unlit: [[64, 0], [64, 16]], // rounded and styled: their top-left corners
+      unlit: [
+        [64, 0], [64, 16], [0, 48], // rounded, styled and thick: their top-left corners
+        [91, 39], // bare: no border
+        [3, 55], // thick: inside its border
+        [120, 53], // thick_bar: past its fill
+      ],
     },
   },
   // Top-level elements past the display's right and bottom edges ([D-20],

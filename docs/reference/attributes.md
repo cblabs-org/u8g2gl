@@ -183,13 +183,30 @@ it. `#parent_width` and `#parent_height` inside it are its size.
 
 <!-- check: view -->
 ```xml
-<u8g2gl_obj name="card" x="8" y="14" width="112" height="36" border="true" radius="3">
+<u8g2gl_obj name="card" x="8" y="14" width="112" height="36" border="1" radius="3">
     <u8g2gl_label name="where" x="4" y="4" width="#parent_width - 8" height="10"
                   font="u8g2_font_6x10_tr" bind_text="station" />
     <u8g2gl_label name="when" right="4" bottom="4" width="40" height="10"
                   font="u8g2_font_6x10_tr" text="10:15" align="right" />
 </u8g2gl_obj>
 ```
+
+### Borders
+
+`border` is the width in pixels of a frame on an element's box, and `0` is none.
+A button and a progress bar have a border of 1 unless you say otherwise. Every
+other element has none, and a switch cannot have one.
+
+- **What wins:** the element's own `border`, then its `style_border`, then its
+  styles, then that default. A style with `border="0"` takes a button's border
+  away; a style that does not mention `border` leaves it.
+- **Corners** take the `radius`, except on a progress bar, whose border is
+  square like its fill.
+- **It is drawn inside the box, over the element's content**, which does not
+  move to make room. Only a button's text and a progress bar's fill are placed
+  inside it.
+- **Half the box or more fills it.** A 10-pixel-high element with `border="5"` is
+  solid.
 
 Stacking helpers (`<row>`, `<col>`) are not part of schema 0.7; the spec
 records them as deferred
@@ -306,6 +323,15 @@ The four directives and their subject types are tabulated in
   subject only for equality, and a string or time subject not at all.
 - For an enum subject, `ref_value` may name a value; the generator compares
   its index.
+- **Several conditions on one flag: the flag is set while any of them holds.**
+  An element with two conditions on `hidden` is hidden when either is true, and
+  shown when neither is. Their order does not matter.
+- `hidden="true"` and `disabled="true"` always hold, so a condition beside one
+  on the same flag does nothing, which is the warning
+  [`U8G2GL_INERT_ATTRIBUTE`](messages.md#inert_attribute).
+- What C++ sets with `set_hidden()` or `set_disabled()` lasts until the subject
+  of one of the element's conditions on that flag next changes. Then the
+  conditions decide again.
 
 <!-- check: view -->
 ```xml
@@ -389,10 +415,8 @@ has recipes for both.
 
 **`radius`** has one bound wherever it comes from: `2 × radius` may not exceed
 the smaller of the element's width and height (`U8G2GL_OUT_OF_BOUNDS`, naming
-whether the value came from the attribute, `style_radius` or a style). **`border`**
-is a one-pixel outline the framework draws for every element; a button with a
-border of its own, a progress bar and a switch already frame their box and skip
-it.
+whether the value came from the attribute, `style_radius` or a style). For
+`border`, see [Borders](#borders).
 
 `focus_style` names a style shown only while the element has focus, below the
 element's own properties as any style is. See [the focus ring](#focus-ring).

@@ -250,8 +250,8 @@ TEST(Switch, InheritsFromObj) {
     u8g2gl_obj* obj = &sw;
     EXPECT_EQ(obj->get_x(), 5);
     EXPECT_EQ(obj->get_y(), 5);
-    EXPECT_EQ(obj->get_w(), 20);
-    EXPECT_EQ(obj->get_h(), 10);
+    EXPECT_EQ(obj->get_width(), 20);
+    EXPECT_EQ(obj->get_height(), 10);
 
     EXPECT_EQ(obj->tick(0), U8G2GL_IDLE);
 

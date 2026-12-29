@@ -263,14 +263,14 @@ TEST(HybridWidget, TheClassResizesAnElementFromOnSizeChanged) {
 
     // Narrowing the meter narrows its panel, through the class's own
     // on_size_changed(): the border's right edge moves to column 39.
-    ui_home_left.set_w(40);
-    EXPECT_EQ(ui_home_left.panel_element()->get_w(), 40);
+    ui_home_left.set_width(40);
+    EXPECT_EQ(ui_home_left.panel_element()->get_width(), 40);
     real_display narrow;
     frame(narrow);
     EXPECT_TRUE(narrow.pixel(39, 17));
     EXPECT_FALSE(narrow.pixel(59, 17));
 
-    ui_home_left.set_w(60);
+    ui_home_left.set_width(60);
     real_display back;
     frame(back);
     EXPECT_TRUE(back.pixel(59, 17));

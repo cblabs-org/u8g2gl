@@ -54,6 +54,9 @@ TEST(RadiusHonoured, ButtonBorderLayerZeroIsHonouredExactlyWithinTheBound) {
         const int w = size[0];
         const int h = size[1];
         const int smaller = smaller_of(w, h);
+        if (smaller <= 2) {
+            continue;  // all border, so it is drawn filled
+        }
         for (int r = 0; r <= smaller / 2 + 2; ++r) {
             SCOPED_TRACE(testing::Message() << "button " << w << "x" << h << " r=" << r);
             styled<u8g2gl_button> btn;
@@ -85,7 +88,7 @@ TEST(RadiusHonoured, ButtonFocusedFillIsHonouredExactlyWithinTheBound) {
             SCOPED_TRACE(testing::Message() << "button fill " << w << "x" << h << " r=" << r);
             styled<u8g2gl_button> btn;
             btn.set_coords(10, 10, static_cast<int16_t>(w), static_cast<int16_t>(h));
-            btn.set_border_width(0);
+            btn.set_border(0);
             btn.set_invert(true);
             btn.set_radius(static_cast<int16_t>(r));
             U8G2 display;

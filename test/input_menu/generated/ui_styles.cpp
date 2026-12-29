@@ -20,7 +20,7 @@ constexpr u8g2gl_style ui_style_quiet = u8g2gl_style()
 
 // selected
 constexpr u8g2gl_style ui_style_selected = u8g2gl_style()
-    .with_border(true)
+    .with_border(1)
     .with_radius(2);
 
 // --- Elements' own combinations ---

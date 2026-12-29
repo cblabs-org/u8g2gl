@@ -48,6 +48,7 @@
  *
  * The framework's own boxes, whose radius is a style's:
  * - u8g2gl_draw_styled_box():          Rounded through the style's pointer, or square
+ * - u8g2gl_draw_styled_border():       A frame of any width, one layer at a time
  */
 #include "draw/u8g2gl_draw.h"
 #include "core/u8g2gl_coord.h"
@@ -152,7 +153,7 @@ void u8g2gl_draw_square_box(U8G2& display, int16_t x, int16_t y, int16_t width,
 // u8g2gl_draw_rounded_box
 // Dispatches to drawRBox or drawRFrame, after refusing a size that is
 // non-positive or unrepresentable. Clamping here, per call, is what keeps each
-// inner layer of a thick button border, which is smaller than the button,
+// inner layer of a thick border, which is smaller than the element,
 // inside its own box.
 //   display — U8G2 display driver instance, in the caller's draw colour
 //   x, y    — origin; may be negative, wrapped for U8G2 to clip
@@ -199,6 +200,52 @@ void u8g2gl_draw_styled_box(U8G2& display, int16_t x, int16_t y, int16_t width,
         rounded_box(display, x, y, width, height, filled, radius);
     } else {
         u8g2gl_draw_square_box(display, x, y, width, height, filled);
+    }
+}
+
+// u8g2gl_draw_styled_border
+// One frame per pixel of width, each a pixel further in than the last and with
+// a radius one smaller, so the layers share their corners' centres.
+//   border — width in pixels; half the shorter side or more fills the box
+//   style  — the style the radius came from
+//   radius — the outer corners' radius, or 0 for square ones
+void u8g2gl_draw_styled_border(U8G2& display, int16_t x, int16_t y, int16_t width,
+                               int16_t height, uint8_t border, const u8g2gl_style& style, int16_t radius) {
+    // --- Step 1: No border, or one that leaves nothing inside it ---
+    const int16_t shorter = width < height ? width : height;
+    if (border == 0 || 2 * border >= shorter) {
+        if (border > 0) {
+            u8g2gl_draw_styled_box(display, x, y, width, height, true, style, radius);
+        }
+        return;
+    }
+
+    // --- Step 2: Clamp the radius to the box, not to each layer ---
+    // Left to each layer's own clamp, an oversized radius would shrink more
+    // slowly than the layers do and the corners would not share a centre.
+    if (radius > shorter / 2) {
+        radius = static_cast<int16_t>(shorter / 2);
+    }
+
+    // --- Step 3: The layers, outermost first ---
+    for (int16_t i = 0; i < border; ++i) {
+        const int16_t left = static_cast<int16_t>(x + i);
+        const int16_t top = static_cast<int16_t>(y + i);
+        const int16_t w = static_cast<int16_t>(width - 2 * i);
+        const int16_t h = static_cast<int16_t>(height - 2 * i);
+        const int16_t r = radius > i ? static_cast<int16_t>(radius - i) : 0;
+        u8g2gl_draw_styled_box(display, left, top, w, h, false, style, r);
+
+        // Two U8G2 circles whose radii differ by one leave pixels unlit between
+        // them. The same layer stretched a pixel upwards and downwards, and
+        // then sideways, covers them and nothing else. Not under xor, where a
+        // pixel drawn twice is erased and the straight sides would be too.
+        if (i > 0 && radius > 0 && style.draw_color != U8G2GL_COLOR_XOR) {
+            u8g2gl_draw_styled_box(display, left, static_cast<int16_t>(top - 1), w, static_cast<int16_t>(h + 2),
+                                   false, style, r);
+            u8g2gl_draw_styled_box(display, static_cast<int16_t>(left - 1), top, static_cast<int16_t>(w + 2), h,
+                                   false, style, r);
+        }
     }
 }
 

@@ -67,6 +67,7 @@
 
 import { isNumberProp } from '../schema/widget-manifest.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
+import { retiredValue } from '../schema/file-vocabulary.js';
 import type { DisplayRecord } from '../schema/display-record.js';
 import type { ConstDecl, Globals } from '../schema/globals.js';
 import type { Target } from '../schema/project.js';
@@ -832,7 +833,24 @@ function resolveProperties(
       continue;
     }
 
-    // --- Step 2: Evaluate, recording what could not be settled ---
+    // --- Step 2: Refuse a value the attribute once took, saying what to write ---
+    const retired = retiredValue(prop.name, text);
+    if (retired !== undefined) {
+      diagnostics.push({
+        code: DIAGNOSTIC_CODES.TYPE_MISMATCH,
+        severity: 'error',
+        file: loc?.file ?? '',
+        line: loc?.line ?? 1,
+        column: loc?.column ?? 1,
+        message: `${elementLabel(node, prop.name)} ${retired.why}.`,
+        offendingText: text,
+        suggestions: [retired.instead],
+      });
+      resolved.push({ attribute: prop.name });
+      continue;
+    }
+
+    // --- Step 3: Evaluate, recording what could not be settled ---
     // A deferral is recorded rather than diagnosed, exactly as for a coordinate:
     // a composite's `<view>` resolved as declared defers by nature, so whether
     // an unsettled value is an error is the validator's judgement.

@@ -31,7 +31,7 @@ describe('an attribute with no effect on its element', () => {
   it.each([
     ['padding on a label', `<u8g2gl_label ${TEXT} padding="2" />`, 'padding'],
     ['padding on a switch', `<u8g2gl_switch ${AT} padding="2" />`, 'padding'],
-    ['border on a switch', `<u8g2gl_switch ${AT} border="true" />`, 'border'],
+    ['border on a switch', `<u8g2gl_switch ${AT} border="1" />`, 'border'],
     ['align on a plain object', `<u8g2gl_obj ${AT} align="right" />`, 'align'],
     ['font on a plain object', `<u8g2gl_obj ${TEXT} />`, 'font'],
     ['invert on a log', `<u8g2gl_log ${TEXT.replace('6x10_tr', '5x7_mf')} invert="true" />`, 'invert'],
@@ -52,7 +52,7 @@ describe('an attribute with no effect on its element', () => {
 
   it.each([
     ['padding on a button', `<u8g2gl_button ${TEXT} align="left" padding="2" />`],
-    ['a border on a label', `<u8g2gl_label ${TEXT} border="true" radius="2" />`],
+    ['a border on a label', `<u8g2gl_label ${TEXT} border="1" radius="2" />`],
     ['a scroll speed on a scrolling label', `<u8g2gl_label ${TEXT} long_mode="scroll" scroll_px_per_sec="40" />`],
     ['a style that sets a property its element does not use', `<u8g2gl_label ${TEXT} style="roomy" />`],
   ])('%s is not', (_, view) => {
@@ -72,6 +72,28 @@ describe('an attribute with no effect on its element', () => {
     expect(said(view, [widget('')])).toEqual([]);
     expect(said(view, [widget(' unused="padding"')])).toEqual(['warning INERT_ATTRIBUTE padding']);
     expect(said('', [widget(' unused="paddin"')])).toEqual(['error UNKNOWN_ATTRIBUTE paddin']);
+  });
+});
+
+describe('a condition on a flag its element sets itself', () => {
+  const globals = `${FONT}<subjects><bool name="on" value="false" /></subjects>`;
+  const condition = (flag: string): string => `<bind_flag_if_eq subject="on" ref_value="true" flag="${flag}" />`;
+
+  it.each(['hidden', 'disabled'])('is a warning beside %s="true"', (flag) => {
+    const found = checkSmall({ globals, view: `<u8g2gl_label ${TEXT} ${flag}="true">${condition(flag)}</u8g2gl_label>` });
+    expect(found.map((d) => [d.severity, d.code, d.offendingText])).toEqual([['warning', 'U8G2GL_INERT_ATTRIBUTE', 'bind_flag_if_eq']]);
+    expect(found[0]?.message).toBe(
+      `<bind_flag_if_eq> has no effect on <u8g2gl_label> 'a': ${flag}="true" always holds. ` +
+        `Remove one of them: remove ${flag}="true" to let the condition decide.`,
+    );
+  });
+
+  it.each([
+    ['beside false', `<u8g2gl_label ${TEXT} hidden="false">${condition('hidden')}</u8g2gl_label>`],
+    ['on the other flag', `<u8g2gl_label ${TEXT} hidden="true">${condition('disabled')}</u8g2gl_label>`],
+    ['beside another condition', `<u8g2gl_label ${TEXT}>${condition('hidden')}${condition('hidden')}</u8g2gl_label>`],
+  ])('is not %s', (_, view) => {
+    expect(said(view, [], globals)).toEqual([]);
   });
 });
 

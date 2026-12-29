@@ -31,7 +31,7 @@ A style is a named set of style properties, declared in `globals.xml` or a scree
 | `draw_color` | `0`, `1`, `xor` | The pixel value drawn: 1 sets pixels, 0 clears them, xor inverts what is beneath. |
 | `invert` | `true`, `false` | Inverts the element's whole box, as a selection highlight does. |
 | `padding` | int, pixels | Space in pixels between a button's side and its text, when the text is left or right aligned. Other elements ignore it. |
-| `border` | `true`, `false` | Draws a one-pixel outline around the element. |
+| `border` | int, pixels | Width in pixels of a frame on the element's box; 0 draws none, also on a button or a progress bar, which otherwise have one of 1. Half the box or more fills it. |
 | `radius` | int, pixels | Rounds the corners, in pixels. Twice the radius may not exceed the smaller of the element's width and height. |
 | `align` | `left`, `center`, `right` | Horizontal alignment of text within the element's width. |
 | `valign` | `top`, `center`, `bottom` | Vertical alignment of text within the element's height: top, center or bottom. Labels and glyphs draw by it; other elements ignore it. |
@@ -40,7 +40,7 @@ A style is a named set of style properties, declared in `globals.xml` or a scree
 
 ## Conditions
 
-A condition is a child element that sets a flag on its parent while a subject compares true against `ref_value`, and clears it otherwise ([§8.4](../../design_spec.md#84-binding-forms), [how they work](../attributes.md#conditions)):
+A condition is a child element that sets a flag on its parent while a subject compares true against `ref_value`, and clears it otherwise ([§8.4](../../design_spec.md#84-binding-forms), [how they work](../attributes.md#conditions)). With several on one flag, it is set while any of them holds:
 
 <!-- check: none (one condition on its own; ../attributes.md runs whole ones) -->
 ```xml

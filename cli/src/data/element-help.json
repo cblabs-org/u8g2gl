@@ -163,7 +163,7 @@
         "</fonts>"
       ],
       "view": [
-        "<u8g2gl_obj name=\"panel\" x=\"4\" y=\"4\" width=\"60\" height=\"24\" border=\"true\" radius=\"2\">",
+        "<u8g2gl_obj name=\"panel\" x=\"4\" y=\"4\" width=\"60\" height=\"24\" border=\"1\" radius=\"2\">",
         "    <u8g2gl_label name=\"caption\" x=\"2\" y=\"2\" width=\"56\" height=\"10\"",
         "                  font=\"u8g2_font_6x10_tr\" text=\"Inside\" />",
         "</u8g2gl_obj>"
@@ -261,7 +261,7 @@
     {
       "name": "conditions",
       "file": "screen",
-      "description": "A condition is a child element that sets a flag on its parent while a subject compares true against `ref_value`, and clears it otherwise.",
+      "description": "A condition is a child element that sets a flag on its parent while a subject compares true against `ref_value`, and clears it otherwise. With several on one flag, it is set while any of them holds.",
       "tags": [
         {
           "name": "bind_flag_if_eq",

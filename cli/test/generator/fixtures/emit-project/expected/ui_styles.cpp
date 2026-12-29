@@ -14,7 +14,7 @@
 constexpr u8g2gl_style ui_style_header = u8g2gl_style()
     .with_font(ui_font_u8g2_font_6x10_mr)
     .with_draw_color(U8G2GL_COLOR_1)
-    .with_border(true)
+    .with_border(1)
     .with_radius(2)
     .with_align(U8G2GL_ALIGN_CENTER);
 
@@ -35,7 +35,7 @@ constexpr u8g2gl_style ui_looks[] = {
     u8g2gl_style()
         .with_font(ui_font_u8g2_font_6x10_mr)
         .with_draw_color(U8G2GL_COLOR_1)
-        .with_border(true)
+        .with_border(1)
         .with_radius(2)
         .with_align(U8G2GL_ALIGN_LEFT),
     // [2] home.lvl_b, home.lvl_c, home.clock, home.scroller

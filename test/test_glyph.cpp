@@ -154,8 +154,8 @@ TEST(Glyph, InheritsFromObj) {
     u8g2gl_obj* obj = &glyph;
     EXPECT_EQ(obj->get_x(), 3);
     EXPECT_EQ(obj->get_y(), 7);
-    EXPECT_EQ(obj->get_w(), 20);
-    EXPECT_EQ(obj->get_h(), 20);
+    EXPECT_EQ(obj->get_width(), 20);
+    EXPECT_EQ(obj->get_height(), 20);
 
     EXPECT_EQ(obj->tick(50), U8G2GL_IDLE);
 

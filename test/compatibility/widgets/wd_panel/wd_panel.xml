@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A layout and a class: the class counts the message's cycles. -->
+<widget name="wd_panel" extends="u8g2gl_obj">
+    <api label="Panel" category="Test" description="A message whose cycles its class counts.">
+        <prop name="start" type="int" default="0" setter="set_start" help="The count it starts from." />
+    </api>
+    <view>
+        <u8g2gl_obj name="frame" x="0" y="0" width="64" height="24" border="1">
+            <u8g2gl_label name="message" x="2" y="2" width="60" height="10" font="u8g2_font_6x10_tf" text="Hi"
+                          long_mode="scroll_circular" initial_delay_ms="20" static_dwell_ms="20" />
+        </u8g2gl_obj>
+    </view>
+</widget>

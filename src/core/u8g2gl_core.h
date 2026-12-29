@@ -118,6 +118,9 @@ void u8g2gl_set_resume_cb(u8g2gl_resume_cb_t cb, void* user_data);
  * Generated code emits one per screen as a constant (§13.12), so it sits in
  * flash and the screen's RAM is only its u8g2gl_screen. A host that rebuilds a
  * screen's objects at run time, as the editor does, may keep a writable one.
+ *
+ * Generated code fills this by position, so a new field goes at the end and has
+ * a default (docs/reference/compatibility.md).
  */
 struct u8g2gl_screen_desc {
     u8g2gl_obj* const* objs = nullptr;  ///< Objects in document order, which is also draw order ([D-4])
@@ -576,8 +579,9 @@ private:
  *
  * **The style outline (§10).** When the object's resolved style sets `border`
  * and the object does not frame its own box (u8g2gl_obj::draws_own_outline()),
- * a one-pixel frame is drawn on its box, in the
- * style's `draw_color` and with its `radius`. It is drawn here, by the
+ * a frame of that many pixels is drawn on its box, inside the edge, in the
+ * style's `draw_color` and with its `radius`. A border of half the box's
+ * shorter side or more fills it. It is drawn here, by the
  * framework, so that every element honours `border` with no code of its own.
  * It is drawn after render() and inside the same clip and state guard, so it
  * is clipped like everything else the object draws, and leaks no draw colour.
@@ -696,12 +700,9 @@ uint32_t ui_handler(U8G2& display);
  *
  * @param display   The U8G2 instance.
  * @param period_ms Minimum interval between actual handler runs.
- * @return As ui_handler() when the period has elapsed and the handler ran.
- *         **Returns 0 when the call was skipped**, which means "do not sleep" —
- *         so a caller that feeds this straight into a sleep will spin until the
- *         period expires. Callers wanting to idle should use ui_handler()
- *         directly and act on its deadline, which is the mechanism designed for
- *         that ([D-15]).
+ * @return Milliseconds the caller may sleep, as ui_handler() returns: its own
+ *         answer when the handler ran, and what is left of the period when the
+ *         call was skipped. Never 0 for a skipped call.
  */
 uint32_t ui_handler_run_in_period(U8G2& display, uint32_t period_ms);
 

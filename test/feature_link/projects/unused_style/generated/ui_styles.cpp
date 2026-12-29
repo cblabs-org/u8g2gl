@@ -18,5 +18,5 @@ constexpr u8g2gl_style ui_style_title = u8g2gl_style()
 // shout: no element looks exactly like it, so only C++ that applies it links it
 constexpr u8g2gl_style ui_style_shout = u8g2gl_style()
     .with_font(ui_font_u8g2_font_10x20_tr)
-    .with_border(true)
+    .with_border(1)
     .with_radius(4);

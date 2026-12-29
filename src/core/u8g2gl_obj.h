@@ -37,8 +37,8 @@
  *     Geometry:
  *     - set_coords():        Position and size in device pixels; a move
  *                            carries the object's contents with it
- *     - set_x(), set_y(), set_w(), set_h(): Per-axis setters, for binding a single axis
- *     - get_x(), get_y(), get_w(), get_h(): Individual accessors
+ *     - set_x(), set_y(), set_width(), set_height(): Per-axis setters, for binding a single axis
+ *     - get_x(), get_y(), get_width(), get_height(): Individual accessors
  *
  *     Visibility & flags:
  *     - set_flag(), clear_flag(), has_flag(): Set, clear or test a U8G2GL_FLAG_* bit
@@ -74,10 +74,6 @@
  *     - clear_style():       Take the applied style off again
  *     - get_resolved_style(): The style render() draws with: the look, then
  *                            the applied style, then the focus style
- *     - set_font(), set_draw_color(), set_invert(), set_padding(), set_border(),
- *       set_radius(), set_align(), set_valign(), set_font_mode(),
- *       set_bitmap_mode():   Removed: calling one is a compile error that says
- *                            to apply a style
  *     - on_font_changed():   (protected, virtual) the hook a new font calls
  *     - set_focused():       (framework) take or lose focus
  *     - on_press_input():    (virtual) a press reached this focused object; the
@@ -121,8 +117,6 @@
  */
 #ifndef U8G2GL_OBJ_H
 #define U8G2GL_OBJ_H
-
-#include <type_traits>
 
 #include "core/u8g2gl_types.h"
 #include "core/u8g2gl_tree.h"
@@ -320,7 +314,7 @@ public:
      *
      * @param w Width; the element occupies x .. x+w-1 inclusive.
      */
-    void set_w(int16_t w);
+    void set_width(int16_t w);
 
     /**
      * @brief Set the height alone, in device pixels.
@@ -330,12 +324,12 @@ public:
      *
      * @param h Height; the element occupies y .. y+h-1 inclusive.
      */
-    void set_h(int16_t h);
+    void set_height(int16_t h);
 
     int16_t get_x() const;  ///< @brief Left edge in device pixels.
     int16_t get_y() const;  ///< @brief Top edge in device pixels.
-    int16_t get_w() const;  ///< @brief Width in device pixels.
-    int16_t get_h() const;  ///< @brief Height in device pixels.
+    int16_t get_width() const;  ///< @brief Width in device pixels.
+    int16_t get_height() const;  ///< @brief Height in device pixels.
 
     // --- Flags ---
 
@@ -372,6 +366,12 @@ public:
      * binding — so unlike the flag-binding path, nothing else guarantees a
      * repaint here. Marks the frame dirty if the flag's value actually changes.
      *
+     * **On an element with conditions on `hidden`, the conditions decide.** What
+     * is set here lasts until the subject of one of them next changes; the flag
+     * is then what the conditions say (bind_flag_if_eq()). So use one way or the
+     * other for an element. To hide one for a reason of the program's own, give
+     * it another condition, on a subject the program sets.
+     *
      * @param h true to hide the object, false to show it.
      */
     void set_hidden(bool h);
@@ -380,8 +380,9 @@ public:
     /**
      * @brief Set or clear U8G2GL_FLAG_DISABLED.
      *
-     * Public API called imperatively, same reasoning as set_hidden(). Marks the
-     * frame dirty if the flag's value actually changes.
+     * Public API called imperatively, same reasoning as set_hidden(), and the
+     * same rule on an element with conditions on `disabled`. Marks the frame
+     * dirty if the flag's value actually changes.
      *
      * @param d true to disable the object, false to enable it.
      */
@@ -581,7 +582,7 @@ public:
      * @brief Bind the width to an int subject ([D-20]).
      *
      * A size is a length, not a position, so it takes no origin. Each change
-     * calls set_w(); values outside the int16_t range are clamped to it.
+     * calls set_width(); values outside the int16_t range are clamped to it.
      *
      * @pre A binding pool is set: generated ui_init() sets one, and hand-written
      *      code calls U8G2GL_SET_BINDING_POOL(n) first.
@@ -592,15 +593,18 @@ public:
     bool bind_height(u8g2gl_subject_int_base* subject);
 
     /**
-     * @brief Conditionally set or clear a flag based on a subject's value.
+     * @brief Set a flag while a subject's value meets a condition.
      *
+     * An object may have several conditions on one flag, on one subject or
+     * many: the flag is set while **any** of them holds, and clear when none
+     * does, whatever order they were made in and their subjects change in.
      * Evaluated once immediately, so the flag is correct before the first frame.
      *
      * @pre A binding pool is set: generated ui_init() sets one, and hand-written
      *      code calls U8G2GL_SET_BINDING_POOL(n) first.
      * @param subject   Subject to observe. Must outlive this object.
      * @param ref_value Value to compare against.
-     * @param flag      Flag to set/clear (e.g., U8G2GL_FLAG_HIDDEN).
+     * @param flag      The flag (e.g., U8G2GL_FLAG_HIDDEN).
      * @return false if @p subject is null, no binding pool is set, or the pool
      *         or the subject's observer capacity is exhausted; no binding is
      *         registered.
@@ -760,73 +764,6 @@ public:
      */
     virtual bool on_child_event(u8g2gl_obj* source, u8g2gl_trigger_t event);
 
-    // --- Removed: one style property at a time ---
-    // An element has no properties of its own to set: its look is a constant,
-    // and changing it at run time means applying a style. Each call below was
-    // that change once; the message says what to write instead. Templates, so
-    // the message appears only where a call is written. A widget class may
-    // still declare its own function by one of these names, which hides it.
-    template <typename T>
-    void set_font(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_font(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_font(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_draw_color(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_draw_color(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_draw_color(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_invert(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_invert(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_invert(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_padding(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_padding(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_padding(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_border(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_border(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_border(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_radius(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_radius(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_radius(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_align(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_align(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_align(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_valign(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_valign(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_valign(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_font_mode(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_font_mode(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_font_mode(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_bitmap_mode(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_bitmap_mode(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_bitmap_mode(...);`, "
-                                             "and call apply_style(s)");
-    }
-
     // --- Virtual lifecycle ---
 
     /**
@@ -864,20 +801,19 @@ public:
     virtual void render(U8G2& display);
 
     /**
-     * @brief Whether render() already draws the one-pixel frame on this
-     *        element's own box.
+     * @brief Whether render() draws this element's `border` itself.
      *
-     * The framework draws a style's `border` as that frame, after render(), for
-     * every element (§10). An element whose render() frames its own box would
-     * then draw those pixels twice, which is invisible in draw colours 0 and 1
-     * but not under xor, where the second pass erases the first and the frame
-     * disappears. Such an element answers true, and the framework leaves its
-     * outline out. Three do: u8g2gl_button, while its border_width is above 0,
-     * and u8g2gl_progress_bar and u8g2gl_switch, whose tracks always frame
-     * their box.
+     * The framework draws a style's `border` as a frame of that width on the
+     * element's box, after render(), for every element (§10). An element whose
+     * render() frames its own box would then draw those pixels twice, which is
+     * invisible in draw colours 0 and 1 but not under xor, where the second
+     * pass erases the first and the frame disappears. Such an element answers
+     * true, and the framework leaves its outline out. Three do: u8g2gl_button
+     * and u8g2gl_progress_bar, which place their content inside a border one
+     * pixel wide by default, and u8g2gl_switch, whose track is its frame.
      *
-     * @return false by default: the framework draws the outline when `border`
-     *         is set.
+     * @return false by default: the framework draws the outline when the
+     *         style's `border` is above 0.
      */
     virtual bool draws_own_outline() const;
 
@@ -976,6 +912,10 @@ public:
     virtual void render_animation_update(U8G2& display, uint32_t now_ms);
 
 protected:
+    // Everything protected is for widget classes to use and is kept until 2.0
+    // (docs/reference/customising-with-cpp.md lists it), except flags_ and
+    // parent_index_, which are the framework's.
+    //
     // Members are ordered largest-alignment-first and kept deliberately few:
     // this type is instantiated once per element, so its size is multiplied
     // across every screen. See PD-3 for the measured budget.

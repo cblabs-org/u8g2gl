@@ -198,7 +198,7 @@ void show_minutes(int minutes) {
 ```cpp
 void make_room_for_icon() {
     ui_main_status.set_x(20);   // 20 pixels in from the left of the screen
-    ui_main_status.set_w(108);  // and narrower, so it still ends at the right edge
+    ui_main_status.set_width(108);  // and narrower, so it still ends at the right edge
 }
 
 void take_whole_width() {
@@ -208,7 +208,7 @@ void take_whole_width() {
 
 **Try it:** call `make_room_for_icon();` at the end of `setup()`.
 
-- `set_y()` and `set_h()` do the other two.
+- `set_y()` and `set_height()` do the other two.
 - Positions are always counted from the top left of the screen, even for an
   element inside a container.
 - Moving a container moves what is inside it, as long as its screen is showing.
@@ -230,7 +230,9 @@ the button is no longer highlighted. `set_locked(false);` brings the bar back.
 - Hiding an element hides everything inside it.
 - If a value decides whether an element shows, let the design do it with a
   [condition](attributes.md#conditions), as `flame` does. Use one way or the
-  other for an element, not both.
+  other for an element, not both: `set_hidden()` lasts only until the value
+  behind one of its conditions changes. For a reason of your own, add a second
+  condition on a value you set. An element is hidden while any condition holds.
 
 ### Switch to an alert style and back
 
@@ -284,7 +286,7 @@ A style can set several things, one after another:
 ```cpp
 static constexpr u8g2gl_style kFramed = u8g2gl_style()
     .with_align(U8G2GL_ALIGN_CENTER)
-    .with_border(true);
+    .with_border(1);
 
 void frame_status() {
     ui_main_status.apply_style(kFramed);
@@ -309,7 +311,7 @@ These are all the things a style can set. Use `with_…()` to build a constant, 
 |---|---|---|
 | `with_font()` | `set_font()` | A font: `u8g2_font_6x13B_tr` |
 | `with_invert()` | `set_invert()` | `true` or `false` |
-| `with_border()` | `set_border()` | `true` or `false` |
+| `with_border()` | `set_border()` | How wide the border is, in pixels: `0` for none. A button and a progress bar have one of 1 until a style says `0` |
 | `with_radius()` | `set_radius()` | How round the corners are, in pixels |
 | `with_padding()` | `set_padding()` | Space beside the text of a left or right aligned button, in pixels. A label ignores it |
 | `with_align()` | `set_align()` | `U8G2GL_ALIGN_LEFT`, `U8G2GL_ALIGN_CENTER` or `U8G2GL_ALIGN_RIGHT` |
@@ -331,7 +333,7 @@ static u8g2gl_style reading_style;  // static: the label keeps using it
 
 void mark_reading(bool too_hot, bool from_sensor) {
     reading_style.set_invert(too_hot);
-    reading_style.set_border(from_sensor);
+    reading_style.set_border(from_sensor ? 1 : 0);
     // Centred, the number stands clear of the border's left side.
     reading_style.set_align(from_sensor ? U8G2GL_ALIGN_CENTER : U8G2GL_ALIGN_LEFT);
     ui_main_reading.apply_style(reading_style);  // apply it again after every change
@@ -429,10 +431,10 @@ void wd_gauge::set_level(int32_t level) {
 
 void wd_gauge::render(U8G2& display) {
     display.setDrawColor(1);
-    display.drawFrame(get_x(), get_y(), get_w(), get_h());
-    const int32_t filled = (get_w() - 4) * level_ / 100;
+    display.drawFrame(get_x(), get_y(), get_width(), get_height());
+    const int32_t filled = (get_width() - 4) * level_ / 100;
     if (filled > 0) {
-        display.drawBox(get_x() + 2, get_y() + 2, filled, get_h() - 4);
+        display.drawBox(get_x() + 2, get_y() + 2, filled, get_height() - 4);
     }
 }
 ```
@@ -474,7 +476,7 @@ gauge screen, so take the line out again before you try a recipe that changes th
 main one.
 
 - **`render()` draws and nothing else.** It draws at the element's own place:
-  use `get_x()`, `get_y()`, `get_w()` and `get_h()`. Anything outside that box is
+  use `get_x()`, `get_y()`, `get_width()` and `get_height()`. Anything outside that box is
   cut off. You may change the font or colour without putting them back.
 - **Call `mark_dirty()` when what you draw changes.** Without it, the screen
   keeps the old picture until something else changes.
@@ -482,6 +484,35 @@ main one.
 - For a widget made of ordinary elements plus a class, see
   [tutorial 4](../tutorials/04-layout-cpp-widget.md). For everything a widget can
   take, see [project files](project-files.md#widgets).
+
+### What a widget class can use
+
+These stay as they are until version 2.0:
+
+- **The headers' places.** `#include "core/u8g2gl_obj.h"`,
+  `"widgets/label/u8g2gl_label.h"` and the rest keep their folders and names.
+  Two kinds are not for you and may change at any time: files ending in
+  `_private.h`, and the `editor` folder.
+- **Everything public** in those headers.
+- **What `u8g2gl_obj` gives only to its own classes:**
+
+| Name | What it is for |
+|---|---|
+| `x_`, `y_`, `w_`, `h_` | The element's place and size, the same as `get_x()` and the rest. Read them; to change one, call `set_x()` and the rest, which also redraw and move what is inside |
+| `draws_inverted()`, `begin_inverted_box()` | Draw the focused look as the built-in elements do |
+| `bound_text()` | The text a `bind_text` shows now |
+| `add_value_binding()`, `binding_object()`, `binding_subject()`, `bound_value_subject()` | Write a `bind_` function of your own |
+| `offer_child_event()` | Tell the widget this one is inside that something happened |
+| `on_text_binding_changed()`, `on_size_changed()`, `on_font_changed()` | Functions to override, to throw away something you measured |
+
+Leave `flags_` and `parent_index_` alone: `is_hidden()`, `set_hidden()` and the
+rest are the way to them.
+
+Write `override` after each function you override, so the compiler tells you if
+its name is wrong. Don't start the name of a function of your own with `on_`: a
+later version may add one of that name for you to override.
+
+[Compatibility](compatibility.md) says what else stays the same.
 
 ### Keep drawing during a long job
 

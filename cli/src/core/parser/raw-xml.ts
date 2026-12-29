@@ -30,6 +30,7 @@
 
 import type { AttributeLocation, OffsetRange, SourceLocation } from '../schema/source-location.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
+import { retiredValue } from '../schema/file-vocabulary.js';
 
 /**
  * An XML attribute with its decoded string value and source coordinates.
@@ -190,14 +191,19 @@ export function getNumberAttribute(
   }
   const parsed = parseInt(attr.value, 10);
   if (Number.isNaN(parsed) || !/^-?\d+$/.test(attr.value.trim())) {
+    const retired = retiredValue(name, attr.value);
     diagnostics.push({
       code: DIAGNOSTIC_CODES.TYPE_MISMATCH,
       severity: 'error',
       file: filename,
       line: attr.loc.line,
       column: attr.loc.column,
-      message: `Attribute '${name}' must be an integer, got '${attr.value}'`,
+      message:
+        retired === undefined
+          ? `Attribute '${name}' must be an integer, got '${attr.value}'`
+          : `'${name}' on <${element.name}> ${retired.why}.`,
       offendingText: attr.value,
+      ...(retired === undefined ? {} : { suggestions: [retired.instead] }),
     });
     return undefined;
   }

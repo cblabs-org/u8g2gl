@@ -318,7 +318,7 @@ test('a label’s valign is a segmented control; each value commits one line and
   expect(await litIn(page, upper)).toBe(0);
 });
 
-test('a progress bar’s frame is a switch; off commits one line and the canvas fills the whole box', async ({ page }) => {
+test('a progress bar’s border is a number; 0 commits one line and the canvas fills the whole box', async ({ page }) => {
   // A bar in the formation's place (the formation left out), clear of every
   // other element: 40, 36, 100 × 8, half full, solid.
   const bar = '        <u8g2gl_progress_bar name="bar" x="40" y="36" width="100" height="8" value="50" fill_style="solid" />';
@@ -336,9 +336,9 @@ test('a progress bar’s frame is a switch; off commits one line and the canvas 
 
   await placeCaret(page, SCREEN, 'name="bar"');
   await expect(panel(page).locator('.panel-subtitle')).toHaveText('bar');
-  const frame = field(page, 'frame').getByRole('switch', { name: 'frame' });
-  await expect(frame).toHaveAttribute('aria-checked', 'true');
-  await expect(field(page, 'frame')).toHaveAttribute('data-written', 'false');
+  const border = field(page, 'border').getByRole('textbox', { name: 'border' });
+  await expect(border).toHaveAttribute('placeholder', '1');
+  await expect(field(page, 'border')).toHaveAttribute('data-written', 'false');
 
   // Framed: the frame is lit along the whole top and bottom edges, the
   // unfilled half included. Unframed, those pixels are the empty half of the
@@ -351,9 +351,10 @@ test('a progress bar’s frame is a switch; off commits one line and the canvas 
   expect(await litIn(page, unfilledTopEdge)).toBe(39);
   expect(await litIn(page, unfilledBottomEdge)).toBe(39);
 
-  // --- Off: one line, no frame, and the fill from the box's own corner ---
-  await frame.click();
-  await expect.poll(changed).toEqual([expect.stringContaining('frame="false"')]);
+  // --- 0: one line, no frame, and the fill from the box's own corner ---
+  await border.fill('0');
+  await border.press('Enter');
+  await expect.poll(changed).toEqual([expect.stringContaining('border="0"')]);
   await expect.poll(async () => litIn(page, unfilledTopEdge)).toBe(0);
   expect(await litIn(page, unfilledBottomEdge)).toBe(0);
   // Half of the full 100 px width, every one of the 8 rows: the whole box's
@@ -363,7 +364,7 @@ test('a progress bar’s frame is a switch; off commits one line and the canvas 
   expect(await litIn(page, { x: 90, y: 36, width: 50, height: 8 })).toBe(0);
 
   // --- Reset: the attribute goes, and the frame is back ---
-  await field(page, 'frame').getByRole('button', { name: 'Reset frame' }).click();
+  await field(page, 'border').getByRole('button', { name: 'Reset border' }).click();
   await expect.poll(() => bufferText(page, SCREEN)).toBe(text);
   await expect.poll(async () => litIn(page, unfilledTopEdge)).toBe(39);
 });

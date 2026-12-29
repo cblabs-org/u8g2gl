@@ -52,7 +52,10 @@ void ui_screen_progress_frame_init() {
     // Every object above is a default-constructed static; nothing to do.
 
     // --- Step 2: Set how each element looks: constants in flash (ui_styles.cpp) ---
-    ui_obj_labelled.set_look(ui_looks[0]);
+    ui_obj_framed_written.set_look(ui_looks[0]);
+    ui_obj_unframed.set_look(ui_looks[1]);
+    ui_obj_thin.set_look(ui_looks[1]);
+    ui_obj_labelled.set_look(ui_looks[2]);
 
     // --- Step 3: Set properties ---
     ui_obj_framed.set_coords(0, 0, 60, 8);
@@ -60,21 +63,17 @@ void ui_screen_progress_frame_init() {
 
     ui_obj_framed_written.set_coords(64, 0, 60, 8);
     ui_obj_framed_written.set_value(50);
-    ui_obj_framed_written.set_frame(true);
 
     ui_obj_unframed.set_coords(0, 12, 60, 8);
     ui_obj_unframed.set_value(75);
     ui_obj_unframed.set_fill_style(U8G2GL_FILL_SOLID);
-    ui_obj_unframed.set_frame(false);
 
     ui_obj_thin.set_coords(0, 24, 128, 2);
     ui_obj_thin.set_value(40);
     ui_obj_thin.set_fill_style(U8G2GL_FILL_SOLID);
-    ui_obj_thin.set_frame(false);
 
     ui_obj_labelled.set_coords(0, 30, 60, 12);
     ui_obj_labelled.set_value(25);
-    ui_obj_labelled.set_frame(false);
     ui_obj_labelled.set_show_percent_text(true);
 
     // --- Step 4: Register bindings, last, so no observer fires against a

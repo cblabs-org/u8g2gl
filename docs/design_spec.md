@@ -796,7 +796,7 @@ C++.
 | `<u8g2gl_progress_bar>` | Animated progress indicator | `bind_value`, `fill_style`, `frame`, `show_percent_text`, `animate_duration_ms` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
-| `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border_width`, `focus_style` |
+| `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border`, `focus_style` |
 | `<u8g2gl_log>` | Scrolling text console on U8G2's log engine | `font`, `columns`, `rows`, `bind_line` |
 
 **`<u8g2gl_scrolling_label>` is removed** ([D-19]). Overflow is a property of
@@ -929,17 +929,13 @@ over both by §10's precedence. Every element takes it, as every element takes
 `align`, but only labels and glyphs draw by it; others ignore it. The element's look (§10)
 holds it only where it is written.
 
-**`frame="true|false"`** (*DB-2, 2026-12-10; additive within schema 0.7*) on
-`<u8g2gl_progress_bar>`, default `true`. Framed, a one-pixel frame is drawn on
-the box and the fill runs inside it, so a box of 2 px or less in either
-direction draws nothing. Unframed, no frame is drawn and the fill uses the
-whole box: a value of 100 sets every pixel of it, the fill width scales across
-the full width, and a bar one or two pixels high draws. Stipple, the
-percentage text (centred in the box) and the animation behave the same either
-way. A framed bar frames its own box, so a style `border` adds nothing to it;
-an unframed one does not, so `border` outlines it as on any element
-(`draws_own_outline()`). The generator emits `set_frame()` only where it is
-written.
+**A progress bar's `border`** (§10) is 1 by default, as a button's is, with the
+fill inside it. At 0 the fill uses the whole box: a value of 100 sets every
+pixel of it, the fill width scales across the full width, and a bar one or two
+pixels high draws. A border of half the box or more fills it and leaves no bar.
+Stipple, the percentage text (centred in the box) and the animation behave the
+same at any width. The frame is square whatever the `radius`, because the fill
+is. Until runtime 0.29.11 this was a switch, `frame` (*DB-2, 2026-12-10*).
 
 **The clock binds to a wall-clock subject and schedules only its colon.** Bound
 (`bind_time`) to a time subject that a `u8g2gl_wall_clock` keeps current
@@ -1578,7 +1574,7 @@ On a 480×320 colour TFT a 1px rounding error is invisible. On a 128×64 monochr
 
 Absolute positioning is therefore the model. What v0.1 got wrong was concluding that *no* positional arithmetic is acceptable.
 
-**Children are placed relative to their container, and stay there when it moves** (*DB-2, runtime 0.25.0*). An element's `x` and `y` are written relative to its container, resolved to absolute positions at build time, and stored absolute: `get_x()` and `get_y()` are display coordinates, and no object holds a parent pointer or a relative position ([A-3]). Moving an object at run time — `set_x()`, `set_y()`, or `set_coords()` with a changed corner — moves every descendant by the same delta, objects at once and drawn elements at their next draw, so what was placed inside a container stays where it was placed. A resize (`set_w()`, `set_h()`, or `set_coords()` with the same corner) moves nothing else. The move finds the descendants in the screen's tree, `objs[]` and `parents[]` (§13.3): the tree in scope (`u8g2gl_event_scope`), otherwise the active screen. Every generated entry point that runs widget code which can move geometry opens its own screen's tree for the call — a screen's init, its `tick()`, and each collection facade's `begin()`, `add_row()` and `commit()` (§9.2) — as do `ui_handler()`'s tick and render and the editor's build, so a class that moves a container while taking rows carries its contents whether or not its screen is shown, and inside another screen's scope too, which the facade's replaces for the call and then restores. An object on neither tree moves alone, which is safe, because nothing walks a tree that isn't there. That is reached by an object built by hand in no screen, and by **a hand-written call on an object of a screen that is not shown**: a setter, or a class method that moves a container, called from application code outside that screen's scope moves the object alone and leaves its contents where they were. The caller opens the screen's scope for the call (`const u8g2gl_event_scope scope(&ui_screen_away);`), or makes the move from that screen's `tick()`. The same holds for a subject set while its screen is not shown when the binding calls a class setter that moves a container: subject setters are global and open no screen's tree. A descendant with a bound position keeps it relative to the container: the move shifts the binding's origin with it, so the next value lands inside the moved container. The shift reaches only bindings already registered; a binding registered after its container has moved takes the container's corner as it is then (§7.2). The cost is one scan of the tree, paid only on a move. It is translation, not layout ([D-7]).
+**Children are placed relative to their container, and stay there when it moves** (*DB-2, runtime 0.25.0*). An element's `x` and `y` are written relative to its container, resolved to absolute positions at build time, and stored absolute: `get_x()` and `get_y()` are display coordinates, and no object holds a parent pointer or a relative position ([A-3]). Moving an object at run time — `set_x()`, `set_y()`, or `set_coords()` with a changed corner — moves every descendant by the same delta, objects at once and drawn elements at their next draw, so what was placed inside a container stays where it was placed. A resize (`set_width()`, `set_height()`, or `set_coords()` with the same corner) moves nothing else. The move finds the descendants in the screen's tree, `objs[]` and `parents[]` (§13.3): the tree in scope (`u8g2gl_event_scope`), otherwise the active screen. Every generated entry point that runs widget code which can move geometry opens its own screen's tree for the call — a screen's init, its `tick()`, and each collection facade's `begin()`, `add_row()` and `commit()` (§9.2) — as do `ui_handler()`'s tick and render and the editor's build, so a class that moves a container while taking rows carries its contents whether or not its screen is shown, and inside another screen's scope too, which the facade's replaces for the call and then restores. An object on neither tree moves alone, which is safe, because nothing walks a tree that isn't there. That is reached by an object built by hand in no screen, and by **a hand-written call on an object of a screen that is not shown**: a setter, or a class method that moves a container, called from application code outside that screen's scope moves the object alone and leaves its contents where they were. The caller opens the screen's scope for the call (`const u8g2gl_event_scope scope(&ui_screen_away);`), or makes the move from that screen's `tick()`. The same holds for a subject set while its screen is not shown when the binding calls a class setter that moves a container: subject setters are global and open no screen's tree. A descendant with a bound position keeps it relative to the container: the move shifts the binding's origin with it, so the next value lands inside the moved container. The shift reaches only bindings already registered; a binding registered after its container has moved takes the container's corner as it is then (§7.2). The cost is one scan of the tree, paid only on a move. It is translation, not layout ([D-7]).
 
 ### 7.2 Build-Time Layout Helpers
 
@@ -1806,7 +1802,7 @@ Bare subject references are unambiguous because they are only legal in positions
 <u8g2gl_box   name="bar"   x="4" y="20" height="6"  bind_width="level" />
 ```
 
-This is the whole of runtime layout. There is no layout pass and no reflow: an element that must move or resize is driven by a subject the application sets, or by a custom element that owns it and calls `set_w()` directly. [D-7] is untouched.
+This is the whole of runtime layout. There is no layout pass and no reflow: an element that must move or resize is driven by a subject the application sets, or by a custom element that owns it and calls `set_width()` directly. [D-7] is untouched.
 
 Note the asymmetry this creates with the drawing set — a bound `<u8g2gl_box>` needs no object, because a full-frame redraw ([D-4]) reads the subject at draw time (§13.5). A bound `<u8g2gl_label>` does, because it carries state regardless.
 
@@ -1820,6 +1816,8 @@ Note the asymmetry this creates with the drawing set — a bound `<u8g2gl_box>` 
 ```
 
 Variants: `bind_flag_if_eq`, `_if_not_eq`, `_if_gt`, `_if_lt`. Flags: `hidden`, `disabled`.
+
+**Several conditions on one flag: it is set while any of them holds** (*2026-12-29, V-1 WO2c*), for an object and a drawn shape alike. An object's conditions are found again in the binding pool when one of their subjects changes, so this costs no RAM; before, each set or cleared the flag by itself and the last to run won. A literal `hidden="true"` or `disabled="true"` always holds, so a condition beside it on the same flag is reported (`U8G2GL_INERT_ATTRIBUTE`) and generates no binding. A call to `set_hidden()` or `set_disabled()` on an object with conditions on that flag lasts until one of their subjects next changes.
 
 An int subject takes all four variants and an integer `ref_value`; an enum subject (§8.1), being one, takes them too, and its `ref_value` may also name one of its values. A bool subject takes `_if_eq` and `_if_not_eq`, and its `ref_value` is `true` or `false`; the generator always emits it as a C++ `bool`, `0` as `false` and `1` as `true` (§13.8).
 
@@ -2153,7 +2151,7 @@ Monochrome collapses the styling domain to a small set:
 | `draw_color` | `0`, `1`, `xor` | Pixel value |
 | `invert` | `true` / `false` | XOR region (selection highlighting) |
 | `padding` | int px | Space between a button's side and its text, when that is left or right aligned; other elements ignore it |
-| `border` | `true` / `false` | 1px outline on the element's box, drawn by the framework — see below |
+| `border` | int, 0 to 255 | width in pixels of a frame on the element's box, 0 for none — see below |
 | `radius` | int px | Rounded corners. Bounded: `2 · radius ≤ min(width, height)` — see below |
 | `align` | `left` / `center` / `right` | Text alignment |
 | `valign` | `top` / `center` / `bottom` | Vertical text alignment; labels and glyphs draw by it (§6.3) |
@@ -2168,21 +2166,22 @@ Past the bound, the band U8G2 draws between the corner discs — `w - r - r`, `u
 
 **This bound was measured, not derived.** An earlier Chief Architect ruling set `radius ≤ min(width, height) − 1` by reasoning from the corner-centre arithmetic, and missed that the band wraps first: measurement refused it, because 30 of 68 radii it accepted drew outside the box — a 10×10 box at `r=6` set 1310 pixels outside itself. It is recorded here so the looser bound is not reintroduced by the same reasoning. `RealU8g2RoundedBoxBound.*` links U8G2's own C sources and sweeps 14 sizes across both primitives, so a dependency bump that moves the boundary fails the build rather than the display.
 
-**`border` is a one-pixel outline that the framework draws for every element**, so no widget needs code of its own to honour it:
+**`border` is the one word for a frame, a width in pixels, on every element** (*V-1 WO2c, runtime 0.29.11: it was a switch, beside the button's `border_width` and the progress bar's `frame`*). The framework draws it, so no widget needs code of its own to honour it:
 
-- **What is drawn.** A one-pixel frame on the element's own box `(x, y, width, height)`, in the style's `draw_color`, with corners from its `radius`, clamped by the bound above (`u8g2gl_coord_corner_radius()`). It is drawn by the same function as the button's own frame: U8G2's `drawRFrame` when the clamped radius is above 0, and `drawFrame` when it is 0. Never `drawRFrame` at radius 0, which plots each corner twice, so that under `xor` the corners cancel and stay unlit (`test/test_square_frame.cpp`).
+- **What is drawn.** A frame of that many pixels on the element's own box `(x, y, width, height)`, inside its edge, in the style's `draw_color`. Its outer corners take the `radius`, clamped by the bound above (`u8g2gl_coord_corner_radius()`), and its inner ones what is left of it. It is one U8G2 frame per pixel, each one further in with a radius one smaller: `drawRFrame` when that radius is above 0, and `drawFrame` when it is 0. Never `drawRFrame` at radius 0, which plots each corner twice, so that under `xor` the corners cancel and stay unlit (`test/test_square_frame.cpp`).
+- **Thick rounded corners are solid.** Two U8G2 circles whose radii differ by one leave pixels unlit between them, so each layer after the first is also drawn stretched by a pixel, which covers exactly those (`u8g2gl_draw_styled_border()`). Under `xor` it is not, because a pixel drawn twice is erased: a rounded shape in `xor` has unlit pixels at its corners at any width, as U8G2's own circles do.
+- **Half the box or more fills it.** A border of at least half the shorter side leaves nothing inside, and draws as a filled box with the same corners.
+- **What wins.** The element's own attribute, then `style_border`, then the named styles, then the element's default: 1 for a button and a progress bar, 0 for the rest. A style that sets 0 takes a button's border away; one that does not mention `border` leaves it. `set_mask` already records the difference, so the default costs no RAM (`u8g2gl_style::border_or()`), and the button and the bar no longer hold a width of their own.
 - **What it costs.** A radius above 0 in a style the firmware keeps is what links U8G2's circle code: `set_radius()` and `with_radius()` store the rounded drawing's address in the style beside the radius (*runtime 0.29.10*), so a constant style that is never run still brings it, and an unused one does not. A design with no radius links none of it. That is why the radius is read with `get_radius()` and cannot be written directly. A C++ widget that passes a radius to `u8g2gl_draw_box()` or `u8g2gl_draw_frame()` needs no style: the call itself links the code.
 - **When.** In `u8g2gl_render_object()`, right after the element's `render()`, and in `u8g2gl_repaint_object()` at the same point, so the blocked-loop repaint ([D-5]) draws the same outline as the frame.
 - **The clip.** It is drawn inside the element's effective clip and state guard (§11.3), like everything else the element draws: an outline partly outside a container or off the display draws only its visible part, and no draw colour leaks to the caller.
 - **Children draw over it.** It belongs to the element's own slot in document order, and children render after their container, so a child overlapping a container's outline draws over it, exactly as it draws over anything else the container drew.
-- **Elements that frame their own box skip it.** Three do, and each answers true to `u8g2gl_obj::draws_own_outline()`, so the framework draws no outline for it and `border` adds nothing:
-  - **the button, while its `border_width` is above 0.** Its outermost layer lies on exactly the outline's pixels. At `border_width="0"` with `border="true"` it gets the framework's outline like any other element;
-  - **the progress bar, always.** Its track is a square frame on its box;
-  - **the switch, always.** Its track is a rounded frame on its box, with radius `height / 2` when the style sets none.
+- **Elements that frame their own box draw it themselves.** Three do, and each answers true to `u8g2gl_obj::draws_own_outline()`, so the framework draws none for it. A second frame on the same edges is invisible in draw colours 0 and 1, but under `xor` the second pass erases the first:
+  - **the button** draws its `border` under its caption, and a left or right aligned caption starts inside it;
+  - **the progress bar** draws its `border` with the fill inside it, square whatever the `radius`, because the fill is;
+  - **the switch** has a rounded track on its box, with radius `height / 2` when the style sets none. It takes no `border`, which is reported on it (`U8G2GL_INERT_ATTRIBUTE`).
 
-  The reason is the same for all three. A second frame on the same edges is invisible in draw colours 0 and 1, but under `xor` the second pass erases the first and the shared edges disappear. Where the radii differ it is worse in every colour: a switch would gain a square box around its pill, and a progress bar rounded corner pixels inside its square frame.
-
-`border` is set like every style property: as an attribute, as `style_border`, or through a named style, with the precedence above. Only width 1 exists, and `padding` does not grow to clear the outline. `test/test_style_border.cpp` pins all of this against real U8G2 pixels.
+`border` is set like every style property: as an attribute, as `style_border`, or through a named style, with the precedence above. It does not move an element's content to make room, except inside a button and a progress bar, and `padding` does not grow to clear it. `test/test_style_border.cpp` pins all of this against real U8G2 pixels.
 
 ```xml
 <styles>
@@ -2258,7 +2257,7 @@ Verified against LVGL 9.5.0:
 |---|---|---|
 | Time source | `lv_tick_set_cb(cb)` — LVGL *pulls* the app's clock. `lv_tick_inc()` remains for ISR-driven *push* | `u8g2gl_set_tick_cb(cb)`, defaulting to `millis()`. Pull only |
 | Pump | `uint32_t lv_timer_handler(void)` — *"Call it periodically... @return time till it needs to be run next (in ms)"* | `uint32_t ui_handler(U8G2&)`, same contract |
-| Convenience | Three tiers: `lv_timer_handler()`, `lv_timer_handler_run_in_period(period)`, `lv_timer_periodic_handler()` | One: `ui_handler_run_in_period(u8g2, period_ms)` |
+| Convenience | Three tiers: `lv_timer_handler()`, `lv_timer_handler_run_in_period(period)`, `lv_timer_periodic_handler()` | One: `ui_handler_run_in_period(u8g2, period_ms)`, which returns what is left of the period when it skips |
 | Timers | `lv_timer_create(cb, period, user_data)` — allocated by LVGL and kept on a list it owns | `u8g2gl_timer_init(&timer, cb, period_ms, user_data)` on storage the caller owns (LVGL's `_init` convention, as `lv_style_init`) |
 | Output | App supplies `flush_cb`; LVGL never touches hardware | App owns the `U8G2` instance and its constructor |
 | Waking a sleeping loop | `lv_timer_handler_set_resume_cb(cb, user_data)`; `lv_timer_handler_resume()` runs it from every timer call that gives a timer work and from a display's refresh request | `u8g2gl_set_resume_cb(cb, user_data)`; fired by the same timer calls, and when the active screen goes from clean to dirty |
@@ -2962,7 +2961,7 @@ concrete elements.
 
 ### 13.7 Emitted files and functions
 
-**`u8g2gl_generated_config.h` is emitted alongside the screens** ([D-21]). It carries the static capacities computed from this document — objects per screen, bindings per object, total bindings, styles — and is included ahead of `u8g2gl_config.h`, whose `#ifndef` defaults then apply only to anything the generator did not set. `U8G2GL_MAX_TOTAL_BINDINGS` is the true sum across objects, not `objects × bindings`, which over-allocates whenever the worst-case object is not the typical one. It also defines `U8G2GL_UI_HAS_INPUT` (§12.1).
+**`u8g2gl_generated_config.h` is emitted alongside the screens** ([D-21]). It carries the static capacities computed from this document that something is sized by, the bindings per object and the total bindings (objects per screen and styles are in §18's report), and is included ahead of `u8g2gl_config.h`, whose `#ifndef` defaults then apply only to anything the generator did not set. `U8G2GL_MAX_TOTAL_BINDINGS` is the true sum across objects, not `objects × bindings`, which over-allocates whenever the worst-case object is not the typical one. It also defines `U8G2GL_UI_HAS_INPUT` (§12.1).
 
 
 Per screen, one `.cpp`. Plus one `ui.hpp` umbrella; one unit each for subjects, fonts, images and styles (`ui_styles.cpp`); and `ui.cpp`, which holds `ui_init()`, the frame-dirty observers and the binding pool. There is one observer per subject rather than per screen (§13.5), so they can't live in a screen's unit. The pool is `static u8g2gl_binding_slot ui_binding_pool[U8G2GL_MAX_TOTAL_BINDINGS]`, and `ui_init()`'s first step hands it to the runtime with `u8g2gl_set_binding_pool()`, before anything binds (§16). A document with no bindings declares no pool and makes no call.
@@ -3345,6 +3344,8 @@ This is the mechanism by which "diagnostics are the product" (§1.2) actually pa
 
 `u8g2gl.xml` declares `schema="0.7"`. The CLI refuses unknown versions and, for known-older ones, prints the specific changes required. Pre-1.0 breaking changes are expected; the requirement is that they are *diagnosable*, never silent.
 
+**From 1.0** the rules a user can count on are in [Compatibility](reference/compatibility.md) (*V-1 WO2c*): a project that validates keeps validating, and code from any 1.x CLI compiles with any later 1.x runtime. The C++ suite holds the runtime to the second with `test/compatibility/`, a project whose generated code is committed and not regenerated. Five structures are filled by position in generated code, so they grow only at the end, each new field with a default: `u8g2gl_screen_desc`, `u8g2gl_focus_stop`, `u8g2gl_obj_event`, `u8g2gl_rows_field` and `u8g2gl_rows_layout`.
+
 **Only the current schema is accepted** (*V-1 WO2B*). 0.4, 0.5 and 0.6 were accepted beside 0.7 while each only added to the last. Giving each word one spelling (§5.1) ended that, and it was taken before 1.0 because it is a break. A project on 0.3 to 0.6 gets one `U8G2GL_DEPRECATED_SCHEMA_VERSION` listing every change it may need, and nothing is generated; any other version is `U8G2GL_UNKNOWN_SCHEMA_VERSION`. With one version there is nothing newer for a file to use, so `U8G2GL_NEWER_SCHEMA_REQUIRED` is no longer reported; the code stays, for when a minor version adds words again.
 
 **What each version added**, for the record: 0.5 the palette metadata on `<api>` (§13.1); 0.6 its `icon`; 0.7 the mirror rotations (§5.1), `<data>`, `<event>` and `<buffer>`, and it removed the pins ([D-22]).
@@ -3378,6 +3379,8 @@ No `u8g2gl.xml` in the wild declares 0.3 outside this repository's own fixtures,
 ---
 
 ## 16. Build Integration
+
+**The header layout is fixed until 2.0** (*V-1 WO2c*), except files ending `_private.h` and `src/editor/`. Generated code and widget classes name the headers by path, so a move breaks both. What a widget class may use of `u8g2gl_obj`'s protected part is listed in [Customise with C++](reference/customising-with-cpp.md#what-a-widget-class-can-use): all of it but `flags_` and `parent_index_`.
 
 **[D-11] `generated/` is committed to the repository.**
 
@@ -3462,7 +3465,7 @@ A target whose `setup` has no catalogue record is refused by validation before e
 | Requirement | Emitted as | Guards against |
 |---|---|---|
 | **Schema** | `U8G2GL_REQUIRE_SCHEMA_VERSION(major, minor)` | A runtime that implements a different XML vocabulary |
-| **Runtime** | `U8G2GL_REQUIRE_RUNTIME_VERSION(major, minor)` | Generated code that calls runtime API the linked runtime does not have |
+| **Runtime** | `U8G2GL_REQUIRE_RUNTIME_AT_LEAST(major, minor, patch)` | Generated code that calls runtime API the linked runtime does not have |
 
 The two requirements compare differently, because they ask different questions.
 
@@ -3473,7 +3476,7 @@ bumps (§15.4). A 0.3 project must not compile against a 0.4 runtime.
 
 The **runtime** question is "does this runtime have the API this code calls?".
 API accretes, so this is a **floor**: the major must be equal and the runtime's
-minor must be at least the floor's, at every version. Applying the schema's
+`minor.patch` must be at least the floor's, at every version. Applying the schema's
 shape here would ignore the minor from 1.0 onward, and a post-1.0 minor is
 exactly where new API arrives — code generated against 1.2 would compile
 against a 1.0 runtime lacking everything 1.1 and 1.2 added.

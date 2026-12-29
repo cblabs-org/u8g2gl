@@ -15,7 +15,14 @@
 // An element's named styles, its style_ overrides and its own attributes, worked
 // out when the project was generated. Elements that look the same share one.
 constexpr u8g2gl_style ui_looks[] = {
-    // [0] progress_frame.labelled
+    // [0] progress_frame.framed_written
     u8g2gl_style()
-        .with_font(ui_font_u8g2_font_6x10_mr),
+        .with_border(1),
+    // [1] progress_frame.unframed, progress_frame.thin
+    u8g2gl_style()
+        .with_border(0),
+    // [2] progress_frame.labelled
+    u8g2gl_style()
+        .with_font(ui_font_u8g2_font_6x10_mr)
+        .with_border(0),
 };

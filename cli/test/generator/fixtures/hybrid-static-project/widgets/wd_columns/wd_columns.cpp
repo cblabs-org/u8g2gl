@@ -59,7 +59,7 @@ void wd_columns::on_view_ready() {
         }
         label->set_hidden(false);
         label->set_x(x);
-        label->set_w(columns_[i].width);
+        label->set_width(columns_[i].width);
         label->apply_style(kAligned[columns_[i].align]);
         x = static_cast<int16_t>(x + columns_[i].width + gap_);
     }

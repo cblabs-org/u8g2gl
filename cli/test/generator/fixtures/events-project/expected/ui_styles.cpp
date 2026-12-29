@@ -17,7 +17,7 @@
 constexpr u8g2gl_style ui_looks[] = {
     // [0] home.ticker_frame
     u8g2gl_style()
-        .with_border(true),
+        .with_border(1),
     // [1] home.ticker_message, home.ticker_marker
     u8g2gl_style()
         .with_font(ui_font_u8g2_font_6x10_mr),

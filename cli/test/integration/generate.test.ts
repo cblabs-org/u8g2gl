@@ -412,7 +412,10 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
 
     expect(parsed.capacity?.header).toBe('u8g2gl_generated_config.h');
     expect(parsed.capacity?.entries.length).toBe(4);
-    for (const entry of parsed.capacity!.entries) {
+    // Two of the four size storage and are macros; the others are figures only.
+    const defined = parsed.capacity!.entries.filter(({ macro }) => macro !== '');
+    expect(defined).toHaveLength(2);
+    for (const entry of defined) {
       const match = new RegExp(`^#define ${entry.macro} (\\d+)$`, 'm').exec(header);
       expect(match, `${entry.macro} missing from the emitted header`).not.toBeNull();
       // One deliberate divergence, and the emitted header states it in full:

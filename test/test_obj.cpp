@@ -51,8 +51,8 @@ TEST(Obj, DefaultConstruction) {
     u8g2gl_obj obj;
     EXPECT_EQ(obj.get_x(), 0);
     EXPECT_EQ(obj.get_y(), 0);
-    EXPECT_EQ(obj.get_w(), 0);
-    EXPECT_EQ(obj.get_h(), 0);
+    EXPECT_EQ(obj.get_width(), 0);
+    EXPECT_EQ(obj.get_height(), 0);
     EXPECT_FALSE(obj.is_hidden());
     EXPECT_FALSE(obj.is_dirty());
     EXPECT_FALSE(obj.is_disabled());
@@ -64,8 +64,8 @@ TEST(Obj, SetCoords) {
     obj.set_coords(10, 20, 100, 50);
     EXPECT_EQ(obj.get_x(), 10);
     EXPECT_EQ(obj.get_y(), 20);
-    EXPECT_EQ(obj.get_w(), 100);
-    EXPECT_EQ(obj.get_h(), 50);
+    EXPECT_EQ(obj.get_width(), 100);
+    EXPECT_EQ(obj.get_height(), 50);
 }
 
 TEST(Obj, Flags) {
@@ -197,13 +197,13 @@ TEST(Obj, PerAxisSettersMarkDirty) {
     EXPECT_TRUE(obj.is_dirty());
 
     obj.clear_dirty();
-    obj.set_w(7);
-    EXPECT_EQ(obj.get_w(), 7);
+    obj.set_width(7);
+    EXPECT_EQ(obj.get_width(), 7);
     EXPECT_TRUE(obj.is_dirty());
 
     obj.clear_dirty();
-    obj.set_h(8);
-    EXPECT_EQ(obj.get_h(), 8);
+    obj.set_height(8);
+    EXPECT_EQ(obj.get_height(), 8);
     EXPECT_TRUE(obj.is_dirty());
 }
 
@@ -220,12 +220,12 @@ TEST(Obj, BindWidthUpdatesGeometryAndGatesStaticFrame) {
     level.set(10);
     u8g2gl_obj obj;
     ASSERT_TRUE(obj.bind_width(&level));
-    EXPECT_EQ(obj.get_w(), 10);   // current value applied immediately
+    EXPECT_EQ(obj.get_width(), 10);   // current value applied immediately
 
     screen.dirty = false;
     obj.clear_dirty();
     level.set(42);
-    EXPECT_EQ(obj.get_w(), 42);
+    EXPECT_EQ(obj.get_width(), 42);
     EXPECT_TRUE(obj.is_dirty());
     EXPECT_TRUE(screen.dirty);
 
@@ -249,7 +249,7 @@ TEST(Obj, BindEachAxisDrivesItsSetter) {
     sh.set(70000);   // outside int16_t: clamped, not wrapped
     EXPECT_EQ(obj.get_x(), 3);
     EXPECT_EQ(obj.get_y(), -4);
-    EXPECT_EQ(obj.get_h(), INT16_MAX);
+    EXPECT_EQ(obj.get_height(), INT16_MAX);
     EXPECT_FALSE(obj.bind_x(nullptr, 0));
 }
 
@@ -294,14 +294,14 @@ TEST(Obj, ASetterOnABoundPositionOrSizeLastsUntilTheValueChanges) {
     value.set(5);  // the value it has: not a change
     EXPECT_EQ(obj.get_x(), 40);
     EXPECT_EQ(obj.get_y(), 41);
-    EXPECT_EQ(obj.get_w(), 42);
-    EXPECT_EQ(obj.get_h(), 43);
+    EXPECT_EQ(obj.get_width(), 42);
+    EXPECT_EQ(obj.get_height(), 43);
 
     value.set(6);
     EXPECT_EQ(obj.get_x(), 6);
     EXPECT_EQ(obj.get_y(), 6);
-    EXPECT_EQ(obj.get_w(), 6);
-    EXPECT_EQ(obj.get_h(), 6);
+    EXPECT_EQ(obj.get_width(), 6);
+    EXPECT_EQ(obj.get_height(), 6);
 }
 
 TEST(Obj, BoundPositionClampsTheSumNotEachTerm) {
@@ -347,7 +347,7 @@ TEST(Obj, BoundSizeTakesNoOrigin) {
     u8g2gl_obj obj;
     obj.set_coords(40, 0, 1, 1);
     ASSERT_TRUE(obj.bind_width(&width));
-    EXPECT_EQ(obj.get_w(), 12);
+    EXPECT_EQ(obj.get_width(), 12);
 }
 
 TEST(Obj, PerAxisSettersUnchangedDoNotMarkDirty) {
@@ -357,8 +357,8 @@ TEST(Obj, PerAxisSettersUnchangedDoNotMarkDirty) {
 
     obj.set_x(1);
     obj.set_y(2);
-    obj.set_w(3);
-    obj.set_h(4);
+    obj.set_width(3);
+    obj.set_height(4);
     EXPECT_FALSE(obj.is_dirty());
 }
 
@@ -378,7 +378,7 @@ TEST(Obj, ApplyingAnyPropertyMarksDirty) {
         u8g2gl_style().with_draw_color(U8G2GL_COLOR_0),
         u8g2gl_style().with_invert(true),
         u8g2gl_style().with_padding(4),
-        u8g2gl_style().with_border(true),
+        u8g2gl_style().with_border(1),
         u8g2gl_style().with_radius(3),
         u8g2gl_style().with_align(U8G2GL_ALIGN_CENTER),
         u8g2gl_style().with_valign(U8G2GL_VALIGN_TOP),

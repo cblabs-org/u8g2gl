@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <globals>
     <styles>
-        <style name="framed" border="true" radius="2" />
+        <style name="framed" border="1" radius="2" />
     </styles>
 
     <fonts>

@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: MIT
  *
  * File: src/core/validator/inert-attributes.ts
- * Purpose: The attributes an element takes but does nothing with, and the pairs
+ * Purpose: The attributes an element takes but does nothing with, the conditions
+ *          that its own `hidden` or `disabled` makes pointless, and the pairs
  *          of which only one could be drawn (Pass 4, validate-widget-props.ts).
  *          Said before 1.0 so that a later minor version may give an inert
  *          attribute an effect without moving a design that carries one.
@@ -17,6 +18,7 @@
  *
  * Exports:
  * - inertAttributes():     A warning for each written attribute with no effect
+ * - inertConditions():     A warning for each condition with no effect
  * - exclusiveAttributes(): An error for each pair written together
  */
 
@@ -24,7 +26,7 @@ import type { EffectiveManifest, ManifestRegistry } from '../manifest/manifest-r
 import { unusedPropsOf, variantSourceOf } from '../manifest/class-variant.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import { isStyleAttribute } from '../schema/globals.js';
-import type { WidgetNode } from '../schema/widget-node.js';
+import { flagAlwaysSet, type WidgetNode } from '../schema/widget-node.js';
 
 // located
 // A diagnostic at one attribute's name.
@@ -104,6 +106,32 @@ export function inertAttributes(
     }
   }
   return found;
+}
+
+/**
+ * @brief A warning for each condition on a flag the element sets itself: the
+ *        flag is set while anything says so, and `hidden="true"` always does.
+ *
+ * @param node The element as written.
+ */
+export function inertConditions(node: WidgetNode): Diagnostic[] {
+  return node.children.flatMap((child) => {
+    if (!('kind' in child) || child.kind !== 'binding' || !flagAlwaysSet(node, child.flag)) return [];
+    const loc = child.loc ?? node.loc;
+    return [
+      {
+        code: DIAGNOSTIC_CODES.INERT_ATTRIBUTE,
+        severity: 'warning' as const,
+        file: loc?.file ?? '',
+        line: loc?.line ?? 1,
+        column: loc?.column ?? 1,
+        message:
+          `<${child.type}> has no effect on ${describe(node)}: ${child.flag}="true" always holds. ` +
+          `Remove one of them: remove ${child.flag}="true" to let the condition decide.`,
+        offendingText: child.type,
+      },
+    ];
+  });
 }
 
 /**

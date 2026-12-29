@@ -21,5 +21,5 @@ constexpr u8g2gl_style ui_looks[] = {
         .with_font(ui_font_u8g2_font_6x10_mr),
     // [1] home.left_panel, home.right_panel, home.pair_inner_panel
     u8g2gl_style()
-        .with_border(true),
+        .with_border(1),
 };

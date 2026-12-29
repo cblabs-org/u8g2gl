@@ -139,10 +139,10 @@ describe('what the golden fixture is there to pin', () => {
   it('emits the [D-21] capacities and the §16 version guard', () => {
     const config = content('u8g2gl_generated_config.h');
     expect(config).toContain('U8G2GL_REQUIRE_SCHEMA_VERSION(0, 7);');
-    expect(config).toContain('#define U8G2GL_MAX_OBJECTS_PER_SCREEN 9');
     expect(config).toContain('#define U8G2GL_MAX_BINDINGS_PER_OBJ 1');
     expect(config).toContain('#define U8G2GL_MAX_TOTAL_BINDINGS 6');
-    expect(config).toContain('#define U8G2GL_MAX_STYLES 2');
+    // The other two figures size nothing, so the runtime has no such macros.
+    expect(config.match(/^#define U8G2GL_MAX_\w+/gm)).toHaveLength(2);
   });
 
   describe('the §16 runtime floor', () => {
@@ -158,8 +158,7 @@ describe('what the golden fixture is there to pin', () => {
     it('compares the patch: the three-part macro, never the older MAJOR.MINOR one', () => {
       // Under PATCH per merged PR, new runtime API can arrive in a patch, so a
       // floor without it would accept a runtime that lacks what the code calls
-      // (.agents/rules/03-versioning.md). The older macro stays in the header
-      // only for code generated before this one.
+      // (.agents/rules/03-versioning.md).
       expect(config).not.toContain('U8G2GL_REQUIRE_RUNTIME_VERSION');
     });
 

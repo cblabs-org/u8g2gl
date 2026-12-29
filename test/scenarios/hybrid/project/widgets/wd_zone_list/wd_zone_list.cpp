@@ -93,7 +93,7 @@ void wd_zone_list::lay_out() {
                 continue;
             }
             label->set_x(x);
-            label->set_w(columns_[col].width);
+            label->set_width(columns_[col].width);
             label->apply_style(kAligned[columns_[col].align]);
             x = static_cast<int16_t>(x + columns_[col].width);
         }

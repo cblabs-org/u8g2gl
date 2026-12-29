@@ -3,11 +3,11 @@
      built at y 0 and its binding moves it to badge_y. -->
 <screen name="home">
     <view>
-        <u8g2gl_obj name="panel" bind_x="panel_x" y="8" width="60" height="40" border="true">
+        <u8g2gl_obj name="panel" bind_x="panel_x" y="8" width="60" height="40" border="1">
             <u8g2gl_label name="title" x="2" y="2" width="30" height="10"
                           font="u8g2_font_6x10_mr" text="Hi" />
             <u8g2gl_hline name="rule" x="2" y="14" width="40" />
-            <u8g2gl_obj name="inner" x="4" y="18" width="20" height="16" border="true">
+            <u8g2gl_obj name="inner" x="4" y="18" width="20" height="16" border="1">
                 <u8g2gl_box name="pip" x="2" y="2" width="4" height="4" />
             </u8g2gl_obj>
             <u8g2gl_box name="corner" right="2" bottom="2" width="3" height="3" />

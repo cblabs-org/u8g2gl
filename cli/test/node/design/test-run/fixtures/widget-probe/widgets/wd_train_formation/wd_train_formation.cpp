@@ -126,8 +126,8 @@ void wd_train_formation::render(U8G2& display) {
         return;
     }
 
-    const int16_t w = get_w();
-    const int16_t h = get_h();
+    const int16_t w = get_width();
+    const int16_t h = get_height();
     if (w <= 0 || h <= 0) {
         return;
     }

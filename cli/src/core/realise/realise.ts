@@ -49,6 +49,7 @@
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { Globals, SubjectDecl } from '../schema/globals.js';
+import { flagAlwaysSet } from '../schema/widget-node.js';
 import type { BindDef } from '../schema/widget-manifest.js';
 import {
   isDrawingElement,
@@ -132,10 +133,12 @@ function bindingAttributeOrder(bindings: readonly BindDef[]): ReadonlyArray<read
 }
 
 // bindingsOf
-// Every binding one element declares, in attribute-declaration order then
-// directive order. Each is one `add_binding()`, one pool slot and one observer —
-// the invariant WO2 pinned in the runtime and [D-21] counts capacities against —
-// so this list's length *is* the element's binding count.
+// Every binding one element makes, in attribute-declaration order then
+// directive order. A condition beside a literal `true` of its own flag makes
+// none: a flag holds while anything says so, and the literal always does. Each
+// is one `add_binding()`, one pool slot and one observer — the invariant WO2
+// pinned in the runtime and [D-21] counts capacities against — so this list's
+// length *is* the element's binding count.
 //
 // The overload is chosen here, by the subject's declared type, so WO10 and WO11
 // emit from that choice instead of re-selecting by name and taking whichever
@@ -179,7 +182,7 @@ function bindingsOf(
     if (!('kind' in child) || child.kind !== 'binding') {
       continue;
     }
-    if (child.subject === '' || child.subject.startsWith('$')) {
+    if (child.subject === '' || child.subject.startsWith('$') || flagAlwaysSet(node, child.flag)) {
       continue;
     }
     const subject = subjects.get(child.subject);

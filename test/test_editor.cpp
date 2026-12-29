@@ -292,7 +292,7 @@ TEST(EditorRegistry, AnOriginOnABindingThatTakesNoneIsRefusedNotDropped) {
     EXPECT_FALSE(u8g2gl_editor_bind(cls, obj, "bind_text", &station, U8G2GL_SUBJECT_STRING, nullptr, 40));
     EXPECT_EQ(obj->get_bound_text_subject(), nullptr);
     EXPECT_TRUE(u8g2gl_editor_bind(cls, obj, "bind_width", &width, U8G2GL_SUBJECT_INT, nullptr, 0));
-    EXPECT_EQ(obj->get_w(), 10);
+    EXPECT_EQ(obj->get_width(), 10);
     u8g2gl_editor_destroy(obj);
 }
 

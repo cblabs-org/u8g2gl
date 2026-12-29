@@ -149,7 +149,7 @@ test('deleting a container asks for the members it takes; a drawing element is d
   await page.locator('.canvas-frame').focus();
   await page.keyboard.press('Delete');
   await expect(guard(page)).toBeVisible();
-  await expect(guard(page).locator('.member-use', { hasText: 'panel->set_w(get_w());' })).toHaveCount(1);
+  await expect(guard(page).locator('.member-use', { hasText: 'panel->set_width(get_width());' })).toHaveCount(1);
   await expect(guard(page).locator('.member-use', { hasText: 'value->set_hidden(!shown);' })).toHaveCount(1);
   await page.keyboard.press('Escape');
   await expect(guard(page)).toHaveCount(0);

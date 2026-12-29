@@ -11,11 +11,11 @@
  * Purpose: Interactive push button widget with text and focus awareness. Provides
  *          u8g2gl_button, rendering selectable buttons on monochrome U8G2 displays.
  *          Maintains zero runtime memory allocation ([D-1], [PD-3]) by holding
- *          a zero-copy pointer to label text. Supports configurable border frame
- *          width, nested frames, focus inversion for keyboard/encoder navigation
+ *          a zero-copy pointer to label text. Supports a border, one pixel wide
+ *          unless its style says otherwise, focus inversion for keyboard/encoder navigation
  *          (§12.2), and centered UTF-8 text layout.
  *
- * Description: Declarations for the u8g2gl_button widget class, text and border
+ * Description: Declarations for the u8g2gl_button widget class, text
  *              accessors, static lifecycle guarantees, and style-driven rendering.
  *
  * Exported Classes:
@@ -26,10 +26,7 @@
  *     - get_text(): Retrieve current label text pointer
  *
  *     Appearance:
- *     - set_border_width(): Configure border stroke width in pixels
- *     - get_border_width(): Retrieve active border stroke width
- *     - draws_own_outline(): True while border_width > 0, so the framework's [u8g2gl_obj]
- *                            style `border` outline is not drawn twice
+ *     - draws_own_outline(): Always true: render() draws the border itself [u8g2gl_obj]
  *
  *     Lifecycle (overrides):
  *     - tick():   Advance animation state; always returns U8G2GL_IDLE [u8g2gl_obj]
@@ -56,8 +53,8 @@ public:
     /**
      * @brief Default constructor.
      *
-     * Constructs a button with null text, 1-pixel border width, and default
-     * object coordinates and flags. Conforms to the §13.7 declarative contract.
+     * Constructs a button with null text and default object coordinates and
+     * flags. Conforms to the §13.7 declarative contract.
      */
     u8g2gl_button();
 
@@ -87,34 +84,13 @@ public:
     // --- Appearance ---
 
     /**
-     * @brief Configure border stroke width in pixels.
+     * @brief Report that render() draws the border itself.
      *
-     * If 0, no border frame is drawn. If 1, a single frame is drawn. If greater
-     * than 1, concentric nested frames are drawn to produce a thick border.
-     * Marks the widget dirty to request a redraw.
+     * A button's border is its style's `border` (§10), one pixel wide when the
+     * style does not say. It is drawn under the caption, which is placed inside
+     * it, so the framework leaves out the outline it would draw afterwards.
      *
-     * @param w Border width in pixels (default is 1).
-     */
-    void set_border_width(uint8_t w);
-
-    /**
-     * @brief Retrieve current border stroke width.
-     *
-     * @return Border width in pixels.
-     */
-    uint8_t get_border_width() const;
-
-    /**
-     * @brief Report that a non-zero border already draws the box's outline.
-     *
-     * The border's outermost layer is a one-pixel frame on the button's own
-     * box, which is exactly where the framework would draw a style's `border`
-     * outline (§10). Drawing both would draw those pixels twice, and under
-     * `draw_color` xor the second pass erases the first, so the frame would
-     * vanish. At `border_width` 0 the button draws no frame, and a style's
-     * `border` then gets the framework's outline like any other element.
-     *
-     * @return true while border_width is above 0.
+     * @return true always.
      */
     bool draws_own_outline() const override;
 
@@ -137,8 +113,8 @@ public:
      * Applies resolved styling (font, color). Drawn inverted — the background
      * filled with drawBox/drawRBox and the text in draw color 0 — when the
      * button is not disabled and either its style sets `invert` or it holds
-     * focus with no focus style (draws_inverted(), §12.2). Renders border
-     * frame(s) and centers UTF-8 text within the button bounds.
+     * focus with no focus style (draws_inverted(), §12.2). Renders the border
+     * and centers UTF-8 text within the button bounds.
      *
      * @param display U8G2 display context to draw into.
      */
@@ -146,7 +122,6 @@ public:
 
 private:
     const char* text_ = nullptr;  ///< Zero-copy pointer to button label string
-    uint8_t border_width_ = 1;    ///< Border stroke thickness in pixels
 };
 
 #endif // U8G2GL_BUTTON_H

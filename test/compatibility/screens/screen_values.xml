@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every built-in class, its bindings and its other settings. -->
+<screen name="values">
+    <view>
+        <u8g2gl_label name="words" x="0" y="0" width="60" height="#row" style="every" bind_text="caption" long_mode="dots">
+            <style name="quiet" />
+        </u8g2gl_label>
+        <u8g2gl_label name="number" x="64" y="0" width="60" height="#row" font="u8g2_font_6x10_tf" bind_text="level" bind_text_fmt="%d%%" />
+        <u8g2gl_label name="ticker" x="0" y="12" width="40" height="#row" font="u8g2_font_6x10_tf" long_mode="scroll_circular"
+                      text="A line too long to fit" scroll_px_per_sec="40" initial_delay_ms="10" static_dwell_ms="10" />
+        <u8g2gl_progress_bar name="bar" x="44" y="13" width="40" height="8" bind_value="level" fill_style="stipple" show_percent_text="false" animate_duration_ms="100" />
+        <u8g2gl_clock name="time" x="88" y="12" width="40" height="#row" font="u8g2_font_6x10_tf" secondary_font="u8g2_font_5x7_tr"
+                      format="hh_mm" blink="true" bind_time="now" />
+        <u8g2gl_glyph name="icon" x="0" y="26" width="10" height="10" font="u8g2_font_open_iconic_all_1x_t" glyphs="65,66" bind_index="level" />
+        <u8g2gl_xbm name="mark" x="14" y="26" width="8" height="8" src="tick" />
+        <u8g2gl_log name="events" x="30" y="26" width="98" height="24" font="u8g2_font_5x7_mr" columns="16" rows="3" bind_line="caption" />
+        <u8g2gl_obj name="card" x="0" y="50" width="60" height="14" border="1" radius="2" overflow="visible" bind_x="level" bind_y="level" bind_width="level" bind_height="level">
+            <u8g2gl_label name="inside" x="2" y="2" width="20" height="10" font="u8g2_font_6x10_tf" text="In" />
+            <bind_flag_if_gt subject="level" ref_value="90" flag="hidden" />
+            <bind_flag_if_lt subject="level" ref_value="-90" flag="hidden" />
+            <bind_flag_if_not_eq subject="alarm" ref_value="false" flag="disabled" />
+        </u8g2gl_obj>
+    </view>
+</screen>

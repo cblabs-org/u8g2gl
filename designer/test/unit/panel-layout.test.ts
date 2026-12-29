@@ -127,7 +127,7 @@ test('field specs carry what the editors need: enum members, draw colours, a bin
   expect(fields.get('long_mode')).toMatchObject({ type: 'enum', options: ['clip', 'dots', 'scroll', 'scroll_circular'], default: 'clip' });
   expect(fields.get('valign')).toMatchObject({ type: 'enum', options: ['top', 'center', 'bottom'], default: 'center', source: 'u8g2gl_label' });
   const bar = new Map(layoutOf('u8g2gl_progress_bar').sections.flatMap((s) => s.rows.flat()).map((spec) => [spec.key, spec]));
-  expect(bar.get('frame')).toMatchObject({ type: 'bool', default: 'true', source: 'u8g2gl_progress_bar' });
+  expect(bar.get('border')).toMatchObject({ type: 'int', default: '1', source: 'u8g2gl_progress_bar' });
   expect(fields.get('draw_color')).toMatchObject({ type: 'color', options: ['0', '1', 'xor'], source: 'u8g2gl_obj' });
   expect(fields.get('font')).toMatchObject({ type: 'font', required: true, source: 'u8g2gl_label' });
   expect(fields.get('bind_text')).toMatchObject({ kind: 'binding', type: 'subject', subjectTypes: ['string', 'int'] });

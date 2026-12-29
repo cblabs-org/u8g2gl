@@ -185,10 +185,10 @@ u8g2gl_style selected_style() {
 }
 
 // framed_style
-// A focus style that cues focus without inverting: `<style border="true" />`.
+// A focus style that cues focus without inverting: `<style border="1" />`.
 u8g2gl_style framed_style() {
     u8g2gl_style style;
-    style.set_border(true);
+    style.set_border(1);
     return style;
 }
 

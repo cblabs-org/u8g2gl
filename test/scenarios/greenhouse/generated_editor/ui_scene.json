@@ -621,7 +621,7 @@
             "line": 7,
             "column": 9,
             "start": 368,
-            "end": 495
+            "end": 492
           },
           "class": "u8g2gl_label",
           "object": 2,
@@ -635,7 +635,7 @@
           "properties": [
             {
               "name": "border",
-              "value": true
+              "value": 1
             },
             {
               "name": "radius",
@@ -663,8 +663,8 @@
             "file": "screens/screen_alarms.xml",
             "line": 8,
             "column": 9,
-            "start": 504,
-            "end": 606
+            "start": 501,
+            "end": 603
           },
           "class": "u8g2gl_label",
           "object": 3,
@@ -697,8 +697,8 @@
             "file": "screens/screen_alarms.xml",
             "line": 9,
             "column": 9,
-            "start": 615,
-            "end": 717
+            "start": 612,
+            "end": 714
           },
           "class": "u8g2gl_label",
           "object": 4,
@@ -731,8 +731,8 @@
             "file": "screens/screen_alarms.xml",
             "line": 10,
             "column": 9,
-            "start": 726,
-            "end": 956
+            "start": 723,
+            "end": 953
           },
           "class": "u8g2gl_label",
           "object": 5,
@@ -780,8 +780,8 @@
             "file": "screens/screen_alarms.xml",
             "line": 13,
             "column": 9,
-            "start": 965,
-            "end": 1155
+            "start": 962,
+            "end": 1152
           },
           "class": "u8g2gl_button",
           "object": 6,

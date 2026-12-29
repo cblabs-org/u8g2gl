@@ -9,6 +9,7 @@ built that way, and each page links to the section that does.
 | [Installing the Arduino library](arduino-library.md) | The runtime as an Arduino IDE library: installing the ZIP, U8g2 first, supported boards, and why AVR is not one |
 | [CLI](cli.md) | Every `u8g2gl` command and option, exit statuses and `--json` output |
 | [Messages explained](messages.md) | Every error and warning, by its code: what it means, what usually causes it and how to fix it |
+| [Compatibility](compatibility.md) | What stays the same from version 1.0 until 2.0, and what may change |
 | [Optional features](optional-features.md) | The parts of the runtime that are in your firmware only if something uses them: what does, and what each costs on three boards |
 | [Project files](project-files.md) | `u8g2gl.xml`, `globals.xml`, screen files, widget manifests and sample sets: every element and attribute |
 | [Attributes, bindings and events](attributes.md) | Sigils, layout helpers, bindings, conditions, styles, the focus ring, events and C++ child events, with examples |

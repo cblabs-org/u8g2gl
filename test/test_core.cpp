@@ -1021,8 +1021,10 @@ TEST_F(Core, RunInPeriod) {
     s_mock_time = 20;
     u8g2gl_mark_dirty();
     uint32_t res2 = ui_handler_run_in_period(display, 50);
-    EXPECT_EQ(res2, 0u);
+    EXPECT_EQ(res2, 30u);         // What is left of the period
     EXPECT_EQ(s_render_count, 1); // Not executed yet
+    s_mock_time = 49;
+    EXPECT_EQ(ui_handler_run_in_period(display, 50), 1u);
 
     // Advance to 50ms (>= 50ms period)
     s_mock_time = 50;

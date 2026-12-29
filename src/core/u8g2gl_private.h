@@ -23,6 +23,7 @@
  * - u8g2gl_resume_notify():   Fire the registered resume callback
  * - u8g2gl_set_timer_handler(): Give the frame the timers' handler to run
  * - u8g2gl_draw_styled_box():      A box with a style's radius
+ * - u8g2gl_draw_styled_border():   A frame of any width, with a style's radius
  * - u8g2gl_activate_screen(): Switch screens, entering focus at a given position
  */
 #ifndef U8G2GL_PRIVATE_H
@@ -58,8 +59,8 @@ struct u8g2gl_screen;
 struct u8g2gl_style;
 
 /**
- * @brief Library-internal: draw a box with a style's radius: a button's fill
- *        and border, an inverted element's fill, a style's `border` outline.
+ * @brief Library-internal: draw a box with a style's radius: a button's fill,
+ *        an inverted element's fill, one layer of a border.
  *
  * Same pixels as u8g2gl_draw_box(). It differs only in reaching the rounded
  * drawing through the pointer the style carries with its radius, so a firmware
@@ -71,6 +72,21 @@ struct u8g2gl_style;
  */
 void u8g2gl_draw_styled_box(U8G2& display, int16_t x, int16_t y, int16_t width,
                             int16_t height, bool filled, const u8g2gl_style& style, int16_t radius);
+
+/**
+ * @brief Library-internal: draw a frame @p border pixels wide, inside a box's
+ *        edge. Every element's `border` is this (§10).
+ *
+ * Its outer corners take @p radius and its inner ones what is left of it. A
+ * border of half the box's shorter side or more fills the box. Drawn in the
+ * display's current colour.
+ *
+ * @param border Width in pixels; 0 draws nothing.
+ * @param style  The style whose rounded drawing is used.
+ * @param radius The style's radius, or 0 for a frame that is always square.
+ */
+void u8g2gl_draw_styled_border(U8G2& display, int16_t x, int16_t y, int16_t width,
+                               int16_t height, uint8_t border, const u8g2gl_style& style, int16_t radius);
 
 /**
  * @brief Library-internal: make @p screen active, entering its focus at

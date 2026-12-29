@@ -185,8 +185,8 @@ TEST(Clock, InheritsFromObj) {
     u8g2gl_obj* obj = &clock;
     EXPECT_EQ(obj->get_x(), 10);
     EXPECT_EQ(obj->get_y(), 10);
-    EXPECT_EQ(obj->get_w(), 60);
-    EXPECT_EQ(obj->get_h(), 14);
+    EXPECT_EQ(obj->get_width(), 60);
+    EXPECT_EQ(obj->get_height(), 14);
 
     EXPECT_EQ(obj->tick(0), 500u);
 

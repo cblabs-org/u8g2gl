@@ -5,8 +5,8 @@
           help="The caption, centred in the button." />
     <prop name="font" type="font" setter="set_font" required="true"
           help="The font the caption is drawn in." />
-    <prop name="border_width" type="int" setter="set_border_width" default="1" min="0" max="255"
-          help="Border stroke thickness in pixels." />
+    <prop name="border" type="int" setter="set_border" default="1" min="0" max="255"
+          help="Width in pixels of the frame on its box, with corners from radius; 0 draws none. Half the box or more fills it." />
     <bind name="bind_text" type="string" setter="bind_text"
           fmt="bind_text_fmt" help="Sets the caption shown to a string subject's value, as it is." />
     <bind name="bind_text" type="int" setter="bind_text"

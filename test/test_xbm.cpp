@@ -127,8 +127,8 @@ TEST(Xbm, InheritsFromObj) {
     u8g2gl_obj* obj = &xbm;
     EXPECT_EQ(obj->get_x(), 4);
     EXPECT_EQ(obj->get_y(), 8);
-    EXPECT_EQ(obj->get_w(), 32);
-    EXPECT_EQ(obj->get_h(), 32);
+    EXPECT_EQ(obj->get_width(), 32);
+    EXPECT_EQ(obj->get_height(), 32);
 
     EXPECT_EQ(obj->tick(123), U8G2GL_IDLE);
 

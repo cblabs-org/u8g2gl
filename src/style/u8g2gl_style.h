@@ -44,6 +44,7 @@
  *
  *     Query:
  *     - has():            Whether a property was explicitly set
+ *     - border_or():      The border's width, or an element's own when unset
  *     - get_radius():     The corner radius, which only a radius call can write
  *     - get_rounded_box(): The rounded drawing that came with the radius
  *
@@ -146,7 +147,7 @@ public:
     u8g2gl_font_mode_t font_mode = U8G2GL_FONT_MODE_SOLID;
     u8g2gl_bitmap_mode_t bitmap_mode = U8G2GL_BITMAP_MODE_SOLID;
     bool invert = false;
-    bool border = false;
+    uint8_t border = 0;  // Width in pixels; border_or() for an element with a default of its own
 
     // --- Setters: change this style, and mark the property as set ---
     // Each stores the value and records the property's bit in set_mask. The
@@ -170,8 +171,18 @@ public:
         padding = p;
         mark(U8G2GL_STYLE_PADDING);
     }
-    constexpr void set_border(bool b) {
-        border = b;
+    /**
+     * @brief Draw a frame on the box, inside its edge.
+     *
+     * 0 is a value like any other: a style that sets it takes away the frame a
+     * button or a progress bar draws by default. A frame of half the box or
+     * more fills it.
+     *
+     * @param width Width in pixels, from 0 to 255; a value outside that is
+     *              taken as the nearer end.
+     */
+    constexpr void set_border(int16_t width) {
+        border = static_cast<uint8_t>(width < 0 ? 0 : (width > UINT8_MAX ? UINT8_MAX : width));
         mark(U8G2GL_STYLE_BORDER);
     }
     /**
@@ -227,9 +238,10 @@ public:
         s.set_padding(p);
         return s;
     }
-    constexpr u8g2gl_style with_border(bool b) const {
+    /** @brief As set_border(): the frame's width in pixels, 0 to 255. */
+    constexpr u8g2gl_style with_border(int16_t width) const {
         u8g2gl_style s = *this;
-        s.set_border(b);
+        s.set_border(width);
         return s;
     }
     /** @brief As set_radius(): the corner radius in pixels, 0 to 255. */
@@ -264,6 +276,17 @@ public:
     constexpr bool has(u8g2gl_style_prop_t prop) const {
         return (set_mask & static_cast<uint16_t>(prop)) != 0;
     }
+
+    /**
+     * @brief The border's width in pixels, for an element with a frame of its
+     *        own: @p unset when the style says nothing about `border`.
+     *
+     * A style that sets 0 means no frame, which `border` alone cannot tell from
+     * one that never mentions it.
+     *
+     * @param unset The element's own width, 1 for a button and a progress bar.
+     */
+    constexpr uint8_t border_or(uint8_t unset) const { return has(U8G2GL_STYLE_BORDER) ? border : unset; }
 
     /** @brief The corner radius in pixels; 0, the default, is square. */
     constexpr int16_t get_radius() const { return radius_; }

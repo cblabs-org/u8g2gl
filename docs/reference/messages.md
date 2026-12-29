@@ -674,8 +674,9 @@ A value, or the subject it is bound to, is of the wrong type.
 
 **Common cause:** a string subject bound where an int is needed, a decimal or a
 word where a whole number is needed, or a condition the subject's type does not
-have: a bool subject takes only `eq` and `not_eq`. An `<xbm>` whose file is not
-an XBM image is reported here too.
+have: a bool subject takes only `eq` and `not_eq`. `border="true"` is one: a border
+is a width in pixels, so write `border="1"`. An `<xbm>` whose file is not an XBM
+image is reported here too.
 
 **Fix:** use a value or a subject of the type the message asks for. Export the
 image again as XBM, or declare a PNG as a `<convert>`.
@@ -807,7 +808,7 @@ its container:
 
 <!-- check: view -->
 ```xml
-<u8g2gl_obj name="card" x="8" y="14" width="112" height="36" border="true" radius="3">
+<u8g2gl_obj name="card" x="8" y="14" width="112" height="36" border="1" radius="3">
     <u8g2gl_label name="where" x="4" y="4" width="#parent_width - 8" height="10"
                   font="u8g2_font_6x10_tr" bind_text="station" />
 </u8g2gl_obj>
@@ -1008,7 +1009,7 @@ the children, the event or the focus stop away.
 
 <!-- check: view -->
 ```xml
-<u8g2gl_obj name="card" x="0" y="0" width="80" height="20" border="true">
+<u8g2gl_obj name="card" x="0" y="0" width="80" height="20" border="1">
     <u8g2gl_label name="title" x="4" y="4" width="60" height="10"
                   font="u8g2_font_6x10_tr" text="Hello" />
 </u8g2gl_obj>
@@ -1172,17 +1173,19 @@ More: [focus ring](attributes.md#focus-ring).
 
 `U8G2GL_INERT_ATTRIBUTE`, a warning.
 
-An attribute does nothing on the element it is written on.
+An attribute, or a condition, does nothing on the element it is written on.
 
 **Common cause:** every element with a box takes the same style properties, but
 each uses only those its drawing needs. `padding` moves a button's text and
 nothing else, and a switch has no text for `font` or `align`. A label's
 scrolling attributes are used only when its `long_mode` is `scroll` or
-`scroll_circular`.
+`scroll_circular`. A condition does nothing beside `hidden="true"` or
+`disabled="true"` for the same flag, because the flag is then always set.
 
 **Fix:** remove the attribute. A later minor version may give it an effect,
 which would then change your screen. A named style may set a property some of
-its elements do not use: that is not reported.
+its elements do not use: that is not reported. For a condition, remove
+whichever of the two you do not want: usually the `hidden="true"`.
 
 More: each element's page in the [element reference](elements/README.md) lists
 what it does not use.

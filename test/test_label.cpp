@@ -236,8 +236,8 @@ TEST(Label, InheritsFromObj) {
     u8g2gl_obj* obj = &label;
     EXPECT_EQ(obj->get_x(), 1);
     EXPECT_EQ(obj->get_y(), 2);
-    EXPECT_EQ(obj->get_w(), 30);
-    EXPECT_EQ(obj->get_h(), 10);
+    EXPECT_EQ(obj->get_width(), 30);
+    EXPECT_EQ(obj->get_height(), 10);
 
     // Virtual dispatch for tick()
     EXPECT_EQ(obj->tick(500), U8G2GL_IDLE);
@@ -1025,8 +1025,8 @@ TEST(LabelScroll, InheritsFromObj) {
     u8g2gl_obj* obj = &label;
     EXPECT_EQ(obj->get_x(), 5);
     EXPECT_EQ(obj->get_y(), 10);
-    EXPECT_EQ(obj->get_w(), 40);
-    EXPECT_EQ(obj->get_h(), 12);
+    EXPECT_EQ(obj->get_width(), 40);
+    EXPECT_EQ(obj->get_height(), 12);
 
     U8G2 display;
     display.utf8_width_val = 30; // Fits statically
@@ -1687,7 +1687,7 @@ TEST(LabelResize, WideningAScrollingLabelEnoughToFitStopsIt) {
     display.utf8_width_val = 60;
     EXPECT_TRUE(marquee_moved(label, display, 0));
 
-    label.set_w(60);
+    label.set_width(60);
     // A stale needs_scroll_ would keep the marquee stepping through every due
     // time below, so the drawn x would drift off its resting position.
     label.render(display);
@@ -1718,7 +1718,7 @@ TEST(LabelResize, ASizeChangeMarksTheLabelDirty) {
     u8g2gl_label label;
     label.set_coords(0, 0, 50, 16);
     label.clear_dirty();
-    label.set_h(20);
+    label.set_height(20);
     EXPECT_TRUE(label.is_dirty());
 }
 

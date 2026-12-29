@@ -490,8 +490,8 @@ TEST(Binding, FourGeometryBindingsPlusTextFitTheDefaultBudget) {
     // slots are live, not merely registered.
     EXPECT_EQ(obj.get_x(), 5);
     EXPECT_EQ(obj.get_y(), 6);
-    EXPECT_EQ(obj.get_w(), 7);
-    EXPECT_EQ(obj.get_h(), 8);
+    EXPECT_EQ(obj.get_width(), 7);
+    EXPECT_EQ(obj.get_height(), 8);
     EXPECT_EQ(obj.get_bound_text_subject(), &text_subject);
 }
 

@@ -57,7 +57,7 @@ function fixtureTexts(): Map<string, string> {
 const BASE = fixtureTexts();
 const GLOBALS = (BASE.get('globals.xml') ?? '').replace(
   '</globals>',
-  `    <styles>\n        <style name="big" font="${FONT}" />\n        <style name="boxed" border="true" />\n    </styles>\n</globals>`,
+  `    <styles>\n        <style name="big" font="${FONT}" />\n        <style name="boxed" border="1" />\n    </styles>\n</globals>`,
 );
 const SCREEN_TEXT = BASE.get(SCREEN) ?? '';
 
@@ -225,12 +225,12 @@ test('styles layer in order: the style attribute, then each <style> child, the l
   const element = namedCstElements(cst).get('a');
   if (element === undefined) throw new Error('no a');
   const scope = new Map([
-    ['big', { name: 'big', font: FONT, border: true }],
+    ['big', { name: 'big', font: FONT, border: 1 }],
     ['small', { name: 'small', font: 'u8g2_font_4x6_tr' }],
   ]);
   const supplies = styleSupplies(element, scope);
   expect(supplies.get('font')).toEqual({ style: 'small', value: 'u8g2_font_4x6_tr' });
-  expect(supplies.get('border')).toEqual({ style: 'big', value: 'true' });
+  expect(supplies.get('border')).toEqual({ style: 'big', value: '1' });
   // A name the scope does not declare supplies nothing.
   expect(styleSupplies(element, new Map()).size).toBe(0);
 });

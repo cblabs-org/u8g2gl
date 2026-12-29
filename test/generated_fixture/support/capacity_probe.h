@@ -21,7 +21,6 @@
  * Exported Functions:
  * - u8g2gl_fixture_library_total_bindings():   U8G2GL_MAX_TOTAL_BINDINGS as the library saw it
  * - u8g2gl_fixture_library_bindings_per_obj(): U8G2GL_MAX_BINDINGS_PER_OBJ as the library saw it
- * - u8g2gl_fixture_library_objects_per_screen(): U8G2GL_MAX_OBJECTS_PER_SCREEN as the library saw it
  */
 #ifndef U8G2GL_FIXTURE_CAPACITY_PROBE_H
 #define U8G2GL_FIXTURE_CAPACITY_PROBE_H
@@ -33,8 +32,5 @@ uint32_t u8g2gl_fixture_library_total_bindings();
 
 /** @brief U8G2GL_MAX_BINDINGS_PER_OBJ, as the runtime library's compilation expanded it. */
 uint32_t u8g2gl_fixture_library_bindings_per_obj();
-
-/** @brief U8G2GL_MAX_OBJECTS_PER_SCREEN, as the runtime library's compilation expanded it. */
-uint32_t u8g2gl_fixture_library_objects_per_screen();
 
 #endif // U8G2GL_FIXTURE_CAPACITY_PROBE_H

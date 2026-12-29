@@ -60,6 +60,18 @@ TEST(ProgressBar, SetValueClamped) {
     bar.clear_dirty();
     bar.set_value(200);
     EXPECT_EQ(bar.get_value(), 100);
+
+    // Held to the range before it is narrowed to a byte, where 256 would be 0.
+    for (const int32_t over : {256, 300, INT32_MAX}) {
+        bar.set_value(0);
+        bar.set_value(over);
+        EXPECT_EQ(bar.get_value(), 100) << over;
+    }
+    for (const int32_t under : {-1, -200, INT32_MIN}) {
+        bar.set_value(50);
+        bar.set_value(under);
+        EXPECT_EQ(bar.get_value(), 0) << under;
+    }
 }
 
 // PR-04 WO4 (carried W3): set_value() used to mark dirty unconditionally, so
@@ -247,15 +259,15 @@ TEST(ProgressBar, RenderPercentText) {
 
 TEST(ProgressBar, RenderDegenerateGeometry) {
     u8g2gl_progress_bar bar;
-    bar.set_coords(0, 0, 2, 2); // Too small for 1px frame + inner area
+    bar.set_coords(0, 0, 2, 2);  // all border
     bar.set_value(50);
 
     U8G2 display;
     bar.render(display);
 
-    // Early exit without drawing
+    // The border fills the box, and there is no bar inside it.
     EXPECT_EQ(display.draw_frame_count, 0);
-    EXPECT_EQ(display.draw_box_count, 0);
+    EXPECT_EQ(display.draw_box_count, 1);
     EXPECT_EQ(display.draw_pixel_count, 0);
 }
 
@@ -307,8 +319,8 @@ TEST(ProgressBar, InheritsFromObj) {
     u8g2gl_obj* obj = &bar;
     EXPECT_EQ(obj->get_x(), 5);
     EXPECT_EQ(obj->get_y(), 10);
-    EXPECT_EQ(obj->get_w(), 50);
-    EXPECT_EQ(obj->get_h(), 10);
+    EXPECT_EQ(obj->get_width(), 50);
+    EXPECT_EQ(obj->get_height(), 10);
 
     EXPECT_EQ(obj->tick(0), U8G2GL_IDLE);
 
@@ -361,43 +373,25 @@ TEST(ProgressBar, BindValueAnimatesLikeSetValue) {
 }
 
 // =====================================================================
-// frame: default, guard, the outline contract, and the unframed fill
+// border: the outline contract, and the fill with and without one
 // (test_progress_frame.cpp proves the same in real U8G2 pixels)
 // =====================================================================
 
-TEST(ProgressBarFrame, DefaultIsFramed) {
+TEST(ProgressBarBorder, IsAlwaysTheBarsToDraw) {
+    static constexpr u8g2gl_style none = u8g2gl_style().with_border(0);
     u8g2gl_progress_bar bar;
-    EXPECT_TRUE(bar.get_frame());
     EXPECT_TRUE(bar.draws_own_outline());
-}
-
-TEST(ProgressBarFrame, SetFrameMarksDirtyOnlyOnChange) {
-    u8g2gl_progress_bar bar;
-    bar.clear_dirty();
-    bar.set_frame(true);  // already framed
-    EXPECT_FALSE(bar.is_dirty());
-    bar.set_frame(false);
-    EXPECT_TRUE(bar.is_dirty());
-    EXPECT_FALSE(bar.get_frame());
-}
-
-// Unframed, the bar draws nothing on its edge, so a style's `border` is the
-// framework's to draw, as on any element.
-TEST(ProgressBarFrame, DrawsOwnOutlineFollowsTheFrame) {
-    u8g2gl_progress_bar bar;
-    bar.set_frame(false);
-    EXPECT_FALSE(bar.draws_own_outline());
-    bar.set_frame(true);
+    bar.apply_style(none);
     EXPECT_TRUE(bar.draws_own_outline());
 }
 
 // The same bar as RenderSolid, unframed: no frame, and the fill starts at
 // the box's own corner, its full height, half its full width.
-TEST(ProgressBarFrame, UnframedSolidFillsFromTheBoxCorner) {
-    u8g2gl_progress_bar bar;
+TEST(ProgressBarBorder, UnframedSolidFillsFromTheBoxCorner) {
+    styled<u8g2gl_progress_bar> bar;
     bar.set_coords(10, 20, 102, 12);
     bar.set_fill_style(U8G2GL_FILL_SOLID);
-    bar.set_frame(false);
+    bar.set_border(0);
     bar.set_value(50);
 
     U8G2 display;
@@ -411,12 +405,12 @@ TEST(ProgressBarFrame, UnframedSolidFillsFromTheBoxCorner) {
     EXPECT_EQ(display.last_draw_box_h, 12);
 }
 
-// A box too small to frame is still a fill when unframed: 2 px high draws.
-TEST(ProgressBarFrame, UnframedTwoPixelBarDraws) {
-    u8g2gl_progress_bar bar;
+// A box its border would fill is a bar without one: 2 px high draws.
+TEST(ProgressBarBorder, UnframedTwoPixelBarDraws) {
+    styled<u8g2gl_progress_bar> bar;
     bar.set_coords(0, 0, 100, 2);
     bar.set_fill_style(U8G2GL_FILL_SOLID);
-    bar.set_frame(false);
+    bar.set_border(0);
     bar.set_value(100);
 
     U8G2 display;
@@ -428,10 +422,10 @@ TEST(ProgressBarFrame, UnframedTwoPixelBarDraws) {
 }
 
 // An unframed box with no area still draws nothing.
-TEST(ProgressBarFrame, UnframedEmptyBoxDrawsNothing) {
-    u8g2gl_progress_bar bar;
+TEST(ProgressBarBorder, UnframedEmptyBoxDrawsNothing) {
+    styled<u8g2gl_progress_bar> bar;
     bar.set_coords(0, 0, 100, 0);
-    bar.set_frame(false);
+    bar.set_border(0);
     bar.set_value(100);
 
     U8G2 display;
@@ -442,7 +436,7 @@ TEST(ProgressBarFrame, UnframedEmptyBoxDrawsNothing) {
 }
 
 // The percentage text is centred in the box either way.
-TEST(ProgressBarFrame, UnframedPercentTextIsCentredInTheBox) {
+TEST(ProgressBarBorder, UnframedPercentTextIsCentredInTheBox) {
     U8G2 framed_display;
     U8G2 unframed_display;
     for (bool frame : {true, false}) {
@@ -451,7 +445,7 @@ TEST(ProgressBarFrame, UnframedPercentTextIsCentredInTheBox) {
         bar.set_font(s_mock_font);
         bar.set_value(45);
         bar.set_show_percent_text(true);
-        bar.set_frame(frame);
+        bar.set_border(frame ? 1 : 0);
         bar.render(frame ? framed_display : unframed_display);
     }
     EXPECT_STREQ(unframed_display.last_draw_utf8_buf, "45%");
@@ -460,11 +454,11 @@ TEST(ProgressBarFrame, UnframedPercentTextIsCentredInTheBox) {
 }
 
 // Animation does not depend on the frame.
-TEST(ProgressBarFrame, UnframedAnimatesAsFramed) {
+TEST(ProgressBarBorder, UnframedAnimatesAsFramed) {
     u8g2gl_progress_bar framed;
-    u8g2gl_progress_bar unframed;
-    unframed.set_frame(false);
-    for (u8g2gl_progress_bar* bar : {&framed, &unframed}) {
+    styled<u8g2gl_progress_bar> unframed;
+    unframed.set_border(0);
+    for (u8g2gl_progress_bar* bar : {&framed, static_cast<u8g2gl_progress_bar*>(&unframed)}) {
         bar->set_animate_duration_ms(1000);
         bar->set_value(100);
         bar->tick(0);
