@@ -144,14 +144,6 @@ describe('the rule is stated once, from STYLE_PROPERTIES (§10)', () => {
     }
   });
 
-  it('does not extend the camelCase aliases to style_*', () => {
-    const aliases = STYLE_PROPERTIES.flatMap((property) => property.aliases ?? []);
-    expect(aliases.length).toBeGreaterThan(0);
-    for (const alias of aliases) {
-      expect(isStyleAttribute(alias)).toBe(false);
-    }
-  });
-
   it('refuses a setter prop outside the ten', () => {
     expect(isStyleAttribute('text')).toBe(false);
     expect(isStyleAttribute('long_mode')).toBe(false);

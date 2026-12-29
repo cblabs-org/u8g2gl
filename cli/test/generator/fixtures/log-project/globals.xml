@@ -4,6 +4,6 @@
         <builtin name="u8g2_font_5x7_mf" />
     </fonts>
     <subjects>
-        <string name="boot_status" max_len="24" default="" />
+        <string name="boot_status" max_len="24" value="" />
     </subjects>
 </globals>

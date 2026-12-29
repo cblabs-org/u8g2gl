@@ -128,7 +128,7 @@ describe('flag values (WO5a carry)', () => {
       inputWith(
         [
           '        <u8g2gl_box name="sep" x="0" y="11" width="128" height="1">',
-          `            <bind_flag_if_eq subject="wifi_connected" ref_value="0"${flag} />`,
+          `            <bind_flag_if_eq subject="wifi_connected" ref_value="false"${flag} />`,
           '        </u8g2gl_box>',
         ].join('\n'),
       ),
@@ -164,7 +164,7 @@ describe('flag values (WO5a carry)', () => {
         '    <api />',
         '    <view>',
         '        <u8g2gl_box name="dot" x="0" y="0" width="2" height="2">',
-        '            <bind_flag_if_eq subject="wifi_connected" ref_value="0" flag="hidn" />',
+        '            <bind_flag_if_eq subject="wifi_connected" ref_value="false" flag="hidn" />',
         '        </u8g2gl_box>',
         '    </view>',
         '</widget>',

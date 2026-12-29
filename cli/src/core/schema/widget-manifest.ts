@@ -253,8 +253,6 @@ export interface PropDef {
   readonly default?: string;
   /** If true, the attribute is mandatory on every instance. */
   readonly required?: boolean;
-  /** If true, the property may be modified dynamically during runtime. */
-  readonly animated?: boolean;
   /** Enumerator macro pattern for enum types (e.g. "U8G2GL_ALIGN_{VALUE^^}"). */
   readonly emit?: string;
   /** Comma-separated list of valid values for 'enum' type. */

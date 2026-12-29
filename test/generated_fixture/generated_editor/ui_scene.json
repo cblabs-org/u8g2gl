@@ -839,7 +839,7 @@
             "line": 16,
             "column": 9,
             "start": 667,
-            "end": 894
+            "end": 898
           },
           "class": "u8g2gl_xbm",
           "object": 2,
@@ -877,8 +877,8 @@
             "file": "widgets/status_bar/status_bar.xml",
             "line": 22,
             "column": 9,
-            "start": 904,
-            "end": 1096
+            "start": 908,
+            "end": 1100
           },
           "class": "u8g2gl_clock",
           "object": 3,

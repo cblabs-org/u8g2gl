@@ -57,7 +57,7 @@ test("the panel's text is constructorSnippet() for the target's setup, rotation 
 });
 
 test('it reads a setup and rotation written on <target>, as the parser does', () => {
-  const snippet = targetSnippet(firstTarget(form(`<target name="portrait" setup="${SSD1306_I2C}" rotation="90" />`)));
+  const snippet = targetSnippet(firstTarget(form(`<target name="portrait"><display setup="${SSD1306_I2C}" rotation="90" /></target>`)));
   expect(snippet?.text).toBe(constructorSnippet(record(SSD1306_I2C), '90', 'portrait'));
 });
 

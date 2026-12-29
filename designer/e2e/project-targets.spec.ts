@@ -83,7 +83,7 @@ test('a second target is switched to from the status bar: the canvas follows, th
   const project = `<?xml version="1.0" encoding="UTF-8"?>
 <u8g2gl schema="0.7" name="probe" version="1.0.0">
     <targets>
-        <target name="primary" setup="${SPI}" rotation="R0" />
+        <target name="primary"><display setup="${SPI}" rotation="R0" /></target>
         <target name="compact">
             <display setup="${I2C}" />
         </target>

@@ -137,9 +137,9 @@ export function refValuesFor(subject: FlagSubject | undefined): readonly string[
 
 // fitsRef
 // Whether a reference is one the subject takes (§8.4): an integer for an int,
-// or one of an enum's values; true, false, 0 or 1 for a bool.
+// or one of an enum's values; true or false for a bool.
 function fitsRef(subject: FlagSubject, value: string): boolean {
-  if (subject.type === 'bool') return ['true', 'false', '0', '1'].includes(value);
+  if (subject.type === 'bool') return value === 'true' || value === 'false';
   return /^-?\d+$/.test(value) || (subject.values?.includes(value) ?? false);
 }
 

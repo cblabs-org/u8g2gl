@@ -29,7 +29,7 @@ import type { WidgetManifest } from '../../src/core/schema/widget-manifest.js';
 
 const PROJECT_XML = `<u8g2gl schema="0.7" name="carries" version="1.0.0">
     <targets>
-        <target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
+        <target name="primary"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target>
     </targets>
 </u8g2gl>
 `;
@@ -241,7 +241,7 @@ describe('carry 4 — a literal <style> child inside a <view> (WO8a finding 4)',
 describe('<output prefix> is diagnosed, not silently ignored (WO5b finding 4)', () => {
   const projectWith = (output: string): string =>
     `<u8g2gl schema="0.7" name="carries" version="1.0.0">
-    <targets><target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></targets>
+    <targets><target name="primary"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets>
     ${output}
 </u8g2gl>
 `;

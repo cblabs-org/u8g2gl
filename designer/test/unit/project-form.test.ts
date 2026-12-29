@@ -5,9 +5,9 @@
  *
  * File: designer/test/unit/project-form.test.ts
  * Purpose: The project-file form's model and its edits (ui_spec §2 principles
- *          5 and 8): every spelling the parser accepts is read, an edit lands
- *          where the value is written, anything new is written in §5.1's
- *          canonical form, comments survive, and text that is not well-formed
+ *          5 and 8): an edit lands where the value is written, anything new is
+ *          written in §5.1's form, comments survive, what the parser
+ *          refuses is not shown as a value, and text that is not well-formed
  *          has no form.
  * Description: `buildFormModel` and `formEdit` on the departures fixture's
  *              files and on small texts written for one rule each; every
@@ -58,7 +58,7 @@ test('u8g2gl.xml has Project, Targets and Output sections; globals.xml one per k
   expect(form('globals.xml', GLOBALS).sections.map((s) => s.title)).toEqual(['Subjects', 'Fonts', 'Images', 'Styles', 'Consts']);
 });
 
-test('a value written on <target> instead of <display> is read, and an edit rewrites it there', () => {
+test('an edit rewrites a value where it is written', () => {
   const model = form('u8g2gl.xml', PROJECT);
   expect(value(model, SETUP0)).toBe('U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI');
   const after = change('u8g2gl.xml', PROJECT, { kind: 'set', field: SETUP0, value: 'U8G2_SSD1306_128X64_NONAME_F_HW_I2C' });
@@ -124,30 +124,28 @@ test('a new target carries its required display, seeded from the caller and inde
   expect(after).toContain('\n        <target name="target_1">\n            <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />\n        </target>\n');
 });
 
-test('moving an item swaps it with its neighbour, layout kept; a move past an item in another element is refused', () => {
+test('moving an item swaps it with its neighbour, layout kept; a move past an item in a second <targets> is refused', () => {
   const swapped = change('globals.xml', GLOBALS, { kind: 'move', item: 'globals.xml>subjects#1', delta: -1 });
   expect(parseGlobalsFile(swapped, 'globals.xml').value?.subjects.slice(0, 2).map((s) => s.name)).toEqual(['system_time', 'platform']);
   expect(swapped.split('\n').sort()).toEqual(GLOBALS.split('\n').sort());
-  const mixed = '<u8g2gl schema="0.7" name="p" version="1"><targets><target name="a" setup="S" /></targets><target name="b" setup="T" /></u8g2gl>';
+  const mixed = '<u8g2gl schema="0.7" name="p" version="1"><targets><target name="a"><display setup="S" /></target></targets><targets><target name="b"><display setup="T" /></target></targets></u8g2gl>';
   expect(formEdit('u8g2gl.xml', mixed, { kind: 'move', item: 'u8g2gl.xml>targets#1', delta: -1 }).refused).toBeDefined();
 });
 
 test('a multi-line item moves with its children, re-indented where it lands', () => {
   const text =
-    '<u8g2gl schema="0.7" name="p" version="1">\n  <targets>\n    <target name="a">\n      <display setup="S" />\n    </target>\n    <target name="b" setup="T" />\n  </targets>\n</u8g2gl>\n';
+    '<u8g2gl schema="0.7" name="p" version="1">\n  <targets>\n    <target name="a">\n      <display setup="S" />\n    </target>\n    <target name="b"><display setup="T" /></target>\n  </targets>\n</u8g2gl>\n';
   const after = change('u8g2gl.xml', text, { kind: 'move', item: 'u8g2gl.xml>targets#0', delta: 1 });
   expect(after).toBe(
-    '<u8g2gl schema="0.7" name="p" version="1">\n  <targets>\n    <target name="b" setup="T" />\n    <target name="a">\n      <display setup="S" />\n    </target>\n  </targets>\n</u8g2gl>\n',
+    '<u8g2gl schema="0.7" name="p" version="1">\n  <targets>\n    <target name="b"><display setup="T" /></target>\n    <target name="a">\n      <display setup="S" />\n    </target>\n  </targets>\n</u8g2gl>\n',
   );
 });
 
-test('a camelCase alias is read and edited where it is written', () => {
-  const text = '<globals><subjects><string name="s" maxLen="8" default="hi" /></subjects></globals>';
-  const model = form('globals.xml', text);
-  expect(value(model, 'globals.xml>subjects#0|subject-string/max_len')).toBe('8');
-  expect(value(model, 'globals.xml>subjects#0|subject-string/value')).toBe('hi');
-  const after = change('globals.xml', text, { kind: 'set', field: 'globals.xml>subjects#0|subject-string/max_len', value: '12' });
-  expect(after).toBe('<globals><subjects><string name="s" maxLen="12" default="hi" /></subjects></globals>');
+test('a spelling the parser refuses is not a value: a new one is written beside it, where the parser reads it', () => {
+  const text = '<u8g2gl schema="0.7" name="p" version="1"><targets><target name="a" setup="S"><display rotation="R2" /></target></targets></u8g2gl>';
+  expect(value(form('u8g2gl.xml', text), SETUP0)).toBeUndefined();
+  const after = change('u8g2gl.xml', text, { kind: 'set', field: SETUP0, value: 'T' });
+  expect(after).toBe(text.replace('rotation="R2"', 'rotation="R2" setup="T"'));
 });
 
 test('text that is not well-formed has no form, and says why', () => {
@@ -157,7 +155,7 @@ test('text that is not well-formed has no form, and says why', () => {
 });
 
 test('a Problems row lands on the field it is about: its attribute, the attribute it quotes, or the one it names', () => {
-  const text = '<u8g2gl schema="0.7" name="p" version="1">\n  <targets>\n    <target name="a" rotation="R9" />\n  </targets>\n  <output prefix="x_" />\n</u8g2gl>\n';
+  const text = '<u8g2gl schema="0.7" name="p" version="1">\n  <targets>\n    <target name="a"><display rotation="R9" /></target>\n  </targets>\n  <output prefix="x_" />\n</u8g2gl>\n';
   const model = form('u8g2gl.xml', text);
   const row = (line: number, column: number, message: string): ProblemRow => ({ key: `${line}:${column}:${message}`, severity: 'error', code: 'C', file: 'u8g2gl.xml', line, column, message, suggestions: [] });
   const placed = placeProblems(model, [

@@ -55,7 +55,7 @@ const HOME = `<?xml version="1.0" encoding="UTF-8"?>
             font="small" bind_text="station" style="note" focus_style="loud" text="#margin" />
         <u8g2gl_label name="sub" x="0" y="12" width="60" height="10" font="big" style_font="small" bind_text="station_long">
             <style name="note" />
-            <bind_flag_if_eq subject="online" value="1" flag="hidden" />
+            <bind_flag_if_eq subject="online" ref_value="true" flag="hidden" />
         </u8g2gl_label>
         <u8g2gl_xbm name="mark" x="0" y="30" src="logo" />
         <panel name="box" x="0" y="40" caption="station" heading="station" look="loud" />

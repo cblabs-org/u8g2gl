@@ -24,7 +24,7 @@ import { ProjectModelCache } from '../../src/project/project-model';
 
 const NO_ASSETS = { fonts: new Map(), images: new Map(), diagnostics: [], failedFonts: new Set<string>(), failedImages: new Set<string>() };
 const SCREEN = 'screens/screen_main.xml';
-const PROJECT = '<u8g2gl schema="0.7" name="n" version="1.0.0">\n  <targets>\n    <target name="host" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />\n  </targets>\n</u8g2gl>\n';
+const PROJECT = '<u8g2gl schema="0.7" name="n" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target>\n  </targets>\n</u8g2gl>\n';
 
 /** How many elements of a tag are directly inside the root. */
 function count(text: string, tag: string): number {
@@ -85,9 +85,9 @@ test('setting each value of <output> and <display> writes each element once', ()
   expect(parsed.value).toMatchObject({ output: { dir: 'out', prefix: 'ui_' }, targets: [{ rotation: '180' }] });
 });
 
-test('adding to a focus ring uses the one there is, in the view or under the screen', () => {
+test('adding to a focus ring uses the one there is', () => {
   const view = '<view>\n    <u8g2gl_label name="a" />\n    <u8g2gl_label name="b" />\n  </view>';
-  for (const start of [`<screen name="main">\n  ${view}\n</screen>\n`, `<screen name="main">\n  <focus_ring>\n  </focus_ring>\n  ${view}\n</screen>\n`]) {
+  for (const start of [view, view.replace('<view>', '<view>\n    <focus_ring>\n    </focus_ring>')].map((v) => `<screen name="main">\n  ${v}\n</screen>\n`)) {
     let text = start;
     for (const name of ['a', 'b']) {
       text = applyEdits(text, focusRingEdits(text, SCREEN, { kind: 'add', name }));

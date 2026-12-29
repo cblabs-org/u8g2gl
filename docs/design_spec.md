@@ -412,11 +412,11 @@ The project file is named `u8g2gl.xml` rather than `project.xml` so it is unambi
 
 Per **[D-14]** `setup` is the U8G2 constructor name and is the single source of truth for the target. `width`, `height`, controller, and bus are all *derived* from U8G2's own tables, never typed by hand — so they cannot drift from the hardware. `rotation` remains the user's to set, since U8G2 cannot know how the panel is mounted.
 
-**A target may have no display yet** (2026-12-16, U-1; additive within the unreleased 0.7, no schema bump). `setup` — on `<target>` or its `<display>` — is optional: a target that writes neither is a project not yet finished, not a broken one, because a new project starts this way (`u8g2gl init` without `--display`) and the display is chosen in the designer's display picker, which walks controller, size and wiring so the author need not know a constructor name. Such a target is reported by `validate` as **`U8G2GL_TARGET_NO_DISPLAY`, a warning** at its `<target>` tag ("Target '<name>' has no display yet: choose one in the designer's display picker, or set setup."), and geometry is not checked against it: `validate` says so, as it does for a project with no target. **`generate` refuses** the target it builds when it has no display: the same code at the same place, raised to an **error**, and nothing is written. Another target with no display stays a warning, as any target `generate` is not building would. The designer's canvas draws nothing for an active target with no display, and offers its display picker instead (ui_spec §8).
+**A target may have no display yet** (2026-12-16, U-1; additive within the unreleased 0.7, no schema bump). `setup` is optional: a target without one is a project not yet finished, not a broken one, because a new project starts this way (`u8g2gl init` without `--display`) and the display is chosen in the designer's display picker, which walks controller, size and wiring so the author need not know a constructor name. Such a target is reported by `validate` as **`U8G2GL_TARGET_NO_DISPLAY`, a warning** at its `<target>` tag ("Target '<name>' has no display yet: choose one in the designer's display picker, or set setup."), and geometry is not checked against it: `validate` says so, as it does for a project with no target. **`generate` refuses** the target it builds when it has no display: the same code at the same place, raised to an **error**, and nothing is written. Another target with no display stays a warning, as any target `generate` is not building would. The designer's canvas draws nothing for an active target with no display, and offers its display picker instead (ui_spec §8).
 
 **The pins are the board's, not the project's** ([D-22]). Schema 0.7 removed `cs`, `dc`, `reset`, `address` and the `<bus>` element. They never had any effect: U8G2GL does not construct the display (§13.10), so it could only record them, and one UI project serves every board that carries the same panel, whatever pins each uses. The firmware's board layer (`board.h` in the foundation) constructs and wires the display. A pin attribute or `<bus>` written in any schema version is refused, once per occurrence at its line, with `U8G2GL_REMOVED_ATTRIBUTE`, whose message says where the wiring belongs and names `u8g2gl display <setup> --snippet` (§15.4). That command, and the designer's target section, print the board-side code that constructs the display, with a named placeholder for each pin the wiring takes (§16).
 
-**Every attribute and child element is checked against the vocabulary** (CLI 0.20). The project vocabulary (`core/schema/project-vocabulary.ts`), the table the designer's project form is built from, lists every attribute of `<u8g2gl>`, `<targets>`, `<target>`, `<display>` and `<output>` and every spelling the parser reads, `ramBudget` beside `ram_budget` among them, so the parser and the form cannot disagree about what the file may say. An attribute the vocabulary does not spell on that element is `U8G2GL_UNKNOWN_ATTRIBUTE`, an **error** as on a widget or a `<style>`, at its name, with the nearest spellings as suggestions; `xmlns` gets no exemption, since U8G2GL declares no namespace. An unknown child of `<u8g2gl>`, `<targets>`, `<target>`, `<display>` or `<output>` is `U8G2GL_MALFORMED_XML` at its tag. A removed pin or `<bus>` keeps its own refusal and is never also reported as unknown. An unknown attribute was never read into the model, so the parsed project is kept beside it and validation goes on to the file's real schema and targets; an unknown element, a missing required attribute or an unreadable value withholds it, and then the parse error is the whole report: nothing is said about the placeholder left in its place (no schema version `''`, no "No `<target>` declared").
+**Every attribute and child element of every file is checked against one table** (*V-1 WO2B*). A refusal added after 1.0 breaks projects, so everything the CLI does not read is refused now. `core/schema/file-vocabulary.ts` lists each tag of `u8g2gl.xml`, `globals.xml`, the screens and the widget manifests with the attributes and children it takes; the first two come from the project vocabulary (`core/schema/project-vocabulary.ts`) that the designer's forms are built from, so the parser and the forms cannot disagree. An attribute a tag does not take is `U8G2GL_UNKNOWN_ATTRIBUTE`, an **error** at its name, with the nearest spellings as suggestions; `xmlns` gets no exemption, since U8G2GL declares no namespace. A child it does not take, and text between tags, is `U8G2GL_MALFORMED_XML`. A placed element's own attributes are its manifest's, and are checked against that. **Each word has one spelling**: the second spellings and places once read (`default` for a subject's `value`, `ramBudget`, `setup` on a `<target>`, `<entry>`) are refused with the word to write instead. A removed pin or `<bus>` keeps its own refusal and is never also reported as unknown. An unknown attribute was never read into the model, so the parsed file is kept beside it and validation goes on; an unknown element, a missing required attribute or an unreadable value withholds it, and then the parse error is the whole report: nothing is said about the placeholder left in its place (no schema version `''`, no "No `<target>` declared"). A test walks the table, so a tag added without its check fails.
 
 **`rotation` is honoured.** It takes U8G2's `R0`…`R3` or the angle `0`, `90`, `180` or `270` (`90` is `R1`), or, from schema 0.7, one of U8G2's two mirrors, `MIRROR` and `MIRROR_VERTICAL`. Unset is `R0`. Six rotations in all, with the four angles as alternative spellings. The layout is resolved against the display as the board constructs it at that rotation:
 
@@ -616,7 +616,7 @@ PSRAM buys headroom for bulk data — large tables, string storage — not for t
 
 Note `max_len` on string subjects: the framework owns the storage (§8.2), so the capacity must be declared. It defaults to 32 and is reported in the memory budget.
 
-**Each section is written once** (CLI 0.47.19). A second `<consts>`, `<subjects>`, `<styles>`, `<fonts>` or `<images>` is `U8G2GL_DUPLICATE_SECTION`, an **error** at the second one that says which line the first is on. The items of both stay in the model, so nothing that refers to them is reported as unknown. Before, the last one silently replaced the others. The same rule holds wherever a parser read one of several: `<display>` and `<output>` in `u8g2gl.xml` (§5.1), a screen's `<styles>`, `<view>` and `<focus_ring>` (one ring in the view and one under `<screen>` are two), and a widget manifest's `<api>`, `<view>` and `<focus_ring>`. `<targets>` is not among them, because the targets of every one are read. An empty `globals.xml` is reported as an empty screen file is; a project with no `globals.xml` is valid.
+**Each section is written once** (CLI 0.47.19). A second `<consts>`, `<subjects>`, `<styles>`, `<fonts>` or `<images>` is `U8G2GL_DUPLICATE_SECTION`, an **error** at the second one that says which line the first is on. The items of both stay in the model, so nothing that refers to them is reported as unknown. Before, the last one silently replaced the others. The same rule holds wherever a parser read one of several: `<display>` and `<output>` in `u8g2gl.xml` (§5.1), a screen's `<styles>`, `<view>` and `<focus_ring>` (which goes inside the view), and a widget manifest's `<api>`, `<view>` and `<focus_ring>`. `<targets>` is not among them, because the targets of every one are read. An empty `globals.xml` is reported as an empty screen file is; a project with no `globals.xml` is valid.
 
 ### 5.4 Screen Files
 
@@ -734,7 +734,7 @@ driving a box's width from a subject, needs no widget:
 ```xml
 <u8g2gl_box name="level_bar" x="4" y="20" height="6" bind_width="level" />
 <u8g2gl_hline name="sep" x="0" y="11" width="#screen_width">
-    <bind_flag_if_eq subject="compact_mode" ref_value="1" flag="hidden" />
+    <bind_flag_if_eq subject="compact_mode" ref_value="true" flag="hidden" />
 </u8g2gl_hline>
 ```
 
@@ -1011,7 +1011,7 @@ A user-authored element whose body is a `<view>` of other elements. No C++.
         <u8g2gl_xbm name="wifi_icon"
             right="40" y="0" width="12" height="#parent_height"
             src="icon_wifi">
-            <bind_flag_if_eq subject="$wifi_subject" ref_value="0" flag="hidden" />
+            <bind_flag_if_eq subject="$wifi_subject" ref_value="false" flag="hidden" />
         </u8g2gl_xbm>
 
         <u8g2gl_clock name="clock"
@@ -1440,8 +1440,7 @@ with a class of its own may (a layout-only widget fires nothing, so `<event>`
 there is `U8G2GL_INVALID_DATA_DECLARATION`); a name the runtime does not have is
 `U8G2GL_INVALID_ENUM_VALUE`, with the closest names suggested; the same event
 twice is `U8G2GL_DUPLICATE_NAME`. `<event>` widens schema 0.7, which is not yet
-released, so it needs no schema bump; a project on an earlier schema that writes
-one is told to declare 0.7 (`U8G2GL_NEWER_SCHEMA_REQUIRED`).
+released, so it needs no schema bump.
 
 **New events are added to this table and to the firing class's manifest.** The
 general rule (§1.5) is to add an event only when a widget needs it; for this first set the owner chose to list
@@ -1809,13 +1808,13 @@ Note the asymmetry this creates with the drawing set — a bound `<u8g2gl_box>` 
 **Conditional flags:**
 ```xml
 <u8g2gl_xbm src="icon_wifi">
-    <bind_flag_if_eq subject="wifi_connected" ref_value="0" flag="hidden" />
+    <bind_flag_if_eq subject="wifi_connected" ref_value="false" flag="hidden" />
 </u8g2gl_xbm>
 ```
 
 Variants: `bind_flag_if_eq`, `_if_not_eq`, `_if_gt`, `_if_lt`. Flags: `hidden`, `disabled`.
 
-An int subject takes all four variants and an integer `ref_value`; an enum subject (§8.1), being one, takes them too, and its `ref_value` may also name one of its values. A bool subject takes `_if_eq` and `_if_not_eq`, and its `ref_value` is `true`, `false`, `0` or `1`; the generator always emits it as a C++ `bool`, `0` as `false` and `1` as `true` (§13.8).
+An int subject takes all four variants and an integer `ref_value`; an enum subject (§8.1), being one, takes them too, and its `ref_value` may also name one of its values. A bool subject takes `_if_eq` and `_if_not_eq`, and its `ref_value` is `true` or `false`; the generator always emits it as a C++ `bool`, `0` as `false` and `1` as `true` (§13.8).
 
 **C++ callback escape hatch:**
 ```xml
@@ -2095,10 +2094,8 @@ the CLI or the editor host names a widget that uses one.
   (`U8G2GL_INVALID_DATA_DECLARATION`). Any bounds on the factors are the props'
   own to state.
 - **`help`** is the reference page's description.
-- Only a widget with a C++ class of its own may declare one; a 0.4–0.6 project
-  is told to declare 0.7 (`U8G2GL_NEWER_SCHEMA_REQUIRED`). The schema version
-  is unchanged: `<buffer>` lives in manifests, and only 0.7 projects have
-  `<data>`, which arrived beside it.
+- Only a widget with a C++ class of its own may declare one. The
+  schema version is unchanged.
 
 **Firmware.** The generator emits one `alignas(4) static uint8_t` array per
 buffer per instance, sized by the product, and generated init hands it to the
@@ -2990,7 +2987,7 @@ The generator type-checks the format string against the subject's declared type 
 ui_obj_wifi_icon.bind_flag_if_eq(&ui_subject_wifi_connected, false, U8G2GL_FLAG_HIDDEN);
 ```
 
-The runtime has **one comparison overload per subject type**: an int subject's takes an `int32_t`, a bool subject's a `bool`. A bool subject's `ref_value` is therefore emitted as `false`/`true` even where the XML writes `0`/`1`. An integer literal beside both an `int32_t` and a `bool` overload would be ambiguous wherever `int32_t` is not `int` — on xtensa (ESP32) it is `long`, and a literal `0` converts to `long` and to `bool` at the same rank — so the host compiled what the ESP32 could not. With one overload, a hand-written integer reference on a bool subject converts to `bool` on every target: `0` is `false`, any other value `true`.
+The runtime has **one comparison overload per subject type**: an int subject's takes an `int32_t`, a bool subject's a `bool`. A bool subject's `ref_value` is therefore `true` or `false`, and is emitted as written. An integer literal beside both an `int32_t` and a `bool` overload would be ambiguous wherever `int32_t` is not `int` — on xtensa (ESP32) it is `long`, and a literal `0` converts to `long` and to `bool` at the same rank — so the host compiled what the ESP32 could not. With one overload, a hand-written integer reference on a bool subject converts to `bool` on every target: `0` is `false`, any other value `true`.
 
 Event callbacks emit an `extern` declaration only; the definition is the user's, and its absence is a link error whose expected signature is stated in the generated header (§8.4).
 
@@ -3286,11 +3283,11 @@ Two properties make this useful rather than decorative:
 
    | Code | When |
    |---|---|
-   | `U8G2GL_UNKNOWN_ATTRIBUTE` | An attribute the project vocabulary does not spell on that element (CLI 0.20; before, it was ignored). Error, at the name, with suggestions. The project is still validated |
-   | `U8G2GL_MALFORMED_XML` | An unknown child of `<u8g2gl>`, or of `<targets>`, `<target>`, `<display>` or `<output>` (CLI 0.20), at its tag; also a file that is not well-formed. The project is withheld, and nothing else is reported about it |
+   | `U8G2GL_UNKNOWN_ATTRIBUTE` | An attribute that tag does not take, in any file (§5.1). Error, at the name, with suggestions. The project is still validated |
+   | `U8G2GL_MALFORMED_XML` | A child element that tag does not take, or text between tags, at the tag; also a file that is not well-formed. The file is withheld, and nothing else is reported about it |
    | `U8G2GL_REMOVED_ATTRIBUTE` | A pin or `<bus>` ([D-22], §15.4). Never also `U8G2GL_UNKNOWN_ATTRIBUTE`. The project is still validated |
    | `U8G2GL_UNKNOWN_SCHEMA_VERSION` | A `schema` the CLI does not accept, `""` included. Not reported for a project the parser withheld (CLI 0.20) |
-   | `U8G2GL_TARGET_NO_DISPLAY` | A `<target>` with no `setup` on it or its `<display>` (§5.1, U-1). A **warning** from `validate` and the designer, at the `<target>` tag, and geometry is not checked against that target; an **error** from `generate` for the target it builds, which writes nothing. Before, a missing `setup` was `U8G2GL_MISSING_REQUIRED` and withheld the project |
+   | `U8G2GL_TARGET_NO_DISPLAY` | A `<target>` whose `<display>` names no `setup`, or that has none (§5.1, U-1). A **warning** from `validate` and the designer, at the `<target>` tag, and geometry is not checked against that target; an **error** from `generate` for the target it builds, which writes nothing. Before, a missing `setup` was `U8G2GL_MISSING_REQUIRED` and withheld the project |
 
    And those a widget manifest's `<data>` and `<element>`, and a screen's static children, report (§6.5, CLI 0.23):
 
@@ -3299,7 +3296,6 @@ Two properties make this useful rather than decorative:
    | `U8G2GL_INVALID_DATA_DECLARATION` | A `<data>` on a manifest with no class of its own (a layout-only widget or a drawing element); an `access` that is not a C++ identifier; a `capacity`, `repeat` or `max_len` that is neither an int literal nor an int prop of the widget; a field type no row can carry; a bound its type does not take (`repeat` only on a string); a non-integer `min`/`max`, or `min` above `max`; an enum with no values. The same code for an `<element>` with no class, a non-identifier `access`, or an `<arg>` whose type no literal can be or an enum with no values. Error, at the attribute |
    | `U8G2GL_INVALID_ENUM_VALUE` | An unknown `<field>` or `<arg>` type, with the allowed types as suggestions; a static child's enum argument outside its values |
    | `U8G2GL_DUPLICATE_NAME` | A `<data>`, `<field>`, `<element>` or `<arg>` name written twice in its scope |
-   | `U8G2GL_NEWER_SCHEMA_REQUIRED` | A `<data>` in a 0.4–0.6 project's own manifest (§15.4) |
    | `U8G2GL_UNKNOWN_ATTRIBUTE`, `U8G2GL_MISSING_REQUIRED`, `U8G2GL_TYPE_MISMATCH` | A static child's attribute its `<element>` does not declare (with suggestions); an argument not written; an `int` argument that is not an integer literal |
    | `U8G2GL_UNKNOWN_COMPONENT` | An unknown child of a widget that declares static children, naming the ones it takes |
 
@@ -3325,20 +3321,25 @@ This is the mechanism by which "diagnostics are the product" (§1.2) actually pa
 
 `u8g2gl.xml` declares `schema="0.7"`. The CLI refuses unknown versions and, for known-older ones, prints the specific changes required. Pre-1.0 breaking changes are expected; the requirement is that they are *diagnosable*, never silent.
 
-**0.4 → 0.5 is additive**, so it has no migration table. 0.5 adds only the palette metadata on `<api>` (§13.1); a 0.4 document means exactly what it meant, and the CLI still accepts `0.4`. What a 0.4 project may not do is use 0.5's additions: each `label`, `category` or `description` in one of its own manifests is `U8G2GL_NEWER_SCHEMA_REQUIRED`, naming `schema="0.5"` as the fix, never silently accepted. The framework's own manifests carry the metadata and are not held to the project's version, because the project did not write them.
+**Only the current schema is accepted** (*V-1 WO2B*). 0.4, 0.5 and 0.6 were accepted beside 0.7 while each only added to the last. Giving each word one spelling (§5.1) ended that, and it was taken before 1.0 because it is a break. A project on 0.3 to 0.6 gets one `U8G2GL_DEPRECATED_SCHEMA_VERSION` listing every change it may need, and nothing is generated; any other version is `U8G2GL_UNKNOWN_SCHEMA_VERSION`. With one version there is nothing newer for a file to use, so `U8G2GL_NEWER_SCHEMA_REQUIRED` is no longer reported; the code stays, for when a minor version adds words again.
 
-**0.5 → 0.6 is additive** in the same way. 0.6 adds only `icon` on `<api>` (§13.1), and the CLI accepts `0.4`, `0.5` and `0.6`. An `icon` in one of a 0.4 or 0.5 project's own manifests is one `U8G2GL_NEWER_SCHEMA_REQUIRED`, naming `schema="0.6"` as the fix; the value is not judged until the project declares 0.6. The framework's own manifests carry icons and, as with the metadata, are not held to the project's version.
+**What each version added**, for the record: 0.5 the palette metadata on `<api>` (§13.1); 0.6 its `icon`; 0.7 the mirror rotations (§5.1), `<data>`, `<event>` and `<buffer>`, and it removed the pins ([D-22]).
 
-**0.6 → 0.7 adds the mirrors and `<data>`, and removes the pins.** The CLI accepts `0.4`, `0.5`, `0.6` and `0.7`.
+**0.4, 0.5 or 0.6 → 0.7:**
 
-- *Added:* `MIRROR` and `MIRROR_VERTICAL` for `rotation` (§5.1). A mirror in a 0.4–0.6 project is one `U8G2GL_NEWER_SCHEMA_REQUIRED` on its target, naming `schema="0.7"` as the fix.
-- *Added:* `<data>` and `<field>` in a widget's `<api>` (§6.5), added to 0.7 before its release (E-3a), so 0.7 carries no further bump. A `<data>` in one of a 0.4–0.6 project's own manifests is one `U8G2GL_NEWER_SCHEMA_REQUIRED` per block, naming `schema="0.7"` as the fix, and nothing else about it is judged until the project declares 0.7. `<element>` was always in the schema; 0.7's generator is the first to build it, and Pass 8 no longer refuses it.
-- *Removed:* `cs`, `dc`, `reset` and `address` on `<display>`, `<target>` and `<bus>`, and the `<bus>` element ([D-22]). Each written one is `U8G2GL_REMOVED_ATTRIBUTE`, an error **at every schema version**, once per occurrence at its own line, saying that pins and bus are configured by the firmware's board and naming `u8g2gl display <setup> --snippet` with the target's setup. Never the generic unknown-attribute message.
-- *Why older versions stay accepted.* The removal is breaking surface, and the letter of `rules/03-versioning.md` would refuse every pre-0.7 project with a migration table. The owner weighed that and rejected it (2026-11-14): a pin never had any effect, so the only files the removal breaks are the ones that write one, and each of those gets the exact fix at the exact line. Refusing every 0.4–0.6 project to remove an attribute none of them needs would make every project edit its version string for nothing. The break is still diagnosable, never silent, which is what this section requires.
+| Change | Migration |
+|---|---|
+| A subject's `default` | `value` |
+| `setup` or `rotation` on `<target>`; `ram_budget` on `<display>`; a `<target>` directly under `<u8g2gl>` | On the target's `<display>`; on the `<target>`; inside `<targets>` |
+| `cs`, `dc`, `reset`, `address`, `<bus>` | Remove them: the firmware's board sets the wiring. Each one written is also its own `U8G2GL_REMOVED_ATTRIBUTE`, at its line, naming `u8g2gl display <setup> --snippet` |
+| A condition's `value` or `refValue`; `0` or `1` for a bool subject | `ref_value`; `false` or `true` |
+| A focus ring's `<entry>`; a `<focus_ring>` directly under `<screen>` | `<focus>`; inside `<view>` |
+| `maxLen`, `ramBudget`, `drawColor`, `fontMode`, `bitmapMode` | `max_len`, `ram_budget`, `draw_color`, `font_mode`, `bitmap_mode` |
+| `animated` in a manifest | Delete the attribute; whether an element needs an object is now decided for each instance ([D-18]) |
 
-**0.4, 0.5 and 0.6 projects keep working unchanged**, provided they write no pin. The generated schema guard asserts the schema the generator wrote for, not the one the project declares (§16, `rules/03-versioning.md`): every version the CLI accepts is the current schema or an older minor that 0.7 only adds to, once the pins are gone, so code generated from a 0.4, 0.5 or 0.6 project asserts `U8G2GL_REQUIRE_SCHEMA_VERSION(0, 7)` and builds against the 0.7 runtime (runtime 0.13). Each generated file's `// schema:` stamp still records the version the project declared. Code generated by an earlier CLI asserts the schema that CLI wrote for, so it must be regenerated to build against a newer runtime.
+The generated schema guard asserts the schema the generator wrote for (§16, `rules/03-versioning.md`), so code generated by an earlier CLI must be regenerated to build against a newer runtime.
 
-**0.3 → 0.4 is breaking**, and the CLI must refuse 0.3 naming each change rather than failing obscurely:
+**0.3 needs these as well:**
 
 | Change | Migration | Source |
 |---|---|---|
@@ -3346,7 +3347,6 @@ This is the mechanism by which "diagnostics are the product" (§1.2) actually pa
 | `components/` directory removed | One `widgets/` directory for all user elements | [D-18] |
 | `truncate` removed | `long_mode="clip"` | [D-19] |
 | `<u8g2gl_scrolling_label>` removed | `<u8g2gl_label long_mode="scroll_circular">` — the old widget wrapped continuously, which is `scroll_circular`. `scroll` reverses at each end and is **not** what that widget did | [D-19] |
-| `animated` removed from manifests | Delete the attribute; whether an element needs an object is now decided for each instance | [D-18] |
 | Manifest `setter=` naming a U8G2 call | Becomes `draw=` naming a runtime free function | [D-18] |
 
 No `u8g2gl.xml` in the wild declares 0.3 outside this repository's own fixtures, which is why the break is taken now rather than carried.

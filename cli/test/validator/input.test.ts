@@ -31,7 +31,7 @@ import { frameworkRegistry } from '../helpers/manifest-registry.js';
 
 const PROJECT_XML = `<u8g2gl schema="0.7" name="input" version="1.0.0">
     <targets>
-        <target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
+        <target name="primary"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target>
     </targets>
 </u8g2gl>
 `;

@@ -71,12 +71,13 @@ with this `globals.xml`:
 
 `U8G2GL_MALFORMED_XML`, an error.
 
-The file is not well-formed XML, or it holds an element that does not belong
-there. That element is then not read, or the whole file is not.
+The file is not well-formed XML, or it holds an element or text that does not
+belong there. That element is then not read, or the whole file is not.
 
 **Common cause:** an attribute value without quotes (`x=4`), a tag that is
 never closed or is closed by another name, or an element in the wrong section,
-such as a `<string>` inside `<fonts>`. A file whose outermost element is not
+such as a `<string>` inside `<fonts>`, or a word between two tags. Text is always
+written as an attribute: `<u8g2gl_label text="Hello" />`. A file whose outermost element is not
 the one its place calls for is reported too: `u8g2gl.xml` holds `<u8g2gl>`,
 `globals.xml` `<globals>`, a screen file `<screen>` and a manifest `<widget>`.
 
@@ -165,18 +166,32 @@ More: [`<u8g2gl>`](project-files.md#u8g2gl).
 
 `U8G2GL_DEPRECATED_SCHEMA_VERSION`, an error.
 
-The project declares schema `0.3`, which is no longer read.
+The project declares a schema older than `0.7`, the only one that is read.
 
-**Common cause:** a project written for a very early version.
+**Common cause:** a project written for an earlier version.
 
-**Fix:** make the changes the message lists, then write `schema="0.7"`:
+**Fix:** make each change below that applies, then write `schema="0.7"`:
+
+- a subject's `default` is now `value`;
+- `setup` and `rotation` go on the target's `<display>`, `ram_budget` on the
+  `<target>`, and every `<target>` inside `<targets>`;
+- `cs`, `dc`, `reset`, `address` and `<bus>` are gone: your firmware's board sets
+  the wiring;
+- a condition's `value` is now `ref_value`, and for a bool subject it is `true`
+  or `false`, not `1` or `0`;
+- a focus ring's `<entry>` is now `<focus>`, and the `<focus_ring>` goes inside
+  `<view>`;
+- `maxLen`, `ramBudget`, `drawColor`, `fontMode` and `bitmapMode` are now
+  `max_len`, `ram_budget`, `draw_color`, `font_mode` and `bitmap_mode`;
+- `animated` is gone from manifests: delete it.
+
+From `0.3`, these too:
 
 - `<component>` is now `<widget>` with a `<view>`, and `components/` is now
   `widgets/`;
 - `truncate` is now `long_mode="clip"`;
 - `<u8g2gl_scrolling_label>` is now
   `<u8g2gl_label long_mode="scroll_circular">`;
-- `animated` is gone from manifests: delete it;
 - a manifest's `setter=` that named a U8G2 call is now `draw=`, naming one of
   the runtime's drawing functions.
 
@@ -187,13 +202,12 @@ More: [`<u8g2gl>`](project-files.md#u8g2gl) and
 
 `U8G2GL_NEWER_SCHEMA_REQUIRED`, an error.
 
-The project uses something that its declared schema version does not have.
+The project used something that its declared schema version did not have. No
+longer reported: every project now declares the same version, `0.7`.
 
-**Common cause:** a widget copied from a newer project. `label`, `category` and
-`description` on `<api>` need `0.5`; `icon` needs `0.6`; `<data>`, `<event>`,
-`<buffer>` and the `MIRROR` rotations need `0.7`.
+**Common cause:** a widget copied from a newer project, with an older `u8g2gl`.
 
-**Fix:** write `schema="0.7"` in `u8g2gl.xml`. Or remove what the message names.
+**Fix:** update `u8g2gl`, then write `schema="0.7"` in `u8g2gl.xml`.
 
 More: [the manifest](project-files.md#the-manifest).
 
@@ -288,7 +302,9 @@ for it.
 ```xml
 <u8g2gl schema="0.7" name="weather-station" version="1.0.0">
     <targets>
-        <target name="main" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
+        <target name="main">
+            <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
+        </target>
     </targets>
 </u8g2gl>
 ```
@@ -553,10 +569,12 @@ More: [built-in elements](elements/README.md) and
 
 `U8G2GL_UNKNOWN_ATTRIBUTE`, an error.
 
-An element does not take that attribute.
+That tag does not take that attribute. It is reported in every file: a widget's
+manifest and `globals.xml` as well as the screens.
 
-**Common cause:** a typing mistake, or an attribute from another element. Three
-others are worth knowing:
+**Common cause:** a typing mistake, an attribute from another element, or a
+spelling an earlier version read, for which the message gives the one to write.
+Three others are worth knowing:
 
 - a line, box or other drawing element has no object to give a style to, so it
   takes no `style`;

@@ -57,7 +57,7 @@ A condition is a child element that sets a flag on its parent while a subject co
 | Attribute | Value |
 |---|---|
 | `subject` | The subject's name, bare. |
-| `ref_value` | What it is compared with: an integer; for a bool subject `true`, `false`, `0` or `1`; for an enum subject one of its value names, or an index. |
+| `ref_value` | What it is compared with: an integer; for a bool subject `true` or `false`; for an enum subject one of its value names, or an index. |
 | `flag` | `hidden`, `disabled`. `disabled` needs an object, so a drawing element takes only the others. |
 
 ## Events

@@ -842,11 +842,6 @@ describe('truncate is gone from the style model ([D-19], §10)', () => {
     expect(style?.name).toBe('s');
     expect(style !== undefined && 'truncate' in style).toBe(false);
   });
-
-  it("the [D-19] migration message that tells an author why is kept", () => {
-    const text = readFileSync(join(CLI_ROOT, 'src', 'core', 'validator', 'validate-schema.ts'), 'utf8');
-    expect(text).toContain(`'truncate' is removed: use long_mode=\\"clip\\"`);
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -994,12 +989,11 @@ describe('an unknown attribute on a <style> is reported like one on an element (
     expect(errorsOf(result.validated.diagnostics)).toEqual([`${DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE}@2`]);
   });
 
-  it('every §10 property, and the camelCase spellings always accepted, pass (the control)', () => {
+  it('every §10 property passes (the control)', () => {
     const result = journeys(body, {
       styles:
         '<style name="all" font="u8g2_font_6x10_mr" draw_color="xor" invert="true" padding="1" border="true" ' +
-        'radius="2" align="center" font_mode="transparent" bitmap_mode="solid" />' +
-        '<style name="camel" drawColor="1" fontMode="solid" bitmapMode="transparent" />',
+        'radius="2" align="center" font_mode="transparent" bitmap_mode="solid" />',
     });
     expectAgreement(result);
     expect(result.validated.errors).toBe(0);
@@ -1007,8 +1001,10 @@ describe('an unknown attribute on a <style> is reported like one on an element (
 
   it('the style properties are one list: no other core source spells them', () => {
     const table = join('src', 'core', 'schema', 'globals.ts');
+    // The retired spellings, and the migration message, name what to write instead.
+    const retired = ['file-vocabulary.ts', 'schema-version.ts'].map((name) => join('src', 'core', 'schema', name));
     const offenders = sourceFiles(join(CLI_ROOT, 'src', 'core')).filter(
-      (file) => file !== table && /'(draw_color|font_mode|bitmap_mode)'/.test(readFileSync(join(CLI_ROOT, file), 'utf8')),
+      (file) => file !== table && !retired.includes(file) && /'(draw_color|font_mode|bitmap_mode)'/.test(readFileSync(join(CLI_ROOT, file), 'utf8')),
     );
     expect(offenders).toEqual([]);
   });
@@ -1152,12 +1148,12 @@ describe("a <style>'s own property values are checked like an element's (follow-
     ]);
   });
 
-  it('names the spelling the author used, alias or not, and suggests the members', () => {
-    const result = journeys(body, { styles: '<style name="note" drawColor="2" fontMode="soild" />' });
+  it('names the property and suggests the members', () => {
+    const result = journeys(body, { styles: '<style name="note" draw_color="2" font_mode="soild" />' });
     expectAgreement(result);
     const found = result.validated.diagnostics.filter((d) => d.severity === 'error');
-    expect(found[0]?.message).toContain("enum property 'drawColor' on <style> 'note'");
-    expect(found[1]?.message).toContain("enum property 'fontMode' on <style> 'note'");
+    expect(found[0]?.message).toContain("enum property 'draw_color' on <style> 'note'");
+    expect(found[1]?.message).toContain("enum property 'font_mode' on <style> 'note'");
     expect(found[1]?.suggestions).toContain('solid');
   });
 
@@ -1181,7 +1177,7 @@ describe("a <style>'s own property values are checked like an element's (follow-
       styles:
         '<style name="all" font="u8g2_font_6x10_mr" draw_color="xor" invert="true" padding="1" border="false" ' +
         'radius="2" align="right" font_mode="transparent" bitmap_mode="solid" />',
-      screenStyles: '    <styles><style name="local" drawColor="0" invert="false" align="center" /></styles>\n',
+      screenStyles: '    <styles><style name="local" draw_color="0" invert="false" align="center" /></styles>\n',
     });
     expectAgreement(result);
     expect(result.validated.errors).toBe(0);

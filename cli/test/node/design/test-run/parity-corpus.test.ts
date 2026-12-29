@@ -107,7 +107,7 @@ const CORPUS: readonly CorpusProject[] = [
   { name: 'generated_fixture', dir: join(FRAMEWORK_ROOT, 'test', 'generated_fixture') },
   // The departures widgets as first written, at schema 0.4, before their
   // manifests carried palette metadata: the validator still accepts 0.4.
-  { name: 'widget probe (schema 0.4)', dir: join(__dirname, 'fixtures', 'widget-probe-0.4') },
+  { name: 'widget probe', dir: join(__dirname, 'fixtures', 'widget-probe') },
   // A style's `border` outline (§10) on a container with a child over it, a
   // rounded label, a named style, xor, and buttons at border_width 0 and 1.
   // Each lit pixel is on one element's outline, away from its text; each unlit

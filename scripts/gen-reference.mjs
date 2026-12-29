@@ -241,7 +241,7 @@ export const ELEMENT_EXAMPLES = {
   u8g2gl_log: {
     globals: [
       '<subjects>',
-      '    <string name="boot_status" max_len="24" default="" />',
+      '    <string name="boot_status" max_len="24" value="" />',
       '</subjects>',
       '<fonts>',
       '    <builtin name="u8g2_font_5x7_mf" />',
@@ -843,7 +843,7 @@ function conditionSection(cli) {
     '| Attribute | Value |',
     '|---|---|',
     '| `subject` | The subject\'s name, bare. |',
-    '| `ref_value` | What it is compared with: an integer; for a bool subject `true`, `false`, `0` or `1`; for an enum subject one of its value names, or an index. |',
+    '| `ref_value` | What it is compared with: an integer; for a bool subject `true` or `false`; for an enum subject one of its value names, or an index. |',
     `| \`flag\` | ${list(cli.manifest.BINDING_FLAGS)}. ${list(objectOnly)} needs an object, so a drawing element takes only the others. |`,
   );
   return lines;

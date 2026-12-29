@@ -8,11 +8,7 @@
  * Description: Parses widget metadata (`name`, `extends`), public property descriptors —
  *              each resolving to a `setter=` or `draw=` emission target ([D-18]) — reactive
  *              binding slots, child collection element definitions, and the
- *              events the element fires (`<event>`, §6.5, D-1 WO2b). A manifest's
- *              widget-level `animated` attribute is a [D-18] fossil: recognised for backward
- *              compatibility but silently ignored, not read into the model and never a parse
- *              error, since realisation is now decided per instance by the generator (§6.1)
- *              rather than declared by the manifest.
+ *              events the element fires (`<event>`, §6.5, D-1 WO2b).
  *
  *              PR-3R WO9 folded the former `parse-component.ts` in here: [D-18]
  *              leaves one element vocabulary, so a composite is parsed by this
@@ -79,12 +75,15 @@ import {
   getAttributeValue,
   getBooleanAttribute,
   getChild,
+  getChildren,
   getNumberAttribute,
   requireAttribute,
   takeSection,
   withholdsModel,
   type RawXmlElement,
 } from './raw-xml.js';
+import { checkVocabulary } from './check-vocabulary.js';
+import { tagRule } from '../schema/file-vocabulary.js';
 import { parseWidgetTree } from './parse-widget-tree.js';
 import type { ParseOptions, SourceEdit } from './name-policy.js';
 import { parseFocusRing } from './parse-screen.js';
@@ -148,13 +147,8 @@ export function parseWidgetManifest(
 
   const nameAttr = requireAttribute(root, 'name', filename, diagnostics);
   const name = nameAttr?.value ?? '';
-
-  // [D-18]: `animated` is gone from the widget-level contract — realisation is
-  // decided per instance by the generator (§6.1), not declared by the
-  // manifest. A manifest still carrying the attribute (pre-[D-18] fixtures,
-  // or a hand-authored widget nobody has migrated yet) is not an error: the
-  // attribute is simply not read into the model. See WO4 Completion Report
-  // for why "ignored" was chosen over "parse error".
+  const mayDeclareVariants = options?.mayDeclareVariants?.(name) === true;
+  checkVocabulary(root, 'widget', filename, diagnostics, { staticChildren: options?.staticChildren, mayDeclareVariants });
 
   const props: PropDef[] = [];
   const bindings: BindDef[] = [];
@@ -189,14 +183,13 @@ export function parseWidgetManifest(
         const drawAttr = getAttributeValue(child, 'draw');
         const setter = setterAttr ?? (drawAttr || isComposite ? undefined : `set_${propName}`);
         const defaultVal = getAttributeValue(child, 'default');
-        const required = getBooleanAttribute(child, 'required');
-        const isAnimated = getBooleanAttribute(child, 'animated');
+        const required = getBooleanAttribute(child, 'required', filename, diagnostics);
         const emit = getAttributeValue(child, 'emit');
         const values = getAttributeValue(child, 'values');
         const help = getAttributeValue(child, 'help');
         const min = getAttributeValue(child, 'min');
         const max = getAttributeValue(child, 'max');
-        const fixedWidth = getBooleanAttribute(child, 'fixed_width');
+        const fixedWidth = getBooleanAttribute(child, 'fixed_width', filename, diagnostics);
 
         props.push({
           name: propName,
@@ -205,7 +198,6 @@ export function parseWidgetManifest(
           draw: drawAttr,
           default: defaultVal,
           required,
-          animated: isAnimated,
           emit,
           values,
           help,
@@ -257,9 +249,7 @@ export function parseWidgetManifest(
           if (argChild.name === 'arg') {
             const argNameAttr = requireAttribute(argChild, 'name', filename, diagnostics);
             const argTypeAttr = requireAttribute(argChild, 'type', filename, diagnostics);
-            const maxLen =
-              getNumberAttribute(argChild, 'max_len', filename, diagnostics) ??
-              getNumberAttribute(argChild, 'maxLen', filename, diagnostics);
+            const maxLen = getNumberAttribute(argChild, 'max_len', filename, diagnostics);
 
             const values = getAttributeValue(argChild, 'values');
             const emit = getAttributeValue(argChild, 'emit');
@@ -272,16 +262,6 @@ export function parseWidgetManifest(
               ...(emit !== undefined ? { emit } : {}),
               ...(argHelp !== undefined ? { help: argHelp } : {}),
               loc: argChild.loc,
-            });
-          } else {
-            diagnostics.push({
-              code: DIAGNOSTIC_CODES.MALFORMED_XML,
-              severity: 'error',
-              file: filename,
-              line: argChild.loc.line,
-              column: argChild.loc.column,
-              message: `Unknown element '<${argChild.name}>' in <element> definition`,
-              offendingText: argChild.name,
             });
           }
         }
@@ -309,18 +289,8 @@ export function parseWidgetManifest(
         data.push(parseData(child, filename, diagnostics));
       } else if (child.name === 'buffer') {
         buffers.push(parseBuffer(child, filename, diagnostics));
-      } else if (child.name === 'variant' && options?.mayDeclareVariants?.(name) === true) {
+      } else if (child.name === 'variant' && mayDeclareVariants) {
         variants.push(parseVariant(child, filename, diagnostics));
-      } else {
-        diagnostics.push({
-          code: DIAGNOSTIC_CODES.MALFORMED_XML,
-          severity: 'error',
-          file: filename,
-          line: child.loc.line,
-          column: child.loc.column,
-          message: `Unknown element '<${child.name}>' in <widget> <api>`,
-          offendingText: child.name,
-        });
       }
     }
   }
@@ -400,9 +370,6 @@ export interface ManifestParseOptions extends ParseOptions {
   readonly mayDeclareVariants?: (name: string) => boolean;
 }
 
-/** The attributes a `<variant>` reads. */
-const VARIANT_ATTRIBUTES = ['class', 'when', 'values', 'props'] as const;
-
 // parseVariant
 // One `<variant>` of a framework manifest: the class, the prop and values that
 // choose it, and the props only it has.
@@ -410,7 +377,6 @@ const VARIANT_ATTRIBUTES = ['class', 'when', 'values', 'props'] as const;
 //   filename    — for diagnostics
 //   diagnostics — collector
 function parseVariant(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): ClassVariant {
-  unknownAttributes(el, VARIANT_ATTRIBUTES, filename, diagnostics);
   const names = (text: string | undefined): string[] =>
     (text ?? '')
       .split(',')
@@ -423,12 +389,6 @@ function parseVariant(el: RawXmlElement, filename: string, diagnostics: Diagnost
     props: names(getAttributeValue(el, 'props')),
   };
 }
-
-/** The attributes a `<data>` reads besides `name`, kept as written. */
-const DATA_ATTRIBUTES = ['name', 'access', 'capacity', 'help'] as const;
-
-/** The attributes a `<field>` reads, kept as written. */
-const FIELD_ATTRIBUTES = ['name', 'type', 'min', 'max', 'values', 'max_len', 'repeat', 'help'] as const;
 
 // attributeLocations
 // Where each of `names` was written on `el`, for those that were.
@@ -443,34 +403,6 @@ function attributeLocations(el: RawXmlElement, names: readonly string[]): Record
   return locs;
 }
 
-// unknownAttributes
-// One MALFORMED_XML error per attribute of `el` that is not in `known`, at its
-// name. A misspelt `capacty` would otherwise be dropped silently and the data
-// declared with no capacity at all.
-//   el          — a `<data>`, `<field>` or `<buffer>`
-//   known       — the attributes its parser reads
-//   filename    — for the diagnostic
-//   diagnostics — collector
-function unknownAttributes(
-  el: RawXmlElement,
-  known: readonly string[],
-  filename: string,
-  diagnostics: Diagnostic[],
-): void {
-  for (const attr of el.attributes) {
-    if (known.includes(attr.name)) continue;
-    diagnostics.push({
-      code: DIAGNOSTIC_CODES.MALFORMED_XML,
-      severity: 'error',
-      file: filename,
-      line: attr.nameLoc.line,
-      column: attr.nameLoc.column,
-      message: `Unknown attribute '${attr.name}' on <${el.name}>; it takes ${known.join(', ')}.`,
-      offendingText: attr.name,
-    });
-  }
-}
-
 // parseData
 // One `<data>` (schema 0.7): its attributes as written, and its `<field>`s in
 // order. Only the shape is read here — `name` and a field's `type` are
@@ -482,22 +414,8 @@ function unknownAttributes(
 //   diagnostics — collector
 function parseData(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): WidgetData {
   const name = requireAttribute(el, 'name', filename, diagnostics)?.value ?? '';
-  unknownAttributes(el, DATA_ATTRIBUTES, filename, diagnostics);
   const fields: WidgetDataField[] = [];
-  for (const child of el.children) {
-    if (child.name !== 'field') {
-      diagnostics.push({
-        code: DIAGNOSTIC_CODES.MALFORMED_XML,
-        severity: 'error',
-        file: filename,
-        line: child.loc.line,
-        column: child.loc.column,
-        message: `Unknown element '<${child.name}>' in <data>; a <data> holds <field>s only.`,
-        offendingText: child.name,
-      });
-      continue;
-    }
-    unknownAttributes(child, FIELD_ATTRIBUTES, filename, diagnostics);
+  for (const child of getChildren(el, 'field')) {
     const fieldName = requireAttribute(child, 'name', filename, diagnostics)?.value ?? '';
     const fieldType = requireAttribute(child, 'type', filename, diagnostics)?.value ?? '';
     const optional = (attr: string): string | undefined => getAttributeValue(child, attr);
@@ -511,7 +429,7 @@ function parseData(el: RawXmlElement, filename: string, diagnostics: Diagnostic[
       ...withValue('repeat', optional('repeat')),
       ...withValue('help', optional('help')),
       loc: child.loc,
-      attributeLocs: attributeLocations(child, FIELD_ATTRIBUTES),
+      attributeLocs: attributeLocations(child, tagRule('field').attributes),
     });
   }
   return {
@@ -524,12 +442,9 @@ function parseData(el: RawXmlElement, filename: string, diagnostics: Diagnostic[
     ...withValue('help', getAttributeValue(el, 'help')),
     fields,
     loc: el.loc,
-    attributeLocs: attributeLocations(el, DATA_ATTRIBUTES),
+    attributeLocs: attributeLocations(el, tagRule('data').attributes),
   };
 }
-
-/** The attributes a `<buffer>` reads, kept as written. */
-const BUFFER_ATTRIBUTES = ['name', 'bytes', 'help'] as const;
 
 // parseBuffer
 // One `<buffer>` (schema 0.7, §9.7): its attributes as written, located. Only
@@ -541,18 +456,6 @@ const BUFFER_ATTRIBUTES = ['name', 'bytes', 'help'] as const;
 //   diagnostics — collector
 function parseBuffer(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): WidgetBuffer {
   const name = requireAttribute(el, 'name', filename, diagnostics)?.value ?? '';
-  unknownAttributes(el, BUFFER_ATTRIBUTES, filename, diagnostics);
-  for (const child of el.children) {
-    diagnostics.push({
-      code: DIAGNOSTIC_CODES.MALFORMED_XML,
-      severity: 'error',
-      file: filename,
-      line: child.loc.line,
-      column: child.loc.column,
-      message: `Unknown element '<${child.name}>' in <buffer>; a <buffer> has no children.`,
-      offendingText: child.name,
-    });
-  }
   return {
     name,
     // No default: a buffer whose size is not written has no size to guess,
@@ -560,7 +463,7 @@ function parseBuffer(el: RawXmlElement, filename: string, diagnostics: Diagnosti
     bytes: getAttributeValue(el, 'bytes') ?? '',
     ...withValue('help', getAttributeValue(el, 'help')),
     loc: el.loc,
-    attributeLocs: attributeLocations(el, BUFFER_ATTRIBUTES),
+    attributeLocs: attributeLocations(el, tagRule('buffer').attributes),
   };
 }
 

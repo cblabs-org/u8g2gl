@@ -97,7 +97,7 @@ describe('a <target> with no display yet (§5.1)', () => {
   });
 
   it('generate refuses only the target it builds; another with no display stays a warning', () => {
-    const xml = projectXml(`        <target name="real" setup="${SETUP}" />\n        <target name="main" />`);
+    const xml = projectXml(`        <target name="real"><display setup="${SETUP}" /></target>\n        <target name="main" />`);
     const first = generate({ ...model(xml), generatorVersion: '1.0.0' });
     expect(first.errors).toBe(0);
     expect(first.files.length).toBeGreaterThan(0);
@@ -119,25 +119,25 @@ describe('a <target> with no display yet (§5.1)', () => {
 
 describe('a <target> with a display behaves exactly as before', () => {
   it('validates clean, geometry checked against it', () => {
-    const checked = checkProject(model(projectXml(`        <target name="main" setup="${SETUP}" />`)), 'warning');
+    const checked = checkProject(model(projectXml(`        <target name="main"><display setup="${SETUP}" /></target>`)), 'warning');
     expect(checked.diagnostics).toEqual([]);
     expect(checked.checkedTarget).toEqual({ name: 'main', setup: SETUP, display: { width: 128, height: 64 } });
   });
 
   it('a label running off it is still reported (geometry is checked), as no-display never is', () => {
     const wide = '<u8g2gl_label name="title" x="0" y="0" width="4000" height="12" font="u8g2_font_6x10_tr" text="Hi" />';
-    const checked = checkProject(model(projectXml(`        <target name="main" setup="${SETUP}" />`), wide), 'warning');
+    const checked = checkProject(model(projectXml(`        <target name="main"><display setup="${SETUP}" /></target>`), wide), 'warning');
     expect(checked.diagnostics.map((d) => d.code)).toEqual([DIAGNOSTIC_CODES.OFF_PANEL]);
   });
 
   it('an unknown setup is still U8G2GL_UNKNOWN_DISPLAY, not a missing display', () => {
-    const checked = checkProject(model(projectXml('        <target name="main" setup="U8G2_NOPE_F_HW_I2C" />')), 'warning');
+    const checked = checkProject(model(projectXml('        <target name="main"><display setup="U8G2_NOPE_F_HW_I2C" /></target>')), 'warning');
     expect(checked.diagnostics.map((d) => d.code)).toContain(DIAGNOSTIC_CODES.UNKNOWN_DISPLAY);
     expect(checked.diagnostics.map((d) => d.code)).not.toContain(DIAGNOSTIC_CODES.TARGET_NO_DISPLAY);
   });
 
   it('generates', () => {
-    const result = generate({ ...model(projectXml(`        <target name="main" setup="${SETUP}" />`)), generatorVersion: '1.0.0' });
+    const result = generate({ ...model(projectXml(`        <target name="main"><display setup="${SETUP}" /></target>`)), generatorVersion: '1.0.0' });
     expect(result.errors).toBe(0);
     expect(result.warnings).toBe(0);
     expect(result.files.length).toBeGreaterThan(0);

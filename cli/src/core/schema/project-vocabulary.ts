@@ -6,9 +6,9 @@
  * File: src/core/schema/project-vocabulary.ts
  * Purpose: The vocabulary of the two project files, `u8g2gl.xml` (§5.1) and
  *          `globals.xml` (§5.3), as data: every element and every attribute
- *          the parsers read, with its type, its default, every spelling the
- *          parser accepts, and help in plain words. Before this table the vocabulary existed only as parser code
- *          and TypeScript interfaces, which nothing else could enumerate.
+ *          the parsers read, with its type, its default and help in plain
+ *          words. Before this table the vocabulary existed only as parser
+ *          code and TypeScript interfaces, which nothing else could enumerate.
  *          The designer builds its project-file forms from it, and tests hold
  *          the parsers and those forms to it, so a schema addition cannot
  *          leave the editor behind ("complete by construction", ui_spec §2
@@ -18,10 +18,8 @@
  * Description: One `VocabularyElement` per element, keyed by a stable id (a
  *              tag alone is not unique: `<int>` is a constant in `<consts>`
  *              and a subject in `<subjects>`). An element names its parent by
- *              id, and whether it repeats. Each attribute is written once, on
- *              the element where a new value is written (the canonical place,
- *              design_spec §5.1); every other place and spelling the parser
- *              also reads is listed as an alternative of it. The pin
+ *              id, and whether it repeats. Each attribute has one name and one
+ *              place, and the parsers refuse any other (V-1 WO2b). The pin
  *              attributes and `<bus>` are not here: schema 0.7 removed them,
  *              and the parser refuses them ([D-22]). Isomorphic and
  *              dependency-free apart from the schema's own tables and the
@@ -31,7 +29,6 @@
  * - VocabularyFile:         The two project files
  * - ReferenceKind:          What a reference attribute names
  * - VocabularyValueType:    An attribute's type
- * - AttributeSpelling:      Another place or name the parser reads an attribute from
  * - VocabularyAttribute:    One attribute
  * - VocabularyElement:      One element
  * - ROTATION_VALUES:        The rotations a target accepts, as written
@@ -44,7 +41,6 @@
  * - vocabularyElement():    One element by id
  * - vocabularyChildren():   An element's child elements, in table order
  * - vocabularyRoots():      The root element of each file
- * - attributeSpellings():   Every (element, name) an attribute is read from, in the parser's order
  */
 
 import { CONVERT_MODES } from '../images/convert-decl.js';
@@ -77,17 +73,8 @@ export type VocabularyValueType =
   | { readonly kind: 'enum'; readonly values: readonly string[] }
   | { readonly kind: 'reference'; readonly to: ReferenceKind };
 
-/** Another place, or another name, the parser reads an attribute from. */
-export interface AttributeSpelling {
-  /** The id of the element it is written on. */
-  readonly element: string;
-  /** The attribute name as written there. */
-  readonly name: string;
-}
-
-/** One attribute, at its canonical place. */
+/** One attribute. */
 export interface VocabularyAttribute {
-  /** The canonical spelling: what a new value is written as. */
   readonly name: string;
   readonly type: VocabularyValueType;
   /** Whether the parser or validator refuses a document without it. */
@@ -104,12 +91,6 @@ export interface VocabularyAttribute {
   readonly help: string;
   /** Shown, never edited in a form: changing it is a migration, not an edit (§15.4). */
   readonly readOnly?: boolean;
-  /**
-   * Every other place and spelling the parser accepts for it, in the order
-   * the parser prefers them after the canonical one. A form reads all of them
-   * and writes an edit where the value already is.
-   */
-  readonly alternatives?: readonly AttributeSpelling[];
 }
 
 /** One element of a project file. */
@@ -122,8 +103,6 @@ export interface VocabularyElement {
   readonly label: string;
   /** The parent element's id; undefined for a file's root. */
   readonly parent: string | undefined;
-  /** Other parents the parser also accepts it under, never written new. */
-  readonly alternativeParents?: readonly string[];
   /** Whether a parent may hold more than one. */
   readonly repeats: boolean;
   /** For a repeating element: the fewest a project may have, when that is more than none. */
@@ -144,8 +123,8 @@ export const MIRROR_ROTATIONS: readonly string[] = ['MIRROR', 'MIRROR_VERTICAL']
 
 /**
  * The rotations a target accepts as written (§5.1): U8G2's `U8G2_R0`…`R3`, the
- * angle in degrees, or one of the mirrors (schema 0.7 and later). Pass 1
- * refuses anything else, and a mirror under an older schema.
+ * angle in degrees, or one of the mirrors. Pass 1
+ * refuses anything else.
  */
 export const ROTATION_VALUES: readonly string[] = ['R0', 'R1', 'R2', 'R3', '0', '90', '180', '270', ...MIRROR_ROTATIONS];
 
@@ -277,7 +256,6 @@ const PROJECT_ELEMENTS: readonly VocabularyElement[] = [
     tag: 'target',
     label: 'Target',
     parent: 'targets',
-    alternativeParents: ['project'],
     repeats: true,
     minimum: 1,
     minimumReason: 'A project needs at least one target: it is what generate builds for and what the designer draws.',
@@ -298,11 +276,6 @@ const PROJECT_ELEMENTS: readonly VocabularyElement[] = [
         help:
           "RAM in bytes this target can spare for the UI. The budget report compares the project's static RAM with it " +
           'and says when it is over. With none, the report gives the figures without a verdict.',
-        alternatives: [
-          { element: 'target', name: 'ramBudget' },
-          { element: 'display', name: 'ram_budget' },
-          { element: 'display', name: 'ramBudget' },
-        ],
       },
     ],
   },
@@ -322,7 +295,6 @@ const PROJECT_ELEMENTS: readonly VocabularyElement[] = [
         help:
           "The U8G2 full-buffer constructor for the display, such as U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI. It is the single " +
           'source of truth for the target: width, height, controller and bus are derived from U8G2\'s own tables.',
-        alternatives: [{ element: 'target', name: 'setup' }],
       },
       {
         name: 'rotation',
@@ -331,11 +303,10 @@ const PROJECT_ELEMENTS: readonly VocabularyElement[] = [
         default: 'R0',
         help:
           'How the display is mounted: R0 to R3, or 0, 90, 180 or 270 degrees clockwise; R1 and R3 swap its width and height. ' +
-          'MIRROR and MIRROR_VERTICAL (schema 0.7) flip it left–right or top–bottom without changing its size, for a panel ' +
+          'MIRROR and MIRROR_VERTICAL flip it left–right or top–bottom without changing its size, for a panel ' +
           'seen through reflective or head-up-display glass. U8G2 cannot know it, so it is yours to set. It is the rotation ' +
           "the board constructs the display with (U8G2GL_TARGET_ROTATION), not the controller's flip mode (setFlipMode()), " +
           "which is the firmware's to use at run time.",
-        alternatives: [{ element: 'target', name: 'rotation' }],
       },
     ],
   },
@@ -420,9 +391,6 @@ function styleAttribute(property: StyleProperty): VocabularyAttribute {
     type: styleValueType(property),
     required: false,
     help: STYLE_PROPERTY_HELP[property.key],
-    ...(property.aliases !== undefined && property.aliases.length > 0
-      ? { alternatives: property.aliases.map((alias) => ({ element: 'style', name: alias })) }
-      : {}),
   };
 }
 
@@ -437,7 +405,6 @@ function subjectElement(tag: 'int' | 'string' | 'bool' | 'time', label: string, 
       type: valueType,
       required: false,
       help: `The value the firmware boots with, compiled in. ${valueHelp}`,
-      alternatives: [{ element: `subject-${tag}`, name: 'default' }],
     },
   ];
   if (tag === 'string') {
@@ -449,7 +416,6 @@ function subjectElement(tag: 'int' | 'string' | 'bool' | 'time', label: string, 
       help:
         'How many bytes of text the string holds, not counting its terminator: a letter such as é, or °, takes two. The framework owns the buffer and allocates ' +
         'max_len + 1 bytes, which the budget report counts; a longer value is cut short at run time.',
-      alternatives: [{ element: 'subject-string', name: 'maxLen' }],
     });
   }
   return {
@@ -520,7 +486,6 @@ function enumSubjectElement(): VocabularyElement {
         type: { kind: 'string' },
         required: false,
         help: 'The value the firmware boots with, compiled in: one of its values. When absent, the first.',
-        alternatives: [{ element: 'subject-enum', name: 'default' }],
       },
     ],
   };
@@ -678,30 +643,12 @@ export function vocabularyElement(id: string): VocabularyElement | undefined {
   return BY_ID.get(id);
 }
 
-/**
- * @brief An element's children, in vocabulary order: those it is the
- *        canonical parent of, then those it also accepts (`<target>` directly
- *        under `<u8g2gl>`).
- */
+/** @brief An element's children, in vocabulary order. */
 export function vocabularyChildren(id: string): readonly VocabularyElement[] {
-  return [
-    ...PROJECT_VOCABULARY.filter((element) => element.parent === id),
-    ...PROJECT_VOCABULARY.filter((element) => element.alternativeParents?.includes(id) === true),
-  ];
+  return PROJECT_VOCABULARY.filter((element) => element.parent === id);
 }
 
 /** @brief The root element of a project file. */
 export function vocabularyRoots(): ReadonlyMap<VocabularyFile, VocabularyElement> {
   return new Map(PROJECT_VOCABULARY.filter((element) => element.parent === undefined).map((element) => [element.file, element]));
-}
-
-/**
- * @brief Every place an attribute is read from, in the order the parser
- *        prefers them: the canonical one first, then its alternatives.
- *
- * @param element   The element the attribute is declared on.
- * @param attribute One of its attributes.
- */
-export function attributeSpellings(element: VocabularyElement, attribute: VocabularyAttribute): readonly AttributeSpelling[] {
-  return [{ element: element.id, name: attribute.name }, ...(attribute.alternatives ?? [])];
 }

@@ -79,7 +79,7 @@ With these declarations in `globals.xml`:
 ```xml
 <globals>
     <subjects>
-        <string name="boot_status" max_len="24" default="" />
+        <string name="boot_status" max_len="24" value="" />
     </subjects>
     <fonts>
         <builtin name="u8g2_font_5x7_mf" />

@@ -289,13 +289,15 @@ function checkElement(
     if (!subject) {
       continue;
     }
-    if (subject.type === 'bool' && !['true', 'false', '0', '1'].includes(cmpVal)) {
+    if (subject.type === 'bool' && !['true', 'false'].includes(cmpVal)) {
       report(
         createTypeDiagnostic(
           DIAGNOSTIC_CODES.TYPE_MISMATCH,
-          `Comparison value '${cmpVal}' in <${child.type}> does not match 'bool' type of subject '${subject.name}'.`,
+          `Comparison value '${cmpVal}' in <${child.type}> is neither 'true' nor 'false', and subject ` +
+            `'${subject.name}' is a bool.`,
           child.loc ?? node.loc,
           cmpVal,
+          ['true', 'false'],
         ),
       );
     } else if (subject.values !== undefined && !/^-?\d+$/.test(cmpVal)) {

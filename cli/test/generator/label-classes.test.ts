@@ -171,7 +171,7 @@ describe('the declaration', () => {
     const result = parseWidgetManifestFile(xml, 'widgets/wd_x/wd_x.xml');
     expect(result.value).toBeUndefined();
     expect(result.diagnostics.map((d) => [d.code, d.message])).toEqual([
-      [DIAGNOSTIC_CODES.MALFORMED_XML, "Unknown element '<variant>' in <widget> <api>"],
+      [DIAGNOSTIC_CODES.MALFORMED_XML, "Unknown element '<variant>' in <api>"],
     ]);
   });
 });

@@ -6,7 +6,9 @@
      on both targets. -->
 <u8g2gl schema="0.7" name="off_panel" version="1.0.0">
     <targets>
-        <target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />
+        <target name="primary">
+            <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />
+        </target>
     </targets>
     <output dir="generated" />
 </u8g2gl>

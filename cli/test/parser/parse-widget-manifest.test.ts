@@ -106,7 +106,7 @@ describe('parseWidgetManifestFile', () => {
     // hand-authored widget nobody has migrated — is not a parse error: WO4 chose
     // "ignored" over "parse error" specifically so fixtures owned by other work
     // orders do not go red the moment this attribute stops being read.
-    const xml = `<widget name="u8g2gl_label" extends="u8g2gl_obj" animated="false">
+    const xml = `<widget name="u8g2gl_label" extends="u8g2gl_obj">
     <api>
         <prop name="text" type="string" setter="set_text" />
     </api>

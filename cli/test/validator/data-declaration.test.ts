@@ -133,8 +133,8 @@ describe('parsing <data> in <api>', () => {
       FILE,
     );
     expect(result.diagnostics.map((d) => [d.code, d.offendingText, d.line])).toEqual([
-      [DIAGNOSTIC_CODES.MALFORMED_XML, 'capacty', 6],
-      [DIAGNOSTIC_CODES.MALFORMED_XML, 'maxlen', 7],
+      [DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE, 'capacty', 6],
+      [DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE, 'maxlen', 7],
       [DIAGNOSTIC_CODES.MALFORMED_XML, 'arg', 8],
     ]);
   });
@@ -314,22 +314,6 @@ describe('the <data> rules', () => {
       '      <field name="text" type="string" max_len="16" />\n    </data>\n  </api>\n' +
       '  <view><u8g2gl_obj name="panel" x="0" y="0" width="40" height="10" /></view>\n</widget>\n';
     expect(dataDiagnostics(hybrid)).toEqual([]);
-  });
-});
-
-describe('the 0.7 gate', () => {
-  const block = list('    <data name="rows" access="add_row" capacity="max_lines" />');
-
-  it.each(['0.4', '0.5', '0.6'])('tells a %s project to declare 0.7, once per <data>, and judges nothing else', (schema) => {
-    const d = onlyDiagnostic(block, schema);
-    expect(d).toMatchObject({ code: DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED, line: 6, column: 5 });
-    expect(d.message).toContain(`schema '${schema}'`);
-    expect(d.message).toContain('Declare schema="0.7"');
-  });
-
-  it.each(['0.4', '0.5', '0.6'])('keeps accepting a %s project that writes no <data>', (schema) => {
-    expect(dataDiagnostics(list(''), schema)).toEqual([]);
-    expect(validate(projectWith(schema, [])).diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   });
 });
 

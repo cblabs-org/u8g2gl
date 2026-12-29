@@ -31,7 +31,7 @@ function project(widgetXml: string, schema = '0.7'): ValidateInput {
   return {
     project: parseProjectFile(
       `<u8g2gl schema="${schema}" name="events" version="1.0.0"><targets>` +
-        '<target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></targets></u8g2gl>',
+        '<target name="primary"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets></u8g2gl>',
       'u8g2gl.xml',
     ).value!,
     globals: parseGlobalsFile('<globals />', 'globals.xml').value!,
@@ -45,7 +45,6 @@ const CODES: readonly string[] = [
   DIAGNOSTIC_CODES.INVALID_DATA_DECLARATION,
   DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
   DIAGNOSTIC_CODES.DUPLICATE_NAME,
-  DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
 ];
 
 /** The event diagnostics, as `code offendingText`. */
@@ -83,11 +82,5 @@ describe('<event> declarations in a manifest (§6.5, D-1 WO2b)', () => {
     expect(
       summary(project('<widget name="wd_x"><api><event name="press" /></api><view></view></widget>')),
     ).toEqual(['U8G2GL_INVALID_DATA_DECLARATION event']);
-  });
-
-  it('tells a 0.6 project that <event> needs schema 0.7', () => {
-    expect(
-      summary(project('<widget name="wd_x" extends="u8g2gl_obj"><api><event name="press" /></api></widget>', '0.6')),
-    ).toContain('U8G2GL_NEWER_SCHEMA_REQUIRED event');
   });
 });

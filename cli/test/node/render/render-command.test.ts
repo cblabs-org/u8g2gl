@@ -38,7 +38,7 @@ const FRAME: Frame = { buffer: Uint8Array.from({ length: 16 }, (_, x) => (x === 
 function project(files: Readonly<Record<string, string>> = {}): string {
   const root = makeTempDir('render');
   writeFiles(root, {
-    'u8g2gl.xml': `<u8g2gl schema="0.7" name="board" version="1.0.0">\n  <targets>\n    <target name="main" setup="${SETUP}" />\n  </targets>\n</u8g2gl>\n`,
+    'u8g2gl.xml': `<u8g2gl schema="0.7" name="board" version="1.0.0">\n  <targets>\n    <target name="main"><display setup="${SETUP}" /></target>\n  </targets>\n</u8g2gl>\n`,
     'screens/screen_home.xml': '<screen name="home">\n  <view>\n  </view>\n</screen>\n',
     'screens/screen_menu.xml': '<screen name="menu">\n  <view>\n  </view>\n</screen>\n',
     ...files,
@@ -151,7 +151,7 @@ describe('what render refuses', () => {
     const button = (name: string): string => `    <u8g2gl_button name="${name}" x="0" y="0" width="60" height="12" ${FONT} text="Go" />\n`;
     const root = project({
       'globals.xml': '<globals>\n  <fonts>\n    <builtin name="u8g2_font_6x10_tr" />\n  </fonts>\n</globals>\n',
-      'widgets/wd_card/wd_card.xml': `<widget name="wd_card">\n  <view width="60" height="12">\n${button('inner')}  </view>\n</widget>\n`,
+      'widgets/wd_card/wd_card.xml': `<widget name="wd_card">\n  <view>\n${button('inner')}  </view>\n</widget>\n`,
       'screens/screen_home.xml':
         `<screen name="home">\n  <view>\n${button('start')}${button('back')}${button('spare')}` +
         '    <u8g2gl_hline name="rule" x="0" y="20" width="60" />\n    <wd_card name="card" x="0" y="30" width="60" height="12" />\n' +

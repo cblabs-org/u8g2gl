@@ -35,6 +35,8 @@
  * - staticChildNamesOf: The static child tags each manifest declares, for ParseOptions
  */
 
+import { elementChildRule } from '../schema/file-vocabulary.js';
+import { ACTION_TAGS, FLAG_CONDITION_PREFIX } from '../schema/widget-node.js';
 import type {
   BindingChild,
   CommonAttributes,
@@ -76,10 +78,7 @@ function parseStyleChild(el: RawXmlElement): StyleChild {
  */
 function parseBindingChild(el: RawXmlElement): BindingChild {
   const subject = getAttributeValue(el, 'subject') ?? '';
-  const refVal =
-    getAttributeValue(el, 'ref_value') ??
-    getAttributeValue(el, 'value') ??
-    getAttributeValue(el, 'refValue');
+  const refVal = getAttributeValue(el, 'ref_value');
   const flag = getAttributeValue(el, 'flag');
 
   return {
@@ -231,13 +230,7 @@ function misspeltStaticChild(parentTag: string, child: RawXmlElement, names: Sta
  * pre-pass would reserve names the walk never assigns.
  */
 function isNestedWidgetElement(el: RawXmlElement): boolean {
-  return !(
-    el.name.startsWith('bind_flag_if_') ||
-    el.name === 'screen_load_event' ||
-    el.name === 'screen_back_event' ||
-    el.name === 'event_cb' ||
-    el.name === 'style'
-  );
+  return elementChildRule(el.name) === undefined;
 }
 
 /**
@@ -419,13 +412,9 @@ export function parseWidgetNode(
   const children: WidgetNodeChild[] = [];
 
   for (const child of el.children) {
-    if (child.name.startsWith('bind_flag_if_')) {
+    if (child.name.startsWith(FLAG_CONDITION_PREFIX)) {
       children.push(parseBindingChild(child));
-    } else if (
-      child.name === 'screen_load_event' ||
-      child.name === 'screen_back_event' ||
-      child.name === 'event_cb'
-    ) {
+    } else if (Object.hasOwn(ACTION_TAGS, child.name)) {
       children.push(parseEventChild(child));
     } else if (child.name === 'style') {
       children.push(parseStyleChild(child));

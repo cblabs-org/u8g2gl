@@ -40,14 +40,6 @@ import { leftOf, Tooltip, tooltipTriggers, useTooltip, type TooltipAt } from '..
 import type { FormField } from './form-model';
 import { fieldFacts, NO_OPTIONS, type FormOptions } from './form-options';
 import { SEGMENTED_MAX } from '../panel/editors';
-import { vocabularyElement } from '@u8g2gl/core/schema/index.js';
-
-// tagOf
-// The tag a vocabulary element is written as, for a note that names where a
-// value is.
-function tagOf(id: string): string {
-  return vocabularyElement(id)?.tag ?? id;
-}
 
 /** What a field's control is given. */
 interface ControlProps {
@@ -128,29 +120,6 @@ export function FieldControl({
       ) : (
         (control ?? <Control field={field} options={options} disabled={disabled} commit={commit} />)
       )}
-      {field.at !== undefined && field.at.name !== attribute.name && (
-        <p className="field-reason">
-          Written as <code>{field.at.name}</code>
-          {field.at.elementId !== field.elementId ? (
-            <>
-              {' '}
-              on <code>&lt;{tagOf(field.at.elementId)}&gt;</code>
-            </>
-          ) : null}
-          ; edits keep it there.
-        </p>
-      )}
-      {field.at !== undefined && field.at.name === attribute.name && field.at.elementId !== field.elementId && (
-        <p className="field-reason">
-          Written on <code>&lt;{tagOf(field.at.elementId)}&gt;</code>; edits keep it there.
-        </p>
-      )}
-      {field.ignored.map((ignored) => (
-        <p key={`${ignored.elementId}/${ignored.name}`} className="field-problem warning">
-          {ignored.name}="{ignored.value}" on &lt;{tagOf(ignored.elementId)}&gt; is written but not read: the parser reads{' '}
-          {field.at !== undefined ? `the one on <${tagOf(field.at.elementId)}>` : 'another place'} instead.
-        </p>
-      ))}
       {note}
       {problems.map((row) => (
         <p key={row.key} className={`field-problem ${row.severity}`} data-code={row.code}>

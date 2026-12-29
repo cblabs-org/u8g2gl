@@ -49,7 +49,7 @@ const FONT = 'u8g2_font_6x10_mr';
 
 const PROJECT_XML = `<u8g2gl schema="0.7" name="alignment" version="1.0.0">
     <targets>
-        <target name="primary" setup="${NARROW}" />
+        <target name="primary"><display setup="${NARROW}" /></target>
     </targets>
 </u8g2gl>
 `;
@@ -197,7 +197,7 @@ describe('U8G2GL_DRAWING_ELEMENT_NEEDS_OBJECT warns in validate and errors in ge
   const FOCUSED_RULE = [
     '        <u8g2gl_hline name="rule" x="0" y="11" width="100" />',
     '        <focus_ring>',
-    '            <entry name="rule" />',
+    '            <focus name="rule" />',
     '        </focus_ring>',
   ].join('\n');
 

@@ -162,12 +162,12 @@
     },
     {
       "file": "cli/test/generator/fixtures/emit-project/screens/screen_home.xml",
-      "sha256": "70c6d0c47db0b45e049954723b34090f0170008357fba861cc6cda8ddf6c282f",
+      "sha256": "483134d32b35b6d7bdcc75ef31b525c920bb9484387e082bcbacafe066aaf22f",
       "diagnostics": []
     },
     {
       "file": "cli/test/generator/fixtures/emit-project/u8g2gl.xml",
-      "sha256": "ba221b4578a25cf1cd0e1500f0d2014194a155946a572fa86341883ead39c650",
+      "sha256": "9aaab0faee1fba798cbf59d72ec5404197bc5eb890ea3f2bf322a1864fbd4b61",
       "diagnostics": []
     },
     {
@@ -187,7 +187,7 @@
     },
     {
       "file": "cli/test/integration/fixtures/broken-project/u8g2gl.xml",
-      "sha256": "3acadde5402db7af9f624be5ec3366418cc7c3c24ae1d442d78358e900d5e57d",
+      "sha256": "202ab09337b6eb52e468a84c4f6bbc8b674f162fbdc6f781f9ab525682aab52d",
       "diagnostics": []
     },
     {
@@ -202,12 +202,12 @@
     },
     {
       "file": "cli/test/integration/fixtures/valid-project/screens/screen_home.xml",
-      "sha256": "7742aabd633d7e2739a4d7f46958497e5c46f6bcf5b45793cc1681672346e844",
+      "sha256": "d8504d4823c6faa6a04c8bd2a1c76bd60ca4c19686bba23aaa1bf5af267a244a",
       "diagnostics": []
     },
     {
       "file": "cli/test/integration/fixtures/valid-project/u8g2gl.xml",
-      "sha256": "c10be1a5019915d9f6c25341d281928933e972562712613bdd71d49bde58c336",
+      "sha256": "f0e1acf66e1f216c76a364a5b81f3fc8048b341aea5022bf59660b64aaa80274",
       "diagnostics": []
     },
     {
@@ -305,7 +305,7 @@
     },
     {
       "file": "cli/test/parser/fixtures/valid-composite-widget.xml",
-      "sha256": "a9795c2402040eccd1d935c45f217d2432c3e54e77cb6ab8fa7d7e7a084d8d13",
+      "sha256": "10b0bfafda39f367282f2a7367d32c757832a07d439f8d50848c318d5d012c71",
       "diagnostics": []
     },
     {
@@ -320,12 +320,12 @@
     },
     {
       "file": "cli/test/parser/fixtures/valid-screen.xml",
-      "sha256": "38908bcbae97f010b2d86961634be2ea65efd6c18f696eb22e6c4a0ebff458c9",
+      "sha256": "28fcec169154f9b92cc333bb38f57ee828dfc0805b7bd7a4dffe4c2350e53558",
       "diagnostics": []
     },
     {
       "file": "cli/test/parser/fixtures/valid-widget-manifest.xml",
-      "sha256": "e6ccaaba7720a72db6dc5b9f5ddfd777f77c0df573e617782038d2e5d049e40f",
+      "sha256": "6a100397eda374bd7836cc521ceba4ef05089a90d2a4992752716d2331037315",
       "diagnostics": []
     },
     {
@@ -335,7 +335,7 @@
     },
     {
       "file": "cli/test/validator/fixtures/invalid/bad-schema-version.xml",
-      "sha256": "8f6e7ba157745bbd60df9537eaf7fd27699e7eab3581a8c0e205544cfeb44195",
+      "sha256": "62060679a10272bbe5abf8e932f85b4486ff92accb9ea4b24c3b15c2d0e8780d",
       "diagnostics": []
     },
     {
@@ -365,12 +365,12 @@
     },
     {
       "file": "cli/test/validator/fixtures/invalid/page-mode-display.xml",
-      "sha256": "cbcdeff3fe167995dd8094d66e2cde06da8397f45c4db0481ec1b6d17d4f4ab7",
+      "sha256": "44c7aef8f5f340bd0053f3cf8e0ee881b72f65d404649d9a33eb43b5f76e6c53",
       "diagnostics": []
     },
     {
       "file": "cli/test/validator/fixtures/invalid/unknown-display.xml",
-      "sha256": "50a3fc210cf133a917e959e3920c4014e95dc78cfac20124740c680f24f55b47",
+      "sha256": "bc94f7e848aefbe7a4909a2fb5f0f6c7f2d1fd3688c37f0689a435dbe1a6bb94",
       "diagnostics": []
     },
     {
@@ -390,7 +390,7 @@
     },
     {
       "file": "cli/test/validator/fixtures/valid/u8g2gl.xml",
-      "sha256": "6979ba369adc70978ea337cbe897908b2ff10e2cd53d9a30b33c225c855a2149",
+      "sha256": "f0e1acf66e1f216c76a364a5b81f3fc8048b341aea5022bf59660b64aaa80274",
       "diagnostics": []
     },
     {
@@ -505,7 +505,7 @@
     },
     {
       "file": "test/generated_fixture/u8g2gl.xml",
-      "sha256": "d9777243b6a4ececce25ddea468ed076509d35028ffd4050ee3f907cf0e33cda",
+      "sha256": "5a27ddd7b733592a5e0b2bda0181958eb0ed8610258646aa71dc4f26872cf357",
       "diagnostics": []
     },
     {
@@ -520,7 +520,7 @@
     },
     {
       "file": "test/generated_fixture/widgets/status_bar/status_bar.xml",
-      "sha256": "a124b926a2900e54b5dcc5d6238ac00fff5905bf889f6e97441736c970a02851",
+      "sha256": "c357dfd84135e20567f5bf22a8c03df45e2146722b61b4a29559e3742e581edd",
       "diagnostics": []
     },
     {

@@ -41,7 +41,7 @@ const NOTES_TEXT = [
   '            <u8g2gl_box name="dot" x="2" y="2" width="4" height="4" />',
   '        </u8g2gl_obj>',
   '        <u8g2gl_label name="note" x="100" y="2" width="60" height="10" font="u8g2_font_6x10_mr" text="Note">',
-  '            <bind_flag_if_eq subject="show_note" ref_value="0" flag="hidden" />',
+  '            <bind_flag_if_eq subject="show_note" ref_value="false" flag="hidden" />',
   '        </u8g2gl_label>',
   '    </view>',
   '</screen>',

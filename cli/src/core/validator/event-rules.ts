@@ -9,8 +9,6 @@
  *          `on_child_event()` hook. Part of Pass 1, beside `<data>` and
  *          `<element>`, which are held to the same "only a class" test.
  * Description: Per declared manifest, in declaration order:
- *              - a project on a schema before 0.7 is told only to declare 0.7
- *                (`U8G2GL_NEWER_SCHEMA_REQUIRED`), as for `<data>`;
  *              - a manifest with no C++ class of its own (a layout-only widget,
  *                a drawing element) fires nothing of its own
  *                (`U8G2GL_INVALID_DATA_DECLARATION`, the code `<data>` and
@@ -32,7 +30,6 @@ import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import { ELEMENT_EVENTS } from '../schema/input-model.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import type { WidgetManifest } from '../schema/widget-manifest.js';
-import { DATA_SINCE } from './data-rules.js';
 
 /** Every event name a manifest may declare, in the runtime enum's order. */
 const EVENT_NAMES: readonly string[] = ELEMENT_EVENTS.map((event) => event.name);
@@ -61,38 +58,19 @@ function error(
 /**
  * @brief The diagnostics for one manifest's `<event>` declarations.
  *
- * @param manifest    A declared manifest, plain or composite.
- * @param olderSchema The project's schema when it predates `<event>` and this
- *                    is a project manifest; undefined otherwise.
+ * @param manifest A declared manifest, plain or composite.
  * @return The diagnostics, in declaration order.
  */
-export function checkEventDeclarations(manifest: WidgetManifest, olderSchema: string | undefined): Diagnostic[] {
+export function checkEventDeclarations(manifest: WidgetManifest): Diagnostic[] {
   const out: Diagnostic[] = [];
   const events = manifest.api.events ?? [];
-
-  // --- Step 1: A project on an older schema is told only to declare 0.7 ---
-  if (olderSchema !== undefined) {
-    for (const event of events) {
-      out.push(
-        error(
-          DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
-          `Widget '${manifest.name}' declares <event name="${event.name}">, which schema '${olderSchema}' ` +
-            `does not have: <event> arrived in '${DATA_SINCE}'. Declare schema="${DATA_SINCE}" in ` +
-            `u8g2gl.xml, or remove the <event>.`,
-          event.loc,
-          'event',
-        ),
-      );
-    }
-    return out;
-  }
 
   const hasClass = hasOwnClass(manifest);
   const seen = new Set<string>();
   for (const event of events) {
     const at = event.nameLoc?.value ?? event.loc;
 
-    // --- Step 2: Only a class fires events of its own ---
+    // --- Step 1: Only a class fires events of its own ---
     if (!hasClass) {
       out.push(
         error(
@@ -110,7 +88,7 @@ export function checkEventDeclarations(manifest: WidgetManifest, olderSchema: st
       continue;
     }
 
-    // --- Step 3: The name is one of the runtime's events ---
+    // --- Step 2: The name is one of the runtime's events ---
     if (!EVENT_NAMES.includes(event.name)) {
       out.push(
         error(
@@ -125,7 +103,7 @@ export function checkEventDeclarations(manifest: WidgetManifest, olderSchema: st
       continue;
     }
 
-    // --- Step 4: Each once ---
+    // --- Step 3: Each once ---
     if (seen.has(event.name)) {
       out.push(
         error(

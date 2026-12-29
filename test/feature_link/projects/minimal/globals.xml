@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <globals>
     <subjects>
-        <string name="status" max_len="16" initial="Ready" />
-        <int name="level" initial="40" />
+        <string name="status" max_len="16" />
+        <int name="level" />
     </subjects>
     <fonts>
         <builtin name="u8g2_font_6x10_tr" />

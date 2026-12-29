@@ -386,7 +386,7 @@ function declarationPlaceholders(globals: Globals | undefined, screens: readonly
         continue;
       }
       diagnostics.push(
-        unsubstitutedPlaceholder(reference, `'${written.spelled}' on <style> '${style.name}'`, written.loc ?? style.loc),
+        unsubstitutedPlaceholder(reference, `'${written.attribute}' on <style> '${style.name}'`, written.loc ?? style.loc),
       );
     }
   }

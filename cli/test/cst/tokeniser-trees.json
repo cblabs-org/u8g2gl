@@ -7138,7 +7138,7 @@
   },
   {
    "file": "cli/test/generator/fixtures/emit-project/screens/screen_home.xml",
-   "sha256": "70c6d0c47db0b45e049954723b34090f0170008357fba861cc6cda8ddf6c282f",
+   "sha256": "483134d32b35b6d7bdcc75ef31b525c920bb9484387e082bcbacafe066aaf22f",
    "root": {
     "name": "screen",
     "loc": "2:1",
@@ -7680,7 +7680,7 @@
          {
           "name": "bind_flag_if_eq",
           "loc": "36:13",
-          "endLoc": "36:83",
+          "endLoc": "36:87",
           "attributes": [
            [
             "subject",
@@ -7690,15 +7690,15 @@
            ],
            [
             "ref_value",
-            "0",
+            "false",
             "36:66",
             "36:55"
            ],
            [
             "flag",
             "hidden",
-            "36:75",
-            "36:69"
+            "36:79",
+            "36:73"
            ]
           ],
           "comments": [],
@@ -7776,11 +7776,11 @@
   },
   {
    "file": "cli/test/generator/fixtures/emit-project/u8g2gl.xml",
-   "sha256": "ba221b4578a25cf1cd0e1500f0d2014194a155946a572fa86341883ead39c650",
+   "sha256": "9aaab0faee1fba798cbf59d72ec5404197bc5eb890ea3f2bf322a1864fbd4b61",
    "root": {
     "name": "u8g2gl",
     "loc": "9:1",
-    "endLoc": "13:1",
+    "endLoc": "15:1",
     "attributes": [
      [
       "schema",
@@ -7806,36 +7806,46 @@
      {
       "name": "targets",
       "loc": "10:5",
-      "endLoc": "12:5",
+      "endLoc": "14:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "11:9",
-        "endLoc": "11:90",
+        "endLoc": "13:9",
         "attributes": [
          [
           "name",
           "primary",
           "11:23",
           "11:17"
-         ],
-         [
-          "setup",
-          "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
-          "11:39",
-          "11:32"
-         ],
-         [
-          "rotation",
-          "R0",
-          "11:86",
-          "11:76"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "12:13",
+          "endLoc": "12:80",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+            "12:29",
+            "12:22"
+           ],
+           [
+            "rotation",
+            "R0",
+            "12:76",
+            "12:66"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      }
@@ -8134,11 +8144,11 @@
   },
   {
    "file": "cli/test/integration/fixtures/broken-project/u8g2gl.xml",
-   "sha256": "3acadde5402db7af9f624be5ec3366418cc7c3c24ae1d442d78358e900d5e57d",
+   "sha256": "202ab09337b6eb52e468a84c4f6bbc8b674f162fbdc6f781f9ab525682aab52d",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
-    "endLoc": "6:1",
+    "endLoc": "8:1",
     "attributes": [
      [
       "schema",
@@ -8164,30 +8174,40 @@
      {
       "name": "targets",
       "loc": "3:5",
-      "endLoc": "5:5",
+      "endLoc": "7:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "4:9",
-        "endLoc": "4:72",
+        "endLoc": "6:9",
         "attributes": [
          [
           "name",
           "primary",
           "4:23",
           "4:17"
-         ],
-         [
-          "setup",
-          "U8G2_NONEXISTENT_999X999_HW_I2C",
-          "4:39",
-          "4:32"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "5:13",
+          "endLoc": "5:62",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_NONEXISTENT_999X999_HW_I2C",
+            "5:29",
+            "5:22"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      }
@@ -8651,7 +8671,7 @@
   },
   {
    "file": "cli/test/integration/fixtures/valid-project/screens/screen_home.xml",
-   "sha256": "7742aabd633d7e2739a4d7f46958497e5c46f6bcf5b45793cc1681672346e844",
+   "sha256": "d8504d4823c6faa6a04c8bd2a1c76bd60ca4c19686bba23aaa1bf5af267a244a",
    "root": {
     "name": "screen",
     "loc": "2:1",
@@ -8802,7 +8822,7 @@
         "comments": [],
         "children": [
          {
-          "name": "entry",
+          "name": "focus",
           "loc": "8:13",
           "endLoc": "8:36",
           "attributes": [
@@ -8825,15 +8845,15 @@
   },
   {
    "file": "cli/test/integration/fixtures/valid-project/u8g2gl.xml",
-   "sha256": "c10be1a5019915d9f6c25341d281928933e972562712613bdd71d49bde58c336",
+   "sha256": "f0e1acf66e1f216c76a364a5b81f3fc8048b341aea5022bf59660b64aaa80274",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
-    "endLoc": "6:1",
+    "endLoc": "8:1",
     "attributes": [
      [
       "schema",
-      "0.5",
+      "0.7",
       "2:17",
       "2:9"
      ],
@@ -8855,36 +8875,46 @@
      {
       "name": "targets",
       "loc": "3:5",
-      "endLoc": "5:5",
+      "endLoc": "7:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "4:9",
-        "endLoc": "4:90",
+        "endLoc": "6:9",
         "attributes": [
          [
           "name",
           "primary",
           "4:23",
           "4:17"
-         ],
-         [
-          "setup",
-          "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
-          "4:39",
-          "4:32"
-         ],
-         [
-          "rotation",
-          "R0",
-          "4:86",
-          "4:76"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "5:13",
+          "endLoc": "5:80",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+            "5:29",
+            "5:22"
+           ],
+           [
+            "rotation",
+            "R0",
+            "5:76",
+            "5:66"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      }
@@ -9197,7 +9227,7 @@
   },
   {
    "file": "cli/test/parser/fixtures/valid-composite-widget.xml",
-   "sha256": "a9795c2402040eccd1d935c45f217d2432c3e54e77cb6ab8fa7d7e7a084d8d13",
+   "sha256": "10b0bfafda39f367282f2a7367d32c757832a07d439f8d50848c318d5d012c71",
    "root": {
     "name": "widget",
     "loc": "6:1",
@@ -9372,20 +9402,7 @@
       "name": "view",
       "loc": "16:5",
       "endLoc": "31:5",
-      "attributes": [
-       [
-        "width",
-        "$width",
-        "16:18",
-        "16:11"
-       ],
-       [
-        "height",
-        "$height",
-        "16:34",
-        "16:26"
-       ]
-      ],
+      "attributes": [],
       "comments": [],
       "children": [
        {
@@ -9492,7 +9509,7 @@
          {
           "name": "bind_flag_if_eq",
           "loc": "24:13",
-          "endLoc": "24:82",
+          "endLoc": "24:86",
           "attributes": [
            [
             "subject",
@@ -9502,15 +9519,15 @@
            ],
            [
             "ref_value",
-            "0",
+            "false",
             "24:65",
             "24:54"
            ],
            [
             "flag",
             "hidden",
-            "24:74",
-            "24:68"
+            "24:78",
+            "24:72"
            ]
           ],
           "comments": [],
@@ -10242,7 +10259,7 @@
   },
   {
    "file": "cli/test/parser/fixtures/valid-screen.xml",
-   "sha256": "38908bcbae97f010b2d86961634be2ea65efd6c18f696eb22e6c4a0ebff458c9",
+   "sha256": "28fcec169154f9b92cc333bb38f57ee828dfc0805b7bd7a4dffe4c2350e53558",
    "root": {
     "name": "screen",
     "loc": "3:1",
@@ -10485,7 +10502,7 @@
          {
           "name": "bind_flag_if_eq",
           "loc": "18:13",
-          "endLoc": "18:83",
+          "endLoc": "18:87",
           "attributes": [
            [
             "subject",
@@ -10495,15 +10512,15 @@
            ],
            [
             "ref_value",
-            "0",
+            "false",
             "18:66",
             "18:55"
            ],
            [
             "flag",
             "hidden",
-            "18:75",
-            "18:69"
+            "18:79",
+            "18:73"
            ]
           ],
           "comments": [],
@@ -10631,7 +10648,7 @@
   },
   {
    "file": "cli/test/parser/fixtures/valid-widget-manifest.xml",
-   "sha256": "e6ccaaba7720a72db6dc5b9f5ddfd777f77c0df573e617782038d2e5d049e40f",
+   "sha256": "6a100397eda374bd7836cc521ceba4ef05089a90d2a4992752716d2331037315",
    "root": {
     "name": "widget",
     "loc": "3:1",
@@ -10648,12 +10665,6 @@
       "u8g2gl_widget",
       "3:41",
       "3:32"
-     ],
-     [
-      "animated",
-      "true",
-      "3:66",
-      "3:56"
      ]
     ],
     "comments": [],
@@ -11110,11 +11121,11 @@
   },
   {
    "file": "cli/test/validator/fixtures/invalid/bad-schema-version.xml",
-   "sha256": "8f6e7ba157745bbd60df9537eaf7fd27699e7eab3581a8c0e205544cfeb44195",
+   "sha256": "62060679a10272bbe5abf8e932f85b4486ff92accb9ea4b24c3b15c2d0e8780d",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
-    "endLoc": "6:1",
+    "endLoc": "8:1",
     "attributes": [
      [
       "schema",
@@ -11140,30 +11151,40 @@
      {
       "name": "targets",
       "loc": "3:5",
-      "endLoc": "5:5",
+      "endLoc": "7:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "4:9",
-        "endLoc": "4:76",
+        "endLoc": "6:9",
         "attributes": [
          [
           "name",
           "primary",
           "4:23",
           "4:17"
-         ],
-         [
-          "setup",
-          "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
-          "4:39",
-          "4:32"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "5:13",
+          "endLoc": "5:66",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+            "5:29",
+            "5:22"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      }
@@ -11607,11 +11628,11 @@
   },
   {
    "file": "cli/test/validator/fixtures/invalid/page-mode-display.xml",
-   "sha256": "cbcdeff3fe167995dd8094d66e2cde06da8397f45c4db0481ec1b6d17d4f4ab7",
+   "sha256": "44c7aef8f5f340bd0053f3cf8e0ee881b72f65d404649d9a33eb43b5f76e6c53",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
-    "endLoc": "6:1",
+    "endLoc": "8:1",
     "attributes": [
      [
       "schema",
@@ -11637,30 +11658,40 @@
      {
       "name": "targets",
       "loc": "3:5",
-      "endLoc": "5:5",
+      "endLoc": "7:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "4:9",
-        "endLoc": "4:76",
+        "endLoc": "6:9",
         "attributes": [
          [
           "name",
           "primary",
           "4:23",
           "4:17"
-         ],
-         [
-          "setup",
-          "U8G2_SSD1306_128X64_NONAME_1_HW_I2C",
-          "4:39",
-          "4:32"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "5:13",
+          "endLoc": "5:66",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_SSD1306_128X64_NONAME_1_HW_I2C",
+            "5:29",
+            "5:22"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      }
@@ -11669,11 +11700,11 @@
   },
   {
    "file": "cli/test/validator/fixtures/invalid/unknown-display.xml",
-   "sha256": "50a3fc210cf133a917e959e3920c4014e95dc78cfac20124740c680f24f55b47",
+   "sha256": "bc94f7e848aefbe7a4909a2fb5f0f6c7f2d1fd3688c37f0689a435dbe1a6bb94",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
-    "endLoc": "6:1",
+    "endLoc": "8:1",
     "attributes": [
      [
       "schema",
@@ -11699,30 +11730,40 @@
      {
       "name": "targets",
       "loc": "3:5",
-      "endLoc": "5:5",
+      "endLoc": "7:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "4:9",
-        "endLoc": "4:72",
+        "endLoc": "6:9",
         "attributes": [
          [
           "name",
           "primary",
           "4:23",
           "4:17"
-         ],
-         [
-          "setup",
-          "U8G2_NONEXISTENT_999X999_HW_I2C",
-          "4:39",
-          "4:32"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "5:13",
+          "endLoc": "5:62",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_NONEXISTENT_999X999_HW_I2C",
+            "5:29",
+            "5:22"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      }
@@ -12285,15 +12326,15 @@
   },
   {
    "file": "cli/test/validator/fixtures/valid/u8g2gl.xml",
-   "sha256": "6979ba369adc70978ea337cbe897908b2ff10e2cd53d9a30b33c225c855a2149",
+   "sha256": "f0e1acf66e1f216c76a364a5b81f3fc8048b341aea5022bf59660b64aaa80274",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
-    "endLoc": "6:1",
+    "endLoc": "8:1",
     "attributes": [
      [
       "schema",
-      "0.4",
+      "0.7",
       "2:17",
       "2:9"
      ],
@@ -12315,36 +12356,46 @@
      {
       "name": "targets",
       "loc": "3:5",
-      "endLoc": "5:5",
+      "endLoc": "7:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "4:9",
-        "endLoc": "4:90",
+        "endLoc": "6:9",
         "attributes": [
          [
           "name",
           "primary",
           "4:23",
           "4:17"
-         ],
-         [
-          "setup",
-          "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
-          "4:39",
-          "4:32"
-         ],
-         [
-          "rotation",
-          "R0",
-          "4:86",
-          "4:76"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "5:13",
+          "endLoc": "5:80",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+            "5:29",
+            "5:22"
+           ],
+           [
+            "rotation",
+            "R0",
+            "5:76",
+            "5:66"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      }
@@ -19264,11 +19315,11 @@
   },
   {
    "file": "test/generated_fixture/u8g2gl.xml",
-   "sha256": "d9777243b6a4ececce25ddea468ed076509d35028ffd4050ee3f907cf0e33cda",
+   "sha256": "5a27ddd7b733592a5e0b2bda0181958eb0ed8610258646aa71dc4f26872cf357",
    "root": {
     "name": "u8g2gl",
     "loc": "14:1",
-    "endLoc": "19:1",
+    "endLoc": "21:1",
     "attributes": [
      [
       "schema",
@@ -19294,49 +19345,59 @@
      {
       "name": "targets",
       "loc": "15:5",
-      "endLoc": "17:5",
+      "endLoc": "19:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "16:9",
-        "endLoc": "16:87",
+        "endLoc": "18:9",
         "attributes": [
          [
           "name",
           "host",
           "16:23",
           "16:17"
-         ],
-         [
-          "setup",
-          "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
-          "16:36",
-          "16:29"
-         ],
-         [
-          "rotation",
-          "R0",
-          "16:83",
-          "16:73"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "17:13",
+          "endLoc": "17:80",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+            "17:29",
+            "17:22"
+           ],
+           [
+            "rotation",
+            "R0",
+            "17:76",
+            "17:66"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      },
      {
       "name": "output",
-      "loc": "18:5",
-      "endLoc": "18:29",
+      "loc": "20:5",
+      "endLoc": "20:29",
       "attributes": [
        [
         "dir",
         "generated",
-        "18:18",
-        "18:13"
+        "20:18",
+        "20:13"
        ]
       ],
       "comments": [],
@@ -19657,7 +19718,7 @@
   },
   {
    "file": "test/generated_fixture/widgets/status_bar/status_bar.xml",
-   "sha256": "a124b926a2900e54b5dcc5d6238ac00fff5905bf889f6e97441736c970a02851",
+   "sha256": "c357dfd84135e20567f5bf22a8c03df45e2146722b61b4a29559e3742e581edd",
    "root": {
     "name": "widget",
     "loc": "4:1",
@@ -19873,7 +19934,7 @@
          {
           "name": "bind_flag_if_eq",
           "loc": "19:13",
-          "endLoc": "19:82",
+          "endLoc": "19:86",
           "attributes": [
            [
             "subject",
@@ -19883,15 +19944,15 @@
            ],
            [
             "ref_value",
-            "0",
+            "false",
             "19:65",
             "19:54"
            ],
            [
             "flag",
             "hidden",
-            "19:74",
-            "19:68"
+            "19:78",
+            "19:72"
            ]
           ],
           "comments": [],

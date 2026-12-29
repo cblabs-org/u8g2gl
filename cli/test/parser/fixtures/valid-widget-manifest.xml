@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- U8G2GL Widget Manifest Fixture per design_spec §6.4 and §13.1 -->
-<widget name="wd_service_list" extends="u8g2gl_widget" animated="true">
+<widget name="wd_service_list" extends="u8g2gl_widget">
     <api>
         <prop name="font"               type="font"   setter="set_font" required="true" />
         <prop name="max_rows"           type="int"    setter="set_max_rows" default="16"

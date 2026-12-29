@@ -126,12 +126,12 @@ function createProject(options: { outputDir?: string; unnamed?: boolean; wideTar
   const dir = makeTempDir('generate');
   mkdirSync(join(dir, 'screens'));
   const output = options.outputDir === undefined ? '' : `\n    <output dir="${options.outputDir}" />`;
-  const wide = options.wideTarget ? '\n        <target name="wide" setup="U8G2_SH1122_256X64_F_3W_HW_SPI" />' : '';
+  const wide = options.wideTarget ? '\n        <target name="wide"><display setup="U8G2_SH1122_256X64_F_3W_HW_SPI" /></target>' : '';
   writeFileSync(
     join(dir, 'u8g2gl.xml'),
     `<u8g2gl schema="0.7" name="gen" version="1.0.0">
     <targets>
-        <target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />${wide}
+        <target name="primary"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target>${wide}
     </targets>${output}
 </u8g2gl>
 `,

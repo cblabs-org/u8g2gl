@@ -7,7 +7,7 @@
  * Purpose: Holds `u8g2gl.xml` to its vocabulary (design_spec §5.1): every
  *          attribute and child element the project vocabulary does not have
  *          is an error, once, at its own line, with the nearest spelling
- *          suggested, and an alias the vocabulary lists is not. A removed pin
+ *          suggested. A removed pin
  *          is reported once, as removed. An unknown attribute keeps the parsed
  *          model, so validation still reads the project's real schema and
  *          target; an unknown element withholds it, and then the parse error
@@ -99,7 +99,7 @@ describe('an unknown attribute on a u8g2gl.xml element is one error at its name,
   const cases = [
     { element: 'u8g2gl', part: 'root', typo: 'nmae', expected: ['name'] },
     { element: 'targets', part: 'targets', typo: 'dflt', expected: undefined },
-    { element: 'target', part: 'target', typo: 'ram_budgte', expected: ['ram_budget', 'ramBudget'] },
+    { element: 'target', part: 'target', typo: 'ram_budgte', expected: ['ram_budget'] },
     { element: 'display', part: 'display', typo: 'rotaton', expected: ['rotation'] },
     { element: 'output', part: 'output', typo: 'prefx', expected: ['prefix'] },
   ] as const;
@@ -122,21 +122,6 @@ describe('an unknown attribute on a u8g2gl.xml element is one error at its name,
   it('covers every u8g2gl.xml element the vocabulary has, so a new one cannot go unchecked', () => {
     const vocabulary = PROJECT_VOCABULARY.filter((element) => element.file === 'u8g2gl.xml').map((element) => element.tag);
     expect(cases.map((c) => c.element).sort()).toEqual([...vocabulary].sort());
-  });
-
-  it('does not report an alias the vocabulary lists: ramBudget on <target> and <display>', () => {
-    expect(reported(project({ target: 'ramBudget="9000"' }))).toEqual([]);
-    expect(reported(project({ display: 'ramBudget="9000"' }))).toEqual([]);
-    expect(reported(project({ display: 'ram_budget="9000"' }))).toEqual([]);
-  });
-
-  it('does not report an attribute the vocabulary spells on another element: setup and rotation on <target>', () => {
-    const xml = [
-      '<u8g2gl schema="0.7" name="p" version="1.0.0">',
-      `  <target name="main" setup="${SETUP}" rotation="R2" ram_budget="100" />`,
-      '</u8g2gl>',
-    ].join('\n');
-    expect(reported(xml)).toEqual([]);
   });
 
   it('does not exempt xmlns: U8G2GL declares no namespace, as on a widget or <style>', () => {
@@ -230,7 +215,7 @@ describe('every committed project fixture parses against the vocabulary with no 
     'cli/test/generator/fixtures/emit-project',
     'cli/test/integration/fixtures/broken-project',
     'cli/test/integration/fixtures/valid-project',
-    'cli/test/node/design/test-run/fixtures/widget-probe-0.4',
+    'cli/test/node/design/test-run/fixtures/widget-probe',
     'cli/test/validator/fixtures/rotated-r1',
     'cli/test/validator/fixtures/valid',
     'test/generated_fixture',

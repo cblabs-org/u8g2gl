@@ -8,6 +8,12 @@ attributes, bindings and events mean is in
 as they are, see design spec [§4](../design_spec.md#4-project-structure) and
 [§5](../design_spec.md#5-core-xml-files).
 
+**Nothing you write is ignored.** In every file here, an attribute or an element
+the CLI does not read is an error at its name, with the nearest spelling where
+there is one (`U8G2GL_UNKNOWN_ATTRIBUTE`, `U8G2GL_MALFORMED_XML`). So is text
+between tags: use an attribute, or a comment. Each word has one spelling, the one
+on these pages.
+
 Every XML example here is run through `u8g2gl validate` by the reference test
 (`scripts/gen-reference.test.mjs`).
 
@@ -65,7 +71,7 @@ The root.
 
 | Attribute | Required | Description |
 |---|---|---|
-| `schema` | yes | The XML vocabulary's version, `0.7`. The CLI refuses a version it does not know and names what an older one needs, so change it only by migrating the project ([§15.4](../design_spec.md#154-schema-versioning)). |
+| `schema` | yes | The XML vocabulary's version, `0.7`. Only this version is read: an older one is refused with a list of what to change ([§15.4](../design_spec.md#154-schema-versioning)). |
 | `name` | yes | The project's name, shown by the designer and in generated file headers. |
 | `version` | yes | Your project's own version. Recorded, never interpreted. |
 
@@ -78,12 +84,11 @@ built for. **The first target is the default:** `generate` builds it unless
 | Attribute | Required | Description |
 |---|---|---|
 | `name` | yes | Unique in the project: what `generate --target` and the designer's target switcher use. |
-| `ram_budget` | no | RAM in bytes this target can spare for the UI. The budget report compares the project's static RAM with it; without it, the report gives figures and no verdict. `ramBudget` is read too. |
+| `ram_budget` | no | RAM in bytes this target can spare for the UI. The budget report compares the project's static RAM with it; without it, the report gives figures and no verdict. |
 
 ### `<display>`
 
-The display a target drives. `setup` and `rotation` may also be written on the
-`<target>` itself, as `u8g2gl init` writes them.
+The display a target drives.
 
 | Attribute | Required | Default | Description |
 |---|---|---|---|
@@ -128,9 +133,6 @@ Optional. Where `generate` writes.
 |---|---|---|
 | `dir` | `generated` | The output folder, inside the project. Generation never writes outside it, and removes stale generated files beneath it. The designer's editor build uses this name with `_editor` after it. |
 | `prefix` | `ui_` | Fixed at `ui_`: every generated identifier and file starts with it, so the code reads against your XML. Any other value is refused. |
-
-An attribute or element the file does not take is an error at its name, with
-the nearest spellings as suggestions.
 
 ## `globals.xml`
 
@@ -194,8 +196,8 @@ The values your firmware sets at run time, which bound elements redraw from
 | Attribute | On | Required | Description |
 |---|---|---|---|
 | `name` | all | yes | Unique in the project. Bindings name it bare: `bind_text="station"`. |
-| `value` | all | no | The value the firmware boots with, compiled in. `default` is read too. |
-| `max_len` | `<string>` | no | Bytes of text it holds, not counting the terminator; default 32. A letter such as `é`, or `°`, takes two. The framework allocates `max_len + 1` bytes, and a longer value is cut short at run time ([§8.2](../design_spec.md#82-string-subject-storage)). `maxLen` is read too. |
+| `value` | all | no | The value the firmware boots with, compiled in. |
+| `max_len` | `<string>` | no | Bytes of text it holds, not counting the terminator; default 32. A letter such as `é`, or `°`, takes two. The framework allocates `max_len + 1` bytes, and a longer value is cut short at run time ([§8.2](../design_spec.md#82-string-subject-storage)). |
 | `values` | `<enum>` | yes | Its values, comma-separated: at least two, each a C identifier, none twice. The first is 0; reordering them changes what each index means. |
 
 An enum subject is an int subject at run time, so it binds wherever an int one
@@ -211,7 +213,7 @@ Named sets of the ten style properties, applied with `style="name"` or a
 | Attribute | Description |
 |---|---|
 | `name` | Required. Unique in the project. |
-| `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode` | The style properties, each optional: see [common attributes](elements/common.md#styles) for their values. `drawColor`, `fontMode` and `bitmapMode` are read too. |
+| `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode` | The style properties, each optional: see [common attributes](elements/common.md#styles) for their values. |
 
 ### `<fonts>`: `<builtin>` and `<bdf>`
 

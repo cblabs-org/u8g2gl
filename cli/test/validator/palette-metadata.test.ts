@@ -82,10 +82,7 @@ function projectWith(
 
 /** The palette metadata diagnostics a run reports, in report order. */
 function metadataDiagnostics(input: ValidateInput): ReturnType<typeof validate>['diagnostics'] {
-  return validate(input).diagnostics.filter(
-    (d) =>
-      d.code === DIAGNOSTIC_CODES.INVALID_PALETTE_METADATA || d.code === DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
-  );
+  return validate(input).diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.INVALID_PALETTE_METADATA);
 }
 
 describe('parsing palette metadata on <api>', () => {
@@ -152,12 +149,12 @@ describe('validating palette metadata (schema 0.5)', () => {
     const manifest = meter(
       `label="${'L'.repeat(32)}" category="${'C'.repeat(24)}" description="${'D'.repeat(120)}"`,
     );
-    expect(metadataDiagnostics(projectWith('0.5', [manifest]))).toEqual([]);
+    expect(metadataDiagnostics(projectWith('0.7', [manifest]))).toEqual([]);
   });
 
   it('counts characters, not UTF-16 units, so a 32-character label with an emoji passes', () => {
     const manifest = meter(`label="${'L'.repeat(31)}🚆"`);
-    expect(metadataDiagnostics(projectWith('0.5', [manifest]))).toEqual([]);
+    expect(metadataDiagnostics(projectWith('0.7', [manifest]))).toEqual([]);
   });
 
   it.each([
@@ -166,7 +163,7 @@ describe('validating palette metadata (schema 0.5)', () => {
     ['description', 121, 120],
   ])('refuses a %s of %i characters, over its limit of %i, at the value', (key, length, limit) => {
     const value = 'x'.repeat(length);
-    const diagnostics = metadataDiagnostics(projectWith('0.5', [meter(`${key}="${value}"`)]));
+    const diagnostics = metadataDiagnostics(projectWith('0.7', [meter(`${key}="${value}"`)]));
 
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]).toMatchObject({
@@ -184,7 +181,7 @@ describe('validating palette metadata (schema 0.5)', () => {
 
   it.each(['label', 'category', 'description'])('refuses an empty %s, and a blank one', (key) => {
     for (const written of ['', '   ']) {
-      const diagnostics = metadataDiagnostics(projectWith('0.5', [meter(`${key}="${written}"`)]));
+      const diagnostics = metadataDiagnostics(projectWith('0.7', [meter(`${key}="${written}"`)]));
       expect(diagnostics).toHaveLength(1);
       expect(diagnostics[0]).toMatchObject({ code: DIAGNOSTIC_CODES.INVALID_PALETTE_METADATA, offendingText: key });
       expect(diagnostics[0]?.message).toContain('is empty');
@@ -192,14 +189,14 @@ describe('validating palette metadata (schema 0.5)', () => {
   });
 
   it('refuses a description over more than one line, and does not trim the break away from inside', () => {
-    const diagnostics = metadataDiagnostics(projectWith('0.5', [meter('description="A bar.\n  Shows a level."')]));
+    const diagnostics = metadataDiagnostics(projectWith('0.7', [meter('description="A bar.\n  Shows a level."')]));
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]?.code).toBe(DIAGNOSTIC_CODES.INVALID_PALETTE_METADATA);
     expect(diagnostics[0]?.message).toContain('more than one line');
   });
 
   it('accepts a value whose only line breaks are leading or trailing, since they trim away', () => {
-    expect(metadataDiagnostics(projectWith('0.5', [meter('label="\n  Meter\n"')]))).toEqual([]);
+    expect(metadataDiagnostics(projectWith('0.7', [meter('label="\n  Meter\n"')]))).toEqual([]);
   });
 
   it('reports a composite’s metadata as it does a plain widget’s', () => {
@@ -209,7 +206,7 @@ describe('validating palette metadata (schema 0.5)', () => {
         'text="$caption" /></view></widget>',
       'widgets/wd_tile/wd_tile.xml',
     );
-    const diagnostics = metadataDiagnostics(projectWith('0.5', [composite]));
+    const diagnostics = metadataDiagnostics(projectWith('0.7', [composite]));
     expect(diagnostics.map((d) => [d.code, d.file])).toEqual([
       [DIAGNOSTIC_CODES.INVALID_PALETTE_METADATA, 'widgets/wd_tile/wd_tile.xml'],
     ]);
@@ -217,75 +214,21 @@ describe('validating palette metadata (schema 0.5)', () => {
 
   it('reports one manifest’s problems each at its own attribute, in source order', () => {
     const diagnostics = metadataDiagnostics(
-      projectWith('0.5', [meter(`description="" category="${'c'.repeat(30)}" label=""`)]),
+      projectWith('0.7', [meter(`description="" category="${'c'.repeat(30)}" label=""`)]),
     );
     // The run's diagnostics are sorted by position (§13.9), not by attribute.
     expect(diagnostics.map((d) => d.offendingText)).toEqual(['description', 'c'.repeat(30), 'label']);
   });
 });
 
-describe('schema versions (§15.4)', () => {
-  it('accepts 0.4 and 0.5 alike for a project that uses no 0.5 vocabulary', () => {
-    for (const schema of ['0.4', '0.5']) {
-      const result = validate(projectWith(schema, [meter('')]));
-      expect(result.diagnostics.map((d) => d.code), schema).toEqual([]);
-    }
-  });
-
-  it('gives a 0.4 project one diagnostic per palette attribute, naming schema="0.5" as the fix', () => {
-    const diagnostics = metadataDiagnostics(
-      projectWith('0.4', [meter('label="Meter" category="Indicators" description="A bar."')]),
-    );
-
-    expect(diagnostics.map((d) => [d.code, d.offendingText])).toEqual([
-      [DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED, 'label'],
-      [DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED, 'category'],
-      [DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED, 'description'],
-    ]);
-    for (const diagnostic of diagnostics) {
-      expect(diagnostic.severity).toBe('error');
-      expect(diagnostic.message).toContain('schema="0.5"');
-      expect(diagnostic.file).toBe('widgets/wd_meter/wd_meter.xml');
-    }
-    // At the attribute's name: in 0.4 the attribute itself is what is wrong.
-    expect(diagnostics[0]).toMatchObject({ line: 2, column: 8 });
-  });
-
-  it('does not also judge the value in a 0.4 project: the version is the one thing to fix', () => {
-    const diagnostics = metadataDiagnostics(projectWith('0.4', [meter('label=""')]));
-    expect(diagnostics.map((d) => d.code)).toEqual([DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED]);
-  });
-
-  it('does not hold the framework’s own manifests to a 0.4 project’s version', () => {
-    // A framework manifest carrying metadata, registered as the framework's:
-    // the CLI shipped it, and the 0.4 project did not write it.
-    const framework = manifestOf(
-      '<widget name="wd_shipped" extends="u8g2gl_obj"><api label="Shipped" /></widget>',
-      'u8g2gl/src/widgets/wd_shipped/wd_shipped.xml',
-    );
-    expect(metadataDiagnostics(projectWith('0.4', [], [framework]))).toEqual([]);
-    // The same manifest as a project's own is held to the version.
-    expect(metadataDiagnostics(projectWith('0.4', [framework])).map((d) => d.code)).toEqual([
-      DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
-    ]);
-  });
-
+describe('the framework’s own manifests', () => {
   it('holds the framework’s own manifests to the limits all the same', () => {
     const framework = manifestOf(
       '<widget name="wd_shipped" extends="u8g2gl_obj"><api label="" /></widget>',
       'u8g2gl/src/widgets/wd_shipped/wd_shipped.xml',
     );
-    expect(metadataDiagnostics(projectWith('0.5', [], [framework])).map((d) => d.code)).toEqual([
+    expect(metadataDiagnostics(projectWith('0.7', [], [framework])).map((d) => d.code)).toEqual([
       DIAGNOSTIC_CODES.INVALID_PALETTE_METADATA,
     ]);
-  });
-
-  it('keeps refusing 0.3 with its migration table, now pointing at 0.7', () => {
-    const diagnostics = validate(projectWith('0.3', [])).diagnostics.filter(
-      (d) => d.code === DIAGNOSTIC_CODES.DEPRECATED_SCHEMA_VERSION,
-    );
-    expect(diagnostics).toHaveLength(1);
-    expect(diagnostics[0]?.message).toContain('long_mode="clip"');
-    expect(diagnostics[0]?.suggestions).toEqual(['0.7']);
   });
 });

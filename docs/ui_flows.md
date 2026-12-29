@@ -200,7 +200,7 @@ This is a **panel generation rule**, and `[UD-5]` has none — it says the panel
 
 ```xml
 <u8g2gl_xbm src="icon_wifi">
-    <bind_flag_if_eq subject="wifi_connected" ref_value="0" flag="hidden" />
+    <bind_flag_if_eq subject="wifi_connected" ref_value="false" flag="hidden" />
 </u8g2gl_xbm>
 ```
 

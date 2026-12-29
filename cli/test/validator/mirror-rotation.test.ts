@@ -5,8 +5,7 @@
  *
  * File: test/validator/mirror-rotation.test.ts
  * Purpose: Holds schema 0.7's two mirror rotations to their rules (design_spec
- *          §5.1, §15.4). They are additive, so an older project is told to
- *          declare 0.7 rather than refused for its version; they are
+ *          §5.1, §15.4). They are
  *          layout-neutral, as R0 and R2 are, so nothing about the layout
  *          moves; and the display contract passes U8G2's own U8G2_MIRROR
  *          macros to the board, so what the board constructs is what U8G2
@@ -22,7 +21,6 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compileProjectAssets } from '../../src/core/assets/index.js';
 import { generate } from '../../src/core/generator/index.js';
-import { DIAGNOSTIC_CODES } from '../../src/core/schema/diagnostic.js';
 import { validate } from '../../src/core/validator/index.js';
 import { loadProject, type LoadedProject } from '../../src/node/load-project.js';
 
@@ -51,34 +49,11 @@ async function contractAt(loaded: LoadedProject, rotation: string): Promise<Read
   return macros;
 }
 
-describe('the mirror rotations are schema 0.7 (§15.4)', () => {
+describe('the mirror rotations', () => {
   const loaded = loadProject(PROJECT);
 
-  it.each(['0.4', '0.5', '0.6'])('a %s project writing MIRROR is told it needs schema 0.7, once', (schema) => {
-    const result = validate(at(loaded, schema, 'MIRROR'));
-    const newer = result.diagnostics.filter((d) => d.code === DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED);
-    expect(newer).toHaveLength(1);
-    expect(newer[0]?.severity).toBe('error');
-    expect(newer[0]?.message).toContain('needs schema "0.7"');
-    expect(newer[0]?.message).toContain('schema="0.7"');
-    expect(newer[0]?.offendingText).toBe('MIRROR');
-    // Not the generic refusal: MIRROR is a real value, just a newer one.
-    expect(result.diagnostics.map((d) => d.code)).not.toContain(DIAGNOSTIC_CODES.INVALID_ENUM_VALUE);
-  });
-
-  it('says the same of MIRROR_VERTICAL at 0.6', () => {
-    const codes = validate(at(loaded, '0.6', 'MIRROR_VERTICAL')).diagnostics.map((d) => d.code);
-    expect(codes).toEqual([DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED]);
-  });
-
-  it.each(['MIRROR', 'MIRROR_VERTICAL'])('validates %s clean at 0.7', (rotation) => {
+  it.each(['MIRROR', 'MIRROR_VERTICAL'])('validates %s clean', (rotation) => {
     expect(validate(at(loaded, '0.7', rotation)).diagnostics).toEqual([]);
-  });
-
-  it('still accepts R0–R3 at 0.6', () => {
-    for (const rotation of ['R0', 'R2', '0', '180']) {
-      expect(validate(at(loaded, '0.6', rotation)).diagnostics, rotation).toEqual([]);
-    }
   });
 });
 
