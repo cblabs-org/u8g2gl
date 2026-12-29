@@ -340,8 +340,8 @@ export class EditLoop {
   private appliedScene: string | undefined;
   /** Whether that scene was applied as the layout alone. */
   private appliedLayoutOnly = false;
-  /** The file the canvas showed when the preview started, to return to. */
-  private previewReturn: string | undefined;
+  /** The active tab's file and the canvas's when the preview started, to return to. */
+  private previewReturn: { readonly active: string | undefined; readonly shown: string | undefined } | undefined;
   private tickHandle: number | undefined;
   private drawn = 0;
   /** The bridge's last refusal of the active set's rows, so it is logged once. */
@@ -354,7 +354,7 @@ export class EditLoop {
   private growFor: string | undefined;
 
   /**
-   * @param workspace The session: documents, active file, Problems.
+   * @param workspace The session: documents, the shown file, Problems.
    * @param wasm      The editor Wasm in use.
    * @param frames    The frame source; the browser's by default.
    */
@@ -379,7 +379,7 @@ export class EditLoop {
         this.publishMarkers(true);
         request();
       }),
-      this.workspace.activeFile.subscribe(request),
+      this.workspace.shownFile.subscribe(request),
       // Switching the target re-resolves every screen at its display ([U-3]).
       this.workspace.activeTarget.name.subscribe(request),
       // Switching the sample set redraws with its values and rows.
@@ -524,7 +524,7 @@ export class EditLoop {
       this.workspace.log(`input preview refused: ${module.lastError()}`);
       return false;
     }
-    this.previewReturn = this.workspace.activeFile.get();
+    this.previewReturn = { active: this.workspace.activeFile.get(), shown: this.workspace.shownFile.get() };
     this.preview.set(module.inputState());
     this.scheduler.request();
     return true;
@@ -586,8 +586,12 @@ export class EditLoop {
     if (reason !== undefined) this.workspace.log(`input preview: ${reason}`);
     const back = this.previewReturn;
     this.previewReturn = undefined;
-    if (reason === undefined && back !== undefined && back !== this.workspace.activeFile.get()) {
-      this.workspace.openFile({ path: back });
+    // The canvas's file is put back as well as the tab: with a sample set's tab
+    // in front, reopening it does not say which screen was shown.
+    const tab = back?.active ?? back?.shown;
+    if (reason === undefined && back !== undefined && tab !== undefined) {
+      this.workspace.shownFile.set(back.shown);
+      if (back.active !== this.workspace.activeFile.get()) this.workspace.openFile({ path: tab });
     }
     this.scheduler.request();
   }
@@ -697,7 +701,7 @@ export class EditLoop {
       texts,
       cache: this.cache,
       assets: this.assets.current,
-      activeFile: this.workspace.activeFile.get(),
+      activeFile: this.workspace.shownFile.get(),
       targetName: this.workspace.activeTarget.name.get(),
       sampleSet: (screenFile) => activeSetPath(this.workspace.activeSampleSet.nameFor(screenFile)),
       frameOf: (widget) => this.workspace.widgetFrames.choiceOf(widget),

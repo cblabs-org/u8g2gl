@@ -176,7 +176,7 @@ export interface TextPipelineInput {
   readonly cache: ProjectModelCache;
   /** The project's compiled fonts and images; undefined until compiled once. */
   readonly assets: CompiledAssets | undefined;
-  /** The file whose screen the canvas shows, if it is a screen. */
+  /** The screen or widget manifest the canvas shows (`Workspace.shownFile`); any other file, or none, is the first screen. */
   readonly activeFile: string | undefined;
   /**
    * The name of the target to resolve against, as the status bar's switcher
@@ -592,7 +592,7 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
  * @brief The screen the canvas shows: the one in `activeFile`, else the first.
  *
  * @param model      The project model.
- * @param activeFile The editor's active file, if any.
+ * @param activeFile The file the canvas is to show, if any.
  */
 export function activeScreenName(model: ProjectModel, activeFile: string | undefined): string | undefined {
   const own = activeFile === undefined ? undefined : model.screens.find((s) => s.loc?.file === activeFile);

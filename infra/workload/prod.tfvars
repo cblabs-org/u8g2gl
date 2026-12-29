@@ -8,4 +8,13 @@ designer_domain          = "design.u8g2gl.com"
 
 # The usage-events image this environment runs. Set it here, not in the local
 # file, or the drift check reports the service as one to delete (README.md).
-events_image_digest = "sha256:452725bbd28f6cbe89a8de42fd09448e329c7318a861b4130e7c366e3c172d2d"
+events_image_digest = "sha256:870bca1de757f9ce4d0e2a3f17233e086371facf585183d5062c3e0b02aac6f8"
+
+# Beta phase 1 accounts (B2): prod sign-ups open. OAuth client secrets are
+# stored in u8g2gl-prod Secret Manager (github-oauth-client-secret,
+# google-oauth-client-secret).
+enable_accounts        = true
+alert_on_auth_handler  = true
+allow_signups          = true
+github_oauth_client_id = "Ov23licex5LWuzzGzKNG"
+google_oauth_client_id = "725751311210-cqtqf5itkujrpktmusettgjrd1l6offg.apps.googleusercontent.com"

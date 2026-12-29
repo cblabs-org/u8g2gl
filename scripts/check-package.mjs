@@ -309,12 +309,12 @@ let designChild;
 process.on('exit', () => designChild?.kill('SIGTERM'));
 
 // startDesign
-// Starts `design --no-open --json` and resolves with its URL and process once
+// Starts `design --no-open --json` on any free port and resolves with its URL and process once
 // it prints its one JSON line.
 //   cli, project, env — the installed CLI, the project, the CLI's environment
 function startDesign(cli, project, env) {
   return new Promise((resolvePromise, reject) => {
-    const child = spawn(process.execPath, [cli, 'design', project, '--no-open', '--json'], { env, stdio: ['ignore', 'pipe', 'inherit'] });
+    const child = spawn(process.execPath, [cli, 'design', project, '--no-open', '--json', '--port', '0'], { env, stdio: ['ignore', 'pipe', 'inherit'] });
     designChild = child;
     let out = '';
     let settled = false;

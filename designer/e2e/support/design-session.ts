@@ -11,7 +11,8 @@
  *          fixture itself.
  * Description: `startDesign` copies the project to the worktree's `tmp/e2e/`,
  *              optionally adjusts files (writing some, removing others), and spawns the CLI with `--no-open`
- *              (never a window on the desktop) and port 0. The child gets its
+ *              (never a window on the desktop) and port 0, unless a test of a restart
+ *              asks for the port an earlier session had. The child gets its
  *              own HOME, so the toolchain cache, the editor build cache and the
  *              lock never touch the user's, and — unless the test asks for the
  *              toolchain — a PATH with no Emscripten on it, which is the
@@ -100,6 +101,8 @@ export interface StartOptions {
   readonly remove?: readonly string[];
   /** Whether the server may find Emscripten: the toolchain the CLI selects for the runner. */
   readonly toolchain?: boolean;
+  /** The port to serve on, as a session that restarts has the same one again; any free one by default. */
+  readonly port?: number;
   /**
    * Serve with `fake-install-server.mjs`: no toolchain until "Install
    * toolchain…" runs the imitated install, which links the runner's managed
@@ -173,7 +176,7 @@ export async function startDesign(options: StartOptions = {}): Promise<DesignSes
   const fake = options.fakeInstall;
   const args =
     fake === undefined
-      ? [CLI, 'design', project, '--no-open', '--json', '--port', '0']
+      ? [CLI, 'design', project, '--no-open', '--json', '--port', String(options.port ?? 0)]
       : [FAKE_INSTALL_SERVER, project, join(home, 'cache'), runsLog, ...(fake.linkRunnerToolchain ? [runnerManagedRoot()] : [])];
   const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], env });
   let stderr = '';

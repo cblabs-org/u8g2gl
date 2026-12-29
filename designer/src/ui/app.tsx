@@ -13,11 +13,12 @@
  *          fixed chrome around it is plain React.
  * Description: The side bar chooses the panel's view, or closes it, which
  *              gives its width to the editor area; the choice is remembered
- *              (`side-bar-state.ts`). On Dockview's ready event the default layout is
- *              built: canvas, then Problems and Output beneath it. Editor tabs
- *              open to the canvas's right, all in one group, when the
- *              workspace is asked to open a file; a file already open is
- *              brought to the front. A file that is not a project document —
+ *              (`side-bar-state.ts`). On Dockview's ready event the editor area is
+ *              built as it was last left, or on a first visit as the canvas
+ *              with Problems and Output beneath it (`editor-dock.ts`). Editor
+ *              tabs open where files belong in it, at first to the canvas's
+ *              right, all in one group, when the workspace is asked to open a
+ *              file; a file already open is brought to the front. A file that is not a project document —
  *              a widget's C++, from View source or a Problems row — opens in
  *              a read-only source tab instead, in the same group, as does
  *              every file of a read-only project.
@@ -37,7 +38,7 @@
  * - App:       The shell
  */
 
-import { DockviewReact, themeDark, type DockviewApi, type DockviewReadyEvent } from 'dockview-react';
+import { DockviewReact, themeDark, type DockviewReadyEvent } from 'dockview-react';
 import { useEffect, useRef, useState } from 'react';
 import type { AccountSession } from '../accounts/account-session';
 import type { DemoSession } from '../static/demo-session';
@@ -46,6 +47,7 @@ import type { Workspace } from '../workspace';
 import { AccountBoxHost, AccountContext } from './account-button';
 import { ActivityBar } from './activity-bar';
 import { CanvasPanel } from './canvas-panel';
+import { EditorDock, FILE_PANEL, SOURCE_PANEL } from './editor-dock';
 import { EditorPanel } from './editor-panel';
 import { Explorer } from './explorer';
 import { OutputPanel } from './output-panel';
@@ -80,11 +82,6 @@ const COMPONENTS = {
 /** The dirty set the demo's shell guards: none, as the demo's bar guards its changes. */
 const NOTHING_DIRTY = new Observable<ReadonlySet<string>>(new Set());
 
-/** A file's editor panel id. */
-const editorId = (path: string): string => `file:${path}`;
-/** A file's read-only source panel id; a prefix of its own, so closing one never closes a document. */
-const sourceId = (path: string): string => `source:${path}`;
-
 /** What the shell shows. */
 export interface AppProps {
   readonly workspace: Workspace;
@@ -99,7 +96,8 @@ export interface AppProps {
 /** @brief The designer shell. */
 export function App({ workspace, demo, account, bar }: AppProps): React.JSX.Element {
   countRender('App');
-  const dock = useRef<DockviewApi | undefined>(undefined);
+  const area = useRef<HTMLElement>(null);
+  const dock = useRef<{ readonly api: DockviewReadyEvent['api']; readonly editor: EditorDock } | undefined>(undefined);
   const [sideBar, setSideBar] = useState<SideBarState>(() => readSideBar());
   // What the bar above the shell offers, which the project menu shows.
   const [offer] = useState(() => new Observable<ProjectOffer | undefined>(undefined));
@@ -123,31 +121,29 @@ export function App({ workspace, demo, account, bar }: AppProps): React.JSX.Elem
     });
   }, [workspace]);
 
-  // --- Opening files: a tab per file, in one group right of the canvas ---
+  // --- Opening files: a tab per file, in one group ---
   // A project document gets an editor; anything else (a widget's C++) a
   // read-only source tab, since the designer edits only the documents. In a
   // read-only project only a document already being edited gets an editor.
   useEffect(
     () =>
       workspace.onOpenFile((request) => {
-        const api = dock.current;
-        if (api === undefined) return;
+        if (dock.current === undefined) return;
+        const { api, editor } = dock.current;
         const { documents } = workspace;
         const isDocument =
           documents.isDocument(request.path) && (documents.readOnly.get() === undefined || documents.modelOf(request.path) !== undefined);
-        const id = isDocument ? editorId(request.path) : sourceId(request.path);
+        const id = `${isDocument ? FILE_PANEL : SOURCE_PANEL}${request.path}`;
         const existing = api.getPanel(id);
         if (existing !== undefined) {
           existing.api.setActive();
           return;
         }
-        const sibling = api.panels.find((panel) => panel.id.startsWith('file:') || panel.id.startsWith('source:'));
-        api.addPanel({
+        editor.openFile({
           id,
           component: isDocument ? 'editor' : 'source',
           title: isDocument ? request.path.slice(request.path.lastIndexOf('/') + 1) : sourceTitle(request.path),
           params: { path: request.path, line: request.line, column: request.column },
-          position: sibling !== undefined ? { referencePanel: sibling.id, direction: 'within' } : { referencePanel: 'canvas', direction: 'right' },
         });
       }),
     [workspace],
@@ -204,7 +200,7 @@ export function App({ workspace, demo, account, bar }: AppProps): React.JSX.Elem
   }, [workspace]);
 
   // --- Requests to bring Output to the front, as after a failed save ---
-  useEffect(() => workspace.onShowOutput(() => dock.current?.getPanel('output')?.api.setActive()), [workspace]);
+  useEffect(() => workspace.onShowOutput(() => dock.current?.api.getPanel('output')?.api.setActive()), [workspace]);
 
   // --- The unsaved-changes guard: armed exactly while a buffer is dirty ---
   // In the demo, saving keeps nothing, so a dirty buffer is not the question:
@@ -221,26 +217,22 @@ export function App({ workspace, demo, account, bar }: AppProps): React.JSX.Elem
   };
 
   // onReady
-  // The default layout: the canvas, with Problems and Output tabbed beneath.
+  // Builds the editor area; closing a document's tab closes the document.
   const onReady = (event: DockviewReadyEvent): void => {
-    dock.current = event.api;
-    event.api.addPanel({ id: 'canvas', component: 'canvas', title: 'Canvas' });
-    event.api.addPanel({
-      id: 'problems',
-      component: 'problems',
-      title: 'Problems',
-      position: { referencePanel: 'canvas', direction: 'below' },
-      initialHeight: 170,
-    });
-    event.api.addPanel({ id: 'output', component: 'output', title: 'Output', position: { referencePanel: 'problems', direction: 'within' }, inactive: true });
+    if (area.current === null) return;
+    const editor = new EditorDock(event.api, area.current);
+    dock.current = { api: event.api, editor };
+    editor.start();
     event.api.onDidRemovePanel((panel) => {
-      if (panel.id.startsWith('file:')) {
-        const path = panel.id.slice('file:'.length);
+      if (panel.id.startsWith(FILE_PANEL)) {
+        const path = panel.id.slice(FILE_PANEL.length);
         workspace.documents.close(path);
         if (workspace.activeFile.get() === path) workspace.activeFile.set(undefined);
       }
     });
   };
+
+  useEffect(() => () => dock.current?.editor.dispose(), []);
 
   const { view } = sideBar;
   return (
@@ -253,9 +245,9 @@ export function App({ workspace, demo, account, bar }: AppProps): React.JSX.Elem
         <DemoBar />
         {bar}
         <div className="shell" data-sidebar={sideBar.open ? view : 'closed'}>
-          <ActivityBar state={sideBar} onPress={press} />
+          <ActivityBar state={sideBar} onPress={press} onResetLayout={() => dock.current?.editor.resetLayout()} />
           {!sideBar.open ? null : view === 'explorer' ? <Explorer /> : view === 'palette' ? <Palette /> : view === 'fonts' ? <FontsView /> : <SamplesView />}
-          <main className="editor-area">
+          <main className="editor-area" ref={area}>
             <DockviewReact components={COMPONENTS} onReady={onReady} theme={themeDark} />
           </main>
           <PropertyPanel />

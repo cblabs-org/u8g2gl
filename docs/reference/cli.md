@@ -220,7 +220,7 @@ u8g2gl design [path] [--port <n>] [--no-open] [--editor <command>] [--toolchain 
 | Option | Default | Effect |
 |---|---|---|
 | `path` | `.` ([how the project is found](#finding-the-project)) | The project directory, which must contain `u8g2gl.xml`. |
-| `--port <n>` | any free port | The port to listen on, 0–65535. |
+| `--port <n>` | 28264, or any free port if that is taken | The port to listen on, 0–65535; 0 is any free port. A port you name is never swapped for another: if it is taken, the command fails. |
 | `--no-open` | opens the browser | Print the URL without opening a browser. |
 | `--editor <command>` | `U8G2GL_EDITOR`, else the app your system associates with the file | The editor **Open in editor** starts, such as `code` or `'subl --wait'`. `code`, `code-insiders` and `cursor` are opened at the line. |
 | `--toolchain <managed\|path>` | `U8G2GL_TOOLCHAIN`, else `managed` | The Emscripten this session builds with. See [`toolchain`](#u8g2gl-toolchain). |
@@ -232,6 +232,12 @@ that file to your `.gitignore`: `design` warns you if git would offer it for
 commit. Running `design` a second time on the same project attaches to the
 running server and prints its URL, so a lost tab is one command away. Ctrl-C
 stops the server and removes the lock.
+
+Your browser remembers how you arranged the designer's panels, and its other
+view settings, by the server's address, port included. That is why `design`
+uses the same port each time. A second project open at once gets another port, so
+its designer starts with the default arrangement. To have it remembered there
+too, give that project a `--port` of its own.
 
 **Generate**, in the designer's side bar and its **Menu**, writes what
 [`u8g2gl generate`](#u8g2gl-generate) writes for the first target, byte for

@@ -71,7 +71,7 @@ import {
   formatCatalogueSummary,
   formatDisplayRecord,
 } from './format-display.js';
-import { parseDesignArgs, runDesignCommand } from './design/design-command.js';
+import { DESIGN_PORT, parseDesignArgs, runDesignCommand } from './design/design-command.js';
 import { nodeToolchainHost } from './toolchain/toolchain-host.js';
 import { EMSCRIPTEN_VERSION, INSTALLED_SIZE, toolchainCacheRoot } from './toolchain/toolchain-paths.js';
 import { parseToolchainArgs, runToolchainCommand, terminalConfirm } from './toolchain/toolchain-command.js';
@@ -300,7 +300,8 @@ Fonts Options:
 
 Design Options:
   u8g2gl design [path]                         Start the design server for a project (default: .)
-    --port <n>    Port to listen on (default: any free port)
+    --port <n>    Port to listen on; 0 for any free one (default: ${DESIGN_PORT},
+                  or any free port if that is taken)
     --no-open     Print the URL without opening a browser
     --editor <command>
                   The editor the designer's "Open in editor" starts, such as

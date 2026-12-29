@@ -60,10 +60,10 @@ async function edit(page: Page, path: string): Promise<void> {
 test('Save and generate saves the edit, writes what the command writes, and says so in Output @cross-browser', async ({ page }) => {
   session = await startDesign({ fixture: PROJECT, remove: ['generated'] });
   await openShell(page, session.url);
-  await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText(['Save all', 'Generate']);
+  await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText(['Save all', 'Generate', 'Reset layout']);
   await page.keyboard.press('Escape');
   await edit(page, GLOBALS);
-  await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText(['Save all', 'Save and generate']);
+  await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText(['Save all', 'Save and generate', 'Reset layout']);
   await page.keyboard.press('Escape');
 
   // --- Step 1: By the button, with the keyboard: the result shows with nothing opened, and focus stays ---

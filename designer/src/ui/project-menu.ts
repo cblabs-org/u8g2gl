@@ -105,6 +105,7 @@ export const PROJECT_MENU = {
   forget: 'Forget this folder',
   generate: 'Generate',
   saveAndGenerate: 'Save and generate',
+  resetLayout: 'Reset layout',
 } as const;
 
 /** The Generate button's tooltips; a place that can't generate gives its own reason. */
@@ -143,9 +144,20 @@ export function generateButton(offer: ProjectOffer): GenerateButtonState | undef
 
 /**
  * @brief The menu for what a place offers, top to bottom: open something else,
- *        save this, then what makes code of it.
+ *        save this, what makes code of it, then, in every place, the window's
+ *        own Reset layout, apart from what is done with the project.
+ *
+ * @param offer       What the place offers.
+ * @param resetLayout Puts the editor area's panels back where they started.
  */
-export function projectMenu(offer: ProjectOffer): readonly MenuItem[] {
+export function projectMenu(offer: ProjectOffer, resetLayout: () => void): readonly MenuItem[] {
+  return [...projectItems(offer), { id: 'reset-layout', label: PROJECT_MENU.resetLayout, startsGroup: true, onSelect: resetLayout }];
+}
+
+// projectItems
+// The entries about the project.
+//   offer — what the place offers
+function projectItems(offer: ProjectOffer): readonly MenuItem[] {
   const save: MenuItem = { id: 'save-all', label: offer.place === 'demo' ? PROJECT_MENU.saveProject : PROJECT_MENU.saveAll, disabled: !offer.unsaved, onSelect: offer.saveAll };
   if (offer.place === 'local') return offer.generate === undefined ? [save] : [save, generateItem(offer.generate, offer.unsaved)];
 

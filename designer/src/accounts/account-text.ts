@@ -116,6 +116,8 @@ export function problemText(problem: AccountProblem): string {
       return `The sign-in service couldn’t be reached. Check your connection, then try again. ${STILL_WORKS}`;
     case 'sign-ups-closed':
       return 'New sign-ups are closed for now, so no account was made. If you already have one, sign in with the provider you used before.';
+    case 'not-invited':
+      return `Accounts here are for invited people. If you were invited, sign in with the account you were invited with. The demo still works without an account: you can edit, and open and download zips. The live designer is open to everyone, at design.u8g2gl.com.`;
     case 'other-provider': {
       const use = PROVIDER_NAMES[problem.use ?? 'google'];
       return `Your email address already has an account that signs in with ${use}. Choose Continue with ${use}.`;

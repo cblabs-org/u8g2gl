@@ -57,7 +57,7 @@ test('the menu is worked from the keyboard: arrows, Home, End, a submenu, Escape
   await expect(button).toHaveAttribute('aria-expanded', 'true');
   await expect.poll(() => focused(page)).toBe('New');
   await page.keyboard.press('ArrowUp');
-  expect(await focused(page)).toBe('Download .zip with generated code');
+  expect(await focused(page)).toBe('Reset layout');
   await page.keyboard.press('Home');
   await page.keyboard.press('ArrowDown');
   expect(await focused(page)).toBe('New project in a folder…');

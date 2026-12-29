@@ -336,10 +336,39 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.42: Project files are checked in full, before 1.0 makes that a promise.
+    An attribute, element or text the CLI does not read is an error, with the
+    likely word. Each word has one spelling, and only schema 0.7 is accepted;
+    the message for an older one lists what to change. A project made by an
+    earlier init has its setup on <target>: move it to a <display> inside.
+    A number the runtime cannot hold is refused, in elements, styles and
+    overrides. An image element must be the size of its image, and cannot bind
+    its width or height; choosing an image in the designer sets both.
+    bind_text_fmt takes exactly one integer conversion. Screen names that
+    U8G2GL's own functions start with, such as display and event, are
+    reserved. An attribute that does nothing on its element is a warning,
+    U8G2GL_INERT_ATTRIBUTE, and the designer no longer offers it; glyph and
+    glyphs together are an error. A string subject's text must fit its 32
+    bytes when it has no max_len, as it must with one, and so must sample
+    values.
+  * 0.47.41: The designer remembers how the panels of its editor area are
+    arranged and sized, so a canvas above the XML survives a restart. Reset
+    layout, in the Menu, puts the first arrangement back and keeps open files
+    and unsaved edits (issue 216). u8g2gl design without --port uses port
+    28264, or any free port if that is taken, so what the browser remembers
+    for the designer lasts; --port 0 asks for any free port. No change to
+    generated code.
+  * 0.47.40: On the hosted designer's development site, accounts can be kept
+    to invited people. Someone who isn't invited is told so, and that the
+    demo still works and the live designer is open to everyone. No change to
+    the commands or to generated code.
+  * 0.47.39: In the designer, opening a sample set, globals.xml or
+    u8g2gl.xml no longer changes the screen on the canvas (issue 214). It
+    stays on the screen or widget last opened. No change to generated code.
   * 0.47.38: On the hosted designer, a member is asked to agree again when the
-    terms of service change, with what changed in a sentence or two. Not
-    agreeing signs them out and keeps their account. No change to the commands
-    or to generated code.
+    terms of service change, with what changed in a sentence or two. Until
+    they agree they cannot open a folder; the demo still works, and signing
+    out keeps their account. No change to the commands or to generated code.
   * 0.47.37: The beta opens on the hosted designer. Sign in with GitHub or
     Google to open a folder on your own computer, save into it and generate
     into it, in Chrome or Edge. The new guide, docs/hosted-folder.md, says how,
