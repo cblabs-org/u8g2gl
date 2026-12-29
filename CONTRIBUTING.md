@@ -114,6 +114,7 @@ These are written by a script. Change the source, run the script and commit both
 | `docs/reference/elements/` | The manifests beside each class in `src/` | `node scripts/gen-reference.mjs` |
 | `examples/0*/` | The tutorials and the projects their tests build | `node scripts/examples.mjs` |
 | `test/cpp_guide/` | The samples on [Customise with C++](docs/reference/customising-with-cpp.md) | `node scripts/extract-cpp-guide.mjs` |
+| `test/compatibility/generated/` | The project beside it, only when a break in [compatibility](docs/reference/compatibility.md) is allowed | `node cli/dist/node/cli.js generate test/compatibility` |
 | `docs/tutorials/img/` | A run of the scenario tests | [Regenerating the shots](docs/tutorials/README.md#regenerating-the-shots) |
 
 The `node` scripts need the CLI built first.

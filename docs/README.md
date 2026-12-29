@@ -27,6 +27,7 @@ Where to find things, by what you want to do. New here? Start with the
 | [Attributes, bindings and events](reference/attributes.md) | Placing things, making them live, styles and focus |
 | [Customise with C++](reference/customising-with-cpp.md) | Changing an element from your sketch, with recipes, and what you can't do |
 | [Arduino library](reference/arduino-library.md) | Installing the runtime in the Arduino IDE, and which boards it supports |
+| [Compatibility](reference/compatibility.md) | What stays the same from version 1.0 until 2.0, and what may change |
 | [Optional features](reference/optional-features.md) | What each optional part costs in flash and RAM, and what brings it in |
 
 ## Work on U8G2GL

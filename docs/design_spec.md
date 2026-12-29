@@ -3344,6 +3344,8 @@ This is the mechanism by which "diagnostics are the product" (§1.2) actually pa
 
 `u8g2gl.xml` declares `schema="0.7"`. The CLI refuses unknown versions and, for known-older ones, prints the specific changes required. Pre-1.0 breaking changes are expected; the requirement is that they are *diagnosable*, never silent.
 
+**From 1.0** the rules a user can count on are in [Compatibility](reference/compatibility.md) (*V-1 WO2c*): a project that validates keeps validating, and code from any 1.x CLI compiles with any later 1.x runtime. The C++ suite holds the runtime to the second with `test/compatibility/`, a project whose generated code is committed and not regenerated. Five structures are filled by position in generated code, so they grow only at the end, each new field with a default: `u8g2gl_screen_desc`, `u8g2gl_focus_stop`, `u8g2gl_obj_event`, `u8g2gl_rows_field` and `u8g2gl_rows_layout`.
+
 **Only the current schema is accepted** (*V-1 WO2B*). 0.4, 0.5 and 0.6 were accepted beside 0.7 while each only added to the last. Giving each word one spelling (§5.1) ended that, and it was taken before 1.0 because it is a break. A project on 0.3 to 0.6 gets one `U8G2GL_DEPRECATED_SCHEMA_VERSION` listing every change it may need, and nothing is generated; any other version is `U8G2GL_UNKNOWN_SCHEMA_VERSION`. With one version there is nothing newer for a file to use, so `U8G2GL_NEWER_SCHEMA_REQUIRED` is no longer reported; the code stays, for when a minor version adds words again.
 
 **What each version added**, for the record: 0.5 the palette metadata on `<api>` (§13.1); 0.6 its `icon`; 0.7 the mirror rotations (§5.1), `<data>`, `<event>` and `<buffer>`, and it removed the pins ([D-22]).

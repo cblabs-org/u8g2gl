@@ -86,6 +86,9 @@ static constexpr uint8_t U8G2GL_NO_FOCUS = UINT8_MAX;
  *
  * The ring is exactly the `<focus name>` entries the author wrote: nothing
  * joins it on its own (§12.2).
+ *
+ * Generated code fills this by position, so a new field goes at the end and has
+ * a default (docs/reference/compatibility.md).
  */
 struct u8g2gl_focus_stop {
     const u8g2gl_style* focus_style;  ///< The element's `focus_style`, or nullptr
@@ -100,6 +103,9 @@ struct u8g2gl_focus_stop {
  * document order; dispatch runs an object's matching entries in that order.
  * Only the field the action reads is set: @ref screen for a load, @ref
  * callback for a callback.
+ *
+ * Generated code fills this by position, so a new field goes at the end and has
+ * a default (docs/reference/compatibility.md).
  */
 struct u8g2gl_obj_event {
     u8g2gl_screen* screen;            ///< SCREEN_LOAD's target; nullptr otherwise

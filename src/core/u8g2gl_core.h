@@ -118,6 +118,9 @@ void u8g2gl_set_resume_cb(u8g2gl_resume_cb_t cb, void* user_data);
  * Generated code emits one per screen as a constant (§13.12), so it sits in
  * flash and the screen's RAM is only its u8g2gl_screen. A host that rebuilds a
  * screen's objects at run time, as the editor does, may keep a writable one.
+ *
+ * Generated code fills this by position, so a new field goes at the end and has
+ * a default (docs/reference/compatibility.md).
  */
 struct u8g2gl_screen_desc {
     u8g2gl_obj* const* objs = nullptr;  ///< Objects in document order, which is also draw order ([D-4])

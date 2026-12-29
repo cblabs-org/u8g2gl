@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Every drawing element, plain and with values read as it is drawn. -->
+<screen name="shapes">
+    <view>
+        <u8g2gl_line name="line" x1="0" y1="0" x2="20" y2="8" />
+        <u8g2gl_hline name="hline" x="0" y="10" width="20" />
+        <u8g2gl_vline name="vline" x="22" y="0" height="10" />
+        <u8g2gl_pixel name="pixel" x="24" y="0" />
+        <u8g2gl_box name="box" x="28" y="0" width="16" height="10" filled="false" radius="3" />
+        <u8g2gl_box name="fill" x="0" y="40" width="50" height="6" bind_width="level" />
+        <u8g2gl_circle name="circle" x="56" y="8" radius="6" filled="true" />
+        <u8g2gl_ellipse name="ellipse" x="76" y="8" rx="8" ry="5" />
+        <u8g2gl_triangle name="triangle" x0="90" y0="10" x1="100" y1="0" x2="110" y2="10" />
+        <u8g2gl_arc name="arc" x="64" y="48" radius="14" arc_width="3" start_angle="0" end_angle="270">
+            <bind_flag_if_eq subject="alarm" ref_value="true" flag="hidden" />
+        </u8g2gl_arc>
+    </view>
+</screen>

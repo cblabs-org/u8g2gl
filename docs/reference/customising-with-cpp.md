@@ -512,6 +512,8 @@ Write `override` after each function you override, so the compiler tells you if
 its name is wrong. Don't start the name of a function of your own with `on_`: a
 later version may add one of that name for you to override.
 
+[Compatibility](compatibility.md) says what else stays the same.
+
 ### Keep drawing during a long job
 
 Nothing is drawn while your code is busy, because `ui_handler()` is waiting its

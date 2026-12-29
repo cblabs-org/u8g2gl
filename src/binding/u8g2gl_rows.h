@@ -75,6 +75,9 @@ enum u8g2gl_field_type_t : uint8_t {
  * @brief One field's place in a row, as the generator laid it out.
  *
  * Its repeat `i` starts at `offset + i * size` bytes from the row's start.
+ *
+ * Generated code fills this by position, so a new field goes at the end and has
+ * a default (docs/reference/compatibility.md).
  */
 struct u8g2gl_rows_field {
     uint32_t offset;           ///< The first repeat's offset in the row
@@ -83,7 +86,12 @@ struct u8g2gl_rows_field {
     u8g2gl_field_type_t type;
 };
 
-/** @brief A row's layout: its fields, in declaration order, and its padded size. */
+/**
+ * @brief A row's layout: its fields, in declaration order, and its padded size.
+ *
+ * Generated code fills this by position, so a new field goes at the end and has
+ * a default (docs/reference/compatibility.md).
+ */
 struct u8g2gl_rows_layout {
     const u8g2gl_rows_field* fields;  ///< `field_count` fields; nullptr when there are none
     uint32_t row_bytes;               ///< The row's size, padding included

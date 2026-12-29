@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The tables filled by position: a focus ring and every kind of event. -->
+<screen name="menu">
+    <view>
+        <u8g2gl_button name="open" x="0" y="0" width="60" height="14" font="u8g2_font_6x10_tf" text="Open"
+                       focus_style="selected">
+            <screen_load_event screen="values" />
+        </u8g2gl_button>
+        <u8g2gl_switch name="armed" x="0" y="16" width="24" height="12" bind_value="alarm">
+            <event_cb trigger="value_changed" callback="on_menu" />
+        </u8g2gl_switch>
+        <u8g2gl_button name="hold" x="0" y="30" width="60" height="14" border="2" style="every" bind_text="caption">
+            <event_cb trigger="press" callback="on_menu" />
+            <event_cb trigger="long_press" callback="on_menu" />
+            <bind_flag_if_eq subject="level" ref_value="99" flag="disabled" />
+        </u8g2gl_button>
+        <focus_ring wrap="true">
+            <focus name="open" />
+            <focus name="armed" />
+            <focus name="hold" />
+        </focus_ring>
+    </view>
+</screen>

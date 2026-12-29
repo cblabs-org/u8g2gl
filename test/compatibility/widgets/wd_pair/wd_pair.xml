@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A layout with no class of its own. -->
+<widget name="wd_pair">
+    <api label="Pair" category="Test" description="A heading and a value.">
+        <prop name="heading" type="string" default="" help="The words on the left." />
+        <prop name="shown" type="subject" help="The value on the right." />
+    </api>
+    <view>
+        <u8g2gl_label name="left" x="0" y="0" width="60" height="#parent_height" font="u8g2_font_6x10_tf" text="$heading" />
+        <u8g2gl_label name="right" right="0" y="0" width="60" height="#parent_height" font="u8g2_font_6x10_tf" bind_text="$shown" />
+    </view>
+</widget>
