@@ -408,7 +408,7 @@ There are two kinds of hidden, and they never mix:
 
 *2026-11-14 (E-2k1).* `u8g2gl.xml` and `globals.xml` are edited through forms as well as XML, because principle 8 asks that everything they can say be visible: a setting nobody knows is there does not exist for them.
 
-**Form ∥ XML.** Opening either file shows its form in the canvas half of the editor area, beside the XML, in the split, ratio and collapse the canvas has. The XML stays live. Every form change is a text edit on that buffer through the CST, one edit and one undo stop of that file's own undo (§10's round-trip rules apply: comments, order and layout survive). Selecting a screen's tab again shows the canvas.
+**Form ∥ XML.** Opening either file shows its form in the canvas half of the editor area, beside the XML, in the split, ratio and collapse the canvas has. The XML stays live. Every form change is a text edit on that buffer through the CST, one edit and one undo stop of that file's own undo (§10's round-trip rules apply: comments, order and layout survive). Selecting a screen's tab again shows the canvas. Opening either file does not change the screen the canvas holds (§7).
 
 **Complete by construction.** The form is not written per file. It is generated from the **project-file vocabulary** (`cli/src/core/schema/project-vocabulary.ts`), one declarative entry per element and attribute: type, default, every spelling the parser accepts and **help**, which every field shows behind an ⓘ as the property panel does (§9.2). Repeating elements are lists with add, remove and reorder; attributes are fields of their type (text, number, toggle, choice, or a picker of what the project declares). Two tests hold it there: the CLI's fails when a parser reads an attribute the vocabulary lacks, or an entry has no help; the designer's fails when a vocabulary entry has no control. Later editors replace a section with a richer one; until then the generic section is shown, so nothing is XML-only.
 
@@ -453,6 +453,8 @@ There are two kinds of hidden, and they never mix:
 ## 7. Document Contexts
 
 One editing surface; three contexts. Switching changes *what* is edited, not *how*.
+
+**What the canvas shows.** The screen or widget last opened, and the project's first screen until one is. Only opening a screen or a widget, or bringing its tab forward, changes it. A file with no screen of its own (a sample set, `samples/widget-previews.json`, `globals.xml`, `u8g2gl.xml`, a widget's C++) opens in its own tab and leaves the canvas, and the Data dropdown with it, as they were, and so does closing a tab. *2026-12-29 (V-1, issue 214).*
 
 ### 7.1 Screen context
 A screen's `<view>` against the active target's display bounds. The default.
