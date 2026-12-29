@@ -16,14 +16,19 @@
  *              host in its path, so the hosts the library would contact are
  *              read from the requests. What the emulators do not do (sign-ups
  *              turned off) is answered by the test, in the service's own words.
+ *              The account gate is the real one but for its check of a token's
+ *              signature, because an emulator signs nothing.
  *              Nobody's account is involved: the emulator's page invents one.
  *
  * Exports: none; Playwright tests.
  */
 
+import type { AddressInfo } from 'node:net';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { readList } from '../../../services/account-gate/src/allow-list';
+import { createGateServer } from '../../../services/account-gate/src/server';
 import { TERMS_VERSION } from '../../src/accounts/account-provider';
 
 const PROJECT = 'demo-u8g2gl-accounts';
@@ -292,6 +297,86 @@ test('the library’s own refusals become words: closed window, blocked window, 
   });
   await open.getByRole('button', { name: 'Continue with GitHub' }).click();
   await expect(alert).toContainText('Allow pop-ups');
+});
+
+// throughGate
+// Runs a test's work with the account gate in front of the emulator, and takes it away after.
+//   work — given a way to change who is listed
+async function throughGate(page: Page, listed: string, work: (list: (text: string) => Promise<void>) => Promise<void>): Promise<string[]> {
+  const asked: string[] = [];
+  const deps = {
+    list: readList(listed),
+    log: () => undefined,
+    verify: async (token: string) => {
+      const claims = JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString('utf8')) as { event_type: 'beforeCreate' | 'beforeSignIn'; user_record: { email?: string; email_verified?: boolean } };
+      asked.push(claims.event_type);
+      return { event: claims.event_type, email: claims.user_record.email, emailVerified: claims.user_record.email_verified };
+    },
+  };
+  let gate = createGateServer(deps);
+  await new Promise<void>((resolve) => gate.listen(0, '127.0.0.1', resolve));
+  const { port } = gate.address() as AddressInfo;
+  const triggers = async (functionUri: string | undefined): Promise<void> => {
+    const response = await page.request.patch(`${AUTH}/identitytoolkit.googleapis.com/v2/projects/${PROJECT}/config?updateMask=blockingFunctions`, {
+      headers: { authorization: 'Bearer owner' },
+      data: { blockingFunctions: functionUri === undefined ? {} : { triggers: { beforeCreate: { functionUri }, beforeSignIn: { functionUri } } } },
+    });
+    expect(response.ok()).toBe(true);
+  };
+  await triggers(`http://127.0.0.1:${port}/`);
+  const stop = (): Promise<void> => new Promise((resolve) => {
+    gate.close(() => resolve());
+    gate.closeAllConnections();
+  });
+  try {
+    // A new list is a new start of the service, as it is when deployed.
+    await work(async (text) => {
+      await stop();
+      gate = createGateServer({ ...deps, list: readList(text) });
+      await new Promise<void>((resolve) => gate.listen(port, '127.0.0.1', resolve));
+    });
+  } finally {
+    await triggers(undefined);
+    await stop();
+  }
+  return asked;
+}
+
+test('the account gate: a stranger is told and has no account; a listed person joins; taken off the list, they cannot sign in again', async ({ page }) => {
+  const asked = await throughGate(page, 'bob@example.com', async (list) => {
+    // --- Not listed: told, signed out, and no account made ---
+    await signIn(page).click();
+    await asAnn(await openWindow(page, 'Google'), true);
+    const alert = box(page, 'Sign in').getByRole('alert');
+    await expect(alert).toContainText('Accounts here are for invited people');
+    await expect(alert).toContainText('design.u8g2gl.com');
+    expect(await accounts(page)).toBe(0);
+    await page.reload();
+    await expect(signIn(page)).toBeVisible();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    // --- Listed ---
+    await list('ann@example.com');
+    await signIn(page).click();
+    await asAnn(await openWindow(page, 'Google'), true);
+    const step = box(page, 'Finish joining');
+    await step.getByRole('checkbox', { name: /^I agree/ }).check();
+    await step.getByRole('button', { name: 'Join the beta' }).click();
+    await expect(me(page)).toHaveText('A');
+
+    // --- Taken off: still signed in, as a session is not a sign-in, and refused the next one ---
+    await list('bob@example.com');
+    await page.reload();
+    await expect(me(page)).toHaveText('A');
+    await me(page).click();
+    await box(page, 'Your account').getByRole('button', { name: 'Sign out' }).click();
+    await signIn(page).click();
+    await asAnn(await openWindow(page, 'Google'), false);
+    await expect(alert).toContainText('Accounts here are for invited people');
+    await expect(signIn(page)).toBeVisible();
+    expect([await accounts(page), (await profiles(page)).length], 'their account is still there, for its keeper to delete').toEqual([1, 1]);
+  });
+  expect(asked).toEqual(['beforeCreate', 'beforeCreate', 'beforeSignIn', 'beforeSignIn']);
 });
 
 test('with Google’s loader blocked, as an ad blocker may, the box says what is blocked', async ({ page }) => {

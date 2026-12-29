@@ -6,12 +6,15 @@
  * File: designer/src/accounts/account-problem.ts
  * Purpose: What went wrong with an account, as one of a few kinds the author
  *          can do something about (H-1 B3), from the error a provider threw.
- * Description: A pure function of the error's code. The words for each kind
- *              are in `account-text.ts`, which loads with the box.
+ * Description: A pure function of the error: its code, and for one refusal its
+ *              message, because Firebase gives a person turned away by the
+ *              account gate the code of any internal failure. The words for
+ *              each kind are in `account-text.ts`, which loads with the box.
  *
  * Exports:
  * - ProblemKind:     The kinds
  * - AccountProblem:  One, with what its words need
+ * - NOT_INVITED:     The account gate's word for someone it turned away
  * - codeOf():        A thrown error's code
  * - problemOf():     The problem in a thrown error, or undefined for one that needs no words
  */
@@ -23,6 +26,7 @@ export type ProblemKind =
   | 'popup-blocked'
   | 'offline'
   | 'sign-ups-closed'
+  | 'not-invited'
   | 'other-provider'
   | 'someone-else'
   | 'sign-in-again'
@@ -77,6 +81,21 @@ const KINDS: Readonly<Record<string, ProblemKind>> = {
   'auth/configuration-not-found': 'not-set-up',
 };
 
+/**
+ * What the account gate (`services/account-gate`) puts in every refusal. The
+ * library calls that `auth/internal-error`, as it does Google's script not
+ * loading, but keeps the service's message; whatever words are around it, only
+ * the gate says this one. A unit test holds it to the gate's own.
+ */
+export const NOT_INVITED = 'U8G2GL_NOT_INVITED';
+
+// turnedAway
+// Whether an error is the account gate's refusal.
+function turnedAway(cause: unknown): boolean {
+  const message = (cause as { message?: unknown } | null | undefined)?.message;
+  return typeof message === 'string' && message.includes(NOT_INVITED);
+}
+
 /** @brief The code of a thrown error; empty when it has none. */
 export function codeOf(cause: unknown): string {
   const code = (cause as { code?: unknown } | null | undefined)?.code;
@@ -94,6 +113,7 @@ export function codeOf(cause: unknown): string {
 export function problemOf(cause: unknown, online: boolean, chosen?: ProviderId): AccountProblem | undefined {
   const code = codeOf(cause);
   if (SILENT.has(code)) return undefined;
+  if (turnedAway(cause)) return { kind: 'not-invited', code };
   const kind = KINDS[code] ?? 'unknown';
   if (!online && (kind === 'unknown' || kind === 'could-not-start')) return { kind: 'offline', code };
   // There are two providers, so the account was made with the one not pressed.

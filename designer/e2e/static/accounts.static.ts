@@ -19,6 +19,7 @@
  */
 
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test';
+import { NOT_INVITED } from '../../src/accounts/account-problem';
 import { TERMS_CHANGE, TERMS_VERSION } from '../../src/accounts/account-provider';
 import { ANN, ANN_AGREED_BEFORE, ANN_IS_MEMBER, fakeAccounts, setWorld, world } from '../support/fake-accounts';
 import { openScreen, select, setField } from '../support/scenario-steps';
@@ -321,6 +322,8 @@ test('every refusal is said in words, and the next press can still work @cross-b
     ['GitHub', 'auth/popup-blocked', 'Allow pop-ups for this page'],
     ['GitHub', 'auth/network-request-failed', 'Check your connection'],
     ['GitHub', 'auth/admin-restricted-operation', 'New sign-ups are closed'],
+    ['GitHub', `auth/internal-error ${NOT_INVITED}`, 'Accounts here are for invited people'],
+    ['GitHub', 'auth/internal-error', 'Sign-in couldn’t start'],
     ['GitHub', 'auth/account-exists-with-different-credential', 'Choose Continue with Google'],
     ['Google', 'auth/account-exists-with-different-credential', 'Choose Continue with GitHub'],
   ] as const) {
@@ -337,6 +340,24 @@ test('every refusal is said in words, and the next press can still work @cross-b
   await expect(signInBox(page).getByRole('status')).toContainText('New here?');
   await press(page, 'GitHub');
   await expect(firstTime(page)).toBeVisible();
+});
+
+test('someone not invited is told so, and where to go instead; they are not signed in, then or after a reload @cross-browser', async ({ page }) => {
+  await fakeAccounts(page, { faults: { 'signIn google': `auth/internal-error ${NOT_INVITED}` } });
+  await openDemo(page);
+  await signIn(page).click();
+  await press(page, 'Google');
+  const alert = signInBox(page).getByRole('alert');
+  for (const words of ['for invited people', 'The demo still works', 'The live designer is open to everyone, at design.u8g2gl.com.']) await expect(alert).toContainText(words);
+  await expect(alert, 'nothing is said to be broken').not.toContainText(/couldn’t|wrong|blocker|auth\//);
+  expect(await signInBox(page).evaluate((element) => element.scrollWidth - element.clientWidth)).toBeLessThanOrEqual(0);
+
+  // --- Nobody is signed in, and the browser keeps no sign that anybody was ---
+  expect(await world(page)).toMatchObject({ accounts: {}, current: null });
+  expect(await page.evaluate(() => localStorage.getItem('u8g2gl.signed-in'))).toBeNull();
+  await page.reload();
+  await expect(signIn(page)).toBeVisible();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 });
 
 test('the panel shows what is held, changes the answers, and turns emails on and off @cross-browser', async ({ page }) => {
