@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_button" extends="u8g2gl_obj">
-  <api label="Button" category="Controls" description="A bordered button with a text caption." icon="square-mouse-pointer">
+  <api label="Button" category="Controls" description="A bordered button with a text caption." icon="square-mouse-pointer" unused="valign,bitmap_mode">
     <prop name="text" type="string" setter="set_text" default=""
           help="The caption, centred in the button." />
     <prop name="font" type="font" setter="set_font" required="true"

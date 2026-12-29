@@ -37,6 +37,8 @@
 .child-event-help { color: var(--text-dim); }
 
 .field-row { margin-bottom: 8px; }
+/* A row whose field is not offered on this element. */
+.field-row:empty { display: none; }
 .field-row.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 
 .field { min-width: 0; }

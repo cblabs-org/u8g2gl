@@ -34,6 +34,8 @@ The base element: a positioned, styled rectangle that can hold other elements.
 | `font_mode` | [enum](common.md#types) | `solid` | `solid`, `transparent` | Text background: solid paints the glyph box, transparent only the glyphs. |
 | `bitmap_mode` | [enum](common.md#types) | `solid` | `solid`, `transparent` | Bitmap background: solid paints the whole image, transparent only its set pixels. |
 
+It takes `font`, `invert`, `padding`, `align`, `valign`, `font_mode`, `bitmap_mode`, but does nothing with them: writing one is `U8G2GL_INERT_ATTRIBUTE`, a warning.
+
 It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hcenter`, `vcenter`, `style`, `focus_style`, and `style_<property>` overrides of `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
 
 ## Bindings

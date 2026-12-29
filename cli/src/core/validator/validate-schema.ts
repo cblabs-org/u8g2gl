@@ -1425,6 +1425,7 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
   };
   perManifest(checkPaletteMetadata);
   perManifest(checkIcon);
+  perManifest((manifest) => checkPropReferences(manifest, manifests));
   perManifest(checkDataDeclarations);
   perManifest(checkElementDeclarations);
   perManifest(checkEventDeclarations);
@@ -1447,6 +1448,33 @@ function checkIcon(manifest: WidgetManifest): Diagnostic[] {
       iconLoc?.value ?? manifest.api.loc ?? manifest.loc,
       icon === '' ? 'icon' : icon,
       found.suggestions,
+    ),
+  ];
+}
+
+// checkPropReferences
+// The props a manifest names by `unused` on `<api>` and `excludes` on a
+// `<prop>`: each must be one the element takes, or the mark does nothing.
+//   manifest  — a declared manifest
+//   manifests — the registry, for what it inherits
+function checkPropReferences(manifest: WidgetManifest, manifests: ValidateInput['manifests']): Diagnostic[] {
+  const props = (manifests.get(manifest.name)?.api ?? manifest.api).props.map((prop) => prop.name);
+  const problem = (name: string, where: string, loc: SourceLocation | undefined): Diagnostic[] =>
+    props.includes(name)
+      ? []
+      : [
+          createDiagnostic(
+            DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
+            `${where} in widget '${manifest.name}' names '${name}', which is not a property it takes.`,
+            loc,
+            name,
+            findClosest(name, props),
+          ),
+        ];
+  return [
+    ...(manifest.api.unused ?? []).flatMap((name) => problem(name, '<api unused>', manifest.api.unusedLoc?.value)),
+    ...manifest.api.props.flatMap((prop) =>
+      prop.excludes === undefined ? [] : problem(prop.excludes, `excludes= on prop '${prop.name}'`, prop.loc),
     ),
   ];
 }

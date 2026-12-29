@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_clock" extends="u8g2gl_obj">
-  <api label="Clock" category="Text" description="A time of day shown as text in a chosen format, with an optional blinking colon." icon="clock">
+  <api label="Clock" category="Text" description="A time of day shown as text in a chosen format, with an optional blinking colon." icon="clock" unused="padding,valign,bitmap_mode">
     <prop name="time" type="time" setter="set_time" default="0"
           help="The time shown until bind_time drives it, in Unix seconds of local time: no time zone is applied. 4294967295 shows --:--." />
     <prop name="format" type="enum" setter="set_format"

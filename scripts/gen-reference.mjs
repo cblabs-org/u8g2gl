@@ -565,6 +565,10 @@ function propertySection(element, cli) {
       `Inherited from [${code(source)}](${source}.md), and set exactly as there: ${list(names)}.`,
     );
   }
+  const unused = effective.declared.api.unused ?? [];
+  if (unused.length > 0) {
+    lines.push('', `It takes ${list(unused)}, but does nothing with ${unused.length === 1 ? 'it' : 'them'}: writing one is \`U8G2GL_INERT_ATTRIBUTE\`, a warning.`);
+  }
   lines.push('', commonAttributesSentence(element, cli));
   return lines;
 }

@@ -111,7 +111,7 @@ void ui_screen_menu_init() {
     ui_obj_go_tanks.set_look(ui_style_body);
     ui_obj_go_alarms.set_look(ui_style_body);
     ui_obj_go_about.set_look(ui_style_body);
-    ui_obj_hint.set_look(ui_looks[6]);
+    ui_obj_hint.set_look(ui_style_body);
     ui_obj_back.set_look(ui_style_body);
 
     // --- Step 3: Set properties ---

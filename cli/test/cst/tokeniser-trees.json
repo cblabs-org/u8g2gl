@@ -13059,7 +13059,7 @@
   },
   {
    "file": "src/widgets/button/u8g2gl_button.xml",
-   "sha256": "65be189cca60d63311ca4ef877082c5c024ca07b7779ba6041553aadaab6f13a",
+   "sha256": "9805ecc56db14de09d14889c9fa48a78619932bd289331c5046f027f4ea2661d",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13108,6 +13108,12 @@
         "square-mouse-pointer",
         "3:102",
         "3:96"
+       ],
+       [
+        "unused",
+        "valign,bitmap_mode",
+        "3:132",
+        "3:124"
        ]
       ],
       "comments": [],
@@ -13641,7 +13647,7 @@
   },
   {
    "file": "src/widgets/clock/u8g2gl_clock.xml",
-   "sha256": "c3c3bfe08442f1f1ab91588a67b1123ca5e83867a2f76dd17d1b3e29abc8b8d3",
+   "sha256": "76d443de4a269d98d08f9815c884e2c430c81c791b085d97526e3645128baad3",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13690,6 +13696,12 @@
         "clock",
         "3:139",
         "3:133"
+       ],
+       [
+        "unused",
+        "padding,valign,bitmap_mode",
+        "3:154",
+        "3:146"
        ]
       ],
       "comments": [],
@@ -14331,7 +14343,7 @@
   },
   {
    "file": "src/widgets/glyph/u8g2gl_glyph.xml",
-   "sha256": "447c69fc24ec31ebc0b2e68c01aefad08844d2c1d84ec2ec3e6b6ade986ad68b",
+   "sha256": "20a711e4ce5b9669fde35fb4971627bfe8595af24021a7942f2448286a38d982",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -14380,6 +14392,12 @@
         "case-sensitive",
         "3:157",
         "3:151"
+       ],
+       [
+        "unused",
+        "padding,bitmap_mode",
+        "3:181",
+        "3:173"
        ]
       ],
       "comments": [],
@@ -14420,8 +14438,14 @@
           "4:62"
          ],
          [
+          "excludes",
+          "glyphs",
+          "4:84",
+          "4:74"
+         ],
+         [
           "help",
-          "The glyph's 16-bit codepoint in the font. glyphs, when written, is drawn instead.\n                With neither, nothing is drawn.",
+          "The glyph's 16-bit codepoint in the font. Write this or glyphs, not both.\n                With neither, nothing is drawn.",
           "5:17",
           "5:11"
          ]
@@ -14432,7 +14456,7 @@
        {
         "name": "prop",
         "loc": "7:5",
-        "endLoc": "10:62",
+        "endLoc": "10:49",
         "attributes": [
          [
           "name",
@@ -14454,7 +14478,7 @@
          ],
          [
           "help",
-          "A table of glyphs, one per character, which index chooses from: index 0 is the first.\n                Write the characters themselves, any UTF-8 the font has. A space draws nothing.\n                When written, it is drawn instead of glyph.",
+          "A table of glyphs, one per character, which index chooses from: index 0 is the first.\n                Write the characters themselves, any UTF-8 the font has. A space draws nothing.\n                Write this or glyph, not both.",
           "8:17",
           "8:11"
          ]
@@ -14832,7 +14856,7 @@
   },
   {
    "file": "src/widgets/label/u8g2gl_label.xml",
-   "sha256": "0ac982fe198cea197b8c188c260887f3bcf35845670155d9eebdda064218b9c8",
+   "sha256": "c15bc5c8ce0396f9a3ff7672c3ef0a22f4859cab568ccc3a780bc158facea035",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -14881,6 +14905,12 @@
         "text-cursor",
         "3:139",
         "3:133"
+       ],
+       [
+        "unused",
+        "padding,bitmap_mode",
+        "3:160",
+        "3:152"
        ]
       ],
       "comments": [
@@ -15641,7 +15671,7 @@
   },
   {
    "file": "src/core/u8g2gl_obj.xml",
-   "sha256": "093628b0c72afef0e8334908e3e455fe95a979ba21df9a2ba9bd64d93d137be2",
+   "sha256": "fda5e22a628265b1327a27fcf28fc47e8e3ad32ab0205870aae0c2e94a93d522",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -15684,6 +15714,12 @@
         "square-dashed",
         "3:140",
         "3:134"
+       ],
+       [
+        "unused",
+        "font,invert,padding,align,valign,font_mode,bitmap_mode",
+        "3:163",
+        "3:155"
        ]
       ],
       "comments": [
@@ -16816,7 +16852,7 @@
   },
   {
    "file": "src/widgets/progress_bar/u8g2gl_progress_bar.xml",
-   "sha256": "88c101b527091b954218444194732bedd71ac7bff0e64f3b5af8ce7a2b9834a7",
+   "sha256": "e373d2d7b36fd050e0e7cc28c6d5a7bf2bc909f713360b06a44efeded2c99ae0",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -16865,6 +16901,12 @@
         "battery-medium",
         "3:162",
         "3:156"
+       ],
+       [
+        "unused",
+        "padding,align,valign,bitmap_mode",
+        "3:186",
+        "3:178"
        ]
       ],
       "comments": [],
@@ -17194,7 +17236,7 @@
   },
   {
    "file": "src/widgets/switch/u8g2gl_switch.xml",
-   "sha256": "319a33435e5b308d9daca385301c9fbd852767d2f9d7d71f4f0938c8bbb896f8",
+   "sha256": "c9c09fa6ee5b333da1a96c7872ae0c59c2ea793162ace7aeca97277345ef8d96",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -17243,6 +17285,12 @@
         "toggle-right",
         "3:105",
         "3:99"
+       ],
+       [
+        "unused",
+        "font,padding,border,align,valign,font_mode,bitmap_mode",
+        "3:127",
+        "3:119"
        ]
       ],
       "comments": [],
@@ -17926,7 +17974,7 @@
   },
   {
    "file": "src/widgets/xbm/u8g2gl_xbm.xml",
-   "sha256": "dcdc84d7b3d9de59ec137f1ab04b4e888892ace7d72b712b57bef5b5e3997e22",
+   "sha256": "b15e001803c5895d7468d345bd0469b350e4413505725e9ac0d149c8a5f08820",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -17975,6 +18023,12 @@
         "file-image",
         "3:85",
         "3:79"
+       ],
+       [
+        "unused",
+        "font,padding,align,valign,font_mode",
+        "3:105",
+        "3:97"
        ]
       ],
       "comments": [

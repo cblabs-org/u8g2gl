@@ -181,6 +181,7 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
   const subject = spec.kind === 'prop' ? boundBy(spec.key, elements) : undefined;
   const anchor = ANCHORS[spec.key];
   const anchorValue = anchoredBy(spec.key, elements);
+  const clash = written ? undefined : spec.excludes?.find((other) => elements.some((element) => element.attributes.has(other)));
   if (!context.wellFormed) {
     disabled = 'The XML is not well-formed, so no edit can be placed in it; the panel edits again once it parses.';
   } else if (subject !== undefined) {
@@ -192,6 +193,9 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
   } else if (spec.sizedBy !== undefined && !several && isImageName(elements[0]?.attributes.get(spec.sizedBy))) {
     disabled = `An image is drawn at its own size: choosing the image in ${spec.sizedBy} sets ${spec.key}.`;
     reveal = spec.key;
+  } else if (clash !== undefined) {
+    disabled = `${clash} is written, and only one of the two can be drawn: remove ${clash} to use ${spec.key}.`;
+    reveal = clash;
   } else if (several && geometry) {
     disabled = `The bounding box of ${elements.length} elements, read-only here: move or align them on the canvas.`;
     shown = box === undefined ? undefined : String(box[spec.key as keyof Rect]);

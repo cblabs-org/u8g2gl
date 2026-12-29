@@ -397,6 +397,17 @@ it.
 `focus_style` names a style shown only while the element has focus, below the
 element's own properties as any style is. See [the focus ring](#focus-ring).
 
+Each element draws with only some of the style properties; its
+[element page](elements/README.md) lists the rest. Writing one of those on the
+element is `U8G2GL_INERT_ATTRIBUTE`, a warning, because a later minor version may
+give it an effect. A named style may set it: only elements that use it take it.
+
+<!-- check: view expect=U8G2GL_INERT_ATTRIBUTE -->
+```xml
+<u8g2gl_label name="caption" x="0" y="0" width="60" height="10"
+              font="u8g2_font_6x10_tr" text="Caption" padding="2" />
+```
+
 ## Focus ring
 
 A screen that takes input declares an explicit, ordered focus ring

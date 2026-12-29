@@ -196,6 +196,16 @@ export interface ApiBlock {
   readonly icon?: string;
   /** Where `icon` was written, present exactly when `icon` is. */
   readonly iconLoc?: AttributeLocation;
+  /**
+   * The properties the element takes but does nothing with, most often
+   * inherited ones (`unused="padding,bitmap_mode"` on a label). One written on
+   * an instance is `U8G2GL_INERT_ATTRIBUTE`, a warning, and the designer does
+   * not offer it. The element's own list, not inherited through `extends`: an
+   * extending widget's own drawing may use what its parent ignores.
+   */
+  readonly unused?: readonly string[];
+  /** Where `unused` was written, present exactly when `unused` is. */
+  readonly unusedLoc?: AttributeLocation;
   /** Source location where the API block was declared. */
   readonly loc?: SourceLocation;
 }
@@ -285,6 +295,12 @@ export interface PropDef {
    * that places an image within its box itself.
    */
   readonly exactSize?: boolean;
+  /**
+   * Another prop of the element that cannot be written beside this one
+   * (`excludes="glyphs"`), because only one of the two could be drawn. Both
+   * written is `U8G2GL_OVERCONSTRAINED`. Declared on one of the pair.
+   */
+  readonly excludes?: string;
   /** Source location where this property was declared. */
   readonly loc?: SourceLocation;
 }

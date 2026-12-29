@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <widget name="u8g2gl_label" extends="u8g2gl_obj">
-  <api label="Label" category="Text" description="One line of text, clipped, cut short with dots, or scrolled when it is too long." icon="text-cursor">
+  <api label="Label" category="Text" description="One line of text, clipped, cut short with dots, or scrolled when it is too long." icon="text-cursor" unused="padding,bitmap_mode">
     <prop name="text" type="string" setter="set_text" default=""
           help="The text shown, until bind_text drives it." />
     <prop name="font" type="font" setter="set_font" required="true"

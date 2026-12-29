@@ -27,6 +27,8 @@ One line of text, clipped, cut short with dots, or scrolled when it is too long.
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `border`, `radius`, `font_mode`, `bitmap_mode`.
 
+It takes `padding`, `bitmap_mode`, but does nothing with them: writing one is `U8G2GL_INERT_ATTRIBUTE`, a warning.
+
 It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hcenter`, `vcenter`, `style`, `focus_style`, and `style_<property>` overrides of `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
 
 ## C++ classes

@@ -57,7 +57,8 @@ function build(elements: string, widgets: readonly string[] = []): ReturnType<ty
     generatorVersion: GOLDEN_GENERATOR_VERSION,
     compiledAssets,
   });
-  expect(result.diagnostics).toEqual([]);
+  // An attribute only the scrolling class has is a warning on the plain one.
+  expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
   return result;
 }
 

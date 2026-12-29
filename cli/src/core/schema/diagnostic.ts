@@ -611,6 +611,13 @@ export const DIAGNOSTIC_CODES = {
    * attribute, naming the element (D-1 WO2a).
    */
   INERT_FOCUS_STYLE: 'U8G2GL_INERT_FOCUS_STYLE',
+  /**
+   * An attribute the element takes but does nothing with, as its manifest says
+   * (`unused` on `<api>`, or a `<variant>`'s props on an instance that does not
+   * choose it). A warning, located at the attribute. A later minor version may
+   * give such an attribute an effect, so a project should not carry one.
+   */
+  INERT_ATTRIBUTE: 'U8G2GL_INERT_ATTRIBUTE',
 } as const;
 
 /**

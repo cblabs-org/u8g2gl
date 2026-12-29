@@ -206,6 +206,7 @@ export function parseWidgetManifest(
           ...withValue('max', max),
           ...(fixedWidth !== undefined ? { fixedWidth } : {}),
           ...(exactSize !== undefined ? { exactSize } : {}),
+          ...withValue('excludes', getAttributeValue(child, 'excludes')),
           loc: child.loc,
         });
       } else if (child.name === 'bind') {
@@ -307,6 +308,7 @@ export function parseWidgetManifest(
     ...(variants.length > 0 ? { variants } : {}),
     ...(apiEl ? parsePaletteMetadata(apiEl) : {}),
     ...(apiEl ? parseIcon(apiEl) : {}),
+    ...(apiEl ? parseUnused(apiEl) : {}),
     loc: apiEl?.loc,
   };
 
@@ -372,6 +374,25 @@ export interface ManifestParseOptions extends ParseOptions {
   readonly mayDeclareVariants?: (name: string) => boolean;
 }
 
+// commaNames
+// A comma-separated list of names, each trimmed, empty ones dropped.
+function commaNames(text: string | undefined): string[] {
+  return (text ?? '')
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name) => name !== '');
+}
+
+// parseUnused
+// Reads `unused` from an `<api>`: the props the element does nothing with, and
+// where the list was written. Absent leaves both fields absent.
+//   apiEl — the `<api>` element
+function parseUnused(apiEl: RawXmlElement): Pick<ApiBlock, 'unused' | 'unusedLoc'> {
+  const unusedLoc = getAttributeLocation(apiEl, 'unused');
+  if (unusedLoc === undefined) return {};
+  return { unused: commaNames(getAttributeValue(apiEl, 'unused')), unusedLoc };
+}
+
 // parseVariant
 // One `<variant>` of a framework manifest: the class, the prop and values that
 // choose it, and the props only it has.
@@ -379,16 +400,11 @@ export interface ManifestParseOptions extends ParseOptions {
 //   filename    — for diagnostics
 //   diagnostics — collector
 function parseVariant(el: RawXmlElement, filename: string, diagnostics: Diagnostic[]): ClassVariant {
-  const names = (text: string | undefined): string[] =>
-    (text ?? '')
-      .split(',')
-      .map((name) => name.trim())
-      .filter((name) => name !== '');
   return {
     className: requireAttribute(el, 'class', filename, diagnostics)?.value ?? '',
     when: requireAttribute(el, 'when', filename, diagnostics)?.value ?? '',
-    values: names(requireAttribute(el, 'values', filename, diagnostics)?.value),
-    props: names(getAttributeValue(el, 'props')),
+    values: commaNames(requireAttribute(el, 'values', filename, diagnostics)?.value),
+    props: commaNames(getAttributeValue(el, 'props')),
   };
 }
 

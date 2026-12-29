@@ -222,3 +222,18 @@ test('the child events an element fires, read-only, inherited first; a bindingâ€
   expect(clock.has('bind_text')).toBe(false);
   expect(clock.get('bind_time')?.help).toMatch(/^Sets the time shown, from a time subject/);
 });
+
+test('a property the element does nothing with is marked, unless another selected element uses it', () => {
+  const unused = (layout: PanelLayout): string[] =>
+    layout.sections.flatMap((section) => section.rows.flat()).filter((spec) => spec.unused === true).map((spec) => spec.key);
+  expect(unused(layoutOf('u8g2gl_label'))).toEqual(['padding', 'bitmap_mode']);
+  expect(unused(layoutOf('u8g2gl_button'))).toEqual(['valign', 'bitmap_mode']);
+  expect(unused(sharedLayout([layoutOf('u8g2gl_label'), layoutOf('u8g2gl_button')]))).toEqual(['bitmap_mode']);
+  expect(unused(layoutOf('wd_service_list'))).toEqual([]);
+});
+
+test('glyph and glyphs each name the other', () => {
+  const specs = new Map(layoutOf('u8g2gl_glyph').sections.flatMap((section) => section.rows.flat()).map((spec) => [spec.key, spec]));
+  expect(specs.get('glyph')?.excludes).toEqual(['glyphs']);
+  expect(specs.get('glyphs')?.excludes).toEqual(['glyph']);
+});

@@ -801,7 +801,7 @@ An element is placed twice over, and the two could disagree. In a manifest, two
 settings contradict each other.
 
 **Common cause:** all three of `x`, `width` and `right`, or of `y`, `height` and
-`bottom`. Or `hcenter` with `x` or `right`, or `vcenter` with `y` or `bottom`. In
+`bottom`. Or a glyph's `glyph` and `glyphs`. Or `hcenter` with `x` or `right`, or `vcenter` with `y` or `bottom`. In
 a manifest: a prop both `required` and with a `default`, one with both `setter`
 and `draw`, a `<bind>` with both `prop` and `setter`, or a `min` above its `max`.
 
@@ -1144,6 +1144,25 @@ a widget's `<view>`, where only the widget as a whole can have focus.
 inside a widget, put `focus_style` on the widget where it is placed.
 
 More: [focus ring](attributes.md#focus-ring).
+
+### INERT_ATTRIBUTE
+
+`U8G2GL_INERT_ATTRIBUTE`, a warning.
+
+An attribute does nothing on the element it is written on.
+
+**Common cause:** every element with a box takes the same style properties, but
+each uses only those its drawing needs. `padding` moves a button's text and
+nothing else, and a switch has no text for `font` or `align`. A label's
+scrolling attributes are used only when its `long_mode` is `scroll` or
+`scroll_circular`.
+
+**Fix:** remove the attribute. A later minor version may give it an effect,
+which would then change your screen. A named style may set a property some of
+its elements do not use: that is not reported.
+
+More: each element's page in the [element reference](elements/README.md) lists
+what it does not use.
 
 ### UNKNOWN_TRIGGER
 

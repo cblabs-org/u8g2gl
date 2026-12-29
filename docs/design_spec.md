@@ -2712,6 +2712,16 @@ icon, else its category's, else a generic one ([ui_spec.md §6](ui_spec.md)).
 
 *Why the code names appear here and not in a list.* §15.3 makes diagnostic codes a stable contract, and the CLI's `DIAGNOSTIC_CODES` is where they are defined. A catalogue of them in this document would be a second copy that drifts, which is the argument this programme applies everywhere else. A code is named beside the rule that raises it, as `U8G2GL_UNKNOWN_FONT` is in §15.3.
 
+**What an element does not use** (*V-1 WO2B*). Every element with a box inherits
+the same style properties, and each draws with only some of them. `unused` on
+`<api>` lists the others (`unused="padding,bitmap_mode"` on a label), so writing
+one is `U8G2GL_INERT_ATTRIBUTE`, a warning, and the designer does not offer it.
+The list is the element's own and is not inherited: a class that extends another
+draws for itself. `excludes="<prop>"` on a `<prop>` names another that cannot be
+written beside it, because only one of the two could be drawn (`glyph` and
+`glyphs`): both written is `U8G2GL_OVERCONSTRAINED`. A name in either that is not
+a property of the element is `U8G2GL_UNKNOWN_ATTRIBUTE`.
+
 ### 13.2 Type mapping
 
 | `<prop>` type | XML value | Emitted C++ | Validation |
@@ -3307,6 +3317,12 @@ Two properties make this useful rather than decorative:
    | `U8G2GL_VIEW_BASE_INCLUDE` | A layout + C++ widget's class header (`<name>.hpp` beside its manifest) does not include its generated base by a quoted relative path that resolves to `<output dir>/<name>_view.hpp`, such as `"../../generated/<name>_view.hpp"` from `widgets/<name>/`. Error, at the first include naming `<name>_view.hpp` (or line 1 when there is none), giving the line to write as its suggestion: no build has `-I generated` (§16), so the class would compile nowhere. Reported by `validate`, `generate` and the designer's editor build alike |
    | `U8G2GL_WIDGET_ASSET_SYMBOL` | A widget's own C++ (a `.cpp`, `.cc`, `.h` or `.hpp` in its directory) names a generated font or image symbol (`ui_font_…`, `ui_fontdata_…`, `ui_image_…`). Error, at the symbol, telling the author to take it through a `type="font"` or `type="image"` prop. Comments and string literals are not read; application code is never scanned. Reported by `validate`, `generate` and the designer's editor build alike |
    | `U8G2GL_GLYPH_OUTSIDE_RANGE` | Static text (a string prop's literal, or a binding format's literal part) uses a character its `<bdf>` font's `range` leaves out, naming the characters. Warning, at the attribute; no generated output changes. Built-in fonts and unranged `<bdf>` fonts are not checked |
+   And those for an attribute that does nothing where it is written (§13.1, *V-1 WO2B*):
+
+   | Code | When |
+   |---|---|
+   | `U8G2GL_INERT_ATTRIBUTE` | An attribute, or a `style_*` override, the element takes but does nothing with: one its manifest lists in `unused` on `<api>`, or a `<variant>`'s prop on an instance that does not choose the variant. Warning, at the attribute. A named style is not judged. **An attribute reported so may gain an effect in a minor version**; that is not a breaking change, because the project was told |
+
    And the one `prop=` on a manifest's `<bind>` adds (§13.1, CLI 0.36):
 
    | Code | When |

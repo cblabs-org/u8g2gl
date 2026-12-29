@@ -1150,9 +1150,10 @@ function widgetProps(run: CompletedRun): WidgetProp[] {
 }
 
 // layoutKey
-// A layout's identity: its tag and every section's fields with their types.
+// A layout's identity: its tag and every section's fields with their types,
+// and whether the element uses each.
 function layoutKey(layout: PanelLayout): string {
-  return [layout.tag, ...layout.sections.map((section) => `${section.id}:${section.rows.map((row) => row.map((spec) => `${spec.key}/${spec.type}`).join('+')).join(',')}`)].join('|');
+  return [layout.tag, ...layout.sections.map((section) => `${section.id}:${section.rows.map((row) => row.map((spec) => `${spec.key}/${spec.type}${spec.unused === true ? '/unused' : ''}`).join('+')).join(',')}`)].join('|');
 }
 
 // boxOf

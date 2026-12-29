@@ -126,7 +126,7 @@ describe('carry 1 — every type="bool" prop is strict (WO8a finding 2)', () => 
 describe('carry 2 — non-coordinate int props are evaluated (WO8a finding 5)', () => {
   it('resolves an expression in scroll_px_per_sec', () => {
     const diagnostics = diagnosticsFor({
-      screenBody: `<u8g2gl_label name="l" ${LABEL} scroll_px_per_sec="#gap + 8" />`,
+      screenBody: `<u8g2gl_label name="l" ${LABEL} long_mode="scroll" scroll_px_per_sec="#gap + 8" />`,
     });
     expect(diagnostics).toEqual([]);
   });
@@ -154,7 +154,7 @@ describe('carry 2 — non-coordinate int props are evaluated (WO8a finding 5)', 
     // 40000 does not fit int16_t but is a perfectly good int property, so it is
     // accepted here while the same value in `width` would be refused.
     expect(
-      diagnosticsFor({ screenBody: `<u8g2gl_label name="l" ${LABEL} initial_delay_ms="40000" />` }),
+      diagnosticsFor({ screenBody: `<u8g2gl_label name="l" ${LABEL} long_mode="scroll" initial_delay_ms="40000" />` }),
     ).toEqual([]);
     expect(
       withCode(

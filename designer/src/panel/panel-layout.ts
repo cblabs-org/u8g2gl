@@ -77,6 +77,10 @@ export interface FieldSpec {
    * be, which sets them when it is chosen (`exact_size`).
    */
   readonly sizedBy?: string;
+  /** The element does nothing with it (`unused`): shown only while it is written, so it can be removed. */
+  readonly unused?: true;
+  /** The props that cannot be written beside this one (`excludes`, either way round). */
+  readonly excludes?: readonly string[];
   /** The manifest's default, shown greyed while the attribute is not written. */
   readonly default: string | undefined;
   readonly required: boolean;
@@ -174,6 +178,11 @@ export function panelLayout(manifest: EffectiveManifest): PanelLayout {
   // An image's box is the image's size, so nothing binds or types it.
   const image = exactImageProp(manifest.api.props);
   const isSize = (name: string): boolean => name === 'width' || name === 'height';
+  const unused = new Set(manifest.declared.api.unused ?? []);
+  const excludesOf = (name: string): readonly string[] =>
+    manifest.api.props.flatMap((prop) =>
+      prop.excludes === undefined ? [] : prop.name === name ? [prop.excludes] : prop.excludes === name ? [prop.name] : [],
+    );
   const props = manifest.api.props.map((prop, i): FieldSpec => ({
     key: prop.name,
     kind: 'prop',
@@ -182,6 +191,8 @@ export function panelLayout(manifest: EffectiveManifest): PanelLayout {
     options: optionsOf(prop.type, prop.values),
     ...(isNumberProp(prop) ? { bounds: propBoundsOf(prop) } : {}),
     ...(image !== undefined && isSize(prop.name) ? { sizedBy: image.name } : {}),
+    ...(unused.has(prop.name) ? { unused: true as const } : {}),
+    ...(excludesOf(prop.name).length > 0 ? { excludes: excludesOf(prop.name) } : {}),
     default: prop.default,
     required: prop.required === true,
     help: prop.help,
@@ -254,8 +265,14 @@ export function sharedLayout(layouts: readonly PanelLayout[]): PanelLayout {
       const other = fields.get(spec.key);
       return other !== undefined && other.kind === spec.kind && other.type === spec.type;
     });
+  // A field one of them uses is offered; those that do not use it get the warning.
+  const used = (spec: FieldSpec): FieldSpec => {
+    if (spec.unused === undefined || otherFields.every((fields) => fields.get(spec.key)?.unused === true)) return spec;
+    const { unused: _unused, ...rest } = spec;
+    return rest;
+  };
   const sections = first.sections
-    .map((section) => ({ ...section, rows: section.rows.map((row) => row.filter(shared)).filter((row) => row.length > 0) }))
+    .map((section) => ({ ...section, rows: section.rows.map((row) => row.filter(shared).map(used)).filter((row) => row.length > 0) }))
     .filter((section) => section.rows.length > 0);
   const events = first.events.filter((event) => others.every((layout) => layout.events.some((other) => other.name === event.name)));
   return { ...first, drawing: layouts.every((layout) => layout.drawing), sections, events };

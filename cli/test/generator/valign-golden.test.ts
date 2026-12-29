@@ -122,7 +122,8 @@ describe("valign: a label's vertical alignment and the generated code", () => {
     const result = await generateWith(
       screenText.replace('<view>', '<view>\n        <u8g2gl_obj name="holder" x="0" y="0" width="4" height="4" valign="top" />'),
     );
-    expect(result.diagnostics).toEqual([]);
+    // A plain object draws no text, so it is a warning, and still generates.
+    expect(result.diagnostics.map((d) => [d.severity, d.code])).toEqual([['warning', DIAGNOSTIC_CODES.INERT_ATTRIBUTE]]);
     expect(valignOf(result.files, 'holder')).toBe('U8G2GL_VALIGN_TOP');
   });
 });

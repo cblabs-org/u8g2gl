@@ -2736,7 +2736,7 @@
             "line": 25,
             "column": 9,
             "start": 1699,
-            "end": 1826
+            "end": 1814
           },
           "class": "u8g2gl_label",
           "object": 8,
@@ -2748,10 +2748,6 @@
             10
           ],
           "properties": [
-            {
-              "name": "padding",
-              "value": 1
-            },
             {
               "name": "text",
               "value": "Turn to choose, press to open"
@@ -2772,8 +2768,8 @@
             "file": "screens/screen_menu.xml",
             "line": 26,
             "column": 9,
-            "start": 1835,
-            "end": 2025
+            "start": 1823,
+            "end": 2013
           },
           "class": "u8g2gl_button",
           "object": 9,
