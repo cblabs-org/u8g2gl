@@ -3,6 +3,7 @@
 // schema: 0.7
 // generator: 0.0.0-golden
 // target: primary
+// fingerprint: 428f54288b3f5b78-17a8d
 
 // The editor target: construct-by-name, set-by-name
 // and draw-by-name, generated from the same manifests as the firmware setters.

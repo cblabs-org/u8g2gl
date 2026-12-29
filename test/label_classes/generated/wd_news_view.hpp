@@ -3,6 +3,7 @@
 // schema: 0.7
 // generator: 0.0.0-golden
 // target: host
+// fingerprint: 7904479e7e119bcb-4a4
 
 #ifndef WD_NEWS_VIEW_HPP
 #define WD_NEWS_VIEW_HPP

@@ -18,7 +18,7 @@
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compileProjectAssets } from '../../src/core/assets/index.js';
-import { generate } from '../../src/core/generator/index.js';
+import { generate, stampFingerprint } from '../../src/core/generator/index.js';
 import { getGeneratorVersion } from '../../src/node/generator-version.js';
 import { loadProject } from '../../src/node/load-project.js';
 
@@ -32,6 +32,10 @@ const FIXTURES = [
   resolve(__dirname, '../../../test/generated_fixture'),
   resolve(__dirname, '../fixtures/departures-project'),
 ];
+
+// restamped
+// A generated file changed by the test, with the fingerprint of what it says now.
+const restamped = (text: string): string => stampFingerprint(text.replace(/^\/\/ fingerprint: .*\n/m, ''));
 
 describe('a pre-release CLI version', () => {
   it('is read from package.json as it is', () => {
@@ -60,12 +64,12 @@ describe('a pre-release CLI version', () => {
       expect(prerelease.errors, JSON.stringify(prerelease.diagnostics.slice(0, 2))).toBe(0);
       expect(prerelease.files.map((f) => f.path)).toEqual(stable.files.map((f) => f.path));
 
-      // --- Its stamp is the full version, and is the only difference ---
+      // --- Its stamp is the full version, and with its fingerprint is the only difference ---
       const config = prerelease.files.find((f) => f.path.endsWith('u8g2gl_generated_config.h'));
       expect(config?.content, target).toContain(`// generator: ${PRERELEASE}\n`);
       for (const [index, file] of stable.files.entries()) {
         expect(prerelease.files[index]?.content, `${target}: ${file.path}`).toBe(
-          file.content.replaceAll(STABLE, PRERELEASE),
+          restamped(file.content.replaceAll(STABLE, PRERELEASE)),
         );
       }
     }

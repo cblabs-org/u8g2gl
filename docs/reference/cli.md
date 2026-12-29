@@ -456,8 +456,13 @@ It shows the first three causes and a count; `--json` has them all. It covers
 the design only, since your C++ can link more. What each feature costs is in
 [Optional features](optional-features.md).
 
+A generated file you have edited is replaced like any other. A warning names it,
+[`U8G2GL_EDITED_FILE_REPLACED`](messages.md#edited_file_replaced), and `--check`
+gives the same warning before it happens. It does not change the exit status.
+
 In the designer that [`design`](#u8g2gl-design) serves, **Generate** in the side
-bar writes the same files. In scripts and CI, use this command.
+bar writes the same files, and asks before it replaces one you have edited. In
+scripts and CI, use this command.
 
 Like every command, `generate` refuses an unknown option rather than ignoring
 a typo.
@@ -773,7 +778,7 @@ query in identify mode and fewer than two setups in compare mode.
 
 **`--json`:** identify and source modes print `{ "displays": [ … ] }`, each the
 record [`display --json`](#u8g2gl-display) gives. Compare mode prints
-`{ "setups", "records", "differences" }`. When a setup is not found, it prints
+`{ "setups", "displays", "differences" }`. When a setup is not found, it prints
 `{ "setups", "notFound" }` and a `U8G2GL_UNKNOWN_DISPLAY` for each, with
 `suggestions`.
 

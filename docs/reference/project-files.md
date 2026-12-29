@@ -471,4 +471,13 @@ widget's saved preview frames; it is not a set.
 ([§13.7](../design_spec.md#137-emitted-files-and-functions)). Commit it, so a
 change shows in review, but never edit it: the next `generate` rewrites it, and
 `generate --check` fails in CI when it is stale. See
-[`u8g2gl generate`](cli.md#u8g2gl-generate).
+[`u8g2gl generate`](cli.md#u8g2gl-generate). Your own code goes in your own files:
+[Customise with C++](customising-with-cpp.md).
+
+Each file's `fingerprint` line is worked out from the rest of the file. It is how
+U8G2GL notices that you have edited one: the designer's **Generate** then asks
+before it replaces the file, and `u8g2gl generate` replaces it with a warning.
+Line endings don't count, so a checkout with CRLF is not an edit. Files generated
+before CLI 0.47.45 have no fingerprint, so an edit to one of those is not noticed
+until it has been generated again. The line is there to notice edits, not to
+protect the file.

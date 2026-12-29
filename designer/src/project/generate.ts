@@ -18,6 +18,7 @@
  * Exports:
  * - GenerateOutcome:    What Generate did
  * - refused():          An outcome with nothing written
+ * - keptChanges():      The outcome when the author kept the files they had edited
  * - saveForGenerate():  Save every unsaved edit, or say why Generate must stop
  * - generatedSummary(): What was written, counted by action
  * - generatedBriefly(): The same in a few words, for the status bar
@@ -38,6 +39,8 @@ import type { Workspace } from '../workspace';
 /** What Generate did: every output file and its action, or why it stopped. */
 export interface GenerateOutcome {
   readonly ok: boolean;
+  /** Whether the author stopped it, which is no failure to show them. */
+  readonly cancelled?: true;
   readonly message: string;
   /** Written or found right, output-relative; on a failure, what was done before it. */
   readonly changes: readonly FileChange[];
@@ -50,6 +53,11 @@ export interface GenerateOutcome {
 /** @brief An outcome with nothing written. */
 export function refused(message: string, diagnostics: readonly Diagnostic[] = []): GenerateOutcome {
   return { ok: false, message, changes: [], outputDir: '', diagnostics };
+}
+
+/** @brief The outcome when the author chose to keep the generated files they had edited. */
+export function keptChanges(): GenerateOutcome {
+  return { ...refused('Generate cancelled: your changes are kept, and nothing was generated.'), cancelled: true };
 }
 
 /**
@@ -102,6 +110,9 @@ export function logOutcome(log: (line: string) => void, outcome: GenerateOutcome
   log(outcome.message);
 }
 
+/** What Generate needs of the workspace. */
+type GeneratingWorkspace = Pick<Workspace, 'documents' | 'saveAll' | 'log' | 'showOutput' | 'replaceGuard'>;
+
 /** Generate behind `u8g2gl design`: one at a time, and never lost without a word. */
 export class LocalGenerate {
   /** Whether one is running; the button and the menu's entry are disabled while it is. */
@@ -109,14 +120,14 @@ export class LocalGenerate {
   /** What the last one did; undefined before the first, and while one is running. */
   readonly outcome = new Observable<GenerateOutcome | undefined>(undefined);
 
-  private readonly workspace: Pick<Workspace, 'documents' | 'saveAll' | 'log' | 'showOutput'>;
+  private readonly workspace: GeneratingWorkspace;
   private readonly generator: ProjectGenerator;
 
   /**
    * @param workspace The project's workspace, on the server's file system.
    * @param generator The server's Generate.
    */
-  constructor(workspace: Pick<Workspace, 'documents' | 'saveAll' | 'log' | 'showOutput'>, generator: ProjectGenerator) {
+  constructor(workspace: GeneratingWorkspace, generator: ProjectGenerator) {
     this.workspace = workspace;
     this.generator = generator;
   }
@@ -136,7 +147,7 @@ export class LocalGenerate {
     logOutcome((line) => this.workspace.log(line), outcome);
     this.busy.set(false);
     this.outcome.set(outcome);
-    if (!outcome.ok) this.workspace.showOutput();
+    if (!outcome.ok && outcome.cancelled === undefined) this.workspace.showOutput();
   }
 
   // generate
@@ -144,7 +155,12 @@ export class LocalGenerate {
   private async generate(): Promise<GenerateOutcome> {
     const stopped = await saveForGenerate(this.workspace, 'on disk');
     if (stopped !== undefined) return refused(stopped);
-    const result = await this.generator.generate(() => this.workspace.log('Generate is waiting for the build that is running…'));
+    const waiting = (): void => this.workspace.log('Generate is waiting for the build that is running…');
+    const result = await this.workspace.replaceGuard.replacing(async (agreed) => {
+      const answer = await this.generator.generate(agreed, waiting);
+      return answer.ok ? answer : (answer.ask ?? answer);
+    });
+    if (result === undefined) return keptChanges();
     if (!result.ok) return refused(result.message, result.diagnostics);
     const { outputDir, target, changes, warnings } = result;
     return { ok: true, message: generatedSummary(`${outputDir}/ for target '${target}'`, changes, warnings), changes, outputDir, diagnostics: [] };

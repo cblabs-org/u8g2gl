@@ -28,9 +28,9 @@
  *
  *              examples/ goes in as committed (scripts/examples.mjs keeps it
  *              true), with two differences: its generated code gets the CLI's
- *              real version in place of the repository's fixed stamp, and
- *              what a local build left there, PlatformIO's .pio/ above all,
- *              stays out.
+ *              real version in place of the repository's fixed stamp, with
+ *              the fingerprint that goes with it, and what a local build left
+ *              there, PlatformIO's .pio/ above all, stays out.
  *
  *              The ZIP is deterministic: entries in code-unit order of path,
  *              every timestamp 1980-01-01 00:00, fixed Unix modes, and
@@ -128,6 +128,8 @@ const SKIPPED = [
 const ROOT_FILES = ['LICENSE', 'THIRD-PARTY-NOTICES.md'];
 /** A generated file of an example: the ones that carry the version stamp. */
 const EXAMPLE_GENERATED = /^examples\/[^/]+\/src\/u8g2gl\/generated\//;
+/** The line of a generated file that holds its fingerprint. */
+const FINGERPRINT_LINE = /^\/\/ fingerprint: .*\n/m;
 /** The stamp line the CLI writes near the top of every generated file. */
 const stampLine = (version) => `// generator: ${version}\n`;
 
@@ -237,14 +239,33 @@ function codeUnitOrder(a, b) {
  * @param {Buffer} bytes  the committed file
  * @param {string} cliVersion  cli/package.json's version
  * @returns {Buffer}
- * @throws when the file does not carry the fixed stamp exactly once
+ * @throws when the file does not carry the fixed stamp and a fingerprint, once each
  */
 function stampExample(path, bytes, cliVersion) {
   const parts = bytes.toString('utf8').split(stampLine(EXAMPLE_GENERATOR_VERSION));
   if (parts.length !== 2) {
     throw new Error(`${path} does not carry the '${EXAMPLE_GENERATOR_VERSION}' stamp once: run \`node scripts/examples.mjs\``);
   }
-  return Buffer.from(parts.join(stampLine(cliVersion)));
+  // The version is part of what the fingerprint covers, so a file with the old
+  // one would look edited, and Generate would ask about it.
+  const [before, after, ...more] = parts.join(stampLine(cliVersion)).split(FINGERPRINT_LINE);
+  if (after === undefined || more.length > 0) throw new Error(`${path} does not carry one fingerprint: run \`node scripts/examples.mjs\``);
+  return Buffer.from(`${before}// fingerprint: ${fingerprintOf(before + after)}\n${after}`);
+}
+
+/**
+ * A generated file's fingerprint, as cli/src/core/generator/fingerprint.ts
+ * works it out: 64-bit FNV-1a over the UTF-8 text, and its length. Written
+ * again here because the release builds this library with no CLI built;
+ * cli/test/generator/fingerprint.test.ts holds the two together.
+ * @param {string} body  the file less its fingerprint's line, with LF line endings
+ * @returns {string}
+ */
+function fingerprintOf(body) {
+  const bytes = Buffer.from(body);
+  let hash = 0xcbf29ce484222325n;
+  for (const byte of bytes) hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+  return `${hash.toString(16).padStart(16, '0')}-${bytes.length.toString(16)}`;
 }
 
 /**

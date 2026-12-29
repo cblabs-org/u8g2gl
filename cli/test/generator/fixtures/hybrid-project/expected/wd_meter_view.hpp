@@ -3,6 +3,7 @@
 // schema: 0.7
 // generator: 0.0.0-golden
 // target: primary
+// fingerprint: f9dd6be366ccbee9-f60
 
 #ifndef WD_METER_VIEW_HPP
 #define WD_METER_VIEW_HPP

@@ -9,7 +9,7 @@
  *          project or a sketch, saving, another program's changes with and
  *          without unsaved edits, a permission refused or withdrawn, a newer
  *          schema, reopening and forgetting, and Generate, whose folder is
- *          `u8g2gl generate`'s byte for byte. And where folders are not
+ *          `u8g2gl generate`'s byte for byte, once an edited file may be replaced. And where folders are not
  *          offered, or the browser has none, nothing on the page pretends.
  * Description: On a stubbed picker's folder (`support/stub-folder.ts`).
  *              "Another program" is the test, writing through a handle of its
@@ -529,6 +529,50 @@ test.describe('in a browser that opens folders', () => {
     await generateButton(page).click();
     await expect(bar(page).getByRole('alert')).toContainText('generated/ui.cpp, which U8G2GL did not generate');
     expect(await folder(page)).toEqual({ ...files, [SCREEN]: withY('22'), 'generated/ui.cpp': '// mine\n' });
+  });
+
+  test('Generate replaces a generated file the author has edited only when they say so, and asks of nothing else', async ({ page }) => {
+    const files = Object.fromEntries(Object.entries(filesOf(PROJECT)).filter(([path]) => !path.startsWith('generated')));
+    await openedWith(page, files);
+    const status = bar(page).getByRole('status');
+    const question = page.getByRole('alertdialog', { name: 'Replace your changes?' });
+    await generateButton(page).click();
+    await expect(status).toContainText(/^Generated into generated\/: \d+ created, 0 updated/, { timeout: 20_000 });
+    const generated = await folder(page);
+
+    // --- Nothing typed: CRLF from a checkout, and a file from before fingerprints ---
+    const ui = generated['generated/ui.cpp'] ?? '';
+    const older = (generated['generated/ui.hpp'] ?? '').replace(/^\/\/ fingerprint: .*\n/m, '');
+    await outside(page, { 'generated/ui.cpp': ui.replaceAll('\n', '\r\n'), 'generated/ui.hpp': `${older}// mine\n` });
+    await generateButton(page).click();
+    await expect(status).toContainText(/: 0 created, 2 updated/);
+    await expect(question).toHaveCount(0);
+    expect(await folder(page)).toEqual(generated);
+
+    // --- Cancel has the focus, and writes nothing, the other changed files included ---
+    const edited = { 'generated/ui.cpp': `${ui}// mine\n`, 'generated/ui.hpp': older };
+    await outside(page, edited);
+    await generateButton(page).click();
+    await expect(question).toContainText('You’ve edited generated/ui.cpp since it was generated.');
+    await expect(question.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    if (process.env.U8G2GL_PICTURES !== undefined) await page.screenshot({ path: join(process.env.U8G2GL_PICTURES, 'hosted-one-file.png') });
+    await page.keyboard.press('Enter');
+    await expect(status).toHaveText('Generate cancelled: your changes are kept, and nothing was generated.');
+    expect(await folder(page)).toEqual({ ...generated, ...edited });
+
+    // --- Edited while the question is open: asked again, and nothing lost ---
+    await generateButton(page).click();
+    await expect(question).toBeVisible();
+    const more = { ...edited, 'generated/ui.cpp': `${ui}// mine\n// and this\n` };
+    await outside(page, more);
+    await question.getByRole('button', { name: 'Replace' }).click();
+    await expect(question).toContainText('A file was edited while this question was open');
+    expect(await folder(page)).toEqual({ ...generated, ...more });
+
+    // --- Replace ---
+    await question.getByRole('button', { name: 'Replace' }).click();
+    await expect(status).toContainText(/: 0 created, 2 updated/);
+    expect(await folder(page)).toEqual(generated);
   });
 
   test('a project the generator refuses writes nothing, and Output says why', async ({ page }) => {
