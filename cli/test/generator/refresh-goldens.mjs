@@ -60,6 +60,9 @@ const here = fileURLToPath(new URL('.', import.meta.url));
 /** Each fixture, and the directory its expectations live in. */
 const FIXTURES = [
   { project: resolve(here, 'fixtures/emit-project'), expected: resolve(here, 'fixtures/emit-project/expected') },
+  // The same project again, for CI's ESP32 compile, which builds its own copy
+  // (xtensa-corpus.test.ts holds the two equal).
+  { project: resolve(here, 'fixtures/emit-project'), expected: resolve(here, '../../../test/xtensa/corpus') },
   // `overflow="visible"` (§11.3): set_overflow() emitted for the visible
   // elements only (overflow-golden.test.ts).
   { project: resolve(here, 'fixtures/overflow-project'), expected: resolve(here, 'fixtures/overflow-project/expected') },
