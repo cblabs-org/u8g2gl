@@ -142,18 +142,18 @@ describe('icon is not inherited through extends', () => {
 
 describe('validating icon (schema 0.6)', () => {
   it('accepts a canonical name', () => {
-    expect(iconDiagnostics(projectWith('0.7', [meter('icon="train-front"')]))).toEqual([]);
+    expect(iconDiagnostics(projectWith('1.0', [meter('icon="train-front"')]))).toEqual([]);
   });
 
   it('accepts an alias, so a manifest written against a renamed icon keeps validating', () => {
     const [alias, canonical] = Object.entries(ICONS.aliases)[0]!;
     expect(ICONS.names).not.toContain(alias);
     expect(ICONS.names).toContain(canonical);
-    expect(iconDiagnostics(projectWith('0.7', [meter(`icon="${alias}"`)]))).toEqual([]);
+    expect(iconDiagnostics(projectWith('1.0', [meter(`icon="${alias}"`)]))).toEqual([]);
   });
 
   it('refuses an unknown name at the value, suggesting the one close match', () => {
-    const diagnostics = iconDiagnostics(projectWith('0.7', [meter('icon="train-frnt"')]));
+    const diagnostics = iconDiagnostics(projectWith('1.0', [meter('icon="train-frnt"')]));
 
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]).toMatchObject({
@@ -171,20 +171,20 @@ describe('validating icon (schema 0.6)', () => {
 
   it('offers no suggestion when more than one name is as close', () => {
     // `house-plus` and `house-plug` are each one edit away.
-    const diagnostics = iconDiagnostics(projectWith('0.7', [meter('icon="house-plux"')]));
+    const diagnostics = iconDiagnostics(projectWith('1.0', [meter('icon="house-plux"')]));
     expect(diagnostics.map((d) => d.code)).toEqual([DIAGNOSTIC_CODES.INVALID_ICON]);
     expect(diagnostics[0]).not.toHaveProperty('suggestions');
   });
 
   it('offers no suggestion when nothing is close', () => {
-    const diagnostics = iconDiagnostics(projectWith('0.7', [meter('icon="zzzzzzzzzz"')]));
+    const diagnostics = iconDiagnostics(projectWith('1.0', [meter('icon="zzzzzzzzzz"')]));
     expect(diagnostics.map((d) => d.code)).toEqual([DIAGNOSTIC_CODES.INVALID_ICON]);
     expect(diagnostics[0]).not.toHaveProperty('suggestions');
   });
 
   it('refuses an empty icon, and a blank one', () => {
     for (const written of ['', '   ']) {
-      const diagnostics = iconDiagnostics(projectWith('0.7', [meter(`icon="${written}"`)]));
+      const diagnostics = iconDiagnostics(projectWith('1.0', [meter(`icon="${written}"`)]));
       expect(diagnostics).toHaveLength(1);
       expect(diagnostics[0]).toMatchObject({ code: DIAGNOSTIC_CODES.INVALID_ICON, offendingText: 'icon' });
       expect(diagnostics[0]?.message).toContain('is empty');
@@ -194,7 +194,7 @@ describe('validating icon (schema 0.6)', () => {
   it.each(['Train-Front', 'train_front', 'train--front', '-train', 'train front'])(
     'refuses %s as not lowercase kebab-case, without also calling it unknown',
     (written) => {
-      const diagnostics = iconDiagnostics(projectWith('0.7', [meter(`icon="${written}"`)]));
+      const diagnostics = iconDiagnostics(projectWith('1.0', [meter(`icon="${written}"`)]));
       expect(diagnostics).toHaveLength(1);
       expect(diagnostics[0]?.code).toBe(DIAGNOSTIC_CODES.INVALID_ICON);
       expect(diagnostics[0]?.message).toContain('not lowercase kebab-case');
@@ -202,11 +202,11 @@ describe('validating icon (schema 0.6)', () => {
   );
 
   it('refuses a name over 48 characters, and judges a 48-character one by the set', () => {
-    const over = iconDiagnostics(projectWith('0.7', [meter(`icon="${'a'.repeat(49)}"`)]));
+    const over = iconDiagnostics(projectWith('1.0', [meter(`icon="${'a'.repeat(49)}"`)]));
     expect(over).toHaveLength(1);
     expect(over[0]?.message).toContain('is 49 characters, over the limit of 48');
 
-    const atLimit = iconDiagnostics(projectWith('0.7', [meter(`icon="${'a'.repeat(48)}"`)]));
+    const atLimit = iconDiagnostics(projectWith('1.0', [meter(`icon="${'a'.repeat(48)}"`)]));
     expect(atLimit[0]?.message).toContain('is not an icon');
   });
 
@@ -217,7 +217,7 @@ describe('validating icon (schema 0.6)', () => {
         'text="$caption" /></view></widget>',
       'widgets/wd_tile/wd_tile.xml',
     );
-    const diagnostics = iconDiagnostics(projectWith('0.7', [composite]));
+    const diagnostics = iconDiagnostics(projectWith('1.0', [composite]));
     expect(diagnostics.map((d) => [d.code, d.file])).toEqual([
       [DIAGNOSTIC_CODES.INVALID_ICON, 'widgets/wd_tile/wd_tile.xml'],
     ]);
@@ -228,7 +228,7 @@ describe('validating icon (schema 0.6)', () => {
       '<widget name="wd_shipped" extends="u8g2gl_obj"><api icon="not-an-icon-at-all" /></widget>',
       'u8g2gl/src/widgets/wd_shipped/wd_shipped.xml',
     );
-    expect(iconDiagnostics(projectWith('0.7', [], [framework])).map((d) => d.code)).toEqual([
+    expect(iconDiagnostics(projectWith('1.0', [], [framework])).map((d) => d.code)).toEqual([
       DIAGNOSTIC_CODES.INVALID_ICON,
     ]);
   });

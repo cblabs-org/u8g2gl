@@ -37,7 +37,7 @@ const NO_ASSETS = { fonts: new Map(), images: new Map(), diagnostics: [], failed
 const TEXTS: ReadonlyMap<string, string> = new Map([
   [
     'u8g2gl.xml',
-    '<u8g2gl schema="0.7" name="run" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>\n    <target name="tall"><display setup="U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI" rotation="R0" /></target>\n  </targets>\n</u8g2gl>\n',
+    '<u8g2gl schema="1.0" name="run" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>\n    <target name="tall"><display setup="U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI" rotation="R0" /></target>\n  </targets>\n</u8g2gl>\n',
   ],
   ['globals.xml', '<globals>\n  <fonts>\n    <builtin name="u8g2_font_6x10_mr" />\n  </fonts>\n</globals>\n'],
   [

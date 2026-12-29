@@ -190,8 +190,8 @@ describe('validate orchestrator integration', () => {
 
     expect(schemaDiag).toBeDefined();
     expect(schemaDiag?.severity).toBe('error');
-    expect(schemaDiag?.suggestions).toEqual(['0.7']);
-    expect(schemaDiag?.message).toContain("Expected '0.7'");
+    expect(schemaDiag?.suggestions).toEqual(['1.0']);
+    expect(schemaDiag?.message).toContain("Expected '1.0'");
   });
 
   // --- PR-3R WO8: the §15.4 refusal path — 0.3 is superseded, not merely
@@ -230,7 +230,7 @@ describe('validate orchestrator integration', () => {
       const input = loadValidProject();
       const { diagnostics } = validate({ ...input, project: { ...input.project, schema } });
       expect(diagnostics.map((d) => d.code)).toEqual([DIAGNOSTIC_CODES.DEPRECATED_SCHEMA_VERSION]);
-      expect(diagnostics[0]?.suggestions).toEqual(['0.7']);
+      expect(diagnostics[0]?.suggestions).toEqual(['1.0']);
       // Every retired spelling is named, so nothing is found one error at a time.
       for (const word of ['default', 'setup', 'ram_budget', 'cs', '<bus>', 'ref_value', '<entry>', 'maxLen', 'ramBudget', 'drawColor', 'fontMode', 'bitmapMode', 'animated']) {
         expect(diagnostics[0]?.message, word).toContain(`'${word}'`);
@@ -256,7 +256,7 @@ describe('validate orchestrator integration', () => {
 
       expect(unknownDiag).toBeDefined();
       expect(deprecatedDiag).toBeUndefined();
-      expect(unknownDiag?.message).toContain("Expected '0.7'");
+      expect(unknownDiag?.message).toContain("Expected '1.0'");
       expect(unknownDiag?.message).not.toContain('long_mode');
     });
   });

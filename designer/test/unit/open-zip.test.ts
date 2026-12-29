@@ -24,7 +24,7 @@ import { MAX_PROJECT_BYTES, MAX_PROJECT_FILES, MAX_ZIP_BYTES, projectFromZip } f
 import { crc32, writeZip } from '../../src/static/zip-writer';
 
 const text = (value: string): Uint8Array => new TextEncoder().encode(value);
-const PROJECT = text('<u8g2gl schema="0.7" name="demo"/>\n');
+const PROJECT = text('<u8g2gl schema="1.0" name="demo"/>\n');
 const SCREEN = text(`<screen name="main"/>\n${'<!-- repeated, so that it deflates -->\n'.repeat(50)}`);
 
 /** An archive of some paths, stored, by the demo's own writer. */
@@ -102,7 +102,7 @@ test('the demo\'s download opens, byte for byte, without its generated code', as
 });
 
 test('a project whose output has another name leaves that folder out, not generated/', async () => {
-  const own = text('<u8g2gl schema="0.7" name="demo" version="0.1.0"><targets><target name="main"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C"/></target></targets><output dir="ui"/></u8g2gl>\n');
+  const own = text('<u8g2gl schema="1.0" name="demo" version="0.1.0"><targets><target name="main"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C"/></target></targets><output dir="ui"/></u8g2gl>\n');
   const { paths } = await opened(zipOf({ 'u8g2gl.xml': own, 'ui/ui.cpp': text('//'), 'generated/mine.txt': text('x') }));
   expect(paths).toEqual(['generated/mine.txt', 'u8g2gl.xml']);
 });

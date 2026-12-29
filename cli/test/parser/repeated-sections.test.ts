@@ -77,7 +77,7 @@ describe('a section written twice in globals.xml', () => {
 
 describe('a section written twice in u8g2gl.xml', () => {
   const file = (target: string, tail: string): string =>
-    `<u8g2gl schema="0.7" name="p" version="1.0.0">\n  <targets>\n    <target name="main">\n${target}    </target>\n  </targets>\n${tail}</u8g2gl>\n`;
+    `<u8g2gl schema="1.0" name="p" version="1.0.0">\n  <targets>\n    <target name="main">\n${target}    </target>\n  </targets>\n${tail}</u8g2gl>\n`;
   const SETUP = '      <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />\n';
 
   it('<output>: one error, and the first still says where output goes', () => {
@@ -160,7 +160,7 @@ describe('a section written twice in a widget manifest', () => {
 describe('checkProject() on a project with a section written twice', () => {
   it('reports the repeat and nothing about what refers to either block', () => {
     const project = parseProjectFile(
-      '<u8g2gl schema="0.7" name="p" version="1.0.0"><targets><target name="main"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets></u8g2gl>',
+      '<u8g2gl schema="1.0" name="p" version="1.0.0"><targets><target name="main"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets></u8g2gl>',
       'u8g2gl.xml',
     );
     const globals = parseGlobalsFile(

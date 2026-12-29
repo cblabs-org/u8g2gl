@@ -24,7 +24,7 @@ import type { WidgetNode } from '../../src/core/schema/widget-node.js';
 describe('validateGeometry', () => {
   const baseInput: ValidateInput = {
     project: {
-      schema: '0.7',
+      schema: '1.0',
       name: 'geom_test',
       version: '1.0.0',
       targets: [

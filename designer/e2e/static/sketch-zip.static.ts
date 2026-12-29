@@ -73,7 +73,7 @@ const CPP_WIDGET = filesOf(join(REPO, 'examples', '04_LayoutCppWidget', 'src', '
 /** The simple project with nothing left as init has it. */
 const VARIANT: Files = {
   'u8g2gl.xml': `<?xml version="1.0" encoding="UTF-8"?>
-<u8g2gl schema="0.7" name="two_panels" version="0.1.0">
+<u8g2gl schema="1.0" name="two_panels" version="0.1.0">
     <targets>
         <target name="front">
             <display setup="U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI" rotation="R2" />

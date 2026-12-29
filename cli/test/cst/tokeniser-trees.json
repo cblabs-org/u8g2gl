@@ -7776,7 +7776,7 @@
   },
   {
    "file": "cli/test/generator/fixtures/emit-project/u8g2gl.xml",
-   "sha256": "9aaab0faee1fba798cbf59d72ec5404197bc5eb890ea3f2bf322a1864fbd4b61",
+   "sha256": "ef9ddd457d357b4461f25aceda584c59007ed56c6ca144413b647043b4ea8015",
    "root": {
     "name": "u8g2gl",
     "loc": "9:1",
@@ -7784,7 +7784,7 @@
     "attributes": [
      [
       "schema",
-      "0.7",
+      "1.0",
       "9:17",
       "9:9"
      ],
@@ -8144,7 +8144,7 @@
   },
   {
    "file": "cli/test/integration/fixtures/broken-project/u8g2gl.xml",
-   "sha256": "202ab09337b6eb52e468a84c4f6bbc8b674f162fbdc6f781f9ab525682aab52d",
+   "sha256": "119a330b7d5225fe37aeaf2e14dac2232b5ba604d25074d67704dcd4eaed3f11",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
@@ -8152,7 +8152,7 @@
     "attributes": [
      [
       "schema",
-      "0.7",
+      "1.0",
       "2:17",
       "2:9"
      ],
@@ -8845,7 +8845,7 @@
   },
   {
    "file": "cli/test/integration/fixtures/valid-project/u8g2gl.xml",
-   "sha256": "f0e1acf66e1f216c76a364a5b81f3fc8048b341aea5022bf59660b64aaa80274",
+   "sha256": "f8cdc889157f1e706785ddb35a1ecb8a3c38095d2090cef97e45c04a02b06374",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
@@ -8853,7 +8853,7 @@
     "attributes": [
      [
       "schema",
-      "0.7",
+      "1.0",
       "2:17",
       "2:9"
      ],
@@ -9131,7 +9131,7 @@
   },
   {
    "file": "cli/test/parser/fixtures/unknown-elements.xml",
-   "sha256": "c2076cbda34c7d41ea0e57461a503da3368b05ab0b24dfc798df215bd3c5378d",
+   "sha256": "b66dc45d30d8c470b89a2f93a5502b816e546d305961f39503d4a64816a6bb3e",
    "root": {
     "name": "u8g2gl",
     "loc": "3:1",
@@ -9139,7 +9139,7 @@
     "attributes": [
      [
       "schema",
-      "0.7",
+      "1.0",
       "3:17",
       "3:9"
      ],
@@ -10119,7 +10119,7 @@
   },
   {
    "file": "cli/test/parser/fixtures/valid-project.xml",
-   "sha256": "f4bf4d85793dc6c652b682dd7f1ff7418fea24b41d00bb0b7045d7a31390e654",
+   "sha256": "0215bb6b722f1cb655b4715be66a5d7c822e93132d74efa4b52ab3a0ee35c2dd",
    "root": {
     "name": "u8g2gl",
     "loc": "3:1",
@@ -10127,7 +10127,7 @@
     "attributes": [
      [
       "schema",
-      "0.7",
+      "1.0",
       "3:17",
       "3:9"
      ],
@@ -11628,7 +11628,7 @@
   },
   {
    "file": "cli/test/validator/fixtures/invalid/page-mode-display.xml",
-   "sha256": "44c7aef8f5f340bd0053f3cf8e0ee881b72f65d404649d9a33eb43b5f76e6c53",
+   "sha256": "18fd76309847af4a72b49af418ad1db85e20f5d2610d4f02004ab82d56f4f627",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
@@ -11636,7 +11636,7 @@
     "attributes": [
      [
       "schema",
-      "0.7",
+      "1.0",
       "2:17",
       "2:9"
      ],
@@ -11700,7 +11700,7 @@
   },
   {
    "file": "cli/test/validator/fixtures/invalid/unknown-display.xml",
-   "sha256": "bc94f7e848aefbe7a4909a2fb5f0f6c7f2d1fd3688c37f0689a435dbe1a6bb94",
+   "sha256": "cf86fb4d3957801fc13ea610e136c74f4dc84366a4d916483868f4c9738640d6",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
@@ -11708,7 +11708,7 @@
     "attributes": [
      [
       "schema",
-      "0.7",
+      "1.0",
       "2:17",
       "2:9"
      ],
@@ -12326,7 +12326,7 @@
   },
   {
    "file": "cli/test/validator/fixtures/valid/u8g2gl.xml",
-   "sha256": "f0e1acf66e1f216c76a364a5b81f3fc8048b341aea5022bf59660b64aaa80274",
+   "sha256": "f8cdc889157f1e706785ddb35a1ecb8a3c38095d2090cef97e45c04a02b06374",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
@@ -12334,7 +12334,7 @@
     "attributes": [
      [
       "schema",
-      "0.7",
+      "1.0",
       "2:17",
       "2:9"
      ],
@@ -19507,7 +19507,7 @@
   },
   {
    "file": "test/generated_fixture/u8g2gl.xml",
-   "sha256": "5a27ddd7b733592a5e0b2bda0181958eb0ed8610258646aa71dc4f26872cf357",
+   "sha256": "48e820025a8906f84c65053d6f0176ba2607f7c51dbc28c4e13f8e9d7e2ea512",
    "root": {
     "name": "u8g2gl",
     "loc": "14:1",
@@ -19515,7 +19515,7 @@
     "attributes": [
      [
       "schema",
-      "0.7",
+      "1.0",
       "14:17",
       "14:9"
      ],

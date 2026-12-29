@@ -120,7 +120,7 @@ interface Options {
 /** Generates a project in memory against the real framework manifests. */
 function generateProject(options: Options): GenerateResult {
   const project = parseProjectFile(
-    `<u8g2gl schema="0.7" name="t" version="1.0.0"><targets><target name="primary"><display setup="${
+    `<u8g2gl schema="1.0" name="t" version="1.0.0"><targets><target name="primary"><display setup="${
       options.display ?? DISPLAY_128
     }" /></target></targets></u8g2gl>`,
     'u8g2gl.xml',

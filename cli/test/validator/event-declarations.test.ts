@@ -7,8 +7,7 @@
  * Purpose: Pins Pass 1's rules for a manifest's `<event>` declarations (§6.5,
  *          D-1 WO2b): a class may declare the runtime events it fires; a
  *          widget with no class of its own may not; a name the runtime does
- *          not have, or one declared twice, is refused; and a project on a
- *          schema before 0.7 is told to declare 0.7.
+ *          not have, or one declared twice, is refused.
  * Description: Documents are built from strings and run through the whole
  *              validator, filtered to the codes these rules use.
  */
@@ -26,7 +25,7 @@ import { CATALOGUE } from '../../src/data/catalogue.js';
 import { frameworkRegistry } from '../helpers/manifest-registry.js';
 
 /** The project, on schema `schema`, with one widget whose manifest is `widgetXml`. */
-function project(widgetXml: string, schema = '0.7'): ValidateInput {
+function project(widgetXml: string, schema = '1.0'): ValidateInput {
   const widget = parseWidgetManifestFile(widgetXml, 'widgets/wd_x/wd_x.xml').value!;
   return {
     project: parseProjectFile(

@@ -7,14 +7,15 @@
  * Purpose: The generated schema guard asserts the schema the generator wrote
  *          for, not the one the project declares (rules/03-versioning.md).
  *          Every version the validator accepts is the current schema or an
- *          older, additive minor of it, so a project still declaring 0.4 or
- *          0.5 must generate code the current runtime accepts — otherwise an
+ *          older, additive minor of it, so a project still declaring an older
+ *          one must generate code the current runtime accepts; otherwise an
  *          additive bump breaks every project that has not re-declared.
- * Description: Generates the emit-project fixture declared as 0.4, 0.5, 0.6 and 0.7:
- *              both guards read the current schema, and each file's
- *              `// schema` stamp keeps the declared version. Also checks the
- *              CLI's current schema against the runtime header in the same
- *              tree, which is the pairing the guard relies on.
+ * Description: Generates the emit-project fixture declared as 1.0, and as
+ *              superseded versions, which write nothing: the guard reads
+ *              the current schema, and each file's `// schema` stamp keeps the
+ *              declared version. Also checks the CLI's current schema against
+ *              the runtime header in the same tree, which is the pairing the
+ *              guard relies on.
  */
 
 import { readFileSync } from 'node:fs';
@@ -42,19 +43,19 @@ async function generateAs(schema: string): Promise<ReturnType<typeof generate>> 
 }
 
 describe('the generated schema guard is the generator’s schema', () => {
-  it('generates REQUIRE_SCHEMA_VERSION(0, 7), and stamps what the project declared', async () => {
-    const result = await generateAs('0.7');
+  it('generates REQUIRE_SCHEMA_VERSION(1, 0), and stamps what the project declared', async () => {
+    const result = await generateAs('1.0');
     expect(result.errors, JSON.stringify(result.diagnostics.slice(0, 2))).toBe(0);
 
     const config = result.files.find((file) => file.path === 'u8g2gl_generated_config.h')?.content ?? '';
-    expect(config).toContain('U8G2GL_REQUIRE_SCHEMA_VERSION(0, 7);');
+    expect(config).toContain('U8G2GL_REQUIRE_SCHEMA_VERSION(1, 0);');
     // Provenance: every file records what it was generated from.
     for (const file of result.files.filter((f) => f.path.endsWith('.cpp') || f.path.endsWith('.h') || f.path.endsWith('.hpp'))) {
-      expect(file.content, file.path).toContain('// schema: 0.7\n');
+      expect(file.content, file.path).toContain('// schema: 1.0\n');
     }
   });
 
-  it.each(['0.4', '0.5', '0.6'])('writes nothing for a project declaring %s', async (schema) => {
+  it.each(['0.4', '0.5', '0.6', '0.7'])('writes nothing for a project declaring %s', async (schema) => {
     const result = await generateAs(schema);
     expect(result.diagnostics.map((d) => d.code)).toEqual([DIAGNOSTIC_CODES.DEPRECATED_SCHEMA_VERSION]);
     expect(result.files).toEqual([]);
@@ -67,6 +68,6 @@ describe('the generated schema guard is the generator’s schema', () => {
       major: macro('U8G2GL_SCHEMA_VERSION_MAJOR'),
       minor: macro('U8G2GL_SCHEMA_VERSION_MINOR'),
     });
-    expect(CURRENT_SCHEMA_VERSION).toBe('0.7');
+    expect(CURRENT_SCHEMA_VERSION).toBe('1.0');
   });
 });

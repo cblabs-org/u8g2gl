@@ -46,7 +46,7 @@ function project(parts: {
 }): string {
   const extra = (text: string | undefined): string => (text === undefined ? '' : ` ${text}`);
   return [
-    `<u8g2gl schema="${parts.schema ?? '0.7'}" name="p" version="1.0.0"${extra(parts.root)}>`,
+    `<u8g2gl schema="${parts.schema ?? '1.0'}" name="p" version="1.0.0"${extra(parts.root)}>`,
     `  <targets${extra(parts.targets)}>`,
     `    <target name="main"${extra(parts.target)}>`,
     `      <display setup="${SETUP}"${extra(parts.display)}>${parts.inDisplay ?? ''}</display>`,

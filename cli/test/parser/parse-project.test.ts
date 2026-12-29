@@ -32,7 +32,7 @@ describe('parseProjectFile', () => {
     expect(result.value).toBeDefined();
 
     const project = result.value!;
-    expect(project.schema).toBe('0.7');
+    expect(project.schema).toBe('1.0');
     expect(project.name).toBe('departures-board');
     expect(project.version).toBe('1.0');
 

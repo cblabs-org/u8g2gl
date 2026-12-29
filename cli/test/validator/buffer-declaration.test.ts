@@ -86,12 +86,12 @@ function projectWith(schema: string, extra: readonly WidgetManifest[]): Validate
 }
 
 /** The diagnostics a run reports for the widget under test's file. */
-function diagnosticsOf(xml: string, schema = '0.7'): Diagnostic[] {
+function diagnosticsOf(xml: string, schema = '1.0'): Diagnostic[] {
   return validate(projectWith(schema, [manifestOf(xml)])).diagnostics.filter((d) => d.file === FILE);
 }
 
 /** The one diagnostic a run reports for the file, asserting there is exactly one. */
-function onlyDiagnostic(xml: string, schema = '0.7'): Diagnostic {
+function onlyDiagnostic(xml: string, schema = '1.0'): Diagnostic {
   const found = diagnosticsOf(xml, schema);
   expect(found).toHaveLength(1);
   return found[0]!;
@@ -231,7 +231,7 @@ function model(buffer: string, attributes = '', props = ''): ProjectModel {
   ).value!;
   return {
     project: parseProjectFile(
-      '<u8g2gl schema="0.7" name="t" version="1.0.0"><targets><target name="p"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets></u8g2gl>',
+      '<u8g2gl schema="1.0" name="t" version="1.0.0"><targets><target name="p"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets></u8g2gl>',
       'u8g2gl.xml',
     ).value!,
     globals: parseGlobalsFile(GLOBALS, 'globals.xml').value!,

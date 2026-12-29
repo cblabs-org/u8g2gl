@@ -25,7 +25,7 @@ const SETUP = 'U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI';
 const PINS = ['cs', 'dc', 'reset', 'address'] as const;
 
 /** A project file around one target, at a schema version. */
-function project(target: string, schema = '0.7'): string {
+function project(target: string, schema = '1.0'): string {
   return [`<u8g2gl schema="${schema}" name="p" version="1.0.0">`, '  <targets>', target, '  </targets>', '</u8g2gl>', ''].join('\n');
 }
 
@@ -111,7 +111,7 @@ describe('a removed pin attribute is refused at its line, once (schema 0.7)', ()
     expect(removed.map((d) => d.message)).toEqual([message('cs', 'attribute', '<setup>')]);
   });
 
-  it.each(['0.4', '0.5', '0.6', '0.7'])('refuses a pin at schema %s too: a pin never had any effect', (schema) => {
+  it.each(['0.4', '0.5', '0.6', '0.7', '1.0'])('refuses a pin at schema %s too: a pin never had any effect', (schema) => {
     const { removed } = refusals(project(`    <target name="main" dc="5"><display setup="${SETUP}" /></target>`, schema));
     expect(removed).toHaveLength(1);
   });
@@ -121,7 +121,7 @@ describe('a refused pin keeps the project model', () => {
   it('returns the targets as written, so validation sees the real schema', () => {
     const result = parseProjectFile(project(`    <target name="main" cs="5"><display setup="${SETUP}" rotation="R1" /></target>`), 'u8g2gl.xml');
     expect(result.diagnostics.map((d) => d.code)).toEqual([DIAGNOSTIC_CODES.REMOVED_ATTRIBUTE]);
-    expect(result.value?.schema).toBe('0.7');
+    expect(result.value?.schema).toBe('1.0');
     expect(result.value?.targets.map((t) => [t.name, t.setup, t.rotation])).toEqual([['main', SETUP, 'R1']]);
   });
 
@@ -134,7 +134,7 @@ describe('a refused pin keeps the project model', () => {
 });
 
 describe('a project that writes no pin parses at every accepted version', () => {
-  it.each(['0.4', '0.5', '0.6', '0.7'])('schema %s', (schema) => {
+  it.each(['0.4', '0.5', '0.6', '0.7', '1.0'])('schema %s', (schema) => {
     const result = parseProjectFile(project(`    <target name="main"><display setup="${SETUP}" rotation="R1" /></target>`, schema), 'u8g2gl.xml');
     expect(result.diagnostics).toEqual([]);
     expect(result.value?.targets.map((t) => [t.name, t.setup, t.rotation])).toEqual([['main', SETUP, 'R1']]);

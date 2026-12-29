@@ -80,12 +80,12 @@ function projectWith(schema: string, extra: readonly WidgetManifest[]): Validate
 }
 
 /** The diagnostics a run reports for the widget under test's file. */
-function dataDiagnostics(xml: string, schema = '0.7'): Diagnostic[] {
+function dataDiagnostics(xml: string, schema = '1.0'): Diagnostic[] {
   return validate(projectWith(schema, [manifestOf(xml)])).diagnostics.filter((d) => d.file === FILE);
 }
 
 /** The one diagnostic a run reports for the file, asserting there is exactly one. */
-function onlyDiagnostic(xml: string, schema = '0.7'): Diagnostic {
+function onlyDiagnostic(xml: string, schema = '1.0'): Diagnostic {
   const found = dataDiagnostics(xml, schema);
   expect(found).toHaveLength(1);
   return found[0]!;

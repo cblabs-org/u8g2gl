@@ -54,7 +54,7 @@ const TINY_BDF: CompiledFont = {
 //   fonts — the globals' <fonts>, in declaration order
 function emitFonts(fonts: readonly FontDecl[]): string {
   const input: ProjectEmitInput = {
-    project: { schema: '0.7', name: 'p', version: '1.0.0', targets: [] },
+    project: { schema: '1.0', name: 'p', version: '1.0.0', targets: [] },
     globals: { consts: [], subjects: [], styles: [], fonts: [...fonts], images: [] },
     screens: [],
     capacities: { maxObjectsPerScreen: 0, maxBindingsPerObject: 0, totalBindings: 0, styles: 0, styleNames: [], subjects: [], collections: [], buffers: [] },

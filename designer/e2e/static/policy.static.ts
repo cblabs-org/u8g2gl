@@ -179,7 +179,7 @@ test('under the §11.1 policy bdfconv compiles a <bdf> font in the page, and the
 test('under the §11.1 policy a Problems row’s Learn more opens the manual in a new tab @cross-browser', async ({ page, context, baseURL, browserName }) => {
   // A project with one fault: its target has no display.
   const files = {
-    'u8g2gl.xml': '<u8g2gl schema="0.7" name="n" version="1.0.0">\n    <targets>\n        <target name="host" />\n    </targets>\n</u8g2gl>\n',
+    'u8g2gl.xml': '<u8g2gl schema="1.0" name="n" version="1.0.0">\n    <targets>\n        <target name="host" />\n    </targets>\n</u8g2gl>\n',
     'screens/screen_main.xml': '<screen name="main">\n    <view>\n    </view>\n</screen>\n',
   };
   await servedUnderPolicy(page, baseURL ?? '', browserName);

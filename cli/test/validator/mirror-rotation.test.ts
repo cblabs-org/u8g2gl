@@ -37,7 +37,7 @@ function at(loaded: LoadedProject, schema: string, rotation: string): LoadedProj
 
 /** The display contract `ui.hpp` states, by macro name. */
 async function contractAt(loaded: LoadedProject, rotation: string): Promise<Readonly<Record<string, string>>> {
-  const model = at(loaded, '0.7', rotation);
+  const model = at(loaded, '1.0', rotation);
   const compiledAssets = await compileProjectAssets({ globals: model.globals, assets: loaded.assets });
   const result = generate({ ...model, generatorVersion: '0.0.0-golden', compiledAssets });
   expect(result.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
@@ -53,7 +53,7 @@ describe('the mirror rotations', () => {
   const loaded = loadProject(PROJECT);
 
   it.each(['MIRROR', 'MIRROR_VERTICAL'])('validates %s clean', (rotation) => {
-    expect(validate(at(loaded, '0.7', rotation)).diagnostics).toEqual([]);
+    expect(validate(at(loaded, '1.0', rotation)).diagnostics).toEqual([]);
   });
 });
 
@@ -61,7 +61,7 @@ describe('the mirrors are layout-neutral, and the contract names them as U8G2 do
   const loaded = loadProject(PROJECT);
 
   it.each(['MIRROR', 'MIRROR_VERTICAL'])('%s checks the layout against the native 128×64', (rotation) => {
-    expect(validate(at(loaded, '0.7', rotation)).checkedTarget?.display).toEqual({ width: 128, height: 64 });
+    expect(validate(at(loaded, '1.0', rotation)).checkedTarget?.display).toEqual({ width: 128, height: 64 });
   });
 
   it.each([

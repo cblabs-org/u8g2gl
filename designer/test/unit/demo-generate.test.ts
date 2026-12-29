@@ -96,6 +96,6 @@ test('a project with no u8g2gl.xml is refused in a sentence, and no version refu
 
 test('generated code is written to the output directory and the editor target beside it', () => {
   const project = (dir: string): Map<string, Uint8Array> =>
-    new Map([['u8g2gl.xml', new TextEncoder().encode(`<u8g2gl schema="0.7" name="p" version="1.0.0">${dir}</u8g2gl>`)]]);
+    new Map([['u8g2gl.xml', new TextEncoder().encode(`<u8g2gl schema="1.0" name="p" version="1.0.0">${dir}</u8g2gl>`)]]);
   expect(generatedPaths(project(''))).toEqual(['generated', 'generated_editor']);
 });

@@ -257,7 +257,7 @@ describe('the project-file vocabulary: its value lists agree with the validator 
   const registry = frameworkRegistry();
   const projectWithRotation = (rotation: string): readonly string[] => {
     const project = parseProjectFile(
-      `<u8g2gl schema="0.7" name="p" version="1"><targets><target name="t"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="${rotation}" /></target></targets></u8g2gl>`,
+      `<u8g2gl schema="1.0" name="p" version="1"><targets><target name="t"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="${rotation}" /></target></targets></u8g2gl>`,
       'u8g2gl.xml',
     ).value;
     if (project === undefined) throw new Error('did not parse');

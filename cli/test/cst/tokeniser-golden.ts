@@ -56,7 +56,8 @@
  *              which nothing ever read, leaves the first `<target>`, so that
  *              attribute goes and `ram_budget` after it moves left by its 15
  *              characters; the element ends on another line, so nothing else
- *              moves.
+ *              moves. Schema 1.0's move from `"0.7"` to `"1.0"` is an eighth,
+ *              a same-length value again.
  *
  *              The first edit that moves locations is `u8g2gl_label.xml`'s
  *              help rewording: four `help` values change, the `long_mode`
