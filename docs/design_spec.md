@@ -1786,7 +1786,7 @@ Bare subject references are unambiguous because they are only legal in positions
 <u8g2gl_progress_bar bind_value="loading_percent" />
 ```
 
-`bind_text_fmt` uses `printf` syntax. The generator type-checks the conversion against the subject's type and rejects mismatches at build time.
+`bind_text_fmt` uses `printf` syntax. The generator type-checks the conversion against the subject's type and rejects mismatches at build time. The runtime passes `snprintf()` one `int`, so a format has exactly one of `%d %i %u %x %X`, with flags, width and precision, and any number of `%%`; a length, a `*` or a second conversion would read an argument that is not there. A format with no `bind_text` is refused (*V-1 WO2B*).
 
 **A format is what links `snprintf()`** (*runtime 0.29.6*). An int subject bound with no format is drawn as a plain decimal by a small routine of the runtime's own, which also writes the clock's fields, the progress bar's percentage and `u8g2gl_log`'s `print()` of a number. A binding with `bind_text_fmt`, or a call to `u8g2gl_log::printf()`, brings `snprintf()` in: about 1.3 KB of flash on RP2040, and nothing on ESP32, whose framework already links it. Neither costs RAM: the binding's slot (§16) holds the function that formats it.
 

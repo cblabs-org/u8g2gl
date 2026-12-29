@@ -412,13 +412,10 @@ export class PanelController {
   commit(key: string, value: string | undefined): boolean {
     const view = this.view.get();
     if (view.kind === 'empty' || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return false;
-    // An image element is its image's size, so choosing one sets both at once.
-    const project = this.workspace.loop.lastRun.get()?.result.model;
-    const manifest = view.kind === 'elements' ? project?.manifests.get(view.layout.tag) : undefined;
-    const size = value !== undefined && exactImageProp(manifest?.api.props ?? [])?.name === key ? project?.imageSizes?.get(value) : undefined;
+    const along = this.settledBy(key, value);
     const write = (): boolean => {
       const model = this.workspace.documents.open(view.file);
-      return model !== undefined && this.apply(view.file, attributeEdits(model.getValue(), view.file, view.names, key, value, size && { width: size.width, height: size.height }));
+      return model !== undefined && this.apply(view.file, attributeEdits(model.getValue(), view.file, view.names, key, value, along));
     };
     const asked = key === 'name' && view.kind === 'elements' ? this.workspace.memberGuard.check(view.file, view.names, 'rename') : undefined;
     if (asked === undefined) return write();
@@ -426,6 +423,27 @@ export class PanelController {
       if (confirmed && this.workspace.loop.lastRun.get()?.result.wellFormed !== false) write();
     });
     return false;
+  }
+
+  // settledBy
+  // The other attributes a value settles on the shown elements, so that one
+  // commit never leaves what the validator refuses: an image brings its size,
+  // and a binding that is removed, or now names a string subject, which is
+  // shown as it is, takes its format with it.
+  //   key   — the attribute being written
+  //   value — its value, or undefined when it is removed
+  private settledBy(key: string, value: string | undefined): Record<string, string | undefined> {
+    const view = this.view.get();
+    const project = this.workspace.loop.lastRun.get()?.result.model;
+    const api = view.kind === 'elements' ? project?.manifests.get(view.layout.tag)?.api : undefined;
+    if (project === undefined || api === undefined) return {};
+    if (value !== undefined && exactImageProp(api.props)?.name === key) {
+      const size = project.imageSizes?.get(value);
+      return size === undefined ? {} : { width: String(size.width), height: String(size.height) };
+    }
+    const formats = api.bindings.flatMap((binding) => (binding.name === key && binding.fmt !== undefined ? [binding.fmt] : []));
+    const formatted = value !== undefined && project.globals.subjects.find((subject) => subject.name === value)?.type !== 'string';
+    return formatted ? {} : Object.fromEntries(formats.map((format) => [format, undefined]));
   }
 
   /**

@@ -282,6 +282,49 @@ describe('validateTypes', () => {
     });
 
     // --- PR-04 WO5a: overloads are declared, never inferred from a shared setter ---
+    it('takes exactly one conversion of an int, and %%', () => {
+      const report = (fmt: string): readonly string[] =>
+        validateTypes({
+          ...baseInput,
+          screens: [
+            screenOf({ tag: 'u8g2gl_label', attributes: { name: 't', font: 'small_9', bind_text: 'temperature', bind_text_fmt: fmt } }),
+          ],
+        }).map((d) => `${d.code}: ${d.message}`);
+      for (const fmt of ['%d', '%i', '%u', '%x', '%X', '%-4d', '%+05d', '% d', '%#x', '%5.2d', '%.3u', '%d%%', '%%%d °C']) {
+        expect(report(fmt), fmt).toEqual([]);
+      }
+      for (const [fmt, quoted] of [
+        ['%5.2f', "'%5.2f'"],
+        ['%*d', "'%*d'"],
+        ['%.*d', "'%.*d'"],
+        ['%n', "'%n'"],
+        ['%c', "'%c'"],
+        ['%lld', "'%lld'"],
+        ['%hd', "'%hd'"],
+        ['%o', "'%o'"],
+        ['%d %', "'%'"],
+        ['%', "'%'"],
+        ['%5%', "'%5%'"],
+        ['%d %d', 'has 2 conversions (%d, %d)'],
+        ['level', 'has no conversion'],
+        ['100%%', 'has no conversion'],
+        ['', 'has no conversion'],
+      ] as const) {
+        expect(report(fmt), fmt).toEqual([expect.stringContaining(quoted)]);
+        expect(report(fmt)[0]).toMatch(/^U8G2GL_FORMAT_MISMATCH/);
+      }
+    });
+
+    it('needs the binding it formats', () => {
+      const diagnostics = validateTypes({
+        ...baseInput,
+        screens: [screenOf({ tag: 'u8g2gl_label', attributes: { name: 't', font: 'small_9', text: 'a', bind_text_fmt: '%d' } })],
+      });
+      expect(diagnostics.map((d) => `${d.code}: ${d.message}`)).toEqual([
+        "U8G2GL_MISSING_REQUIRED: 'bind_text_fmt' on <u8g2gl_label> formats nothing: there is no 'bind_text'. Add 'bind_text', or remove 'bind_text_fmt'.",
+      ]);
+    });
+
     it('accepts a string subject on bind_text', () => {
       const diagnostics = validateTypes({
         ...baseInput,

@@ -215,7 +215,8 @@ element page. A binding wins over your sketch: see
 
 **Value bindings.** `bind_text` shows a string subject as it is, or an int
 subject through `bind_text_fmt`, a `printf` format checked against the subject
-at build time. Without a format an int is shown as a plain number, which also
+at build time: exactly one `%d`, `%i`, `%u`, `%x` or `%X`, with flags, width and
+precision if you like, and `%%` for a percent sign. Without a format an int is shown as a plain number, which also
 spares the firmware `snprintf()`, about 1.3 KB of flash on RP2040. `bind_value`, `bind_index` and `bind_time` drive a progress bar,
 switch, glyph or clock.
 

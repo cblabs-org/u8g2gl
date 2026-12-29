@@ -96,8 +96,15 @@ test('an int field accepts integers and #-expressions as typed, and refuses the 
 
 test('choosing an image rewrites the size it is drawn at in the same edits, where a size is written', () => {
   const text = '<screen name="s"><view><u8g2gl_xbm name="a" x="0" width="8" height="8" src="dot" /><u8g2gl_xbm name="b" x="0" right="0" height="8" src="dot" /></view></screen>';
-  expect(applyEdits(text, attributeEdits(text, 's.xml', ['a', 'b'], 'src', 'logo', { width: 16, height: 9 }))).toBe(
+  expect(applyEdits(text, attributeEdits(text, 's.xml', ['a', 'b'], 'src', 'logo', { width: '16', height: '9' }))).toBe(
     '<screen name="s"><view><u8g2gl_xbm name="a" x="0" width="16" height="9" src="logo" /><u8g2gl_xbm name="b" x="0" right="0" height="9" src="logo" /></view></screen>',
+  );
+});
+
+test('a binding removed takes its format with it', () => {
+  const text = '<screen name="s"><view><u8g2gl_label name="a" bind_text="n" bind_text_fmt="%d" x="0" /></view></screen>';
+  expect(applyEdits(text, attributeEdits(text, 's.xml', ['a'], 'bind_text', undefined, { bind_text_fmt: undefined }))).toBe(
+    '<screen name="s"><view><u8g2gl_label name="a" x="0" /></view></screen>',
   );
 });
 

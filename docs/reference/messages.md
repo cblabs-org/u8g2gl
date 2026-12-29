@@ -624,7 +624,8 @@ Something that must be written is not there.
 
 **Common cause:** an element with no `width` or `height`, or a label with no
 `font`. Also: a screen or a widget without its `<view>`, a declaration without
-its `name`, or an enum subject with fewer than two `values`.
+its `name`, an enum subject with fewer than two `values`, or a `bind_text_fmt`
+with no `bind_text` to format.
 
 **Fix:** add what the message names. A size can also come from a binding, or
 from both edges: `x="4" right="4"` needs no `width`. A `font` can come from a
@@ -703,11 +704,13 @@ More: [subjects](project-files.md#subjects-int-string-bool-time-and-enum).
 
 `bind_text_fmt` does not suit the subject it formats.
 
-**Common cause:** `%s` with an int subject, or any format at all with a string
-subject, which is always shown as it is.
+**Common cause:** `%s` or `%f` with an int subject, a percent sign written `%`
+rather than `%%`, two conversions where there is one value, or any format at all
+with a string subject, which is always shown as it is.
 
-**Fix:** use `%d` for an int subject, and remove `bind_text_fmt` for a string
-one.
+**Fix:** use exactly one `%d`, `%i`, `%u`, `%x` or `%X` for an int subject. It may
+have flags, a width and a precision, as `%03d` has. Remove `bind_text_fmt` for a
+string one.
 
 <!-- check: view -->
 ```xml

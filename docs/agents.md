@@ -387,7 +387,8 @@ void loop() {
 - **An enum subject bound to text shows its number**, not its name. Use one label
   for each value with a condition, or a string.
 - **A subject has no decimals.** For `21.5`, format it in your sketch and set a
-  string subject. `bind_text_fmt` formats a whole number, so never write `%f` in it.
+  string subject. `bind_text_fmt` formats a whole number: write exactly one `%d`
+  (or `%i %u %x %X`) in it, never `%f`, and `%%` for a percent sign.
 - **A clock is wider than its text.** Its digits sit in fixed columns with gaps
   between them, so allow about 10 pixels more than a label would need, and look.
 - **A `<u8g2gl_clock>` shows a time of day** from a time subject, in seconds of
