@@ -132,7 +132,7 @@ describe('what render refuses', () => {
     expect(JSON.parse(out)).toMatchObject({
       screens: [],
       errors: 1,
-      diagnostics: [{ code: 'U8G2GL_UNKNOWN_SAMPLE_SET', file: '', message: "Unknown sample set 'nihgt'. Did you mean: night? The project has: day, night." }],
+      diagnostics: [{ code: 'U8G2GL_UNKNOWN_SAMPLE_SET', message: "Unknown sample set 'nihgt'. Did you mean: night? The project has: day, night." }],
     });
     expect((await refusal(project(), { samples: 'night' })).err).toBe("Error: Unknown sample set 'night': the project has none in samples/.");
     expect((await refusal(root, { samples: '../u8g2gl' })).err).toMatch(/Unknown sample set '..\/u8g2gl'/);
@@ -173,7 +173,7 @@ describe('what render refuses', () => {
       expect(await refusal(root, args)).toMatchObject({ code: 1, err: `Error: ${message}` });
       const { code, out } = await refusal(root, args, true);
       expect(code).toBe(1);
-      expect(JSON.parse(out)).toMatchObject({ screens: [], errors: 1, diagnostics: [{ code: 'U8G2GL_CANNOT_FOCUS', file: '', message }] });
+      expect(JSON.parse(out)).toMatchObject({ screens: [], errors: 1, diagnostics: [{ code: 'U8G2GL_CANNOT_FOCUS', message }] });
     });
 
     it('refuses a name several screens have, as a usage error, and one screen settles it', async () => {
@@ -194,7 +194,7 @@ describe('what render refuses', () => {
     expect(await refusal(project(), {})).toMatchObject({ code: 1, err: expect.stringMatching(/missing the module that draws screens.*npm install u8g2gl/) });
     const { code, out } = await refusal(project(), {}, true);
     expect(code).toBe(1);
-    expect(JSON.parse(out)).toEqual({ screens: [], diagnostics: [], errors: 1, warnings: 0, error: expect.stringContaining('npm install u8g2gl') });
+    expect(JSON.parse(out)).toMatchObject({ screens: [], errors: 1, warnings: 0, diagnostics: [{ code: 'U8G2GL_BROKEN_INSTALL', message: expect.stringContaining('npm install u8g2gl') }] });
     const checkout = makeTempDir('render-tree');
     expect(() => locateFrameworkWasm({ packageRoot: checkout, sourceTree: checkout })).toThrow(/npm run build:wasm/);
   });

@@ -47,7 +47,7 @@ function run(args: readonly string[]): Promise<ExecResult> {
 
 /** A usage error's JSON diagnostic, as every command prints it under --json. */
 interface UsageJson {
-  readonly diagnostics: readonly { readonly code: string; readonly file: string; readonly message: string }[];
+  readonly diagnostics: readonly { readonly code: string; readonly message: string }[];
   readonly errors: number;
 }
 
@@ -67,7 +67,7 @@ async function expectUsageError(args: readonly string[], fragment: string): Prom
   expect(parsed.errors).toBe(1);
   expect(parsed.diagnostics).toHaveLength(1);
   expect(parsed.diagnostics[0]?.code).toBe('U8G2GL_USAGE');
-  expect(parsed.diagnostics[0]?.file).toBe('');
+  expect(parsed.diagnostics[0]).not.toHaveProperty('file');
   expect(parsed.diagnostics[0]?.message).toContain(fragment);
 }
 
@@ -128,12 +128,11 @@ describe('find --compare refuses an unknown setup, as display does', () => {
     expect(res.code).toBe(1);
     const parsed = JSON.parse(res.stdout) as {
       notFound: string[];
-      records: unknown[];
       diagnostics: { code: string; suggestions?: string[] }[];
       errors: number;
     };
     expect(parsed.notFound).toEqual(['NOPE', 'U8G2_SSD1306_128X64_NONAM_F_HW_I2C']);
-    expect(parsed.records).toEqual([]);
+    expect(parsed).not.toHaveProperty('records');
     expect(parsed.errors).toBe(2);
     expect(parsed.diagnostics.map((d) => d.code)).toEqual(['U8G2GL_UNKNOWN_DISPLAY', 'U8G2GL_UNKNOWN_DISPLAY']);
     expect(parsed.diagnostics[1]?.suggestions).toContain(SSD1306);
@@ -151,15 +150,15 @@ describe('find still runs every valid search', () => {
   it('constraints, in any order, with --fits as a size', async () => {
     const res = await run(['find', '--fits', '520kb', '--bus', 'SPI', '--height', '64', '--json']);
     expect(res.code).toBe(0);
-    const parsed = JSON.parse(res.stdout) as { height: number; bus: { family: string } }[];
-    expect(parsed.length).toBeGreaterThan(0);
-    expect(parsed.every((d) => d.height === 64 && d.bus.family === 'spi')).toBe(true);
+    const { displays } = JSON.parse(res.stdout) as { displays: { height: number; bus: { family: string } }[] };
+    expect(displays.length).toBeGreaterThan(0);
+    expect(displays.every((d) => d.height === 64 && d.bus.family === 'spi')).toBe(true);
   });
 
   it('a query in several words', async () => {
     const res = await run(['find', 'SSD1306', '128x64', 'i2c', '--json']);
     expect(res.code).toBe(0);
-    expect((JSON.parse(res.stdout) as unknown[]).length).toBeGreaterThan(0);
+    expect((JSON.parse(res.stdout) as { displays: unknown[] }).displays.length).toBeGreaterThan(0);
   });
 });
 

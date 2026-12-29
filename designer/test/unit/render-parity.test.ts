@@ -57,7 +57,8 @@ const BUTTON_NEXT = 7;
 /** One element as `render --json` reports it. */
 interface ReportedElement {
   readonly name: string;
-  readonly rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number } | null;
+  /** Absent for an element with no size. */
+  readonly rect?: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
   readonly status: string;
 }
 /** What the tests read of `--json`. */
@@ -314,7 +315,7 @@ function expectSame(canvas: CanvasFrame, screen: Report['screens'][number], what
   const differing = png.words.filter((word, i) => word !== canvas.words[i]).length;
   expect(differing, `${what}: differing pixels`).toBe(0);
   for (const element of screen.elements) {
-    expect(element.rect, `${what}: ${element.name}`).toEqual(canvas.bounds.get(element.name) ?? null);
+    expect(element.rect, `${what}: ${element.name}`).toEqual(canvas.bounds.get(element.name) ?? undefined);
     if (canvas.placeholders.includes(element.name)) expect(element.status, `${what}: ${element.name}`).not.toBe('drawn');
     if (canvas.hidden.has(element.name)) expect(element.status, `${what}: ${element.name}`).toBe('hidden');
   }

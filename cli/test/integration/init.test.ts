@@ -96,7 +96,7 @@ describe('u8g2gl init, then validate and generate', () => {
     const cwd = makeTempDir('init-cli');
     const bad = cli(['init', '--json', '--colour'], cwd);
     expect(bad.code).toBe(2);
-    expect(JSON.parse(bad.stdout)).toMatchObject({ files: [], errors: 1, diagnostics: [{ code: 'U8G2GL_USAGE', message: "Unknown option '--colour' for init." }] });
+    expect(JSON.parse(bad.stdout)).toMatchObject({ errors: 1, diagnostics: [{ code: 'U8G2GL_USAGE', message: "Unknown option '--colour' for init." }] });
   });
 });
 

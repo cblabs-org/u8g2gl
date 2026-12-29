@@ -72,7 +72,7 @@ interface GenerateJson {
   };
   readonly capacity?: {
     readonly header: string;
-    readonly entries: Array<{ macro: string; label: string; value: number; ceiling?: number; names: string[] }>;
+    readonly entries: Array<{ macro?: string; label: string; value: number; ceiling?: number; names: string[] }>;
   };
   readonly realisation?: {
     readonly demotion: {
@@ -413,7 +413,7 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
     expect(parsed.capacity?.header).toBe('u8g2gl_generated_config.h');
     expect(parsed.capacity?.entries.length).toBe(4);
     // Two of the four size storage and are macros; the others are figures only.
-    const defined = parsed.capacity!.entries.filter(({ macro }) => macro !== '');
+    const defined = parsed.capacity!.entries.filter(({ macro }) => macro !== undefined);
     expect(defined).toHaveLength(2);
     for (const entry of defined) {
       const match = new RegExp(`^#define ${entry.macro} (\\d+)$`, 'm').exec(header);
@@ -495,15 +495,12 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
 
       expect(res.code).toBe(2);
       expect(res.stderr).toBe('');
-      expect(parsed.files).toEqual([]);
+      expect(Object.keys(parsed)).toEqual(['diagnostics', 'errors', 'warnings']);
       expect(parsed.errors).toBe(1);
       expect(parsed.diagnostics).toEqual([
         {
           code: 'U8G2GL_USAGE',
           severity: 'error',
-          file: '',
-          line: 1,
-          column: 1,
           message: 'Unknown option for generate: --nonsense',
           help: 'https://u8g2gl.com/help#usage',
         },
@@ -529,7 +526,7 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
 
     it('reports an unknown command and a missing command as JSON too', async () => {
       const unknown = await runCli(['nonsense', '--json']);
-      expect(unknown.code).toBe(1);
+      expect(unknown.code).toBe(2);
       expect((JSON.parse(unknown.stdout) as GenerateJson).diagnostics[0]?.code).toBe('U8G2GL_USAGE');
 
       const none = await runCli(['--json']);

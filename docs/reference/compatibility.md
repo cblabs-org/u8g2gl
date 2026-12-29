@@ -25,6 +25,24 @@ update the library and leave `generated/` as it is. The other way round, code
 from a newer CLI may need a newer runtime. If so, it does not compile, and the
 error says which version it needs.
 
+## Your scripts
+
+For anything that runs `u8g2gl`, such as a build script, CI or a coding agent:
+
+- **Commands and options** stay, and mean the same.
+- **Exit statuses** stay: 0 done, 1 the project or the work failed, 2 the command
+  was used wrongly.
+- **With `--json`, stdout is one object,** whether the command worked or not, and
+  what went wrong is always in `diagnostics`.
+- **The fields and codes in the [CLI reference](cli.md) stay,** with the same
+  meaning. New fields, codes and values may appear, so ignore what you do not
+  know.
+- **The npm package is the `u8g2gl` command, and nothing else.** Its files cannot
+  be imported, and may change in any version.
+
+Without `--json`, the output is for people, and its wording and layout may
+change.
+
 ## Your sketch and your widget classes
 
 - **Names, and what they take and return,** stay as they are, for everything in
@@ -55,3 +73,6 @@ error says which version it needs.
 `test/compatibility/` in the repository is a project with widget classes of its
 own. Its generated code was committed once and is not generated again when the
 CLI changes. Every change to the runtime is compiled and run against it.
+
+A test runs every command with `--json`, to succeed, to fail and used wrongly,
+and holds each to the rules above.

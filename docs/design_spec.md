@@ -3286,13 +3286,24 @@ error: screens/screen_home.xml:14:32
 
 | Command | JSON contains |
 |---|---|
-| `init` | Files written, the project's name and display (null without `--display`), and the next step; a refusal's diagnostic (`U8G2GL_INVALID_NAME`, `U8G2GL_UNKNOWN_DISPLAY`, or `U8G2GL_PROJECT_EXISTS` for a file already there) |
-| `validate` | Diagnostics with file, line, column, severity, code, message, suggestions |
+| `init` | Files written, the project's name and display (absent without `--display`), and the next step; a refusal's diagnostic (`U8G2GL_INVALID_NAME`, `U8G2GL_UNKNOWN_DISPLAY`, or `U8G2GL_PROJECT_EXISTS` for a file already there) |
+| `validate` | Diagnostics with code, severity, file, line, column, message, suggestions, help |
 | `generate` | Files written, plus the §18 budget as structured figures |
 | `render` | Per screen: the PNG file written, the display size, notes, and each element's name, tag, rectangle in display pixels and whether it was drawn, hidden or a placeholder; plus the target, sample set, time and scale drawn |
-| `find` / `catalogue` | Display records per §5.2 |
+| `find` / `catalogue` | `{ "displays": [...] }`: display records per §5.2; `find --compare` its own object |
 | `display` | One record per §5.2, and its constructor snippet (§16) |
-| `fonts` | Declared and built-in fonts with ranges and sizes |
+| `fonts` | `{ "fonts": [...] }`: built-in fonts with heights and character sets |
+| `elements` | Every element and part, or one described |
+| `design` | The server's address, port and process, and whether it was already running |
+| `toolchain` | Which Emscripten is used and why; where it is; what `install` did |
+
+**The rules every command keeps** *(2026-12-29, V-1, CLI 0.47.46).* They are what a script may rely on through 1.x (`docs/reference/compatibility.md`), and `cli/test/integration/json-contract.test.ts` holds every command to them, a new one included:
+
+- **One object on stdout, and nothing else,** on success and on failure. Never a bare list, which could not gain a field.
+- **A failure always says why in `diagnostics`,** with `errors` and `warnings`. There is no other field for a problem. `generate --check` with stale files is the one exit 1 without an error: `files` is the answer.
+- **A field with nothing to say is left out,** never `null` or an empty text. A diagnostic that is in no file has no `file`, `line` or `column`. An empty list is an answer: none.
+- **Exit 0 done, 1 the project or the work failed, 2 the command was used wrongly.** Exit 2 and `U8G2GL_USAGE` always go together, in one shape for every command. What has to be looked up (a display, a screen, an element) and is not there is exit 1, with a code of its own.
+- **Fields and codes stay; new ones may appear.**
 
 Two properties make this useful rather than decorative:
 

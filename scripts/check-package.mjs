@@ -16,10 +16,13 @@
  *              tree, an untagged HEAD or an unpinned Emscripten), then:
  *              1. checks the tarball's file list against the package's
  *                 allowlist, and every file in it for home-folder paths and
- *                 the owner's address;
+ *                 the owner's address; no type declaration, source map or
+ *                 barrel module is in it, which only an importer would use;
  *              2. installs the tarball into an empty directory with no
  *                 registry access (the CLI has no runtime dependencies), and
- *                 confirms the installed CLI sees no source tree;
+ *                 confirms the installed CLI sees no source tree, runs as
+ *                 the command `u8g2gl`, and cannot be imported: the package
+ *                 promises the command and nothing else;
  *              3. confirms the installed CLI reports the release tag's full
  *                 version (`0.15.2-beta.1`), not the committed core;
  *              4. on a copy of the departures fixture runs `validate` and
@@ -86,7 +89,7 @@ const ALLOWED = [
   /^THIRD-PARTY-NOTICES\.md$/,
   /^LICENSES\/[^/]+\.txt$/,
   /^skills\/u8g2gl\/SKILL\.md$/,
-  /^dist\/.+/,
+  /^dist\/.+\.(js|json)$/,
   /^designer\/.+/,
   /^framework\/(CMakeLists\.txt|STAMP\.json)$/,
   /^framework\/(include|src)\/.+/,
@@ -100,7 +103,7 @@ const ALLOWED = [
 ];
 
 /** Paths that must never be in the package, whatever the allowlist says. */
-const FORBIDDEN = [/(^|\/)test\/fixtures\//, /(^|\/)\.agents\//, /(^|\/)node_modules\//, /^designer\/E2E-TEST-BUILD$/, /\.test\.[cm]?[jt]s$/];
+const FORBIDDEN = [/(^|\/)test\/fixtures\//, /(^|\/)\.agents\//, /(^|\/)node_modules\//, /^designer\/E2E-TEST-BUILD$/, /^dist\/(browser\/|core\/index\.js$)/, /\.test\.[cm]?[jt]s$/];
 
 // fail
 // Ends the check with a reason. Exit 1 fails the CI job.
@@ -304,6 +307,20 @@ function inspectInstalled(packageDir) {
   return found.u8g2;
 }
 
+// checkNotImportable
+// Step 2, the last half: nothing in the package can be imported, by its name or
+// by a file's path in it, and Node says so plainly. package.json's empty
+// `exports` is what closes both.
+//   packageDir — the installed package
+function checkNotImportable(packageDir) {
+  for (const specifier of ['u8g2gl', 'u8g2gl/dist/core/validator/index.js']) {
+    const result = spawnSync(process.execPath, ['--input-type=module', '-e', `await import('${specifier}')`], { cwd: dirname(dirname(packageDir)), encoding: 'utf8' });
+    if (result.status === 0 || !result.stderr.includes('ERR_PACKAGE_PATH_NOT_EXPORTED')) {
+      fail(`import '${specifier}' was not refused as it should be (exit ${result.status}):\n${result.stderr}`);
+    }
+  }
+}
+
 /** The running design server, stopped however the check ends (fail() exits). */
 let designChild;
 process.on('exit', () => designChild?.kill('SIGTERM'));
@@ -473,12 +490,15 @@ async function main() {
   await exposeToolchain(selection.toolchain, env);
   const project = join(work, 'project');
   cpSync(FIXTURE, project, { recursive: true });
-  if (!existsSync(join(work, 'install', 'node_modules', '.bin', process.platform === 'win32' ? 'u8g2gl.cmd' : 'u8g2gl'))) {
-    fail('the install has no u8g2gl bin link');
+  const command = join(work, 'install', 'node_modules', '.bin', process.platform === 'win32' ? 'u8g2gl.cmd' : 'u8g2gl');
+  if (!existsSync(command) || JSON.parse(run(command, ['--version', '--json'], { env, quiet: true })).version !== version) {
+    fail('the install has no u8g2gl command that runs');
   }
-  for (const command of ['validate', 'generate']) {
-    step(command);
-    run(process.execPath, [cli, command, project], { env });
+  checkNotImportable(packageDir);
+  step('the u8g2gl command runs, and nothing can be imported');
+  for (const name of ['validate', 'generate']) {
+    step(name);
+    run(process.execPath, [cli, name, project], { env });
   }
   const header = readFileSync(join(project, 'generated', 'u8g2gl_generated_config.h'), 'utf8');
   if (!header.includes(`// generator: ${version}\n`)) {
@@ -513,7 +533,7 @@ globalThis.fetch = refuse;
   // What an agent with only the package looks things up in.
   step('elements, fonts and the guide');
   const label = JSON.parse(run(process.execPath, [cli, 'elements', 'u8g2gl_label', '--json'], { cwd: empty, env, quiet: true }));
-  const fonts = JSON.parse(run(process.execPath, [cli, 'fonts', '--height', '10', '--json'], { cwd: empty, env, quiet: true }));
+  const { fonts } = JSON.parse(run(process.execPath, [cli, 'fonts', '--height', '10', '--json'], { cwd: empty, env, quiet: true }));
   if (label.element?.example === undefined || fonts.length === 0) {
     fail('elements or fonts gave nothing from the installed package');
   }

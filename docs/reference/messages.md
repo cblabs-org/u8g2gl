@@ -121,8 +121,8 @@ A file or folder that was named cannot be read.
 **Common cause:** a font's or an image's `src` is misspelt, or was written
 relative to `globals.xml`'s neighbours rather than to the project folder. Only
 `generate` and the designer read these files, so `validate` can pass first.
-The same code covers a path given to a command that does not exist, and
-`generate` run on a single file rather than a project.
+The same code covers a path given to a command that does not exist, a folder with
+no `u8g2gl.xml`, and `generate` run on a single file rather than a project.
 
 **Fix:** write `src` as the path from the folder that holds `u8g2gl.xml`, with
 the file inside that folder: `src="assets/wifi.xbm"`. For a command, give the
@@ -1589,7 +1589,8 @@ More: [the manifest](project-files.md#the-manifest).
 `U8G2GL_USAGE`, an error.
 
 A command was not written as `u8g2gl` expects, so it did nothing. Only `--json`
-output shows this code; without it, the message is printed on its own.
+output shows this code; without it, the message is printed on its own. The exit
+status is 2, which no other problem gives.
 
 **Common cause:** a misspelt option or command, or an option without its value.
 
@@ -1597,19 +1598,51 @@ output shows this code; without it, the message is printed on its own.
 
 More: [CLI reference](cli.md).
 
-### USAGE_ERROR
+### COMMAND_FAILED
 
-`U8G2GL_USAGE_ERROR`, an error, in the designer on the web.
+`U8G2GL_COMMAND_FAILED`, an error.
 
-The files in the browser could not be opened as a project, so nothing was
-generated. The message says why.
+Something outside the project stopped the command. The message is usually the
+system's own.
 
-**Common cause:** a project with no `u8g2gl.xml` at its top level.
+**Common cause:** `design --port` names a port another program is using
+(`EADDRINUSE`), or the command may not write to a folder (`EACCES`).
 
-**Fix:** open the folder that holds `u8g2gl.xml`, and correct what the message
-names.
+**Fix:** choose another port, or leave out `--port`; or write to a folder that is
+yours. If the message makes no sense, it may be a fault in U8G2GL:
+[report it](https://github.com/cblabs-org/u8g2gl/issues).
 
-More: [the layout](project-files.md#the-layout).
+More: [CLI reference](cli.md).
+
+### BROKEN_INSTALL
+
+`U8G2GL_BROKEN_INSTALL`, an error.
+
+This copy of `u8g2gl` is not complete, or was built from older source than the
+source beside it. Your project is not at fault.
+
+**Common cause:** an install that was interrupted, or a source checkout that was
+updated and not built again.
+
+**Fix:** install it again with `npm install -g u8g2gl@beta`. In a checkout, run
+the build the message names.
+
+More: [CLI reference](cli.md#global-options).
+
+### NO_TOOLCHAIN
+
+`U8G2GL_NO_TOOLCHAIN`, an error, from `u8g2gl toolchain`.
+
+There is no Emscripten of the kind you asked for, at the version U8G2GL needs, or
+`toolchain install` did not install it. Only the designer uses it, to compile
+your own C++ widgets and the Run test.
+
+**Common cause:** it was never installed, or `install` was run with no terminal
+to ask on and without `--yes`.
+
+**Fix:** run `u8g2gl toolchain install --yes`. It takes about 1.3 GB of disk space.
+
+More: [`u8g2gl toolchain`](cli.md#u8g2gl-toolchain).
 
 ### PROJECT_EXISTS
 

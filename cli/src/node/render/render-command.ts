@@ -35,7 +35,7 @@ import { buildGenerated } from '../build-generated.js';
 import { locateFrameworkRoot } from '../design/build/framework-sources.js';
 import { BuiltinFontSource } from '../design/builtin-fonts.js';
 import { formatDiagnostics } from '../format-diagnostic.js';
-import { jsonDiagnostics } from '../json-diagnostics.js';
+import { commandProblem, jsonDiagnostics, jsonFailure } from '../json-diagnostics.js';
 import type { LoadedProject } from '../load-project.js';
 import { CannotFocusError, drawScreens, type DrawnScreen } from './draw-screens.js';
 import { findFocusTarget } from './focus-target.js';
@@ -200,7 +200,7 @@ export async function runRenderCommand(loaded: LoadedProject, args: RenderArgs, 
   } catch (error) {
     if (error instanceof CannotFocusError) return refuseCommand(context, COMMAND_CODES.CANNOT_FOCUS, error.message);
     if (error instanceof InTheWayError) return refuseCommand(context, COMMAND_CODES.RENDER_FILE_IN_THE_WAY, error.message);
-    if (error instanceof BrokenInstallError) return refuseInstall(context, error.message);
+    if (error instanceof BrokenInstallError) return refuseCommand(context, COMMAND_CODES.BROKEN_INSTALL, error.message);
     throw error;
   }
 
@@ -210,8 +210,8 @@ export async function runRenderCommand(loaded: LoadedProject, args: RenderArgs, 
       JSON.stringify(
         {
           target: build.result.target,
-          focus: args.focus ?? null,
-          samples: args.samples ?? null,
+          ...(args.focus === undefined ? {} : { focus: args.focus }),
+          ...(args.samples === undefined ? {} : { samples: args.samples }),
           at: args.at,
           scale: args.scale,
           screens: files.map(({ screen, image }) => ({
@@ -221,7 +221,7 @@ export async function runRenderCommand(loaded: LoadedProject, args: RenderArgs, 
             action: image.action,
             width: screen.frame.width,
             height: screen.frame.height,
-            elements: screen.elements,
+            elements: screen.elements.map(({ rect, status, ...element }) => ({ ...element, ...(rect === null ? {} : { rect }), status })),
             notes: screen.notes,
           })),
           diagnostics: jsonDiagnostics(reported),
@@ -352,24 +352,11 @@ function refuse(
 //   status  — the exit status: 2 for a command line that can never work
 function refuseCommand(context: RenderContext, code: string, message: string, status = 1): number {
   if (context.json) {
-    const diagnostic: Diagnostic = { code, severity: 'error', file: '', line: 1, column: 1, message };
-    context.out(JSON.stringify({ screens: [], diagnostics: jsonDiagnostics([diagnostic]), errors: 1, warnings: 0 }, null, 2));
+    // A usage error has one shape, whichever command it is.
+    const answer = status === 2 ? {} : { screens: [] };
+    context.out(JSON.stringify(jsonFailure([commandProblem(code, message)], answer), null, 2));
   } else {
     context.err(`Error: ${message}`);
   }
   return status;
-}
-
-// refuseInstall
-// Reports that this CLI is incomplete, as every command does: `error`, and no
-// problems, because nothing in the project is at fault.
-//   context — where to report it
-//   message — what is missing, and what to do
-function refuseInstall(context: RenderContext, message: string): number {
-  if (context.json) {
-    context.out(JSON.stringify({ screens: [], diagnostics: [], errors: 1, warnings: 0, error: message }, null, 2));
-  } else {
-    context.err(`Error: ${message}`);
-  }
-  return 1;
 }

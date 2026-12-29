@@ -219,10 +219,10 @@ export interface BudgetReport {
  */
 export interface CapacityEntry {
   /**
-   * The macro the generated header defines, e.g. `U8G2GL_MAX_TOTAL_BINDINGS`; empty
-   * for a figure it does not define, because nothing is sized by it.
+   * The macro the generated header defines, e.g. `U8G2GL_MAX_TOTAL_BINDINGS`;
+   * absent for a figure it does not define, because nothing is sized by it.
    */
-  readonly macro: string;
+  readonly macro?: string;
   /** §18.1's row label, e.g. "objects, busiest screen". */
   readonly label: string;
   /** The figure, exactly as the header defines it where it does. */

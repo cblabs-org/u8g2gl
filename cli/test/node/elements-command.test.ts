@@ -142,8 +142,8 @@ describe('u8g2gl elements', () => {
     const { code, out, err } = run(typed, EMPTY);
     expect([code, out]).toEqual([1, '']);
     expect(err).toContain(`Nothing is named '${typed}'. Did you mean: ${meant}`);
-    const json = JSON.parse(run(typed, EMPTY, true).out) as { element: null; errors: number; diagnostics: { suggestions: string[] }[] };
-    expect([json.element, json.errors, json.diagnostics[0]?.suggestions[0]]).toEqual([null, 1, meant]);
+    const json = JSON.parse(run(typed, EMPTY, true).out) as { errors: number; diagnostics: { suggestions: string[] }[] };
+    expect([Object.keys(json), json.errors, json.diagnostics[0]?.suggestions[0]]).toEqual([['diagnostics', 'errors', 'warnings'], 1, meant]);
   });
 
   it('reads its arguments strictly, and a tag as typed in XML', () => {

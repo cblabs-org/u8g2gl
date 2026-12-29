@@ -35,10 +35,10 @@ These work with every command and may appear anywhere on the command line.
 
 | Option | Effect |
 |---|---|
-| `--json` | Print the result as JSON on stdout, for scripts, CI and agents. Each command's shape is given in its section. |
+| `--json` | Print one JSON object on stdout and nothing else there, for scripts, CI and agents. See [JSON output](#json-output-and-diagnostics). |
 | `--no-color` | No ANSI colour. Colour is also off when stdout is not a terminal, under `--json`, or when `NO_COLOR` is set. |
-| `--version`, `-v` | Print the CLI's version and exit. |
-| `--help`, `-h` | Print the usage summary and exit. |
+| `--version`, `-v` | Print the CLI's version and exit. With `--json`, `{ "version" }`. |
+| `--help`, `-h` | Print the usage summary and exit. With `--json`, `{ "usage" }`, the same text. |
 
 ```console
 $ u8g2gl --version
@@ -56,15 +56,22 @@ Every command uses the same scheme:
 
 | Status | Meaning |
 |---|---|
-| `0` | Success. |
-| `1` | The command ran and the answer is no: the project has errors, generation was refused, `generate --check` found stale files, a display or toolchain was not found, or an unknown command was given. |
-| `2` | Usage error: a missing or misspelt option, a missing or unreadable value, an argument the command does not take, or no command at all. Every command refuses these rather than ignoring them. |
+| `0` | Done. |
+| `1` | The project or the work failed: the project has errors, `generate --check` found stale files, a file could not be written, or a name you gave (a display, a screen, a new project's `--name`) is not there or cannot be used. |
+| `2` | The command was used wrongly, whatever the project: an unknown command, a misspelt option, a value it cannot read, a missing argument, or one it does not take. Every command refuses these rather than ignoring them. |
 
 ### JSON output and diagnostics
 
-Under `--json`, the commands that read a project (`init`, `validate`,
-`generate`, `render`) report problems as a `diagnostics` array with `errors` and
-`warnings` counts. Each diagnostic is:
+Under `--json` every command prints one object on stdout, whether it worked or
+not. Anything else it has to say goes to stderr. Each command's own fields are
+in its section below; a `?` marks one that is not always there. **A field with
+nothing to say is left out:** it is never `null` or an empty text. An empty list
+means none.
+
+A command that fails always says why in `diagnostics`, with `errors` and
+`warnings` counts. The commands that check a project (`init`, `validate`,
+`generate`, `render`) have the three when they succeed too, since there may be
+warnings. Each diagnostic is:
 
 ```json
 { "code": "U8G2GL_…", "severity": "error", "file": "screens/screen_main.xml",
@@ -72,12 +79,21 @@ Under `--json`, the commands that read a project (`init`, `validate`,
   "help": "https://u8g2gl.com/help#…" }
 ```
 
-`code` is a stable, public API that you can branch on. `message` is prose and
-may be reworded. `suggestions` is present only when there is a fix to offer.
-`help` is the address of the code's entry in [Messages explained](messages.md),
-which says what the problem means and how to fix it.
-Under `--json`, a usage error is JSON too, with code `U8G2GL_USAGE`, an empty
-`file`, and exit status 2. See design spec
+| Field | What it holds |
+|---|---|
+| `code` | Which problem it is. Branch on this: a code never changes. |
+| `severity` | `error` or `warning`. |
+| `file`, `line`, `column` | Where it is, both numbers from 1. All three are absent when the problem is in no file, such as a misspelt option. |
+| `message` | What is wrong, in words that may change. |
+| `suggestions` | What you may have meant, nearest first. Absent when there is nothing to offer. |
+| `help` | The address of the code's entry in [Messages explained](messages.md), which says what the problem means and how to fix it. |
+
+A usage error is `{ "diagnostics", "errors", "warnings" }` from every command,
+with the one code `U8G2GL_USAGE` and exit status 2. No other problem has that
+code or that status.
+
+New fields may appear in any object, so ignore the ones you do not know. What
+will not change is in [Compatibility](compatibility.md#your-scripts). See design spec
 [§15](../design_spec.md#15-diagnostics--developer-experience) and
 [§15.3](../design_spec.md#153-every-command-is-machine-readable--d-16).
 
@@ -159,8 +175,8 @@ find `src/u8g2gl/` on their own ([below](#finding-the-project)).
 **Exit status:** 0 when written; 1 when refused; 2 on a usage error.
 
 **`--json`:** `{ "files": [{ "path", "action" }], "diagnostics", "errors",
-"warnings", "project": { "dir", "name", "display", "layout" }, "next" }`.
-`display` is `null` without `--display`; `layout` is `plain`, `arduino` or
+"warnings", "project": { "dir", "name", "display"?, "layout" }, "next" }`.
+`display` is absent without `--display`; `layout` is `plain`, `arduino` or
 `platformio`. When refused, `files` is `[]`.
 
 ```console
@@ -201,7 +217,7 @@ $ u8g2gl init board2 --json
   "diagnostics": [],
   "errors": 0,
   "warnings": 0,
-  "project": { "dir": "board2", "name": "board2", "display": null, "layout": "plain" },
+  "project": { "dir": "board2", "name": "board2", "layout": "plain" },
   "next": "u8g2gl design board2"
 }
 ```
@@ -251,8 +267,8 @@ project, or that is in `.git` or `node_modules`. For another target, `--out` or
 **Exit status:** 0 when stopped by Ctrl-C or after attaching; 1 when the folder
 is not a project or the server cannot start; 2 on a usage error.
 
-**`--json`:** one line, `{ "url", "port", "pid", "attached" }`. For a folder
-that is not a project: `{ "error" }`.
+**`--json`:** `{ "url", "port", "pid", "attached" }`, on one line, so you can
+read it while the server runs.
 
 ```console
 $ u8g2gl design board --no-open --port 5430
@@ -266,7 +282,21 @@ $ u8g2gl design board --no-open --port 5431 --json
 {"url":"http://127.0.0.1:5431/?token=b14f…60c3","port":5431,"pid":3758,"attached":false}
 
 $ u8g2gl design empty-dir --json
-{"error":"'empty-dir' is not a U8G2GL project: it has no u8g2gl.xml. Start one with: u8g2gl init empty-dir"}
+{
+  "diagnostics": [
+    {
+      "code": "U8G2GL_MISSING_FILE",
+      "severity": "error",
+      "file": "u8g2gl.xml",
+      "line": 1,
+      "column": 1,
+      "message": "'empty-dir' is not a U8G2GL project: it has no u8g2gl.xml. Start one with: u8g2gl init empty-dir",
+      "help": "https://u8g2gl.com/help#missing_file"
+    }
+  ],
+  "errors": 1,
+  "warnings": 0
+}
 ```
 
 ### How `design` and `toolchain` relate
@@ -446,6 +476,9 @@ so branch on `kind`. `budget.optionalFeatures` is `{ "scope", "reference",
 "linked", "causes" }`, some with a `"note"`. Each cause is `{ "kind", "name",
 "reason", "file", "line", "column" }`, in document order, and `kind` is
 `element`, `style` or `binding`. An `id` does not change; the prose may.
+`capacity.entries` gives each figure as `{ "macro"?, "label", "value",
+"ceiling"?, "names" }`: `macro` is its name in the generated header, for a
+figure that is defined there.
 
 ```console
 $ u8g2gl generate bad
@@ -510,14 +543,10 @@ Run 'u8g2gl --help' for generate's options.
 
 $ u8g2gl generate bad --taget main --json
 {
-  "files": [],
   "diagnostics": [
     {
       "code": "U8G2GL_USAGE",
       "severity": "error",
-      "file": "",
-      "line": 1,
-      "column": 1,
       "message": "Unknown option for generate: --taget",
       "help": "https://u8g2gl.com/help#usage"
     }
@@ -590,7 +619,7 @@ screens have.
 **`--json`:**
 
 ```json
-{ "target": "main", "focus": null, "samples": "morning_peak", "at": 0, "scale": 4,
+{ "target": "main", "samples": "morning_peak", "at": 0, "scale": 4,
   "screens": [
     { "name": "main", "source": "screens/screen_main.xml",
       "file": "u8g2gl-render/main.png", "action": "created",
@@ -608,15 +637,15 @@ screens have.
 | Member | What it holds |
 |---|---|
 | `target` | The target drawn for. |
-| `focus` | The element with the focus, or `null` for none. |
-| `samples` | The sample set, or `null` for none. |
+| `focus` | The element with the focus. Absent without `--focus`. |
+| `samples` | The sample set. Absent without `--samples`. |
 | `at`, `scale` | The time in milliseconds, and the scale. |
 | `screens[].name`, `source` | The screen, and the project file it is in. |
 | `screens[].file` | The image, relative to where the command ran. |
 | `screens[].action` | `created`, `updated` or `unchanged`. |
 | `screens[].width`, `height` | The display's size in pixels. The image is this times `scale`. |
 | `screens[].elements` | Each element written in the screen, in the order drawn. A widget made of other elements is one entry. |
-| `elements[].rect` | Where the element is, in display pixels from the top left, as the designer outlines it. It can reach past the display, and is `null` for an element with no size. |
+| `elements[].rect` | Where the element is, in display pixels from the top left, as the designer outlines it. It can reach past the display. Absent for an element with no size. |
 | `elements[].status` | `drawn`; `hidden`, when the data hides it; or `placeholder`, when your own C++ draws all or part of it, so an empty box stands in. |
 | `screens[].notes` | Sentences about what the image does not show as a device would: boxes in place of your own C++, a font that could not be loaded, or rows that were not applied. |
 
@@ -658,8 +687,7 @@ usage error.
 `{ "elements": [{ "name", "origin", "description" }], "parts": [{ "name", "file", "description", "tags" }] }`,
 where `origin` is `framework`, or `project` for your own widgets. With a name,
 `{ "element": { … } }`, or `{ "parts": [ … ] }` for something that is not an
-element: a tag can be in two sections, as `<string>` is. For a name nothing
-has, `element` is `null`, with `diagnostics`, `errors` and `warnings`.
+element: a tag can be in two sections, as `<string>` is.
 
 ```console
 $ u8g2gl elements progres_bar
@@ -689,8 +717,8 @@ in a font's name is often smaller: `u8g2_font_logisoso24_tn` is 29 pixels tall.
 **What a name does not say is not guessed.** The character set, and whether every
 character is equally wide, come from U8G2's naming scheme.
 
-**`--json`:** an array of `{ "name", "height", "charset", "fixedWidth", "large" }`.
-`charset` is `null` when the name does not say. `fixedWidth` is `true`, or `null`
+**`--json`:** `{ "fonts": [{ "name", "height", "charset"?, "fixedWidth"?, "large" }] }`.
+`charset` is absent when the name does not say. `fixedWidth` is `true`, or absent
 when the name does not say. `large` marks a font that needs
 `U8G2_USE_LARGE_FONTS` defined in your build.
 
@@ -743,11 +771,11 @@ the nearest names, and nothing is compared.
 `--compare` setup is not in the catalogue; 2 on a usage error, including no
 query in identify mode and fewer than two setups in compare mode.
 
-**`--json`:** identify and source modes print an array of display records
-(the same record [`display --json`](#u8g2gl-display) gives). Compare mode
-prints `{ "setups", "notFound", "records", "differences" }`; when a setup is
-not found, `records` is `[]` and `diagnostics` (one `U8G2GL_UNKNOWN_DISPLAY`
-each, with `suggestions`), `errors` and `warnings` are added.
+**`--json`:** identify and source modes print `{ "displays": [ … ] }`, each the
+record [`display --json`](#u8g2gl-display) gives. Compare mode prints
+`{ "setups", "records", "differences" }`. When a setup is not found, it prints
+`{ "setups", "notFound" }` and a `U8G2GL_UNKNOWN_DISPLAY` for each, with
+`suggestions`.
 
 ```console
 $ u8g2gl find "SSD1306 128x64 i2c"
@@ -810,7 +838,8 @@ u8g2gl catalogue
 
 **Exit status:** 0; 2 on a usage error.
 
-**`--json`:** an array of every display record, not the per-controller summary.
+**`--json`:** `{ "displays": [ … ] }`, every display's record, not the
+per-controller summary.
 
 ```console
 $ u8g2gl catalogue
@@ -849,8 +878,7 @@ generated code. It includes the project's `u8g2gl_generated_config.h`, then
 names; 2 on a usage error.
 
 **`--json`:** `{ "display": {…}, "snippet": "…" }`, with both present whether
-or not `--snippet` is given. For an unknown setup: `{ "display": null,
-"snippet": null, "diagnostics", "errors": 1, "warnings": 0 }`.
+or not `--snippet` is given.
 
 ```console
 $ u8g2gl display U8G2_SSD1306_128X64_NONAME_F_HW_I2C
@@ -946,9 +974,12 @@ installed it, or it was already there); 1 when it is missing, you declined, or
 the install failed; 2 on a usage error.
 
 **`--json`:** one line.
-- `status`: `{ "required", "request", "selected", "reason", "path", "managed", "notes" }`.
-- `path`: `{ "source", "version", "emxx", "envScript"? }`, or `{ "error" }` when there is none.
-- `install`: `{ "outcome": "already" | "installed" | "declined" | "failed", … }`, with `toolchain` when one is usable and `error` when it failed.
+- `status`: `{ "required", "request", "selected"?, "reason"?, "path"?, "managed", "notes" }`. `selected` is the toolchain it would use and `reason` why; `path` is the `em++` on `PATH`, if there is one.
+- `path`: `{ "source", "version", "emxx", "envScript"? }`.
+- `install`: `{ "outcome": "already" | "installed" | "declined" | "failed", "toolchain"? }`.
+
+Exit status 1 adds the diagnostics, with code `U8G2GL_NO_TOOLCHAIN`; `path` then
+prints nothing else.
 
 ```console
 $ u8g2gl toolchain status

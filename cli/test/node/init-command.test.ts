@@ -273,7 +273,7 @@ describe('runInitCommand()', () => {
       next: 'u8g2gl design p',
     });
     const none = run({ dir: 'q' }, cwd, true);
-    expect((JSON.parse(none.out) as { project: { display: unknown } }).project.display).toBeNull();
+    expect((JSON.parse(none.out) as { project: object }).project).not.toHaveProperty('display');
   });
 });
 
