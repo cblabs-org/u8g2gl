@@ -80,7 +80,7 @@ function globals(): Globals {
   ).value!;
 }
 
-const PROJECT_XML = `<u8g2gl schema="0.7" name="one_pipeline" version="1.0.0">
+const PROJECT_XML = `<u8g2gl schema="1.0" name="one_pipeline" version="1.0.0">
     <targets>
         <target name="primary"><display setup="${NARROW}" /></target>
     </targets>

@@ -36,17 +36,17 @@ export const SIGN_IN = {
 } as const;
 
 export const FIRST_TIME = {
-  title: 'Finish joining',
+  title: 'Create your account',
   hello: 'You’re signed in as',
   buildingOn: 'What are you building on?',
   buildingOnHint: 'Optional: your board, display or IDE. Up to 200 characters.',
-  emails: 'Email me about the beta',
+  emails: 'Email me occasional news about U8G2GL',
   emailsHint: 'Optional. You can turn this off at any time.',
   agree: 'I agree to the',
-  mustAgree: 'To join, agree to the terms of service.',
-  join: 'Join the beta',
-  leave: 'Don’t join',
-  leaveHint: 'If you don’t join, the account just made is deleted.',
+  mustAgree: 'To create your account, agree to the terms of service.',
+  join: 'Create account',
+  leave: 'Don’t create it',
+  leaveHint: 'If you don’t create it, your sign-in here is deleted.',
 } as const;
 
 export const TERMS_CHANGED = {

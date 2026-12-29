@@ -66,7 +66,7 @@ function screenWith(node: Omit<WidgetNode, 'children' | 'styleOverrides'>): Scre
 describe('validateWidgetProps', () => {
   const baseInput: ValidateInput = {
     project: {
-      schema: '0.7',
+      schema: '1.0',
       name: 'widget_props_test',
       version: '1.0.0',
       targets: [],

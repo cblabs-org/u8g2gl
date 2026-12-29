@@ -25,7 +25,7 @@ const SSD1322 = 'U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI';
 const SSD1306_I2C = 'U8G2_SSD1306_128X64_NONAME_F_HW_I2C';
 
 /** A u8g2gl.xml with one target, at a schema, as the form reads it. */
-function form(target: string, schema = '0.7'): FormModel {
+function form(target: string, schema = '1.0'): FormModel {
   const reading = buildFormModel('u8g2gl.xml', `<u8g2gl schema="${schema}" name="p" version="1">\n  <targets>\n    ${target}\n  </targets>\n</u8g2gl>\n`);
   if (reading.kind !== 'form') throw new Error(reading.problem);
   return reading.model;

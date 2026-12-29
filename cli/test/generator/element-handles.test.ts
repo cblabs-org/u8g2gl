@@ -50,7 +50,7 @@ const BADGE = `<widget name="badge">
 /** A project model built in memory: `screens` maps a screen name to its view's body. */
 function model(screens: Readonly<Record<string, string>>, widgets: readonly string[] = []): ProjectModel {
   const project = parseProjectFile(
-    '<u8g2gl schema="0.7" name="t" version="1.0.0"><targets><target name="primary">' +
+    '<u8g2gl schema="1.0" name="t" version="1.0.0"><targets><target name="primary">' +
       '<display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets></u8g2gl>',
     'u8g2gl.xml',
   ).value!;

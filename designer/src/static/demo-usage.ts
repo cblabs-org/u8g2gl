@@ -6,7 +6,7 @@
  * File: designer/src/static/demo-usage.ts
  * Purpose: Which moments of a demo visit are recorded (hosting_design §9): the
  *          opening, the first edit, each download and each hand-off. The two
- *          button presses, Copy and Join the beta, are recorded where they are
+ *          button presses, Copy and Create a free account, are recorded where they are
  *          pressed. Does nothing on a page whose host records nothing.
  * Description: Choosing a sample loads the page again, so the chooser marks
  *              the address it goes to with a fragment, which tells a choice

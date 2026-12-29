@@ -17,18 +17,18 @@ finish. To use it on a project of your own, see
 ## 1. Install the CLI
 
 ```bash
-npm install -g u8g2gl@beta
+npm install -g u8g2gl
 ```
 
 ```bash
 u8g2gl --version
 ```
 
-It prints the CLI's version, such as `0.47.24-beta.1`. To update later, run the
+It prints the CLI's version, such as `1.0.0`. To update later, run the
 first command again.
 
 If npm answers `EACCES`, it isn't allowed to write to its global folder. Skip the
-install, and type `npx u8g2gl@beta` wherever this page says `u8g2gl`.
+install, and type `npx u8g2gl` wherever this page says `u8g2gl`.
 
 ## 2. Start a project
 

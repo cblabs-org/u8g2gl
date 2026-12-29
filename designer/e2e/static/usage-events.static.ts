@@ -185,9 +185,9 @@ test('a visit sends each event once, as the service accepts them, and nothing el
   await handOff.getByRole('button', { name: 'Continue in the browser' }).click();
   expect(names(visit).slice(4)).toEqual(['handoff_shown run', 'command_copied', 'project_downloaded ok']);
 
-  // --- Join the beta is recorded; the sign-in box it opens, and Sign in itself, are not ---
+  // --- Create a free account is recorded; the sign-in box it opens, and Sign in itself, are not ---
   await page.getByRole('button', { name: 'Keep this project' }).click();
-  await page.getByRole('button', { name: 'Join the beta', exact: true }).click();
+  await page.getByRole('button', { name: 'Create a free account', exact: true }).click();
   await expect(page.getByRole('dialog', { name: 'Sign in', exact: true })).toBeVisible();
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Sign in', exact: true }).click();

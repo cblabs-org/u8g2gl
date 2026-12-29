@@ -28,7 +28,7 @@ import { planNewScreen, screenNamesOf } from '../../src/ui/new-screen';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const NO_ASSETS = { fonts: new Map(), images: new Map(), diagnostics: [], failedFonts: new Set<string>(), failedImages: new Set<string>() };
 const TEXTS = new Map([
-  ['u8g2gl.xml', '<u8g2gl schema="0.7" name="n" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>\n  </targets>\n</u8g2gl>\n'],
+  ['u8g2gl.xml', '<u8g2gl schema="1.0" name="n" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>\n  </targets>\n</u8g2gl>\n'],
   ['globals.xml', '<globals>\n  <fonts>\n    <builtin name="u8g2_font_6x10_tr" />\n  </fonts>\n</globals>\n'],
   ['screens/screen_main.xml', '<screen name="main">\n  <view>\n  </view>\n</screen>\n'],
   // A file whose name and screen differ, and one the parser cannot read: both still hold their names.

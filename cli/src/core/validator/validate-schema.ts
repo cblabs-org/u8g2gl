@@ -9,21 +9,10 @@
  * Description: Checks that all required attributes are present across project,
  *              globals, screens, components, and widget manifests. Validates that
  *              attribute values match expected primitive types and enum sets.
- *              Accepts schema versions "0.4", "0.5", "0.6" and "0.7", refusing
- *              the superseded "0.3" with a specific migration diagnostic rather
- *              than a generic mismatch (§15.4). 0.5, 0.6 and 0.7 are additive. 0.5
- *              adds palette metadata (`label`, `category`, `description`) to
- *              `<api>`, which this pass holds to its limits, and which a
- *              project still declaring 0.4 is told it may not use until it
- *              says 0.5. 0.6 adds `icon` to `<api>`, which must name an icon
- *              in the vendored set (`icon-rules.ts`), and which a 0.4 or 0.5
- *              project is told it may not use until it says 0.6. 0.7 adds
- *              the `MIRROR` and `MIRROR_VERTICAL` rotations, which a 0.4–0.6
- *              project is told it may not use until it says 0.7, and
- *              `<data>` in `<api>` (`data-rules.ts`) and `<buffer>`
- *              (`buffer-rules.ts`), on the same terms. (0.7
- *              also removes the pin attributes and `<bus>`; the parser refuses
- *              those at every version, so nothing here sees them.)
+ *              Accepts the schema versions `schemaStanding()` does: the
+ *              current major at the current minor or a lower one. A newer
+ *              version is refused as newer, and one from before 1.0 with the
+ *              changes it needs, rather than with a generic mismatch (§15.4).
  *
  *              The 254-object ceiling is **not** checked here. This pass used to
  *              count objects structurally, and that count predated [D-18]: it
@@ -88,7 +77,8 @@ import {
 import { convertDeclProblems } from '../images/convert-decl.js';
 import { findClosest } from '../catalogue/edit-distance.js';
 import { booleanValueError, enumValueError, numberBoundsError } from './value-rules.js';
-import { CURRENT_SCHEMA_VERSION, schemaMigration } from '../schema/schema-version.js';
+import { CURRENT_SCHEMA, schemaMigration, schemaStanding } from '../schema/schema-version.js';
+import { formatSchemaVersion, type SchemaVersion } from '../version/semver.js';
 import { integerRangeProblem, ROTATION_VALUES, stringCapacity, vocabularyElement } from '../schema/project-vocabulary.js';
 import { iconValueProblem } from './icon-rules.js';
 import { checkDataDeclarations } from './data-rules.js';
@@ -802,42 +792,60 @@ function bindingAliasDiagnostic(
   );
 }
 
+// schemaVersionProblem
+// What is wrong with the schema version a project declares, if anything
+// (§15.4). A superseded version is known, not merely unknown, so the message
+// names what changed rather than what an unrecognised string gets
+// (rules/03-versioning.md: a break must be diagnosable, never silent). A newer
+// one offers no suggestion: declaring an older version would only move the
+// errors to the words it does not have.
+//   project — the project, with its `schema` as written
+//   current — the schema to judge by
+function schemaVersionProblem(project: ValidateInput['project'], current: SchemaVersion): Diagnostic | undefined {
+  const expected = formatSchemaVersion(current);
+  const refuse = (code: string, message: string, suggestions?: readonly string[]): Diagnostic =>
+    createDiagnostic(code, message, project.loc, project.schema || undefined, suggestions);
+  switch (schemaStanding(project.schema, current)) {
+    case 'accepted':
+      return undefined;
+    case 'newer':
+      return refuse(
+        DIAGNOSTIC_CODES.UNKNOWN_SCHEMA_VERSION,
+        `Schema version '${project.schema}' is newer than this u8g2gl knows ('${expected}'). Update u8g2gl to use this project.`,
+      );
+    case 'superseded':
+      return refuse(
+        DIAGNOSTIC_CODES.DEPRECATED_SCHEMA_VERSION,
+        `Schema version '${project.schema}' is no longer supported (now '${expected}'). ` +
+          `Declare schema="${expected}". That is all a project needs if it uses none of these; change each one it does use:\n` +
+          (schemaMigration(project.schema) ?? []).map((change, i) => `  ${i + 1}. ${change}`).join('\n'),
+        [expected],
+      );
+    case 'unknown':
+      return refuse(
+        DIAGNOSTIC_CODES.UNKNOWN_SCHEMA_VERSION,
+        `Unknown schema version '${project.schema || ''}'. Expected '${expected}'.`,
+        [expected],
+      );
+  }
+}
+
 /**
  * Validates document schema structure, version, and required attributes.
+ *
+ * @param input   The parsed project.
+ * @param current The schema its version is judged by; the tests pass one that
+ *                does not exist yet.
  */
-export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
+export function validateSchema(input: ValidateInput, current: SchemaVersion = CURRENT_SCHEMA): readonly Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const { project, globals, screens, manifests } = input;
 
   // --- 1. Project-level schema validation ---
   if (project) {
-    const migration = schemaMigration(project.schema);
-    if (migration !== undefined) {
-      // §15.4: a superseded version is known, not merely unknown, so the CLI
-      // names exactly what changed rather than failing with the message an
-      // unrecognised string gets (rules/03-versioning.md: "a bump without the
-      // migration message is a silent break wearing a version number").
-      diagnostics.push(
-        createDiagnostic(
-          DIAGNOSTIC_CODES.DEPRECATED_SCHEMA_VERSION,
-          `Schema version '${project.schema}' is no longer supported (now '${CURRENT_SCHEMA_VERSION}'). ` +
-            `Declare schema="${CURRENT_SCHEMA_VERSION}", and change whichever of these the project uses:\n` +
-            migration.map((change, i) => `  ${i + 1}. ${change}`).join('\n'),
-          project.loc,
-          project.schema,
-          [CURRENT_SCHEMA_VERSION],
-        ),
-      );
-    } else if (project.schema !== CURRENT_SCHEMA_VERSION) {
-      diagnostics.push(
-        createDiagnostic(
-          DIAGNOSTIC_CODES.UNKNOWN_SCHEMA_VERSION,
-          `Unknown or unsupported schema version '${project.schema || ''}'. Expected '${CURRENT_SCHEMA_VERSION}'.`,
-          project.loc,
-          project.schema || undefined,
-          [CURRENT_SCHEMA_VERSION],
-        ),
-      );
+    const problem = schemaVersionProblem(project, current);
+    if (problem !== undefined) {
+      diagnostics.push(problem);
     }
 
     if (!project.name) {

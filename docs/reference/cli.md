@@ -6,9 +6,9 @@ questions about U8G2's displays. This page covers every command and every
 option. For why the tool behaves as it does, follow the links to the
 [design spec](../design_spec.md).
 
-Run it with `npx u8g2gl@beta`, or install it once with
-`npm install -g u8g2gl@beta` and type `u8g2gl`. In a project with its own
-`package.json`, `npm install -D u8g2gl@beta` keeps everyone on one version. The examples below are real runs. Long output is trimmed where
+Run it with `npx u8g2gl`, or install it once with
+`npm install -g u8g2gl` and type `u8g2gl`. In a project with its own
+`package.json`, `npm install -D u8g2gl` keeps everyone on one version. The examples below are real runs. Long output is trimmed where
 marked `…`, and home-directory paths and session tokens are shortened.
 
 | Command | What it is for |
@@ -497,7 +497,7 @@ Generated 8 firmware file(s) in bad/generated for target 'main':
   created: ui.cpp
   created: ui_screen_main.cpp
 
-u8g2gl 0.47.11 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
+u8g2gl 1.0.0 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
 
   FLASH
     runtime core                          unmeasured
@@ -535,7 +535,7 @@ $ u8g2gl generate bad --check
 Generated files in bad/generated are out of date (target 'main'):
   would update: ui_screen_main.cpp
 
-u8g2gl 0.47.11 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
+u8g2gl 1.0.0 — target 'main' (U8G2_SSD1306_128X64_NONAME_F_HW_I2C 128x64)
 …
 ```
 

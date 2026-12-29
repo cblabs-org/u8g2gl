@@ -66,17 +66,17 @@ test('an edit rewrites a value where it is written', () => {
 });
 
 test('with nothing written for it, a new value is written in the canonical form, creating <display>', () => {
-  const text = '<u8g2gl schema="0.7" name="p" version="1">\n    <targets>\n        <target name="a" />\n    </targets>\n</u8g2gl>\n';
+  const text = '<u8g2gl schema="1.0" name="p" version="1">\n    <targets>\n        <target name="a" />\n    </targets>\n</u8g2gl>\n';
   const after = change('u8g2gl.xml', text, { kind: 'set', field: SETUP0, value: 'U8G2_X_F_HW_I2C' });
   expect(after).toBe(
-    '<u8g2gl schema="0.7" name="p" version="1">\n    <targets>\n        <target name="a">\n            <display setup="U8G2_X_F_HW_I2C" />\n        </target>\n    </targets>\n</u8g2gl>\n',
+    '<u8g2gl schema="1.0" name="p" version="1">\n    <targets>\n        <target name="a">\n            <display setup="U8G2_X_F_HW_I2C" />\n        </target>\n    </targets>\n</u8g2gl>\n',
   );
 });
 
 test('a reset removes the attribute where it is written, and a comment beside it survives', () => {
-  const text = '<u8g2gl schema="0.7" name="p" version="1">\n  <!-- keep me -->\n  <output dir="out" prefix="ui_" />\n</u8g2gl>\n';
+  const text = '<u8g2gl schema="1.0" name="p" version="1">\n  <!-- keep me -->\n  <output dir="out" prefix="ui_" />\n</u8g2gl>\n';
   const after = change('u8g2gl.xml', text, { kind: 'set', field: 'u8g2gl.xml>output|output/prefix', value: undefined });
-  expect(after).toBe('<u8g2gl schema="0.7" name="p" version="1">\n  <!-- keep me -->\n  <output dir="out" />\n</u8g2gl>\n');
+  expect(after).toBe('<u8g2gl schema="1.0" name="p" version="1">\n  <!-- keep me -->\n  <output dir="out" />\n</u8g2gl>\n');
 });
 
 test('adding the first subject to a file with no <subjects> writes the container and a named item', () => {
@@ -128,21 +128,21 @@ test('moving an item swaps it with its neighbour, layout kept; a move past an it
   const swapped = change('globals.xml', GLOBALS, { kind: 'move', item: 'globals.xml>subjects#1', delta: -1 });
   expect(parseGlobalsFile(swapped, 'globals.xml').value?.subjects.slice(0, 2).map((s) => s.name)).toEqual(['system_time', 'platform']);
   expect(swapped.split('\n').sort()).toEqual(GLOBALS.split('\n').sort());
-  const mixed = '<u8g2gl schema="0.7" name="p" version="1"><targets><target name="a"><display setup="S" /></target></targets><targets><target name="b"><display setup="T" /></target></targets></u8g2gl>';
+  const mixed = '<u8g2gl schema="1.0" name="p" version="1"><targets><target name="a"><display setup="S" /></target></targets><targets><target name="b"><display setup="T" /></target></targets></u8g2gl>';
   expect(formEdit('u8g2gl.xml', mixed, { kind: 'move', item: 'u8g2gl.xml>targets#1', delta: -1 }).refused).toBeDefined();
 });
 
 test('a multi-line item moves with its children, re-indented where it lands', () => {
   const text =
-    '<u8g2gl schema="0.7" name="p" version="1">\n  <targets>\n    <target name="a">\n      <display setup="S" />\n    </target>\n    <target name="b"><display setup="T" /></target>\n  </targets>\n</u8g2gl>\n';
+    '<u8g2gl schema="1.0" name="p" version="1">\n  <targets>\n    <target name="a">\n      <display setup="S" />\n    </target>\n    <target name="b"><display setup="T" /></target>\n  </targets>\n</u8g2gl>\n';
   const after = change('u8g2gl.xml', text, { kind: 'move', item: 'u8g2gl.xml>targets#0', delta: 1 });
   expect(after).toBe(
-    '<u8g2gl schema="0.7" name="p" version="1">\n  <targets>\n    <target name="b"><display setup="T" /></target>\n    <target name="a">\n      <display setup="S" />\n    </target>\n  </targets>\n</u8g2gl>\n',
+    '<u8g2gl schema="1.0" name="p" version="1">\n  <targets>\n    <target name="b"><display setup="T" /></target>\n    <target name="a">\n      <display setup="S" />\n    </target>\n  </targets>\n</u8g2gl>\n',
   );
 });
 
 /** A project with one target, as `init` once wrote it or as given. */
-const projectOf = (target: string): string => `<u8g2gl schema="0.7" name="p" version="1">\n  <targets>\n    ${target}\n  </targets>\n</u8g2gl>\n`;
+const projectOf = (target: string): string => `<u8g2gl schema="1.0" name="p" version="1">\n  <targets>\n    ${target}\n  </targets>\n</u8g2gl>\n`;
 const ROTATION0 = SETUP0.replace(/setup$/, 'rotation');
 
 test('a display written on its target is not a value, but the field knows what it says', () => {
@@ -173,7 +173,7 @@ test('text that is not well-formed has no form, and says why', () => {
 });
 
 test('a Problems row lands on the field it is about: its attribute, the attribute it quotes, or the one it names', () => {
-  const text = '<u8g2gl schema="0.7" name="p" version="1">\n  <targets>\n    <target name="a"><display rotation="R9" /></target>\n  </targets>\n  <output prefix="x_" />\n</u8g2gl>\n';
+  const text = '<u8g2gl schema="1.0" name="p" version="1">\n  <targets>\n    <target name="a"><display rotation="R9" /></target>\n  </targets>\n  <output prefix="x_" />\n</u8g2gl>\n';
   const model = form('u8g2gl.xml', text);
   const row = (line: number, column: number, message: string): ProblemRow => ({ key: `${line}:${column}:${message}`, severity: 'error', code: 'C', file: 'u8g2gl.xml', line, column, message, suggestions: [] });
   const placed = placeProblems(model, [

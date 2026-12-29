@@ -544,7 +544,7 @@ function RotationField({
       </select>
       <MoveToDisplay field={field} commit={commit} />
       <p className="field-reason" data-help="rotation">
-        Mirrored left–right or top–bottom is for a panel seen through reflective or head-up-display glass, and needs schema 0.7. Rotation is how the board
+        Mirrored left–right or top–bottom is for a panel seen through reflective or head-up-display glass. Rotation is how the board
         constructs the display (<code>U8G2GL_TARGET_ROTATION</code>), not the controller's flip mode (<code>setFlipMode()</code>), which is your
         firmware's to use at run time.
       </p>

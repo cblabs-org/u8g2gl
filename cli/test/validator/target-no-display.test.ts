@@ -29,7 +29,7 @@ const MESSAGE = "Target 'main' has no display yet: choose one in the designer's 
 // A u8g2gl.xml whose targets are the given lines.
 function projectXml(targets: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
-<u8g2gl schema="0.7" name="p" version="0.1.0">
+<u8g2gl schema="1.0" name="p" version="0.1.0">
     <targets>
 ${targets}
     </targets>

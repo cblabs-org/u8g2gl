@@ -40,7 +40,7 @@ export interface SmallProject {
 /** @brief What the parsers and the validator report of a small project, in order. */
 export function checkSmall(parts: SmallProject): readonly Diagnostic[] {
   const project = parseProjectFile(
-    '<u8g2gl schema="0.7" name="small" version="1.0.0"><targets><target name="main">' +
+    '<u8g2gl schema="1.0" name="small" version="1.0.0"><targets><target name="main">' +
       '<display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets></u8g2gl>',
     'u8g2gl.xml',
   );

@@ -208,11 +208,11 @@ other element has none, and a switch cannot have one.
 - **Half the box or more fills it.** A 10-pixel-high element with `border="5"` is
   solid.
 
-Stacking helpers (`<row>`, `<col>`) are not part of schema 0.7; the spec
+Stacking helpers (`<row>`, `<col>`) are not part of schema 1.0; the spec
 records them as deferred
 ([§7.2](../design_spec.md#72-build-time-layout-helpers)).
 
-**Per-target overrides are designed but not in schema 0.7.** §7.3 sketches a
+**Per-target overrides are designed but not in schema 1.0.** §7.3 sketches a
 `<target_override target="compact" height="18" />` child, for a layout that
 cannot scale between very different displays (256×64 against 128×32). It is
 not implemented: whether an override per attribute is enough, or a screen

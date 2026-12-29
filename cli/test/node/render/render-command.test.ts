@@ -38,7 +38,7 @@ const FRAME: Frame = { buffer: Uint8Array.from({ length: 16 }, (_, x) => (x === 
 function project(files: Readonly<Record<string, string>> = {}): string {
   const root = makeTempDir('render');
   writeFiles(root, {
-    'u8g2gl.xml': `<u8g2gl schema="0.7" name="board" version="1.0.0">\n  <targets>\n    <target name="main"><display setup="${SETUP}" /></target>\n  </targets>\n</u8g2gl>\n`,
+    'u8g2gl.xml': `<u8g2gl schema="1.0" name="board" version="1.0.0">\n  <targets>\n    <target name="main"><display setup="${SETUP}" /></target>\n  </targets>\n</u8g2gl>\n`,
     'screens/screen_home.xml': '<screen name="home">\n  <view>\n  </view>\n</screen>\n',
     'screens/screen_menu.xml': '<screen name="menu">\n  <view>\n  </view>\n</screen>\n',
     ...files,
@@ -100,7 +100,7 @@ describe('parseRenderArgs()', () => {
 
 describe('what render refuses', () => {
   it('refuses a target with no display, saying how to choose one', async () => {
-    const root = project({ 'u8g2gl.xml': '<u8g2gl schema="0.7" name="board" version="1.0.0">\n  <targets>\n    <target name="main" />\n  </targets>\n</u8g2gl>\n' });
+    const root = project({ 'u8g2gl.xml': '<u8g2gl schema="1.0" name="board" version="1.0.0">\n  <targets>\n    <target name="main" />\n  </targets>\n</u8g2gl>\n' });
     const { code, err } = await refusal(root, {});
     expect(code).toBe(1);
     expect(err).toMatch(/Target 'main' has no display yet: choose one in the designer's display picker, or write <display setup="U8G2_…" \/> inside the <target>/);

@@ -26,17 +26,19 @@
  */
 
 /** The version of the terms of service a person agrees to: the one `docs/hosting/terms-of-service.md` names, which a unit test checks. */
-export const TERMS_VERSION = 'draft-2';
+export const TERMS_VERSION = '1';
 
 /**
  * The choice made when the terms last changed: who is asked to agree again.
  * Anyone who agreed to a version that is neither today's nor listed here is.
  * A unit test fails until this names today's version, so that no change of the
- * terms goes out without the choice.
+ * terms goes out without the choice. Whoever is asked is asked about emails as
+ * well, unticked, because version 1 changed what they are about; when the
+ * question has not changed since, `account-box.tsx` should keep a yes.
  */
 export const TERMS_CHANGE: { readonly to: string; readonly stillGood: readonly string[]; readonly whatChanged: string } = {
   /** The version this choice is about. */
-  to: 'draft-2',
+  to: '1',
   /**
    * Earlier versions that count as agreeing to it. For a change that does not
    * matter to a member, such as a spelling, add the version before and keep
@@ -44,7 +46,7 @@ export const TERMS_CHANGE: { readonly to: string; readonly stillGood: readonly s
    */
   stillGood: [],
   /** Said to whoever is asked: everything that has changed for the oldest version still asked about, in a sentence or two. */
-  whatChanged: 'The beta is now open to everyone, and the terms say more clearly who runs U8G2GL. What you can expect from us, and we from you, is the same.',
+  whatChanged: 'U8G2GL has reached version 1.0, so the terms no longer call the service a beta. It is still free, and what you can expect from us, and we from you, is the same.',
 };
 
 /** @brief Whether somebody who agreed to a version of the terms need not be asked again. One nobody listed must ask. */
@@ -78,7 +80,11 @@ export interface Answers {
   readonly emailConsent: boolean;
 }
 
-/** All that `users/{uid}` holds. */
+/**
+ * All that `users/{uid}` holds. A yes to emails answers the question as it was
+ * asked with the version of the terms beside it: one given with a version that
+ * `termsAgreed()` refuses is no yes to today's question.
+ */
 export interface Profile extends Answers {
   readonly createdAt: Date;
   readonly termsVersion: string;
@@ -105,8 +111,11 @@ export interface AccountProvider {
   createProfile(answers: Answers): Promise<void>;
   /** Changes the answers, and nothing else. */
   updateProfile(before: Profile, answers: Answers): Promise<void>;
-  /** Records agreement to TERMS_VERSION as of now, and changes nothing else. */
-  agreeToTerms(): Promise<void>;
+  /**
+   * Records agreement to TERMS_VERSION as of now, with the answer about emails
+   * given beside it, a yes dated now whatever was there. Changes nothing else.
+   */
+  agreeToTerms(emailConsent: boolean): Promise<void>;
   /** Deletes the profile. There being none is no failure. */
   deleteProfile(): Promise<void>;
   /** Deletes the account itself, which the service allows only soon after signing in. */

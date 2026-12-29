@@ -123,7 +123,7 @@ function focusProject(): string {
   const project = join(cwd, 'focus');
   const font = 'font="u8g2_font_5x7_tr"';
   const files: Record<string, string> = {
-    'u8g2gl.xml': '<u8g2gl schema="0.7" name="focus" version="1.0.0"><targets><target name="main"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets></u8g2gl>',
+    'u8g2gl.xml': '<u8g2gl schema="1.0" name="focus" version="1.0.0"><targets><target name="main"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets></u8g2gl>',
     'globals.xml':
       '<globals><subjects><bool name="on" value="true" /><int name="level" value="40" /><bool name="ready" value="false" /></subjects>' +
       '<fonts><builtin name="u8g2_font_5x7_tr" /></fonts><styles><style name="framed" border="1" /></styles></globals>',

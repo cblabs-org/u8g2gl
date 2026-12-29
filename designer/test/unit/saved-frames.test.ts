@@ -41,7 +41,7 @@ const NO_ASSETS = { fonts: new Map(), images: new Map(), diagnostics: [], failed
 const TEXTS: ReadonlyMap<string, string> = new Map([
   [
     'u8g2gl.xml',
-    '<u8g2gl schema="0.7" name="frames" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>\n  </targets>\n</u8g2gl>\n',
+    '<u8g2gl schema="1.0" name="frames" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>\n  </targets>\n</u8g2gl>\n',
   ],
   [
     'globals.xml',

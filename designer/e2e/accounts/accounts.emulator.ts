@@ -138,12 +138,12 @@ async function asAnn(popup: Page, isNew: boolean): Promise<void> {
 async function becomeMember(page: Page, answers: { buildingOn?: string; emails?: boolean } = {}): Promise<void> {
   await signIn(page).click();
   await asAnn(await openWindow(page, 'GitHub'), true);
-  const step = box(page, 'Finish joining');
+  const step = box(page, 'Create your account');
   await expect(step).toContainText('Ann Example');
   if (answers.buildingOn !== undefined) await step.getByRole('textbox').fill(answers.buildingOn);
-  if (answers.emails === true) await step.getByRole('checkbox', { name: 'Email me about the beta' }).check();
+  if (answers.emails === true) await step.getByRole('checkbox', { name: 'Email me occasional news about U8G2GL' }).check();
   await step.getByRole('checkbox', { name: /^I agree/ }).check();
-  await step.getByRole('button', { name: 'Join the beta' }).click();
+  await step.getByRole('button', { name: 'Create account' }).click();
   await expect(me(page)).toHaveText('A');
   await expect(page.getByRole('dialog')).toHaveCount(0);
 }
@@ -219,7 +219,7 @@ async function asIfAgreedTo(page: Page, version: string): Promise<void> {
   expect(response.ok()).toBe(true);
 }
 
-test('terms that have changed: the rules let a member agree, which changes two fields; one who does not still has an account', async ({ page }) => {
+test('terms that have changed: the rules let a member agree, and answer about emails again; one who does not still has an account', async ({ page }) => {
   await becomeMember(page, { buildingOn: 'a clock', emails: true });
   await asIfAgreedTo(page, 'draft-1');
   const [before] = await profiles(page);
@@ -241,19 +241,32 @@ test('terms that have changed: the rules let a member agree, which changes two f
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(me(page)).toHaveText('A');
   const [after] = await profiles(page);
-  expect(after).toEqual({ ...before, termsVersion: { stringValue: TERMS_VERSION }, termsAcceptedAt: after?.termsAcceptedAt });
+  // The yes given with the older terms is gone, with its date, as the box was left unticked.
+  const { emailConsentAt: _, ...kept } = before ?? {};
+  expect(after).toEqual({ ...kept, emailConsent: { booleanValue: false }, termsVersion: { stringValue: TERMS_VERSION }, termsAcceptedAt: after?.termsAcceptedAt });
   expect(after?.termsAcceptedAt).not.toEqual(before?.termsAcceptedAt);
   await page.reload();
   await expect(me(page)).toHaveText('A');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // --- And with a yes, which the rules take with a date of its own ---
+  await asIfAgreedTo(page, 'draft-1');
+  await page.reload();
+  await step.getByRole('checkbox', { name: /^I agree/ }).check();
+  await step.getByRole('checkbox', { name: 'Email me occasional news about U8G2GL' }).check();
+  await step.getByRole('button', { name: 'Agree', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const [yes] = await profiles(page);
+  expect(yes).toMatchObject({ emailConsent: { booleanValue: true }, termsVersion: { stringValue: TERMS_VERSION } });
+  expect(yes?.emailConsentAt).toEqual(yes?.termsAcceptedAt);
 });
 
 test('not joining leaves no account', async ({ page }) => {
   await signIn(page).click();
   await asAnn(await openWindow(page, 'Google'), true);
-  await expect(box(page, 'Finish joining')).toBeVisible();
+  await expect(box(page, 'Create your account')).toBeVisible();
   expect(await accounts(page)).toBe(1);
-  await box(page, 'Finish joining').getByRole('button', { name: 'Don’t join' }).click();
+  await box(page, 'Create your account').getByRole('button', { name: 'Don’t create it' }).click();
   await expect(signIn(page)).toBeVisible();
   expect([await accounts(page), (await profiles(page)).length]).toEqual([0, 0]);
 });
@@ -360,9 +373,9 @@ test('the account gate: a stranger is told and has no account; a listed person j
     await list('ann@example.com');
     await signIn(page).click();
     await asAnn(await openWindow(page, 'Google'), true);
-    const step = box(page, 'Finish joining');
+    const step = box(page, 'Create your account');
     await step.getByRole('checkbox', { name: /^I agree/ }).check();
-    await step.getByRole('button', { name: 'Join the beta' }).click();
+    await step.getByRole('button', { name: 'Create account' }).click();
     await expect(me(page)).toHaveText('A');
 
     // --- Taken off: still signed in, as a session is not a sign-in, and refused the next one ---
@@ -402,9 +415,9 @@ test('the account gate: a GitHub account is let in by its ID, and Google is not 
 
     // --- By GitHub: made, out, and in again ---
     await asAnn(await withId(await openWindow(page, 'GitHub')), true);
-    const step = box(page, 'Finish joining');
+    const step = box(page, 'Create your account');
     await step.getByRole('checkbox', { name: /^I agree/ }).check();
-    await step.getByRole('button', { name: 'Join the beta' }).click();
+    await step.getByRole('button', { name: 'Create account' }).click();
     await me(page).click();
     await box(page, 'Your account').getByRole('button', { name: 'Sign out' }).click();
     await signIn(page).click();

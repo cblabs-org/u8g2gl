@@ -152,13 +152,13 @@ More: [the layout](project-files.md#the-layout).
 
 `U8G2GL_UNKNOWN_SCHEMA_VERSION`, an error.
 
-`schema` in `u8g2gl.xml` is not a version this `u8g2gl` knows.
+`schema` in `u8g2gl.xml` is not a version this `u8g2gl` knows. The message says
+whether it is newer than the one you are running.
 
-**Common cause:** a typing mistake, or a project made with a newer `u8g2gl`
-than the one you are running.
+**Common cause:** a project made with a newer `u8g2gl` than yours, or a typing
+mistake.
 
-**Fix:** write `schema="0.7"`, the current version. If the project really is
-newer, update `u8g2gl` instead.
+**Fix:** if it is newer, update `u8g2gl`. Otherwise write `schema="1.0"`.
 
 More: [`<u8g2gl>`](project-files.md#u8g2gl).
 
@@ -166,26 +166,45 @@ More: [`<u8g2gl>`](project-files.md#u8g2gl).
 
 `U8G2GL_DEPRECATED_SCHEMA_VERSION`, an error.
 
-The project declares a schema older than `0.7`, the only one that is read.
+The project declares a schema from before `1.0`.
 
-**Common cause:** a project written for an earlier version.
+**Common cause:** a project written with a version of `u8g2gl` before 1.0.
 
-**Fix:** make each change below that applies, then write `schema="0.7"`:
+**Fix:** write `schema="1.0"`. That is all a project needs if it uses none of
+these. Change each one it does use:
 
 - a subject's `default` is now `value`;
 - `setup` and `rotation` go on the target's `<display>`, `ram_budget` on the
   `<target>`, and every `<target>` inside `<targets>`;
-- `cs`, `dc`, `reset`, `address` and `<bus>` are gone: your firmware's board sets
-  the wiring;
 - a condition's `value` is now `ref_value`, and for a bool subject it is `true`
   or `false`, not `1` or `0`;
 - a focus ring's `<entry>` is now `<focus>`, and the `<focus_ring>` goes inside
   `<view>`;
 - `maxLen`, `ramBudget`, `drawColor`, `fontMode` and `bitmapMode` are now
   `max_len`, `ram_budget`, `draw_color`, `font_mode` and `bitmap_mode`;
-- `animated` is gone from manifests: delete it.
+- `animated` is gone from manifests: delete it;
+- `border` is a width in pixels, 0 for none: `border="true"` is now `border="1"`,
+  and a button's `border_width` and a progress bar's `frame` are now `border`;
+- a `<view>` takes no `width` or `height`;
+- an image element is the size of its image, and its width and height cannot be
+  bound;
+- `bind_text_fmt` takes exactly one of `%d`, `%i`, `%u`, `%x` and `%X`, and needs
+  a `bind_text`;
+- a glyph has `glyph` or `glyphs`, not both;
+- a number must be one the runtime can hold: `padding`, for one, is never
+  negative;
+- a string subject with no `max_len` holds 32 bytes, and its value must fit;
+- a screen may not have a name U8G2GL's own functions start with, such as
+  `display`, `event` or `handler`;
+- any attribute, element or text U8G2GL does not read is an error, where it was
+  ignored.
 
-From `0.3`, these too:
+From `0.4`, `0.5` or `0.6`, this too:
+
+- `cs`, `dc`, `reset`, `address` and `<bus>` are gone: your firmware's board sets
+  the wiring.
+
+From `0.3`, that and these:
 
 - `<component>` is now `<widget>` with a `<view>`, and `components/` is now
   `widgets/`;
@@ -202,12 +221,13 @@ More: [`<u8g2gl>`](project-files.md#u8g2gl) and
 
 `U8G2GL_NEWER_SCHEMA_REQUIRED`, an error.
 
-The project used something that its declared schema version did not have. No
-longer reported: every project now declares the same version, `0.7`.
+The project used something that its declared schema version does not have. Not
+reported now: `1.0` is the first version of schema 1, so there is nothing newer
+to use.
 
 **Common cause:** a widget copied from a newer project, with an older `u8g2gl`.
 
-**Fix:** update `u8g2gl`, then write `schema="0.7"` in `u8g2gl.xml`.
+**Fix:** declare the version the message names in `u8g2gl.xml`.
 
 More: [the manifest](project-files.md#the-manifest).
 
@@ -240,7 +260,7 @@ More: [`<output>`](project-files.md#output).
 attribute, or a `<bus>` element. Pins belong to your board's code, and these
 never had any effect.
 
-**Common cause:** a project written before schema 0.7.
+**Common cause:** a project written for schema 0.6 or earlier.
 
 **Fix:** delete the attribute or the `<bus>`, and put the pins in your firmware,
 where the display is constructed. `u8g2gl display <setup> --snippet` prints that
@@ -300,7 +320,7 @@ for it.
 
 <!-- check: project -->
 ```xml
-<u8g2gl schema="0.7" name="weather-station" version="1.0.0">
+<u8g2gl schema="1.0" name="weather-station" version="1.0.0">
     <targets>
         <target name="main">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
@@ -604,7 +624,7 @@ it to `<display>`**, or choose any display.
 
 <!-- check: project -->
 ```xml
-<u8g2gl schema="0.7" name="weather-station" version="1.0.0">
+<u8g2gl schema="1.0" name="weather-station" version="1.0.0">
     <targets>
         <target name="main">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R2" />
@@ -1624,7 +1644,7 @@ source beside it. Your project is not at fault.
 **Common cause:** an install that was interrupted, or a source checkout that was
 updated and not built again.
 
-**Fix:** install it again with `npm install -g u8g2gl@beta`. In a checkout, run
+**Fix:** install it again with `npm install -g u8g2gl`. In a checkout, run
 the build the message names.
 
 More: [CLI reference](cli.md#global-options).

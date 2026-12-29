@@ -26,7 +26,7 @@ const text = (value: string): Uint8Array => new TextEncoder().encode(value);
 
 /** A project-shaped archive: text, nesting, an empty file, binary bytes and a non-ASCII name. */
 const ENTRIES: readonly ZipEntry[] = [
-  { path: 'u8g2gl.xml', bytes: text('<u8g2gl schema="0.7" name="demo"/>\n') },
+  { path: 'u8g2gl.xml', bytes: text('<u8g2gl schema="1.0" name="demo"/>\n') },
   { path: 'screens/screen_main.xml', bytes: text('<screen name="main"/>\n') },
   { path: 'generated/ui.hpp', bytes: text('// GENERATED\n#pragma once\n') },
   { path: 'generated/empty.txt', bytes: new Uint8Array(0) },

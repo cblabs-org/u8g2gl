@@ -242,7 +242,7 @@ async function fixtureScene(): Promise<{ readonly scene: Record<string, unknown>
     realised: result.realised!,
     resolved: result.resolved!,
     manifests: loaded.model.manifests,
-    generated: { source: 'u8g2gl.xml', schema: '0.7', generator: '0.0.0-golden', target: 'host' },
+    generated: { source: 'u8g2gl.xml', schema: '1.0', generator: '0.0.0-golden', target: 'host' },
   });
   return { scene: scene as Record<string, unknown>, result };
 }

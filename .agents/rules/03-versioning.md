@@ -12,7 +12,7 @@ because they are built separately and consumed together.
 
 Two more version numbers exist, and **neither is tagged**:
 
-- The **schema** (`u8g2gl.xml` `schema="0.5"`) is a vocabulary version that both
+- The **schema** (`u8g2gl.xml` `schema="1.0"`) is a vocabulary version that both
   components check. It changes only by the owner's decision (below).
 - The **designer and the editor Wasm** ship only inside the CLI package, so they
   carry the CLI's version.
@@ -133,16 +133,29 @@ Generated code records the schema version and generator version that produced it
 
 | Requirement | Pinned to | Comparison |
 |---|---|---|
-| `U8G2GL_REQUIRE_SCHEMA_VERSION` | The schema the generator wrote for | Equality: major, and minor while the major is 0 |
+| `U8G2GL_REQUIRE_SCHEMA_VERSION` | The schema the generator wrote for | The major is equal. The minor is not compared |
 | `U8G2GL_REQUIRE_RUNTIME_AT_LEAST` | The runtime version the generator was **built beside** | Floor: major equal, and the runtime's `MINOR.PATCH` at least the floor's |
 
-The schema requirement is an **equality**: the major, and the minor while the
-major is 0. The runtime requirement is a **floor**, because API accretes and a
-newer runtime is fine. **The floor compares PATCH**, because under PATCH per
+The schema requirement compares the **major** alone: a 1.x minor only adds, so
+code written for any 1.x schema suits any 1.x runtime that meets the floor. The
+runtime requirement is a **floor**, because API accretes and a newer runtime is
+fine. **The floor compares PATCH**, because under PATCH per
 merged PR new runtime API arrives in a PATCH: a floor on `MAJOR.MINOR` alone
 would let code compile against a runtime that lacks what it calls. The older
-two-argument `U8G2GL_REQUIRE_RUNTIME_VERSION(major, minor)` stays in the header,
-so code generated before the change still compiles.
+two-argument `U8G2GL_REQUIRE_RUNTIME_VERSION(major, minor)` was removed before
+1.0.
+
+**What 1.x promises a user is [Compatibility](../../docs/reference/compatibility.md)**,
+and a change that breaks it is a MAJOR. Two parts of it are easy to break by
+accident:
+
+- **A project that passes `validate` keeps passing.** A new check is a warning,
+  unless the generated code could not have compiled or was unsafe to run.
+- **Code from any 1.x CLI compiles with any later 1.x runtime.**
+  `test/compatibility/` holds the runtime to that: its `generated/` was written
+  by CLI 1.0.0 and is **not** regenerated with the goldens. Refresh it only when
+  a break is allowed, which is at a new MAJOR. If a change to `src/` fails there,
+  change `src/`.
 
 **The runtime floor is not the generator's own version.** These two numbers are
 independent by design and have already diverged (CLI 0.15, runtime 0.11), so a
@@ -168,13 +181,14 @@ is permanent once authors write XML against it. A schema bump is therefore a
 deliberate act, not a side effect:
 
 - **Additive** change (new optional attribute, new widget): minor bump, and the
-  validator must keep accepting the prior version.
+  validator must keep accepting every earlier minor of the same major. Projects
+  need not re-declare. An older `u8g2gl` refuses the newer number and says to
+  update.
 - **Breaking** change (removed or re-meaning an attribute): major bump, and §15.4
   requires the CLI to refuse the old version with a specific migration message.
   Never silent.
 
-Pre-1.0 breaking changes are expected. The requirement is that they are
-*diagnosable*, never silent.
+The versions before 1.0 are superseded, each with its own list of what to change.
 
 ## Determinism is a versioning concern
 

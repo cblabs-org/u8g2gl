@@ -24,7 +24,7 @@ How the page looks and what it says: [`docs/brand/`](../docs/brand/brand-guideli
 ## Changing it
 
 - **The privacy notice or the terms:** edit the Markdown, then
-  `node landing/scripts/build-notices.mjs` and commit both files. Only the owner removes the "Draft. Not reviewed by a lawyer." line.
+  `node landing/scripts/build-notices.mjs` and commit both files. Only the owner removes the "Not reviewed by a lawyer." line.
 - **The header and footer** are written twice: in `index.html`, and in
   `scripts/build-notices.mjs` for the privacy page and the terms.
 - **The pictures:** `node landing/scripts/build-images.mjs` draws the screens from the tutorials'

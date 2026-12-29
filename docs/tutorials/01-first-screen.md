@@ -69,16 +69,16 @@ the same, and so is every step in it.
 checks projects and generates C++.
 
 ```bash
-npm install -g u8g2gl@beta
+npm install -g u8g2gl
 ```
 
 ```bash
 u8g2gl --version
 ```
 
-It prints a version, such as `0.47.24-beta.1`. If npm answers `EACCES` instead, it
+It prints a version, such as `1.0.0`. If npm answers `EACCES` instead, it
 isn't allowed to write to its global folder: skip the install, and type
-`npx u8g2gl@beta` wherever a step says `u8g2gl`.
+`npx u8g2gl` wherever a step says `u8g2gl`.
 
 That is everything for tutorials 1 to 3. The designer doesn't imitate the display:
 it runs the real U8G2GL runtime, compiled to WebAssembly, and draws its
@@ -548,7 +548,7 @@ Eight files, all in `smoke/generated/`, each starting with
 | `ui.cpp` | `ui_init()`, the one call your firmware makes at boot. It hands the runtime a binding pool sized for this project, then sets up subjects and every screen, in that order. |
 | `ui_subjects.cpp` | **The data side**: the storage for `greeting` and its setter, `void ui_set_greeting(const char* value)`. This is how your application talks to the UI: it sets subjects, and never reaches into a label. |
 | `ui_screen_main.cpp` | The screen `main`: the `label_1` object, its position and look, and its binding to `greeting`. `ui.hpp` declares the screen as `ui_screen_main` and the label as `ui_main_label_1`, in case your code needs either. |
-| `u8g2gl_generated_config.h` | **The capacities** counted from your project: objects on the busiest screen, bindings per object and in total, styles. It also checks, at compile time, that the runtime library you build against implements schema 0.7 and is at least the version this CLI was built beside. |
+| `u8g2gl_generated_config.h` | **The capacities** counted from your project: objects on the busiest screen, bindings per object and in total, styles. It also checks, at compile time, that the runtime library you build against implements schema 1 and is at least the version this CLI was built beside. |
 | `ui_styles.cpp` | **How each element looks**: here, one constant that gives the label its font. It stays in flash, so it uses no RAM. |
 | `ui_fonts.cpp`, `ui_images.cpp` | Nothing to define here: the font is one of U8G2's own, and the project has no images. |
 
@@ -778,7 +778,7 @@ lib_deps =
   version is on your machine, and different versions need different packages.
 - **`lib_deps`** fetches U8G2GL from its repository, and U8g2 with it. The
   CLI adds `#` and the runtime release it was built with, such as
-  `u8g2gl.git#runtime-v0.29.10-beta.1`, so your firmware gets the runtime your
+  `u8g2gl.git#runtime-v1.0.0`, so your firmware gets the runtime your
   generated code expects. When you update the CLI, change the tag to match.
   Without a `#`, as above, PlatformIO takes the newest code, released or not.
   To use one commit instead, write all 40 characters of it after the `#`, because

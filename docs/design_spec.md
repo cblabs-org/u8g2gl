@@ -392,7 +392,7 @@ The project file is named `u8g2gl.xml` rather than `project.xml` so it is unambi
 ### 5.1 `u8g2gl.xml`
 
 ```xml
-<u8g2gl schema="0.7" name="departures-board" version="1.0">
+<u8g2gl schema="1.0" name="departures-board" version="1.0">
     <targets>
         <!-- setup names a U8G2 full-buffer constructor; geometry is derived -->
         <target name="wide">
@@ -422,7 +422,7 @@ Per **[D-14]** `setup` is the U8G2 constructor name and is the single source of 
 
 - **`R1` and `R3` swap the width and height.** A 256×64 panel at `R1` lays out 64 wide and 256 tall: `#screen_width` is 64, bounds are judged against 64×256, and a bounds diagnostic names the size and how it came by it (`display 64×256 (256×64 rotated 90°) is 64px wide`), so the author is not left comparing against a size they never wrote. The designer draws the canvas, the impact preview and a test run at that size.
 - **`R0` and `R2` are layout-neutral.** A half turn draws the same layout upside down, so nothing about it is resolved differently.
-- **The mirrors are layout-neutral too.** `MIRROR` flips the panel left–right and `MIRROR_VERTICAL` top–bottom, without changing its size, for a panel seen through reflective or head-up-display glass. The designer draws the layout the right way round, as it does for `R2`, and the contract passes `U8G2_MIRROR` or `U8G2_MIRROR_VERTICAL` to the constructor. They are additive: a 0.4–0.6 project writing one is told it needs `schema="0.7"` (`U8G2GL_NEWER_SCHEMA_REQUIRED`).
+- **The mirrors are layout-neutral too.** `MIRROR` flips the panel left–right and `MIRROR_VERTICAL` top–bottom, without changing its size, for a panel seen through reflective or head-up-display glass. The designer draws the layout the right way round, as it does for `R2`, and the contract passes `U8G2_MIRROR` or `U8G2_MIRROR_VERTICAL` to the constructor. They are additive: a 0.4–0.6 project writing one is told it needs `schema="1.0"` (`U8G2GL_NEWER_SCHEMA_REQUIRED`).
 - **The panel itself is never rotated.** Its own size, framebuffer, tiles, bus and driver are the hardware's at every rotation, so §18's framebuffer line and the catalogue record do not change. One function, `orientedDisplay()` in `core/resolver`, computes the swap, and every layout reader takes its size from it.
 - **The generated contract carries it to the board** (§16): `U8G2GL_TARGET_ROTATION` is the `U8G2_Rn` (or mirror) to construct with, and `ui_display_matches()` checks the size the constructed display reports.
 
@@ -1442,8 +1442,8 @@ declaration is fired, and the declared names are exactly the enum.
 with a class of its own may (a layout-only widget fires nothing, so `<event>`
 there is `U8G2GL_INVALID_DATA_DECLARATION`); a name the runtime does not have is
 `U8G2GL_INVALID_ENUM_VALUE`, with the closest names suggested; the same event
-twice is `U8G2GL_DUPLICATE_NAME`. `<event>` widens schema 0.7, which is not yet
-released, so it needs no schema bump.
+twice is `U8G2GL_DUPLICATE_NAME`. `<event>` widened schema 0.7 before its
+release, so it needed no schema bump.
 
 **New events are added to this table and to the firing class's manifest.** The
 general rule (§1.5) is to add an event only when a widget needs it; for this first set the owner chose to list
@@ -3355,15 +3355,38 @@ This is the mechanism by which "diagnostics are the product" (§1.2) actually pa
 
 ### 15.4 Schema Versioning
 
-`u8g2gl.xml` declares `schema="0.7"`. The CLI refuses unknown versions and, for known-older ones, prints the specific changes required. Pre-1.0 breaking changes are expected; the requirement is that they are *diagnosable*, never silent.
+`u8g2gl.xml` declares `schema="1.0"`. The CLI compares it with the schema it knows (`schemaStanding()`, *V-1 WO3*):
+
+| The project declares | The CLI |
+|---|---|
+| The same major, and a minor no higher than its own | Accepts it, and says nothing |
+| Anything higher | Refuses it as newer, and says to update `u8g2gl` (`U8G2GL_UNKNOWN_SCHEMA_VERSION`). The designer opens such a project read-only (ui_spec) |
+| A version from before 1.0 | Refuses it, and prints the changes that version needs (`U8G2GL_DEPRECATED_SCHEMA_VERSION`) |
+| Anything else | Refuses it as unknown (`U8G2GL_UNKNOWN_SCHEMA_VERSION`) |
+
+So a minor version only ever adds, and a break needs a new major and its own list of changes. A break is *diagnosable*, never silent.
 
 **From 1.0** the rules a user can count on are in [Compatibility](reference/compatibility.md) (*V-1 WO2c*): a project that validates keeps validating, and code from any 1.x CLI compiles with any later 1.x runtime. The C++ suite holds the runtime to the second with `test/compatibility/`, a project whose generated code is committed and not regenerated. Five structures are filled by position in generated code, so they grow only at the end, each new field with a default: `u8g2gl_screen_desc`, `u8g2gl_focus_stop`, `u8g2gl_obj_event`, `u8g2gl_rows_field` and `u8g2gl_rows_layout`.
 
-**Only the current schema is accepted** (*V-1 WO2B*). 0.4, 0.5 and 0.6 were accepted beside 0.7 while each only added to the last. Giving each word one spelling (§5.1) ended that, and it was taken before 1.0 because it is a break. A project on 0.3 to 0.6 gets one `U8G2GL_DEPRECATED_SCHEMA_VERSION` listing every change it may need, and nothing is generated; any other version is `U8G2GL_UNKNOWN_SCHEMA_VERSION`. With one version there is nothing newer for a file to use, so `U8G2GL_NEWER_SCHEMA_REQUIRED` is no longer reported; the code stays, for when a minor version adds words again.
+**No version before 1.0 is accepted** (*V-1 WO2B, WO3*). 0.4, 0.5 and 0.6 were accepted beside 0.7 while each only added to the last. Giving each word one spelling (§5.1) ended that, and it was taken before 1.0 because it is a break. A project on 0.3 to 0.7 gets one `U8G2GL_DEPRECATED_SCHEMA_VERSION` listing every change it may need, and nothing is generated. While 1.0 is the only 1.x schema there is nothing newer for a file to use, so `U8G2GL_NEWER_SCHEMA_REQUIRED` is no longer reported; the code stays, for when a minor version adds words again.
 
-**What each version added**, for the record: 0.5 the palette metadata on `<api>` (§13.1); 0.6 its `icon`; 0.7 the mirror rotations (§5.1), `<data>`, `<event>` and `<buffer>`, and it removed the pins ([D-22]).
+**What each version added**, for the record: 0.5 the palette metadata on `<api>` (§13.1); 0.6 its `icon`; 0.7 the mirror rotations (§5.1), `<data>`, `<event>` and `<buffer>`, and it removed the pins ([D-22]); 1.0 is 0.7 with its last changes finished, below.
 
-**0.4, 0.5 or 0.6 → 0.7:**
+**0.7 → 1.0.** A project that uses none of these needs only the new number, and the message says so:
+
+| Change | Migration |
+|---|---|
+| `border="true"`; a button's `border_width`; a progress bar's `frame` | `border`, a width in pixels, 0 for none |
+| `width` or `height` on a `<view>` | Remove them: a view is the size of its display, or of its widget |
+| `width` or `height` on an image element, written or bound | Remove them: an image is drawn at its own size |
+| `bind_text_fmt` with no conversion, two, or another than `%d`, `%i`, `%u`, `%x`, `%X`; or with no `bind_text` | One of those, on a bound text |
+| `glyph` and `glyphs` together | One of them |
+| A number the runtime cannot hold, such as a negative `padding` | One it can |
+| A string subject's value longer than its `max_len` (32 with none) | A longer `max_len` |
+| A screen whose name starts like a function of the runtime (`display`, `event`, `handler`) | Another name |
+| An attribute, element or text that U8G2GL does not read | Remove it |
+
+**0.4, 0.5 or 0.6 need these as well:**
 
 | Change | Migration |
 |---|---|
@@ -3377,7 +3400,7 @@ This is the mechanism by which "diagnostics are the product" (§1.2) actually pa
 
 The generated schema guard asserts the schema the generator wrote for (§16, `rules/03-versioning.md`), so code generated by an earlier CLI must be regenerated to build against a newer runtime.
 
-**0.3 needs these as well:**
+**0.3 needs those and these:**
 
 | Change | Migration | Source |
 |---|---|---|
@@ -3483,22 +3506,21 @@ A target whose `setup` has no catalogue record is refused by validation before e
 The two requirements compare differently, because they ask different questions.
 
 The **schema** question is "does this runtime implement the vocabulary this code
-was written for?", which only equality answers: the major, and the minor while
-the major is 0, because before 1.0 breaking vocabulary changes land in minor
-bumps (§15.4). A 0.3 project must not compile against a 0.4 runtime.
+was written for?". The **major** answers it: a minor only adds words (§15.4), so
+the minor is not compared, and code for schema 1.3 is held to a runtime that has
+what it calls by the floor below. The macro keeps the clause that compared the
+minor while the major was 0; a 1.x runtime never reaches it.
 
 The **runtime** question is "does this runtime have the API this code calls?".
 API accretes, so this is a **floor**: the major must be equal and the runtime's
 `minor.patch` must be at least the floor's, at every version. Applying the schema's
-shape here would ignore the minor from 1.0 onward, and a post-1.0 minor is
+shape here would ignore the minor, which is
 exactly where new API arrives — code generated against 1.2 would compile
 against a 1.0 runtime lacking everything 1.1 and 1.2 added.
 
-*Accepted residual.* Before 1.0 a runtime minor may break rather than add, so a
-newer runtime can satisfy the floor and still fail to compile. That degrades to
-an ordinary compile error, which is visible, and it is much the rarer
-direction: the case this guard exists for is the user who upgrades the CLI and
-forgets the library.
+From 1.0 a runtime that meets the floor compiles the code, because no 1.x runtime
+takes anything away ([Compatibility](reference/compatibility.md)).
+`test/compatibility/` holds it to that.
 
 **A runtime older than the macro cannot answer the question at all.** The
 generated guard is therefore wrapped in an `#ifndef` that guards the call and

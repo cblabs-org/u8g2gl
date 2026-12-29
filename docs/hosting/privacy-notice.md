@@ -5,11 +5,11 @@
 
 # Privacy and cookie notice
 
-> **Draft. Not reviewed by a lawyer.**
+> **Not reviewed by a lawyer.**
 
-Last updated: 28 December 2026.
+Last updated: 29 December 2026.
 
-This notice covers the U8G2GL website at u8g2gl.com, the hosted designer at design.u8g2gl.com, and its beta accounts. It does not cover the designer you run on your own machine with `npx u8g2gl design`. The [terms of service](terms.html) say what you can expect from us, and we from you.
+This notice covers the U8G2GL website at u8g2gl.com, the hosted designer at design.u8g2gl.com, and the accounts on it. It does not cover the designer you run on your own machine with `npx u8g2gl design`. The [terms of service](terms.html) say what you can expect from us, and we from you.
 
 ## Who is responsible
 
@@ -22,7 +22,7 @@ For anything about your data, write to [privacy@u8g2gl.com](mailto:privacy@u8g2g
 - The website uses Google Analytics only if you press **Accept**. If you press **Reject**, or nothing, it is never loaded.
 - The hosted designer sets no cookies. Your demo project exists only in your browser tab.
 - The designer counts how it is used, anonymously and without cookies.
-- If you create a beta account, we keep your name, email address and a few answers. You can see them and delete them at any time.
+- If you create an account, we keep your name, email address and a few answers. You can see them and delete them at any time.
 - We do not sell your data, and we show no advertising.
 
 ## The website (u8g2gl.com)
@@ -69,9 +69,9 @@ The designer sets no cookies, and it never loads Google Analytics.
 
 **Your project.** Nothing is kept. A demo project exists only in your browser tab, and is not sent to us. If you want to keep it, you download it. If you open a zip of your own, it is read in your browser tab and is not sent to us either.
 
-**View settings.** The designer may remember how you have set up your view, such as the sample set, target and canvas overlays you chose, in your browser's local storage. These stay on your device and are not sent to us.
+**View settings.** The designer may remember how you have set up your view, such as how your panels are arranged and the sample set, target and canvas overlays you chose, in your browser's local storage. These stay on your device and are not sent to us.
 
-**Usage events.** The designer sends us a small record when something notable happens, such as opening the demo, choosing a sample, opening a zip of your own, making your first edit, downloading a project, being shown that something needs the local designer, copying its command, or pressing **Join the beta**. A record holds:
+**Usage events.** The designer sends us a small record when something notable happens, such as opening the demo, choosing a sample, opening a zip of your own, making your first edit, downloading a project, being shown that something needs the local designer, copying its command, or pressing **Create a free account**. A record holds:
 
 - the name of the event, from a fixed list, and for some events one detail, also from a fixed list: which of our samples you opened, whether a download or a zip you opened worked, or why the local designer was suggested;
 - the designer's version;
@@ -83,7 +83,7 @@ It holds no identifier, no IP address, no browser identification string, no free
 
 The demo itself does not contact Google's analytics, sign-in or advertising services. The sign-in service is contacted only if you choose to sign in, or are already signed in.
 
-## Beta accounts
+## Accounts
 
 You can use the designer without an account. If you create one, you sign in with GitHub or Google, in a window of theirs. Their own privacy notices cover what they do there, including any cookies. We never see your password.
 
@@ -95,7 +95,7 @@ You can use the designer without an account. If you create one, you sign in with
 | When you joined and when you last signed in | Recorded by the sign-in service | To run your account, and to delete accounts nobody uses | Our legitimate interest in keeping no more than we need |
 | The version of the terms you agreed to, and when | You, when you join | To show what was agreed | Our legitimate interest in keeping that record |
 | What you are building on, if you tell us | You, when you join. It is optional | To learn which boards and displays matter | Our legitimate interest in improving U8G2GL |
-| Whether you want emails about the beta, and when you said so | You. It is off unless you turn it on | To send them only to people who asked | Your consent |
+| Whether you want news about U8G2GL by email, and when you said so | You. It is off unless you turn it on | To send them only to people who asked | Your consent |
 
 We ask GitHub and Google for nothing more: no access to your code, files, contacts or email. We use what they send only to run your account. We do not sell it, use it for advertising, or use it to train AI.
 
@@ -107,7 +107,7 @@ We ask GitHub and Google for nothing more: no access to your code, files, contac
 
 **How long we keep it.** Until you delete your account, which you can do yourself in the account panel. Copies in our backups are gone within 28 days. Google may take up to 180 days to remove sign-in details from its own systems. If you do not sign in for 3 years, we will email you twice, a month apart, and then delete the account.
 
-**Emails.** You can turn beta emails off at any time in the account panel.
+**Emails.** You can turn news emails off at any time in the account panel. If you asked for emails about the beta, we ask you again rather than count that as a yes to news.
 
 ## If you write to us
 
@@ -117,7 +117,7 @@ We use your email address and message to answer you, and keep them for as long a
 
 The data we hold ourselves is held in Google Cloud's London region: the usage events, the Analytics export, and the answers you give when you create an account. **The sign-in service is different:** Google runs it only in the United States, so your name, email address and sign-in records are held there. Google Analytics and Firebase Hosting are also run by Google, which may process data outside the UK. All of this is covered by the safeguards in Google's data processing terms.
 
-Links to GitHub, and signing in with it, take you to GitHub, which has its own privacy statement.
+Links to GitHub, and signing in with it, take you to GitHub, which has its own privacy statement. **Feedback** opens a form there with the designer's version and your browser and system filled in, and nothing from your project. What you post there is public.
 
 ## Your rights
 

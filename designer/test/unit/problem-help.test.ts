@@ -42,7 +42,7 @@ test('a code with no entry has no link', () => {
 
 test('every row of a faulty project and of a failed build has a link', () => {
   const texts = new Map([
-    ['u8g2gl.xml', '<u8g2gl schema="0.7" name="n" version="1.0.0">\n    <targets>\n        <target name="host" />\n    </targets>\n</u8g2gl>\n'],
+    ['u8g2gl.xml', '<u8g2gl schema="1.0" name="n" version="1.0.0">\n    <targets>\n        <target name="host" />\n    </targets>\n</u8g2gl>\n'],
     [SCREEN, '<screen name="home">\n    <view>\n        <u8g2gl_label name="a" x="1" y="1" width="9" height="9" font="nope" />\n    </view>\n</screen>\n'],
   ]);
   const live = runTextPipeline({ texts, cache: new ProjectModelCache(), assets: NO_ASSETS, activeFile: SCREEN }).diagnostics;

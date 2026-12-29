@@ -30,7 +30,7 @@ function diagnosticsOf(body: string): readonly Diagnostic[] {
   const screen = parseScreenFile(`<screen name="home">\n    <view>\n${body}\n    </view>\n</screen>\n`, 'screens/screen_home.xml');
   const model: ProjectModel = {
     project: {
-      schema: '0.7',
+      schema: '1.0',
       name: 'arcs',
       version: '1.0.0',
       targets: [{ name: 'primary', setup: 'U8G2_SSD1306_128X64_NONAME_F_HW_I2C' }],

@@ -24,7 +24,7 @@ import { ProjectModelCache } from '../../src/project/project-model';
 
 const NO_ASSETS = { fonts: new Map(), images: new Map(), diagnostics: [], failedFonts: new Set<string>(), failedImages: new Set<string>() };
 const SCREEN = 'screens/screen_main.xml';
-const PROJECT = '<u8g2gl schema="0.7" name="n" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target>\n  </targets>\n</u8g2gl>\n';
+const PROJECT = '<u8g2gl schema="1.0" name="n" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target>\n  </targets>\n</u8g2gl>\n';
 
 /** How many elements of a tag are directly inside the root. */
 function count(text: string, tag: string): number {

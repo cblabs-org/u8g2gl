@@ -22,10 +22,8 @@
  *
  * Description: Runtime version, the schema version this runtime implements, and
  *              the static_assert hooks a generated header invokes: one for the
- *              schema (an equality) and one for the runtime (a floor). The
- *              runtime floor has two forms: the current one compares
- *              MAJOR.MINOR.PATCH, and the older MAJOR.MINOR one stays so code
- *              generated before it still compiles.
+ *              schema (the major) and one for the runtime (a floor on
+ *              MAJOR.MINOR.PATCH).
  *
  * Exported Constants:
  *
@@ -34,7 +32,7 @@
  *
  *     Supported schema:
  *     - U8G2GL_SCHEMA_VERSION_MAJOR: the schema major generated code must match
- *     - U8G2GL_SCHEMA_VERSION_MINOR: the schema minor; must also match while the major is 0
+ *     - U8G2GL_SCHEMA_VERSION_MINOR: the schema minor; not compared from 1.0 on
  *
  * Exported Macros:
  * - U8G2GL_REQUIRE_SCHEMA_VERSION(): compile-time refusal of a mismatched schema version
@@ -50,20 +48,14 @@
 // Plain integer macros rather than constexpr: CMakeLists.txt parses them with a
 // regex at configure time, and a preprocessor #if can test them.
 
-#define U8G2GL_VERSION_MAJOR 0  ///< Runtime major version
-#define U8G2GL_VERSION_MINOR 29 ///< Runtime minor version
-#define U8G2GL_VERSION_PATCH 11 ///< Runtime patch version
+#define U8G2GL_VERSION_MAJOR 1  ///< Runtime major version
+#define U8G2GL_VERSION_MINOR 0  ///< Runtime minor version
+#define U8G2GL_VERSION_PATCH 0  ///< Runtime patch version
 
-// Schemas 0.5 and 0.6 add only Palette metadata on <api> (0.5 the label,
-// category and description, 0.6 the icon), which the designer reads and no
-// generated file carries. Schema 0.7 adds U8G2's two mirror rotations, which
-// generated code passes to the board's constructor as U8G2's own U8G2_MIRROR
-// macros, and removes the pin attributes, which no generated file ever
-// carried. So the runtime's behaviour is unchanged by all three. The minor
-// still moves with them: while the major is 0, U8G2GL_REQUIRE_SCHEMA_VERSION()
-// compares the minor exactly, and code generated for 0.7 must compile here.
-#define U8G2GL_SCHEMA_VERSION_MAJOR 0  ///< Schema major this runtime implements
-#define U8G2GL_SCHEMA_VERSION_MINOR 7  ///< Schema minor this runtime implements
+// The schema the generator writes for in the same tree. Generated code compiles
+// here when its schema major is this one: see U8G2GL_REQUIRE_SCHEMA_VERSION().
+#define U8G2GL_SCHEMA_VERSION_MAJOR 1  ///< Schema major this runtime implements
+#define U8G2GL_SCHEMA_VERSION_MINOR 0  ///< Schema minor this runtime implements
 
 /// @cond INTERNAL
 // Two-level stringification so a macro argument is expanded before # applies:
@@ -80,17 +72,18 @@
  *
  * @code
  * #include "core/u8g2gl_version.h"
- * U8G2GL_REQUIRE_SCHEMA_VERSION(0, 4);
+ * U8G2GL_REQUIRE_SCHEMA_VERSION(1, 0);
  * @endcode
  *
- * As §16 specifies, the runtime refuses to compile against a mismatched
- * **schema** version: the major version, and **also the minor version while
- * the major is 0**. Before 1.0, breaking changes land in minor bumps (§15.4), so
- * checking only the major would let a project generated for 0.3 compile against
- * a 0.4 runtime without any error. From 1.0 on, only the major is compared.
+ * As §16 specifies, the runtime refuses to compile code generated for another
+ * **schema** major. The minor is not compared: from 1.0 a minor version only
+ * adds (§15.4), so code generated for schema 1.0 compiles with every 1.x
+ * runtime. Under major 0 a minor could break, so there the minor had to match
+ * as well; the condition keeps that half, so that it states the rule for every
+ * schema version there has been.
  *
  * This guard answers "does this runtime implement the vocabulary the code was
- * written for?", which only equality can. The separate question "does this
+ * written for?". The separate question "does this
  * runtime have the API the code calls?" is U8G2GL_REQUIRE_RUNTIME_AT_LEAST().
  * The CLI and runtime are versioned independently
  * (.agents/rules/03-versioning.md).
@@ -100,7 +93,7 @@
  *
  * @param major Schema major version the generated code was produced for.
  * @param minor Schema minor version the generated code was produced for.
- *              Compared only while the major is 0.
+ *              Named in the message; compared only under major 0.
  */
 #define U8G2GL_REQUIRE_SCHEMA_VERSION(major, minor)                               \
     static_assert((major) == U8G2GL_SCHEMA_VERSION_MAJOR &&                       \
@@ -121,17 +114,17 @@
  *
  * @code
  * #include "core/u8g2gl_version.h"
- * U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 11, 1);
+ * U8G2GL_REQUIRE_RUNTIME_AT_LEAST(1, 0, 0);
  * @endcode
  *
  * A **floor**, not an equality: the major must be equal, and this runtime's
  * MINOR.PATCH must be at least @p minor.@p patch. The minor is compared
- * first, so runtime 0.12.0 satisfies a floor of 0.11.5.
+ * first, so runtime 1.2.0 satisfies a floor of 1.1.5.
  *
  * The patch is compared because the runtime's PATCH goes up once per merged
  * pull request, and new API can arrive in a PATCH
  * (.agents/rules/03-versioning.md). A floor on MAJOR.MINOR alone would let
- * code generated for 0.11.1 compile against 0.11.0 and fail on a missing
+ * code generated for 1.1.1 compile against 1.1.0 and fail on a missing
  * symbol, or not at all until a later edit reached the gap, which is the
  * failure this guard exists to prevent.
  *

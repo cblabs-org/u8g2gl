@@ -6,7 +6,7 @@
      on_view_ready(), and the editor's add-by-name entry. The C++ suite builds
      the generated code with the class and checks the order and the layout;
      the designer edits the columns and the canvas follows. -->
-<u8g2gl schema="0.7" name="hybrid_static_project" version="1.0.0">
+<u8g2gl schema="1.0" name="hybrid_static_project" version="1.0.0">
     <targets>
         <target name="primary">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />

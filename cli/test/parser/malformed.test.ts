@@ -68,7 +68,7 @@ describe('Parser Error Handling & Diagnostics', () => {
   });
 
   it('keeps a target with no setup: it has no display yet, which the validator reports, not the parser (§5.1)', () => {
-    const xml = `<u8g2gl schema="0.7" name="test" version="1.0">
+    const xml = `<u8g2gl schema="1.0" name="test" version="1.0">
     <targets>
         <target name="unfinished_target" />
     </targets>

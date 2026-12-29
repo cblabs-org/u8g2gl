@@ -2,7 +2,7 @@
 <!-- A generator fixture for a progress bar's `border`: bars with one, written
      and not, and without, among them a 2 px high fill. It is in the bar's look
      only where it is written, so a bar without it generates nothing for it. -->
-<u8g2gl schema="0.7" name="progress_frame_project" version="1.0.0">
+<u8g2gl schema="1.0" name="progress_frame_project" version="1.0.0">
     <targets>
         <target name="primary">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />

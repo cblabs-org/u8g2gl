@@ -11,11 +11,11 @@ pixel-exact canvas.
 
 ## Getting started
 
-U8G2GL is in beta, and needs Node 22.12 or newer. Start from an empty folder:
+U8G2GL needs Node 22.12 or newer. Start from an empty folder:
 
 ```sh
-npx u8g2gl@beta init my-display     # write a minimal project into my-display/
-npx u8g2gl@beta design my-display   # open it in the designer
+npx u8g2gl init my-display     # write a minimal project into my-display/
+npx u8g2gl design my-display   # open it in the designer
 ```
 
 `init` writes `u8g2gl.xml` (one target, `main`), `globals.xml` (one font) and
@@ -23,11 +23,11 @@ npx u8g2gl@beta design my-display   # open it in the designer
 stands. The designer's canvas then asks you to choose a display, with a
 picker that walks controller, size and wiring, so you never need to know a
 U8G2 constructor name. If you do know it, give it at once:
-`npx u8g2gl@beta init my-display --display U8G2_SSD1306_128X64_NONAME_F_HW_I2C`.
+`npx u8g2gl init my-display --display U8G2_SSD1306_128X64_NONAME_F_HW_I2C`.
 
 ## Commands
 
-Run it with `npx u8g2gl@beta`, from a project directory (one containing `u8g2gl.xml`), or
+Run it with `npx u8g2gl`, from a project directory (one containing `u8g2gl.xml`), or
 install it as a development dependency.
 
 | Command | What it is for |
@@ -59,7 +59,7 @@ version the CLI pins, and U8G2GL installs its own. If the designer reports that
 there is no toolchain, press its **Install toolchain…**, or run:
 
 ```sh
-npx u8g2gl@beta toolchain install
+npx u8g2gl toolchain install
 ```
 
 Either asks before downloading anything and states the size first: about 1.3 GB

@@ -1,8 +1,8 @@
 # Compatibility
 
 What stays the same from version 1.0 until 2.0, so you can update without
-changing your project or your code. Until 1.0, any version may change anything,
-and the [ChangeLog](../../ChangeLog) says what changed.
+changing your project or your code. The [ChangeLog](../../ChangeLog) says what
+each version adds.
 
 U8G2GL has two versions: the **CLI**, with the designer in it, and the
 **runtime**, the library your firmware is built with.
@@ -14,6 +14,9 @@ U8G2GL has two versions: the **CLI**, with the designer in it, and the
   compiled, or was unsafe to run.
 - **What your XML means stays the same.** A later version may add elements,
   attributes and values.
+- **Every 1.x schema is read by any later 1.x version.** `schema="1.0"` stays
+  valid, and changing it is up to you. A project that declares a newer schema than
+  your `u8g2gl` knows is refused until you update.
 - **An attribute reported as having no effect may gain one**
   (`U8G2GL_INERT_ATTRIBUTE`). Remove it, or your screen may change when you
   update.
@@ -71,8 +74,8 @@ change.
 ## How this is checked
 
 `test/compatibility/` in the repository is a project with widget classes of its
-own. Its generated code was committed once and is not generated again when the
-CLI changes. Every change to the runtime is compiled and run against it.
+own. Its generated code was committed once, by CLI 1.0.0, and is not generated
+again until 2.0. Every change to the runtime is compiled and run against it.
 
 A test runs every command with `--json`, to succeed, to fail and used wrongly,
 and holds each to the rules above.

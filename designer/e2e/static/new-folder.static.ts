@@ -154,7 +154,7 @@ test('a name the Arduino IDE refuses is refused with nothing written, and Platfo
 for (const [where, path] of [['the folder itself', 'u8g2gl.xml'], ['the sketch’s src/u8g2gl', 'src/u8g2gl/u8g2gl.xml']] as const) {
   test(`a project already in ${where}: nothing is written, and it can be opened instead`, async ({ page }) => {
     await newPage(page);
-    const project = { [path]: '<u8g2gl schema="0.7" name="theirs" version="0.1.0">\n    <targets>\n        <target name="main" />\n    </targets>\n</u8g2gl>\n' };
+    const project = { [path]: '<u8g2gl schema="1.0" name="theirs" version="0.1.0">\n    <targets>\n        <target name="main" />\n    </targets>\n</u8g2gl>\n' };
     await outside(page, project, NAME);
     await choose(page);
     await expect(refusal(page)).toContainText('already a U8G2GL project');

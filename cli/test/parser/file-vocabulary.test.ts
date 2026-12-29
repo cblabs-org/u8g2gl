@@ -146,7 +146,7 @@ describe('a display written on its <target>, as init wrote it before 1.0', () =>
   // read
   // The one target of a project, and everything the parser says of it.
   const read = (target: string) => {
-    const { value, diagnostics } = parseProjectFile(`<u8g2gl schema="0.7" name="p" version="1"><targets>${target}</targets></u8g2gl>`, 'u8g2gl.xml');
+    const { value, diagnostics } = parseProjectFile(`<u8g2gl schema="1.0" name="p" version="1"><targets>${target}</targets></u8g2gl>`, 'u8g2gl.xml');
     return { target: value?.targets[0], messages: diagnostics.map((d) => d.message) };
   };
 

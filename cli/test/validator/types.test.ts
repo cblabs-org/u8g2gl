@@ -22,7 +22,7 @@ import type { Screen } from '../../src/core/schema/screen.js';
 describe('validateTypes', () => {
   const baseInput: ValidateInput = {
     project: {
-      schema: '0.7',
+      schema: '1.0',
       name: 'types_test',
       version: '1.0.0',
       targets: [],

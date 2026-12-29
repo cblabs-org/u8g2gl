@@ -20,20 +20,20 @@
  */
 
 import { parseCst } from '../cst/index.js';
-import { CURRENT_SCHEMA, CURRENT_SCHEMA_VERSION } from '../schema/schema-version.js';
-import { compareSchemaVersions, parseSchemaVersion } from '../version/semver.js';
+import { CURRENT_SCHEMA, CURRENT_SCHEMA_VERSION, schemaStanding } from '../schema/schema-version.js';
+import type { SchemaVersion } from '../version/semver.js';
 import { PROJECT_FILE } from './project-folder.js';
 
 /**
  * @brief The schema a `u8g2gl.xml` declares, when it is newer than this code's.
  *
  * @param projectXml The file's text.
+ * @param current    The schema to judge by; the tests pass one that does not exist yet.
  * @return E.g. `0.9`; undefined when it is not newer, or cannot be read.
  */
-export function newerSchemaOf(projectXml: string): string | undefined {
+export function newerSchemaOf(projectXml: string, current: SchemaVersion = CURRENT_SCHEMA): string | undefined {
   const declared = parseCst(projectXml, PROJECT_FILE).cst.root?.attributes.find((attribute) => attribute.name === 'schema')?.value.trim();
-  const parsed = declared === undefined ? undefined : parseSchemaVersion(declared);
-  return parsed?.ok === true && compareSchemaVersions(parsed.value, CURRENT_SCHEMA) > 0 ? declared : undefined;
+  return declared !== undefined && schemaStanding(declared, current) === 'newer' ? declared : undefined;
 }
 
 /**

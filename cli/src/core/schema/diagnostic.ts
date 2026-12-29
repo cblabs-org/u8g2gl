@@ -75,7 +75,7 @@ export const DIAGNOSTIC_CODES = {
   UNKNOWN_SCHEMA_VERSION: 'U8G2GL_UNKNOWN_SCHEMA_VERSION',
   /**
    * A project declares a schema version this CLI once supported but no
-   * longer does — `0.3`, superseded by `0.4` (design_spec §15.4, PR-3R WO8).
+   * longer does: `0.3` to `0.7`, superseded by `1.0` (design_spec §15.4).
    *
    * Deliberately a distinct code from `UNKNOWN_SCHEMA_VERSION`: an unknown
    * version (never issued) gets a generic "expected X" message, but a known
@@ -433,9 +433,9 @@ export const DIAGNOSTIC_CODES = {
   INVALID_ICON: 'U8G2GL_INVALID_ICON',
   /**
    * A project's file used vocabulary newer than the schema version it declares.
-   * Not reported while the CLI accepts only the current schema (§15.4). Kept
-   * because a code is never removed, and for the first minor version that adds
-   * words an older accepted one lacks.
+   * Not reported while `1.0` is the only accepted schema (§15.4). Kept because
+   * a code is never removed, and for the first minor version that adds words
+   * `1.0` lacks.
    */
   NEWER_SCHEMA_REQUIRED: 'U8G2GL_NEWER_SCHEMA_REQUIRED',
   /**

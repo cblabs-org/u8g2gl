@@ -350,8 +350,9 @@ describe('newerSchemaOf()', () => {
   it.each([
     [`<u8g2gl schema="${CURRENT_SCHEMA_VERSION}"/>`, undefined],
     ['<u8g2gl schema="0.4"/>', undefined],
-    ['<u8g2gl schema="0.10"/>', '0.10'],
-    ['<?xml version="1.0"?>\n<!-- schema="9.9" -->\n<u8g2gl name="x" schema="1.0"><future/></u8g2gl>', '1.0'],
+    ['<u8g2gl schema="0.10"/>', undefined],
+    ['<u8g2gl schema="1.1"/>', '1.1'],
+    ['<?xml version="1.0"?>\n<!-- schema="9.9" -->\n<u8g2gl name="x" schema="2.0"><future/></u8g2gl>', '2.0'],
     ['<u8g2gl schema="99.0"><unclosed', '99.0'],
     ['<u8g2gl/>', undefined],
     ['<u8g2gl schema="later"/>', undefined],

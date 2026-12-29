@@ -9,7 +9,7 @@
  *          (hosting_design §10), and a test can hold both to it.
  * Description: Plain constants: the always-visible note, whether the changes
  *              are downloaded, the words of the demo's box, and
- *              "Join the beta" (§8.3).
+ *              "Create a free account" (§8.3).
  *
  * Exports:
  * - NOTHING_IS_KEPT:     The note on screen for the whole visit
@@ -19,7 +19,7 @@
  * - DOWNLOAD_PROJECT:    The download of the project's own files
  * - DEMO_BOX:            The box's words, for each thing that opens it
  * - IN_LOCAL_DESIGNER:   Its last line: how to carry on without the page
- * - JOIN_BETA:           "Join the beta"
+ * - CREATE_ACCOUNT:      "Create a free account"
  * - OPEN_ZIP:            "Open a zip…" and its page's words (H4c)
  * - OPEN_FOLDER:         "Open a folder…", where the host offers it (B1)
  * - NEW_IN_FOLDER:       "New project in a folder…", there too (B4)
@@ -92,8 +92,8 @@ export const NO_CODE_YET =
 /** The box's last line: how to carry on without the page. */
 export const IN_LOCAL_DESIGNER = 'In the local designer: unzip, then run npx u8g2gl design in the folder.';
 
-/** "Join the beta", shown only where there are accounts. */
-export const JOIN_BETA = 'Join the beta';
+/** The way to an account, shown only where there are accounts. */
+export const CREATE_ACCOUNT = 'Create a free account';
 
 /** "Open a zip…" (ui/open-zip-page.tsx). */
 export const OPEN_ZIP = {

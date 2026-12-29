@@ -30,7 +30,7 @@ const signIn = (page: Page): Locator => bar(page).getByRole('button', { name: 'S
 const me = (page: Page): Locator => bar(page).getByRole('button', { name: /^Your account/ });
 const box = (page: Page, name: string): Locator => page.getByRole('dialog', { name, exact: true });
 const signInBox = (page: Page): Locator => box(page, 'Sign in');
-const firstTime = (page: Page): Locator => box(page, 'Finish joining');
+const firstTime = (page: Page): Locator => box(page, 'Create your account');
 const changedTerms = (page: Page): Locator => box(page, 'The terms have changed');
 const panel = (page: Page): Locator => box(page, 'Your account');
 
@@ -119,7 +119,7 @@ test('joining by keyboard: the box, the first-time step, and a member, with the 
   await expect(answer).toBeFocused();
   await expect(firstTime(page)).toContainText('Ann Example');
   await expect(answer).toHaveAttribute('maxlength', '200');
-  const emails = firstTime(page).getByRole('checkbox', { name: 'Email me about the beta' });
+  const emails = firstTime(page).getByRole('checkbox', { name: 'Email me occasional news about U8G2GL' });
   const agree = firstTime(page).getByRole('checkbox', { name: /^I agree to the terms of service/ });
   await expect(emails).not.toBeChecked();
   await expect(agree).not.toBeChecked();
@@ -127,7 +127,7 @@ test('joining by keyboard: the box, the first-time step, and a member, with the 
   await page.keyboard.type('  an ESP32 clock ');
 
   // --- Not without agreeing ---
-  await firstTime(page).getByRole('button', { name: 'Join the beta' }).click();
+  await firstTime(page).getByRole('button', { name: 'Create account' }).click();
   await expect(firstTime(page).getByRole('alert')).toContainText('agree to the terms of service');
   await expect(agree).toBeFocused();
   expect((await world(page)).calls).not.toContain('createProfile');
@@ -179,7 +179,7 @@ test('coming back: known on the next visit with nothing asked, and one press aft
 test('not joining, by the button or by Escape, keeps nobody; and a tab closed at that step finds it again @cross-browser', async ({ page }) => {
   await fakeAccounts(page);
   await openDemo(page);
-  for (const leave of [() => firstTime(page).getByRole('button', { name: 'Don’t join' }).click(), () => page.keyboard.press('Escape')]) {
+  for (const leave of [() => firstTime(page).getByRole('button', { name: 'Don’t create it' }).click(), () => page.keyboard.press('Escape')]) {
     await signIn(page).click();
     await press(page, 'GitHub');
     await expect(firstTime(page)).toBeVisible();
@@ -198,20 +198,22 @@ test('not joining, by the button or by Escape, keeps nobody; and a tab closed at
 
   // --- A failure to delete is said, and the step stays ---
   await setWorld(page, { faults: { deleteAccount: 'auth/network-request-failed' } });
-  await firstTime(page).getByRole('button', { name: 'Don’t join' }).click();
+  await firstTime(page).getByRole('button', { name: 'Don’t create it' }).click();
   await expect(firstTime(page).getByRole('alert')).toContainText('Check your connection');
-  await firstTime(page).getByRole('button', { name: 'Don’t join' }).click();
+  await firstTime(page).getByRole('button', { name: 'Don’t create it' }).click();
   await expect(signIn(page)).toBeVisible();
   expect((await world(page)).accounts).toEqual({});
 });
 
-test('terms that have changed: asked on the next visit, by keyboard; agreeing changes only that, and the project stays @cross-browser', async ({ page }) => {
+test('terms that have changed: asked on the next visit, by keyboard, and about emails again; what else was answered and the project stay @cross-browser', async ({ page }) => {
   await fakeAccounts(page, ANN_AGREED_BEFORE);
   await openDemo(page);
   const agree = changedTerms(page).getByRole('checkbox', { name: /^I agree to the terms of service/ });
   await expect(agree).toBeFocused();
   await expect(agree).not.toBeChecked();
-  await expect(changedTerms(page).getByRole('checkbox'), 'nothing else is asked').toHaveCount(1);
+  const emails = changedTerms(page).getByRole('checkbox', { name: 'Email me occasional news about U8G2GL' });
+  await expect(emails, 'a yes to emails about the beta is not a yes to these').not.toBeChecked();
+  await expect(changedTerms(page).getByRole('checkbox'), 'nothing else is asked').toHaveCount(2);
   await expect(changedTerms(page).getByRole('textbox')).toHaveCount(0);
   await expect(changedTerms(page)).toContainText(TERMS_CHANGE.whatChanged);
   await expect(changedTerms(page).getByRole('link', { name: 'terms of service' })).toHaveAttribute('href', 'https://dev.u8g2gl.com/terms.html');
@@ -253,12 +255,27 @@ test('terms that have changed: asked on the next visit, by keyboard; agreeing ch
   await expect(me(page)).toBeFocused();
   await stillEdited(page);
   const { termsVersion, termsAcceptedAt, ...rest } = (await world(page)).accounts.ann?.profile ?? {};
-  const { termsVersion: _, termsAcceptedAt: before, ...unchanged } = accounts?.ann?.profile ?? {};
-  expect([termsVersion, rest]).toEqual([TERMS_VERSION, unchanged]);
+  const { createdAt, termsAcceptedAt: before } = accounts?.ann?.profile ?? {};
+  expect([termsVersion, rest], 'left unticked, so no emails').toEqual([TERMS_VERSION, { buildingOn: 'a clock', createdAt, emailConsent: false }]);
   expect(termsAcceptedAt).not.toBe(before);
   await page.reload();
   await expect(me(page)).toHaveText('A');
   await expect(page.getByRole('dialog')).toHaveCount(0);
+});
+
+test('terms that have changed, with a yes to emails: it is dated now, and the panel shows it @cross-browser', async ({ page }) => {
+  await fakeAccounts(page, ANN_AGREED_BEFORE);
+  await openDemo(page);
+  await changedTerms(page).getByRole('checkbox', { name: /^I agree/ }).check();
+  await changedTerms(page).getByRole('checkbox', { name: 'Email me occasional news about U8G2GL' }).check();
+  await changedTerms(page).getByRole('button', { name: 'Agree', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  const { profile } = (await world(page)).accounts.ann ?? {};
+  expect(profile).toMatchObject({ buildingOn: 'a clock', emailConsent: true, termsVersion: TERMS_VERSION });
+  expect(profile?.emailConsentAt).toBe(profile?.termsAcceptedAt);
+  await me(page).click();
+  await expect(panel(page).getByRole('checkbox')).toBeChecked();
+  await expect(panel(page)).toContainText('Emails agreed');
 });
 
 test('terms that have changed, not agreed: signing out keeps the account, and deleting it asks as ever @cross-browser', async ({ page }) => {
@@ -306,7 +323,7 @@ test('terms that have changed: a folder waits for them, from Generate and by its
     await expect(changedTerms(page)).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(1);
     await expect(choose).toHaveCount(0);
-    await changedTerms(page).getByRole('checkbox').check();
+    await changedTerms(page).getByRole('checkbox', { name: /^I agree/ }).check();
     await changedTerms(page).getByRole('button', { name: 'Agree', exact: true }).click();
     await expect(choose).toBeVisible();
     await expect(page).toHaveURL(/open=folder/);
@@ -368,7 +385,7 @@ test('the panel shows what is held, changes the answers, and turns emails on and
   for (const held of ['Ann Example', 'ann@example.com', 'GitHub', '2026', `version ${TERMS_VERSION}`]) await expect(panel(page)).toContainText(held);
   await expect(panel(page).locator('img'), 'no picture from anywhere').toHaveCount(0);
   const answer = panel(page).getByRole('textbox', { name: 'What are you building on?' });
-  const emails = panel(page).getByRole('checkbox', { name: 'Email me about the beta' });
+  const emails = panel(page).getByRole('checkbox', { name: 'Email me occasional news about U8G2GL' });
   const save = panel(page).getByRole('button', { name: 'Save changes' });
   await expect(answer).toHaveValue('a clock');
   await expect(save).toHaveAttribute('aria-disabled', 'true');
@@ -427,7 +444,7 @@ test('deleting asks, signs in again when it is long ago, and says what is left w
   await stillEdited(page);
 });
 
-test('Generate, Save and Keep offer the beta, which opens the same box; to a member they offer a folder @cross-browser', async ({ page }) => {
+test('Generate, Save and Keep offer an account, which opens the same box; to a member they offer a folder @cross-browser', async ({ page }) => {
   await fakeAccounts(page);
   await openDemo(page);
   await edit(page);
@@ -439,7 +456,7 @@ test('Generate, Save and Keep offer the beta, which opens the same box; to a mem
   for (const [name, open] of ways) {
     await open();
     await expect(box(page, name)).toContainText('With a free account');
-    await box(page, name).getByRole('button', { name: 'Join the beta', exact: true }).click();
+    await box(page, name).getByRole('button', { name: 'Create a free account', exact: true }).click();
     await expect(signInBox(page)).toBeVisible();
     await expect(page.getByRole('dialog')).toHaveCount(1);
     // The save shortcut opens nothing over it.
@@ -455,7 +472,7 @@ test('Generate, Save and Keep offer the beta, which opens the same box; to a mem
   await expect(panel(page), 'signed in in another tab').toBeVisible();
   await page.keyboard.press('Escape');
   await generateButton(page).click();
-  await expect(box(page, 'Generate').getByRole('button', { name: 'Join the beta' })).toHaveCount(0);
+  await expect(box(page, 'Generate').getByRole('button', { name: 'Create a free account' })).toHaveCount(0);
   await expect(box(page, 'Generate').getByRole('button', { name: 'Open a folder…' })).toBeVisible();
 });
 
@@ -481,7 +498,7 @@ test('a folder takes an account: asked for signed out, it opens once joined; a b
   await expect(signInBox(page)).not.toContainText('can’t open a folder');
   await press(page, 'GitHub');
   await firstTime(page).getByRole('checkbox', { name: /^I agree/ }).check();
-  await firstTime(page).getByRole('button', { name: 'Join the beta' }).click();
+  await firstTime(page).getByRole('button', { name: 'Create account' }).click();
   await expect(page).toHaveURL(/open=folder/);
   await expect(page.getByRole('button', { name: 'Choose a folder…' })).toBeVisible();
 
@@ -585,7 +602,7 @@ test('at 1024 by 768, with wide fonts, a long name and a refusal, Sign in is in 
   await press(page, 'GitHub');
   await fits(firstTime(page));
   await firstTime(page).getByRole('checkbox', { name: /^I agree/ }).check();
-  await firstTime(page).getByRole('button', { name: 'Join the beta' }).click();
+  await firstTime(page).getByRole('button', { name: 'Create account' }).click();
   await expect(me(page)).toBeInViewport({ ratio: 1 });
   expect(await right(me(page))).toBeLessThan(16);
   await me(page).click();
@@ -634,9 +651,9 @@ test('the live designer offers accounts and fetches nothing of them unasked; wit
   await page.waitForLoadState('networkidle');
   expect(ofSignIn(), 'nothing of sign-in is fetched before it is asked for').toEqual([]);
 
-  // --- Join the beta: the box, the live site's own terms, and what still works ---
+  // --- Create a free account: the box, the live site's own terms, and what still works ---
   await generateButton(page).click();
-  await box(page, 'Generate').getByRole('button', { name: 'Join the beta', exact: true }).click();
+  await box(page, 'Generate').getByRole('button', { name: 'Create a free account', exact: true }).click();
   await expect(signInBox(page).getByRole('link', { name: 'Terms of service' })).toHaveAttribute('href', 'https://u8g2gl.com/terms.html');
   await expect(signInBox(page).getByRole('link', { name: 'Privacy notice' })).toHaveAttribute('href', 'https://u8g2gl.com/privacy.html');
   await expect(signInBox(page).getByRole('link', { name: 'How to work in your own folder' })).toHaveAttribute('href', /\/docs\/hosted-folder\.md$/);

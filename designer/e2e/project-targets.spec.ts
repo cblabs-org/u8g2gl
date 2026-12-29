@@ -81,7 +81,7 @@ test('the display picker changes the canvas size, as one undo stop; the preview 
 
 test('a second target is switched to from the status bar: the canvas follows, the file stays clean, and the choice survives a reload', async ({ page }) => {
   const project = `<?xml version="1.0" encoding="UTF-8"?>
-<u8g2gl schema="0.7" name="probe" version="1.0.0">
+<u8g2gl schema="1.0" name="probe" version="1.0.0">
     <targets>
         <target name="primary"><display setup="${SPI}" rotation="R0" /></target>
         <target name="compact">
@@ -201,7 +201,7 @@ test('a project whose display is written on its target is drawn, says what is wr
   // What `u8g2gl init --display` wrote before 1.0, with a rotation added.
   const line = `<target name="main" setup="${I2C}" rotation="R1" />`;
   const project = `<?xml version="1.0" encoding="UTF-8"?>
-<u8g2gl schema="0.7" name="probe" version="1.0.0">
+<u8g2gl schema="1.0" name="probe" version="1.0.0">
     <targets>
         ${line}
     </targets>
