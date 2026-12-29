@@ -30,15 +30,16 @@ import type { AccountState } from '../accounts/account-session';
 import { Observable } from '../state/observable';
 import type { DemoBoxKind } from '../static/demo-session';
 import { useAccount } from './account-button';
-import { DEMO_BOX, DOWNLOAD_GENERATED, DOWNLOAD_PROJECT, DOWNLOAD_SKETCH, IN_LOCAL_DESIGNER, JOIN_BETA, NO_CODE_YET, OPEN_FOLDER } from './demo-text';
+import { CREATE_ACCOUNT, DEMO_BOX, DOWNLOAD_GENERATED, DOWNLOAD_PROJECT, DOWNLOAD_SKETCH, IN_LOCAL_DESIGNER, NO_CODE_YET, OPEN_FOLDER } from './demo-text';
 import { useModal } from './use-modal';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 
-// JoinBeta
-// "Join the beta" (§8.3), recorded where visits are.
+// CreateAccount
+// "Create a free account" (§8.3), recorded where visits are, under the name it
+// had in the beta: a new one would break the counts.
 //   onJoin — what it does
-function JoinBeta({ onJoin }: { readonly onJoin: () => void }): React.JSX.Element {
+function CreateAccount({ onJoin }: { readonly onJoin: () => void }): React.JSX.Element {
   const usage = useWorkspace().host.usage;
   return (
     <button
@@ -50,7 +51,7 @@ function JoinBeta({ onJoin }: { readonly onJoin: () => void }): React.JSX.Elemen
         onJoin();
       }}
     >
-      {JOIN_BETA}
+      {CREATE_ACCOUNT}
     </button>
   );
 }
@@ -83,7 +84,7 @@ export function DemoBox(props: {
   const { title, body, join, member } = DEMO_BOX[props.kind];
   const account = useAccount();
   const { kind } = useObservable(account?.state ?? NOBODY);
-  // The author's own folder is what the beta gives: joining, or for a member,
+  // The author's own folder is what an account gives: creating one, or for a member,
   // opening one. Someone the changed terms are waiting for has joined, and is
   // asked about them on the way there.
   const joined = kind === 'member' || kind === 'needs-terms';
@@ -126,7 +127,7 @@ export function DemoBox(props: {
               {OPEN_FOLDER}
             </button>
           ) : account === undefined ? null : (
-            <JoinBeta
+            <CreateAccount
               onJoin={() => {
                 onClose();
                 account.openBox();

@@ -20,8 +20,8 @@ aren't sent to us, so we can't get an old version back for you.
 2. Press **Continue with GitHub** or **Continue with Google**, and sign in, in the
    window that opens.
 3. The first time only, the designer asks **What are you building on?** and offers
-   **Email me about the beta**. Both are optional. Tick the box that says you agree
-   to the terms of service, and press **Join the beta**.
+   **Email me occasional news about U8G2GL**. Both are optional. Tick the box that
+   says you agree to the terms of service, and press **Create account**.
 
 If you have a project open, it stays as it is.
 
@@ -116,7 +116,8 @@ tutorial 1, explains each line of the starter.
 it. Your files aren't touched.
 
 If the terms of service have changed, the designer asks you to agree to them before
-you open a folder. If you'd rather not, sign out: your account is kept.
+you open a folder, and asks again whether you'd like emails. If you'd rather not
+agree, sign out: your account is kept.
 
 ## Sign out, or delete your account
 
@@ -135,7 +136,7 @@ Nothing in your folder does. The designer opens your files, and generates the C+
 in your browser.
 
 Your account is kept by us: your name, your email address, and what you answered
-when you joined. The same button shows it all. The
+when you created it. The same button shows it all. The
 [privacy notice](https://u8g2gl.com/privacy.html) says what is kept, why, and for
 how long.
 

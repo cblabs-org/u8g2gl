@@ -63,7 +63,7 @@ test('Generate opens the box, by mouse and by keyboard; focus stays in it and go
   await expect(open).toContainText('can’t write to your computer');
   await expect(open).toContainText('With a free account');
   await expect(open).toContainText('npx u8g2gl design');
-  const join = open.getByRole('button', { name: 'Join the beta', exact: true });
+  const join = open.getByRole('button', { name: 'Create a free account', exact: true });
   await expect(join).toBeEnabled(); // what it opens is accounts.static.ts's
   await open.getByRole('button', { name: 'Cancel' }).click();
   await expect(open).toHaveCount(0);

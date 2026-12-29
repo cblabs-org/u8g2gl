@@ -220,7 +220,7 @@ test('the designer links carry campaign tags, and pass a visitor’s own on', as
   const plain = await open();
   assert.deepEqual(await hrefs(plain.page), [designer('u8g2gl.com', 'hero'), designer('u8g2gl.com', 'ways-in')]);
   // Joining asks for a folder, which is what the designer opens its sign-in box for.
-  const join = (page) => page.getByRole('link', { name: 'Join the beta', exact: true }).getAttribute('href');
+  const join = (page) => page.getByRole('link', { name: 'Create a free account', exact: true }).getAttribute('href');
   const beta = (source) => designer(source, 'beta').replace('/?', '/?open=folder&');
   assert.equal(await join(plain.page), beta('u8g2gl.com'));
   await plain.context.close();
@@ -240,7 +240,7 @@ test('on the dev domain the links point at the dev designer', async () => {
   });
   const page = await context.newPage();
   await page.goto('https://dev.u8g2gl.com/');
-  const hosts = await page.getByRole('link', { name: /^(Try it now|Join the beta)$/ }).evaluateAll((all) => all.map((a) => new URL(a.href).hostname));
+  const hosts = await page.getByRole('link', { name: /^(Try it now|Create a free account)$/ }).evaluateAll((all) => all.map((a) => new URL(a.href).hostname));
   assert.deepEqual(hosts, ['design.dev.u8g2gl.com', 'design.dev.u8g2gl.com', 'design.dev.u8g2gl.com']);
   await page.goto('https://u8g2gl-dev-landing.web.app/');
   const webAppHosts = await page.getByRole('link', { name: 'Try it now' }).evaluateAll((all) => all.map((a) => new URL(a.href).hostname));
@@ -257,6 +257,6 @@ test('the copy button copies the command', async () => {
   });
   await visit.page.getByRole('button', { name: 'Copy the command' }).click();
   await visit.page.getByRole('status').filter({ hasText: 'Copied.' }).waitFor();
-  assert.equal(await visit.page.evaluate(() => window.copied), 'npx u8g2gl@beta init my-display');
+  assert.equal(await visit.page.evaluate(() => window.copied), 'npx u8g2gl init my-display');
   await visit.context.close();
 });
