@@ -107,7 +107,7 @@ describe('initFiles(): the exact text written', () => {
   });
 
   it('names the display on the target when there is one', () => {
-    expect(initFiles('p', SETUP)[0]?.text).toContain(`        <target name="main" setup="${SETUP}" />\n`);
+    expect(initFiles('p', SETUP)[0]?.text).toContain(`        <target name="main">\n            <display setup="${SETUP}" />\n        </target>\n`);
   });
 });
 

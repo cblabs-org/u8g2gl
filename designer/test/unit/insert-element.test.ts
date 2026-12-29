@@ -30,7 +30,7 @@ import { withBuiltinFont } from '../../src/forms/globals-file';
 import { FakeModel } from './support/fake-model';
 
 const SCREEN = 'screens/screen_home.xml';
-const PROJECT = '<u8g2gl schema="0.7" name="insert" version="1.0.0">\n  <targets>\n    <target name="host" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />\n  </targets>\n</u8g2gl>\n';
+const PROJECT = '<u8g2gl schema="0.7" name="insert" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>\n  </targets>\n</u8g2gl>\n';
 const GLOBALS = '<globals>\n  <fonts>\n    <builtin name="u8g2_font_6x10_mr" />\n  </fonts>\n</globals>\n';
 const NO_ASSETS = { fonts: new Map(), images: new Map(), diagnostics: [], failedFonts: new Set<string>(), failedImages: new Set<string>() };
 
@@ -179,6 +179,14 @@ test('an insert that would not validate is refused with the validator’s reason
   expect(plan).toEqual({ kind: 'refused', reason: "Missing required attribute 'src' on <u8g2gl_xbm>." });
   // An unknown tag is refused before anything else.
   expect(drop(project(BOX), 'u8g2gl_nothing', 30, 20).plan.kind).toBe('refused');
+});
+
+test('an image is inserted at its own size', () => {
+  const globals = GLOBALS.replace('</globals>', '  <images>\n    <convert name="logo" src="logo.png" width="24" height="10" />\n  </images>\n</globals>');
+  const texts = project(BOX, globals);
+  expect(addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, 'u8g2gl_xbm', 30, 20).plan))).toEqual([
+    '    <u8g2gl_xbm name="xbm_1" x="30" y="20" width="24" height="10" src="logo" />',
+  ]);
 });
 
 test('a refusal is judged on errors the insert adds, not ones the project already had', () => {

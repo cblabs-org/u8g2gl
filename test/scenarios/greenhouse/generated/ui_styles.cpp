@@ -72,8 +72,4 @@ constexpr u8g2gl_style ui_looks[] = {
     u8g2gl_style()
         .with_font(ui_font_u8g2_font_5x7_tr)
         .with_align(U8G2GL_ALIGN_LEFT),
-    // [6] menu.hint
-    u8g2gl_style()
-        .with_font(ui_font_u8g2_font_6x10_tr)
-        .with_padding(1),
 };

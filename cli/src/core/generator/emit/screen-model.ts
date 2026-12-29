@@ -621,9 +621,8 @@ export function flagComparison(binding: RealisedBinding, owner: string, tag: str
       'ref_value',
     );
   }
-  // A bool subject's ref is always a bool: Pass 5 accepts `0`/`1` beside
-  // `true`/`false`, and the runtime's one bool overload takes a bool, so an
-  // integer literal must never reach it (see FlagComparison.refType).
+  // A bool subject's ref is a bool, which Pass 5 holds to `true` or `false`
+  // (see FlagComparison.refType).
   const isBool = binding.subjectType === 'bool';
   // An enum subject's ref may name a value (§8.1): the subject holds its index.
   // Pass 5 refuses a name the enum lacks; one reaching here passes through for
@@ -633,24 +632,9 @@ export function flagComparison(binding: RealisedBinding, owner: string, tag: str
     method: binding.attribute,
     clearWhen: comparison.clearWhen,
     refType: isBool ? 'bool' : 'int',
-    ref: isBool ? boolRef(ref) : index >= 0 ? String(index) : ref,
+    ref: !isBool && index >= 0 ? String(index) : ref,
     flag: binding.flag ?? '',
   };
-}
-
-// boolRef
-// A bool subject's `ref_value` as `true`/`false`. Pass 5 admits only those and
-// `0`/`1` (validate-types.ts), so anything else passes through unchanged for
-// cppValue() to refuse rather than being guessed at here.
-//   ref — the attribute as written
-function boolRef(ref: string): string {
-  if (ref === '0') {
-    return 'false';
-  }
-  if (ref === '1') {
-    return 'true';
-  }
-  return ref;
 }
 
 /** One static child (§6.5), understood but not yet spelled: one access-method call. */

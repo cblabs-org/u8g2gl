@@ -242,8 +242,7 @@ export const DIAGNOSTIC_CODES = {
    */
   UNKNOWN_TARGET: 'U8G2GL_UNKNOWN_TARGET',
   /**
-   * A `<target>` names no display yet: neither `setup` nor `<display setup>`
-   * is written (§5.1). A new project starts this way, so the display can be
+   * A `<target>` names no display yet: it has no `<display setup>` (§5.1). A new project starts this way, so the display can be
    * chosen in the designer's display picker rather than typed from memory.
    *
    * **Emitted at two severities**, as `NOT_YET_SUPPORTED` is: `validate` (and
@@ -433,16 +432,10 @@ export const DIAGNOSTIC_CODES = {
    */
   INVALID_ICON: 'U8G2GL_INVALID_ICON',
   /**
-   * A project's own manifest uses vocabulary newer than the schema version the
-   * project declares — `label`, `category` or `description` on `<api>`, which
-   * arrived in 0.5, in a `schema="0.4"` project, or `icon`, which arrived in
-   * 0.6, in a 0.4 or 0.5 one; or a `MIRROR` / `MIRROR_VERTICAL` rotation,
-   * which arrived in 0.7, in a 0.4–0.6 project, located at its target (§15.4).
-   * One diagnostic per attribute, located at
-   * the attribute's name, the message naming the version that has it as the
-   * fix. Never silently accepted: an older version is a promise about which
-   * vocabulary the files use. No suggestion is carried, because the fix is in
-   * `u8g2gl.xml`, not at the attribute reported.
+   * A project's file used vocabulary newer than the schema version it declares.
+   * Not reported while the CLI accepts only the current schema (§15.4). Kept
+   * because a code is never removed, and for the first minor version that adds
+   * words an older accepted one lacks.
    */
   NEWER_SCHEMA_REQUIRED: 'U8G2GL_NEWER_SCHEMA_REQUIRED',
   /**
@@ -549,6 +542,15 @@ export const DIAGNOSTIC_CODES = {
    */
   PROPORTIONAL_FONT: 'U8G2GL_PROPORTIONAL_FONT',
   /**
+   * An element that draws an image over its whole box (a prop marked
+   * `exact_size="true"`) is not the image's size, or binds its `width` or
+   * `height`. The bitmap's bytes are read by the element's size, so any other
+   * draws it garbled, or reads past its end. An error, located at the size
+   * that is wrong, naming both sizes. Not raised while the image's size is
+   * unknown, which its own diagnostic explains.
+   */
+  IMAGE_SIZE_MISMATCH: 'U8G2GL_IMAGE_SIZE_MISMATCH',
+  /**
    * One `<focus_ring>` names the same element twice (§12.2). A ring is an
    * ordered list of distinct stops; a repeat would make one element two stops,
    * so focus would appear to stay put on a move. An error, located at the
@@ -608,6 +610,13 @@ export const DIAGNOSTIC_CODES = {
    * attribute, naming the element (D-1 WO2a).
    */
   INERT_FOCUS_STYLE: 'U8G2GL_INERT_FOCUS_STYLE',
+  /**
+   * An attribute the element takes but does nothing with, as its manifest says
+   * (`unused` on `<api>`, or a `<variant>`'s props on an instance that does not
+   * choose it). A warning, located at the attribute. A later minor version may
+   * give such an attribute an effect, so a project should not carry one.
+   */
+  INERT_ATTRIBUTE: 'U8G2GL_INERT_ATTRIBUTE',
 } as const;
 
 /**

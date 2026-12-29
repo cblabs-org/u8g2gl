@@ -29,6 +29,7 @@
  * - validate(input): Run all validation passes and return aggregated results
  */
 
+import type { ImageSizes } from '../images/index.js';
 import type { Target, U8g2glProject } from '../schema/project.js';
 import type { Globals } from '../schema/globals.js';
 import type { Screen } from '../schema/screen.js';
@@ -74,6 +75,12 @@ export interface ValidateInput {
    */
   readonly manifests: ManifestRegistry;
   readonly catalogue: readonly DisplayRecord[];
+  /**
+   * How large each declared image is (`imageSizes()`), for the elements that
+   * must be their image's size. The host's, because an `<xbm>`'s is in its
+   * file. An image with no entry is not judged.
+   */
+  readonly imageSizes?: ImageSizes;
   /**
    * Severity of a build refusal — `U8G2GL_NOT_YET_SUPPORTED` (Pass 8) and
    * realisation's `U8G2GL_DRAWING_ELEMENT_NEEDS_OBJECT` (Pass 9): `'warning'`

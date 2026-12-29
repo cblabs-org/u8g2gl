@@ -79,7 +79,7 @@ describe('parseScreenFile', () => {
     expect(bindingChild.kind).toBe('binding');
     expect(bindingChild.type).toBe('bind_flag_if_eq');
     expect(bindingChild.subject).toBe('wifi_connected');
-    expect(bindingChild.refValue).toBe('0');
+    expect(bindingChild.refValue).toBe('false');
     expect(bindingChild.flag).toBe('hidden');
 
     // Back button

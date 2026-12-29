@@ -71,6 +71,7 @@ const REGENERATE = '`cd cli && npm run build && cd .. && node scripts/gen-refere
  */
 const PROP_TYPES = {
   int: 'A whole number: `12`, a constant `#name`, or integer arithmetic over them (`#screen_width - 8`), resolved at build time. Coordinates must fit `int16_t`.',
+  time: 'A time in Unix seconds, `0` to `4294967295`. A clock shows the last as `--:--`.',
   bool: '`true` or `false`, nothing else.',
   string: 'Text, or a string constant `#name`; escaped for you in the generated C++.',
   enum: 'One of the values listed for the property.',
@@ -241,7 +242,7 @@ export const ELEMENT_EXAMPLES = {
   u8g2gl_log: {
     globals: [
       '<subjects>',
-      '    <string name="boot_status" max_len="24" default="" />',
+      '    <string name="boot_status" max_len="24" value="" />',
       '</subjects>',
       '<fonts>',
       '    <builtin name="u8g2_font_5x7_mf" />',
@@ -402,6 +403,8 @@ function valuesOf(prop, cli) {
       if (prop.min !== undefined && prop.max !== undefined) return `${prop.min} to ${prop.max}`;
       if (prop.min !== undefined) return `at least ${prop.min}`;
       return prop.max !== undefined ? `at most ${prop.max}` : '';
+    case 'time':
+      return '0 to 4294967295';
     case 'image':
       return 'an image name';
     default:
@@ -561,6 +564,10 @@ function propertySection(element, cli) {
       '',
       `Inherited from [${code(source)}](${source}.md), and set exactly as there: ${list(names)}.`,
     );
+  }
+  const unused = effective.declared.api.unused ?? [];
+  if (unused.length > 0) {
+    lines.push('', `It takes ${list(unused)}, but does nothing with ${unused.length === 1 ? 'it' : 'them'}: writing one is \`U8G2GL_INERT_ATTRIBUTE\`, a warning.`);
   }
   lines.push('', commonAttributesSentence(element, cli));
   return lines;
@@ -843,7 +850,7 @@ function conditionSection(cli) {
     '| Attribute | Value |',
     '|---|---|',
     '| `subject` | The subject\'s name, bare. |',
-    '| `ref_value` | What it is compared with: an integer; for a bool subject `true`, `false`, `0` or `1`; for an enum subject one of its value names, or an index. |',
+    '| `ref_value` | What it is compared with: an integer; for a bool subject `true` or `false`; for an enum subject one of its value names, or an index. |',
     `| \`flag\` | ${list(cli.manifest.BINDING_FLAGS)}. ${list(objectOnly)} needs an object, so a drawing element takes only the others. |`,
   );
   return lines;

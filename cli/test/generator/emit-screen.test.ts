@@ -75,7 +75,7 @@ const STATUS_BAR = `<widget name="status_bar">
         <u8g2gl_label name="location" x="0" y="0" right="52" height="#parent_height"
             bind_text="$title_subject" font="$font" long_mode="scroll" />
         <u8g2gl_xbm name="wifi_icon" right="40" y="0" width="12" height="#parent_height" src="icon_wifi">
-            <bind_flag_if_eq subject="$wifi_subject" ref_value="0" flag="hidden" />
+            <bind_flag_if_eq subject="$wifi_subject" ref_value="false" flag="hidden" />
         </u8g2gl_xbm>
         <u8g2gl_clock name="clock" right="0" y="0" width="40" height="#parent_height"
             format="hh_mm" font="u8g2_font_5x7_mr" blink="true" bind_time="system_time" />
@@ -120,9 +120,9 @@ interface Options {
 /** Generates a project in memory against the real framework manifests. */
 function generateProject(options: Options): GenerateResult {
   const project = parseProjectFile(
-    `<u8g2gl schema="0.7" name="t" version="1.0.0"><targets><target name="primary" setup="${
+    `<u8g2gl schema="0.7" name="t" version="1.0.0"><targets><target name="primary"><display setup="${
       options.display ?? DISPLAY_128
-    }" /></targets></u8g2gl>`,
+    }" /></target></targets></u8g2gl>`,
     'u8g2gl.xml',
   ).value!;
   const loadDiagnostics: Diagnostic[] = [];
@@ -417,16 +417,16 @@ describe('bindings are emitted from the overload realisation chose (WO5a finding
       screens: {
         home: `
           <u8g2gl_label name="a" x="0" y="0" width="40" height="10" font="${FONT}" text="A">
-              <bind_flag_if_eq subject="flag" ref_value="0" flag="hidden" />
+              <bind_flag_if_eq subject="flag" ref_value="false" flag="hidden" />
           </u8g2gl_label>
           <u8g2gl_label name="b" x="0" y="12" width="40" height="10" font="${FONT}" text="B">
-              <bind_flag_if_not_eq subject="flag" ref_value="1" flag="disabled" />
+              <bind_flag_if_not_eq subject="flag" ref_value="true" flag="disabled" />
           </u8g2gl_label>
           <u8g2gl_pixel name="p" x="60" y="2">
-              <bind_flag_if_eq subject="flag" ref_value="1" flag="hidden" />
+              <bind_flag_if_eq subject="flag" ref_value="true" flag="hidden" />
           </u8g2gl_pixel>
           <u8g2gl_pixel name="q" x="62" y="2">
-              <bind_flag_if_not_eq subject="flag" ref_value="0" flag="hidden" />
+              <bind_flag_if_not_eq subject="flag" ref_value="false" flag="hidden" />
           </u8g2gl_pixel>`,
       },
     });
@@ -729,7 +729,7 @@ describe('defects only emission sees are refused, never guessed', () => {
   it('accepts eq on the same bool subject (the control)', () => {
     const result = generateProject({
       screens: {
-        home: `<u8g2gl_label name="l" ${LABEL}><bind_flag_if_eq subject="flag" ref_value="0" flag="hidden" /></u8g2gl_label>`,
+        home: `<u8g2gl_label name="l" ${LABEL}><bind_flag_if_eq subject="flag" ref_value="false" flag="hidden" /></u8g2gl_label>`,
       },
     });
     expect(result.errors).toBe(0);

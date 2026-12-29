@@ -33,7 +33,7 @@
                       font="u8g2_font_6x10_mr" bind_time="system_time" format="hh_mm" blink="true" />
 
         <u8g2gl_xbm name="wifi" x="0" y="52" width="16" height="10" src="icon_wifi">
-            <bind_flag_if_eq subject="wifi_connected" ref_value="0" flag="hidden" />
+            <bind_flag_if_eq subject="wifi_connected" ref_value="false" flag="hidden" />
         </u8g2gl_xbm>
 
         <!-- `scroll_px_per_sec` is a non-coordinate `int` property written as an

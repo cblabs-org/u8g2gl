@@ -109,6 +109,7 @@ import {
   realiseScreens,
   type CollectionStorage,
 } from '@u8g2gl/core/realise/index.js';
+import { imageSizes } from '@u8g2gl/core/images/index.js';
 import { createScreenPipeline, findOrientedDisplay } from '@u8g2gl/core/resolver/index.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { ProjectModel } from '@u8g2gl/core/generator/check-project.js';
@@ -392,6 +393,9 @@ export interface TextPipelineResult {
   readonly views: boolean;
 }
 
+/** No asset's bytes: only the images that declare their size are known without them. */
+const NO_ASSETS: ReadonlyMap<string, Uint8Array> = new Map();
+
 /** The text pipeline's stages, in the order a run takes them. */
 export const TEXT_STAGES = ['parse', 'resolve', 'realise', 'validate', 'scene'] as const;
 
@@ -415,7 +419,10 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
   };
 
   // --- Step 1: Parse, reusing every document whose text did not change ---
-  const model: ProjectModel = input.cache.build(input.texts);
+  // An <xbm>'s size is in its file, so it is known once the images are compiled.
+  const parsed = input.cache.build(input.texts);
+  const sizes = new Map([...imageSizes(parsed.globals, NO_ASSETS), ...(input.assets?.images ?? [])]);
+  const model: ProjectModel = { ...parsed, imageSizes: sizes };
   lap('parse');
 
   // --- Step 2: Expand and resolve once, against the target's display ---

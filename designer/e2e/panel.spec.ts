@@ -640,7 +640,7 @@ test('an image field is a picker of the project’s images, each drawn at 1:1, a
   const xbm = (name: string, bits: string): string => `#define ${name}_width 8\n#define ${name}_height 8\nstatic unsigned char ${name}_bits[] = {\n   ${bits} };\n`;
   const globals = readFileSync(join(PROJECT_FIXTURE, 'globals.xml'), 'utf8').replace(
     '</globals>',
-    '    <images>\n        <xbm name="icon_a" src="images/a.xbm" />\n        <xbm name="icon_b" src="images/b.xbm" />\n    </images>\n</globals>',
+    '    <images>\n        <xbm name="icon_a" src="images/a.xbm" />\n        <xbm name="icon_b" src="images/b.xbm" />\n        <xbm name="icon_c" src="images/c.xbm" />\n    </images>\n</globals>',
   );
   const screen = PROJECT_TEXT.replace('    </view>', '        <u8g2gl_xbm name="icon" x="240" y="0" width="8" height="8" src="icon_a" />\n    </view>');
   session = await startDesign({
@@ -649,6 +649,7 @@ test('an image field is a picker of the project’s images, each drawn at 1:1, a
       [SCREEN]: screen,
       'images/a.xbm': xbm('a', '0x00, 0x18, 0x24, 0x42, 0x00, 0x18, 0x00, 0x00'),
       'images/b.xbm': xbm('b', '0xff, 0x81, 0x81, 0x81, 0x81, 0x81, 0x81, 0xff'),
+      'images/c.xbm': xbm('c', '0x01, 0x02').replace('_height 8', '_height 2'),
     },
   });
   // Not openShell: a project's images are compiled into its own editor Wasm,
@@ -659,7 +660,7 @@ test('an image field is a picker of the project’s images, each drawn at 1:1, a
   await openFile(page, SCREEN);
   await placeCaret(page, SCREEN, 'name="icon"');
   const src = field(page, 'src');
-  await expect(src.locator('.image-picker button')).toHaveCount(2);
+  await expect(src.locator('.image-picker button')).toHaveCount(3);
   await expect(src.getByRole('button', { name: /icon_a/ })).toHaveAttribute('aria-pressed', 'true');
   // 1:1: one canvas pixel per image pixel, laid out at that size.
   const thumbnail = src.locator('canvas[data-image="icon_b"]');
@@ -674,4 +675,8 @@ test('an image field is a picker of the project’s images, each drawn at 1:1, a
   expect(lit).toBe(28); // b's frame: 8 + 8 + 2 × 6
   await src.getByRole('button', { name: /icon_b/ }).click();
   await expect.poll(async () => (await changedLines(page)).find((line) => line.includes('name="icon"')) ?? '').toContain('src="icon_b"');
+  // One of another size brings its size with it, and nothing else sets it.
+  await src.getByRole('button', { name: /icon_c/ }).click();
+  await expect.poll(() => elementLine(page, 'icon')).toContain('width="8" height="2" src="icon_c"');
+  await expect(field(page, 'width').locator('input')).toBeDisabled();
 });

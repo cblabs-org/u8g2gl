@@ -35,7 +35,7 @@ function setup(elements: string): { model: FakeModel; drag(kind: DragKind, names
     texts: new Map([
       [
         'u8g2gl.xml',
-        '<u8g2gl schema="0.7" name="resize" version="1.0.0">\n  <targets>\n    <target name="host" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />\n  </targets>\n</u8g2gl>\n',
+        '<u8g2gl schema="0.7" name="resize" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>\n  </targets>\n</u8g2gl>\n',
       ],
       ['globals.xml', '<globals>\n  <subjects>\n    <int name="level" value="5" />\n  </subjects>\n</globals>\n'],
       [SCREEN, text],
@@ -168,5 +168,14 @@ test('a move snaps the selection’s box to a sibling’s edge and to the displa
   gesture.end();
   expect(model.stopCount).toBe(1);
   model.undo();
+  expect(model.text).toBe(before);
+});
+
+test('an image keeps its own size: a resize handle refuses both axes', () => {
+  const { model, drag } = setup('    <u8g2gl_xbm name="i" x="10" y="10" width="8" height="8" src="dot" />');
+  const before = model.text;
+  const resize = drag({ kind: 'resize', name: 'i', handle: BOTTOM_RIGHT }, ['i']);
+  expect(resize.to(4, 4, 4, false).refusals).toEqual(['an image is drawn at its own size']);
+  resize.end();
   expect(model.text).toBe(before);
 });

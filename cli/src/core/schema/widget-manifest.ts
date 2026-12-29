@@ -45,7 +45,9 @@
  * - ClassVariant: A `<variant>` — a second class a framework element compiles to
  * - BufferFactor: One factor of a `<buffer>`'s `bytes`, understood
  * - bufferFactorsOf(): Split and resolve a `bytes` against its widget's props
- * - propBoundsOf():   An int prop's `min` / `max` as numbers
+ * - exactImageProp(): The prop naming the image an element's box must match
+ * - isNumberProp():   Whether a prop's value is a whole number
+ * - propBoundsOf():   A number prop's `min` / `max` as numbers
  * - propBoundsText(): Those bounds in prose, for a message
  * - DATA_FIELD_TYPES: The types a `<field>` may declare
  * - DataCount: A `capacity`, `repeat` or `max_len`, understood
@@ -54,6 +56,7 @@
 
 import type { AttributeLocation, SourceLocation } from './source-location.js';
 import type { View } from './screen.js';
+import { TIME_MAX } from './globals.js';
 
 /**
  * Root `<widget>` descriptor model for built-in and custom C++-backed widgets (§6.4, §13.1).
@@ -193,6 +196,16 @@ export interface ApiBlock {
   readonly icon?: string;
   /** Where `icon` was written, present exactly when `icon` is. */
   readonly iconLoc?: AttributeLocation;
+  /**
+   * The properties the element takes but does nothing with, most often
+   * inherited ones (`unused="padding,bitmap_mode"` on a label). One written on
+   * an instance is `U8G2GL_INERT_ATTRIBUTE`, a warning, and the designer does
+   * not offer it. The element's own list, not inherited through `extends`: an
+   * extending widget's own drawing may use what its parent ignores.
+   */
+  readonly unused?: readonly string[];
+  /** Where `unused` was written, present exactly when `unused` is. */
+  readonly unusedLoc?: AttributeLocation;
   /** Source location where the API block was declared. */
   readonly loc?: SourceLocation;
 }
@@ -214,6 +227,7 @@ export type PaletteMetadataLocations = { readonly [K in PaletteMetadataKey]?: At
  */
 export type PropType =
   | 'int'
+  | 'time'
   | 'bool'
   | 'string'
   | 'enum'
@@ -253,8 +267,6 @@ export interface PropDef {
   readonly default?: string;
   /** If true, the attribute is mandatory on every instance. */
   readonly required?: boolean;
-  /** If true, the property may be modified dynamically during runtime. */
-  readonly animated?: boolean;
   /** Enumerator macro pattern for enum types (e.g. "U8G2GL_ALIGN_{VALUE^^}"). */
   readonly emit?: string;
   /** Comma-separated list of valid values for 'enum' type. */
@@ -276,6 +288,19 @@ export interface PropDef {
    * `U8G2GL_PROPORTIONAL_FONT`, a warning.
    */
   readonly fixedWidth?: boolean;
+  /**
+   * On an `image` prop: the element draws the image over its whole box
+   * (`exact_size="true"`), so its width and height must be the image's, and
+   * neither may be bound: `U8G2GL_IMAGE_SIZE_MISMATCH`. Left out by an element
+   * that places an image within its box itself.
+   */
+  readonly exactSize?: boolean;
+  /**
+   * Another prop of the element that cannot be written beside this one
+   * (`excludes="glyphs"`), because only one of the two could be drawn. Both
+   * written is `U8G2GL_OVERCONSTRAINED`. Declared on one of the pair.
+   */
+  readonly excludes?: string;
   /** Source location where this property was declared. */
   readonly loc?: SourceLocation;
 }
@@ -558,12 +583,21 @@ export function bufferFactorsOf(
 }
 
 /**
- * @brief An int prop's bounds as numbers, each absent when not written or not
- *        an integer literal (Pass 1 refuses the latter).
+ * @brief Whether a prop's value is a whole number: an `int`, or a `time`, which
+ *        is Unix seconds and so reaches past `int32_t`.
+ */
+export function isNumberProp(prop: Pick<PropDef, 'type'>): boolean {
+  return prop.type === 'int' || prop.type === 'time';
+}
+
+/**
+ * @brief A number prop's bounds, each absent when not written or not an
+ *        integer literal (Pass 1 refuses the latter). A `time` has its type's.
  * @param prop The prop.
  * @return Its inclusive lower and upper bounds.
  */
-export function propBoundsOf(prop: Pick<PropDef, 'min' | 'max'>): { readonly min?: number; readonly max?: number } {
+export function propBoundsOf(prop: Pick<PropDef, 'type' | 'min' | 'max'>): { readonly min?: number; readonly max?: number } {
+  if (prop.type === 'time') return { min: 0, max: TIME_MAX };
   const read = (text: string | undefined): number | undefined =>
     text !== undefined && /^-?\d+$/.test(text.trim()) ? Number(text.trim()) : undefined;
   const min = read(prop.min);
@@ -572,11 +606,20 @@ export function propBoundsOf(prop: Pick<PropDef, 'min' | 'max'>): { readonly min
 }
 
 /**
- * @brief An int prop's bounds in prose: "1 to 255", "at least 1", "at most 9".
- * @param prop A prop declaring `min`, `max` or both.
+ * @brief A number prop's bounds in prose: "1 to 255", "at least 1", "at most 9".
+ * @param prop A prop with `min`, `max` or both.
  * @return The text.
  */
-export function propBoundsText(prop: Pick<PropDef, 'min' | 'max'>): string {
-  if (prop.min !== undefined && prop.max !== undefined) return `${prop.min} to ${prop.max}`;
-  return prop.min !== undefined ? `at least ${prop.min}` : `at most ${prop.max}`;
+export function propBoundsText(prop: Pick<PropDef, 'type' | 'min' | 'max'>): string {
+  const { min, max } = propBoundsOf(prop);
+  if (min !== undefined && max !== undefined) return `${min} to ${max}`;
+  return min !== undefined ? `at least ${min}` : `at most ${max}`;
+}
+
+/**
+ * @brief The prop naming the image an element's box must match (`exact_size`),
+ *        if it has one.
+ */
+export function exactImageProp(props: readonly PropDef[]): PropDef | undefined {
+  return props.find((prop) => prop.type === 'image' && prop.exactSize === true);
 }

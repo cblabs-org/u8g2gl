@@ -129,16 +129,31 @@ export function isIntegerLiteral(value: string): boolean {
  *        validation); undefined when it is acceptable.
  *
  * An integer within `int32_t`, or an expression over integers and
- * `#constants` (§7.2), which the validator evaluates once committed.
+ * `#constants` (§7.2), which the validator evaluates once committed. An
+ * integer outside the field's own bounds is refused too.
+ *
+ * @param draft  The text typed.
+ * @param bounds The field's inclusive bounds (`FieldSpec.bounds`).
  */
-export function intDraftError(draft: string): string | undefined {
+export function intDraftError(draft: string, bounds: NonNullable<FieldSpec['bounds']> = {}): string | undefined {
   const text = draft.trim();
   if (/^-?[0-9]+$/.test(text)) {
     const value = Number(text);
+    const { min, max } = bounds;
+    if (min !== undefined && value < min) return max === undefined ? `At least ${min}.` : `From ${min} to ${max}.`;
+    if (max !== undefined && value > max) return min === undefined ? `At most ${max}.` : `From ${min} to ${max}.`;
+    if (max !== undefined && min !== undefined) return undefined;
     return value >= INT32_MIN && value <= INT32_MAX ? undefined : 'Outside int32_t, which an int property is.';
   }
   if (/^[#$A-Za-z0-9_+\-*/()\s]+$/.test(text) && /[#$]/.test(text)) return undefined;
   return 'An int is an integer, or an expression of integers and #constants such as #margin + 4.';
+}
+
+// isImageName
+// Whether an image prop names an image, rather than a widget's own prop
+// (`$icon`), whose image each instance chooses.
+function isImageName(value: string | undefined): boolean {
+  return value !== undefined && value !== '' && propReference(value) === undefined;
 }
 
 /**
@@ -166,6 +181,7 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
   const subject = spec.kind === 'prop' ? boundBy(spec.key, elements) : undefined;
   const anchor = ANCHORS[spec.key];
   const anchorValue = anchoredBy(spec.key, elements);
+  const clash = written ? undefined : spec.excludes?.find((other) => elements.some((element) => element.attributes.has(other)));
   if (!context.wellFormed) {
     disabled = 'The XML is not well-formed, so no edit can be placed in it; the panel edits again once it parses.';
   } else if (subject !== undefined) {
@@ -174,6 +190,12 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
   } else if (anchor !== undefined && anchorValue !== undefined) {
     disabled = `${spec.key} is set by ${anchor}="${anchorValue}": the element is anchored to its container's ${anchor} edge, and setting both would position it twice.`;
     reveal = anchor;
+  } else if (spec.sizedBy !== undefined && !several && isImageName(elements[0]?.attributes.get(spec.sizedBy))) {
+    disabled = `An image is drawn at its own size: choosing the image in ${spec.sizedBy} sets ${spec.key}.`;
+    reveal = spec.key;
+  } else if (clash !== undefined) {
+    disabled = `${clash} is written, and only one of the two can be drawn: remove ${clash} to use ${spec.key}.`;
+    reveal = clash;
   } else if (several && geometry) {
     disabled = `The bounding box of ${elements.length} elements, read-only here: move or align them on the canvas.`;
     shown = box === undefined ? undefined : String(box[spec.key as keyof Rect]);

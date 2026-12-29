@@ -13,10 +13,9 @@
  *          control (ui_spec §2 principle 8), and the coverage tests can say so.
  * Description: Read from the CST, not the parsed model: an edit must land
  *              where the value is written, which the model has forgotten.
- *              A field reads every spelling the parser accepts, in the
- *              parser's order of preference (`attributeSpellings`); the first
- *              one written supplies the value, and any other one written is
- *              kept as `ignored`, because the parser does not read it either.
+ *              An attribute has one spelling and one place, so a field is
+ *              what its own element writes under that name; anything else
+ *              there is an error the Problems panel shows.
  *
  *              Nodes have keys built from vocabulary ids and list positions
  *              (`u8g2gl.xml>targets#1>display`), so a key computed from one
@@ -28,7 +27,6 @@
  * Exports:
  * - FormFile:          The two files that have a form
  * - FieldPlace:        Where a value is written
- * - FieldCandidate:    A place a value may be written
  * - FormField:         One attribute's field
  * - FormNode:          One element's fields, parts and lists
  * - FormList:          The items of one repeating element
@@ -44,7 +42,6 @@
 
 import { parseCst, type CstAttribute, type CstDocument, type CstElement } from '@u8g2gl/core/cst/index.js';
 import {
-  attributeSpellings,
   vocabularyChildren,
   vocabularyElement,
   vocabularyRoots,
@@ -52,16 +49,13 @@ import {
   type VocabularyElement,
   type VocabularyFile,
 } from '@u8g2gl/core/schema/index.js';
+import { movedAttributes } from '@u8g2gl/core/schema/file-vocabulary.js';
 
 /** The project files that have a form. */
 export type FormFile = VocabularyFile;
 
-/** Where a value is written: the element, the spelling used, and the value's offsets. */
+/** Where a value is written: its attribute's offsets. */
 export interface FieldPlace {
-  /** The vocabulary id of the element it is written on. */
-  readonly elementId: string;
-  /** The attribute's name as written there. */
-  readonly name: string;
   /** The attribute, from its name to its closing quote. */
   readonly start: number;
   readonly end: number;
@@ -69,32 +63,21 @@ export interface FieldPlace {
 
 /** One attribute's field. */
 export interface FormField {
-  /** Unique in the form: the node's key and the attribute's canonical name. */
+  /** Unique in the form: the node's key and the attribute's name. */
   readonly key: string;
   /** The vocabulary element the attribute is declared on. */
   readonly elementId: string;
   readonly attribute: VocabularyAttribute;
-  /** The value the parser reads, decoded; undefined when no spelling of it is written. */
+  /** The value the parser reads, decoded; undefined when it is not written. */
   readonly value: string | undefined;
+  /**
+   * What the element around this one says instead, where the word was once
+   * written and is now refused (`setup` on a `<target>`), when this one does
+   * not say it. A form edit here moves it (form-edits.ts).
+   */
+  readonly stranded?: string;
   /** Where that value is written. */
   readonly at: FieldPlace | undefined;
-  /** Other spellings written, which the parser does not read because `at` wins or the place is shadowed. */
-  readonly ignored: readonly (FieldPlace & { readonly value: string })[];
-  /**
-   * Every place the attribute may be written, in the parser's order, with the
-   * element there if it is written: where an edit decides to write a new value.
-   */
-  readonly places: readonly FieldCandidate[];
-}
-
-/** One place an attribute may be written. */
-export interface FieldCandidate {
-  readonly elementId: string;
-  readonly name: string;
-  /** The element at that place, when written. */
-  readonly host: CstElement | undefined;
-  /** The canonical place: where a value is written new. */
-  readonly canonical: boolean;
 }
 
 /** One element's form: its own fields, the parts shown inside it, and its lists. */
@@ -165,69 +148,34 @@ export function isFormFile(path: string | undefined): path is FormFile {
   return path === 'u8g2gl.xml' || path === 'globals.xml';
 }
 
-/** A node's place in the CST while reading: its element, what it is, and its parent's place. */
-interface Scope {
-  readonly elementId: string;
-  readonly cst: CstElement | undefined;
-  readonly parent: Scope | undefined;
-}
-
 // elementChildren
 // An element's element children, in document order.
 function elementChildren(element: CstElement | undefined): CstElement[] {
   return element === undefined ? [] : element.children.filter((child): child is CstElement => child.kind === 'element');
 }
 
-// locate
-// The CST element a vocabulary id names, seen from `scope`: the scope itself
-// or an ancestor with that id, or a child of one of them with that tag whose
-// vocabulary parent the ancestor is. A target's display is its child; a
-// display's alternatives on the target are its parent.
-function locate(id: string, scope: Scope | undefined): CstElement | undefined {
-  const wanted = vocabularyElement(id);
-  if (wanted === undefined) return undefined;
-  for (let at = scope; at !== undefined; at = at.parent) {
-    if (at.elementId === id) return at.cst;
-    if (wanted.parent === at.elementId) {
-      const child = elementChildren(at.cst).find((c) => c.name === wanted.tag);
-      if (child !== undefined) return child;
-    }
-  }
-  return undefined;
-}
-
-// placeOf
-// An attribute as a FieldPlace.
-function placeOf(elementId: string, attribute: CstAttribute): FieldPlace {
-  return { elementId, name: attribute.name, start: attribute.start, end: attribute.end };
+/** The element a part is written inside, which may still say what is the part's to say. */
+interface AroundNode {
+  readonly id: string;
+  readonly cst: CstElement | undefined;
 }
 
 // readField
-// One attribute's field: the first spelling written that the parser reads,
-// and every other written spelling as ignored.
-function readField(nodeKey: string, element: VocabularyElement, attribute: VocabularyAttribute, scope: Scope): FormField {
-  let value: string | undefined;
-  let at: FieldPlace | undefined;
-  const ignored: (FieldPlace & { value: string })[] = [];
-  const places: FieldCandidate[] = [];
-  for (const spelling of attributeSpellings(element, attribute)) {
-    const host = locate(spelling.element, scope);
-    places.push({
-      elementId: spelling.element,
-      name: spelling.name,
-      host,
-      canonical: spelling.element === element.id && spelling.name === attribute.name,
-    });
-    const written = host?.attributes.find((a) => a.name === spelling.name);
-    if (written === undefined) continue;
-    if (at === undefined) {
-      value = written.value;
-      at = placeOf(spelling.element, written);
-    } else {
-      ignored.push({ ...placeOf(spelling.element, written), value: written.value });
-    }
-  }
-  return { key: `${nodeKey}|${element.id}/${attribute.name}`, elementId: element.id, attribute, value, at, ignored, places };
+// One attribute's field: its value, and where it is, when its element writes it.
+function readField(nodeKey: string, element: VocabularyElement, attribute: VocabularyAttribute, host: CstElement | undefined, around: AroundNode | undefined): FormField {
+  const written: CstAttribute | undefined = host?.attributes.find((a) => a.name === attribute.name);
+  const stranded =
+    written === undefined && around !== undefined && movedAttributes(around.id, element.tag).includes(attribute.name)
+      ? around.cst?.attributes.find((a) => a.name === attribute.name)?.value
+      : undefined;
+  return {
+    key: `${nodeKey}|${element.id}/${attribute.name}`,
+    elementId: element.id,
+    attribute,
+    value: written?.value,
+    ...(stranded !== undefined ? { stranded } : {}),
+    at: written === undefined ? undefined : { start: written.start, end: written.end },
+  };
 }
 
 // rangeOf
@@ -245,17 +193,16 @@ function repeatingKinds(id: string): VocabularyElement[] {
 // readNode
 // One element's node: its fields, its non-repeating children as parts, and a
 // list per container child.
-function readNode(element: VocabularyElement, cst: CstElement | undefined, key: string, parent: Scope | undefined, extra: Partial<FormNode> = {}): FormNode {
-  const scope: Scope = { elementId: element.id, cst, parent };
+function readNode(element: VocabularyElement, cst: CstElement | undefined, key: string, extra: Partial<FormNode> = {}, around?: AroundNode): FormNode {
   const parts: FormNode[] = [];
   const lists: FormList[] = [];
   for (const child of vocabularyChildren(element.id).filter((c) => c.parent === element.id)) {
     if (child.repeats) continue;
     if (repeatingKinds(child.id).length > 0) {
-      lists.push(readList(child, scope, `${key}>${child.id}`));
+      lists.push(readList(child, cst, `${key}>${child.id}`));
     } else {
       const childCst = elementChildren(cst).find((c) => c.name === child.tag);
-      parts.push(readNode(child, childCst, `${key}>${child.id}`, scope));
+      parts.push(readNode(child, childCst, `${key}>${child.id}`, {}, { id: element.id, cst }));
     }
   }
   return {
@@ -264,7 +211,7 @@ function readNode(element: VocabularyElement, cst: CstElement | undefined, key: 
     present: cst !== undefined,
     range: rangeOf(cst),
     cst,
-    fields: element.attributes.map((attribute) => readField(key, element, attribute, scope)),
+    fields: element.attributes.map((attribute) => readField(key, element, attribute, cst, around)),
     parts,
     lists,
     ...extra,
@@ -272,30 +219,20 @@ function readNode(element: VocabularyElement, cst: CstElement | undefined, key: 
 }
 
 // readList
-// A container's items, in the order the parser reads them: walking the
-// container's parent, each container's items in turn and, where an item kind
-// is also accepted directly in that parent (a <target> under <u8g2gl>), each
-// such item where it is written.
-function readList(container: VocabularyElement, parentScope: Scope, key: string): FormList {
+// A container's items, in the order the parser reads them: each container's
+// in turn, when the parent writes more than one.
+function readList(container: VocabularyElement, parent: CstElement | undefined, key: string): FormList {
   const kinds = repeatingKinds(container.id);
   const items: FormNode[] = [];
-  let containerCst: CstElement | undefined;
-  for (const child of elementChildren(parentScope.cst)) {
-    if (child.name === container.tag) {
-      containerCst ??= child;
-      const scope: Scope = { elementId: container.id, cst: child, parent: parentScope };
-      for (const item of elementChildren(child)) {
-        const kind = kinds.find((k) => k.tag === item.name);
-        if (kind === undefined) continue;
-        items.push(readNode(kind, item, `${key}#${items.length}`, scope, { index: items.length, parentStart: child.start }));
-      }
-      continue;
-    }
-    const direct = kinds.find((k) => k.tag === child.name && k.alternativeParents?.includes(parentScope.elementId) === true);
-    if (direct !== undefined) {
-      items.push(readNode(direct, child, `${key}#${items.length}`, parentScope, { index: items.length, parentStart: parentScope.cst?.start ?? 0 }));
+  const containers = elementChildren(parent).filter((child) => child.name === container.tag);
+  for (const child of containers) {
+    for (const item of elementChildren(child)) {
+      const kind = kinds.find((k) => k.tag === item.name);
+      if (kind === undefined) continue;
+      items.push(readNode(kind, item, `${key}#${items.length}`, { index: items.length, parentStart: child.start }));
     }
   }
+  const containerCst = containers[0];
   return { key, container, present: containerCst !== undefined, range: rangeOf(containerCst), cst: containerCst, kinds, items };
 }
 
@@ -321,7 +258,7 @@ export function buildFormModel(file: FormFile, text: string): FormReading {
   }
 
   // --- Step 2: The root's node, and a section per part of it, in vocabulary order ---
-  const root = readNode(rootElement, cst.root, file, undefined);
+  const root = readNode(rootElement, cst.root, file);
   const sections: FormSection[] = [];
   if (root.fields.length > 0) {
     sections.push({ key: `${file}>${rootElement.id}`, title: rootElement.label, node: { ...root, parts: [], lists: [] }, range: root.range });

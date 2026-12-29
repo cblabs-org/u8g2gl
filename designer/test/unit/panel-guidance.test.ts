@@ -93,3 +93,12 @@ test('states that render the same are equal, so an unchanged field does not re-r
   expect(sameFieldState(a, b)).toBe(true);
   expect(sameFieldState(a, fieldState(int('x'), [element('a', { x: '5' })], OK))).toBe(false);
 });
+
+test('a prop another one excludes is disabled while that one is written, naming it', () => {
+  const glyph = int('glyph', { excludes: ['glyphs'] });
+  const state = fieldState(glyph, [element('a', { glyphs: 'AB' })], OK);
+  expect(state.disabled).toBe('glyphs is written, and only one of the two can be drawn: remove glyphs to use glyph.');
+  expect(state.reveal).toBe('glyphs');
+  // Both written is the validator's to report; either field can then be cleared.
+  expect(fieldState(glyph, [element('a', { glyph: '65', glyphs: 'AB' })], OK).disabled).toBeUndefined();
+});

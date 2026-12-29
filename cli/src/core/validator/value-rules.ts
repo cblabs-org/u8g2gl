@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MIT
  *
  * File: src/core/validator/value-rules.ts
- * Purpose: What a `bool` and an `enum` value may be, as one rule each. An
+ * Purpose: What a `bool`, an `enum` and a bounded number may be, as one rule each. An
  *          element's attribute, an element's `style_*` override and a `<style>`'s
  *          own property all set the same ten §10 properties through the same
  *          `u8g2gl_obj` props, so they must accept exactly the same values and
@@ -13,9 +13,10 @@
  *          `align`, `font_mode` and `bitmap_mode` and checked them only on
  *          global styles, and `invert="yes"` on a style parsed to `false` with
  *          nothing said at all (finding 12).
- * Description: Two functions, each returning the diagnostic an element's bad
- *              value gets — `U8G2GL_INVALID_ENUM_VALUE`, an error, with the
- *              members as suggestions — or undefined when the value is fine. The
+ * Description: Each returns the diagnostic an element's bad value gets, an
+ *              error — `U8G2GL_INVALID_ENUM_VALUE`, with the members as
+ *              suggestions, or `U8G2GL_OUT_OF_BOUNDS` — or undefined when the
+ *              value is fine. The
  *              caller supplies the prose naming what it is checking, so one rule
  *              serves an attribute, an override and a style property. Isomorphic.
  *
@@ -23,11 +24,13 @@
  * - BOOLEAN_VALUES:        The only values a boolean takes (§7.2)
  * - booleanValueError():   The diagnostic for a value that is not one of them
  * - enumValueError():      The diagnostic for a value outside a declared set
+ * - numberBoundsError():   The diagnostic for a number outside its prop's bounds
  */
 
 import { findClosest } from '../catalogue/edit-distance.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
+import { propBoundsOf, propBoundsText, type PropDef } from '../schema/widget-manifest.js';
 
 /** The only values a boolean attribute or property may take (§7.2). */
 export const BOOLEAN_VALUES: readonly string[] = ['true', 'false'];
@@ -100,4 +103,40 @@ export function enumValueError(
     loc,
     allowed,
   );
+}
+
+/**
+ * @brief The diagnostic for an integer outside its prop's bounds: what the
+ *        setter it reaches cannot hold, or would not mean.
+ *
+ * @param prop    The prop's declaration.
+ * @param value   The value as written; anything but an integer is another rule's.
+ * @param subject Prose naming it: `'padding' on <style> 'note'`.
+ * @param loc     Where it is written.
+ * @return The diagnostic, or undefined when the value is inside them.
+ */
+export function numberBoundsError(
+  prop: PropDef,
+  value: string,
+  subject: string,
+  loc: SourceLocation | undefined,
+): Diagnostic | undefined {
+  const text = value.trim();
+  if (!/^-?\d+$/.test(text)) {
+    return undefined;
+  }
+  const { min, max } = propBoundsOf(prop);
+  const number = Number(text);
+  if ((min === undefined || number >= min) && (max === undefined || number <= max)) {
+    return undefined;
+  }
+  return {
+    code: DIAGNOSTIC_CODES.OUT_OF_BOUNDS,
+    severity: 'error',
+    file: loc?.file ?? '',
+    line: loc?.line ?? 1,
+    column: loc?.column ?? 1,
+    message: `${subject} is ${number}, outside its bounds, ${propBoundsText(prop)}.`,
+    offendingText: String(number),
+  };
 }

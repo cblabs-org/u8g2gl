@@ -73,7 +73,7 @@ import type { PropType } from '@u8g2gl/core/schema/widget-manifest.js';
 import { classifyProjectFile } from '../project/project-model';
 
 /** The types a prop may declare (design_spec §13.2), in the order the table offers them. */
-export const API_PROP_TYPES: readonly PropType[] = ['string', 'int', 'bool', 'enum', 'font', 'image', 'subject', 'style', 'color'];
+export const API_PROP_TYPES: readonly PropType[] = ['string', 'int', 'time', 'bool', 'enum', 'font', 'image', 'subject', 'style', 'color'];
 
 /** One `<prop>` as the table shows it: each attribute as written, if it is. */
 export interface ApiRow {

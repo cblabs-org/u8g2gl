@@ -162,12 +162,12 @@
     },
     {
       "file": "cli/test/generator/fixtures/emit-project/screens/screen_home.xml",
-      "sha256": "70c6d0c47db0b45e049954723b34090f0170008357fba861cc6cda8ddf6c282f",
+      "sha256": "483134d32b35b6d7bdcc75ef31b525c920bb9484387e082bcbacafe066aaf22f",
       "diagnostics": []
     },
     {
       "file": "cli/test/generator/fixtures/emit-project/u8g2gl.xml",
-      "sha256": "ba221b4578a25cf1cd0e1500f0d2014194a155946a572fa86341883ead39c650",
+      "sha256": "9aaab0faee1fba798cbf59d72ec5404197bc5eb890ea3f2bf322a1864fbd4b61",
       "diagnostics": []
     },
     {
@@ -187,7 +187,7 @@
     },
     {
       "file": "cli/test/integration/fixtures/broken-project/u8g2gl.xml",
-      "sha256": "3acadde5402db7af9f624be5ec3366418cc7c3c24ae1d442d78358e900d5e57d",
+      "sha256": "202ab09337b6eb52e468a84c4f6bbc8b674f162fbdc6f781f9ab525682aab52d",
       "diagnostics": []
     },
     {
@@ -202,12 +202,12 @@
     },
     {
       "file": "cli/test/integration/fixtures/valid-project/screens/screen_home.xml",
-      "sha256": "7742aabd633d7e2739a4d7f46958497e5c46f6bcf5b45793cc1681672346e844",
+      "sha256": "d8504d4823c6faa6a04c8bd2a1c76bd60ca4c19686bba23aaa1bf5af267a244a",
       "diagnostics": []
     },
     {
       "file": "cli/test/integration/fixtures/valid-project/u8g2gl.xml",
-      "sha256": "c10be1a5019915d9f6c25341d281928933e972562712613bdd71d49bde58c336",
+      "sha256": "f0e1acf66e1f216c76a364a5b81f3fc8048b341aea5022bf59660b64aaa80274",
       "diagnostics": []
     },
     {
@@ -305,7 +305,7 @@
     },
     {
       "file": "cli/test/parser/fixtures/valid-composite-widget.xml",
-      "sha256": "a9795c2402040eccd1d935c45f217d2432c3e54e77cb6ab8fa7d7e7a084d8d13",
+      "sha256": "10b0bfafda39f367282f2a7367d32c757832a07d439f8d50848c318d5d012c71",
       "diagnostics": []
     },
     {
@@ -320,12 +320,12 @@
     },
     {
       "file": "cli/test/parser/fixtures/valid-screen.xml",
-      "sha256": "38908bcbae97f010b2d86961634be2ea65efd6c18f696eb22e6c4a0ebff458c9",
+      "sha256": "28fcec169154f9b92cc333bb38f57ee828dfc0805b7bd7a4dffe4c2350e53558",
       "diagnostics": []
     },
     {
       "file": "cli/test/parser/fixtures/valid-widget-manifest.xml",
-      "sha256": "e6ccaaba7720a72db6dc5b9f5ddfd777f77c0df573e617782038d2e5d049e40f",
+      "sha256": "6a100397eda374bd7836cc521ceba4ef05089a90d2a4992752716d2331037315",
       "diagnostics": []
     },
     {
@@ -335,7 +335,7 @@
     },
     {
       "file": "cli/test/validator/fixtures/invalid/bad-schema-version.xml",
-      "sha256": "8f6e7ba157745bbd60df9537eaf7fd27699e7eab3581a8c0e205544cfeb44195",
+      "sha256": "62060679a10272bbe5abf8e932f85b4486ff92accb9ea4b24c3b15c2d0e8780d",
       "diagnostics": []
     },
     {
@@ -365,12 +365,12 @@
     },
     {
       "file": "cli/test/validator/fixtures/invalid/page-mode-display.xml",
-      "sha256": "cbcdeff3fe167995dd8094d66e2cde06da8397f45c4db0481ec1b6d17d4f4ab7",
+      "sha256": "44c7aef8f5f340bd0053f3cf8e0ee881b72f65d404649d9a33eb43b5f76e6c53",
       "diagnostics": []
     },
     {
       "file": "cli/test/validator/fixtures/invalid/unknown-display.xml",
-      "sha256": "50a3fc210cf133a917e959e3920c4014e95dc78cfac20124740c680f24f55b47",
+      "sha256": "bc94f7e848aefbe7a4909a2fb5f0f6c7f2d1fd3688c37f0689a435dbe1a6bb94",
       "diagnostics": []
     },
     {
@@ -390,7 +390,7 @@
     },
     {
       "file": "cli/test/validator/fixtures/valid/u8g2gl.xml",
-      "sha256": "6979ba369adc70978ea337cbe897908b2ff10e2cd53d9a30b33c225c855a2149",
+      "sha256": "f0e1acf66e1f216c76a364a5b81f3fc8048b341aea5022bf59660b64aaa80274",
       "diagnostics": []
     },
     {
@@ -405,32 +405,32 @@
     },
     {
       "file": "src/draw/u8g2gl_box.xml",
-      "sha256": "caf6e859da841676ff27b583a2f55410c1c613db7b44fcd1fd8e69550cb925ba",
+      "sha256": "84a94639bdb32b47b1c35d7ec6025fb87af6ed6aaad91f611aff73f9766fce8a",
       "diagnostics": []
     },
     {
       "file": "src/widgets/button/u8g2gl_button.xml",
-      "sha256": "5e92b5bb9b0e8b29059664723976e9d31bbb1640ddba64cf11b3e94d17bc95d5",
+      "sha256": "9805ecc56db14de09d14889c9fa48a78619932bd289331c5046f027f4ea2661d",
       "diagnostics": []
     },
     {
       "file": "src/draw/u8g2gl_circle.xml",
-      "sha256": "2ecc7b07a7f69f636f431e671ec5e923f2996258e1e563d079b888df416a10b7",
+      "sha256": "652f148717d78db1894c39a350d0ed0889b58a29ee7fe952a89f64096e0282e1",
       "diagnostics": []
     },
     {
       "file": "src/widgets/clock/u8g2gl_clock.xml",
-      "sha256": "1bb74631263ee8c5e1a02ca73a60672adab5ef2c20ceede13e5d76f4b2b3522d",
+      "sha256": "76d443de4a269d98d08f9815c884e2c430c81c791b085d97526e3645128baad3",
       "diagnostics": []
     },
     {
       "file": "src/draw/u8g2gl_ellipse.xml",
-      "sha256": "091c16e6497ff1825cab9fc61e157e016d2cc0412d6b91064b317844f35d4e1f",
+      "sha256": "55c10ad72ec57d2c90d17583c6c47d0a62fe122083d23912c4cd177976e559e4",
       "diagnostics": []
     },
     {
       "file": "src/widgets/glyph/u8g2gl_glyph.xml",
-      "sha256": "1d613f04ab8a0bcd258873426ba6bd9c639e1300e87983acdecaa437c323ac37",
+      "sha256": "20a711e4ce5b9669fde35fb4971627bfe8595af24021a7942f2448286a38d982",
       "diagnostics": []
     },
     {
@@ -440,7 +440,7 @@
     },
     {
       "file": "src/widgets/label/u8g2gl_label.xml",
-      "sha256": "3c3952ac9c3329b5b3c342bbe45e3790dbbbc837339d39a21e9d0bd0a80b2829",
+      "sha256": "c15bc5c8ce0396f9a3ff7672c3ef0a22f4859cab568ccc3a780bc158facea035",
       "diagnostics": []
     },
     {
@@ -450,7 +450,7 @@
     },
     {
       "file": "src/core/u8g2gl_obj.xml",
-      "sha256": "a6f029d8839a01618ea2a09ece6c1c0fd3fb85e3a423f69717fb6923df41dde6",
+      "sha256": "fda5e22a628265b1327a27fcf28fc47e8e3ad32ab0205870aae0c2e94a93d522",
       "diagnostics": []
     },
     {
@@ -460,17 +460,17 @@
     },
     {
       "file": "src/widgets/progress_bar/u8g2gl_progress_bar.xml",
-      "sha256": "99f17ef64f4f67e692dac25549346db52cc11cdc0cc287222b57dd511ee0c3d3",
+      "sha256": "e373d2d7b36fd050e0e7cc28c6d5a7bf2bc909f713360b06a44efeded2c99ae0",
       "diagnostics": []
     },
     {
       "file": "src/widgets/switch/u8g2gl_switch.xml",
-      "sha256": "319a33435e5b308d9daca385301c9fbd852767d2f9d7d71f4f0938c8bbb896f8",
+      "sha256": "c9c09fa6ee5b333da1a96c7872ae0c59c2ea793162ace7aeca97277345ef8d96",
       "diagnostics": []
     },
     {
       "file": "src/draw/u8g2gl_triangle.xml",
-      "sha256": "b1d25d616867964d39cfc651e0ec655e36061a5b6865348f125404efd73d79d2",
+      "sha256": "c8cdedf487682bf08f8f9ee07447c48cf8cc030d579852ba7b50a8fcb7819915",
       "diagnostics": []
     },
     {
@@ -480,7 +480,7 @@
     },
     {
       "file": "src/widgets/xbm/u8g2gl_xbm.xml",
-      "sha256": "f9a9c87321e16eabfb3fd8683a09ad6d6df092a47761f1fe38bdf9532f013f74",
+      "sha256": "b15e001803c5895d7468d345bd0469b350e4413505725e9ac0d149c8a5f08820",
       "diagnostics": []
     },
     {
@@ -505,7 +505,7 @@
     },
     {
       "file": "test/generated_fixture/u8g2gl.xml",
-      "sha256": "d9777243b6a4ececce25ddea468ed076509d35028ffd4050ee3f907cf0e33cda",
+      "sha256": "5a27ddd7b733592a5e0b2bda0181958eb0ed8610258646aa71dc4f26872cf357",
       "diagnostics": []
     },
     {
@@ -520,7 +520,7 @@
     },
     {
       "file": "test/generated_fixture/widgets/status_bar/status_bar.xml",
-      "sha256": "a124b926a2900e54b5dcc5d6238ac00fff5905bf889f6e97441736c970a02851",
+      "sha256": "c357dfd84135e20567f5bf22a8c03df45e2146722b61b4a29559e3742e581edd",
       "diagnostics": []
     },
     {

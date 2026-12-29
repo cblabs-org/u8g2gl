@@ -33,7 +33,7 @@ const STUBS = join(HERE, '..', '..', '..', 'cli', 'test', 'generator', 'fixtures
 const SCREEN = 'screens/screen_home.xml';
 const NO_ASSETS = { fonts: new Map(), images: new Map(), diagnostics: [], failedFonts: new Set<string>(), failedImages: new Set<string>() };
 const TEXTS = new Map([
-  ['u8g2gl.xml', '<u8g2gl schema="0.7" name="n" version="1.0.0">\n  <targets>\n    <target name="host" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />\n  </targets>\n</u8g2gl>\n'],
+  ['u8g2gl.xml', '<u8g2gl schema="0.7" name="n" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>\n  </targets>\n</u8g2gl>\n'],
   ['globals.xml', '<globals>\n</globals>\n'],
   [SCREEN, '<screen name="home">\n  <view>\n  </view>\n</screen>\n'],
   ['widgets/wd_old/wd_old.xml', '<widget name="wd_old">\n  <api />\n  <view />\n</widget>\n'],

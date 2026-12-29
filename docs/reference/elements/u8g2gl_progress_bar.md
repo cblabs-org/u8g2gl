@@ -16,14 +16,16 @@ A bar filled in proportion to a value, optionally animated and labelled with a p
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `value` | [int](common.md#types) | `0` |  | How full the bar is, as a percentage from 0 to 100. |
+| `value` | [int](common.md#types) | `0` | 0 to 100 | How full the bar is, as a percentage from 0 to 100. |
 | `fill_style` | [enum](common.md#types) | `stipple` | `solid`, `stipple` | Fill pattern for progress bar (solid or 2x2 checkered stipple). |
 | `frame` | [bool](common.md#types) | `true` | `true`, `false` | Draw a one-pixel frame on the box, with the fill inside it. False draws no frame, and the fill uses the whole box. |
-| `animate_duration_ms` | [int](common.md#types) | `0` |  | Animation duration in milliseconds for value transitions (0 = instant). |
+| `animate_duration_ms` | [int](common.md#types) | `0` | 0 to 65535 | Animation duration in milliseconds for value transitions (0 = instant). |
 | `show_percent_text` | [bool](common.md#types) | `false` | `true`, `false` | true draws the value as a percentage, centred in the bar. |
 | `font` | [font](common.md#types) | — | a font name | The font the percentage is drawn in. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
+
+It takes `padding`, `align`, `valign`, `bitmap_mode`, but does nothing with them: writing one is `U8G2GL_INERT_ATTRIBUTE`, a warning.
 
 It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hcenter`, `vcenter`, `style`, `focus_style`, and `style_<property>` overrides of `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
 

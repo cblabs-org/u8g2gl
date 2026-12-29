@@ -8,6 +8,12 @@ attributes, bindings and events mean is in
 as they are, see design spec [§4](../design_spec.md#4-project-structure) and
 [§5](../design_spec.md#5-core-xml-files).
 
+**Nothing you write is ignored.** In every file here, an attribute or an element
+the CLI does not read is an error at its name, with the nearest spelling where
+there is one (`U8G2GL_UNKNOWN_ATTRIBUTE`, `U8G2GL_MALFORMED_XML`). So is text
+between tags: use an attribute, or a comment. Each word has one spelling, the one
+on these pages.
+
 Every XML example here is run through `u8g2gl validate` by the reference test
 (`scripts/gen-reference.test.mjs`).
 
@@ -65,7 +71,7 @@ The root.
 
 | Attribute | Required | Description |
 |---|---|---|
-| `schema` | yes | The XML vocabulary's version, `0.7`. The CLI refuses a version it does not know and names what an older one needs, so change it only by migrating the project ([§15.4](../design_spec.md#154-schema-versioning)). |
+| `schema` | yes | The XML vocabulary's version, `0.7`. Only this version is read: an older one is refused with a list of what to change ([§15.4](../design_spec.md#154-schema-versioning)). |
 | `name` | yes | The project's name, shown by the designer and in generated file headers. |
 | `version` | yes | Your project's own version. Recorded, never interpreted. |
 
@@ -78,12 +84,11 @@ built for. **The first target is the default:** `generate` builds it unless
 | Attribute | Required | Description |
 |---|---|---|
 | `name` | yes | Unique in the project: what `generate --target` and the designer's target switcher use. |
-| `ram_budget` | no | RAM in bytes this target can spare for the UI. The budget report compares the project's static RAM with it; without it, the report gives figures and no verdict. `ramBudget` is read too. |
+| `ram_budget` | no | RAM in bytes this target can spare for the UI. The budget report compares the project's static RAM with it; without it, the report gives figures and no verdict. |
 
 ### `<display>`
 
-The display a target drives. `setup` and `rotation` may also be written on the
-`<target>` itself, as `u8g2gl init` writes them.
+The display a target drives.
 
 | Attribute | Required | Default | Description |
 |---|---|---|---|
@@ -128,9 +133,6 @@ Optional. Where `generate` writes.
 |---|---|---|
 | `dir` | `generated` | The output folder, inside the project. Generation never writes outside it, and removes stale generated files beneath it. The designer's editor build uses this name with `_editor` after it. |
 | `prefix` | `ui_` | Fixed at `ui_`: every generated identifier and file starts with it, so the code reads against your XML. Any other value is refused. |
-
-An attribute or element the file does not take is an error at its name, with
-the nearest spellings as suggestions.
 
 ## `globals.xml`
 
@@ -194,8 +196,8 @@ The values your firmware sets at run time, which bound elements redraw from
 | Attribute | On | Required | Description |
 |---|---|---|---|
 | `name` | all | yes | Unique in the project. Bindings name it bare: `bind_text="station"`. |
-| `value` | all | no | The value the firmware boots with, compiled in. `default` is read too. |
-| `max_len` | `<string>` | no | Bytes of text it holds, not counting the terminator; default 32. A letter such as `é`, or `°`, takes two. The framework allocates `max_len + 1` bytes, and a longer value is cut short at run time ([§8.2](../design_spec.md#82-string-subject-storage)). `maxLen` is read too. |
+| `value` | all | no | The value the firmware boots with, compiled in. |
+| `max_len` | `<string>` | no | Bytes of text it holds, 1 to 65534, not counting the terminator; default 32. A letter such as `é`, or `°`, takes two. The framework allocates `max_len + 1` bytes. A starting `value` that does not fit is `U8G2GL_STRING_TOO_LONG`, an error, with or without a `max_len`; a longer one your firmware sets is cut short ([§8.2](../design_spec.md#82-string-subject-storage)). |
 | `values` | `<enum>` | yes | Its values, comma-separated: at least two, each a C identifier, none twice. The first is 0; reordering them changes what each index means. |
 
 An enum subject is an int subject at run time, so it binds wherever an int one
@@ -211,7 +213,7 @@ Named sets of the ten style properties, applied with `style="name"` or a
 | Attribute | Description |
 |---|---|
 | `name` | Required. Unique in the project. |
-| `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode` | The style properties, each optional: see [common attributes](elements/common.md#styles) for their values. `drawColor`, `fontMode` and `bitmapMode` are read too. |
+| `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode` | The style properties, each optional: see [common attributes](elements/common.md#styles) for their values. |
 
 ### `<fonts>`: `<builtin>` and `<bdf>`
 
@@ -244,7 +246,8 @@ The bitmaps elements may draw ([§14.2](../design_spec.md#142-images)).
 One file per screen, `screens/screen_<name>.xml`
 ([§5.4](../design_spec.md#54-screen-files)). The file must be named
 `screen_*.xml`; the screen's name, which events and generated functions use, is
-its `name` attribute.
+its `name` attribute. A few names, such as `display` and `event`, are
+[reserved](messages.md#invalid_name).
 
 <!-- check: screen -->
 ```xml
@@ -408,11 +411,11 @@ include does not reach `<output dir>/<name>_view.hpp` is
 | Element | Attributes | Description |
 |---|---|---|
 | `<widget>` | `name` (required), `extends` | The root. `name` is the tag and the C++ class. `extends` names the class it derives from. |
-| `<api>` | `label`, `category`, `description`, `icon` | What the element accepts. The four attributes are for the designer's **Add** panel only, never inherited and never in generated code: `label` up to 32 characters, `category` up to 24, `description` one line up to 120, and `icon` a [Lucide](https://lucide.dev) icon name. |
-| `<prop>` | `name`, `type`, `default`, `required`, `values`, `emit`, `setter`, `draw`, `help` | One attribute the element takes. `type` is one of the [types](elements/common.md#types); an `enum` lists `values`, and `emit` spells its C++ enumerator (`U8G2GL_ALIGN_{VALUE^^}`). `setter` names the class's method; `draw` instead names a free drawing function, for a drawing element of your own. With neither, a C++ widget's prop calls `set_<name>`, and a layout or layout + C++ widget's is a template parameter only, substituted for `$name`. |
+| `<api>` | `label`, `category`, `description`, `icon`, `unused` | What the element accepts. The first four attributes are for the designer's **Add** panel only, never inherited and never in generated code: `label` up to 32 characters, `category` up to 24, `description` one line up to 120, and `icon` a [Lucide](https://lucide.dev) icon name. `unused` lists the properties the element takes but does nothing with, separated by commas: writing one is a warning, and the designer does not offer it. It is not inherited. |
+| `<prop>` | `name`, `type`, `default`, `required`, `min`, `max`, `values`, `emit`, `setter`, `draw`, `fixed_width`, `exact_size`, `excludes`, `help` | One attribute the element takes. `type` is one of the [types](elements/common.md#types); `min` and `max` bound an `int`: declare them when your setter takes less than an `int32_t`. An `enum` lists `values`, and `emit` spells its C++ enumerator (`U8G2GL_ALIGN_{VALUE^^}`). `setter` names the class's method; `draw` instead names a free drawing function, for a drawing element of your own. With neither, a C++ widget's prop calls `set_<name>`, and a layout or layout + C++ widget's is a template parameter only, substituted for `$name`. `fixed_width="true"` on a `font` asks for a fixed-width one. `exact_size="true"` on an `image` says your class draws it over the whole box, so an instance must be the image's size. `excludes` names another prop that cannot be written beside this one. |
 | `<bind>` | `name`, `type`, `setter`, `prop`, `fmt` | One binding: `type` is the subject type it takes. `setter` names the class's bind method; `prop` instead has the generator write it, calling that prop's setter (layout + C++ only). A geometry binding must be called `bind_x`, `bind_y`, `bind_width` or `bind_height`. |
 | `<element>` | `name`, `access`, `help` | A static child: configuration the widget takes as child elements (`<tick>`), passed to `access` once per child, in order, when it is built. Not an element: no name, no geometry. C++ kinds only. |
-| `<arg>` | `name`, `type`, `values`, `emit`, `max_len`, `help` | One argument of a static child, in the method's order: `int`, `bool`, `string` or `enum`. Every one is required where the child is written. |
+| `<arg>` | `name`, `type`, `values`, `emit`, `max_len`, `help` | One argument of a static child, in the method's order: `int`, `bool`, `string` or `enum`. Every one is required where the child is written. A `string`'s `max_len` is in bytes. |
 | `<data>` | `name`, `access`, `capacity`, `help` | Rows the widget takes at run time, through `begin()`, `access` once per row, and `commit()`. `capacity` is a number or one of its int props. C++ kinds only ([§9](../design_spec.md#9-collection-data)). |
 | `<field>` | `name`, `type`, `min`, `max`, `values`, `max_len`, `repeat`, `help` | One argument of a row, in the method's order. |
 | `<view>` | — | A layout widget's elements. |

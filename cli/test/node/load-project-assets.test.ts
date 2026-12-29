@@ -34,7 +34,7 @@ function createProject(options: {
   writeFileSync(
     join(dir, 'u8g2gl.xml'),
     `<u8g2gl schema="0.7" name="loaded" version="1.0.0">
-    <targets><target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></targets>
+    <targets><target name="primary"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets>
 </u8g2gl>
 `,
   );
@@ -141,7 +141,7 @@ describe('loadProject() — <bdf> licence files', () => {
     writeFileSync(
       join(dir, 'u8g2gl.xml'),
       `<u8g2gl schema="0.7" name="loaded" version="1.0.0">
-    <targets><target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></targets>
+    <targets><target name="primary"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets>
 </u8g2gl>
 `,
     );

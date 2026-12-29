@@ -7,6 +7,6 @@
     <prop name="y1" type="int" draw="u8g2gl_draw_triangle" required="true" help="Second corner, in pixels from its container's top edge." />
     <prop name="x2" type="int" draw="u8g2gl_draw_triangle" required="true" help="Third corner, in pixels from its container's left edge." />
     <prop name="y2" type="int" draw="u8g2gl_draw_triangle" required="true" help="Third corner, in pixels from its container's top edge." />
-    <prop name="filled" type="bool" draw="u8g2gl_draw_triangle" default="true" help="true fills the triangle; false draws only its outline." />
+    <prop name="filled" type="bool" draw="u8g2gl_draw_triangle" default="true" help="true, as it starts, fills the triangle, as U8g2's drawTriangle() does; false draws only its outline." />
   </api>
 </widget>

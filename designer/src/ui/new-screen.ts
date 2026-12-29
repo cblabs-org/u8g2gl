@@ -17,7 +17,7 @@
  *              `<view>` in the house XML style, the smallest screen the
  *              validator accepts. Refused, naming the reason, before anything
  *              is written:
- *              - a name §13.4 forbids (`checkNameRule()`, the validator's own,
+ *              - a name §13.4 forbids (`checkScreenName()`, the validator's own,
  *                so reserved prefixes and C++ keywords included);
  *              - a name a screen already has, read from each screen file's
  *                root, so a screen the parser cannot read (one with no
@@ -32,7 +32,7 @@
  */
 
 import { parseCst } from '@u8g2gl/core/cst/index.js';
-import { checkNameRule } from '@u8g2gl/core/validator/validate-identifiers.js';
+import { checkScreenName } from '@u8g2gl/core/validator/validate-identifiers.js';
 import { classifyProjectFile } from '../project/project-model';
 
 /** A new screen: its name, the file's path and its text, or why not. */
@@ -68,7 +68,7 @@ export function planNewScreen(name: string, screens: ReadonlySet<string>, files:
   // --- Step 1: The name: §13.4's rule, free among the screens ---
   const screen = name.trim();
   if (screen === '') return { ok: false, reason: 'A screen needs a name.' };
-  const invalid = checkNameRule(screen, undefined, 'screen');
+  const invalid = checkScreenName(screen, undefined);
   if (invalid !== undefined) return { ok: false, reason: invalid.message };
   if (screens.has(screen)) return { ok: false, reason: `A screen is already named '${screen}'.` };
 

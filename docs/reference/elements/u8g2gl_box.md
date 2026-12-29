@@ -19,7 +19,7 @@ A filled or outlined rectangle, optionally with rounded corners.
 | `y` | [int](common.md#types) | — |  | Top edge, in pixels from its container's top edge. |
 | `width` | [int](common.md#types) | — |  | Width in pixels. |
 | `height` | [int](common.md#types) | — |  | Height in pixels. |
-| `filled` | [bool](common.md#types) | `true` | `true`, `false` | true fills the box; false draws only its one-pixel outline. |
+| `filled` | [bool](common.md#types) | `true` | `true`, `false` | true, as it starts, fills the box, as U8g2's drawBox() does; false draws only its one-pixel outline, as drawFrame() does. |
 | `radius` | [int](common.md#types) | `0` |  | Corner radius in pixels; 2 × radius may not exceed the smaller of width and height |
 
 It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hcenter`, `vcenter`. A drawing element takes no style: it has no object to apply one to.

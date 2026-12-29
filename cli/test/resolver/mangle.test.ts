@@ -106,6 +106,7 @@ describe('mangleIdentifiers (PR-04 WO7)', () => {
       ['ui_looks', 'fixed'],
       ['ui_editor_registry', 'fixed'],
       ['ui_handler', 'fixed'],
+      ['ui_handler_run_in_period', 'fixed'],
       ['ui_dispatch', 'fixed'],
       ['ui_subject_temperature', 'subject'],
       ['ui_set_temperature', 'subject_setter'],

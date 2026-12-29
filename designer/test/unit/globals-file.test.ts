@@ -27,7 +27,7 @@ import { Observable } from '../../src/state/observable';
 const NO_ASSETS = { fonts: new Map(), images: new Map(), diagnostics: [], failedFonts: new Set<string>(), failedImages: new Set<string>() };
 const SCREEN = 'screens/screen_main.xml';
 const PROJECT = new Map([
-  ['u8g2gl.xml', '<u8g2gl schema="0.7" name="n" version="1.0.0">\n    <targets>\n        <target name="host" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />\n    </targets>\n</u8g2gl>\n'],
+  ['u8g2gl.xml', '<u8g2gl schema="0.7" name="n" version="1.0.0">\n    <targets>\n        <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target>\n    </targets>\n</u8g2gl>\n'],
   [SCREEN, '<screen name="main">\n    <view>\n    </view>\n</screen>\n'],
 ]);
 

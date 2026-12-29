@@ -16,6 +16,8 @@
  * - WidgetNodeChild: Union of valid child elements under a widget node
  * - BindingChild: Reactive data binding or conditional flag directive
  * - FLAG_COMPARISONS: The runtime's `bind_flag_if_*` overload set (§8.4), the one table
+ * - FLAG_CONDITION_PREFIX: What every condition's tag starts with
+ * - ACTION_TAGS: The event elements, and the attributes each one reads
  * - EventTrigger: Input interaction trigger ('press' | 'long_press' | 'value_changed')
  * - EventChild: Action handler attached to an element
  * - StyleChild: Inline style reference child element
@@ -142,6 +144,9 @@ export const FLAG_COMPARISONS: Readonly<
   bind_flag_if_lt: { clearWhen: '>=', subjectTypes: ['int'] },
 };
 
+/** What every condition's tag starts with; the rest names the comparison. */
+export const FLAG_CONDITION_PREFIX = 'bind_flag_if_';
+
 /**
  * Semantic user input interaction trigger (§12.3).
  */
@@ -164,6 +169,13 @@ export interface EventChild {
   /** Source location where this event child was declared. */
   readonly loc?: SourceLocation;
 }
+
+/** The event elements (§12.3), and the attributes each one reads. */
+export const ACTION_TAGS: Readonly<Record<EventChild['type'], readonly string[]>> = {
+  screen_load_event: ['trigger', 'screen'],
+  screen_back_event: ['trigger'],
+  event_cb: ['trigger', 'callback'],
+};
 
 /**
  * Inline style reference child element (`<style name="..." />`, §10).

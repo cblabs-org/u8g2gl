@@ -17,6 +17,7 @@
  * - SubjectType: Scalar subject data type ('int' | 'string' | 'bool' | 'time')
  * - SubjectDecl: Reactive observable subject declaration
  * - SubjectAttributeLocations: Where an enum subject's `values` and `value` were written
+ * - TIME_MAX: The latest time a `<time>` subject or a `time` prop holds
  * - utf8ByteLength(): A text's length as `max_len` counts it
  * - isEnumSubject(): Whether a subject is an enum subject (an `<enum>`, §8.1)
  * - enumValueIndex(): A value name's index in an enum subject, if it has the name
@@ -89,6 +90,9 @@ export function utf8ByteLength(text: string): number {
  * Primitive scalar data type supported by reactive subjects (§8.1).
  */
 export type SubjectType = 'int' | 'string' | 'bool' | 'time';
+
+/** The latest time, in Unix seconds, that a `<time>` subject or a `time` prop holds: `uint32_t`'s largest. */
+export const TIME_MAX = 4294967295;
 
 /**
  * Reactive data subject declaration (§8).
@@ -247,24 +251,15 @@ export interface StyleDecl {
   /** Bitmap drawing mode. */
   readonly bitmapMode?: BitmapMode;
   /**
-   * Attributes written on the `<style>` that are neither `name` nor a style
-   * property ({@link STYLE_PROPERTIES}), with where each is written. The parser
-   * records them rather than reporting them, so a mistyped attribute cannot
-   * discard the whole of `globals.xml`; Pass 1 reports each (PR-04 WO11b).
-   */
-  readonly unknownAttributes?: readonly { readonly name: string; readonly loc?: SourceLocation }[];
-  /**
-   * Every style property the `<style>` writes, **as written**, with the spelling
-   * used and where it is: the text a value check needs, which the typed members
+   * Every style property the `<style>` writes, **as written**, with where
+   * it is: the text a value check needs, which the typed members
    * above have already lost. Pass 1 holds each to its `u8g2gl_obj` prop, exactly
    * as it holds an element's attribute (PR-04 WO11b, finding 12) — `invert="yes"`
    * used to become `false` with nothing said.
    */
   readonly written?: readonly {
-    /** The style property's canonical attribute, as {@link STYLE_PROPERTIES} spells it. */
+    /** The style property's attribute, as {@link STYLE_PROPERTIES} spells it. */
     readonly attribute: string;
-    /** The spelling the author used, which may be a camelCase alias. */
-    readonly spelled: string;
     readonly value: string;
     readonly loc?: SourceLocation;
   }[];
@@ -299,32 +294,31 @@ export interface StyleProperty {
   readonly setter: string;
   /** How the parser reads it: text, a `true`/`false` switch, or an integer. */
   readonly kind: 'text' | 'bool' | 'int';
-  /** camelCase spellings the parser has always also accepted. */
-  readonly aliases?: readonly string[];
+  /** An `int`'s range, as the `u8g2gl_obj` prop of the same name declares it. */
+  readonly range?: { readonly min: number; readonly max: number };
 }
 
 /**
  * §10's style properties — **the one list** of what a `<style>` may set. The
- * parser reads a style through it, Pass 1 reports any other attribute against
- * it, and the styles unit emits each property through it (PR-04 WO11b; moved
+ * parser reads a style through it and refuses any other attribute, and the styles unit emits each property through it (PR-04 WO11b; moved
  * here from `emit/styles.ts`, where it was the emitter's alone and the parser
  * kept a second, implicit list). `truncate` is not here: [D-19] deleted it.
  */
 export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   { key: 'font', attribute: 'font', setter: 'set_font', kind: 'text' },
-  { key: 'drawColor', attribute: 'draw_color', setter: 'set_draw_color', kind: 'text', aliases: ['drawColor'] },
+  { key: 'drawColor', attribute: 'draw_color', setter: 'set_draw_color', kind: 'text' },
   { key: 'invert', attribute: 'invert', setter: 'set_invert', kind: 'bool' },
-  { key: 'padding', attribute: 'padding', setter: 'set_padding', kind: 'int' },
+  { key: 'padding', attribute: 'padding', setter: 'set_padding', kind: 'int', range: { min: 0, max: 32767 } },
   { key: 'border', attribute: 'border', setter: 'set_border', kind: 'bool' },
-  { key: 'radius', attribute: 'radius', setter: 'set_radius', kind: 'int' },
+  { key: 'radius', attribute: 'radius', setter: 'set_radius', kind: 'int', range: { min: 0, max: 255 } },
   { key: 'align', attribute: 'align', setter: 'set_align', kind: 'text' },
   { key: 'valign', attribute: 'valign', setter: 'set_valign', kind: 'text' },
-  { key: 'fontMode', attribute: 'font_mode', setter: 'set_font_mode', kind: 'text', aliases: ['fontMode'] },
-  { key: 'bitmapMode', attribute: 'bitmap_mode', setter: 'set_bitmap_mode', kind: 'text', aliases: ['bitmapMode'] },
+  { key: 'fontMode', attribute: 'font_mode', setter: 'set_font_mode', kind: 'text' },
+  { key: 'bitmapMode', attribute: 'bitmap_mode', setter: 'set_bitmap_mode', kind: 'text' },
 ];
 
 /**
- * §10's style attributes, canonical snake_case, in {@link STYLE_PROPERTIES}
+ * §10's style attributes in {@link STYLE_PROPERTIES}
  * order — derived from that table, never written out a second time. The order
  * is the table's so a message listing them is the same on every run (§13.9).
  */
@@ -340,10 +334,6 @@ export const STYLE_ATTRIBUTES: readonly string[] = STYLE_PROPERTIES.map((propert
  * which §1.5 says waits for a demonstrated need. The validator refuses what
  * fails it and the screen model applies only what passes it, so the firmware
  * and editor targets can never apply an override the validator refused.
- *
- * Canonical spellings only: the camelCase `aliases` are spellings `<style>` has
- * always accepted, and are deliberately not extended to `style_*` — no prop is
- * named `drawColor`, so `style_drawColor` has never been applicable.
  *
  * Passing is necessary, not sufficient: the element must also have a setter
  * prop of that name to apply it through ([D-17]).

@@ -102,12 +102,20 @@ function distinct(items: readonly (string | undefined)[]): string[] {
   return seen;
 }
 
-/** printf conversions taking an integer argument, and those taking a string. */
-const INT_CONVERSIONS: ReadonlySet<string> = new Set(['d', 'i', 'u', 'x', 'X']);
-const STRING_CONVERSIONS: ReadonlySet<string> = new Set(['s']);
+/**
+ * One `%…` of a format, whole, so a message can quote what was written: `%%`,
+ * any conversion with its flags, width, precision and length, or a `%` that
+ * starts none.
+ */
+const FORMAT_PART = /%[-+0 #]*(?:\d+|\*)?(?:\.(?:\d+|\*)?)?(?:hh?|ll?|[jztL])?[a-zA-Z%]?/g;
+
+/** A conversion the runtime can make: it passes `snprintf()` one `int`, and nothing else. */
+const INT_CONVERSION = /^%[-+0 #]*\d*(?:\.\d*)?[diuxX]$/;
 
 // checkFormat
-// Checks each conversion in a format string against the subject it formats.
+// Checks a format against the one int it is given: exactly one conversion that
+// takes an int, and otherwise only text and `%%`. Anything else has `snprintf()`
+// read an argument that was never passed. Reports the first thing wrong.
 //   node      — the element carrying the format attribute
 //   fmtAttr   — the binding's declared `fmt` attribute name
 //   fmt       — that attribute's value
@@ -117,29 +125,33 @@ function checkFormat(
   fmtAttr: string,
   fmt: string,
   subject: SubjectDecl,
-): Diagnostic[] {
-  const diagnostics: Diagnostic[] = [];
-  const specifierRegex = /%[-+0 #]*\d*(?:\.\d+)?[diusxXf]/g;
-  for (const spec of fmt.match(specifierRegex) ?? []) {
-    const conversion = spec.slice(-1);
-    let expected: 'int' | 'string' | undefined;
-    if (INT_CONVERSIONS.has(conversion)) {
-      expected = 'int';
-    } else if (STRING_CONVERSIONS.has(conversion)) {
-      expected = 'string';
-    }
-    if (expected !== undefined && subject.type !== expected) {
-      diagnostics.push(
-        createTypeDiagnostic(
-          DIAGNOSTIC_CODES.FORMAT_MISMATCH,
-          `Format specifier '${spec}' in '${fmtAttr}' expects ${expected === 'int' ? 'integer' : 'string'}, but subject '${subject.name}' has type '${subject.type}'.`,
-          node.attributeLocs?.[fmtAttr] ?? node.loc,
-          fmt,
-        ),
-      );
-    }
+): Diagnostic | undefined {
+  const problem = (message: string): Diagnostic =>
+    createTypeDiagnostic(DIAGNOSTIC_CODES.FORMAT_MISMATCH, message, node.attributeLocs?.[fmtAttr] ?? node.loc, fmt);
+
+  // --- Step 1: Each part is %% or a conversion of an int ---
+  const conversions = (fmt.match(FORMAT_PART) ?? []).filter((part) => part !== '%%');
+  const wrong = conversions.find((part) => !INT_CONVERSION.test(part));
+  if (wrong?.endsWith('s')) {
+    return problem(
+      `Format specifier '${wrong}' in '${fmtAttr}' expects string, but subject '${subject.name}' has type '${subject.type}'.`,
+    );
   }
-  return diagnostics;
+  if (wrong !== undefined) {
+    return problem(
+      `'${wrong}' in '${fmtAttr}' does not format subject '${subject.name}' (${subject.type}). Use one of %d, %i, %u, ` +
+        `%x or %X, with flags, a width or a precision if you like, and %% for a percent sign.`,
+    );
+  }
+
+  // --- Step 2: Exactly one of them ---
+  if (conversions.length === 1) return undefined;
+  return problem(
+    conversions.length === 0
+      ? `'${fmtAttr}' has no conversion, so the value of subject '${subject.name}' would never show. Put a %d where it goes.`
+      : `'${fmtAttr}' has ${conversions.length} conversions (${conversions.join(', ')}), but a binding has one value to ` +
+          `show. Keep one, and write %% for a percent sign.`,
+  );
 }
 
 // checkElement
@@ -156,6 +168,21 @@ function checkElement(
 ): void {
   for (const [attrName, overloads] of bindingsByAttribute(bindings)) {
     const subjectName = node.attributes[attrName];
+
+    // --- Step 1: A format with no binding formats nothing ---
+    if (subjectName === undefined) {
+      for (const fmtAttr of distinct(overloads.map((b) => b.fmt))) {
+        if (node.attributes[fmtAttr] === undefined) continue;
+        report(
+          createTypeDiagnostic(
+            DIAGNOSTIC_CODES.MISSING_REQUIRED,
+            `'${fmtAttr}' on <${node.tag}> formats nothing: there is no '${attrName}'. Add '${attrName}', or remove '${fmtAttr}'.`,
+            node.attributeLocs?.[fmtAttr] ?? node.loc,
+            attrName,
+          ),
+        );
+      }
+    }
     if (typeof subjectName !== 'string' || subjectName.startsWith('$')) {
       continue;
     }
@@ -164,7 +191,7 @@ function checkElement(
       continue; // Unknown subject: Pass 2's diagnostic, or expansion's for an argument.
     }
 
-    // --- Step 1: Some <bind> of this name must declare the subject's type ---
+    // --- Step 2: Some <bind> of this name must declare the subject's type ---
     const accepted = distinct(overloads.map((b) => b.type));
     if (!accepted.includes(subject.type)) {
       report(
@@ -175,15 +202,16 @@ function checkElement(
           subjectName,
         ),
       );
+      continue; // No format fits a subject the binding does not take.
     }
 
-    // --- Step 2: The declared format attribute must fit the subject ---
+    // --- Step 3: The declared format attribute must fit the subject ---
     // Overloads normally share one `fmt` attribute; each distinct one is
     // checked once so a shared `bind_text_fmt` is not reported twice.
     for (const fmtAttr of distinct(overloads.map((b) => b.fmt))) {
       const fmt = node.attributes[fmtAttr];
-      if (typeof fmt !== 'string') {
-        continue;
+      if (typeof fmt !== 'string' || /^\$\w+$/.test(fmt)) {
+        continue; // None, or a prop nothing gave a value: expansion's report.
       }
       // A format turns a value into text. A string subject already is text, and
       // the runtime binds one as it is — `bind_text(u8g2gl_subject_string_base*)`
@@ -202,7 +230,8 @@ function checkElement(
         );
         continue;
       }
-      checkFormat(node, fmtAttr, fmt, subject).forEach(report);
+      const wrong = checkFormat(node, fmtAttr, fmt, subject);
+      if (wrong !== undefined) report(wrong);
     }
   }
 
@@ -211,7 +240,7 @@ function checkElement(
       continue;
     }
 
-    // --- Step 3: The flag must be one §8.4 defines ---
+    // --- Step 4: The flag must be one §8.4 defines ---
     // Checked before the subject, because a directive with no usable flag sets
     // nothing whatever its subject is. A `$`-reference still unsubstituted is
     // not yet a flag name.
@@ -237,7 +266,7 @@ function checkElement(
       );
     }
 
-    // --- Step 3b: A comparison the runtime provides, for this subject's type ---
+    // --- Step 5: A comparison the runtime provides, for this subject's type ---
     // The runtime's `bind_flag_if_*` overload set is the schema's one table,
     // FLAG_COMPARISONS: a directive outside it, or a subject type it has no
     // overload for, has no C++ to call, and `ref_value` is the thing compared.
@@ -285,17 +314,19 @@ function checkElement(
       continue;
     }
 
-    // --- Step 4: The comparison value must fit the subject's type ---
+    // --- Step 6: The comparison value must fit the subject's type ---
     if (!subject) {
       continue;
     }
-    if (subject.type === 'bool' && !['true', 'false', '0', '1'].includes(cmpVal)) {
+    if (subject.type === 'bool' && !['true', 'false'].includes(cmpVal)) {
       report(
         createTypeDiagnostic(
           DIAGNOSTIC_CODES.TYPE_MISMATCH,
-          `Comparison value '${cmpVal}' in <${child.type}> does not match 'bool' type of subject '${subject.name}'.`,
+          `Comparison value '${cmpVal}' in <${child.type}> is neither 'true' nor 'false', and subject ` +
+            `'${subject.name}' is a bool.`,
           child.loc ?? node.loc,
           cmpVal,
+          ['true', 'false'],
         ),
       );
     } else if (subject.values !== undefined && !/^-?\d+$/.test(cmpVal)) {

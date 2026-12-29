@@ -270,7 +270,7 @@ function FieldRow({
   readonly spec: FieldSpec;
   readonly state: Observable<FieldState>;
   readonly controller: PanelController;
-}): React.JSX.Element {
+}): React.JSX.Element | null {
   countRender(`PanelField:${spec.key}`);
   panelRenderStarted();
   useLayoutEffect(panelCommitted);
@@ -281,6 +281,9 @@ function FieldRow({
   const tooltipId = `field-tooltip-${spec.key}`;
   const { onPointerEnter, onPointerLeave, onFocus, onBlur } = tooltipTriggers(tooltip);
   const hasHelp = spec.help !== undefined;
+  // One the element does nothing with is not offered; one already written is
+  // shown with its warning, so it can be removed.
+  if (spec.unused === true && !field.written) return null;
   return (
     <div className="field" data-field={spec.key} data-written={field.written} data-mixed={field.mixed} data-disabled={disabled}>
       <div className="field-label">

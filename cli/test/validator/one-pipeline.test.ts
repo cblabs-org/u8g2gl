@@ -82,7 +82,7 @@ function globals(): Globals {
 
 const PROJECT_XML = `<u8g2gl schema="0.7" name="one_pipeline" version="1.0.0">
     <targets>
-        <target name="primary" setup="${NARROW}" />
+        <target name="primary"><display setup="${NARROW}" /></target>
     </targets>
 </u8g2gl>
 `;

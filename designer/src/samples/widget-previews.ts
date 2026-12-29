@@ -391,11 +391,11 @@ export function attributeOf(value: PreviewValue): string {
 
 /**
  * @brief An attribute's text as the file writes it, by the prop's type: an
- *        integer for an `int` prop written as one, `true` or `false` for a
+ *        integer for an `int` or `time` prop written as one, `true` or `false` for a
  *        `bool` prop, the text itself otherwise (a `#const`, say).
  */
 export function previewValueOf(type: PropType, text: string): PreviewValue {
-  if (type === 'int' && /^\s*-?\d+\s*$/.test(text)) return Number(text);
+  if ((type === 'int' || type === 'time') && /^\s*-?\d+\s*$/.test(text)) return Number(text);
   if (type === 'bool' && (text === 'true' || text === 'false')) return text === 'true';
   return text;
 }
@@ -614,9 +614,10 @@ function sizeOf(
 function propValueProblem(prop: PreviewWidgetShape['props'][number], value: unknown, shape: PreviewShape): string | undefined {
   switch (prop.type) {
     case 'int':
+    case 'time':
       if (typeof value === 'number' && Number.isInteger(value)) return undefined;
       if (typeof value === 'string' && value.startsWith('#') && shape.intConsts.has(value.slice(1))) return undefined;
-      return `must be an integer: ${prop.name} is an int prop`;
+      return `must be an integer: ${prop.name} is ${prop.type === 'int' ? 'an int' : 'a time'} prop`;
     case 'bool':
       return typeof value === 'boolean' ? undefined : `must be true or false: ${prop.name} is a bool prop`;
     case 'enum': {

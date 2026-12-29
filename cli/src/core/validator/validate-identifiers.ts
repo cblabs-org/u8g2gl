@@ -25,13 +25,15 @@
  * - checkNameRule():            §13.4's rule for one author-chosen name, so a
  *                               tool proposing a name (the designer's rename)
  *                               refuses exactly what this pass reports
+ * - checkScreenName():          The same for a screen's, with the names kept for
+ *                               U8G2GL's own functions
  */
 
 import { CPP_KEYWORDS } from '../schema/cpp-keywords.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { isElementNode, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
-import { mangleIdentifiers, RESERVED_IDENTIFIER_PREFIXES } from '../resolver/index.js';
+import { mangleIdentifiers, RESERVED_IDENTIFIER_PREFIXES, RESERVED_SCREEN_NAMES } from '../resolver/index.js';
 import type { ValidateInput } from './validate.js';
 import { pipelineOf } from './shared-model.js';
 
@@ -115,6 +117,26 @@ export function checkNameRule(
   }
 
   return undefined;
+}
+
+/**
+ * @brief Checks a screen's name: {@link checkNameRule}'s rule, and none of the
+ *        names kept for U8G2GL's own functions.
+ *
+ * @param name The name written.
+ * @param loc  Where it is written, for the diagnostic.
+ * @return `U8G2GL_INVALID_NAME`, or undefined when the name can be used.
+ */
+export function checkScreenName(name: string, loc: SourceLocation | undefined): Diagnostic | undefined {
+  const broken = checkNameRule(name, loc, 'screen');
+  if (broken !== undefined || !RESERVED_SCREEN_NAMES.includes(name)) return broken;
+  return createIdDiagnostic(
+    DIAGNOSTIC_CODES.INVALID_NAME,
+    `Invalid name '${name}' for screen. It is reserved: 'ui_${name}_' starts names that U8G2GL keeps for its own ` +
+      `functions. Add a word, such as '${name}_page'.`,
+    loc,
+    name,
+  );
 }
 
 function walkNodes(
@@ -275,7 +297,7 @@ export function validateIdentifiers(input: ValidateInput): readonly Diagnostic[]
   const seenScreenNames = new Set<string>();
 
   for (const screen of screens ?? []) {
-    const screenDiag = checkNameRule(screen.name, screen.loc, 'screen');
+    const screenDiag = checkScreenName(screen.name, screen.loc);
     if (screenDiag) {
       diagnostics.push(screenDiag);
     }

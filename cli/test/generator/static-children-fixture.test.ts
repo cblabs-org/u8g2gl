@@ -266,7 +266,7 @@ describe('<element> on each kind of widget: only a class has a method to call (Â
         kind,
         ownClass: hasOwnClass(manifest(kind)),
         elementAccepted: checkElementDeclarations(manifest(kind)).length === 0,
-        dataAccepted: checkDataDeclarations(withData, undefined).length === 0,
+        dataAccepted: checkDataDeclarations(withData).length === 0,
       };
     });
     expect(verdicts).toEqual([

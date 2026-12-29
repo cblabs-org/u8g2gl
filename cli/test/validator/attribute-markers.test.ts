@@ -21,7 +21,7 @@ import { CATALOGUE } from '../../src/data/catalogue.js';
 import { DIAGNOSTIC_CODES } from '../../src/core/schema/diagnostic.js';
 
 const PROJECT =
-  '<u8g2gl schema="0.7" name="p" version="1.0.0"><targets><target name="main" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></targets></u8g2gl>';
+  '<u8g2gl schema="0.7" name="p" version="1.0.0"><targets><target name="main"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets></u8g2gl>';
 const FONT = '<fonts><builtin name="u8g2_font_6x10_tr" /></fonts>';
 
 /** The text each report of `code` points at: 12 characters from its marker. */

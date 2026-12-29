@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<screen name="display">
+<screen name="panel">
     <view>
         <u8g2gl_label name="title" x="0" y="0" width="128" height="12"
                       font="u8g2_font_6x10_mr" text="Display" />

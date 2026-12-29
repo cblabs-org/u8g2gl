@@ -23,7 +23,7 @@ import { CATALOGUE } from '../../src/data/catalogue.js';
 import { frameworkRegistry } from '../helpers/manifest-registry.js';
 
 const SETUP = 'U8G2_SSD1306_128X64_NONAME_F_HW_I2C';
-const MESSAGE = "Target 'main' has no display yet: choose one in the designer's display picker, or set setup.";
+const MESSAGE = "Target 'main' has no display yet: choose one in the designer's display picker, or write <display setup=\"U8G2_…\" /> inside the <target>.";
 
 // projectXml
 // A u8g2gl.xml whose targets are the given lines.
@@ -97,7 +97,7 @@ describe('a <target> with no display yet (§5.1)', () => {
   });
 
   it('generate refuses only the target it builds; another with no display stays a warning', () => {
-    const xml = projectXml(`        <target name="real" setup="${SETUP}" />\n        <target name="main" />`);
+    const xml = projectXml(`        <target name="real"><display setup="${SETUP}" /></target>\n        <target name="main" />`);
     const first = generate({ ...model(xml), generatorVersion: '1.0.0' });
     expect(first.errors).toBe(0);
     expect(first.files.length).toBeGreaterThan(0);
@@ -117,27 +117,49 @@ describe('a <target> with no display yet (§5.1)', () => {
   });
 });
 
+describe('a <target> whose display is written on itself, which is refused', () => {
+  const xml = projectXml(`        <target name="main" setup="${SETUP}" rotation="R1" />`);
+  const only = [{ code: DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE, severity: 'error', line: 4, column: 29 }];
+
+  it('is one error, never also a target with no display, and is checked at the size it means', () => {
+    const checked = checkProject(model(xml), 'warning');
+    expect(summary(checked.diagnostics)).toEqual(only);
+    expect(checked.checkedTarget).toMatchObject({ name: 'main', setup: SETUP, display: { width: 64, height: 128 } });
+  });
+
+  it('generate says the same one thing and writes nothing', () => {
+    const result = generate({ ...model(xml), generatorVersion: '1.0.0' });
+    expect(result.files).toEqual([]);
+    expect(summary(result.diagnostics)).toEqual(only);
+  });
+
+  it('with a rotation only, the target really has no display, so both are said', () => {
+    const checked = checkProject(model(projectXml('        <target name="main" rotation="R1" />')), 'warning');
+    expect(checked.diagnostics.map((d) => d.code).sort()).toEqual([DIAGNOSTIC_CODES.TARGET_NO_DISPLAY, DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE].sort());
+  });
+});
+
 describe('a <target> with a display behaves exactly as before', () => {
   it('validates clean, geometry checked against it', () => {
-    const checked = checkProject(model(projectXml(`        <target name="main" setup="${SETUP}" />`)), 'warning');
+    const checked = checkProject(model(projectXml(`        <target name="main"><display setup="${SETUP}" /></target>`)), 'warning');
     expect(checked.diagnostics).toEqual([]);
     expect(checked.checkedTarget).toEqual({ name: 'main', setup: SETUP, display: { width: 128, height: 64 } });
   });
 
   it('a label running off it is still reported (geometry is checked), as no-display never is', () => {
     const wide = '<u8g2gl_label name="title" x="0" y="0" width="4000" height="12" font="u8g2_font_6x10_tr" text="Hi" />';
-    const checked = checkProject(model(projectXml(`        <target name="main" setup="${SETUP}" />`), wide), 'warning');
+    const checked = checkProject(model(projectXml(`        <target name="main"><display setup="${SETUP}" /></target>`), wide), 'warning');
     expect(checked.diagnostics.map((d) => d.code)).toEqual([DIAGNOSTIC_CODES.OFF_PANEL]);
   });
 
   it('an unknown setup is still U8G2GL_UNKNOWN_DISPLAY, not a missing display', () => {
-    const checked = checkProject(model(projectXml('        <target name="main" setup="U8G2_NOPE_F_HW_I2C" />')), 'warning');
+    const checked = checkProject(model(projectXml('        <target name="main"><display setup="U8G2_NOPE_F_HW_I2C" /></target>')), 'warning');
     expect(checked.diagnostics.map((d) => d.code)).toContain(DIAGNOSTIC_CODES.UNKNOWN_DISPLAY);
     expect(checked.diagnostics.map((d) => d.code)).not.toContain(DIAGNOSTIC_CODES.TARGET_NO_DISPLAY);
   });
 
   it('generates', () => {
-    const result = generate({ ...model(projectXml(`        <target name="main" setup="${SETUP}" />`)), generatorVersion: '1.0.0' });
+    const result = generate({ ...model(projectXml(`        <target name="main"><display setup="${SETUP}" /></target>`)), generatorVersion: '1.0.0' });
     expect(result.errors).toBe(0);
     expect(result.warnings).toBe(0);
     expect(result.files.length).toBeGreaterThan(0);

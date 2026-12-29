@@ -543,6 +543,29 @@ test.describe('in a browser that opens folders', () => {
     await expect(bar(page).getByRole('alert')).toContainText(/Generation refused: \d+ error\(s\)\. Nothing was written/);
     expect(await folder(page)).toEqual(files);
   });
+
+  test('a project whose display is written on its target is drawn, and one press and a save put it right', async ({ page }) => {
+    const files: Record<string, string> = Object.fromEntries(Object.entries(filesOf(PROJECT)).filter(([path]) => !path.startsWith('generated')));
+    // What `u8g2gl init --display` wrote before 1.0.
+    const old = (files['u8g2gl.xml'] ?? '').replace(/<target name="main">\s*<display setup="(\w+)" \/>\s*<\/target>/, '<target name="main" setup="$1" />');
+    expect(old).toContain('<target name="main" setup="');
+    await openedWith(page, { ...files, 'u8g2gl.xml': old });
+    await expect(page.locator('.canvas-toolbar .dim')).toHaveText('128×64');
+
+    // --- Generate refuses it, with the line to write ---
+    await generateButton(page).click();
+    await expect(bar(page).getByRole('alert')).toContainText('Generation refused: 1 error(s)');
+    expect(await folder(page)).toEqual({ ...files, 'u8g2gl.xml': old });
+
+    // --- The form says it and moves it ---
+    await page.locator('.sidebar .file[data-path="u8g2gl.xml"]').click();
+    const form = page.locator('.project-form[data-form-file="u8g2gl.xml"]');
+    await expect(form).toContainText('inside the <target> and remove it here');
+    await form.getByRole('button', { name: 'Move it to <display>' }).click();
+    await expect(form).not.toContainText('Unknown attribute');
+    await save(page);
+    await expect.poll(async () => (await folder(page))['u8g2gl.xml']).toBe(files['u8g2gl.xml']);
+  });
 });
 
 test('a browser that cannot open folders says which can, and offers the zip and the local designer @cross-browser', async ({ page, browserName }) => {

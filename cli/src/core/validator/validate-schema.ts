@@ -71,15 +71,15 @@ import {
   type PropType,
   type WidgetManifest,
 } from '../schema/widget-manifest.js';
-import { ROOT_CLASS_MANIFEST, isDrawingElement, type ManifestRegistry } from '../manifest/manifest-registry.js';
+import { ROOT_CLASS_MANIFEST, isDrawingElement } from '../manifest/manifest-registry.js';
 import { isHybrid } from '../manifest/hybrid.js';
 import { geometryBindingFor, geometryBindingNamed } from '../resolver/geometry-bindings.js';
 import { BUILTIN_CONSTANTS, INT32_MAX, INT32_MIN, integerLiteralValue, subjectEnumeratorIdentifier } from '../resolver/index.js';
 import {
   COLOR_VALUES,
-  STYLE_PROPERTIES,
   enumValueIndex,
   isEnumSubject,
+  TIME_MAX,
   utf8ByteLength,
   type StyleDecl,
   type SubjectDecl,
@@ -87,33 +87,15 @@ import {
 } from '../schema/globals.js';
 import { convertDeclProblems } from '../images/convert-decl.js';
 import { findClosest } from '../catalogue/edit-distance.js';
-import { booleanValueError, enumValueError } from './value-rules.js';
-import { ACCEPTED_SCHEMA_VERSIONS, CURRENT_SCHEMA_VERSION, acceptedSchemasBefore } from '../schema/schema-version.js';
-import { MIRROR_ROTATIONS, ROTATION_VALUES } from '../schema/project-vocabulary.js';
+import { booleanValueError, enumValueError, numberBoundsError } from './value-rules.js';
+import { CURRENT_SCHEMA_VERSION, schemaMigration } from '../schema/schema-version.js';
+import { integerRangeProblem, ROTATION_VALUES, stringCapacity, vocabularyElement } from '../schema/project-vocabulary.js';
 import { iconValueProblem } from './icon-rules.js';
-import { BEFORE_DATA, checkDataDeclarations } from './data-rules.js';
+import { checkDataDeclarations } from './data-rules.js';
 import { checkElementDeclarations } from './static-child-rules.js';
 import { checkEventDeclarations } from './event-rules.js';
 import { checkBufferDeclarations } from './buffer-rules.js';
 
-
-/** The first schema version whose `<api>` may carry palette metadata. */
-const PALETTE_METADATA_SINCE = '0.5';
-
-/** The accepted schema versions that predate palette metadata. */
-const BEFORE_PALETTE_METADATA: ReadonlySet<string> = acceptedSchemasBefore(PALETTE_METADATA_SINCE);
-
-/** The first schema version whose `<api>` may carry an `icon`. */
-const ICON_SINCE = '0.6';
-
-/** The accepted schema versions that predate `icon`. */
-const BEFORE_ICON: ReadonlySet<string> = acceptedSchemasBefore(ICON_SINCE);
-
-/** The first schema version whose `rotation` may be `MIRROR` or `MIRROR_VERTICAL`. */
-const MIRROR_SINCE = '0.7';
-
-/** The accepted schema versions that predate the mirrors. */
-const BEFORE_MIRROR: ReadonlySet<string> = acceptedSchemasBefore(MIRROR_SINCE);
 
 /**
  * The palette metadata rules (schema 0.5): each attribute's length limit in
@@ -141,43 +123,9 @@ const PALETTE_METADATA_LIMITS: Readonly<Record<PaletteMetadataKey, number>> = {
  */
 const GENERATED_IDENTIFIER_PREFIX = 'ui_';
 
-/**
- * [D-19]'s remedy for `truncate`, spelled once: the §15.4 migration table below
- * names it for a 0.3 project, and Pass 1 names it for a `<style>` in any
- * project that still writes it (PR-04 WO11b follow-up), so an author who
- * writes it is told why rather than only that it is unknown.
- */
-const TRUNCATE_REMOVED = "'truncate' is removed: use long_mode=\"clip\"";
-
-/**
- * The §15.4 migration table for the one superseded schema version this CLI
- * still recognises by name. Each entry is a change landed by PR-3R (WO1–WO7)
- * that a `schema="0.3"` project must apply verbatim; the refusal path below
- * renders these into a single diagnostic message so the break is described,
- * not just detected.
- *
- * design_spec §15.4 is the source of truth for this table; do not edit the
- * wording here without also updating there; they document the same contract
- * from two directions (spec: normative table, code: enforcement).
- */
-const SCHEMA_0_3_MIGRATIONS: readonly string[] = [
-  "'<component>' is removed: use '<widget>' with a '<view>', and move " +
-    "'components/x/' to 'widgets/x/'",
-  "the 'components/' directory is removed: use one 'widgets/' directory " +
-    'for all user elements',
-  TRUNCATE_REMOVED,
-  "'<u8g2gl_scrolling_label>' is removed: use " +
-    '\'<u8g2gl_label long_mode="scroll_circular">\' — the old widget wrapped ' +
-    "continuously, which is 'scroll_circular'; 'scroll' reverses at each end " +
-    'and is not what that widget did',
-  "'animated' is removed from manifests: delete the attribute; whether an element " +
-    'needs an object is now decided for each instance',
-  "manifest 'setter=' naming a U8G2 call becomes 'draw=' naming a runtime " +
-    'free function',
-];
-
 const VALID_PROP_TYPES: ReadonlySet<PropType> = new Set([
   'int',
+  'time',
   'bool',
   'string',
   'enum',
@@ -277,31 +225,36 @@ function checkRequiredWithDefault(prop: PropDef, owner: string): Diagnostic | un
 // checkPropBounds
 // An `int` prop's `min` / `max`: each an integer literal within int32,
 // only on an int prop, the lower no greater than the upper, and the default,
-// when there is one, inside them; and `fixed_width` only on a font prop. Each
+// when there is one, inside them; `fixed_width` only on a font prop; and
+// `exact_size` only on an image prop. Each
 // is wrong in one way an author can fix, so each is its own diagnostic at the
 // declaration.
 //   prop  — the declared prop
 //   owner — prose naming its manifest: "widget 'u8g2gl_log'"
 function checkPropBounds(prop: PropDef, owner: string): Diagnostic[] {
-  // `fixed_width` asks for a fixed-width font; it means nothing on another type.
-  const fixedWidth =
-    prop.fixedWidth !== undefined && prop.type !== 'font'
+  // Each of these asks something of one type of value; it means nothing on another.
+  const mark = (attribute: string, set: boolean | undefined, type: PropType, asks: string): Diagnostic[] =>
+    set !== undefined && prop.type !== type
       ? [
           createDiagnostic(
             DIAGNOSTIC_CODES.TYPE_MISMATCH,
-            `fixed_width= asks for a fixed-width font; prop '${prop.name}' in ${owner} is type="${prop.type}".`,
+            `${attribute}= ${asks}; prop '${prop.name}' in ${owner} is type="${prop.type}".`,
             prop.loc,
-            'fixed_width',
+            attribute,
           ),
         ]
       : [];
+  const marks = [
+    ...mark('fixed_width', prop.fixedWidth, 'font', 'asks for a fixed-width font'),
+    ...mark('exact_size', prop.exactSize, 'image', "holds the element to its image's size"),
+  ];
   if (prop.min === undefined && prop.max === undefined) {
-    return fixedWidth;
+    return marks;
   }
   const where = `prop '${prop.name}' in ${owner}`;
   if (prop.type !== 'int') {
     return [
-      ...fixedWidth,
+      ...marks,
       createDiagnostic(
         DIAGNOSTIC_CODES.TYPE_MISMATCH,
         `min= and max= bound an int prop's value; ${where} is type="${prop.type}".`,
@@ -310,7 +263,7 @@ function checkPropBounds(prop: PropDef, owner: string): Diagnostic[] {
       ),
     ];
   }
-  const out: Diagnostic[] = [...fixedWidth];
+  const out: Diagnostic[] = [...marks];
   const bound = (attr: 'min' | 'max'): number | undefined => {
     const text = prop[attr];
     if (text === undefined) return undefined;
@@ -355,27 +308,26 @@ function checkPropBounds(prop: PropDef, owner: string): Diagnostic[] {
   return out;
 }
 
-// unknownStyleAttributes
-// UNKNOWN_ATTRIBUTE for each attribute a `<style>` writes that is neither `name`
-// nor a §10 style property — the same code, severity and wording an unknown
-// attribute on an element gets (Pass 4), with the closest property suggested.
-// Until PR-04 WO11b the style parser simply dropped them, so
-// `<style truncate="true" bogus="1">` passed both journeys in silence. The
-// properties are STYLE_PROPERTIES, the one list; `truncate` keeps [D-19]'s remedy.
-//   style — the declaration, with the attributes the parser did not recognise
-function unknownStyleAttributes(style: StyleDecl): Diagnostic[] {
-  const spellings = STYLE_PROPERTIES.flatMap((property) => [property.attribute, ...(property.aliases ?? [])]);
-  return (style.unknownAttributes ?? []).map((attribute) =>
-    createDiagnostic(
-      DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
-      attribute.name === 'truncate'
-        ? `Unknown attribute 'truncate' on <style>: ${TRUNCATE_REMOVED}.`
-        : `Unknown attribute '${attribute.name}' on <style>.`,
-      attribute.loc ?? style.loc,
-      attribute.name,
-      attribute.name === 'truncate' ? undefined : findClosest(attribute.name, spellings),
-    ),
-  );
+// checkRange
+// The OUT_OF_BOUNDS diagnostic for a number of the project files outside the
+// range the vocabulary gives its attribute, which the designer's form refuses too.
+//   elementId — the vocabulary element's id
+//   attribute — its attribute
+//   value     — the number written, if it is
+//   owner     — prose naming what carries it: "subject 'station'"
+//   loc       — where it is
+function checkRange(
+  elementId: string,
+  attribute: string,
+  value: number | undefined,
+  owner: string,
+  loc: SourceLocation | undefined,
+): Diagnostic | undefined {
+  const type = vocabularyElement(elementId)?.attributes.find((candidate) => candidate.name === attribute)?.type;
+  const problem = type === undefined || value === undefined ? undefined : integerRangeProblem(type, value);
+  return problem === undefined
+    ? undefined
+    : createDiagnostic(DIAGNOSTIC_CODES.OUT_OF_BOUNDS, `${attribute}="${value}" on ${owner} ${problem}.`, loc, String(value));
 }
 
 // checkStyleValues
@@ -389,7 +341,8 @@ function unknownStyleAttributes(style: StyleDecl): Diagnostic[] {
 // This replaces four sets Pass 1 kept for `draw_color`, `align`, `font_mode` and
 // `bitmap_mode` — a second spelling of what the manifest already declares, which
 // also ran on global styles only. A `font` is Pass 2's (UNKNOWN_FONT); an `int`
-// is the parser's, which reports a non-integer where it reads it.
+// that is no integer is the parser's, which reports it where it reads it, and
+// one outside its prop's bounds is refused here.
 //   style     — the declaration, with its properties as written
 //   manifests — the registry, for the root class's props
 function checkStyleValues(style: StyleDecl, manifests: ValidateInput['manifests']): Diagnostic[] {
@@ -399,7 +352,7 @@ function checkStyleValues(style: StyleDecl, manifests: ValidateInput['manifests'
     return diagnostics; // No root manifest: emission cannot spell a style either.
   }
   const owner = `<style> '${style.name}'`;
-  for (const { attribute, spelled, value, loc } of style.written ?? []) {
+  for (const { attribute, value, loc } of style.written ?? []) {
     const prop = root.api.props.find((candidate) => candidate.name === attribute);
     if (prop === undefined) {
       continue; // A property u8g2gl_obj does not declare is a framework defect, not an author's.
@@ -407,21 +360,18 @@ function checkStyleValues(style: StyleDecl, manifests: ValidateInput['manifests'
     const at = loc ?? style.loc;
     const diagnostic =
       prop.type === 'bool'
-        ? booleanValueError(value, `'${spelled}' on ${owner}`, at)
+        ? booleanValueError(value, `'${attribute}' on ${owner}`, at)
         : prop.type === 'enum'
-          ? enumValueError(value, (prop.values ?? '').split(',').map((member) => member.trim()), spelled, owner, at)
+          ? enumValueError(value, (prop.values ?? '').split(',').map((member) => member.trim()), attribute, owner, at)
           : prop.type === 'color'
-            ? enumValueError(value, COLOR_VALUES, spelled, owner, at)
-            : undefined;
+            ? enumValueError(value, COLOR_VALUES, attribute, owner, at)
+            : numberBoundsError(prop, value, `'${attribute}' on ${owner}`, at);
     if (diagnostic !== undefined) {
       diagnostics.push(diagnostic);
     }
   }
   return diagnostics;
 }
-
-/** The range of a `<time>` subject: Unix seconds, held as `uint32_t` (`set_time`). */
-const TIME_MAX = 4294967295;
 
 // checkSubjectValue
 // A subject's initial `value` against its declared type (§8.1), and a string's
@@ -467,20 +417,21 @@ function checkSubjectValue(subject: SubjectDecl): Diagnostic | undefined {
     case 'string': {
       // `max_len` counts the bytes the buffer holds before its terminator (§8.2),
       // and the runtime copies bytes, so a non-ASCII character counts as its
-      // UTF-8 length.
-      if (subject.maxLen === undefined) {
-        return undefined;
-      }
+      // UTF-8 length. With no `max_len` the buffer is the default's, which is
+      // as fixed as a written one: raising it later would cost every project RAM.
       const bytes = utf8ByteLength(declared);
-      if (bytes <= subject.maxLen) {
+      const capacity = stringCapacity(subject.maxLen);
+      if (bytes <= capacity) {
         return undefined;
       }
+      const room =
+        subject.maxLen === undefined ? `declares no max_len, so it holds ${capacity} bytes` : `has max_len="${capacity}"`;
       const characters = [...declared].length;
       return createDiagnostic(
         DIAGNOSTIC_CODES.STRING_TOO_LONG,
-        `Subject '${subject.name}' has max_len="${subject.maxLen}", but its value '${declared}' is ${bytes} ` +
+        `Subject '${subject.name}' ${room}, but its value '${declared}' is ${bytes} ` +
           `bytes${characters !== bytes ? ` (${characters} characters, UTF-8)` : ''}, so it would not fit its buffer ` +
-          `and the runtime would silently cut it short.`,
+          `and the runtime would silently cut it short. Give it max_len="${bytes}" or more, or a shorter value.`,
         subject.loc,
         declared,
       );
@@ -585,15 +536,14 @@ function checkEnumSubject(subject: SubjectDecl): readonly Diagnostic[] {
 }
 
 /**
- * The subject type a prop of each type can be bound to (§13.2, §8.4). Only three
- * prop types have a subject type of their own; a `time` subject has no prop to
- * match, because it is consumed by a method (`bind_time`), never written to a
- * prop. Props of any other type (enum, font, image, style, color) are not bound
+ * The subject type a prop of each type can be bound to (§13.2, §8.4). Props of
+ * any other type (enum, font, image, style, color) are not bound
  * to a subject by a drawing manifest, so a `<bind>` naming one is left to the
  * author rather than guessed at.
  */
 const SUBJECT_TYPE_OF_PROP: Readonly<Partial<Record<PropType, SubjectType>>> = {
   int: 'int',
+  time: 'time',
   bool: 'bool',
   string: 'string',
 };
@@ -861,30 +811,28 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
 
   // --- 1. Project-level schema validation ---
   if (project) {
-    if (project.schema === '0.3') {
-      // §15.4: 0.3 is a known-superseded version, not merely an unknown one —
-      // the CLI can name exactly what changed, so it must, rather than
-      // failing with the same generic message an unrecognised string would
-      // get. This is the refusal path the schema bump exists to justify
-      // (rules/03-versioning.md: "a bump without the migration message is a
-      // silent break wearing a version number").
+    const migration = schemaMigration(project.schema);
+    if (migration !== undefined) {
+      // §15.4: a superseded version is known, not merely unknown, so the CLI
+      // names exactly what changed rather than failing with the message an
+      // unrecognised string gets (rules/03-versioning.md: "a bump without the
+      // migration message is a silent break wearing a version number").
       diagnostics.push(
         createDiagnostic(
           DIAGNOSTIC_CODES.DEPRECATED_SCHEMA_VERSION,
-          `Schema version '0.3' is no longer supported (now '${CURRENT_SCHEMA_VERSION}'). ` +
-            `Required changes:\n` +
-            SCHEMA_0_3_MIGRATIONS.map((m, i) => `  ${i + 1}. ${m}`).join('\n'),
+          `Schema version '${project.schema}' is no longer supported (now '${CURRENT_SCHEMA_VERSION}'). ` +
+            `Declare schema="${CURRENT_SCHEMA_VERSION}", and change whichever of these the project uses:\n` +
+            migration.map((change, i) => `  ${i + 1}. ${change}`).join('\n'),
           project.loc,
           project.schema,
           [CURRENT_SCHEMA_VERSION],
         ),
       );
-    } else if (!project.schema || !ACCEPTED_SCHEMA_VERSIONS.has(project.schema)) {
+    } else if (project.schema !== CURRENT_SCHEMA_VERSION) {
       diagnostics.push(
         createDiagnostic(
           DIAGNOSTIC_CODES.UNKNOWN_SCHEMA_VERSION,
-          `Unknown or unsupported schema version '${project.schema || ''}'. Expected ` +
-            `${[...ACCEPTED_SCHEMA_VERSIONS].map((v) => `'${v}'`).join(' or ')}.`,
+          `Unknown or unsupported schema version '${project.schema || ''}'. Expected '${CURRENT_SCHEMA_VERSION}'.`,
           project.loc,
           project.schema || undefined,
           [CURRENT_SCHEMA_VERSION],
@@ -934,13 +882,18 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
           diagnostics.push({
             ...createDiagnostic(
               DIAGNOSTIC_CODES.TARGET_NO_DISPLAY,
-              `Target '${target.name}' has no display yet: choose one in the designer's display picker, or set setup.`,
+              `Target '${target.name}' has no display yet: choose one in the designer's display picker, or write <display setup="U8G2_…" /> inside the <target>.`,
               target.loc,
               // The tag is what the location points at, so the caret spans it.
               '<target',
             ),
             severity: 'warning',
           });
+        }
+
+        const budgetDiagnostic = checkRange('target', 'ram_budget', target.ramBudget, `target '${target.name}'`, target.loc);
+        if (budgetDiagnostic) {
+          diagnostics.push(budgetDiagnostic);
         }
 
         if (target.rotation && !VALID_ROTATIONS.has(target.rotation)) {
@@ -951,19 +904,6 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
               target.loc,
               target.rotation,
               Array.from(VALID_ROTATIONS),
-            ),
-          );
-        } else if (target.rotation && MIRROR_ROTATIONS.includes(target.rotation) && BEFORE_MIRROR.has(project.schema)) {
-          // A mirror arrived in 0.7: an older project is told to declare it,
-          // as palette metadata and icons are (§15.4).
-          diagnostics.push(
-            createDiagnostic(
-              DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
-              `Rotation '${target.rotation}' on target '${target.name}' needs schema "${MIRROR_SINCE}": ` +
-                `schema '${project.schema}' does not have it, because the mirrors arrived in '${MIRROR_SINCE}'. ` +
-                `Declare schema="${MIRROR_SINCE}" in u8g2gl.xml, or use R0–R3.`,
-              target.loc,
-              target.rotation,
             ),
           );
         }
@@ -1141,6 +1081,10 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
           ),
         );
       }
+      const rangeDiagnostic = checkRange('subject-string', 'max_len', s.maxLen, `subject '${s.name}'`, s.loc);
+      if (rangeDiagnostic) {
+        diagnostics.push(rangeDiagnostic);
+      }
       const valueDiagnostic = checkSubjectValue(s);
       if (valueDiagnostic) {
         diagnostics.push(valueDiagnostic);
@@ -1151,7 +1095,6 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
     }
 
     for (const style of globals.styles ?? []) {
-      diagnostics.push(...unknownStyleAttributes(style));
       diagnostics.push(...checkStyleValues(style, manifests));
       if (!style.name) {
         diagnostics.push(
@@ -1245,7 +1188,6 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
   // --- 3. Screen schema validation ---
   for (const screen of screens ?? []) {
     for (const style of screen.styles ?? []) {
-      diagnostics.push(...unknownStyleAttributes(style));
       diagnostics.push(...checkStyleValues(style, manifests));
     }
     if (!screen.name) {
@@ -1475,141 +1417,80 @@ export function validateSchema(input: ValidateInput): readonly Diagnostic[] {
     diagnostics.push(...checkBindDeclarations(composite, manifests));
   }
 
-  // --- 7. Palette metadata on `<api>` (schema 0.5) ---
+  // --- 7. What each `<api>` says about itself and its class ---
   // Every declaration, framework and project, plain and composite: the
-  // framework's own manifests are held to the same limits as an author's.
-  // Only the project's own files are held to the project's schema version,
-  // though — the framework's manifests ship with this CLI, and a 0.4 project
-  // did not write them.
-  const olderSchema = project !== undefined && BEFORE_PALETTE_METADATA.has(project.schema) ? project.schema : undefined;
-  for (const manifest of [...manifests.declaredWidgets, ...manifests.declaredComposites]) {
-    const tooOld = olderSchema !== undefined && !isFrameworkDeclaration(manifest, manifests);
-    diagnostics.push(...checkPaletteMetadata(manifest, tooOld ? olderSchema : undefined));
-  }
-
-  // --- 8. The icon on `<api>` (schema 0.6) ---
-  // The same split as section 7: every declaration must name an icon that
-  // exists, and only the project's own are held to the project's version.
-  const preIconSchema = project !== undefined && BEFORE_ICON.has(project.schema) ? project.schema : undefined;
-  for (const manifest of [...manifests.declaredWidgets, ...manifests.declaredComposites]) {
-    const tooOld = preIconSchema !== undefined && !isFrameworkDeclaration(manifest, manifests);
-    const diagnostic = checkIcon(manifest, tooOld ? preIconSchema : undefined);
-    if (diagnostic !== undefined) diagnostics.push(diagnostic);
-  }
-
-  // --- 9. `<data>` on `<api>` (schema 0.7) ---
-  // The same split again: every declaration is held to the rules
-  // (data-rules.ts), and only the project's own to the project's version.
-  const preDataSchema = project !== undefined && BEFORE_DATA.has(project.schema) ? project.schema : undefined;
-  for (const manifest of [...manifests.declaredWidgets, ...manifests.declaredComposites]) {
-    const tooOld = preDataSchema !== undefined && !isFrameworkDeclaration(manifest, manifests);
-    diagnostics.push(...checkDataDeclarations(manifest, tooOld ? preDataSchema : undefined));
-  }
-
-  // --- 10. `<element>` declarations: the static children a class takes (§6.5) ---
-  // Not gated: `<element>` has been in the schema since 0.4; only building it
-  // is new.
-  for (const manifest of [...manifests.declaredWidgets, ...manifests.declaredComposites]) {
-    diagnostics.push(...checkElementDeclarations(manifest));
-  }
-
-  // --- 11. `<event>` declarations: the events a class fires (§6.5, D-1 WO2b) ---
-  // Gated as `<data>` is: new in the unreleased 0.7, so a project manifest on
-  // an older schema is told to declare 0.7. The framework's are always judged.
-  for (const manifest of [...manifests.declaredWidgets, ...manifests.declaredComposites]) {
-    const tooOld = preDataSchema !== undefined && !isFrameworkDeclaration(manifest, manifests);
-    diagnostics.push(...checkEventDeclarations(manifest, tooOld ? preDataSchema : undefined));
-  }
-
-  // --- 12. `<buffer>` declarations: bytes the framework owns per instance (§9.7) ---
-  // Gated as `<data>` is: new in the unreleased 0.7, so a project manifest on
-  // an older schema is told to declare 0.7. The framework's are always judged.
-  for (const manifest of [...manifests.declaredWidgets, ...manifests.declaredComposites]) {
-    const tooOld = preDataSchema !== undefined && !isFrameworkDeclaration(manifest, manifests);
-    diagnostics.push(...checkBufferDeclarations(manifest, tooOld ? preDataSchema : undefined));
-  }
+  // framework's own manifests are held to the same rules as an author's.
+  const declared = [...manifests.declaredWidgets, ...manifests.declaredComposites];
+  const perManifest = (check: (manifest: WidgetManifest) => readonly Diagnostic[]): void => {
+    for (const manifest of declared) diagnostics.push(...check(manifest));
+  };
+  perManifest(checkPaletteMetadata);
+  perManifest(checkIcon);
+  perManifest((manifest) => checkPropReferences(manifest, manifests));
+  perManifest(checkDataDeclarations);
+  perManifest(checkElementDeclarations);
+  perManifest(checkEventDeclarations);
+  perManifest(checkBufferDeclarations);
 
   return diagnostics;
 }
 
 // checkIcon
-// Section 8's rule for one manifest's `<api icon>`. As in section 7, a project
-// on an older schema is told only to declare the newer one: until it does,
-// the attribute is not part of its vocabulary, so its value is not judged.
-//   manifest    — a declared manifest
-//   olderSchema — the project's schema when it predates `icon` and this is a
-//                 project manifest; undefined otherwise
-function checkIcon(manifest: WidgetManifest, olderSchema: string | undefined): Diagnostic | undefined {
+// The rule for one manifest's `<api icon>`: a name in the vendored set.
+//   manifest — a declared manifest
+function checkIcon(manifest: WidgetManifest): Diagnostic[] {
   const { icon, iconLoc } = manifest.api;
-  if (icon === undefined) return undefined;
-
-  if (olderSchema !== undefined) {
-    return createDiagnostic(
-      DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
-      `Widget '${manifest.name}' declares <api icon="…">, which schema '${olderSchema}' does not ` +
-        `have: the icon arrived in '${ICON_SINCE}'. Declare schema="${ICON_SINCE}" in u8g2gl.xml, ` +
-        `or remove 'icon'.`,
-      // The attribute is what this version does not allow, so the name.
-      iconLoc?.name ?? manifest.api.loc ?? manifest.loc,
-      'icon',
-    );
-  }
-
-  const found = iconValueProblem(icon);
-  if (found === undefined) return undefined;
-  return createDiagnostic(
-    DIAGNOSTIC_CODES.INVALID_ICON,
-    `Widget '${manifest.name}' <api icon> ${found.problem} (an icon is a Lucide name from the ` +
-      `vendored set, schema ${ICON_SINCE}).`,
-    iconLoc?.value ?? manifest.api.loc ?? manifest.loc,
-    icon === '' ? 'icon' : icon,
-    found.suggestions,
-  );
+  const found = icon === undefined ? undefined : iconValueProblem(icon);
+  if (icon === undefined || found === undefined) return [];
+  return [
+    createDiagnostic(
+      DIAGNOSTIC_CODES.INVALID_ICON,
+      `Widget '${manifest.name}' <api icon> ${found.problem} (an icon is a Lucide name from the vendored set).`,
+      iconLoc?.value ?? manifest.api.loc ?? manifest.loc,
+      icon === '' ? 'icon' : icon,
+      found.suggestions,
+    ),
+  ];
 }
 
-// isFrameworkDeclaration
-// Whether a declared manifest is one the framework shipped. The declared lists
-// carry no origin, but the registry registers the framework first and refuses
-// a project manifest that redeclares a framework tag, so a framework
-// declaration is exactly the one its tag's registration was made from.
-//   manifest  — a declared manifest, from `declaredWidgets` or `declaredComposites`
-//   manifests — the registry it was declared into
-function isFrameworkDeclaration(manifest: WidgetManifest, manifests: ManifestRegistry): boolean {
-  const registered = manifests.get(manifest.name);
-  return registered?.origin === 'framework' && registered.declared === manifest;
+// checkPropReferences
+// The props a manifest names by `unused` on `<api>` and `excludes` on a
+// `<prop>`: each must be one the element takes, or the mark does nothing.
+//   manifest  — a declared manifest
+//   manifests — the registry, for what it inherits
+function checkPropReferences(manifest: WidgetManifest, manifests: ValidateInput['manifests']): Diagnostic[] {
+  const props = (manifests.get(manifest.name)?.api ?? manifest.api).props.map((prop) => prop.name);
+  const problem = (name: string, where: string, loc: SourceLocation | undefined): Diagnostic[] =>
+    props.includes(name)
+      ? []
+      : [
+          createDiagnostic(
+            DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
+            `${where} in widget '${manifest.name}' names '${name}', which is not a property it takes.`,
+            loc,
+            name,
+            findClosest(name, props),
+          ),
+        ];
+  return [
+    ...(manifest.api.unused ?? []).flatMap((name) => problem(name, '<api unused>', manifest.api.unusedLoc?.value)),
+    ...manifest.api.props.flatMap((prop) =>
+      prop.excludes === undefined ? [] : problem(prop.excludes, `excludes= on prop '${prop.name}'`, prop.loc),
+    ),
+  ];
 }
 
 // checkPaletteMetadata
-// Section 7's rule for one manifest's `<api>`, attribute by attribute in
-// PALETTE_METADATA_KEYS order. A project on an older schema gets one
-// diagnostic per attribute naming the version to declare, and nothing more:
-// until it declares 0.5 the attribute is not part of its vocabulary, so its
-// value is not judged.
-//   manifest    — a declared manifest
-//   olderSchema — the project's schema when it predates palette metadata and
-//                 this is a project manifest; undefined otherwise
-function checkPaletteMetadata(manifest: WidgetManifest, olderSchema: string | undefined): Diagnostic[] {
+// The rule for one manifest's `<api>`, attribute by attribute in
+// PALETTE_METADATA_KEYS order.
+//   manifest — a declared manifest
+function checkPaletteMetadata(manifest: WidgetManifest): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   const { api } = manifest;
   for (const key of PALETTE_METADATA_KEYS) {
     const value = api[key];
     const loc = api.metadataLocs?.[key];
     if (value === undefined) continue;
-
-    if (olderSchema !== undefined) {
-      diagnostics.push(
-        createDiagnostic(
-          DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
-          `Widget '${manifest.name}' declares <api ${key}="…">, which schema '${olderSchema}' does not ` +
-            `have: palette metadata arrived in '${PALETTE_METADATA_SINCE}'. Declare ` +
-            `schema="${PALETTE_METADATA_SINCE}" in u8g2gl.xml, or remove '${key}'.`,
-          // The attribute is what this version does not allow, so the name.
-          loc?.name ?? api.loc ?? manifest.loc,
-          key,
-        ),
-      );
-      continue;
-    }
 
     const limit = PALETTE_METADATA_LIMITS[key];
     const length = Array.from(value).length;
@@ -1626,7 +1507,7 @@ function checkPaletteMetadata(manifest: WidgetManifest, olderSchema: string | un
       createDiagnostic(
         DIAGNOSTIC_CODES.INVALID_PALETTE_METADATA,
         `Widget '${manifest.name}' <api ${key}> ${problem} (palette metadata: at most ${limit} ` +
-          `characters on one line, schema ${PALETTE_METADATA_SINCE}).`,
+          `characters on one line).`,
         loc?.value ?? api.loc ?? manifest.loc,
         value === '' ? key : value,
       ),

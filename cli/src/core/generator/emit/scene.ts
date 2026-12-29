@@ -213,7 +213,7 @@ type Json = string | number | boolean | null | readonly Json[] | { readonly [key
 //   type — the declaring prop's type
 //   text — the value as the resolver or the author settled it
 function jsonValue(type: PropDef['type'], text: string): Json {
-  if (type === 'int') {
+  if (type === 'int' || type === 'time') {
     return Number(text);
   }
   if (type === 'bool') {

@@ -226,7 +226,7 @@ describe('what the golden fixture is there to pin', () => {
   it('emits an xbm image PROGMEM, with the byte count the dimensions imply (§14.2)', () => {
     const images = content('ui_images.cpp');
     expect(images).toContain('const uint8_t ui_image_icon_wifi[] U8G2GL_PROGMEM = {');
-    expect(images).toContain('16x16, 32 bytes');
+    expect(images).toContain('16x10, 20 bytes');
   });
 
   it('writes each style as a constant, through the calls that maintain set_mask (§10)', () => {

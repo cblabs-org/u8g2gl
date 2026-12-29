@@ -145,14 +145,31 @@ export function requireAttribute(
 
 /**
  * Parses an attribute value as a boolean ('true' -> true, 'false' -> false).
- * Returns undefined if the attribute is absent.
+ * Returns undefined if the attribute is absent. Anything else is reported as
+ * an INVALID_ENUM_VALUE at the value and read as absent, so `wrap="no"` never
+ * quietly means either.
  */
-export function getBooleanAttribute(element: RawXmlElement, name: string): boolean | undefined {
-  const value = getAttributeValue(element, name);
-  if (value === undefined) {
-    return undefined;
+export function getBooleanAttribute(
+  element: RawXmlElement,
+  name: string,
+  filename: string,
+  diagnostics: Diagnostic[],
+): boolean | undefined {
+  const attr = getAttribute(element, name);
+  if (!attr || attr.value === 'true' || attr.value === 'false') {
+    return attr && attr.value === 'true';
   }
-  return value === 'true';
+  diagnostics.push({
+    code: DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
+    severity: 'error',
+    file: filename,
+    line: attr.loc.line,
+    column: attr.loc.column,
+    message: `'${name}' on <${element.name}> is true or false, not '${attr.value}'.`,
+    offendingText: attr.value,
+    suggestions: ['true', 'false'],
+  });
+  return undefined;
 }
 
 /**
@@ -257,14 +274,25 @@ export function takeSection(
 }
 
 /**
- * Whether a parse found an error that leaves its model unusable, so the file
- * parser returns none. A repeated section does not: the model holds what
- * every one of them says.
- *
- * @param alsoKept Further codes the caller's model is complete in spite of.
+ * The parsers' errors that leave a model's shape intact: a repeated section is
+ * merged into the first; an unknown attribute, a removed pin and `<bus>` were
+ * never read into the model; a value that is not a boolean reads as absent.
+ * Keeping the model lets validation report the rest of the file, and the
+ * designer go on showing the project. They are still errors, so `generate`
+ * writes nothing. An unknown element, a missing required attribute or an
+ * unreadable number is not here: the model would lack what the file meant.
  */
-export function withholdsModel(diagnostics: readonly Diagnostic[], alsoKept?: ReadonlySet<string>): boolean {
-  return diagnostics.some(
-    (d) => d.severity === 'error' && d.code !== DIAGNOSTIC_CODES.DUPLICATE_SECTION && alsoKept?.has(d.code) !== true,
-  );
+const MODEL_PRESERVING_CODES: ReadonlySet<string> = new Set([
+  DIAGNOSTIC_CODES.DUPLICATE_SECTION,
+  DIAGNOSTIC_CODES.REMOVED_ATTRIBUTE,
+  DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE,
+  DIAGNOSTIC_CODES.INVALID_ENUM_VALUE,
+]);
+
+/**
+ * Whether a parse found an error that leaves its model unusable, so the file
+ * parser returns none.
+ */
+export function withholdsModel(diagnostics: readonly Diagnostic[]): boolean {
+  return diagnostics.some((d) => d.severity === 'error' && !MODEL_PRESERVING_CODES.has(d.code));
 }

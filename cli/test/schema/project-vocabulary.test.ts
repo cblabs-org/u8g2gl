@@ -8,15 +8,14 @@
  *          forms, which are built from the vocabulary, can never be missing an
  *          attribute the parsers read (ui_spec §2 principle 8). It fails when
  *          the parsers read an attribute the vocabulary lacks, when an entry
- *          has no help, and when the vocabulary claims a spelling the parsers
- *          do not honour.
+ *          has no help, and when the vocabulary claims an attribute the
+ *          parsers do not read.
  * Description: Four parts:
  *              - shape: ids unique, parents real, every attribute and element
- *                with help, defaults among an enum's values, spellings unique;
+ *                with help, defaults among an enum's values, names unique;
  *              - parser side, from the vocabulary: a document written from
- *                every entry parses with no diagnostic, and each attribute,
- *                at every spelling, changes the model, and changes it the same
- *                way as the canonical spelling does;
+ *                every entry parses with no diagnostic, and each attribute
+ *                changes the model;
  *              - parser side, from the source: every attribute name the two
  *                parsers read by a literal is in the vocabulary (a scan, see
  *                `scannedAttributes`);
@@ -33,7 +32,6 @@ import {
   ROTATION_DEGREES,
   MIRROR_ROTATIONS,
   ROTATION_VALUES,
-  attributeSpellings,
   vocabularyChildren,
   vocabularyElement,
   vocabularyRoots,
@@ -54,7 +52,7 @@ const PARSER_DIR = resolve(__dirname, '..', '..', 'src', 'core', 'parser');
 // --- Writing documents from the vocabulary -----------------------------------
 
 /**
- * A value override: `(element id, attribute spelling) → text`, or undefined to
+ * A value override: `(element id, attribute name) → text`, or undefined to
  * leave it out; `omit(id) → undefined` leaves the element out altogether.
  */
 type Values = ReadonlyMap<string, string | undefined>;
@@ -80,10 +78,8 @@ function sampleValue(element: VocabularyElement, attribute: VocabularyAttribute,
 }
 
 // writeElement
-// One element and its subtree as XML: every canonical attribute with its
-// variant-0 value unless `values` says otherwise, an alternative spelling only
-// where `values` names it. A non-canonical place is written only when `values`
-// puts something on it.
+// One element and its subtree as XML: every attribute with its variant-0
+// value unless `values` says otherwise.
 function writeElement(element: VocabularyElement, values: Values, depth: number): string {
   const pad = '  '.repeat(depth);
   const attributes: string[] = [];
@@ -98,14 +94,8 @@ function writeElement(element: VocabularyElement, values: Values, depth: number)
     const k = key(element.id, attribute.name);
     write(attribute.name, values.has(k) ? values.get(k) : sampleValue(element, attribute, 0));
   }
-  // Any alternative spelling the test asks for on this element.
-  for (const [k, value] of values) {
-    const [id, name] = k.split('/') as [string, string];
-    if (id === element.id && name !== '') write(name, value);
-  }
   const children = vocabularyChildren(element.id)
-    // Each child once, under its canonical parent only.
-    .filter((child) => child.parent === element.id && !values.has(omit(child.id)));
+    .filter((child) => !values.has(omit(child.id)));
   const open = `${pad}<${element.tag}${attributes.length > 0 ? ` ${attributes.join(' ')}` : ''}`;
   if (children.length === 0) return `${open} />`;
   return [`${open}>`, ...children.map((child) => writeElement(child, values, depth + 1)), `${pad}</${element.tag}>`].join('\n');
@@ -154,15 +144,9 @@ function scannedAttributes(file: string): { readonly literal: ReadonlySet<string
   return { literal, dynamic };
 }
 
-/** Every attribute name, at any spelling, the vocabulary has for a file. */
+/** Every attribute name the vocabulary has for a file. */
 function vocabularyNames(file: VocabularyFile): ReadonlySet<string> {
-  const names = new Set<string>();
-  for (const element of PROJECT_VOCABULARY.filter((e) => e.file === file)) {
-    for (const attribute of element.attributes) {
-      for (const spelling of attributeSpellings(element, attribute)) names.add(spelling.name);
-    }
-  }
-  return names;
+  return new Set(PROJECT_VOCABULARY.filter((e) => e.file === file).flatMap((e) => e.attributes.map((attribute) => attribute.name)));
 }
 
 // --- Tests ---------------------------------------------------------------------
@@ -173,7 +157,7 @@ describe('the project-file vocabulary: shape', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect([...vocabularyRoots().keys()].sort()).toEqual(['globals.xml', 'u8g2gl.xml']);
     for (const element of PROJECT_VOCABULARY) {
-      for (const parent of [element.parent, ...(element.alternativeParents ?? [])]) {
+      for (const parent of [element.parent]) {
         if (parent === undefined) continue;
         expect(vocabularyElement(parent)?.file, `${element.id}'s parent ${parent}`).toBe(element.file);
       }
@@ -200,8 +184,7 @@ describe('the project-file vocabulary: shape', () => {
     }
   });
 
-  it('keeps defaults among an enum\'s values, and every spelling read from one attribute only', () => {
-    const seen = new Map<string, string>();
+  it("keeps defaults among an enum's values, and names each attribute once", () => {
     for (const element of PROJECT_VOCABULARY) {
       const names = element.attributes.map((attribute) => attribute.name);
       expect(new Set(names).size, element.id).toBe(names.length);
@@ -210,23 +193,16 @@ describe('the project-file vocabulary: shape', () => {
           expect(attribute.type.values.length).toBeGreaterThan(0);
           if (attribute.default !== undefined) expect(attribute.type.values).toContain(attribute.default);
         }
-        for (const spelling of attributeSpellings(element, attribute)) {
-          expect(vocabularyElement(spelling.element)?.file, `${element.id}/${attribute.name} → ${spelling.element}`).toBe(element.file);
-          const at = key(spelling.element, spelling.name);
-          expect(seen.get(at), `${at} is claimed twice`).toBeUndefined();
-          seen.set(at, `${element.id}/${attribute.name}`);
-        }
       }
     }
   });
 
-  it('folds in every §10 style property by reference, with its aliases as alternatives', () => {
+  it('folds in every §10 style property by reference', () => {
     const style = vocabularyElement('style');
     expect(style).toBeDefined();
     for (const property of STYLE_PROPERTIES) {
       const attribute = style?.attributes.find((a) => a.name === property.attribute);
       expect(attribute, property.attribute).toBeDefined();
-      expect((attribute?.alternatives ?? []).map((a) => a.name)).toEqual(property.aliases ?? []);
     }
     expect(style?.attributes.length).toBe(STYLE_PROPERTIES.length + 1);
   });
@@ -234,7 +210,7 @@ describe('the project-file vocabulary: shape', () => {
   it('has no pin attribute and no <bus>, which schema 0.7 removed and the parser refuses', () => {
     expect(vocabularyElement('bus')).toBeUndefined();
     const names = PROJECT_VOCABULARY.filter((element) => element.file === 'u8g2gl.xml').flatMap((element) =>
-      element.attributes.flatMap((attribute) => [attribute.name, ...(attribute.alternatives ?? []).map((a) => a.name)]),
+      element.attributes.map((attribute) => attribute.name),
     );
     for (const pin of ['cs', 'dc', 'reset', 'address']) expect(names, pin).not.toContain(pin);
   });
@@ -247,43 +223,17 @@ describe('the project-file vocabulary: the parsers read all of it', () => {
       const result = file === 'u8g2gl.xml' ? parseProjectFile(xml, file) : parseGlobalsFile(xml, file);
       expect(result.diagnostics).toEqual([]);
       expect(result.value).toBeDefined();
-      if (file === 'globals.xml') {
-        const globals = parseGlobalsFile(xml, file).value;
-        expect(globals?.styles.every((style) => style.unknownAttributes === undefined)).toBe(true);
-      }
     });
   }
 
   for (const element of PROJECT_VOCABULARY) {
     for (const attribute of element.attributes) {
-      it(`${element.file} <${element.tag}> ${attribute.name}: the value reaches the model, at every spelling`, () => {
-        const canonical = key(element.id, attribute.name);
-        const reference = parseFile(element.file, writeFile(element.file, new Map([[canonical, sampleValue(element, attribute, 1)]])));
-        // --- The value changes the model ---
-        expect(reference).not.toEqual(parseFile(element.file, writeFile(element.file)));
-        // --- Every alternative spelling, alone, means the same ---
-        for (const spelling of attribute.alternatives ?? []) {
-          const values = new Map<string, string | undefined>([
-            [canonical, undefined],
-            [key(spelling.element, spelling.name), sampleValue(element, attribute, 1)],
-          ]);
-          expect(parseFile(element.file, writeFile(element.file, values)), `${spelling.element}/${spelling.name}`).toEqual(reference);
-        }
+      it(`${element.file} <${element.tag}> ${attribute.name}: the value reaches the model`, () => {
+        const written = new Map([[key(element.id, attribute.name), sampleValue(element, attribute, 1)]]);
+        expect(parseFile(element.file, writeFile(element.file, written))).not.toEqual(parseFile(element.file, writeFile(element.file)));
       });
     }
   }
-
-  it('reads <target> directly under <u8g2gl> as it reads it under <targets>', () => {
-    const target = vocabularyElement('target');
-    expect(target?.alternativeParents).toEqual(['project']);
-    const nested = parseProjectFile(writeFile('u8g2gl.xml'), 'u8g2gl.xml').value;
-    const direct = parseProjectFile(
-      '<u8g2gl schema="0.7" name="p" version="1"><target name="t" setup="S" /></u8g2gl>',
-      'u8g2gl.xml',
-    ).value;
-    expect(nested?.targets).toHaveLength(1);
-    expect(direct?.targets.map((t) => [t.name, t.setup])).toEqual([['t', 'S']]);
-  });
 
   for (const [file, parser] of [
     ['u8g2gl.xml', 'parse-project.ts'],
@@ -295,9 +245,9 @@ describe('the project-file vocabulary: the parsers read all of it', () => {
       const known = vocabularyNames(file);
       expect([...literal].filter((name) => !known.has(name)).sort()).toEqual([]);
       // parse-globals.ts reads the style properties through STYLE_PROPERTIES,
-      // with a variable: the probe, the text, its location and the integer read.
+      // with a variable: the text, and the integer read.
       expect(dynamic, `${parser} reads an attribute through a variable: add it to the vocabulary and to this count`).toBe(
-        parser === 'parse-globals.ts' ? 4 : 0,
+        parser === 'parse-globals.ts' ? 2 : 0,
       );
     });
   }

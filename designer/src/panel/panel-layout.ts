@@ -54,7 +54,7 @@
 
 import { isDrawingElement, ROOT_CLASS_MANIFEST, type EffectiveManifest, type ManifestOrigin } from '@u8g2gl/core/manifest/index.js';
 import { COLOR_VALUES } from '@u8g2gl/core/schema/globals.js';
-import type { PropType } from '@u8g2gl/core/schema/widget-manifest.js';
+import { exactImageProp, isNumberProp, propBoundsOf, type PropType } from '@u8g2gl/core/schema/widget-manifest.js';
 
 /** Whether a field is a `<prop>` or a `<bind>` attribute. */
 export type FieldKind = 'prop' | 'binding';
@@ -70,6 +70,17 @@ export interface FieldSpec {
   readonly subjectTypes: readonly string[];
   /** An enum's members, or the draw colours; empty otherwise. */
   readonly options: readonly string[];
+  /** A number's inclusive bounds, where its manifest or its type gives any. */
+  readonly bounds?: { readonly min?: number; readonly max?: number };
+  /**
+   * On `width` and `height`: the prop naming the image whose size they must
+   * be, which sets them when it is chosen (`exact_size`).
+   */
+  readonly sizedBy?: string;
+  /** The element does nothing with it (`unused`): shown only while it is written, so it can be removed. */
+  readonly unused?: true;
+  /** The props that cannot be written beside this one (`excludes`, either way round). */
+  readonly excludes?: readonly string[];
   /** The manifest's default, shown greyed while the attribute is not written. */
   readonly default: string | undefined;
   readonly required: boolean;
@@ -164,18 +175,30 @@ const GEOMETRY_NAMES: ReadonlySet<string> = new Set([...GEOMETRY_PAIRS.flat(), .
  */
 export function panelLayout(manifest: EffectiveManifest): PanelLayout {
   // --- Step 1: One spec per prop, and one per binding attribute ---
+  // An image's box is the image's size, so nothing binds or types it.
+  const image = exactImageProp(manifest.api.props);
+  const isSize = (name: string): boolean => name === 'width' || name === 'height';
+  const unused = new Set(manifest.declared.api.unused ?? []);
+  const excludesOf = (name: string): readonly string[] =>
+    manifest.api.props.flatMap((prop) =>
+      prop.excludes === undefined ? [] : prop.name === name ? [prop.excludes] : prop.excludes === name ? [prop.name] : [],
+    );
   const props = manifest.api.props.map((prop, i): FieldSpec => ({
     key: prop.name,
     kind: 'prop',
     type: prop.type,
     subjectTypes: [],
     options: optionsOf(prop.type, prop.values),
+    ...(isNumberProp(prop) ? { bounds: propBoundsOf(prop) } : {}),
+    ...(image !== undefined && isSize(prop.name) ? { sizedBy: image.name } : {}),
+    ...(unused.has(prop.name) ? { unused: true as const } : {}),
+    ...(excludesOf(prop.name).length > 0 ? { excludes: excludesOf(prop.name) } : {}),
     default: prop.default,
     required: prop.required === true,
     help: prop.help,
     source: manifest.propSources[i] ?? manifest.name,
   }));
-  const bindings = bindingSpecs(manifest);
+  const bindings = bindingSpecs(manifest).filter((spec) => image === undefined || !isSize(spec.key.replace(/^bind_/, '')));
 
   // --- Step 2: Geometry first, in pairs, whoever declared it ---
   const byKey = new Map(props.map((spec) => [spec.key, spec]));
@@ -242,8 +265,14 @@ export function sharedLayout(layouts: readonly PanelLayout[]): PanelLayout {
       const other = fields.get(spec.key);
       return other !== undefined && other.kind === spec.kind && other.type === spec.type;
     });
+  // A field one of them uses is offered; those that do not use it get the warning.
+  const used = (spec: FieldSpec): FieldSpec => {
+    if (spec.unused === undefined || otherFields.every((fields) => fields.get(spec.key)?.unused === true)) return spec;
+    const { unused: _unused, ...rest } = spec;
+    return rest;
+  };
   const sections = first.sections
-    .map((section) => ({ ...section, rows: section.rows.map((row) => row.filter(shared)).filter((row) => row.length > 0) }))
+    .map((section) => ({ ...section, rows: section.rows.map((row) => row.filter(shared).map(used)).filter((row) => row.length > 0) }))
     .filter((section) => section.rows.length > 0);
   const events = first.events.filter((event) => others.every((layout) => layout.events.some((other) => other.name === event.name)));
   return { ...first, drawing: layouts.every((layout) => layout.drawing), sections, events };

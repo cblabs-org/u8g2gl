@@ -190,9 +190,8 @@ describe('validate orchestrator integration', () => {
 
     expect(schemaDiag).toBeDefined();
     expect(schemaDiag?.severity).toBe('error');
-    // Every accepted version is named; the suggestion is the current one.
     expect(schemaDiag?.suggestions).toEqual(['0.7']);
-    expect(schemaDiag?.message).toContain("Expected '0.4' or '0.5' or '0.6' or '0.7'");
+    expect(schemaDiag?.message).toContain("Expected '0.7'");
   });
 
   // --- PR-3R WO8: the §15.4 refusal path — 0.3 is superseded, not merely
@@ -227,20 +226,17 @@ describe('validate orchestrator integration', () => {
       ).toBe(false);
     });
 
-    it('validates cleanly at schema="0.4", the version this fixture is kept at', () => {
-      // The one fixture left at 0.4 when the rest moved to 0.5: it proves a
-      // 0.4 project still validates (§15.4, 0.5 is additive).
+    it.each(['0.4', '0.5', '0.6'])('refuses schema="%s" with the changes that bring it up to date', (schema) => {
       const input = loadValidProject();
-      expect(input.project.schema).toBe('0.4');
-
-      const result = validate(input);
-      expect(
-        result.diagnostics.some(
-          (d) =>
-            d.code === DIAGNOSTIC_CODES.DEPRECATED_SCHEMA_VERSION ||
-            d.code === DIAGNOSTIC_CODES.UNKNOWN_SCHEMA_VERSION,
-        ),
-      ).toBe(false);
+      const { diagnostics } = validate({ ...input, project: { ...input.project, schema } });
+      expect(diagnostics.map((d) => d.code)).toEqual([DIAGNOSTIC_CODES.DEPRECATED_SCHEMA_VERSION]);
+      expect(diagnostics[0]?.suggestions).toEqual(['0.7']);
+      // Every retired spelling is named, so nothing is found one error at a time.
+      for (const word of ['default', 'setup', 'ram_budget', 'cs', '<bus>', 'ref_value', '<entry>', 'maxLen', 'ramBudget', 'drawColor', 'fontMode', 'bitmapMode', 'animated']) {
+        expect(diagnostics[0]?.message, word).toContain(`'${word}'`);
+      }
+      // 0.4 already had these, so they are not among its changes.
+      expect(diagnostics[0]?.message).not.toContain('<component>');
     });
 
     it('refuses an unrecognised version (0.9) distinctly from the known-old 0.3', () => {
@@ -260,7 +256,7 @@ describe('validate orchestrator integration', () => {
 
       expect(unknownDiag).toBeDefined();
       expect(deprecatedDiag).toBeUndefined();
-      expect(unknownDiag?.message).toContain("Expected '0.4'");
+      expect(unknownDiag?.message).toContain("Expected '0.7'");
       expect(unknownDiag?.message).not.toContain('long_mode');
     });
   });

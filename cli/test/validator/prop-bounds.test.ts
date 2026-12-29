@@ -91,11 +91,11 @@ describe('parsing min, max and fixed_width on <prop>', () => {
   });
 
   it('reads the bounds as numbers and as prose', () => {
-    expect(propBoundsOf({ min: '1', max: '255' })).toEqual({ min: 1, max: 255 });
-    expect(propBoundsOf({ min: 'x' })).toEqual({});
-    expect(propBoundsText({ min: '1', max: '255' })).toBe('1 to 255');
-    expect(propBoundsText({ min: '1' })).toBe('at least 1');
-    expect(propBoundsText({ max: '9' })).toBe('at most 9');
+    expect(propBoundsOf({ type: 'int', min: '1', max: '255' })).toEqual({ min: 1, max: 255 });
+    expect(propBoundsOf({ type: 'int', min: 'x' })).toEqual({});
+    expect(propBoundsText({ type: 'int', min: '1', max: '255' })).toBe('1 to 255');
+    expect(propBoundsText({ type: 'int', min: '1' })).toBe('at least 1');
+    expect(propBoundsText({ type: 'int', max: '9' })).toBe('at most 9');
   });
 });
 

@@ -5,7 +5,7 @@
 #include "harness.h"
 
 const u8g2gl_harness_screen u8g2gl_harness_screens[] = {
-    {"display", &ui_screen_display},
+    {"panel", &ui_screen_panel},
     {"settings", &ui_screen_settings},
 };
 const uint8_t u8g2gl_harness_screen_count = 2;

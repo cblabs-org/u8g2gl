@@ -19,14 +19,14 @@ import type { FocusEntry, FocusRing, Screen, View } from '../schema/screen.js';
 import type { StyleDecl } from '../schema/globals.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import {
-  getAttribute,
+  getBooleanAttribute,
   getChildren,
-  mergeSections,
   requireAttribute,
   takeSection,
   withholdsModel,
   type RawXmlElement,
 } from './raw-xml.js';
+import { checkVocabulary } from './check-vocabulary.js';
 import { parseStyleDeclarations } from './parse-globals.js';
 import { parseWidgetTree } from './parse-widget-tree.js';
 import type { ParseOptions, SourceEdit } from './name-policy.js';
@@ -41,28 +41,15 @@ export function parseFocusRing(
   filename: string,
   diagnostics: Diagnostic[],
 ): FocusRing {
-  const wrapAttr = getAttribute(ringEl, 'wrap');
-  const wrap = wrapAttr ? wrapAttr.value !== 'false' : true;
+  const wrap = getBooleanAttribute(ringEl, 'wrap', filename, diagnostics) ?? true;
 
   const entries: FocusEntry[] = [];
-  for (const child of ringEl.children) {
-    if (child.name === 'focus' || child.name === 'entry') {
-      const nameAttr = requireAttribute(child, 'name', filename, diagnostics);
-      entries.push({
-        name: nameAttr?.value ?? '',
-        loc: child.loc,
-      });
-    } else {
-      diagnostics.push({
-        code: DIAGNOSTIC_CODES.MALFORMED_XML,
-        severity: 'error',
-        file: filename,
-        line: child.loc.line,
-        column: child.loc.column,
-        message: `Unknown element '<${child.name}>' in <focus_ring>`,
-        offendingText: child.name,
-      });
-    }
+  for (const child of getChildren(ringEl, 'focus')) {
+    const nameAttr = requireAttribute(child, 'name', filename, diagnostics);
+    entries.push({
+      name: nameAttr?.value ?? '',
+      loc: child.loc,
+    });
   }
 
   return {
@@ -94,6 +81,7 @@ export function parseScreen(
     return undefined;
   }
 
+  checkVocabulary(root, 'screen', filename, diagnostics, { staticChildren: options?.staticChildren });
   const nameAttr = requireAttribute(root, 'name', filename, diagnostics);
   const name = nameAttr?.value ?? '';
 
@@ -117,11 +105,7 @@ export function parseScreen(
     return undefined;
   }
 
-  // <focus_ring> can be inside <view> or directly under <screen>,
-  // and a screen has one: a ring in each place is a repeat like any other.
-  const ringEls = [...getChildren(root, 'focus_ring'), ...getChildren(viewEl, 'focus_ring')];
-  ringEls.sort((a, b) => a.range.start - b.range.start);
-  const ringEl = mergeSections(ringEls, filename, diagnostics);
+  const ringEl = takeSection(viewEl, 'focus_ring', filename, diagnostics);
   const focusRing: FocusRing | undefined = ringEl && parseFocusRing(ringEl, filename, diagnostics);
 
   // Separate visual children from <focus_ring> inside <view>

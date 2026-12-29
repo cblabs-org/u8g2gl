@@ -24,7 +24,7 @@ import { constUses, radiusBound, STYLE_SAMPLES, styleSampleTexts } from '../../s
 import { runTextPipeline } from '../../src/pipeline/live-pipeline';
 import { ProjectModelCache } from '../../src/project/project-model';
 
-const PROJECT = '<?xml version="1.0" encoding="UTF-8"?>\n<u8g2gl schema="0.7" name="t" version="1.0.0">\n    <targets>\n        <target name="t" setup="U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI" />\n    </targets>\n</u8g2gl>\n';
+const PROJECT = '<?xml version="1.0" encoding="UTF-8"?>\n<u8g2gl schema="0.7" name="t" version="1.0.0">\n    <targets>\n        <target name="t"><display setup="U8G2_SSD1322_NHD_256X64_F_4W_HW_SPI" /></target>\n    </targets>\n</u8g2gl>\n';
 const GLOBALS = `<?xml version="1.0" encoding="UTF-8"?>
 <globals>
     <consts>

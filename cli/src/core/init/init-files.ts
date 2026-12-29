@@ -98,7 +98,10 @@ export function projectNameOf(folderName: string): string {
  * @return `u8g2gl.xml`, `globals.xml` and `screens/screen_main.xml`, in that order.
  */
 export function initFiles(name: string, setup: string | undefined): readonly InitFile[] {
-  const target = setup === undefined ? `<target name="${TARGET_NAME}" />` : `<target name="${TARGET_NAME}" setup="${setup}" />`;
+  const target =
+    setup === undefined
+      ? `<target name="${TARGET_NAME}" />`
+      : `<target name="${TARGET_NAME}">\n            <display setup="${setup}" />\n        </target>`;
   return [
     {
       path: 'u8g2gl.xml',

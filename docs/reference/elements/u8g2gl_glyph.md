@@ -16,12 +16,14 @@ One character from a font, such as an icon: a fixed glyph, or one of a table cho
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `glyph` | [int](common.md#types) | — |  | The glyph's 16-bit codepoint in the font. glyphs, when written, is drawn instead. With neither, nothing is drawn. |
-| `glyphs` | [string](common.md#types) | — |  | A table of glyphs, one per character, which index chooses from: index 0 is the first. Write the characters themselves, any UTF-8 the font has. A space draws nothing. When written, it is drawn instead of glyph. |
+| `glyph` | [int](common.md#types) | — | 0 to 65535 | The glyph's 16-bit codepoint in the font. Write this or glyphs, not both. With neither, nothing is drawn. |
+| `glyphs` | [string](common.md#types) | — |  | A table of glyphs, one per character, which index chooses from: index 0 is the first. Write the characters themselves, any UTF-8 the font has. A space draws nothing. Write this or glyph, not both. |
 | `index` | [int](common.md#types) | `0` |  | Which of glyphs is drawn, from 0. Outside the table, nothing is drawn. bind_index drives it from an int or enum subject. |
 | `font` | [font](common.md#types) | **required** | a font name | U8G2 font containing the glyph. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
+
+It takes `padding`, `bitmap_mode`, but does nothing with them: writing one is `U8G2GL_INERT_ATTRIBUTE`, a warning.
 
 It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hcenter`, `vcenter`, `style`, `focus_style`, and `style_<property>` overrides of `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
 

@@ -34,7 +34,7 @@ function writeProject(name: string, elements: readonly string[]): void {
   mkdirSync(join(dir, 'screens'), { recursive: true });
   writeFileSync(
     join(dir, 'u8g2gl.xml'),
-    `<u8g2gl schema="0.7" name="${name}" version="1.0.0"><targets><target name="main" setup="${SETUP}" /></targets></u8g2gl>\n`,
+    `<u8g2gl schema="0.7" name="${name}" version="1.0.0"><targets><target name="main"><display setup="${SETUP}" /></target></targets></u8g2gl>\n`,
   );
   writeFileSync(join(dir, 'globals.xml'), '<globals><fonts><builtin name="u8g2_font_6x10_tr" /></fonts></globals>\n');
   writeFileSync(join(dir, 'screens', 'screen_main.xml'), ['<screen name="main"><view>', ...elements, '</view></screen>'].join('\n'));

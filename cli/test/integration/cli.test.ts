@@ -65,12 +65,6 @@ describe('U8G2GL CLI End-to-End Integration', () => {
     expect(res.stdout).toContain('Validation passed: 0 errors, 1 warning(s).');
   });
 
-  it('valid-project is kept at schema 0.5, so the run above proves 0.5 still validates (§15.4)', () => {
-    // The one fixture left at 0.5 when the rest moved to 0.6 and then 0.7, which are additive.
-    const project = readFileSync(join(validProjectDir, 'u8g2gl.xml'), 'utf-8');
-    expect(project).toContain('<u8g2gl schema="0.5"');
-  });
-
   it('u8g2gl validate valid-project/ --json -> valid JSON, errors: 0', async () => {
     const res = await runCliSubprocess(['validate', validProjectDir, '--json']);
 
@@ -177,7 +171,7 @@ describe('U8G2GL CLI End-to-End Integration', () => {
     // An unknown attribute keeps the model, so the file's own schema — here
     // one the CLI does not accept — is what validation reports on.
     const dir = withEditedProject('stray-attribute', (xml) =>
-      xml.replace('schema="0.5"', 'schema="0.99"').replace('rotation="R0" />', 'rotation="R0" wibble="1" />'),
+      xml.replace('schema="0.7"', 'schema="0.99"').replace('rotation="R0" />', 'rotation="R0" wibble="1" />'),
     );
     try {
       const res = await runCliSubprocess(['validate', dir, '--json']);
@@ -188,7 +182,7 @@ describe('U8G2GL CLI End-to-End Integration', () => {
       };
       const errors = parsed.diagnostics.filter((d) => d.severity === 'error');
       expect(errors.map((d) => d.code).sort()).toEqual(['U8G2GL_UNKNOWN_ATTRIBUTE', 'U8G2GL_UNKNOWN_SCHEMA_VERSION']);
-      expect(errors.find((d) => d.code === 'U8G2GL_UNKNOWN_ATTRIBUTE')?.message).toBe("Unknown attribute 'wibble' on <target>.");
+      expect(errors.find((d) => d.code === 'U8G2GL_UNKNOWN_ATTRIBUTE')?.message).toBe("Unknown attribute 'wibble' on <display>.");
       expect(errors.find((d) => d.code === 'U8G2GL_UNKNOWN_SCHEMA_VERSION')?.message).toContain("'0.99'");
       expect(errors.every((d) => d.file === 'u8g2gl.xml')).toBe(true);
       expect(parsed.target?.name).toBe('primary');
@@ -226,7 +220,7 @@ describe('U8G2GL CLI End-to-End Integration', () => {
   });
 
   it('u8g2gl validate on schema="" still reports the empty schema the file wrote', async () => {
-    const dir = withEditedProject('empty-schema', (xml) => xml.replace('schema="0.5"', 'schema=""'));
+    const dir = withEditedProject('empty-schema', (xml) => xml.replace('schema="0.7"', 'schema=""'));
     try {
       const res = await runCliSubprocess(['validate', dir, '--json']);
       expect(res.code).toBe(1);
@@ -263,7 +257,7 @@ describe('U8G2GL CLI End-to-End Integration', () => {
         join(dir, 'u8g2gl.xml'),
         `<u8g2gl schema="0.7" name="label_only" version="1.0.0">
     <targets>
-        <target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />
+        <target name="primary"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>
     </targets>
 </u8g2gl>
 `,
@@ -415,7 +409,7 @@ describe('WO9: validate --fix-names end-to-end', () => {
   const projectXml = `<?xml version="1.0" encoding="UTF-8"?>
 <u8g2gl schema="0.7" name="fix_names_demo" version="1.0.0">
     <targets>
-        <target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />
+        <target name="primary"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>
     </targets>
 </u8g2gl>
 `;

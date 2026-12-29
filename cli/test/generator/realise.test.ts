@@ -66,7 +66,7 @@ const GLOBALS_XML = `<globals>
 `;
 
 const PROJECT_XML = `<u8g2gl schema="0.7" name="realise" version="1.0.0">
-    <targets><target name="primary" setup="${WIDE}" /></targets>
+    <targets><target name="primary"><display setup="${WIDE}" /></target></targets>
 </u8g2gl>
 `;
 
@@ -133,7 +133,7 @@ const STATUS_BAR = composite(
     `        <u8g2gl_label name="location" x="0" y="0" right="52" height="11" font="${FONT}"`,
     '                      bind_text="$title_subject" long_mode="scroll" />',
     '        <u8g2gl_xbm name="wifi_icon" right="40" y="0" width="12" height="11" src="icon_wifi">',
-    '            <bind_flag_if_eq subject="wifi_connected" value="0" flag="hidden" />',
+    '            <bind_flag_if_eq subject="wifi_connected" ref_value="false" flag="hidden" />',
     '        </u8g2gl_xbm>',
     `        <u8g2gl_clock name="clock" right="0" y="0" width="40" height="11" font="${FONT}"`,
     '                      bind_time="system_time" />',
@@ -228,7 +228,7 @@ describe('realisation — the rule is evaluated whole, not short-circuited', () 
     const result = realise(
       [
         `        <u8g2gl_label name="lbl" x="0" y="0" width="40" height="10" font="${FONT}" text="Hi" />`,
-        '        <focus_ring wrap="true"><entry name="lbl" /></focus_ring>',
+        '        <focus_ring wrap="true"><focus name="lbl" /></focus_ring>',
       ].join('\n'),
     );
     expect(byIdentifier(result, 'lbl').reasons).toContain('focus_ring_member');
@@ -319,7 +319,7 @@ describe('realisation — a draw-call element resolves its visibility at build t
       '',
       [
         '        <u8g2gl_hline name="rule" x="0" y="0" width="10">',
-        '            <bind_flag_if_eq subject="wifi_connected" value="0" flag="hidden" />',
+        '            <bind_flag_if_eq subject="wifi_connected" ref_value="false" flag="hidden" />',
         '        </u8g2gl_hline>',
       ].join('\n'),
     );

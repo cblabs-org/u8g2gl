@@ -15,6 +15,7 @@
  * - convertDeclProblems, CONVERT_MODES, ConvertDeclProblem (convert-decl.ts)
  * - convertPng, rgbaToXbm, DEFAULT_THRESHOLD, ConvertMode, ConvertOptions,
  *   ConvertFailure (png-to-xbm.ts)
+ * - imageSizes, ImageSize, ImageSizes (image-sizes.ts)
  */
 
 export { parseXbm } from './xbm.js';
@@ -25,3 +26,5 @@ export { convertPng, rgbaToXbm, DEFAULT_THRESHOLD } from './png-to-xbm.js';
 export type { ConvertFailure, ConvertMode, ConvertOptions } from './png-to-xbm.js';
 export { convertDeclProblems, CONVERT_MODES } from './convert-decl.js';
 export type { ConvertDeclProblem, ConvertDeclShape } from './convert-decl.js';
+export { imageSizes } from './image-sizes.js';
+export type { ImageSize, ImageSizes } from './image-sizes.js';

@@ -31,7 +31,7 @@ import { CATALOGUE } from '../../src/data/catalogue.js';
 import { frameworkRegistry } from '../helpers/manifest-registry.js';
 
 const PROJECT_XML = `<u8g2gl schema="0.7" name="fixes" version="1.0.0">
-    <targets><target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></targets>
+    <targets><target name="primary"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets>
 </u8g2gl>`;
 
 const GLOBALS_XML = `<globals>
@@ -141,7 +141,7 @@ describe('fix 3 — a <bind_flag_if_*> subject="$p" at screen level is an error 
   it('reports it with the code the attribute form already uses', () => {
     const diagnostics = errors(
       validateScreen(
-        '<u8g2gl_pixel name="p" x="1" y="1"><bind_flag_if_eq subject="$online" ref_value="0" flag="hidden" /></u8g2gl_pixel>',
+        '<u8g2gl_pixel name="p" x="1" y="1"><bind_flag_if_eq subject="$online" ref_value="false" flag="hidden" /></u8g2gl_pixel>',
       ),
     );
     const reported = diagnostics.filter((diagnostic) => diagnostic.code === DIAGNOSTIC_CODES.UNSUBSTITUTED_PROP);
@@ -159,7 +159,7 @@ describe('fix 3 — a <bind_flag_if_*> subject="$p" at screen level is an error 
     const composite = `<widget name="dot">
         <api><prop name="online" type="subject" default="wifi" /></api>
         <view>
-            <u8g2gl_pixel name="p" x="1" y="1"><bind_flag_if_eq subject="$online" ref_value="0" flag="hidden" /></u8g2gl_pixel>
+            <u8g2gl_pixel name="p" x="1" y="1"><bind_flag_if_eq subject="$online" ref_value="false" flag="hidden" /></u8g2gl_pixel>
         </view>
     </widget>`;
     const diagnostics = errors(validateScreen('<dot name="d" x="0" y="0" width="4" height="4" />', [composite]));

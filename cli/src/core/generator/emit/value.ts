@@ -170,6 +170,7 @@ function unspellable(prop: PropDef, value: string, why: string): Error {
  * | `type`    | Emitted                                    |
  * |-----------|--------------------------------------------|
  * | `int`     | the literal integer                        |
+ * | `time`    | the literal integer, for a `uint32_t`      |
  * | `bool`    | `true` / `false`                           |
  * | `string`  | an escaped string literal                  |
  * | `enum`    | an enumerator via the `emit` pattern       |
@@ -198,7 +199,8 @@ function unspellable(prop: PropDef, value: string, why: string): Error {
  */
 export function cppValue(prop: PropDef, value: string): string {
   switch (prop.type) {
-    case 'int': {
+    case 'int':
+    case 'time': {
       // Already a literal: §7.2's evaluator resolved every expression, and
       // WO9 extended that to non-coordinate `int` props. Anything else here
       // means one slipped through unresolved.

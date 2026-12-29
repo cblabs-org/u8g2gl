@@ -34,6 +34,7 @@
 
 import type { CstDocument, CstElement } from '@u8g2gl/core/cst/index.js';
 import type { Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
+import { exactImageProp } from '@u8g2gl/core/schema/widget-manifest.js';
 import { geometryBindingFor, isCentringOn, isRectangular } from '@u8g2gl/core/resolver/index.js';
 import { AXIS_ATTRIBUTES, findElement, INTEGER_LITERAL, type Axis, type AxisPlan, type AxisTerm, type MovePlan } from './placement-rules';
 
@@ -68,6 +69,11 @@ function planAxis(element: CstElement, axis: Axis, edge: 'start' | 'end', placem
   if (rectangular && isCentringOn(centre)) return refuse(`${names.start} is centred by \`${names.centre}="${centre ?? ''}"\``);
   const declaresSize = placement === undefined || placement.manifest.api.props.some((prop) => prop.name === names.size);
   if (!declaresSize) return refuse(`<${element.name}> has no ${names.size}`);
+
+  // An image is drawn at its own size, so its element has no other to take.
+  if (placement !== undefined && exactImageProp(placement.manifest.api.props) !== undefined) {
+    return refuse('an image is drawn at its own size');
+  }
 
   // --- Step 2: Which attributes the edge is written in ---
   const start = valueOf(names.start);

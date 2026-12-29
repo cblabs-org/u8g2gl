@@ -77,7 +77,7 @@ function validated(text: string): string[] {
   const parsed = parseWidgetManifestFile(text, FILE);
   expect(parsed.diagnostics.filter((d) => d.severity === 'error').map((d) => d.message)).toEqual([]);
   const manifest = parsed.value!;
-  return [...checkDataDeclarations(manifest, undefined), ...checkElementDeclarations(manifest)].map((d) => d.message);
+  return [...checkDataDeclarations(manifest), ...checkElementDeclarations(manifest)].map((d) => d.message);
 }
 
 test('the rows are the <api>’s <data> and <element> blocks, each with its fields or args, as written', () => {
@@ -196,7 +196,7 @@ test('the field and arg types offered are exactly those the validator accepts', 
         data: [{ name: 'rows', access: 'add_row', fields: [{ name: 'f', type, ...(values === undefined ? {} : { values }) }] }],
       },
     };
-    expect(checkDataDeclarations(manifest, undefined).length === 0, `field ${type}`).toBe(API_FIELD_TYPES.includes(type));
+    expect(checkDataDeclarations(manifest).length === 0, `field ${type}`).toBe(API_FIELD_TYPES.includes(type));
     expect(checkElementDeclarations(manifest).length === 0, `arg ${type}`).toBe(API_ARG_TYPES.includes(type));
   }
 });

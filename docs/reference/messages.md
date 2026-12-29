@@ -71,12 +71,13 @@ with this `globals.xml`:
 
 `U8G2GL_MALFORMED_XML`, an error.
 
-The file is not well-formed XML, or it holds an element that does not belong
-there. That element is then not read, or the whole file is not.
+The file is not well-formed XML, or it holds an element or text that does not
+belong there. That element is then not read, or the whole file is not.
 
 **Common cause:** an attribute value without quotes (`x=4`), a tag that is
 never closed or is closed by another name, or an element in the wrong section,
-such as a `<string>` inside `<fonts>`. A file whose outermost element is not
+such as a `<string>` inside `<fonts>`, or a word between two tags. Text is always
+written as an attribute: `<u8g2gl_label text="Hello" />`. A file whose outermost element is not
 the one its place calls for is reported too: `u8g2gl.xml` holds `<u8g2gl>`,
 `globals.xml` `<globals>`, a screen file `<screen>` and a manifest `<widget>`.
 
@@ -165,18 +166,32 @@ More: [`<u8g2gl>`](project-files.md#u8g2gl).
 
 `U8G2GL_DEPRECATED_SCHEMA_VERSION`, an error.
 
-The project declares schema `0.3`, which is no longer read.
+The project declares a schema older than `0.7`, the only one that is read.
 
-**Common cause:** a project written for a very early version.
+**Common cause:** a project written for an earlier version.
 
-**Fix:** make the changes the message lists, then write `schema="0.7"`:
+**Fix:** make each change below that applies, then write `schema="0.7"`:
+
+- a subject's `default` is now `value`;
+- `setup` and `rotation` go on the target's `<display>`, `ram_budget` on the
+  `<target>`, and every `<target>` inside `<targets>`;
+- `cs`, `dc`, `reset`, `address` and `<bus>` are gone: your firmware's board sets
+  the wiring;
+- a condition's `value` is now `ref_value`, and for a bool subject it is `true`
+  or `false`, not `1` or `0`;
+- a focus ring's `<entry>` is now `<focus>`, and the `<focus_ring>` goes inside
+  `<view>`;
+- `maxLen`, `ramBudget`, `drawColor`, `fontMode` and `bitmapMode` are now
+  `max_len`, `ram_budget`, `draw_color`, `font_mode` and `bitmap_mode`;
+- `animated` is gone from manifests: delete it.
+
+From `0.3`, these too:
 
 - `<component>` is now `<widget>` with a `<view>`, and `components/` is now
   `widgets/`;
 - `truncate` is now `long_mode="clip"`;
 - `<u8g2gl_scrolling_label>` is now
   `<u8g2gl_label long_mode="scroll_circular">`;
-- `animated` is gone from manifests: delete it;
 - a manifest's `setter=` that named a U8G2 call is now `draw=`, naming one of
   the runtime's drawing functions.
 
@@ -187,13 +202,12 @@ More: [`<u8g2gl>`](project-files.md#u8g2gl) and
 
 `U8G2GL_NEWER_SCHEMA_REQUIRED`, an error.
 
-The project uses something that its declared schema version does not have.
+The project used something that its declared schema version did not have. No
+longer reported: every project now declares the same version, `0.7`.
 
-**Common cause:** a widget copied from a newer project. `label`, `category` and
-`description` on `<api>` need `0.5`; `icon` needs `0.6`; `<data>`, `<event>`,
-`<buffer>` and the `MIRROR` rotations need `0.7`.
+**Common cause:** a widget copied from a newer project, with an older `u8g2gl`.
 
-**Fix:** write `schema="0.7"` in `u8g2gl.xml`. Or remove what the message names.
+**Fix:** update `u8g2gl`, then write `schema="0.7"` in `u8g2gl.xml`.
 
 More: [the manifest](project-files.md#the-manifest).
 
@@ -288,7 +302,9 @@ for it.
 ```xml
 <u8g2gl schema="0.7" name="weather-station" version="1.0.0">
     <targets>
-        <target name="main" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
+        <target name="main">
+            <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
+        </target>
     </targets>
 </u8g2gl>
 ```
@@ -348,6 +364,12 @@ joined name is checked too.
 
 **Fix:** use lowercase letters, digits and single underscores, starting with a
 letter: `rule_1`, `on_time`.
+
+**Reserved for screens.** A screen may not be called `dispatch`, `display`,
+`event`, `font`, `get`, `handler`, `image`, `init`, `screen`, `set`, `style`,
+`styles`, `subject` or `subjects`. An element's handle is
+`ui_<screen>_<element>`, and U8G2GL keeps those starts for its own functions, so
+that a new one never meets a name of yours. `display_page` is fine.
 
 More: [identity and layout](elements/common.md#identity-and-layout).
 
@@ -553,10 +575,12 @@ More: [built-in elements](elements/README.md) and
 
 `U8G2GL_UNKNOWN_ATTRIBUTE`, an error.
 
-An element does not take that attribute.
+That tag does not take that attribute. It is reported in every file: a widget's
+manifest and `globals.xml` as well as the screens.
 
-**Common cause:** a typing mistake, or an attribute from another element. Three
-others are worth knowing:
+**Common cause:** a typing mistake, an attribute from another element, or a
+spelling an earlier version read, for which the message gives the one to write.
+Three others are worth knowing:
 
 - a line, box or other drawing element has no object to give a style to, so it
   takes no `style`;
@@ -566,6 +590,28 @@ others are worth knowing:
 
 **Fix:** correct the spelling, or remove the attribute. Each element's page lists
 what it takes.
+
+**A project made by `u8g2gl init` before 1.0** wrote the display on the target:
+
+<!-- check: none (what an earlier version wrote) -->
+```xml
+<target name="main" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R2" />
+```
+
+It goes on a `<display>` inside the target now. The message gives the line to
+write, with your own values. In the designer, open `u8g2gl.xml` and press **Move
+it to `<display>`**, or choose any display.
+
+<!-- check: project -->
+```xml
+<u8g2gl schema="0.7" name="weather-station" version="1.0.0">
+    <targets>
+        <target name="main">
+            <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R2" />
+        </target>
+    </targets>
+</u8g2gl>
+```
 
 More: [built-in elements](elements/README.md) and
 [common attributes](elements/common.md).
@@ -606,7 +652,8 @@ Something that must be written is not there.
 
 **Common cause:** an element with no `width` or `height`, or a label with no
 `font`. Also: a screen or a widget without its `<view>`, a declaration without
-its `name`, or an enum subject with fewer than two `values`.
+its `name`, an enum subject with fewer than two `values`, or a `bind_text_fmt`
+with no `bind_text` to format.
 
 **Fix:** add what the message names. A size can also come from a binding, or
 from both edges: `x="4" right="4"` needs no `width`. A `font` can come from a
@@ -665,8 +712,9 @@ More: [common attributes](elements/common.md).
 
 A string is longer than the room set aside for it by `max_len`.
 
-**Common cause:** a string subject whose starting `value` does not fit. It is
-counted in bytes, and an accented letter or a symbol takes two or more.
+**Common cause:** a string subject whose starting `value` does not fit. Without
+a `max_len` it holds 32 bytes. It is counted in bytes, and an accented letter or
+a symbol takes two or more.
 
 **Fix:** raise `max_len`, which costs one byte of RAM per byte, or shorten the
 text. For text in a widget's child element, the limit is in the widget's
@@ -685,11 +733,13 @@ More: [subjects](project-files.md#subjects-int-string-bool-time-and-enum).
 
 `bind_text_fmt` does not suit the subject it formats.
 
-**Common cause:** `%s` with an int subject, or any format at all with a string
-subject, which is always shown as it is.
+**Common cause:** `%s` or `%f` with an int subject, a percent sign written `%`
+rather than `%%`, two conversions where there is one value, or any format at all
+with a string subject, which is always shown as it is.
 
-**Fix:** use `%d` for an int subject, and remove `bind_text_fmt` for a string
-one.
+**Fix:** use exactly one `%d`, `%i`, `%u`, `%x` or `%X` for an int subject. It may
+have flags, a width and a precision, as `%03d` has. Remove `bind_text_fmt` for a
+string one.
 
 <!-- check: view -->
 ```xml
@@ -749,7 +799,8 @@ An element is where it cannot be, or a number is outside its limits.
 **Common cause:** a position before the left or top edge (`x="-8"`), a negative
 size, or an element that runs past the edge of the element it is inside. Also: a
 `radius` more than half the element's shorter side, an arc's angle outside 0 to
-360, or a value outside a prop's `min` and `max`.
+360, or a value outside the range its page gives: a progress bar's `value` is 0 to
+100, `padding` is never negative, and a string subject's `max_len` is 1 to 65534.
 
 **Fix:** bring it inside the limits the message gives. A child can be sized by
 its container:
@@ -773,7 +824,7 @@ An element is placed twice over, and the two could disagree. In a manifest, two
 settings contradict each other.
 
 **Common cause:** all three of `x`, `width` and `right`, or of `y`, `height` and
-`bottom`. Or `hcenter` with `x` or `right`, or `vcenter` with `y` or `bottom`. In
+`bottom`. Or a glyph's `glyph` and `glyphs`. Or `hcenter` with `x` or `right`, or `vcenter` with `y` or `bottom`. In
 a manifest: a prop both `required` and with a `default`, one with both `setter`
 and `draw`, a `<bind>` with both `prop` and `setter`, or a `min` above its `max`.
 
@@ -1117,6 +1168,25 @@ inside a widget, put `focus_style` on the widget where it is placed.
 
 More: [focus ring](attributes.md#focus-ring).
 
+### INERT_ATTRIBUTE
+
+`U8G2GL_INERT_ATTRIBUTE`, a warning.
+
+An attribute does nothing on the element it is written on.
+
+**Common cause:** every element with a box takes the same style properties, but
+each uses only those its drawing needs. `padding` moves a button's text and
+nothing else, and a switch has no text for `font` or `align`. A label's
+scrolling attributes are used only when its `long_mode` is `scroll` or
+`scroll_circular`.
+
+**Fix:** remove the attribute. A later minor version may give it an effect,
+which would then change your screen. A named style may set a property some of
+its elements do not use: that is not reported.
+
+More: each element's page in the [element reference](elements/README.md) lists
+what it does not use.
+
 ### UNKNOWN_TRIGGER
 
 `U8G2GL_UNKNOWN_TRIGGER`, an error.
@@ -1234,6 +1304,27 @@ that is not interlaced if the message says that.
 ```
 
 More: [images](project-files.md#images-xbm-and-convert).
+
+### IMAGE_SIZE_MISMATCH
+
+`U8G2GL_IMAGE_SIZE_MISMATCH`, an error.
+
+An image element is not the size of its image, or its `width` or `height` is
+bound to a subject. An image is drawn at its own size, never cropped or scaled,
+and any other size would draw it garbled.
+
+**Common cause:** a `width` and `height` left over from another image, or an
+image file that was replaced by one of another size.
+
+**Fix:** give the element the size the message names. In the designer, choose the
+image again in `src`: it sets both.
+
+<!-- check: none (needs a project with a 16x16 image) -->
+```xml
+<u8g2gl_xbm name="mark" x="0" y="0" width="16" height="16" src="logo" />
+```
+
+More: [`<u8g2gl_xbm>`](elements/u8g2gl_xbm.md).
 
 ### MISSING_COMPILED_FONT
 
@@ -1846,7 +1937,9 @@ row is left out; for a subject, the value declared in `globals.xml` is drawn, so
 the picture does not show the one you gave.
 
 **Common cause:** a number in quotes, an enum's number in place of its name, a
-value outside the field's `min` and `max`, or text longer than its `max_len`, which counts bytes: `é` and `°` take two each.
+value outside the field's `min` and `max`, or text longer than
+its `max_len` (32 for a string subject without one), which counts bytes: `é` and
+`°` take two each.
 
 **Fix:** match the type: `"level": 40`, `"online": true`, `"weather": "rain"`.
 Give every field of a row a value; only a field that repeats may be left out.

@@ -45,6 +45,7 @@
 
 import { defaultCell } from './grid-rules';
 import { SAMPLE_SET_VERSION, type SampleCell, type SampleRow, type SampleScalar, type SampleSetDocument } from '@u8g2gl/core/samples/sample-set.js';
+import { stringCapacity } from '@u8g2gl/core/schema/project-vocabulary.js';
 import type { SampleBlock, SampleField, SampleShape, SampleSubject } from '@u8g2gl/core/samples/sample-shape.js';
 
 /** Which generated set. */
@@ -58,9 +59,6 @@ export const CONVENTIONAL_SETS = ['typical', 'empty', 'longest-plausible', 'wors
 
 /** The glyph a string is made of when no font's widths can be measured. */
 export const FALLBACK_GLYPH = 'W';
-
-/** The runtime's string capacity for a subject that declares no `max_len` (`U8G2GL_MAX_STRING_LEN`). */
-const DEFAULT_STRING_LEN = 32;
 
 /** How many rows *full* gives a collection that declares no capacity. */
 const UNBOUNDED_ROWS = 1;
@@ -189,7 +187,7 @@ function subjectValue(subject: SampleSubject, kind: GeneratedKind, glyph: () => 
   }
   switch (subject.type) {
     case 'string':
-      return kind === 'full' ? glyph().repeat(subject.maxLen ?? DEFAULT_STRING_LEN) : '';
+      return kind === 'full' ? glyph().repeat(stringCapacity(subject.maxLen)) : '';
     case 'bool':
       return false;
     default:
@@ -211,7 +209,7 @@ function generatedRow(block: SampleBlock, kind: GeneratedKind, glyph: string): S
       row[field.name] = defaultCell(field);
       continue;
     }
-    const text = kind === 'full' ? glyph.repeat(field.maxLen ?? DEFAULT_STRING_LEN) : nameText(field);
+    const text = kind === 'full' ? glyph.repeat(stringCapacity(field.maxLen)) : nameText(field);
     row[field.name] = field.repeated ? Array.from({ length: kind === 'full' ? (field.repeat ?? 1) : Math.min(field.repeat ?? 1, 1) }, () => text) : text;
   }
   return row;

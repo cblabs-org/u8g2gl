@@ -23,7 +23,7 @@ const SCREEN = [
   '  <view>',
   '    <u8g2gl_container name="panel" x="0" y="0" width="40" height="20">',
   '      <u8g2gl_label name="title" x="2" y="2" width="10" height="8" text="a">',
-  '        <bind_flag_if_eq subject="s" ref_value="0" flag="hidden" />',
+  '        <bind_flag_if_eq subject="s" ref_value="false" flag="hidden" />',
   '      </u8g2gl_label>',
   '      <u8g2gl_box name="frame" x="0" y="0" width="40" height="20" />',
   '    </u8g2gl_container>',

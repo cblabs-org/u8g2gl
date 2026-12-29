@@ -78,8 +78,9 @@
  */
 
 import type { Diagnostic, Severity } from '../schema/diagnostic.js';
-import { utf8ByteLength } from '../schema/globals.js';
+import { TIME_MAX, utf8ByteLength } from '../schema/globals.js';
 import { SAMPLE_CODES } from '../schema/problem-codes.js';
+import { stringCapacity } from '../schema/project-vocabulary.js';
 import { lineColumnAt, plainValue, readLocatedJson, type LocatedMember, type LocatedValue } from './located-json.js';
 import type { SampleBlock, SampleCollection, SampleField, SampleShape, SampleSubject } from './sample-shape.js';
 
@@ -373,9 +374,9 @@ export function checkSampleSet(file: string, text: string, shape: SampleShape): 
 /**
  * @brief Why a value cannot be a subject's, or undefined when it can.
  *
- * int: an integer in `int32_t`; time: a non-negative integer; bool: true or
- * false; string: a string no longer than the subject's `max_len`, counted in
- * UTF-8 bytes; enum: the name of one of its values, never a number (§8.1).
+ * int: an integer in `int32_t`; time: 0 to `TIME_MAX`; bool: true or false;
+ * string: a string no longer than the subject's `max_len`, or the default
+ * without one, counted in UTF-8 bytes; enum: the name of one of its values, never a number (§8.1).
  */
 export function subjectValueProblem(subject: SampleSubject, value: unknown): string | undefined {
   if (subject.values !== undefined) {
@@ -391,15 +392,17 @@ export function subjectValueProblem(subject: SampleSubject, value: unknown): str
       return undefined;
     case 'time':
       if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) return `must be a whole number of seconds: ${subject.name} is a time subject`;
-      return undefined;
+      return value > TIME_MAX ? `${value} does not fit a time subject, which holds up to ${TIME_MAX}` : undefined;
     case 'bool':
       return typeof value === 'boolean' ? undefined : `must be true or false: ${subject.name} is a bool subject`;
     case 'string': {
       if (typeof value !== 'string') return `must be a string: ${subject.name} is a string subject`;
       const length = utf8ByteLength(value);
-      return subject.maxLen !== undefined && length > subject.maxLen
-        ? `${length} bytes, over the subject's max_len of ${subject.maxLen}`
-        : undefined;
+      const capacity = stringCapacity(subject.maxLen);
+      if (length <= capacity) return undefined;
+      return subject.maxLen === undefined
+        ? `${length} bytes, over the ${capacity} a string subject holds without a max_len`
+        : `${length} bytes, over the subject's max_len of ${capacity}`;
     }
   }
 }

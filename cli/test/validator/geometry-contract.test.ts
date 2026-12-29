@@ -310,8 +310,8 @@ describe('constants are validated where declared (§7.2)', () => {
 describe('bounds for the target being generated (§7.2, §7.3)', () => {
   const PROJECT_XML = `<u8g2gl schema="0.7" name="gen" version="1.0.0">
     <targets>
-        <target name="wide" setup="${WIDE}" />
-        <target name="narrow" setup="${NARROW}" />
+        <target name="wide"><display setup="${WIDE}" /></target>
+        <target name="narrow"><display setup="${NARROW}" /></target>
     </targets>
 </u8g2gl>
 `;

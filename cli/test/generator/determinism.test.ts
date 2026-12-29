@@ -109,7 +109,7 @@ describe('file-discovery order cannot reach the emitted bytes (§13.9)', () => {
     writeFileSync(
       resolve(dir, 'u8g2gl.xml'),
       `<u8g2gl schema="0.7" name="shuffle" version="1.0.0">
-    <targets><target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></targets>
+    <targets><target name="primary"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets>
 </u8g2gl>
 `,
     );
@@ -297,7 +297,7 @@ describe('discovery order is code-unit, not locale (§13.9, WO12 follow-up)', ()
     writeFileSync(
       resolve(dir, 'u8g2gl.xml'),
       `<u8g2gl schema="0.7" name="pair" version="1.0.0">
-    <targets><target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></targets>
+    <targets><target name="primary"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets>
 </u8g2gl>
 `,
     );

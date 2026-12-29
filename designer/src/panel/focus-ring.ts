@@ -74,18 +74,16 @@ function viewOf(cst: CstDocument): CstElement | undefined {
 }
 
 // ringOf
-// The screen's `<focus_ring>`: in its `<view>`, or under `<screen>` itself,
-// as the parser looks for it.
+// The screen's `<focus_ring>`, in its `<view>`.
 function ringOf(cst: CstDocument): CstElement | undefined {
   const view = viewOf(cst);
-  const inView = view === undefined ? undefined : childElements(view).find((child) => child.name === 'focus_ring');
-  return inView ?? (cst.root === undefined ? undefined : childElements(cst.root).find((child) => child.name === 'focus_ring'));
+  return view === undefined ? undefined : childElements(view).find((child) => child.name === 'focus_ring');
 }
 
 // entriesOf
-// The ring's `<focus>` entries (the parser also reads `<entry>`), in order.
+// The ring's `<focus>` entries, in order.
 function entriesOf(ring: CstElement): CstElement[] {
-  return childElements(ring).filter((child) => child.name === 'focus' || child.name === 'entry');
+  return childElements(ring).filter((child) => child.name === 'focus');
 }
 
 // nameOf

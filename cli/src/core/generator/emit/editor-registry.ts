@@ -156,6 +156,8 @@ export interface EditorRegistryInput {
 const RUNTIME_READS: Readonly<Partial<Record<PropType, { readonly type: string; readonly read: (v: string) => string }>>> =
   {
     int: { type: 'int32_t', read: (v) => `${v}.integer` },
+    // Crosses as the same 32 bits: the setter's uint32_t reads them back.
+    time: { type: 'uint32_t', read: (v) => `${v}.integer` },
     bool: { type: 'bool', read: (v) => `${v}.boolean` },
     string: { type: 'const char*', read: (v) => `${v}.text` },
     font: { type: 'const uint8_t*', read: (v) => `static_cast<const uint8_t*>(${v}.pointer)` },
@@ -183,6 +185,13 @@ function isSubjectType(type: string): type is (typeof SUBJECT_TYPES)[number] {
   return (SUBJECT_TYPES as readonly string[]).includes(type);
 }
 
+// editorTypeOf
+// The type a value is passed to the editor as: a `time` is a number like any
+// other there, so it is an `int`.
+function editorTypeOf(type: PropType): PropType {
+  return type === 'time' ? 'int' : type;
+}
+
 /**
  * @brief A manifest type's `u8g2gl_editor_type_t` enumerator.
  *
@@ -190,7 +199,7 @@ function isSubjectType(type: string): type is (typeof SUBJECT_TYPES)[number] {
  * @return e.g. `U8G2GL_EDITOR_FONT`.
  */
 export function editorTypeEnumerator(type: PropType): string {
-  return `U8G2GL_EDITOR_${type.toUpperCase()}`;
+  return `U8G2GL_EDITOR_${editorTypeOf(type).toUpperCase()}`;
 }
 
 // valuesOf
@@ -587,7 +596,7 @@ function classEntry(manifest: EffectiveManifest, manifests: ManifestRegistry, ou
       skipped.push(`// '${prop.name}' (type="${prop.type}") has no run-time read, so it is not settable by name.`);
       continue;
     }
-    properties.push(`// ${prop.name} (${prop.type})`, `{${cppStringLiteral(prop.name)},`);
+    properties.push(`// ${prop.name} (${editorTypeOf(prop.type)})`, `{${cppStringLiteral(prop.name)},`);
     const thunk = setterThunk(cls, prop, perhaps?.variant);
     if (stylePropertyOf(prop) === undefined) {
       properties.push(...indent(thunk.map((line, i, all) => (i === all.length - 1 ? `${line},` : line)), 1));

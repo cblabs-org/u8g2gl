@@ -32,8 +32,8 @@ import { frameworkRegistry } from '../helpers/manifest-registry.js';
 
 const PROJECT_XML = `<u8g2gl schema="0.7" name="gen" version="1.0.0">
     <targets>
-        <target name="primary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
-        <target name="secondary" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
+        <target name="primary"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target>
+        <target name="secondary"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target>
     </targets>
 </u8g2gl>
 `;
@@ -45,7 +45,7 @@ const BUILTIN_GLOBALS_XML = `<globals><fonts><builtin name="u8g2_font_6x10_mr" /
 // and a ring member with no events is the warning both journeys report.
 function screenXml(screen: string, label: string | undefined, focusRing = false): string {
   const name = label === undefined ? '' : ` name="${label}"`;
-  const ring = focusRing ? `\n        <focus_ring wrap="true"><entry name="${label}" /></focus_ring>` : '';
+  const ring = focusRing ? `\n        <focus_ring wrap="true"><focus name="${label}" /></focus_ring>` : '';
   return `<screen name="${screen}">
     <view>
         <u8g2gl_label${name} x="0" y="0" width="128" height="12" font="u8g2_font_6x10_mr" text="Hi" />${ring}

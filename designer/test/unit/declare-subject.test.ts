@@ -135,7 +135,7 @@ test('the declaration and the binding together validate: the label draws from th
   const globals = withSubject(FONTS_ONLY, check);
   if (globals === undefined) throw new Error('not written');
   const texts = new Map([
-    ['u8g2gl.xml', '<u8g2gl schema="0.7" name="n" version="1.0.0">\n  <targets>\n    <target name="host" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />\n  </targets>\n</u8g2gl>\n'],
+    ['u8g2gl.xml', '<u8g2gl schema="0.7" name="n" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target>\n  </targets>\n</u8g2gl>\n'],
     ['globals.xml', globals],
     ['screens/screen_main.xml', '<screen name="main">\n  <view>\n    <u8g2gl_label name="label_1" x="0" y="0" width="60" height="12" font="u8g2_font_6x10_tr" bind_text="label_1_text" />\n  </view>\n</screen>\n'],
   ]);

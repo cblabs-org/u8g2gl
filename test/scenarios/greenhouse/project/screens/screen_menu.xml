@@ -22,7 +22,7 @@
         <u8g2gl_button name="go_about" x="144" y="33" width="64" height="13" style="button" text="About" focus_style="selected">
             <screen_load_event trigger="press" screen="about" />
         </u8g2gl_button>
-        <u8g2gl_label name="hint" x="2" y="53" width="200" height="10" style="body" text="Turn to choose, press to open" padding="1" />
+        <u8g2gl_label name="hint" x="2" y="53" width="200" height="10" style="body" text="Turn to choose, press to open" />
         <u8g2gl_button name="back" x="214" y="51" width="42" height="13" style="button" text="Back" focus_style="selected">
             <screen_back_event trigger="press" />
         </u8g2gl_button>

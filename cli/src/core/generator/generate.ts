@@ -222,7 +222,7 @@ function refuseNoDisplay(diagnostics: readonly Diagnostic[], target: Target): re
       ...at,
       message:
         `'generate' needs a display. Target '${target.name}' has no display yet: ` +
-        `choose one in the designer's display picker, or set setup.`,
+        `choose one in the designer's display picker, or write <display setup="U8G2_…" /> inside the <target>.`,
       offendingText: '<target',
     },
   ];
@@ -362,8 +362,10 @@ export function generate(input: GenerateInput): GenerateResult {
       : realiseScreens({ globals: input.globals, manifests: input.manifests, expansion: pipeline.expansion });
 
   // --- Step 4: Validate exactly as `validate` does, refusing unsupported constructs ---
+  // A host with no files to read sizes from has the images themselves.
+  const sizes = input.imageSizes ?? input.compiledAssets?.images;
   const validated = checkProject(
-    input,
+    sizes === undefined ? input : { ...input, imageSizes: sizes },
     GENERATE_REFUSAL_POLICY,
     'code' in target ? undefined : target,
     pipeline,

@@ -129,6 +129,13 @@
  *              three lines longer, so its element ends at a new column and
  *              every location after it moves down three lines.
  *
+ *              V-1 WO2b's edits, which move `setup` and `rotation` onto
+ *              `<display>`, give each word one spelling and put bounds on
+ *              manifest props, add and remove elements and lines, so the
+ *              edited entries were rewritten as D-1 WO2b's were: by a minimal
+ *              scanner, not kept in the tree, that first reproduced every
+ *              unedited well-formed file's committed record exactly.
+ *
  * Exports:
  *   Golden shapes:
  *   - FrozenDiagnostic:       One diagnostic as recorded

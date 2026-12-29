@@ -66,7 +66,9 @@ has written `u8g2gl.xml`:
 <?xml version="1.0" encoding="UTF-8"?>
 <u8g2gl schema="0.7" name="coldstore" version="0.1.0">
     <targets>
-        <target name="main" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
+        <target name="main">
+            <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
+        </target>
     </targets>
 </u8g2gl>
 ```
@@ -385,7 +387,8 @@ void loop() {
 - **An enum subject bound to text shows its number**, not its name. Use one label
   for each value with a condition, or a string.
 - **A subject has no decimals.** For `21.5`, format it in your sketch and set a
-  string subject. `bind_text_fmt` formats a whole number, so never write `%f` in it.
+  string subject. `bind_text_fmt` formats a whole number: write exactly one `%d`
+  (or `%i %u %x %X`) in it, never `%f`, and `%%` for a percent sign.
 - **A clock is wider than its text.** Its digits sit in fixed columns with gaps
   between them, so allow about 10 pixels more than a label would need, and look.
 - **A `<u8g2gl_clock>` shows a time of day** from a time subject, in seconds of
@@ -407,8 +410,8 @@ void loop() {
 **These fail later.**
 
 - **Give every string subject a `max_len`,** in bytes: `°` and `é` take two. The
-  device cuts longer text. The picture does not show that: with no `max_len` (32
-  bytes) it shows the whole text, and with one, a sample value that is too long is
+  device cuts longer text. Without one it holds 32 bytes, and a longer `value` is
+  an error. The picture does not show a sample value that is too long: it is
   ignored and the declared value drawn. Read what `render` prints.
 - An element's own attribute wins over its `style`.
 - **A screen with no `<focus_ring>` ignores every button.** List each item in

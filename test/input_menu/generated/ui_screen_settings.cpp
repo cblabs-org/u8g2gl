@@ -54,7 +54,7 @@ static const u8g2gl_focus_stop ui_screen_settings_ring[] = {
 
 // Each element event: { target screen, callback, object, trigger, action }.
 static const u8g2gl_obj_event ui_screen_settings_events[] = {
-    {&ui_screen_display, nullptr, 0, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_LOAD},  // ui_obj_btn_display
+    {&ui_screen_panel, nullptr, 0, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_LOAD},  // ui_obj_btn_display
     {nullptr, on_wifi_changed, 2, U8G2GL_TRIGGER_VALUE_CHANGED, U8G2GL_ACTION_CALLBACK},  // ui_obj_sw_wifi
     {nullptr, on_reset, 3, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_CALLBACK},  // ui_obj_btn_reset
     {nullptr, on_factory_reset, 3, U8G2GL_TRIGGER_LONG_PRESS, U8G2GL_ACTION_CALLBACK},  // ui_obj_btn_reset

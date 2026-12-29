@@ -21,7 +21,7 @@ A triangle between three points, filled or outlined.
 | `y1` | [int](common.md#types) | **required** |  | Second corner, in pixels from its container's top edge. |
 | `x2` | [int](common.md#types) | **required** |  | Third corner, in pixels from its container's left edge. |
 | `y2` | [int](common.md#types) | **required** |  | Third corner, in pixels from its container's top edge. |
-| `filled` | [bool](common.md#types) | `true` | `true`, `false` | true fills the triangle; false draws only its outline. |
+| `filled` | [bool](common.md#types) | `true` | `true`, `false` | true, as it starts, fills the triangle, as U8g2's drawTriangle() does; false draws only its outline. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).
 

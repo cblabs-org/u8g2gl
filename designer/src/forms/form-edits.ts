@@ -6,10 +6,8 @@
  * File: designer/src/forms/form-edits.ts
  * Purpose: Turns a project-file form change — set a field, add an item,
  *          remove one, move one — into the smallest text edit that makes it
- *          ([UD-3], ui_spec §2 principle 5). The author's comments, layout and
- *          spellings survive: a value is rewritten where it is written, and
- *          only something new is written in the canonical form design_spec
- *          §5.1 shows.
+ *          ([UD-3], ui_spec §2 principle 5). The author's comments and layout
+ *          survive: a value is rewritten where it is written.
  * Description: Pure, so it is tested without a browser. Every change is
  *              computed against the text as it is now, from a form read from
  *              that text, and returned as **one** `TextEdit` (the minimal
@@ -20,15 +18,9 @@
  *              step, and reads the form again; the steps never show, because
  *              only the final difference is returned.
  *
- *              Where a new value goes, in order:
- *              1. where the parser reads it now, if it is written;
- *              2. the canonical place, if its element is written;
- *              3. when the canonical element is absent, beside the values of
- *                 that element that are written elsewhere (a target that
- *                 writes `setup` on itself, with no `<display>`, gets its
- *                 `rotation` there too, so the parser keeps reading them
- *                 together);
- *              4. otherwise the canonical place, creating its element.
+ *              A new value goes on its field's element, created if need be. An
+ *              edit of a display also moves onto it the setup and rotation an
+ *              older project wrote on the target, which are refused there.
  *
  * Exports:
  * - FormChange:      What the form asks for
@@ -53,6 +45,7 @@ import {
   type TextEdit,
 } from '@u8g2gl/core/cst/index.js';
 import { vocabularyChildren, vocabularyElement, type VocabularyAttribute, type VocabularyElement } from '@u8g2gl/core/schema/index.js';
+import { movedAttributes } from '@u8g2gl/core/schema/file-vocabulary.js';
 import { buildFormModel, findList, findNode, type FormField, type FormFile, type FormList, type FormModel, type FormNode } from './form-model';
 
 /** What the form asks for. */
@@ -180,8 +173,7 @@ function ensureWritten(file: FormFile, text: string, key: string): string {
 // --- Setting a field ------------------------------------------------------------
 
 // setField
-// The text after a field is set, or removed for undefined, following the
-// order in this file's header.
+// The text after a field is set, or removed for undefined.
 function setField(file: FormFile, text: string, key: string, value: string | undefined): string {
   const model = read(file, text);
   const found = fieldOf(model, key);
@@ -189,36 +181,41 @@ function setField(file: FormFile, text: string, key: string, value: string | und
   const { node, field } = found;
   const cst = model.cst;
 
-  // --- Step 1: Written where the parser reads it: rewrite or remove it there ---
-  if (field.at !== undefined) {
-    const host = elementAtStart(cst, hostStart(field, field.at.elementId, field.at.name));
-    const attribute = host?.attributes.find((a) => a.start === field.at?.start);
-    if (attribute === undefined) throw new Error(`lost ${key}`);
+  // --- Step 1: Already written: rewrite or remove it there ---
+  const attribute = node.cst?.attributes.find((a) => a.start === field.at?.start);
+  if (attribute !== undefined) {
     return applyEdits(text, value === undefined ? removeAttribute(cst, attribute) : replaceAttributeValue(attribute, value));
   }
   if (value === undefined) return text;
 
-  // --- Step 2: The canonical place, if written ---
-  const canonical = field.places.find((place) => place.canonical);
-  if (canonical?.host !== undefined) return applyEdits(text, insertAttribute(cst, canonical.host, canonical.name, value));
-
-  // --- Step 3: Beside this element's other values, where they are written instead ---
-  const beside = node.fields.flatMap((other) => (other.at !== undefined && other.at.elementId !== node.element.id ? [other.at.elementId] : []))[0];
-  const there = field.places.find((place) => place.elementId === beside && place.host !== undefined);
-  if (there?.host !== undefined) return applyEdits(text, insertAttribute(cst, there.host, there.name, value));
-
-  // --- Step 4: Create the canonical element, then write it there ---
-  const created = ensureWritten(file, text, node.key);
-  return setField(file, created, key, value);
+  // --- Step 2: Add it to its element, creating that first if need be ---
+  if (node.cst !== undefined) return applyEdits(text, insertAttribute(cst, node.cst, field.attribute.name, value));
+  return setField(file, ensureWritten(file, text, node.key), key, value);
 }
 
-// hostStart
-// The start of the element a field's value is written on, found again from
-// the field's places.
-function hostStart(field: FormField, elementId: string, name: string): number {
-  const place = field.places.find((p) => p.elementId === elementId && p.name === name);
-  if (place?.host === undefined) throw new Error(`no host for ${field.key}`);
-  return place.host.start;
+// settleMoved
+// The text with what a part's element once held for it moved onto the part: a
+// `setup` and `rotation` on a `<target>`, now refused there, go on its
+// `<display>`, unless that says them already. So one edit of the display
+// leaves a project that is right, not one with the old words still in it.
+//   nodeKey — the part being edited; anything else is left alone
+function settleMoved(file: FormFile, text: string, nodeKey: string): string {
+  const part = findNode(read(file, text), nodeKey);
+  const parentKey = parentKeyOf(nodeKey);
+  const parentId = part === undefined ? undefined : findNode(read(file, text), parentKey)?.element.id;
+  if (part === undefined || parentId === undefined) return text;
+  let out = text;
+  for (const name of movedAttributes(parentId, part.element.tag)) {
+    // --- Step 1: Off the element around it ---
+    const model = read(file, out);
+    const old = findNode(model, parentKey)?.cst?.attributes.find((attribute) => attribute.name === name);
+    if (old === undefined) continue;
+    const field = findNode(model, nodeKey)?.fields.find((candidate) => candidate.attribute.name === name);
+    out = applyEdits(out, removeAttribute(model.cst, old));
+    // --- Step 2: Onto the part, unless it has its own ---
+    if (field !== undefined && field.stranded !== undefined) out = setField(file, out, field.key, field.stranded);
+  }
+  return out;
 }
 
 // --- Lists ------------------------------------------------------------------------
@@ -279,8 +276,7 @@ function itemFragment(list: FormList, kind: VocabularyElement, values: Readonly<
 
 // addItem
 // The text with a new item at the end of a list: after the last item where it
-// is written (a target directly under <u8g2gl> stays beside its siblings),
-// else at the end of the container, creating the container if need be.
+// is written, else at the end of the container, creating the container if need be.
 function addItem(file: FormFile, text: string, key: string, kindId: string, values: Readonly<Record<string, string>>): string {
   const model = read(file, text);
   const list = findList(model, key);
@@ -321,8 +317,7 @@ function lineIndent(text: string, offset: number): string {
 
 // moveItem
 // The text with an item swapped with its neighbour, both inside one element;
-// undefined when the neighbour is inside another (a target in <targets> and
-// one written directly under <u8g2gl>), which a move cannot cross.
+// undefined when the neighbour is inside another (a second <targets>), which a move cannot cross.
 function moveItem(file: FormFile, text: string, key: string, delta: -1 | 1): string | undefined {
   const model = read(file, text);
   const item = findNode(model, key);
@@ -353,7 +348,7 @@ function moveItem(file: FormFile, text: string, key: string, delta: -1 | 1): str
 export function formEdit(file: FormFile, text: string, change: FormChange): FormEditResult {
   switch (change.kind) {
     case 'set':
-      return { edits: minimalEdit(text, setField(file, text, change.field, change.value)) };
+      return { edits: minimalEdit(text, setField(file, settleMoved(file, text, change.field.slice(0, change.field.indexOf('|'))), change.field, change.value)) };
     case 'add':
       return { edits: minimalEdit(text, addItem(file, text, change.list, change.itemKind, change.values ?? {})) };
     case 'remove': {

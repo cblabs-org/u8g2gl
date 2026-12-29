@@ -14,10 +14,7 @@
  *          here, at the attribute at fault. Kept apart from validate-schema.ts
  *          because it is one self-contained vocabulary, and that file is long.
  * Description: One function, run per declared manifest by validate-schema.ts's
- *              section 9. A project manifest on a schema before 0.7 is told to
- *              declare 0.7, once per `<data>`, and nothing more is judged: the
- *              block is not yet part of its vocabulary. Otherwise the block
- *              must belong to a manifest with a class of its own (a C++-only
+ *              section 7. The block must belong to a manifest with a class of its own (a C++-only
  *              or a layout + C++ widget), name a C++
  *              identifier as its access method, and resolve every count; each
  *              field must have a type a row can carry and only the bounds that
@@ -25,15 +22,12 @@
  *              per widget and per `<data>`.
  *
  * Exports:
- * - DATA_SINCE:             The first schema version with `<data>`
- * - BEFORE_DATA:            The accepted versions that predate it
  * - checkDataDeclarations(): Every `<data>` rule, for one manifest
  */
 
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { CPP_KEYWORDS } from '../schema/cpp-keywords.js';
-import { acceptedSchemasBefore } from '../schema/schema-version.js';
 import { hasOwnClass } from '../manifest/hybrid.js';
 import {
   DATA_FIELD_TYPES,
@@ -44,14 +38,8 @@ import {
   type WidgetManifest,
 } from '../schema/widget-manifest.js';
 
-/** The first schema version whose `<api>` may carry `<data>`. */
-export const DATA_SINCE = '0.7';
-
-/** The accepted schema versions that predate `<data>`. */
-export const BEFORE_DATA: ReadonlySet<string> = acceptedSchemasBefore(DATA_SINCE);
-
 /** Every `PropType`, so a field type outside them is unknown rather than merely refused. */
-const PROP_TYPES: readonly PropType[] = ['int', 'bool', 'string', 'enum', 'font', 'image', 'subject', 'style', 'color'];
+const PROP_TYPES: readonly PropType[] = ['int', 'time', 'bool', 'string', 'enum', 'font', 'image', 'subject', 'style', 'color'];
 
 /** A C++ identifier, as an access method must be. */
 const CPP_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -234,41 +222,19 @@ function checkField(field: WidgetDataField, where: string, manifest: WidgetManif
 }
 
 /**
- * @brief Checks every `<data>` block one manifest declares (Pass 1, section 9).
+ * @brief Checks every `<data>` block one manifest declares (Pass 1).
  *
- * @param manifest    A declared manifest, plain or composite.
- * @param olderSchema The project's schema when it predates `<data>` and this is
- *                    a project manifest; undefined otherwise. Given, each
- *                    `<data>` gets one `U8G2GL_NEWER_SCHEMA_REQUIRED` and
- *                    nothing else is judged.
+ * @param manifest A declared manifest, plain or composite.
  * @return The diagnostics, in declaration order.
  */
-export function checkDataDeclarations(manifest: WidgetManifest, olderSchema: string | undefined): Diagnostic[] {
+export function checkDataDeclarations(manifest: WidgetManifest): Diagnostic[] {
   const out: Diagnostic[] = [];
   const blocks = manifest.api.data ?? [];
-
-  // --- Step 1: A project on an older schema is told only to declare 0.7 ---
-  if (olderSchema !== undefined) {
-    for (const data of blocks) {
-      out.push(
-        error(
-          DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
-          `Widget '${manifest.name}' declares <data name="${data.name}">, which schema '${olderSchema}' ` +
-            `does not have: <data> arrived in '${DATA_SINCE}'. Declare schema="${DATA_SINCE}" in ` +
-            `u8g2gl.xml, or remove the <data>.`,
-          data.loc,
-          'data',
-        ),
-      );
-    }
-    return out;
-  }
-
   const seenData = new Set<string>();
   for (const data of blocks) {
     const where = `widget '${manifest.name}' <data name="${data.name}">`;
 
-    // --- Step 2: Only a class has a method to call ---
+    // --- Step 1: Only a class has a method to call ---
     if (!hasOwnClass(manifest)) {
       out.push(
         error(
@@ -287,7 +253,7 @@ export function checkDataDeclarations(manifest: WidgetManifest, olderSchema: str
       continue;
     }
 
-    // --- Step 3: The block's own attributes ---
+    // --- Step 2: The block's own attributes ---
     if (data.name !== '') {
       if (seenData.has(data.name)) {
         out.push(
@@ -334,7 +300,7 @@ export function checkDataDeclarations(manifest: WidgetManifest, olderSchema: str
       }
     }
 
-    // --- Step 4: Each field ---
+    // --- Step 3: Each field ---
     const seenFields = new Set<string>();
     for (const field of data.fields) {
       if (field.name !== '') {

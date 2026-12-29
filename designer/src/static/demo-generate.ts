@@ -34,6 +34,7 @@
  * - generatedPaths():      Where the generated files go in the project
  */
 
+import { imageSizes } from '@u8g2gl/core/images/index.js';
 import { CATALOGUE } from '@u8g2gl/data/catalogue.js';
 import { FRAMEWORK_MANIFESTS } from '@u8g2gl/data/manifests.js';
 import { compileProjectAssets } from '@u8g2gl/core/assets/index.js';
@@ -158,12 +159,14 @@ export function loadMemoryProject(files: ProjectBytes): MemoryProject | { readon
   loadDiagnostics.push(...widgetDiagnostics, ...framework.diagnostics);
 
   // --- Step 3: The model, the assets, the licence files and the widget C++ ---
+  const assets = readAssets(files, globals);
   const model: ProjectModel = {
     project,
     globals,
     screens,
     manifests: buildManifestRegistry({ framework: framework.manifests, project: projectManifests }),
     catalogue: CATALOGUE,
+    imageSizes: imageSizes(globals, assets),
     loadDiagnostics,
     hasProjectManifest: true,
     projectWithheld: projectResult.value === undefined,
@@ -173,7 +176,7 @@ export function loadMemoryProject(files: ProjectBytes): MemoryProject | { readon
     const parts = path.split('/');
     if (parts[0] === 'widgets' && parts.length >= 3 && WIDGET_SOURCE.test(path)) widgetSources.set(path, text(path) ?? '');
   }
-  return { model, assets: readAssets(files, globals), bdfLicenceFiles: bdfLicenceFiles(files, globals), widgetSources };
+  return { model, assets, bdfLicenceFiles: bdfLicenceFiles(files, globals), widgetSources };
 }
 
 /**

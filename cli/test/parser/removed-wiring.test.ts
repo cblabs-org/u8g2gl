@@ -57,8 +57,8 @@ function message(what: string, kind: 'attribute' | 'element', setup = SETUP): st
 describe('a removed pin attribute is refused at its line, once (schema 0.7)', () => {
   const placements = {
     display: (pin: string) => `    <target name="main">\n      <display setup="${SETUP}" ${pin}="5" />\n    </target>`,
-    target: (pin: string) => `    <target name="main" setup="${SETUP}" ${pin}="5" />`,
-    bus: (pin: string) => `    <target name="main" setup="${SETUP}">\n      <bus ${pin}="5" />\n    </target>`,
+    target: (pin: string) => `    <target name="main" ${pin}="5"><display setup="${SETUP}" /></target>`,
+    bus: (pin: string) => `    <target name="main">\n      <display setup="${SETUP}" />\n      <bus ${pin}="5" />\n    </target>`,
   } as const;
 
   for (const [where, write] of Object.entries(placements)) {
@@ -80,7 +80,7 @@ describe('a removed pin attribute is refused at its line, once (schema 0.7)', ()
   it('refuses every occurrence, each at its own line', () => {
     const xml = project(
       [
-        `    <target name="main" setup="${SETUP}" reset="1">`,
+        `    <target name="main" reset="1">`,
         '      <display cs="2"',
         '               dc="3" />',
         '      <bus address="0x3C" />',
@@ -107,26 +107,26 @@ describe('a removed pin attribute is refused at its line, once (schema 0.7)', ()
   });
 
   it('names <setup> in the command when the target has no setup to name', () => {
-    const { removed } = refusals(project('    <target name="main" cs="5" setup="" />'));
+    const { removed } = refusals(project('    <target name="main" cs="5"><display setup="" /></target>'));
     expect(removed.map((d) => d.message)).toEqual([message('cs', 'attribute', '<setup>')]);
   });
 
   it.each(['0.4', '0.5', '0.6', '0.7'])('refuses a pin at schema %s too: a pin never had any effect', (schema) => {
-    const { removed } = refusals(project(`    <target name="main" setup="${SETUP}" dc="5" />`, schema));
+    const { removed } = refusals(project(`    <target name="main" dc="5"><display setup="${SETUP}" /></target>`, schema));
     expect(removed).toHaveLength(1);
   });
 });
 
 describe('a refused pin keeps the project model', () => {
   it('returns the targets as written, so validation sees the real schema', () => {
-    const result = parseProjectFile(project(`    <target name="main" setup="${SETUP}" rotation="R1" cs="5" />`), 'u8g2gl.xml');
+    const result = parseProjectFile(project(`    <target name="main" cs="5"><display setup="${SETUP}" rotation="R1" /></target>`), 'u8g2gl.xml');
     expect(result.diagnostics.map((d) => d.code)).toEqual([DIAGNOSTIC_CODES.REMOVED_ATTRIBUTE]);
     expect(result.value?.schema).toBe('0.7');
     expect(result.value?.targets.map((t) => [t.name, t.setup, t.rotation])).toEqual([['main', SETUP, 'R1']]);
   });
 
   it('still withholds it when another error is present', () => {
-    const xml = project(`    <target name="main" setup="${SETUP}" cs="5" />`).replace('  <targets>', '  <wibble />\n  <targets>');
+    const xml = project(`    <target name="main" cs="5"><display setup="${SETUP}" /></target>`).replace('  <targets>', '  <wibble />\n  <targets>');
     const result = parseProjectFile(xml, 'u8g2gl.xml');
     expect(result.diagnostics.map((d) => d.code)).toContain(DIAGNOSTIC_CODES.MALFORMED_XML);
     expect(result.value).toBeUndefined();
@@ -135,7 +135,7 @@ describe('a refused pin keeps the project model', () => {
 
 describe('a project that writes no pin parses at every accepted version', () => {
   it.each(['0.4', '0.5', '0.6', '0.7'])('schema %s', (schema) => {
-    const result = parseProjectFile(project(`    <target name="main" setup="${SETUP}" rotation="R1" />`, schema), 'u8g2gl.xml');
+    const result = parseProjectFile(project(`    <target name="main"><display setup="${SETUP}" rotation="R1" /></target>`, schema), 'u8g2gl.xml');
     expect(result.diagnostics).toEqual([]);
     expect(result.value?.targets.map((t) => [t.name, t.setup, t.rotation])).toEqual([['main', SETUP, 'R1']]);
   });

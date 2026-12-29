@@ -135,7 +135,7 @@ function projectFiles(view: string): Map<string, string> {
   return new Map([
     [
       'u8g2gl.xml',
-      `<?xml version="1.0" encoding="UTF-8"?>\n<u8g2gl schema="0.7" name="fonts_view" version="1.0.0">\n    <targets>\n        <target name="view" setup="${VIEW_SETUP}" rotation="R0" />\n    </targets>\n</u8g2gl>\n`,
+      `<?xml version="1.0" encoding="UTF-8"?>\n<u8g2gl schema="0.7" name="fonts_view" version="1.0.0">\n    <targets>\n        <target name="view"><display setup="${VIEW_SETUP}" rotation="R0" /></target>\n    </targets>\n</u8g2gl>\n`,
     ],
     [VIEW_SCREEN, `<?xml version="1.0" encoding="UTF-8"?>\n<screen name="fonts_view">\n    <view>\n${view}    </view>\n</screen>\n`],
   ]);

@@ -14,8 +14,6 @@
  *          judged here, at the attribute at fault, beside `<data>`, which is
  *          held to the same "only a class" test.
  * Description: Per declared manifest, in declaration order:
- *              - a project on a schema before 0.7 is told only to declare 0.7
- *                (`U8G2GL_NEWER_SCHEMA_REQUIRED`), as for `<data>`;
  *              - a manifest with no C++ class of its own has nothing to hand
  *                the bytes to (`U8G2GL_INVALID_DATA_DECLARATION`, the code
  *                `<data>`, `<element>` and `<event>` use for the same test);
@@ -36,7 +34,6 @@ import { CPP_KEYWORDS } from '../schema/cpp-keywords.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { bufferFactorsOf, type WidgetBuffer, type WidgetManifest } from '../schema/widget-manifest.js';
-import { DATA_SINCE } from './data-rules.js';
 
 /** A C++ identifier, as a buffer's name must be to compose its storage's. */
 const CPP_IDENTIFIER = /^[A-Za-z_][A-Za-z0-9_]*$/;
@@ -92,39 +89,17 @@ function factorProblem(bytes: string, manifest: WidgetManifest): string | undefi
 /**
  * @brief Checks every `<buffer>` one manifest declares (Pass 1).
  *
- * @param manifest    A declared manifest, plain or composite.
- * @param olderSchema The project's schema when it predates `<buffer>` and this
- *                    is a project manifest; undefined otherwise. Given, each
- *                    `<buffer>` gets one `U8G2GL_NEWER_SCHEMA_REQUIRED` and
- *                    nothing else is judged.
+ * @param manifest A declared manifest, plain or composite.
  * @return The diagnostics, in declaration order.
  */
-export function checkBufferDeclarations(manifest: WidgetManifest, olderSchema: string | undefined): Diagnostic[] {
+export function checkBufferDeclarations(manifest: WidgetManifest): Diagnostic[] {
   const out: Diagnostic[] = [];
   const buffers = manifest.api.buffers ?? [];
-
-  // --- Step 1: A project on an older schema is told only to declare 0.7 ---
-  if (olderSchema !== undefined) {
-    for (const buffer of buffers) {
-      out.push(
-        error(
-          DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED,
-          `Widget '${manifest.name}' declares <buffer name="${buffer.name}">, which schema '${olderSchema}' ` +
-            `does not have: <buffer> arrived in '${DATA_SINCE}'. Declare schema="${DATA_SINCE}" in ` +
-            `u8g2gl.xml, or remove the <buffer>.`,
-          buffer.loc,
-          'buffer',
-        ),
-      );
-    }
-    return out;
-  }
-
   const seen = new Set<string>();
   for (const buffer of buffers) {
     const where = `widget '${manifest.name}' <buffer name="${buffer.name}">`;
 
-    // --- Step 2: Only a class has attach_buffer() to receive the bytes ---
+    // --- Step 1: Only a class has attach_buffer() to receive the bytes ---
     if (!hasOwnClass(manifest)) {
       out.push(
         error(
@@ -142,7 +117,7 @@ export function checkBufferDeclarations(manifest: WidgetManifest, olderSchema: s
       continue;
     }
 
-    // --- Step 3: The name, which the generated storage's name is built from ---
+    // --- Step 2: The name, which the generated storage's name is built from ---
     if (buffer.name !== '') {
       if (!CPP_IDENTIFIER.test(buffer.name) || CPP_KEYWORDS.has(buffer.name)) {
         out.push(
@@ -168,7 +143,7 @@ export function checkBufferDeclarations(manifest: WidgetManifest, olderSchema: s
       seen.add(buffer.name);
     }
 
-    // --- Step 4: The size, every factor resolving ---
+    // --- Step 3: The size, every factor resolving ---
     if (buffer.bytes.trim() === '') {
       out.push(
         error(

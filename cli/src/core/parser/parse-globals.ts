@@ -43,6 +43,7 @@ import {
   withholdsModel,
   type RawXmlElement,
 } from './raw-xml.js';
+import { checkVocabulary } from './check-vocabulary.js';
 import { tokenizeXml } from './cst-adapter.js';
 import type { ParseResult } from './index.js';
 
@@ -62,49 +63,36 @@ export function parseStyleDeclarations(
     const nameAttr = requireAttribute(el, 'name', filename, diagnostics);
     const name = nameAttr?.value ?? '';
 
-    // Each §10 property through the one list (STYLE_PROPERTIES); anything else
-    // written is recorded for Pass 1 to report rather than silently dropped
-    // (PR-04 WO11b) — `truncate`, which [D-19] deleted, among them.
+    // Each §10 property through the one list (STYLE_PROPERTIES).
     const values: Partial<Record<StylePropertyKey, string | boolean | number>> = {};
-    const known = new Set<string>(['name']);
-    const written: { attribute: string; spelled: string; value: string; loc?: SourceLocation }[] = [];
+    const written: { attribute: string; value: string; loc?: SourceLocation }[] = [];
     for (const property of STYLE_PROPERTIES) {
-      const spellings = [property.attribute, ...(property.aliases ?? [])];
-      spellings.forEach((spelling) => known.add(spelling));
-      const spelled = spellings.find((spelling) => getAttributeValue(el, spelling) !== undefined);
-      if (spelled === undefined) {
+      const attribute = getAttribute(el, property.attribute);
+      if (attribute === undefined) {
         continue;
       }
       // Recorded as written, whatever it says, so Pass 1 can hold the text to
       // the property's type (PR-04 WO11b, finding 12).
-      const text = getAttributeValue(el, spelled) ?? '';
-      const loc = getAttribute(el, spelled)?.loc;
-      written.push({ attribute: property.attribute, spelled, value: text, ...(loc ? { loc } : {}) });
+      const text = attribute.value;
+      written.push({ attribute: property.attribute, value: text, loc: attribute.loc });
       const value =
         property.kind === 'bool'
           ? // A boolean is `true` or `false` and nothing else: anything else is
             // left unset rather than quietly becoming `false`, and Pass 1 reports
-            // it. `getBooleanAttribute` answers `value === 'true'`, which is what
-            // made `invert="yes"` mean `invert="false"`.
+            // it.
             text === 'true' || text === 'false'
             ? text === 'true'
             : undefined
           : property.kind === 'int'
-            ? getNumberAttribute(el, spelled, filename, diagnostics)
+            ? getNumberAttribute(el, property.attribute, filename, diagnostics)
             : text;
       if (value !== undefined) {
         values[property.key] = value;
       }
     }
-    const unknownAttributes = el.attributes
-      .filter((attribute) => !known.has(attribute.name))
-      // The name's place: the name is what is wrong, whatever its value says.
-      .map((attribute) => ({ name: attribute.name, loc: attribute.nameLoc }));
-
     result.push({
       name,
       ...(values as Partial<Pick<StyleDecl, StylePropertyKey>>),
-      ...(unknownAttributes.length > 0 ? { unknownAttributes } : {}),
       ...(written.length > 0 ? { written } : {}),
       loc: el.loc,
     });
@@ -134,16 +122,6 @@ function parseConsts(
         value: valueAttr?.value ?? '',
         loc: child.loc,
       });
-    } else {
-      diagnostics.push({
-        code: DIAGNOSTIC_CODES.MALFORMED_XML,
-        severity: 'error',
-        file: filename,
-        line: child.loc.line,
-        column: child.loc.column,
-        message: `Unknown constant type '<${child.name}>' in <consts>`,
-        offendingText: child.name,
-      });
     }
   }
 
@@ -160,9 +138,9 @@ function parseConsts(
 function parseEnumSubject(child: RawXmlElement, filename: string, diagnostics: Diagnostic[]): SubjectDecl {
   const nameAttr = requireAttribute(child, 'name', filename, diagnostics);
   const written = getAttributeValue(child, 'values');
-  const value = getAttributeValue(child, 'value') ?? getAttributeValue(child, 'default');
+  const value = getAttributeValue(child, 'value');
   const valuesLoc = getAttributeLocation(child, 'values');
-  const valueLoc = getAttributeLocation(child, 'value') ?? getAttributeLocation(child, 'default');
+  const valueLoc = getAttributeLocation(child, 'value');
   return {
     name: nameAttr?.value ?? '',
     type: 'int',
@@ -194,28 +172,14 @@ function parseSubjects(
       const nameAttr = requireAttribute(child, 'name', filename, diagnostics);
       const name = nameAttr?.value ?? '';
       const type = child.name as SubjectType;
-      const defaultVal =
-        getAttributeValue(child, 'default') ?? getAttributeValue(child, 'value');
-      const maxLen =
-        getNumberAttribute(child, 'max_len', filename, diagnostics) ??
-        getNumberAttribute(child, 'maxLen', filename, diagnostics);
+      const maxLen = getNumberAttribute(child, 'max_len', filename, diagnostics);
 
       result.push({
         name,
         type,
-        default: defaultVal,
+        default: getAttributeValue(child, 'value'),
         maxLen,
         loc: child.loc,
-      });
-    } else {
-      diagnostics.push({
-        code: DIAGNOSTIC_CODES.MALFORMED_XML,
-        severity: 'error',
-        file: filename,
-        line: child.loc.line,
-        column: child.loc.column,
-        message: `Unknown subject type '<${child.name}>' in <subjects>`,
-        offendingText: child.name,
       });
     }
   }
@@ -256,16 +220,6 @@ function parseFonts(
         loc: child.loc,
       };
       result.push(decl);
-    } else {
-      diagnostics.push({
-        code: DIAGNOSTIC_CODES.MALFORMED_XML,
-        severity: 'error',
-        file: filename,
-        line: child.loc.line,
-        column: child.loc.column,
-        message: `Unknown font declaration '<${child.name}>' in <fonts>`,
-        offendingText: child.name,
-      });
     }
   }
 
@@ -325,24 +279,11 @@ function parseImages(
         loc: child.loc,
       };
       result.push(decl);
-    } else {
-      diagnostics.push({
-        code: DIAGNOSTIC_CODES.MALFORMED_XML,
-        severity: 'error',
-        file: filename,
-        line: child.loc.line,
-        column: child.loc.column,
-        message: `Unknown image declaration '<${child.name}>' in <images>`,
-        offendingText: child.name,
-      });
     }
   }
 
   return result;
 }
-
-/** The sections `<globals>` holds, each once. */
-const SECTIONS: ReadonlySet<string> = new Set(['consts', 'subjects', 'styles', 'fonts', 'images']);
 
 /**
  * Transforms a raw XML root element into a typed Globals document model.
@@ -365,20 +306,8 @@ export function parseGlobals(
     return undefined;
   }
 
-  // --- Step 1: Refuse what is not a section ---
-  for (const child of root.children) {
-    if (!SECTIONS.has(child.name)) {
-      diagnostics.push({
-        code: DIAGNOSTIC_CODES.MALFORMED_XML,
-        severity: 'error',
-        file: filename,
-        line: child.loc.line,
-        column: child.loc.column,
-        message: `Unknown element '<${child.name}>' in <globals>`,
-        offendingText: child.name,
-      });
-    }
-  }
+  // --- Step 1: Refuse what nothing below reads ---
+  checkVocabulary(root, 'globals', filename, diagnostics);
 
   // --- Step 2: Read each section once, a repeat reported and merged ---
   const read = <T>(

@@ -46,6 +46,9 @@ export const ROOT_TARGET = '';
  * @param names     The elements, by `name`; {@link ROOT_TARGET} for the root.
  * @param attribute The attribute to write.
  * @param value     The decoded value, or undefined to remove the attribute.
+ * @param along     Other attributes this value settles, where an element writes
+ *                  them: a new value, or undefined to remove one. An image
+ *                  brings its size; a binding that goes takes its format.
  * @return The edits, non-overlapping, in the coordinates of `text`.
  */
 export function attributeEdits(
@@ -54,6 +57,7 @@ export function attributeEdits(
   names: readonly string[],
   attribute: string,
   value: string | undefined,
+  along: Readonly<Record<string, string | undefined>> = {},
 ): TextEdit[] {
   const { cst } = parseCst(text, file);
   const elements = namedCstElements(cst);
@@ -63,7 +67,19 @@ export function attributeEdits(
   });
   return targets.flatMap((element) => {
     const existing = element.attributes.find((a) => a.name === attribute);
-    if (value === undefined) return existing === undefined ? [] : removeAttribute(cst, existing);
-    return existing === undefined ? insertAttribute(cst, element, attribute, value) : replaceAttributeValue(existing, value);
+    const own =
+      value === undefined
+        ? existing === undefined
+          ? []
+          : removeAttribute(cst, existing)
+        : existing === undefined
+          ? insertAttribute(cst, element, attribute, value)
+          : replaceAttributeValue(existing, value);
+    const others = Object.entries(along).flatMap(([name, next]) => {
+      const attr = element.attributes.find((a) => a.name === name);
+      if (attr === undefined) return [];
+      return next === undefined ? removeAttribute(cst, attr) : replaceAttributeValue(attr, next);
+    });
+    return [...own, ...others];
   });
 }

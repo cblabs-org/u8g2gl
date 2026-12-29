@@ -16,13 +16,15 @@ A time of day shown as text in a chosen format, with an optional blinking colon.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `time` | [int](common.md#types) | `0` |  | The time shown until bind_time drives it, in Unix seconds of local time: no time zone is applied. |
+| `time` | [time](common.md#types) | `0` | 0 to 4294967295 | The time shown until bind_time drives it, in Unix seconds of local time: no time zone is applied. 4294967295 shows --:--. |
 | `format` | [enum](common.md#types) | `hh_mm` | `hh_mm`, `hh_mm_ss` | Clock display format: HH:MM or HH:MM:SS. |
 | `font` | [font](common.md#types) | **required** | a font name | Primary U8G2 font for hours and minutes. |
 | `secondary_font` | [font](common.md#types) | — | a font name | Secondary U8G2 font for seconds digits. |
 | `blink` | [bool](common.md#types) | `true` | `true`, `false` | true blinks the colon once a second. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
+
+It takes `padding`, `valign`, `bitmap_mode`, but does nothing with them: writing one is `U8G2GL_INERT_ATTRIBUTE`, a warning.
 
 It also takes the [common attributes](common.md) `name`, `right`, `bottom`, `hcenter`, `vcenter`, `style`, `focus_style`, and `style_<property>` overrides of `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
 

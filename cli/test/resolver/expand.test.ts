@@ -59,7 +59,7 @@ const STATUS_BAR_XML = [
   '    <view>',
   '        <u8g2gl_label name="location" x="0" y="0" right="52" height="#parent_height" bind_text="$title_subject" font="$font" long_mode="scroll" />',
   '        <u8g2gl_xbm name="wifi_icon" right="40" y="0" width="12" height="#parent_height" src="icon_wifi">',
-  '            <bind_flag_if_eq subject="$wifi_subject" ref_value="0" flag="hidden" />',
+  '            <bind_flag_if_eq subject="$wifi_subject" ref_value="false" flag="hidden" />',
   '        </u8g2gl_xbm>',
   '        <u8g2gl_clock name="clock" right="0" y="0" width="40" height="#parent_height" format="hh_mm" font="clock_small_7" blink="true" bind_time="system_time" />',
   '    </view>',

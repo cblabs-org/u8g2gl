@@ -44,12 +44,13 @@ export interface TargetSnippet {
 }
 
 // fieldValue
-// A field's value on a node, wherever the file writes it (the form model
-// resolves `<target setup>` and `<display setup>` to the one field).
+// A field's value on a node; for a display still written on its target, what
+// the target says, which is what the canvas draws.
 //   node — the node
 //   name — the attribute's canonical name
 function fieldValue(node: FormNode, name: string): string | undefined {
-  return node.fields.find((field) => field.attribute.name === name)?.value;
+  const field = node.fields.find((candidate) => candidate.attribute.name === name);
+  return field?.value ?? field?.stranded;
 }
 
 /**

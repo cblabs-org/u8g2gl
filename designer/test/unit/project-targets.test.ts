@@ -59,11 +59,11 @@ test('the impact preview names an element whose box leaves the display, and its 
   ]);
   expect(outsideElements(bounds, 128, 64).map((e) => e.name)).toEqual(['right', 'below', 'left']);
   const texts = new Map([
-    ['u8g2gl.xml', '<u8g2gl schema="0.7" name="p" version="1"><targets><target name="a" setup="OLD" /></targets></u8g2gl>'],
+    ['u8g2gl.xml', '<u8g2gl schema="0.7" name="p" version="1"><targets><target name="a"><display setup="OLD" /></target></targets></u8g2gl>'],
     ['globals.xml', '<globals />'],
   ]);
   const candidate = candidateTexts(texts, 'u8g2gl.xml>targets#0>display|display/setup', 'NEW');
-  expect(candidate.get('u8g2gl.xml')).toBe('<u8g2gl schema="0.7" name="p" version="1"><targets><target name="a" setup="NEW" /></targets></u8g2gl>');
+  expect(candidate.get('u8g2gl.xml')).toBe('<u8g2gl schema="0.7" name="p" version="1"><targets><target name="a"><display setup="NEW" /></target></targets></u8g2gl>');
   expect(candidate.get('globals.xml')).toBe('<globals />');
   expect(texts.get('u8g2gl.xml')).toContain('OLD');
 });
@@ -107,11 +107,11 @@ test('Run is unavailable while the canvas shows another target than the first, a
 });
 
 test('the last target cannot be removed; one of two can', () => {
-  const one = '<u8g2gl schema="0.7" name="p" version="1"><targets><target name="a" setup="S" /></targets></u8g2gl>';
+  const one = '<u8g2gl schema="0.7" name="p" version="1"><targets><target name="a"><display setup="S" /></target></targets></u8g2gl>';
   const refused = formEdit('u8g2gl.xml', one, { kind: 'remove', item: 'u8g2gl.xml>targets#0' });
   expect(refused.edits).toEqual([]);
   expect(refused.refused).toContain('at least one target');
-  const two = one.replace('</targets>', '<target name="b" setup="T" /></targets>');
+  const two = one.replace('</targets>', '<target name="b"><display setup="T" /></target></targets>');
   expect(applyEdits(two, formEdit('u8g2gl.xml', two, { kind: 'remove', item: 'u8g2gl.xml>targets#1' }).edits)).toBe(one);
 });
 

@@ -88,6 +88,24 @@ test('an int field accepts integers and #-expressions as typed, and refuses the 
   expect(intDraftError('abc')).toMatch(/integer/);
   expect(intDraftError('')).toMatch(/integer/);
   expect(intDraftError('2147483648')).toMatch(/int32_t/);
+  // A field's own bounds are the ones that count, and a time's pass int32_t.
+  expect(intDraftError('-1', { min: 0, max: 100 })).toBe('From 0 to 100.');
+  expect(intDraftError('0', { min: 1 })).toBe('At least 1.');
+  expect(intDraftError('4294967295', { min: 0, max: 4294967295 })).toBeUndefined();
+});
+
+test('choosing an image rewrites the size it is drawn at in the same edits, where a size is written', () => {
+  const text = '<screen name="s"><view><u8g2gl_xbm name="a" x="0" width="8" height="8" src="dot" /><u8g2gl_xbm name="b" x="0" right="0" height="8" src="dot" /></view></screen>';
+  expect(applyEdits(text, attributeEdits(text, 's.xml', ['a', 'b'], 'src', 'logo', { width: '16', height: '9' }))).toBe(
+    '<screen name="s"><view><u8g2gl_xbm name="a" x="0" width="16" height="9" src="logo" /><u8g2gl_xbm name="b" x="0" right="0" height="9" src="logo" /></view></screen>',
+  );
+});
+
+test('a binding removed takes its format with it', () => {
+  const text = '<screen name="s"><view><u8g2gl_label name="a" bind_text="n" bind_text_fmt="%d" x="0" /></view></screen>';
+  expect(applyEdits(text, attributeEdits(text, 's.xml', ['a'], 'bind_text', undefined, { bind_text_fmt: undefined }))).toBe(
+    '<screen name="s"><view><u8g2gl_label name="a" x="0" /></view></screen>',
+  );
 });
 
 test('a label’s valign is committed as one attribute, rewritten in place, and reset away', () => {

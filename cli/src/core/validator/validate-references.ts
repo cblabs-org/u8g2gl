@@ -298,7 +298,7 @@ const PLACEHOLDER_CHECKED_ELSEWHERE: ReadonlySet<string> = new Set(['name', 'rig
  * `int` cannot resolve (Pass 6), a `bool` or `enum` is not one of its values
  * (Pass 4), and a font, image or style is screenLevelPlaceholders' own.
  */
-const PLACEHOLDER_CHECKED_TYPES: ReadonlySet<string> = new Set(['int', 'bool', 'enum', 'font', 'image', 'style']);
+const PLACEHOLDER_CHECKED_TYPES: ReadonlySet<string> = new Set(['int', 'time', 'bool', 'enum', 'font', 'image', 'style']);
 
 // remainingScreenPlaceholders
 // Every other `$prop` written in a screen (D-1 WO2a, gap 4): a string or colour
@@ -386,7 +386,7 @@ function declarationPlaceholders(globals: Globals | undefined, screens: readonly
         continue;
       }
       diagnostics.push(
-        unsubstitutedPlaceholder(reference, `'${written.spelled}' on <style> '${style.name}'`, written.loc ?? style.loc),
+        unsubstitutedPlaceholder(reference, `'${written.attribute}' on <style> '${style.name}'`, written.loc ?? style.loc),
       );
     }
   }

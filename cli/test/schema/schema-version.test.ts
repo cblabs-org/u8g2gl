@@ -4,37 +4,29 @@
  * SPDX-License-Identifier: MIT
  *
  * File: test/schema/schema-version.test.ts
- * Purpose: Pins the accepted-before sets the validator derives from the
- *          accepted schema versions, so deriving them changes nothing a
- *          project sees, and a later schema bump that accepts another version
- *          is placed correctly without anyone remembering to list it.
- * Description: The four "since" versions the validator uses, each against the
- *              set it was written as before it was derived, plus the numeric
- *              ordering that a string comparison would get wrong.
+ * Purpose: Holds schemaMigration() to what it is for: a project on a version
+ *          this CLI once accepted is told what to change, and the current
+ *          version and an unknown one are not.
+ * Description: Each superseded version, and that a longer-superseded one is
+ *              told everything a later one is.
  */
 
 import { describe, expect, it } from 'vitest';
-import { ACCEPTED_SCHEMA_VERSIONS, CURRENT_SCHEMA_VERSION, acceptedSchemasBefore } from '../../src/core/schema/schema-version.js';
+import { CURRENT_SCHEMA_VERSION, schemaMigration } from '../../src/core/schema/schema-version.js';
 
-describe('acceptedSchemasBefore', () => {
-  it.each([
-    ['0.5', ['0.4']],
-    ['0.6', ['0.4', '0.5']],
-    ['0.7', ['0.4', '0.5', '0.6']],
-  ])('before %s is %j, as the validator listed it by hand', (since, expected) => {
-    expect([...acceptedSchemasBefore(since)]).toEqual(expected);
+describe('schemaMigration', () => {
+  it.each(['0.3', '0.4', '0.5', '0.6'])('lists what a %s project must change', (version) => {
+    expect(schemaMigration(version)?.length).toBeGreaterThan(0);
   });
 
-  it('compares minors as numbers, so nothing accepted is before 0.4 and everything is before 0.10', () => {
-    expect([...acceptedSchemasBefore('0.4')]).toEqual([]);
-    expect([...acceptedSchemasBefore('0.10')]).toEqual([...ACCEPTED_SCHEMA_VERSIONS]);
+  it('tells a 0.3 project everything a 0.4 one is told, and more', () => {
+    const older = schemaMigration('0.3') ?? [];
+    const newer = schemaMigration('0.4') ?? [];
+    expect(older).toEqual(expect.arrayContaining([...newer]));
+    expect(older.length).toBeGreaterThan(newer.length);
   });
 
-  it('never counts the current version as older than itself', () => {
-    expect(acceptedSchemasBefore(CURRENT_SCHEMA_VERSION).has(CURRENT_SCHEMA_VERSION)).toBe(false);
-  });
-
-  it('refuses a since that is not a schema version', () => {
-    expect(() => acceptedSchemasBefore('0.07')).toThrow(/not a schema version/);
+  it.each([CURRENT_SCHEMA_VERSION, '0.9', '1.0', ''])("has nothing for '%s'", (version) => {
+    expect(schemaMigration(version)).toBeUndefined();
   });
 });

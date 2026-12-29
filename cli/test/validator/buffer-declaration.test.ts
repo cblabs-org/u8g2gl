@@ -213,12 +213,6 @@ describe('the schema pass holds each <buffer> rule at the attribute at fault', (
     expect(d).toMatchObject({ code: DIAGNOSTIC_CODES.INVALID_DATA_DECLARATION, line: 4 });
     expect(d.message).toContain('no C++ class of its own');
   });
-
-  it.each(['0.4', '0.5', '0.6'])('tells a %s project to declare 0.7, once per <buffer>, and judges nothing else', (schema) => {
-    const found = diagnosticsOf(grid('    <buffer name="cells" bytes="nope" />'), schema);
-    expect(found).toHaveLength(1);
-    expect(found[0]).toMatchObject({ code: DIAGNOSTIC_CODES.NEWER_SCHEMA_REQUIRED, line: 6, column: 5 });
-  });
 });
 
 // --- Realisation: each instance sized from its own props ---
@@ -237,7 +231,7 @@ function model(buffer: string, attributes = '', props = ''): ProjectModel {
   ).value!;
   return {
     project: parseProjectFile(
-      '<u8g2gl schema="0.7" name="t" version="1.0.0"><targets><target name="p" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></targets></u8g2gl>',
+      '<u8g2gl schema="0.7" name="t" version="1.0.0"><targets><target name="p"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets></u8g2gl>',
       'u8g2gl.xml',
     ).value!,
     globals: parseGlobalsFile(GLOBALS, 'globals.xml').value!,

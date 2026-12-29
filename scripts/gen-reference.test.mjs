@@ -56,7 +56,7 @@ const EXAMPLE_PAGES = () => referencePages().filter((page) => page !== 'cli.md')
 const DEFAULT_PROJECT = [
   '<u8g2gl schema="0.7" name="reference" version="0.1.0">',
   '    <targets>',
-  '        <target name="main" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />',
+  '        <target name="main"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target>',
   '    </targets>',
   '</u8g2gl>',
 ].join('\n');

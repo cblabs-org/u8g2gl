@@ -65,6 +65,7 @@
  * - resolveScreens():        Resolve every screen against a display
  */
 
+import { isNumberProp } from '../schema/widget-manifest.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { DisplayRecord } from '../schema/display-record.js';
 import type { ConstDecl, Globals } from '../schema/globals.js';
@@ -781,7 +782,7 @@ function resolveExtras(
 }
 
 // resolveProperties
-// Resolves every `int` property that is not a coordinate (§13.2) — the same
+// Resolves every `int` or `time` property that is not a coordinate (§13.2) — the same
 // evaluator `x` and `width` go through, so `#gap` means one thing everywhere and
 // an error in it is raised once, by the code that already knows how to say why.
 //
@@ -809,7 +810,7 @@ function resolveProperties(
     // --- Step 1: Only a non-coordinate `int` the author actually wrote ---
     // A coordinate is resolveAxis's or resolveExtras' — resolving it twice would
     // be a second answer for one attribute.
-    if (prop.type !== 'int' || COORDINATE_ATTRIBUTES.has(prop.name)) {
+    if (!isNumberProp(prop) || COORDINATE_ATTRIBUTES.has(prop.name)) {
       continue;
     }
     const text = node.attributes[prop.name];
@@ -817,6 +818,19 @@ function resolveProperties(
       continue;
     }
     const loc = node.attributeLocs?.[prop.name] ?? node.loc;
+
+    // A literal time is read here, because the arithmetic below ends at int32_t
+    // and a time does not; one outside its range is the validator's to refuse.
+    if (prop.type === 'time' && /^\s*-?\d+\s*$/.test(text)) {
+      resolved.push({
+        attribute: prop.name,
+        value: {
+          value: Number(text),
+          provenance: { kind: 'attribute', attribute: prop.name, expression: text, ...(loc ? { loc } : {}) },
+        },
+      });
+      continue;
+    }
 
     // --- Step 2: Evaluate, recording what could not be settled ---
     // A deferral is recorded rather than diagnosed, exactly as for a coordinate:

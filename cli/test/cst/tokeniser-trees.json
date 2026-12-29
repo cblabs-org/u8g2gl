@@ -7138,7 +7138,7 @@
   },
   {
    "file": "cli/test/generator/fixtures/emit-project/screens/screen_home.xml",
-   "sha256": "70c6d0c47db0b45e049954723b34090f0170008357fba861cc6cda8ddf6c282f",
+   "sha256": "483134d32b35b6d7bdcc75ef31b525c920bb9484387e082bcbacafe066aaf22f",
    "root": {
     "name": "screen",
     "loc": "2:1",
@@ -7680,7 +7680,7 @@
          {
           "name": "bind_flag_if_eq",
           "loc": "36:13",
-          "endLoc": "36:83",
+          "endLoc": "36:87",
           "attributes": [
            [
             "subject",
@@ -7690,15 +7690,15 @@
            ],
            [
             "ref_value",
-            "0",
+            "false",
             "36:66",
             "36:55"
            ],
            [
             "flag",
             "hidden",
-            "36:75",
-            "36:69"
+            "36:79",
+            "36:73"
            ]
           ],
           "comments": [],
@@ -7776,11 +7776,11 @@
   },
   {
    "file": "cli/test/generator/fixtures/emit-project/u8g2gl.xml",
-   "sha256": "ba221b4578a25cf1cd0e1500f0d2014194a155946a572fa86341883ead39c650",
+   "sha256": "9aaab0faee1fba798cbf59d72ec5404197bc5eb890ea3f2bf322a1864fbd4b61",
    "root": {
     "name": "u8g2gl",
     "loc": "9:1",
-    "endLoc": "13:1",
+    "endLoc": "15:1",
     "attributes": [
      [
       "schema",
@@ -7806,36 +7806,46 @@
      {
       "name": "targets",
       "loc": "10:5",
-      "endLoc": "12:5",
+      "endLoc": "14:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "11:9",
-        "endLoc": "11:90",
+        "endLoc": "13:9",
         "attributes": [
          [
           "name",
           "primary",
           "11:23",
           "11:17"
-         ],
-         [
-          "setup",
-          "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
-          "11:39",
-          "11:32"
-         ],
-         [
-          "rotation",
-          "R0",
-          "11:86",
-          "11:76"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "12:13",
+          "endLoc": "12:80",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+            "12:29",
+            "12:22"
+           ],
+           [
+            "rotation",
+            "R0",
+            "12:76",
+            "12:66"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      }
@@ -8134,11 +8144,11 @@
   },
   {
    "file": "cli/test/integration/fixtures/broken-project/u8g2gl.xml",
-   "sha256": "3acadde5402db7af9f624be5ec3366418cc7c3c24ae1d442d78358e900d5e57d",
+   "sha256": "202ab09337b6eb52e468a84c4f6bbc8b674f162fbdc6f781f9ab525682aab52d",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
-    "endLoc": "6:1",
+    "endLoc": "8:1",
     "attributes": [
      [
       "schema",
@@ -8164,30 +8174,40 @@
      {
       "name": "targets",
       "loc": "3:5",
-      "endLoc": "5:5",
+      "endLoc": "7:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "4:9",
-        "endLoc": "4:72",
+        "endLoc": "6:9",
         "attributes": [
          [
           "name",
           "primary",
           "4:23",
           "4:17"
-         ],
-         [
-          "setup",
-          "U8G2_NONEXISTENT_999X999_HW_I2C",
-          "4:39",
-          "4:32"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "5:13",
+          "endLoc": "5:62",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_NONEXISTENT_999X999_HW_I2C",
+            "5:29",
+            "5:22"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      }
@@ -8651,7 +8671,7 @@
   },
   {
    "file": "cli/test/integration/fixtures/valid-project/screens/screen_home.xml",
-   "sha256": "7742aabd633d7e2739a4d7f46958497e5c46f6bcf5b45793cc1681672346e844",
+   "sha256": "d8504d4823c6faa6a04c8bd2a1c76bd60ca4c19686bba23aaa1bf5af267a244a",
    "root": {
     "name": "screen",
     "loc": "2:1",
@@ -8802,7 +8822,7 @@
         "comments": [],
         "children": [
          {
-          "name": "entry",
+          "name": "focus",
           "loc": "8:13",
           "endLoc": "8:36",
           "attributes": [
@@ -8825,15 +8845,15 @@
   },
   {
    "file": "cli/test/integration/fixtures/valid-project/u8g2gl.xml",
-   "sha256": "c10be1a5019915d9f6c25341d281928933e972562712613bdd71d49bde58c336",
+   "sha256": "f0e1acf66e1f216c76a364a5b81f3fc8048b341aea5022bf59660b64aaa80274",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
-    "endLoc": "6:1",
+    "endLoc": "8:1",
     "attributes": [
      [
       "schema",
-      "0.5",
+      "0.7",
       "2:17",
       "2:9"
      ],
@@ -8855,36 +8875,46 @@
      {
       "name": "targets",
       "loc": "3:5",
-      "endLoc": "5:5",
+      "endLoc": "7:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "4:9",
-        "endLoc": "4:90",
+        "endLoc": "6:9",
         "attributes": [
          [
           "name",
           "primary",
           "4:23",
           "4:17"
-         ],
-         [
-          "setup",
-          "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
-          "4:39",
-          "4:32"
-         ],
-         [
-          "rotation",
-          "R0",
-          "4:86",
-          "4:76"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "5:13",
+          "endLoc": "5:80",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+            "5:29",
+            "5:22"
+           ],
+           [
+            "rotation",
+            "R0",
+            "5:76",
+            "5:66"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      }
@@ -9197,7 +9227,7 @@
   },
   {
    "file": "cli/test/parser/fixtures/valid-composite-widget.xml",
-   "sha256": "a9795c2402040eccd1d935c45f217d2432c3e54e77cb6ab8fa7d7e7a084d8d13",
+   "sha256": "10b0bfafda39f367282f2a7367d32c757832a07d439f8d50848c318d5d012c71",
    "root": {
     "name": "widget",
     "loc": "6:1",
@@ -9372,20 +9402,7 @@
       "name": "view",
       "loc": "16:5",
       "endLoc": "31:5",
-      "attributes": [
-       [
-        "width",
-        "$width",
-        "16:18",
-        "16:11"
-       ],
-       [
-        "height",
-        "$height",
-        "16:34",
-        "16:26"
-       ]
-      ],
+      "attributes": [],
       "comments": [],
       "children": [
        {
@@ -9492,7 +9509,7 @@
          {
           "name": "bind_flag_if_eq",
           "loc": "24:13",
-          "endLoc": "24:82",
+          "endLoc": "24:86",
           "attributes": [
            [
             "subject",
@@ -9502,15 +9519,15 @@
            ],
            [
             "ref_value",
-            "0",
+            "false",
             "24:65",
             "24:54"
            ],
            [
             "flag",
             "hidden",
-            "24:74",
-            "24:68"
+            "24:78",
+            "24:72"
            ]
           ],
           "comments": [],
@@ -10242,7 +10259,7 @@
   },
   {
    "file": "cli/test/parser/fixtures/valid-screen.xml",
-   "sha256": "38908bcbae97f010b2d86961634be2ea65efd6c18f696eb22e6c4a0ebff458c9",
+   "sha256": "28fcec169154f9b92cc333bb38f57ee828dfc0805b7bd7a4dffe4c2350e53558",
    "root": {
     "name": "screen",
     "loc": "3:1",
@@ -10485,7 +10502,7 @@
          {
           "name": "bind_flag_if_eq",
           "loc": "18:13",
-          "endLoc": "18:83",
+          "endLoc": "18:87",
           "attributes": [
            [
             "subject",
@@ -10495,15 +10512,15 @@
            ],
            [
             "ref_value",
-            "0",
+            "false",
             "18:66",
             "18:55"
            ],
            [
             "flag",
             "hidden",
-            "18:75",
-            "18:69"
+            "18:79",
+            "18:73"
            ]
           ],
           "comments": [],
@@ -10631,7 +10648,7 @@
   },
   {
    "file": "cli/test/parser/fixtures/valid-widget-manifest.xml",
-   "sha256": "e6ccaaba7720a72db6dc5b9f5ddfd777f77c0df573e617782038d2e5d049e40f",
+   "sha256": "6a100397eda374bd7836cc521ceba4ef05089a90d2a4992752716d2331037315",
    "root": {
     "name": "widget",
     "loc": "3:1",
@@ -10648,12 +10665,6 @@
       "u8g2gl_widget",
       "3:41",
       "3:32"
-     ],
-     [
-      "animated",
-      "true",
-      "3:66",
-      "3:56"
      ]
     ],
     "comments": [],
@@ -11110,11 +11121,11 @@
   },
   {
    "file": "cli/test/validator/fixtures/invalid/bad-schema-version.xml",
-   "sha256": "8f6e7ba157745bbd60df9537eaf7fd27699e7eab3581a8c0e205544cfeb44195",
+   "sha256": "62060679a10272bbe5abf8e932f85b4486ff92accb9ea4b24c3b15c2d0e8780d",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
-    "endLoc": "6:1",
+    "endLoc": "8:1",
     "attributes": [
      [
       "schema",
@@ -11140,30 +11151,40 @@
      {
       "name": "targets",
       "loc": "3:5",
-      "endLoc": "5:5",
+      "endLoc": "7:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "4:9",
-        "endLoc": "4:76",
+        "endLoc": "6:9",
         "attributes": [
          [
           "name",
           "primary",
           "4:23",
           "4:17"
-         ],
-         [
-          "setup",
-          "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
-          "4:39",
-          "4:32"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "5:13",
+          "endLoc": "5:66",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+            "5:29",
+            "5:22"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      }
@@ -11607,11 +11628,11 @@
   },
   {
    "file": "cli/test/validator/fixtures/invalid/page-mode-display.xml",
-   "sha256": "cbcdeff3fe167995dd8094d66e2cde06da8397f45c4db0481ec1b6d17d4f4ab7",
+   "sha256": "44c7aef8f5f340bd0053f3cf8e0ee881b72f65d404649d9a33eb43b5f76e6c53",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
-    "endLoc": "6:1",
+    "endLoc": "8:1",
     "attributes": [
      [
       "schema",
@@ -11637,30 +11658,40 @@
      {
       "name": "targets",
       "loc": "3:5",
-      "endLoc": "5:5",
+      "endLoc": "7:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "4:9",
-        "endLoc": "4:76",
+        "endLoc": "6:9",
         "attributes": [
          [
           "name",
           "primary",
           "4:23",
           "4:17"
-         ],
-         [
-          "setup",
-          "U8G2_SSD1306_128X64_NONAME_1_HW_I2C",
-          "4:39",
-          "4:32"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "5:13",
+          "endLoc": "5:66",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_SSD1306_128X64_NONAME_1_HW_I2C",
+            "5:29",
+            "5:22"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      }
@@ -11669,11 +11700,11 @@
   },
   {
    "file": "cli/test/validator/fixtures/invalid/unknown-display.xml",
-   "sha256": "50a3fc210cf133a917e959e3920c4014e95dc78cfac20124740c680f24f55b47",
+   "sha256": "bc94f7e848aefbe7a4909a2fb5f0f6c7f2d1fd3688c37f0689a435dbe1a6bb94",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
-    "endLoc": "6:1",
+    "endLoc": "8:1",
     "attributes": [
      [
       "schema",
@@ -11699,30 +11730,40 @@
      {
       "name": "targets",
       "loc": "3:5",
-      "endLoc": "5:5",
+      "endLoc": "7:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "4:9",
-        "endLoc": "4:72",
+        "endLoc": "6:9",
         "attributes": [
          [
           "name",
           "primary",
           "4:23",
           "4:17"
-         ],
-         [
-          "setup",
-          "U8G2_NONEXISTENT_999X999_HW_I2C",
-          "4:39",
-          "4:32"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "5:13",
+          "endLoc": "5:62",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_NONEXISTENT_999X999_HW_I2C",
+            "5:29",
+            "5:22"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      }
@@ -12285,15 +12326,15 @@
   },
   {
    "file": "cli/test/validator/fixtures/valid/u8g2gl.xml",
-   "sha256": "6979ba369adc70978ea337cbe897908b2ff10e2cd53d9a30b33c225c855a2149",
+   "sha256": "f0e1acf66e1f216c76a364a5b81f3fc8048b341aea5022bf59660b64aaa80274",
    "root": {
     "name": "u8g2gl",
     "loc": "2:1",
-    "endLoc": "6:1",
+    "endLoc": "8:1",
     "attributes": [
      [
       "schema",
-      "0.4",
+      "0.7",
       "2:17",
       "2:9"
      ],
@@ -12315,36 +12356,46 @@
      {
       "name": "targets",
       "loc": "3:5",
-      "endLoc": "5:5",
+      "endLoc": "7:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "4:9",
-        "endLoc": "4:90",
+        "endLoc": "6:9",
         "attributes": [
          [
           "name",
           "primary",
           "4:23",
           "4:17"
-         ],
-         [
-          "setup",
-          "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
-          "4:39",
-          "4:32"
-         ],
-         [
-          "rotation",
-          "R0",
-          "4:86",
-          "4:76"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "5:13",
+          "endLoc": "5:80",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+            "5:29",
+            "5:22"
+           ],
+           [
+            "rotation",
+            "R0",
+            "5:76",
+            "5:66"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      }
@@ -12612,7 +12663,7 @@
   },
   {
    "file": "src/draw/u8g2gl_box.xml",
-   "sha256": "caf6e859da841676ff27b583a2f55410c1c613db7b44fcd1fd8e69550cb925ba",
+   "sha256": "84a94639bdb32b47b1c35d7ec6025fb87af6ed6aaad91f611aff73f9766fce8a",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -12794,7 +12845,7 @@
        {
         "name": "prop",
         "loc": "8:5",
-        "endLoc": "8:142",
+        "endLoc": "8:204",
         "attributes": [
          [
           "name",
@@ -12822,7 +12873,7 @@
          ],
          [
           "help",
-          "true fills the box; false draws only its one-pixel outline.",
+          "true, as it starts, fills the box, as U8g2's drawBox() does; false draws only its one-pixel outline, as drawFrame() does.",
           "8:81",
           "8:75"
          ]
@@ -13008,7 +13059,7 @@
   },
   {
    "file": "src/widgets/button/u8g2gl_button.xml",
-   "sha256": "5e92b5bb9b0e8b29059664723976e9d31bbb1640ddba64cf11b3e94d17bc95d5",
+   "sha256": "9805ecc56db14de09d14889c9fa48a78619932bd289331c5046f027f4ea2661d",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13057,6 +13108,12 @@
         "square-mouse-pointer",
         "3:102",
         "3:96"
+       ],
+       [
+        "unused",
+        "valign,bitmap_mode",
+        "3:132",
+        "3:124"
        ]
       ],
       "comments": [],
@@ -13169,6 +13226,18 @@
           "8:68"
          ],
          [
+          "min",
+          "0",
+          "8:85",
+          "8:80"
+         ],
+         [
+          "max",
+          "255",
+          "8:93",
+          "8:88"
+         ],
+         [
           "help",
           "Border stroke thickness in pixels.",
           "9:17",
@@ -13263,7 +13332,7 @@
   },
   {
    "file": "src/draw/u8g2gl_circle.xml",
-   "sha256": "2ecc7b07a7f69f636f431e671ec5e923f2996258e1e563d079b888df416a10b7",
+   "sha256": "652f148717d78db1894c39a350d0ed0889b58a29ee7fe952a89f64096e0282e1",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13418,7 +13487,7 @@
        {
         "name": "prop",
         "loc": "7:5",
-        "endLoc": "7:136",
+        "endLoc": "7:195",
         "attributes": [
          [
           "name",
@@ -13446,7 +13515,7 @@
          ],
          [
           "help",
-          "true draws a filled disc; false only the outline.",
+          "false, as it starts, draws only the outline, as U8g2's drawCircle() does; true fills it, as drawDisc() does.",
           "7:85",
           "7:79"
          ]
@@ -13578,7 +13647,7 @@
   },
   {
    "file": "src/widgets/clock/u8g2gl_clock.xml",
-   "sha256": "1bb74631263ee8c5e1a02ca73a60672adab5ef2c20ceede13e5d76f4b2b3522d",
+   "sha256": "76d443de4a269d98d08f9815c884e2c430c81c791b085d97526e3645128baad3",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13627,6 +13696,12 @@
         "clock",
         "3:139",
         "3:133"
+       ],
+       [
+        "unused",
+        "padding,valign,bitmap_mode",
+        "3:154",
+        "3:146"
        ]
       ],
       "comments": [],
@@ -13634,7 +13709,7 @@
        {
         "name": "prop",
         "loc": "4:5",
-        "endLoc": "5:116",
+        "endLoc": "5:140",
         "attributes": [
          [
           "name",
@@ -13644,25 +13719,25 @@
          ],
          [
           "type",
-          "int",
+          "time",
           "4:29",
           "4:23"
          ],
          [
           "setter",
           "set_time",
-          "4:42",
-          "4:34"
+          "4:43",
+          "4:35"
          ],
          [
           "default",
           "0",
-          "4:61",
-          "4:52"
+          "4:62",
+          "4:53"
          ],
          [
           "help",
-          "The time shown until bind_time drives it, in Unix seconds of local time: no time zone is applied.",
+          "The time shown until bind_time drives it, in Unix seconds of local time: no time zone is applied. 4294967295 shows --:--.",
           "5:17",
           "5:11"
          ]
@@ -13914,7 +13989,7 @@
   },
   {
    "file": "src/draw/u8g2gl_ellipse.xml",
-   "sha256": "091c16e6497ff1825cab9fc61e157e016d2cc0412d6b91064b317844f35d4e1f",
+   "sha256": "55c10ad72ec57d2c90d17583c6c47d0a62fe122083d23912c4cd177976e559e4",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -14108,7 +14183,7 @@
        {
         "name": "prop",
         "loc": "8:5",
-        "endLoc": "8:140",
+        "endLoc": "8:206",
         "attributes": [
          [
           "name",
@@ -14136,7 +14211,7 @@
          ],
          [
           "help",
-          "true draws a filled ellipse; false only the outline.",
+          "false, as it starts, draws only the outline, as U8g2's drawEllipse() does; true fills it, as drawFilledEllipse() does.",
           "8:86",
           "8:80"
          ]
@@ -14268,7 +14343,7 @@
   },
   {
    "file": "src/widgets/glyph/u8g2gl_glyph.xml",
-   "sha256": "1d613f04ab8a0bcd258873426ba6bd9c639e1300e87983acdecaa437c323ac37",
+   "sha256": "20a711e4ce5b9669fde35fb4971627bfe8595af24021a7942f2448286a38d982",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -14317,6 +14392,12 @@
         "case-sensitive",
         "3:157",
         "3:151"
+       ],
+       [
+        "unused",
+        "padding,bitmap_mode",
+        "3:181",
+        "3:173"
        ]
       ],
       "comments": [],
@@ -14345,8 +14426,26 @@
           "4:35"
          ],
          [
+          "min",
+          "0",
+          "4:59",
+          "4:54"
+         ],
+         [
+          "max",
+          "65535",
+          "4:67",
+          "4:62"
+         ],
+         [
+          "excludes",
+          "glyphs",
+          "4:84",
+          "4:74"
+         ],
+         [
           "help",
-          "The glyph's 16-bit codepoint in the font. glyphs, when written, is drawn instead.\n                With neither, nothing is drawn.",
+          "The glyph's 16-bit codepoint in the font. Write this or glyphs, not both.\n                With neither, nothing is drawn.",
           "5:17",
           "5:11"
          ]
@@ -14357,7 +14456,7 @@
        {
         "name": "prop",
         "loc": "7:5",
-        "endLoc": "10:62",
+        "endLoc": "10:49",
         "attributes": [
          [
           "name",
@@ -14379,7 +14478,7 @@
          ],
          [
           "help",
-          "A table of glyphs, one per character, which index chooses from: index 0 is the first.\n                Write the characters themselves, any UTF-8 the font has. A space draws nothing.\n                When written, it is drawn instead of glyph.",
+          "A table of glyphs, one per character, which index chooses from: index 0 is the first.\n                Write the characters themselves, any UTF-8 the font has. A space draws nothing.\n                Write this or glyph, not both.",
           "8:17",
           "8:11"
          ]
@@ -14757,7 +14856,7 @@
   },
   {
    "file": "src/widgets/label/u8g2gl_label.xml",
-   "sha256": "3c3952ac9c3329b5b3c342bbe45e3790dbbbc837339d39a21e9d0bd0a80b2829",
+   "sha256": "c15bc5c8ce0396f9a3ff7672c3ef0a22f4859cab568ccc3a780bc158facea035",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -14806,6 +14905,12 @@
         "text-cursor",
         "3:139",
         "3:133"
+       ],
+       [
+        "unused",
+        "padding,bitmap_mode",
+        "3:160",
+        "3:152"
        ]
       ],
       "comments": [
@@ -15073,6 +15178,18 @@
           "26:78"
          ],
          [
+          "min",
+          "0",
+          "26:96",
+          "26:91"
+         ],
+         [
+          "max",
+          "255",
+          "26:104",
+          "26:99"
+         ],
+         [
           "help",
           "Marquee scroll speed in pixels per second. Unused, and not\n                generated, unless long_mode is scroll or scroll_circular.",
           "27:17",
@@ -15112,6 +15229,18 @@
           "29:76"
          ],
          [
+          "min",
+          "0",
+          "29:96",
+          "29:91"
+         ],
+         [
+          "max",
+          "65535",
+          "29:104",
+          "29:99"
+         ],
+         [
           "help",
           "Initial pause delay in milliseconds before scrolling starts.\n                Unused, and not generated, unless long_mode is scroll or\n                scroll_circular.",
           "30:17",
@@ -15149,6 +15278,18 @@
           "5000",
           "33:83",
           "33:74"
+         ],
+         [
+          "min",
+          "0",
+          "33:94",
+          "33:89"
+         ],
+         [
+          "max",
+          "65535",
+          "33:102",
+          "33:97"
          ],
          [
           "help",
@@ -15530,7 +15671,7 @@
   },
   {
    "file": "src/core/u8g2gl_obj.xml",
-   "sha256": "a6f029d8839a01618ea2a09ece6c1c0fd3fb85e3a423f69717fb6923df41dde6",
+   "sha256": "fda5e22a628265b1327a27fcf28fc47e8e3ad32ab0205870aae0c2e94a93d522",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -15573,6 +15714,12 @@
         "square-dashed",
         "3:140",
         "3:134"
+       ],
+       [
+        "unused",
+        "font,invert,padding,align,valign,font_mode,bitmap_mode",
+        "3:163",
+        "3:155"
        ]
       ],
       "comments": [
@@ -15954,7 +16101,7 @@
        {
         "name": "prop",
         "loc": "14:5",
-        "endLoc": "14:197",
+        "endLoc": "14:217",
         "attributes": [
          [
           "name",
@@ -15981,10 +16128,22 @@
           "14:58"
          ],
          [
+          "min",
+          "0",
+          "14:75",
+          "14:70"
+         ],
+         [
+          "max",
+          "32767",
+          "14:83",
+          "14:78"
+         ],
+         [
           "help",
           "Space in pixels between a button's side and its text, when the text is left or right aligned. Other elements ignore it.",
-          "14:76",
-          "14:70"
+          "14:96",
+          "14:90"
          ]
         ],
         "comments": [],
@@ -16032,7 +16191,7 @@
        {
         "name": "prop",
         "loc": "16:5",
-        "endLoc": "16:158",
+        "endLoc": "16:176",
         "attributes": [
          [
           "name",
@@ -16059,10 +16218,22 @@
           "16:56"
          ],
          [
+          "min",
+          "0",
+          "16:73",
+          "16:68"
+         ],
+         [
+          "max",
+          "255",
+          "16:81",
+          "16:76"
+         ],
+         [
           "help",
           "Corner radius in pixels; 2 × radius may not exceed the smaller of width and height",
-          "16:74",
-          "16:68"
+          "16:92",
+          "16:86"
          ]
         ],
         "comments": [],
@@ -16681,7 +16852,7 @@
   },
   {
    "file": "src/widgets/progress_bar/u8g2gl_progress_bar.xml",
-   "sha256": "99f17ef64f4f67e692dac25549346db52cc11cdc0cc287222b57dd511ee0c3d3",
+   "sha256": "e373d2d7b36fd050e0e7cc28c6d5a7bf2bc909f713360b06a44efeded2c99ae0",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -16730,6 +16901,12 @@
         "battery-medium",
         "3:162",
         "3:156"
+       ],
+       [
+        "unused",
+        "padding,align,valign,bitmap_mode",
+        "3:186",
+        "3:178"
        ]
       ],
       "comments": [],
@@ -16762,6 +16939,18 @@
           "0",
           "4:63",
           "4:54"
+         ],
+         [
+          "min",
+          "0",
+          "4:71",
+          "4:66"
+         ],
+         [
+          "max",
+          "100",
+          "4:79",
+          "4:74"
          ],
          [
           "help",
@@ -16891,6 +17080,18 @@
           "0",
           "12:91",
           "12:82"
+         ],
+         [
+          "min",
+          "0",
+          "12:99",
+          "12:94"
+         ],
+         [
+          "max",
+          "65535",
+          "12:107",
+          "12:102"
          ],
          [
           "help",
@@ -17035,7 +17236,7 @@
   },
   {
    "file": "src/widgets/switch/u8g2gl_switch.xml",
-   "sha256": "319a33435e5b308d9daca385301c9fbd852767d2f9d7d71f4f0938c8bbb896f8",
+   "sha256": "c9c09fa6ee5b333da1a96c7872ae0c59c2ea793162ace7aeca97277345ef8d96",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -17084,6 +17285,12 @@
         "toggle-right",
         "3:105",
         "3:99"
+       ],
+       [
+        "unused",
+        "font,padding,border,align,valign,font_mode,bitmap_mode",
+        "3:127",
+        "3:119"
        ]
       ],
       "comments": [],
@@ -17188,7 +17395,7 @@
   },
   {
    "file": "src/draw/u8g2gl_triangle.xml",
-   "sha256": "b1d25d616867964d39cfc651e0ec655e36061a5b6865348f125404efd73d79d2",
+   "sha256": "c8cdedf487682bf08f8f9ee07447c48cf8cc030d579852ba7b50a8fcb7819915",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -17472,7 +17679,7 @@
        {
         "name": "prop",
         "loc": "10:5",
-        "endLoc": "10:142",
+        "endLoc": "10:188",
         "attributes": [
          [
           "name",
@@ -17500,7 +17707,7 @@
          ],
          [
           "help",
-          "true fills the triangle; false draws only its outline.",
+          "true, as it starts, fills the triangle, as U8g2's drawTriangle() does; false draws only its outline.",
           "10:86",
           "10:80"
          ]
@@ -17767,7 +17974,7 @@
   },
   {
    "file": "src/widgets/xbm/u8g2gl_xbm.xml",
-   "sha256": "f9a9c87321e16eabfb3fd8683a09ad6d6df092a47761f1fe38bdf9532f013f74",
+   "sha256": "b15e001803c5895d7468d345bd0469b350e4413505725e9ac0d149c8a5f08820",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -17816,6 +18023,12 @@
         "file-image",
         "3:85",
         "3:79"
+       ],
+       [
+        "unused",
+        "font,padding,align,valign,font_mode",
+        "3:105",
+        "3:97"
        ]
       ],
       "comments": [
@@ -17825,7 +18038,7 @@
        {
         "name": "prop",
         "loc": "7:5",
-        "endLoc": "8:83",
+        "endLoc": "8:135",
         "attributes": [
          [
           "name",
@@ -17852,8 +18065,14 @@
           "7:52"
          ],
          [
+          "exact_size",
+          "true",
+          "7:80",
+          "7:68"
+         ],
+         [
           "help",
-          "The image to draw: the name of an image declared in globals.xml.",
+          "The image to draw: the name of an image declared in globals.xml. The element's width and height must be the image's.",
           "8:17",
           "8:11"
          ]
@@ -19264,11 +19483,11 @@
   },
   {
    "file": "test/generated_fixture/u8g2gl.xml",
-   "sha256": "d9777243b6a4ececce25ddea468ed076509d35028ffd4050ee3f907cf0e33cda",
+   "sha256": "5a27ddd7b733592a5e0b2bda0181958eb0ed8610258646aa71dc4f26872cf357",
    "root": {
     "name": "u8g2gl",
     "loc": "14:1",
-    "endLoc": "19:1",
+    "endLoc": "21:1",
     "attributes": [
      [
       "schema",
@@ -19294,49 +19513,59 @@
      {
       "name": "targets",
       "loc": "15:5",
-      "endLoc": "17:5",
+      "endLoc": "19:5",
       "attributes": [],
       "comments": [],
       "children": [
        {
         "name": "target",
         "loc": "16:9",
-        "endLoc": "16:87",
+        "endLoc": "18:9",
         "attributes": [
          [
           "name",
           "host",
           "16:23",
           "16:17"
-         ],
-         [
-          "setup",
-          "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
-          "16:36",
-          "16:29"
-         ],
-         [
-          "rotation",
-          "R0",
-          "16:83",
-          "16:73"
          ]
         ],
         "comments": [],
-        "children": []
+        "children": [
+         {
+          "name": "display",
+          "loc": "17:13",
+          "endLoc": "17:80",
+          "attributes": [
+           [
+            "setup",
+            "U8G2_SSD1306_128X64_NONAME_F_HW_I2C",
+            "17:29",
+            "17:22"
+           ],
+           [
+            "rotation",
+            "R0",
+            "17:76",
+            "17:66"
+           ]
+          ],
+          "comments": [],
+          "children": []
+         }
+        ]
        }
       ]
      },
      {
       "name": "output",
-      "loc": "18:5",
-      "endLoc": "18:29",
+      "loc": "20:5",
+      "endLoc": "20:29",
       "attributes": [
        [
         "dir",
         "generated",
-        "18:18",
-        "18:13"
+        "20:18",
+        "20:13"
        ]
       ],
       "comments": [],
@@ -19657,7 +19886,7 @@
   },
   {
    "file": "test/generated_fixture/widgets/status_bar/status_bar.xml",
-   "sha256": "a124b926a2900e54b5dcc5d6238ac00fff5905bf889f6e97441736c970a02851",
+   "sha256": "c357dfd84135e20567f5bf22a8c03df45e2146722b61b4a29559e3742e581edd",
    "root": {
     "name": "widget",
     "loc": "4:1",
@@ -19873,7 +20102,7 @@
          {
           "name": "bind_flag_if_eq",
           "loc": "19:13",
-          "endLoc": "19:82",
+          "endLoc": "19:86",
           "attributes": [
            [
             "subject",
@@ -19883,15 +20112,15 @@
            ],
            [
             "ref_value",
-            "0",
+            "false",
             "19:65",
             "19:54"
            ],
            [
             "flag",
             "hidden",
-            "19:74",
-            "19:68"
+            "19:78",
+            "19:72"
            ]
           ],
           "comments": [],

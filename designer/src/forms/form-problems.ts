@@ -73,7 +73,7 @@ export function placeProblems(model: FormModel, rows: readonly ProblemRow[]): Fo
     const fields = fieldsOf(owner);
     const written = fields.find((field) => field.at !== undefined && field.at.start <= offset && offset < field.at.end);
     const named = quotedNames(row.message)
-      .map((name) => fields.find((field) => field.attribute.name === name || field.at?.name === name))
+      .map((name) => fields.find((field) => field.attribute.name === name))
       .find((field) => field !== undefined);
     // A message that names an attribute without quotes ("Invalid rotation
     // 'R9' on target 'primary'") belongs to that attribute, when it is written.

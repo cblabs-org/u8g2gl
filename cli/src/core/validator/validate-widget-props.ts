@@ -53,10 +53,11 @@ import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import { compareCodeUnits } from '../order.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { isElementNode, namedStyles, type WidgetNode, type WidgetNodeChild } from '../schema/widget-node.js';
+import { exclusiveAttributes, inertAttributes } from './inert-attributes.js';
 import { checkStaticChildren } from './static-child-rules.js';
-import { isDrawingElement, OBJECT_ONLY_FLAGS, type EffectiveManifest } from '../manifest/manifest-registry.js';
+import { isDrawingElement, OBJECT_ONLY_FLAGS, type EffectiveManifest, type ManifestRegistry } from '../manifest/manifest-registry.js';
 import { findClosest } from '../catalogue/edit-distance.js';
-import { BOOLEAN_VALUES, booleanValueError, enumValueError } from './value-rules.js';
+import { BOOLEAN_VALUES, booleanValueError, enumValueError, numberBoundsError } from './value-rules.js';
 import { GEOMETRY_BINDINGS, INT32_MAX, INT32_MIN, isRectangular, walkExpanded } from '../resolver/index.js';
 import type { PropDef } from '../schema/widget-manifest.js';
 import {
@@ -253,12 +254,14 @@ function unknownAttributeMessage(
 //   atScreenLevel — whether the element is written in a screen rather than in a
 //                   composite's `<view>`, where a `$prop` has no meaning
 //   styles   — the named styles in scope, for a style that supplies a required prop
+//   manifests — the registry, for a prop only another class of the element has
 function checkInstanceProps(
   node: WidgetNode,
   manifest: EffectiveManifest,
   atScreenLevel: boolean,
   styles: StyleScope,
   bindingOwners: (attribute: string) => readonly string[],
+  manifests: ManifestRegistry,
 ): Diagnostic[] {
   const diagnostics: Diagnostic[] = [];
   // --- Step 1: Every attribute name the element accepts ---
@@ -336,6 +339,9 @@ function checkInstanceProps(
 
   // --- Step 4d: Styles, and each `style_*` override, against what they override (§10) ---
   diagnostics.push(...checkStyles(node, manifest, atScreenLevel));
+
+  // --- Step 4e: Attributes that do nothing here, and pairs that cannot both be written ---
+  diagnostics.push(...inertAttributes(node, manifest, manifests), ...exclusiveAttributes(node, manifest));
 
   // --- Step 5: Flag directives must name a flag the element can carry ---
   // §8.4 fixes the flag set, so it is not declared per element; the registry
@@ -484,7 +490,7 @@ function checkStyleOverride(node: WidgetNode, name: string, value: string, prop:
     case 'int': {
       const literal = /^-?\d+$/.test(value.trim()) ? Number(value.trim()) : undefined;
       if (literal !== undefined && literal >= INT32_MIN && literal <= INT32_MAX) {
-        return undefined;
+        return numberBoundsError(prop, value, `'${attribute}' on ${describeNode(node)}`, loc);
       }
       return createPropDiagnostic(
         DIAGNOSTIC_CODES.TYPE_MISMATCH,
@@ -776,7 +782,7 @@ export function validateWidgetProps(input: ValidateInput): readonly Diagnostic[]
   const visit = (atScreenLevel: boolean, styles: StyleScope) => (node: WidgetNode): void => {
     const manifest = manifests.get(node.tag);
     if (manifest) {
-      diagnostics.push(...checkInstanceProps(node, manifest, atScreenLevel, styles, bindingOwners));
+      diagnostics.push(...checkInstanceProps(node, manifest, atScreenLevel, styles, bindingOwners, manifests));
       diagnostics.push(...checkStaticChildren(node, manifest));
     }
   };

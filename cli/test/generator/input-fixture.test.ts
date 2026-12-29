@@ -124,16 +124,16 @@ describe('the input fixture (§12)', () => {
         '};',
       ].join('\n'),
     );
-    expect(settings).toContain('    {&ui_screen_display, nullptr, 0, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_LOAD},  // ui_obj_btn_display');
+    expect(settings).toContain('    {&ui_screen_panel, nullptr, 0, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_LOAD},  // ui_obj_btn_display');
     expect(settings).toContain('    {nullptr, on_wifi_changed, 2, U8G2GL_TRIGGER_VALUE_CHANGED, U8G2GL_ACTION_CALLBACK},  // ui_obj_sw_wifi');
     expect(settings).toContain('    {nullptr, on_factory_reset, 3, U8G2GL_TRIGGER_LONG_PRESS, U8G2GL_ACTION_CALLBACK},  // ui_obj_btn_reset');
     expect(settings).toContain(
       'static constexpr u8g2gl_screen_input ui_screen_settings_input(ui_screen_settings_ring, 4, true, ui_screen_settings_events, 4);',
     );
     expect(settings).toContain('    &ui_screen_settings_input,\n};\nu8g2gl_screen ui_screen_settings(ui_screen_settings_desc);');
-    const display = file(firmware.files, 'ui_screen_display.cpp');
+    const display = file(firmware.files, 'ui_screen_panel.cpp');
     expect(display).toContain('    {nullptr, nullptr, 3, U8G2GL_TRIGGER_PRESS, U8G2GL_ACTION_SCREEN_BACK},  // ui_obj_btn_back');
-    expect(display).toMatch(/ui_screen_display_input\(ui_screen_display_ring, \d+, false, /);
+    expect(display).toMatch(/ui_screen_panel_input\(ui_screen_panel_ring, \d+, false, /);
   });
 
   it('combines a ring member’s several named styles with its own attributes into one look', async () => {
@@ -183,15 +183,15 @@ describe('the input fixture (§12)', () => {
       { trigger: 'long_press', action: 'callback', callback: 'on_factory_reset' },
     ]);
     expect(settings.elements.find((element) => element.name === 'btn_display')?.events).toEqual([
-      { trigger: 'press', action: 'screen_load', screen: 'display' },
+      { trigger: 'press', action: 'screen_load', screen: 'panel' },
     ]);
     expect(settings.elements.find((element) => element.name === 'lbl_wifi')).not.toHaveProperty('events');
   });
 
   it('reports the new tables in §18 by entry, and the screen stack', async () => {
     const { flash, ram } = await budgetOf(FIXTURE);
-    expect(flash.find((line) => line.item === 'focus ring entries')).toMatchObject({ count: 5, names: ['display', 'settings'] });
-    expect(flash.find((line) => line.item === 'element event entries')).toMatchObject({ count: 5, names: ['display', 'settings'] });
+    expect(flash.find((line) => line.item === 'focus ring entries')).toMatchObject({ count: 5, names: ['panel', 'settings'] });
+    expect(flash.find((line) => line.item === 'element event entries')).toMatchObject({ count: 5, names: ['panel', 'settings'] });
     expect(ram.find((line) => line.item === 'screen stack entries')).toMatchObject({ count: 4 });
   });
 

@@ -30,7 +30,7 @@ void ui_init() {
     ui_subjects_init();
 
     // --- Step 3: Every screen, in document order ---
-    ui_screen_display_init();
+    ui_screen_panel_init();
     ui_screen_settings_init();
 
     // --- Step 4: One frame-dirty observer per subject a draw call reads ---

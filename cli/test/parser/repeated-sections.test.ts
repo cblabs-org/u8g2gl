@@ -125,8 +125,6 @@ describe('a section written twice in a screen', () => {
 
   it.each([
     ['both in the view', '  <view>\n<focus_ring><focus name="a" /></focus_ring>\n<focus_ring><focus name="b" /></focus_ring>\n</view>', 4, 3],
-    ['one under the screen, before the view', '  <focus_ring><focus name="a" /></focus_ring>\n  <view>\n<focus_ring><focus name="b" /></focus_ring>\n</view>', 4, 2],
-    ['one under the screen, after the view', '  <view>\n<focus_ring><focus name="a" /></focus_ring>\n</view>\n  <focus_ring><focus name="b" /></focus_ring>', 5, 3],
   ])('<focus_ring>, %s: one error at the later, and the entries of both', (_where, body, line, first) => {
     const result = parseScreenFile(`<screen name="main">\n${body}\n</screen>`, 'screens/screen_main.xml');
     expect(repeats(result.diagnostics)).toMatchObject([{ tag: 'focus_ring', line, first }]);
@@ -162,7 +160,7 @@ describe('a section written twice in a widget manifest', () => {
 describe('checkProject() on a project with a section written twice', () => {
   it('reports the repeat and nothing about what refers to either block', () => {
     const project = parseProjectFile(
-      '<u8g2gl schema="0.7" name="p" version="1.0.0"><targets><target name="main" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></targets></u8g2gl>',
+      '<u8g2gl schema="0.7" name="p" version="1.0.0"><targets><target name="main"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets></u8g2gl>',
       'u8g2gl.xml',
     );
     const globals = parseGlobalsFile(

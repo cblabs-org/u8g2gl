@@ -22,6 +22,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { compileProjectAssets } from '../../src/core/assets/index.js';
 import { generate } from '../../src/core/generator/index.js';
+import { DIAGNOSTIC_CODES } from '../../src/core/schema/diagnostic.js';
 import { CURRENT_SCHEMA, CURRENT_SCHEMA_VERSION } from '../../src/core/schema/schema-version.js';
 import { loadProject } from '../../src/node/load-project.js';
 
@@ -41,19 +42,22 @@ async function generateAs(schema: string): Promise<ReturnType<typeof generate>> 
 }
 
 describe('the generated schema guard is the generator’s schema', () => {
-  it.each(['0.4', '0.5', '0.6', '0.7'])('a project declaring %s generates REQUIRE_SCHEMA_VERSION(0, 7), and stamps what it declared', async (schema) => {
-    const result = await generateAs(schema);
+  it('generates REQUIRE_SCHEMA_VERSION(0, 7), and stamps what the project declared', async () => {
+    const result = await generateAs('0.7');
     expect(result.errors, JSON.stringify(result.diagnostics.slice(0, 2))).toBe(0);
 
     const config = result.files.find((file) => file.path === 'u8g2gl_generated_config.h')?.content ?? '';
     expect(config).toContain('U8G2GL_REQUIRE_SCHEMA_VERSION(0, 7);');
-    expect(config).not.toContain(`U8G2GL_REQUIRE_SCHEMA_VERSION(0, 4);`);
-    expect(config).not.toContain(`U8G2GL_REQUIRE_SCHEMA_VERSION(0, 5);`);
-    expect(config).not.toContain(`U8G2GL_REQUIRE_SCHEMA_VERSION(0, 6);`);
-    // Provenance is still the document's: every file records what it was generated from.
+    // Provenance: every file records what it was generated from.
     for (const file of result.files.filter((f) => f.path.endsWith('.cpp') || f.path.endsWith('.h') || f.path.endsWith('.hpp'))) {
-      expect(file.content, file.path).toContain(`// schema: ${schema}\n`);
+      expect(file.content, file.path).toContain('// schema: 0.7\n');
     }
+  });
+
+  it.each(['0.4', '0.5', '0.6'])('writes nothing for a project declaring %s', async (schema) => {
+    const result = await generateAs(schema);
+    expect(result.diagnostics.map((d) => d.code)).toEqual([DIAGNOSTIC_CODES.DEPRECATED_SCHEMA_VERSION]);
+    expect(result.files).toEqual([]);
   });
 
   it('is the schema the runtime in this tree implements', () => {

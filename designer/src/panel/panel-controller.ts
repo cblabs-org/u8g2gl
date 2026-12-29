@@ -131,6 +131,7 @@ import { staticChildEdits, staticChildTables, type StaticChildAction, type Stati
 import { elementEventEdits, elementEvents, type ElementEvent, type ElementEventEdit } from './element-events';
 import { flagConditionEdits, flagConditions, type FlagCondition, type FlagConditionEdit } from './flag-conditions';
 import { focusRingEdits, focusRingOf, type FocusRingEdit, type FocusRingView } from './focus-ring';
+import { exactImageProp } from '@u8g2gl/core/schema/widget-manifest.js';
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { TextEdit } from '@u8g2gl/core/cst/index.js';
 import { fontHeight } from '../fonts/font-height';
@@ -411,9 +412,10 @@ export class PanelController {
   commit(key: string, value: string | undefined): boolean {
     const view = this.view.get();
     if (view.kind === 'empty' || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return false;
+    const along = this.settledBy(key, value);
     const write = (): boolean => {
       const model = this.workspace.documents.open(view.file);
-      return model !== undefined && this.apply(view.file, attributeEdits(model.getValue(), view.file, view.names, key, value));
+      return model !== undefined && this.apply(view.file, attributeEdits(model.getValue(), view.file, view.names, key, value, along));
     };
     const asked = key === 'name' && view.kind === 'elements' ? this.workspace.memberGuard.check(view.file, view.names, 'rename') : undefined;
     if (asked === undefined) return write();
@@ -421,6 +423,27 @@ export class PanelController {
       if (confirmed && this.workspace.loop.lastRun.get()?.result.wellFormed !== false) write();
     });
     return false;
+  }
+
+  // settledBy
+  // The other attributes a value settles on the shown elements, so that one
+  // commit never leaves what the validator refuses: an image brings its size,
+  // and a binding that is removed, or now names a string subject, which is
+  // shown as it is, takes its format with it.
+  //   key   — the attribute being written
+  //   value — its value, or undefined when it is removed
+  private settledBy(key: string, value: string | undefined): Record<string, string | undefined> {
+    const view = this.view.get();
+    const project = this.workspace.loop.lastRun.get()?.result.model;
+    const api = view.kind === 'elements' ? project?.manifests.get(view.layout.tag)?.api : undefined;
+    if (project === undefined || api === undefined) return {};
+    if (value !== undefined && exactImageProp(api.props)?.name === key) {
+      const size = project.imageSizes?.get(value);
+      return size === undefined ? {} : { width: String(size.width), height: String(size.height) };
+    }
+    const formats = api.bindings.flatMap((binding) => (binding.name === key && binding.fmt !== undefined ? [binding.fmt] : []));
+    const formatted = value !== undefined && project.globals.subjects.find((subject) => subject.name === value)?.type !== 'string';
+    return formatted ? {} : Object.fromEntries(formats.map((format) => [format, undefined]));
   }
 
   /**
@@ -1127,9 +1150,10 @@ function widgetProps(run: CompletedRun): WidgetProp[] {
 }
 
 // layoutKey
-// A layout's identity: its tag and every section's fields with their types.
+// A layout's identity: its tag and every section's fields with their types,
+// and whether the element uses each.
 function layoutKey(layout: PanelLayout): string {
-  return [layout.tag, ...layout.sections.map((section) => `${section.id}:${section.rows.map((row) => row.map((spec) => `${spec.key}/${spec.type}`).join('+')).join(',')}`)].join('|');
+  return [layout.tag, ...layout.sections.map((section) => `${section.id}:${section.rows.map((row) => row.map((spec) => `${spec.key}/${spec.type}${spec.unused === true ? '/unused' : ''}`).join('+')).join(',')}`)].join('|');
 }
 
 // boxOf

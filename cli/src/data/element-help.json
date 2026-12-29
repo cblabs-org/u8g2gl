@@ -145,7 +145,7 @@
     "u8g2gl_log": {
       "globals": [
         "<subjects>",
-        "    <string name=\"boot_status\" max_len=\"24\" default=\"\" />",
+        "    <string name=\"boot_status\" max_len=\"24\" value=\"\" />",
         "</subjects>",
         "<fonts>",
         "    <builtin name=\"u8g2_font_5x7_mf\" />",
@@ -287,7 +287,7 @@
         },
         {
           "name": "ref_value",
-          "help": "What it is compared with: an integer; for a bool subject `true`, `false`, `0` or `1`; for an enum subject one of its value names, or an index."
+          "help": "What it is compared with: an integer; for a bool subject `true` or `false`; for an enum subject one of its value names, or an index."
         },
         {
           "name": "flag",
@@ -349,11 +349,11 @@
         },
         {
           "name": "api",
-          "help": "What the element accepts. The four attributes are for the designer's Add panel only, never inherited and never in generated code: `label` up to 32 characters, `category` up to 24, `description` one line up to 120, and `icon` a Lucide icon name. Attributes: `label`, `category`, `description`, `icon`."
+          "help": "What the element accepts. The first four attributes are for the designer's Add panel only, never inherited and never in generated code: `label` up to 32 characters, `category` up to 24, `description` one line up to 120, and `icon` a Lucide icon name. `unused` lists the properties the element takes but does nothing with, separated by commas: writing one is a warning, and the designer does not offer it. It is not inherited. Attributes: `label`, `category`, `description`, `icon`, `unused`."
         },
         {
           "name": "prop",
-          "help": "One attribute the element takes. `type` is one of the types; an `enum` lists `values`, and `emit` spells its C++ enumerator (`U8G2GL_ALIGN_{VALUE^^}`). `setter` names the class's method; `draw` instead names a free drawing function, for a drawing element of your own. With neither, a C++ widget's prop calls `set_<name>`, and a layout or layout + C++ widget's is a template parameter only, substituted for `$name`. Attributes: `name`, `type`, `default`, `required`, `values`, `emit`, `setter`, `draw`, `help`."
+          "help": "One attribute the element takes. `type` is one of the types; `min` and `max` bound an `int`: declare them when your setter takes less than an `int32_t`. An `enum` lists `values`, and `emit` spells its C++ enumerator (`U8G2GL_ALIGN_{VALUE^^}`). `setter` names the class's method; `draw` instead names a free drawing function, for a drawing element of your own. With neither, a C++ widget's prop calls `set_<name>`, and a layout or layout + C++ widget's is a template parameter only, substituted for `$name`. `fixed_width=\"true\"` on a `font` asks for a fixed-width one. `exact_size=\"true\"` on an `image` says your class draws it over the whole box, so an instance must be the image's size. `excludes` names another prop that cannot be written beside this one. Attributes: `name`, `type`, `default`, `required`, `min`, `max`, `values`, `emit`, `setter`, `draw`, `fixed_width`, `exact_size`, `excludes`, `help`."
         },
         {
           "name": "bind",
@@ -365,7 +365,7 @@
         },
         {
           "name": "arg",
-          "help": "One argument of a static child, in the method's order: `int`, `bool`, `string` or `enum`. Every one is required where the child is written. Attributes: `name`, `type`, `values`, `emit`, `max_len`, `help`."
+          "help": "One argument of a static child, in the method's order: `int`, `bool`, `string` or `enum`. Every one is required where the child is written. A `string`'s `max_len` is in bytes. Attributes: `name`, `type`, `values`, `emit`, `max_len`, `help`."
         },
         {
           "name": "data",
@@ -387,6 +387,10 @@
           {
             "name": "int",
             "help": "A whole number: `12`, a constant `#name`, or integer arithmetic over them (`#screen_width - 8`), resolved at build time. Coordinates must fit `int16_t`."
+          },
+          {
+            "name": "time",
+            "help": "A time in Unix seconds, `0` to `4294967295`. A clock shows the last as `--:--`."
           },
           {
             "name": "bool",

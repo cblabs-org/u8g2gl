@@ -28,7 +28,7 @@ import { planNewScreen, screenNamesOf } from '../../src/ui/new-screen';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const NO_ASSETS = { fonts: new Map(), images: new Map(), diagnostics: [], failedFonts: new Set<string>(), failedImages: new Set<string>() };
 const TEXTS = new Map([
-  ['u8g2gl.xml', '<u8g2gl schema="0.7" name="n" version="1.0.0">\n  <targets>\n    <target name="host" setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" />\n  </targets>\n</u8g2gl>\n'],
+  ['u8g2gl.xml', '<u8g2gl schema="0.7" name="n" version="1.0.0">\n  <targets>\n    <target name="host"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" rotation="R0" /></target>\n  </targets>\n</u8g2gl>\n'],
   ['globals.xml', '<globals>\n  <fonts>\n    <builtin name="u8g2_font_6x10_tr" />\n  </fonts>\n</globals>\n'],
   ['screens/screen_main.xml', '<screen name="main">\n  <view>\n  </view>\n</screen>\n'],
   // A file whose name and screen differ, and one the parser cannot read: both still hold their names.
@@ -80,6 +80,7 @@ test('a name New screen… cannot use is refused, naming why, before anything is
   expect(refused('2nd')).toContain('Names must match [a-z][a-z0-9_]*');
   expect(refused('a__b')).toContain('double underscores');
   expect(refused('u8g2gl_home')).toContain("Invalid name 'u8g2gl_home'");
+  expect(refused('display')).toContain('It is reserved');
   expect(refused('class')).toContain("Invalid name 'class'");
   // A name a screen already has, whatever its file is called, and one with no <view>.
   expect(refused('main')).toBe("A screen is already named 'main'.");
