@@ -25,7 +25,7 @@ export type SettingStorage = Pick<Storage, 'getItem' | 'setItem'> | null;
  * @brief The page's localStorage, or null where there is none. Reading the
  *        property itself can throw (a sandboxed frame), so it is guarded.
  */
-export function browserStorage(): SettingStorage {
+export function browserStorage(): Storage | null {
   try {
     return globalThis.localStorage ?? null;
   } catch {

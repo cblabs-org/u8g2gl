@@ -24,15 +24,20 @@
  *              (`--toolchain`, else `U8G2GL_TOOLCHAIN`) is resolved in the
  *              parser too, so an unknown value is a usage error before any
  *              server starts, and every build job of the session uses it.
+ *              Without `--port` a server takes `DESIGN_PORT` when it is free:
+ *              a browser keeps what the designer remembers by address, port
+ *              included, so a new port each time would forget it all.
  *              `runDesignCommand` wraps it with output, the browser and
  *              signal handling.
  *
  * Exports:
+ * - DESIGN_PORT:           The port taken when none is asked for, if it is free
  * - DesignArgs:            The parsed command line
  * - parseDesignArgs():     Parse it
  * - resolveEditorCommand(): --editor, else U8G2GL_EDITOR, split once
  * - DesignSession:         Started (with a stop function) or attached
  * - startOrAttach():       Attach to a live server or start one, taking the lock
+ * - startOnSteadyPort():   A server on the preferred port, or any free one
  * - runDesignCommand():    The command: output, browser, signals
  */
 
@@ -43,12 +48,21 @@ import { registerEditorWasmJob } from './build/editor-wasm-job.js';
 import { registerGenerateJob } from './generate-job.js';
 import { registerTestRun } from './test-run/register-test-run.js';
 import { registerToolchainInstall } from './toolchain-install.js';
-import { startDesignServer, type DesignServer } from './design-server.js';
+import { startDesignServer, type DesignServer, type DesignServerOptions } from './design-server.js';
 import { isLockLive, lockIgnoreWarning, readLock, removeLockIfOwned, tryCreateLock, type DesignLock } from './lock-file.js';
 import { FileOpener, parseEditorCommand, type EditorCommand } from './file-opener.js';
 import { resolveToolchainRequest, type ToolchainRequest } from '../toolchain/detect-toolchain.js';
 import { openBrowser } from './open-browser.js';
 import { locateDesignerDist } from './static-files.js';
+
+/**
+ * The port a server takes when none is asked for and this one is free, so that
+ * a restart keeps its address and the browser finds what the designer kept
+ * there. Unassigned by IANA, and below the ranges systems hand out for port 0
+ * (32768 and up on Linux, 49152 on macOS and Windows), so nothing lands on it
+ * by chance.
+ */
+export const DESIGN_PORT = 28264;
 
 /** The parsed `design` command line. */
 export interface DesignArgs {
@@ -56,8 +70,8 @@ export interface DesignArgs {
   readonly projectDir: string;
   /** The line saying where the project was found, when it is a sketch's `src/u8g2gl/`. */
   readonly projectNote?: string;
-  /** Port to bind; 0 picks a free one. */
-  readonly port: number;
+  /** `--port`, if given: the port to bind, 0 for any free one. Without it, `DESIGN_PORT` if it is free. */
+  readonly port?: number;
   /** Whether to open the browser. */
   readonly open: boolean;
   /** The `--editor` command line, unsplit, if given. */
@@ -85,7 +99,7 @@ export function parseDesignArgs(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): DesignArgs | { readonly error: string } {
   let projectDir: string | undefined;
-  let port = 0;
+  let port: number | undefined;
   let open = true;
   let editor: string | undefined;
   let toolchainFlag: string | undefined;
@@ -128,7 +142,7 @@ export function parseDesignArgs(
   return {
     projectDir: found.path,
     ...(found.note !== undefined ? { projectNote: found.note } : {}),
-    port,
+    ...(port !== undefined ? { port } : {}),
     open,
     ...(editor !== undefined ? { editor } : {}),
     toolchain,
@@ -160,7 +174,8 @@ export function resolveEditorCommand(
  * another program) is replaced.
  *
  * @param projectRoot Absolute project directory, containing u8g2gl.xml.
- * @param port        Port for a new server; 0 for any free one.
+ * @param port        Port for a new server; 0 for any free one, and undefined
+ *                    for `DESIGN_PORT`, or any free one if that is taken.
  * @param opener      What a new server opens and reveals files with; an
  *                    attached server keeps its own.
  * @param toolchain   Which Emscripten a new server's build jobs use; an
@@ -172,7 +187,7 @@ export function resolveEditorCommand(
  */
 export async function startOrAttach(
   projectRoot: string,
-  port: number,
+  port: number | undefined,
   opener?: FileOpener,
   toolchain?: ToolchainRequest,
 ): Promise<DesignSession> {
@@ -186,9 +201,9 @@ export async function startOrAttach(
   // The designer is served from the package's staged copy, or from a source
   // tree that built it; otherwise `/` is the placeholder page (static-files.ts).
   const designerRoot = locateDesignerDist();
-  const server = await startDesignServer({
+  const server = await (port === undefined ? startOnSteadyPort : startDesignServer)({
     projectRoot,
-    port,
+    ...(port !== undefined ? { port } : {}),
     ...(designerRoot !== undefined ? { designerRoot } : {}),
     ...(opener !== undefined ? { opener } : {}),
   });
@@ -211,6 +226,27 @@ export async function startOrAttach(
     removeLockIfOwned(projectRoot, server.token);
   };
   return { kind: 'started', server, stop };
+}
+
+/**
+ * @brief Starts a server on a preferred port, or on any free one if that is taken.
+ *
+ * Whoever holds the port is left alone and never spoken to: it may be another
+ * project's designer or a program that has nothing to do with this one.
+ *
+ * @param options What to serve; its `port` is ignored.
+ * @param steady  The preferred port. Tests pass one of their own.
+ * @throws Error as `startDesignServer` does, for anything but a refused port.
+ */
+export async function startOnSteadyPort(options: DesignServerOptions, steady: number = DESIGN_PORT): Promise<DesignServer> {
+  try {
+    return await startDesignServer({ ...options, port: steady });
+  } catch (cause) {
+    // EACCES too: Windows answers it for a port inside a range it has reserved.
+    const { code } = cause as NodeJS.ErrnoException;
+    if (code !== 'EADDRINUSE' && code !== 'EACCES') throw cause;
+    return startDesignServer({ ...options, port: 0 });
+  }
 }
 
 /**

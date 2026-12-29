@@ -336,6 +336,13 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.41: The designer remembers how the panels of its editor area are
+    arranged and sized, so a canvas above the XML survives a restart. Reset
+    layout, in the Menu, puts the first arrangement back and keeps open files
+    and unsaved edits (issue 216). u8g2gl design without --port uses port
+    28264, or any free port if that is taken, so what the browser remembers
+    for the designer lasts; --port 0 asks for any free port. No change to
+    generated code.
   * 0.47.40: On the hosted designer's development site, accounts can be kept
     to invited people. Someone who isn't invited is told so, and that the
     demo still works and the live designer is open to everyone. No change to
