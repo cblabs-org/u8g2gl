@@ -340,7 +340,8 @@ Unreleased	tests only, no component version	U8G2GL
     An attribute, element or text the CLI does not read is an error, with the
     likely word. Each word has one spelling, and only schema 0.7 is accepted;
     the message for an older one lists what to change. A project made by an
-    earlier init has its setup on <target>: move it to a <display> inside.
+    earlier init has its setup on <target>: one error shows the <display> to
+    write, and the designer draws it meanwhile and moves it in one press.
     A number the runtime cannot hold is refused, in elements, styles and
     overrides. An image element must be the size of its image, and cannot bind
     its width or height; choosing an image in the designer sets both.
