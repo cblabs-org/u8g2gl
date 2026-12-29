@@ -5,8 +5,9 @@ change: reporting a problem, setting up, testing, and what a pull request needs.
 
 ## Report a bug or suggest something
 
-[Open an issue](https://github.com/cblabs-org/u8g2gl/issues). For a bug, these
-make it quick to find:
+In the designer, **Feedback** opens a form with your version filled in. Or
+[open an issue](https://github.com/cblabs-org/u8g2gl/issues/new/choose). For a bug,
+these make it quick to find:
 
 - what you did, what happened, and what you expected;
 - the smallest project that shows it: `u8g2gl.xml`, `globals.xml` and the screen;

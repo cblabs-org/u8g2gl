@@ -365,6 +365,12 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.44: The designer says which build it is, and takes feedback.
+    Help, About U8G2GL gives the version with its channel, the runtime and
+    schema, and the commit of a build that is no release; Copy details copies
+    them. Feedback, above Help, opens a GitHub form for a bug or a suggestion
+    with those details filled in and nothing of the project's. It replaces
+    Report a problem. What is stamped into generated files is unchanged.
   * 0.47.43: For runtime 0.29.11, before 1.0 makes its names a promise.
     A condition beside hidden="true" or disabled="true" on the same flag does
     nothing, which is now the warning U8G2GL_INERT_ATTRIBUTE, and generates no

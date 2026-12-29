@@ -5,11 +5,12 @@
  *
  * File: designer/src/ui/activity-bar.tsx
  * Purpose: The side bar of ui_spec §6, down the left edge: the project's menu,
- *          Generate, the views the panel beside it can show, and Help. Every button has
- *          its name under its icon, because an icon alone is a guess.
+ *          Generate, the views the panel beside it can show, Feedback and
+ *          Help. Every button has its name under its icon, because an icon
+ *          alone is a guess.
  * Description: The shell owns which view is shown and whether its panel is
  *              open, and passes both in; a click on a view reports it, and the
- *              shell decides what that does (`side-bar-state.ts`). The two
+ *              shell decides what that does (`side-bar-state.ts`). The
  *              menus open to the right of their buttons. The project menu's
  *              contents, and Generate, come from the bar above the shell, which publishes
  *              what it offers (`project-menu.ts`); where there is no such bar,
@@ -22,11 +23,14 @@
 
 import { useCallback, useContext, useRef, useState } from 'react';
 import { Icon } from '../icons/icon';
+import { buildFacts } from '../host/build-facts';
 import { countRender } from '../perf/render-count';
 import { Observable } from '../state/observable';
+import { AboutBox } from './about-box';
 import { ACTIVITY_VIEWS, type SidebarView } from './activity-views';
 import { ContextMenu } from './context-menu';
-import { HELP_MENU } from './help-menu';
+import { FEEDBACK_NOTE, feedbackMenu } from './feedback-menu';
+import { helpMenu } from './help-menu';
 import type { MenuItem } from './menu-item';
 import { GENERATE_HINT, generateButton, PROJECT_MENU, projectMenu, ProjectOfferContext, type ProjectOffer } from './project-menu';
 import type { SideBarState } from './side-bar-state';
@@ -81,9 +85,25 @@ export function ActivityBar({ state, onPress, onResetLayout }: {
       </nav>
       {/* What is about the author and the designer, not the project, stands apart at the foot; an account belongs here too. */}
       <div className="activity-foot">
-        <MenuButton name="Help" icon="circle-question-mark" hint="The manual, and where to report a problem" menu="Help" items={HELP_MENU} />
+        <FootButtons />
       </div>
     </div>
+  );
+}
+
+// FootButtons
+// Feedback and Help, and the box Help's About opens. The box is here, outside
+// the menu, because the menu goes as soon as an entry is chosen.
+function FootButtons(): React.JSX.Element {
+  const facts = buildFacts(useWorkspace().host.build, navigator.userAgent);
+  const [about, setAbout] = useState(false);
+  const closeAbout = useCallback(() => setAbout(false), []);
+  return (
+    <>
+      <MenuButton name="Feedback" icon="message-square" hint="Report a bug or suggest a feature" menu="Feedback" items={feedbackMenu(facts)} note={FEEDBACK_NOTE} />
+      <MenuButton name="Help" icon="circle-question-mark" hint="The manual, and which version this is" menu="Help" items={helpMenu(() => setAbout(true))} />
+      {about && <AboutBox facts={facts} onClose={closeAbout} />}
+    </>
   );
 }
 
@@ -144,12 +164,14 @@ function GenerateButton(): React.JSX.Element | null {
 //   hint  — its tooltip
 //   menu  — the menu's own accessible name
 //   items — what the menu holds
+//   note  — said under them, if anything
 function MenuButton(props: {
   readonly name: string;
   readonly icon: string;
   readonly hint: string;
   readonly menu: string;
   readonly items: readonly MenuItem[];
+  readonly note?: string;
 }): React.JSX.Element {
   const button = useRef<HTMLButtonElement>(null);
   const [at, setAt] = useState<{ readonly x: number; readonly y: number } | undefined>(undefined);
@@ -177,7 +199,7 @@ function MenuButton(props: {
         <Icon name={props.icon} size={ICON_SIZE} />
         {props.name}
       </button>
-      {at !== undefined && <ContextMenu label={props.menu} items={props.items} x={at.x} y={at.y} opener={button} onClose={close} />}
+      {at !== undefined && <ContextMenu label={props.menu} items={props.items} note={props.note} x={at.x} y={at.y} opener={button} onClose={close} />}
     </>
   );
 }

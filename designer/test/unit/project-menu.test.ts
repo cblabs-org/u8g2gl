@@ -15,7 +15,7 @@
  */
 
 import { expect, test } from '@playwright/test';
-import { HELP_MENU } from '../../src/ui/help-menu';
+import { helpMenu } from '../../src/ui/help-menu';
 import type { MenuItem } from '../../src/ui/menu-item';
 import { GENERATE_HINT, generateButton, projectMenu, type Openings, type ProjectOffer } from '../../src/ui/project-menu';
 
@@ -127,7 +127,11 @@ test('in the demo the Generate button opens the box, and a host that cannot gene
   expect(generateButton({ place: 'local', unsaved: false, saveAll: call('save'), generate: undefined })).toBeUndefined();
 });
 
-test('Help is links, all to the manual or the repository', () => {
-  expect(labels(HELP_MENU)).toEqual(['Quickstart', 'Tutorials', 'Reference', 'Messages explained', 'Report a problem']);
-  for (const item of HELP_MENU) expect(item.href, item.label).toMatch(/^https:\/\/(github\.com\/cblabs-org\/u8g2gl\/|u8g2gl\.com\/help$)/);
+test('Help is links to the manual or the repository, then About, which opens here', () => {
+  const help = helpMenu(call('about'));
+  expect(labels(help)).toEqual(['Quickstart', 'Tutorials', 'Reference', 'Messages explained', 'About U8G2GL']);
+  for (const item of help.slice(0, -1)) expect(item.href, item.label).toMatch(/^https:\/\/(github\.com\/cblabs-org\/u8g2gl\/|u8g2gl\.com\/help$)/);
+  expect(help.at(-1)?.href).toBeUndefined();
+  help.at(-1)?.onSelect?.();
+  expect(called).toEqual(['about']);
 });

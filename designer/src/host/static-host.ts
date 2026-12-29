@@ -32,6 +32,7 @@
  */
 
 import type { InMemoryProjectFileSystem } from '@u8g2gl/core/project-fs/in-memory-project-file-system.js';
+import { HOSTED_BUILD, type DesignerBuild } from './build-facts';
 import {
   BUNDLED_FRAMEWORK_WASM,
   capabilitiesOf,
@@ -57,6 +58,7 @@ export function staticFontPath(name: string): string {
 /** A static site as the designer's host: fonts and the framework Wasm as files, nothing else. */
 export class StaticHost implements DesignerHost {
   readonly capabilities: HostCapabilities;
+  readonly build: DesignerBuild = HOSTED_BUILD;
   readonly frameworkWasm: WasmLocation = BUNDLED_FRAMEWORK_WASM;
   readonly builds = undefined;
   readonly generator = undefined;

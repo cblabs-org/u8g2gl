@@ -6,7 +6,7 @@
  * File: designer/src/ui/context-menu.tsx
  * Purpose: A menu that behaves as a desktop one does, from the mouse and from
  *          the keyboard alike: the Explorer's right-click menu, and the side
- *          bar's Menu and Help. The keyboard path is not an afterthought,
+ *          bar's Menu, Feedback and Help. The keyboard path is not an afterthought,
  *          because a menu reachable only by right-click shuts out anyone who
  *          does not use a mouse. Generic over its items, so its opener says
  *          what the menu holds and nothing here knows about files.
@@ -23,7 +23,7 @@
  * - ContextMenu:  The component (its items are `MenuItem`s, `menu-item.ts`)
  */
 
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import type { MenuItem } from './menu-item';
 
 /** The {@link ContextMenu}'s properties. */
@@ -32,6 +32,8 @@ interface ContextMenuProps {
   readonly label: string;
   /** The entries, top to bottom; an entry with `items` opens a submenu. */
   readonly items: readonly MenuItem[];
+  /** A sentence under the entries, which also describes the menu to a screen reader. */
+  readonly note?: string;
   /** Where the menu's top-left corner goes, in viewport pixels. */
   readonly x: number;
   readonly y: number;
@@ -75,7 +77,7 @@ export function ContextMenu(props: ContextMenuProps): React.JSX.Element {
   const close = (): void => onClose(true);
   return (
     <div ref={root} className="context-menu-layer">
-      <MenuList label={props.label} items={props.items} x={props.x} y={props.y} autoFocus onClose={close} onBack={close} />
+      <MenuList label={props.label} items={props.items} note={props.note} x={props.x} y={props.y} autoFocus onClose={close} onBack={close} />
     </div>
   );
 }
@@ -84,6 +86,7 @@ export function ContextMenu(props: ContextMenuProps): React.JSX.Element {
 interface MenuListProps {
   readonly label: string;
   readonly items: readonly MenuItem[];
+  readonly note?: string;
   readonly x: number;
   readonly y: number;
   /**
@@ -103,6 +106,7 @@ interface MenuListProps {
 function MenuList(props: MenuListProps): React.JSX.Element {
   const { items, onClose, onBack, autoFocus } = props;
   const list = useRef<HTMLDivElement>(null);
+  const noteId = useId();
   const buttons = useRef<(HTMLElement | null)[]>([]);
   const [open, setOpen] = useState<{ readonly index: number; readonly focus: boolean } | undefined>(undefined);
   const [position, setPosition] = useState({ x: props.x, y: props.y });
@@ -196,6 +200,7 @@ function MenuList(props: MenuListProps): React.JSX.Element {
       ref={list}
       role="menu"
       aria-label={props.label}
+      aria-describedby={props.note === undefined ? undefined : noteId}
       className="context-menu"
       style={{ left: position.x, top: position.y }}
       onKeyDown={onKeyDown}
@@ -237,6 +242,11 @@ function MenuList(props: MenuListProps): React.JSX.Element {
           </Fragment>
         );
       })}
+      {props.note !== undefined && (
+        <p id={noteId} className="context-menu-note">
+          {props.note}
+        </p>
+      )}
       {sub?.items !== undefined && anchor !== undefined && open !== undefined && (
         // The submenu sits inside this level's element, so its keys would
         // bubble here; it handles its own, and this wrapper stops the rest.
