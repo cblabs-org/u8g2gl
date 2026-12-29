@@ -719,6 +719,13 @@ and, in the ordinary case, no object.
 | `<u8g2gl_triangle>` | `x0`,`y0`,`x1`,`y1`,`x2`,`y2`, `filled` | `u8g2gl_draw_triangle` |
 | `<u8g2gl_pixel>` | `x`, `y` | `u8g2gl_draw_pixel` |
 
+**`filled` starts as U8g2's own command of that name does.** `drawBox()` and
+`drawTriangle()` fill; `drawCircle()` and `drawEllipse()` draw an outline, and
+have filled partners of other names. So a box and a triangle start filled, and a
+circle and an ellipse do not. The two defaults differ on purpose, for a reader
+who knows U8g2, and they are fixed: changing one would redraw every shape that
+leaves `filled` out.
+
 **These are free functions in the runtime, not classes** ([D-18]). Generated
 firmware calls them directly; the editor target's draw-by-name table calls the
 same functions. One implementation serves both, which is what [D-9] requires —

@@ -18,7 +18,7 @@ A circle or filled disc, whole or in quarters.
 | `x` | [int](common.md#types) | — |  | Centre, in pixels from its container's left edge. |
 | `y` | [int](common.md#types) | — |  | Centre, in pixels from its container's top edge. |
 | `radius` | [int](common.md#types) | **required** |  | Radius in pixels. |
-| `filled` | [bool](common.md#types) | `false` | `true`, `false` | true draws a filled disc; false only the outline. |
+| `filled` | [bool](common.md#types) | `false` | `true`, `false` | false, as it starts, draws only the outline, as U8g2's drawCircle() does; true fills it, as drawDisc() does. |
 | `segments` | [enum](common.md#types) | `all` | `all`, `upper_left`, `upper_right`, `lower_left`, `lower_right` | What to draw: all of the circle, or one quarter of it. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).

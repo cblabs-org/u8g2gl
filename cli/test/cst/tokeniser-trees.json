@@ -12663,7 +12663,7 @@
   },
   {
    "file": "src/draw/u8g2gl_box.xml",
-   "sha256": "caf6e859da841676ff27b583a2f55410c1c613db7b44fcd1fd8e69550cb925ba",
+   "sha256": "84a94639bdb32b47b1c35d7ec6025fb87af6ed6aaad91f611aff73f9766fce8a",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -12845,7 +12845,7 @@
        {
         "name": "prop",
         "loc": "8:5",
-        "endLoc": "8:142",
+        "endLoc": "8:204",
         "attributes": [
          [
           "name",
@@ -12873,7 +12873,7 @@
          ],
          [
           "help",
-          "true fills the box; false draws only its one-pixel outline.",
+          "true, as it starts, fills the box, as U8g2's drawBox() does; false draws only its one-pixel outline, as drawFrame() does.",
           "8:81",
           "8:75"
          ]
@@ -13332,7 +13332,7 @@
   },
   {
    "file": "src/draw/u8g2gl_circle.xml",
-   "sha256": "2ecc7b07a7f69f636f431e671ec5e923f2996258e1e563d079b888df416a10b7",
+   "sha256": "652f148717d78db1894c39a350d0ed0889b58a29ee7fe952a89f64096e0282e1",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13487,7 +13487,7 @@
        {
         "name": "prop",
         "loc": "7:5",
-        "endLoc": "7:136",
+        "endLoc": "7:195",
         "attributes": [
          [
           "name",
@@ -13515,7 +13515,7 @@
          ],
          [
           "help",
-          "true draws a filled disc; false only the outline.",
+          "false, as it starts, draws only the outline, as U8g2's drawCircle() does; true fills it, as drawDisc() does.",
           "7:85",
           "7:79"
          ]
@@ -13989,7 +13989,7 @@
   },
   {
    "file": "src/draw/u8g2gl_ellipse.xml",
-   "sha256": "091c16e6497ff1825cab9fc61e157e016d2cc0412d6b91064b317844f35d4e1f",
+   "sha256": "55c10ad72ec57d2c90d17583c6c47d0a62fe122083d23912c4cd177976e559e4",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -14183,7 +14183,7 @@
        {
         "name": "prop",
         "loc": "8:5",
-        "endLoc": "8:140",
+        "endLoc": "8:206",
         "attributes": [
          [
           "name",
@@ -14211,7 +14211,7 @@
          ],
          [
           "help",
-          "true draws a filled ellipse; false only the outline.",
+          "false, as it starts, draws only the outline, as U8g2's drawEllipse() does; true fills it, as drawFilledEllipse() does.",
           "8:86",
           "8:80"
          ]
@@ -17395,7 +17395,7 @@
   },
   {
    "file": "src/draw/u8g2gl_triangle.xml",
-   "sha256": "b1d25d616867964d39cfc651e0ec655e36061a5b6865348f125404efd73d79d2",
+   "sha256": "c8cdedf487682bf08f8f9ee07447c48cf8cc030d579852ba7b50a8fcb7819915",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -17679,7 +17679,7 @@
        {
         "name": "prop",
         "loc": "10:5",
-        "endLoc": "10:142",
+        "endLoc": "10:188",
         "attributes": [
          [
           "name",
@@ -17707,7 +17707,7 @@
          ],
          [
           "help",
-          "true fills the triangle; false draws only its outline.",
+          "true, as it starts, fills the triangle, as U8g2's drawTriangle() does; false draws only its outline.",
           "10:86",
           "10:80"
          ]

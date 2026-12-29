@@ -19,7 +19,7 @@ An ellipse, outlined or filled, whole or in quarters.
 | `y` | [int](common.md#types) | — |  | Centre, in pixels from its container's top edge. |
 | `rx` | [int](common.md#types) | **required** |  | Horizontal radius in pixels. |
 | `ry` | [int](common.md#types) | **required** |  | Vertical radius in pixels. |
-| `filled` | [bool](common.md#types) | `false` | `true`, `false` | true draws a filled ellipse; false only the outline. |
+| `filled` | [bool](common.md#types) | `false` | `true`, `false` | false, as it starts, draws only the outline, as U8g2's drawEllipse() does; true fills it, as drawFilledEllipse() does. |
 | `segments` | [enum](common.md#types) | `all` | `all`, `upper_left`, `upper_right`, `lower_left`, `lower_right` | What to draw: all of the ellipse, or one quarter of it. |
 
 It also takes the [common attributes](common.md) `name`. A drawing element takes no style: it has no object to apply one to. It is not a rectangle, so it takes no anchor (`right`, `bottom`, `hcenter`, `vcenter`).

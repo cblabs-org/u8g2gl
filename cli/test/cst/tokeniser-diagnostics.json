@@ -405,7 +405,7 @@
     },
     {
       "file": "src/draw/u8g2gl_box.xml",
-      "sha256": "caf6e859da841676ff27b583a2f55410c1c613db7b44fcd1fd8e69550cb925ba",
+      "sha256": "84a94639bdb32b47b1c35d7ec6025fb87af6ed6aaad91f611aff73f9766fce8a",
       "diagnostics": []
     },
     {
@@ -415,7 +415,7 @@
     },
     {
       "file": "src/draw/u8g2gl_circle.xml",
-      "sha256": "2ecc7b07a7f69f636f431e671ec5e923f2996258e1e563d079b888df416a10b7",
+      "sha256": "652f148717d78db1894c39a350d0ed0889b58a29ee7fe952a89f64096e0282e1",
       "diagnostics": []
     },
     {
@@ -425,7 +425,7 @@
     },
     {
       "file": "src/draw/u8g2gl_ellipse.xml",
-      "sha256": "091c16e6497ff1825cab9fc61e157e016d2cc0412d6b91064b317844f35d4e1f",
+      "sha256": "55c10ad72ec57d2c90d17583c6c47d0a62fe122083d23912c4cd177976e559e4",
       "diagnostics": []
     },
     {
@@ -470,7 +470,7 @@
     },
     {
       "file": "src/draw/u8g2gl_triangle.xml",
-      "sha256": "b1d25d616867964d39cfc651e0ec655e36061a5b6865348f125404efd73d79d2",
+      "sha256": "c8cdedf487682bf08f8f9ee07447c48cf8cc030d579852ba7b50a8fcb7819915",
       "diagnostics": []
     },
     {
