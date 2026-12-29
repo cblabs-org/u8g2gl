@@ -51,6 +51,12 @@ It fails if `changes` failed, even when everything else passed.
 `check_conditional` line in its script. Leave out a new job and its failure
 won't block a merge.
 
+**Every job has a time limit** (`timeout-minutes`), well above its longest normal
+run, and a new commit on a pull request cancels the run before it. Runs on
+`main` always finish. Install Playwright's browsers with
+`scripts/install-test-browsers.sh`: it stops a slow package download and tries
+again from another server.
+
 **Run suites one at a time.** Two at once share CPU, the managed Emscripten and
 ports, and turn a slow wait into a false failure.
 
