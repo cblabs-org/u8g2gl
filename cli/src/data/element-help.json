@@ -365,7 +365,7 @@
         },
         {
           "name": "arg",
-          "help": "One argument of a static child, in the method's order: `int`, `bool`, `string` or `enum`. Every one is required where the child is written. Attributes: `name`, `type`, `values`, `emit`, `max_len`, `help`."
+          "help": "One argument of a static child, in the method's order: `int`, `bool`, `string` or `enum`. Every one is required where the child is written. A `string`'s `max_len` is in bytes. Attributes: `name`, `type`, `values`, `emit`, `max_len`, `help`."
         },
         {
           "name": "data",

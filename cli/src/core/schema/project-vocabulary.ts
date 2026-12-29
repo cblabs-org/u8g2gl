@@ -38,6 +38,7 @@
  * - normaliseRotation():    The U8G2 rotation any accepted spelling means
  * - MAX_STRING_LEN_DEFAULT: A string subject's capacity when `max_len` is absent
  * - MAX_STRING_LEN_LIMIT:   The longest a string subject may be
+ * - stringCapacity():       What a string subject holds, declared or by default
  * - integerRangeProblem():  What is wrong with an integer outside its attribute's range
  * - PROJECT_VOCABULARY:     Every element of both files
  * - vocabularyElement():    One element by id
@@ -192,6 +193,14 @@ export function normaliseRotation(rotation: string | undefined): Rotation | unde
  * copies, so this is the value shown, not one emitted.
  */
 export const MAX_STRING_LEN_DEFAULT = '32';
+
+/**
+ * @brief The bytes of text a string subject holds: its `max_len`, or the default.
+ * @param maxLen The `max_len` declared, if one is.
+ */
+export function stringCapacity(maxLen: number | undefined): number {
+  return maxLen ?? Number(MAX_STRING_LEN_DEFAULT);
+}
 
 /**
  * The longest a string subject may be: the runtime counts `max_len + 1` bytes

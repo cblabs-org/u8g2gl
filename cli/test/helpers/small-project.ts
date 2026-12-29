@@ -17,7 +17,7 @@
  * - problemsOf():      The same, each as "CODE: message"
  */
 
-import { parseGlobalsFile, parseProjectFile, parseScreenFile, parseWidgetManifestFile } from '../../src/core/parser/index.js';
+import { parseGlobalsFile, parseProjectFile, parseScreenFile, parseWidgetManifestFile, staticChildNamesOf } from '../../src/core/parser/index.js';
 import type { Diagnostic } from '../../src/core/schema/diagnostic.js';
 import { validate, type ValidateInput } from '../../src/core/validator/index.js';
 import { CATALOGUE } from '../../src/data/catalogue.js';
@@ -45,8 +45,14 @@ export function checkSmall(parts: SmallProject): readonly Diagnostic[] {
     'u8g2gl.xml',
   );
   const globals = parseGlobalsFile(`<globals>${parts.globals ?? ''}</globals>`, 'globals.xml');
-  const screen = parseScreenFile(`<screen name="${parts.screen ?? 'home'}"><view>${parts.view ?? ''}</view></screen>`, 'screens/screen_home.xml');
   const widgets = (parts.widgets ?? []).map((xml, index) => parseWidgetManifestFile(xml, `widgets/w${index}/w${index}.xml`));
+  // Which tags are a widget's static children is its manifest's to say.
+  const staticChildren = staticChildNamesOf(widgets.flatMap((widget) => (widget.value === undefined ? [] : [widget.value])));
+  const screen = parseScreenFile(
+    `<screen name="${parts.screen ?? 'home'}"><view>${parts.view ?? ''}</view></screen>`,
+    'screens/screen_home.xml',
+    { staticChildren },
+  );
   const parsed = [project, globals, screen, ...widgets].flatMap((result) => [...result.diagnostics]);
   if (project.value === undefined || globals.value === undefined || screen.value === undefined) return parsed;
   const { diagnostics } = validate({

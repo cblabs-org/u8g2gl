@@ -33,6 +33,7 @@
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import { CPP_KEYWORDS } from '../schema/cpp-keywords.js';
+import { utf8ByteLength } from '../schema/globals.js';
 import { DATA_FIELD_TYPES, type ElementArgDef, type ElementDef, type PropType, type WidgetManifest } from '../schema/widget-manifest.js';
 import { staticChildrenOf, type WidgetNode } from '../schema/widget-node.js';
 import { hasOwnClass } from '../manifest/hybrid.js';
@@ -241,10 +242,10 @@ function argValueError(arg: ElementArgDef, value: string, owner: string, loc: So
     case 'enum':
       return enumValueError(value, valuesOf(arg), arg.name, owner, loc);
     case 'string':
-      return arg.maxLen !== undefined && Array.from(value).length > arg.maxLen
+      return arg.maxLen !== undefined && utf8ByteLength(value) > arg.maxLen
         ? error(
             DIAGNOSTIC_CODES.STRING_TOO_LONG,
-            `'${arg.name}' on ${owner} is ${Array.from(value).length} characters, over its max_len of ${arg.maxLen}.`,
+            `'${arg.name}' on ${owner} is ${utf8ByteLength(value)} bytes, over its max_len of ${arg.maxLen}.`,
             loc,
             value,
           )

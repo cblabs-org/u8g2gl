@@ -690,8 +690,9 @@ More: [common attributes](elements/common.md).
 
 A string is longer than the room set aside for it by `max_len`.
 
-**Common cause:** a string subject whose starting `value` does not fit. It is
-counted in bytes, and an accented letter or a symbol takes two or more.
+**Common cause:** a string subject whose starting `value` does not fit. Without
+a `max_len` it holds 32 bytes. It is counted in bytes, and an accented letter or
+a symbol takes two or more.
 
 **Fix:** raise `max_len`, which costs one byte of RAM per byte, or shorten the
 text. For text in a widget's child element, the limit is in the widget's
@@ -1914,7 +1915,9 @@ row is left out; for a subject, the value declared in `globals.xml` is drawn, so
 the picture does not show the one you gave.
 
 **Common cause:** a number in quotes, an enum's number in place of its name, a
-value outside the field's `min` and `max`, or text longer than its `max_len`, which counts bytes: `é` and `°` take two each.
+value outside the field's `min` and `max`, or text longer than
+its `max_len` (32 for a string subject without one), which counts bytes: `é` and
+`°` take two each.
 
 **Fix:** match the type: `"level": 40`, `"online": true`, `"weather": "rain"`.
 Give every field of a row a value; only a field that repeats may be left out.

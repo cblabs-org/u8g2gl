@@ -91,6 +91,7 @@
  *   - ReferenceKind, VocabularyFile: Its parts
  *   - ROTATION_VALUES, MIRROR_ROTATIONS, ROTATION_DEGREES, MAX_STRING_LEN_DEFAULT,
  *     MAX_STRING_LEN_LIMIT: Values it offers
+ *   - stringCapacity(): What a string subject holds, declared or by default
  *   - integerRangeProblem(): What is wrong with an integer outside its attribute's range
  *   - Rotation, normaliseRotation(): A rotation in U8G2's spelling, from any accepted one
  *   - vocabularyElement(), vocabularyChildren(), vocabularyRoots(): Lookups
@@ -164,6 +165,7 @@ export {
   normaliseRotation,
   MAX_STRING_LEN_DEFAULT,
   MAX_STRING_LEN_LIMIT,
+  stringCapacity,
   integerRangeProblem,
   vocabularyElement,
   vocabularyChildren,

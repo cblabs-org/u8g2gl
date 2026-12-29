@@ -89,7 +89,7 @@ import { convertDeclProblems } from '../images/convert-decl.js';
 import { findClosest } from '../catalogue/edit-distance.js';
 import { booleanValueError, enumValueError, numberBoundsError } from './value-rules.js';
 import { CURRENT_SCHEMA_VERSION, schemaMigration } from '../schema/schema-version.js';
-import { integerRangeProblem, ROTATION_VALUES, vocabularyElement } from '../schema/project-vocabulary.js';
+import { integerRangeProblem, ROTATION_VALUES, stringCapacity, vocabularyElement } from '../schema/project-vocabulary.js';
 import { iconValueProblem } from './icon-rules.js';
 import { checkDataDeclarations } from './data-rules.js';
 import { checkElementDeclarations } from './static-child-rules.js';
@@ -417,20 +417,21 @@ function checkSubjectValue(subject: SubjectDecl): Diagnostic | undefined {
     case 'string': {
       // `max_len` counts the bytes the buffer holds before its terminator (§8.2),
       // and the runtime copies bytes, so a non-ASCII character counts as its
-      // UTF-8 length.
-      if (subject.maxLen === undefined) {
-        return undefined;
-      }
+      // UTF-8 length. With no `max_len` the buffer is the default's, which is
+      // as fixed as a written one: raising it later would cost every project RAM.
       const bytes = utf8ByteLength(declared);
-      if (bytes <= subject.maxLen) {
+      const capacity = stringCapacity(subject.maxLen);
+      if (bytes <= capacity) {
         return undefined;
       }
+      const room =
+        subject.maxLen === undefined ? `declares no max_len, so it holds ${capacity} bytes` : `has max_len="${capacity}"`;
       const characters = [...declared].length;
       return createDiagnostic(
         DIAGNOSTIC_CODES.STRING_TOO_LONG,
-        `Subject '${subject.name}' has max_len="${subject.maxLen}", but its value '${declared}' is ${bytes} ` +
+        `Subject '${subject.name}' ${room}, but its value '${declared}' is ${bytes} ` +
           `bytes${characters !== bytes ? ` (${characters} characters, UTF-8)` : ''}, so it would not fit its buffer ` +
-          `and the runtime would silently cut it short.`,
+          `and the runtime would silently cut it short. Give it max_len="${bytes}" or more, or a shorter value.`,
         subject.loc,
         declared,
       );

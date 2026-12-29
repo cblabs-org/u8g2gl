@@ -1761,7 +1761,7 @@ Setting a string subject **copies** into a framework-owned fixed buffer sized by
 
 **The declared value sizes the allocation, not merely the truncation point.** A generator emitting storage for a string subject must emit exactly `max_len + 1` bytes; a runtime that allocates a fixed maximum regardless of the declaration makes the §18 budget report untrue, which §1.3 forbids.
 
-*Rationale:* The alternative — storing the caller's pointer — creates exactly the lifetime hazard §9 exists to eliminate. Copy cost is trivial for scalars; the RAM is declared, bounded, and reported (§18). Truncation at `max_len` is silent at runtime but produces a build-time warning if a `bind_text_fmt` format string can provably exceed it.
+*Rationale:* The alternative — storing the caller's pointer — creates exactly the lifetime hazard §9 exists to eliminate. Copy cost is trivial for scalars; the RAM is declared, bounded, and reported (§18). A declared `value` or a sample value longer than `max_len`, or than the default of 32 when none is written, is refused (*V-1 WO2B*), so the default is fixed: raising it would cost every project RAM. Truncation at `max_len` is silent at runtime but produces a build-time warning if a `bind_text_fmt` format string can provably exceed it.
 
 ### 8.3 Sigils
 

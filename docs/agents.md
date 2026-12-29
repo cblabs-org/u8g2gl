@@ -410,8 +410,8 @@ void loop() {
 **These fail later.**
 
 - **Give every string subject a `max_len`,** in bytes: `°` and `é` take two. The
-  device cuts longer text. The picture does not show that: with no `max_len` (32
-  bytes) it shows the whole text, and with one, a sample value that is too long is
+  device cuts longer text. Without one it holds 32 bytes, and a longer `value` is
+  an error. The picture does not show a sample value that is too long: it is
   ignored and the declared value drawn. Read what `render` prints.
 - An element's own attribute wins over its `style`.
 - **A screen with no `<focus_ring>` ignores every button.** List each item in
