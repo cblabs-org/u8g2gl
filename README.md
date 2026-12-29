@@ -32,17 +32,17 @@ with U8g2 on an ESP32, RP2040, STM32 or another board U8g2 supports.
 You need [Node](https://nodejs.org/) 22.12 or newer. Start a project:
 
 ```bash
-npx u8g2gl@beta init my-display
+npx u8g2gl init my-display
 ```
 
 Then open it in the designer:
 
 ```bash
-npx u8g2gl@beta design my-display
+npx u8g2gl design my-display
 ```
 
-**U8G2GL is in beta:** it is ready to try, and things may still change before 1.0.
-The **[quickstart](docs/quickstart.md)** takes you from there to C++ for your
+What you make with 1.0 keeps working until 2.0:
+[what stays the same](docs/reference/compatibility.md). The **[quickstart](docs/quickstart.md)** takes you from there to C++ for your
 first screen.
 
 ## Learn

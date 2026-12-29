@@ -4,8 +4,8 @@ U8G2GL turns XML screens into C++ that draws them with U8g2 on a monochrome
 display. This guide and the `u8g2gl` command are all you need to build a screen,
 look at it, and put it in an Arduino or PlatformIO project.
 
-Install it with `npm install -g u8g2gl@beta` (Node 22.12 or newer), or write
-`npx u8g2gl@beta` wherever this guide says `u8g2gl`.
+Install it with `npm install -g u8g2gl` (Node 22.12 or newer), or write
+`npx u8g2gl` wherever this guide says `u8g2gl`.
 
 ## When to use it
 
@@ -66,7 +66,7 @@ has written `u8g2gl.xml`:
 <!-- file: coldstore/src/u8g2gl/u8g2gl.xml -->
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
-<u8g2gl schema="0.7" name="coldstore" version="0.1.0">
+<u8g2gl schema="1.0" name="coldstore" version="0.1.0">
     <targets>
         <target name="main">
             <display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" />
