@@ -165,3 +165,59 @@ variable "firestore_weekly_backup_retention" {
     error_message = "firestore_weekly_backup_retention must be a duration in seconds ending in 's' (e.g. 2419200s)."
   }
 }
+
+# ─── Account gate allow-list (V-1 WO1, dev only) ───────────────────────────
+
+variable "enable_account_gate" {
+  description = "Dev only: creates the account-gate service accounts, Artifact Registry repo, Secret Manager secret container, and least-privilege IAM (Stage A). Ignored on prod."
+  type        = bool
+  default     = false
+}
+
+variable "enable_account_gate_triggers" {
+  description = "Dev only: registers beforeCreate and beforeSignIn blocking functions pointing at account_gate_audience (Stage C). Keep false until the service logs 'account gate listening' with no bad-list error. Ignored on prod."
+  type        = bool
+  default     = false
+}
+
+variable "account_gate_image_digest" {
+  description = "Dev only: immutable sha256:... digest of the built account-gate container image (Stage B). Empty leaves the Cloud Run service undeployed."
+  type        = string
+  default     = ""
+  validation {
+    condition     = can(regex("^(sha256:[0-9a-f]{64})?$", var.account_gate_image_digest))
+    error_message = "account_gate_image_digest must be sha256:<64 lowercase hex chars>, or empty."
+  }
+}
+
+variable "account_gate_audience" {
+  description = "Dev only: exact https:// Cloud Run URL for GATE_AUDIENCE and both blocking-function triggers (no path, no trailing slash)."
+  type        = string
+  default     = ""
+  validation {
+    condition     = can(regex("^(https://[^/]+)?$", var.account_gate_audience))
+    error_message = "account_gate_audience must be empty or an https:// origin with no path and no trailing slash."
+  }
+}
+
+variable "account_gate_secret_id" {
+  description = "Dev only: Secret Manager secret ID holding the invite allow-list (one Google email or github:<id> per line)."
+  type        = string
+  default     = "account-gate-allowed"
+}
+
+variable "account_gate_secret_version" {
+  description = "Dev only: pinned numeric Secret Manager version for GATE_ALLOWED so updating the list rolls out explicitly via a new revision."
+  type        = string
+  default     = "1"
+  validation {
+    condition     = can(regex("^[1-9][0-9]*$", var.account_gate_secret_version))
+    error_message = "account_gate_secret_version must be a positive integer version number (e.g. \"1\")."
+  }
+}
+
+variable "account_gate_public_grant" {
+  description = "Dev only: whether to grant allUsers roles/run.invoker on account-gate so Identity Platform can call it."
+  type        = bool
+  default     = true
+}

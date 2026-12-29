@@ -186,6 +186,31 @@ run "a_flood_of_usage_events_emails_and_never_reaches_the_kill_switch" {
   }
 }
 
+run "a_flood_of_account_gate_requests_emails_and_never_reaches_the_kill_switch" {
+  command = apply
+
+  assert {
+    condition     = strcontains(google_monitoring_alert_policy.usage["dev/functions"].conditions[0].condition_threshold[0].filter, " AND resource.label.\"service_name\"!=\"account-gate\"")
+    error_message = "The dev alert that can disable the designer must leave out the account-gate service."
+  }
+  assert {
+    condition     = !strcontains(google_monitoring_alert_policy.usage["prod/functions"].conditions[0].condition_threshold[0].filter, "account-gate")
+    error_message = "Prod has no account-gate service, so its function alert should not reference it."
+  }
+  assert {
+    condition     = google_monitoring_alert_policy.account_gate.notification_channels == tolist([google_monitoring_notification_channel.owner_email.id])
+    error_message = "The account-gate alert emails the owner and does nothing else."
+  }
+  assert {
+    condition     = !contains(keys(coalesce(google_monitoring_alert_policy.account_gate.user_labels, {})), "u8g2gl_project")
+    error_message = "Without the project label the kill switch could not act on it even if it were told."
+  }
+  assert {
+    condition     = strcontains(google_monitoring_alert_policy.account_gate.conditions[0].condition_threshold[0].filter, "resource.label.\"service_name\"=\"account-gate\"") && strcontains(google_monitoring_alert_policy.account_gate.conditions[0].condition_threshold[0].filter, "resource.label.\"project_id\"=\"u8g2gl-dev\"")
+    error_message = "The account-gate alert must count only account-gate on u8g2gl-dev."
+  }
+}
+
 run "the_ops_metrics_scope_reads_both_workload_projects" {
   command = apply
 

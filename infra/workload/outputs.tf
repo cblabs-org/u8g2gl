@@ -95,3 +95,23 @@ output "firestore_backup_retention" {
     weekly = var.firestore_weekly_backup_retention
   }
 }
+
+output "account_gate_url" {
+  description = "Dev-only account-gate Cloud Run URL (must match GATE_AUDIENCE and both blocking-function triggers verbatim). Empty when disabled or on prod."
+  value       = try(google_cloud_run_v2_service.account_gate[0].uri, "")
+}
+
+output "account_gate_repository" {
+  description = "Artifact Registry Docker repository for the dev-only account-gate image. Empty when disabled or on prod."
+  value       = local.account_gate_enabled ? "${var.region}-docker.pkg.dev/${var.project_id}/${google_artifact_registry_repository.account_gate[0].repository_id}" : ""
+}
+
+output "account_gate_build_service_account" {
+  description = "Service account for building and pushing the dev-only account-gate image. Empty when disabled or on prod."
+  value       = try(google_service_account.account_gate_build[0].email, "")
+}
+
+output "account_gate_secret_id" {
+  description = "Secret Manager secret ID for the dev-only invite allow-list. Empty when disabled or on prod."
+  value       = try(google_secret_manager_secret.account_gate_allowed[0].secret_id, "")
+}
