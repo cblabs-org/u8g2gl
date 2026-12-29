@@ -28,7 +28,7 @@ playwright="$PWD/node_modules/.bin/playwright"
 # --- Step 1: The system packages, up to three tries (seconds allowed for each) ---
 try=0
 installed=false
-for limit in 180 300 300; do
+for limit in 5 300 300; do
   try=$((try + 1))
   if [ "$try" -eq 2 ]; then
     # /etc/apt/apt-mirrors.txt is where GitHub's images name the mirror; an
