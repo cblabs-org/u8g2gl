@@ -297,6 +297,54 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
     expect(json.files.filter((f) => f.action !== 'unchanged')).toEqual([{ path: 'ui.hpp', action: 'updated' }]);
   });
 
+  it('replaces an edited generated file as before, and warns by name, in text and --json, with the same exit status', async () => {
+    const dir = createProject();
+    await runCli(['generate', dir]);
+    const header = join(dir, 'generated/ui.hpp');
+    const generated = readFileSync(header, 'utf-8');
+    const stale = join(dir, 'generated/ui_screen_gone.cpp');
+    const edit = (): void => {
+      writeFileSync(header, `${generated}// hand edit\n`);
+      writeFileSync(stale, `${generated}// hand edit\n`);
+    };
+    const warnings = (json: GenerateJson): unknown => json.diagnostics.map(({ code, severity, file, message }) => ({ code, severity, file, message }));
+    const warning = (file: string, message: string): unknown => ({ code: 'U8G2GL_EDITED_FILE_REPLACED', severity: 'warning', file, message: expect.stringContaining(message) });
+
+    // --- --check says it before it happens ---
+    edit();
+    const check = await runCli(['generate', dir, '--check', '--json']);
+    expect(check.code).toBe(1);
+    const planned = JSON.parse(check.stdout) as GenerateJson;
+    expect(planned.warnings).toBe(2);
+    expect(warnings(planned)).toEqual([
+      warning('generated/ui.hpp', "'generated/ui.hpp' has been edited since it was generated, and 'generate' would replace it."),
+      warning('generated/ui_screen_gone.cpp', "'generate' would delete it."),
+    ]);
+
+    // --- generate does it, and says so ---
+    const json = await runCli(['generate', dir, '--json']);
+    expect(json.code).toBe(0);
+    expect(warnings(JSON.parse(json.stdout) as GenerateJson)).toEqual([
+      warning('generated/ui.hpp', "'generate' has replaced it."),
+      warning('generated/ui_screen_gone.cpp', "'generate' has deleted it."),
+    ]);
+    expect(readFileSync(header, 'utf-8')).toBe(generated);
+    expect(existsSync(stale)).toBe(false);
+    edit();
+    const text = await runCli(['generate', dir]);
+    expect(text.code).toBe(0);
+    expect(text.stdout).toContain('https://u8g2gl.com/help#edited_file_replaced');
+    expect(text.stdout).toContain("'generated/ui.hpp' had been edited since it was generated, and 'generate' has replaced it.");
+
+    // --- And with nothing edited, says nothing: an older file and a CRLF one among them ---
+    writeFileSync(header, `${generated.replace(/^\/\/ fingerprint: .*\n/m, '')}// hand edit\n`);
+    const fonts = join(dir, 'generated/ui_fonts.cpp');
+    writeFileSync(fonts, readFileSync(fonts, 'utf-8').replaceAll('\n', '\r\n'));
+    const quiet = JSON.parse((await runCli(['generate', dir, '--json'])).stdout) as GenerateJson;
+    expect(quiet.warnings).toBe(0);
+    expect(quiet.files.filter(({ action }) => action === 'updated').map(({ path }) => path)).toEqual(['ui.hpp', 'ui_fonts.cpp']);
+  });
+
   it('--check on a never-generated project exits non-zero and creates nothing', async () => {
     const dir = createProject();
     const res = await runCli(['generate', dir, '--check']);

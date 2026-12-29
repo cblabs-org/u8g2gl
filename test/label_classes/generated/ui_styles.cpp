@@ -3,6 +3,7 @@
 // schema: 0.7
 // generator: 0.0.0-golden
 // target: host
+// fingerprint: 1feb8748eb1c278a-330
 
 #include "ui.hpp"
 

@@ -365,6 +365,13 @@ Unreleased	tests only, no component version	U8G2GL
     Built and tested against U8G2 2.36.18.
 
 2026-12-25	cli v0.47.xx	U8G2GL
+  * 0.47.45: Generate asks before it replaces a generated file you have
+    edited, in the local designer and in a folder. Every generated file has
+    a new line, its fingerprint, which is how an edit is noticed, so
+    regenerating changes that line in each. Files generated earlier have
+    none and are replaced as before. u8g2gl generate still replaces an
+    edited file, and now names it in a warning,
+    U8G2GL_EDITED_FILE_REPLACED; --check gives it too.
   * 0.47.43: For runtime 0.29.11, before 1.0 makes its names a promise.
     A condition beside hidden="true" or disabled="true" on the same flag does
     nothing, which is now the warning U8G2GL_INERT_ATTRIBUTE, and generates no

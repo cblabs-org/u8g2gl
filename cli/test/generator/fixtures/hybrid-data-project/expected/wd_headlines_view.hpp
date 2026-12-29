@@ -3,6 +3,7 @@
 // schema: 0.7
 // generator: 0.0.0-golden
 // target: primary
+// fingerprint: 306bff7527dc6e95-5fd
 
 #ifndef WD_HEADLINES_VIEW_HPP
 #define WD_HEADLINES_VIEW_HPP

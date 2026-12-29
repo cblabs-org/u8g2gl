@@ -19,7 +19,7 @@
  *              A code is public and is never renamed or reused.
  *
  * Exports:
- * - COMMAND_CODES:        A command refusing to run
+ * - COMMAND_CODES:        A command refusing to run, or warning of what it did
  * - BUILD_CODES:          The designer's editor build and test run
  * - SAMPLE_CODES:         A sample set's problems
  * - WIDGET_PREVIEW_CODES: The saved widget frames' problems
@@ -31,7 +31,7 @@
 
 import { DIAGNOSTIC_CODES } from './diagnostic.js';
 
-/** The codes of a command refusing to run: nothing in a project is at fault. */
+/** The codes of a command refusing to run, or warning of what it did: nothing in a project is at fault. */
 export const COMMAND_CODES = {
   /** A command was called wrongly: a misspelt option, a missing value, an unknown command. */
   USAGE: 'U8G2GL_USAGE',
@@ -50,6 +50,8 @@ export const COMMAND_CODES = {
   CANNOT_FOCUS: 'U8G2GL_CANNOT_FOCUS',
   /** `render` would have to replace a file it did not make, or write through a link. */
   RENDER_FILE_IN_THE_WAY: 'U8G2GL_RENDER_FILE_IN_THE_WAY',
+  /** `generate` replaced, or with `--check` would replace, a generated file somebody had edited. */
+  EDITED_FILE_REPLACED: 'U8G2GL_EDITED_FILE_REPLACED',
 } as const;
 
 /** The codes of the builds the designer runs: the editor's and the test run's. */

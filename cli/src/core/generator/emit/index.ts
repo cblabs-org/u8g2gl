@@ -51,6 +51,7 @@ import type { ResolvedScreen } from '../../resolver/index.js';
 import type { Capacities, RealisedScreen } from '../../realise/index.js';
 import type { XbmImage } from '../../images/index.js';
 import type { CompiledFont } from '../../fonts/index.js';
+import { stampFingerprint } from '../fingerprint.js';
 import { formatHeaderStamp } from '../header.js';
 import { emitGeneratedConfigHeader, GENERATED_CONFIG_HEADER } from './generated-config.js';
 import { emitFontsUnit, FONTS_UNIT } from './fonts.js';
@@ -279,7 +280,8 @@ export function emitProjectFiles(input: ProjectEmissionInput): ProjectEmission {
     }
   }
 
-  return { files, diagnostics };
+  // --- Step 5: Each finished file's fingerprint, so a later edit to it is noticed ---
+  return { files: files.map(({ path, content }) => ({ path, content: stampFingerprint(content) })), diagnostics };
 }
 
 /**
@@ -350,8 +352,8 @@ export function emitEditorFiles(input: Omit<ProjectEmissionInput, 'contract'>): 
 
   return {
     files: [
-      { path: EDITOR_REGISTRY_UNIT, content: registry.content },
-      { path: SCENE_FILE, content: scene },
+      { path: EDITOR_REGISTRY_UNIT, content: stampFingerprint(registry.content) },
+      { path: SCENE_FILE, content: stampFingerprint(scene) },
     ],
     diagnostics: registry.diagnostics,
   };

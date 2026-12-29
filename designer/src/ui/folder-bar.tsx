@@ -44,7 +44,7 @@ export function FolderBar({ session, samples }: { readonly session: FolderSessio
   const problem = useObservable(session.problem);
   const [running, setRunning] = useState<'generate' | 'folder' | undefined>(undefined);
   const busy = running !== undefined;
-  const [outcome, setOutcome] = useState<Pick<GenerateOutcome, 'ok' | 'message'> | undefined>(
+  const [outcome, setOutcome] = useState<Pick<GenerateOutcome, 'ok' | 'message' | 'cancelled'> | undefined>(
     session.nextStep === undefined ? undefined : { ok: true, message: session.nextStep },
   );
   const [refusal, setRefusal] = useState<string | undefined>(undefined);
@@ -69,7 +69,7 @@ export function FolderBar({ session, samples }: { readonly session: FolderSessio
     setOutcome(undefined);
     const result = await session.generate();
     logOutcome((line) => workspace.log(line), result);
-    if (!result.ok) workspace.showOutput();
+    if (!result.ok && result.cancelled === undefined) workspace.showOutput();
     setOutcome(result);
   };
 
@@ -132,7 +132,7 @@ export function FolderBar({ session, samples }: { readonly session: FolderSessio
             {problem.kind === 'permission' ? FOLDER_BAR.allow : FOLDER_BAR.retry}
           </button>
         </span>
-      ) : outcome === undefined ? null : outcome.ok ? (
+      ) : outcome === undefined ? null : outcome.ok || outcome.cancelled ? (
         <span role="status">{outcome.message}</span>
       ) : (
         <span className="demo-refusal" role="alert">

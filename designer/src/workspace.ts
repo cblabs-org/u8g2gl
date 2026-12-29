@@ -41,6 +41,7 @@
  *     - toolchain:      "Install toolchain…": the offer, its confirmation and the install
  *     - testRun:        Run and its parity verdict
  *     - generate:       Generate behind `u8g2gl design`, where the host has it
+ *     - replaceGuard:   Asks before Generate replaces an edited file
  *     - memberGuard:    Asks before an edit renames or removes a member a widget's C++ uses
  *     - formHighlight:  The range of the project-file form's focused section, for the XML
  *     - formCaret:      Where the XML caret is in a project file, for its form
@@ -85,6 +86,7 @@ import { EditLoop } from './pipeline/edit-loop';
 import { MemberGuard } from './editing/member-guard';
 import { classifyProjectFile } from './project/project-model';
 import { LocalGenerate } from './project/generate';
+import { ReplaceGuard } from './project/replace-guard';
 import { SelectionModel } from './selection/selection-model';
 import { Observable } from './state/observable';
 import { TestRunController } from './test-run/test-run-controller';
@@ -233,6 +235,8 @@ export class Workspace {
    * uses by name: the canvas and the panel ask it before writing such an edit.
    */
   readonly memberGuard: MemberGuard;
+  /** The guard on Generate replacing a generated file the author has edited, in a folder or on the host. */
+  readonly replaceGuard = new ReplaceGuard();
 
   /**
    * @param fs   The project's files, connected.

@@ -3,6 +3,7 @@
 // schema: 0.7
 // generator: 0.0.0-golden
 // target: primary
+// fingerprint: e21a45919ae5e28e-6f8
 
 #ifndef WD_COLUMNS_VIEW_HPP
 #define WD_COLUMNS_VIEW_HPP

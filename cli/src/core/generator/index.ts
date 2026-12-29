@@ -7,11 +7,12 @@
  * Purpose: Public entry point for the generator — the shared validation both
  *          journeys run, the header stamp, and `generate()` itself. Isomorphic:
  *          no Node imports, no I/O; files are returned, never written.
- * Description: Re-exports check-project.ts, header.ts and generate.ts.
+ * Description: Re-exports check-project.ts, header.ts, fingerprint.ts and generate.ts.
  *
  * Exports:
  * - checkProject, finaliseDiagnostics, hasProjectModel, ProjectModel (check-project.ts)
  * - GENERATED_MARKER, HeaderStamp, formatHeaderStamp, isGeneratedContent (header.ts)
+ * - isEdited, stampFingerprint (fingerprint.ts)
  * - generate, GenerateInput, GenerateResult, GeneratedFile,
  *   GENERATE_REFUSAL_POLICY (generate.ts)
  * - Realisation and capacities — §13.5, §13.3, [D-21] (re-exported from ../realise/,
@@ -31,6 +32,7 @@ export {
   isGeneratedContent,
   type HeaderStamp,
 } from './header.js';
+export { isEdited, stampFingerprint } from './fingerprint.js';
 export {
   generate,
   GENERATE_REFUSAL_POLICY,

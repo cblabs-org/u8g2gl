@@ -39,7 +39,7 @@
  */
 
 import { existsSync } from 'node:fs';
-import { relative, resolve, sep } from 'node:path';
+import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { CATALOGUE } from '../data/catalogue.js';
 import { checkProject, hasProjectModel, type GenerateResult } from '../core/generator/index.js';
 import type { CompileProjectAssetsResult } from '../core/assets/index.js';
@@ -49,7 +49,7 @@ import { findTargetDisplay } from '../core/resolver/index.js';
 import { formatBudgetReport } from './format-budget.js';
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../core/schema/diagnostic.js';
 import { COMMAND_CODES } from '../core/schema/problem-codes.js';
-import type { CheckedTarget } from '../core/validator/index.js';
+import { compareDiagnostics, type CheckedTarget } from '../core/validator/index.js';
 import {
   identifyDisplay,
   sourceDisplay,
@@ -86,7 +86,7 @@ import { agentGuideLine } from './agent-guide.js';
 import { parseElementsArgs, runElementsCommand } from './elements-command.js';
 import { parseFontsArgs, runFontsCommand } from './fonts-command.js';
 import { DEFAULT_FOLDER, DEFAULT_SCALE, MAX_AT_MS, MAX_SCALE, parseRenderArgs, runRenderCommand } from './render/render-command.js';
-import { planGeneratedWrite, writeGenerated, type FileChange } from './write-generated.js';
+import { editedFilesReplaced, planGeneratedWrite, writeGenerated, type FileChange } from './write-generated.js';
 import { findProject } from './find-project.js';
 
 /** List of recognized subcommands for U8G2GL CLI. */
@@ -228,6 +228,8 @@ Generate Options:
   errors, and any error means nothing is written. Only files inside the output
   directory are written, and only files carrying the GENERATED header are
   deleted. An unnamed element is an error: use 'validate --fix-names'.
+  A generated file you had edited is replaced all the same, with a warning that
+  names it, U8G2GL_EDITED_FILE_REPLACED; --check gives it before that happens.
   Every run prints the memory budget, the generated capacities and what each
   element was realised as. A cost the generator cannot know is reported as
   'unmeasured' with the reason, never as an estimate.
@@ -1050,6 +1052,32 @@ function formatChanges(changes: readonly FileChange[], check: boolean): string {
   return changes.map((c) => `  ${verb[c.action]}: ${c.path}`).join('\n');
 }
 
+// editedWarnings
+// A warning for each generated file somebody had edited that this run replaced
+// or deleted, or under --check would.
+//   dir     — the output directory, as the files are named to the user
+//   changes — what was done, or would be
+//   edited  — the edited files among them
+//   check   — whether nothing was written
+function editedWarnings(dir: string, changes: readonly FileChange[], edited: readonly string[], check: boolean): readonly Diagnostic[] {
+  return changes
+    .filter(({ path }) => edited.includes(path))
+    .map(({ path, action }) => {
+      const verb = action === 'deleted' ? 'delete' : 'replace';
+      const file = dir === '' ? path : `${dir}/${path}`;
+      return {
+        code: COMMAND_CODES.EDITED_FILE_REPLACED,
+        severity: 'warning',
+        file,
+        line: 1,
+        column: 1,
+        message: check
+          ? `'${file}' has been edited since it was generated, and 'generate' would ${verb} it. Keep code of your own in your own files.`
+          : `'${file}' had been edited since it was generated, and 'generate' has ${verb}d it. Keep code of your own in your own files.`,
+      };
+    });
+}
+
 // editorFilesOf
 // The editor target's files for a build that generated: the same project model,
 // realisation, resolution and capacities firmware emission used.
@@ -1174,6 +1202,9 @@ function reportFor(
  * A **usage error** under `--json` is JSON too, never prose on stderr:
  * `{ "files": [], "diagnostics": [{ "code": "U8G2GL_USAGE", … }], … }` with exit 2.
  *
+ * A generated file somebody had edited is replaced like any other, and named in
+ * a `U8G2GL_EDITED_FILE_REPLACED` warning; it never changes the exit status.
+ *
  * Exit status: 0 on success (under `--check`, only if nothing would change);
  * 1 if refused, or under `--check` if any file would change; 2 on a usage error.
  *
@@ -1188,7 +1219,7 @@ async function handleGenerateCommand(args: readonly string[], json: boolean, use
   const loaded = loadOrExit(options.path, json, { files: [] });
   const generatorVersion = generatorVersionOrExit(json);
   const build = await buildGenerated(loaded, { generatorVersion, ...(options.target !== undefined ? { target: options.target } : {}) });
-  const { result, compiledAssets, diagnostics, errors, warnings } = build;
+  const { result, compiledAssets, errors } = build;
   // The editor target is emitted from this very build — its realisation,
   // resolution and capacities — and only when the firmware emission it shares a
   // model with succeeded, so it can never describe a document `generate` refuses.
@@ -1196,14 +1227,14 @@ async function handleGenerateCommand(args: readonly string[], json: boolean, use
     options.targetKind === 'editor' && errors === 0
       ? { ...result, files: editorFilesOf(loaded, result, generatorVersion, compiledAssets) }
       : result;
-  const formatted = formatDiagnostics(diagnostics, (f) => loaded.fileContents.get(f), { color: useColor });
+  const format = (found: readonly Diagnostic[]): string => formatDiagnostics(found, (f) => loaded.fileContents.get(f), { color: useColor });
 
   if (errors > 0 || loaded.projectRoot === undefined) {
     if (json) {
-      console.log(JSON.stringify({ files: [], diagnostics: jsonDiagnostics(diagnostics), errors, warnings }, null, 2));
+      console.log(JSON.stringify({ files: [], diagnostics: jsonDiagnostics(build.diagnostics), errors, warnings: build.warnings }, null, 2));
     } else {
-      console.error(formatted);
-      console.error(`\nGeneration refused: ${errors} error(s), ${warnings} warning(s). Nothing was written.`);
+      console.error(format(build.diagnostics));
+      console.error(`\nGeneration refused: ${errors} error(s), ${build.warnings} warning(s). Nothing was written.`);
     }
     process.exit(1);
   }
@@ -1221,13 +1252,20 @@ async function handleGenerateCommand(args: readonly string[], json: boolean, use
   const outLabel = relative(process.cwd(), outDir).split(sep).join('/') || '.';
 
   // --- Step 3: Check or write ---
+  // The edited files are looked for first: once written, they are gone.
   let changes: readonly FileChange[];
+  let edited: readonly string[];
   try {
+    edited = editedFilesReplaced(outDir, written.files).map(({ path }) => path);
     changes = options.check ? planGeneratedWrite(outDir, written.files) : writeGenerated(outDir, written);
   } catch (err) {
     exitWithFatal(json, outLabel, err instanceof Error ? err.message : String(err), { files: [] });
   }
   const drift = changes.filter((c) => c.action !== 'unchanged');
+  const inProject = relative(loaded.projectRoot, outDir).split(sep).join('/');
+  const lost = editedWarnings(inProject.startsWith('..') || isAbsolute(inProject) ? outLabel : inProject, changes, edited, options.check);
+  const diagnostics = [...build.diagnostics, ...lost].sort(compareDiagnostics);
+  const warnings = build.warnings + lost.length;
 
   // --- Step 4: The §18 report, from the model this build emitted from ---
   // §13.11's last pipeline step, and §1.3's obligation: every `generate` run
@@ -1254,7 +1292,7 @@ async function handleGenerateCommand(args: readonly string[], json: boolean, use
     );
   } else {
     if (warnings > 0) {
-      console.log(`${formatted}\n`);
+      console.log(`${format(diagnostics)}\n`);
     }
     if (options.check) {
       console.log(

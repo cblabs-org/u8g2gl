@@ -68,8 +68,18 @@
  */
 
 import type { GeneratedFile } from '../generator/generate.js';
-import { isGeneratedContent } from '../generator/header.js';
-import { emptiedCandidates, planOutput, requireOutputPath, type FileChange } from '../generator/write-plan.js';
+import {
+  allAgreed,
+  authorFilesRefusal,
+  authorFilesReplaced,
+  editedFiles,
+  editedFilesRefusal,
+  emptiedCandidates,
+  planOutput,
+  requireOutputPath,
+  type EditedFile,
+  type FileChange,
+} from '../generator/write-plan.js';
 import { compareCodeUnits } from '../order.js';
 import { contentVersion } from './content-version.js';
 import type { CreateObserver, DirectoryHandleLike, FileHandleLike, FileLike, FolderObserver, WritableLike } from './directory-handles.js';
@@ -106,8 +116,12 @@ export interface FolderProblem {
 /** What {@link DirectoryProjectFileSystem.writeOutput} did. */
 export type OutputOutcome =
   | { readonly ok: true; readonly changes: readonly FileChange[] }
-  /** Stopped, with why; `changes` are those made before it stopped, usually none. */
-  | { readonly ok: false; readonly message: string; readonly changes: readonly FileChange[] };
+  /**
+   * Stopped, with why; `changes` are those made before it stopped, usually
+   * none. `edited` when it stopped to ask: the generated files somebody has
+   * edited, which it replaces only when told to.
+   */
+  | { readonly ok: false; readonly message: string; readonly changes: readonly FileChange[]; readonly edited?: readonly EditedFile[] };
 
 /** What {@link DirectoryProjectFileSystem.createFiles} did. */
 export type CreateOutcome =
@@ -334,16 +348,19 @@ export class DirectoryProjectFileSystem extends GuardedProjectFileSystem {
    *
    * It is stricter than the command in one way: a file to be replaced that
    * does not carry the marker is somebody's own, so everything is refused
-   * before anything is written. Each change is also conditional on the file
-   * the plan saw, so one edited meanwhile stops the rest.
+   * before anything is written. A generated file somebody has edited stops it
+   * too, until `replace` names it as it is now. Each change is also conditional
+   * on the file the plan saw, so one edited meanwhile stops the rest.
    *
    * @param outputDir The project's output directory, project-relative.
    * @param files     A generation result's files. Never call this for a
    *                  result with errors.
+   * @param replace   The edited files the author agreed to lose, as the refusal
+   *                  they were asked about gave them.
    * @throws Error if a file's path could leave the output directory: the
    *         generator never makes one, so that is a programmer error.
    */
-  async writeOutput(outputDir: string, files: readonly GeneratedFile[]): Promise<OutputOutcome> {
+  async writeOutput(outputDir: string, files: readonly GeneratedFile[], replace: readonly EditedFile[] = []): Promise<OutputOutcome> {
     for (const file of files) requireOutputPath(file.path);
     // The directory is the author's own words, in `<output dir>`.
     const check = checkProjectPath(outputDir);
@@ -351,7 +368,7 @@ export class DirectoryProjectFileSystem extends GuardedProjectFileSystem {
       const message = `The project's output directory cannot be reached from here: ${refusedPathMessage(outputDir, check.reason)} Nothing was written; u8g2gl generate may still write it.`;
       return { ok: false, message, changes: [] };
     }
-    return this.oneAtATime(() => this.writeOutputNow(outputDir, files));
+    return this.oneAtATime(() => this.writeOutputNow(outputDir, files, replace));
   }
 
   /**
@@ -428,7 +445,7 @@ export class DirectoryProjectFileSystem extends GuardedProjectFileSystem {
 
   // writeOutputNow
   // writeOutput(), with its turn taken.
-  private async writeOutputNow(outputDir: string, files: readonly GeneratedFile[]): Promise<OutputOutcome> {
+  private async writeOutputNow(outputDir: string, files: readonly GeneratedFile[], replace: readonly EditedFile[]): Promise<OutputOutcome> {
     const done: FileChange[] = [];
     const stop = (message: string): OutputOutcome => ({ ok: false, message, changes: done });
     if (isForeignPath(`${outputDir}/`)) return stop(`The project's output directory is '${outputDir}', which belongs to another tool. Nothing was written.`);
@@ -448,21 +465,14 @@ export class DirectoryProjectFileSystem extends GuardedProjectFileSystem {
     } catch (cause) {
       return stop(this.failure(`${outputDir}/ could not be read, so nothing was written`, cause).message);
     }
-    const changes = planOutput(files, {
-      files: () => [...current.keys()].sort(compareCodeUnits),
-      textOf: (path) => current.get(path)?.text,
-    });
+    const textOf = (path: string): string | undefined => current.get(path)?.text;
+    const changes = planOutput(files, { files: () => [...current.keys()].sort(compareCodeUnits), textOf });
 
-    // --- Step 2: Nothing of the author's own may be in the way ---
-    // An empty file holds no work, and is what a write cut off part-way leaves.
-    const own = changes.filter(({ path, action }) => {
-      const text = current.get(path)?.text ?? '';
-      return action === 'updated' && text !== '' && !isGeneratedContent(text);
-    });
-    if (own.length > 0) {
-      const names = own.map((change) => `${outputDir}/${change.path}`).join(', ');
-      return stop(`Nothing was written, because Generate would replace ${names}, which U8G2GL did not generate. Move or rename ${own.length === 1 ? 'it' : 'them'}, then generate again.`);
-    }
+    // --- Step 2: Nothing of the author's own may be in the way, nor an edit they have not agreed to lose ---
+    const own = authorFilesReplaced(changes, textOf);
+    if (own.length > 0) return stop(authorFilesRefusal(outputDir, own));
+    const edited = editedFiles(changes, files, textOf);
+    if (!allAgreed(edited, replace)) return { ok: false, message: editedFilesRefusal(outputDir, edited), changes: done, edited };
 
     // --- Step 3: Apply, each change held to the file the plan saw ---
     const contents = new Map(files.map((file) => [file.path, file.content]));

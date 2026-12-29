@@ -3,6 +3,7 @@
 // schema: 0.7
 // generator: 0.0.0-golden
 // target: primary
+// fingerprint: 2a875fe6db5a691d-733
 
 #ifndef WD_TICKER_VIEW_HPP
 #define WD_TICKER_VIEW_HPP

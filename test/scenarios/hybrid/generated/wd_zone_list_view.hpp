@@ -3,6 +3,7 @@
 // schema: 0.7
 // generator: 0.0.0-golden
 // target: main
+// fingerprint: 89e5858b01184899-9a6
 
 #ifndef WD_ZONE_LIST_VIEW_HPP
 #define WD_ZONE_LIST_VIEW_HPP

@@ -16,7 +16,9 @@
  *              and Web Crypto's digest is asynchronous and absent from some
  *              hosts. The threat is accidental collision between two versions
  *              of one file, not an adversary, which 64 bits and the length
- *              cover; the server is token-gated and loopback-only.
+ *              cover; the server is token-gated and loopback-only. Generated
+ *              files carry one of these too (`generator/fingerprint.ts`), in
+ *              authors' repositories, so the calculation must not change.
  *
  * Exports:
  * - contentVersion():  The opaque version string for a file's bytes

@@ -3,6 +3,7 @@
 // schema: 0.7
 // generator: 0.0.0-golden
 // target: primary
+// fingerprint: 68221e41ba6425c1-6ce
 
 #ifndef WD_SLIDER_VIEW_HPP
 #define WD_SLIDER_VIEW_HPP

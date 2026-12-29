@@ -8,7 +8,8 @@
  *          runs what `u8g2gl generate` runs on the project the server was
  *          started with, and writes what it writes. A web page is asking a
  *          program on the author's machine to write files, so the page
- *          supplies nothing but the wish: no path, no target, no content.
+ *          supplies nothing but the wish, and which edited files its author
+ *          agreed to lose: no path to write, no target, no content.
  * Description: A job on the server's build queue, so it is behind the token
  *              and Host checks of every route, one runs at a time, and none
  *              runs while a test run or an editor build reads the project.
@@ -16,10 +17,12 @@
  *              then reads the disk, through the command's own load, build and
  *              writer (`build-generated.ts`, `write-generated.ts`).
  *
- *              It is stricter than the command in two ways, because a click is
+ *              It is stricter than the command in three ways, because a click is
  *              easier to make by mistake, or to forge, than a command is to
- *              type. It never replaces a file with no GENERATED marker. And
- *              the output directory, which is the project file's own words,
+ *              type. It never replaces a file with no GENERATED marker. It
+ *              replaces a generated file somebody has edited only when the
+ *              page names that file as it is now, having asked. And the
+ *              output directory, which is the project file's own words,
  *              must really be inside the project, symlinks followed, and in no
  *              directory that belongs to another tool: the page can write the
  *              project file, so those words are not trusted.
@@ -36,12 +39,12 @@
  */
 
 import type { Diagnostic } from '../../core/schema/diagnostic.js';
-import { authorFilesRefusal } from '../../core/generator/write-plan.js';
+import { allAgreed, authorFilesRefusal, editedFilesRefusal, type EditedFile, type StoppedToAsk } from '../../core/generator/write-plan.js';
 import { outputDirOf } from '../../core/schema/project-layout.js';
 import { buildGenerated } from '../build-generated.js';
 import { getGeneratorVersion } from '../generator-version.js';
 import { loadProject } from '../load-project.js';
-import { authorFilesInTheWay, writeGenerated, type FileChange } from '../write-generated.js';
+import { authorFilesInTheWay, editedFilesReplaced, writeGenerated, type FileChange } from '../write-generated.js';
 import type { BuildQueue } from './build-queue.js';
 import { DiskProject } from './disk-project.js';
 
@@ -66,6 +69,11 @@ export type GenerateJobResult =
       readonly message: string;
       /** The project's diagnostics, when it is they that refused it. */
       readonly diagnostics: readonly Diagnostic[];
+      /**
+       * The generated files somebody has edited, when it is they that stopped
+       * it: sent back as `replace`, once the author agrees, they no longer do.
+       */
+      readonly ask?: StoppedToAsk;
     };
 
 /**
@@ -74,9 +82,14 @@ export type GenerateJobResult =
  *
  * @param projectRoot      Absolute project directory.
  * @param generatorVersion The version to stamp: this CLI's.
+ * @param replace          The edited files the author agreed to lose.
  * @return What was written, or why nothing was.
  */
-export async function generateProject(projectRoot: string, generatorVersion: string): Promise<GenerateJobResult> {
+export async function generateProject(
+  projectRoot: string,
+  generatorVersion: string,
+  replace: readonly EditedFile[] = [],
+): Promise<GenerateJobResult> {
   // --- Step 1: Load and build from the disk, exactly as the command does ---
   let loaded: ReturnType<typeof loadProject>;
   try {
@@ -96,13 +109,17 @@ export async function generateProject(projectRoot: string, generatorVersion: str
     return refused(`Nothing was written: ${located.message}`);
   }
 
-  // --- Step 3: Nothing of the author's own may be in the way ---
+  // --- Step 3: Nothing of the author's own may be in the way, nor an edit they have not agreed to lose ---
   // From here to the end nothing awaits, so no other request can come between
   // this look and the write.
   try {
     const own = authorFilesInTheWay(located.absolute, result.files);
     if (own.length > 0) {
       return refused(authorFilesRefusal(outputDir, own));
+    }
+    const edited = editedFilesReplaced(located.absolute, result.files);
+    if (!allAgreed(edited, replace)) {
+      return { ...refused(editedFilesRefusal(outputDir, edited)), ask: { outputDir, edited } };
     }
   } catch (cause) {
     return refused(`Nothing was written: ${reasonOf(cause)}`);
@@ -129,17 +146,42 @@ export async function generateProject(projectRoot: string, generatorVersion: str
 export function registerGenerateJob(queue: BuildQueue): void {
   const generatorVersion = getGeneratorVersion();
   queue.register(GENERATE_JOB, async ({ projectRoot, params }) => {
-    // Refused, not ignored: a page that sends a path believes it will be used.
-    if (params !== undefined) {
-      throw new Error('generate takes no parameters: it writes the project this server was started with, into its own output directory');
-    }
-    return generateProject(projectRoot, generatorVersion);
+    return generateProject(projectRoot, generatorVersion, replaceOf(params));
   });
+}
+
+// replaceOf
+// The edited files a request agrees to lose: `{ "replace": [{ "path", "version" }] }`,
+// or no body for none. They only ever permit what the plan would do anyway.
+// Anything else is refused, not ignored: a page that sends a path to write
+// believes it will be used.
+//   params — the request's body
+function replaceOf(params: unknown): readonly EditedFile[] {
+  if (params === undefined) return [];
+  if (hasExactly(params, ['replace']) && Array.isArray(params.replace)) {
+    const files: readonly unknown[] = params.replace;
+    if (files.every(isEditedFile)) return files;
+  }
+  throw new Error(
+    "generate takes no parameters but 'replace', the edited files to replace: it writes the project this server was started with, into its own output directory",
+  );
+}
+
+// isEditedFile
+// Whether a request's value is one EditedFile and nothing more.
+function isEditedFile(value: unknown): value is EditedFile {
+  return hasExactly(value, ['path', 'version']) && typeof value.path === 'string' && typeof value.version === 'string';
+}
+
+// hasExactly
+// Whether a value is an object with these members and no other.
+function hasExactly<K extends string>(value: unknown, keys: readonly K[]): value is Record<K, unknown> {
+  return typeof value === 'object' && value !== null && Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
 }
 
 // refused
 // A result with nothing written, or as its message says.
-function refused(message: string, diagnostics: readonly Diagnostic[] = []): GenerateJobResult {
+function refused(message: string, diagnostics: readonly Diagnostic[] = []): Extract<GenerateJobResult, { ok: false }> {
   return { ok: false, message, diagnostics };
 }
 

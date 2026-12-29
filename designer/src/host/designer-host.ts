@@ -42,7 +42,7 @@
  * - capabilitiesOf():    The capabilities a set of services adds up to
  */
 
-import type { FileChange } from '@u8g2gl/core/generator/write-plan.js';
+import type { EditedFile, FileChange, StoppedToAsk } from '@u8g2gl/core/generator/write-plan.js';
 import type { ConnectionState } from '@u8g2gl/core/project-fs/served-project-file-system.js';
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { UsageEvent } from '../../../services/events/src/event-list';
@@ -122,19 +122,26 @@ export type ProjectGenerated =
       readonly changes: readonly FileChange[];
       readonly warnings: number;
     }
-  | { readonly ok: false; readonly message: string; readonly diagnostics: readonly Diagnostic[] };
+  | {
+      readonly ok: false;
+      readonly message: string;
+      readonly diagnostics: readonly Diagnostic[];
+      /** The edited files that stopped it, for the author to be asked about. */
+      readonly ask?: StoppedToAsk;
+    };
 
 /**
- * Generate, on the host's machine, from the files on its disk. It is given
- * nothing: which project, and where its output goes, are the host's to know.
+ * Generate, on the host's machine, from the files on its disk. Which project,
+ * and where its output goes, are the host's to know, and are never given.
  */
 export interface ProjectGenerator {
   /**
    * @brief Generates and writes, once whatever else is building has finished.
+   * @param replace   The edited files the author agreed to lose, as a refusal gave them.
    * @param onWaiting Called once if it has to wait.
    * @throws Error when the host cannot be asked, or fails; it may have written.
    */
-  generate(onWaiting: () => void): Promise<ProjectGenerated>;
+  generate(replace: readonly EditedFile[], onWaiting: () => void): Promise<ProjectGenerated>;
 }
 
 /** Where Run's bug report for a mismatch is saved. */
