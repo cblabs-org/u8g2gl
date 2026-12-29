@@ -14,17 +14,17 @@
 
 # Terms of service
 
-> **Draft. Not reviewed by a lawyer.**
+> **Not reviewed by a lawyer.**
 
-Version: draft 2, 28 December 2026.
+Version: 1, 29 December 2026.
 
-These terms cover the hosted designer at design.u8g2gl.com and the beta account you can use with it.
+These terms cover the hosted designer at design.u8g2gl.com and the free account you can use with it.
 
 They do not cover the U8G2GL software itself, including the designer you run on your own computer. That is free and open source, under the [MIT licence](https://github.com/cblabs-org/u8g2gl/blob/main/LICENSE).
 
 ## The short version
 
-- The service is free, and it is a beta: things may change, break or stop.
+- The service is free. It may change, break or stop.
 - Your designs and the code you generate are yours.
 - Keep your own copy of anything that matters to you.
 - You can delete your account at any time.
@@ -62,7 +62,7 @@ Please don't:
 
 Testing the open-source code on your own computer is welcome. If you find a security problem, please [report it privately](https://github.com/cblabs-org/u8g2gl/security/advisories/new).
 
-## What to expect from a beta
+## What to expect
 
 We may change, pause or close the service. If we close it for good, we will try to give at least 30 days' notice on the website. We may have to pause it without notice, for example to fix a security problem or to stop runaway costs.
 
