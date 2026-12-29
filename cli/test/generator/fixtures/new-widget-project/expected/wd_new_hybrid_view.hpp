@@ -3,6 +3,7 @@
 // schema: 0.7
 // generator: 0.0.0-golden
 // target: primary
+// fingerprint: c32a5d742380b8b4-4ce
 
 #ifndef WD_NEW_HYBRID_VIEW_HPP
 #define WD_NEW_HYBRID_VIEW_HPP

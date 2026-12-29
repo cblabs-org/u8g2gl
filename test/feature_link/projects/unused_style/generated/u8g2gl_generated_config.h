@@ -3,6 +3,7 @@
 // schema: 0.7
 // generator: 0.0.0-golden
 // target: main
+// fingerprint: 757f5c4c20d2eab5-ae2
 
 #ifndef U8G2GL_GENERATED_CONFIG_H
 #define U8G2GL_GENERATED_CONFIG_H

@@ -8,7 +8,8 @@
  *          from the Menu: it
  *          saves first and writes byte for byte what `u8g2gl generate` writes;
  *          a conflict, a file of the author's own and a project with errors
- *          each write nothing and say why in Output; and the files it writes
+ *          each write nothing and say why in Output; a generated file the author
+ *          has edited is replaced only when they say so; and the files it writes
  *          reload no document and start no build.
  * Description: Against the real `u8g2gl design`, with no toolchain. What the
  *              server refuses from any other page is
@@ -132,6 +133,93 @@ test('a file of the author’s own is kept and named, and a project with errors 
   await expect(output(page)).toContainText(/screens\/screen_main\.xml:\d+:\d+: error: /);
   await expect(output(page)).toContainText(/Generation refused: \d+ error\(s\)\. Nothing was written; see Problems\./);
   expect(existsSync(session.file('generated'))).toBe(false);
+});
+
+/** The question before an edited file is replaced. */
+const question = (page: Page) => page.getByRole('alertdialog', { name: 'Replace your changes?' });
+
+// pictured
+// Keeps a picture of the question when a run asks for them (U8G2GL_PICTURES=<folder>).
+async function pictured(page: Page, name: string): Promise<void> {
+  if (process.env.U8G2GL_PICTURES !== undefined) await page.screenshot({ path: join(process.env.U8G2GL_PICTURES, `${name}.png`) });
+}
+
+test('an edited generated file is replaced only when the author says so @cross-browser', async ({ page }) => {
+  session = await startDesign({ fixture: PROJECT, remove: ['generated'] });
+  const { read, write, file } = session;
+  await openShell(page, session.url);
+  const result = page.locator('.generated');
+  await generateButton(page).click();
+  await expect(result).toHaveText(/^✓ Generated: \d+ files written$/);
+  const generated = filesUnder(file('generated'));
+
+  // --- Step 1: Cancel has the focus, writes nothing and gives the focus back ---
+  const mine = `${read('generated/ui.cpp')}// mine\n`;
+  write('generated/ui.cpp', mine);
+  rmSync(file('generated/ui.hpp'));
+  await generateButton(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(question(page)).toContainText('You’ve edited generated/ui.cpp since it was generated. If you go on, your changes will be lost.');
+  await expect(question(page).getByRole('link', { name: /^Customise with C\+\+/ })).toHaveAttribute('href', /\/docs\/reference\/customising-with-cpp\.md$/);
+  await expect(question(page).getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await pictured(page, 'local-one-file');
+  await page.keyboard.press('Enter');
+  await expect(result).toHaveText('Generate cancelled');
+  await expect(question(page)).toHaveCount(0);
+  await expect(generateButton(page)).toBeFocused();
+  expect(filesUnder(file('generated'))).toEqual({ ...Object.fromEntries(Object.entries(generated).filter(([name]) => name !== 'ui.hpp')), 'ui.cpp': mine });
+  await expect(page.locator('.dv-tab.dv-active-tab', { hasText: 'Output' })).toHaveCount(0);
+
+  // --- Step 2: Escape is Cancel ---
+  await generateButton(page).click();
+  await expect(question(page)).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(question(page)).toHaveCount(0);
+  expect(read('generated/ui.cpp')).toBe(mine);
+
+  // --- Step 3: Edited while the question is open: asked again, and nothing lost ---
+  await generateButton(page).click();
+  await expect(question(page)).toBeVisible();
+  write('generated/ui.cpp', `${mine}// and this\n`);
+  await question(page).getByRole('button', { name: 'Replace' }).click();
+  await expect(question(page)).toContainText('A file was edited while this question was open, so nothing has been replaced yet.');
+  await pictured(page, 'local-edited-again');
+  expect(read('generated/ui.cpp')).toBe(`${mine}// and this\n`);
+  expect(existsSync(file('generated/ui.hpp'))).toBe(false);
+
+  // --- Step 4: Replace ---
+  await question(page).getByRole('button', { name: 'Replace' }).click();
+  await expect(result).toHaveText('✓ Generated: 2 files written');
+  expect(filesUnder(file('generated'))).toEqual(generated);
+});
+
+test('many edited files are named in part and counted, and nothing is asked when nothing was typed', async ({ page }) => {
+  session = await startDesign({ fixture: PROJECT, remove: ['generated'] });
+  const { read, write, file } = session;
+  await openShell(page, session.url);
+  const result = page.locator('.generated');
+  await generateButton(page).click();
+  await expect(result).toHaveText(/^✓ Generated: \d+ files written$/);
+  const generated = filesUnder(file('generated'));
+  const texts = Object.keys(generated).map((name) => [`generated/${name}`, read(`generated/${name}`)] as const);
+
+  // --- A checkout with CRLF, and a file from a version before fingerprints: no question ---
+  for (const [path, text] of texts) write(path, text.replaceAll('\n', '\r\n'));
+  const header = texts.find(([path]) => path === 'generated/ui.hpp')?.[1] ?? '';
+  write('generated/ui.hpp', `${header.replace(/^\/\/ fingerprint: .*\n/m, '')}// mine\n`);
+  await generateButton(page).click();
+  await expect(result).toHaveText(`✓ Generated: ${Object.keys(generated).length} files written`);
+  expect(filesUnder(file('generated'))).toEqual(generated);
+
+  // --- Every file edited ---
+  for (const [path, text] of texts) write(path, `${text}// mine\n`);
+  await generateButton(page).click();
+  await expect(question(page).getByRole('listitem')).toHaveCount(4);
+  await expect(question(page).getByRole('listitem').last()).toHaveText(`and ${Object.keys(generated).length - 3} more`);
+  await pictured(page, 'local-many-files');
+  await question(page).getByRole('button', { name: 'Replace' }).click();
+  await expect(result).toHaveText(`✓ Generated: ${Object.keys(generated).length} files written`);
+  expect(filesUnder(file('generated'))).toEqual(generated);
 });
 
 test('while it runs the button says so, once, and a second press or the Menu starts nothing', async ({ page }) => {

@@ -61,6 +61,7 @@ import { countRender } from '../perf/render-count';
 import { PropertyPanel } from '../panel/property-panel';
 import { SessionBanner } from './session-banner';
 import { MemberGuardDialog } from './member-guard-dialog';
+import { ReplaceDialog } from './replace-dialog';
 import { HandOffScreen } from './hand-off-screen';
 import { DemoBar, DemoContext } from './demo-bar';
 import { ProjectOfferContext, type ProjectOffer } from './project-menu';
@@ -254,6 +255,7 @@ export function App({ workspace, demo, account, bar }: AppProps): React.JSX.Elem
           <StatusBar onShowOutput={() => workspace.showOutput()} />
         </div>
         <MemberGuardDialog />
+        <ReplaceDialog />
         <ToolchainInstallDialog />
         <HandOffScreen />
         {__U8G2GL_STATIC__ && account !== undefined ? <AccountBoxHost account={account} /> : null}

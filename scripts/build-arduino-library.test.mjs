@@ -144,14 +144,17 @@ describe('the examples', () => {
     }
   });
 
-  test("their generated code carries the CLI's real version, and changes in nothing else", () => {
+  test("their generated code carries the CLI's real version and its own fingerprint, and changes in nothing else", () => {
     const generated = built.files.filter((f) => /\/generated\/[^/]+$/.test(f)).map((f) => f.slice(LIBRARY_FOLDER.length + 1));
     assert.ok(generated.length > 0);
     assert.deepEqual(built.stamped, { count: generated.length, version: CLI_VERSION });
     for (const path of generated) {
       const committed = readFileSync(join(REPO_ROOT, path), 'utf8');
       const shipped = readFileSync(join(built.folder, path), 'utf8');
-      assert.equal(shipped, committed.replace('// generator: 0.0.0-golden\n', `// generator: ${CLI_VERSION}\n`), path);
+      // The fingerprint covers the version, so it changes with it (cli/test/generator/fingerprint.test.ts checks it is right).
+      const unprinted = (text) => text.replace(/^\/\/ fingerprint: [0-9a-f]{16}-[0-9a-f]+\n/m, '');
+      assert.notEqual(unprinted(shipped), shipped, path);
+      assert.equal(unprinted(shipped), unprinted(committed).replace('// generator: 0.0.0-golden\n', `// generator: ${CLI_VERSION}\n`), path);
       assert.notEqual(shipped, committed, path);
     }
   });

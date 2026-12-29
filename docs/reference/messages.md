@@ -1674,6 +1674,23 @@ An image `render` made and another program saved again counts as yours.
 
 More: [`u8g2gl render`](cli.md#u8g2gl-render).
 
+### EDITED_FILE_REPLACED
+
+`U8G2GL_EDITED_FILE_REPLACED`, a warning, from `u8g2gl generate`.
+
+A file U8G2GL generated had been edited since, and `generate` replaced or
+deleted it, so the edit is gone. With `--check` nothing was written: the message
+says what `generate` would do. In the designer, **Generate** asks first.
+
+**Common cause:** code of your own typed into a file under `generated/`, or a
+formatter run over it.
+
+**Fix:** to get the edit back, use your editor's undo or `git`. Keep code of your
+own in your own files, and leave `generated/` out of any formatter.
+
+More: [generated files](project-files.md#generated-files),
+[Customise with C++](customising-with-cpp.md).
+
 ### INVALID_SKETCH_NAME
 
 `U8G2GL_INVALID_SKETCH_NAME`, an error, from `u8g2gl init --arduino`.

@@ -26,6 +26,7 @@
  * - ServedHost:               The host over one design session
  */
 
+import type { EditedFile } from '@u8g2gl/core/generator/write-plan.js';
 import { EXPECTED_VERSION_HEADER, type ServedProjectFileSystem } from '@u8g2gl/core/project-fs/served-project-file-system.js';
 import type { DesignSession } from '../session';
 import { UNPACKED_BUILD, type DesignerBuild } from './build-facts';
@@ -101,7 +102,7 @@ export class ServedHost implements DesignerHost {
         return { loader: `${base}/u8g2gl_editor.js`, wasm: `${base}/u8g2gl_editor.wasm`, headers: this.authorisation() };
       },
     };
-    this.generator = { generate: (onWaiting) => this.generate(onWaiting) };
+    this.generator = { generate: (replace, onWaiting) => this.generate(replace, onWaiting) };
     this.testRunReports = { save: (report) => this.saveReport(report) };
     this.toolchain = {
       status: (request) => this.post(TOOLCHAIN_ROUTE, request),
@@ -185,12 +186,14 @@ export class ServedHost implements DesignerHost {
   }
 
   // generate
-  // One `generate` job, polled to its end. It is sent no body: the server
-  // refuses one, so that nothing here can say what is written or where.
+  // One `generate` job, polled to its end. Its body, if any, is only the edited
+  // files the author agreed to lose: the server refuses any other, so that
+  // nothing here can say what is written or where.
+  //   replace   — those files
   //   onWaiting — called once if another job is running first
-  private async generate(onWaiting: () => void): Promise<ProjectGenerated> {
+  private async generate(replace: readonly EditedFile[], onWaiting: () => void): Promise<ProjectGenerated> {
     type Record = { readonly id: string; readonly status: string; readonly result?: ProjectGenerated; readonly error?: string };
-    let record = (await this.builds.submit(GENERATE_JOB)) as Record;
+    let record = (await this.builds.submit(GENERATE_JOB, replace.length === 0 ? undefined : { replace })) as Record;
     let waited = false;
     while (record.status === 'queued' || record.status === 'running') {
       await new Promise((resolve) => setTimeout(resolve, GENERATE_POLL_MS));

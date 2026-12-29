@@ -3,6 +3,7 @@
 // schema: 0.7
 // generator: 0.0.0-golden
 // target: primary
+// fingerprint: 363ca9f5f23bf4e5-1462
 
 #include "ui.hpp"
 

@@ -18,6 +18,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, afterEach, describe, expect, it } from 'vitest';
+import { stampFingerprint } from '../../src/core/generator/fingerprint.js';
 import { formatHeaderStamp, type GeneratedFile } from '../../src/core/generator/index.js';
 import { DirectoryProjectFileSystem, SAMPLE_SET_PATH } from '../../src/core/project-fs/directory-project-file-system.js';
 import type { ProjectFsEvent } from '../../src/core/project-fs/index.js';
@@ -412,6 +413,41 @@ describe('writeOutput()', () => {
     // An empty one, which a write cut off part-way leaves, is no obstacle.
     disk.write('generated/ui.cpp', '');
     expect(await fs.writeOutput('generated', FILES)).toMatchObject({ ok: true });
+  });
+
+  it('stops at a generated file somebody has edited, until told to replace it as it is now', async () => {
+    const old = stampFingerprint(stamped('ui.cpp', '// old\n').content);
+    const gone = stampFingerprint(MARKED);
+    const { disk, fs } = await opened({ ...START, 'generated/ui.cpp': `${old}// mine\n`, 'generated/ui_screen_gone.cpp': `${gone}// mine too\n`, 'generated/ui.hpp': old });
+    const before = disk.paths();
+    const refused = await fs.writeOutput('generated', FILES);
+    expect(refused).toEqual({
+      ok: false,
+      changes: [],
+      message: 'Nothing was written, because generated/ui.cpp, generated/ui_screen_gone.cpp have been edited since U8G2GL generated them.',
+      edited: [{ path: 'ui.cpp', version: expect.any(String) }, { path: 'ui_screen_gone.cpp', version: expect.any(String) }],
+    });
+    expect(disk.paths()).toEqual(before);
+    const edited = refused.ok ? [] : (refused.edited ?? []);
+
+    // --- Edited again since: what was agreed to is not what would be lost ---
+    disk.write('generated/ui.cpp', `${old}// mine, and more\n`);
+    const again = await fs.writeOutput('generated', FILES, edited);
+    expect(again).toMatchObject({ ok: false, changes: [], edited: [{ path: 'ui.cpp' }, edited[1]] });
+    expect(disk.text('generated/ui.cpp')).toBe(`${old}// mine, and more\n`);
+
+    // --- Agreed to as it is ---
+    expect(await fs.writeOutput('generated', FILES, again.ok ? [] : again.edited)).toMatchObject({ ok: true });
+    expect(disk.text('generated/ui.cpp')).toBe(FILES[1]?.content);
+    expect(disk.paths()).not.toContain('generated/ui_screen_gone.cpp');
+  });
+
+  it("an author's own file in the way comes before any edited one", async () => {
+    const edited = `${stampFingerprint(MARKED)}// mine\n`;
+    const { fs } = await opened({ ...START, 'generated/ui.cpp': '// mine\n', 'generated/ui.hpp': edited });
+    const refused = await fs.writeOutput('generated', FILES);
+    expect(refused).toMatchObject({ ok: false, message: expect.stringContaining('generated/ui.cpp, which U8G2GL did not generate') });
+    expect(refused).not.toHaveProperty('edited');
   });
 
   it('stops at a file edited, or made, after the plan was drawn up', async () => {

@@ -25,6 +25,7 @@ import { afterAll, afterEach, describe, expect, it } from 'vitest';
 import { ServedProjectFileSystem, type ProjectFsEvent } from '../../../src/core/project-fs/index.js';
 import { DirectoryProjectFileSystem } from '../../../src/core/project-fs/directory-project-file-system.js';
 import { GENERATED_MARKER } from '../../../src/core/generator/header.js';
+import type { StoppedToAsk } from '../../../src/core/generator/write-plan.js';
 import { startOrAttach } from '../../../src/node/design/design-command.js';
 import type { DesignServer } from '../../../src/node/design/design-server.js';
 import type { GenerateJobResult } from '../../../src/node/design/generate-job.js';
@@ -222,10 +223,10 @@ describe('who may ask', () => {
     expect(tree(outer)).toEqual(before);
   });
 
-  it('takes nothing from the page: a request with any body writes nothing', async () => {
+  it('takes nothing from the page but the edited files to replace: a request with any other body writes nothing', async () => {
     await open();
     const before = tree(outer);
-    for (const body of ['{"outputDir":"../elsewhere"}', '{"path":"/tmp"}', '{}', 'null']) {
+    for (const body of ['{"outputDir":"../elsewhere"}', '{"path":"/tmp"}', '{}', 'null', '{"replace":["ui.hpp"]}', '{"replace":[{"path":"ui.hpp"}]}', '{"replace":[],"outputDir":"x"}', '{"replace":[{"path":"ui.hpp","version":"1","content":"x"}]}']) {
       expect(await finished(await post(body)), body).toMatchObject({ status: 'failed', error: expect.stringContaining('takes no parameters') });
     }
     expect(tree(outer)).toEqual(before);
@@ -298,6 +299,66 @@ describe('what it will not touch', () => {
     if (session.kind !== 'started') throw new Error(session.kind);
     ({ server, stop } = session);
     await expectNothingWritten(/^Nothing was written: .*symlink/);
+  });
+});
+
+describe('a generated file somebody has edited', () => {
+  const at = (path: string): string => join(project, 'generated', path);
+  const edit = (path: string, text = '// mine\n'): void => writeFiles(project, { [`generated/${path}`]: `${readFileSync(at(path), 'utf8')}${text}` });
+  const agree = async (edited: unknown): Promise<GenerateJobResult | undefined> => (await finished(await post(JSON.stringify({ replace: edited })))).result;
+  const askedOf = (result: GenerateJobResult | undefined): StoppedToAsk => {
+    if (result === undefined || result.ok || result.ask === undefined) throw new Error('it did not stop to ask');
+    return result.ask;
+  };
+
+  it('is named and kept, with everything else, until the page sends it back as it is', async () => {
+    await open();
+    await generate();
+    const generated = tree(outer);
+    // A file Generate would leave alone is not in its way, edited or not.
+    edit('ui.cpp');
+    rmSync(at('ui.hpp'));
+    const ask = askedOf(await expectNothingWritten(/^Nothing was written, because generated\/ui\.cpp has been edited since U8G2GL generated it\.$/));
+    expect(ask).toEqual({ outputDir: 'generated', edited: [{ path: 'ui.cpp', version: expect.any(String) }] });
+
+    // --- Edited while the question was open: asked again, and still nothing is written ---
+    edit('ui.cpp', '// and this\n');
+    const before = tree(outer);
+    const again = askedOf(await agree(ask.edited));
+    expect(tree(outer)).toEqual(before);
+    expect(again.edited).not.toEqual(ask.edited);
+
+    // --- Agreed to as it is ---
+    expect(await agree(again.edited)).toMatchObject({ ok: true });
+    expect(tree(outer)).toEqual(generated);
+  });
+
+  it('is asked about when it would be deleted', async () => {
+    await open();
+    await generate();
+    writeFiles(project, { 'generated/ui_screen_gone.cpp': `${readFileSync(at('ui.cpp'), 'utf8')}// mine\n` });
+    expect(askedOf(await generate()).edited.map(({ path }) => path)).toEqual(['ui_screen_gone.cpp']);
+  });
+
+  it('is not asked about when only its line endings changed, or when it has no fingerprint', async () => {
+    await open();
+    await generate();
+    const generated = tree(outer);
+    const crlf = readFileSync(at('ui.cpp'), 'utf8').replaceAll('\n', '\r\n');
+    const older = `${readFileSync(at('ui.hpp'), 'utf8').replace(/^\/\/ fingerprint: .*\n/m, '')}// mine\n`;
+    writeFiles(project, { 'generated/ui.cpp': crlf, 'generated/ui.hpp': older });
+    expect(await generate()).toMatchObject({ ok: true });
+    expect(tree(outer)).toEqual(generated);
+  });
+
+  it("comes after an author's own file in the way, whatever the page agrees to", async () => {
+    await open();
+    await generate();
+    edit('ui.cpp');
+    writeFiles(project, { 'generated/ui.hpp': 'mine' });
+    const before = tree(outer);
+    expect(await agree([{ path: 'ui.hpp', version: 'any' }])).toMatchObject({ ok: false, message: expect.stringContaining('generated/ui.hpp, which U8G2GL did not generate') });
+    expect(tree(outer)).toEqual(before);
   });
 });
 

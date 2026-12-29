@@ -33,6 +33,7 @@
  * - confinedPath():         A file's destination, refused if it could leave the output directory
  * - planGeneratedWrite():   What writing would do, writing nothing
  * - authorFilesInTheWay():  The files writing would replace that U8G2GL did not generate
+ * - editedFilesReplaced():  The generated files somebody has edited that writing would replace or delete
  * - writeGenerated():       Write a generation result into the output directory
  */
 
@@ -49,7 +50,16 @@ import {
 } from 'node:fs';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import type { GeneratedFile, GenerateResult } from '../core/generator/index.js';
-import { authorFilesReplaced, emptiedCandidates, planOutput, requireOutputPath, type FileAction, type FileChange } from '../core/generator/write-plan.js';
+import {
+  authorFilesReplaced,
+  editedFiles,
+  emptiedCandidates,
+  planOutput,
+  requireOutputPath,
+  type EditedFile,
+  type FileAction,
+  type FileChange,
+} from '../core/generator/write-plan.js';
 import { compareCodeUnits } from '../core/order.js';
 
 export type { FileAction, FileChange };
@@ -161,10 +171,31 @@ export function planGeneratedWrite(outDir: string, files: readonly GeneratedFile
  */
 export function authorFilesInTheWay(outDir: string, files: readonly GeneratedFile[]): readonly string[] {
   const root = resolve(outDir);
-  return authorFilesReplaced(planGeneratedWrite(root, files), (path) => {
-    const absolute = join(root, ...path.split('/'));
-    return existsSync(absolute) ? readFileSync(absolute, 'utf-8') : undefined;
-  });
+  return authorFilesReplaced(planGeneratedWrite(root, files), (path) => textAt(root, path));
+}
+
+/**
+ * @brief The generated files writing `files` into `outDir` would replace or
+ *        delete that somebody has edited since, for a caller that asks first
+ *        or says so. Once they are written this can no longer be told.
+ *
+ * @param outDir Output directory; need not exist.
+ * @param files  Generated files.
+ * @return The files, in the plan's order; empty when no edit would be lost.
+ * @throws Error if any path could land outside `outDir`, as {@link planGeneratedWrite}.
+ */
+export function editedFilesReplaced(outDir: string, files: readonly GeneratedFile[]): readonly EditedFile[] {
+  const root = resolve(outDir);
+  return editedFiles(planGeneratedWrite(root, files), files, (path) => textAt(root, path));
+}
+
+// textAt
+// A file's text as the plan reads it, or undefined when it is not there.
+//   root — absolute output directory
+//   path — output-relative
+function textAt(root: string, path: string): string | undefined {
+  const absolute = join(root, ...path.split('/'));
+  return existsSync(absolute) ? readFileSync(absolute, 'utf-8') : undefined;
 }
 
 /**

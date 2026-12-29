@@ -3,6 +3,7 @@
 // schema: 0.7
 // generator: 0.0.0-golden
 // target: host
+// fingerprint: 8425245fc4f820b7-58e
 
 #ifndef WD_STILL_VIEW_HPP
 #define WD_STILL_VIEW_HPP

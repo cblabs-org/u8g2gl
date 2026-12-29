@@ -20,7 +20,7 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { generate } from '../../src/core/generator/index.js';
+import { generate, isEdited } from '../../src/core/generator/index.js';
 import { compileProjectAssets } from '../../src/core/assets/index.js';
 import {
   describeScenes,
@@ -465,7 +465,11 @@ describe('the scene description (WO11, ui_spec §4.1 step 6)', () => {
     };
     const files = emitEditorFiles(input).files;
     expect(files.map((f) => f.path)).toEqual([EDITOR_REGISTRY_UNIT, SCENE_FILE]);
-    expect(JSON.parse(files[1]!.content)).toEqual({ ...scene });
+    // The file has its fingerprint besides, second, so a later edit to it is noticed.
+    const { u8g2gl_fingerprint: fingerprint, ...rest } = JSON.parse(files[1]!.content) as Record<string, unknown>;
+    expect(rest).toEqual({ ...scene });
+    expect(files[1]!.content.split('\n')[2]).toBe(`  "u8g2gl_fingerprint": "${String(fingerprint)}",`);
+    expect(files.map((file) => isEdited(file.content))).toEqual([false, false]);
     expect(emitEditorFiles(input).files).toEqual(files);
   });
 });

@@ -3,6 +3,7 @@
 // schema: 0.7
 // generator: 0.0.0-golden
 // target: main
+// fingerprint: b2e8865cede574b5-fa5
 
 #ifndef UI_HPP
 #define UI_HPP

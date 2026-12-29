@@ -83,8 +83,8 @@ describe('U8G2GL_GLYPH_OUTSIDE_RANGE', () => {
     const result = await emit(dir);
     expect(result.errors).toBe(0);
     expect(result.diagnostics.map((d) => d.code)).toContain(DIAGNOSTIC_CODES.GLYPH_OUTSIDE_RANGE);
-    // The only output change is the edited text's own line, never anything the warning adds.
-    const withoutText = (text: string) => text.split('\n').filter((line) => !line.includes('ui_obj_bdf_4x6.set_text('));
+    // The only output change is the edited text's own line and the file's fingerprint, never anything the warning adds.
+    const withoutText = (text: string) => text.split('\n').filter((line) => !line.includes('ui_obj_bdf_4x6.set_text(') && !line.startsWith('// fingerprint: '));
     const screen = result.files.find((file) => file.path === 'ui_screen_bounds.cpp')!.content;
     const original = readFileSync(join(FIXTURE, 'generated', 'ui_screen_bounds.cpp'), 'utf8');
     expect(withoutText(screen)).toEqual(withoutText(original));

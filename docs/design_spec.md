@@ -3014,11 +3014,13 @@ Generated output is a committed artefact ([D-11]) and appears in review diffs. I
 
 - objects and calls emitted in document order — never hash or set order;
 - includes sorted lexicographically;
-- **no timestamps** — the header carries source path, schema version, generator version and the target it was generated for, and nothing else, so regenerating an unchanged project produces an empty diff. The target is an *input* to the generator (§7.3), so recording it does not weaken determinism: the same inputs still produce the same bytes;
+- **no timestamps** — the header carries source path, schema version, generator version, the target it was generated for and the file's own fingerprint, and nothing else, so regenerating an unchanged project produces an empty diff. The target is an *input* to the generator (§7.3), so recording it does not weaken determinism: the same inputs still produce the same bytes;
 - floating point never appears in output (all arithmetic is integer, §7.2);
 - diagnostics ordered by file, then line, then column.
 
 A generator change that alters output without an input change is a breaking change and requires a generator version bump.
+
+**Each file carries a fingerprint of itself** (CLI 0.47.45, V-1 WO2g): `// fingerprint: <value>` after the stamp of a C++ file, and the key `u8g2gl_fingerprint` after the marker of a JSON one. The value is 64-bit FNV-1a over the file's UTF-8 text without that line and with LF line endings, then the text's length in bytes, both in hex, so it is the same on every machine and in the browser, and git's CRLF does not move it. A file that does not match its own value has been edited since it was generated. The designer asks before it replaces or deletes one (ui_spec §6); `u8g2gl generate` does so with a warning, `U8G2GL_EDITED_FILE_REPLACED`. A file from an earlier version has no fingerprint, and nothing is said of it. It notices edits; it does not resist tampering. Changing the calculation would make every committed file look edited.
 
 **The stamped version must be the version that ran** (CLI 0.47.19). `dist/` is not committed, and the version comes from the committed `package.json`, so a checkout that was updated and not rebuilt would generate old code and an old runtime floor under the new version. `npm run build` therefore records the CLI version it built, and a CLI with its `src/` beside it refuses every command when that record or its runtime stamp differs from the checkout's, saying to rebuild. `--help` and `--version` still answer, `--version` with a warning on stderr. An installed package has no `src/` and is never checked.
 

@@ -24,9 +24,16 @@
  * - planOutput():           What writing would do
  * - authorFilesReplaced():  The files a plan would overwrite that U8G2GL did not generate
  * - authorFilesRefusal():   What Generate says when there are any
+ * - EditedFile:             A generated file somebody has edited, as it was seen
+ * - StoppedToAsk:           What a Generate that stopped for edited files gives its asker
+ * - editedFiles():          The edited files a plan would replace or delete
+ * - allAgreed():            Whether the author agreed to lose every one of them, as they are now
+ * - editedFilesRefusal():   What Generate says when they have not been asked
  * - emptiedCandidates():    The directories a plan's deletions may leave empty
  */
 
+import { contentVersion } from '../project-fs/content-version.js';
+import { isEdited, sameButForFingerprint } from './fingerprint.js';
 import type { GeneratedFile } from './generate.js';
 import { isGeneratedContent } from './header.js';
 
@@ -124,6 +131,73 @@ export function authorFilesReplaced(changes: readonly FileChange[], textOf: Outp
 export function authorFilesRefusal(outputDir: string, paths: readonly string[]): string {
   const names = paths.map((path) => `${outputDir}/${path}`).join(', ');
   return `Nothing was written, because Generate would replace ${names}, which U8G2GL did not generate. Move or rename ${paths.length === 1 ? 'it' : 'them'}, then generate again.`;
+}
+
+/** A generated file somebody has edited. */
+export interface EditedFile {
+  /** Path relative to the output directory, forward slashes. */
+  readonly path: string;
+  /** What it held when it was seen (`contentVersion`), so an agreement to lose that covers nothing typed since. */
+  readonly version: string;
+}
+
+/** A Generate that wrote nothing, because it would lose an edit nobody agreed to lose. */
+export interface StoppedToAsk {
+  /** The output directory, project-relative. */
+  readonly outputDir: string;
+  /** Every edited file it would replace or delete, as it was seen. */
+  readonly edited: readonly EditedFile[];
+}
+
+/**
+ * @brief The generated files a plan would replace or delete that have been
+ *        edited since they were generated.
+ *
+ * One the plan leaves as it is never counts, nor does one whose edit is what
+ * would be written, nor one with no fingerprint (`isEdited`).
+ *
+ * @param changes The plan.
+ * @param files   The generated files it was made for.
+ * @param textOf  A file's text as the plan read it; undefined when it does not exist.
+ * @return The files, in the plan's order.
+ */
+export function editedFiles(
+  changes: readonly FileChange[],
+  files: readonly GeneratedFile[],
+  textOf: OutputDirectory['textOf'],
+): readonly EditedFile[] {
+  const contents = new Map(files.map((file) => [file.path, file.content]));
+  const edited: EditedFile[] = [];
+  for (const { path, action } of changes) {
+    if (action !== 'updated' && action !== 'deleted') continue;
+    const text = textOf(path) ?? '';
+    const next = contents.get(path);
+    if (!isEdited(text) || (next !== undefined && sameButForFingerprint(text, next))) continue;
+    edited.push({ path, version: contentVersion(new TextEncoder().encode(text)) });
+  }
+  return edited;
+}
+
+/**
+ * @brief Whether the author has agreed to lose each edited file as it is now.
+ *
+ * @param edited What {@link editedFiles} found.
+ * @param agreed The files the author was asked about, as they were then.
+ */
+export function allAgreed(edited: readonly EditedFile[], agreed: readonly EditedFile[]): boolean {
+  return edited.every(({ path, version }) => agreed.some((file) => file.path === path && file.version === version));
+}
+
+/**
+ * @brief What Generate says when {@link editedFiles} found some the author has
+ *        not agreed to lose. The designer asks instead of showing it.
+ *
+ * @param outputDir The project's output directory, project-relative.
+ * @param edited    The files; at least one.
+ */
+export function editedFilesRefusal(outputDir: string, edited: readonly EditedFile[]): string {
+  const names = edited.map(({ path }) => `${outputDir}/${path}`).join(', ');
+  return `Nothing was written, because ${names} ${edited.length === 1 ? 'has' : 'have'} been edited since U8G2GL generated ${edited.length === 1 ? 'it' : 'them'}.`;
 }
 
 /**

@@ -129,8 +129,8 @@ export function Generated({ generate, onShowOutput }: { readonly generate: Local
   return (
     <span className="generated" role="status">
       {outcome !== undefined && (
-        <button type="button" className="status-item" data-ok={outcome.ok} title={`${outcome.message} Click for Output`} onClick={onShowOutput}>
-          {outcome.ok ? `✓ ${generatedBriefly(outcome)}` : '✕ Generate stopped: see Output'}
+        <button type="button" className="status-item" data-ok={outcome.ok || outcome.cancelled === true} title={`${outcome.message} Click for Output`} onClick={onShowOutput}>
+          {outcome.cancelled ? 'Generate cancelled' : outcome.ok ? `✓ ${generatedBriefly(outcome)}` : '✕ Generate stopped: see Output'}
         </button>
       )}
     </span>

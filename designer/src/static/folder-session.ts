@@ -14,7 +14,8 @@
  *              saves, reads the project back from the folder as the CLI
  *              would, generates, and hands the files to the folder's
  *              `writeOutput()`, which follows the CLI's own write plan. A
- *              project the generator refuses writes nothing.
+ *              project the generator refuses writes nothing, and a generated
+ *              file the author has edited is replaced only once they agree.
  *
  *              Only what the generator reads is read: an author's folder can
  *              hold a build tree of any size beside the project.
@@ -31,9 +32,10 @@
  */
 
 import type { DirectoryProjectFileSystem, FolderProblem } from '@u8g2gl/core/project-fs/directory-project-file-system.js';
+import type { EditedFile, StoppedToAsk } from '@u8g2gl/core/generator/write-plan.js';
 import { PROJECT_FILE } from '@u8g2gl/core/project-fs/project-folder.js';
 import { GLOBALS_PATH } from '../forms/globals-file';
-import { generatedSummary, refused, saveForGenerate, type GenerateOutcome } from '../project/generate';
+import { generatedSummary, keptChanges, refused, saveForGenerate, type GenerateOutcome } from '../project/generate';
 import { Observable } from '../state/observable';
 import type { Workspace } from '../workspace';
 import { assetPaths, generateProject } from './demo-generate';
@@ -115,16 +117,25 @@ export class FolderSession {
     const stopped = await saveForGenerate(this.workspace, 'in the folder');
     if (stopped !== undefined) return refused(stopped);
 
-    // --- Step 2: Generate from the folder's own files, as the CLI does ---
+    // --- Step 2: Generate and write, asking before an edited file is replaced ---
+    return (await this.workspace.replaceGuard.replacing((agreed) => this.generateAndWrite(agreed))) ?? keptChanges();
+  }
+
+  // generateAndWrite
+  // One Generate from what is in the folder now, or what stopped it to ask.
+  //   agreed — the edited files the author agreed to lose
+  private async generateAndWrite(agreed: readonly EditedFile[]): Promise<GenerateOutcome | StoppedToAsk> {
+    // --- Step 1: Generate from the folder's own files, as the CLI does ---
     const generated = await generateProject(await this.generatorFiles());
     if (!generated.ok) {
       return refused(`Generation refused: ${generated.errors} error(s). Nothing was written; see Problems.`, generated.diagnostics);
     }
 
-    // --- Step 3: Write by the CLI's plan ---
+    // --- Step 2: Write by the CLI's plan ---
     const { outputDir } = generated;
-    const written = await this.fs.writeOutput(outputDir, generated.files);
+    const written = await this.fs.writeOutput(outputDir, generated.files, agreed);
     if (written.ok) return { ok: true, message: generatedSummary(`${outputDir}/`, written.changes, generated.warnings), changes: written.changes, outputDir, diagnostics: [] };
+    if (written.edited !== undefined) return { outputDir, edited: written.edited };
     const done = written.changes.filter((change) => change.action !== 'unchanged').length;
     const partial = done === 0 ? '' : ` ${done} generated file(s) had been written before that; generate again to finish.`;
     return { ...refused(`Generate stopped. ${written.message}${partial}`), changes: written.changes, outputDir };

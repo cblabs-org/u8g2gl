@@ -81,7 +81,8 @@ the project's `generated` folder. The bar says what it wrote.
 If the project has errors, nothing is written. **Problems** lists them.
 
 Do this again after every change to the design. Don't edit the files in
-`generated`: the next time replaces them.
+`generated`: the next time replaces them. If you have, the designer names the files
+and asks first.
 
 ## 5. Build it
 
