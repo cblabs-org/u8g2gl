@@ -201,8 +201,8 @@ function FirstTime({ account, person }: { readonly account: AccountSession; read
 }
 
 // ChangedTerms
-// The step for someone who agreed to older terms: what changed, agreeing, and
-// the ways not to. None of them but deleting, which asks, loses the account.
+// The step for someone who agreed to older terms: what changed, agreeing, the
+// question about emails, and the ways not to agree. None of them but deleting, which asks, loses the account.
 function ChangedTerms(props: {
   readonly account: AccountSession;
   readonly onClose: () => void;
@@ -211,12 +211,14 @@ function ChangedTerms(props: {
 }): React.JSX.Element {
   const { account } = props;
   const busy = useObservable(account.busy) !== undefined;
+  // Unticked even after an earlier yes, which was to another question.
+  const [emails, setEmails] = useState(false);
   return (
     <AgreeForm
       first
       busy={busy}
       mustAgree={TERMS_CHANGED.mustAgree}
-      onAgree={() => void account.agreeToTerms()}
+      onAgree={() => void account.agreeToTerms(emails)}
       before={
         <>
           <p>
@@ -226,6 +228,7 @@ function ChangedTerms(props: {
         </>
       }
     >
+      <EmailField checked={emails} onChange={setEmails} />
       <p className="account-status">{TERMS_CHANGED.outHint}</p>
       <p>
         <Outside page="privacy" />
@@ -444,13 +447,18 @@ function AnswerFields({ first = false, answers, onChange }: { readonly first?: b
       <p id="account-building-on" className="account-status">
         {FIRST_TIME.buildingOnHint}
       </p>
+      <EmailField checked={answers.emailConsent} onChange={(emailConsent) => onChange({ ...answers, emailConsent })} />
+    </>
+  );
+}
+
+// EmailField
+// The question about emails, in the same words wherever it is asked.
+function EmailField({ checked, onChange }: { readonly checked: boolean; readonly onChange: (checked: boolean) => void }): React.JSX.Element {
+  return (
+    <>
       <label className="account-tick">
-        <input
-          type="checkbox"
-          checked={answers.emailConsent}
-          aria-describedby="account-emails"
-          onChange={(event) => onChange({ ...answers, emailConsent: event.target.checked })}
-        />
+        <input type="checkbox" checked={checked} aria-describedby="account-emails" onChange={(event) => onChange(event.target.checked)} />
         {FIRST_TIME.emails}
       </label>
       <p id="account-emails" className="account-status">

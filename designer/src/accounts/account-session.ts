@@ -231,15 +231,22 @@ export class AccountSession {
     });
   }
 
-  /** @brief Someone who agreed to older terms agrees to today's; their answers stay as they are. */
-  async agreeToTerms(): Promise<void> {
+  /**
+   * @brief Someone who agreed to older terms agrees to today's, and says
+   *        whether they want emails; what they are building on stays as it is.
+   */
+  async agreeToTerms(emailConsent: boolean): Promise<void> {
     const state = this.state.get();
     if (state.kind !== 'needs-terms') return;
     await this.run('agree', async (provider) => {
       // Asked first: an earlier try, or another tab, may have done it, and the date is then that one's.
       let profile = await provider.readProfile();
       if (profile !== undefined && !termsAgreed(profile.termsVersion)) {
-        await provider.agreeToTerms();
+        await provider.agreeToTerms(emailConsent);
+        profile = await provider.readProfile();
+      } else if (profile !== undefined && profile.emailConsent !== emailConsent) {
+        // The answer given last is the one kept.
+        await provider.updateProfile(profile, { buildingOn: profile.buildingOn, emailConsent });
         profile = await provider.readProfile();
       }
       this.found(state.person, profile);

@@ -173,8 +173,15 @@ class FirebaseProvider implements AccountProvider {
     );
   }
 
-  async agreeToTerms(): Promise<void> {
-    await reached(updateDoc(this.profile(), { termsVersion: TERMS_VERSION, termsAcceptedAt: serverTimestamp() }));
+  async agreeToTerms(emailConsent: boolean): Promise<void> {
+    await reached(
+      updateDoc(this.profile(), {
+        termsVersion: TERMS_VERSION,
+        termsAcceptedAt: serverTimestamp(),
+        emailConsent,
+        emailConsentAt: emailConsent ? serverTimestamp() : deleteField(),
+      }),
+    );
   }
 
   async deleteProfile(): Promise<void> {

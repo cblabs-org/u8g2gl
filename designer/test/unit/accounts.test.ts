@@ -98,10 +98,11 @@ class PretendProvider implements AccountProvider {
     this.step('updateProfile');
     this.profiles.set(this.uid(), profileOf(answers));
   }
-  async agreeToTerms(): Promise<void> {
+  async agreeToTerms(emailConsent: boolean): Promise<void> {
     this.step('agreeToTerms');
     const before = this.profiles.get(this.uid());
-    if (before !== undefined) this.profiles.set(this.uid(), { ...before, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date(2) });
+    if (before === undefined) return;
+    this.profiles.set(this.uid(), { ...before, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date(2), emailConsent, emailConsentAt: emailConsent ? new Date(2) : undefined });
   }
   async deleteProfile(): Promise<void> {
     this.step('deleteProfile');
@@ -202,7 +203,7 @@ test('whoever changes the terms has chosen who is asked again; anything nobody l
   expect(TERMS_CHANGE.whatChanged).toMatch(/^[A-Z].*\.$/);
   expect(termsAgreed(TERMS_VERSION)).toBe(true);
   for (const good of TERMS_CHANGE.stillGood) expect(termsAgreed(good), good).toBe(true);
-  for (const other of ['draft-1', 'draft-99', '', 'undefined', TERMS_VERSION.toUpperCase()]) expect(termsAgreed(other), other).toBe(false);
+  for (const other of ['draft-1', 'draft-2', '', 'undefined', `${TERMS_VERSION}0`, ` ${TERMS_VERSION}`]) expect(termsAgreed(other), other).toBe(false);
 });
 
 test('nothing is loaded until the box is opened, or for somebody who has signed in here before', async () => {
@@ -290,8 +291,8 @@ test('a browser without folders is not asked to sign in for one', () => {
   expect([went, session.showing(), world.loads]).toEqual([1, false, 0]);
 });
 
-test('older terms: asked on signing in and on a later visit; no member until they agree; only the terms change, and on to the folder', async () => {
-  for (const signedIn of [false, true]) {
+test('older terms: asked on signing in and on a later visit; no member until they agree, with an answer about emails; an old yes is not one; and on to the folder', async () => {
+  for (const [signedIn, emails] of [[false, false], [false, true], [true, false], [true, true]] as const) {
     const { session, provider } = agreedBefore(signedIn);
     withFolders();
     let went = 0;
@@ -308,8 +309,9 @@ test('older terms: asked on signing in and on a later visit; no member until the
     await expect.poll(() => session.busy.get()).toBeUndefined();
     expect([went, session.showing()], 'the folder waits').toEqual([0, true]);
 
-    await session.agreeToTerms();
-    const agreed = { ...OLDER, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date(2) };
+    await session.agreeToTerms(emails);
+    // A yes is dated by this answer, not by the one to the older question.
+    const agreed = { ...OLDER, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date(2), emailConsent: emails, emailConsentAt: emails ? new Date(2) : undefined };
     expect(session.state.get()).toEqual({ kind: 'member', person: ANN, profile: agreed });
     expect(provider.profiles.get(ANN.uid)).toEqual(agreed);
     expect([went, session.showing()]).toEqual([1, false]);
@@ -375,7 +377,7 @@ test('older terms, with no connection: said, nothing lost, and the next try work
 
   // --- The write refused ---
   provider.faults.set('agreeToTerms', 'unavailable');
-  await session.agreeToTerms();
+  await session.agreeToTerms(true);
   expect([session.state.get().kind, session.problem.get()?.kind, provider.profiles.get(ANN.uid)]).toEqual(['needs-terms', 'offline', OLDER]);
 
   // --- Written, and the answer lost ---
@@ -387,14 +389,16 @@ test('older terms, with no connection: said, nothing lost, and the next try work
     if (reads === 2) throw failure('unavailable');
     return read();
   };
-  await session.agreeToTerms();
+  await session.agreeToTerms(true);
   expect([session.state.get().kind, session.problem.get()?.kind, went]).toEqual(['needs-terms', 'offline', 0]);
-  await session.agreeToTerms();
+  // The tick about emails taken off before trying again is the answer kept.
+  await session.agreeToTerms(false);
   expect(provider.calls.filter((call) => call === 'agreeToTerms')).toHaveLength(1);
+  expect(provider.profiles.get(ANN.uid)).toMatchObject({ termsVersion: TERMS_VERSION, buildingOn: OLDER.buildingOn, emailConsent: false });
   expect([session.state.get().kind, session.problem.get(), went]).toEqual(['member', undefined, 1]);
 });
 
-test('older terms, agreed in another tab: pressing agree here writes nothing, and asking for a folder goes straight on', async () => {
+test('older terms, agreed in another tab: pressing agree here with the same answer writes nothing, and asking for a folder goes straight on', async () => {
   const elsewhere = { ...OLDER, termsVersion: TERMS_VERSION, termsAcceptedAt: new Date(3) };
   for (const how of ['agree', 'folder'] as const) {
     const { session, provider } = agreedBefore(false);
@@ -402,7 +406,7 @@ test('older terms, agreed in another tab: pressing agree here writes nothing, an
     provider.profiles.set(ANN.uid, elsewhere);
     withFolders();
     let went = 0;
-    if (how === 'agree') await session.agreeToTerms();
+    if (how === 'agree') await session.agreeToTerms(elsewhere.emailConsent);
     else session.forFolder(() => (went += 1));
     await expect.poll(() => session.state.get()).toEqual({ kind: 'member', person: ANN, profile: elsewhere });
     expect([provider.calls.includes('agreeToTerms'), went, session.showing()]).toEqual([false, how === 'folder' ? 1 : 0, false]);

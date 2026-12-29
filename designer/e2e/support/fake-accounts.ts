@@ -20,7 +20,7 @@
  * - ANN:             A person to sign in as
  * - fakeAccounts():  Put it in place, with accounts if given
  * - ANN_IS_MEMBER:   Accounts in which Ann has joined and is signed in
- * - ANN_AGREED_BEFORE: The same, from before the terms changed
+ * - ANN_AGREED_BEFORE: The same, from before the terms changed, with a yes to the emails of then
  * - world():         Read it
  * - setWorld():      Change it
  */
@@ -58,18 +58,19 @@ const EMPTY: FakeWorld = { accounts: {}, current: null, next: ANN, faults: {}, a
 // annWhoAgreedTo
 // Accounts in which Ann has joined and is signed in.
 //   termsVersion — the terms she agreed to
-const annWhoAgreedTo = (termsVersion: string): Partial<FakeWorld> => ({
+//   emails       — her answer about emails
+const annWhoAgreedTo = (termsVersion: string, emails: Pick<KeptProfile, 'emailConsent' | 'emailConsentAt'>): Partial<FakeWorld> => ({
   accounts: {
     ann: {
       person: ANN,
-      profile: { buildingOn: 'a clock', emailConsent: false, createdAt: '2026-12-01T12:00:00Z', termsVersion, termsAcceptedAt: '2026-12-01T12:00:00Z' },
+      profile: { buildingOn: 'a clock', ...emails, createdAt: '2026-12-01T12:00:00Z', termsVersion, termsAcceptedAt: '2026-12-01T12:00:00Z' },
     },
   },
   current: 'ann',
 });
 
-export const ANN_IS_MEMBER = annWhoAgreedTo(TERMS_VERSION);
-export const ANN_AGREED_BEFORE = annWhoAgreedTo('draft-1');
+export const ANN_IS_MEMBER = annWhoAgreedTo(TERMS_VERSION, { emailConsent: false });
+export const ANN_AGREED_BEFORE = annWhoAgreedTo('draft-1', { emailConsent: true, emailConsentAt: '2026-12-01T12:00:00Z' });
 
 // openFake
 // The chunk's one export, run in the page; it can use nothing outside itself.
@@ -148,11 +149,13 @@ async function openFake(key: string, terms: string): Promise<AccountProvider> {
         account.profile = { ...rest, ...answered(answers) };
       });
     },
-    agreeToTerms: async () => {
+    agreeToTerms: async (emailConsent) => {
       step('agreeToTerms');
       change((world) => {
         const account = mine(world);
-        if (account.profile !== undefined) account.profile = { ...account.profile, termsVersion: terms, termsAcceptedAt: now() };
+        if (account.profile === undefined) return;
+        const { emailConsentAt: _, ...rest } = account.profile;
+        account.profile = { ...rest, ...answered({ buildingOn: rest.buildingOn, emailConsent }), termsVersion: terms, termsAcceptedAt: now() };
       });
     },
     deleteProfile: async () => {

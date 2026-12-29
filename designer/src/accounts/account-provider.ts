@@ -32,7 +32,9 @@ export const TERMS_VERSION = '1';
  * The choice made when the terms last changed: who is asked to agree again.
  * Anyone who agreed to a version that is neither today's nor listed here is.
  * A unit test fails until this names today's version, so that no change of the
- * terms goes out without the choice.
+ * terms goes out without the choice. Whoever is asked is asked about emails as
+ * well, unticked, because version 1 changed what they are about; when the
+ * question has not changed since, `account-box.tsx` should keep a yes.
  */
 export const TERMS_CHANGE: { readonly to: string; readonly stillGood: readonly string[]; readonly whatChanged: string } = {
   /** The version this choice is about. */
@@ -78,7 +80,11 @@ export interface Answers {
   readonly emailConsent: boolean;
 }
 
-/** All that `users/{uid}` holds. */
+/**
+ * All that `users/{uid}` holds. A yes to emails answers the question as it was
+ * asked with the version of the terms beside it: one given with a version that
+ * `termsAgreed()` refuses is no yes to today's question.
+ */
 export interface Profile extends Answers {
   readonly createdAt: Date;
   readonly termsVersion: string;
@@ -105,8 +111,11 @@ export interface AccountProvider {
   createProfile(answers: Answers): Promise<void>;
   /** Changes the answers, and nothing else. */
   updateProfile(before: Profile, answers: Answers): Promise<void>;
-  /** Records agreement to TERMS_VERSION as of now, and changes nothing else. */
-  agreeToTerms(): Promise<void>;
+  /**
+   * Records agreement to TERMS_VERSION as of now, with the answer about emails
+   * given beside it, a yes dated now whatever was there. Changes nothing else.
+   */
+  agreeToTerms(emailConsent: boolean): Promise<void>;
   /** Deletes the profile. There being none is no failure. */
   deleteProfile(): Promise<void>;
   /** Deletes the account itself, which the service allows only soon after signing in. */
