@@ -57,7 +57,34 @@ resource "google_identity_platform_config" "this" {
     }
   }
 
-  depends_on = [google_firebase_project.this]
+  # Stage C (dev only): register beforeCreate and beforeSignIn once the
+  # account-gate service is live and verified listening with no bad-list error.
+  dynamic "blocking_functions" {
+    for_each = local.account_gate_triggers_enabled ? [1] : []
+    content {
+      triggers {
+        event_type   = "beforeCreate"
+        function_uri = var.account_gate_audience
+      }
+
+      triggers {
+        event_type   = "beforeSignIn"
+        function_uri = var.account_gate_audience
+      }
+
+      forward_inbound_credentials {
+        access_token  = false
+        id_token      = false
+        refresh_token = false
+      }
+    }
+  }
+
+  depends_on = [
+    google_firebase_project.this,
+    google_cloud_run_v2_service.account_gate,
+    google_cloud_run_v2_service_iam_member.account_gate_public,
+  ]
 }
 
 data "google_secret_manager_secret_version" "github_oauth_secret" {

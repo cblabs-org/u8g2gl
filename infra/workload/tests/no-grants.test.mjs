@@ -63,13 +63,20 @@ const ALLOWED_GRANTS = {
     'google_project_iam_member.strip_jobs', // run queries
     'google_bigquery_dataset_iam_member.strip_export', // edit the Analytics export
   ],
+  'account_gate.tf': [
+    'google_secret_manager_secret_iam_member.account_gate_secret', // read only the one allow-list secret
+    'google_project_iam_member.account_gate_build', // logs
+    'google_artifact_registry_repository_iam_member.account_gate_build', // push to the account-gate repo only
+    'google_project_iam_member.account_gate_build_source', // read Cloud Build staging bucket only
+    'google_cloud_run_v2_service_iam_member.account_gate_public', // Identity Platform calls it; JWT check protects it
+  ],
 };
 
 /** Every role those grants may name. None can grant a role or reach Hosting. */
 const ALLOWED_ROLES = [
   'roles/artifactregistry.writer', 'roles/bigquery.dataEditor', 'roles/bigquery.jobUser',
   'roles/iam.serviceAccountTokenCreator', 'roles/logging.logWriter',
-  'roles/run.invoker', 'roles/storage.objectViewer',
+  'roles/run.invoker', 'roles/secretmanager.secretAccessor', 'roles/storage.objectViewer',
 ];
 
 test('the only roles granted are the usage-events service\'s own', () => {
@@ -86,6 +93,12 @@ test('the cost control root leaves out the events service by its real name', () 
   const named = (path) => readFileSync(path, 'utf8').match(/^\s*events_service\s*=\s*"([^"]+)"/m)?.[1];
   assert.equal(named(join(root, 'events.tf')), 'events');
   assert.equal(named(join(root, '..', 'bootstrap', 'cost_control.tf')), named(join(root, 'events.tf')));
+});
+
+test('the cost control root leaves out the account-gate service by its real name', () => {
+  const named = (path) => readFileSync(path, 'utf8').match(/^\s*account_gate_service\s*=\s*"([^"]+)"/m)?.[1];
+  assert.equal(named(join(root, 'account_gate.tf')), 'account-gate');
+  assert.equal(named(join(root, '..', 'bootstrap', 'cost_control.tf')), named(join(root, 'account_gate.tf')));
 });
 
 test('nothing names the ops project, a folder or an organisation', () => {

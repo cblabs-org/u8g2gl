@@ -36,13 +36,19 @@ locals {
   # a third of a flood, and far above a busy launch day.
   events_requests_per_hour = { prod = 5000, dev = 2000 }
 
+  # The dev-only account gate (infra/workload/account_gate.tf; a test there
+  # holds the two names equal). Excluded from dev's function alert so a flood
+  # against its public blocking-function endpoint cannot disable the dev site.
+  account_gate_service           = "account-gate"
+  account_gate_requests_per_hour = 2000
+
   # One alert per environment and kind. Each filter names the workload project,
   # because the ops metrics scope sees both.
   usage_alerts = merge(
     { for env in local.workload_envs : "${env}/functions" => {
       env       = env
       title     = "Function requests, ${env}"
-      filter    = "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.label.\"project_id\"=\"${local.project_ids[env]}\" AND resource.label.\"service_name\"!=\"${local.events_service}\""
+      filter    = "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.label.\"project_id\"=\"${local.project_ids[env]}\" AND resource.label.\"service_name\"!=\"${local.events_service}\"${env == "dev" ? " AND resource.label.\"service_name\"!=\"${local.account_gate_service}\"" : ""}"
       aligner   = "ALIGN_SUM"
       period    = "3600s"
       threshold = var.usage_thresholds[env].function_requests_per_hour
@@ -241,6 +247,47 @@ resource "google_monitoring_alert_policy" "events" {
 
   documentation {
     content = "The usage-events service is being flooded, or the demo is unusually popular. Nothing is switched off, and the cost is limited by the service's size. What to do: docs/hosting/runbook.md, \"Usage events are being flooded\"."
+  }
+
+  alert_strategy {
+    auto_close = "86400s"
+  }
+
+  depends_on = [google_monitoring_monitored_project.workload]
+}
+
+# ─── Account gate (dev only): an email, and never the switch ───────────────
+
+# No topic and no u8g2gl_project label, so nothing acts on it.
+resource "google_monitoring_alert_policy" "account_gate" {
+  project      = google_project.ops.project_id
+  display_name = "Account gate requests, dev (email only)"
+  combiner     = "OR"
+
+  conditions {
+    display_name = "Account gate requests, dev"
+    condition_threshold {
+      filter          = "metric.type=\"run.googleapis.com/request_count\" AND resource.type=\"cloud_run_revision\" AND resource.label.\"project_id\"=\"${local.project_ids.dev}\" AND resource.label.\"service_name\"=\"${local.account_gate_service}\""
+      comparison      = "COMPARISON_GT"
+      threshold_value = local.account_gate_requests_per_hour
+      duration        = "0s"
+
+      aggregations {
+        alignment_period     = "3600s"
+        per_series_aligner   = "ALIGN_SUM"
+        cross_series_reducer = "REDUCE_SUM"
+      }
+
+      trigger {
+        count = 1
+      }
+    }
+  }
+
+  notification_channels = [google_monitoring_notification_channel.owner_email.id]
+
+  documentation {
+    content = "The dev account-gate service is receiving high request volume. Nothing is switched off on the designer, and cost is bounded by max_instance_count = 1."
   }
 
   alert_strategy {
