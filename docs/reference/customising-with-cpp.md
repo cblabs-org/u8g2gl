@@ -485,6 +485,33 @@ main one.
   [tutorial 4](../tutorials/04-layout-cpp-widget.md). For everything a widget can
   take, see [project files](project-files.md#widgets).
 
+### What a widget class can use
+
+These stay as they are until version 2.0:
+
+- **The headers' places.** `#include "core/u8g2gl_obj.h"`,
+  `"widgets/label/u8g2gl_label.h"` and the rest keep their folders and names.
+  Two kinds are not for you and may change at any time: files ending in
+  `_private.h`, and the `editor` folder.
+- **Everything public** in those headers.
+- **What `u8g2gl_obj` gives only to its own classes:**
+
+| Name | What it is for |
+|---|---|
+| `x_`, `y_`, `w_`, `h_` | The element's place and size, the same as `get_x()` and the rest. Read them; to change one, call `set_x()` and the rest, which also redraw and move what is inside |
+| `draws_inverted()`, `begin_inverted_box()` | Draw the focused look as the built-in elements do |
+| `bound_text()` | The text a `bind_text` shows now |
+| `add_value_binding()`, `binding_object()`, `binding_subject()`, `bound_value_subject()` | Write a `bind_` function of your own |
+| `offer_child_event()` | Tell the widget this one is inside that something happened |
+| `on_text_binding_changed()`, `on_size_changed()`, `on_font_changed()` | Functions to override, to throw away something you measured |
+
+Leave `flags_` and `parent_index_` alone: `is_hidden()`, `set_hidden()` and the
+rest are the way to them.
+
+Write `override` after each function you override, so the compiler tells you if
+its name is wrong. Don't start the name of a function of your own with `on_`: a
+later version may add one of that name for you to override.
+
 ### Keep drawing during a long job
 
 Nothing is drawn while your code is busy, because `ui_handler()` is waiting its

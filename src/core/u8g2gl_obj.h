@@ -912,6 +912,10 @@ public:
     virtual void render_animation_update(U8G2& display, uint32_t now_ms);
 
 protected:
+    // Everything protected is for widget classes to use and is kept until 2.0
+    // (docs/reference/customising-with-cpp.md lists it), except flags_ and
+    // parent_index_, which are the framework's.
+    //
     // Members are ordered largest-alignment-first and kept deliberately few:
     // this type is instantiated once per element, so its size is multiplied
     // across every screen. See PD-3 for the measured budget.

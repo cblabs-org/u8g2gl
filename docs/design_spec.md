@@ -3378,6 +3378,8 @@ No `u8g2gl.xml` in the wild declares 0.3 outside this repository's own fixtures,
 
 ## 16. Build Integration
 
+**The header layout is fixed until 2.0** (*V-1 WO2c*), except files ending `_private.h` and `src/editor/`. Generated code and widget classes name the headers by path, so a move breaks both. What a widget class may use of `u8g2gl_obj`'s protected part is listed in [Customise with C++](reference/customising-with-cpp.md#what-a-widget-class-can-use): all of it but `flags_` and `parent_index_`.
+
 **[D-11] `generated/` is committed to the repository.**
 
 *Rationale:* The Arduino IDE cannot run a pre-build step. Committing generated output is the only way that audience can use the framework at all, and it makes codegen changes visible in code review. The cost — merge conflicts in generated files — is real but manageable when one screen maps to one file.
