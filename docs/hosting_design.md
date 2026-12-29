@@ -446,8 +446,28 @@ Anonymous sign-in isn't used, so anonymous users are not counted.
   sign-in, the in-memory project becomes the user's first cloud project, so nothing is lost.
 - **Signing up** asks one optional question, "What are you building on?" (board, display, IDE),
   and asks for consent to beta-programme email, separately and unticked.
-- **Open sign-up (R7):** the `beforeCreate` blocking function admits everyone, but it is the
-  single place where a waitlist or allowlist would go later, by configuration rather than code.
+- **Open sign-up on the live site (R7).** It has no blocking functions, so anyone may join.
+- **An allow-list on the development site (built 2026-12-29, V-1 WO1).** `services/account-gate` is a
+  small Cloud Run service that Identity Platform asks twice, by its `beforeCreate` and `beforeSignIn`
+  blocking functions: before an account is made, and before every sign-in. Only people on its list
+  get a yes. The list is configuration, held in Secret Manager and never in the repository. Not
+  running the service, with no triggers registered, is what makes a site open.
+  - **It believes only Identity Platform.** Its address has to be public, so it checks each signed
+    token: Google's published keys, the issuer (this project), the audience (this service) and the
+    expiry.
+  - **It never fails open.** With a missing, empty or malformed list it refuses everyone and logs an
+    error. If it can't be reached, Identity Platform refuses the sign-in.
+  - **An address counts only if the provider verified it,** or anyone could put an invited person's
+    address on an account of their own. Google verifies them. **GitHub's are never counted as
+    verified:** Firebase lists GitHub as an untrusted provider, so `email_verified` is false. So on a
+    site with the gate, invited people sign in with **Google**, and the refusal tells them to.
+  - **Nothing personal is logged:** codes only, never an address, a name or a token.
+  - **The designer says why.** Google's library reports a refusal as `auth/internal-error`, the code
+    it also uses when its own script is blocked, but keeps the service's message. The gate puts one
+    fixed word in it, `U8G2GL_NOT_INVITED`, and the designer looks for that word. Nobody refused is
+    left signed in.
+  - **Taking someone off the list stops their next sign-in, not a session they already have.** Ending
+    that means disabling or deleting their account.
 
 ### 8.4 Lessons carried over from IndexCreator
 
