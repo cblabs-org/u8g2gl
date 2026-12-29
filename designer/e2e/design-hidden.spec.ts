@@ -235,8 +235,10 @@ test('a row inside a hidden one is hidden by its parent; the device’s own hidi
   await expect(eye(page, 'dot')).toHaveAccessibleName('dot is hidden with panel');
   // The badge counts the rows the author hid, not what is inside them.
   await expect(badge(page)).toHaveText('1 hidden · Show all');
-  const targets = await page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.loop.hitTargets.get().targets.map((t) => t.name));
-  expect(targets).toEqual(['note']);
+  // Polled: the badge changes at once, the hit targets with the next frame.
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.loop.hitTargets.get().targets.map((t) => t.name)))
+    .toEqual(['note']);
 
   // --- A Wasm without the hiding exports: every eye disabled, with the reason, nothing treated as hidden ---
   await page.evaluate(() => {
