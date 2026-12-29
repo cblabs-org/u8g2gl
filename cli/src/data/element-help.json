@@ -353,7 +353,7 @@
         },
         {
           "name": "prop",
-          "help": "One attribute the element takes. `type` is one of the types; `min` and `max` bound an `int`: declare them when your setter takes less than an `int32_t`. An `enum` lists `values`, and `emit` spells its C++ enumerator (`U8G2GL_ALIGN_{VALUE^^}`). `setter` names the class's method; `draw` instead names a free drawing function, for a drawing element of your own. With neither, a C++ widget's prop calls `set_<name>`, and a layout or layout + C++ widget's is a template parameter only, substituted for `$name`. Attributes: `name`, `type`, `default`, `required`, `min`, `max`, `values`, `emit`, `setter`, `draw`, `fixed_width`, `help`."
+          "help": "One attribute the element takes. `type` is one of the types; `min` and `max` bound an `int`: declare them when your setter takes less than an `int32_t`. An `enum` lists `values`, and `emit` spells its C++ enumerator (`U8G2GL_ALIGN_{VALUE^^}`). `setter` names the class's method; `draw` instead names a free drawing function, for a drawing element of your own. With neither, a C++ widget's prop calls `set_<name>`, and a layout or layout + C++ widget's is a template parameter only, substituted for `$name`. `fixed_width=\"true\"` on a `font` asks for a fixed-width one. `exact_size=\"true\"` on an `image` says your class draws it over the whole box, so an instance must be the image's size. Attributes: `name`, `type`, `default`, `required`, `min`, `max`, `values`, `emit`, `setter`, `draw`, `fixed_width`, `exact_size`, `help`."
         },
         {
           "name": "bind",

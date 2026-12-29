@@ -225,31 +225,36 @@ function checkRequiredWithDefault(prop: PropDef, owner: string): Diagnostic | un
 // checkPropBounds
 // An `int` prop's `min` / `max`: each an integer literal within int32,
 // only on an int prop, the lower no greater than the upper, and the default,
-// when there is one, inside them; and `fixed_width` only on a font prop. Each
+// when there is one, inside them; `fixed_width` only on a font prop; and
+// `exact_size` only on an image prop. Each
 // is wrong in one way an author can fix, so each is its own diagnostic at the
 // declaration.
 //   prop  — the declared prop
 //   owner — prose naming its manifest: "widget 'u8g2gl_log'"
 function checkPropBounds(prop: PropDef, owner: string): Diagnostic[] {
-  // `fixed_width` asks for a fixed-width font; it means nothing on another type.
-  const fixedWidth =
-    prop.fixedWidth !== undefined && prop.type !== 'font'
+  // Each of these asks something of one type of value; it means nothing on another.
+  const mark = (attribute: string, set: boolean | undefined, type: PropType, asks: string): Diagnostic[] =>
+    set !== undefined && prop.type !== type
       ? [
           createDiagnostic(
             DIAGNOSTIC_CODES.TYPE_MISMATCH,
-            `fixed_width= asks for a fixed-width font; prop '${prop.name}' in ${owner} is type="${prop.type}".`,
+            `${attribute}= ${asks}; prop '${prop.name}' in ${owner} is type="${prop.type}".`,
             prop.loc,
-            'fixed_width',
+            attribute,
           ),
         ]
       : [];
+  const marks = [
+    ...mark('fixed_width', prop.fixedWidth, 'font', 'asks for a fixed-width font'),
+    ...mark('exact_size', prop.exactSize, 'image', "holds the element to its image's size"),
+  ];
   if (prop.min === undefined && prop.max === undefined) {
-    return fixedWidth;
+    return marks;
   }
   const where = `prop '${prop.name}' in ${owner}`;
   if (prop.type !== 'int') {
     return [
-      ...fixedWidth,
+      ...marks,
       createDiagnostic(
         DIAGNOSTIC_CODES.TYPE_MISMATCH,
         `min= and max= bound an int prop's value; ${where} is type="${prop.type}".`,
@@ -258,7 +263,7 @@ function checkPropBounds(prop: PropDef, owner: string): Diagnostic[] {
       ),
     ];
   }
-  const out: Diagnostic[] = [...fixedWidth];
+  const out: Diagnostic[] = [...marks];
   const bound = (attr: 'min' | 'max'): number | undefined => {
     const text = prop[attr];
     if (text === undefined) return undefined;

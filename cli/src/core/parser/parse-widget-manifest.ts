@@ -190,6 +190,7 @@ export function parseWidgetManifest(
         const min = getAttributeValue(child, 'min');
         const max = getAttributeValue(child, 'max');
         const fixedWidth = getBooleanAttribute(child, 'fixed_width', filename, diagnostics);
+        const exactSize = getBooleanAttribute(child, 'exact_size', filename, diagnostics);
 
         props.push({
           name: propName,
@@ -204,6 +205,7 @@ export function parseWidgetManifest(
           ...withValue('min', min),
           ...withValue('max', max),
           ...(fixedWidth !== undefined ? { fixedWidth } : {}),
+          ...(exactSize !== undefined ? { exactSize } : {}),
           loc: child.loc,
         });
       } else if (child.name === 'bind') {

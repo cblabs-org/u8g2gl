@@ -69,6 +69,6 @@
   },
   {
     "path": "widgets/xbm/u8g2gl_xbm.xml",
-    "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<widget name=\"u8g2gl_xbm\" extends=\"u8g2gl_obj\">\n  <api label=\"Bitmap\" category=\"Images\" description=\"A monochrome XBM image.\" icon=\"file-image\">\n    <!-- `bitmap_mode` is NOT declared here: u8g2gl_obj declares it identically\n         and every element inherits it. A redeclaration would be a second\n         spelling of one property, which is what [D-17] exists to prevent. -->\n    <prop name=\"src\" type=\"image\" setter=\"set_src\" required=\"true\"\n          help=\"The image to draw: the name of an image declared in globals.xml.\" />\n  </api>\n</widget>\n"
+    "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<widget name=\"u8g2gl_xbm\" extends=\"u8g2gl_obj\">\n  <api label=\"Bitmap\" category=\"Images\" description=\"A monochrome XBM image.\" icon=\"file-image\">\n    <!-- `bitmap_mode` is NOT declared here: u8g2gl_obj declares it identically\n         and every element inherits it. A redeclaration would be a second\n         spelling of one property, which is what [D-17] exists to prevent. -->\n    <prop name=\"src\" type=\"image\" setter=\"set_src\" required=\"true\" exact_size=\"true\"\n          help=\"The image to draw: the name of an image declared in globals.xml. The element's width and height must be the image's.\" />\n  </api>\n</widget>\n"
   }
 ]

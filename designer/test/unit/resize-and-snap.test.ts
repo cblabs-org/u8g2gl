@@ -170,3 +170,12 @@ test('a move snaps the selection’s box to a sibling’s edge and to the displa
   model.undo();
   expect(model.text).toBe(before);
 });
+
+test('an image keeps its own size: a resize handle refuses both axes', () => {
+  const { model, drag } = setup('    <u8g2gl_xbm name="i" x="10" y="10" width="8" height="8" src="dot" />');
+  const before = model.text;
+  const resize = drag({ kind: 'resize', name: 'i', handle: BOTTOM_RIGHT }, ['i']);
+  expect(resize.to(4, 4, 4, false).refusals).toEqual(['an image is drawn at its own size']);
+  resize.end();
+  expect(model.text).toBe(before);
+});

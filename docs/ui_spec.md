@@ -630,7 +630,7 @@ In element context (§7.2) each field also offers **from prop ▾**, and with no
 | `string` | Text field; multiline where the manifest says so |
 | `enum` | Segmented control for ≤3 options, dropdown above that |
 | `font` | Dropdown, each option rendered in its own face |
-| `image` | Picker with thumbnails at 1:1 |
+| `image` | Picker with thumbnails at 1:1. On an element that is its image's size (`exact_size`), choosing one sets `width` and `height` in the same undo step; those two are read-only, their bindings are not offered, and the canvas refuses a resize with its reason |
 | `subject` | Dropdown filtered to type-compatible subjects, ending with *Declare a subject…* ([FD-5]); with none compatible, that entry alone |
 | `style` | Dropdown of styles in scope |
 

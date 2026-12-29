@@ -149,6 +149,13 @@ export function intDraftError(draft: string, bounds: NonNullable<FieldSpec['boun
   return 'An int is an integer, or an expression of integers and #constants such as #margin + 4.';
 }
 
+// isImageName
+// Whether an image prop names an image, rather than a widget's own prop
+// (`$icon`), whose image each instance chooses.
+function isImageName(value: string | undefined): boolean {
+  return value !== undefined && value !== '' && propReference(value) === undefined;
+}
+
 /**
  * @brief The state of one field for the selected elements.
  *
@@ -182,6 +189,9 @@ export function fieldState(spec: FieldSpec, elements: readonly ElementFacts[], c
   } else if (anchor !== undefined && anchorValue !== undefined) {
     disabled = `${spec.key} is set by ${anchor}="${anchorValue}": the element is anchored to its container's ${anchor} edge, and setting both would position it twice.`;
     reveal = anchor;
+  } else if (spec.sizedBy !== undefined && !several && isImageName(elements[0]?.attributes.get(spec.sizedBy))) {
+    disabled = `An image is drawn at its own size: choosing the image in ${spec.sizedBy} sets ${spec.key}.`;
+    reveal = spec.key;
   } else if (several && geometry) {
     disabled = `The bounding box of ${elements.length} elements, read-only here: move or align them on the canvas.`;
     shown = box === undefined ? undefined : String(box[spec.key as keyof Rect]);

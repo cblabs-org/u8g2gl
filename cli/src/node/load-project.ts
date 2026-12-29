@@ -39,6 +39,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, extname, resolve, sep } from 'node:path';
 import { CATALOGUE } from '../data/catalogue.js';
+import { imageSizes } from '../core/images/index.js';
 import { compareCodeUnits } from '../core/order.js';
 import { FRAMEWORK_MANIFESTS } from '../data/manifests.js';
 import {
@@ -322,6 +323,7 @@ export function loadProject(targetPath: string, options?: LoadProjectOptions): L
   );
   const manifests = buildManifestRegistry({ framework: frameworkManifests, project: projectManifests });
 
+  const assets = readAssets(projectRoot, globals);
   return {
     model: {
       project,
@@ -329,13 +331,14 @@ export function loadProject(targetPath: string, options?: LoadProjectOptions): L
       screens,
       manifests,
       catalogue: CATALOGUE,
+      imageSizes: imageSizes(globals, assets),
       loadDiagnostics,
       hasProjectManifest,
       projectWithheld,
     },
     projectRoot,
     fileContents,
-    assets: readAssets(projectRoot, globals),
+    assets,
     bdfLicenceFiles: readBdfLicenceFiles(projectRoot, globals),
   };
 }

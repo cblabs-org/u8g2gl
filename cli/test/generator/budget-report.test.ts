@@ -263,10 +263,10 @@ describe('the derivable RAM figures are exact', () => {
   });
 
   it("reports an <xbm>'s bytes exactly, from the asset the build compiled in", () => {
-    // 16x16 is 2 bytes a row, 32 bytes — the figure ui_images.cpp states.
+    // 16x10 is 2 bytes a row, 20 bytes — the figure ui_images.cpp states.
     expect(line(report.budget.flash, 'image data (bitmap arrays)').figure).toEqual({
       kind: MEASURED_KIND,
-      bytes: 32,
+      bytes: 20,
       derivation: 'the byte count of the arrays this build emits',
     });
   });

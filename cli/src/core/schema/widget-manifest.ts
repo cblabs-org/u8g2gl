@@ -45,6 +45,7 @@
  * - ClassVariant: A `<variant>` — a second class a framework element compiles to
  * - BufferFactor: One factor of a `<buffer>`'s `bytes`, understood
  * - bufferFactorsOf(): Split and resolve a `bytes` against its widget's props
+ * - exactImageProp(): The prop naming the image an element's box must match
  * - isNumberProp():   Whether a prop's value is a whole number
  * - propBoundsOf():   A number prop's `min` / `max` as numbers
  * - propBoundsText(): Those bounds in prose, for a message
@@ -277,6 +278,13 @@ export interface PropDef {
    * `U8G2GL_PROPORTIONAL_FONT`, a warning.
    */
   readonly fixedWidth?: boolean;
+  /**
+   * On an `image` prop: the element draws the image over its whole box
+   * (`exact_size="true"`), so its width and height must be the image's, and
+   * neither may be bound: `U8G2GL_IMAGE_SIZE_MISMATCH`. Left out by an element
+   * that places an image within its box itself.
+   */
+  readonly exactSize?: boolean;
   /** Source location where this property was declared. */
   readonly loc?: SourceLocation;
 }
@@ -590,4 +598,12 @@ export function propBoundsText(prop: Pick<PropDef, 'type' | 'min' | 'max'>): str
   const { min, max } = propBoundsOf(prop);
   if (min !== undefined && max !== undefined) return `${min} to ${max}`;
   return min !== undefined ? `at least ${min}` : `at most ${max}`;
+}
+
+/**
+ * @brief The prop naming the image an element's box must match (`exact_size`),
+ *        if it has one.
+ */
+export function exactImageProp(props: readonly PropDef[]): PropDef | undefined {
+  return props.find((prop) => prop.type === 'image' && prop.exactSize === true);
 }

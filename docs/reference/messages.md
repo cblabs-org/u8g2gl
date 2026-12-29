@@ -1254,6 +1254,27 @@ that is not interlaced if the message says that.
 
 More: [images](project-files.md#images-xbm-and-convert).
 
+### IMAGE_SIZE_MISMATCH
+
+`U8G2GL_IMAGE_SIZE_MISMATCH`, an error.
+
+An image element is not the size of its image, or its `width` or `height` is
+bound to a subject. An image is drawn at its own size, never cropped or scaled,
+and any other size would draw it garbled.
+
+**Common cause:** a `width` and `height` left over from another image, or an
+image file that was replaced by one of another size.
+
+**Fix:** give the element the size the message names. In the designer, choose the
+image again in `src`: it sets both.
+
+<!-- check: none (needs a project with a 16x16 image) -->
+```xml
+<u8g2gl_xbm name="mark" x="0" y="0" width="16" height="16" src="logo" />
+```
+
+More: [`<u8g2gl_xbm>`](elements/u8g2gl_xbm.md).
+
 ### MISSING_COMPILED_FONT
 
 `U8G2GL_MISSING_COMPILED_FONT`, an error.

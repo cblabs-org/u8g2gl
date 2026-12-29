@@ -17926,7 +17926,7 @@
   },
   {
    "file": "src/widgets/xbm/u8g2gl_xbm.xml",
-   "sha256": "f9a9c87321e16eabfb3fd8683a09ad6d6df092a47761f1fe38bdf9532f013f74",
+   "sha256": "dcdc84d7b3d9de59ec137f1ab04b4e888892ace7d72b712b57bef5b5e3997e22",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -17984,7 +17984,7 @@
        {
         "name": "prop",
         "loc": "7:5",
-        "endLoc": "8:83",
+        "endLoc": "8:135",
         "attributes": [
          [
           "name",
@@ -18011,8 +18011,14 @@
           "7:52"
          ],
          [
+          "exact_size",
+          "true",
+          "7:80",
+          "7:68"
+         ],
+         [
           "help",
-          "The image to draw: the name of an image declared in globals.xml.",
+          "The image to draw: the name of an image declared in globals.xml. The element's width and height must be the image's.",
           "8:17",
           "8:11"
          ]

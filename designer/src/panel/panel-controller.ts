@@ -131,6 +131,7 @@ import { staticChildEdits, staticChildTables, type StaticChildAction, type Stati
 import { elementEventEdits, elementEvents, type ElementEvent, type ElementEventEdit } from './element-events';
 import { flagConditionEdits, flagConditions, type FlagCondition, type FlagConditionEdit } from './flag-conditions';
 import { focusRingEdits, focusRingOf, type FocusRingEdit, type FocusRingView } from './focus-ring';
+import { exactImageProp } from '@u8g2gl/core/schema/widget-manifest.js';
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import type { TextEdit } from '@u8g2gl/core/cst/index.js';
 import { fontHeight } from '../fonts/font-height';
@@ -411,9 +412,13 @@ export class PanelController {
   commit(key: string, value: string | undefined): boolean {
     const view = this.view.get();
     if (view.kind === 'empty' || this.workspace.loop.lastRun.get()?.result.wellFormed === false) return false;
+    // An image element is its image's size, so choosing one sets both at once.
+    const project = this.workspace.loop.lastRun.get()?.result.model;
+    const manifest = view.kind === 'elements' ? project?.manifests.get(view.layout.tag) : undefined;
+    const size = value !== undefined && exactImageProp(manifest?.api.props ?? [])?.name === key ? project?.imageSizes?.get(value) : undefined;
     const write = (): boolean => {
       const model = this.workspace.documents.open(view.file);
-      return model !== undefined && this.apply(view.file, attributeEdits(model.getValue(), view.file, view.names, key, value));
+      return model !== undefined && this.apply(view.file, attributeEdits(model.getValue(), view.file, view.names, key, value, size && { width: size.width, height: size.height }));
     };
     const asked = key === 'name' && view.kind === 'elements' ? this.workspace.memberGuard.check(view.file, view.names, 'rename') : undefined;
     if (asked === undefined) return write();

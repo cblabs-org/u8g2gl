@@ -59,7 +59,8 @@ import type { EffectiveManifest, ManifestRegistry } from '@u8g2gl/core/manifest/
 import { createScreenPipeline, findOrientedDisplay, type ResolvedElement } from '@u8g2gl/core/resolver/index.js';
 import { contentExtent, previewFrameCap, previewWidget, widgetUsages } from '@u8g2gl/core/preview/index.js';
 import type { Globals } from '@u8g2gl/core/schema/globals.js';
-import { propBoundsOf, type PropDef } from '@u8g2gl/core/schema/widget-manifest.js';
+import type { ImageSizes } from '@u8g2gl/core/images/index.js';
+import { exactImageProp, propBoundsOf, type PropDef } from '@u8g2gl/core/schema/widget-manifest.js';
 import { DEFAULT_LABEL_FONT } from '@u8g2gl/core/fonts/index.js';
 import { nextElementName, projectNames } from '../documents/element-names';
 import { fontHeight } from '../fonts/font-height';
@@ -213,6 +214,7 @@ function simplestValue(prop: PropDef, globals: Globals): string | undefined {
 //   globals  — the project's declarations
 //   size     — the size when the manifest declares no default (widgetSize())
 //   assets   — the compiled assets, which a `<bdf>` font's height is read from
+//   images   — the declared images' sizes, which an image element takes
 function attributesFor(
   manifest: EffectiveManifest,
   name: string,
@@ -221,23 +223,27 @@ function attributesFor(
   globals: Globals,
   size: { readonly width: number; readonly height: number },
   assets: CompiledAssets | undefined,
+  images: ImageSizes | undefined,
 ): [string, string][] {
   const declared = (attribute: string): PropDef | undefined => manifest.api.props.find((prop) => prop.name === attribute);
   // The required props first: the font among them decides the height.
   const required: [string, string][] = [];
-  let height = size.height;
+  let { width, height } = size;
   for (const prop of manifest.api.props) {
     if (prop.required !== true || ['name', 'x', 'y', 'width', 'height'].includes(prop.name)) continue;
     const value = prop.default ?? simplestValue(prop, globals);
     if (value === undefined) continue;
     required.push([prop.name, value]);
     if (prop.type === 'font' && manifest.origin !== 'project') height = fontHeight(value, globals.fonts, assets) ?? height;
+    // An image element is its image's size.
+    const image = prop === exactImageProp(manifest.api.props) ? images?.get(value) : undefined;
+    if (image !== undefined) ({ width, height } = image);
   }
   const attributes: [string, string][] = [['name', name]];
   const rectangle: [string, string][] = [
     ['x', String(x)],
     ['y', String(y)],
-    ['width', declared('width')?.default ?? String(size.width)],
+    ['width', declared('width')?.default ?? String(width)],
     ['height', declared('height')?.default ?? String(height)],
   ];
   for (const [attribute, value] of rectangle) if (declared(attribute) !== undefined) attributes.push([attribute, value]);
@@ -335,7 +341,7 @@ export function planInsert(request: InsertRequest): InsertPlan {
 
   // --- Step 3: The attributes, a draft of the text, and its seeded extras ---
   const name = nextElementName(tag, projectNames(base.model));
-  const attributes = attributesFor(manifest, name, x, y, base.model.globals, widgetSize(tag, base), request.assets);
+  const attributes = attributesFor(manifest, name, x, y, base.model.globals, widgetSize(tag, base), request.assets, base.model.imageSizes);
   const index = container.children.filter((child) => child.kind === 'element').length;
   const editsFor = (): TextEdit[] =>
     insertElement(cst, container, index, `<${tag} ${attributes.map(([attribute, value]) => `${attribute}="${encodeAttributeValue(value, '"')}"`).join(' ')} />`);

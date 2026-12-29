@@ -2722,7 +2722,7 @@ icon, else its category's, else a generic one ([ui_spec.md §6](ui_spec.md)).
 | `string` | text | `"..."` escaped, `PROGMEM` where the setter takes a `__FlashStringHelper` | Escaped for C++ string literals |
 | `enum` | one of `values` | enumerator via `emit` pattern | Must be a member of `values` |
 | `font` | font name | `ui_font_<name>` | Must exist in `globals.xml` `<fonts>` |
-| `image` | image name | `ui_image_<name>` | Must exist in `<images>` |
+| `image` | image name | `ui_image_<name>` | Must exist in `<images>`. Marked `exact_size="true"`, the element must be the image's size and may bind neither side, because it passes its own size to U8g2 as the bitmap's (*V-1 WO2B*) |
 | `subject` | subject name | `&ui_subject_<name>` | Must exist in `<subjects>`; type must match the binding |
 | `style` | style name | `ui_style_<name>` | Must exist in a `<styles>` block in scope |
 | `color` | `0`/`1`/`xor` | `U8G2GL_COLOR_*` | Monochrome set only (§10) |

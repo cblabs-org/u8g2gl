@@ -46,6 +46,8 @@ export const ROOT_TARGET = '';
  * @param names     The elements, by `name`; {@link ROOT_TARGET} for the root.
  * @param attribute The attribute to write.
  * @param value     The decoded value, or undefined to remove the attribute.
+ * @param size      The image's size, when `value` names the image the element's
+ *                  box must match: its written `width` and `height` take it.
  * @return The edits, non-overlapping, in the coordinates of `text`.
  */
 export function attributeEdits(
@@ -54,6 +56,7 @@ export function attributeEdits(
   names: readonly string[],
   attribute: string,
   value: string | undefined,
+  size?: { readonly width: number; readonly height: number },
 ): TextEdit[] {
   const { cst } = parseCst(text, file);
   const elements = namedCstElements(cst);
@@ -64,6 +67,13 @@ export function attributeEdits(
   return targets.flatMap((element) => {
     const existing = element.attributes.find((a) => a.name === attribute);
     if (value === undefined) return existing === undefined ? [] : removeAttribute(cst, existing);
-    return existing === undefined ? insertAttribute(cst, element, attribute, value) : replaceAttributeValue(existing, value);
+    const written = existing === undefined ? insertAttribute(cst, element, attribute, value) : replaceAttributeValue(existing, value);
+    // The box follows the image, in the same edit. A size settled by two
+    // anchors is not written, so there is nothing of it to change here.
+    const sides = Object.entries(size ?? {}).flatMap(([side, pixels]) => {
+      const attr = element.attributes.find((a) => a.name === side);
+      return attr === undefined ? [] : replaceAttributeValue(attr, String(pixels));
+    });
+    return [...written, ...sides];
   });
 }

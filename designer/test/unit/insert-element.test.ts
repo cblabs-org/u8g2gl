@@ -181,6 +181,14 @@ test('an insert that would not validate is refused with the validator’s reason
   expect(drop(project(BOX), 'u8g2gl_nothing', 30, 20).plan.kind).toBe('refused');
 });
 
+test('an image is inserted at its own size', () => {
+  const globals = GLOBALS.replace('</globals>', '  <images>\n    <convert name="logo" src="logo.png" width="24" height="10" />\n  </images>\n</globals>');
+  const texts = project(BOX, globals);
+  expect(addedLines(texts.get(SCREEN) ?? '', after(texts, drop(texts, 'u8g2gl_xbm', 30, 20).plan))).toEqual([
+    '    <u8g2gl_xbm name="xbm_1" x="30" y="20" width="24" height="10" src="logo" />',
+  ]);
+});
+
 test('a refusal is judged on errors the insert adds, not ones the project already had', () => {
   // The project already has an error elsewhere (an xbm with no src); a label still inserts.
   const broken = `${BOX}\n    <u8g2gl_xbm name="art" x="0" y="20" width="8" height="8" />`;

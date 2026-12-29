@@ -68,6 +68,8 @@
  *                 One that resolves is held to its prop's own `min` / `max`, when
  *                 the manifest declares them: outside is
  *                 `U8G2GL_OUT_OF_BOUNDS`, at the attribute.
+ *              5. An element marked to draw an image over its whole box is the
+ *                 image's size, and binds neither: `U8G2GL_IMAGE_SIZE_MISMATCH`.
  *              With no catalogue record for the target the display has no size:
  *              `#screen_*` and anchors against it stay unresolved without a
  *              diagnostic (Pass 3 reports the display), rather than guessed.
@@ -101,6 +103,8 @@
 import { DIAGNOSTIC_CODES, type Diagnostic } from '../schema/diagnostic.js';
 import type { SourceLocation } from '../schema/source-location.js';
 import type { WidgetNode } from '../schema/widget-node.js';
+import { exactImageProp } from '../schema/widget-manifest.js';
+import type { ImageSizes } from '../images/index.js';
 import { numberBoundsError } from './value-rules.js';
 import {
   ARC_ANGLE_MAX,
@@ -974,6 +978,66 @@ function checkProperties(
 }
 
 // ---------------------------------------------------------------------------
+// Check 5 — an image's box is the image's size
+// ---------------------------------------------------------------------------
+
+// checkImageSize
+// Check 5: an element whose manifest marks its image prop `exact_size` hands
+// its own width and height to U8G2 as the bitmap's, so both must be the
+// image's and neither can change at run time. One diagnostic for the pair: the
+// fix is one edit to both.
+//   element — the resolved element
+//   context — resolution context, for the manifests
+//   sizes   — the images' sizes, as far as the host knows them
+//   emit    — receives each diagnostic
+function checkImageSize(
+  element: ResolvedElement,
+  context: ResolverContext,
+  sizes: ImageSizes | undefined,
+  emit: ElementDiagnosticSink,
+): void {
+  const { node, geometry } = element;
+  const prop = exactImageProp(context.manifests.get(node.tag)?.api.props ?? []);
+  if (prop === undefined) return;
+
+  // --- Step 1: A bound size, whatever its values ---
+  for (const { size } of AXES) {
+    const { binding } = geometryBindingFor(size);
+    if (node.attributes[binding] !== undefined) {
+      emit(
+        node,
+        createGeomDiagnostic(
+          DIAGNOSTIC_CODES.IMAGE_SIZE_MISMATCH,
+          `'${binding}' on ${describeNode(node)}: an image is drawn at its own size, so its ${size} cannot be bound. ` +
+            `Write its ${size} instead.`,
+          node.attributeLocs?.[binding] ?? node.loc,
+          binding,
+        ),
+      );
+    }
+  }
+
+  // --- Step 2: A resolved size that is not the image's ---
+  const name = node.attributes[prop.name];
+  const image = typeof name === 'string' ? sizes?.get(name) : undefined;
+  if (image === undefined) return;
+  const wrong = AXES.filter(({ size }) => geometry[size] !== undefined && geometry[size].value !== image[size]);
+  const [first] = wrong;
+  if (first === undefined) return;
+  const found = wrong.map(({ size }) => `${size} ${geometry[size]?.value}`).join(' and ');
+  emit(
+    node,
+    createGeomDiagnostic(
+      DIAGNOSTIC_CODES.IMAGE_SIZE_MISMATCH,
+      `${describeNode(node)} has ${found}, but image '${name}' is ${image.width}x${image.height}. An image is drawn at ` +
+        `its own size: give the element width="${image.width}" and height="${image.height}".`,
+      node.attributeLocs?.[first.size] ?? node.loc,
+      String(geometry[first.size]?.value),
+    ),
+  );
+}
+
+// ---------------------------------------------------------------------------
 // The per-element walk
 // ---------------------------------------------------------------------------
 
@@ -985,6 +1049,8 @@ interface WalkRules {
   readonly templateSourced: (element: ResolvedElement) => boolean;
   /** The named styles in scope for an element (§10): a template sees the globals only. */
   readonly styles: (element: ResolvedElement) => StyleScope;
+  /** The images' sizes, as far as the host knows them. */
+  readonly images: ImageSizes | undefined;
 }
 
 // checkElements
@@ -1026,6 +1092,7 @@ function checkElements(
     checkCornerRadius(element, context, rules.styles(element), emit);
     checkArcSweep(element, context, emit);
     checkProperties(element, context, rules.templateSourced(element), emit);
+    checkImageSize(element, context, rules.images, emit);
     checkElements(element.children, rules, context, emit);
   }
 }
@@ -1173,6 +1240,7 @@ export function validateGeometry(input: ValidateInput): readonly Diagnostic[] {
         judges: (element, axis) => settled.get(element.node)?.has(axis.name) ?? false,
         templateSourced: () => true,
         styles: () => globalStyles,
+        images: input.imageSizes,
       },
       context,
       (_node, diagnostic) => reportTemplate(diagnostic),
@@ -1224,6 +1292,7 @@ export function validateGeometry(input: ValidateInput): readonly Diagnostic[] {
           const source = sourceOf(element);
           return source !== undefined && settled.has(source) ? globalStyles : screenStyles;
         },
+        images: input.imageSizes,
       },
       context,
       report,

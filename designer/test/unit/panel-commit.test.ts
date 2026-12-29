@@ -94,6 +94,13 @@ test('an int field accepts integers and #-expressions as typed, and refuses the 
   expect(intDraftError('4294967295', { min: 0, max: 4294967295 })).toBeUndefined();
 });
 
+test('choosing an image rewrites the size it is drawn at in the same edits, where a size is written', () => {
+  const text = '<screen name="s"><view><u8g2gl_xbm name="a" x="0" width="8" height="8" src="dot" /><u8g2gl_xbm name="b" x="0" right="0" height="8" src="dot" /></view></screen>';
+  expect(applyEdits(text, attributeEdits(text, 's.xml', ['a', 'b'], 'src', 'logo', { width: 16, height: 9 }))).toBe(
+    '<screen name="s"><view><u8g2gl_xbm name="a" x="0" width="16" height="9" src="logo" /><u8g2gl_xbm name="b" x="0" right="0" height="9" src="logo" /></view></screen>',
+  );
+});
+
 test('a label’s valign is committed as one attribute, rewritten in place, and reset away', () => {
   const top = commit(['plat_num'], 'valign', 'top');
   expect(changedLines(TEXT, top)).toEqual([

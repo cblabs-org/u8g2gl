@@ -83,7 +83,7 @@ const MANIFEST_RULES: readonly TagRule[] = [
   {
     id: 'prop',
     tag: 'prop',
-    attributes: ['name', 'type', 'default', 'required', 'min', 'max', 'values', 'emit', 'setter', 'draw', 'fixed_width', 'help'],
+    attributes: ['name', 'type', 'default', 'required', 'min', 'max', 'values', 'emit', 'setter', 'draw', 'fixed_width', 'exact_size', 'help'],
     children: [],
   },
   { id: 'bind', tag: 'bind', attributes: ['name', 'type', 'setter', 'prop', 'fmt', 'help'], children: [] },

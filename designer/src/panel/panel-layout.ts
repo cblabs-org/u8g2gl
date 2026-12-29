@@ -54,7 +54,7 @@
 
 import { isDrawingElement, ROOT_CLASS_MANIFEST, type EffectiveManifest, type ManifestOrigin } from '@u8g2gl/core/manifest/index.js';
 import { COLOR_VALUES } from '@u8g2gl/core/schema/globals.js';
-import { isNumberProp, propBoundsOf, type PropType } from '@u8g2gl/core/schema/widget-manifest.js';
+import { exactImageProp, isNumberProp, propBoundsOf, type PropType } from '@u8g2gl/core/schema/widget-manifest.js';
 
 /** Whether a field is a `<prop>` or a `<bind>` attribute. */
 export type FieldKind = 'prop' | 'binding';
@@ -72,6 +72,11 @@ export interface FieldSpec {
   readonly options: readonly string[];
   /** A number's inclusive bounds, where its manifest or its type gives any. */
   readonly bounds?: { readonly min?: number; readonly max?: number };
+  /**
+   * On `width` and `height`: the prop naming the image whose size they must
+   * be, which sets them when it is chosen (`exact_size`).
+   */
+  readonly sizedBy?: string;
   /** The manifest's default, shown greyed while the attribute is not written. */
   readonly default: string | undefined;
   readonly required: boolean;
@@ -166,6 +171,9 @@ const GEOMETRY_NAMES: ReadonlySet<string> = new Set([...GEOMETRY_PAIRS.flat(), .
  */
 export function panelLayout(manifest: EffectiveManifest): PanelLayout {
   // --- Step 1: One spec per prop, and one per binding attribute ---
+  // An image's box is the image's size, so nothing binds or types it.
+  const image = exactImageProp(manifest.api.props);
+  const isSize = (name: string): boolean => name === 'width' || name === 'height';
   const props = manifest.api.props.map((prop, i): FieldSpec => ({
     key: prop.name,
     kind: 'prop',
@@ -173,12 +181,13 @@ export function panelLayout(manifest: EffectiveManifest): PanelLayout {
     subjectTypes: [],
     options: optionsOf(prop.type, prop.values),
     ...(isNumberProp(prop) ? { bounds: propBoundsOf(prop) } : {}),
+    ...(image !== undefined && isSize(prop.name) ? { sizedBy: image.name } : {}),
     default: prop.default,
     required: prop.required === true,
     help: prop.help,
     source: manifest.propSources[i] ?? manifest.name,
   }));
-  const bindings = bindingSpecs(manifest);
+  const bindings = bindingSpecs(manifest).filter((spec) => image === undefined || !isSize(spec.key.replace(/^bind_/, '')));
 
   // --- Step 2: Geometry first, in pairs, whoever declared it ---
   const byKey = new Map(props.map((spec) => [spec.key, spec]));

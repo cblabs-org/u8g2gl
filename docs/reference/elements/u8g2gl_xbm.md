@@ -16,7 +16,7 @@ A monochrome XBM image.
 
 | Attribute | Type | Default | Values | Description |
 |---|---|---|---|---|
-| `src` | [image](common.md#types) | **required** | an image name | The image to draw: the name of an image declared in globals.xml. |
+| `src` | [image](common.md#types) | **required** | an image name | The image to draw: the name of an image declared in globals.xml. The element's width and height must be the image's. |
 
 Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `font`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
 

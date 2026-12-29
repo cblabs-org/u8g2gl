@@ -543,6 +543,15 @@ export const DIAGNOSTIC_CODES = {
    */
   PROPORTIONAL_FONT: 'U8G2GL_PROPORTIONAL_FONT',
   /**
+   * An element that draws an image over its whole box (a prop marked
+   * `exact_size="true"`) is not the image's size, or binds its `width` or
+   * `height`. The bitmap's bytes are read by the element's size, so any other
+   * draws it garbled, or reads past its end. An error, located at the size
+   * that is wrong, naming both sizes. Not raised while the image's size is
+   * unknown, which its own diagnostic explains.
+   */
+  IMAGE_SIZE_MISMATCH: 'U8G2GL_IMAGE_SIZE_MISMATCH',
+  /**
    * One `<focus_ring>` names the same element twice (§12.2). A ring is an
    * ordered list of distinct stops; a repeat would make one element two stops,
    * so focus would appear to stay put on a move. An error, located at the

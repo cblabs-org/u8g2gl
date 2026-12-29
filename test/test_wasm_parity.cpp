@@ -109,7 +109,7 @@ void inject_fixture_assets() {
     for (const auto& font : fonts) {
         ASSERT_TRUE(injectFont(font.name, font.font, font_length(font.font))) << font.name;
     }
-    ASSERT_TRUE(injectImage("icon_wifi", 16, 16, ui_image_icon_wifi, 32));
+    ASSERT_TRUE(injectImage("icon_wifi", 12, 11, ui_image_icon_wifi, 22));
     ASSERT_TRUE(injectImage("logo_mark", 16, 16, ui_image_logo_mark, 32));
 }
 

@@ -24,6 +24,7 @@ import { parseCst } from '@u8g2gl/core/cst/index.js';
 import type { Diagnostic } from '@u8g2gl/core/schema/diagnostic.js';
 import { buildManifestRegistry } from '@u8g2gl/core/manifest/index.js';
 import { ProjectModelCache } from '../../src/project/project-model';
+import { fieldState } from '../../src/panel/field-state';
 import { panelLayout, sharedLayout, type PanelLayout } from '../../src/panel/panel-layout';
 import { ELEMENT_PROBLEMS, elementFacts, namedCstElements } from '../../src/panel/element-facts';
 
@@ -131,6 +132,22 @@ test('field specs carry what the editors need: enum members, draw colours, a bin
   expect(fields.get('font')).toMatchObject({ type: 'font', required: true, source: 'u8g2gl_label' });
   expect(fields.get('bind_text')).toMatchObject({ kind: 'binding', type: 'subject', subjectTypes: ['string', 'int'] });
   expect(fields.get('bind_x')).toMatchObject({ kind: 'binding', subjectTypes: ['int'], source: 'u8g2gl_obj' });
+});
+
+test('an image’s size is its image’s: width and height are read-only once one is chosen, and neither can be bound', () => {
+  const specs = layoutOf('u8g2gl_xbm').sections.flatMap((section) => section.rows.flat());
+  const byKey = new Map(specs.map((spec) => [spec.key, spec]));
+  expect([byKey.has('bind_x'), byKey.has('bind_width'), byKey.has('bind_height')]).toEqual([true, false, false]);
+  const disabled = (key: string, src: string): string | undefined => {
+    const spec = byKey.get(key);
+    if (spec === undefined) throw new Error(`no ${key}`);
+    const facts = elementFacts(parseCst(`<screen name="s"><view><u8g2gl_xbm name="a" width="8" height="8" src="${src}" /></view></screen>`, 's.xml').cst, ['a'], [], new Map());
+    return fieldState(spec, facts, { wellFormed: true, box: undefined }).disabled;
+  };
+  expect(disabled('width', 'logo')).toBe('An image is drawn at its own size: choosing the image in src sets width.');
+  expect(disabled('x', 'logo')).toBeUndefined();
+  // A widget's own prop names the image, so the size may name props too.
+  expect(disabled('width', '$icon')).toBeUndefined();
 });
 
 test('several elements share only the fields every one has, in the first one’s order', () => {
