@@ -35,13 +35,12 @@ behave as written, stop and tell the Principal Architect.
   `allow_update_branch` is enabled. Automated draft GitHub Releases (`runtime-release.yml`) and
   OIDC staged npm publishing (`npm-release.yml`, `NPM_RELEASE_ENABLED=true`) are live.
 - **Verified milestones:** First prod release `runtime-v0.29.10-beta.1` / `cli-v0.47.24-beta.1`
-  (`hosting-release.yml` run `52163894277`), second beta release `cli-v0.47.30-beta.1` (with
-  npm `latest` updated and `0.47.24-beta.1` deprecated), GitHub Private Vulnerability Reporting
-  enabled, dev kill-switch drill Steps 1–8 passed (re-verified on 2026-12-28 with
-  `lock-firestore` from PR #221), B2 accounts & Firestore live on `dev` (including live
-  `allow_signups = false` verification and `https://dev.u8g2gl.com/terms.html` from PR #222;
-  `prod` remains `enable_accounts = false`), and `infra-drift.yml` 3/3 green (run `52320548366`,
-  zero leaked secrets).
+  (`hosting-release.yml` run `52163894277`), second beta `cli-v0.47.30-beta.1`, third beta
+  `cli-v0.47.36-beta.1` (with npm `latest` updated, `0.47.30-beta.1` deprecated, and live
+  `terms.html` / `llms.txt`), GitHub Private Vulnerability Reporting enabled, dev kill-switch
+  drill Steps 1–8 passed (re-verified on 2026-12-28 with `lock-firestore` from PR #221), and
+  B2 accounts & Firestore live on both `dev` (`allow_signups = false`, existing accounts kept
+  working) and `prod` (`allow_signups = true`, `hosting-release.yml` passing `--accounts true`).
 
 ## What deploys what
 
@@ -372,32 +371,56 @@ Terraform and `infra-drift.yml` (masked as `(sensitive value)`).
 
 ### Set up OAuth apps for an environment
 
-1. **GitHub OAuth App** (under the `cblabs-org` organisation):
-   - Homepage URL: `https://<designer_domain>` (`https://design.dev.u8g2gl.com` on dev,
+1. **GitHub OAuth App** (organisation **`cblabs-org`** → **Settings** → **Developer settings** →
+   **OAuth Apps** → **New OAuth App**):
+   - **Application name:** `U8G2GL Designer (dev)` on dev, `U8G2GL Designer` on prod.
+   - **Homepage URL:** `https://<designer_domain>` (`https://design.dev.u8g2gl.com` on dev,
      `https://design.u8g2gl.com` on prod).
-   - Authorisation callback URL: `https://<designer_domain>/__/auth/handler`.
-   - Leave Device Flow unchecked.
-   - Commit the public Client ID in `<env>.tfvars` as `github_oauth_client_id` and store the
-     Client Secret in `<project>` Secret Manager as `github-oauth-client-secret`.
-2. **Google Auth Platform** (in `<project>`):
-   - **App name:** `U8G2GL (Dev)` on dev, `U8G2GL` on prod.
-   - **Branding:** use a transparent PNG logo (120×120 px, ≤ 1 MB) exported from
-     `docs/brand/logo/u8g2gl-icon.svg` to avoid white corners. Privacy policy
-     (`https://u8g2gl.com/privacy.html`) and terms of service (`https://u8g2gl.com/terms.html`)
-     links are optional while dev is in Testing mode, but **before prod accounts go live**
-     (once drafts are finalised and shipped via a CLI release), add both URLs on the prod
-     Google Auth Platform Branding page and publish the app. Complete/verify the branding
-     details before moving on to Audience or publishing.
-   - **Data Access:** request only the basic non-sensitive scopes (`userinfo.email`,
-     `userinfo.profile`, `openid`). Add no sensitive or restricted scopes.
-   - **Audience:** add test users on dev (or publish once branding is verified).
-   - **Client (Web application):** authorised JavaScript origins `https://<designer_domain>`
-     (plus `http://localhost` on dev); authorised redirect URI
-     `https://<designer_domain>/__/auth/handler`.
-   - Commit the public Client ID in `<env>.tfvars` as `google_oauth_client_id` and store the
-     Client Secret in `<project>` Secret Manager as `google-oauth-client-secret`.
-3. Enable `enable_accounts = true` and `alert_on_auth_handler = true` in `<env>.tfvars`, apply
-   `infra/workload` for that environment (`TF_DATA_DIR=.terraform-<env>`), and merge the PR.
+   - **Application description:** `U8G2GL hosted designer (dev environment)` on dev,
+     `U8G2GL hosted designer` on prod.
+   - **Authorization callback URL:** `https://<designer_domain>/__/auth/handler`.
+   - **Enable Device Flow:** leave **unchecked**.
+   - **Logo (optional):** transparent PNG exported from `docs/brand/logo/u8g2gl-icon.svg`
+     (256×256 works well; the badge background hex colour is **`#111214`**).
+   - Click **Register application**, copy the public **Client ID**, generate a **Client Secret**,
+     and confirm with 2FA/passkey.
+   - Commit the public Client ID only in `infra/workload/<env>.tfvars` as `github_oauth_client_id`
+     (do **not** duplicate Client IDs into docs) and store the Client Secret in `<project>` Secret
+     Manager as `github-oauth-client-secret` (**Automatic** replication, no trailing newline or
+     spaces).
+2. **Google Auth Platform** (in `<project>`, `console.cloud.google.com/auth/overview`):
+   - **Get started** (if not yet configured): **App name** `U8G2GL (Dev)` on dev or `U8G2GL` on
+     prod; **User support email** your support address; **Audience** **External**; **Contact
+     information** your Workspace email.
+   - **Branding:**
+     - **App logo:** transparent PNG (120×120 px, ≤ 1 MB) exported from
+       `docs/brand/logo/u8g2gl-icon.svg` to avoid white corners (badge background **`#111214`**).
+       Uploading a logo on a published External app can trigger Google brand review, though basic
+       non-sensitive scopes continue working.
+     - **App home page:** `https://u8g2gl.com`.
+     - **Application privacy policy link:** `https://u8g2gl.com/privacy.html`.
+     - **Application terms of service link:** `https://u8g2gl.com/terms.html`.
+       *(Both links are optional while dev is in Testing mode, but required before publishing prod.)*
+     - **Authorised domains:** add `u8g2gl.com`.
+     - Click **Save** and complete/verify the branding details before moving on to Audience or
+       publishing.
+   - **Data Access:** request **only** the basic non-sensitive scopes (`userinfo.email`,
+     `userinfo.profile`, `openid`). Add no sensitive or restricted scopes → **Update** → **Save**.
+   - **Audience:** on dev you may stay in **Testing** mode with test users added (or publish once
+     branding is verified). On **prod**, click **Publish app** so **Publishing status** reads
+     **In production** (any Google account can sign in, not limited to test users).
+   - **Client (Web application):**
+     - **Name:** `U8G2GL Designer (dev)` on dev, `U8G2GL Designer` on prod.
+     - **Authorised JavaScript origins:** `https://<designer_domain>` (plus `http://localhost` on
+       **dev only** — never add `localhost` on prod).
+     - **Authorised redirect URI:** `https://<designer_domain>/__/auth/handler`.
+   - Commit the public Client ID only in `infra/workload/<env>.tfvars` as `google_oauth_client_id`
+     and store the Client Secret in `<project>` Secret Manager as `google-oauth-client-secret`
+     (**Automatic** replication, no trailing newline or spaces).
+3. Enable `enable_accounts = true`, `alert_on_auth_handler = true`, and the desired
+   `allow_signups` (`true` to open, `false` to keep closed) in `infra/workload/<env>.tfvars`,
+   plan and apply `infra/workload` for that environment (`TF_DATA_DIR=.terraform-<env>`), and
+   merge the PR.
 4. Capture the public web SDK config and confirm drift is clean:
 
    ```bash
@@ -411,21 +434,59 @@ Key settings (enforced in `infra/workload/auth.tf` and `firestore.tf`):
   Google so an untrusted GitHub login cannot hijack a Google-verified email.
 - **Firestore backup retention:** daily backups kept `604800s` (7 days) and weekly Sunday backups
   kept `2419200s` (28 days) — **28 days maximum retention** for the privacy notice.
+- **Firestore deletion protection:** `DELETE_PROTECTION_ENABLED` on `(default)` in
+  `europe-west2`, with `deletion_policy = "ABANDON"` in Terraform.
 
-### Rotate an OAuth secret
+### Key and credential rotation
 
-1. Generate a new client secret on the GitHub OAuth App or Google Web OAuth client.
-2. Add it as a new enabled version on `github-oauth-client-secret` or
-   `google-oauth-client-secret` in `<project>` Secret Manager.
-3. Run `terraform apply` in `infra/workload` for that environment (`TF_DATA_DIR=.terraform-<env>`)
-   so Identity Platform loads the latest version.
-4. Disable and destroy the old Secret Manager version and revoke the old secret in GitHub or
-   Google Cloud.
+Most pipelines (`hosting-dev.yml`, `hosting-release.yml`, `npm-release.yml`, and
+`infra-drift.yml`) use keyless OIDC/Workload Identity Federation (and npm Trusted Publishing for
+npm) and have **no static secrets** to rotate. The credentials that do require rotation are:
+
+1. **OAuth client secrets (`github-oauth-client-secret` and `google-oauth-client-secret`)** —
+   zero-downtime rotation:
+   1. Generate a new client secret on the GitHub OAuth App or Google Web OAuth client.
+   2. Add it as a new enabled version on `github-oauth-client-secret` or
+      `google-oauth-client-secret` in `<project>` Secret Manager (no trailing newline or spaces).
+   3. Run `terraform plan` and `terraform apply` in `infra/workload` for that environment
+      (`TF_DATA_DIR=.terraform-<env>`) so Identity Platform loads the latest enabled version.
+   4. Test sign-in with that provider, then disable and destroy the old Secret Manager version and
+      revoke the old secret in GitHub or Google Cloud.
+   5. Confirm `infra-drift.yml` passes cleanly.
+2. **`DRIFT_GITHUB_TOKEN` (fine-grained GitHub PAT, `Administration: Read` only):**
+   1. Before expiry, create a replacement fine-grained token scoped solely to
+      `cblabs-org/u8g2gl` with **Administration: Read** (reads environments and `protect-main`).
+   2. Update the secret: `gh secret set DRIFT_GITHUB_TOKEN`.
+   3. Trigger `gh workflow run infra-drift.yml --ref main` and confirm the `bootstrap` job passes,
+      then revoke the old PAT.
+3. **Local operator credentials (`gcloud` and `u8g2gl-admin`):**
+   - Refresh expired local Google credentials with `gcloud auth login && gcloud auth
+     application-default login`.
+   - `u8g2gl-admin` issues short-lived 1-hour tokens through Key Manager; it has no long-lived
+     service-account key file to rotate.
 
 ### Close or reopen new sign-ups
 
 Set `allow_signups = false` in `infra/workload/<env>.tfvars` (or pass `-var allow_signups=false`
-for a temporary toggle) and apply `infra/workload` for that environment. While closed, Identity
+for an emergency toggle) and apply `infra/workload` for that environment. While closed, Identity
 Platform sets `disabled_user_signup = true` and keeps `disabled_user_deletion = false`, so new
 account creation is blocked while existing users can still sign in and delete their own accounts.
 Restore `allow_signups = true` and apply again to reopen.
+
+*(If abuse occurs on **prod**, set `allow_signups = false` in `prod.tfvars`, apply immediately,
+and notify the owner. **Dev** stays `allow_signups = false` unless explicitly opened for a test.)*
+
+## Routine maintenance
+
+Periodic checks to keep hosting, accounts, and cost controls healthy:
+
+| Cadence | Check | What to do if something looks wrong |
+|---|---|---|
+| Daily (automated) | `infra-drift.yml` (`bootstrap`, `workload (dev)`, `workload (prod)`) | Inspect the failed job log; secrets are masked. Never ignore persistent drift |
+| Monthly | Billing budgets (`$50` prod / `$15` dev) and Cloud Run spend caps | Investigate unexpected spikes; check kill-switch logs and `usage.events` |
+| Monthly | Firestore backup schedules (7d daily, 28d weekly Sunday) & deletion protection | Verify both schedules show recent runs and `DELETE_PROTECTION_ENABLED` holds |
+| Before expiry | `DRIFT_GITHUB_TOKEN` expiration date | Rotate using [Key and credential rotation](#key-and-credential-rotation) |
+| Quarterly | OAuth app branding & secret hygiene | Confirm `privacy.html` and `terms.html` links load, no unused OAuth secrets remain enabled, and rotate secrets if anyone with access departs |
+| Quarterly / on alert | Dependency & toolchain pins (Terraform providers, `scripts/hosting/deploy-tools` Firebase CLI, pinned GitHub Action SHAs, `services/events` & `services/kill-switch` deps) | Update in a PR through CI; test `dev` before tagging a release |
+| After `services/events/` changes | Rebuilt container image digests in committed `dev.tfvars` & `prod.tfvars` | Follow [Add a campaign](#add-a-campaign) and confirm `infra-drift.yml` is green |
+| After kill-switch code changes | Re-deploy via `infra/bootstrap` and re-run [the dev drill](kill-switch-drill.md) | Do **not** run the drill against `prod` without explicit owner approval |
