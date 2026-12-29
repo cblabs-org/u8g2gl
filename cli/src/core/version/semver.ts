@@ -45,14 +45,14 @@
  *     Parsing and formatting:
  *     - parseVersion(), formatVersion():         `0.45.6-beta.2`
  *     - parseReleaseTag(), formatReleaseTag():   `cli-v0.45.6-beta.2`
- *     - parseSchemaVersion(), formatSchemaVersion(): `0.7`
+ *     - parseSchemaVersion(), formatSchemaVersion(): `1.0`
  *
  *     Comparison:
  *     - compareVersions():      SemVer precedence, usable as a sort comparator
  *     - compareSchemaVersions(): Schema order, minor compared as a number
  *
  *     Compatibility (mirrors src/core/u8g2gl_version.h):
- *     - schemaCompatible():     U8G2GL_REQUIRE_SCHEMA_VERSION's equality
+ *     - schemaCompatible():     U8G2GL_REQUIRE_SCHEMA_VERSION's rule
  *     - runtimeMeetsFloor():    U8G2GL_REQUIRE_RUNTIME_AT_LEAST's floor
  *
  *     Rank:
@@ -96,7 +96,7 @@ export interface ReleaseTag extends ReleaseVersion {
 export interface SchemaVersion {
   /** Breaking-change counter */
   readonly major: number;
-  /** Additive-change counter; also breaking while major is 0 */
+  /** Additive-change counter; under major 0 it could break too */
   readonly minor: number;
 }
 
@@ -274,10 +274,10 @@ export function formatReleaseTag(tag: ReleaseTag): string {
 /**
  * @brief Read a schema version, `MAJOR.MINOR`, as `u8g2gl.xml` declares it.
  *
- * The minor is a number, not a decimal fraction: `0.10` is later than `0.7`.
+ * The minor is a number, not a decimal fraction: `1.10` is later than `1.7`.
  * A schema version is never ranked, so RANK_LIMITS do not apply to it.
  *
- * @param text e.g. `0.7`
+ * @param text e.g. `1.0`
  * @return The schema version, or the reason it is not one.
  */
 export function parseSchemaVersion(text: string): VersionParse<SchemaVersion> {
@@ -288,7 +288,7 @@ export function parseSchemaVersion(text: string): VersionParse<SchemaVersion> {
   return { ok: true, value: { major: Number(match[1]), minor: Number(match[2]) } };
 }
 
-/** Write a schema version as `u8g2gl.xml` spells it, e.g. `0.7`. */
+/** Write a schema version as `u8g2gl.xml` spells it, e.g. `1.0`. */
 export function formatSchemaVersion(schema: SchemaVersion): string {
   return `${schema.major}.${schema.minor}`;
 }
@@ -329,9 +329,8 @@ export function compareSchemaVersions(a: SchemaVersion, b: SchemaVersion): numbe
 /**
  * @brief Whether code generated for one schema compiles against a runtime implementing another.
  *
- * U8G2GL_REQUIRE_SCHEMA_VERSION()'s rule, as an equality: the majors must
- * match, and while the major is 0 the minors must too, because pre-1.0
- * breaking changes land in minor bumps (§15.4).
+ * U8G2GL_REQUIRE_SCHEMA_VERSION()'s rule: the majors must match. Under major 0
+ * the minors must too, because there a minor could break (§15.4).
  *
  * @param generatedFor The schema the code was generated for.
  * @param implemented  The schema the runtime implements.

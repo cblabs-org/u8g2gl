@@ -622,13 +622,14 @@ u8g2gl_discover_tests(test_version)
 # harness itself can build.
 #
 #   match          — the runtime's own schema macros; must compile
-#   schema_0_7     — literal (0, 7), today's schema; must compile
+#   schema_1_0     — literal (1, 0); must compile on every 1.x runtime
+#   schema_minor   — a made-up schema 1.3 runtime takes code for 1.0, 1.3 and
+#                    1.4: from 1.0 the minor is not compared (§16)
 #   mismatch       — schema major + 1; must be refused
-#   stale_minor    — literal (0, 3) against 0.7: the pre-1.0 minor rule (§16)
+#   before_1_0     — literal (0, 7), the last schema before 1.0; must be refused
 #
 # The runtime requirement is a floor, not an equality (§16), so it has its own
-# cases, written as expressions from the runtime's own macros so a version bump
-# needs no edit here:
+# cases, written so that a version bump needs no edit here:
 #
 #   runtime_at_least_match — floor equal to this runtime's major.minor.patch; must compile
 #   runtime_at_least_newer — floor one patch below, and one minor below with a
@@ -644,7 +645,7 @@ u8g2gl_discover_tests(test_version)
 # the header's own advice says (§16): U8G2GL_GENERATED_CONFIG names it and
 # u8g2gl_config.h includes it.
 
-foreach(_guard_case match schema_0_7 mismatch stale_minor)
+foreach(_guard_case match schema_1_0 schema_minor mismatch before_1_0)
     add_executable(version_guard_${_guard_case} EXCLUDE_FROM_ALL
         version_guard/${_guard_case}.cpp
     )
@@ -659,8 +660,11 @@ endforeach()
 add_test(NAME VersionGuard.MatchingSchemaMajorCompiles
     COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target version_guard_match
 )
-add_test(NAME VersionGuard.SchemaZeroSevenCompiles
-    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target version_guard_schema_0_7
+add_test(NAME VersionGuard.SchemaOneZeroCompiles
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target version_guard_schema_1_0
+)
+add_test(NAME VersionGuard.SchemaMinorIsNotCompared
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target version_guard_schema_minor
 )
 add_test(NAME VersionGuard.MismatchedSchemaMajorFailsToCompile
     COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target version_guard_mismatch
@@ -670,11 +674,11 @@ set_tests_properties(VersionGuard.MismatchedSchemaMajorFailsToCompile PROPERTIES
     # as written, so match the shape of the message rather than the number.
     PASS_REGULAR_EXPRESSION "U8G2GL schema version mismatch: this code was generated for schema [^,]+, but this runtime implements schema [0-9]+\\.[0-9]+"
 )
-add_test(NAME VersionGuard.StaleSchemaMinorFailsToCompile
-    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target version_guard_stale_minor
+add_test(NAME VersionGuard.SchemaBeforeOneZeroFailsToCompile
+    COMMAND ${CMAKE_COMMAND} --build ${CMAKE_BINARY_DIR} --target version_guard_before_1_0
 )
-set_tests_properties(VersionGuard.StaleSchemaMinorFailsToCompile PROPERTIES
-    PASS_REGULAR_EXPRESSION "U8G2GL schema version mismatch: this code was generated for schema 0\\.3, but this runtime implements schema 0\\.7"
+set_tests_properties(VersionGuard.SchemaBeforeOneZeroFailsToCompile PROPERTIES
+    PASS_REGULAR_EXPRESSION "U8G2GL schema version mismatch: this code was generated for schema 0\\.7, but this runtime implements schema 1\\.[0-9]+"
 )
 foreach(_guard_case runtime_older runtime_major runtime_at_least_match runtime_at_least_newer runtime_patch_short)
     add_executable(version_guard_${_guard_case} EXCLUDE_FROM_ALL
@@ -2691,9 +2695,10 @@ u8g2gl_check_editor_symbols(EditorBinaryHasEditorSymbols $<TARGET_FILE:test_edit
 # All invoke the build system on the same tree; never run them concurrently.
 set_tests_properties(
     VersionGuard.MatchingSchemaMajorCompiles
-    VersionGuard.SchemaZeroSevenCompiles
+    VersionGuard.SchemaOneZeroCompiles
+    VersionGuard.SchemaMinorIsNotCompared
     VersionGuard.MismatchedSchemaMajorFailsToCompile
-    VersionGuard.StaleSchemaMinorFailsToCompile
+    VersionGuard.SchemaBeforeOneZeroFailsToCompile
     VersionGuard.OlderRuntimeFailsToCompile
     VersionGuard.MismatchedRuntimeMajorFailsToCompile
     VersionGuard.RuntimeAtLeastMatchCompiles

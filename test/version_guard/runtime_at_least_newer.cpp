@@ -14,21 +14,25 @@
  *          whatever the floor's patch, because the minor is compared first.
  *
  * Description: Built only by the CTest VersionGuard.NewerRuntimeAtLeastCompiles.
- *              Both floors are expressions, so the file needs no editing at a
- *              version bump. The second steps one minor below this runtime's,
- *              so it is only meaningful while the minor is above 0; the
- *              static_assert fails the build, rather than silently testing
- *              nothing, if it is not.
+ *              The runtime's minor and patch are replaced with made-up ones,
+ *              because a real x.0.0 has nothing below it to test; the guard
+ *              reads them where it is used.
  */
 #include "core/u8g2gl_version.h"
 
-static_assert(U8G2GL_VERSION_MINOR >= 1, "this case needs a runtime minor to step below");
+#undef U8G2GL_VERSION_MINOR
+#undef U8G2GL_VERSION_PATCH
+#define U8G2GL_VERSION_MINOR 2
+#define U8G2GL_VERSION_PATCH 5
 
-// A floor one patch below this runtime's (at patch 0, the floor's -1 is still below).
-U8G2GL_REQUIRE_RUNTIME_AT_LEAST(U8G2GL_VERSION_MAJOR, U8G2GL_VERSION_MINOR, U8G2GL_VERSION_PATCH - 1);
+// A floor one patch below the runtime's.
+U8G2GL_REQUIRE_RUNTIME_AT_LEAST(U8G2GL_VERSION_MAJOR, 2, 4);
 
 // An older minor with a higher patch: the minor decides.
-U8G2GL_REQUIRE_RUNTIME_AT_LEAST(U8G2GL_VERSION_MAJOR, U8G2GL_VERSION_MINOR - 1, U8G2GL_VERSION_PATCH + 9);
+U8G2GL_REQUIRE_RUNTIME_AT_LEAST(U8G2GL_VERSION_MAJOR, 1, 14);
+
+// The first release of the major, which any later one satisfies.
+U8G2GL_REQUIRE_RUNTIME_AT_LEAST(U8G2GL_VERSION_MAJOR, 0, 0);
 
 int main() {
     return 0;
