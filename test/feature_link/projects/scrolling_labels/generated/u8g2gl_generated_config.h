@@ -44,9 +44,6 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 29, 11);
 // u8g2gl_config.h's #ifndef defaults then apply only to what is not set here,
 // which is why this header must be included first.
 
-// The busiest screen is 'main'.
-#define U8G2GL_MAX_OBJECTS_PER_SCREEN 1
-
 // No object binds a subject.
 #define U8G2GL_MAX_BINDINGS_PER_OBJ 0
 
@@ -55,9 +52,6 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 29, 11);
 // because a zero-length array is ill-formed in standard C++ and would warn
 // under -Wpedantic; the budget still reports the true figure, 0.
 #define U8G2GL_MAX_TOTAL_BINDINGS 1
-
-// The project declares no styles.
-#define U8G2GL_MAX_STYLES 0
 
 // --- Input ---
 // 1 when ui.hpp declares ui_dispatch(), 0 when this UI has no focus ring and no

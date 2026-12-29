@@ -68,7 +68,7 @@ and inside a custom widget, which owns its children directly:
 
 ```cpp
 void status_bar::on_resize() {
-    title_.set_w(get_w() - (wifi_.is_hidden() ? 40 : 52));
+    title_.set_width(get_width() - (wifi_.is_hidden() ? 40 : 52));
 }
 ```
 
@@ -97,7 +97,7 @@ Bindable geometry **requires** per-axis setters regardless of ergonomics: a
 `bind_width` observer receives one value and has nothing sensible to pass for
 the others.
 
-1. Add `set_x` / `set_y` / `set_w` / `set_h`, keeping `set_coords` for the
+1. Add `set_x` / `set_y` / `set_width` / `set_height`, keeping `set_coords` for the
    generator's `init()` path, where one call is smaller than four in committed
    generated code.
 2. **`set_coords()` does not call `mark_dirty()`.** Harmless today, because

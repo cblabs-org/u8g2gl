@@ -286,8 +286,8 @@ public:
     void render(U8G2& display) override {
         const int16_t x = get_x();
         const int16_t y = get_y();
-        const int16_t w = get_w();
-        const int16_t h = get_h();
+        const int16_t w = get_width();
+        const int16_t h = get_height();
         if (w <= 0 || h <= 0) {
             return;
         }

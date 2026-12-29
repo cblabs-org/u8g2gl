@@ -224,7 +224,7 @@ TEST_F(CppGuideRecipe, MovedAndResizedFromTheTopLeftOfTheScreen) {
     make_room_for_icon();
     const auto moved = frame();
     EXPECT_EQ(count(moved, 0, 0, 20, 14), 0);
-    EXPECT_EQ(ui_main_status.get_x() + ui_main_status.get_w(), 128);
+    EXPECT_EQ(ui_main_status.get_x() + ui_main_status.get_width(), 128);
     for (int x = 0; x < 108; ++x) {
         for (int y = 0; y < 14; ++y) {
             ASSERT_EQ(lit(moved, x + 20, y), lit(designed_, x, y)) << x << "," << y;
@@ -274,7 +274,7 @@ TEST_F(CppGuideRecipe, AFontStyleDrawsInTheOtherFontAndItFits) {
     embolden_status();
     EXPECT_NE(frame(), designed_);
     EXPECT_EQ(ui_main_status.get_resolved_style().font, u8g2_font_6x13B_tr);
-    EXPECT_LE(text_height(u8g2_font_6x13B_tr), ui_main_status.get_h());
+    EXPECT_LE(text_height(u8g2_font_6x13B_tr), ui_main_status.get_height());
     EXPECT_EQ(text_height(u8g2_font_6x10_tr), 9);  // the page's figure for the design's own font
 }
 

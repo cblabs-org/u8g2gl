@@ -308,14 +308,14 @@ TEST(StyleBorder, EveryElementTypeAddsExactlyItsBoxFrameAndNothingElse) {
         if (kind == KIND_PROGRESS_BAR) {
             continue;  // its fill moves inside the border: test_progress_frame.cpp
         }
-        const frame_t outline = reference_frame(real, on.get_x(), on.get_y(), on.get_w(),
-                                                on.get_h(), 0);
+        const frame_t outline = reference_frame(real, on.get_x(), on.get_y(), on.get_width(),
+                                                on.get_height(), 0);
         EXPECT_EQ(bordered, frame_union(plain, outline));
 
         // The frame is the square one on the box, by an independent reckoning.
         for (int y = 0; y < kDisplayHeight; ++y) {
             for (int x = 0; x < kDisplayWidth; ++x) {
-                if (on_square_frame(x, y, on.get_x(), on.get_y(), on.get_w(), on.get_h())) {
+                if (on_square_frame(x, y, on.get_x(), on.get_y(), on.get_width(), on.get_height())) {
                     ASSERT_TRUE(pixel(bordered, x, y)) << "frame pixel (" << x << ", " << y << ")";
                 }
             }

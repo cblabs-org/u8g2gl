@@ -148,8 +148,8 @@ void wd_service_list::render(U8G2& display) {
 
     int16_t x = get_x();
     int16_t y = get_y();
-    int16_t w = get_w();
-    int16_t h = get_h();
+    int16_t w = get_width();
+    int16_t h = get_height();
     if (w <= 0 || h <= 0) {
         return;
     }

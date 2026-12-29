@@ -119,19 +119,19 @@ TEST_F(HybridStatic, OnViewReadyLaysTheViewOutFromTheColumns) {
     const wd_columns& table = ui_home_table;
     ASSERT_NE(table.cell(2), nullptr);
     EXPECT_EQ(table.cell(0)->get_x(), 0);
-    EXPECT_EQ(table.cell(0)->get_w(), 30);
+    EXPECT_EQ(table.cell(0)->get_width(), 30);
     EXPECT_EQ(table.cell(1)->get_x(), 32);
-    EXPECT_EQ(table.cell(1)->get_w(), 50);
+    EXPECT_EQ(table.cell(1)->get_width(), 50);
     EXPECT_EQ(table.cell(2)->get_x(), 84);
-    EXPECT_EQ(table.cell(2)->get_w(), 36);
+    EXPECT_EQ(table.cell(2)->get_width(), 36);
     EXPECT_FALSE(table.cell(2)->is_hidden());
 
     // --- Step 2: `pair`: two columns, so its third label is hidden ---
     const wd_columns& pair = ui_home_pair;
     EXPECT_EQ(pair.cell(0)->get_x(), 0);
-    EXPECT_EQ(pair.cell(0)->get_w(), 40);
+    EXPECT_EQ(pair.cell(0)->get_width(), 40);
     EXPECT_EQ(pair.cell(1)->get_x(), 40);
-    EXPECT_EQ(pair.cell(1)->get_w(), 40);
+    EXPECT_EQ(pair.cell(1)->get_width(), 40);
     EXPECT_TRUE(pair.cell(2)->is_hidden());
     // The y is the label's own, as its XML places it.
     EXPECT_EQ(pair.cell(0)->get_y(), kPairY);

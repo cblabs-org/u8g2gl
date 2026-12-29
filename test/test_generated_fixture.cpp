@@ -66,7 +66,6 @@ namespace {
 // generator, so a change to what is counted fails a test that names it.
 constexpr uint32_t kFixtureTotalBindings = 7;
 constexpr uint32_t kFixtureBindingsPerObject = 1;
-constexpr uint32_t kFixtureObjectsOnBusiestScreen = 9;  // bounds: a slider, the <convert> image, a box and six labels, two of them on <bdf> fonts (home has 5)
 
 // What u8g2gl_config.h would have given a library built without the generated
 // header: 32 objects x 8 bindings. The capacity tests assert the library is not
@@ -125,7 +124,6 @@ TEST(GeneratedFixture, CapacitiesReachTheRuntimeLibrarysOwnCompilation) {
     // header whether or not the library did.
     EXPECT_EQ(u8g2gl_fixture_library_total_bindings(), kFixtureTotalBindings);
     EXPECT_EQ(u8g2gl_fixture_library_bindings_per_obj(), kFixtureBindingsPerObject);
-    EXPECT_EQ(u8g2gl_fixture_library_objects_per_screen(), kFixtureObjectsOnBusiestScreen);
     EXPECT_NE(u8g2gl_fixture_library_total_bindings(), kDefaultTotalBindings);
 }
 

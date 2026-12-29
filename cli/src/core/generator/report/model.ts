@@ -218,11 +218,14 @@ export interface BudgetReport {
  * be worse than no report, because it would be checked against the wrong thing.
  */
 export interface CapacityEntry {
-  /** The macro the generated header defines, e.g. `U8G2GL_MAX_OBJECTS_PER_SCREEN`. */
+  /**
+   * The macro the generated header defines, e.g. `U8G2GL_MAX_TOTAL_BINDINGS`; empty
+   * for a figure it does not define, because nothing is sized by it.
+   */
   readonly macro: string;
   /** §18.1's row label, e.g. "objects, busiest screen". */
   readonly label: string;
-  /** The figure, exactly as the header defines it. */
+  /** The figure, exactly as the header defines it where it does. */
   readonly value: number;
   /**
    * The structural ceiling, where one exists: 254 objects per screen, because

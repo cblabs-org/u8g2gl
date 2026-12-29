@@ -48,15 +48,12 @@
  *          The generated header includes only `core/u8g2gl_version.h`, which
  *          includes nothing, so including it here forms no cycle.
  *
- * Description: Observer, object, style, string, and binding capacities, each
+ * Description: Observer, string and binding capacities, each
  *              guarded by #ifndef so a project can override it, preceded by the
  *              project's generated capacities when `U8G2GL_GENERATED_CONFIG`
  *              names them
  *
  * Exported Constants:
- * - U8G2GL_MAX_OBJECTS_PER_SCREEN: Maximum objects in one screen's flat tree
- * - U8G2GL_MAX_STYLES: Distinct named styles a project uses. It sizes nothing: a
- *   style is a constant in flash
  * - U8G2GL_MAX_STRING_LEN: Maximum length of a bound string
  * - U8G2GL_MAX_BINDINGS_PER_OBJ: Maximum bindings on one object
  * - U8G2GL_MAX_TOTAL_BINDINGS: Slots in a binding pool sized for a whole project
@@ -99,16 +96,6 @@
 #define U8G2GL_DEFAULT_OBSERVERS 4
 #endif
 
-// Override at compile time via -D flag
-#ifndef U8G2GL_MAX_OBJECTS_PER_SCREEN
-#define U8G2GL_MAX_OBJECTS_PER_SCREEN 32
-#endif
-
-// Override at compile time via -D flag
-#ifndef U8G2GL_MAX_STYLES
-#define U8G2GL_MAX_STYLES 8
-#endif
-
 // Default declared character capacity for a string subject that does not
 // specify its own `max_len` (WO6 Finding A). Matches design_spec.md §8.2's
 // stated default of 32. This is also the default `MaxLen` template argument
@@ -136,7 +123,7 @@
 // serves hand-written code that declares a pool of its own.
 // Override at compile time via -D flag
 #ifndef U8G2GL_MAX_TOTAL_BINDINGS
-#define U8G2GL_MAX_TOTAL_BINDINGS (U8G2GL_MAX_OBJECTS_PER_SCREEN * U8G2GL_MAX_BINDINGS_PER_OBJ)
+#define U8G2GL_MAX_TOTAL_BINDINGS 256
 #endif
 
 // How many screens `<screen_back_event>` can return through (§12.3). Each

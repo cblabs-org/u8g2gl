@@ -210,8 +210,7 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
 
 // Reports the RAM cost of PR-3R WO7's default change: raising
 // U8G2GL_MAX_BINDINGS_PER_OBJ from 4 to 8 ([D-20], [D-21]) doubles the shared
-// binding pool, sized `U8G2GL_MAX_OBJECTS_PER_SCREEN * U8G2GL_MAX_BINDINGS_PER_OBJ`
-// slots, for a pool sized by those defaults (hand-written code's; generated
+// binding pool of hand-written code that sizes one for 32 objects (generated
 // code sizes its own, §16). A slot is `u8g2gl_binding_slot`, whose size
 // src/core/u8g2gl_obj.cpp static_asserts equal to the private descriptor's, so the
 // figure cannot drift from the real one (a hand-kept mirror here once did,
@@ -222,7 +221,7 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
 TEST(SizeOfReport, BindingPoolCapacityDelta) {
     constexpr std::size_t kOldBindingsPerObj = 4;  // the default before WO7
     constexpr std::size_t kNewBindingsPerObj = U8G2GL_MAX_BINDINGS_PER_OBJ;
-    constexpr std::size_t kObjectsPerScreen = U8G2GL_MAX_OBJECTS_PER_SCREEN;
+    constexpr std::size_t kObjectsPerScreen = 32;
     constexpr std::size_t kEntrySize = sizeof(u8g2gl_binding_slot);
 
     const std::size_t old_bytes = kObjectsPerScreen * kOldBindingsPerObj * kEntrySize;

@@ -58,6 +58,6 @@ void wd_meter::slide_caption(int16_t dx) {
 // designed geometry, which is the same.
 void wd_meter::on_size_changed() {
     if (caption == nullptr || panel == nullptr) return;
-    caption->set_w(get_w());
-    panel->set_w(get_w());
+    caption->set_width(get_width());
+    panel->set_width(get_width());
 }

@@ -36,8 +36,8 @@ void wd_probe_box::render(U8G2& display) {
     // Step 1: Query object bounds
     int16_t x = get_x();
     int16_t y = get_y();
-    int16_t w = get_w();
-    int16_t max_h = get_h();
+    int16_t w = get_width();
+    int16_t max_h = get_height();
 
     // Step 2: Clamp fill height to allocated geometry
     int16_t h = fill_height_;

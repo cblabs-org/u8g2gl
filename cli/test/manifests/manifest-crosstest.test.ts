@@ -18,7 +18,7 @@
  *              ./cpp-header.ts. Per file: parses cleanly, no [D-18] fossils,
  *              exactly one emission target per prop, draw targets exist. Per
  *              element: every `setter=` is a public method along the effective
- *              `extends` chain; every `<bind setter=>` has an overload taking
+ *              `extends` chain, or of the style for a style property; every `<bind setter=>` has an overload taking
  *              the declared subject type; every `<bind type=>` is a subject
  *              type the runtime has; a draw function's parameters after
  *              `U8G2&` match the `draw=` props by name, in count and order.
@@ -28,6 +28,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseWidgetManifestFile } from '../../src/core/parser/parse-widget-manifest.js';
 import { buildManifestRegistry, isDrawingElement, parseFrameworkManifests } from '../../src/core/manifest/index.js';
+import { stylePropertyOf } from '../../src/core/generator/emit/looks.js';
 import { ROOT_CLASS_MANIFEST } from '../../src/core/manifest/manifest-registry.js';
 import type { EffectiveManifest } from '../../src/core/manifest/index.js';
 import type { PropDef } from '../../src/core/schema/widget-manifest.js';
@@ -63,6 +64,9 @@ function methodsAlongChain(manifest: EffectiveManifest): CppFunction[] {
   const variants = (manifest.declared.api.variants ?? []).map((variant) => variant.className);
   return [...variants, ...manifest.chain].flatMap((cls) => publicMethodsOf(headerFor(cls) ?? '', cls) ?? []);
 }
+
+/** The style's own methods: a style property's setter is one of these, as no element has it. */
+const styleMethods = new Set((publicMethodsOf(headerFor('u8g2gl_style') ?? '', 'u8g2gl_style') ?? []).map((m) => m.name));
 
 /** The `draw=` props of a prop list, in list order. */
 function drawProps(props: readonly PropDef[]): PropDef[] {
@@ -209,7 +213,7 @@ describe('Widget Manifests', () => {
           }
           const methods = new Set(methodsAlongChain(manifest).map((m) => m.name));
           const missing = manifest.api.props
-            .filter((p) => p.setter !== undefined && !methods.has(p.setter))
+            .filter((p) => p.setter !== undefined && !(stylePropertyOf(p) === undefined ? methods : styleMethods).has(p.setter))
             .map((p) => `${p.name} -> ${p.setter}()`);
           expect(missing).toEqual([]);
         });
@@ -226,7 +230,9 @@ describe('Widget Manifests', () => {
             const values = (chooser?.values ?? '').split(',');
             expect(variant.values.filter((value) => !values.includes(value))).toEqual([]);
             expect(variant.values).not.toContain(chooser?.default);
-            const added = manifest.api.props.filter((p) => p.setter !== undefined && !own.has(p.setter)).map((p) => p.name);
+            const added = manifest.api.props
+              .filter((p) => p.setter !== undefined && stylePropertyOf(p) === undefined && !own.has(p.setter))
+              .map((p) => p.name);
             expect(variant.props).toEqual(added);
           }
         });

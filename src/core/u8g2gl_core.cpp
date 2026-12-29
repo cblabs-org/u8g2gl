@@ -303,7 +303,7 @@ static void draw_style_outline(U8G2& display, const u8g2gl_obj& obj) {
         return;
     }
     display.setDrawColor(static_cast<uint8_t>(style.draw_color));
-    u8g2gl_draw_styled_border(display, obj.get_x(), obj.get_y(), obj.get_w(), obj.get_h(), style.border, style,
+    u8g2gl_draw_styled_border(display, obj.get_x(), obj.get_y(), obj.get_width(), obj.get_height(), style.border, style,
                               style.get_radius());
 }
 
@@ -366,7 +366,7 @@ bool u8g2gl_repaint_object(U8G2& display, u8g2gl_obj& obj) {
     // No framework clip is in force on this path, and without one a marquee
     // draws across the whole row. A rejected rect leaves the display untouched,
     // so there is nothing to clear or reset.
-    const u8g2gl_rect bounds = { obj.get_x(), obj.get_y(), obj.get_w(), obj.get_h() };
+    const u8g2gl_rect bounds = { obj.get_x(), obj.get_y(), obj.get_width(), obj.get_height() };
     if (!u8g2gl_apply_clip(display, bounds)) {
         return false;
     }
@@ -643,10 +643,7 @@ uint32_t ui_handler_run_in_period(U8G2& display, uint32_t period_ms) {
         s_last_period_tick = now;
         return ui_handler(display);
     }
-    // Skipped this round. Returning 0 means "do not sleep", so a caller feeding
-    // this to a delay will spin until the period expires — see the note on the
-    // declaration. Returning the remaining period would be friendlier, but that
-    // is a behavioural change and this wrapper is optional sugar over
-    // ui_handler(), which already reports a usable deadline.
-    return 0;
+    // Skipped: the rest of the period, which is at least 1 here, so a loop that
+    // sleeps for the answer wakes when there is work to do and does not spin.
+    return period_ms - (now - s_last_period_tick);
 }

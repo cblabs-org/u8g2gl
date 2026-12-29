@@ -136,8 +136,8 @@ TEST_F(ContainerMove, AResizeCarriesNothing) {
     nested_screen s;
     const u8g2gl_event_scope scope(&s.screen);
 
-    s.container.set_w(80);
-    s.container.set_h(60);
+    s.container.set_width(80);
+    s.container.set_height(60);
     s.container.set_coords(40, 10, 70, 30);  // same corner, new size
 
     EXPECT_EQ(s.child.get_x(), 45);
@@ -162,10 +162,10 @@ TEST_F(ContainerMove, NoChildSizeChanges) {
 
     s.container.set_coords(0, 0, 50, 40);
 
-    EXPECT_EQ(s.child.get_w(), 10);
-    EXPECT_EQ(s.child.get_h(), 5);
-    EXPECT_EQ(s.inner.get_w(), 30);
-    EXPECT_EQ(s.inner.get_h(), 20);
+    EXPECT_EQ(s.child.get_width(), 10);
+    EXPECT_EQ(s.child.get_height(), 5);
+    EXPECT_EQ(s.inner.get_width(), 30);
+    EXPECT_EQ(s.inner.get_height(), 20);
 }
 
 // --- Where the tree comes from ---

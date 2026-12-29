@@ -44,17 +44,11 @@ U8G2GL_REQUIRE_RUNTIME_AT_LEAST(0, 29, 11);
 // u8g2gl_config.h's #ifndef defaults then apply only to what is not set here,
 // which is why this header must be included first.
 
-// The busiest screen is 'home'.
-#define U8G2GL_MAX_OBJECTS_PER_SCREEN 9
-
 // The busiest object is 'title'.
 #define U8G2GL_MAX_BINDINGS_PER_OBJ 1
 
 // The true sum across every object, never objects x bindings.
 #define U8G2GL_MAX_TOTAL_BINDINGS 6
-
-// Distinct styles: header, body.
-#define U8G2GL_MAX_STYLES 2
 
 // --- Input ---
 // 1 when ui.hpp declares ui_dispatch(), 0 when this UI has no focus ring and no

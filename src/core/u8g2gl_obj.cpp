@@ -30,8 +30,8 @@
  * - u8g2gl_obj: the base object
  *
  *     Geometry:
- *     - set_coords(), set_x(), set_y(), set_w(), set_h()
- *     - get_x(), get_y(), get_w(), get_h()
+ *     - set_coords(), set_x(), set_y(), set_width(), set_height()
+ *     - get_x(), get_y(), get_width(), get_height()
  *     - on_size_changed():     Default no-op hook
  *
  *     Flags, visibility and hierarchy:
@@ -174,7 +174,7 @@ void u8g2gl_obj::set_y(int16_t y) {
     mark_dirty();
 }
 
-void u8g2gl_obj::set_w(int16_t w) {
+void u8g2gl_obj::set_width(int16_t w) {
     if (w == w_) {
         return;
     }
@@ -183,7 +183,7 @@ void u8g2gl_obj::set_w(int16_t w) {
     mark_dirty();
 }
 
-void u8g2gl_obj::set_h(int16_t h) {
+void u8g2gl_obj::set_height(int16_t h) {
     if (h == h_) {
         return;
     }
@@ -200,11 +200,11 @@ int16_t u8g2gl_obj::get_y() const {
     return y_;
 }
 
-int16_t u8g2gl_obj::get_w() const {
+int16_t u8g2gl_obj::get_width() const {
     return w_;
 }
 
-int16_t u8g2gl_obj::get_h() const {
+int16_t u8g2gl_obj::get_height() const {
     return h_;
 }
 
@@ -1352,14 +1352,14 @@ void u8g2gl_obj::on_y_bound(void* binding) {
 void u8g2gl_obj::on_width_bound(void* binding) {
     int16_t v = 0;
     if (u8g2gl_obj* obj = u8g2gl_bound_coord(binding_object(binding), binding_subject(binding), 0, v)) {
-        obj->set_w(v);
+        obj->set_width(v);
     }
 }
 
 void u8g2gl_obj::on_height_bound(void* binding) {
     int16_t v = 0;
     if (u8g2gl_obj* obj = u8g2gl_bound_coord(binding_object(binding), binding_subject(binding), 0, v)) {
-        obj->set_h(v);
+        obj->set_height(v);
     }
 }
 

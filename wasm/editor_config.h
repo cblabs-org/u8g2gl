@@ -19,19 +19,13 @@
  *              document, so it cannot take its capacities from one. It used to
  *              take the test fixture's, which refused valid projects the CLI
  *              accepts (an element with a binding and a flag condition is two
- *              bindings, past the fixture's one). The ceilings below are the
- *              validator's own limit for objects per screen ([A-3]: 254, where
- *              a `uint8_t` parent index runs out) and generous figures for the
- *              rest. They cost memory only in the browser, never on a device:
+ *              bindings, past the fixture's one). The ceilings below are
+ *              generous. They cost memory only in the browser, never on a device:
  *              the binding pool is the one array they size. Every subject
  *              capacity is the scene's, sized by the bridge at load.
  */
 #ifndef U8G2GL_WASM_EDITOR_CONFIG_H
 #define U8G2GL_WASM_EDITOR_CONFIG_H
-
-// Objects on one screen: the validator's hard limit, so no valid screen is
-// refused for size.
-#define U8G2GL_MAX_OBJECTS_PER_SCREEN 254
 
 // Bindings on one object: geometry, text and every flag condition together.
 // No hand-authored element approaches this.
@@ -39,8 +33,5 @@
 
 // Bindings across the scene: the size of the shared binding pool.
 #define U8G2GL_MAX_TOTAL_BINDINGS 2048
-
-// Named styles in the project.
-#define U8G2GL_MAX_STYLES 254
 
 #endif  // U8G2GL_WASM_EDITOR_CONFIG_H

@@ -561,14 +561,14 @@ function bindingPoolLine(capacities: Capacities): BudgetLine {
 
 // capacityEntries
 // §18.1's four rows, each naming the macro `u8g2gl_generated_config.h` defines
-// it as. The values are `Capacities`' own, so the table and the header a build
+// it as, where it defines one: the two that size storage. The values are `Capacities`' own, so the table and the header a build
 // compiles against cannot disagree; a test reads the macros back out of the
 // emitted header and compares.
 //   capacities — [D-21]'s figures, as emitted
 function capacityEntries(capacities: Capacities): readonly CapacityEntry[] {
   return [
     {
-      macro: 'U8G2GL_MAX_OBJECTS_PER_SCREEN',
+      macro: '', // Sizes nothing, so the header does not define it
       label: 'objects, busiest screen',
       value: capacities.maxObjectsPerScreen,
       // The only figure with a fixed ceiling: uint8_t parent indices ([A-3]).
@@ -588,7 +588,7 @@ function capacityEntries(capacities: Capacities): readonly CapacityEntry[] {
       names: [],
     },
     {
-      macro: 'U8G2GL_MAX_STYLES',
+      macro: '', // As the objects row: a style is a constant in flash
       label: 'styles',
       value: capacities.styles,
       names: capacities.styleNames,

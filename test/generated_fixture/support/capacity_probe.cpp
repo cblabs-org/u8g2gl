@@ -18,11 +18,11 @@
  *
  * Description: A static_assert that the pool equals the total the fixture's
  *              bindings add up to, counted by hand below — a second, human count
- *              held against the generator's — and three accessors a test reads
+ *              held against the generator's — and two accessors a test reads
  *              at run time (capacity_probe.h).
  *
  *              If the definition were dropped from the library target, this
- *              file would see u8g2gl_config.h's default (32 x 8 = 256) and stop
+ *              file would see u8g2gl_config.h's default (256) and stop
  *              compiling here.
  */
 #include "capacity_probe.h"
@@ -54,8 +54,4 @@ uint32_t u8g2gl_fixture_library_total_bindings() {
 
 uint32_t u8g2gl_fixture_library_bindings_per_obj() {
     return U8G2GL_MAX_BINDINGS_PER_OBJ;
-}
-
-uint32_t u8g2gl_fixture_library_objects_per_screen() {
-    return U8G2GL_MAX_OBJECTS_PER_SCREEN;
 }

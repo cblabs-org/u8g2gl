@@ -2,6 +2,8 @@
 
 **Status**: Decided
 **Date**: 2026-09-12
+**Since**: `U8G2GL_MAX_OBJECTS_PER_SCREEN` and `U8G2GL_MAX_STYLES` are gone from
+runtime 0.29.11: nothing was sized by them. Both figures are still reported.
 **Decision**: The generator computes every static capacity — objects per screen,
 bindings per object, total bindings, styles — from the document it is compiling
 and emits them as a generated header. `u8g2gl_config.h`'s defaults survive only

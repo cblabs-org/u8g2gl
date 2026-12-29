@@ -395,8 +395,8 @@ TEST(Button, InheritsFromObj) {
     u8g2gl_obj* obj = &btn;
     EXPECT_EQ(obj->get_x(), 2);
     EXPECT_EQ(obj->get_y(), 4);
-    EXPECT_EQ(obj->get_w(), 40);
-    EXPECT_EQ(obj->get_h(), 15);
+    EXPECT_EQ(obj->get_width(), 40);
+    EXPECT_EQ(obj->get_height(), 15);
 
     EXPECT_EQ(obj->tick(0), U8G2GL_IDLE);
 

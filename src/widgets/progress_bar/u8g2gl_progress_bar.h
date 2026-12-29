@@ -97,7 +97,7 @@ public:
      *
      * @param percent Progress value in percent (clamped to 0..100).
      */
-    void set_value(uint8_t percent);
+    void set_value(int32_t percent);
 
     /**
      * @brief Set animation duration for value transitions.
@@ -127,9 +127,8 @@ public:
     /**
      * @brief Drive the target percentage from an int subject.
      *
-     * The subject's value is clamped to [0, 100] before it reaches set_value(),
-     * so an out-of-range int cannot wrap when narrowed to a percentage. The
-     * current value is applied at once; a notification whose clamped value
+     * A value outside [0, 100] is held at the nearer end, as set_value() does.
+     * The current value is applied at once; a notification whose clamped value
      * equals the current target changes nothing and does not mark the frame
      * dirty. A changed value animates exactly as set_value() does.
      *

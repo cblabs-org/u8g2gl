@@ -11,7 +11,7 @@
  * Purpose: Compiles the generated config header the CLI emits, unmodified.
  *          Built against the frozen 0.6.0 header in pre_macro/ it must be
  *          refused by name, because that runtime has no
- *          U8G2GL_REQUIRE_RUNTIME_VERSION and would otherwise report a syntax
+ *          U8G2GL_REQUIRE_RUNTIME_AT_LEAST and would otherwise report a syntax
  *          error (§16). Built against the real runtime it must compile, which
  *          is the control showing the refusal comes from the version and not
  *          from a broken fixture.

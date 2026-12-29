@@ -112,6 +112,17 @@ Unreleased	tests only, no component version	U8G2GL
     drew nothing. A rounded border wider than a pixel has no unlit pixels in
     its corners. Each button and progress bar uses 4 bytes less RAM on a
     32-bit target.
+    CHANGED: set_w(), get_w(), set_h() and get_h() are set_width(),
+    get_width(), set_height() and get_height(), as bind_width() and the XML
+    are. The progress bar's set_value() takes an int32_t and holds it to 0 to
+    100, so 256 is 100 and no longer 0. ui_handler_run_in_period() returns
+    what is left of the period when it skips, where it returned 0 and made a
+    loop that sleeps for the answer spin.
+    REMOVED: U8G2GL_MAX_OBJECTS_PER_SCREEN and U8G2GL_MAX_STYLES, which sized
+    nothing; U8G2GL_MAX_TOTAL_BINDINGS is 256 by default, as before.
+    U8G2GL_REQUIRE_RUNTIME_VERSION(), which only code from CLI 0.15.1 and
+    earlier calls: generate it again. The element style setters, set_font()
+    and the rest, which were compile errors saying to apply a style.
     Built and tested against U8G2 2.36.18.
   * 0.29.10: Styles are constants in flash. An element holds two pointers in
     place of a style of its own, so each one uses 16 bytes less RAM on a
@@ -360,6 +371,9 @@ Unreleased	tests only, no component version	U8G2GL
     border="true" and "false" are refused. Each message says what to write.
     A button's own border="0" now also wins over a border in its focus_style:
     put the 0 in a style to have a frame only while focused.
+    CHANGED: u8g2gl_generated_config.h no longer defines
+    U8G2GL_MAX_OBJECTS_PER_SCREEN and U8G2GL_MAX_STYLES. The size report
+    still gives both figures; in --json their macro is empty.
   * 0.47.42: Project files are checked in full, before 1.0 makes that a promise.
     An attribute, element or text the CLI does not read is an error, with the
     likely word. Each word has one spelling, and only schema 0.7 is accepted;

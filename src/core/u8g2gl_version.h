@@ -41,8 +41,6 @@
  * - U8G2GL_REQUIRE_RUNTIME_AT_LEAST(): compile-time refusal of a runtime older than
  *                                      the MAJOR.MINOR.PATCH floor the code was
  *                                      generated for (what the generator emits)
- * - U8G2GL_REQUIRE_RUNTIME_VERSION():  the older MAJOR.MINOR floor, kept for code
- *                                      generated before the PATCH-aware one
  * - U8G2GL_VERSION_STR(), U8G2GL_VERSION_STR_(): stringify a version number,
  *                                      for the refusal messages
  */
@@ -93,8 +91,7 @@
  *
  * This guard answers "does this runtime implement the vocabulary the code was
  * written for?", which only equality can. The separate question "does this
- * runtime have the API the code calls?" is U8G2GL_REQUIRE_RUNTIME_AT_LEAST()
- * (the older MAJOR.MINOR form is U8G2GL_REQUIRE_RUNTIME_VERSION()).
+ * runtime have the API the code calls?" is U8G2GL_REQUIRE_RUNTIME_AT_LEAST().
  * The CLI and runtime are versioned independently
  * (.agents/rules/03-versioning.md).
  *
@@ -159,52 +156,6 @@
         "runtime " U8G2GL_VERSION_STR(major) "." U8G2GL_VERSION_STR(minor) "."    \
         U8G2GL_VERSION_STR(patch)                                                 \
         " or later within that major, but this runtime is "                       \
-        U8G2GL_VERSION_STR(U8G2GL_VERSION_MAJOR) "."                              \
-        U8G2GL_VERSION_STR(U8G2GL_VERSION_MINOR) "."                              \
-        U8G2GL_VERSION_STR(U8G2GL_VERSION_PATCH)                                  \
-        ". Update the u8g2gl runtime library, or regenerate with a u8g2gl CLI "   \
-        "matching the runtime.")
-
-/**
- * @brief The older floor: refuse to compile unless the runtime has the major, and at least the minor, the code was generated for.
- *
- * **Kept for code generated before U8G2GL_REQUIRE_RUNTIME_AT_LEAST() (runtime
- * 0.11.0 and earlier, CLI 0.15.1 and earlier).** That code calls this form,
- * and committed `generated/` directories must keep compiling against newer
- * runtimes. The generator no longer emits it, because it does not compare the
- * patch.
- *
- * Such code invokes this once, at namespace scope, with the runtime version
- * its generator was built beside (§16):
- *
- * @code
- * #include "core/u8g2gl_version.h"
- * U8G2GL_REQUIRE_RUNTIME_VERSION(0, 9);
- * @endcode
- *
- * Unlike the schema guard this is a **floor**, not an equality: the major must
- * be equal and this runtime's minor must be at least @p minor, at every version
- * (§16). API accretes, so a newer runtime minor still has everything the code
- * calls, and comparing the minor only while the major is 0 would ignore it from
- * 1.0 on, where new API arrives in minor releases. The patch is not compared.
- *
- * The refusal message names both versions: the floor the code was generated for
- * and the version of this runtime.
- *
- * A runtime that predates this macro cannot refuse by itself, so code generated
- * for it guards the call with `#ifndef U8G2GL_REQUIRE_RUNTIME_VERSION`, an
- * `#error` naming the floor, and an `#else` holding the call (§16).
- *
- * @param major Runtime major version the generated code requires; must equal this runtime's.
- * @param minor Lowest runtime minor version the generated code requires.
- */
-#define U8G2GL_REQUIRE_RUNTIME_VERSION(major, minor)                              \
-    static_assert((major) == U8G2GL_VERSION_MAJOR &&                              \
-                  (minor) <= U8G2GL_VERSION_MINOR,                                \
-        "U8G2GL runtime too old or mismatched: this code was generated for "      \
-        "runtime major " U8G2GL_VERSION_STR(major) ", minor "                     \
-        U8G2GL_VERSION_STR(minor)                                                 \
-        " or later, but this runtime is "                                         \
         U8G2GL_VERSION_STR(U8G2GL_VERSION_MAJOR) "."                              \
         U8G2GL_VERSION_STR(U8G2GL_VERSION_MINOR) "."                              \
         U8G2GL_VERSION_STR(U8G2GL_VERSION_PATCH)                                  \

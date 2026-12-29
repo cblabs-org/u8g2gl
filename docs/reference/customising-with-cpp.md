@@ -198,7 +198,7 @@ void show_minutes(int minutes) {
 ```cpp
 void make_room_for_icon() {
     ui_main_status.set_x(20);   // 20 pixels in from the left of the screen
-    ui_main_status.set_w(108);  // and narrower, so it still ends at the right edge
+    ui_main_status.set_width(108);  // and narrower, so it still ends at the right edge
 }
 
 void take_whole_width() {
@@ -208,7 +208,7 @@ void take_whole_width() {
 
 **Try it:** call `make_room_for_icon();` at the end of `setup()`.
 
-- `set_y()` and `set_h()` do the other two.
+- `set_y()` and `set_height()` do the other two.
 - Positions are always counted from the top left of the screen, even for an
   element inside a container.
 - Moving a container moves what is inside it, as long as its screen is showing.
@@ -431,10 +431,10 @@ void wd_gauge::set_level(int32_t level) {
 
 void wd_gauge::render(U8G2& display) {
     display.setDrawColor(1);
-    display.drawFrame(get_x(), get_y(), get_w(), get_h());
-    const int32_t filled = (get_w() - 4) * level_ / 100;
+    display.drawFrame(get_x(), get_y(), get_width(), get_height());
+    const int32_t filled = (get_width() - 4) * level_ / 100;
     if (filled > 0) {
-        display.drawBox(get_x() + 2, get_y() + 2, filled, get_h() - 4);
+        display.drawBox(get_x() + 2, get_y() + 2, filled, get_height() - 4);
     }
 }
 ```
@@ -476,7 +476,7 @@ gauge screen, so take the line out again before you try a recipe that changes th
 main one.
 
 - **`render()` draws and nothing else.** It draws at the element's own place:
-  use `get_x()`, `get_y()`, `get_w()` and `get_h()`. Anything outside that box is
+  use `get_x()`, `get_y()`, `get_width()` and `get_height()`. Anything outside that box is
   cut off. You may change the font or colour without putting them back.
 - **Call `mark_dirty()` when what you draw changes.** Without it, the screen
   keeps the old picture until something else changes.

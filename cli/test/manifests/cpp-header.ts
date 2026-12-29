@@ -12,7 +12,7 @@
  *              comments and preprocessor lines stripped, inline bodies and
  *              brace blocks collapsed, then declarations split on `;`. It finds
  *              a class's public method declarations (access specifiers
- *              honoured, class default private) and file-scope free-function
+ *              honoured, class default private and struct public) and file-scope free-function
  *              declarations, each with parameter types and names. It is not a
  *              C++ parser; the cross-test self-checks it against known
  *              declarations so a header reformat that defeats it fails loudly
@@ -113,14 +113,14 @@ function declarationsIn(statements: string): CppFunction[] {
  * Public method declarations of `className` in `header`.
  *
  * @param header    Header source text.
- * @param className Class to read, e.g. `u8g2gl_clock`.
+ * @param className Class or struct to read, e.g. `u8g2gl_clock`.
  * @return Public declarations in header order (overloads repeat a name), or
  *         undefined if the header declares no such class.
  */
 export function publicMethodsOf(header: string, className: string): CppFunction[] | undefined {
   // --- Step 1: Find the class body by brace matching ---
   const text = stripNoise(header);
-  const opening = new RegExp(`\\bclass\\s+${className}\\b[^;{]*\\{`).exec(text);
+  const opening = new RegExp(`\\b(class|struct)\\s+${className}\\b[^;{]*\\{`).exec(text);
   if (!opening) {
     return undefined;
   }
@@ -135,9 +135,9 @@ export function publicMethodsOf(header: string, className: string): CppFunction[
   }
   const body = collapseBraces(text.slice(bodyStart, index - 1));
 
-  // --- Step 2: Keep only the public sections; a class starts private ---
+  // --- Step 2: Keep only the public sections; a class starts private, a struct public ---
   const sections = body.split(/\b(public|protected|private)\s*:/);
-  let access = 'private';
+  let access = opening[1] === 'struct' ? 'public' : 'private';
   const publicText: string[] = [];
   sections.forEach((section, i) => {
     if (i % 2 === 1) {

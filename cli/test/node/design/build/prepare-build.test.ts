@@ -180,11 +180,11 @@ describe('the build hash', () => {
       },
     },
     {
-      what: 'the generated configuration (one more object on the busiest screen)',
+      what: 'the generated configuration (one more binding)',
       moves: true,
       apply: (p) =>
         edit(p, 'screens/screen_departures.xml', (t) =>
-          t.replace('</view>', '    <u8g2gl_label name="extra" x="200" y="0" width="20" height="10" font="u8g2_font_6x10_mr" text="x" />\n    </view>'),
+          t.replace('</view>', '    <u8g2gl_label name="extra" x="200" y="0" width="20" height="10" font="u8g2_font_6x10_mr" bind_text="platform" />\n    </view>'),
         ),
     },
     {

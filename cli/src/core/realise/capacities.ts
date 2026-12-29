@@ -86,7 +86,7 @@ export interface SubjectObservers {
 
 /** Every static capacity the generator emits ([D-21], reported by §18.1). */
 export interface Capacities {
-  /** `U8G2GL_MAX_OBJECTS_PER_SCREEN` — the most any one screen needs. */
+  /** The most objects any one screen needs, of the 254 a parent index can name. */
   readonly maxObjectsPerScreen: number;
   /** The screen that needs it; absent when the project has no screens. */
   readonly busiestScreen?: string;
@@ -100,7 +100,7 @@ export interface Capacities {
   readonly busiestObject?: string;
   /** `U8G2GL_MAX_TOTAL_BINDINGS` — the true sum, never objects × max ([D-21]). */
   readonly totalBindings: number;
-  /** `U8G2GL_MAX_STYLES` — distinct style identifiers the project emits. */
+  /** Distinct style identifiers the project emits. */
   readonly styles: number;
   /** Those style names, in declaration order, for the §18 report. */
   readonly styleNames: readonly string[];

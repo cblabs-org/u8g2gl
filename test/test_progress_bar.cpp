@@ -60,6 +60,18 @@ TEST(ProgressBar, SetValueClamped) {
     bar.clear_dirty();
     bar.set_value(200);
     EXPECT_EQ(bar.get_value(), 100);
+
+    // Held to the range before it is narrowed to a byte, where 256 would be 0.
+    for (const int32_t over : {256, 300, INT32_MAX}) {
+        bar.set_value(0);
+        bar.set_value(over);
+        EXPECT_EQ(bar.get_value(), 100) << over;
+    }
+    for (const int32_t under : {-1, -200, INT32_MIN}) {
+        bar.set_value(50);
+        bar.set_value(under);
+        EXPECT_EQ(bar.get_value(), 0) << under;
+    }
 }
 
 // PR-04 WO4 (carried W3): set_value() used to mark dirty unconditionally, so
@@ -307,8 +319,8 @@ TEST(ProgressBar, InheritsFromObj) {
     u8g2gl_obj* obj = &bar;
     EXPECT_EQ(obj->get_x(), 5);
     EXPECT_EQ(obj->get_y(), 10);
-    EXPECT_EQ(obj->get_w(), 50);
-    EXPECT_EQ(obj->get_h(), 10);
+    EXPECT_EQ(obj->get_width(), 50);
+    EXPECT_EQ(obj->get_height(), 10);
 
     EXPECT_EQ(obj->tick(0), U8G2GL_IDLE);
 

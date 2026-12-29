@@ -37,8 +37,8 @@
  *     Geometry:
  *     - set_coords():        Position and size in device pixels; a move
  *                            carries the object's contents with it
- *     - set_x(), set_y(), set_w(), set_h(): Per-axis setters, for binding a single axis
- *     - get_x(), get_y(), get_w(), get_h(): Individual accessors
+ *     - set_x(), set_y(), set_width(), set_height(): Per-axis setters, for binding a single axis
+ *     - get_x(), get_y(), get_width(), get_height(): Individual accessors
  *
  *     Visibility & flags:
  *     - set_flag(), clear_flag(), has_flag(): Set, clear or test a U8G2GL_FLAG_* bit
@@ -74,10 +74,6 @@
  *     - clear_style():       Take the applied style off again
  *     - get_resolved_style(): The style render() draws with: the look, then
  *                            the applied style, then the focus style
- *     - set_font(), set_draw_color(), set_invert(), set_padding(), set_border(),
- *       set_radius(), set_align(), set_valign(), set_font_mode(),
- *       set_bitmap_mode():   Removed: calling one is a compile error that says
- *                            to apply a style
  *     - on_font_changed():   (protected, virtual) the hook a new font calls
  *     - set_focused():       (framework) take or lose focus
  *     - on_press_input():    (virtual) a press reached this focused object; the
@@ -121,8 +117,6 @@
  */
 #ifndef U8G2GL_OBJ_H
 #define U8G2GL_OBJ_H
-
-#include <type_traits>
 
 #include "core/u8g2gl_types.h"
 #include "core/u8g2gl_tree.h"
@@ -320,7 +314,7 @@ public:
      *
      * @param w Width; the element occupies x .. x+w-1 inclusive.
      */
-    void set_w(int16_t w);
+    void set_width(int16_t w);
 
     /**
      * @brief Set the height alone, in device pixels.
@@ -330,12 +324,12 @@ public:
      *
      * @param h Height; the element occupies y .. y+h-1 inclusive.
      */
-    void set_h(int16_t h);
+    void set_height(int16_t h);
 
     int16_t get_x() const;  ///< @brief Left edge in device pixels.
     int16_t get_y() const;  ///< @brief Top edge in device pixels.
-    int16_t get_w() const;  ///< @brief Width in device pixels.
-    int16_t get_h() const;  ///< @brief Height in device pixels.
+    int16_t get_width() const;  ///< @brief Width in device pixels.
+    int16_t get_height() const;  ///< @brief Height in device pixels.
 
     // --- Flags ---
 
@@ -588,7 +582,7 @@ public:
      * @brief Bind the width to an int subject ([D-20]).
      *
      * A size is a length, not a position, so it takes no origin. Each change
-     * calls set_w(); values outside the int16_t range are clamped to it.
+     * calls set_width(); values outside the int16_t range are clamped to it.
      *
      * @pre A binding pool is set: generated ui_init() sets one, and hand-written
      *      code calls U8G2GL_SET_BINDING_POOL(n) first.
@@ -769,73 +763,6 @@ public:
      *         up; false to pass it on to the next ancestor.
      */
     virtual bool on_child_event(u8g2gl_obj* source, u8g2gl_trigger_t event);
-
-    // --- Removed: one style property at a time ---
-    // An element has no properties of its own to set: its look is a constant,
-    // and changing it at run time means applying a style. Each call below was
-    // that change once; the message says what to write instead. Templates, so
-    // the message appears only where a call is written. A widget class may
-    // still declare its own function by one of these names, which hides it.
-    template <typename T>
-    void set_font(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_font(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_font(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_draw_color(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_draw_color(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_draw_color(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_invert(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_invert(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_invert(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_padding(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_padding(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_padding(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_border(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_border(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_border(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_radius(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_radius(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_radius(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_align(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_align(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_align(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_valign(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_valign(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_valign(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_font_mode(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_font_mode(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_font_mode(...);`, "
-                                             "and call apply_style(s)");
-    }
-    template <typename T>
-    void set_bitmap_mode(T) {
-        static_assert(!std::is_same_v<T, T>, "U8G2GL: an element has no set_bitmap_mode(). Declare a style, for example "
-                                             "`static constexpr u8g2gl_style s = u8g2gl_style().with_bitmap_mode(...);`, "
-                                             "and call apply_style(s)");
-    }
 
     // --- Virtual lifecycle ---
 

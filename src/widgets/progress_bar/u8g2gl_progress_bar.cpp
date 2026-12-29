@@ -65,27 +65,26 @@ u8g2gl_progress_bar::u8g2gl_progress_bar() = default;
 // Sets target progress percentage clamped to 0..100.
 // Snaps immediately if anim_duration_ms_ == 0; otherwise prepares interpolation path.
 //   percent — desired progress percentage (0..100)
-void u8g2gl_progress_bar::set_value(uint8_t percent) {
-    if (percent > 100) {
-        percent = 100;
-    }
+void u8g2gl_progress_bar::set_value(int32_t percent) {
+    // Held to the range before it is narrowed: a cast alone would make 256 a 0.
+    const uint8_t target = static_cast<uint8_t>(percent < 0 ? 0 : (percent > 100 ? 100 : percent));
 
     // Change guard, compared after clamping so 150 and 200 are the same value.
     // Compared against the target, not the displayed value: re-setting the
     // current target mid-animation must not restart the interpolation, and
     // must not schedule a frame for a picture that has not changed (§11.2).
-    if (percent == target_percent_) {
+    if (target == target_percent_) {
         return;
     }
 
     if (anim_duration_ms_ > 0) {
         start_percent_ = current_percent_;
-        target_percent_ = percent;
+        target_percent_ = target;
         anim_start_ms_ = 0;
         anim_started_ = false;
     } else {
-        current_percent_ = percent;
-        target_percent_ = percent;
+        current_percent_ = target;
+        target_percent_ = target;
         anim_started_ = false;
     }
     mark_dirty();
@@ -128,10 +127,8 @@ bool u8g2gl_progress_bar::bind_value(u8g2gl_subject_int_base* subject) {
 
 // u8g2gl_progress_bar::on_value_changed
 // Observer callback registered only by bind_value(), so the downcast is safe.
-// Clamps in int32_t before narrowing: set_value() takes uint8_t, and casting
-// first would turn -1 into 255 (clamped to 100) and 300 into 44. The change
-// guard is set_value()'s own, so a subject re-notifying an unchanged value does
-// not schedule a frame (§11.2); it is not repeated here.
+// The clamp and the change guard are set_value()'s own, so a subject
+// re-notifying an unchanged value does not schedule a frame (§11.2).
 //   binding — handle from add_value_binding(); inactive after destruction
 void u8g2gl_progress_bar::on_value_changed(void* binding) {
     auto* bar = static_cast<u8g2gl_progress_bar*>(binding_object(binding));
@@ -139,13 +136,7 @@ void u8g2gl_progress_bar::on_value_changed(void* binding) {
     if (!bar || !subject) {
         return;
     }
-    int32_t value = subject->get();
-    if (value < 0) {
-        value = 0;
-    } else if (value > 100) {
-        value = 100;
-    }
-    bar->set_value(static_cast<uint8_t>(value));
+    bar->set_value(subject->get());
 }
 
 // u8g2gl_progress_bar::get_value
