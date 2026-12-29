@@ -271,10 +271,19 @@ Eight flows define the tool. **F2 runs dozens of times a session and must be the
 |---|---|
 | **Side bar** | **Menu**, then the views **Project** · **Add** · **Data** · **Fonts**, and **Help** at the foot; each an icon with its name under it |
 | **Panel** | The open view. Project shows the project grouped by what an author edits; Add shows draggable elements as icon tiles, grouped and filed by category; Data is §11.2 and Fonts §12. Closed by a second press on its button |
-| **Editor area** | Tabs per document. Default split: canvas ∥ XML. Either pane collapsible; ratio draggable and remembered |
+| **Editor area** | Tabs per document. Default split: canvas ∥ XML. Either pane collapsible; ratio draggable. The arrangement and its sizes are remembered (below) |
 | **Property panel** | Selection properties, grouped. With nothing selected, shows screen-level properties — or, in element context (§7.2), the element's `<api>` props and its free frame's values |
 | **Bottom panel** | Problems · Output · Budget. Collapsible; auto-opens to Problems on a failed build |
 | **Status bar** | Build state and duration · the editor Wasm and its toolchain (§6, *The toolchain*) · active target (a switch between targets when there are several, §6.4) · selection geometry · zoom · RAM total · while anything is unsaved, **● N unsaved · Save** |
+
+**The editor area's arrangement.** *2026-12-29 (V-1, issue 216).* Tabs and groups are dragged to any side of one another, and dividers dragged, so an author can have the canvas above the XML. The arrangement and its sizes are remembered per browser, for every project alike (`u8g2gl.editor-layout`).
+
+- **What is kept** is where Canvas, Problems, Output and the *files* are, and each one's share of the room; never a file's name, which files are open, or which tab is in front. Shares, not pixels, so a layout from a large window fits a small one. Only dragging is kept: resizing the window, or opening and closing tabs, is not.
+- **The place where files open** is part of it even with no file open, so the first file of the next session opens where the files were: beneath the canvas, if that is where they were. If files were split into several groups, it is the group the next one would have opened in.
+- **A closed Canvas, Problems or Output** is back at the next start, in the place it had. Starting again and **Reset layout** are the only ways to reopen one, so a remembered closing would leave it out of reach. A panel left floating is docked again at the next start.
+- **Reset layout**, in the Menu, puts the first visit's arrangement back at once and forgets the remembered one. Open files stay open, in one group, with their unsaved edits.
+- A stored value that is damaged, from another version, names an unknown panel or lacks one gives the first visit's arrangement, silently. Where storage is unavailable, arranging and Reset layout still work, for the page.
+- The side bar's panel and the property panel have fixed widths, so there is nothing of theirs to keep but the side bar's own state (below).
 
 **The Project view** ends with **New screen…** (§7.1) and **New widget…** (§7.2), side by side. It is grouped by what an author edits, not by directory: **Project** (`u8g2gl.xml`, `globals.xml`), **Screens** (one entry per screen file), **Widgets** (one entry per widget, under its own name, opening its manifest; the files in its folder travel with the entry as its *Source* rather than being listed beside it) and **Assets** (fonts and images). Anything else is listed under **Other files**, so nothing on disk goes missing. A folder under `widgets/` with no manifest is C++ the widgets share: it is a Widgets entry of its own, badged *shared code*, whose row shows a *Source* group of its files and opens nothing. *Revised 2026-12-05 (E-5).* Generated output — `generated/` and the editor target's `generated_editor/` — is not listed, watched or writable from the designer. An element's row gives its **name** the room: the tag after it is shortened first, and the row's tooltip has both whole (*2026-12-25, U-2*).
 
@@ -319,6 +328,8 @@ The server starts these programs itself, with an argument array and never a shel
   | The hosted demo | New · New project in a folder… (where the host has accounts) · Open a sample ▸ each by name · Open a zip… · Open a folder… (likewise) · Save project… · Download Arduino sketch · Download .zip with generated code |
   | A folder on the author's computer | the same openings · Reopen *folder* · Forget this folder · Save all · Generate, or Save and generate |
   | The local designer | Save all · Generate, or Save and generate |
+
+  **Reset layout** ends the menu everywhere, on its own below a line, as it is about the window and not the project (*2026-12-29, V-1*).
 
   Save all is disabled while nothing is unsaved, and Save project… while every change is downloaded. **Reopen** asks the browser for the folder again and reads it again, keeping unsaved edits; **Forget** makes the browser forget it and leaves the project open. Generate is not there in a read-only project, and is disabled while one is running. Opening anything else leaves the project, and the browser asks first while work would be lost: unsaved in a folder, not downloaded in the demo.
 - **Generate** is a button of its own, under Menu and above the line that separates what acts from what opens a view. It is in the info colour, `file-code` over its name. *2026-12-28 (U-5).* It runs what the Menu's entry runs. The button always reads *Generate*; its tooltip says when it will save first. While it runs it is disabled, with a turning icon (still, for reduced motion), `aria-busy`, and one announcement. In a read-only folder, or one the browser has lost access to, it is disabled and its tooltip says why. A disabled Generate keeps the keyboard's focus.
@@ -380,7 +391,9 @@ A served designer tab belongs to one run of `u8g2gl design`. The link carries th
 - **Unsaved changes are guarded.** While any buffer is unsaved, reloading or closing the tab gets the browser's own "Leave site?" prompt. With nothing unsaved it never asks.
 - **A stale link explains itself.** A browser opening a link the server refuses — the bare address, an old bookmark, a tab from an earlier run — gets a short page, still a 403, saying the link needs a running session and to run `npx u8g2gl design` in the project folder. The page is the same for every refusal and names no project, path or token. The designer's own requests are still refused with JSON.
 
-Running `npx u8g2gl design` again while a session is live reopens that session in the browser rather than starting a second one. A new session is a new port, so unsaved edits in an old tab do not carry into it. The old tab keeps them on screen, and the guard stops a reload from discarding them.
+Running `npx u8g2gl design` again while a session is live reopens that session in the browser rather than starting a second one. A new session has a new token, so unsaved edits in an old tab do not carry into it. The old tab keeps them on screen, and the guard stops a reload from discarding them.
+
+**The address.** *2026-12-29 (V-1).* Without `--port` the server takes port 28264, or any free port when that is taken, because a browser keeps what it remembers by address: with a new port each time, nothing this document calls remembered would outlive the session. So a new session is usually at the old one's address, and an old tab reaches it. The new server refuses the old token on every route, as it refuses any wrong one: the tab's banner stays, its saves fail and say so, and a reload shows the page that says how to get back in. The Host check is unchanged. The port is only a preference: a second project's session has another, and what is remembered there is its own.
 
 ### 6.3 Hiding elements in the designer
 

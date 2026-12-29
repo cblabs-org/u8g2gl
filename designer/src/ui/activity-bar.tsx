@@ -14,6 +14,7 @@
  *              contents, and Generate, come from the bar above the shell, which publishes
  *              what it offers (`project-menu.ts`); where there is no such bar,
  *              in the local designer, Save all and Generate are what work.
+ *              Reset layout is about the window, so the shell passes it in.
  *
  * Exports:
  * - ActivityBar:  The component
@@ -46,12 +47,17 @@ const NO_OFFER = new Observable<ProjectOffer | undefined>(undefined);
  *
  * @param state   The view the panel shows, and whether it is open.
  * @param onPress Called with the view whose button was pressed.
+ * @param onResetLayout Called for the menu's Reset layout.
  */
-export function ActivityBar({ state, onPress }: { readonly state: SideBarState; readonly onPress: (view: SidebarView) => void }): React.JSX.Element {
+export function ActivityBar({ state, onPress, onResetLayout }: {
+  readonly state: SideBarState;
+  readonly onPress: (view: SidebarView) => void;
+  readonly onResetLayout: () => void;
+}): React.JSX.Element {
   countRender('ActivityBar');
   return (
     <div className="activity-bar">
-      <ProjectMenuButton />
+      <ProjectMenuButton onResetLayout={onResetLayout} />
       <GenerateButton />
       <div className="activity-line" />
       <nav className="activity-group" aria-label="Views">
@@ -104,8 +110,9 @@ function useOffer(): ProjectOffer {
 
 // ProjectMenuButton
 // The project menu, for what the project's place offers.
-function ProjectMenuButton(): React.JSX.Element {
-  return <MenuButton name="Menu" icon="menu" hint="Open, save and export the project" menu={PROJECT_MENU.name} items={projectMenu(useOffer())} />;
+//   onResetLayout — puts the panels back
+function ProjectMenuButton({ onResetLayout }: { readonly onResetLayout: () => void }): React.JSX.Element {
+  return <MenuButton name="Menu" icon="menu" hint="Open, save and export the project" menu={PROJECT_MENU.name} items={projectMenu(useOffer(), onResetLayout)} />;
 }
 
 // GenerateButton

@@ -365,7 +365,7 @@ test.describe('in a browser that opens folders', () => {
     await expect(state).toHaveText('Saved');
     await expect(bar(page).getByRole('button')).toHaveText(['A']); // the account, and nothing else
     const entries = ['New', 'New project in a folder…', 'Open a sample›', 'Open a zip…', 'Open a folder…', 'Reopen sketch', 'Forget this folder', 'Save all'];
-    await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText([...entries, 'Generate']);
+    await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText([...entries, 'Generate', 'Reset layout']);
     await page.keyboard.press('Escape');
 
     // --- Reopened with an unsaved edit: the folder is read again and the edit stays ---
@@ -396,7 +396,7 @@ test.describe('in a browser that opens folders', () => {
     await chooseFromMenu(page, 'Forget this folder');
     await expect(bar(page).getByRole('status')).toContainText('forgotten');
     expect(await page.evaluate(async () => (await indexedDB.databases()).length)).toBe(0);
-    await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText([...entries.filter((entry) => !entry.startsWith('Forget')), 'Generate']);
+    await expect((await openProjectMenu(page)).getByRole('menuitem')).toHaveText([...entries.filter((entry) => !entry.startsWith('Forget')), 'Generate', 'Reset layout']);
   });
 
   test('signing out leaves the folder and forgets it; with unsaved changes it asks first', async ({ page }) => {
