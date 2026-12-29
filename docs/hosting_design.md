@@ -457,11 +457,17 @@ Anonymous sign-in isn't used, so anonymous users are not counted.
     expiry.
   - **It never fails open.** With a missing, empty or malformed list it refuses everyone and logs an
     error. If it can't be reached, Identity Platform refuses the sign-in.
-  - **An address counts only if the provider verified it,** or anyone could put an invited person's
-    address on an account of their own. Google verifies them. **GitHub's are never counted as
-    verified:** Firebase lists GitHub as an untrusted provider, so `email_verified` is false. So on a
-    site with the gate, invited people sign in with **Google**, and the refusal tells them to.
-  - **Nothing personal is logged:** codes only, never an address, a name or a token.
+  - **An entry is an email address or `github:<account ID>`.** An address counts only if the provider
+    verified it, or anyone could put an invited person's address on an account of their own. Firebase
+    lists GitHub as an untrusted provider and doesn't count its addresses as verified, so people who use
+    GitHub are listed by account ID. The ID is the number, never the handle, which can be given up and
+    taken by a stranger.
+  - **Each sign-in is judged by itself.** A verified, listed address lets in any provider linked to that
+    account, because the project keeps one account to an address (§8.4). A GitHub ID lets in only a
+    sign-in with GitHub: a listed GitHub account linked to an account doesn't admit a Google sign-in to it.
+    The token's `sign_in_method` names the provider being used. The ID is in `raw_user_info` (GitHub's own
+    details) and in the account's linked identities; if the two differ, neither counts.
+  - **Nothing personal is logged:** codes only, never an address, an ID, a name or a token.
   - **The designer says why.** Google's library reports a refusal as `auth/internal-error`, the code
     it also uses when its own script is blocked, but keeps the service's message. The gate puts one
     fixed word in it, `U8G2GL_NOT_INVITED`, and the designer looks for that word. Nobody refused is
