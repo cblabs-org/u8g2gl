@@ -2,7 +2,7 @@
 <globals>
     <styles>
         <style name="title" font="u8g2_font_6x10_tr" align="center" />
-        <style name="shout" font="u8g2_font_10x20_tr" border="true" radius="4" />
+        <style name="shout" font="u8g2_font_10x20_tr" border="1" radius="4" />
     </styles>
     <fonts>
         <builtin name="u8g2_font_6x10_tr" />

@@ -681,7 +681,7 @@ describe('each style_* override is validated against the property it overrides (
   it('every §10 property overridden with a value of its type builds (the control)', () => {
     const result = journeys(
       label(
-        'style_align="right" style_invert="true" style_padding="2" style_draw_color="xor" style_border="false" ' +
+        'style_align="right" style_invert="true" style_padding="2" style_draw_color="xor" style_border="0" ' +
           'style_radius="1" style_font_mode="transparent" style_font="u8g2_font_6x10_mr"',
       ),
     );
@@ -993,7 +993,7 @@ describe('an unknown attribute on a <style> is reported like one on an element (
   it('every §10 property passes (the control)', () => {
     const result = journeys(body, {
       styles:
-        '<style name="all" font="u8g2_font_6x10_mr" draw_color="xor" invert="true" padding="1" border="true" ' +
+        '<style name="all" font="u8g2_font_6x10_mr" draw_color="xor" invert="true" padding="1" border="1" ' +
         'radius="2" align="center" font_mode="transparent" bitmap_mode="solid" />',
     });
     expectAgreement(result);
@@ -1135,7 +1135,6 @@ describe("a <style>'s own property values are checked like an element's (follow-
 
   it.each([
     ['invert="yes"', 'yes'],
-    ['border="1"', '1'],
     ['align="middle"', 'middle'],
     ['font_mode="opaque"', 'opaque'],
     ['bitmap_mode="clear"', 'clear'],
@@ -1176,7 +1175,7 @@ describe("a <style>'s own property values are checked like an element's (follow-
   it('every §10 property with a value of its type still builds, on both kinds of style (controls)', () => {
     const result = journeys(body, {
       styles:
-        '<style name="all" font="u8g2_font_6x10_mr" draw_color="xor" invert="true" padding="1" border="false" ' +
+        '<style name="all" font="u8g2_font_6x10_mr" draw_color="xor" invert="true" padding="1" border="0" ' +
         'radius="2" align="right" font_mode="transparent" bitmap_mode="solid" />',
       screenStyles: '    <styles><style name="local" draw_color="0" invert="false" align="center" /></styles>\n',
     });

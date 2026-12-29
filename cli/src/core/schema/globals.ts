@@ -238,8 +238,8 @@ export interface StyleDecl {
   readonly invert?: boolean;
   /** Internal padding in pixels. */
   readonly padding?: number;
-  /** 1px outline border flag. */
-  readonly border?: boolean;
+  /** Width in pixels of a frame on the element's box; 0 is none. */
+  readonly border?: number;
   /** Corner radius in pixels; 2 × radius may not exceed the smaller of the element's width and height (§10). */
   readonly radius?: number;
   /** Text alignment within element width. */
@@ -309,7 +309,7 @@ export const STYLE_PROPERTIES: readonly StyleProperty[] = [
   { key: 'drawColor', attribute: 'draw_color', setter: 'set_draw_color', kind: 'text' },
   { key: 'invert', attribute: 'invert', setter: 'set_invert', kind: 'bool' },
   { key: 'padding', attribute: 'padding', setter: 'set_padding', kind: 'int', range: { min: 0, max: 32767 } },
-  { key: 'border', attribute: 'border', setter: 'set_border', kind: 'bool' },
+  { key: 'border', attribute: 'border', setter: 'set_border', kind: 'int', range: { min: 0, max: 255 } },
   { key: 'radius', attribute: 'radius', setter: 'set_radius', kind: 'int', range: { min: 0, max: 255 } },
   { key: 'align', attribute: 'align', setter: 'set_align', kind: 'text' },
   { key: 'valign', attribute: 'valign', setter: 'set_valign', kind: 'text' },

@@ -37,7 +37,7 @@ const NOTES_TEXT = [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<screen name="notes">',
   '    <view>',
-  '        <u8g2gl_obj name="panel" x="10" y="10" width="80" height="40" border="true">',
+  '        <u8g2gl_obj name="panel" x="10" y="10" width="80" height="40" border="1">',
   '            <u8g2gl_box name="dot" x="2" y="2" width="4" height="4" />',
   '        </u8g2gl_obj>',
   '        <u8g2gl_label name="note" x="100" y="2" width="60" height="10" font="u8g2_font_6x10_mr" text="Note">',

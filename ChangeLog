@@ -103,6 +103,15 @@ Unreleased	tests only, no component version	U8G2GL
     rest) set it while any of them holds, as they do for a drawn shape.
     Until now each set or cleared the flag by itself, so the last one to
     run won. No RAM.
+    CHANGED: a border is a width in pixels, on every element. with_border()
+    and set_border() of u8g2gl_style take a number, 0 for none. The button's
+    set_border_width() and get_border_width() and the progress bar's
+    set_frame() and get_frame() are gone: both read their style's border,
+    and have one of 1 when it does not say. A border of half the box or more
+    fills it, so a bar with no room inside its border is solid, where it
+    drew nothing. A rounded border wider than a pixel has no unlit pixels in
+    its corners. Each button and progress bar uses 4 bytes less RAM on a
+    32-bit target.
     Built and tested against U8G2 2.36.18.
   * 0.29.10: Styles are constants in flash. An element holds two pointers in
     place of a style of its own, so each one uses 16 bytes less RAM on a
@@ -346,6 +355,11 @@ Unreleased	tests only, no component version	U8G2GL
     A condition beside hidden="true" or disabled="true" on the same flag does
     nothing, which is now the warning U8G2GL_INERT_ATTRIBUTE, and generates no
     binding.
+    CHANGED: border is a width in pixels on every element and style, 0 for
+    none. border_width on a button and frame on a progress bar are gone, and
+    border="true" and "false" are refused. Each message says what to write.
+    A button's own border="0" now also wins over a border in its focus_style:
+    put the 0 in a style to have a frame only while focused.
   * 0.47.42: Project files are checked in full, before 1.0 makes that a promise.
     An attribute, element or text the CLI does not read is an error, with the
     likely word. Each word has one spelling, and only schema 0.7 is accepted;

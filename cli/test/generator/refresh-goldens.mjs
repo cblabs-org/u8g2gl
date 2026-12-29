@@ -66,7 +66,7 @@ const FIXTURES = [
   // A label's `valign`: in an element's look where it is written only
   // (valign-golden.test.ts).
   { project: resolve(here, 'fixtures/valign-project'), expected: resolve(here, 'fixtures/valign-project/expected') },
-  // A progress bar's `frame`: set_frame() emitted where it is written only
+  // A progress bar's `border`: in its look where it is written only
   // (progress-frame-golden.test.ts).
   {
     project: resolve(here, 'fixtures/progress-frame-project'),

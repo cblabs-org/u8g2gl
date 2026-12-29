@@ -27,7 +27,7 @@ The base element: a positioned, styled rectangle that can hold other elements.
 | `draw_color` | [color](common.md#types) | `1` | `0`, `1`, `xor` | What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts it. |
 | `invert` | [bool](common.md#types) | `false` | `true`, `false` | true swaps foreground and background: the element's whole box is filled, and its content drawn dark on it. |
 | `padding` | [int](common.md#types) | `0` | 0 to 32767 | Space in pixels between a button's side and its text, when the text is left or right aligned. Other elements ignore it. |
-| `border` | [bool](common.md#types) | `false` | `true`, `false` | true draws a one-pixel outline on its box, with corners from radius. |
+| `border` | [int](common.md#types) | `0` | 0 to 255 | Width in pixels of a frame on its box, drawn over its content, with corners from radius; 0 draws none. Half the box or more fills it. |
 | `radius` | [int](common.md#types) | `0` | 0 to 255 | Corner radius in pixels; 2 × radius may not exceed the smaller of width and height |
 | `align` | [enum](common.md#types) | `left` | `left`, `center`, `right` | Horizontal text alignment within its box. Only an element that draws text uses it. |
 | `valign` | [enum](common.md#types) | `center` | `top`, `center`, `bottom` | Vertical text alignment. Labels and glyphs draw by it; other elements ignore it. |
@@ -93,7 +93,7 @@ this, inside a screen's `<view>`, passes `validate`:
 
 <!-- check: view -->
 ```xml
-<u8g2gl_obj name="panel" x="4" y="4" width="60" height="24" border="true" radius="2">
+<u8g2gl_obj name="panel" x="4" y="4" width="60" height="24" border="1" radius="2">
     <u8g2gl_label name="caption" x="2" y="2" width="56" height="10"
                   font="u8g2_font_6x10_tr" text="Inside" />
 </u8g2gl_obj>

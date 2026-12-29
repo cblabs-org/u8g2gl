@@ -81,11 +81,11 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_button_properties[] = {
             look.set_padding(value.integer);
             return true;
         }},
-    // border (bool)
+    // border (int)
     {"border",
-        nullptr, U8G2GL_EDITOR_BOOL,
+        nullptr, U8G2GL_EDITOR_INT,
         [](u8g2gl_style& look, const u8g2gl_editor_value& value) -> bool {
-            look.set_border(value.boolean);
+            look.set_border(value.integer);
             return true;
         }},
     // radius (int)
@@ -136,13 +136,6 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_button_properties[] = {
             return true;
         },
         U8G2GL_EDITOR_STRING},
-    // border_width (int)
-    {"border_width",
-        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_button*>(obj)->set_border_width(value.integer);
-            return true;
-        },
-        U8G2GL_EDITOR_INT},
 };
 static const u8g2gl_editor_binding ui_editor_u8g2gl_button_bindings[] = {
     // bind_x (int subject)
@@ -250,11 +243,11 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_clock_properties[] = {
             look.set_padding(value.integer);
             return true;
         }},
-    // border (bool)
+    // border (int)
     {"border",
-        nullptr, U8G2GL_EDITOR_BOOL,
+        nullptr, U8G2GL_EDITOR_INT,
         [](u8g2gl_style& look, const u8g2gl_editor_value& value) -> bool {
-            look.set_border(value.boolean);
+            look.set_border(value.integer);
             return true;
         }},
     // radius (int)
@@ -425,11 +418,11 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_glyph_properties[] = {
             look.set_padding(value.integer);
             return true;
         }},
-    // border (bool)
+    // border (int)
     {"border",
-        nullptr, U8G2GL_EDITOR_BOOL,
+        nullptr, U8G2GL_EDITOR_INT,
         [](u8g2gl_style& look, const u8g2gl_editor_value& value) -> bool {
-            look.set_border(value.boolean);
+            look.set_border(value.integer);
             return true;
         }},
     // radius (int)
@@ -591,11 +584,11 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_label_properties[] = {
             look.set_padding(value.integer);
             return true;
         }},
-    // border (bool)
+    // border (int)
     {"border",
-        nullptr, U8G2GL_EDITOR_BOOL,
+        nullptr, U8G2GL_EDITOR_INT,
         [](u8g2gl_style& look, const u8g2gl_editor_value& value) -> bool {
-            look.set_border(value.boolean);
+            look.set_border(value.integer);
             return true;
         }},
     // radius (int)
@@ -785,11 +778,11 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_log_properties[] = {
             look.set_padding(value.integer);
             return true;
         }},
-    // border (bool)
+    // border (int)
     {"border",
-        nullptr, U8G2GL_EDITOR_BOOL,
+        nullptr, U8G2GL_EDITOR_INT,
         [](u8g2gl_style& look, const u8g2gl_editor_value& value) -> bool {
-            look.set_border(value.boolean);
+            look.set_border(value.integer);
             return true;
         }},
     // radius (int)
@@ -949,11 +942,11 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_obj_properties[] = {
             look.set_padding(value.integer);
             return true;
         }},
-    // border (bool)
+    // border (int)
     {"border",
-        nullptr, U8G2GL_EDITOR_BOOL,
+        nullptr, U8G2GL_EDITOR_INT,
         [](u8g2gl_style& look, const u8g2gl_editor_value& value) -> bool {
-            look.set_border(value.boolean);
+            look.set_border(value.integer);
             return true;
         }},
     // radius (int)
@@ -1086,11 +1079,11 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_progress_bar_properties[] =
             look.set_padding(value.integer);
             return true;
         }},
-    // border (bool)
+    // border (int)
     {"border",
-        nullptr, U8G2GL_EDITOR_BOOL,
+        nullptr, U8G2GL_EDITOR_INT,
         [](u8g2gl_style& look, const u8g2gl_editor_value& value) -> bool {
-            look.set_border(value.boolean);
+            look.set_border(value.integer);
             return true;
         }},
     // radius (int)
@@ -1150,13 +1143,6 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_progress_bar_properties[] =
             return false;
         },
         U8G2GL_EDITOR_ENUM},
-    // frame (bool)
-    {"frame",
-        [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
-            static_cast<u8g2gl_progress_bar*>(obj)->set_frame(value.boolean);
-            return true;
-        },
-        U8G2GL_EDITOR_BOOL},
     // animate_duration_ms (int)
     {"animate_duration_ms",
         [](u8g2gl_obj* obj, const u8g2gl_editor_value& value) -> bool {
@@ -1268,11 +1254,11 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_switch_properties[] = {
             look.set_padding(value.integer);
             return true;
         }},
-    // border (bool)
+    // border (int)
     {"border",
-        nullptr, U8G2GL_EDITOR_BOOL,
+        nullptr, U8G2GL_EDITOR_INT,
         [](u8g2gl_style& look, const u8g2gl_editor_value& value) -> bool {
-            look.set_border(value.boolean);
+            look.set_border(value.integer);
             return true;
         }},
     // radius (int)
@@ -1420,11 +1406,11 @@ static const u8g2gl_editor_property ui_editor_u8g2gl_xbm_properties[] = {
             look.set_padding(value.integer);
             return true;
         }},
-    // border (bool)
+    // border (int)
     {"border",
-        nullptr, U8G2GL_EDITOR_BOOL,
+        nullptr, U8G2GL_EDITOR_INT,
         [](u8g2gl_style& look, const u8g2gl_editor_value& value) -> bool {
-            look.set_border(value.boolean);
+            look.set_border(value.integer);
             return true;
         }},
     // radius (int)
@@ -1564,11 +1550,11 @@ static const u8g2gl_editor_property ui_editor_wd_service_list_properties[] = {
             look.set_padding(value.integer);
             return true;
         }},
-    // border (bool)
+    // border (int)
     {"border",
-        nullptr, U8G2GL_EDITOR_BOOL,
+        nullptr, U8G2GL_EDITOR_INT,
         [](u8g2gl_style& look, const u8g2gl_editor_value& value) -> bool {
-            look.set_border(value.boolean);
+            look.set_border(value.integer);
             return true;
         }},
     // radius (int)
@@ -1788,11 +1774,11 @@ static const u8g2gl_editor_property ui_editor_wd_train_formation_properties[] = 
             look.set_padding(value.integer);
             return true;
         }},
-    // border (bool)
+    // border (int)
     {"border",
-        nullptr, U8G2GL_EDITOR_BOOL,
+        nullptr, U8G2GL_EDITOR_INT,
         [](u8g2gl_style& look, const u8g2gl_editor_value& value) -> bool {
-            look.set_border(value.boolean);
+            look.set_border(value.integer);
             return true;
         }},
     // radius (int)
@@ -2005,7 +1991,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_button_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_button), alignof(u8g2gl_button), 15, 6, 0, 0},
+        sizeof(u8g2gl_button), alignof(u8g2gl_button), 14, 6, 0, 0},
     // u8g2gl_clock
     {"u8g2gl_clock",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_clock(); },
@@ -2061,7 +2047,7 @@ static const u8g2gl_editor_class ui_editor_classes[] = {
         ui_editor_u8g2gl_progress_bar_bindings,
         nullptr,
         nullptr,
-        sizeof(u8g2gl_progress_bar), alignof(u8g2gl_progress_bar), 18, 5, 0, 0},
+        sizeof(u8g2gl_progress_bar), alignof(u8g2gl_progress_bar), 17, 5, 0, 0},
     // u8g2gl_switch
     {"u8g2gl_switch",
         [](void* storage) -> u8g2gl_obj* { return ::new (storage) u8g2gl_switch(); },

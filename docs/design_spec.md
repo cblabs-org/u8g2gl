@@ -796,7 +796,7 @@ C++.
 | `<u8g2gl_progress_bar>` | Animated progress indicator | `bind_value`, `fill_style`, `frame`, `show_percent_text`, `animate_duration_ms` |
 | `<u8g2gl_clock>` | Time display with blinking colon | `format`, `font`, `secondary_font`, `blink`, `bind_time` |
 | `<u8g2gl_switch>` | Toggle indicator | `bind_value` |
-| `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border_width`, `focus_style` |
+| `<u8g2gl_button>` | Focusable text item | `text`, `bind_text`, `font`, `border`, `focus_style` |
 | `<u8g2gl_log>` | Scrolling text console on U8G2's log engine | `font`, `columns`, `rows`, `bind_line` |
 
 **`<u8g2gl_scrolling_label>` is removed** ([D-19]). Overflow is a property of
@@ -929,17 +929,13 @@ over both by §10's precedence. Every element takes it, as every element takes
 `align`, but only labels and glyphs draw by it; others ignore it. The element's look (§10)
 holds it only where it is written.
 
-**`frame="true|false"`** (*DB-2, 2026-12-10; additive within schema 0.7*) on
-`<u8g2gl_progress_bar>`, default `true`. Framed, a one-pixel frame is drawn on
-the box and the fill runs inside it, so a box of 2 px or less in either
-direction draws nothing. Unframed, no frame is drawn and the fill uses the
-whole box: a value of 100 sets every pixel of it, the fill width scales across
-the full width, and a bar one or two pixels high draws. Stipple, the
-percentage text (centred in the box) and the animation behave the same either
-way. A framed bar frames its own box, so a style `border` adds nothing to it;
-an unframed one does not, so `border` outlines it as on any element
-(`draws_own_outline()`). The generator emits `set_frame()` only where it is
-written.
+**A progress bar's `border`** (§10) is 1 by default, as a button's is, with the
+fill inside it. At 0 the fill uses the whole box: a value of 100 sets every
+pixel of it, the fill width scales across the full width, and a bar one or two
+pixels high draws. A border of half the box or more fills it and leaves no bar.
+Stipple, the percentage text (centred in the box) and the animation behave the
+same at any width. The frame is square whatever the `radius`, because the fill
+is. Until runtime 0.29.11 this was a switch, `frame` (*DB-2, 2026-12-10*).
 
 **The clock binds to a wall-clock subject and schedules only its colon.** Bound
 (`bind_time`) to a time subject that a `u8g2gl_wall_clock` keeps current
@@ -2155,7 +2151,7 @@ Monochrome collapses the styling domain to a small set:
 | `draw_color` | `0`, `1`, `xor` | Pixel value |
 | `invert` | `true` / `false` | XOR region (selection highlighting) |
 | `padding` | int px | Space between a button's side and its text, when that is left or right aligned; other elements ignore it |
-| `border` | `true` / `false` | 1px outline on the element's box, drawn by the framework — see below |
+| `border` | int, 0 to 255 | width in pixels of a frame on the element's box, 0 for none — see below |
 | `radius` | int px | Rounded corners. Bounded: `2 · radius ≤ min(width, height)` — see below |
 | `align` | `left` / `center` / `right` | Text alignment |
 | `valign` | `top` / `center` / `bottom` | Vertical text alignment; labels and glyphs draw by it (§6.3) |
@@ -2170,21 +2166,22 @@ Past the bound, the band U8G2 draws between the corner discs — `w - r - r`, `u
 
 **This bound was measured, not derived.** An earlier Chief Architect ruling set `radius ≤ min(width, height) − 1` by reasoning from the corner-centre arithmetic, and missed that the band wraps first: measurement refused it, because 30 of 68 radii it accepted drew outside the box — a 10×10 box at `r=6` set 1310 pixels outside itself. It is recorded here so the looser bound is not reintroduced by the same reasoning. `RealU8g2RoundedBoxBound.*` links U8G2's own C sources and sweeps 14 sizes across both primitives, so a dependency bump that moves the boundary fails the build rather than the display.
 
-**`border` is a one-pixel outline that the framework draws for every element**, so no widget needs code of its own to honour it:
+**`border` is the one word for a frame, a width in pixels, on every element** (*V-1 WO2c, runtime 0.29.11: it was a switch, beside the button's `border_width` and the progress bar's `frame`*). The framework draws it, so no widget needs code of its own to honour it:
 
-- **What is drawn.** A one-pixel frame on the element's own box `(x, y, width, height)`, in the style's `draw_color`, with corners from its `radius`, clamped by the bound above (`u8g2gl_coord_corner_radius()`). It is drawn by the same function as the button's own frame: U8G2's `drawRFrame` when the clamped radius is above 0, and `drawFrame` when it is 0. Never `drawRFrame` at radius 0, which plots each corner twice, so that under `xor` the corners cancel and stay unlit (`test/test_square_frame.cpp`).
+- **What is drawn.** A frame of that many pixels on the element's own box `(x, y, width, height)`, inside its edge, in the style's `draw_color`. Its outer corners take the `radius`, clamped by the bound above (`u8g2gl_coord_corner_radius()`), and its inner ones what is left of it. It is one U8G2 frame per pixel, each one further in with a radius one smaller: `drawRFrame` when that radius is above 0, and `drawFrame` when it is 0. Never `drawRFrame` at radius 0, which plots each corner twice, so that under `xor` the corners cancel and stay unlit (`test/test_square_frame.cpp`).
+- **Thick rounded corners are solid.** Two U8G2 circles whose radii differ by one leave pixels unlit between them, so each layer after the first is also drawn stretched by a pixel, which covers exactly those (`u8g2gl_draw_styled_border()`). Under `xor` it is not, because a pixel drawn twice is erased: a rounded shape in `xor` has unlit pixels at its corners at any width, as U8G2's own circles do.
+- **Half the box or more fills it.** A border of at least half the shorter side leaves nothing inside, and draws as a filled box with the same corners.
+- **What wins.** The element's own attribute, then `style_border`, then the named styles, then the element's default: 1 for a button and a progress bar, 0 for the rest. A style that sets 0 takes a button's border away; one that does not mention `border` leaves it. `set_mask` already records the difference, so the default costs no RAM (`u8g2gl_style::border_or()`), and the button and the bar no longer hold a width of their own.
 - **What it costs.** A radius above 0 in a style the firmware keeps is what links U8G2's circle code: `set_radius()` and `with_radius()` store the rounded drawing's address in the style beside the radius (*runtime 0.29.10*), so a constant style that is never run still brings it, and an unused one does not. A design with no radius links none of it. That is why the radius is read with `get_radius()` and cannot be written directly. A C++ widget that passes a radius to `u8g2gl_draw_box()` or `u8g2gl_draw_frame()` needs no style: the call itself links the code.
 - **When.** In `u8g2gl_render_object()`, right after the element's `render()`, and in `u8g2gl_repaint_object()` at the same point, so the blocked-loop repaint ([D-5]) draws the same outline as the frame.
 - **The clip.** It is drawn inside the element's effective clip and state guard (§11.3), like everything else the element draws: an outline partly outside a container or off the display draws only its visible part, and no draw colour leaks to the caller.
 - **Children draw over it.** It belongs to the element's own slot in document order, and children render after their container, so a child overlapping a container's outline draws over it, exactly as it draws over anything else the container drew.
-- **Elements that frame their own box skip it.** Three do, and each answers true to `u8g2gl_obj::draws_own_outline()`, so the framework draws no outline for it and `border` adds nothing:
-  - **the button, while its `border_width` is above 0.** Its outermost layer lies on exactly the outline's pixels. At `border_width="0"` with `border="true"` it gets the framework's outline like any other element;
-  - **the progress bar, always.** Its track is a square frame on its box;
-  - **the switch, always.** Its track is a rounded frame on its box, with radius `height / 2` when the style sets none.
+- **Elements that frame their own box draw it themselves.** Three do, and each answers true to `u8g2gl_obj::draws_own_outline()`, so the framework draws none for it. A second frame on the same edges is invisible in draw colours 0 and 1, but under `xor` the second pass erases the first:
+  - **the button** draws its `border` under its caption, and a left or right aligned caption starts inside it;
+  - **the progress bar** draws its `border` with the fill inside it, square whatever the `radius`, because the fill is;
+  - **the switch** has a rounded track on its box, with radius `height / 2` when the style sets none. It takes no `border`, which is reported on it (`U8G2GL_INERT_ATTRIBUTE`).
 
-  The reason is the same for all three. A second frame on the same edges is invisible in draw colours 0 and 1, but under `xor` the second pass erases the first and the shared edges disappear. Where the radii differ it is worse in every colour: a switch would gain a square box around its pill, and a progress bar rounded corner pixels inside its square frame.
-
-`border` is set like every style property: as an attribute, as `style_border`, or through a named style, with the precedence above. Only width 1 exists, and `padding` does not grow to clear the outline. `test/test_style_border.cpp` pins all of this against real U8G2 pixels.
+`border` is set like every style property: as an attribute, as `style_border`, or through a named style, with the precedence above. It does not move an element's content to make room, except inside a button and a progress bar, and `padding` does not grow to clear it. `test/test_style_border.cpp` pins all of this against real U8G2 pixels.
 
 ```xml
 <styles>

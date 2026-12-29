@@ -56,7 +56,7 @@ constexpr u8g2gl_style ui_looks[] = {
     // [2] alarms.alarm_1
     u8g2gl_style()
         .with_font(ui_font_u8g2_font_6x10_tr)
-        .with_border(true)
+        .with_border(1)
         .with_radius(2),
     // [3] alarms.now
     u8g2gl_style()

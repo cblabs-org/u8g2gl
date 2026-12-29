@@ -6856,7 +6856,7 @@
   },
   {
    "file": "cli/test/generator/fixtures/emit-project/globals.xml",
-   "sha256": "82ae6d15ff1cf0516b7ec3fc767c8e1ed7bd30679fcbcda834dd96eaf36f1d6c",
+   "sha256": "4b3a1a6eec70788be036fe03f1492b6c9f6550ffa18e4d3d88d81533ff11ed26",
    "root": {
     "name": "globals",
     "loc": "2:1",
@@ -7006,7 +7006,7 @@
        {
         "name": "style",
         "loc": "21:9",
-        "endLoc": "21:110",
+        "endLoc": "21:107",
         "attributes": [
          [
           "name",
@@ -7034,15 +7034,15 @@
          ],
          [
           "border",
-          "true",
+          "1",
           "21:93",
           "21:85"
          ],
          [
           "radius",
           "2",
-          "21:107",
-          "21:99"
+          "21:104",
+          "21:96"
          ]
         ],
         "comments": [],
@@ -13059,7 +13059,7 @@
   },
   {
    "file": "src/widgets/button/u8g2gl_button.xml",
-   "sha256": "9805ecc56db14de09d14889c9fa48a78619932bd289331c5046f027f4ea2661d",
+   "sha256": "9a066047df8eefe41a93f736b56b687982ae4bdd37bdfb0ec2a54e006951c86f",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -13199,47 +13199,47 @@
        {
         "name": "prop",
         "loc": "8:5",
-        "endLoc": "9:53",
+        "endLoc": "9:130",
         "attributes": [
          [
           "name",
-          "border_width",
+          "border",
           "8:17",
           "8:11"
          ],
          [
           "type",
           "int",
-          "8:37",
-          "8:31"
+          "8:31",
+          "8:25"
          ],
          [
           "setter",
-          "set_border_width",
-          "8:50",
-          "8:42"
+          "set_border",
+          "8:44",
+          "8:36"
          ],
          [
           "default",
           "1",
-          "8:77",
-          "8:68"
+          "8:65",
+          "8:56"
          ],
          [
           "min",
           "0",
-          "8:85",
-          "8:80"
+          "8:73",
+          "8:68"
          ],
          [
           "max",
           "255",
-          "8:93",
-          "8:88"
+          "8:81",
+          "8:76"
          ],
          [
           "help",
-          "Border stroke thickness in pixels.",
+          "Width in pixels of the frame on its box, with corners from radius; 0 draws none. Half the box or more fills it.",
           "9:17",
           "9:11"
          ]
@@ -15671,7 +15671,7 @@
   },
   {
    "file": "src/core/u8g2gl_obj.xml",
-   "sha256": "fda5e22a628265b1327a27fcf28fc47e8e3ad32ab0205870aae0c2e94a93d522",
+   "sha256": "b4000438216ac0cca22f2e8633de2c53bafe318050402a888f0d44325554fb6e",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -16152,7 +16152,7 @@
        {
         "name": "prop",
         "loc": "15:5",
-        "endLoc": "15:149",
+        "endLoc": "15:227",
         "attributes": [
          [
           "name",
@@ -16162,27 +16162,39 @@
          ],
          [
           "type",
-          "bool",
+          "int",
           "15:31",
           "15:25"
          ],
          [
           "setter",
           "set_border",
-          "15:45",
-          "15:37"
+          "15:44",
+          "15:36"
          ],
          [
           "default",
-          "false",
-          "15:66",
-          "15:57"
+          "0",
+          "15:65",
+          "15:56"
+         ],
+         [
+          "min",
+          "0",
+          "15:73",
+          "15:68"
+         ],
+         [
+          "max",
+          "255",
+          "15:81",
+          "15:76"
          ],
          [
           "help",
-          "true draws a one-pixel outline on its box, with corners from radius.",
-          "15:79",
-          "15:73"
+          "Width in pixels of a frame on its box, drawn over its content, with corners from radius; 0 draws none. Half the box or more fills it.",
+          "15:92",
+          "15:86"
          ]
         ],
         "comments": [],
@@ -16852,7 +16864,7 @@
   },
   {
    "file": "src/widgets/progress_bar/u8g2gl_progress_bar.xml",
-   "sha256": "e373d2d7b36fd050e0e7cc28c6d5a7bf2bc909f713360b06a44efeded2c99ae0",
+   "sha256": "7411c45940a19bfa270a2d305ef7cb95383c23e0ce3f6f6eb19d1470b44fdaa6",
    "root": {
     "name": "widget",
     "loc": "2:1",
@@ -17016,35 +17028,47 @@
        {
         "name": "prop",
         "loc": "10:5",
-        "endLoc": "11:133",
+        "endLoc": "11:138",
         "attributes": [
          [
           "name",
-          "frame",
+          "border",
           "10:17",
           "10:11"
          ],
          [
           "type",
-          "bool",
-          "10:30",
-          "10:24"
+          "int",
+          "10:31",
+          "10:25"
          ],
          [
           "setter",
-          "set_frame",
+          "set_border",
           "10:44",
           "10:36"
          ],
          [
           "default",
-          "true",
-          "10:64",
-          "10:55"
+          "1",
+          "10:65",
+          "10:56"
+         ],
+         [
+          "min",
+          "0",
+          "10:73",
+          "10:68"
+         ],
+         [
+          "max",
+          "255",
+          "10:81",
+          "10:76"
          ],
          [
           "help",
-          "Draw a one-pixel frame on the box, with the fill inside it. False draws no frame, and the fill uses the whole box.",
+          "Width in pixels of the square frame on its box, with the fill inside it; 0 draws none, and the fill uses the whole box.",
           "11:17",
           "11:11"
          ]

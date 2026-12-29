@@ -9,7 +9,7 @@
  * File: test/test_button.cpp
  *
  * Purpose: Verification suite for u8g2gl_button widget. Validates default state,
- *          zero-copy text assignment, border stroke width configuration, dirty
+ *          zero-copy text assignment, the style's border width, dirty
  *          tracking, static idle lifecycle, single and nested border rendering,
  *          focus state visual inversion (§12.2), disabled state interaction,
  *          text centering, polymorphism, memory limits, and the corner-radius
@@ -38,7 +38,6 @@ TEST(Button, DefaultConstruction) {
     u8g2gl_button btn;
 
     EXPECT_EQ(btn.get_text(), nullptr);
-    EXPECT_EQ(btn.get_border_width(), 1);
     EXPECT_EQ(btn.tick(0), U8G2GL_IDLE);
     EXPECT_FALSE(btn.is_dirty());
 }
@@ -57,21 +56,25 @@ TEST(Button, SetText) {
     EXPECT_TRUE(btn.is_dirty());
 }
 
-TEST(Button, SetBorderWidth) {
-    u8g2gl_button btn;
-
-    btn.set_border_width(2);
-    EXPECT_EQ(btn.get_border_width(), 2);
-    EXPECT_TRUE(btn.is_dirty());
-
-    btn.clear_dirty();
-    // Setting identical border width should not mark dirty
-    btn.set_border_width(2);
-    EXPECT_FALSE(btn.is_dirty());
-
-    btn.set_border_width(0);
-    EXPECT_EQ(btn.get_border_width(), 0);
-    EXPECT_TRUE(btn.is_dirty());
+// The border is the style's: one pixel until a style sets it, and 0 is a value.
+TEST(Button, BorderIsOnePixelUntilAStyleSaysOtherwise) {
+    static constexpr u8g2gl_style inverted = u8g2gl_style().with_invert(true);
+    static constexpr u8g2gl_style none = u8g2gl_style().with_border(0);
+    static constexpr u8g2gl_style thick = u8g2gl_style().with_border(2);
+    const struct { const u8g2gl_style* style; int frames; } cases[] = {
+        {nullptr, 1}, {&inverted, 1}, {&none, 0}, {&thick, 2},
+    };
+    for (const auto& c : cases) {
+        u8g2gl_button btn;
+        btn.set_coords(0, 0, 40, 20);
+        if (c.style != nullptr) {
+            btn.apply_style(*c.style);
+        }
+        EXPECT_TRUE(btn.draws_own_outline());
+        U8G2 display;
+        btn.render(display);
+        EXPECT_EQ(display.draw_frame_count, c.frames);
+    }
 }
 
 TEST(Button, TickAlwaysIdle) {
@@ -112,9 +115,9 @@ TEST(Button, RenderDefaultBorderAndText) {
 }
 
 TEST(Button, RenderNestedBorders) {
-    u8g2gl_button btn;
+    styled<u8g2gl_button> btn;
     btn.set_coords(0, 0, 40, 20);
-    btn.set_border_width(3);
+    btn.set_border(3);
 
     U8G2 display;
     btn.render(display);
@@ -128,9 +131,9 @@ TEST(Button, RenderNestedBorders) {
 }
 
 TEST(Button, RenderNoBorder) {
-    u8g2gl_button btn;
+    styled<u8g2gl_button> btn;
     btn.set_coords(0, 0, 40, 20);
-    btn.set_border_width(0);
+    btn.set_border(0);
     btn.set_text("Flat");
 
     U8G2 display;
@@ -180,7 +183,7 @@ TEST(Button, RenderAlignmentOverride) {
     styled<u8g2gl_button> btn;
     btn.set_coords(10, 0, 80, 20);
     btn.set_text("Left");
-    btn.set_border_width(2);
+    btn.set_border(2);
     btn.set_padding(4);
     btn.set_align(U8G2GL_ALIGN_LEFT);
 
@@ -223,9 +226,9 @@ TEST(Button, BorderPartlyOffEdgeDrawsWithWrappedOrigin) {
     EXPECT_EQ(display.last_draw_frame_h, 16);
 
     // Nested borders: every layer is drawn, the outer one wrapped.
-    u8g2gl_button nested;
+    styled<u8g2gl_button> nested;
     nested.set_coords(-1, 0, 40, 16);
-    nested.set_border_width(2);
+    nested.set_border(2);
     U8G2 display2;
     nested.render(display2);
     EXPECT_EQ(display2.draw_frame_count, 2);
@@ -311,26 +314,28 @@ TEST(ButtonRadiusBound, FocusedFillAndBorderAreBothClamped) {
 TEST(ButtonRadiusBound, NestedBorderClampsEachLayerToItsOwnSize) {
     styled<u8g2gl_button> btn;
     btn.set_coords(0, 0, 40, 10);
-    btn.set_border_width(3);
+    btn.set_border(3);
     btn.set_radius(12);
 
     U8G2 display;
     btn.render(display);
 
-    // Layer i is inset by i on every side and asks for radius 12 - i; each is
-    // held to half its own height: 40x10 -> 5, 38x8 -> 4, 36x6 -> 3.
-    rounded_call calls[4];
-    ASSERT_EQ(collect_rounded(display, calls, 4), 3);
-    const int32_t expected[3][5] = {
+    // The radius is held to half the box's height, 5, and each layer takes one
+    // less: 40x10 -> 5, 38x8 -> 4, 36x6 -> 3. Each layer after the first is
+    // drawn again a pixel taller and a pixel wider, to cover the gaps between
+    // the corner arcs (test_style_border.cpp).
+    const int32_t expected[7][5] = {
         {0, 0, 40, 10, 5},
-        {1, 1, 38, 8, 4},
-        {2, 2, 36, 6, 3},
+        {1, 1, 38, 8, 4}, {1, 0, 38, 10, 4}, {0, 1, 40, 8, 4},
+        {2, 2, 36, 6, 3}, {2, 1, 36, 8, 3}, {1, 2, 38, 6, 3},
     };
-    for (int layer = 0; layer < 3; ++layer) {
-        SCOPED_TRACE(testing::Message() << "layer " << layer);
-        EXPECT_EQ(calls[layer].op, "drawRFrame");
+    rounded_call calls[8];
+    ASSERT_EQ(collect_rounded(display, calls, 8), 7);
+    for (int call = 0; call < 7; ++call) {
+        SCOPED_TRACE(testing::Message() << "call " << call);
+        EXPECT_EQ(calls[call].op, "drawRFrame");
         for (int a = 0; a < 5; ++a) {
-            EXPECT_EQ(calls[layer].args[a], expected[layer][a]) << "argument " << a;
+            EXPECT_EQ(calls[call].args[a], expected[call][a]) << "argument " << a;
         }
     }
 }
@@ -339,14 +344,14 @@ TEST(ButtonRadiusBound, RadiusInsideTheBoundIsUnchanged) {
     // A capsule — 2r == h — is the bound itself and passes through untouched.
     styled<u8g2gl_button> btn;
     btn.set_coords(0, 0, 40, 10);
-    btn.set_border_width(2);
+    btn.set_border(2);
     btn.set_radius(5);
 
     U8G2 display;
     btn.render(display);
 
     rounded_call calls[4];
-    ASSERT_EQ(collect_rounded(display, calls, 4), 2);
+    ASSERT_EQ(collect_rounded(display, calls, 4), 4);  // the inner layer three times
     EXPECT_EQ(calls[0].args[4], 5);   // 40x10, capsule
     EXPECT_EQ(calls[1].args[4], 4);   // 38x8,  capsule
 }

@@ -8,23 +8,23 @@
  *
  * File: test/test_progress_frame.cpp
  *
- * Purpose: Proves a progress bar's `frame` in real U8G2 pixels. Each case
+ * Purpose: Proves a progress bar's `border` in real U8G2 pixels. Each case
  *          renders the bar through u8g2gl_render_object() and compares every
- *          pixel of the display with the picture `frame` promises, worked out
- *          independently of the widget: framed, a one-pixel frame with the
- *          fill inside it, exactly as before; unframed, no frame and the fill
+ *          pixel of the display with the picture `border` promises, worked out
+ *          independently of the widget: a square frame of that width with the
+ *          fill inside it, one pixel by default; at 0, no frame and the fill
  *          across the whole box.
  *
- * Description: - framed, solid and stipple, at 0, 50 and 100, against the
- *                frame-and-inset picture (unchanged behaviour);
+ * Description: - framed, solid and stipple, at 0, 50 and 100, at the
+ *                default width and at 3, against the frame-and-inset picture;
  *              - unframed, solid and stipple, at 0, 50 and 100: 100 sets every
  *                pixel of the box (solid) and the fill width is value% of the
  *                full width;
  *              - a 2 px high unframed bar, solid and stipple;
  *              - unframed with its percentage text: the text is drawn and
  *                nothing leaves the box;
- *              - unframed under a style `border`: the framework's outline is
- *                drawn over the fill.
+ *              - the default width is 1, a radius leaves the frame square, and
+ *                a border of half the box fills it.
  */
 #include <gtest/gtest.h>
 
@@ -93,24 +93,24 @@ frame_t render_bar(real_display& real, u8g2gl_progress_bar& bar) {
 // A bar's box and the picture it should draw.
 struct bar_case {
     int16_t x, y, w, h;
-    bool frame;
+    int border;
     u8g2gl_fill_style_t style;
     uint8_t value;
 };
 
 // expected_lit
 // Whether (px, py) is lit in the picture `c` promises, worked out from the
-// definition: the frame on the box's edge when framed; the fill area inside
-// it, or the whole box when unframed; value% of the fill area's width,
+// definition: every pixel within `border` of the box's edge; the fill area
+// inside them; value% of the fill area's width,
 // truncated; solid lights all of it, stipple the checkerboard whose first
 // pixel, at the fill area's corner, is lit.
 bool expected_lit(const bar_case& c, int px, int py) {
-    const int inset = c.frame ? 1 : 0;
+    const int inset = c.border;
     const bool in_box = px >= c.x && px < c.x + c.w && py >= c.y && py < c.y + c.h;
     if (!in_box) {
         return false;
     }
-    if (c.frame && (px == c.x || px == c.x + c.w - 1 || py == c.y || py == c.y + c.h - 1)) {
+    if (px < c.x + inset || px >= c.x + c.w - inset || py < c.y + inset || py >= c.y + c.h - inset) {
         return true;
     }
     const int fx = c.x + inset;
@@ -126,9 +126,9 @@ bool expected_lit(const bar_case& c, int px, int py) {
 // expect_picture
 // Renders case `c` and checks every display pixel against expected_lit().
 void expect_picture(real_display& real, const bar_case& c) {
-    u8g2gl_progress_bar bar;
+    styled<u8g2gl_progress_bar> bar;
     bar.set_coords(c.x, c.y, c.w, c.h);
-    bar.set_frame(c.frame);
+    bar.set_border(static_cast<int16_t>(c.border));
     bar.set_fill_style(c.style);
     bar.set_value(c.value);
     const frame_t drawn = render_bar(real, bar);
@@ -140,18 +140,19 @@ void expect_picture(real_display& real, const bar_case& c) {
             }
         }
     }
-    EXPECT_EQ(mismatches, 0) << "frame " << c.frame << ", style " << static_cast<int>(c.style)
+    EXPECT_EQ(mismatches, 0) << "border " << c.border << ", style " << static_cast<int>(c.style)
                              << ", value " << static_cast<int>(c.value) << ", box " << c.w << "x" << c.h;
 }
 
 }  // namespace
 
-// Framed, the default: the picture is the one the bar has always drawn.
+// The frame is on the box's edge, and the fill scales across what is inside it.
 TEST(ProgressFramePixels, FramedIsTheFrameWithTheFillInside) {
     real_display real;
     for (u8g2gl_fill_style_t style : {U8G2GL_FILL_SOLID, U8G2GL_FILL_STIPPLE}) {
         for (uint8_t value : {0, 50, 100}) {
-            expect_picture(real, {10, 8, 60, 10, true, style, value});
+            expect_picture(real, {10, 8, 60, 10, 1, style, value});
+            expect_picture(real, {10, 8, 60, 10, 3, style, value});
         }
     }
 }
@@ -161,7 +162,7 @@ TEST(ProgressFramePixels, UnframedFillsTheWholeBox) {
     real_display real;
     for (u8g2gl_fill_style_t style : {U8G2GL_FILL_SOLID, U8G2GL_FILL_STIPPLE}) {
         for (uint8_t value : {0, 50, 100}) {
-            expect_picture(real, {10, 8, 60, 10, false, style, value});
+            expect_picture(real, {10, 8, 60, 10, 0, style, value});
         }
     }
 }
@@ -170,9 +171,9 @@ TEST(ProgressFramePixels, UnframedFillsTheWholeBox) {
 // outside it.
 TEST(ProgressFramePixels, UnframedFullIsEveryPixelOfTheBox) {
     real_display real;
-    u8g2gl_progress_bar bar;
+    styled<u8g2gl_progress_bar> bar;
     bar.set_coords(10, 8, 60, 10);
-    bar.set_frame(false);
+    bar.set_border(0);
     bar.set_fill_style(U8G2GL_FILL_SOLID);
     bar.set_value(100);
     const frame_t drawn = render_bar(real, bar);
@@ -184,13 +185,13 @@ TEST(ProgressFramePixels, UnframedFullIsEveryPixelOfTheBox) {
     }
 }
 
-// The departures board's bar: 2 px high, unframed. Framed, the same box would
-// draw nothing at all.
+// The departures board's bar: 2 px high, unframed. With its default border
+// the same box is all border.
 TEST(ProgressFramePixels, TwoPixelHighUnframedBar) {
     real_display real;
     for (u8g2gl_fill_style_t style : {U8G2GL_FILL_SOLID, U8G2GL_FILL_STIPPLE}) {
         for (uint8_t value : {1, 40, 100}) {
-            expect_picture(real, {0, 30, 128, 2, false, style, value});
+            expect_picture(real, {0, 30, 128, 2, 0, style, value});
         }
     }
 }
@@ -200,7 +201,7 @@ TEST(ProgressFramePixels, UnframedPercentTextStaysInTheBox) {
     real_display real;
     styled<u8g2gl_progress_bar> bar;
     bar.set_coords(10, 8, 60, 14);
-    bar.set_frame(false);
+    bar.set_border(0);
     bar.set_fill_style(U8G2GL_FILL_SOLID);
     bar.set_value(25);
     bar.set_font(u8g2_font_6x10_tf);
@@ -218,30 +219,29 @@ TEST(ProgressFramePixels, UnframedPercentTextStaysInTheBox) {
     }
 }
 
-// Unframed, the bar no longer frames its box, so a style `border` draws the
-// framework's outline on it, as on any element; framed, `border` changes
-// nothing.
-TEST(ProgressFramePixels, BorderOutlinesAnUnframedBarOnly) {
+// With no style the border is one pixel, and a style that sets a radius and
+// says nothing about the border leaves it one pixel and square, as the fill is.
+TEST(ProgressFramePixels, TheDefaultIsOneSquarePixelWhateverTheRadius) {
     real_display real;
-    for (bool frame : {true, false}) {
-        styled<u8g2gl_progress_bar> bar;
-        bar.set_coords(10, 8, 60, 10);
-        bar.set_frame(frame);
-        bar.set_fill_style(U8G2GL_FILL_SOLID);
-        bar.set_value(0);
-        const frame_t plain = render_bar(real, bar);
-        bar.set_border(true);
-        const frame_t bordered = render_bar(real, bar);
-        if (frame) {
-            EXPECT_EQ(bordered, plain);
-        } else {
-            for (int y = 0; y < kDisplayHeight; ++y) {
-                for (int x = 0; x < kDisplayWidth; ++x) {
-                    const bool on_edge = x >= 10 && x < 70 && y >= 8 && y < 18 &&
-                                         (x == 10 || x == 69 || y == 8 || y == 17);
-                    EXPECT_EQ(pixel(bordered, x, y), on_edge) << "(" << x << ", " << y << ")";
-                }
-            }
-        }
+    styled<u8g2gl_progress_bar> one;
+    one.set_coords(10, 8, 60, 10);
+    one.set_border(1);
+    one.set_value(50);
+    const frame_t expected = render_bar(real, one);
+
+    static constexpr u8g2gl_style rounded = u8g2gl_style().with_radius(4);
+    u8g2gl_progress_bar plain;
+    plain.set_coords(10, 8, 60, 10);
+    plain.set_value(50);
+    EXPECT_EQ(render_bar(real, plain), expected);
+    plain.apply_style(rounded);
+    EXPECT_EQ(render_bar(real, plain), expected);
+}
+
+// Half the box or more: every pixel of it, at any value.
+TEST(ProgressFramePixels, ABorderOfHalfTheBoxFillsIt) {
+    real_display real;
+    for (int border : {5, 6, 255}) {
+        expect_picture(real, {10, 8, 60, 10, border, U8G2GL_FILL_SOLID, 0});
     }
 }

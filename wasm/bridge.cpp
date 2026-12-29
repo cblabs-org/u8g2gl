@@ -1055,7 +1055,7 @@ bool style_from(const scene_json& style, u8g2gl_style* out) {
         } else if (name == "invert") {
             out->set_invert(truth);
         } else if (name == "border") {
-            out->set_border(truth);
+            out->set_border(static_cast<int16_t>(std::atoi(text.c_str())));
         } else if (name == "padding") {
             out->set_padding(static_cast<int16_t>(std::atoi(text.c_str())));
         } else if (name == "radius") {

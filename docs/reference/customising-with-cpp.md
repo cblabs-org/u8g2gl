@@ -286,7 +286,7 @@ A style can set several things, one after another:
 ```cpp
 static constexpr u8g2gl_style kFramed = u8g2gl_style()
     .with_align(U8G2GL_ALIGN_CENTER)
-    .with_border(true);
+    .with_border(1);
 
 void frame_status() {
     ui_main_status.apply_style(kFramed);
@@ -311,7 +311,7 @@ These are all the things a style can set. Use `with_…()` to build a constant, 
 |---|---|---|
 | `with_font()` | `set_font()` | A font: `u8g2_font_6x13B_tr` |
 | `with_invert()` | `set_invert()` | `true` or `false` |
-| `with_border()` | `set_border()` | `true` or `false` |
+| `with_border()` | `set_border()` | How wide the border is, in pixels: `0` for none. A button and a progress bar have one of 1 until a style says `0` |
 | `with_radius()` | `set_radius()` | How round the corners are, in pixels |
 | `with_padding()` | `set_padding()` | Space beside the text of a left or right aligned button, in pixels. A label ignores it |
 | `with_align()` | `set_align()` | `U8G2GL_ALIGN_LEFT`, `U8G2GL_ALIGN_CENTER` or `U8G2GL_ALIGN_RIGHT` |
@@ -333,7 +333,7 @@ static u8g2gl_style reading_style;  // static: the label keeps using it
 
 void mark_reading(bool too_hot, bool from_sensor) {
     reading_style.set_invert(too_hot);
-    reading_style.set_border(from_sensor);
+    reading_style.set_border(from_sensor ? 1 : 0);
     // Centred, the number stands clear of the border's left side.
     reading_style.set_align(from_sensor ? U8G2GL_ALIGN_CENTER : U8G2GL_ALIGN_LEFT);
     ui_main_reading.apply_style(reading_style);  // apply it again after every change

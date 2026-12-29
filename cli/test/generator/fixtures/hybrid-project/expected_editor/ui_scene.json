@@ -140,7 +140,7 @@
             "line": 24,
             "column": 9,
             "start": 1460,
-            "end": 1694
+            "end": 1691
           },
           "class": "u8g2gl_obj",
           "object": 2,
@@ -154,7 +154,7 @@
           "properties": [
             {
               "name": "border",
-              "value": true
+              "value": 1
             }
           ],
           "styles": [],
@@ -170,8 +170,8 @@
             "file": "widgets/wd_meter/wd_meter.xml",
             "line": 25,
             "column": 13,
-            "start": 1548,
-            "end": 1672
+            "start": 1545,
+            "end": 1669
           },
           "class": "u8g2gl_label",
           "object": 3,
@@ -205,8 +205,8 @@
             "file": "widgets/wd_meter/wd_meter.xml",
             "line": 28,
             "column": 9,
-            "start": 1703,
-            "end": 1755
+            "start": 1700,
+            "end": 1752
           },
           "arguments": [
             {
@@ -334,7 +334,7 @@
             "line": 24,
             "column": 9,
             "start": 1460,
-            "end": 1694
+            "end": 1691
           },
           "class": "u8g2gl_obj",
           "object": 6,
@@ -348,7 +348,7 @@
           "properties": [
             {
               "name": "border",
-              "value": true
+              "value": 1
             }
           ],
           "styles": [],
@@ -364,8 +364,8 @@
             "file": "widgets/wd_meter/wd_meter.xml",
             "line": 25,
             "column": 13,
-            "start": 1548,
-            "end": 1672
+            "start": 1545,
+            "end": 1669
           },
           "class": "u8g2gl_label",
           "object": 7,
@@ -399,8 +399,8 @@
             "file": "widgets/wd_meter/wd_meter.xml",
             "line": 28,
             "column": 9,
-            "start": 1703,
-            "end": 1755
+            "start": 1700,
+            "end": 1752
           },
           "arguments": [
             {
@@ -586,7 +586,7 @@
             "line": 24,
             "column": 9,
             "start": 1460,
-            "end": 1694
+            "end": 1691
           },
           "class": "u8g2gl_obj",
           "object": 12,
@@ -600,7 +600,7 @@
           "properties": [
             {
               "name": "border",
-              "value": true
+              "value": 1
             }
           ],
           "styles": [],
@@ -616,8 +616,8 @@
             "file": "widgets/wd_meter/wd_meter.xml",
             "line": 25,
             "column": 13,
-            "start": 1548,
-            "end": 1672
+            "start": 1545,
+            "end": 1669
           },
           "class": "u8g2gl_label",
           "object": 13,
@@ -651,8 +651,8 @@
             "file": "widgets/wd_meter/wd_meter.xml",
             "line": 28,
             "column": 9,
-            "start": 1703,
-            "end": 1755
+            "start": 1700,
+            "end": 1752
           },
           "arguments": [
             {

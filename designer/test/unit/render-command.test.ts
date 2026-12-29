@@ -127,7 +127,7 @@ function focusProject(): string {
     'u8g2gl.xml': '<u8g2gl schema="0.7" name="focus" version="1.0.0"><targets><target name="main"><display setup="U8G2_SSD1306_128X64_NONAME_F_HW_I2C" /></target></targets></u8g2gl>',
     'globals.xml':
       '<globals><subjects><bool name="on" value="true" /><int name="level" value="40" /><bool name="ready" value="false" /></subjects>' +
-      '<fonts><builtin name="u8g2_font_5x7_tr" /></fonts><styles><style name="framed" border="true" /></styles></globals>',
+      '<fonts><builtin name="u8g2_font_5x7_tr" /></fonts><styles><style name="framed" border="1" /></styles></globals>',
     'samples/ready.json': '{ "u8g2gl_samples": 1, "values": { "ready": true } }',
     'widgets/wd_card/wd_card.xml': `<widget name="wd_card"><view><u8g2gl_button name="inner" x="0" y="0" width="60" height="12" ${font} text="Card" /></view></widget>`,
     'screens/screen_main.xml': `<screen name="main"><view>

@@ -242,7 +242,7 @@ TEST(BuiltinMeasurePixels, ACentredButtonCentresItsLitSpan) {
             }
             styled<u8g2gl_button> button;
             button.set_coords(10, 4, w, 16);
-            button.set_border_width(0);
+            button.set_border(0);
             button.set_font(kTextFont);
             button.set_text(text);
             const frame_t f = render_alone(real, button);
@@ -264,7 +264,7 @@ TEST(BuiltinMeasurePixels, ARightAlignedButtonTextEndsOnTheLastColumnInsideBorde
         real_display real;
         styled<u8g2gl_button> button;
         button.set_coords(kX, kY, kW, kH);
-        button.set_border_width(kBorder);
+        button.set_border(kBorder);
         button.set_padding(kPadding);
         button.set_align(U8G2GL_ALIGN_RIGHT);
         button.set_font(kTextFont);
@@ -286,7 +286,7 @@ TEST(BuiltinMeasurePixels, AProgressPercentageCentresItsLitSpan) {
         real_display real;
         styled<u8g2gl_progress_bar> bar;
         bar.set_coords(10, 4, w, 14);
-        bar.set_frame(false);
+        bar.set_border(0);
         bar.set_animate_duration_ms(0);
         bar.set_font(kTextFont);
         bar.set_show_percent_text(true);

@@ -38,7 +38,7 @@ const PROJECT_XML = `<u8g2gl schema="0.7" name="input" version="1.0.0">
 
 const GLOBALS_XML = `<globals>
     <subjects><bool name="wifi" value="false" /></subjects>
-    <styles><style name="selected" border="true" /></styles>
+    <styles><style name="selected" border="1" /></styles>
     <fonts><builtin name="u8g2_font_6x10_mr" /></fonts>
 </globals>
 `;

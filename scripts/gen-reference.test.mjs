@@ -337,7 +337,7 @@ describe('the common attributes', () => {
     writeFileSync(join(dir, 'u8g2gl.xml'), DEFAULT_PROJECT);
     writeFileSync(
       join(dir, 'globals.xml'),
-      '<globals><styles><style name="plain" border="true" /></styles><fonts><builtin name="u8g2_font_6x10_tr" /></fonts></globals>',
+      '<globals><styles><style name="plain" border="1" /></styles><fonts><builtin name="u8g2_font_6x10_tr" /></fonts></globals>',
     );
     const elements = Object.entries(uses).map(([attribute, placing]) =>
       attribute === 'focus_style'

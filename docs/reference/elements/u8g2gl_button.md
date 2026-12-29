@@ -18,9 +18,9 @@ A bordered button with a text caption.
 |---|---|---|---|---|
 | `text` | [string](common.md#types) | `""` |  | The caption, centred in the button. |
 | `font` | [font](common.md#types) | **required** | a font name | The font the caption is drawn in. |
-| `border_width` | [int](common.md#types) | `1` | 0 to 255 | Border stroke thickness in pixels. |
+| `border` | [int](common.md#types) | `1` | 0 to 255 | Width in pixels of the frame on its box, with corners from radius; 0 draws none. Half the box or more fills it. |
 
-Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `border`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
+Inherited from [`u8g2gl_obj`](u8g2gl_obj.md), and set exactly as there: `x`, `y`, `width`, `height`, `overflow`, `hidden`, `disabled`, `draw_color`, `invert`, `padding`, `radius`, `align`, `valign`, `font_mode`, `bitmap_mode`.
 
 It takes `valign`, `bitmap_mode`, but does nothing with them: writing one is `U8G2GL_INERT_ATTRIBUTE`, a warning.
 

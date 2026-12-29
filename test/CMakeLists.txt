@@ -1455,7 +1455,7 @@ target_compile_options(test_nested_clip PRIVATE
 )
 u8g2gl_discover_tests(test_nested_clip)
 
-# --- Real U8G2: a style's `border` draws a one-pixel outline (§10) ---
+# --- Real U8G2: a style's `border` draws a frame of that width (§10) ---
 # The framework draws the outline for every element, after its render(), inside
 # its clip and state guard. Whether a frame pixel really lands, is clipped, or
 # is cancelled under xor is U8G2's to decide, so this runs against real U8G2,

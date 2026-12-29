@@ -12,7 +12,7 @@
     <prop name="draw_color" type="color" setter="set_draw_color" default="1" help="What drawing does to a pixel: 1 sets it, 0 clears it, xor inverts it." />
     <prop name="invert" type="bool" setter="set_invert" default="false" help="true swaps foreground and background: the element's whole box is filled, and its content drawn dark on it." />
     <prop name="padding" type="int" setter="set_padding" default="0" min="0" max="32767" help="Space in pixels between a button's side and its text, when the text is left or right aligned. Other elements ignore it." />
-    <prop name="border" type="bool" setter="set_border" default="false" help="true draws a one-pixel outline on its box, with corners from radius." />
+    <prop name="border" type="int" setter="set_border" default="0" min="0" max="255" help="Width in pixels of a frame on its box, drawn over its content, with corners from radius; 0 draws none. Half the box or more fills it." />
     <prop name="radius" type="int" setter="set_radius" default="0" min="0" max="255" help="Corner radius in pixels; 2 × radius may not exceed the smaller of width and height" />
     <prop name="align" type="enum" setter="set_align" values="left,center,right" default="left" emit="U8G2GL_ALIGN_{VALUE^^}" help="Horizontal text alignment within its box. Only an element that draws text uses it." />
     <prop name="valign" type="enum" setter="set_valign" values="top,center,bottom" default="center" emit="U8G2GL_VALIGN_{VALUE^^}" help="Vertical text alignment. Labels and glyphs draw by it; other elements ignore it." />

@@ -674,8 +674,9 @@ A value, or the subject it is bound to, is of the wrong type.
 
 **Common cause:** a string subject bound where an int is needed, a decimal or a
 word where a whole number is needed, or a condition the subject's type does not
-have: a bool subject takes only `eq` and `not_eq`. An `<xbm>` whose file is not
-an XBM image is reported here too.
+have: a bool subject takes only `eq` and `not_eq`. `border="true"` is one: a border
+is a width in pixels, so write `border="1"`. An `<xbm>` whose file is not an XBM
+image is reported here too.
 
 **Fix:** use a value or a subject of the type the message asks for. Export the
 image again as XBM, or declare a PNG as a `<convert>`.
@@ -807,7 +808,7 @@ its container:
 
 <!-- check: view -->
 ```xml
-<u8g2gl_obj name="card" x="8" y="14" width="112" height="36" border="true" radius="3">
+<u8g2gl_obj name="card" x="8" y="14" width="112" height="36" border="1" radius="3">
     <u8g2gl_label name="where" x="4" y="4" width="#parent_width - 8" height="10"
                   font="u8g2_font_6x10_tr" bind_text="station" />
 </u8g2gl_obj>
@@ -1008,7 +1009,7 @@ the children, the event or the focus stop away.
 
 <!-- check: view -->
 ```xml
-<u8g2gl_obj name="card" x="0" y="0" width="80" height="20" border="true">
+<u8g2gl_obj name="card" x="0" y="0" width="80" height="20" border="1">
     <u8g2gl_label name="title" x="4" y="4" width="60" height="10"
                   font="u8g2_font_6x10_tr" text="Hello" />
 </u8g2gl_obj>

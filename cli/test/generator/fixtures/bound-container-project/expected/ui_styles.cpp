@@ -18,7 +18,7 @@ constexpr u8g2gl_style ui_looks[] = {
     // [0] home.panel, home.inner, nested.outer, nested.tag, nested.middle, nested.leaf,
     //     nested.holder, nested.deep
     u8g2gl_style()
-        .with_border(true),
+        .with_border(1),
     // [1] home.title, launch.go
     u8g2gl_style()
         .with_font(ui_font_u8g2_font_6x10_mr),

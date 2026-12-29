@@ -256,7 +256,7 @@ export const ELEMENT_EXAMPLES = {
   u8g2gl_obj: {
     globals: ['<fonts>', '    <builtin name="u8g2_font_6x10_tr" />', '</fonts>'],
     view: [
-      '<u8g2gl_obj name="panel" x="4" y="4" width="60" height="24" border="true" radius="2">',
+      '<u8g2gl_obj name="panel" x="4" y="4" width="60" height="24" border="1" radius="2">',
       '    <u8g2gl_label name="caption" x="2" y="2" width="56" height="10"',
       '                  font="u8g2_font_6x10_tr" text="Inside" />',
       '</u8g2gl_obj>',

@@ -9,7 +9,7 @@
  * File: src/widgets/button/u8g2gl_button.cpp
  *
  * Purpose: Implements the interactive push button widget. Supports zero-copy
- *          string pointer management ([D-1]), configurable border frame width,
+ *          string pointer management ([D-1]), a border one pixel wide by default,
  *          focus state visual inversion (§12.2) when not disabled, and centered
  *          UTF-8 label text rendering, measured as u8g2gl_label measures
  *          (u8g2gl_text_drawn_width(), runtime 0.26.0). Operates statically
@@ -21,12 +21,11 @@
  *          follows; before PR-04 WO10b render() read only the literal, so a
  *          bound button drew no label.
  *
- * Description: Implementation of set_text, get_text, set_border_width,
- *              get_border_width, draws_own_outline, tick, and render methods
- *              for u8g2gl_button.
+ * Description: Implementation of set_text, get_text, draws_own_outline, tick,
+ *              and render methods for u8g2gl_button.
  *
  * Implements:
- * - u8g2gl_button: set_text(), get_text(), set_border_width(), get_border_width()
+ * - u8g2gl_button: set_text(), get_text()
  * - u8g2gl_button: draws_own_outline(), tick(), render() [u8g2gl_obj]
  */
 #include "widgets/button/u8g2gl_button.h"
@@ -65,29 +64,10 @@ const char* u8g2gl_button::get_text() const {
     return text_;
 }
 
-// u8g2gl_button::set_border_width
-// Configures border stroke thickness in pixels and marks object dirty.
-//   w — border width in pixels (0 disables border)
-void u8g2gl_button::set_border_width(uint8_t w) {
-    if (border_width_ != w) {
-        border_width_ = w;
-        mark_dirty();
-    }
-}
-
-// u8g2gl_button::get_border_width
-// Accessor for active border thickness in pixels.
-// Returns border width in pixels.
-uint8_t u8g2gl_button::get_border_width() const {
-    return border_width_;
-}
-
 // u8g2gl_button::draws_own_outline
-// True whenever the border draws at all: its outermost layer is the box's own
-// one-pixel frame, the same pixels the framework's style outline would draw a
-// second time, and under xor the two would cancel.
+// Always: render() draws the border itself, under the caption.
 bool u8g2gl_button::draws_own_outline() const {
-    return border_width_ > 0;
+    return true;
 }
 
 // u8g2gl_button::tick
@@ -132,31 +112,11 @@ void u8g2gl_button::render(U8G2& display) {
         u8g2gl_draw_styled_box(display, x_, y_, w_, h_, true, style, style.get_radius());
     }
 
-    // --- Step 5: Draw border frame(s) ---
-    // For border_width == 1, draw a single rounded frame matching style radius.
-    // For border_width > 1, draw concentric nested frames inset by 1px per layer.
-    // Each layer goes through u8g2gl_draw_styled_box(), which clamps the
-    // radius per layer.
-    // Layer 0 lies on exactly the pixels of a style's `border` outline, which
-    // is why draws_own_outline() tells the framework to leave that outline out.
-    if (border_width_ > 0) {
-        display.setDrawColor(static_cast<uint8_t>(style.draw_color));
-        if (border_width_ == 1) {
-            u8g2gl_draw_styled_box(display, x_, y_, w_, h_, false, style, style.get_radius());
-        } else {
-            for (uint8_t i = 0; i < border_width_; ++i) {
-                int16_t bx = static_cast<int16_t>(x_ + i);
-                int16_t by = static_cast<int16_t>(y_ + i);
-                int16_t bw = static_cast<int16_t>(w_ - 2 * i);
-                int16_t bh = static_cast<int16_t>(h_ - 2 * i);
-                if (bw <= 0 || bh <= 0) {
-                    break;
-                }
-                int16_t br = (style.get_radius() > i) ? static_cast<int16_t>(style.get_radius() - i) : 0;
-                u8g2gl_draw_styled_box(display, bx, by, bw, bh, false, style, br);
-            }
-        }
-    }
+    // --- Step 5: Draw the border ---
+    // One pixel unless the style says otherwise.
+    const uint8_t border = style.border_or(1);
+    display.setDrawColor(static_cast<uint8_t>(style.draw_color));
+    u8g2gl_draw_styled_border(display, x_, y_, w_, h_, border, style, style.get_radius());
 
     // --- Step 6: Render label text ---
     // A binding wins over the literal whichever was set first, and is read now,
@@ -194,9 +154,9 @@ void u8g2gl_button::render(U8G2& display) {
 
     if (style.has(U8G2GL_STYLE_ALIGN)) {
         if (style.align == U8G2GL_ALIGN_LEFT) {
-            draw_x = static_cast<int16_t>(x_ + border_width_ + style.padding);
+            draw_x = static_cast<int16_t>(x_ + border + style.padding);
         } else if (style.align == U8G2GL_ALIGN_RIGHT) {
-            draw_x = static_cast<int16_t>(x_ + w_ - border_width_ - style.padding - text_width);
+            draw_x = static_cast<int16_t>(x_ + w_ - border - style.padding - text_width);
         }
     }
 

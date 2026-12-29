@@ -576,8 +576,9 @@ private:
  *
  * **The style outline (§10).** When the object's resolved style sets `border`
  * and the object does not frame its own box (u8g2gl_obj::draws_own_outline()),
- * a one-pixel frame is drawn on its box, in the
- * style's `draw_color` and with its `radius`. It is drawn here, by the
+ * a frame of that many pixels is drawn on its box, inside the edge, in the
+ * style's `draw_color` and with its `radius`. A border of half the box's
+ * shorter side or more fills it. It is drawn here, by the
  * framework, so that every element honours `border` with no code of its own.
  * It is drawn after render() and inside the same clip and state guard, so it
  * is clipped like everything else the object draws, and leaks no draw colour.

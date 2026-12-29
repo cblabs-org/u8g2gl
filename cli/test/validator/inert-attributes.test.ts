@@ -31,7 +31,7 @@ describe('an attribute with no effect on its element', () => {
   it.each([
     ['padding on a label', `<u8g2gl_label ${TEXT} padding="2" />`, 'padding'],
     ['padding on a switch', `<u8g2gl_switch ${AT} padding="2" />`, 'padding'],
-    ['border on a switch', `<u8g2gl_switch ${AT} border="true" />`, 'border'],
+    ['border on a switch', `<u8g2gl_switch ${AT} border="1" />`, 'border'],
     ['align on a plain object', `<u8g2gl_obj ${AT} align="right" />`, 'align'],
     ['font on a plain object', `<u8g2gl_obj ${TEXT} />`, 'font'],
     ['invert on a log', `<u8g2gl_log ${TEXT.replace('6x10_tr', '5x7_mf')} invert="true" />`, 'invert'],
@@ -52,7 +52,7 @@ describe('an attribute with no effect on its element', () => {
 
   it.each([
     ['padding on a button', `<u8g2gl_button ${TEXT} align="left" padding="2" />`],
-    ['a border on a label', `<u8g2gl_label ${TEXT} border="true" radius="2" />`],
+    ['a border on a label', `<u8g2gl_label ${TEXT} border="1" radius="2" />`],
     ['a scroll speed on a scrolling label', `<u8g2gl_label ${TEXT} long_mode="scroll" scroll_px_per_sec="40" />`],
     ['a style that sets a property its element does not use', `<u8g2gl_label ${TEXT} style="roomy" />`],
   ])('%s is not', (_, view) => {

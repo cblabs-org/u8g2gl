@@ -874,20 +874,19 @@ public:
     virtual void render(U8G2& display);
 
     /**
-     * @brief Whether render() already draws the one-pixel frame on this
-     *        element's own box.
+     * @brief Whether render() draws this element's `border` itself.
      *
-     * The framework draws a style's `border` as that frame, after render(), for
-     * every element (§10). An element whose render() frames its own box would
-     * then draw those pixels twice, which is invisible in draw colours 0 and 1
-     * but not under xor, where the second pass erases the first and the frame
-     * disappears. Such an element answers true, and the framework leaves its
-     * outline out. Three do: u8g2gl_button, while its border_width is above 0,
-     * and u8g2gl_progress_bar and u8g2gl_switch, whose tracks always frame
-     * their box.
+     * The framework draws a style's `border` as a frame of that width on the
+     * element's box, after render(), for every element (§10). An element whose
+     * render() frames its own box would then draw those pixels twice, which is
+     * invisible in draw colours 0 and 1 but not under xor, where the second
+     * pass erases the first and the frame disappears. Such an element answers
+     * true, and the framework leaves its outline out. Three do: u8g2gl_button
+     * and u8g2gl_progress_bar, which place their content inside a border one
+     * pixel wide by default, and u8g2gl_switch, whose track is its frame.
      *
-     * @return false by default: the framework draws the outline when `border`
-     *         is set.
+     * @return false by default: the framework draws the outline when the
+     *         style's `border` is above 0.
      */
     virtual bool draws_own_outline() const;
 

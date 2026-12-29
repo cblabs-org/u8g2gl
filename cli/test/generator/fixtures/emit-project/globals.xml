@@ -18,7 +18,7 @@
     </subjects>
 
     <styles>
-        <style name="header" font="u8g2_font_6x10_mr" align="center" draw_color="1" border="true" radius="2" />
+        <style name="header" font="u8g2_font_6x10_mr" align="center" draw_color="1" border="1" radius="2" />
         <style name="body" font="u8g2_font_6x10_mr" align="left" />
     </styles>
 

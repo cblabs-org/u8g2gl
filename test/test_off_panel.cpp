@@ -143,7 +143,7 @@ TEST(OffPanel, BorderedObjectDrawsOnlyItsOnPanelSides) {
     guarded_display real;
     styled<u8g2gl_obj> row;
     row.set_coords(0, 54, 60, 26);
-    row.set_border(true);
+    row.set_border(1);
     u8g2gl_obj* const objs[] = {&row};
     const uint8_t parents[] = {U8G2GL_NO_PARENT};
 

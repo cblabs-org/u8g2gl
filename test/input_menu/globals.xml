@@ -10,7 +10,7 @@
         <style name="item" padding="2" />
         <style name="quiet" align="right" />
         <!-- The about label's focus style: an outline while focused. -->
-        <style name="selected" border="true" radius="2" />
+        <style name="selected" border="1" radius="2" />
     </styles>
 
     <fonts>

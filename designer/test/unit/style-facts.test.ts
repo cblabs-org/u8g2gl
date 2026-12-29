@@ -32,7 +32,7 @@ const GLOBALS = `<?xml version="1.0" encoding="UTF-8"?>
         <int name="unused" value="9" />
     </consts>
     <styles>
-        <style name="boxed" border="true" radius="3" />
+        <style name="boxed" border="1" radius="3" />
         <style name="plain" align="center" />
     </styles>
     <fonts>
@@ -90,9 +90,9 @@ test('the preview is a label and a button in the style over the project\'s own g
   const label = STYLE_SAMPLES.find((sample) => sample.part === 'label')?.caption;
   expect(button).toMatch(/invert.*radius.*padding.*border/);
   // The framework draws a style's border on every element (§10), so both
-  // captions name it; the button's own frame stands in while border_width > 0.
-  expect(label).toMatch(/border \(a one-pixel outline, rounded by radius\)/);
-  expect(button).toMatch(/border, which its own border_width frame stands in for when border_width is above 0/);
+  // captions name it; a button has one by default.
+  expect(label).toMatch(/border \(its width in pixels, rounded by radius\)/);
+  expect(button).toMatch(/border, which is 1 when the style leaves it unset/);
   // The label draws no invert box and no padding.
   expect(label).not.toMatch(/invert|padding/);
   // A style with a font of its own: the samples name none, so the style's applies.

@@ -4,11 +4,10 @@
  * SPDX-License-Identifier: MIT
  *
  * File: test/generator/progress-frame-golden.test.ts
- * Purpose: A progress bar's `frame`, from the XML to the generated C++: it is
- *          a bool, a value that is not one is an error at the attribute, an
- *          element that is not a progress bar does not take it, and the
- *          generator emits set_frame() only where it is written, which is what
- *          keeps every other firmware golden byte-identical.
+ * Purpose: A progress bar's `border`, from the XML to the generated C++: it is
+ *          part of the bar's look only where it is written, 0 included, and
+ *          the words it replaced, `frame` and a `true` or `false`, are errors
+ *          that say what to write.
  * Description: The `progress-frame-project` fixture is generated as the goldens
  *              were (refresh-goldens.mjs, the fixed golden version) and compared
  *              byte for byte with `fixtures/progress-frame-project/expected/`. The
@@ -44,7 +43,7 @@ async function generateWith(screenText?: string): Promise<ReturnType<typeof gene
 const screenText = readFileSync(join(fixtureDir, SCREEN), 'utf8');
 const generated = await generateWith();
 
-describe("frame: a progress bar's track frame and the generated code", () => {
+describe("border: a progress bar's frame and the generated code", () => {
   it('generates without a diagnostic, every file byte for byte as its golden', () => {
     expect(generated.diagnostics).toEqual([]);
     expect(generated.files.map((file) => file.path).sort()).toEqual(readdirSync(expectedDir).sort());
@@ -53,28 +52,25 @@ describe("frame: a progress bar's track frame and the generated code", () => {
     }
   });
 
-  it('emits set_frame() where it is written, and never for a bar without it', () => {
-    const unit = generated.files.find((file) => file.path === 'ui_screen_progress_frame.cpp')?.content ?? '';
-    expect(unit.split('\n').filter((line) => line.includes('set_frame')).map((line) => line.trim())).toEqual([
-      'ui_obj_framed_written.set_frame(true);',
-      'ui_obj_unframed.set_frame(false);',
-      'ui_obj_thin.set_frame(false);',
-      'ui_obj_labelled.set_frame(false);',
+  it('gives a bar a look with the border it writes, and none for a bar that writes none', () => {
+    const text = (path: string): string => generated.files.find((file) => file.path === path)?.content ?? '';
+    expect(text('ui_screen_progress_frame.cpp').split('\n').filter((line) => line.includes('set_look')).map((line) => line.trim())).toEqual([
+      'ui_obj_framed_written.set_look(ui_looks[0]);',
+      'ui_obj_unframed.set_look(ui_looks[1]);',
+      'ui_obj_thin.set_look(ui_looks[1]);',
+      'ui_obj_labelled.set_look(ui_looks[2]);',
     ]);
+    expect(text('ui_styles.cpp').match(/\.with_border\(\d+\)/g)).toEqual(['.with_border(1)', '.with_border(0)', '.with_border(0)']);
   });
 
-  it('a value that is not a bool is an error at the attribute', async () => {
-    const at = screenText.indexOf('frame="true"');
-    const result = await generateWith(`${screenText.slice(0, at)}frame="none"${screenText.slice(at + 'frame="true"'.length)}`);
-    const errors = result.diagnostics.filter((d) => d.severity === 'error');
-    expect(errors.map((d) => [d.file, d.line, d.offendingText])).toEqual([[SCREEN, 7, 'none']]);
+  it.each([
+    ['frame="false"', 'frame', DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE, "Unknown attribute 'frame' on <u8g2gl_progress_bar>: write 'border', a width in pixels: 0 for none, 1 as it starts.", 'border'],
+    ['border="false"', 'false', DIAGNOSTIC_CODES.TYPE_MISMATCH, `'border' on <u8g2gl_progress_bar> 'framed_written' is a width in pixels: write border="0", not border="false".`, '0'],
+  ])('refuses %s, naming what to write', async (attribute, offendingText, code, message, suggestion) => {
+    const result = await generateWith(screenText.replace('border="1"', attribute));
+    expect(result.diagnostics.map((d) => [d.file, d.line, d.code, d.offendingText, d.message, d.suggestions])).toEqual([
+      [SCREEN, 7, code, offendingText, message, [suggestion]],
+    ]);
     expect(result.files).toEqual([]);
-  });
-
-  it('is a progress bar attribute: an element that is not one does not take it', async () => {
-    const result = await generateWith(
-      screenText.replace('<view>', '<view>\n        <u8g2gl_obj name="holder" x="0" y="0" width="4" height="4" frame="false" />'),
-    );
-    expect(result.diagnostics.map((d) => [d.code, d.offendingText])).toContainEqual([DIAGNOSTIC_CODES.UNKNOWN_ATTRIBUTE, 'frame']);
   });
 });

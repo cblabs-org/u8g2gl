@@ -135,9 +135,10 @@ function bindingAttributeOrder(bindings: readonly BindDef[]): ReadonlyArray<read
 // bindingsOf
 // Every binding one element makes, in attribute-declaration order then
 // directive order. A condition beside a literal `true` of its own flag makes
-// none: a flag holds while anything says so, and the literal always does. Each is one `add_binding()`, one pool slot and one observer —
-// the invariant WO2 pinned in the runtime and [D-21] counts capacities against —
-// so this list's length *is* the element's binding count.
+// none: a flag holds while anything says so, and the literal always does. Each
+// is one `add_binding()`, one pool slot and one observer — the invariant WO2
+// pinned in the runtime and [D-21] counts capacities against — so this list's
+// length *is* the element's binding count.
 //
 // The overload is chosen here, by the subject's declared type, so WO10 and WO11
 // emit from that choice instead of re-selecting by name and taking whichever

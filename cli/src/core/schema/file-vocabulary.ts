@@ -17,7 +17,8 @@
  *              A tag the parser reads but this table lacks is refused as
  *              unknown where it is written, so a new tag cannot be left out.
  *              The elements inside a `<view>` are not here: their attributes
- *              are their manifests' to declare, and Pass 4 checks them.
+ *              are their manifests' to declare, and Pass 4 checks them; only
+ *              the words they no longer take are.
  *
  *              The RETIRED tables hold the second spellings and places once
  *              also read, so that each is refused with what to write instead.
@@ -31,6 +32,7 @@
  * - movedAttributes():   The attributes of a tag that are written on a child of it now
  * - retiredAttribute():  The retired attribute of a tag, if it is one
  * - retiredElement():    The retired child of a tag, if it is one
+ * - retiredValue():      What to write for a value an attribute no longer takes
  */
 
 import { ACTION_TAGS, FLAG_CONDITION_PREFIX } from './widget-node.js';
@@ -129,7 +131,7 @@ export function elementChildRule(tag: string): TagRule | undefined {
 
 /** A word once read as another, or in a second place, and what to write now. */
 export interface RetiredWord {
-  /** The rule ids it was read on. */
+  /** The rule ids it was read on, or a framework element's tag. */
   readonly on: readonly string[];
   readonly name: string;
   /** What to do, completing "Unknown attribute 'x' on <y>: ". */
@@ -167,6 +169,8 @@ const RETIRED_ATTRIBUTES: readonly RetiredWord[] = [
   { on: ['style'], name: 'truncate', remedy: "'truncate' is removed: use long_mode=\"clip\"" },
   { on: ['view'], name: 'width', remedy: VIEW_SIZE },
   { on: ['view'], name: 'height', remedy: VIEW_SIZE },
+  respelt(['u8g2gl_button'], 'border_width', 'border'),
+  { on: ['u8g2gl_progress_bar'], name: 'frame', instead: 'border', remedy: "write 'border', a width in pixels: 0 for none, 1 as it starts" },
   { on: ['widget', 'prop'], name: 'animated', remedy: 'remove it, as it never had any effect' },
 ];
 
@@ -176,7 +180,7 @@ const RETIRED_ELEMENTS: readonly RetiredWord[] = [
   { on: ['screen'], name: 'focus_ring', remedy: 'write it inside <view>' },
 ];
 
-/** @brief The retired attribute @p name of the tag with rule @p id, or undefined. */
+/** @brief The retired attribute @p name of the tag with rule @p id, or of the framework element @p id; or undefined. */
 export function retiredAttribute(id: string, name: string): RetiredWord | undefined {
   return RETIRED_ATTRIBUTES.find((word) => word.name === name && word.on.includes(id));
 }
@@ -189,4 +193,28 @@ export function movedAttributes(id: string, tag: string): readonly string[] {
 /** @brief The retired child @p tag of the tag with rule @p id, or undefined. */
 export function retiredElement(id: string, tag: string): RetiredWord | undefined {
   return RETIRED_ELEMENTS.find((word) => word.name === tag && word.on.includes(id));
+}
+
+/** `border` was a switch until CLI 0.47.43: what each of its values is as a width. */
+const BORDER_WIDTHS: ReadonlyMap<string, string> = new Map([
+  ['true', '1'],
+  ['false', '0'],
+]);
+
+/**
+ * @brief What to write for a value an attribute no longer takes: `border`'s
+ *        `true` and `false`, on an element, in a `<style>` or as `style_border`.
+ *
+ * Asked only where the attribute has been found to need a number.
+ *
+ * @param attribute As written, `style_` included.
+ * @param value     As written.
+ * @return The value to write, and why, to follow the attribute's name in a
+ *         message; undefined for any other attribute or value.
+ */
+export function retiredValue(attribute: string, value: string): { readonly instead: string; readonly why: string } | undefined {
+  const instead = attribute === 'border' || attribute === 'style_border' ? BORDER_WIDTHS.get(value) : undefined;
+  return instead === undefined
+    ? undefined
+    : { instead, why: `is a width in pixels: write ${attribute}="${instead}", not ${attribute}="${value}"` };
 }

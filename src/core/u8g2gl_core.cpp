@@ -288,7 +288,7 @@ uint8_t u8g2gl_event_scope::count() const {
 }
 
 // draw_style_outline
-// Draws a style's `border` (§10): a one-pixel frame on the object's own box,
+// Draws a style's `border` (§10): a frame of its width on the object's own box,
 // in its draw colour and corner radius, unless the object already frames its
 // box itself (draws_own_outline(): the button, the progress bar and the
 // switch), where a second pass would erase the first under xor. The one
@@ -299,12 +299,12 @@ uint8_t u8g2gl_event_scope::count() const {
 //   obj     — the object just rendered
 static void draw_style_outline(U8G2& display, const u8g2gl_obj& obj) {
     const u8g2gl_style style = obj.get_resolved_style();
-    if (!style.border || obj.draws_own_outline()) {
+    if (style.border == 0 || obj.draws_own_outline()) {
         return;
     }
     display.setDrawColor(static_cast<uint8_t>(style.draw_color));
-    u8g2gl_draw_styled_box(display, obj.get_x(), obj.get_y(), obj.get_w(), obj.get_h(), false, style,
-                           style.get_radius());
+    u8g2gl_draw_styled_border(display, obj.get_x(), obj.get_y(), obj.get_w(), obj.get_h(), style.border, style,
+                              style.get_radius());
 }
 
 // u8g2gl_render_object

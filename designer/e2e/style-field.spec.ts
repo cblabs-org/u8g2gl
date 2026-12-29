@@ -29,7 +29,7 @@ const SCREEN = 'screens/screen_departures.xml';
 const FONT = 'u8g2_font_helvR08_tr';
 const GLOBALS = readFileSync(join(PROJECT_FIXTURE, 'globals.xml'), 'utf8').replace(
   '</globals>',
-  `    <styles>\n        <style name="plat" font="${FONT}" border="true" />\n        <style name="boxed" border="true" />\n    </styles>\n</globals>`,
+  `    <styles>\n        <style name="plat" font="${FONT}" border="1" />\n        <style name="boxed" border="1" />\n    </styles>\n</globals>`,
 );
 const SCREEN_TEXT = readFileSync(join(PROJECT_FIXTURE, ...SCREEN.split('/')), 'utf8');
 /** plat_label's line as the fixture writes it. */

@@ -20,7 +20,7 @@
 
 #include "../use_feature.h"
 
-static constexpr u8g2gl_style rounded = u8g2gl_style().with_radius(2).with_border(true);
+static constexpr u8g2gl_style rounded = u8g2gl_style().with_radius(2).with_border(1);
 
 void use_feature(U8G2& display, u8g2gl_screen& screen) {
     (void)display;

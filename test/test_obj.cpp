@@ -378,7 +378,7 @@ TEST(Obj, ApplyingAnyPropertyMarksDirty) {
         u8g2gl_style().with_draw_color(U8G2GL_COLOR_0),
         u8g2gl_style().with_invert(true),
         u8g2gl_style().with_padding(4),
-        u8g2gl_style().with_border(true),
+        u8g2gl_style().with_border(1),
         u8g2gl_style().with_radius(3),
         u8g2gl_style().with_align(U8G2GL_ALIGN_CENTER),
         u8g2gl_style().with_valign(U8G2GL_VALIGN_TOP),

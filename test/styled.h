@@ -40,7 +40,7 @@ public:
     void set_draw_color(u8g2gl_color_t color) { look_.set_draw_color(color); this->set_look(look_); }
     void set_invert(bool invert) { look_.set_invert(invert); this->set_look(look_); }
     void set_padding(int16_t padding) { look_.set_padding(padding); this->set_look(look_); }
-    void set_border(bool border) { look_.set_border(border); this->set_look(look_); }
+    void set_border(int16_t border) { look_.set_border(border); this->set_look(look_); }
     void set_radius(int16_t radius) { look_.set_radius(radius); this->set_look(look_); }
     void set_align(u8g2gl_align_t align) { look_.set_align(align); this->set_look(look_); }
     void set_valign(u8g2gl_valign_t valign) { look_.set_valign(valign); this->set_look(look_); }

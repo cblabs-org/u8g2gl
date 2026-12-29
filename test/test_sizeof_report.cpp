@@ -146,7 +146,7 @@ TEST(SizeOfReport, AllWidgets) {
         EXPECT_EQ(sizeof(u8g2gl_progress_bar), 56u);
         EXPECT_EQ(sizeof(u8g2gl_clock), 64u);
         EXPECT_EQ(sizeof(u8g2gl_switch), 48u);
-        EXPECT_EQ(sizeof(u8g2gl_button), 56u);
+        EXPECT_EQ(sizeof(u8g2gl_button), 48u);
         EXPECT_EQ(sizeof(u8g2gl_log), 88u);
     }
 }
@@ -196,10 +196,10 @@ TEST(SizeOfReport, ThirtyTwoBitTarget) {
     EXPECT_EQ(sizeof(u8g2gl_scroll_label), 52u);
     EXPECT_EQ(sizeof(u8g2gl_xbm), 28u);
     EXPECT_EQ(sizeof(u8g2gl_glyph), 36u);
-    EXPECT_EQ(sizeof(u8g2gl_progress_bar), 40u);
+    EXPECT_EQ(sizeof(u8g2gl_progress_bar), 36u);
     EXPECT_EQ(sizeof(u8g2gl_clock), 40u);
     EXPECT_EQ(sizeof(u8g2gl_switch), 28u);
-    EXPECT_EQ(sizeof(u8g2gl_button), 32u);
+    EXPECT_EQ(sizeof(u8g2gl_button), 28u);
     // The log's 24-byte u8log_t is U8G2's own at this width.
     EXPECT_EQ(sizeof(u8g2gl_log), 56u);
     // One binding pool slot (§16): 20 bytes, which u8g2gl_obj.cpp also asserts

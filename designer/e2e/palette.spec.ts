@@ -236,7 +236,7 @@ test('a drop on an element that has children inserts into it, relative to its co
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<screen name="groups">',
     '    <view>',
-    '        <u8g2gl_obj name="panel" x="40" y="10" width="80" height="40" border="true">',
+    '        <u8g2gl_obj name="panel" x="40" y="10" width="80" height="40" border="1">',
     '            <u8g2gl_box name="dot" x="2" y="2" width="4" height="4" />',
     '        </u8g2gl_obj>',
     '    </view>',

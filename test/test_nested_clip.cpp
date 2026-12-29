@@ -300,7 +300,7 @@ TEST(NestedClip, GuardInsideRenderStaysInTheFrameworkClipAndRestoresIt) {
     container.set_coords(10, 10, 40, 30);
     styled<rows_widget> widget;
     widget.set_coords(20, 12, 80, 28);  // absolute: the generator resolves relative ones
-    widget.set_border(true);
+    widget.set_border(1);
     u8g2gl_obj* const objs[] = {&container, &widget};
     const uint8_t parents[] = {U8G2GL_NO_PARENT, 0};
 
