@@ -1442,8 +1442,8 @@ declaration is fired, and the declared names are exactly the enum.
 with a class of its own may (a layout-only widget fires nothing, so `<event>`
 there is `U8G2GL_INVALID_DATA_DECLARATION`); a name the runtime does not have is
 `U8G2GL_INVALID_ENUM_VALUE`, with the closest names suggested; the same event
-twice is `U8G2GL_DUPLICATE_NAME`. `<event>` widens schema 0.7, which is not yet
-released, so it needs no schema bump.
+twice is `U8G2GL_DUPLICATE_NAME`. `<event>` widened schema 0.7 before its
+release, so it needed no schema bump.
 
 **New events are added to this table and to the firing class's manifest.** The
 general rule (§1.5) is to add an event only when a widget needs it; for this first set the owner chose to list

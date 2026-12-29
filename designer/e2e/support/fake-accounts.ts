@@ -97,10 +97,11 @@ async function openFake(key: string, terms: string): Promise<AccountProvider> {
     return account;
   };
   const now = (): string => new Date().toISOString();
-  const answered = ({ buildingOn, emailConsent }: Answers): Pick<KeptProfile, 'buildingOn' | 'emailConsent' | 'emailConsentAt'> => ({
+  // Dates written together are one moment, as the server's are.
+  const answered = ({ buildingOn, emailConsent }: Answers, at = now()): Pick<KeptProfile, 'buildingOn' | 'emailConsent' | 'emailConsentAt'> => ({
     buildingOn,
     emailConsent,
-    ...(emailConsent ? { emailConsentAt: now() } : {}),
+    ...(emailConsent ? { emailConsentAt: at } : {}),
   });
   step('open');
   return {
@@ -155,7 +156,8 @@ async function openFake(key: string, terms: string): Promise<AccountProvider> {
         const account = mine(world);
         if (account.profile === undefined) return;
         const { emailConsentAt: _, ...rest } = account.profile;
-        account.profile = { ...rest, ...answered({ buildingOn: rest.buildingOn, emailConsent }), termsVersion: terms, termsAcceptedAt: now() };
+        const at = now();
+        account.profile = { ...rest, ...answered({ buildingOn: rest.buildingOn, emailConsent }, at), termsVersion: terms, termsAcceptedAt: at };
       });
     },
     deleteProfile: async () => {
