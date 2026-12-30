@@ -412,6 +412,7 @@ Unreleased	tests only, no component version	U8G2GL
     first, and the next click the element.
     FIXED: with a container and an element inside it both selected, a move moved
     the element twice.
+    FIXED: Delete and Backspace did nothing in the element tree.
     FIXED: a copy made by dragging with Alt renamed the style its element
     applies, so the copy lost it.
 

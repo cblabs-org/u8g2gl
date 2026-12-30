@@ -120,7 +120,7 @@ interface ElementTreeViewProps {
    */
   readonly onSelect: (name: string, toggle: boolean) => void;
   /** Runs a canvas command its key asked for (`editing/edit-keys.ts`). */
-  readonly onCommand: (key: EditKey) => void;
+  readonly onCommand: (key: EditKey | 'remove') => void;
   /** A widget's or a shared code folder's groups; absent for a screen, whose rows are its elements. */
   readonly groups?: WidgetGroups;
 }
@@ -310,6 +310,13 @@ export function ElementTreeView({
     }
     if (target.getAttribute('role') !== 'treeitem' || tree.current === null) return;
     const key = target.dataset['row'] ?? '';
+    // On an element's own row only: a file's row and the eye have nothing to delete.
+    if ((event.key === 'Delete' || event.key === 'Backspace') && target.dataset['name'] !== undefined && !event.altKey && !event.metaKey && !event.ctrlKey && !event.shiftKey) {
+      event.preventDefault();
+      refocus.current = true;
+      onCommand('remove');
+      return;
+    }
     const rows = [...tree.current.querySelectorAll<HTMLElement>('[role="treeitem"]')];
     const index = rows.indexOf(target);
     const expandedState = target.getAttribute('aria-expanded');

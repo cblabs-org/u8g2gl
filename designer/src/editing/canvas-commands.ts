@@ -195,7 +195,7 @@ export class CanvasCommands implements ClipboardCommands {
   }
 
   /** @brief Runs the command a key asked for (`editKeyOf()`). */
-  run(key: EditKey): void {
+  run(key: EditKey | 'remove'): void {
     this.note.set(undefined);
     this[key]();
   }

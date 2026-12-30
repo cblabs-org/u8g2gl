@@ -97,6 +97,11 @@ test('the bracket keys change what is drawn over what, on the canvas and in the 
   expect(await text(page)).toBe(screen(DARK, FAR, LIT));
   await page.keyboard.press('Shift+BracketLeft');
   expect(await text(page)).toBe(SCREEN);
+  // Delete is one of the tree's keys too, and leaves the keyboard there for Undo.
+  await page.keyboard.press('Delete');
+  expect(await text(page)).toBe(screen(DARK, FAR));
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => text(page)).toBe(SCREEN);
 });
 
 for (const [keyboard, mod] of [
@@ -191,6 +196,10 @@ test('no gesture, key or menu entry on the canvas changes a locked element, and 
   await dragCanvas(page, [45, 35], [55, 45]);
   expect(await text(page)).toBe(SCREEN);
   await dragRow(page, 'dark', 'far', 0.9);
+  expect(await text(page)).toBe(SCREEN);
+  await row(page, 'dark').click();
+  await page.keyboard.press('Delete');
+  await expect(page.locator('.canvas-note')).toContainText("Left alone: 'dark' is locked");
   expect(await text(page)).toBe(SCREEN);
 
   // --- The canvas passes over it: a click lands beneath, a marquee and Select all leave it out ---
