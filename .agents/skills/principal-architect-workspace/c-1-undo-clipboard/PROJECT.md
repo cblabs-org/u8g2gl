@@ -1,0 +1,134 @@
+# C-1: undo and clipboard on the canvas
+
+**Status: PLANNED 2026-12-30, awaiting the owner's approval. No code until then.**
+**Roadmap:** project 1.1 of [phase 1](../../../../ROADMAP.md#phase-1-canvas-essentials).
+**Branch:** `u8g2gl-c1/undo-clipboard`, one pull request into `next`, merge commit.
+**Ships:** designer only. The CLI goes to 1.1.0; the runtime and the schema do not change.
+
+## What someone will be able to do
+
+| Keys (⌘ on a Mac, Ctrl elsewhere) | On the canvas or in the element tree |
+|---|---|
+| ⌘Z | Undo the last change to the screen or widget shown |
+| ⌘⇧Z, or Ctrl+Y | Redo it |
+| ⌘C, ⌘X | Copy or cut the selected elements |
+| ⌘V | Paste them, on this screen, another screen or another project |
+| ⌘A | Select every element |
+| ⌘D | Duplicate the selection (decision 2) |
+
+The canvas toolbar also gains **Undo** and **Redo** buttons, and an **Edit** menu
+with the rest, so nothing depends on knowing a shortcut.
+
+## Where we start from
+
+- **Undo mostly exists.** Every canvas edit already lands on the document's one
+  Monaco history, grouped into sensible steps ([UD-3], `canvas-editor.ts`). What
+  is missing is a way to trigger it while the canvas has the keyboard: today the
+  author must click into the XML first.
+- **Copying mostly exists.** Alt-drag already copies whole elements with fresh
+  names (`structure-edits.ts`). Dropping from the Add view already checks an insert
+  and refuses one that would add an error (`insert-element.ts`). Paste joins the
+  two.
+- **There is no clipboard and no select-all.**
+
+Read from the source, not tried in the running designer. Each work order starts
+by confirming its part.
+
+## Rulings
+
+1. **Undo acts on the document the canvas shows.** An open nudge group is closed
+   first. During a drag the keys do nothing. Undo stays per document (ui_spec §14):
+   a drop that also declared a font is undone one document at a time, as now.
+2. **Undo brings the selection back.** Elements that reappear are selected, so
+   undoing a delete leaves them ready to move. Otherwise the selection follows the
+   text as it does today.
+3. **Text fields keep their own keys.** In the XML editor, a property field or a
+   dialog, every key above does what it does today. While input preview is on,
+   none of them edits.
+4. **The clipboard holds XML**, as plain text on the system clipboard: the selected
+   elements as written, comments and children included. So a copy can be pasted into
+   the XML editor, another tab or another project, and XML copied from anywhere can
+   be pasted on the canvas.
+5. **What was pasted is treated as untrusted.** It must parse as one or more
+   elements the project knows. Anything else is refused with a reason and changes
+   nothing. Pasting never runs, fetches or writes a file.
+6. **Names.** A pasted name is kept if nothing in the project uses it, so cut and
+   paste keeps names. Otherwise it gets a fresh one, as a duplicate does.
+7. **Where a paste goes.** Into the container it was copied from, if that is on the
+   screen shown, else into the `<view>`. It is last, so it is drawn on top, and it
+   becomes the selection.
+8. **Position.** On another screen, exactly as copied. On the same screen, 8 px
+   right and down for each paste, so the copy never hides its original. An axis that
+   is bound or an expression is not moved. A paste after a cut is not offset.
+9. **A paste that would add an error is refused**, with the validator's own reason,
+   as a drop is. An element that needs a font, style or subject this project lacks
+   therefore says which one.
+10. **Cut asks what Delete asks** when a widget's C++ uses the element.
+11. **Select all** takes the top-level elements of the view, leaving out any hidden
+    with the eye, since acting on what cannot be seen would surprise.
+12. **Each command is one undo step.**
+
+## Work orders
+
+They run in order in one worktree, because they share `canvas-gestures.ts` and
+`canvas-panel.tsx`.
+
+### WO1: undo and redo
+- Undo and redo in `canvas-editor.ts`; keys on the canvas and the element tree;
+  toolbar buttons, disabled when there is nothing to undo or redo.
+- Rulings 1 to 3. The CLI set to 1.1.0 with its `ChangeLog` entry, as the phase's
+  first change.
+- **Done when** a move, nudge, resize, delete, drop, align and property change can
+  each be undone and redone without clicking into the XML.
+
+### WO2: copy, cut and paste
+- **First, a trial in Chromium, Firefox and WebKit** of the browser's own copy, cut
+  and paste events with the canvas focused. They need no permission prompt, but
+  WebKit may not send them without a text selection. If it does not, stop and report
+  the choices before building further.
+- A new module that plans a paste, tested on text alone. It shares the "would this
+  add an error" check with `insert-element.ts` rather than copying it.
+- Rulings 4 to 10.
+- **Done when** a container with children survives cut and paste to another screen
+  unchanged, and a refused paste leaves the text byte for byte the same.
+
+### WO3: select all, duplicate and the Edit menu
+- ⌘A, ⌘D if approved, and the Edit menu. Rulings 11 and 12.
+- `docs/ui_spec.md` §8 and the user documentation, with the full key table.
+- **Done when** every command has a menu entry and a key, and both are documented.
+
+### Boundary
+Files under `designer/`, `docs/`, `ChangeLog`, `cli/package.json` and its lock file.
+Nothing in `src/`, `cli/src/` or the schema. A worker that needs more stops and
+reports.
+
+## Checks before the pull request
+- Unit tests for the paste planner, naming, offsets and undo grouping.
+- Browser tests in all three engines, with a Mac and a Windows keyboard.
+- By hand in the running designer: each command once, and a paste between two
+  projects.
+- The full local suite once, on the finished branch.
+
+## Risks
+- **WebKit's clipboard events** (WO2's trial). The fallback is the menu and the
+  browser's clipboard API, which may ask permission.
+- **Undo reaching further than expected.** The canvas and the XML share one history,
+  so undo on the canvas can also take back typing in the XML. That is the design
+  ([UD-3]); the change is visible in both places.
+
+## Decisions for the owner
+1. **Clipboard as XML on the system clipboard** (ruling 4). Recommended. The
+   alternative, a private clipboard inside the designer, is simpler but cannot reach
+   another tab or project.
+2. **⌘D for duplicate.** Recommended: it is not in the roadmap, but the copying code
+   already exists. It replaces the browser's bookmark shortcut while the canvas has
+   the keyboard.
+3. **An 8 px offset for a paste on the same screen** (ruling 8). Recommended: one
+   tile, the same step as Shift+arrow.
+
+## Status log
+
+| Date | Entry |
+|---|---|
+| 2026-12-30 | The owner chose one phase at a time, `next` with a small pull request per project, and a draft pull request from `next` into `main`. |
+| 2026-12-30 | Plan written. Not approved yet. |
