@@ -132,13 +132,13 @@ display, and the costs marked "estimate" are judgements.
 ## U8g2 itself
 
 Checked on 2026-12-30 against U8g2's latest source (`761f68c0`, newer than 2.36.18).
-Suggested messages are in [UPSTREAM.md](UPSTREAM.md). **Nothing has been posted.**
+Two fixes are submitted and waiting for U8g2's author; see [UPSTREAM.md](UPSTREAM.md).
 
 | Problem | Known upstream? | What to do |
 |---|---|---|
 | Double-size text misplaced | Yes: a two-line fix is waiting in [olikraus/u8g2#2812](https://github.com/olikraus/u8g2/pull/2812). In our check it leaves no wrong pixels in three fonts | Nothing: the owner chose not to comment |
-| `xor` on curves | Yes: reported at least three times. U8g2's manual says circles and ellipses do not support it, and its author would need someone to work out the method | Offer code, not another issue. A patch for every curve U8g2 draws is built and tested |
-| Vertical mirroring with a page buffer writes outside its memory | Mentioned in olikraus/u8g2#2806, not fixed | Offer a one-word fix, built and tested, as its own pull request |
+| `xor` on curves | Yes: reported at least three times. U8g2's manual says circles and ellipses do not support it, and its author would need someone to work out the method | Submitted: [olikraus/u8g2#2838](https://github.com/olikraus/u8g2/pull/2838), for every curve U8g2 draws |
+| Vertical mirroring with a page buffer writes outside its memory | Mentioned in olikraus/u8g2#2806, not fixed | Submitted: [olikraus/u8g2#2837](https://github.com/olikraus/u8g2/pull/2837) |
 
 Decision 9 stands either way: the fix is not merged, users may have an older U8g2,
 and U8g2 ignores the text direction at double size.
@@ -149,4 +149,5 @@ and U8g2 ignores the text direction at double size.
 |---|---|
 | 2026-12-30 | Drafted for the owner's review |
 | 2026-12-30 | Owner accepted all 18 decisions. U8g2's own issue list checked |
-| 2026-12-30 | Two patches for U8g2 built and tested: XOR on every curve, and vertical mirroring. Not yet offered |
+| 2026-12-30 | Two patches for U8g2 built and tested: XOR on every curve, and vertical mirroring |
+| 2026-12-30 | Owner submitted both to U8g2 as olikraus/u8g2#2838 and #2837 |

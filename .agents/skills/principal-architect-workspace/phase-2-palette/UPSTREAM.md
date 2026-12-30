@@ -1,14 +1,13 @@
 # Messages for U8g2
 
-**Status: staged in the owner's fork, not submitted to U8g2.** The owner edits the two
-drafts there, and **the text in the fork is the current one**, not the copy below:
+**Status: submitted by the owner on 2026-12-30.** The owner edited the wording first, so
+**the text on U8g2 is the current one**, not the copy below:
 
-1. XOR on curves: https://github.com/matthewmcneill/u8g2/pull/1
-2. Vertical mirroring: https://github.com/matthewmcneill/u8g2/pull/2
+1. XOR on curves: https://github.com/olikraus/u8g2/pull/2838
+2. Vertical mirroring: https://github.com/olikraus/u8g2/pull/2837
 
-On the owner's final yes, read both texts back from the fork, put the `#` issue numbers
-back (written "issue 1753" there, because `#1753` in a fork links to U8g2's own issue),
-open them on `olikraus/u8g2` with links to each other, and close the two staged ones.
+The branches `xor-curves` and `mirror-vertical-page-buffer` in the owner's fork feed these
+pull requests: keep them until both are merged or closed.
 
 **Double-size text:** the owner decided on 2026-12-30 not to comment on
 olikraus/u8g2#2812.
