@@ -11,7 +11,7 @@
  *          does not use a mouse. Generic over its items, so its opener says
  *          what the menu holds and nothing here knows about files.
  * Description: A fixed-position `role="menu"` of `role="menuitem"` buttons and
- *              links, nested one level per submenu. Focus moves into the menu when it
+ *              links, and of switches with a tick, nested one level per submenu. Focus moves into the menu when it
  *              opens. ↑/↓ move (wrapping), Home/End jump, → or Enter opens a
  *              submenu, ← or Escape closes one, Escape at the top closes the
  *              menu, and Enter or a click chooses. A pointer-down anywhere
@@ -194,6 +194,8 @@ function MenuList(props: MenuListProps): React.JSX.Element {
   };
 
   const sub = open === undefined ? undefined : items[open.index];
+  // With any switch in the menu every label leaves room for a tick, so they align.
+  const switches = items.some((item) => item.checked !== undefined);
   const anchor = open === undefined ? undefined : buttons.current[open.index]?.getBoundingClientRect();
   return (
     <div
@@ -210,7 +212,8 @@ function MenuList(props: MenuListProps): React.JSX.Element {
           ref: (element: HTMLElement | null) => {
             buttons.current[index] = element;
           },
-          role: 'menuitem',
+          role: item.checked === undefined ? 'menuitem' : 'menuitemcheckbox',
+          'aria-checked': item.checked,
           tabIndex: -1,
           className: 'context-menu-item',
           'data-item': item.id,
@@ -235,6 +238,11 @@ function MenuList(props: MenuListProps): React.JSX.Element {
                 aria-haspopup={item.items !== undefined ? 'menu' : undefined}
                 aria-expanded={item.items !== undefined ? open?.index === index : undefined}
               >
+                {switches && (
+                  <span className="context-menu-check" aria-hidden="true">
+                    {item.checked === true ? '✓' : ''}
+                  </span>
+                )}
                 {item.label}
                 {item.keys !== undefined && (
                   // Not part of the entry's name, which is what it does.

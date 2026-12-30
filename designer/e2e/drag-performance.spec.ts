@@ -41,7 +41,7 @@ import { join } from 'node:path';
 import { expect, test, type CDPSession, type Page } from '@playwright/test';
 import { startDesign, type DesignSession } from './support/design-session';
 import { BUDGET_MS, FORCED_STALL_MS, MAX_MISSED_SHARE, percentile, round, SAMPLES, spread, type Spread, THROTTLE, twentyElementScreen, WARMUP } from './support/latency';
-import { devicePoint, openFile, openShell } from './support/shell';
+import { devicePoint, openFile, openShell, scrollToStart } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
 
 /**
@@ -204,6 +204,7 @@ test('a 300-frame drag paints each move in its first frame (at most 1% miss) wit
     await expect(page.locator('.canvas-toolbar .screen-name')).toHaveText(screen);
     for (const zoom of ZOOMS) {
       await page.getByRole('combobox', { name: 'Zoom' }).selectOption({ label: `${zoom}×` });
+      await scrollToStart(page);
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: THROTTLE });
       results.push(await drag(page, cdp, `${label} at ${zoom}×`, at));
       await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });

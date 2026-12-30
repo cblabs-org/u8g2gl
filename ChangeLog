@@ -395,6 +395,13 @@ Unreleased	tests only, no component version	U8G2GL
     Select all with ⌘A or Ctrl+A, duplicate with ⌘D or Ctrl+D, and an Edit menu
     on the canvas toolbar that holds every command with its keys
     (docs/reference/designer-keys.md).
+    Zoom about the pointer with ⌘ or Ctrl and a scroll, or a pinch; by step with
+    + and -; and to fit with 0. Pan with Space and a drag, or the middle button.
+    A pixel grid from 4×, an 8-pixel tile grid and rulers, switched in a new View
+    menu. The browser remembers them and the zoom, and the status bar shows the
+    zoom and the pixel under the pointer.
+    On a screen scaled to 125% or 150%, the canvas's pixels are now all the same
+    size.
     FIXED: a copy made by dragging with Alt renamed the style its element
     applies, so the copy lost it.
 

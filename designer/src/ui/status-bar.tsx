@@ -36,6 +36,7 @@
  * - NotSaved:           Its failed-save item
  * - Generated:          What Generate last did, in the local designer
  * - UnsavedSave:        Its "● N unsaved · Save" button
+ * - CanvasPointer:      The canvas's zoom, and the pixel under the pointer
  * - TargetSwitcher:     The active target, and the switch between targets
  */
 
@@ -92,6 +93,7 @@ export function StatusBar({ onShowOutput }: { readonly onShowOutput: () => void 
       {workspace.generate !== undefined && <Generated generate={workspace.generate} onShowOutput={onShowOutput} />}
       <span className="status-spacer" />
       <SelectionGeometry />
+      <CanvasPointer />
       <TargetSwitcher />
       {frame.display !== undefined && (
         <span className="status-item">
@@ -173,6 +175,30 @@ export function SelectionGeometry(): React.JSX.Element | null {
       sel {count > 1 ? `${count} · ` : ''}
       {rect.x},{rect.y} {rect.width}×{rect.height}
     </span>
+  );
+}
+
+/**
+ * @brief The canvas's zoom (ui_spec §6), after the display's pixel under the
+ *        pointer while it is over the display. Its own component: the pointer
+ *        re-renders it and nothing else.
+ */
+export function CanvasPointer(): React.JSX.Element {
+  countRender('CanvasPointer');
+  const { view } = useWorkspace();
+  const pointer = useObservable(view.pointer);
+  const zoom = useObservable(view.drawnZoom);
+  return (
+    <>
+      {pointer !== undefined && (
+        <span className="status-item canvas-pointer" title="The pixel under the pointer">
+          {pointer.x},{pointer.y}
+        </span>
+      )}
+      <span className="status-item canvas-zoom" title="The canvas's zoom">
+        {zoom}×
+      </span>
+    </>
   );
 }
 

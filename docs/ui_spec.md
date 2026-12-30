@@ -274,7 +274,7 @@ Eight flows define the tool. **F2 runs dozens of times a session and must be the
 | **Editor area** | Tabs per document. Default split: canvas ∥ XML. Either pane collapsible; ratio draggable. The arrangement and its sizes are remembered (below) |
 | **Property panel** | Selection properties, grouped. With nothing selected, shows screen-level properties — or, in element context (§7.2), the element's `<api>` props and its free frame's values |
 | **Bottom panel** | Problems · Output · Budget. Collapsible; auto-opens to Problems on a failed build |
-| **Status bar** | Build state and duration · the editor Wasm and its toolchain (§6, *The toolchain*) · active target (a switch between targets when there are several, §6.4) · selection geometry · zoom · RAM total · while anything is unsaved, **● N unsaved · Save** |
+| **Status bar** | Build state and duration · the editor Wasm and its toolchain (§6, *The toolchain*) · active target (a switch between targets when there are several, §6.4) · selection geometry · the pixel under the pointer · zoom · RAM total · while anything is unsaved, **● N unsaved · Save** |
 
 **The editor area's arrangement.** *2026-12-29 (V-1, issue 216).* Tabs and groups are dragged to any side of one another, and dividers dragged, so an author can have the canvas above the XML. The arrangement and its sizes are remembered per browser, for every project alike (`u8g2gl.editor-layout`).
 
@@ -572,7 +572,28 @@ The most important surface.
 
 **Rendering.** The Wasm runtime draws the actual framebuffer. Scaled **nearest-neighbour** — never smoothed, because a blurred 1-bit pixel misrepresents the output. Presented on dark chrome so the display bounds read as a physical panel.
 
-**Zoom.** 1× · 2× · 4× · 8× · fit. Ctrl/⌘+scroll zooms about the cursor; space-drag pans. A **pixel grid** appears at 4× and above; an **8-pixel tile grid** toggles independently, because tile boundaries are real — partial refresh works in tiles.
+**Zoom and pan** (*2026-12-30, C-2*). Fit, or 1, 2, 3, 4, 6 or 8×, from **Zoom** and **View** on the canvas toolbar and by these, which also work during the input preview and never edit or select:
+
+| Input | View menu | What it does |
+|---|---|---|
+| ⌘ or Ctrl + scroll, or a pinch | | Zooms one step at a time about the pointer |
+| `+` or `=`, `-` | **Zoom in**, **Zoom out** | One step, about the middle of the panel |
+| `0` | **Fit to panel** | The largest whole factor that fits, up to 8×, following the panel's size |
+| Space + drag, or a drag with the middle button | | Pans |
+| Scroll | | Pans |
+
+- **The keys have no modifier**, so the browser keeps its own page zoom. They are the canvas's while it has the keyboard, or while nothing has it and the pointer is over the canvas.
+- **A zoom keeps the pixel it is about in place**, and a pan goes only as far as there is display to see: a display smaller than the panel stays centred and does not move. During a drag neither does anything.
+- **Each display pixel is a whole number of screen pixels.** At a screen scaling such as 150%, where 5× would be 7½, the canvas is drawn at the nearest whole size, so no pixel is wider than another.
+- **The status bar** gives the zoom drawn and, while the pointer is over the display, the pixel under it.
+
+**Grids and rulers** (*2026-12-30, C-2*). Three switches in **View**, drawn over and round the frame and never in it, so test runs and saved frames are unaffected. At first the pixel grid is on and the others off.
+
+- **Pixel grid**: a line where each pixel begins, from 4×. Below that it would hide the pixels, and the menu says it is waiting.
+- **Tile grid**: a stronger line every 8 pixels from the display's top left, at any zoom, because tile boundaries are real — partial refresh works in tiles. A widget on its own is measured from its own top left, which says nothing of where the tiles fall once it is placed.
+- **Rulers** along the top and left of the display, in its pixels: a mark for each tile, one for each pixel from 4×, numbers as often as they fit, the pointer's pixel, and the selection's extent. They stay in view when the display is scrolled.
+
+The zoom and the switches are remembered in this browser, for every project.
 
 **Selection.** Click selects; repeated clicks cycle down through overlaps; marquee selects many; Esc clears, and so does a plain click on the dark area round the display, which also gives the canvas the keyboard (*2026-12-25, U-2*); a drag that starts there does nothing. Selected elements show handles and a live `x, y, w, h` badge. A single selected line-shaped element shows end handles instead of box handles (below).
 
@@ -1049,7 +1070,7 @@ Per [design_spec.md §1.5](design_spec.md), omission is the default.
 | **Sample data** | Named sets of design-time subject values, including collection rows. Never compiled | **Must add** ([U-6]) — *2026-10-26: not in schema 0.4; E-3's, outside the schema (E-D's leaning: `samples/*.json`). 2026-11-17: [U-6] closed by S1, `samples/<set>.json` outside the schema (§11); a collection's row shape is schema 0.7's `<data>` (design_spec §6.5). 2026-11-24: settled; E-3b specified the format, its checks and the view (§11)* |
 | **Stable element identity** | The editor must address elements across edits | **Settled** ([U-1], PR-03). `name` is required. The CLI errors on a missing name; the editor generates one and persists it on save |
 | **Round-trip fidelity** | Comments, attribute order and whitespace preserved. Not a schema feature but a parser contract ([UD-3]) | **Must state** — *2026-10-26: no CST exists yet; E-1a delivers it* |
-| **Editor view state** | Zoom, selection, panel sizes, active sample set | **Sidecar** `.u8g2gl-editor.json`, *not* project XML — per-user, and would otherwise make every pan a source-control change |
+| **Editor view state** | Zoom, grids, panel sizes, active sample set | **In the browser**, *not* the project — per-user, and would otherwise make every zoom a source-control change. *2026-12-30 (C-2): the `.u8g2gl-editor.json` sidecar first planned here was never built; each setting is kept in the browser's own storage* |
 
 ---
 

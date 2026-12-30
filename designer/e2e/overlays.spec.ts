@@ -21,7 +21,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import { startDesign, type DesignSession } from './support/design-session';
-import { canvasPixels, clickCanvas, devicePoint, nextFrames, openFile, openShell } from './support/shell';
+import { canvasPixels, clickCanvas, devicePoint, nextFrames, openFile, openShell, scrollToStart } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
 
 const SCREEN = 'screens/screen_departures.xml';
@@ -73,7 +73,7 @@ for (const zoom of ['1', '8'] as const) {
   test(`a selected element has handles and a badge on the overlay, crisp at ${zoom}×, and the frame is untouched`, async ({ page }) => {
     await open(page);
     await page.getByLabel('Zoom').selectOption(zoom);
-    await nextFrames(page, 2);
+    await scrollToStart(page);
     const scale = await zoomOf(page);
     expect(scale).toBe(Number(zoom));
     const frameBefore = await canvasPixels(page);
@@ -192,6 +192,8 @@ test('a selection change re-renders only what shows the selection: the status ba
     name === 'PanelFocusRing' ||
     name === 'AlignToolbar' ||
     name === 'ElementTree' ||
+    // Follows the pointer that makes the selections, not the selection.
+    name === 'CanvasPointer' ||
     name.startsWith('PanelField:');
   expect(Object.keys(rendered).filter((name) => !showsSelection(name))).toEqual([]);
   expect(rendered.SelectionGeometry).toBeGreaterThanOrEqual(5);

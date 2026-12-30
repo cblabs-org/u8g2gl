@@ -33,6 +33,9 @@
  *              the CSS size times the device pixel ratio, so lines and text are
  *              crisp on a high-density screen at every zoom.
  *
+ *              Between the two lie the pixel and tile grids (`canvas-grid.ts`),
+ *              which change only with the zoom and their switches.
+ *
  * Exports:
  * - OVERLAY_MARGIN: CSS pixels the overlay extends past the frame
  * - HANDLE_SIZE:   A selection handle's side, in CSS pixels
@@ -44,15 +47,19 @@
  *
  *     - draw():        Blit a frame
  *     - setZoom():     Change the scale
+ *     - setGrids():    Choose the grids drawn over the frame
  *     - setOverlay():  Replace what the overlay shows
  *     - setMarquee():  Show or hide the marquee being dragged
  *     - setGuides():   Show the alignment guides a drag lies on
  *     - setVertices(): Show the round handles: a line's or triangle's vertices, an hline's or vline's ends
  *     - setDiff():     Mark a test run's differing pixels
  *     - setStale():    Dim the frame while the document has an error
+ *     - dispose():     Take what it added off the page
  */
 
 import { blitFrame } from '@u8g2gl/core/canvas/framebuffer.js';
+import { CanvasGrid, PIXEL_GRID_FROM, type GridChoice } from './canvas-grid';
+import { drawnScale } from './canvas-zoom';
 
 /**
  * A rectangle, in whichever pixels its use says: device pixels for what is
@@ -172,9 +179,15 @@ export class CanvasView {
   private readonly frame: HTMLCanvasElement;
   private readonly overlay: HTMLCanvasElement;
   private readonly container: HTMLElement;
+  /** The grids; none until they are asked for, so a view that only draws frames adds nothing to the page. */
+  private grid: CanvasGrid | undefined;
+  private grids: GridChoice = { pixels: false, tiles: false };
   private readonly context: CanvasRenderingContext2D;
   private image: ImageData | undefined;
   private pixels: Uint32Array | undefined;
+  /** The zoom asked for: a whole factor. */
+  private factor = 4;
+  /** CSS pixels per device pixel as drawn: {@link factor}, to whole screen pixels. */
   private zoom = 4;
   /** Backing-store pixels per CSS pixel on the overlay, as last sized. */
   private ratio = 1;
@@ -198,6 +211,12 @@ export class CanvasView {
     this.context = context;
   }
 
+  /** @brief Takes what the view added off the page. */
+  dispose(): void {
+    this.grid?.remove();
+    this.grid = undefined;
+  }
+
   /**
    * @brief Blits a U8G2 frame: the last step of the edit loop.
    *
@@ -219,10 +238,17 @@ export class CanvasView {
     this.context.putImageData(this.image, 0, 0);
   }
 
-  /** @brief Sets the zoom: device pixels per frame pixel. */
+  /** @brief Sets the zoom: CSS pixels per frame pixel, drawn to whole screen pixels. */
   setZoom(zoom: number): void {
-    this.zoom = zoom;
+    this.factor = zoom;
     this.applyZoom();
+  }
+
+  /** @brief Chooses the grids drawn over the frame. */
+  setGrids(grids: GridChoice): void {
+    this.grids = grids;
+    this.grid ??= new CanvasGrid(this.frame);
+    this.drawGrids();
   }
 
   /** @brief Replaces the overlay's rectangles and redraws it. */
@@ -282,19 +308,27 @@ export class CanvasView {
   // Scales the frame by CSS and resizes the overlay to match: the frame's size
   // plus the margin on each side, its backing store at the device pixel ratio.
   private applyZoom(): void {
+    const ratio = window.devicePixelRatio || 1;
+    this.ratio = ratio;
+    this.zoom = drawnScale(this.factor, ratio);
     const width = this.frame.width * this.zoom;
     const height = this.frame.height * this.zoom;
     this.frame.style.width = `${width}px`;
     this.frame.style.height = `${height}px`;
-    const ratio = window.devicePixelRatio || 1;
-    this.ratio = ratio;
     const cssWidth = width + 2 * OVERLAY_MARGIN;
     const cssHeight = height + 2 * OVERLAY_MARGIN;
     this.overlay.width = Math.round(cssWidth * ratio);
     this.overlay.height = Math.round(cssHeight * ratio);
     this.overlay.style.width = `${cssWidth}px`;
     this.overlay.style.height = `${cssHeight}px`;
+    this.drawGrids();
     this.drawOverlay();
+  }
+
+  // drawGrids
+  // The grids, at the size and density the frame was last drawn at.
+  private drawGrids(): void {
+    this.grid?.draw(this.frame.width, this.frame.height, this.zoom, this.ratio, { ...this.grids, pixels: this.grids.pixels && this.factor >= PIXEL_GRID_FROM });
   }
 
   // drawOverlay
