@@ -179,7 +179,8 @@ export class CanvasView {
   private readonly frame: HTMLCanvasElement;
   private readonly overlay: HTMLCanvasElement;
   private readonly container: HTMLElement;
-  private readonly grid: CanvasGrid;
+  /** The grids; none until they are asked for, so a view that only draws frames adds nothing to the page. */
+  private grid: CanvasGrid | undefined;
   private grids: GridChoice = { pixels: false, tiles: false };
   private readonly context: CanvasRenderingContext2D;
   private image: ImageData | undefined;
@@ -208,12 +209,12 @@ export class CanvasView {
     const context = frame.getContext('2d');
     if (context === null) throw new Error('no 2D canvas context');
     this.context = context;
-    this.grid = new CanvasGrid(frame);
   }
 
   /** @brief Takes what the view added off the page. */
   dispose(): void {
-    this.grid.remove();
+    this.grid?.remove();
+    this.grid = undefined;
   }
 
   /**
@@ -246,6 +247,7 @@ export class CanvasView {
   /** @brief Chooses the grids drawn over the frame. */
   setGrids(grids: GridChoice): void {
     this.grids = grids;
+    this.grid ??= new CanvasGrid(this.frame);
     this.drawGrids();
   }
 
@@ -326,7 +328,7 @@ export class CanvasView {
   // drawGrids
   // The grids, at the size and density the frame was last drawn at.
   private drawGrids(): void {
-    this.grid.draw(this.frame.width, this.frame.height, this.zoom, this.ratio, { ...this.grids, pixels: this.grids.pixels && this.factor >= PIXEL_GRID_FROM });
+    this.grid?.draw(this.frame.width, this.frame.height, this.zoom, this.ratio, { ...this.grids, pixels: this.grids.pixels && this.factor >= PIXEL_GRID_FROM });
   }
 
   // drawOverlay
