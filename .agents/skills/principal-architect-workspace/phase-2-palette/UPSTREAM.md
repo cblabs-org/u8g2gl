@@ -1,41 +1,66 @@
 # Messages for U8g2
 
-**Status: not posted.** Each one needs the owner's yes, and goes out under the owner's account.
+**Status: not posted.** The pull request below waits for the owner's yes, and goes out
+under the owner's account.
 
-## 1. Double-size text: a comment on olikraus/u8g2#2812
+**Double-size text:** the owner decided on 2026-12-30 not to comment on
+olikraus/u8g2#2812.
 
-Ready to post.
+## XOR on rounded shapes: pull request to `olikraus/u8g2`
 
-> I ran into the same problem and can confirm this fix.
+The code is [u8g2-circle-disc-xor.patch](u8g2-circle-disc-xor.patch): one file,
+`csrc/u8g2_circle.c`, against U8g2 `761f68c0`.
+
+**Title:** Draw each pixel of circles and discs only once, fixes XOR mode
+
+> `drawRFrame()` and `drawRBox()` leave scrambled corners in XOR mode (#1753), and
+> `drawCircle()` and `drawDisc()` leave gaps (#2480, #977). The circle code draws some
+> pixels twice, so the second draw clears them.
 >
-> I compared `u8g2_DrawStrX2()` with a pixel-doubled copy of `u8g2_DrawStr()`, drawing
-> "gjAy" in a 128x64 full buffer on current master (761f68c0):
+> This change draws each pixel once:
 >
-> | Font | Expected pixels | Missing before | Missing after |
-> |---|---:|---:|---:|
-> | `u8g2_font_helvB10_tf` | 592 | 177 | 0 |
-> | `u8g2_font_6x10_tf` | 248 | 116 | 0 |
-> | `u8g2_font_ncenR14_tf` | 728 | 426 | 0 |
+> - Circle: the four pixels on the axes belong to two quarters, so they are drawn before
+>   the loop. The diagonal pixel is drawn once, and the last step is skipped when it only
+>   repeats the one before (`x > y`).
+> - Disc: each column is drawn once, at its final height. The upper and lower halves
+>   share one line.
 >
-> There are no extra pixels after the fix either. I applied only the two changed lines
-> in `u8g2_font_2x_decode_glyph()`, and tested in memory, not on a display.
+> `u8g2_box.c` did not need a change: `drawRBox()` and `drawRFrame()` use these quarters.
+>
+> **Tests**, on a PC with a 128x64 buffer, compared with current master (761f68c0):
+>
+> - 2.7 million cases: circle, disc, RBox and RFrame, all quarter options, radius up
+>   to 200 (62 in 8 bit mode, 14 for the corners), partly off screen, all rotations, full and page buffer, clip window, 8 and 16 bit.
+> - Color 1 and color 0 give the same pixels as before.
+> - XOR gives the same shape as color 1, and drawing it twice restores the background.
+>   Before the change, about 1.1 million of these cases were wrong.
+>
+> **Flash** for circle and disc together, `-Os`:
+>
+> | | Before | After |
+> |---|---:|---:|
+> | AVR, 16 bit | 1060 | 1092 |
+> | AVR, 8 bit | 684 | 712 |
+> | Cortex-M0+ | 662 | 672 |
+> | ESP32 | 704 | 695 |
+>
+> **Speed**, instructions on an emulated ATmega2560, change from before:
+>
+> | | Small to large radius |
+> |---|---|
+> | Disc | 63% to 37% fewer |
+> | Circle | 33% to 2% fewer |
+> | RBox | 3% to 11% fewer |
+> | RFrame | 8% fewer to 4% more |
+>
+> **Not covered:** not tested on a real display. RBox and RFrame need `w` and `h` of at
+> least `2*(r+1)`, as documented. Ellipses, arcs and triangle outlines still draw some
+> pixels twice. I left out `U8G2_MIRROR_VERTICAL` with a page buffer, because it already
+> writes outside the buffer on master (also noted in #2806).
+>
+> 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
-## 2. XOR on curves: a pull request, after project 2.1
+If it is merged, the notes in the U8g2 manual that circles and discs do not support XOR
+can go. Ellipses could follow as a second pull request.
 
-Not a bug report. The manual already says draw colour 2 is not supported for circles,
-discs and ellipses (it does not mention arcs or rounded boxes). It has been reported
-in olikraus/u8g2#977, olikraus/u8g2#1753 and olikraus/u8g2#2480, all closed without a
-fix. In the second, the author says a fix needs someone to work out the circle method.
-
-We have one that draws each pixel once. In trials it matched U8g2's own colour-1
-pixels exactly for 300 circles and discs and 15,000 ellipses, whole and quarters.
-Start with circle and disc only. Rounded boxes, also asked for in olikraus/u8g2#1753, need the
-corners and edges joined without overlap, which we have not tried.
-
-Before offering it:
-
-- Build and test it in 2.1.
-- Measure flash and speed on an 8-bit AVR, which U8g2 supports and we have not tried.
-- Check page-buffer mode, clipping and 8-bit coordinates.
-
-It may be declined on size or speed, so 2.1 must not depend on it.
+Project 2.1 can use the same method, and does not depend on U8g2 accepting it.

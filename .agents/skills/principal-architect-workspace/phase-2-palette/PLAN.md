@@ -135,8 +135,8 @@ Suggested messages are in [UPSTREAM.md](UPSTREAM.md). **Nothing has been posted.
 
 | Problem | Known upstream? | What to do |
 |---|---|---|
-| Double-size text misplaced | Yes: a two-line fix is waiting in [olikraus/u8g2#2812](https://github.com/olikraus/u8g2/pull/2812). In our check it leaves no wrong pixels in three fonts | Confirm it there. No new issue |
-| `xor` on curves | Yes: reported at least three times. U8g2's manual says circles and ellipses do not support it, and its author would need someone to work out the method | Offer code, not another issue, once 2.1 has built and tested ours |
+| Double-size text misplaced | Yes: a two-line fix is waiting in [olikraus/u8g2#2812](https://github.com/olikraus/u8g2/pull/2812). In our check it leaves no wrong pixels in three fonts | Nothing: the owner chose not to comment |
+| `xor` on curves | Yes: reported at least three times. U8g2's manual says circles and ellipses do not support it, and its author would need someone to work out the method | Offer code, not another issue. A patch for circles, discs, rounded boxes and frames is built and tested |
 
 Decision 9 stands either way: the fix is not merged, users may have an older U8g2,
 and U8g2 ignores the text direction at double size.
@@ -147,3 +147,4 @@ and U8g2 ignores the text direction at double size.
 |---|---|
 | 2026-12-30 | Drafted for the owner's review |
 | 2026-12-30 | Owner accepted all 18 decisions. U8g2's own issue list checked |
+| 2026-12-30 | Patch for U8g2's XOR circles and discs built and tested; not yet offered |

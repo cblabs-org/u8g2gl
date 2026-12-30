@@ -1,0 +1,196 @@
+From 805998bd79b103af562056766d1a4050ca46d5a7 Mon Sep 17 00:00:00 2001
+From: matthewmcneill <97467074+matthewmcneill@users.noreply.github.com>
+Date: Wed, 30 Dec 2026 14:29:52 +0000
+Subject: [PATCH] Draw each pixel of circles and discs only once, fixes XOR
+ mode
+
+Fixes DrawCircle, DrawDisc, DrawRBox and DrawRFrame with draw color 2.
+See issue #1753.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
+---
+ csrc/u8g2_circle.c | 105 +++++++++++++++++++++++++++++----------------
+ 1 file changed, 67 insertions(+), 38 deletions(-)
+
+diff --git a/csrc/u8g2_circle.c b/csrc/u8g2_circle.c
+index 00c42bc..4ed3428 100644
+--- a/csrc/u8g2_circle.c
++++ b/csrc/u8g2_circle.c
+@@ -44,33 +44,22 @@ static void u8g2_draw_circle_section(u8g2_t *u8g2, u8g2_uint_t x, u8g2_uint_t y,
+ {
+     /* upper right */
+     if ( option & U8G2_DRAW_UPPER_RIGHT )
+-    {
+       u8g2_DrawPixel(u8g2, x0 + x, y0 - y);
+-      u8g2_DrawPixel(u8g2, x0 + y, y0 - x);
+-    }
+     
+     /* upper left */
+     if ( option & U8G2_DRAW_UPPER_LEFT )
+-    {
+       u8g2_DrawPixel(u8g2, x0 - x, y0 - y);
+-      u8g2_DrawPixel(u8g2, x0 - y, y0 - x);
+-    }
+     
+     /* lower right */
+     if ( option & U8G2_DRAW_LOWER_RIGHT )
+-    {
+       u8g2_DrawPixel(u8g2, x0 + x, y0 + y);
+-      u8g2_DrawPixel(u8g2, x0 + y, y0 + x);
+-    }
+     
+     /* lower left */
+     if ( option & U8G2_DRAW_LOWER_LEFT )
+-    {
+       u8g2_DrawPixel(u8g2, x0 - x, y0 + y);
+-      u8g2_DrawPixel(u8g2, x0 - y, y0 + x);
+-    }
+ }
+ 
++/* Each pixel is drawn only once, so that XOR mode (draw color 2) works. */
+ static void u8g2_draw_circle(u8g2_t *u8g2, u8g2_uint_t x0, u8g2_uint_t y0, u8g2_uint_t rad, uint8_t option)
+ {
+     u8g2_int_t f;
+@@ -88,7 +77,21 @@ static void u8g2_draw_circle(u8g2_t *u8g2, u8g2_uint_t x0, u8g2_uint_t y0, u8g2_
+     x = 0;
+     y = rad;
+ 
+-    u8g2_draw_circle_section(u8g2, x, y, x0, y0, option);
++    /* top, bottom, right and left pixel: each one belongs to two sections */
++    if ( rad == 0 )
++    {
++      if ( option & U8G2_DRAW_ALL )
++	u8g2_DrawPixel(u8g2, x0, y0);
++      return;
++    }
++    if ( option & (U8G2_DRAW_UPPER_RIGHT|U8G2_DRAW_UPPER_LEFT) )
++      u8g2_DrawPixel(u8g2, x0, y0 - rad);
++    if ( option & (U8G2_DRAW_LOWER_RIGHT|U8G2_DRAW_LOWER_LEFT) )
++      u8g2_DrawPixel(u8g2, x0, y0 + rad);
++    if ( option & (U8G2_DRAW_UPPER_RIGHT|U8G2_DRAW_LOWER_RIGHT) )
++      u8g2_DrawPixel(u8g2, x0 + rad, y0);
++    if ( option & (U8G2_DRAW_UPPER_LEFT|U8G2_DRAW_LOWER_LEFT) )
++      u8g2_DrawPixel(u8g2, x0 - rad, y0);
+     
+     while ( x < y )
+     {
+@@ -102,7 +105,11 @@ static void u8g2_draw_circle(u8g2_t *u8g2, u8g2_uint_t x0, u8g2_uint_t y0, u8g2_
+       ddF_x += 2;
+       f += ddF_x;
+ 
+-      u8g2_draw_circle_section(u8g2, x, y, x0, y0, option);    
++      /* x > y would repeat the pixels of the previous step */
++      if ( x <= y )
++	u8g2_draw_circle_section(u8g2, x, y, x0, y0, option);
++      if ( x < y )
++	u8g2_draw_circle_section(u8g2, y, x, x0, y0, option);
+     }
+ }
+ 
+@@ -124,36 +131,54 @@ void u8g2_DrawCircle(u8g2_t *u8g2, u8g2_uint_t x0, u8g2_uint_t y0, u8g2_uint_t r
+ /*==============================================*/
+ /* Disk */
+ 
+-static void u8g2_draw_disc_section(u8g2_t *u8g2, u8g2_uint_t x, u8g2_uint_t y, u8g2_uint_t x0, u8g2_uint_t y0, uint8_t option) U8G2_NOINLINE;
++/*
++  Draw the columns at x0+x and x0-x with the height h above and/or below y0.
++  Each pixel is drawn only once, so that XOR mode (draw color 2) works.
++*/
++static void u8g2_draw_disc_column(u8g2_t *u8g2, u8g2_uint_t x, u8g2_uint_t h, u8g2_uint_t x0, u8g2_uint_t y0, uint8_t option) U8G2_NOINLINE;
+ 
+-static void u8g2_draw_disc_section(u8g2_t *u8g2, u8g2_uint_t x, u8g2_uint_t y, u8g2_uint_t x0, u8g2_uint_t y0, uint8_t option)
++static void u8g2_draw_disc_column(u8g2_t *u8g2, u8g2_uint_t x, u8g2_uint_t h, u8g2_uint_t x0, u8g2_uint_t y0, uint8_t option)
+ {
+-    /* upper right */
+-    if ( option & U8G2_DRAW_UPPER_RIGHT )
+-    {
+-      u8g2_DrawVLine(u8g2, x0+x, y0-y, y+1);
+-      u8g2_DrawVLine(u8g2, x0+y, y0-x, x+1);
+-    }
++    u8g2_uint_t yy, len;
+     
+-    /* upper left */
+-    if ( option & U8G2_DRAW_UPPER_LEFT )
++    /* the center column is shared between left and right: draw it as right column */
++    if ( x == 0 )
+     {
+-      u8g2_DrawVLine(u8g2, x0-x, y0-y, y+1);
+-      u8g2_DrawVLine(u8g2, x0-y, y0-x, x+1);
++      if ( option & U8G2_DRAW_UPPER_LEFT )
++	option |= U8G2_DRAW_UPPER_RIGHT;
++      if ( option & U8G2_DRAW_LOWER_LEFT )
++	option |= U8G2_DRAW_LOWER_RIGHT;
++      option &= U8G2_DRAW_UPPER_RIGHT|U8G2_DRAW_LOWER_RIGHT;
+     }
+-    
+-    /* lower right */
+-    if ( option & U8G2_DRAW_LOWER_RIGHT )
++
++    /* right */
++    if ( option & (U8G2_DRAW_UPPER_RIGHT|U8G2_DRAW_LOWER_RIGHT) )
+     {
+-      u8g2_DrawVLine(u8g2, x0+x, y0, y+1);
+-      u8g2_DrawVLine(u8g2, x0+y, y0, x+1);
++      yy = y0;
++      len = h;
++      len++;
++      if ( option & U8G2_DRAW_UPPER_RIGHT )
++      {
++	yy -= h;
++	if ( option & U8G2_DRAW_LOWER_RIGHT )
++	  len += h;
++      }
++      u8g2_DrawVLine(u8g2, x0+x, yy, len);
+     }
+-    
+-    /* lower left */
+-    if ( option & U8G2_DRAW_LOWER_LEFT )
++
++    /* left */
++    if ( option & (U8G2_DRAW_UPPER_LEFT|U8G2_DRAW_LOWER_LEFT) )
+     {
+-      u8g2_DrawVLine(u8g2, x0-x, y0, y+1);
+-      u8g2_DrawVLine(u8g2, x0-y, y0, x+1);
++      yy = y0;
++      len = h;
++      len++;
++      if ( option & U8G2_DRAW_UPPER_LEFT )
++      {
++	yy -= h;
++	if ( option & U8G2_DRAW_LOWER_LEFT )
++	  len += h;
++      }
++      u8g2_DrawVLine(u8g2, x0-x, yy, len);
+     }
+ }
+ 
+@@ -174,12 +199,14 @@ static void u8g2_draw_disc(u8g2_t *u8g2, u8g2_uint_t x0, u8g2_uint_t y0, u8g2_ui
+   x = 0;
+   y = rad;
+ 
+-  u8g2_draw_disc_section(u8g2, x, y, x0, y0, option);
++  u8g2_draw_disc_column(u8g2, x, y, x0, y0, option);
+   
+   while ( x < y )
+   {
+     if (f >= 0) 
+     {
++      /* x is the final height for the column at y */
++      u8g2_draw_disc_column(u8g2, y, x, x0, y0, option);
+       y--;
+       ddF_y += 2;
+       f += ddF_y;
+@@ -188,7 +215,9 @@ static void u8g2_draw_disc(u8g2_t *u8g2, u8g2_uint_t x0, u8g2_uint_t y0, u8g2_ui
+     ddF_x += 2;
+     f += ddF_x;
+ 
+-    u8g2_draw_disc_section(u8g2, x, y, x0, y0, option);    
++    /* x > y would repeat the columns of the previous step */
++    if ( x <= y )
++      u8g2_draw_disc_column(u8g2, x, y, x0, y0, option);
+   }
+ }
+ 
+-- 
+2.54.0 (Apple Git-157)
+
