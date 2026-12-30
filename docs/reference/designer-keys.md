@@ -2,7 +2,8 @@
 
 Every command for the elements of a screen, with its keys, how to
 [select inside a group](#order-and-groups) or [lock an element](#locking), and how to
-[zoom, pan](#zooming-and-panning) and show [grids and rulers](#grids-and-rulers).
+[zoom, pan](#zooming-and-panning), show [grids and rulers](#grids-and-rulers) and
+[save a picture](#saving-a-picture).
 The commands work while the
 canvas or the element tree in the Project panel has the keyboard: click either
 one first. While you type in a field or in the XML editor, the same keys do what
@@ -34,10 +35,34 @@ And without a menu entry:
 | Arrow | Moves the selection 1 pixel |
 | Shift + arrow | Moves it 8 pixels |
 | Alt + drag | Drags a copy, leaving the original |
+| Shift + drag a handle | Resizes, keeping the proportions |
+| Alt + drag a handle | Resizes from the middle |
 | Esc | Clears the selection |
 
 Each command is one step to undo. None of them edits while **Preview input** is
 on.
+
+On some Linux desktops, Alt + drag moves the window instead. You can usually change
+that key in the desktop's settings.
+
+## Aligning
+
+The align buttons on the canvas toolbar line several selected elements up with
+each other. With three or more you can also space them evenly.
+
+With **one** element selected, they line it up with the container it is in, or with
+the display if it isn't in one. Each button's tooltip says which.
+
+An element placed by `hcenter` or `vcenter`, bound to a subject or calculated
+doesn't move on that axis, and the toolbar says why.
+
+## Resizing from the middle
+
+Hold Alt while you drag a handle, and the opposite edge moves too. You can press or
+let go of Alt during the drag. Add Shift to keep the proportions.
+
+This is also how to resize an element centred by `hcenter` or `vcenter` on the
+canvas.
 
 ## Undo
 
@@ -143,3 +168,12 @@ Turn these on and off in **View**:
 
 None of them is part of the picture: they are not in saved frames or on your
 display. Your browser remembers them, and the zoom, for every project.
+
+## Saving a picture
+
+**View**, then **Save as PNG**, downloads the screen as the canvas shows it now, at
+1, 4 or 8 times its size. It is the same picture
+[`u8g2gl render`](cli.md#u8g2gl-render) makes, without grids, rulers or outlines.
+
+Elements hidden with the eye are in the picture, because they are on your display.
+The menu says so when there are any.

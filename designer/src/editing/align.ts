@@ -25,12 +25,18 @@
  *              (three to distribute); one with no rectangle drawn neither moves
  *              nor counts. An element already in place writes nothing.
  *
+ *              **One element** lines up with what it is in (`around`): its
+ *              container, or the display when it is in none. Each command but
+ *              the two that distribute is then available, and an element that
+ *              cannot move says why.
+ *
  * Exports:
  * - AlignCommand:        The eight commands
  * - ALIGN_COMMANDS:      Each command's label and axis, in toolbar order
  * - AlignOutcome:        A command's edits and the reasons elements stayed
  * - alignAvailability(): Which commands the selection can take
  * - alignEdits():        One command's edits
+ * - alignLabel():        A command's label, for one element or several
  */
 
 import type { CstDocument, TextEdit } from '@u8g2gl/core/cst/index.js';
@@ -65,6 +71,29 @@ interface Subject {
   readonly rect: Rect;
 }
 
+/** What each command lines one element up with. */
+const EDGES: Readonly<Partial<Record<AlignCommand, string>>> = {
+  left: 'the left edge',
+  hcentre: 'the horizontal centre',
+  right: 'the right edge',
+  top: 'the top edge',
+  vcentre: 'the vertical centre',
+  bottom: 'the bottom edge',
+};
+
+/**
+ * @brief A command's label: against the other elements, or for one element
+ *        against what it is in.
+ *
+ * @param command The command.
+ * @param around  What one element is in, in words; undefined for several.
+ */
+export function alignLabel(command: AlignCommand, around: string | undefined): string {
+  const edge = EDGES[command];
+  if (around !== undefined && edge !== undefined) return `Align to ${edge} of ${around}`;
+  return ALIGN_COMMANDS.find((entry) => entry.command === command)?.label ?? command;
+}
+
 // subjects
 // The selected elements with a plan and a drawn rectangle, in selection order.
 function subjects(cst: CstDocument, names: readonly string[], bounds: ReadonlyMap<string, Rect>, placements: ReadonlyMap<string, Placement>): Subject[] {
@@ -85,12 +114,14 @@ function axisOf(command: AlignCommand): Axis {
 
 /**
  * @brief Which commands the selection can take: at least two elements movable
- *        on the command's axis, three to distribute.
+ *        on the command's axis, three to distribute; or one with something
+ *        to line it up with.
  *
  * @param cst        The current text's CST.
  * @param names      The selected names.
  * @param bounds     The drawn rectangles by name.
  * @param placements The drawn placements by name.
+ * @param around     What a single element is in; undefined for several.
  * @return The available commands, in toolbar order.
  */
 export function alignAvailability(
@@ -98,7 +129,11 @@ export function alignAvailability(
   names: readonly string[],
   bounds: ReadonlyMap<string, Rect>,
   placements: ReadonlyMap<string, Placement>,
+  around?: Rect,
 ): AlignCommand[] {
+  if (names.length === 1 && around !== undefined && subjects(cst, names, bounds, placements).length === 1) {
+    return ALIGN_COMMANDS.map((entry) => entry.command).filter((command) => EDGES[command] !== undefined);
+  }
   if (names.length < 2) return [];
   const all = subjects(cst, names, bounds, placements);
   const movable = (axis: Axis): number => all.filter((s) => s.plan[axis].kind === 'move').length;
@@ -113,11 +148,13 @@ function span(rect: Rect, axis: Axis): { start: number; size: number } {
 
 // targetDeltas
 // Each subject's integer delta on the command's axis, in subject order.
-function targetDeltas(all: readonly Subject[], command: AlignCommand, axis: Axis): number[] {
-  // --- Step 1: The selection's bounding box on the axis ---
+//   around — the box one element lines up with; the selection's own without it
+function targetDeltas(all: readonly Subject[], command: AlignCommand, axis: Axis, around: Rect | undefined): number[] {
+  // --- Step 1: The box to line up with, on the axis ---
   const spans = all.map((s) => span(s.rect, axis));
-  const low = Math.min(...spans.map((s) => s.start));
-  const high = Math.max(...spans.map((s) => s.start + s.size));
+  const box = around === undefined ? spans : [span(around, axis)];
+  const low = Math.min(...box.map((s) => s.start));
+  const high = Math.max(...box.map((s) => s.start + s.size));
 
   // --- Step 2: Align: to an edge or the centre ---
   if (!command.startsWith('distribute')) {
@@ -150,6 +187,7 @@ function targetDeltas(all: readonly Subject[], command: AlignCommand, axis: Axis
  * @param bounds     The drawn rectangles by name.
  * @param placements The drawn placements by name.
  * @param command    The command.
+ * @param around     What a single element is in; undefined for several.
  * @return Disjoint edits against `cst.text`, and `name: reason` for each element
  *         that had to move on a refusing axis and stayed.
  */
@@ -159,11 +197,12 @@ export function alignEdits(
   bounds: ReadonlyMap<string, Rect>,
   placements: ReadonlyMap<string, Placement>,
   command: AlignCommand,
+  around?: Rect,
 ): AlignOutcome {
   const axis = axisOf(command);
   const all = subjects(cst, names, bounds, placements);
   if (all.length === 0) return { edits: [], refusals: [] };
-  const deltas = targetDeltas(all, command, axis);
+  const deltas = targetDeltas(all, command, axis, names.length === 1 ? around : undefined);
   const edits: TextEdit[] = [];
   const refusals: string[] = [];
   all.forEach((subject, i) => {

@@ -19,10 +19,12 @@
 import { memo, useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FIT, ZOOMS } from '../canvas/canvas-zoom';
+import { framePng } from '../canvas/frame-png';
 import { countRender } from '../perf/render-count';
 import { ContextMenu } from './context-menu';
 import type { MenuItem } from './menu-item';
 import { IS_MAC } from './platform';
+import { saveDownload } from './save-download';
 import { useObservable } from './use-observable';
 import { viewMenu, viewNote } from './view-menu-items';
 import { useWorkspace } from './workspace-context';
@@ -54,7 +56,7 @@ export const ZoomSelect = memo(function ZoomSelect(): React.JSX.Element {
  */
 export const ViewMenu = memo(function ViewMenu({ onChosen }: { readonly onChosen: () => void }): React.JSX.Element {
   countRender('ViewMenu');
-  const { view } = useWorkspace();
+  const { view, loop } = useWorkspace();
   const button = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState<{ readonly x: number; readonly y: number; readonly items: readonly MenuItem[] } | undefined>(undefined);
   const close = useCallback((refocus: boolean): void => {
@@ -62,8 +64,17 @@ export const ViewMenu = memo(function ViewMenu({ onChosen }: { readonly onChosen
     if (refocus) button.current?.focus();
   }, []);
   const toggle = (): void => {
+    const shown = loop.frameState.get();
+    const picture = {
+      size: shown.stale ? undefined : shown.display,
+      hiding: loop.hiding,
+      save: (scale: number): void => {
+        const frame = loop.picture();
+        if (frame !== undefined) void framePng(frame, scale).then((bytes) => saveDownload(`${frame.name}.png`, bytes, 'image/png'));
+      },
+    };
     const box = button.current?.getBoundingClientRect();
-    setOpen(open !== undefined || box === undefined ? undefined : { x: box.left, y: box.bottom + 2, items: viewMenu(view, onChosen) });
+    setOpen(open !== undefined || box === undefined ? undefined : { x: box.left, y: box.bottom + 2, items: viewMenu(view, picture, onChosen) });
   };
   return (
     <>

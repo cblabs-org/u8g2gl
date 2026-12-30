@@ -67,6 +67,7 @@
  * - ShapePlan:           One element's shape resize
  * - ResizePlan:          A box's plan or a shape's
  * - planHandleResize():  Plan one element's resize by a handle, of either kind
+ * - resizeTerms(): The attributes a resize writes, each with its delta
  * - resizeEdits():       A resize at a delta, as edits to the current text
  * - resizeRefusals():    Why a resize does not follow the pointer on an axis it moves along
  * - resizeRefusalReasons(): Every axis a handle could not resize on, for the property panel
@@ -77,7 +78,7 @@
 import type { CstDocument, CstElement, TextEdit } from '@u8g2gl/core/cst/index.js';
 import type { Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
 import { drawnExtent, geometryBindingFor, isRectangular, type ResolvedExtra } from '@u8g2gl/core/resolver/index.js';
-import { AXIS_ATTRIBUTES, findElement, INTEGER_LITERAL, moveEdits, termEdits, type Axis, type AxisPlan, type AxisTerm, type MovePlan } from './placement-rules';
+import { AXIS_ATTRIBUTES, findElement, INTEGER_LITERAL, termEdits, type Axis, type AxisPlan, type AxisTerm, type MovePlan } from './placement-rules';
 import { planResize, type Edge, type Handle } from './resize-rules';
 
 /** A device pixel. */
@@ -362,6 +363,23 @@ function shapeTerms(plan: ShapePlan, dx: number, dy: number): { term: AxisTerm; 
 }
 
 /**
+ * @brief Every attribute a planned resize writes at a delta, with the delta
+ *        each moves by.
+ *
+ * @param plan The plan made when the gesture began.
+ * @param dx   The horizontal delta of the moving edge, in device pixels; an integer.
+ * @param dy   The vertical delta.
+ */
+export function resizeTerms(plan: ResizePlan, dx: number, dy: number): { term: AxisTerm; delta: number }[] {
+  if (plan.kind === 'shape') return shapeTerms(plan.plan, dx, dy);
+  const { horizontal, vertical } = plan.plan;
+  return [
+    ...(horizontal.kind === 'move' ? horizontal.terms.map((term) => ({ term, delta: dx })) : []),
+    ...(vertical.kind === 'move' ? vertical.terms.map((term) => ({ term, delta: dy })) : []),
+  ];
+}
+
+/**
  * @brief The edits that put a planned resize at a delta into the current text.
  *
  * @param cst  The current text's CST.
@@ -371,9 +389,8 @@ function shapeTerms(plan: ShapePlan, dx: number, dy: number): { term: AxisTerm; 
  * @return Disjoint edits against `cst.text`; none if the element is gone.
  */
 export function resizeEdits(cst: CstDocument, plan: ResizePlan, dx: number, dy: number): TextEdit[] {
-  if (plan.kind === 'box') return moveEdits(cst, [plan.plan], dx, dy);
   const element = findElement(cst, plan.plan.name);
-  return element === undefined ? [] : termEdits(cst, element, shapeTerms(plan.plan, dx, dy));
+  return element === undefined ? [] : termEdits(cst, element, resizeTerms(plan, dx, dy));
 }
 
 /**

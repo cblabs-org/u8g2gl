@@ -28,6 +28,7 @@
  * Exports:
  * - Edge:            Which edge of an axis a handle moves, if any
  * - Handle:          A handle: its edge on each axis
+ * - planCentredSize(): Plan a centred element's size on one axis
  * - planResize():    Plan one element's resize from its attributes
  * - clampResize():   Keep a resize's delta from collapsing the element
  */
@@ -66,7 +67,10 @@ function planAxis(element: CstElement, axis: Axis, edge: 'start' | 'end', placem
   }
   const rectangular = placement === undefined || isRectangular(placement.manifest);
   const centre = valueOf(names.centre);
-  if (rectangular && isCentringOn(centre)) return refuse(`${names.start} is centred by \`${names.centre}="${centre ?? ''}"\``);
+  if (rectangular && isCentringOn(centre)) {
+    const both = planCentredSize(element, axis, placement).kind === 'move' ? '; hold Alt to resize it from its middle' : '';
+    return refuse(`${names.start} is centred by \`${names.centre}="${centre ?? ''}"\`${both}`);
+  }
   const declaresSize = placement === undefined || placement.manifest.api.props.some((prop) => prop.name === names.size);
   if (!declaresSize) return refuse(`<${element.name}> has no ${names.size}`);
 
@@ -106,6 +110,30 @@ function planAxis(element: CstElement, axis: Axis, edge: 'start' | 'end', placem
     terms.push({ attribute, from: Number(value), sign, inserted: false });
   }
   return { kind: 'move', terms };
+}
+
+/**
+ * @brief One axis of a resize from the middle of an element its attribute
+ *        centres: its size, which is all that says where its edges are.
+ *
+ * @param element   The element, in the text the gesture starts from.
+ * @param axis      The axis.
+ * @param placement Where the pipeline placed it, for its manifest.
+ */
+export function planCentredSize(element: CstElement, axis: Axis, placement: Placement | undefined): AxisPlan {
+  const { size } = AXIS_ATTRIBUTES[axis];
+  const refuse = (reason: string): AxisPlan => ({ kind: 'refused', reason });
+  const valueOf = (attribute: string): string | undefined => element.attributes.find((attr) => attr.name === attribute)?.value;
+  const binding = geometryBindingFor(size)?.binding;
+  const bound = binding === undefined ? undefined : valueOf(binding);
+  if (bound !== undefined) return refuse(`${size} is bound to \`${bound}\``);
+  const props = placement?.manifest.api.props;
+  if (props !== undefined && !props.some((prop) => prop.name === size)) return refuse(`<${element.name}> has no ${size}`);
+  if (props !== undefined && exactImageProp(props) !== undefined) return refuse('an image is drawn at its own size');
+  const value = valueOf(size);
+  if (value === undefined) return refuse(`${size} is not written on <${element.name}>`);
+  if (!INTEGER_LITERAL.test(value)) return refuse(`${size} is computed from \`${value}\``);
+  return { kind: 'move', terms: [{ attribute: size, from: Number(value), sign: 1, inserted: false }] };
 }
 
 /**

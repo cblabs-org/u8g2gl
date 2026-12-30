@@ -11,6 +11,7 @@
  *              it applies then.
  *
  * Exports:
+ * - PictureSaver: What Save as PNG needs
  * - viewMenu():  The menu's entries
  * - viewNote():  What only the pointer does, for the menu's foot
  */
@@ -21,13 +22,27 @@ import type { ViewSettings } from '../canvas/view-settings';
 import type { Observable } from '../state/observable';
 import type { MenuItem } from './menu-item';
 
+/** The sizes a picture is saved at: image pixels to a display pixel. */
+const PICTURE_SCALES = [1, 4, 8] as const;
+
+/** What Save as PNG needs to know, and does. */
+export interface PictureSaver {
+  /** The size of the frame shown; undefined while there is none, or an old one. */
+  readonly size: { readonly width: number; readonly height: number } | undefined;
+  /** Whether some elements are hidden with the eye, which the picture shows. */
+  readonly hiding: boolean;
+  /** Saves the picture, each display pixel `scale` image pixels wide. */
+  readonly save: (scale: number) => void;
+}
+
 /**
  * @brief The View menu's entries as they apply now.
  *
  * @param view     The canvas's view, which they change.
+ * @param picture  How a picture of the screen is saved.
  * @param onChosen Called first, to give the canvas the keyboard.
  */
-export function viewMenu(view: ViewSettings, onChosen: () => void): MenuItem[] {
+export function viewMenu(view: ViewSettings, picture: PictureSaver, onChosen: () => void): MenuItem[] {
   // entry
   // One action's entry.
   const entry = (id: string, label: string, keys: string, enabled: boolean, run: () => void): MenuItem => ({
@@ -61,7 +76,29 @@ export function viewMenu(view: ViewSettings, onChosen: () => void): MenuItem[] {
     toggle('pixelGrid', waiting ? `Pixel grid (shows from ${PIXEL_GRID_FROM}×)` : 'Pixel grid', view.pixelGrid, true),
     toggle('tileGrid', 'Tile grid (8 pixels)', view.tileGrid),
     toggle('rulers', 'Rulers', view.rulers),
+    pictureEntry(picture, onChosen),
   ];
+}
+
+// pictureEntry
+// Save as PNG, whose submenu is the sizes; with no frame to save, disabled.
+function pictureEntry(picture: PictureSaver, onChosen: () => void): MenuItem {
+  const { size } = picture;
+  // The picture is of the device's screen, which knows nothing of the eye.
+  const label = picture.hiding ? 'Save as PNG (with hidden elements)' : 'Save as PNG';
+  const shared = { id: 'png', label, startsGroup: true };
+  if (size === undefined) return { ...shared, disabled: true };
+  return {
+    ...shared,
+    items: PICTURE_SCALES.map((scale) => ({
+      id: `png${scale}`,
+      label: `${scale}× (${size.width * scale} × ${size.height * scale} pixels)`,
+      onSelect: () => {
+        onChosen();
+        picture.save(scale);
+      },
+    })),
+  };
 }
 
 /**
