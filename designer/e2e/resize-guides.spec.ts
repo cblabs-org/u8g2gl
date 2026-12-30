@@ -16,7 +16,7 @@
 
 import { expect, test, type Page } from '@playwright/test';
 import { startDesign, type DesignSession } from './support/design-session';
-import { bufferText, clickCanvas, devicePoint, dragCanvas, nextFrames, openFile, openShell } from './support/shell';
+import { bufferText, clickCanvas, devicePoint, dragCanvas, nextFrames, openFile, openShell, scrollToStart } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
 
 const SCREEN = 'screens/screen_departures.xml';
@@ -84,7 +84,7 @@ for (const zoom of [1, 2] as const) {
   test(`at ${zoom}×, a drag snaps to a guide 2 screen pixels away, shown while it holds, and not to one 4 away`, async ({ page }) => {
     await open(page);
     await page.getByLabel('Zoom').selectOption(String(zoom));
-    await nextFrames(page, 2);
+    await scrollToStart(page);
     expect(await zoomOf(page)).toBe(zoom);
 
     // plat_box: x="0", 28 wide. Pressed at (2, 10), where nothing covers it, and

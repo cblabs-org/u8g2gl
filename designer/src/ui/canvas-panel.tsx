@@ -17,9 +17,10 @@
  *              gestures are `CanvasGestures`, attached to the frame element for
  *              the panel's life with the edit path they write through
  *              (`CanvasEditor`), with `StageClicks` on the dark area round
- *              it, where a click deselects; and this component never reads the
+ *              it, where a click deselects, and `StageView`, which zooms and
+ *              pans; and this component never reads the
  *              selection, so selecting or dragging re-renders none of it. The
- *              toolbar sets the zoom (1× to 8×, or fit), the animation
+ *              toolbar sets the zoom (`view-menu.tsx`), the animation
  *              freeze and the Outlines toggle, which boxes every drawn
  *              element on the overlay and is remembered per browser. While
  *              the drawn screen holds a layout + C++ widget, whose class the
@@ -65,7 +66,7 @@
  */
 
 import { SampleSetSwitcher } from '../samples/sample-set-switcher';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { CanvasView } from '../canvas/canvas-view';
 import { planInsert } from '../editing/insert-element';
 import { ADD_VIEW_LABEL, isMissingView } from '../editing/add-view';
@@ -75,6 +76,7 @@ import { CANVAS_KEYS, listenForClipboard } from '../editing/clipboard-events';
 import { projectNames } from '../documents/element-names';
 import { CanvasGestures } from '../selection/canvas-gestures';
 import { StageClicks } from '../selection/stage-clicks';
+import { StageView } from '../selection/stage-view';
 import { AlignToolbar } from './align-toolbar';
 import { CanvasNote } from './canvas-note';
 import { CanvasSaveButton } from './canvas-save-button';
@@ -87,15 +89,13 @@ import { InputPreviewControls } from './input-preview-controls';
 import { FrameResizeHandle, WidgetFramePicker } from './widget-frame-picker';
 import { GalleryToggle, WidgetGallery } from './widget-gallery';
 import { useObservable } from './use-observable';
+import { ViewMenu, ZoomSelect } from './view-menu';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
 import { ProjectFormHost } from '../forms/project-form';
 import { declareBuiltinFont } from '../forms/form-controller';
 import { groupFiles } from './explorer-groups';
 import { isCppSource } from './file-actions';
-
-/** Zoom choices; 0 means fit to the panel. */
-const ZOOMS = [0, 1, 2, 3, 4, 6, 8] as const;
 
 /** @brief The canvas panel. */
 export function CanvasPanel(): React.JSX.Element {
@@ -110,22 +110,22 @@ export function CanvasPanel(): React.JSX.Element {
   const widget = useObservable(loop.widget);
   const gallery = useObservable(loop.gallery) && widget !== undefined;
   const isFramework = useObservable(workspace.wasm.isFramework);
-  const [zoom, setZoom] = useState<number>(0);
   const stage = useRef<HTMLDivElement>(null);
   const surround = useRef<HTMLDivElement>(null);
   const container = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
-  const view = useRef<CanvasView | undefined>(undefined);
+  const stageView = useRef<StageView | undefined>(undefined);
   const editor = workspace.canvasEditor;
   const focusCanvas = useCallback(() => container.current?.focus({ preventScroll: true }), []);
 
   // --- The view and its gestures: created once, attached for the panel's life ---
   useEffect(() => {
     if (frame.current === null || overlay.current === null || container.current === null || stage.current === null || surround.current === null) return undefined;
-    view.current = new CanvasView(frame.current, overlay.current, container.current);
-    loop.attachCanvas(view.current);
-    const shown = view.current;
+    const shown = new CanvasView(frame.current, overlay.current, container.current);
+    loop.attachCanvas(shown);
+    // The gallery and the no-display prompt take the display's place.
+    const displayShown = (): boolean => !(loop.gallery.get() && loop.widget.get() !== undefined) && loop.frameState.get().noDisplay === undefined;
     const gestures = new CanvasGestures({
       element: container.current,
       frame: frame.current,
@@ -160,38 +160,33 @@ export function CanvasPanel(): React.JSX.Element {
       surround: surround.current,
       // Only while the canvas shows the screen being edited: the input
       // preview, the gallery and the no-display prompt keep what they show.
-      enabled: () => loop.preview.get() === undefined && !(loop.gallery.get() && loop.widget.get() !== undefined) && loop.frameState.get().noDisplay === undefined,
+      enabled: () => loop.preview.get() === undefined && displayShown(),
       onClick: () => gestures.deselect(),
     });
+    const navigation = new StageView({
+      stage: stage.current,
+      keys: container.current,
+      frame: frame.current,
+      settings: workspace.view,
+      display: () => loop.frameState.get().display,
+      draw: (zoom) => shown.setZoom(zoom),
+      pressing: () => gestures.pressing,
+      shown: displayShown,
+    });
+    stageView.current = navigation;
     return () => {
+      stageView.current = undefined;
+      navigation.dispose();
       stopClipboard();
       stageClicks.dispose();
       gestures.dispose();
       loop.attachCanvas(undefined);
-      view.current = undefined;
     };
   }, [loop, workspace, editor]);
 
-  // --- Zoom: a fixed factor, or the largest integer that fits the panel ---
+  // --- A display of another size: "fit" may fit differently ---
   const display = state.display;
-  useEffect(() => {
-    const element = stage.current;
-    if (element === null || view.current === undefined) return undefined;
-    const apply = (): void => {
-      if (zoom !== 0 || display === undefined) {
-        view.current?.setZoom(zoom === 0 ? 4 : zoom);
-        return;
-      }
-      // Integer factors only: a fractional zoom makes some device pixels wider
-      // than others, which misrepresents a 1-bit display.
-      const fit = Math.floor(Math.min((element.clientWidth - 40) / display.width, (element.clientHeight - 40) / display.height));
-      view.current?.setZoom(Math.max(1, Math.min(8, fit)));
-    };
-    apply();
-    const observer = new ResizeObserver(apply);
-    observer.observe(element);
-    return () => observer.disconnect();
-  }, [zoom, display]);
+  useEffect(() => stageView.current?.refresh(), [display]);
 
   const placeholderNote =
     state.placeholders.length > 0
@@ -214,6 +209,7 @@ export function CanvasPanel(): React.JSX.Element {
         <CanvasSaveButton />
         <HistoryButtons />
         <EditMenu onChosen={focusCanvas} />
+        <ViewMenu onChosen={focusCanvas} />
         <AlignToolbar editor={editor} />
         {workspace.host.capabilities.testRun ? <TestRunControls /> : <RunHandOff />}
         <InputPreviewControls />
@@ -221,16 +217,7 @@ export function CanvasPanel(): React.JSX.Element {
         <DesignHiddenBadge />
         {placeholderNote !== undefined && <span className="placeholder-note">{placeholderNote}</span>}
         <SampleSetSwitcher />
-        <label>
-          Zoom{' '}
-          <select aria-label="Zoom" value={zoom} onChange={(event) => setZoom(Number(event.target.value))}>
-            {ZOOMS.map((z) => (
-              <option key={z} value={z}>
-                {z === 0 ? 'fit' : `${z}×`}
-              </option>
-            ))}
-          </select>
-        </label>
+        <ZoomSelect />
         <button type="button" aria-pressed={frozen} onClick={() => loop.frozen.set(!frozen)} title="Pin animation at t = 0">
           {frozen ? '❚❚ frozen' : '▶ live'}
         </button>

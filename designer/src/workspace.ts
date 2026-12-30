@@ -73,6 +73,7 @@ import type { ConnectionState } from '@u8g2gl/core/project-fs/served-project-fil
 import type { ProjectFileSystem } from '@u8g2gl/core/project-fs/project-file-system.js';
 import type { DesignerHost } from './host/designer-host';
 import { DesignHiddenModel } from './canvas/design-hidden';
+import { ViewSettings } from './canvas/view-settings';
 import { ActiveTarget } from './project/active-target';
 import { ActiveSampleSet } from './samples/active-sample-set';
 import { WidgetFrames } from './project/widget-frames';
@@ -152,6 +153,8 @@ export class Workspace {
    * once the project's name is known.
    */
   readonly designHidden = new DesignHiddenModel();
+  /** How the author looks at the canvas: its zoom, remembered in this browser. */
+  readonly view = new ViewSettings();
   /**
    * The target the canvas, inserts and the impact preview resolve against:
    * the status bar's switcher ([U-3]). A view setting of this browser, never

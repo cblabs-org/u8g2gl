@@ -378,6 +378,10 @@ button { font: inherit; color: inherit; }
 .design-hidden-badge { white-space: nowrap; color: var(--warning); }
 .canvas-toolbar .design-hidden-badge .show-all { border-color: var(--warning); color: var(--text); }
 .canvas-stage { flex: 1; overflow: auto; display: grid; place-items: center; position: relative; }
+/* While Space is held a press pans, over an element too (stage-view.ts), so the
+   hand wins over the gestures' own cursor. */
+.canvas-stage.can-pan, .canvas-stage.can-pan * { cursor: grab !important; }
+.canvas-stage.panning, .canvas-stage.panning * { cursor: grabbing !important; }
 .canvas-frame { position: relative; padding: 10px; background: #050505; border: 1px solid #2a2a2a; border-radius: 4px; box-shadow: 0 0 0 6px #0a0a0a; }
 .canvas-frame canvas { display: block; image-rendering: pixelated; }
 /* Widget context (ui_spec §7.2): the free frame's corner handle, beside the

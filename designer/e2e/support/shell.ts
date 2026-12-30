@@ -149,6 +149,16 @@ export async function devicePoint(page: Page, x: number, y: number): Promise<{ x
   return { x: box.x + ((x + 0.5) * box.width) / size.width, y: box.y + ((y + 0.5) * box.height) / size.height };
 }
 
+/**
+ * @brief Scrolls the canvas to the display's top left. Choosing a zoom keeps
+ *        what was in the middle, so on a display wider than the panel the
+ *        first columns may be out of sight.
+ */
+export async function scrollToStart(page: Page): Promise<void> {
+  await page.locator('.canvas-stage').evaluate((stage) => stage.scrollTo(0, 0));
+  await nextFrames(page, 2);
+}
+
 /** @brief Clicks device pixel (x, y) on the canvas, as a user would. */
 export async function clickCanvas(page: Page, x: number, y: number, modifiers: ('Shift')[] = []): Promise<void> {
   const point = await devicePoint(page, x, y);
