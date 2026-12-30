@@ -141,7 +141,7 @@ import { isCppSource } from '../ui/file-actions';
 import { widgetKind, type WidgetKind } from '../ui/widget-kind';
 import { CanvasEditor } from '../editing/canvas-editor';
 import { propTypesOf } from '../samples/saved-frames';
-import { withRows } from '../samples/sample-sets';
+import { withRows, type RowsChange } from '../samples/sample-sets';
 import type { FrameCollection } from '../samples/widget-previews';
 import { usageKey } from '../project/widget-frames';
 import { styleScope } from '@u8g2gl/core/validator/validate-widget-props.js';
@@ -666,7 +666,8 @@ export class PanelController {
     const saved = widget.saved.find((frame) => frame.name === widget.savedFrame);
     if (saved !== undefined) {
       // An edit that brings a value back to the saved one is no edit at all.
-      const edits: Record<string, string> = { ...widget.edits };
+      const held = this.savedEdits(widget, saved.name);
+      const edits: Record<string, string> = { ...held.edits };
       const unset = value === undefined || value === '';
       if ((unset && saved.values[prop] === undefined) || saved.values[prop] === value) delete edits[prop];
       else edits[prop] = unset ? '' : value;
@@ -674,14 +675,15 @@ export class PanelController {
         kind: 'saved',
         name: saved.name,
         ...(Object.keys(edits).length > 0 ? { edits } : {}),
-        ...(Object.keys(widget.rowEdits).length > 0 ? { rowEdits: widget.rowEdits } : {}),
+        ...(Object.keys(held.rowEdits).length > 0 ? { rowEdits: held.rowEdits } : {}),
       });
       return;
     }
-    const values: Record<string, string> = { ...widget.free.values };
+    const free = this.workspace.widgetFrames.freeOf(widget.tag) ?? widget.free;
+    const values: Record<string, string> = { ...free.values };
     if (value === undefined || value === '') delete values[prop];
     else values[prop] = value;
-    this.workspace.widgetFrames.choose(widget.tag, { kind: 'free', ...widget.free, values });
+    this.workspace.widgetFrames.choose(widget.tag, { ...free, kind: 'free', values });
   }
 
   /**
@@ -694,8 +696,9 @@ export class PanelController {
     const widget = this.workspace.loop.lastRun.get()?.result.widget;
     const saved = widget?.saved.find((frame) => frame.name === widget.savedFrame);
     if (widget === undefined || saved === undefined) return undefined;
+    const held = this.savedEdits(widget, saved.name);
     const values: Record<string, string> = { ...saved.values };
-    for (const [prop, value] of Object.entries(widget.edits)) {
+    for (const [prop, value] of Object.entries(held.edits)) {
       if (value === '') delete values[prop];
       else values[prop] = value;
     }
@@ -703,7 +706,7 @@ export class PanelController {
       width: saved.width,
       height: saved.height,
       values,
-      rowEdits: widget.rowEdits,
+      rowEdits: held.rowEdits,
       types: propTypesOf(this.workspace.loop.lastRun.get()?.result.model, widget.tag),
     });
     if (refused === undefined) this.workspace.widgetFrames.choose(widget.tag, { kind: 'saved', name: saved.name });
@@ -717,27 +720,32 @@ export class PanelController {
    *        active sample set's for that instance, edited there as one undo
    *        step, exactly as the Sample data view edits them.
    *
-   * @param key  The collection's rows key.
-   * @param rows The whole new list of rows.
+   * @param key    The collection's rows key.
+   * @param change The change, applied to the rows as they are now.
    */
-  setFrameRows(key: string, rows: readonly unknown[]): void {
+  setFrameRows(key: string, change: RowsChange): void {
     const widget = this.workspace.loop.lastRun.get()?.result.widget;
     const target = widget === undefined ? undefined : rowsTarget(widget, this.workspace);
     if (widget === undefined || target === undefined) return;
     switch (target.kind) {
-      case 'saved':
+      case 'saved': {
+        const { edits, rowEdits } = this.savedEdits(widget, target.name);
+        const rows = rowEdits[key] ?? widget.saved.find((frame) => frame.name === target.name)?.rows?.[key] ?? [];
         this.workspace.widgetFrames.choose(widget.tag, {
           kind: 'saved',
           name: target.name,
-          ...(Object.keys(widget.edits).length > 0 ? { edits: widget.edits } : {}),
-          rowEdits: { ...widget.rowEdits, [key]: [...rows] },
+          ...(Object.keys(edits).length > 0 ? { edits } : {}),
+          rowEdits: { ...rowEdits, [key]: [...change(rows)] },
         });
         return;
-      case 'free':
-        this.workspace.widgetFrames.choose(widget.tag, { kind: 'free', ...widget.free, rows: { ...(widget.free.rows ?? {}), [key]: [...rows] } });
+      }
+      case 'free': {
+        const free = this.workspace.widgetFrames.freeOf(widget.tag) ?? widget.free;
+        this.workspace.widgetFrames.choose(widget.tag, { ...free, kind: 'free', rows: { ...(free.rows ?? {}), [key]: [...change(free.rows?.[key] ?? [])] } });
         return;
+      }
       case 'set':
-        void this.workspace.samples.edit(target.set, (document) => withRows(document, target.file, target.element, rows));
+        void this.workspace.samples.edit(target.set, (document) => withRows(document, target.file, target.element, change));
         return;
       case 'none':
         return;
@@ -749,6 +757,16 @@ export class PanelController {
     const widget = this.workspace.loop.lastRun.get()?.result.widget;
     if (widget?.savedFrame === undefined) return;
     this.workspace.widgetFrames.choose(widget.tag, { kind: 'saved', name: widget.savedFrame });
+  }
+
+  // savedEdits
+  // A saved frame's unwritten edits as they are now: the browser's choice has
+  // each one at once, where the last run has it only after the next frame.
+  //   widget — the widget context the frame is shown in
+  //   name   — the saved frame
+  private savedEdits(widget: WidgetContext, name: string): Pick<WidgetContext, 'edits' | 'rowEdits'> {
+    const choice = this.workspace.widgetFrames.choiceOf(widget.tag);
+    return choice?.kind === 'saved' && choice.name === name ? { edits: choice.edits ?? {}, rowEdits: choice.rowEdits ?? {} } : widget;
   }
 
   // apply

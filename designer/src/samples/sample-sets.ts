@@ -33,6 +33,7 @@
  *
  * Exports:
  * - SetChange:          A pure change to a set's document
+ * - RowsChange:         A pure change to a collection's rows
  * - SampleSets:         The sets
  *
  *     - names:          The sets' names, sorted
@@ -54,7 +55,7 @@
  *
  *     Document changes:
  * - withValue():        A subject's value written, or removed to inherit
- * - withRows():         A collection's rows replaced
+ * - withRows():         A collection's rows changed
  * - rowsIn():           A collection's rows, as written
  */
 
@@ -77,6 +78,13 @@ import {
 
 /** A pure change to a set's document: returns the new document. */
 export type SetChange = (document: SampleSetDocument) => SampleSetDocument;
+
+/**
+ * A pure change to a collection's rows: returns the new list. An edit is given
+ * as one, never as a finished list, because the list its author sees can be a
+ * frame behind the edit before it, and writing that list would undo that edit.
+ */
+export type RowsChange = (rows: readonly unknown[]) => readonly unknown[];
 
 /** The project's sample sets. */
 export class SampleSets {
@@ -274,7 +282,7 @@ export function rowsIn(document: SampleSetDocument | undefined, file: string, el
   return Array.isArray(rows) ? rows : [];
 }
 
-/** @brief A set's document with one collection's rows replaced. */
-export function withRows(document: SampleSetDocument, file: string, element: string, rows: readonly unknown[]): SampleSetDocument {
-  return { ...document, rows: { ...document.rows, [file]: { ...(document.rows[file] ?? {}), [element]: [...rows] } } };
+/** @brief A set's document with one collection's rows changed. */
+export function withRows(document: SampleSetDocument, file: string, element: string, change: RowsChange): SampleSetDocument {
+  return { ...document, rows: { ...document.rows, [file]: { ...(document.rows[file] ?? {}), [element]: [...change(rowsIn(document, file, element))] } } };
 }

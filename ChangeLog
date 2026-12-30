@@ -420,6 +420,8 @@ Unreleased	tests only, no component version	U8G2GL
     FIXED: Delete and Backspace did nothing in the element tree.
     FIXED: a copy made by dragging with Alt renamed the style its element
     applies, so the copy lost it.
+    FIXED: two edits to sample rows, or to a widget frame's rows or values,
+    within about 20 ms lost the first. Typing and clicking seldom did; a script could.
 
 2026-12-29	cli v1.0.xx	U8G2GL
   * 1.0.0: The first version with a promise: a project that passes validate keeps

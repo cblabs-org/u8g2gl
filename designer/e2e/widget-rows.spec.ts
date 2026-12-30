@@ -8,18 +8,19 @@
  *          panels alone: rows added to a saved frame in the panel's rows
  *          editor are drawn at once and written by Update; a usage frame
  *          draws the active sample set's rows for its instance, as its screen
- *          does.
+ *          does; and rows and values edited faster than the panel redraws are
+ *          all kept.
  * Description: The departures project. `wd_train_formation` is a C++
  *              collection that draws nothing without rows; `wd_service_list`
  *              is used on the departures screen as `services`. C++ widgets are
- *              drawn only by the project's editor Wasm, so these tests need
- *              Emscripten 5.0.3 (u8g2gl toolchain status) and skip without it. Each test starts
- *              its own server.
+ *              drawn only by the project's editor Wasm, so the tests that
+ *              look at what is drawn need Emscripten 5.0.3 (u8g2gl toolchain status)
+ *              and skip without it. Each test starts its own server.
  */
 
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { toolchainAvailable, startDesign, type DesignSession } from './support/design-session';
-import { openShell } from './support/shell';
+import { holdFrames, openShell } from './support/shell';
 import type { TestHandle } from '../src/test-hooks';
 
 const FORMATION = 'widgets/wd_train_formation/wd_train_formation.xml';
@@ -137,4 +138,66 @@ test('a usage frame draws the active sample set’s rows for its instance, as it
   await expect
     .poll(() => page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.documents.textOf('samples/typical.json') ?? ''))
     .toContain('"services": []');
+});
+
+// editFast
+// Two cells, a row and two prop values of the frame shown, edited with no
+// redraw of the panel between them.
+async function editFast(page: Page): Promise<void> {
+  const rows = page.locator('.property-panel [data-section="frame-rows"]');
+  const values = page.locator('.property-panel [data-section="free-values"]');
+  const edits: readonly (readonly [Locator, string])[] = [
+    [rows.getByRole('textbox', { name: 'cells[0] of row 1', exact: true }), 'Orchids'],
+    [rows.getByRole('textbox', { name: 'cells[1] of row 1', exact: true }), '19.5C'],
+    [values.locator('.field[data-field="max_rows"] input'), '5'],
+    [values.locator('.field[data-field="max_cell_chars"] input'), '12'],
+  ];
+  for (const [input, text] of edits) {
+    await input.fill(text);
+    await input.press('Enter');
+  }
+  await rows.getByRole('button', { name: '+ Row' }).click();
+}
+
+test('a free frame keeps every row and value edited before the panel redraws', async ({ page }) => {
+  session = await startDesign();
+  await openShell(page, session.url);
+  await page.click(`.sidebar .file[data-path="${LIST}"]`);
+  await page.getByLabel('Frame', { exact: true }).selectOption({ label: 'Free frame' });
+  const rows = page.locator('.property-panel [data-section="frame-rows"]');
+  await rows.getByRole('button', { name: '+ Row' }).click();
+  await expect(rows.locator('tbody tr')).toHaveCount(1);
+
+  const release = await holdFrames(page);
+  await editFast(page);
+  await release();
+
+  await expect
+    .poll(() => page.evaluate(() => (window as unknown as TestHandle).__u8g2gl.widgetFrames.freeOf('wd_service_list')))
+    .toMatchObject({ values: { max_rows: '5', max_cell_chars: '12' }, rows: { '.': [{ cells: ['Orchids', '19.5C'] }, { cells: [] }] } });
+  await expect(rows.locator('tbody tr')).toHaveCount(2);
+});
+
+test('Update writes every row and value edited on a saved frame before the panel redraws', async ({ page }) => {
+  const frame = { name: 'board', width: 190, height: 26, props: { font: 'u8g2_font_6x10_mr' }, rows: { '.': [{ cells: ['10:15'] }] } };
+  session = await startDesign({ files: { [PREVIEWS]: JSON.stringify({ u8g2gl_widget_previews: 1, widgets: { wd_service_list: [frame] } }) } });
+  await openShell(page, session.url);
+  await page.click(`.sidebar .file[data-path="${LIST}"]`);
+  await page.getByLabel('Frame', { exact: true }).selectOption({ label: 'board · 190×26' });
+  const cell = page.locator('.property-panel [data-section="frame-rows"]').getByRole('textbox', { name: 'cells[1] of row 1', exact: true });
+  // One edit first, so Update is there to press.
+  await cell.fill('Reading');
+  await cell.press('Enter');
+  const update = page.locator('.property-panel').getByRole('button', { name: 'Update frame' });
+  await expect(update).toBeVisible();
+
+  const release = await holdFrames(page);
+  await editFast(page);
+  await update.click();
+  await release();
+
+  await expect
+    .poll(() => JSON.parse(read(PREVIEWS)).widgets.wd_service_list[0])
+    .toMatchObject({ props: { max_rows: 5, max_cell_chars: 12 }, rows: { '.': [{ cells: ['Orchids', '19.5C'] }, { cells: [] }] } });
+  await expect(update).toHaveCount(0);
 });

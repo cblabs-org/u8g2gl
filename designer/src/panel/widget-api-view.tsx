@@ -504,7 +504,7 @@ function FrameRows({ api, controller }: { readonly api: ApiView; readonly contro
                 rows={values[collection.key] ?? []}
                 label={`${name} rows in this frame`}
                 pasteLabel={`Paste rows into ${name}`}
-                write={(rows) => controller.setFrameRows(collection.key, rows)}
+                write={(change) => controller.setFrameRows(collection.key, change)}
               />
             ) : (
               <p className="panel-note">{target.kind === 'none' ? target.reason : 'A sample set gives rows only to the instance itself, not to the collections inside it.'}</p>
