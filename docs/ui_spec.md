@@ -180,7 +180,7 @@ How an edit becomes pixels. Every surface in this document sits over this pipeli
 
 **Target: under 16 ms** from canvas drag to repaint, so dragging feels direct. Achievable at this scale — 5–20 objects and a framebuffer of 2 KB or less.
 
-**Degraded rendering.** If the document is structurally invalid mid-edit, the canvas keeps the last good frame, dimmed, rather than blanking. Losing the picture while typing an attribute is disorienting and unnecessary.
+**Degraded rendering.** If the document is structurally invalid mid-edit, the canvas keeps the last good frame, dimmed, rather than blanking. Losing the picture while typing an attribute is disorienting and unnecessary. A screen that only names something the project does not have is drawn live instead (§8, *Something missing*, C-1).
 
 ### 4.2 Animation in the canvas
 
@@ -607,6 +607,31 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 | Drag end | Move one end of a line, hline or vline |
 | Drag angle | Move one end of an arc's sweep round its circle, in whole degrees |
 | Property field | Exact value; steppers ±1 |
+
+**Commands** (*2026-12-30, C-1*). They act on the screen or widget the canvas shows, from the canvas, from the Project view's element tree, and from **Edit** on the canvas toolbar, which holds every one with its keys; Undo and Redo have buttons as well. Either ⌘ or Ctrl works, except that the browser takes only its platform's own key for the clipboard. The user's page is [reference/designer-keys.md](reference/designer-keys.md).
+
+| On a Mac | On Windows and Linux | Edit menu | What it does |
+|---|---|---|---|
+| ⌘Z | Ctrl+Z | **Undo** | Takes back the last change |
+| ⌘⇧Z | Ctrl+Y or Ctrl+Shift+Z | **Redo** | Puts it back |
+| ⌘X | Ctrl+X | **Cut** | Copies the selection, then deletes it |
+| ⌘C | Ctrl+C | **Copy** | Copies the selection |
+| ⌘V | Ctrl+V | **Paste** | Pastes what was copied |
+| ⌘D | Ctrl+D | **Duplicate** | Puts a copy beside the selection, and selects the copy |
+| ⌫ | Delete or Backspace | **Delete** | Deletes the selection |
+| ⌘A | Ctrl+A | **Select all** | Selects every element that isn't inside another, except those hidden with the eye |
+
+- **Each is one undo step.** A drag in progress ignores them. A text field, the XML editor and a dialog keep their own keys, and nothing edits during the input preview.
+- **Undo steps the document's one history** ([UD-3]), so it may take back typing in the XML. An open run of nudges is closed first. Elements a step brings back are selected.
+- **The clipboard holds XML as text**: the selected elements as written, with their children and comments, on the system clipboard. So a paste works in another tab, another project and the XML editor, and XML from anywhere pastes on the canvas.
+- **A paste keeps a name nothing in the project uses**, and gives a fresh one otherwise. It goes into the container it was copied from where that is on the screen shown, else the `<view>`, last, and is the selection. On another screen it lands exactly as copied. Where copies of the same elements are still on the screen, it lands 8 px right and down for each; an axis that is bound or an expression is not moved.
+- **A paste is refused only when it is impossible**: text that is not well-formed XML, something that is not an element for a screen, a document with no `<view>`, or a widget inside itself. The refusal says why, on the canvas, and changes nothing.
+- **Anything else is pasted and its problems reported**: *Pasted with 2 problems: no font "small_9", no style "alert"*, on the canvas and in Output, with the errors in Problems as ever. An unknown widget is pasted too, and the message says to add it or remove the element. No file or declaration is copied with an element. A drop from the Add view keeps its own, stricter check, since it creates something new and can choose valid values.
+- **Cut asks what Delete asks** when a widget's C++ uses the element (§7.2).
+- **Duplicate** puts each copy after its original, 8 px right and down on the axes a paste would move. **Select all** takes the view's top-level elements, without any hidden with the eye.
+- **The menu's Cut, Copy and Paste** go through the browser's clipboard API, which may ask. If it refuses, a message says to use the keys, and a cut deletes nothing.
+
+**Something missing** (*2026-12-30, C-1*). A screen that names something the project does not have is drawn live, with stand-ins: an unknown element, or one whose image is missing, is a box of its size labelled with what is missing, holding nothing; a missing constant is 0; a binding or condition on a missing subject, a missing style and an event that loads a missing screen are as if not written; a missing font is the fallback (design_spec §9). Only the picture is lenient: each stays the error it was in Problems, `validate` and `generate`. The canvas still keeps the last good frame, dimmed (§4.1), for a value its attribute cannot take, a required coordinate left out, and an unknown element inside a layout + C++ widget whose class is loaded, because the class expects exactly the members it was built with.
 
 **Alignment.** Edge and centre guides against siblings and display bounds appear during drag, with a snap threshold of 3 *screen* pixels — not device pixels, so it stays usable at 1×. Snapping is to integers only; there is no sub-pixel position. An align toolbar (left/centre/right, top/middle/bottom, distribute) acts on multi-selection.
 

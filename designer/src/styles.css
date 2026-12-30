@@ -245,7 +245,7 @@ button { font: inherit; color: inherit; }
 .context-menu-item:focus { outline: none; background: #2f3a4d; }
 .context-menu-item[aria-expanded='true'] { background: #2c3036; }
 .context-menu-item[aria-disabled='true'] { color: var(--text-dim); cursor: default; }
-.context-menu-arrow { color: var(--text-dim); }
+.context-menu-arrow, .context-menu-keys { color: var(--text-dim); }
 .context-menu-note { max-width: 200px; margin: 4px 0 0; padding: 6px 12px 4px; border-top: 1px solid var(--border); color: var(--text-dim); font-size: 11px; line-height: 1.4; }
 
 .editor-area { grid-row: 1; min-width: 0; min-height: 0; }
@@ -406,6 +406,11 @@ button { font: inherit; color: inherit; }
 /* The canvas's tip at the pointer: why a gesture does not write (canvas-gestures.ts). */
 .canvas-tip { position: absolute; z-index: 2; pointer-events: none; padding: 2px 6px; border-radius: 3px; background: #2b2f38; color: #e6e6e6; border: 1px solid #4f8cff; font-size: 11px; white-space: nowrap; }
 .canvas-banner { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); padding: 3px 10px; border-radius: 3px; background: #4a2a2c; color: #ffd6d6; font-size: 12px; white-space: nowrap; }
+/* What the last canvas command has to say (canvas-note.tsx): along the bottom,
+   clear of the banners, and over the frame only as far as its own box. */
+.canvas-note-region { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 2; display: flex; justify-content: center; pointer-events: none; }
+.canvas-note { pointer-events: auto; display: flex; align-items: flex-start; gap: 8px; max-width: 720px; padding: 4px 10px; border-radius: 3px; background: #2b2f38; color: #e6e6e6; border: 1px solid #4f8cff; font-size: 12px; }
+.canvas-note button { padding: 0 2px; border: 0; background: none; color: inherit; cursor: pointer; }
 .canvas-out-of-date { display: flex; align-items: center; gap: 8px; z-index: 2; background: #2a2f38; color: #d6e4ff; }
 .canvas-out-of-date button { cursor: pointer; }
 /* Run and the test run's verdict in the canvas toolbar, and the mismatch's legend over the stage. */
@@ -501,7 +506,7 @@ button { font: inherit; color: inherit; }
 .icon { flex: none; }
 
 /* --- The canvas toolbar's align and distribute buttons (ui_spec §8) --- */
-.align-toolbar { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+.align-toolbar, .history-buttons { display: inline-flex; flex: none; align-items: center; gap: 2px; }
 .align-button {
   width: 24px;
   height: 22px;
@@ -511,6 +516,7 @@ button { font: inherit; color: inherit; }
   color: var(--text);
   cursor: pointer;
 }
+.edit-menu-button { width: auto; padding: 0 8px; }
 .align-button:disabled { opacity: 0.35; cursor: default; }
 .align-note { margin-left: 4px; color: var(--text-dim); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
 .editor-loading { margin: 12px; color: var(--text-dim); font-size: 12px; }

@@ -134,6 +134,7 @@ import { blocksOf, sampleShapeOf, type SampleShape } from '@u8g2gl/core/samples/
 import {
   clampFrame,
   contentExtent,
+  drawnModel,
   PREVIEW_SCREEN_NAME,
   previewCollections,
   SELF_ROWS_KEY,
@@ -501,17 +502,23 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
     if (scene !== undefined) ({ bounds, placed, targets, placements, drawnBy } = selectable(previewSteps(preview.elements)));
   } else if (wellFormed && context === undefined && target !== undefined && !noDisplay && input.assets !== undefined) {
     try {
+      // A missing element or subject is an error already reported; the rest of
+      // the screen is still drawn, with a stand-in for it.
+      const drawn = diagnostics.errors === 0 ? undefined : drawnModel({ globals: model.globals, manifests: model.manifests, screens: model.screens.map((s) => s.name), expansion: pipeline.expansion, display });
+      const manifests = drawn?.manifests ?? model.manifests;
+      const realisedScreens = (drawn?.realisation ?? realisation).screens;
+      const resolvedScreens = drawn?.resolved ?? pipeline.resolution.screens;
       const capacities = computeCapacities({
         globals: model.globals,
-        screens: realisation.screens,
-        resolved: pipeline.resolution.screens,
-        manifests: model.manifests,
+        screens: realisedScreens,
+        resolved: resolvedScreens,
+        manifests,
       });
       storage = storageByName(capacities.collections, screen);
       const described = describeProjectScenes({
-        model,
-        realised: realisation.screens,
-        resolved: pipeline.resolution.screens,
+        model: { ...model, manifests },
+        realised: realisedScreens,
+        resolved: resolvedScreens,
         capacities,
         assets: input.assets,
         target: target.name,
@@ -519,10 +526,10 @@ export function runTextPipeline(input: TextPipelineInput): TextPipelineResult {
       });
       scene = JSON.stringify(described);
       views = screenHasViews(described, screen);
-      const realised = realisation.screens[screenIndex];
-      const resolved = pipeline.resolution.screens[screenIndex];
+      const realised = realisedScreens[screenIndex];
+      const resolved = resolvedScreens[screenIndex];
       if (realised !== undefined && resolved !== undefined) {
-        ({ bounds, placed, targets, placements, drawnBy } = selectable(screenSteps(realised, placeScreen(realised, resolved, model.manifests).placements)));
+        ({ bounds, placed, targets, placements, drawnBy } = selectable(screenSteps(realised, placeScreen(realised, resolved, manifests).placements)));
       }
     } catch (error) {
       // Only a model with errors may be refused: the emitter refusing a valid

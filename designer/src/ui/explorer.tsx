@@ -308,6 +308,7 @@ export function Explorer(): React.JSX.Element {
                       module={workspace.wasm.module}
                       iconOf={iconOf}
                       onSelect={(element, toggle) => selectElement(path, element, toggle)}
+                      onCommand={(key) => workspace.commands.run(key)}
                       {...(isWidget
                         ? {
                             groups: {

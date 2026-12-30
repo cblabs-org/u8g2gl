@@ -42,7 +42,8 @@
  *              undo stop. The guides it lies on are drawn on the overlay, and
  *              an axis that refuses (an expression, a binding) says why in a
  *              tip at the pointer while the other axis still follows. Arrow
- *              keys nudge (1 px, Shift 8 px), grouped by the editor; Delete or
+ *              keys nudge (1 px, Shift 8 px), grouped by the editor; ⌘Z and the
+ *              other command keys (`edit-keys.ts`) run theirs; Delete or
  *              Backspace deletes the selection as one undo stop. While the
  *              document is not well-formed (`canvasEditing` false, §3.8)
  *              nothing writes: the press still selects, and the cursor and the
@@ -66,23 +67,24 @@
  *
  * Exports:
  * - MARQUEE_THRESHOLD:   Screen pixels a press must move to become a drag
- * - EDITING_OFF_REASON:  What the cursor's tip says while editing is off
  * - MarqueeSink:         Where the marquee is shown while it is dragged
  * - GestureHost:         What the gestures read and write
  * - CanvasGestures:      The gestures on one canvas
  *
  *     - deselect():         Clear the selection and take the keyboard, as a click on empty canvas
+ *     - pressing:           Whether a press is in progress, when no command runs
  *     - dispose():          Remove the listeners
  */
 
 import { parseCst } from '@u8g2gl/core/cst/index.js';
 import type { Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
 import { HANDLE_SIZE, VERTEX_SIZE, type GuideLine } from '../canvas/canvas-view';
+import { EDITING_OFF_REASON } from '../editing/canvas-commands';
 import type { CanvasEditor } from '../editing/canvas-editor';
+import { editKeyOf, type EditKey } from '../editing/edit-keys';
 import type { InsertPlan } from '../editing/insert-element';
 import { PALETTE_DRAG_TYPE } from '../palette/palette-entries';
 import { DragEdit } from '../editing/drag-edit';
-import { deleteEdits } from '../editing/structure-edits';
 import { signalDragMove } from '../perf/drag-stamp';
 import { moveEdits, planMove, refusals, type MovePlan } from '../editing/placement-rules';
 import type { Handle } from '../editing/resize-rules';
@@ -102,9 +104,6 @@ import type { SelectionModel } from './selection-model';
  * threshold the same way).
  */
 export const MARQUEE_THRESHOLD = 3;
-
-/** The tip at the cursor while canvas editing is off (EDITOR-DESIGN §3.8). */
-export const EDITING_OFF_REASON = 'Canvas editing is off: the XML is not well-formed';
 
 /** Where the marquee is drawn while a drag is in progress; undefined hides it. */
 export type MarqueeSink = (rect: Rect | undefined) => void;
@@ -129,6 +128,8 @@ export interface GestureHost {
   readonly selection: SelectionModel;
   /** The edit path every write goes through. */
   readonly editor: CanvasEditor;
+  /** Runs a command that has a key: undo or redo (`canvas-commands.ts`). */
+  readonly runCommand: (key: EditKey) => void;
   /** Draws the marquee while it is dragged. */
   readonly showMarquee: MarqueeSink;
   /** Draws the guides a drag lies on; empty hides them. */
@@ -147,12 +148,8 @@ export interface GestureHost {
   readonly log: (line: string) => void;
   /** Every name the project uses now, which a duplicate's copies must avoid. */
   readonly takenNames: () => ReadonlySet<string>;
-  /**
-   * Asks before a delete of the selected `names` removes a member a layout +
-   * C++ widget's class uses (`MemberGuard.check`): undefined to delete at
-   * once, else the answer.
-   */
-  readonly guardDelete: (file: string, names: readonly string[]) => Promise<boolean> | undefined;
+  /** Deletes the selected elements (`canvas-commands.ts`). */
+  readonly remove: () => void;
 }
 
 /** What a press does if it becomes a drag, decided at pointer-down. */
@@ -260,6 +257,11 @@ export class CanvasGestures {
     this.cycler.reset();
     this.host.selection.clear();
     this.host.element.focus({ preventScroll: true });
+  }
+
+  /** Whether a press is in progress: a drag would go on from a text a command changed. */
+  get pressing(): boolean {
+    return this.press !== undefined;
   }
 
   /** @brief Removes every listener and the tip, and ends any gesture. */
@@ -449,8 +451,17 @@ export class CanvasGestures {
 
   // key
   // Esc clears the selection, and any marquee in progress; an arrow nudges it;
-  // Delete or Backspace deletes it.
+  // Delete or Backspace deletes it; a command's key runs it, except during a
+  // press, whose drag would go on from a text it did not begin with.
   private key(event: KeyboardEvent): void {
+    const command = editKeyOf(event);
+    if (command !== undefined) {
+      event.preventDefault();
+      if (this.press !== undefined) return;
+      this.cycler.reset();
+      this.host.runCommand(command);
+      return;
+    }
     if (event.key === 'Escape') {
       event.preventDefault();
       this.cancel();
@@ -553,32 +564,16 @@ export class CanvasGestures {
   }
 
   // remove
-  // Deletes the selected elements, as one undo stop, and clears the selection.
-  // A referenced element is deleted all the same; what then fails to resolve
-  // shows in Problems. A delete that takes a member a layout + C++ widget's
-  // class uses waits for the author's answer first (ui_spec §7.2); it is
-  // then made from the text as it is by that time, by name, so typing in the
-  // meantime does not misplace it.
+  // Deletes the selected elements (`CanvasCommands.remove()`), or says on the
+  // canvas's title that editing is off.
   private remove(): void {
-    const { file, names } = this.host.selection.current.get();
-    if (file === undefined || names.length === 0 || this.press !== undefined) return;
+    if (this.host.selection.current.get().names.length === 0 || this.press !== undefined) return;
     if (!this.host.canvasEditing.get()) {
       this.host.element.title = EDITING_OFF_REASON;
       return;
     }
-    const doRemove = (): void => {
-      this.host.editor.apply(file, (text) => deleteEdits(parseCst(text, file).cst, names));
-      this.cycler.reset();
-      this.host.selection.clear();
-    };
-    const asked = this.host.guardDelete(file, names);
-    if (asked === undefined) {
-      doRemove();
-      return;
-    }
-    void asked.then((confirmed) => {
-      if (confirmed && this.host.canvasEditing.get()) doRemove();
-    });
+    this.cycler.reset();
+    this.host.remove();
   }
 
   // hover

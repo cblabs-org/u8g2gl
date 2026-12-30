@@ -7,6 +7,7 @@ built that way, and each page links to the section that does.
 | Page | What it covers |
 |---|---|
 | [Installing the Arduino library](arduino-library.md) | The runtime as an Arduino IDE library: installing the ZIP, U8g2 first, supported boards, and why AVR is not one |
+| [Editing on the canvas](designer-keys.md) | The designer's undo, clipboard and selection commands, with their keys |
 | [CLI](cli.md) | Every `u8g2gl` command and option, exit statuses and `--json` output |
 | [Messages explained](messages.md) | Every error and warning, by its code: what it means, what usually causes it and how to fix it |
 | [Compatibility](compatibility.md) | What stays the same from version 1.0 until 2.0, and what may change |

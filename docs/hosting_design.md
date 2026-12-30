@@ -903,10 +903,11 @@ figure. Revisit the figures after the first month of real data.
 ## 15. Cost estimate
 
 Monthly, in US dollars, before taxes. All figures are **[verify]** against the pricing pages
-before money is spent. **A first visit is about 1.2 MB, measured by H3** (1,202,350 bytes Brotli,
-2026-12-24; the design first guessed 3 MB). A repeat visit is about 62 KB at most, and fonts load
-only when a project uses them. CI fails the build above 1,250,000 bytes, so this figure can only
-grow by a deliberate decision.
+before money is spent. **A first visit is about 1.25 MB** (1,253,301 bytes Brotli, measured
+2026-12-30; 1,202,350 when H3 first measured it). A repeat visit is about 66 KB at most, and fonts
+load only when a project uses them. CI fails the build above 1,300,000 bytes (raised from 1,250,000
+on 2026-12-30 to leave room for the canvas projects), so this figure can only grow by a deliberate
+decision.
 
 | Item | Launch (≈1,000 visits) | 10,000 first visits | 100,000 first visits |
 |---|---|---|---|

@@ -30,11 +30,14 @@
  * - topSelected():      The selected elements that are not inside another selected one
  * - deleteEdits():      Remove the selected elements
  * - deletedNames():     Every name a delete removes: the selected and their named descendants
+ * - unindentedText():   A node's source text, ready to insert elsewhere
+ * - childElements():    An element's children that are elements themselves
  * - Duplication:        A duplicate's edits and the copies' names
  * - duplicateEdits():   Copy the selected elements after themselves
  */
 
-import { applyEdits, insertElement, removeElement, replaceAttributeValue, type CstContent, type CstDocument, type CstElement, type TextEdit } from '@u8g2gl/core/cst/index.js';
+import { applyEdits, insertElement, removeElement, replaceAttributeValue, type CstContent, type CstDocument, type CstElement, type CstRange, type TextEdit } from '@u8g2gl/core/cst/index.js';
+import { elementChildRule } from '@u8g2gl/core/schema/file-vocabulary.js';
 import { nextElementName } from '../documents/element-names';
 import { elementScope } from '../documents/element-scope';
 
@@ -111,10 +114,36 @@ export interface Duplication {
   readonly copies: ReadonlyMap<string, string>;
 }
 
+/**
+ * @brief A node's source text as `insertElement` takes a fragment: verbatim,
+ *        but with its own line's indentation taken off every later line, so
+ *        the insert can indent it afresh.
+ *
+ * @param text The text the node is in.
+ * @param node Its range.
+ * @param own  Its text, when that has been edited; the source's otherwise.
+ */
+export function unindentedText(text: string, node: CstRange, own: string = text.slice(node.start, node.end)): string {
+  const lineStart = text.lastIndexOf('\n', node.start - 1) + 1;
+  const indent = /^[ \t]*/.exec(text.slice(lineStart, node.start))?.[0] ?? '';
+  return own
+    .split(/\r?\n/)
+    .map((line, i) => (i > 0 && indent !== '' && line.startsWith(indent) ? line.slice(indent.length) : line))
+    .join('\n');
+}
+
+/**
+ * @brief An element's children that are elements themselves. A style it
+ *        applies, a condition or an event is not: its `name`, if it has one,
+ *        names something else, so a copy must not rename it.
+ */
+export function childElements(element: CstElement): CstElement[] {
+  return element.children.filter((child): child is CstElement => child.kind === 'element' && elementChildRule(child.name) === undefined);
+}
+
 // renamedCopy
 // An element's source text with its own name and every named descendant's
-// replaced by fresh ones, its lines after the first dedented by its own
-// line's indentation so `insertElement` can indent it again.
+// replaced by fresh ones, unindented for `insertElement`.
 //   cst     — the document
 //   element — the element copied
 //   taken   — names in use; each fresh one is added
@@ -130,17 +159,12 @@ function renamedCopy(cst: CstDocument, element: CstElement, taken: Set<string>):
       if (node === element) ownName = fresh;
       for (const edit of replaceAttributeValue(attr, fresh)) edits.push({ ...edit, start: edit.start - element.start, end: edit.end - element.start });
     }
-    for (const child of node.children) if (child.kind === 'element') rename(child);
+    for (const child of childElements(node)) rename(child);
   };
   rename(element);
-  const text = applyEdits(cst.text.slice(element.start, element.end), edits);
 
-  // --- Step 2: Dedent the lines after the first by the element's indentation ---
-  const lineStart = cst.text.lastIndexOf('\n', element.start - 1) + 1;
-  const indent = /^[ \t]*/.exec(cst.text.slice(lineStart, element.start))?.[0] ?? '';
-  const lines = text.split(/\r?\n/);
-  const dedented = lines.map((line, i) => (i > 0 && indent !== '' && line.startsWith(indent) ? line.slice(indent.length) : line)).join('\n');
-  return { text: dedented, name: ownName };
+  // --- Step 2: The text with them, unindented ---
+  return { text: unindentedText(cst.text, element, applyEdits(cst.text.slice(element.start, element.end), edits)), name: ownName };
 }
 
 /**

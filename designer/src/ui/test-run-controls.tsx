@@ -32,13 +32,14 @@
 
 import { useEffect, useState } from 'react';
 import { caseLabel, verdictText } from '../test-run/verdict';
+import { IS_MAC } from './platform';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
 import { countRender } from '../perf/render-count';
 import { InstallToolchainButton } from './toolchain-install';
 
 /** ⌘↵ on a Mac, Ctrl+Enter elsewhere, as the button's tooltip names it. */
-export const RUN_SHORTCUT = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘↵' : 'Ctrl+Enter';
+export const RUN_SHORTCUT = IS_MAC ? '⌘↵' : 'Ctrl+Enter';
 
 /** @brief Run and the last run's verdict, for the canvas toolbar. */
 export function TestRunControls(): React.JSX.Element {

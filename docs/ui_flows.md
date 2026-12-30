@@ -123,7 +123,7 @@ Refusing is not obstruction. The user retains the constant and the ability to ab
 | `Shift` + arrow | 8 px (one tile) |
 | `Esc` | Clear selection |
 | `Tab` | Next element in document order — see `[FQ-2]` |
-| `Ctrl/⌘ Z` | Undo one coalesced run (`[FD-1]`) |
+| `Ctrl/⌘ Z` | Undo one coalesced run (`[FD-1]`). Redo, the clipboard, duplicate and select all: `ui_spec.md` §8, *Commands* |
 | `⌘↵` / `Ctrl+Enter` | **Run**: the test run, which builds the generated firmware code and compares its frames with the canvas, from anywhere in the designer, the XML editor included. It overrides Monaco's *Insert Line Below*, which it would otherwise be |
 | `⌥]` / `Alt+]`, `⌥[` / `Alt+[` | Cycle the canvas's sample set forwards or back, through *none* and every set in name order, from anywhere in the designer (`ui_spec.md` §11.4) |
 

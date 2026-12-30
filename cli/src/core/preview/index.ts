@@ -9,8 +9,10 @@
  *          screen takes. It sits above the generator, whose validation and
  *          scene description it reuses, and nothing in core depends on it.
  * Description: Re-exports widget-usages.ts (where the project uses a widget),
- *              widget-preview.ts (the synthetic screen) and
- *              preview-collections.ts (which of its elements take rows).
+ *              widget-preview.ts (the synthetic screen),
+ *              preview-collections.ts (which of its elements take rows) and
+ *              stand-ins.ts (what is drawn for an element or a subject that is
+ *              missing).
  *              Isomorphic.
  *
  * Exports:
@@ -22,6 +24,8 @@
  *   previewScreenXml():                              from ./widget-preview.js
  * - SELF_ROWS_KEY, PreviewCollection, previewCollections(), rowsKey():
  *                                                    from ./preview-collections.js
+ * - STAND_IN_SIZE, DrawnModel, DrawnModelInput, drawnModel():
+ *                                                    from ./stand-ins.js
  */
 
 export { widgetUsages, type WidgetUsage } from './widget-usages.js';
@@ -42,3 +46,4 @@ export {
   type WidgetPreviewInput,
 } from './widget-preview.js';
 export { previewCollections, rowsKey, SELF_ROWS_KEY, type PreviewCollection } from './preview-collections.js';
+export { drawnModel, STAND_IN_SIZE, type DrawnModel, type DrawnModelInput } from './stand-ins.js';
