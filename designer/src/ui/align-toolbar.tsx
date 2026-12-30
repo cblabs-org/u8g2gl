@@ -24,7 +24,9 @@
  */
 
 import { parseCst } from '@u8g2gl/core/cst/index.js';
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { allowed, type Allowed } from '../canvas/design-locked';
+import { outermost } from '../documents/element-tree';
 import { ALIGN_COMMANDS, alignAvailability, alignEdits, type AlignCommand } from '../editing/align';
 import type { CanvasEditor } from '../editing/canvas-editor';
 import { Observable } from '../state/observable';
@@ -53,13 +55,22 @@ export const AlignToolbar = memo(function AlignToolbar({ editor }: { readonly ed
   const enabled = useObservable(available);
   const [note, setNote] = useState('');
 
+  // The selected elements a command may move: none locked, nor inside another.
+  const movable = useCallback(
+    (file: string, names: readonly string[]): Allowed => {
+      const tree = workspace.elementTrees.get().get(file) ?? [];
+      return allowed(tree, workspace.lockedIn(file), outermost(tree, names), false);
+    },
+    [workspace],
+  );
+
   // --- Availability: now on a selection change, after runs settle otherwise ---
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const check = (): void => {
       const { file, names } = workspace.selection.current.get();
       const text = file === undefined ? undefined : workspace.documents.textOf(file);
-      const commands = text === undefined || names.length < 2 || !loop.canvasEditing.get() ? [] : alignAvailability(parseCst(text, file ?? '').cst, names, loop.bounds.get(), loop.placements);
+      const commands = text === undefined || names.length < 2 || !loop.canvasEditing.get() ? [] : alignAvailability(parseCst(text, file ?? '').cst, movable(file ?? '', names).names, loop.bounds.get(), loop.placements);
       available.set(commands.join(' '));
     };
     const settle = (): void => {
@@ -73,25 +84,29 @@ export const AlignToolbar = memo(function AlignToolbar({ editor }: { readonly ed
       check();
     });
     const offRun = loop.lastRun.subscribe(settle);
+    const offLocks = workspace.designLocked.marked.subscribe(check);
     return () => {
       offSelection();
       offRun();
+      offLocks();
       if (timer !== undefined) clearTimeout(timer);
     };
-  }, [workspace, loop, available]);
+  }, [workspace, loop, available, movable]);
 
   // run
   // One command on the selection, as one undo stop.
   const run = (command: AlignCommand): void => {
-    const { file, names } = workspace.selection.current.get();
+    const { file, names: selected } = workspace.selection.current.get();
     if (file === undefined) return;
+    const { names, reasons } = movable(file, selected);
     let refusals: readonly string[] = [];
     editor.apply(file, (text) => {
       const outcome = alignEdits(parseCst(text, file).cst, names, loop.bounds.get(), loop.placements, command);
       refusals = outcome.refusals;
       return outcome.edits;
     });
-    setNote(refusals.length === 0 ? '' : `Not moved: ${refusals.join('; ')}`);
+    const told = [...refusals, ...reasons];
+    setNote(told.length === 0 ? '' : `Not moved: ${told.join('; ')}`);
   };
 
   const on = new Set(enabled.split(' '));

@@ -35,6 +35,8 @@
  * - sameTree():         Whether two trees would draw the same rows
  * - descendantNames():  The names nested, at any depth, under some names
  * - findNode():         A node by name
+ * - ancestorsOf():      The names an element is nested in, outermost first
+ * - outermost():        Some names without any nested in another of them
  */
 
 import { namedElements } from './element-at';
@@ -185,4 +187,22 @@ export function findNode(tree: readonly ElementNode[], name: string): ElementNod
     if (inner !== undefined) return inner;
   }
   return undefined;
+}
+
+/** @brief The names `name` is nested in, outermost first; empty at the top level or for a name not in the tree. */
+export function ancestorsOf(tree: readonly ElementNode[], name: string): string[] {
+  for (const node of tree) {
+    if (node.name === name) return [];
+    if (findNode(node.children, name) !== undefined) return [node.name, ...ancestorsOf(node.children, name)];
+  }
+  return [];
+}
+
+/**
+ * @brief Some names without any nested in another of them: what a move acts
+ *        on, since a container takes what is inside it along.
+ */
+export function outermost(tree: readonly ElementNode[], names: readonly string[]): string[] {
+  const inner = descendantNames(tree, new Set(names));
+  return names.filter((name) => !inner.has(name));
 }

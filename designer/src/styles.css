@@ -196,11 +196,10 @@ button { font: inherit; color: inherit; }
 .data-hidden-mark { flex: none; display: inline-flex; color: var(--text-dim); opacity: 0.8; }
 /* A focus ring member's stop number (§12.2). */
 .ring-mark { flex: none; font-size: 10px; color: var(--accent, var(--text-dim)); font-variant-numeric: tabular-nums; }
-/* The eye: always there and faint, stronger on the row's hover or focus. */
-.element-row .eye {
+/* The padlock and the eye: always there and faint, stronger on the row's hover or focus. */
+.element-row :is(.eye, .padlock) {
   flex: none;
   display: inline-flex;
-  margin-left: auto;
   padding: 0 2px;
   border: 0;
   border-radius: 3px;
@@ -209,12 +208,17 @@ button { font: inherit; color: inherit; }
   opacity: 0.35;
   cursor: pointer;
 }
-.element-row:hover .eye,
-[role='treeitem']:focus-within > .element-row .eye,
-.element-row .eye[aria-pressed='true'] { opacity: 1; }
-.element-row .eye:hover:not(:disabled) { color: var(--text); }
-.element-row .eye:focus-visible { outline: 1px solid var(--accent); opacity: 1; }
-.element-row .eye:disabled { cursor: default; }
+.element-row .padlock { margin-left: auto; }
+.element-row:hover :is(.eye, .padlock),
+[role='treeitem']:focus-within > .element-row :is(.eye, .padlock),
+.element-row :is(.eye, .padlock)[aria-pressed='true'] { opacity: 1; }
+.element-row :is(.eye, .padlock):hover:not(:disabled) { color: var(--text); }
+.element-row :is(.eye, .padlock):focus-visible { outline: 1px solid var(--accent); opacity: 1; }
+.element-row :is(.eye, .padlock):disabled { cursor: default; }
+/* Where a dragged row would go: a line above or below, or the container itself. */
+.element-row.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+.element-row.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+.element-row.drop-inside { box-shadow: inset 0 0 0 2px var(--accent); }
 
 /* --- Context menu: fixed to the viewport, above Dockview's panels --- */
 .context-menu {
@@ -379,6 +383,7 @@ button { font: inherit; color: inherit; }
 .canvas-toolbar select, .canvas-toolbar button { background: var(--bg); border: 1px solid var(--border); border-radius: 3px; padding: 1px 6px; }
 .canvas-toolbar .spacer { flex: 1; }
 .design-hidden-badge { white-space: nowrap; color: var(--warning); }
+.design-locked-badge { white-space: nowrap; color: var(--text-dim); }
 .canvas-toolbar .design-hidden-badge .show-all { border-color: var(--warning); color: var(--text); }
 .canvas-area { flex: 1; min-height: 0; display: flex; position: relative; }
 .canvas-stage { flex: 1; min-width: 0; overflow: auto; display: grid; place-items: center; position: relative; }

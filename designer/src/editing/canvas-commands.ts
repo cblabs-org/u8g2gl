@@ -30,6 +30,16 @@
  *              surprise. **Duplicate** puts a copy of each selected element after
  *              it, {@link PASTE_STEP} right and down, and selects the copies.
  *
+ *              **Order** (`order.ts`), **group** and **ungroup** (`group.ts`)
+ *              change where the elements' text is and nothing on the display but
+ *              what is drawn over what. {@link moveRows} is the same for a drag
+ *              in the element tree, which may cross containers.
+ *
+ *              **Lock** marks elements no command here changes
+ *              (`design-locked.ts`). A command asked to change several does the
+ *              ones it may and {@link note} names the rest. Copying changes
+ *              nothing, so it takes locked elements too.
+ *
  *              The Edit menu's copy, cut and paste have no page event to answer,
  *              so they go through the browser's clipboard API instead
  *              ({@link SystemClipboard}), which may ask or refuse.
@@ -42,6 +52,7 @@
  * - PASTE_STEP:      How far a paste is moved from the last, and a duplicate from its original
  * - SystemClipboard: The clipboard as the Edit menu reaches it
  * - CanvasCommand:   Every command, by name
+ * - RowPlace:        Where a drag in the element tree drops
  * - CommandHost:     What the commands read and write
  * - broughtBack():   The elements an undo or redo step put back
  * - CanvasCommands:  The commands
@@ -56,15 +67,22 @@
  *     - remove():    Delete the selected elements
  *     - selectAll(): Select every element that shows
  *     - duplicate(): Copy the selected elements beside themselves
+ *     - forward(), backward(), front(), back(): Change what the selected elements are drawn over
+ *     - group():     Put the selected elements in a container
+ *     - ungroup():   Take a container's elements out of it
+ *     - moveRows():  Put elements where a drag in the element tree dropped them
+ *     - lock(), unlock(): Keep the canvas from changing the selected elements, or stop
+ *     - tellLeft():  Say which elements were left alone
  *     - can():       Whether a command would do anything now
  *     - copyByMenu(), cutByMenu(), pasteByMenu(): The clipboard's three, without a page event
  */
 
-import { parseCst } from '@u8g2gl/core/cst/index.js';
+import { applyEdits, parseCst } from '@u8g2gl/core/cst/index.js';
 import { effectiveHidden } from '../canvas/design-hidden';
+import { allowed, leftAlone, type Allowed } from '../canvas/design-locked';
 import { namedElements, type ElementSpan } from '../documents/element-at';
 import { projectNames } from '../documents/element-names';
-import { elementTree } from '../documents/element-tree';
+import { ancestorsOf, elementTree, findNode, type ElementNode } from '../documents/element-tree';
 import type { SelectionModel } from '../selection/selection-model';
 import type { CompiledAssets, TextPipelineResult } from '../pipeline/live-pipeline';
 import { Observable } from '../state/observable';
@@ -72,6 +90,9 @@ import { runAgain } from './added-errors';
 import type { CanvasEditor } from './canvas-editor';
 import type { ClipboardCommands } from './clipboard-events';
 import type { EditKey } from './edit-keys';
+import { minimalEdit } from './element-blocks';
+import { planGroup, planMoveInto, planUngroup, type Restructure, type RestructureInput } from './group';
+import { orderText, placeText, type OrderCommand } from './order';
 import { copyElements, pasteMessage, planPaste, type Copied } from './paste';
 import { moveEdits, planMove, type MovePlan } from './placement-rules';
 import { deletedNames, deleteEdits, duplicateEdits } from './structure-edits';
@@ -91,7 +112,13 @@ export interface SystemClipboard {
 }
 
 /** Every command there is on what the canvas shows. */
-export type CanvasCommand = EditKey | 'copy' | 'cut' | 'paste' | 'remove';
+export type CanvasCommand = EditKey | 'copy' | 'cut' | 'paste' | 'remove' | 'lock' | 'unlock';
+
+/** Where a drag in the element tree drops: beside a row, or inside it, in front of what it holds. */
+export interface RowPlace {
+  readonly where: 'before' | 'after' | 'inside';
+  readonly row: string;
+}
 
 /** What the commands read and write, all owned elsewhere. */
 export interface CommandHost {
@@ -111,6 +138,10 @@ export interface CommandHost {
   readonly lastRun: () => { readonly result: TextPipelineResult; readonly assets: CompiledAssets | undefined } | undefined;
   /** The names the author hid with the eye in a file. */
   readonly hidden: (file: string) => ReadonlySet<string>;
+  /** Every locked name in a file, those inside a locked element included. */
+  readonly locked: (file: string) => ReadonlySet<string>;
+  /** Locks or unlocks elements. */
+  readonly setLocked: (file: string, names: readonly string[], on: boolean) => void;
   /** Whether a document's history has a step to take back, or put back. */
   readonly hasStep: (file: string, direction: 'undo' | 'redo') => boolean;
   /** Reaches the system clipboard without a page event. */
@@ -164,7 +195,7 @@ export class CanvasCommands implements ClipboardCommands {
   }
 
   /** @brief Runs the command a key asked for (`editKeyOf()`). */
-  run(key: EditKey): void {
+  run(key: EditKey | 'remove'): void {
     this.note.set(undefined);
     this[key]();
   }
@@ -182,11 +213,13 @@ export class CanvasCommands implements ClipboardCommands {
   /**
    * @brief Copies the selected elements.
    *
+   * @param only The names to copy, when not every selected one.
    * @return Their XML for the clipboard; undefined when nothing is selected or
    *         the input preview is running.
    */
-  copy(): string | undefined {
-    const { file, names } = this.host.selection.current.get();
+  copy(only?: readonly string[]): string | undefined {
+    const { file, names: selected } = this.host.selection.current.get();
+    const names = only ?? selected;
     const text = file === undefined ? undefined : this.host.textOf(file);
     if (file === undefined || text === undefined || this.host.previewing()) return undefined;
     const copied = copyElements(parseCst(text, file).cst, names);
@@ -205,7 +238,7 @@ export class CanvasCommands implements ClipboardCommands {
    */
   cut(): string | undefined {
     if (this.editingOff()) return undefined;
-    const xml = this.copy();
+    const xml = this.copyToCut();
     if (xml !== undefined) this.remove();
     return xml;
   }
@@ -219,12 +252,18 @@ export class CanvasCommands implements ClipboardCommands {
    *        by name, so typing in the meantime does not misplace it.
    */
   remove(): void {
-    const { file, names } = this.host.selection.current.get();
+    const { file, names: selected } = this.host.selection.current.get();
     const text = file === undefined ? undefined : this.host.textOf(file);
-    if (file === undefined || text === undefined || names.length === 0 || this.host.previewing() || !this.host.canvasEditing()) return;
+    if (file === undefined || text === undefined || selected.length === 0 || this.host.previewing() || !this.host.canvasEditing()) return;
+    const { names, reasons } = this.free(file, selected, true);
+    if (names.length === 0) {
+      this.tellLeft(reasons);
+      return;
+    }
     const doRemove = (): void => {
       this.host.editor.apply(file, (now) => deleteEdits(parseCst(now, file).cst, names));
       this.host.selection.clear();
+      this.tellLeft(reasons);
     };
     const asked = this.host.guardDelete(file, deletedNames(parseCst(text, file).cst, names));
     if (asked === undefined) {
@@ -261,6 +300,12 @@ export class CanvasCommands implements ClipboardCommands {
     const present = new Set(this.elements(file)?.map((span) => span.name));
     const landed = (clip?.landed.get(file) ?? []).filter((names) => names.some((name) => present.has(name)));
 
+    const shut = clip?.file !== file ? undefined : clip.containers.find((name) => name !== undefined && this.host.locked(file).has(name));
+    if (shut !== undefined) {
+      this.say(`Not pasted: '${shut}', which it was copied from, is locked`);
+      return true;
+    }
+
     // --- Step 2: Plan it, then write it as one stop ---
     const plan = planPaste({
       xml,
@@ -287,16 +332,17 @@ export class CanvasCommands implements ClipboardCommands {
 
   /**
    * @brief Selects the shown document's top-level elements, without any hidden
-   *        with the eye. Nothing while its XML is not well-formed.
+   *        with the eye or locked. Nothing while its XML is not well-formed.
    */
   selectAll(): void {
     const file = this.host.file();
     const tree = file === undefined || this.host.previewing() ? undefined : elementTree(this.host.textOf(file) ?? '');
     if (file === undefined || tree === undefined) return;
     const hidden = effectiveHidden(tree, this.host.hidden(file));
+    const locked = this.host.locked(file);
     this.host.selection.select(
       file,
-      tree.map((node) => node.name).filter((name) => !hidden.has(name)),
+      tree.map((node) => node.name).filter((name) => !hidden.has(name) && !locked.has(name)),
       'canvas',
     );
   }
@@ -307,9 +353,10 @@ export class CanvasCommands implements ClipboardCommands {
    *        selects the copies.
    */
   duplicate(): void {
-    const { file, names } = this.host.selection.current.get();
+    const { file, names: selected } = this.host.selection.current.get();
     const run = this.host.lastRun();
-    if (file === undefined || names.length === 0 || run === undefined || this.editingOff()) return;
+    if (file === undefined || selected.length === 0 || run === undefined || this.editingOff()) return;
+    const { names, reasons } = this.free(file, selected, false);
     // Run afresh: the canvas's own run may be from before a duplicate a moment
     // ago, whose names it does not know and whose copies it has not placed.
     const { model, placements } = runAgain(run.result, run.assets, file, this.host.texts());
@@ -329,6 +376,136 @@ export class CanvasCommands implements ClipboardCommands {
     });
     gesture?.end();
     if (copies.size > 0) this.host.selection.select(file, [...copies.values()], 'canvas');
+    this.tellLeft(reasons);
+  }
+
+  /** @brief Draws the selected elements over the next one up in their container. */
+  forward(): void {
+    this.order('forward');
+  }
+
+  /** @brief Draws the selected elements under the next one down in their container. */
+  backward(): void {
+    this.order('backward');
+  }
+
+  /** @brief Draws the selected elements over everything else in their container. */
+  front(): void {
+    this.order('front');
+  }
+
+  /** @brief Draws the selected elements under everything else in their container. */
+  back(): void {
+    this.order('back');
+  }
+
+  /**
+   * @brief Puts the selected elements in a new container, where they are on
+   *        the display, and selects it. {@link note} says why when it cannot.
+   */
+  group(): void {
+    const { file, names: selected } = this.host.selection.current.get();
+    if (file === undefined || selected.length === 0 || this.editingOff()) return;
+    const { names, reasons } = this.free(file, selected, false);
+    if (names.length > 0 && !this.restructure(file, 'Not grouped', (input) => planGroup(input, names))) return;
+    this.tellLeft(reasons);
+  }
+
+  /**
+   * @brief Takes the elements out of each selected container, where they are
+   *        on the display, and selects them, as one undo stop. {@link note}
+   *        says why one stays. A container that a widget's C++ uses by name
+   *        waits for the author's answer first, as a delete does.
+   */
+  ungroup(): void {
+    const { file, names: selected } = this.host.selection.current.get();
+    if (file === undefined || selected.length === 0 || this.editingOff()) return;
+    const { names, reasons } = this.free(file, selected, true);
+    const doUngroup = (): void => {
+      // Each is planned on the text the last one left, so they are written together.
+      const run = this.host.lastRun();
+      const before = this.host.textOf(file);
+      if (run === undefined || before === undefined) return;
+      let text = before;
+      const out: string[] = [];
+      const kept: string[] = [];
+      for (const name of names) {
+        const plan = planUngroup({ file, texts: new Map(this.host.texts()).set(file, text), base: run.result, assets: run.assets }, name);
+        if (plan.kind === 'refused') kept.push(plan.reason);
+        else {
+          text = applyEdits(text, plan.edits);
+          out.push(...plan.names);
+        }
+      }
+      this.host.editor.apply(file, (now) => (now === before ? minimalEdit(before, text) : []));
+      if (out.length > 0) this.host.selection.select(file, out, 'canvas');
+      if (kept.length > 0) this.say(`Not ungrouped: ${[...kept, ...reasons].join('; ')}`);
+      else this.tellLeft(reasons);
+    };
+    const asked = names.length === 0 ? undefined : this.host.guardDelete(file, names);
+    if (asked === undefined) {
+      doUngroup();
+      return;
+    }
+    void asked.then((confirmed) => {
+      if (confirmed && this.host.canvasEditing()) doUngroup();
+    });
+  }
+
+  /**
+   * @brief Puts elements where a drag in the element tree dropped them, as one
+   *        undo stop, and selects them. They keep their place on the display;
+   *        {@link note} says why when they cannot go there.
+   *
+   * @param file  The file whose tree it is, which the canvas may not show yet.
+   * @param names The rows dragged.
+   * @param place Where they were dropped.
+   */
+  moveRows(file: string, names: readonly string[], place: RowPlace): void {
+    if (this.host.file() !== file || this.editingOff()) return;
+    const text = this.host.textOf(file);
+    const tree = text === undefined ? undefined : elementTree(text);
+    if (text === undefined || tree === undefined) return;
+    const { names: free, reasons } = allowed(tree, this.host.locked(file), names, false);
+    if (free.length === 0) {
+      this.tellLeft(reasons);
+      return;
+    }
+
+    // --- Step 1: The container, and the row they go before ---
+    const container = place.where === 'inside' ? place.row : ancestorsOf(tree, place.row).at(-1);
+    if (container !== undefined && this.host.locked(file).has(container)) {
+      this.say(`Not moved: '${container}' is locked`);
+      return;
+    }
+    const siblings = (container === undefined ? tree : (findNode(tree, container)?.children ?? [])).map((node) => node.name);
+    const from = place.where === 'inside' ? siblings.length : siblings.indexOf(place.row) + (place.where === 'after' ? 1 : 0);
+    const before = siblings.slice(from).find((name) => !free.includes(name));
+
+    // --- Step 2: In the same container only the order changes ---
+    const placed = placeText(text, free, container, before);
+    if (placed !== undefined) {
+      this.host.editor.apply(file, (now) => (now === text ? minimalEdit(text, placed) : []));
+      this.host.selection.select(file, free, 'canvas');
+      this.note.set(undefined);
+    } else if (!this.restructure(file, 'Not moved', (input) => planMoveInto(input, free, container, before))) return;
+    this.tellLeft(reasons);
+  }
+
+  /** @brief Locks the selected elements, which stay selected. */
+  lock(): void {
+    this.setLocked(true);
+  }
+
+  /** @brief Unlocks the selected elements. */
+  unlock(): void {
+    this.setLocked(false);
+  }
+
+  /** @brief Shows which elements a command or a gesture left alone, if any; empty changes nothing. */
+  tellLeft(reasons: readonly string[]): void {
+    const note = leftAlone(reasons);
+    if (note !== undefined) this.note.set(note);
   }
 
   /** @brief Whether a command would do anything now, for the button or menu entry that offers it. */
@@ -345,8 +522,29 @@ export class CanvasCommands implements ClipboardCommands {
         return this.host.canvasEditing();
       case 'copy':
         return this.host.selection.current.get().names.length > 0;
+      case 'forward':
+      case 'backward':
+      case 'front':
+      case 'back': {
+        const { names } = this.host.selection.current.get();
+        const text = this.host.textOf(file) ?? '';
+        return this.host.canvasEditing() && names.length > 0 && orderText(text, this.free(file, names, false).names, command) !== text;
+      }
+      case 'ungroup': {
+        const tree = this.tree(file);
+        return this.host.canvasEditing() && this.host.selection.current.get().names.some((name) => (findNode(tree, name)?.children.length ?? 0) > 0);
+      }
+      case 'lock':
+        return this.host.selection.current.get().names.some((name) => !this.host.locked(file).has(name));
+      case 'unlock': {
+        const tree = this.tree(file);
+        const locked = this.host.locked(file);
+        // One locked with its container is unlocked with it, not alone.
+        return this.host.selection.current.get().names.some((name) => locked.has(name) && !ancestorsOf(tree, name).some((outer) => locked.has(outer)));
+      }
       case 'cut':
       case 'duplicate':
+      case 'group':
       case 'remove':
         return this.host.canvasEditing() && this.host.selection.current.get().names.length > 0;
     }
@@ -361,7 +559,7 @@ export class CanvasCommands implements ClipboardCommands {
   /** @brief Copies the selected elements to the system clipboard and, only once they are on it, deletes them. */
   async cutByMenu(): Promise<void> {
     if (this.editingOff()) return;
-    const xml = this.copy();
+    const xml = this.copyToCut();
     if (xml !== undefined && (await this.write(xml, 'cut'))) this.remove();
   }
 
@@ -375,6 +573,67 @@ export class CanvasCommands implements ClipboardCommands {
       return;
     }
     this.paste(xml);
+  }
+
+  // copyToCut
+  // Copies the selected elements a cut may delete, saying so when that is none.
+  private copyToCut(): string | undefined {
+    const { file, names: selected } = this.host.selection.current.get();
+    if (file === undefined) return undefined;
+    const { names, reasons } = this.free(file, selected, true);
+    if (names.length > 0) return this.copy(names);
+    this.tellLeft(reasons);
+    return undefined;
+  }
+
+  // tree
+  // The document's element rows now; none while it is not well-formed.
+  private tree(file: string): ElementNode[] {
+    return elementTree(this.host.textOf(file) ?? '') ?? [];
+  }
+
+  // free
+  // Which of some elements a command may change (`allowed()`).
+  private free(file: string, names: readonly string[], contents: boolean): Allowed {
+    return allowed(this.tree(file), this.host.locked(file), names, contents);
+  }
+
+  // order
+  // One order command on the selection, as one undo stop.
+  private order(command: OrderCommand): void {
+    const { file, names: selected } = this.host.selection.current.get();
+    if (file === undefined || selected.length === 0 || this.editingOff()) return;
+    const { names, reasons } = this.free(file, selected, false);
+    this.host.editor.apply(file, (text) => minimalEdit(text, orderText(text, names, command)));
+    this.tellLeft(reasons);
+  }
+
+  // restructure
+  // Writes a plan as one undo stop and selects its elements, or says why not.
+  //   refusal — what was not done
+  //   plan    — makes the plan
+  // Returns whether it was written.
+  private restructure(file: string, refusal: string, plan: (input: RestructureInput) => Restructure): boolean {
+    const run = this.host.lastRun();
+    if (run === undefined) return false;
+    const made = plan({ file, texts: this.host.texts(), base: run.result, assets: run.assets });
+    if (made.kind === 'refused') {
+      this.say(`${refusal}: ${made.reason}`);
+      return false;
+    }
+    this.host.editor.apply(file, (text) => (text === made.text ? made.edits : []));
+    this.host.selection.select(file, made.names, 'canvas');
+    this.note.set(undefined);
+    return true;
+  }
+
+  // setLocked
+  // Locks or unlocks the selected elements. Never an edit.
+  private setLocked(on: boolean): void {
+    const { file, names } = this.host.selection.current.get();
+    if (file === undefined || this.host.previewing()) return;
+    this.note.set(undefined);
+    this.host.setLocked(file, names, on);
   }
 
   // write

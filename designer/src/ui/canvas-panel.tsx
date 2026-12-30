@@ -84,6 +84,7 @@ import { CanvasSaveButton } from './canvas-save-button';
 import { EditMenu } from './edit-menu';
 import { HistoryButtons } from './history-buttons';
 import { DesignHiddenBadge } from './design-hidden-badge';
+import { DesignLockedBadge } from './design-locked-badge';
 import { TestRunControls, TestRunDiffInfo } from './test-run-controls';
 import { RunHandOff } from './hand-off-screen';
 import { InputPreviewControls } from './input-preview-controls';
@@ -146,7 +147,7 @@ export function CanvasPanel(): React.JSX.Element {
       planInsert: (tag, file, x, y) => {
         const run = loop.lastRun.get();
         if (run === undefined) return undefined;
-        return planInsert({ tag, file, x, y, texts: workspace.documents.texts(), base: run.result, assets: run.assets });
+        return planInsert({ tag, file, x, y, texts: workspace.documents.texts(), base: run.result, assets: run.assets, locked: workspace.lockedIn(file) });
       },
       declareFont: (name) => declareBuiltinFont(workspace, name),
       log: (line) => workspace.log(line),
@@ -155,6 +156,10 @@ export function CanvasPanel(): React.JSX.Element {
         return run === undefined ? new Set<string>() : projectNames(run.result.model);
       },
       remove: () => workspace.commands.remove(),
+      tree: (file) => workspace.elementTrees.get().get(file) ?? [],
+      locked: (file) => workspace.lockedIn(file),
+      onLocksChanged: (listener) => workspace.designLocked.marked.subscribe(listener),
+      tellLeft: (reasons) => workspace.commands.tellLeft(reasons),
     });
     const stopClipboard = listenForClipboard(workspace.commands, () => gestures.pressing);
     const stageClicks = new StageClicks({
@@ -225,6 +230,7 @@ export function CanvasPanel(): React.JSX.Element {
         <InputPreviewControls />
         <span className="spacer" />
         <DesignHiddenBadge />
+        <DesignLockedBadge />
         {placeholderNote !== undefined && <span className="placeholder-note">{placeholderNote}</span>}
         <SampleSetSwitcher />
         <ZoomSelect />

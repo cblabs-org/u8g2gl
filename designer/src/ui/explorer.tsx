@@ -304,6 +304,8 @@ export function Explorer(): React.JSX.Element {
                       nodes={hasLayout ? (trees.get(path) ?? []) : []}
                       selection={workspace.selection.current}
                       designHidden={workspace.designHidden}
+                      designLocked={workspace.designLocked}
+                      onMove={(names, place) => workspace.commands.moveRows(path, names, place)}
                       runtimeHidden={workspace.loop.runtimeHidden}
                       module={workspace.wasm.module}
                       iconOf={iconOf}

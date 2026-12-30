@@ -124,6 +124,8 @@ export interface InsertRequest {
   readonly base: TextPipelineResult;
   /** The compiled assets that run used. */
   readonly assets: CompiledAssets | undefined;
+  /** The locked elements' names: the canvas passes over them, so none takes the new element. */
+  readonly locked?: ReadonlySet<string>;
 }
 
 /**
@@ -160,12 +162,14 @@ function contains(rect: Rect, x: number, y: number): boolean {
 //   element  — the subtree's root (the `<view>` to start)
 //   registry — what counts as an element child
 //   bounds   — the drawn rectangles by name
-function innermostContainer(element: CstElement, registry: ManifestRegistry, bounds: ReadonlyMap<string, Rect>, x: number, y: number): CstElement | undefined {
+//   locked   — the locked names, which hold nothing new
+function innermostContainer(element: CstElement, registry: ManifestRegistry, bounds: ReadonlyMap<string, Rect>, locked: ReadonlySet<string>, x: number, y: number): CstElement | undefined {
   let found: CstElement | undefined;
   for (const child of widgetChildren(element, registry)) {
     const name = nameOf(child);
+    if (name !== undefined && locked.has(name)) continue;
     const rect = name === undefined ? undefined : bounds.get(name);
-    const inner = innermostContainer(child, registry, bounds, x, y);
+    const inner = innermostContainer(child, registry, bounds, locked, x, y);
     if (inner !== undefined) found = inner;
     else if (rect !== undefined && contains(rect, x, y) && widgetChildren(child, registry).length > 0) found = child;
   }
@@ -315,7 +319,7 @@ export function planInsert(request: InsertRequest): InsertPlan {
   if (text === undefined || cst === undefined || view === undefined) return { kind: 'refused', reason: `${file} has no <view> to insert into` };
 
   // --- Step 2: The container, and the corner its children are placed from ---
-  const container = innermostContainer(view, registry, base.bounds, request.x, request.y) ?? view;
+  const container = innermostContainer(view, registry, base.bounds, request.locked ?? new Set(), request.x, request.y) ?? view;
   let origin = { x: 0, y: 0 };
   if (container !== view) {
     const sibling = widgetChildren(container, registry)

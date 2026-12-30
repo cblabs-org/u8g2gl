@@ -32,6 +32,7 @@
  *     - elementTrees:   Each screen's and widget's element rows, for the Explorer
  *     - projectSections: Each project file's section rows, for the Explorer
  *     - designHidden:   The elements the author hid in the designer (never exported)
+ *     - designLocked:   The elements the author locked against the canvas (never exported)
  *     - activeTarget:   The target the designer shows (per browser, never exported)
  *     - activeSampleSet: The sample set each screen shows (per browser, never exported)
  *     - widgetFrames:   The frame each widget is previewed in (per browser, never exported)
@@ -73,6 +74,8 @@ import type { ConnectionState } from '@u8g2gl/core/project-fs/served-project-fil
 import type { ProjectFileSystem } from '@u8g2gl/core/project-fs/project-file-system.js';
 import type { DesignerHost } from './host/designer-host';
 import { DesignHiddenModel } from './canvas/design-hidden';
+import { DesignLockedModel } from './canvas/design-locked';
+import { effectiveMarks } from './canvas/element-marks';
 import { ViewSettings } from './canvas/view-settings';
 import { ActiveTarget } from './project/active-target';
 import { ActiveSampleSet } from './samples/active-sample-set';
@@ -153,6 +156,8 @@ export class Workspace {
    * once the project's name is known.
    */
   readonly designHidden = new DesignHiddenModel();
+  /** The elements the author locked against the canvas: a view setting too, loaded with the hidden ones. */
+  readonly designLocked = new DesignLockedModel();
   /** How the author looks at the canvas: its zoom, grids and rulers, remembered in this browser. */
   readonly view = new ViewSettings();
   /**
@@ -320,6 +325,8 @@ export class Workspace {
       texts: () => this.documents.texts(),
       lastRun: () => this.loop.lastRun.get(),
       hidden: (path) => this.designHidden.namesIn(path),
+      locked: (path) => this.lockedIn(path),
+      setLocked: (path, names, on) => this.designLocked.mark(path, names, on),
       hasStep: (path, direction) => this.documents.modelOf(path)?.[direction === 'undo' ? 'canUndo' : 'canRedo']() === true,
       // Read when used: a page not served securely has no such API, which is then a refusal.
       clipboard: { write: async (text) => navigator.clipboard.writeText(text), read: async () => navigator.clipboard.readText() },
@@ -380,6 +387,7 @@ export class Workspace {
   start(): void {
     if (!this.host.capabilities.projectWasm && projectNeedsLocalBuild(this.documents.files.get())) this.handOff.set('cpp-widgets');
     this.designHidden.load(this.projectName.get());
+    this.designLocked.load(this.projectName.get());
     this.activeTarget.load(this.projectName.get());
     this.activeSampleSet.load(this.projectName.get());
     this.widgetFrames.load(this.projectName.get());
@@ -387,6 +395,12 @@ export class Workspace {
     this.loop.start();
     this.testRun.start();
     void this.wasm.start();
+  }
+
+  /** @brief Every locked name in a file, those inside a locked element included. */
+  lockedIn(path: string): ReadonlySet<string> {
+    const locked = this.designLocked.namesIn(path);
+    return locked.size === 0 ? locked : effectiveMarks(this.elementTrees.get().get(path) ?? [], locked);
   }
 
   /**
@@ -408,6 +422,7 @@ export class Workspace {
     this.elementTrees.set(nextTrees(this.elementTrees.get(), texts, this.treeTexts));
     this.treeTexts = texts;
     this.designHidden.prune(this.elementTrees.get());
+    this.designLocked.prune(this.elementTrees.get());
     const projectTexts = new Map<string, string>();
     for (const path of this.documents.files.get()) {
       if (!isFormFile(path)) continue;

@@ -396,6 +396,8 @@ export class EditLoop {
       }),
       // Hiding is applied in the run, after its own applyScene.
       this.workspace.designHidden.hidden.subscribe(request),
+      // Its outline loses its handles or has them back; the frame is the same.
+      this.workspace.designLocked.marked.subscribe(() => this.highlightSelection()),
       this.workspace.documents.onDidChangeOnDisk((path) => {
         if (!this.workspace.documents.isDocument(path)) this.assets.assetChanged();
         request();
@@ -425,7 +427,7 @@ export class EditLoop {
   private highlightSelection(): void {
     const selection = this.workspace.selection.current.get();
     const drawn = selection.file !== undefined && selection.file === this.hitTargets.get().file;
-    const rects = drawn ? selectionOverlay(selection.names, this.bounds.get(), this.drawnPlacements, this.hiddenNow) : [];
+    const rects = drawn ? selectionOverlay(selection.names, this.bounds.get(), this.drawnPlacements, this.hiddenNow, this.workspace.lockedIn(selection.file ?? '')) : [];
     this.selectionRect.set(boundingBox(rects));
     this.selectionCount.set(rects.length);
     this.selectionRects = rects;
@@ -1026,12 +1028,15 @@ export class EditLoop {
  * @param names      The selected names, in the drawn screen's file.
  * @param bounds     The drawn elements' rectangles by name.
  * @param placements The drawn elements' placements by name.
+ * @param hidden     The names hidden in the designer: dashed, without handles.
+ * @param locked     The locked names: without handles.
  */
 export function selectionOverlay(
   names: readonly string[],
   bounds: ReadonlyMap<string, Rect>,
   placements: ReadonlyMap<string, Placement>,
   hidden: ReadonlySet<string> = NO_NAMES,
+  locked: ReadonlySet<string> = NO_NAMES,
 ): OverlayRect[] {
   const shown = names.filter((name) => bounds.has(name));
   const [only] = shown;
@@ -1040,7 +1045,7 @@ export function selectionOverlay(
     const rect = bounds.get(name);
     if (rect === undefined) return [];
     // Hidden in the designer: where it is, dashed, with nothing to grab.
-    return [hidden.has(name) ? { ...rect, kind: 'selection' as const, handles: false, dashed: true } : { ...rect, kind: 'selection' as const, handles }];
+    return [hidden.has(name) ? { ...rect, kind: 'selection' as const, handles: false, dashed: true } : { ...rect, kind: 'selection' as const, handles: handles && !locked.has(name) }];
   });
 }
 

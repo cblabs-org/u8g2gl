@@ -1,6 +1,7 @@
 # Editing on the canvas
 
-Every command for the elements of a screen, with its keys, and how to
+Every command for the elements of a screen, with its keys, how to
+[select inside a group](#order-and-groups) or [lock an element](#locking), and how to
 [zoom, pan](#zooming-and-panning) and show [grids and rulers](#grids-and-rulers).
 The commands work while the
 canvas or the element tree in the Project panel has the keyboard: click either
@@ -17,7 +18,14 @@ which has buttons for Undo and Redo too.
 | ⌘V | Ctrl+V | **Paste** | Pastes what was copied |
 | ⌘D | Ctrl+D | **Duplicate** | Puts a copy beside the selection, and selects the copy |
 | ⌫ | Delete or Backspace | **Delete** | Deletes the selection |
-| ⌘A | Ctrl+A | **Select all** | Selects every element that isn't inside another, except those hidden with the eye |
+| `]` | `]` | **Bring forward** | Moves the selection in front of the next element |
+| `[` | `[` | **Send backward** | Moves it behind the one before |
+| Shift + `]` | Shift + `]` | **Bring to front** | Moves it in front of everything in its container |
+| Shift + `[` | Shift + `[` | **Send to back** | Moves it behind everything in its container |
+| ⌘G | Ctrl+G | **Group** | Puts the selection in a new container |
+| ⌘⇧G | Ctrl+Shift+G | **Ungroup** | Takes the container away and leaves its contents where they are |
+| | | **Lock**, **Unlock** | Keeps the canvas from changing the selection, or stops |
+| ⌘A | Ctrl+A | **Select all** | Selects every element that isn't inside another, except those hidden with the eye or locked |
 
 And without a menu entry:
 
@@ -60,6 +68,33 @@ declarations they need.
 
 **From the Edit menu**, your browser may ask before it lets the designer read the
 clipboard. The keys never ask.
+
+## Order and groups
+
+Elements later in the XML are drawn in front. You can also change the order by
+dragging rows in the element tree. Drop a row on a container to put it inside;
+it stays where it was on the display.
+
+A group is an ordinary `<u8g2gl_obj>` container, so it is part of your design and
+takes a little RAM on the device. **Click** a group, or any other container, to
+select all of it, and **click again** to select the element under the pointer.
+After that, a click on anything else in the group selects it directly.
+
+An element that is centred, placed from the right or bottom, bound to a subject
+or calculated can't be grouped, because its position would change meaning inside
+the group. A container with a border, a style, a binding or an event of its own
+can't be ungrouped. The canvas says which it is.
+
+## Locking
+
+Lock a background, or anything else you don't want to catch by accident, with the
+padlock beside its eye in the element tree. The canvas then ignores it: clicks go
+to what is beneath, and no command on the canvas changes it. You can still edit it
+in the property panel and in the XML.
+
+The canvas toolbar shows how many elements are locked, and **Unlock all**. Your
+browser remembers locks. They are not part of the project, so nobody else sees
+them.
 
 ## When something is missing
 

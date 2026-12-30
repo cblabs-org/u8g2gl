@@ -29,10 +29,10 @@ import type { MenuItem } from './menu-item';
 export function editMenu(commands: CanvasCommands, mac: boolean, onChosen: () => void): MenuItem[] {
   // entry
   // One command's entry.
-  const entry = (id: CanvasCommand, label: string, keys: readonly [mac: string, other: string], run: () => void, startsGroup = false): MenuItem => ({
+  const entry = (id: CanvasCommand, label: string, keys: readonly [mac: string, other: string] | undefined, run: () => void, startsGroup = false): MenuItem => ({
     id,
     label,
-    keys: keys[mac ? 0 : 1],
+    ...(keys === undefined ? {} : { keys: keys[mac ? 0 : 1] }),
     disabled: !commands.can(id),
     startsGroup,
     onSelect: () => {
@@ -48,6 +48,14 @@ export function editMenu(commands: CanvasCommands, mac: boolean, onChosen: () =>
     entry('paste', 'Paste', ['⌘V', 'Ctrl+V'], () => void commands.pasteByMenu()),
     entry('duplicate', 'Duplicate', ['⌘D', 'Ctrl+D'], () => commands.run('duplicate')),
     entry('remove', 'Delete', ['⌫', 'Delete'], () => commands.remove()),
+    entry('forward', 'Bring forward', [']', ']'], () => commands.run('forward'), true),
+    entry('backward', 'Send backward', ['[', '['], () => commands.run('backward')),
+    entry('front', 'Bring to front', ['⇧]', 'Shift+]'], () => commands.run('front')),
+    entry('back', 'Send to back', ['⇧[', 'Shift+['], () => commands.run('back')),
+    entry('group', 'Group', ['⌘G', 'Ctrl+G'], () => commands.run('group'), true),
+    entry('ungroup', 'Ungroup', ['⌘⇧G', 'Ctrl+Shift+G'], () => commands.run('ungroup')),
+    entry('lock', 'Lock', undefined, () => commands.lock(), true),
+    entry('unlock', 'Unlock', undefined, () => commands.unlock()),
     entry('selectAll', 'Select all', ['⌘A', 'Ctrl+A'], () => commands.run('selectAll'), true),
   ];
 }

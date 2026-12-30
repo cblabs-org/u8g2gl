@@ -66,6 +66,8 @@ function setup(home = `${GROUP}\n${BOX}`, menu = '') {
     texts,
     lastRun: () => ({ result: runTextPipeline({ texts: texts(), cache: new ProjectModelCache(), assets: NO_ASSETS, activeFile: shown.file }), assets: NO_ASSETS }),
     hidden: () => shown.hidden,
+    locked: () => new Set(),
+    setLocked: () => undefined,
     hasStep: (file, direction) => models.get(file)?.[direction === 'undo' ? 'canUndo' : 'canRedo']() === true,
     clipboard: {
       read: () => (shown.refuse ? Promise.reject(new Error()) : Promise.resolve(shown.clipboard)),
@@ -318,11 +320,19 @@ test('the Edit menu holds every command with its keys, and offers only what appl
     ['Paste', 'Ctrl+V'],
     ['Duplicate', 'Ctrl+D'],
     ['Delete', 'Delete'],
+    ['Bring forward', ']'],
+    ['Send backward', '['],
+    ['Bring to front', 'Shift+]'],
+    ['Send to back', 'Shift+['],
+    ['Group', 'Ctrl+G'],
+    ['Ungroup', 'Ctrl+Shift+G'],
+    ['Lock', undefined],
+    ['Unlock', undefined],
     ['Select all', 'Ctrl+A'],
   ]);
   expect(offered()).toEqual(['paste', 'selectAll']);
   selection.select(HOME, ['b'], 'canvas');
-  expect(offered()).toEqual(['cut', 'copy', 'paste', 'duplicate', 'remove', 'selectAll']);
+  expect(offered()).toEqual(['cut', 'copy', 'paste', 'duplicate', 'remove', 'backward', 'back', 'group', 'lock', 'selectAll']);
   commands.remove();
   expect(offered()).toEqual(['undo', 'paste', 'selectAll']);
   shown.preview = true;
