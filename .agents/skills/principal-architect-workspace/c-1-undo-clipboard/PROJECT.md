@@ -49,9 +49,11 @@ by confirming its part.
    elements as written, comments and children included. So a copy can be pasted into
    the XML editor, another tab or another project, and XML copied from anywhere can
    be pasted on the canvas.
-5. **What was pasted is treated as untrusted.** It must parse as one or more
-   elements the project knows. Anything else is refused with a reason and changes
-   nothing. Pasting never runs, fetches or writes a file.
+5. **A paste is refused only when it is impossible** *(revised 2026-12-30, after the
+   owner's question)*: the clipboard is not well-formed XML; it holds something that
+   is not an element for a screen, such as a whole `<screen>` or `<globals>`; the
+   document has no `<view>`; or it would put a widget inside itself. A refusal says
+   why and changes nothing. Pasting never runs, fetches or writes a file.
 6. **Names.** A pasted name is kept if nothing in the project uses it, so cut and
    paste keeps names. Otherwise it gets a fresh one, as a duplicate does.
 7. **Where a paste goes.** Into the container it was copied from, if that is on the
@@ -60,9 +62,17 @@ by confirming its part.
 8. **Position.** On another screen, exactly as copied. On the same screen, 8 px
    right and down for each paste, so the copy never hides its original. An axis that
    is bound or an expression is not moved. A paste after a cut is not offset.
-9. **A paste that would add an error is refused**, with the validator's own reason,
-   as a drop is. An element that needs a font, style or subject this project lacks
-   therefore says which one.
+9. **Anything else is pasted, and its problems are reported** *(revised 2026-12-30)*.
+   The elements land and are selected, each new error shows in Problems as any error
+   does, and a message by the canvas says so: *Pasted with 2 problems: no font
+   "small_9", no style "alert"*. The project does not generate until they are fixed,
+   as now. One undo takes the whole paste back.
+   - **A widget this project does not have** is pasted too. The message names it and
+     says to add the widget to the project or remove the element. Its files (the
+     manifest, any C++, its own fonts) are never copied across: the clipboard holds
+     only the element.
+   - Dropping from the Add view keeps its own check. It creates something new, so it
+     can choose valid values; a paste holds what the author already chose.
 10. **Cut asks what Delete asks** when a widget's C++ uses the element.
 11. **Select all** takes the top-level elements of the view, leaving out any hidden
     with the eye, since acting on what cannot be seen would surprise.
@@ -86,11 +96,31 @@ They run in order in one worktree, because they share `canvas-gestures.ts` and
   and paste events with the canvas focused. They need no permission prompt, but
   WebKit may not send them without a text selection. If it does not, stop and report
   the choices before building further.
-- A new module that plans a paste, tested on text alone. It shares the "would this
-  add an error" check with `insert-element.ts` rather than copying it.
+- A new module that plans a paste, tested on text alone. It shares the "what errors
+  would this add" check with `insert-element.ts` rather than copying it.
 - Rulings 4 to 10.
 - **Done when** a container with children survives cut and paste to another screen
-  unchanged, and a refused paste leaves the text byte for byte the same.
+  unchanged; an element with a missing font, style, image, constant, subject or
+  widget is pasted and each problem is named; and a refused paste leaves the text
+  byte for byte the same.
+
+### WO2b: keep the canvas live when something is missing
+Tried on 2026-12-30 through the live pipeline, one element at a time. "Live" means
+it still produces a scene to draw; how each looks was not checked.
+
+| Pasted element has | Canvas today |
+|---|---|
+| A missing font, style, image or constant; a name already used; a position off the display | Live, with the error in Problems |
+| **A missing subject, or an unknown widget** | **Frozen on the last good picture** |
+
+- In the designer's preview only, draw an unknown widget as a labelled placeholder
+  box, and a binding to a missing subject as if it were not bound.
+- Both stay errors in `validate`, `generate` and Problems: nothing the CLI accepts
+  or writes changes.
+- It also helps outside pasting, such as when a subject in use is deleted.
+- **If it needs more than the preview's own path** through the shared resolver, stop
+  and report. WO2 still works without it: the canvas keeps its last good picture and
+  its message says why.
 
 ### WO3: select all, duplicate and the Edit menu
 - ⌘A, ⌘D if approved, and the Edit menu. Rulings 11 and 12.
@@ -99,8 +129,8 @@ They run in order in one worktree, because they share `canvas-gestures.ts` and
 
 ### Boundary
 Files under `designer/`, `docs/`, `ChangeLog`, `cli/package.json` and its lock file.
-Nothing in `src/`, `cli/src/` or the schema. A worker that needs more stops and
-reports.
+WO2b may also touch the preview and resolver code in `cli/src/core/`. Nothing in
+`src/` or the schema. A worker that needs more stops and reports.
 
 ## Checks before the pull request
 - Unit tests for the paste planner, naming, offsets and undo grouping.
@@ -125,6 +155,8 @@ reports.
    the keyboard.
 3. **An 8 px offset for a paste on the same screen** (ruling 8). Recommended: one
    tile, the same step as Shift+arrow.
+4. **WO2b, the live canvas.** Recommended: without it, pasting a widget the project
+   lacks leaves the picture frozen until it is fixed or undone.
 
 ## Status log
 
@@ -132,3 +164,4 @@ reports.
 |---|---|
 | 2026-12-30 | The owner chose one phase at a time, `next` with a small pull request per project, and a draft pull request from `next` into `main`. |
 | 2026-12-30 | Plan written. Not approved yet. |
+| 2026-12-30 | The owner questioned refusing a paste on any error: "If we refuse, then it should only be where it is really impossible", and asked about widgets the destination lacks. Rulings 5 and 9 revised and WO2b added. Not approved yet. |
