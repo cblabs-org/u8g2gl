@@ -26,7 +26,7 @@
  */
 
 import { parseCst } from '@u8g2gl/core/cst/index.js';
-import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo } from 'react';
 import { allowed, type Allowed } from '../canvas/design-locked';
 import { ancestorsOf, outermost } from '../documents/element-tree';
 import { ALIGN_COMMANDS, alignAvailability, alignEdits, alignLabel, type AlignCommand } from '../editing/align';
@@ -53,12 +53,15 @@ export const AlignToolbar = memo(function AlignToolbar({ editor }: { readonly ed
   countRender('AlignToolbar');
   const workspace = useWorkspace();
   const loop = workspace.loop;
-  // The enabled commands, as one string so an unchanged answer is not news.
-  const available = useMemo(() => new Observable<string>(''), []);
-  const enabled = useObservable(available);
-  // What a single selected element would line up with, in words.
-  const [target, setTarget] = useState<string | undefined>(undefined);
-  const [note, setNote] = useState('');
+  // The enabled commands, and on the next line what a single selected element
+  // would line up with, in words: one string, so an unchanged answer is not
+  // news and a changed one is one render.
+  const available = useMemo(() => new Observable<string>('\n'), []);
+  const [enabled = '', target = ''] = useObservable(available).split('\n');
+  // What the last command left, and why. Observable, because React may render once
+  // more for a state set to the value it has, and every selection clears this.
+  const left = useMemo(() => new Observable<string>(''), []);
+  const note = useObservable(left);
 
   // The selected elements a command may move: none locked, nor inside another.
   const movable = useCallback(
@@ -98,8 +101,7 @@ export const AlignToolbar = memo(function AlignToolbar({ editor }: { readonly ed
         file === undefined || text === undefined || names.length === 0 || !loop.canvasEditing.get()
           ? []
           : alignAvailability(parseCst(text, file).cst, movable(file, names).names, loop.bounds.get(), loop.placements, around?.rect);
-      setTarget(around?.label);
-      available.set(commands.join(' '));
+      available.set(`${commands.join(' ')}\n${around?.label ?? ''}`);
     };
     const settle = (): void => {
       if (timer !== undefined) clearTimeout(timer);
@@ -107,8 +109,8 @@ export const AlignToolbar = memo(function AlignToolbar({ editor }: { readonly ed
     };
     check();
     const offSelection = workspace.selection.current.subscribe(() => {
-      // The same state again re-renders nothing; a note from the last command goes.
-      setNote((current) => (current === '' ? current : ''));
+      // A note from the last command goes.
+      left.set('');
       check();
     });
     const offRun = loop.lastRun.subscribe(settle);
@@ -119,7 +121,7 @@ export const AlignToolbar = memo(function AlignToolbar({ editor }: { readonly ed
       offLocks();
       if (timer !== undefined) clearTimeout(timer);
     };
-  }, [workspace, loop, available, movable, surroundings]);
+  }, [workspace, loop, available, movable, surroundings, left]);
 
   // run
   // One command on the selection, as one undo stop.
@@ -134,13 +136,13 @@ export const AlignToolbar = memo(function AlignToolbar({ editor }: { readonly ed
       return outcome.edits;
     });
     const told = [...refusals, ...reasons];
-    setNote(told.length === 0 ? '' : `Not moved: ${told.join('; ')}`);
+    left.set(told.length === 0 ? '' : `Not moved: ${told.join('; ')}`);
   };
 
   const on = new Set(enabled.split(' '));
   return (
     <span className="align-toolbar" role="group" aria-label="Align">
-      {ALIGN_COMMANDS.map(({ command, glyph }) => ({ command, glyph, label: alignLabel(command, target) })).map(({ command, label, glyph }) => (
+      {ALIGN_COMMANDS.map(({ command, glyph }) => ({ command, glyph, label: alignLabel(command, target === '' ? undefined : target) })).map(({ command, label, glyph }) => (
         <button key={command} type="button" className="align-button" title={label} aria-label={label} disabled={!on.has(command)} onClick={() => run(command)}>
           {glyph}
         </button>

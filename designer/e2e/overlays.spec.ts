@@ -197,8 +197,9 @@ test('a selection change re-renders only what shows the selection: the status ba
     name.startsWith('PanelField:');
   expect(Object.keys(rendered).filter((name) => !showsSelection(name))).toEqual([]);
   expect(rendered.SelectionGeometry).toBeGreaterThanOrEqual(5);
-  // Only when the enabled buttons change (the marquee's two, then Esc), never per selection.
-  expect(rendered.AlignToolbar ?? 0).toBeLessThanOrEqual(2);
+  // Only when the buttons or their labels change (one element, the marquee's
+  // two, then none), never per selection.
+  expect(rendered.AlignToolbar ?? 0).toBeLessThanOrEqual(3);
 });
 
 // The render-count check's self-test: a change that does re-render another
