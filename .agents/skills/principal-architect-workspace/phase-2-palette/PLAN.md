@@ -151,3 +151,4 @@ and U8g2 ignores the text direction at double size.
 | 2026-12-30 | Owner accepted all 18 decisions. U8g2's own issue list checked |
 | 2026-12-30 | Two patches for U8g2 built and tested: XOR on every curve, and vertical mirroring |
 | 2026-12-30 | Owner submitted both to U8g2 as olikraus/u8g2#2838 and #2837 |
+| 2026-12-30 | Owner: project 2.1 waits until phase 1 is finished |

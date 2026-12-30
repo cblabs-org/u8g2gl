@@ -104,3 +104,4 @@ patterns, shadows on anything but a button.
 |---|---|
 | 2026-12-30 | Drafted |
 | 2026-12-30 | Owner accepted the phase's decisions |
+| 2026-12-30 | Owner: wait until phase 1 is finished. Building still needs their go-ahead |
