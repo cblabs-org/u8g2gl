@@ -9,7 +9,8 @@
  *          when free and fresh when not; a paste goes to its container, one
  *          step from its original, and leaves a computed axis where it is;
  *          each missing thing is named; and what cannot be pasted is refused
- *          with the text as it was.
+ *          with the text as it was. Also select all, duplicate, and the Edit
+ *          menu's way to the clipboard.
  * Description: In-memory projects through the live pipeline, and the real
  *              commands, editor and selection over a `FakeModel` per screen.
  */
@@ -22,6 +23,7 @@ import { pasteMessage, planPaste, type PastePlan } from '../../src/editing/paste
 import { duplicateEdits } from '../../src/editing/structure-edits';
 import { runTextPipeline } from '../../src/pipeline/live-pipeline';
 import { ProjectModelCache } from '../../src/project/project-model';
+import { editMenu } from '../../src/ui/edit-menu-items';
 import { SelectionModel } from '../../src/selection/selection-model';
 import { applyEdits } from '@u8g2gl/core/cst/index.js';
 import { FakeModel } from './support/fake-model';
@@ -52,7 +54,7 @@ function setup(home = `${GROUP}\n${BOX}`, menu = '') {
   ]);
   const textOf = (file: string): string | undefined => models.get(file)?.text;
   const texts = (): Map<string, string> => new Map([...models].map(([file, model]) => [file, model.text]));
-  const shown = { file: HOME, preview: false, editing: true, allow: undefined as Promise<boolean> | undefined };
+  const shown = { file: HOME, preview: false, editing: true, allow: undefined as Promise<boolean> | undefined, hidden: new Set<string>(), clipboard: '', refuse: false };
   const asked: (readonly string[])[] = [];
   const selection = new SelectionModel(textOf);
   const commands = new CanvasCommands({
@@ -63,6 +65,16 @@ function setup(home = `${GROUP}\n${BOX}`, menu = '') {
     editor: new CanvasEditor((file) => models.get(file), { now: () => 0, setTimer: () => () => undefined }),
     texts,
     lastRun: () => ({ result: runTextPipeline({ texts: texts(), cache: new ProjectModelCache(), assets: NO_ASSETS, activeFile: shown.file }), assets: NO_ASSETS }),
+    hidden: () => shown.hidden,
+    hasStep: (file, direction) => models.get(file)?.[direction === 'undo' ? 'canUndo' : 'canRedo']() === true,
+    clipboard: {
+      read: () => (shown.refuse ? Promise.reject(new Error()) : Promise.resolve(shown.clipboard)),
+      write: (text) => {
+        if (shown.refuse) return Promise.reject(new Error());
+        shown.clipboard = text;
+        return Promise.resolve();
+      },
+    },
     canvasEditing: () => shown.editing,
     guardDelete: (_file, names) => {
       asked.push(names);
@@ -238,4 +250,81 @@ test('a duplicate keeps the style its element applies', () => {
   const { cst } = parseCst(text, HOME);
   const after = applyEdits(text, duplicateEdits(cst, ['b'], new Set(['b'])).edits);
   expect(after.match(/<style name="alert" \/>/g)).toHaveLength(2);
+});
+
+test('select all takes the top-level elements, without any hidden with the eye', () => {
+  const { selection, commands, shown } = setup();
+  commands.run('selectAll');
+  expect(selection.current.get()).toMatchObject({ file: HOME, names: ['group', 'b'] });
+  shown.hidden = new Set(['group']);
+  commands.run('selectAll');
+  expect(selection.current.get().names).toEqual(['b']);
+  shown.file = MENU;
+  commands.run('selectAll');
+  expect(selection.current.get().names).toEqual([]);
+});
+
+test('a duplicate is a step from its original with fresh names, selected, and one undo; a computed axis stays', () => {
+  const { textOf, selection, commands, shown } = setup(`${GROUP}\n${BOX}\n    <u8g2gl_box name="c" x="#left" y="4" width="8" height="8" />`);
+  const before = textOf(HOME);
+  selection.select(HOME, ['group', 'needle', 'c'], 'canvas');
+  commands.run('duplicate');
+  expect(selection.current.get().names).toEqual(['obj_1', 'box_2']);
+  const after = textOf(HOME) ?? '';
+  expect(after).toContain('<u8g2gl_obj name="obj_1" x="8" y="8" width="60" height="30">\n      <!-- the needle -->\n      <u8g2gl_box name="box_1" x="2" y="2"');
+  expect(after).toContain('<u8g2gl_box name="box_2" x="#left" y="12"');
+  // At once again: the copies are what is copied, under names still free.
+  commands.run('duplicate');
+  expect(selection.current.get().names).toEqual(['obj_2', 'box_4']);
+  expect(textOf(HOME)).toContain('<u8g2gl_obj name="obj_2" x="16" y="16"');
+  commands.undo();
+  expect(textOf(HOME)).toBe(after);
+  commands.undo();
+  expect(textOf(HOME)).toBe(before);
+  selection.select(HOME, ['b'], 'canvas');
+  shown.editing = false;
+  commands.run('duplicate');
+  expect(textOf(HOME)).toBe(before);
+  expect(commands.note.get()).toBe(EDITING_OFF_REASON);
+});
+
+test('the Edit menu cuts and pastes through the clipboard, and a refused clipboard loses nothing and says so', async () => {
+  const { textOf, selection, commands, shown } = setup();
+  const before = textOf(HOME);
+  selection.select(HOME, ['b'], 'canvas');
+  shown.refuse = true;
+  await commands.cutByMenu();
+  expect(textOf(HOME)).toBe(before);
+  expect(commands.note.get()).toMatch(/^Not cut: /);
+  await commands.pasteByMenu();
+  expect(textOf(HOME)).toBe(before);
+  expect(commands.note.get()).toMatch(/^Not pasted: .*⌘V or Ctrl\+V/);
+  shown.refuse = false;
+  await commands.cutByMenu();
+  expect(textOf(HOME)).not.toContain('name="b"');
+  await commands.pasteByMenu();
+  expect(textOf(HOME)).toBe(before);
+  expect(selection.current.get().names).toEqual(['b']);
+});
+
+test('the Edit menu holds every command with its keys, and offers only what applies', () => {
+  const { selection, commands, shown } = setup();
+  const offered = (): (string | undefined)[] => editMenu(commands, true, () => undefined).filter((item) => item.disabled !== true).map((item) => item.id);
+  expect(editMenu(commands, false, () => undefined).map((item) => [item.label, item.keys])).toEqual([
+    ['Undo', 'Ctrl+Z'],
+    ['Redo', 'Ctrl+Y'],
+    ['Cut', 'Ctrl+X'],
+    ['Copy', 'Ctrl+C'],
+    ['Paste', 'Ctrl+V'],
+    ['Duplicate', 'Ctrl+D'],
+    ['Delete', 'Delete'],
+    ['Select all', 'Ctrl+A'],
+  ]);
+  expect(offered()).toEqual(['paste', 'selectAll']);
+  selection.select(HOME, ['b'], 'canvas');
+  expect(offered()).toEqual(['cut', 'copy', 'paste', 'duplicate', 'remove', 'selectAll']);
+  commands.remove();
+  expect(offered()).toEqual(['undo', 'paste', 'selectAll']);
+  shown.preview = true;
+  expect(offered()).toEqual([]);
 });

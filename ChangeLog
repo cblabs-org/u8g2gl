@@ -392,6 +392,9 @@ Unreleased	tests only, no component version	U8G2GL
     missing image is a labelled box, a missing constant is 0, and a missing
     subject, style or screen is as if not written. validate and generate refuse
     each as before.
+    Select all with ⌘A or Ctrl+A, duplicate with ⌘D or Ctrl+D, and an Edit menu
+    on the canvas toolbar that holds every command with its keys
+    (docs/reference/designer-keys.md).
     FIXED: a copy made by dragging with Alt renamed the style its element
     applies, so the copy lost it.
 

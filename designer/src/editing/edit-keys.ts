@@ -20,7 +20,7 @@
  */
 
 /** A canvas command with a key of its own. */
-export type EditKey = 'undo' | 'redo';
+export type EditKey = 'undo' | 'redo' | 'selectAll' | 'duplicate';
 
 /** The part of a `KeyboardEvent` that decides the command; React's event is one too. */
 export interface EditKeyEvent {
@@ -43,6 +43,8 @@ export function editKeyOf(event: EditKeyEvent): EditKey | undefined {
   const typed = event.key.toLowerCase();
   const letter = /^[a-z]$/.test(typed) ? typed : /^Key[A-Z]$/.test(event.code) ? event.code.slice(3).toLowerCase() : '';
   if (letter === 'z') return event.shiftKey ? 'redo' : 'undo';
+  if (letter === 'a' && !event.shiftKey) return 'selectAll';
+  if (letter === 'd' && !event.shiftKey) return 'duplicate';
   // Ctrl+Y is Windows's redo; ⌘Y is the browser's on a Mac.
   if (letter === 'y' && event.ctrlKey && !event.metaKey && !event.shiftKey) return 'redo';
   return undefined;

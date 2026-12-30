@@ -25,12 +25,23 @@
  *              where it was. Cut and **remove** ask first when a widget's C++
  *              uses what they delete.
  *
+ *              **Select all** takes the shown document's top-level elements but
+ *              those hidden with the eye: acting on what cannot be seen would
+ *              surprise. **Duplicate** puts a copy of each selected element after
+ *              it, {@link PASTE_STEP} right and down, and selects the copies.
+ *
+ *              The Edit menu's copy, cut and paste have no page event to answer,
+ *              so they go through the browser's clipboard API instead
+ *              ({@link SystemClipboard}), which may ask or refuse.
+ *
  *              No command edits while the input preview runs: the canvas is
  *              then the device, not the drawing board.
  *
  * Exports:
  * - EDITING_OFF_REASON: Why no command edits while the XML is not well-formed
- * - PASTE_STEP:      How far a paste is moved from the last
+ * - PASTE_STEP:      How far a paste is moved from the last, and a duplicate from its original
+ * - SystemClipboard: The clipboard as the Edit menu reaches it
+ * - CanvasCommand:   Every command, by name
  * - CommandHost:     What the commands read and write
  * - broughtBack():   The elements an undo or redo step put back
  * - CanvasCommands:  The commands
@@ -43,24 +54,44 @@
  *     - cut():       The same, deleting them
  *     - paste():     Paste XML into what the canvas shows
  *     - remove():    Delete the selected elements
+ *     - selectAll(): Select every element that shows
+ *     - duplicate(): Copy the selected elements beside themselves
+ *     - can():       Whether a command would do anything now
+ *     - copyByMenu(), cutByMenu(), pasteByMenu(): The clipboard's three, without a page event
  */
 
 import { parseCst } from '@u8g2gl/core/cst/index.js';
+import { effectiveHidden } from '../canvas/design-hidden';
 import { namedElements, type ElementSpan } from '../documents/element-at';
+import { projectNames } from '../documents/element-names';
+import { elementTree } from '../documents/element-tree';
 import type { SelectionModel } from '../selection/selection-model';
 import type { CompiledAssets, TextPipelineResult } from '../pipeline/live-pipeline';
 import { Observable } from '../state/observable';
+import { runAgain } from './added-errors';
 import type { CanvasEditor } from './canvas-editor';
 import type { ClipboardCommands } from './clipboard-events';
 import type { EditKey } from './edit-keys';
 import { copyElements, pasteMessage, planPaste, type Copied } from './paste';
-import { deletedNames, deleteEdits } from './structure-edits';
+import { moveEdits, planMove, type MovePlan } from './placement-rules';
+import { deletedNames, deleteEdits, duplicateEdits } from './structure-edits';
 
 /** Why the canvas does not edit while a document is not well-formed (EDITOR-DESIGN §3.8). */
 export const EDITING_OFF_REASON = 'Canvas editing is off: the XML is not well-formed';
 
-/** Device pixels right and down between one paste and the last: one tile, as Shift+arrow moves. */
+/** Device pixels right and down between one paste and the last, or a duplicate and its original: one tile, as Shift+arrow moves. */
 export const PASTE_STEP = 8;
+
+/** The system clipboard as a menu reaches it: each may ask the author, and may be refused. */
+export interface SystemClipboard {
+  /** Puts a text on it. */
+  readonly write: (text: string) => Promise<void>;
+  /** The text on it. */
+  readonly read: () => Promise<string>;
+}
+
+/** Every command there is on what the canvas shows. */
+export type CanvasCommand = EditKey | 'copy' | 'cut' | 'paste' | 'remove';
 
 /** What the commands read and write, all owned elsewhere. */
 export interface CommandHost {
@@ -78,6 +109,12 @@ export interface CommandHost {
   readonly texts: () => ReadonlyMap<string, string>;
   /** The canvas's latest run and the assets it used; undefined before the first. */
   readonly lastRun: () => { readonly result: TextPipelineResult; readonly assets: CompiledAssets | undefined } | undefined;
+  /** The names the author hid with the eye in a file. */
+  readonly hidden: (file: string) => ReadonlySet<string>;
+  /** Whether a document's history has a step to take back, or put back. */
+  readonly hasStep: (file: string, direction: 'undo' | 'redo') => boolean;
+  /** Reaches the system clipboard without a page event. */
+  readonly clipboard: SystemClipboard;
   /** Whether the canvas may write the text (false while it is not well-formed). */
   readonly canvasEditing: () => boolean;
   /**
@@ -167,10 +204,7 @@ export class CanvasCommands implements ClipboardCommands {
    * @return As {@link copy}; undefined too when editing is off.
    */
   cut(): string | undefined {
-    if (!this.host.canvasEditing()) {
-      if (!this.host.previewing()) this.note.set(EDITING_OFF_REASON);
-      return undefined;
-    }
+    if (this.editingOff()) return undefined;
     const xml = this.copy();
     if (xml !== undefined) this.remove();
     return xml;
@@ -248,6 +282,121 @@ export class CanvasCommands implements ClipboardCommands {
     this.host.selection.select(file, plan.names, 'canvas');
     this.note.set(undefined);
     if (plan.problems.length > 0) this.say(pasteMessage(plan.problems));
+    return true;
+  }
+
+  /**
+   * @brief Selects the shown document's top-level elements, without any hidden
+   *        with the eye. Nothing while its XML is not well-formed.
+   */
+  selectAll(): void {
+    const file = this.host.file();
+    const tree = file === undefined || this.host.previewing() ? undefined : elementTree(this.host.textOf(file) ?? '');
+    if (file === undefined || tree === undefined) return;
+    const hidden = effectiveHidden(tree, this.host.hidden(file));
+    this.host.selection.select(
+      file,
+      tree.map((node) => node.name).filter((name) => !hidden.has(name)),
+      'canvas',
+    );
+  }
+
+  /**
+   * @brief Puts a copy of each selected element after it with fresh names, a
+   *        step right and down where the XML places it, as one undo stop, and
+   *        selects the copies.
+   */
+  duplicate(): void {
+    const { file, names } = this.host.selection.current.get();
+    const run = this.host.lastRun();
+    if (file === undefined || names.length === 0 || run === undefined || this.editingOff()) return;
+    // Run afresh: the canvas's own run may be from before a duplicate a moment
+    // ago, whose names it does not know and whose copies it has not placed.
+    const { model, placements } = runAgain(run.result, run.assets, file, this.host.texts());
+    const gesture = this.host.editor.begin(file);
+    let copies: ReadonlyMap<string, string> = new Map();
+    gesture?.update((text) => {
+      const duplication = duplicateEdits(parseCst(text, file).cst, names, projectNames(model));
+      copies = duplication.copies;
+      return duplication.edits;
+    });
+    gesture?.update((text) => {
+      const cst = parseCst(text, file).cst;
+      // A copy shares its original's attributes, so its original's placement
+      // says where a default puts it.
+      const plans = [...copies].map(([original, copy]) => planMove(cst, copy, placements.get(original))).filter((plan): plan is MovePlan => plan !== undefined);
+      return moveEdits(cst, plans, PASTE_STEP, PASTE_STEP);
+    });
+    gesture?.end();
+    if (copies.size > 0) this.host.selection.select(file, [...copies.values()], 'canvas');
+  }
+
+  /** @brief Whether a command would do anything now, for the button or menu entry that offers it. */
+  can(command: CanvasCommand): boolean {
+    const file = this.host.file();
+    if (file === undefined || this.host.previewing()) return false;
+    switch (command) {
+      case 'undo':
+      case 'redo':
+        return this.host.hasStep(file, command);
+      case 'selectAll':
+        return true;
+      case 'paste':
+        return this.host.canvasEditing();
+      case 'copy':
+        return this.host.selection.current.get().names.length > 0;
+      case 'cut':
+      case 'duplicate':
+      case 'remove':
+        return this.host.canvasEditing() && this.host.selection.current.get().names.length > 0;
+    }
+  }
+
+  /** @brief Copies the selected elements to the system clipboard. */
+  async copyByMenu(): Promise<void> {
+    const xml = this.copy();
+    if (xml !== undefined) await this.write(xml, 'copied');
+  }
+
+  /** @brief Copies the selected elements to the system clipboard and, only once they are on it, deletes them. */
+  async cutByMenu(): Promise<void> {
+    if (this.editingOff()) return;
+    const xml = this.copy();
+    if (xml !== undefined && (await this.write(xml, 'cut'))) this.remove();
+  }
+
+  /** @brief Pastes what the system clipboard holds; {@link note} says so when the browser does not let it be read. */
+  async pasteByMenu(): Promise<void> {
+    let xml: string;
+    try {
+      xml = await this.host.clipboard.read();
+    } catch {
+      this.say('Not pasted: the browser did not let the menu read the clipboard. Click the canvas and press ⌘V or Ctrl+V');
+      return;
+    }
+    this.paste(xml);
+  }
+
+  // write
+  // Puts a text on the system clipboard, or says that it could not.
+  //   xml  — the text
+  //   what — what was not done, if it is refused
+  private async write(xml: string, what: string): Promise<boolean> {
+    try {
+      await this.host.clipboard.write(xml);
+      return true;
+    } catch {
+      this.say(`Not ${what}: the browser did not let the menu use the clipboard. Click the canvas and use the keyboard instead`);
+      return false;
+    }
+  }
+
+  // editingOff
+  // Whether nothing may be edited now, saying why when that is not plain.
+  private editingOff(): boolean {
+    if (this.host.previewing()) return true;
+    if (this.host.canvasEditing()) return false;
+    this.note.set(EDITING_OFF_REASON);
     return true;
   }
 

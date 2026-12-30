@@ -236,6 +236,12 @@ function MenuList(props: MenuListProps): React.JSX.Element {
                 aria-expanded={item.items !== undefined ? open?.index === index : undefined}
               >
                 {item.label}
+                {item.keys !== undefined && (
+                  // Not part of the entry's name, which is what it does.
+                  <span className="context-menu-keys" aria-hidden="true">
+                    {item.keys}
+                  </span>
+                )}
                 {item.items !== undefined && <span className="context-menu-arrow" aria-hidden="true">›</span>}
               </button>
             )}

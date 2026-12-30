@@ -65,7 +65,7 @@
  */
 
 import { SampleSetSwitcher } from '../samples/sample-set-switcher';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CanvasView } from '../canvas/canvas-view';
 import { planInsert } from '../editing/insert-element';
 import { ADD_VIEW_LABEL, isMissingView } from '../editing/add-view';
@@ -78,6 +78,7 @@ import { StageClicks } from '../selection/stage-clicks';
 import { AlignToolbar } from './align-toolbar';
 import { CanvasNote } from './canvas-note';
 import { CanvasSaveButton } from './canvas-save-button';
+import { EditMenu } from './edit-menu';
 import { HistoryButtons } from './history-buttons';
 import { DesignHiddenBadge } from './design-hidden-badge';
 import { TestRunControls, TestRunDiffInfo } from './test-run-controls';
@@ -117,6 +118,7 @@ export function CanvasPanel(): React.JSX.Element {
   const overlay = useRef<HTMLCanvasElement>(null);
   const view = useRef<CanvasView | undefined>(undefined);
   const editor = workspace.canvasEditor;
+  const focusCanvas = useCallback(() => container.current?.focus({ preventScroll: true }), []);
 
   // --- The view and its gestures: created once, attached for the panel's life ---
   useEffect(() => {
@@ -211,6 +213,7 @@ export function CanvasPanel(): React.JSX.Element {
         )}
         <CanvasSaveButton />
         <HistoryButtons />
+        <EditMenu onChosen={focusCanvas} />
         <AlignToolbar editor={editor} />
         {workspace.host.capabilities.testRun ? <TestRunControls /> : <RunHandOff />}
         <InputPreviewControls />

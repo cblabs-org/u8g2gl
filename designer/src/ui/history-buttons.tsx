@@ -43,15 +43,8 @@ export const HistoryButtons = memo(function HistoryButtons(): React.JSX.Element 
     },
     [workspace],
   );
-  // can
-  // Whether the shown document's history has a step in one direction.
-  const can = (direction: 'canUndo' | 'canRedo') => (): boolean => {
-    const file = workspace.canvasFile.get();
-    if (file === undefined || workspace.loop.preview.get() !== undefined) return false;
-    return workspace.documents.modelOf(file)?.[direction]() === true;
-  };
-  const canUndo = useSyncExternalStore(subscribe, can('canUndo'));
-  const canRedo = useSyncExternalStore(subscribe, can('canRedo'));
+  const canUndo = useSyncExternalStore(subscribe, () => workspace.commands.can('undo'));
+  const canRedo = useSyncExternalStore(subscribe, () => workspace.commands.can('redo'));
   // Kept from taking the focus, so a second ⌘Z goes where the first would.
   const keepFocus = (event: React.MouseEvent): void => event.preventDefault();
   return (

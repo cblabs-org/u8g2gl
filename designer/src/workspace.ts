@@ -316,6 +316,10 @@ export class Workspace {
       editor: this.canvasEditor,
       texts: () => this.documents.texts(),
       lastRun: () => this.loop.lastRun.get(),
+      hidden: (path) => this.designHidden.namesIn(path),
+      hasStep: (path, direction) => this.documents.modelOf(path)?.[direction === 'undo' ? 'canUndo' : 'canRedo']() === true,
+      // Read when used: a page not served securely has no such API, which is then a refusal.
+      clipboard: { write: async (text) => navigator.clipboard.writeText(text), read: async () => navigator.clipboard.readText() },
       canvasEditing: () => this.loop.canvasEditing.get(),
       guardDelete: (path, names) => this.memberGuard.check(path, names, 'delete'),
       log: (line) => this.log(line),

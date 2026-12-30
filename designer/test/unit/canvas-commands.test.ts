@@ -52,6 +52,9 @@ function setup(): { model: FakeModel; editor: CanvasEditor; selection: Selection
     // Undo and redo read none of these; paste.test.ts covers what does.
     texts: () => new Map([[FILE, model.text]]),
     lastRun: () => undefined,
+    hidden: () => new Set(),
+    hasStep: (file, direction) => file === FILE && (direction === 'undo' ? model.canUndo() : model.canRedo()),
+    clipboard: { read: () => Promise.reject(new Error()), write: () => Promise.reject(new Error()) },
     canvasEditing: () => true,
     guardDelete: () => undefined,
     log: () => undefined,
@@ -69,6 +72,16 @@ function remove(editor: CanvasEditor, selection: SelectionModel, ...names: strin
 function press(key: string, held: Partial<EditKeyEvent> = {}): EditKeyEvent {
   return { key, code: `Key${key.toUpperCase()}`, metaKey: false, ctrlKey: false, shiftKey: false, altKey: false, ...held };
 }
+
+test('⌘A and ⌘D, or Ctrl, are select all and duplicate; Shift makes each another key', () => {
+  for (const held of [{ metaKey: true }, { ctrlKey: true }]) {
+    expect(editKeyOf(press('a', held))).toBe('selectAll');
+    expect(editKeyOf(press('d', held))).toBe('duplicate');
+    expect(editKeyOf(press('a', { ...held, shiftKey: true }))).toBeUndefined();
+    expect(editKeyOf(press('d', { ...held, shiftKey: true }))).toBeUndefined();
+  }
+  expect(editKeyOf(press('a'))).toBeUndefined();
+});
 
 test('undoing a delete brings the elements back and selects them, a container without its children', () => {
   const { model, editor, selection, commands } = setup();
