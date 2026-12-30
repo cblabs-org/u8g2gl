@@ -12,7 +12,8 @@
  *              trusting the `files` field, so what is asserted is what would
  *              actually be published. The pack skips its lifecycle scripts:
  *              `prepack` builds and stages `designer/` and `framework/`, and
- *              copies in the repository's `THIRD-PARTY-NOTICES.md`
+ *              copies in the repository's `THIRD-PARTY-NOTICES.md` and
+ *              `docs/agents.md`
  *              (scripts/stage-package.mjs), which is the install smoke test's
  *              job, not a unit test's. Those entries are therefore absent
  *              here, by design.
@@ -28,7 +29,7 @@ const cliDir = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const repoLicence = resolve(cliDir, '../LICENSE');
 
 /** The `files` entries `prepack` stages, absent from a checkout until it runs. */
-const STAGED_ENTRIES = ['designer/', 'framework/', 'skills/', 'THIRD-PARTY-NOTICES.md'];
+const STAGED_ENTRIES = ['designer/', 'framework/', 'docs/', 'THIRD-PARTY-NOTICES.md'];
 
 /** Runs `npm pack --dry-run --json` without its scripts and returns the paths it would publish. */
 function packedPaths(): string[] {

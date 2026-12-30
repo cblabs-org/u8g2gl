@@ -107,10 +107,10 @@ pre code { font-size: inherit; }
   text-decoration: none;
 }
 .credit img { width: auto; height: 20px; }
-.head nav { display: flex; gap: var(--s4); }
+.head nav { display: flex; flex-wrap: wrap; gap: 0 var(--s4); }
 .head nav a { padding-block: var(--s2); font-size: 0.9375rem; color: var(--muted); text-decoration: none; }
 .credit, .head nav a { transition: color var(--quick); }
-.credit:hover, .head nav a:hover { color: var(--text); }
+.credit:hover, .head nav a:hover, .head nav a[aria-current] { color: var(--text); }
 
 footer { border-top: 1px solid var(--line); padding-block: var(--s5) var(--s6); }
 footer .wrap { display: grid; gap: var(--s4); }
@@ -239,6 +239,28 @@ pre { padding: var(--s3); overflow-x: auto; border: 1px solid var(--line); borde
 .proof dt { font-weight: 600; }
 .proof dd { margin: var(--s1) 0 0; font-size: 0.9375rem; color: var(--muted); }
 @media (min-width: 75rem) { .proof { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* --- Design with an AI agent --- */
+
+.intro { padding-block: clamp(2rem, 6vw, var(--s7)); }
+.intro h1 { font-size: var(--size-hero); line-height: 1.04; letter-spacing: -0.025em; }
+.intro .lead { margin-top: var(--s3); font-size: var(--size-lead); color: var(--muted); }
+.under { margin-top: var(--s3); }
+.sub { margin-top: var(--s6); }
+.agents { display: grid; gap: var(--s3); margin-top: var(--s4); }
+.agent { display: grid; gap: var(--s2); align-content: start; padding: var(--s4); border: 1px solid var(--line); border-radius: var(--radius-card); background: var(--surface); }
+.agent > p { font-size: 0.9375rem; color: var(--muted); }
+.agent > .command + p:not(.status) { margin-top: var(--s2); }
+/* These commands differ in their last word, so they wrap where they do not fit. */
+.agent .command pre, .agent .command pre code { white-space: pre-wrap; }
+@media (min-width: 60rem) { .agents { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.table.under { max-width: var(--prose); }
+.table code { white-space: nowrap; }
+.prompt { max-width: var(--prose); }
+.prompt pre { white-space: pre-wrap; }
+.prompt .row { margin-top: var(--s2); }
+.turns { display: grid; gap: var(--s2); max-width: var(--prose); padding-left: 1.4rem; }
+@media (min-width: 75rem) { .proof:not(.two):has(> :nth-child(6)) { grid-template-columns: repeat(3, minmax(0, 1fr)); } .proof.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* --- The consent banner --- */
 

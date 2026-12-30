@@ -5,8 +5,8 @@
  *
  * File: landing/test/accessibility.test.mjs
  *
- * Purpose: The accessibility checks that need no checker dependency, on both
- *          pages, in light and dark, at phone and desktop widths: language and
+ * Purpose: The accessibility checks that need no checker dependency, on every
+ *          page, in light and dark, at phone and desktop widths: language and
  *          title, landmarks, one h1 and no skipped heading level, names on
  *          every control and image, keyboard reach with visible focus, text
  *          contrast of at least 4.5:1, and no sideways scrolling.
@@ -22,7 +22,7 @@ import { loadPlaywright, startServer } from './server.mjs';
 
 const { [process.env.BROWSER ?? 'chromium']: engine } = loadPlaywright();
 
-const PAGES = ['index.html', 'privacy.html', 'terms.html'];
+const PAGES = ['index.html', 'agents.html', 'privacy.html', 'terms.html'];
 const SCHEMES = ['light', 'dark'];
 const WIDTHS = [320, 1280];
 

@@ -43,12 +43,17 @@ install it as a development dependency.
 | `catalogue` | Summarise every display U8G2 supports |
 | `display <setup>` | One display's record, or the board code that constructs it |
 | `toolchain status\|path\|install` | The Emscripten the designer builds with |
+| `skill install` | Teach Claude Code, Antigravity or another coding agent to use U8G2GL |
+| `agent-guide` | The guide that agent then follows |
 
 Every command and option, its exit status, its `--json` output and examples
 are in the [CLI reference](https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/cli.md).
 `u8g2gl --help` prints a summary.
 
-Coding agents have a [guide of their own](https://github.com/cblabs-org/u8g2gl/blob/main/docs/agents.md), which this package carries as `skills/u8g2gl/SKILL.md`.
+A coding agent can design the screens for you: run `u8g2gl skill install` in your
+project, then ask it for a screen. It follows the
+[guide for coding agents](https://github.com/cblabs-org/u8g2gl/blob/main/docs/agents.md),
+which `u8g2gl agent-guide` prints.
 
 ## The toolchain for project widgets and Run
 

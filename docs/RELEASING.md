@@ -98,6 +98,11 @@ git submodule update --init --checkout extern/u8g2
 4. **Deploy the production websites:** review the `rehearsal` job in **Hosting (release)**, approve the `production` environment, wait for the smoke test, and confirm `https://u8g2gl.com/help` responds.
 5. **Stage and approve on npm:** approve the `production` environment in **npm (release)** (runs `npm stage publish --tag <beta|rc|latest> --provenance`), then approve the staged release with your passkey at <https://www.npmjs.com/settings/cblabs/staged-packages> (or `npm stage list u8g2gl` → `npm stage approve <stage-id>`). Verify with `npm view u8g2gl dist-tags`.
 
+**When the website describes a new command, do step 5 before step 4** for the stable
+release, so that `npx u8g2gl` has the command when the page appears. 1.1.0 is one:
+its deploy publishes `u8g2gl.com/agents.html`, which a beta leaves out
+([landing/README.md](../landing/README.md#changing-it)).
+
 Push release tags one at a time and let each run finish. GitHub keeps only one `production`
 job waiting per workflow; a third cancels the second.
 

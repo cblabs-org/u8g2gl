@@ -34,7 +34,10 @@
   // selected instead, so one key press still copies it.
   document.querySelectorAll('button[data-copy]').forEach(function (button) {
     var source = document.getElementById(button.getAttribute('data-copy'));
-    var status = document.getElementById('copy-status');
+    // The nearest status line: agents.html has a command in several places.
+    var place = button.parentElement;
+    while (!place.querySelector('[role="status"]')) place = place.parentElement;
+    var status = place.querySelector('[role="status"]');
 
     function selectSource() {
       window.getSelection().selectAllChildren(source);

@@ -586,7 +586,7 @@ describe('u8g2gl generate (PR-04 WO5b)', () => {
   it('is listed in --help with its --json contract', async () => {
     const res = await runCli(['--help']);
 
-    expect(res.stdout).toContain('generate   Validate a project and write its generated C++ files');
+    expect(res.stdout).toContain('generate     Validate a project and write its generated C++ files');
     // PR-04 WO12 added the §18 report to the contract, so the help states all
     // seven keys, that a cost figure is a tagged union, and that codes are stable.
     expect(res.stdout).toContain('{ "files": [{ "path", "action" }], "diagnostics": [...], "errors": N,');

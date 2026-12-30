@@ -36,7 +36,7 @@
  *                 tag's full version and the commit (package-copy.ts), and
  *                 copies in the repository's `THIRD-PARTY-NOTICES.md`, which
  *                 covers what they carry, and the guide for coding agents,
- *                 `docs/agents.md`, as `skills/u8g2gl/SKILL.md`;
+ *                 `docs/agents.md`, which `u8g2gl agent-guide` prints;
  *              5. writes the tag's full version, and the runtime release the
  *                 projects it starts will pin, into `package.json`, keeping
  *                 the committed file under build/ to restore.
@@ -61,7 +61,6 @@ import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writ
 import { availableParallelism } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { agentSkill } from './agent-skill.mjs';
 
 const CLI_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO_ROOT = resolve(CLI_ROOT, '..');
@@ -75,7 +74,7 @@ const STAGED = {
   designer: join(CLI_ROOT, 'designer'),
   framework: join(CLI_ROOT, 'framework'),
   notices: join(CLI_ROOT, 'THIRD-PARTY-NOTICES.md'),
-  skills: join(CLI_ROOT, 'skills'),
+  docs: join(CLI_ROOT, 'docs'),
 };
 const PACKAGE_JSON = join(CLI_ROOT, 'package.json');
 /**
@@ -305,9 +304,9 @@ async function stage(designerDist, commit, version) {
   // npm packs files from the package directory only, so the repository's
   // notices are copied in, as cli/LICENSE is a copy of the repository's.
   copyFileSync(join(REPO_ROOT, 'THIRD-PARTY-NOTICES.md'), STAGED.notices);
-  const skill = join(STAGED.skills, 'u8g2gl', 'SKILL.md');
-  mkdirSync(dirname(skill), { recursive: true });
-  writeFileSync(skill, agentSkill(readFileSync(join(REPO_ROOT, 'docs', 'agents.md'), 'utf8')));
+  // What `u8g2gl agent-guide` prints.
+  mkdirSync(STAGED.docs, { recursive: true });
+  copyFileSync(join(REPO_ROOT, 'docs', 'agents.md'), join(STAGED.docs, 'agents.md'));
   log(`staged designer/ and framework/ (${files.length} files) for ${version} at ${commit}`);
 }
 

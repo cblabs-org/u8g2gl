@@ -13,7 +13,7 @@
  * Description: Command parser and subcommand router supporting global flags
  *              (--json, --no-color, --version, --help) and subcommands (init,
  *              validate, generate, render, elements, fonts, find, catalogue, display, design,
- *              toolchain). `elements` and `fonts`, which answer what can be written, are
+ *              toolchain, agent-guide, skill). `elements` and `fonts`, which answer what can be written, are
  *              in `elements-command.ts` and `fonts-command.ts`. `init` lives in `init-command.ts`, and resolves `--display`
  *              through `display-setup.ts`, as `display` does.
  *              `display <setup> --snippet` prints `constructorSnippet()`'s
@@ -39,6 +39,7 @@
  */
 
 import { existsSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { isAbsolute, relative, resolve, sep } from 'node:path';
 import { CATALOGUE } from '../data/catalogue.js';
 import { checkProject, hasProjectModel, type GenerateResult } from '../core/generator/index.js';
@@ -82,7 +83,8 @@ import { loadProject, type LoadedProject } from './load-project.js';
 import { buildGenerated, widgetSourceErrors, withWidgetErrors } from './build-generated.js';
 import { lookupSetup } from './display-setup.js';
 import { parseInitArgs, runInitCommand } from './init-command.js';
-import { agentGuideLine } from './agent-guide.js';
+import { AGENT_GUIDE_LINE, parseAgentGuideArgs, readAgentGuide, skillNote } from './agent-guide.js';
+import { parseSkillArgs, runSkillCommand, terminalChoice } from './skill-command.js';
 import { parseElementsArgs, runElementsCommand } from './elements-command.js';
 import { parseFontsArgs, runFontsCommand } from './fonts-command.js';
 import { DEFAULT_FOLDER, DEFAULT_SCALE, MAX_AT_MS, MAX_SCALE, parseRenderArgs, runRenderCommand } from './render/render-command.js';
@@ -90,7 +92,7 @@ import { editedFilesReplaced, planGeneratedWrite, writeGenerated, type FileChang
 import { findProject } from './find-project.js';
 
 /** List of recognized subcommands for U8G2GL CLI. */
-const KNOWN_COMMANDS = ['init', 'validate', 'find', 'catalogue', 'display', 'generate', 'render', 'elements', 'fonts', 'design', 'toolchain'] as const;
+const KNOWN_COMMANDS = ['init', 'validate', 'find', 'catalogue', 'display', 'generate', 'render', 'elements', 'fonts', 'design', 'toolchain', 'agent-guide', 'skill'] as const;
 
 // The editor target's default directory is the firmware output directory with
 // EDITOR_OUTPUT_SUFFIX after it (PR-04 WO11), from core/schema/project-layout.ts,
@@ -167,17 +169,19 @@ function usageText(): string {
   return `Usage: u8g2gl [options] <command> [command-options]
 
 Commands:
-  init       Start a new project: write a minimal one that validates
-  validate   Validate a U8G2GL XML project or file against the schema
-  generate   Validate a project and write its generated C++ files
-  render     Draw a project's screens to PNG files
-  elements   What a screen can hold, and what each element takes
-  fonts      U8G2's built-in fonts, by height and character set
-  find       Query the display catalogue for matching displays
-  catalogue  Display summary from the display catalogue
-  display    One display's record, or the board-side code that constructs it
-  design     Serve the project to the designer in your browser
-  toolchain  Show, locate or install the Emscripten the designer builds with
+  init         Start a new project: write a minimal one that validates
+  validate     Validate a U8G2GL XML project or file against the schema
+  generate     Validate a project and write its generated C++ files
+  render       Draw a project's screens to PNG files
+  elements     What a screen can hold, and what each element takes
+  fonts        U8G2's built-in fonts, by height and character set
+  find         Query the display catalogue for matching displays
+  catalogue    Display summary from the display catalogue
+  display      One display's record, or the board-side code that constructs it
+  design       Serve the project to the designer in your browser
+  toolchain    Show, locate or install the Emscripten the designer builds with
+  agent-guide  The guide a coding agent follows to design screens
+  skill        Install the skill that sends Claude Code or Antigravity to that guide
 
 Global Options:
   --json      Print one JSON object on stdout, and nothing else there. What went
@@ -399,7 +403,33 @@ Find Options:
           { "setups", "displays", "differences" }, or for an unknown setup
           { "setups", "notFound" } and the diagnostics
 
-${agentGuideLine()}`;
+Agent-guide Options:
+  u8g2gl agent-guide                           Print the guide, as Markdown
+    --skill <number>  The revision of the skill that sent the agent here, which the
+                      skill gives. When it is not this version's, the guide
+                      starts with a note saying what to update.
+  --json: { "guide", "note"? }
+
+Skill Options:
+  u8g2gl skill install                         Put the skill where a coding agent looks for it:
+                                               a small file that sends it to agent-guide. With
+                                               no agent named it asks, or without a terminal
+                                               lists the choices and exits 2
+    --for <claude|antigravity>
+                  Which agent. Give it twice for both.
+    --global      For every project. Default: this folder
+    --dir <folder>
+                  The skills folder of any other agent, in place of --for and
+                  --global: writes <folder>/u8g2gl/SKILL.md
+    --force       Replace a skill that has been edited
+  A copy nobody has edited is updated; any other file there is refused, and
+  nothing is written.
+  Claude Code:  .claude/skills/, or with --global ~/.claude/skills/
+  Antigravity:  .agents/skills/, or with --global ~/.gemini/config/skills/
+  --json: { "files": [{ "agent"?, "path", "action" }], "notes" }
+          action is created | updated | unchanged. Refused: "files" is []
+
+${AGENT_GUIDE_LINE}`;
 }
 
 /**
@@ -1485,6 +1515,46 @@ export async function runCli(rawArgs: readonly string[]): Promise<void> {
       confirm: terminalConfirm,
     });
     process.exit(code);
+  }
+
+  if (subcommand === 'agent-guide') {
+    const parsed = parseAgentGuideArgs(subcommandArgs);
+    if ('error' in parsed) {
+      exitWithUsageError(json, parsed.error, 'agent-guide');
+    }
+    const guide = readAgentGuide();
+    if (guide === undefined) {
+      exitWithBrokenInstall(json, 'This copy of u8g2gl has no guide in it. Install it again: npm install -g u8g2gl.');
+    }
+    const note = skillNote(parsed.skill);
+    if (json) {
+      console.log(JSON.stringify({ guide, ...(note === undefined ? {} : { note }) }, null, 2));
+    } else {
+      // The guide ends with a line break of its own.
+      process.stdout.write(note === undefined ? guide : `> ${note}\n\n${guide}`);
+    }
+    return;
+  }
+
+  if (subcommand === 'skill') {
+    const parsed = parseSkillArgs(subcommandArgs);
+    if ('error' in parsed) {
+      exitWithUsageError(json, parsed.error, 'skill');
+    }
+    const outcome = await runSkillCommand(parsed, {
+      out: (line) => console.log(line),
+      err: (line) => console.error(line),
+      cwd: process.cwd(),
+      home: homedir(),
+      env: process.env,
+      json,
+      choose: process.stdin.isTTY === true ? terminalChoice : undefined,
+    });
+    if (typeof outcome !== 'number') {
+      exitWithUsageError(json, outcome.usage, 'skill');
+    }
+    process.exitCode = outcome;
+    return;
   }
 
   // --- Step 5: Handle unknown subcommand ---
