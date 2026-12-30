@@ -1,6 +1,7 @@
 # Phase 2: a fuller palette
 
-**Status: DRAFT, not approved.** Planning only; nothing is built.
+**Status: DRAFT, not approved to build.** The owner accepted all 18 decisions on
+2026-12-30. Nothing is built, and each project still needs the owner's go-ahead.
 **Roadmap:** [phase 2](../../../../ROADMAP.md#phase-2-a-fuller-palette), projects 2.1 to 2.8.
 **Ships:** CLI 1.2.0 and runtime 1.2.0 (the runtime skips 1.1), schema 1.1 (decision 1).
 **Branches:** `u8g2gl-pl<n>/…`, one pull request each into `next`, merge commits only.
@@ -37,6 +38,7 @@ The others use the ordinary box handles and need no second look.
 ## The owner's decisions
 
 One list for the phase. Each project repeats only the numbers it needs.
+**All 18 accepted as recommended, 2026-12-30.**
 
 | # | Decision | Recommended | The alternative |
 |---|---|---|---|
@@ -126,8 +128,22 @@ replaces its estimates with measured firmware sizes on the three usual boards.
 **Not done:** no U8G2GL test was run, nothing was tried in the designer or on a
 display, and the costs marked "estimate" are judgements.
 
+## U8g2 itself
+
+Checked on 2026-12-30 against U8g2's latest source (`761f68c0`, newer than 2.36.18).
+Suggested messages are in [UPSTREAM.md](UPSTREAM.md). **Nothing has been posted.**
+
+| Problem | Known upstream? | What to do |
+|---|---|---|
+| Double-size text misplaced | Yes: a two-line fix is waiting in [olikraus/u8g2#2812](https://github.com/olikraus/u8g2/pull/2812). In our check it leaves no wrong pixels in three fonts | Confirm it there. No new issue |
+| `xor` on curves | Yes: reported at least three times. U8g2's manual says circles and ellipses do not support it, and its author would need someone to work out the method | Offer code, not another issue, once 2.1 has built and tested ours |
+
+Decision 9 stands either way: the fix is not merged, users may have an older U8g2,
+and U8g2 ignores the text direction at double size.
+
 ## Status log
 
 | Date | Event |
 |---|---|
 | 2026-12-30 | Drafted for the owner's review |
+| 2026-12-30 | Owner accepted all 18 decisions. U8g2's own issue list checked |

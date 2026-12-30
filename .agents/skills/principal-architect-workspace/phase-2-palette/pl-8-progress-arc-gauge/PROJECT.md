@@ -1,6 +1,6 @@
 # PL-8: progress arc, gauge, and a range for the progress bar
 
-**Status: DRAFT, not approved.** An earlier plan was approved on 2026-12-17 and never
+**Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30. An earlier plan was approved on 2026-12-17 and never
 started. Its file is gone, and that approval does not carry over.
 **Roadmap:** project 2.8 of [phase 2](../PLAN.md). Needs the range from 2.5.
 **Branch:** `u8g2gl-pl8/progress-arc-gauge`, one pull request into `next`, merge commit.
@@ -87,3 +87,4 @@ progress arc · 18 numbers on ticks.
 | Date | Event |
 |---|---|
 | 2026-12-30 | Drafted |
+| 2026-12-30 | Owner accepted the phase's decisions |

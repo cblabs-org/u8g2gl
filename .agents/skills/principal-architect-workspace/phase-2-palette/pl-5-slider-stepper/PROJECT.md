@@ -1,6 +1,6 @@
 # PL-5: slider and number stepper
 
-**Status: DRAFT, not approved.**
+**Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.5 of [phase 2](../PLAN.md). Needs 2.4.
 **Branch:** `u8g2gl-pl5/slider-stepper`, one pull request into `next`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
@@ -82,3 +82,4 @@ number digit by digit, floating-point values, animation.
 | Date | Event |
 |---|---|
 | 2026-12-30 | Drafted |
+| 2026-12-30 | Owner accepted the phase's decisions |

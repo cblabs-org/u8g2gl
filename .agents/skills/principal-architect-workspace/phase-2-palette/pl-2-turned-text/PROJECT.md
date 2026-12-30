@@ -1,6 +1,6 @@
 # PL-2: turned and double-size text
 
-**Status: DRAFT, not approved.** Look again after phase 1's project 1.2.
+**Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30. Look again after phase 1's project 1.2.
 **Roadmap:** project 2.2 of [phase 2](../PLAN.md).
 **Branch:** `u8g2gl-pl2/turned-text`, one pull request into `next`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
@@ -87,3 +87,4 @@ other angle, any other scale, images, other text elements.
 | Date | Event |
 |---|---|
 | 2026-12-30 | Drafted |
+| 2026-12-30 | Owner accepted the phase's decisions |

@@ -1,6 +1,6 @@
 # PL-7: multi-line text
 
-**Status: DRAFT, not approved.**
+**Status: DRAFT, not approved to build.** Decisions accepted 2026-12-30.
 **Roadmap:** project 2.7 of [phase 2](../PLAN.md). After 2.2, which changes the same code.
 **Branch:** `u8g2gl-pl7/wrapped-text`, one pull request into `next`, merge commit.
 **Ships:** in CLI and runtime 1.2.0.
@@ -79,3 +79,4 @@ scrolling a tall text, mixed fonts, justified text, right-to-left text, wrapped 
 | Date | Event |
 |---|---|
 | 2026-12-30 | Drafted |
+| 2026-12-30 | Owner accepted the phase's decisions |
