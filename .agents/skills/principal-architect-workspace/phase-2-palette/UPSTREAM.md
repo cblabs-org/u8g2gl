@@ -1,9 +1,14 @@
 # Messages for U8g2
 
-**Status: not posted.** The fork exists; the branches are not pushed yet.
-The two pull requests below wait for the owner's yes, and go out
-under the owner's account. They are separate, so either can be merged alone, and each
-mentions the other.
+**Status: staged in the owner's fork, not submitted to U8g2.** The owner edits the two
+drafts there, and **the text in the fork is the current one**, not the copy below:
+
+1. XOR on curves: https://github.com/matthewmcneill/u8g2/pull/1
+2. Vertical mirroring: https://github.com/matthewmcneill/u8g2/pull/2
+
+On the owner's final yes, read both texts back from the fork, put the `#` issue numbers
+back (written "issue 1753" there, because `#1753` in a fork links to U8g2's own issue),
+open them on `olikraus/u8g2` with links to each other, and close the two staged ones.
 
 **Double-size text:** the owner decided on 2026-12-30 not to comment on
 olikraus/u8g2#2812.
