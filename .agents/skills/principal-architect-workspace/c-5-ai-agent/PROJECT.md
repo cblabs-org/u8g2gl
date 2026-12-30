@@ -1,6 +1,6 @@
 # C-5: design with an AI agent
 
-**Status: APPROVED 2026-12-30, all work orders. In progress.**
+**Status: APPROVED 2026-12-30. Built and tested; pull request open for the owner's review.**
 **Roadmap:** project 1.5 of phase 1 (added by cblabs-org/u8g2gl#259).
 **Branch:** `u8g2gl-c5/ai-agent`, one pull request into `next`, merge commit.
 **Ships:** CLI 1.1.0 (already set by C-1), the website and the documentation. No
@@ -223,3 +223,5 @@ will point that change out.
 | 2026-12-30 | The owner asked for this session to start now, and had already chosen: a small skill plus `agent-guide`, an install command for both tools and any folder, the designer review, the website page, and removing every mention of the other drawing tool. |
 | 2026-12-30 | Plan written. Not approved yet. |
 | 2026-12-30 | **Owner approved the plan.** Asked "Do you approve the 1.5 plan with its recommended choices?", the owner replied, verbatim: "Approved, build it". The five decisions above stand as recommended. |
+| 2026-12-30 | **WO4 trial, from an empty folder with the packed CLI and the page's prompt.** Antigravity's command line, project skill found by itself: it asked only about what the prompt left out, drafted, looked at its pictures and corrected them, offered the designer and stopped, opened it in the background, left the files alone, read them again after the save, kept the user's change (and explained the one correction `validate` needed), generated and compiled. Claude Code did the same, but its command line cannot sign in from here: that lists the skill and `/u8g2gl`, and the conversation was held by a fresh agent inside Claude Code that was told where the skill was. The user's turn was played in the built-in browser. |
+| 2026-12-30 | **Found by the trial and written down:** Antigravity's sandbox stops the designer building the project renderer, so it says "build failed" (only C++ widgets and Run are affected); the designer ends with the agent's session. Both agents also met `runtime-v1.0.0-dev.1`, which a development build of the CLI pins and nobody has published; a release pins a released one. |
