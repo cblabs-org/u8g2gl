@@ -608,6 +608,13 @@ The most important surface.
 
 The zoom and the switches are remembered in this browser, for every project.
 
+**Save as PNG** (*2026-12-30, C-4*). In **View**, at 1, 4 or 8 image pixels to a display pixel. The browser downloads it, named after the screen or the widget; nothing is written to the project.
+
+- **It is the picture `u8g2gl render` makes**: the same two colours, one bit a pixel, never smoothed. It has no grid, ruler, outline, handle or hatching.
+- **It is what the canvas shows now**: the sample set, the moment of an animation and the input preview's focus.
+- **Except the eye** (§6.3). An element hidden in the designer is in the picture, because it is on the device; the entry then reads **Save as PNG (with hidden elements)**.
+- **It is disabled** while the canvas shows no frame, or an old one.
+
 **Selection.** Click selects; repeated clicks cycle down through overlaps, a container before what is inside it (*Containers first*, below); marquee selects many; Esc clears, and so does a plain click on the dark area round the display, which also gives the canvas the keyboard (*2026-12-25, U-2*); a drag that starts there does nothing. Selected elements show handles and a live `x, y, w, h` badge. A single selected line-shaped element shows end handles instead of box handles (below).
 
 **Containers first** (*2026-12-30, C-3*). A click or a marquee on an element in a container picks the container, the outermost first, so a group moves as one; the next click there picks the element inside. While a container, or anything in it, is selected it is *open*, and a click picks what is inside it directly. A click elsewhere closes it. A drag on a selected element moves it, so an element inside a container is dragged once it is selected. Shift+click adds or removes the topmost element and never cycles. Locked elements (§6.5) are passed over by all of these.
@@ -630,6 +637,14 @@ The zoom and the switches are remembered in this browser, for every project.
 
 Every attribute a handle writes must be an integer literal. A binding or an expression refuses that axis with its reason, shown beside the pointer during the drag and, while the element is selected, as **Can't resize: …** in the property panel; the other axis still follows. A line is asked only about its ends, so the panel never reports an axis it has no handle on, while a real refusal on an end, such as a bound `width`, still shows. A box, radius or radii stay at least one pixel; a triangle may become degenerate, as the validator allows. Each drag is one undo step.
 
+**Resizing from the middle** (*2026-12-30, C-4*). While Alt is held, a drag on a box handle, or on an end of an hline or a vline, moves the opposite edge out or in by the same whole number of pixels, so the middle stays where it is. Alt may be pressed and let go during the drag, and takes effect at once.
+
+- **Only the dragged edge snaps.** With Shift the ratio is kept, about the middle.
+- **A line or triangle** is scaled about the middle of its box. **A circle, ellipse or arc** changes its radius alone, so its own centre is what stays, not its box's: a gauge's arc grows round its pivot.
+- **An element centred by `hcenter` or `vcenter`** can be resized only this way, and only its size is written. Without Alt the refusal says to hold it.
+- **It keeps at least one pixel** of size, or two where the size is even.
+- **A vertex, a line's point and an arc's angle** have no opposite edge, and ignore Alt.
+
 **Movement.**
 
 | Input | Effect |
@@ -638,7 +653,7 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 | Arrow | **1 px** |
 | Shift + arrow | 8 px (one tile) |
 | Alt + drag | Duplicate |
-| Drag handle | Resize; Shift constrains ratio |
+| Drag handle | Resize; Shift constrains ratio, Alt resizes from the middle |
 | Drag vertex | Move one vertex of a line or triangle |
 | Drag end | Move one end of a line, hline or vline |
 | Drag angle | Move one end of an arc's sweep round its circle, in whole degrees |
@@ -680,7 +695,11 @@ Every attribute a handle writes must be an integer literal. A binding or an expr
 
 **Something missing** (*2026-12-30, C-1*). A screen that names something the project does not have is drawn live, with stand-ins: an unknown element, or one whose image is missing, is a box of its size labelled with what is missing, holding nothing; a missing constant is 0; a binding or condition on a missing subject, a missing style and an event that loads a missing screen are as if not written; a missing font is the fallback (design_spec §9). Only the picture is lenient: each stays the error it was in Problems, `validate` and `generate`. The canvas still keeps the last good frame, dimmed (§4.1), for a value its attribute cannot take, a required coordinate left out, and an unknown element inside a layout + C++ widget whose class is loaded, because the class expects exactly the members it was built with.
 
-**Alignment.** Edge and centre guides against siblings and display bounds appear during drag, with a snap threshold of 3 *screen* pixels — not device pixels, so it stays usable at 1×. Snapping is to integers only; there is no sub-pixel position. An align toolbar (left/centre/right, top/middle/bottom, distribute) acts on multi-selection.
+**Alignment.** Edge and centre guides against siblings and display bounds appear during drag, with a snap threshold of 3 *screen* pixels — not device pixels, so it stays usable at 1×. Snapping is to integers only; there is no sub-pixel position. An align toolbar (left/centre/right, top/middle/bottom, distribute) acts on the selection:
+
+- **Several elements** line up with the box round them; distributing needs three.
+- **One element** (*2026-12-30, C-4*) lines up with the container it is in, or with the display when it is in none. The buttons' labels name which: *Align to the left edge of 'panel'*. It is written as a position, never as `hcenter` or `vcenter`, so it does not follow a later change of size. A centre that falls between two pixels is rounded.
+- **What cannot move stays**, and the toolbar names it with the reason: a position that is centred, bound or computed, or an element that is locked.
 
 **Overflow is an error; past the panel is a warning.** An element extending past its container, or starting before the display's origin, is drawn with a hatched indicator and raised in Problems as an error, because the generator rejects it. A screen's top-level element that runs past the display's far edge, right or bottom, is allowed (design_spec [D-20], *DB1-GAPS Q1a, 2026-12-04*): its part off the panel is hatched in the warning colour, in the overlay's margin, and it is a warning in Problems, `U8G2GL_OFF_PANEL`. It keeps its declared size, the frame stays live, and Run is not blocked; the device draws only its part on the panel.
 

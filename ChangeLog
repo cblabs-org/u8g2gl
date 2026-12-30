@@ -410,6 +410,11 @@ Unreleased	tests only, no component version	U8G2GL
     selects nor changes it until it is unlocked. The browser remembers locks.
     A click or a marquee on an element inside a container now picks the container
     first, and the next click the element.
+    The align buttons work with one element selected: it lines up with its
+    container, or with the display. Hold Alt to resize from the middle, which
+    also resizes an element centred by hcenter or vcenter.
+    Save the screen as a PNG from the View menu, at 1, 4 or 8 times its size: the
+    picture u8g2gl render makes.
     FIXED: with a container and an element inside it both selected, a move moved
     the element twice.
     FIXED: Delete and Backspace did nothing in the element tree.
