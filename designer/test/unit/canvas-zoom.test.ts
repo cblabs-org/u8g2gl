@@ -113,7 +113,7 @@ test('storage that is missing or refuses is no error', () => {
 
 test('the View menu zooms, and says what does not apply at each end', () => {
   const view = new ViewSettings(null);
-  const item = (id: string) => viewMenu(view, () => {}).find((entry) => entry.id === id)!;
+  const item = (id: string) => viewMenu(view, { size: { width: 128, height: 64 }, hiding: false, save: () => {} }, () => {}).find((entry) => entry.id === id)!;
   expect(item('fit').disabled, 'already fitted').toBe(true);
   view.drawnZoom.set(8);
   expect(item('zoomIn').disabled).toBe(true);

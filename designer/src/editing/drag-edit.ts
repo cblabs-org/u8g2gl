@@ -37,6 +37,10 @@
  *              hline or a vline (`line-ends.ts`): a resize by that edge of its
  *              own axis alone, snapped and clamped as a resize is, and never
  *              given Shift's ratio, since a line has no other axis to keep.
+ *              With Alt a handle or a span's end resizes from the middle
+ *              (`centre-resize.ts`). Alt may come and go during the drag, so
+ *              both plans are made at the first write, and each write also puts
+ *              back what only the other one had changed.
  *              An angle drag moves one end of an arc around its circle
  *              (`arc-angles.ts`): the pointer's position, unsnapped, sets the
  *              end's angle in whole degrees, written only when it changes.
@@ -52,16 +56,17 @@
  *     - end():        Close its undo stop
  */
 
-import { parseCst, type CstDocument } from '@u8g2gl/core/cst/index.js';
+import { parseCst, type CstDocument, type TextEdit } from '@u8g2gl/core/cst/index.js';
 import type { Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
 import type { GuideLine } from '../canvas/canvas-view';
 import type { Rect } from '../pipeline/live-pipeline';
 import type { CanvasEditor, EditGesture } from './canvas-editor';
-import { moveEdits, planMove, refusals, type MovePlan } from './placement-rules';
+import { findElement, moveEdits, planMove, refusals, termEdits, type MovePlan } from './placement-rules';
+import { centreRefusals, centreTerms, clampGrowth, planCentreResize, type CentrePlan } from './centre-resize';
 import { arcAngleEdits, arcEndPoints, planArcAngle, type ArcAnglePlan, type ArcEnd } from './arc-angles';
 import { lineShape, planLineEnd } from './line-ends';
 import { clampResize, type Edge, type Handle } from './resize-rules';
-import { planHandleResize, planVertex, resizeEdits, resizeRefusals, vertexPoints, type ResizePlan } from './shape-resize-rules';
+import { planHandleResize, planVertex, resizeRefusals, resizeTerms, vertexPoints, type ResizePlan } from './shape-resize-rules';
 import { guidesFor, snapAxis, type Guides } from './snapping';
 import { duplicateEdits } from './structure-edits';
 
@@ -145,6 +150,8 @@ export class DragEdit {
   private plans: readonly MovePlan[] | undefined;
   /** A resize's plan, once its first write made it. */
   private resize: ResizePlan | undefined;
+  /** The same resize from the element's middle, for while Alt is held. */
+  private centred: CentrePlan | undefined;
   /** An angle drag's plan, once its first write made it. */
   private angle: ArcAnglePlan | undefined;
   /** An angle drag's handle, where the press began, in device pixels. */
@@ -153,7 +160,7 @@ export class DragEdit {
   private writtenAngle: string | undefined;
   /** A duplicate's copies by original name, once its first write made them. */
   private copied: ReadonlyMap<string, string> | undefined;
-  private written: { dx: number; dy: number } | undefined;
+  private written: { dx: number; dy: number; centre: boolean } | undefined;
   private frame: DragFrame = NOTHING;
 
   /**
@@ -185,14 +192,16 @@ export class DragEdit {
    * @param rawX, rawY The pointer's delta since the press, in device pixels, unrounded.
    * @param zoom       Screen pixels per device pixel, for the snap threshold.
    * @param shift      Shift held: a resize keeps its ratio.
+   * @param alt        Alt held: a resize is from the element's middle.
    * @return The guides and refusals to show for this position.
    */
-  to(rawX: number, rawY: number, zoom: number, shift: boolean): DragFrame {
+  to(rawX: number, rawY: number, zoom: number, shift: boolean, alt = false): DragFrame {
     if (this.kind.kind === 'angle') return this.toAngle(this.kind, rawX, rawY);
 
     // --- Step 1: Integer deltas, snapped, and the guides they lie on ---
-    const { dx, dy, guides } = this.deltas(rawX, rawY, zoom, shift);
-    if (this.written !== undefined && this.written.dx === dx && this.written.dy === dy) return this.frame;
+    const centre = alt && (this.kind.kind === 'resize' || this.kind.kind === 'end');
+    const { dx, dy, guides } = centre ? this.growths(rawX, rawY, zoom, shift) : this.deltas(rawX, rawY, zoom, shift);
+    if (this.written !== undefined && this.written.dx === dx && this.written.dy === dy && this.written.centre === centre) return this.frame;
 
     // --- Step 2: The first write opens the undo stop (and makes a duplicate's copies) and plans the drag ---
     this.gesture ??= this.editor.begin(this.start.file);
@@ -206,24 +215,25 @@ export class DragEdit {
     }
     this.gesture?.update((text) => {
       const cst = parseCst(text, this.start.file).cst;
-      if (kind.kind === 'resize') {
-        this.resize ??= this.planResize(cst, kind.name, kind.handle);
-        return this.resize === undefined ? [] : resizeEdits(cst, this.resize, dx, dy);
-      }
-      if (kind.kind === 'end') {
-        if (this.resize === undefined) {
-          const plan = planLineEnd(cst, kind.name, kind.end, this.start.placements.get(kind.name));
-          this.resize = plan === undefined ? undefined : { kind: 'box', plan };
+      if (kind.kind === 'resize' || kind.kind === 'end') {
+        if (this.written === undefined) {
+          this.resize = kind.kind === 'resize' ? this.planResize(cst, kind.name, kind.handle) : this.planEnd(cst, kind.name, kind.end);
+          this.centred = planCentreResize(cst, kind.name, this.handle(), this.start.placements.get(kind.name));
         }
-        return this.resize === undefined ? [] : resizeEdits(cst, this.resize, dx, dy);
+        return this.resizeWrite(cst, kind.name, dx, dy, centre);
       }
       this.plans ??= this.plan(cst);
       return moveEdits(cst, this.plans, dx, dy);
     });
-    this.written = { dx, dy };
+    this.written = { dx, dy, centre };
 
     // --- Step 3: What the canvas shows beside the text ---
-    const reasons = this.resize !== undefined ? resizeRefusals(this.resize, dx, dy) : refusals(this.plans ?? [], dx, dy);
+    const reasons =
+      centre && this.centred !== undefined
+        ? centreRefusals(this.centred, dx, dy)
+        : this.resize !== undefined
+          ? resizeRefusals(this.resize, dx, dy)
+          : refusals(this.plans ?? [], dx, dy);
     this.frame = { guides, refusals: reasons };
     return this.frame;
   }
@@ -261,6 +271,61 @@ export class DragEdit {
   /** @brief Closes the drag's undo stop. */
   end(): void {
     this.gesture?.end();
+  }
+
+  // resizeWrite
+  // A resize's edits at a delta: what this way of resizing writes, and every
+  // attribute only the other way does at its value when the drag began.
+  //   cst    — the current text's
+  //   name   — the resized element
+  //   dx, dy — the moving edge's delta, or each edge's growth from the middle
+  //   centre — whether it is from the middle
+  private resizeWrite(cst: CstDocument, name: string, dx: number, dy: number, centre: boolean): TextEdit[] {
+    const element = findElement(cst, name);
+    if (element === undefined) return [];
+    const edge = this.resize === undefined ? [] : resizeTerms(this.resize, centre ? 0 : dx, centre ? 0 : dy);
+    const middle = this.centred === undefined ? [] : centreTerms(this.centred, centre ? dx : 0, centre ? dy : 0);
+    const [now, other] = centre ? [middle, edge] : [edge, middle];
+    return termEdits(cst, element, [...now, ...other.filter(({ term }) => !now.some((entry) => entry.term.attribute === term.attribute))]);
+  }
+
+  // handle
+  // The edges a resize or an end drag moves; none for any other drag.
+  private handle(): Handle {
+    const kind = this.kind;
+    if (kind.kind === 'resize') return kind.handle;
+    const shape = kind.kind === 'end' ? lineShape(this.start.placements.get(kind.name)) : undefined;
+    if (kind.kind !== 'end' || shape?.kind !== 'span') return { horizontal: undefined, vertical: undefined };
+    return shape.axis === 'horizontal' ? { horizontal: kind.end, vertical: undefined } : { horizontal: undefined, vertical: kind.end };
+  }
+
+  // growths
+  // A resize from the middle: how far each edge moves out on each axis. The
+  // dragged edge alone is snapped; the other mirrors it. With Shift the ratio
+  // is kept, except for a span's end, which has no other axis to keep.
+  private growths(rawX: number, rawY: number, zoom: number, shift: boolean): { dx: number; dy: number; guides: GuideLine[] } {
+    const box = this.box;
+    if (box === undefined) return { dx: 0, dy: 0, guides: [] };
+
+    // --- Step 1: The dragged edges, snapped, as growth, and kept from meeting ---
+    const { horizontal, vertical } = this.handle();
+    const x = snapAxis(edgeLines(box.x, box.width, horizontal), rawX, this.guides.vertical, zoom);
+    const y = snapAxis(edgeLines(box.y, box.height, vertical), rawY, this.guides.horizontal, zoom);
+    const outward = (delta: number, edge: Edge): number => (edge === undefined ? 0 : edge === 'start' ? -delta : delta);
+    const wantX = outward(x.delta, horizontal);
+    const wantY = outward(y.delta, vertical);
+    const dx = clampGrowth(wantX, box.width);
+    const dy = clampGrowth(wantY, box.height);
+    if (!shift || this.kind.kind === 'end') {
+      // A clamped edge no longer lies on the guide it snapped to.
+      return { dx, dy, guides: lines(horizontal !== undefined && dx === wantX ? x.lines : [], vertical !== undefined && dy === wantY ? y.lines : []) };
+    }
+
+    // --- Step 2: With Shift, the axis that changed more leads and the other follows ---
+    const leadsX = vertical === undefined || (horizontal !== undefined && Math.abs(dx / box.width) >= Math.abs(dy / box.height));
+    return leadsX
+      ? { dx, dy: clampGrowth(Math.round((dx * box.height) / box.width), box.height), guides: [] }
+      : { dx: clampGrowth(Math.round((dy * box.width) / box.height), box.width), dy, guides: [] };
   }
 
   // deltas
@@ -350,6 +415,13 @@ export class DragEdit {
       return plan === undefined ? [] : [plan];
     }
     return [];
+  }
+
+  // planEnd
+  // A span's end's plan from the text it starts from.
+  private planEnd(cst: CstDocument, name: string, end: 'start' | 'end'): ResizePlan | undefined {
+    const plan = planLineEnd(cst, name, end, this.start.placements.get(name));
+    return plan === undefined ? undefined : { kind: 'box', plan };
   }
 
   // planResize

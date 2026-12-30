@@ -24,7 +24,6 @@
  * Exports:
  * - DemoContext:        The demo session, when the page has one
  * - useDemo():          It, or undefined
- * - saveDownload():     Hand a download's bytes to the browser
  * - DemoBar:            The bar, and the box
  */
 
@@ -35,6 +34,7 @@ import { AccountButton, useAccount } from './account-button';
 import { DemoBox } from './demo-box';
 import { DEMO_BOX, DOWNLOAD_GENERATED, DOWNLOAD_STATE, leftOutNote, NOTHING_IS_KEPT } from './demo-text';
 import { useProjectOffer } from './project-menu';
+import { saveDownload } from './save-download';
 import { SketchBox } from './sketch-box';
 import { useObservable } from './use-observable';
 import { useWorkspace } from './workspace-context';
@@ -45,22 +45,6 @@ export const DemoContext = createContext<DemoSession | undefined>(undefined);
 /** @brief The page's demo session, or undefined when it is not the demo. */
 export function useDemo(): DemoSession | undefined {
   return useContext(DemoContext);
-}
-
-/**
- * @brief Hands a download to the browser under its file name.
- * @param fileName What it is saved as.
- * @param bytes    Its contents.
- */
-export function saveDownload(fileName: string, bytes: Uint8Array): void {
-  const url = URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], { type: 'application/zip' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  link.click();
-  // Well after the click has handed the URL to the download: a browser that
-  // starts it asynchronously (Firefox) fails if it is revoked at once.
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 /** @brief The demo's bar, on a page with a demo session; nothing otherwise. */

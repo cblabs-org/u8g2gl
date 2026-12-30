@@ -185,6 +185,9 @@ type HandleHit =
   | { readonly kind: 'end'; readonly name: string; readonly end: 'start' | 'end'; readonly cursor: string }
   | { readonly kind: 'angle'; readonly name: string; readonly end: ArcEnd; readonly cursor: string };
 
+/** Where a drag's pointer is, and the keys held with it. */
+type DragPoint = Pick<PointerEvent, 'clientX' | 'clientY' | 'shiftKey' | 'altKey' | 'timeStamp'>;
+
 /** A press in progress. */
 interface Press {
   readonly pointer: number;
@@ -200,6 +203,8 @@ interface Press {
   dragging: boolean;
   /** The move or resize, once the drag has begun. */
   drag: DragEdit | undefined;
+  /** Where the pointer last was in the drag. */
+  last?: { readonly clientX: number; readonly clientY: number };
 }
 
 /** Arrow keys and the delta each nudges by, in device pixels, before Shift's ×8. */
@@ -254,6 +259,7 @@ export class CanvasGestures {
       ['pointercancel', () => this.cancel()],
       ['pointerleave', () => this.hover(undefined)],
       ['keydown', (event: KeyboardEvent) => this.key(event)],
+      ['keyup', (event: KeyboardEvent) => this.modifier(event)],
       ['dragover', (event: DragEvent) => this.dragOver(event)],
       ['drop', (event: DragEvent) => this.drop(event)],
       ['blur', () => host.editor.closeGroup()],
@@ -371,8 +377,9 @@ export class CanvasGestures {
   // One pointer event of a move or a resize: written through its DragEdit,
   // which writes only when the integer delta changes.
   //   press — the drag
-  //   event — the pointer now
-  private drag(press: Press, event: PointerEvent): void {
+  //   event — the pointer now, and the keys held
+  private drag(press: Press, event: DragPoint): void {
+    press.last = { clientX: event.clientX, clientY: event.clientY };
     // --- Step 1: Editing off — nothing writes, and the tip says why ---
     const file = press.file;
     if (!this.host.canvasEditing.get() || file === undefined) {
@@ -398,7 +405,7 @@ export class CanvasGestures {
 
     // --- Step 3: The pointer's delta, unrounded, in device pixels ---
     const scale = this.scale();
-    const frame = press.drag.to((event.clientX - press.clientX) / scale.x, (event.clientY - press.clientY) / scale.y, scale.x, event.shiftKey);
+    const frame = press.drag.to((event.clientX - press.clientX) / scale.x, (event.clientY - press.clientY) / scale.y, scale.x, event.shiftKey, event.altKey);
     // Processed, whether it wrote or the element was already there: the drag
     // probe of the test build measures a frame from the latest such move.
     signalDragMove(event.timeStamp);
@@ -478,6 +485,7 @@ export class CanvasGestures {
   // Delete or Backspace deletes it; a command's key runs it, except during a
   // press, whose drag would go on from a text it did not begin with.
   private key(event: KeyboardEvent): void {
+    if (this.modifier(event)) return;
     const command = editKeyOf(event);
     if (command !== undefined) {
       event.preventDefault();
@@ -503,6 +511,20 @@ export class CanvasGestures {
     event.preventDefault();
     const factor = event.shiftKey ? SHIFT_NUDGE : 1;
     this.nudge(step[0] * factor, step[1] * factor);
+  }
+
+  // modifier
+  // Alt or Shift pressed or let go in a drag: the drag again where the pointer
+  // is, so a resize changes at once. Whether the key was one of them, in one.
+  private modifier(event: KeyboardEvent): boolean {
+    const press = this.press;
+    if (press === undefined || (event.key !== 'Alt' && event.key !== 'Shift')) return false;
+    // On Windows, Alt let go alone would move the keyboard to the browser's menu.
+    event.preventDefault();
+    if (press.last !== undefined && press.owner.kind !== 'marquee') {
+      this.drag(press, { ...press.last, shiftKey: event.shiftKey, altKey: event.altKey, timeStamp: event.timeStamp });
+    }
+    return true;
   }
 
   // nudge
@@ -705,7 +727,7 @@ export class CanvasGestures {
   // Shows a sentence beside the pointer, or hides it (undefined).
   //   text  — what to say
   //   event — where the pointer is
-  private showTip(text: string | undefined, event: MouseEvent): void {
+  private showTip(text: string | undefined, event: Pick<MouseEvent, 'clientX' | 'clientY'>): void {
     if (text === undefined) {
       if (!this.tip.hidden) this.tip.hidden = true;
       return;
