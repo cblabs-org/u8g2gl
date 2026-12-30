@@ -43,7 +43,7 @@ them.
 | Tier | When | Who tags |
 |---|---|---|
 | `-dev.N` | An in-flight build within a PR, or a downstream pin to an unreleased commit | **Agents, without asking** |
-| `-beta.N` | After the PR merges. `beta.2` and on for a fix before promotion | **The owner** |
+| `-beta.N` | After the PR merges into `main`: for a phase, the one from `next`. `beta.2` and on for a fix before promotion | **The owner** |
 | `-rc.N` | Optionally, a release candidate after beta | **The owner** |
 | stable | Promoted from beta (or rc) once validated | **The owner, never an agent** |
 
@@ -57,7 +57,17 @@ commit pins a `dev` tag, never a bare SHA (`04-branch-hygiene.md`).
 
 ## Numbering
 
-- **PATCH goes up once per merged PR** that changes what a component ships. A PR
+- **Each roadmap phase is a MINOR, set by the owner.** Phase 1 is CLI 1.1.0; it
+  ships no runtime change, so the runtime stays on 1.0.x. Phase 2 is 1.2.0 for
+  both components: the runtime skips 1.1 so that 1.2.0 means one release. Later
+  phases have no number until the owner gives one.
+- **On `next`, the version does not move with each PR.** The first PR of a phase
+  that changes a component sets its files to the phase's version, and they stay
+  there until its beta. The rules below about raising PATCH are for work that
+  goes straight to `main`.
+- **PATCH goes up once per merged PR into `main`** that changes what a component
+  ships. The PR that brings `next` into `main` is the exception: it carries the
+  phase's version. A PR
   that touches only one component bumps only that one. Documentation, agent
   files and tests that ship in neither component bump nothing.
 - **The PR sets its component's files to the next unreleased PATCH**, once: the
@@ -226,7 +236,8 @@ and again at VER-1 (runtime 0.11.1, CLI 0.15.2).
 
 | Action | Agent may do it |
 |---|---|
-| Set a component's files to the next unreleased PATCH, once per PR that changes it | ✅ Yes |
+| Set a component's files to the phase's version, in the phase's first PR into `next` that changes it | ✅ Yes, once the owner has given the phase its number |
+| Set a component's files to the next unreleased PATCH, once per PR into `main` that changes it | ✅ Yes |
 | Bump the CLI's PATCH for a determinism-affecting change, or because the runtime moved | ✅ Yes. It is *required*, not optional |
 | Create a `dev` tag in a PATCH with no beta, rc or stable tag, and push it for a downstream pin | ✅ Yes, without asking |
 | Create a `dev` tag in a PATCH that already has a beta, rc or stable tag | ❌ No. Stop and ask |

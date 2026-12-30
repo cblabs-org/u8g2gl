@@ -148,20 +148,22 @@ plain, exact, British spelling.
 
 ## Open a pull request
 
-1. **Branch from `main` and open the pull request against `main`.** One against
-   any other branch gets no CI.
+1. **For a fix, branch from `main` and open the pull request against `main`. For
+   a new feature, use `next` for both.** A pull request into `next` gets no CI of
+   its own: run the tests locally, and CI runs once it has merged.
 2. **Keep it to one thing.** Say what changes for someone using U8G2GL, how you
    tested it, and what you couldn't test. "Not run on a board" is useful to know.
-3. **Raise the version if what ships changes.** The runtime and the CLI each have
-   their own. Raise the last number by one, once per pull request; a runtime
-   change raises both. [The versioning policy](.agents/rules/03-versioning.md)
+3. **Raise the version if what ships changes.** Not in a pull request into
+   `next`, which already carries its release's version. In one into `main`, the
+   runtime and the CLI each have their own. Raise the last number by one, once
+   per pull request; a runtime change raises both. [The versioning policy](.agents/rules/03-versioning.md)
    has the details, and it's fine to ask for help with it in the pull request.
    Docs and tests alone raise nothing.
 4. **Add a line to the [`ChangeLog`](ChangeLog)** when you raise a version.
-5. **Wait for CI to go green.** A pull request that only touches documentation
-   skips the slow jobs.
+5. **Into `main`, wait for CI to go green.** A pull request that only touches
+   documentation skips the slow jobs.
 
-The maintainer reviews and merges, with a merge commit rather than a squash.
+The maintainer reviews and merges, always with a merge commit, never a squash.
 
 ### If you use a coding agent
 
