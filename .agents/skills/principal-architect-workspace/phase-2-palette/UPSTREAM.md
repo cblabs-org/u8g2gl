@@ -32,7 +32,7 @@ The code is [u8g2-xor-curves.patch](u8g2-xor-curves.patch): `csrc/u8g2_circle.c`
 >
 > **Tests**, on a PC with a 128x64 buffer, compared with master (761f68c0):
 >
-> - About 7.9 million cases: all seven functions, all quarter options, all arc angles,
+> - About 7.9 million cases: all seven functions, all quarter options, the full range of arc angles,
 >   partly off screen, all rotations, full and page buffer, clip window, 8 and 16 bit.
 > - Radius up to 200 for circles and arcs, 150 for ellipses, 14 for rounded corners. In
 >   8 bit mode up to 62 for circles and 60 for arcs and ellipses.
