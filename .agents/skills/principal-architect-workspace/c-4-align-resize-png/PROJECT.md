@@ -1,6 +1,6 @@
 # C-4: align to the display, resize from the centre, save a picture
 
-**Status: APPROVED 2026-12-30. Being built.**
+**Status: built 2026-12-30, in review.**
 **Roadmap:** project 1.4 of [phase 1](../../../../ROADMAP.md#phase-1-canvas-essentials), the last one in this session's scope.
 **Branch:** `u8g2gl-c4/align-resize-png`, one pull request into `next`, merge commit.
 **Ships:** designer only, in CLI 1.1.0. The runtime and the schema do not change.
@@ -123,3 +123,6 @@ session and also edits `ChangeLog`, so a conflict there is expected and small.
 |---|---|
 | 2026-12-30 | C-3 merged into `next` ([pull request 260](https://github.com/cblabs-org/u8g2gl/pull/260)). Plan written. Not approved yet. |
 | 2026-12-30 | Owner: "Approve the plan". All three recommendations stand. This approval covers C-4 only. |
+| 2026-12-30 | **WO1 to WO4 done.** The saved picture equals `u8g2gl render`'s in the three engines on the online designer. 43 tutorial images changed, each looked at. A circle, ellipse or arc grows about its own centre rather than its box's, so a partial arc stays on its pivot. |
+| 2026-12-30 | **The phase's "done when", for the canvas:** on the production build a screen was laid out from empty, rearranged, corrected and grouped by mouse, keys and buttons alone, and passed `validate`. No gap found that needs the XML. The website's page is project 1.5's. |
+| 2026-12-30 | **Full local suite done.** It found one fault, an extra redraw of the align toolbar, now fixed; the unit and end-to-end suites were rerun after it. Only the font determinism test fails, from this worktree's long path. First visit: 1,262,625 bytes of 1,300,000, 1,407 more than after C-3. |

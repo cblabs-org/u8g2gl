@@ -195,6 +195,35 @@ test('a circle grows round its centre, a triangle about the middle of its box, a
   expect(line.line()).toBe('<u8g2gl_hline name="e" x="35" y="20" width="31" />');
 });
 
+test('the middle stays put for every element in the Palette that can be resized, with Shift and without', () => {
+  const empty = screen('<u8g2gl_box name="other" x="2" y="2" width="4" height="4" />');
+  const base = run(empty);
+  const tried: string[] = [];
+  for (const tag of base.model.manifests.tags) {
+    const plan = planInsert({ tag, file: HOME, x: 50, y: 24, texts: textsOf(empty), base, assets: NO_ASSETS });
+    if (plan.kind === 'refused') continue;
+    const text = applyEdits(empty, plan.edits);
+    const before = run(text);
+    const from = before.bounds.get(plan.name);
+    if (before.errors > 0 || from === undefined) continue;
+    for (const shift of [false, true]) {
+      const model = new FakeModel(text);
+      const start = { file: HOME, names: [plan.name], bounds: before.bounds, placements: before.placements, display: DISPLAY };
+      const gesture = new DragEdit(new CanvasEditor(() => model), start, { kind: 'resize', name: plan.name, handle: BOTTOM_RIGHT });
+      const { refusals } = gesture.to(4, 4, 100, shift, true);
+      if (model.text === text) {
+        // Not resizable at all, by Alt or otherwise: it says why.
+        expect(refusals.length, tag).toBeGreaterThan(0);
+        continue;
+      }
+      const to = run(model.text).bounds.get(plan.name)!;
+      expect([to.x * 2 + to.width, to.y * 2 + to.height], `${tag}${shift ? ' with Shift' : ''}`).toEqual([from.x * 2 + from.width, from.y * 2 + from.height]);
+      if (!shift) tried.push(tag);
+    }
+  }
+  expect(tried.length, tried.join()).toBeGreaterThan(10);
+});
+
 test('a centred element says to hold Alt, and one whose size is bound or worked out still refuses', () => {
   const plain = drag('<u8g2gl_box name="e" hcenter="true" y="23" width="21" height="11" />', resize(RIGHT));
   expect(plain.gesture.to(3, 0, 100, false).refusals).toEqual(['x is centred by `hcenter="true"`; hold Alt to resize it from its middle']);
