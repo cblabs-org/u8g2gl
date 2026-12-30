@@ -155,6 +155,8 @@ the humidity and the soil moisture as bars. Put the time in a corner.</code></pr
           <div><dt>It says <code>agent-guide</code> is unknown</dt><dd>Your installed version is older than 1.1. Update it with <code>npm install -g u8g2gl@latest</code>.</dd></div>
           <div><dt>It says the skill is out of date</dt><dd>Run the install command again. It never replaces a copy you have edited unless you add <code>--force</code>.</dd></div>
           <div><dt>The designer does not open</dt><dd>It runs on the same machine as your agent. If that is in the cloud, work from the pictures, or get the project onto your own machine and run <code>npx u8g2gl design</code> there.</dd></div>
+          <div><dt>The designer closes</dt><dd>It runs only as long as your agent’s session does. Ask your agent to open it again. What you saved is in your project’s files.</dd></div>
+          <div><dt>The designer says “build failed”</dt><dd>Your agent’s sandbox may be stopping it from building your own C++ widgets. Everything else on the canvas is still right. To have both, run <code>npx u8g2gl design</code> in a terminal yourself.</dd></div>
         </dl>
         <p class="under">Your agent follows the <a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/agents.md">guide for coding agents</a>. You can read it too.</p>
       </div>

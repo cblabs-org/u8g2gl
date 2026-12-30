@@ -74,6 +74,10 @@ The designer can be reached only from the machine you run on. If the user's brow
 is on another, as in a cloud session, say so and work from pictures. While it runs
 it keeps a key in `.u8g2gl-design.lock`: add that name to `.gitignore`.
 
+If your sandbox stops it writing outside the project, its status bar reads "build
+failed". The canvas is still right, except for widgets with a C++ class, and the
+**Run** test does not work. For those, ask to run `design` outside the sandbox.
+
 ## Look up the display
 
 ```sh
