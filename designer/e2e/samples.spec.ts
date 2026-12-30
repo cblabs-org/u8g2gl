@@ -27,7 +27,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import type { TestHandle } from '../src/test-hooks';
 import { toolchainAvailable, PROJECT_FIXTURE, REPO, startDesign, type DesignSession } from './support/design-session';
-import { bufferText, clickCanvas, litIn, nextFrames, openFile, openShell, selectedNames } from './support/shell';
+import { bufferText, clickCanvas, holdFrames, litIn, nextFrames, openFile, openShell, selectedNames } from './support/shell';
 
 const SCREEN = 'screens/screen_departures.xml';
 const SET = 'samples/typical.json';
@@ -319,10 +319,6 @@ test('the formation grid fills the canvas, one undo step per edit, saved into th
   await pct.fill('100');
   await pct.press('Enter');
   await expect(pct).toHaveAttribute('aria-invalid', 'false');
-  // Written, and back in the grid, before the next edit: each grid edit writes
-  // from the rows the grid holds, so one made sooner would undo this one.
-  await expect(grid.locator('.sample-number-cell:has([aria-label="loading_pct of row 2"])')).toHaveAttribute('data-written', '100');
-  await expect(pct).toHaveValue('100');
 
   // --- An enum is a dropdown; a bool a checkbox ---
   await grid.getByRole('combobox', { name: 'class_type of row 1' }).selectOption('first');
@@ -370,6 +366,36 @@ test('CSV pasted into the service list lands its good rows, names every refused 
   await expect(collection(page, 'services').getByRole('textbox', { name: 'cells[1] of row 1' })).toHaveValue('Reading, P3');
   await expect.poll(() => litIn(page, SERVICES)).toBeGreaterThan(20);
   expectXmlUntouched();
+});
+
+test('row edits made before the grid redraws are all kept, each on top of the last', async ({ page }) => {
+  session = await startDesign({ files: { [SET]: TYPICAL } });
+  await rememberSet(page, 'typical');
+  await openShell(page, session.url);
+  await openView(page);
+  const services = collection(page, 'services');
+  await services.getByRole('button', { name: /services/ }).click();
+  const cell = (index: number, row: number) => services.getByRole('textbox', { name: `cells[${index}] of row ${row}`, exact: true });
+  await expect(cell(1, 1)).toHaveValue('Reading');
+
+  // --- Two cells of one row, a row added and a row moved, with no redraw between ---
+  const release = await holdFrames(page);
+  await cell(1, 1).fill('Orchids');
+  await cell(1, 1).press('Enter');
+  await cell(3, 1).fill('Late');
+  await cell(3, 1).press('Enter');
+  await services.getByRole('button', { name: '+ Row' }).click();
+  await services.getByRole('button', { name: 'Move row 1 down' }).click();
+  await release();
+
+  // --- The set has all four, and the grid shows what the set has ---
+  await expect.poll(async () => JSON.parse(await bufferText(page, SET)).rows[SCREEN].services).toEqual([
+    { cells: ['10:32', 'Oxford', '4', 'Delayed'] },
+    { cells: ['10:15', 'Orchids', '3', 'Late'] },
+    { cells: [] },
+  ]);
+  await expect(cell(1, 2)).toHaveValue('Orchids');
+  await expect(services.locator('.sample-capacity')).toHaveText('3 / 10');
 });
 
 test('selecting a collection on the canvas opens its grid in the view', async ({ page }) => {

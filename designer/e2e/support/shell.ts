@@ -23,6 +23,7 @@
  * - litIn():            How many of a device rectangle's pixels are lit
  * - canvasPixels():     A hash of the frame canvas's pixels
  * - nextFrames():       Resolve after the page has drawn N animation frames
+ * - holdFrames():       Hold the page's animation frames back, until released
  * - devicePoint():      Where a device pixel's centre is on the page
  * - clickCanvas():      Click a device pixel on the canvas
  * - dragCanvas():       Drag between two device pixels on the canvas
@@ -138,6 +139,27 @@ export async function nextFrames(page: Page, count = 1): Promise<void> {
       }),
     count,
   );
+}
+
+/**
+ * @brief Holds the page's animation frames back, so every action until the
+ *        release lands before the designer's next run, however fast or slow
+ *        the machine is. Clicks and typing work as usual meanwhile.
+ *
+ * @return Lets the held frames, and every later one, go.
+ */
+export async function holdFrames(page: Page): Promise<() => Promise<void>> {
+  const release = await page.evaluateHandle(() => {
+    const native = window.requestAnimationFrame;
+    const held: FrameRequestCallback[] = [];
+    // The handle is no real frame's, so cancelling one held does nothing.
+    window.requestAnimationFrame = (callback) => -held.push(callback);
+    return () => {
+      window.requestAnimationFrame = native;
+      for (const callback of held) native.call(window, callback);
+    };
+  });
+  return () => release.evaluate((letGo) => letGo());
 }
 
 /** @brief The page coordinates of device pixel (x, y)'s centre on the frame canvas. */
