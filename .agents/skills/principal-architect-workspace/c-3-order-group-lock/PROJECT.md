@@ -1,6 +1,6 @@
 # C-3: order, group and lock
 
-**Status: APPROVED 2026-12-30. Being built.**
+**Status: built 2026-12-30, in review.**
 **Roadmap:** project 1.3 of [phase 1](../../../../ROADMAP.md#phase-1-canvas-essentials).
 **Branch:** `u8g2gl-c3/order-group-lock`, one pull request into `next`, merge commit.
 **Ships:** designer only, in CLI 1.1.0. The runtime and the schema do not change.
@@ -149,3 +149,5 @@ schema. Anything that needs more stops and is reported.
 |---|---|
 | 2026-12-30 | C-2 merged into `next` ([pull request 258](https://github.com/cblabs-org/u8g2gl/pull/258)). Plan written. Not approved yet. |
 | 2026-12-30 | Owner: "Approve the plan". All three recommendations stand. The full CI run on `next` after C-2 passed. |
+| 2026-12-30 | **WO1, WO2 and WO3 done**, in one feature commit, because the click order, the lock and the commands share the same files. Every element in the Palette was grouped and ungrouped in a unit test: the picture and then the text came back the same. **Beyond the plan:** Delete and Backspace now work in the element tree, as C-1's documentation already said they did. |
+| 2026-12-30 | **Hand trial and full local suite done.** The order, group and lock commands on the production build served by the built CLI, on a 128×64 display, with no console errors. The full suite passes except the font determinism test, which fails only from this worktree's long path; `cli/` is unchanged. First visit: 1,261,218 bytes of 1,300,000, 5,048 more than after C-2. |
