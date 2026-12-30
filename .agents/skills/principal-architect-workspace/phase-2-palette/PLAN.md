@@ -137,6 +137,7 @@ Suggested messages are in [UPSTREAM.md](UPSTREAM.md). **Nothing has been posted.
 |---|---|---|
 | Double-size text misplaced | Yes: a two-line fix is waiting in [olikraus/u8g2#2812](https://github.com/olikraus/u8g2/pull/2812). In our check it leaves no wrong pixels in three fonts | Nothing: the owner chose not to comment |
 | `xor` on curves | Yes: reported at least three times. U8g2's manual says circles and ellipses do not support it, and its author would need someone to work out the method | Offer code, not another issue. A patch for circles, discs, rounded boxes and frames is built and tested |
+| Vertical mirroring with a page buffer writes outside its memory | Mentioned in olikraus/u8g2#2806, not fixed | Offer a one-word fix, built and tested, as its own pull request |
 
 Decision 9 stands either way: the fix is not merged, users may have an older U8g2,
 and U8g2 ignores the text direction at double size.

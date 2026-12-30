@@ -1,12 +1,13 @@
 # Messages for U8g2
 
-**Status: not posted.** The pull request below waits for the owner's yes, and goes out
-under the owner's account.
+**Status: not posted.** The two pull requests below wait for the owner's yes, and go out
+under the owner's account. They are separate, so either can be merged alone, and each
+mentions the other.
 
 **Double-size text:** the owner decided on 2026-12-30 not to comment on
 olikraus/u8g2#2812.
 
-## XOR on rounded shapes: pull request to `olikraus/u8g2`
+## 1. XOR on rounded shapes: pull request to `olikraus/u8g2`
 
 The code is [u8g2-circle-disc-xor.patch](u8g2-circle-disc-xor.patch): one file,
 `csrc/u8g2_circle.c`, against U8g2 `761f68c0`.
@@ -56,7 +57,8 @@ The code is [u8g2-circle-disc-xor.patch](u8g2-circle-disc-xor.patch): one file,
 > **Not covered:** not tested on a real display. RBox and RFrame need `w` and `h` of at
 > least `2*(r+1)`, as documented. Ellipses, arcs and triangle outlines still draw some
 > pixels twice. I left out `U8G2_MIRROR_VERTICAL` with a page buffer, because it already
-> writes outside the buffer on master (also noted in #2806).
+> writes outside the buffer on master (also noted in #2806). That has its own pull
+> request: #<number of 2>. With both applied, that mode passes these tests too.
 >
 > 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
@@ -64,3 +66,36 @@ If it is merged, the notes in the U8g2 manual that circles and discs do not supp
 can go. Ellipses could follow as a second pull request.
 
 Project 2.1 can use the same method, and does not depend on U8g2 accepting it.
+
+## 2. Vertical mirroring with a page buffer: pull request to `olikraus/u8g2`
+
+The code is [u8g2-mirror-vertical.patch](u8g2-mirror-vertical.patch): one word in
+`csrc/u8g2_setup.c`, against U8g2 `761f68c0`. Open this one first, so that the other can
+give its number; then add the other's number here.
+
+**Title:** Fix out-of-buffer writes for U8G2_MIRROR_VERTICAL with a page buffer
+
+> With `U8G2_MIRROR_VERTICAL` and a page buffer (`_1` or `_2` constructors), the picture
+> is wrong and drawing can write outside the buffer. Full buffer mode is not affected.
+>
+> `u8g2_draw_mirror_vertical_r0()` flips y, but the page window was the one for
+> `U8G2_R0`, which is not flipped. Lines that belong to another page passed the clipping
+> and were written at an offset outside the buffer. `u8g2_update_page_win_r2()` already
+> has the flipped window, so this change uses it.
+>
+> **Tests**, on a PC: 40,000 random shapes for each setup, some with a clip window.
+> Each picture was compared with the flipped full buffer picture, and memory around the
+> buffer was checked.
+>
+> | Setup | Wrong pictures before | Wrote outside the buffer before | Both, after |
+> |---|---:|---:|---:|
+> | 128x64, `_1` and `_2` | 21,790 each | at least 15,361 each | 0 |
+> | 96x39, `_1` and `_2` | 22,397 each | at least 13,352 each | 0 |
+> | 128x64, `_f` | 0 | 0 | 0 |
+>
+> `U8G2_MIRROR` is unchanged. The code size on AVR is the same. After the change it also
+> passes in 8 bit mode. Not tested on a real display.
+>
+> Found while testing #<number of 1>. The changes do not depend on each other.
+>
+> 🤖 Generated with [Claude Code](https://claude.com/claude-code)
