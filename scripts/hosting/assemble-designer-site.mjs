@@ -35,6 +35,7 @@
  * - planSite():        Versions in, the site's paths out
  * - addBanner():       The banner, added to a page
  * - assembleSite():    The tree on disk
+ * - releaseHeldParts(): A landing file as published, given what is released
  * - stageLanding():    The landing site's public directory
  */
 
@@ -63,8 +64,9 @@ function parseBuild(name) {
 }
 
 /**
- * The site's paths, as `{ paths: Map<path, version>, banner }`, for a list of
- * full versions. `banner` is true when `/` serves a pre-release.
+ * The site's paths, as `{ paths: Map<path, version>, banner, versions }`, for a
+ * list of full versions. `banner` is true when `/` serves a pre-release, and
+ * `versions` are the ones served, dev builds left out.
  */
 export function planSite(versions) {
   const released = versions
@@ -93,7 +95,7 @@ export function planSite(versions) {
     if (held === undefined || version.channel === 'stable' || held.channel !== 'stable') minors.set(key, version);
   }
   for (const [key, version] of minors) paths.set(`/v${key}/`, version.name);
-  return { paths, banner: root.channel !== 'stable' };
+  return { paths, banner: root.channel !== 'stable', versions: released.map((v) => v.name) };
 }
 
 /**
@@ -141,8 +143,41 @@ export function assembleSite({ builds, current, out }) {
 /** Files under `landing/` that are about the site and not part of it. */
 const NOT_PUBLISHED = /(^|\/)(tests?|node_modules)(\/|$)|(^|\/)(README\.md|package(-lock)?\.json)$|\.(test|spec)\.[cm]?[jt]s$/;
 
-/** Writes the landing site's public directory, a placeholder if there is no page yet. */
-export function stageLanding({ source, out }) {
+/**
+ * Files under `landing/` whose commands need a version of the CLI, and which.
+ * A beta tag deploys this site too, while `npx u8g2gl` stays on the last
+ * stable version, so each is left out until that version is out.
+ */
+const HELD_FILES = [{ needs: '1.1.0', paths: ['agents.html', 'skills'] }];
+
+/** The same for part of a file, such as a link to one of those. */
+const HELD_PART = /[ \t]*<!-- from (\S+) -->\n([\s\S]*?)[ \t]*<!-- end -->\n/g;
+
+// isOut
+// Whether a stable release at or after a version is among those deployed. The
+// dev site's one build is named by the committed core, so it counts as stable
+// and shows what is coming.
+//   needs    — the version, such as 1.1.0
+//   versions — the full versions of the builds
+function isOut(needs, versions) {
+  const least = parseBuild(needs);
+  return versions.map(parseBuild).some((v) => v.channel === 'stable' && compareVersions(v, least) >= 0);
+}
+
+/** A page or text file as it is published: held parts shown or left out, and their markers gone. */
+export function releaseHeldParts(text, versions) {
+  const shown = text.replace(HELD_PART, (_, needs, part) => (isOut(needs, versions) ? part : ''));
+  // A marker left over is a mistake that would publish what should be held.
+  if (/<!-- (from \d\S*|end) -->/.test(shown)) throw new Error('a <!-- from X.Y.Z --> or <!-- end --> marker has no partner on a line of its own');
+  return shown;
+}
+
+/**
+ * Writes the landing site's public directory, a placeholder if there is no page
+ * yet. `versions` are the full versions of the builds deployed with it, which
+ * say what may be shown; with none, whatever is held stays out.
+ */
+export function stageLanding({ source, out, versions = [] }) {
   rmSync(out, { recursive: true, force: true });
   mkdirSync(out, { recursive: true });
   if (existsSync(join(source, 'index.html'))) {
@@ -150,6 +185,12 @@ export function stageLanding({ source, out }) {
       recursive: true,
       filter: (path) => !NOT_PUBLISHED.test(relative(source, path).split(sep).join('/')),
     });
+    for (const { needs, paths } of HELD_FILES) {
+      if (!isOut(needs, versions)) for (const path of paths) rmSync(join(out, path), { recursive: true, force: true });
+    }
+    for (const file of readdirSync(out).filter((name) => /\.(html|txt)$/.test(name))) {
+      writeFileSync(join(out, file), releaseHeldParts(readFileSync(join(out, file), 'utf8'), versions));
+    }
     return 'copied';
   }
   writeFileSync(join(out, 'index.html'), '<!doctype html>\n<html lang="en"><meta charset="utf-8"><title>U8G2GL</title><p>U8G2GL</p></html>\n');
@@ -175,7 +216,7 @@ function main(argv) {
   for (const [path, version] of plan.paths) console.log(`${path} -> ${version}`);
   console.log(`beta banner at /: ${plan.banner ? 'on' : 'off'}`);
   if (options.landing !== undefined && options['landing-out'] !== undefined) {
-    console.log(`landing: ${stageLanding({ source: options.landing, out: options['landing-out'] })}`);
+    console.log(`landing: ${stageLanding({ source: options.landing, out: options['landing-out'], versions: plan.versions })}`);
   }
 }
 

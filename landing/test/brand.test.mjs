@@ -126,6 +126,31 @@ test('each link into the designer says which button it is', () => {
   assert.deepEqual(tags, ['hero', 'ways-in', 'beta', 'tutorial-1', 'tutorial-2', 'tutorial-3']);
 });
 
+test('each Copy button copies its own command, and says so beside it', async () => {
+  const page = await browser.newPage();
+  await page.addInitScript(() => {
+    window.copied = [];
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text) => { window.copied.push(text); } } });
+  });
+  for (const path of ['', 'agents.html']) {
+    await page.goto(`${server.origin}/${path}`);
+    const wrong = await page.evaluate(async () => {
+      const bad = [];
+      for (const button of document.querySelectorAll('button[data-copy]')) {
+        for (const status of document.querySelectorAll('main [role="status"]')) status.textContent = '';
+        button.click();
+        await new Promise((done) => { setTimeout(done, 20); });
+        const said = [...document.querySelectorAll('main [role="status"]')].filter((status) => status.textContent === 'Copied.');
+        const own = said.length === 1 && said[0].closest('article, .prompt').contains(button);
+        if (!own || window.copied.pop() !== document.getElementById(button.dataset.copy).textContent) bad.push(button.dataset.copy);
+      }
+      return bad;
+    });
+    assert.deepEqual(wrong, [], path);
+  }
+  await page.close();
+});
+
 test('the link-preview image is 1200 by 630 and in the site', () => {
   const tag = read(LANDING, 'index.html').match(/property="og:image" content="https:\/\/u8g2gl\.com\/([^"]+)"/);
   const image = readFileSync(join(LANDING, tag[1]));
@@ -133,7 +158,7 @@ test('the link-preview image is 1200 by 630 and in the site', () => {
 });
 
 test('the owner is named by handle, with the full name once, in the privacy notice; no page claims a trading name', () => {
-  for (const page of ['index.html', 'privacy.html', 'terms.html']) {
+  for (const page of ['index.html', 'agents.html', 'privacy.html', 'terms.html']) {
     const html = read(LANDING, page).replace(/<!--[\s\S]*?-->/g, '');
     assert.ok(html.includes('© 2026 <a href="https://github.com/matthewmcneill">@matthewmcneill</a>.'), page);
     assert.equal(html.split('McNeill').length - 1, page === 'privacy.html' ? 1 : 0, page);

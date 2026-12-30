@@ -1,0 +1,182 @@
+<!doctype html>
+<!--
+  U8G2GL — declarative UI for U8G2 monochrome displays
+  Copyright (c) 2026 Matt McNeill (CB Labs)
+  SPDX-License-Identifier: MIT
+
+  File: landing/agents.html
+
+  Purpose: How to have Claude Code or Antigravity design screens with U8G2GL:
+           install the skill, ask, adjust in the designer. Its commands need
+           u8g2gl 1.1.0, so the deploy leaves this page, skills/ and the links
+           to them out until that is released (assemble-designer-site.mjs).
+-->
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design with an AI agent: U8G2GL</title>
+  <meta name="description" content="Ask Claude Code or Antigravity for a screen for your monochrome display. It drafts it with U8G2GL, you adjust it by eye in the designer, and it generates the C++.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://u8g2gl.com/agents.html">
+  <meta property="og:title" content="U8G2GL: design with an AI agent">
+  <meta property="og:description" content="Ask Claude Code or Antigravity for a screen for your monochrome display. It drafts it with U8G2GL, you adjust it by eye in the designer, and it generates the C++.">
+  <meta property="og:image" content="https://u8g2gl.com/img/link-preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The U8G2GL wordmark over a departures board drawn on a monochrome display">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="logo/u8g2gl-icon-small.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to the content</a>
+
+  <header class="wrap head">
+    <div class="brand">
+      <a class="home" href="index.html" aria-label="U8G2GL home">
+        <picture><source srcset="logo/u8g2gl-wordmark-dark.svg" media="(prefers-color-scheme: dark)"><img src="logo/u8g2gl-wordmark-light.svg" width="110" height="22" alt="U8G2GL"></picture>
+      </a>
+      <a class="credit" href="https://github.com/cblabs-org" aria-label="by CB Labs">by <img src="logo/cblabs-mark-small.svg" width="21" height="20" alt="CB Labs leaf mark"> CB Labs</a>
+    </div>
+    <nav aria-label="Main">
+      <a href="agents.html" aria-current="page">AI agents</a>
+      <a href="index.html#learn">Tutorials</a>
+      <a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/README.md">Reference</a>
+      <a href="https://github.com/cblabs-org/u8g2gl">GitHub</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="wrap intro" aria-labelledby="title">
+      <h1 id="title">Your agent drafts it. You make it right.</h1>
+      <p class="lead">Ask Claude Code or Antigravity for a screen. It drafts one with U8G2GL and shows you the picture. You move things by eye in the designer, and it generates the C++ from what you saved.</p>
+    </section>
+
+    <section class="band" aria-labelledby="install">
+      <div class="wrap">
+        <h2 id="install">1. Give your agent the skill</h2>
+        <p class="under">Run one command in your project’s folder. It needs Node 22.12 or newer. The skill is a small text file that tells your agent when to use U8G2GL and where its guide is.</p>
+        <div class="agents">
+          <article class="agent">
+            <h3>Claude Code</h3>
+            <p>For this project</p>
+            <div class="command">
+              <pre tabindex="0" role="group" aria-label="Command for Claude Code in this project"><code id="claude-project">npx u8g2gl@latest skill install --for claude</code></pre>
+              <button type="button" class="button" data-copy="claude-project" hidden>Copy<span class="visually-hidden"> the Claude Code command for this project</span></button>
+            </div>
+            <p>For every project</p>
+            <div class="command">
+              <pre tabindex="0" role="group" aria-label="Command for Claude Code in every project"><code id="claude-global">npx u8g2gl@latest skill install --for claude --global</code></pre>
+              <button type="button" class="button" data-copy="claude-global" hidden>Copy<span class="visually-hidden"> the Claude Code command for every project</span></button>
+            </div>
+            <p class="note status" role="status"></p>
+          </article>
+          <article class="agent">
+            <h3>Antigravity</h3>
+            <p>For this project</p>
+            <div class="command">
+              <pre tabindex="0" role="group" aria-label="Command for Antigravity in this project"><code id="antigravity-project">npx u8g2gl@latest skill install --for antigravity</code></pre>
+              <button type="button" class="button" data-copy="antigravity-project" hidden>Copy<span class="visually-hidden"> the Antigravity command for this project</span></button>
+            </div>
+            <p>For every project</p>
+            <div class="command">
+              <pre tabindex="0" role="group" aria-label="Command for Antigravity in every project"><code id="antigravity-global">npx u8g2gl@latest skill install --for antigravity --global</code></pre>
+              <button type="button" class="button" data-copy="antigravity-global" hidden>Copy<span class="visually-hidden"> the Antigravity command for every project</span></button>
+            </div>
+            <p class="note status" role="status"></p>
+          </article>
+        </div>
+        <h3 class="sub">Or save the file yourself</h3>
+        <p class="under"><a href="skills/u8g2gl/SKILL.md" download="SKILL.md">Download SKILL.md</a> and save it in the folder your agent reads. Keep both names, <code>u8g2gl</code> and <code>SKILL.md</code>, as they are.</p>
+        <div class="table under" tabindex="0" role="group" aria-label="Where to save the skill"><table>
+          <thead><tr><th scope="col">Agent</th><th scope="col">For this project</th><th scope="col">For every project</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Claude Code</th><td><code>.claude/skills/u8g2gl/</code></td><td><code>~/.claude/skills/u8g2gl/</code></td></tr>
+            <tr><th scope="row">Antigravity</th><td><code>.agents/skills/u8g2gl/</code></td><td><code>~/.gemini/config/skills/u8g2gl/</code></td></tr>
+          </tbody>
+        </table></div>
+        <p class="under note">Another agent that reads skills? Name its skills folder: <code>npx u8g2gl@latest skill install --dir &lt;folder&gt;</code></p>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="ask">
+      <div class="wrap">
+        <h2 id="ask">2. Ask for a screen</h2>
+        <p class="under">Start a new conversation in the project’s folder, so that your agent finds the skill. Here is one to try. Change it to suit what is on your desk.</p>
+        <div class="prompt under">
+          <pre tabindex="0" role="group" aria-label="A first prompt"><code id="prompt">Design a screen for my greenhouse with U8G2GL.
+
+It has a 128x64 SSD1306 display on I2C and an ESP32, and I use PlatformIO.
+Show the temperature large, so I can read it from the door. Below it, show
+the humidity and the soil moisture as bars. Put the time in a corner.</code></pre>
+          <div class="row">
+            <button type="button" class="button" data-copy="prompt" hidden>Copy<span class="visually-hidden"> the prompt</span></button>
+            <p class="note status" role="status"></p>
+          </div>
+        </div>
+        <p class="under">Your agent asks about what you left out, such as whether there are buttons and how long each value can be. Then it drafts the screen, checks it and shows you the picture.</p>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="turns">
+      <div class="wrap">
+        <h2 id="turns">3. Take turns</h2>
+        <p class="under">Your agent then asks whether you want to adjust the draft yourself. Say yes, and the designer opens in your browser with the same files.</p>
+        <ol class="turns under">
+          <li><strong>You adjust it.</strong> Drag, resize and nudge on a canvas that draws what your display will.</li>
+          <li><strong>You save</strong> with Ctrl+S or ⌘S, and tell your agent that you have.</li>
+          <li><strong>Your agent carries on</strong> from what you saved: it reads the files again, checks them and generates the C++.</li>
+        </ol>
+        <p class="under">Let one of you edit at a time. If a file changes while you have unsaved work in it, the designer overwrites nothing and asks which to keep.</p>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="best">
+      <div class="wrap">
+        <h2 id="best">Getting the best results</h2>
+        <dl class="proof">
+          <div><dt>Name the exact display</dt><dd>The controller and the size, as the seller lists them, and I2C or SPI. The wrong name can leave a real display blank.</dd></div>
+          <div><dt>Give the longest values</dt><dd>“−18 °C” and “Vegetables” need more room than “4” and “Eggs”. Text that does not fit is cut off.</dd></div>
+          <div><dt>Say what matters most</dt><dd>What must be readable from across the room, and what can be small. A display this size has room for one large thing.</dd></div>
+          <div><dt>Ask to see it</dt><dd>Ask for a new picture after each change, with the longest values in it. One look finds what a description misses.</dd></div>
+          <div><dt>Move small things yourself</dt><dd>Two pixels to the left is quicker by hand than in words. Leave the rows, the bindings and the C++ to your agent.</dd></div>
+          <div><dt>Commit the skill</dt><dd>With the project’s copy in git, the people you work with have it too, and so do agents that run in the cloud.</dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="band" aria-labelledby="trouble">
+      <div class="wrap">
+        <h2 id="trouble">If it does not work</h2>
+        <dl class="proof two">
+          <div><dt>Your agent does not use U8G2GL</dt><dd>Start a new conversation, then type <code>/u8g2gl</code> before your request. If your agent does not offer that, look for the file in the folder above.</dd></div>
+          <div><dt>It says <code>agent-guide</code> is unknown</dt><dd>Your installed version is older than 1.1. Update it with <code>npm install -g u8g2gl@latest</code>.</dd></div>
+          <div><dt>It says the skill is out of date</dt><dd>Run the install command again. It never replaces a copy you have edited unless you add <code>--force</code>.</dd></div>
+          <div><dt>The designer does not open</dt><dd>It runs on the same machine as your agent. If that is in the cloud, work from the pictures, or get the project onto your own machine and run <code>npx u8g2gl design</code> there.</dd></div>
+        </dl>
+        <p class="under">Your agent follows the <a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/agents.md">guide for coding agents</a>. You can read it too.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <ul>
+        <li><a href="index.html">Back to the home page</a></li>
+        <li><a href="privacy.html">Privacy and cookie notice</a></li>
+        <li><a href="terms.html">Terms of service</a></li>
+        <li><a href="mailto:privacy@u8g2gl.com">privacy@u8g2gl.com</a></li>
+        <li><a href="https://github.com/cblabs-org/u8g2gl/blob/main/LICENSE">MIT licence</a></li>
+        <li><a href="https://github.com/cblabs-org/u8g2gl">Source on GitHub</a></li>
+      </ul>
+      <p><a class="made-by" href="https://github.com/cblabs-org">Made by <picture><source srcset="logo/cblabs-dark.svg" media="(prefers-color-scheme: dark)"><img src="logo/cblabs.svg" width="98" height="32" loading="lazy" alt="CB Labs"></picture></a></p>
+      <p class="note">© 2026 <a href="https://github.com/matthewmcneill">@matthewmcneill</a>. Built on <a href="https://github.com/olikraus/u8g2">U8g2</a> by <a href="https://github.com/olikraus">Oli Kraus</a>. U8G2GL is a separate project and is not affiliated with U8g2.</p>
+    </div>
+  </footer>
+
+  <script src="settings.js"></script>
+  <script src="site.js"></script>
+</body>
+</html>
