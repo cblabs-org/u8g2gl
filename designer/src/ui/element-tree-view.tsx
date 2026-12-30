@@ -25,7 +25,8 @@
  *              Right expands a row or enters it, Left collapses it or goes to
  *              its parent, and Enter selects. A click selects; Shift-, Cmd- or
  *              Ctrl-click adds or removes the row within this screen, as on the
- *              canvas. Which element rows are collapsed is this view's own
+ *              canvas. The canvas's command keys, such as ⌘Z, work here too
+ *              (`editing/edit-keys.ts`). Which element rows are collapsed is this view's own
  *              state: it is not remembered, and every row starts expanded.
  *
  *              At the right of every row is an eye, which hides the element in
@@ -66,6 +67,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { effectiveHidden, type DesignHiddenModel } from '../canvas/design-hidden';
 import { findNode, type ElementNode } from '../documents/element-tree';
+import { editKeyOf, type EditKey } from '../editing/edit-keys';
 import { Icon } from '../icons/icon';
 import { countRender } from '../perf/render-count';
 import type { RuntimeHidden } from '../pipeline/edit-loop';
@@ -97,6 +99,8 @@ interface ElementTreeViewProps {
    * selection rather than replacing it.
    */
   readonly onSelect: (name: string, toggle: boolean) => void;
+  /** Runs a canvas command its key asked for (`editing/edit-keys.ts`). */
+  readonly onCommand: (key: EditKey) => void;
   /** A widget's or a shared code folder's groups; absent for a screen, whose rows are its elements. */
   readonly groups?: WidgetGroups;
 }
@@ -162,6 +166,7 @@ export function ElementTreeView({
   module,
   iconOf,
   onSelect,
+  onCommand,
   groups,
 }: ElementTreeViewProps): React.JSX.Element {
   countRender('ElementTree');
@@ -198,6 +203,8 @@ export function ElementTreeView({
   const [focused, setFocused] = useState<string | undefined>(undefined);
   const tree = useRef<HTMLUListElement>(null);
   const selectedSet = new Set(selected);
+  // Set by a command run from here, until its new rows are shown.
+  const refocus = useRef(false);
 
   // --- A selection made elsewhere scrolls its first row into view ---
   // Scrolling only: focus stays where the author has it.
@@ -207,6 +214,14 @@ export function ElementTreeView({
     const row = tree.current?.querySelector<HTMLElement>(`[role="treeitem"][data-name="${CSS.escape(first)}"] > .element-row`);
     row?.scrollIntoView({ block: 'nearest' });
   }, [first, origin, selected]);
+
+  // --- A command that removed the focused row gives the keyboard to another ---
+  // Without this the page itself would have it, and the next ⌘Z would go nowhere.
+  useEffect(() => {
+    if (!refocus.current || document.activeElement !== document.body) return;
+    refocus.current = false;
+    (tree.current?.querySelector<HTMLElement>('[role="treeitem"][tabindex="0"]') ?? tree.current)?.focus({ preventScroll: true });
+  }, [nodes]);
 
   // The rows that can take the tab stop: the element rows only when they are
   // shown, which under a widget means while its Layout group is open.
@@ -238,6 +253,14 @@ export function ElementTreeView({
   // Source rows share one handler.
   const onKeyDown = (event: React.KeyboardEvent): void => {
     const target = event.target as HTMLElement;
+    const command = editKeyOf(event);
+    if (command !== undefined) {
+      event.preventDefault();
+      event.stopPropagation();
+      refocus.current = true;
+      onCommand(command);
+      return;
+    }
     if (target.getAttribute('role') !== 'treeitem' || tree.current === null) return;
     const key = target.dataset['row'] ?? '';
     const rows = [...tree.current.querySelectorAll<HTMLElement>('[role="treeitem"]')];
@@ -517,7 +540,7 @@ export function ElementTreeView({
   };
 
   return (
-    <ul ref={tree} role="tree" aria-label={`${groups === undefined ? 'Elements' : 'Layout and source'} of ${label}`} aria-multiselectable="true" className="element-tree" data-file={file} onKeyDown={onKeyDown}>
+    <ul ref={tree} role="tree" aria-label={`${groups === undefined ? 'Elements' : 'Layout and source'} of ${label}`} aria-multiselectable="true" className="element-tree" data-file={file} tabIndex={-1} onKeyDown={onKeyDown}>
       {body()}
     </ul>
   );

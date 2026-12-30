@@ -27,6 +27,7 @@ export class FakeModel implements EditableModel {
   private version = 1;
   private nextVersion = 2;
   private readonly versions: number[] = [];
+  private readonly undone: { text: string; version: number }[] = [];
   edits = 0;
 
   constructor(text: string) {
@@ -49,6 +50,7 @@ export class FakeModel implements EditableModel {
     _before: null,
     operations: { range: { startLineNumber: number; startColumn: number; endLineNumber: number; endColumn: number }; text: string }[],
   ): unknown {
+    this.undone.length = 0;
     if (!this.open) {
       this.stops.push(this.text);
       this.versions.push(this.version);
@@ -73,10 +75,28 @@ export class FakeModel implements EditableModel {
     const text = this.stops.pop();
     const version = this.versions.pop();
     if (text !== undefined && version !== undefined) {
+      this.undone.push({ text: this.text, version: this.version });
       this.text = text;
       this.version = version;
     }
     this.open = false;
+  }
+  canUndo(): boolean {
+    return this.stops.length > 0;
+  }
+  /** Puts the last undone stop back, as ⌘⇧Z does. */
+  redo(): void {
+    const next = this.undone.pop();
+    if (next !== undefined) {
+      this.stops.push(this.text);
+      this.versions.push(this.version);
+      this.text = next.text;
+      this.version = next.version;
+    }
+    this.open = false;
+  }
+  canRedo(): boolean {
+    return this.undone.length > 0;
   }
   /** Typing in the editor: an edit with no stop of its own pushed first. */
   type(at: number, text: string): void {

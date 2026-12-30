@@ -31,7 +31,11 @@
  *              copy. Nothing here renders: the model's change schedules the
  *              pipeline as a keystroke does, at most once per frame.
  *
- *              It talks to the model through {@link EditableModel}, the four
+ *              Undo and redo step that same history from the canvas, so an
+ *              author never has to click into the XML to take a drag back.
+ *              An open nudge group is closed first: it is the step undone.
+ *
+ *              It talks to the model through {@link EditableModel}, the
  *              methods of Monaco's `ITextModel` it uses, so the grouping rules
  *              are tested without a browser.
  *
@@ -49,6 +53,8 @@
  *     - apply():       Apply one command (an insert, a delete) as its own undo stop
  *     - nudge():       Apply one nudge, grouped with its neighbours
  *     - closeGroup():  End the nudge group now
+ *     - undo():        Take a document's last undo stop back
+ *     - redo():        Put back the last one undone
  */
 
 import type { TextEdit } from '@u8g2gl/core/cst/index.js';
@@ -88,6 +94,14 @@ export interface EditableModel {
   pushStackElement(): void;
   /** Applies edits as one step of the open undo stop, opening one if none is. */
   pushEditOperations(beforeCursorState: null, operations: ModelOperation[], cursorStateComputer: () => null): unknown;
+  /** Whether there is an undo stop to take back. */
+  canUndo(): boolean;
+  /** Takes the last undo stop back, whichever source of edits made it. */
+  undo(): unknown;
+  /** Whether there is an undone stop to put back. */
+  canRedo(): boolean;
+  /** Puts the last undone stop back. */
+  redo(): unknown;
 }
 
 /** Options for {@link CanvasEditor}, for tests. */
@@ -292,5 +306,35 @@ export class CanvasEditor {
     this.group = undefined;
     group.cancelTimer();
     group.model.pushStackElement();
+  }
+
+  /**
+   * @brief Takes the document's last undo stop back, as ⌘Z in the XML editor
+   *        does: they share one history ([UD-3]), so it may be the canvas's,
+   *        the panel's or typing.
+   *
+   * @param file The document.
+   * @return False when there is nothing to undo.
+   */
+  undo(file: string): boolean {
+    this.closeGroup();
+    const model = this.modelOf(file);
+    if (model === undefined || !model.canUndo()) return false;
+    model.undo();
+    return true;
+  }
+
+  /**
+   * @brief Puts back the last undo stop taken back.
+   *
+   * @param file The document.
+   * @return False when there is nothing to redo.
+   */
+  redo(file: string): boolean {
+    this.closeGroup();
+    const model = this.modelOf(file);
+    if (model === undefined || !model.canRedo()) return false;
+    model.redo();
+    return true;
   }
 }

@@ -25,7 +25,8 @@
  *              the drawn screen holds a layout + C++ widget, whose class the
  *              canvas runs over its layout, it offers Layout only, which
  *              draws the layout without the class and is remembered too. It holds
- *              Save for the drawn screen (`canvas-save-button.tsx`), the align and distribute buttons
+ *              Save for the drawn screen (`canvas-save-button.tsx`), Undo and
+ *              Redo (`history-buttons.tsx`), the align and distribute buttons
  *              (`align-toolbar.tsx`), which share the gestures' edit path and
  *              subscribe to the selection themselves, and Run with the last
  *              test run's verdict (`test-run-controls.tsx`), whose mismatch
@@ -66,7 +67,6 @@
 import { SampleSetSwitcher } from '../samples/sample-set-switcher';
 import { useEffect, useRef, useState } from 'react';
 import { CanvasView } from '../canvas/canvas-view';
-import { CanvasEditor } from '../editing/canvas-editor';
 import { planInsert } from '../editing/insert-element';
 import { ADD_VIEW_LABEL, isMissingView } from '../editing/add-view';
 import { runAddView } from '../editing/add-view-command';
@@ -78,6 +78,7 @@ import { CanvasGestures } from '../selection/canvas-gestures';
 import { StageClicks } from '../selection/stage-clicks';
 import { AlignToolbar } from './align-toolbar';
 import { CanvasSaveButton } from './canvas-save-button';
+import { HistoryButtons } from './history-buttons';
 import { DesignHiddenBadge } from './design-hidden-badge';
 import { TestRunControls, TestRunDiffInfo } from './test-run-controls';
 import { RunHandOff } from './hand-off-screen';
@@ -115,11 +116,7 @@ export function CanvasPanel(): React.JSX.Element {
   const frame = useRef<HTMLCanvasElement>(null);
   const overlay = useRef<HTMLCanvasElement>(null);
   const view = useRef<CanvasView | undefined>(undefined);
-  // One edit path for the gestures and the align toolbar, so a command closes
-  // any open nudge group as a gesture does.
-  // Each finished edit may have put a child past a widget's free frame,
-  // which then grows to fit it (ui_spec §7.2).
-  const [editor] = useState(() => new CanvasEditor((path) => workspace.documents.open(path), { onEdited: (path) => loop.growFrameFor(path) }));
+  const editor = workspace.canvasEditor;
 
   // --- The view and its gestures: created once, attached for the panel's life ---
   useEffect(() => {
@@ -138,6 +135,7 @@ export function CanvasPanel(): React.JSX.Element {
       canvasEditing: loop.canvasEditing,
       selection: workspace.selection,
       editor,
+      runCommand: (key) => workspace.commands.run(key),
       showMarquee: (rect) => shown.setMarquee(rect),
       showGuides: (lines) => shown.setGuides(lines),
       showVertices: (points) => shown.setVertices(points),
@@ -214,6 +212,7 @@ export function CanvasPanel(): React.JSX.Element {
           </span>
         )}
         <CanvasSaveButton />
+        <HistoryButtons />
         <AlignToolbar editor={editor} />
         {workspace.host.capabilities.testRun ? <TestRunControls /> : <RunHandOff />}
         <InputPreviewControls />

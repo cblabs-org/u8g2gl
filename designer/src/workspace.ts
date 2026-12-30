@@ -43,6 +43,8 @@
  *     - generate:       Generate behind `u8g2gl design`, where the host has it
  *     - replaceGuard:   Asks before Generate replaces an edited file
  *     - memberGuard:    Asks before an edit renames or removes a member a widget's C++ uses
+ *     - canvasEditor:   The canvas's one edit path, whose undo stops its commands close
+ *     - commands:       Undo, redo and the canvas's other commands, for its keys, the tree's and the toolbar
  *     - formHighlight:  The range of the project-file form's focused section, for the XML
  *     - formCaret:      Where the XML caret is in a project file, for its form
  *     - formReveal:     The form section the Explorer last asked to show
@@ -83,6 +85,8 @@ import { EMPTY_GLOBALS, GLOBALS_PATH, globalsMissing } from './forms/globals-fil
 import { ProjectDocuments, type SaveOutcome } from './documents/project-documents';
 import type { ProblemRow } from './pipeline/diagnostics';
 import { EditLoop } from './pipeline/edit-loop';
+import { CanvasCommands } from './editing/canvas-commands';
+import { CanvasEditor } from './editing/canvas-editor';
 import { MemberGuard } from './editing/member-guard';
 import { classifyProjectFile } from './project/project-model';
 import { LocalGenerate } from './project/generate';
@@ -235,6 +239,13 @@ export class Workspace {
    * uses by name: the canvas and the panel ask it before writing such an edit.
    */
   readonly memberGuard: MemberGuard;
+  /**
+   * The canvas's edit path: one for its gestures, its commands and the align
+   * toolbar, so a command closes any open nudge group as a gesture does.
+   */
+  readonly canvasEditor: CanvasEditor;
+  /** The commands on what the canvas shows, for its keys, the element tree's and the toolbar. */
+  readonly commands: CanvasCommands;
   /** The guard on Generate replacing a generated file the author has edited, in a folder or on the host. */
   readonly replaceGuard = new ReplaceGuard();
 
@@ -293,6 +304,16 @@ export class Workspace {
         const read = await this.documents.fileSystem.read(path);
         return read.ok ? read.text : undefined;
       },
+    });
+    // Each finished edit may have put a child past a widget's free frame,
+    // which then grows to fit it (ui_spec §7.2).
+    this.canvasEditor = new CanvasEditor((path) => this.documents.open(path), { onEdited: (path) => this.loop.growFrameFor(path) });
+    this.commands = new CanvasCommands({
+      file: () => this.canvasFile.get(),
+      textOf: (path) => this.documents.textOf(path),
+      previewing: () => this.loop.preview.get() !== undefined,
+      selection: this.selection,
+      editor: this.canvasEditor,
     });
     // The drawn frame's hit targets carry its screen's file. They are replaced
     // on every run; `canvasFile` notifies only when the file itself moves.

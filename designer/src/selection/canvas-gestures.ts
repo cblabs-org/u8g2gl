@@ -42,7 +42,8 @@
  *              undo stop. The guides it lies on are drawn on the overlay, and
  *              an axis that refuses (an expression, a binding) says why in a
  *              tip at the pointer while the other axis still follows. Arrow
- *              keys nudge (1 px, Shift 8 px), grouped by the editor; Delete or
+ *              keys nudge (1 px, Shift 8 px), grouped by the editor; ⌘Z and the
+ *              other command keys (`edit-keys.ts`) run theirs; Delete or
  *              Backspace deletes the selection as one undo stop. While the
  *              document is not well-formed (`canvasEditing` false, §3.8)
  *              nothing writes: the press still selects, and the cursor and the
@@ -79,6 +80,7 @@ import { parseCst } from '@u8g2gl/core/cst/index.js';
 import type { Placement } from '@u8g2gl/core/generator/emit/screen-model.js';
 import { HANDLE_SIZE, VERTEX_SIZE, type GuideLine } from '../canvas/canvas-view';
 import type { CanvasEditor } from '../editing/canvas-editor';
+import { editKeyOf, type EditKey } from '../editing/edit-keys';
 import type { InsertPlan } from '../editing/insert-element';
 import { PALETTE_DRAG_TYPE } from '../palette/palette-entries';
 import { DragEdit } from '../editing/drag-edit';
@@ -129,6 +131,8 @@ export interface GestureHost {
   readonly selection: SelectionModel;
   /** The edit path every write goes through. */
   readonly editor: CanvasEditor;
+  /** Runs a command that has a key: undo or redo (`canvas-commands.ts`). */
+  readonly runCommand: (key: EditKey) => void;
   /** Draws the marquee while it is dragged. */
   readonly showMarquee: MarqueeSink;
   /** Draws the guides a drag lies on; empty hides them. */
@@ -449,8 +453,17 @@ export class CanvasGestures {
 
   // key
   // Esc clears the selection, and any marquee in progress; an arrow nudges it;
-  // Delete or Backspace deletes it.
+  // Delete or Backspace deletes it; a command's key runs it, except during a
+  // press, whose drag would go on from a text it did not begin with.
   private key(event: KeyboardEvent): void {
+    const command = editKeyOf(event);
+    if (command !== undefined) {
+      event.preventDefault();
+      if (this.press !== undefined) return;
+      this.cycler.reset();
+      this.host.runCommand(command);
+      return;
+    }
     if (event.key === 'Escape') {
       event.preventDefault();
       this.cancel();

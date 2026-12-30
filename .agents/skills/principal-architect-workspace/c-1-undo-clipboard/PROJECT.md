@@ -1,6 +1,6 @@
 # C-1: undo and clipboard on the canvas
 
-**Status: APPROVED 2026-12-30, all work orders including WO2b. Not started.**
+**Status: APPROVED 2026-12-30, all work orders including WO2b. In progress.**
 **Roadmap:** project 1.1 of [phase 1](../../../../ROADMAP.md#phase-1-canvas-essentials).
 **Branch:** `u8g2gl-c1/undo-clipboard`, one pull request into `next`, merge commit.
 **Ships:** designer only. The CLI goes to 1.1.0; the runtime and the schema do not change.
@@ -167,3 +167,5 @@ WO2b may also touch the preview and resolver code in `cli/src/core/`. Nothing in
 | 2026-12-30 | The owner questioned refusing a paste on any error: "If we refuse, then it should only be where it is really impossible", and asked about widgets the destination lacks. Rulings 5 and 9 revised and WO2b added. Not approved yet. |
 | 2026-12-30 | **Owner approved the plan.** Asked "Do you approve the updated plan for project 1.1, undo and clipboard, including the live canvas work, so I can start building it on its own branch?", the owner replied, verbatim: "Approved. I would like you to spin up a new chief architect sub-agent for the execution." The four decisions above stand as recommended. |
 | 2026-12-30 | Phase 1 is run by its own chief architect session, not by the roadmap session: "Please do not run phase 1 from here." This approval covers C-1 only; projects 1.2 to 1.4 each need their own plan and approval. |
+| 2026-12-30 | **WO2's trial passed, so WO2 goes ahead as planned.** With a focused element that holds no text selection, `copy`, `cut` and `paste` arrive in Chromium 156, Firefox 157 and WebKit 27.2, can set and read plain text, and ask no permission. Playwright sends keys below the menu bar, so the system's own WebKit was checked too, through the menu validation Safari uses: Cut, Copy and Paste are enabled there and the events arrive. Not tried in Safari itself. |
+| 2026-12-30 | **WO1 done.** Undo and redo by key on the canvas and in the element tree, and from the toolbar; CLI 1.1.0. Each kind of edit in "Done when" is undone and redone in the three engines, with a Mac's keys and a Windows keyboard's (`designer/e2e/undo.spec.ts`). |

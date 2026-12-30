@@ -501,7 +501,7 @@ button { font: inherit; color: inherit; }
 .icon { flex: none; }
 
 /* --- The canvas toolbar's align and distribute buttons (ui_spec §8) --- */
-.align-toolbar { display: inline-flex; flex: none; align-items: center; gap: 2px; }
+.align-toolbar, .history-buttons { display: inline-flex; flex: none; align-items: center; gap: 2px; }
 .align-button {
   width: 24px;
   height: 22px;
