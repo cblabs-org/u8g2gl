@@ -103,7 +103,8 @@ job waiting per workflow; a third cancels the second.
 
 ## Before any release
 
-1. The PR is merged to `main`, and `main`'s CI is green.
+1. The PR is merged to `main`, and `main`'s CI is green. For a phase's first beta
+   that is the PR from `next` (`.agents/rules/04-branch-hygiene.md`).
 2. From the **repository root** (not inside a subdirectory such as `infra/bootstrap`),
    you are at `main`'s tip, with a clean tree:
 

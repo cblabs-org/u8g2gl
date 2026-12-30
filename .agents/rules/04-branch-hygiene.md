@@ -66,7 +66,41 @@ problem.
 Say plainly what happened. A quietly repaired mistake is one nobody can learn
 from, and this rule exists only because the first incident was written down.
 
-## A downstream pin makes merge strategy load-bearing
+## Branches: `next` for features, `main` for what is released
+
+- **Feature work goes to `next`.** Each roadmap project is its own small pull
+  request into `next`, tested locally. CI does not run on those, by the owner's
+  decision (2026-12-30).
+- **A draft pull request from `next` into `main` stays open**, titled
+  `[DO NOT MERGE YET]`, so the full CI run happens in the background after each
+  merge into `next`. Nothing waits for it, but a failure there is fixed before
+  the next project merges.
+- **When a phase is ready for beta**, that pull request is marked ready, takes a
+  full green CI run and is merged into `main`, which triggers the dev site
+  deploy. The owner then tags the beta. The next phase opens a new draft.
+- **Run the full local suite once per project**, before its pull request merges.
+- **Once a beta is out, fix it on `main`** and merge `main` into `next`. Work for
+  the following phase then never slips into the beta.
+- **Patches to the released version branch from `main`** until the next phase's
+  beta has merged there, and from the release's tag after that. Merge each one
+  into `next` as well.
+
+## Never squash
+
+**Every pull request is merged with a merge commit**, into `next` and into
+`main`. Never squash, and never rebase-merge: both rewrite commits, which loses
+the small pull requests from the record, makes the next merge from `next`
+conflict, and can orphan a commit that something downstream pins. GitHub has
+both switched off for this repository.
+
+**If a squash ever becomes necessary**, stop and explain why, what it would lose
+and what the alternatives are. Do it only with the owner's explicit permission,
+given in chat for that one merge. Never turn the GitHub setting back on without
+the same permission.
+
+Tidying commits on your own branch before its pull request opens is fine.
+
+## A downstream pin must be a tag
 
 `esp32-app-foundation`'s held integration branch pins the U8G2GL runtime by
 **git commit** — an intermediate work-order commit, not a release. A commit no
@@ -74,8 +108,7 @@ ref reaches is eventually collected, and a squash merge leaves a PR's
 intermediate commits reachable from no ref at all, breaking a branch nobody is
 currently looking at.
 
-**So: merge U8G2GL PRs with merge commits, not squash, while any downstream
-branch pins a bare commit.** Only the owner lifts this ban.
+That is one reason squashing is never allowed (above).
 
 ### Under the release scheme, a pin is a tag
 
@@ -92,9 +125,8 @@ the PR that made the commit was merged. The release scheme
   `runtime-v0.11.1`).
 - **Never pin a bare SHA.** Tag the commit first, then pin the tag by name.
 
-Tagging the commit makes it safe from collection; it does not make the ban
-redundant on its own. The ban lasts until no downstream branch names a bare
-commit, and then only the owner lifts it.
+Tagging the commit makes it safe from collection. It does not lift the ban on
+squashing, which is permanent.
 
 ### Where that stands: the pinned commit is tagged
 
@@ -114,8 +146,8 @@ The last line matters: as of 2026-10-28 `82ec83f` is **not** an ancestor of
 tag is, and nothing else.
 
 **What that changes:** this one pin no longer depends on how PRs are merged.
-**What it does not:** the ban stays, because it is about *any* bare-commit pin,
-and two remain possible:
+**What it does not** settle is any other bare-commit pin, and two remain
+possible:
 
 1. Foundation still names the bare SHA, not a tag, so nothing on its side says
    which ref keeps that commit alive: moving or deleting the tag would break it
@@ -128,5 +160,4 @@ and two remain possible:
    tag from the start.
 
 So the order is: tag a commit before anything downstream pins it, and the
-downstream pins the tag. When no downstream branch pins a bare commit, the owner
-can lift the ban and this section can go.
+downstream pins the tag.
