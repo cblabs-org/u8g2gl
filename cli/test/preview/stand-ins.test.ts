@@ -32,7 +32,7 @@ afterAll(removeTempDirs);
 // A copy of the fixture with `xml` put last in a file's <view>, and what is
 // drawn for it.
 async function load(file: string, xml: string) {
-  const dir = makeTempDir();
+  const dir = makeTempDir('stand-ins');
   cpSync(FIXTURE, dir, { recursive: true });
   const path = join(dir, file);
   writeFileSync(path, readFileSync(path, 'utf8').replace('</view>', `${xml}</view>`));
