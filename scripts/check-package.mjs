@@ -89,6 +89,7 @@ const ALLOWED = [
   /^THIRD-PARTY-NOTICES\.md$/,
   /^LICENSES\/[^/]+\.txt$/,
   /^skills\/u8g2gl\/SKILL\.md$/,
+  /^docs\/agents\.md$/,
   /^dist\/.+\.(js|json)$/,
   /^designer\/.+/,
   /^framework\/(CMakeLists\.txt|STAMP\.json)$/,
@@ -234,7 +235,7 @@ function checkFileList(paths, u8g2Files) {
   if (missingC.length > 0) {
     fail(`the tarball lacks U8G2 sources a build compiles:\n  ${missingC.join('\n  ')}`);
   }
-  for (const required of ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'LICENSES/u8g2-BSD-2-Clause.txt', 'skills/u8g2gl/SKILL.md', 'designer/index.html',
+  for (const required of ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'LICENSES/u8g2-BSD-2-Clause.txt', 'skills/u8g2gl/SKILL.md', 'docs/agents.md', 'designer/index.html',
     'designer/framework-wasm/u8g2gl_editor.wasm', 'framework/STAMP.json', 'designer/STAMP.json', 'framework/extern/u8g2/csrc/u8g2_fonts.c']) {
     if (!paths.includes(required)) {
       fail(`the tarball has no ${required}`);
@@ -537,9 +538,18 @@ globalThis.fetch = refuse;
   if (label.element?.example === undefined || fonts.length === 0) {
     fail('elements or fonts gave nothing from the installed package');
   }
-  const skill = join(packageDir, 'skills', 'u8g2gl', 'SKILL.md');
-  if (!existsSync(skill) || !run(process.execPath, [cli, '--help'], { cwd: empty, env, quiet: true }).trimEnd().split('\n').at(-1).includes(skill)) {
-    fail(`--help does not end by naming the guide at ${skill}`);
+  const guide = readFileSync(join(source.root, 'docs', 'agents.md'), 'utf8');
+  if (run(process.execPath, [cli, 'agent-guide'], { cwd: empty, env, quiet: true }) !== guide) {
+    fail('agent-guide does not print docs/agents.md from the installed package');
+  }
+
+  // Into a folder of this check's own: never the real home folder.
+  step('skill install');
+  const skills = join(work, 'skills');
+  run(process.execPath, [cli, 'skill', 'install', '--dir', skills], { cwd: empty, env, quiet: true });
+  const skill = readFileSync(join(skills, 'u8g2gl', 'SKILL.md'), 'utf8');
+  if (skill !== readFileSync(join(source.root, 'cli', 'skills', 'u8g2gl', 'SKILL.md'), 'utf8')) {
+    fail('skill install does not write the committed skill from the installed package');
   }
 
   // A new PlatformIO project pins the runtime release the package was built beside.

@@ -52,6 +52,9 @@
       <a class="credit" href="https://github.com/cblabs-org" aria-label="by CB Labs">by <img src="logo/cblabs-mark-small.svg" width="21" height="20" alt="CB Labs leaf mark"> CB Labs</a>
     </div>
     <nav aria-label="Main">
+      <!-- from 1.1.0 -->
+      <a href="agents.html">AI agents</a>
+      <!-- end -->
       <a href="#learn">Tutorials</a>
       <a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/README.md">Reference</a>
       <a href="https://github.com/cblabs-org/u8g2gl">GitHub</a>
@@ -118,6 +121,20 @@
       </div>
     </section>
 
+    <!-- from 1.1.0 -->
+    <section class="band" aria-labelledby="agent">
+      <div class="wrap thanks">
+        <h2 id="agent">Or let your AI agent draft it</h2>
+        <div>
+          <p>Tell Claude Code or Antigravity what your display should show. It drafts the screens and shows you the picture. You move things by eye in the designer, and it generates the C++.</p>
+          <div class="row">
+            <a class="button" href="agents.html">Design with an AI agent</a>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- end -->
+
     <section class="band" aria-labelledby="start">
       <div class="wrap">
         <h2 id="start">Three ways in</h2>
@@ -135,7 +152,7 @@
                 <pre tabindex="0" role="group" aria-label="Command"><code id="command">npx u8g2gl init my-display</code></pre>
                 <button type="button" class="button" data-copy="command" hidden>Copy<span class="visually-hidden"> the command</span></button>
               </div>
-              <p id="copy-status" class="note status" role="status"></p>
+              <p class="note status" role="status"></p>
               <p class="note">Needs Node 22.12 or newer. The <a href="https://github.com/cblabs-org/u8g2gl/blob/main/docs/quickstart.md">quickstart</a> has the next steps.</p>
             </div>
           </article>

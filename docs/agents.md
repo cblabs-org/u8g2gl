@@ -12,10 +12,23 @@ Install it with `npm install -g u8g2gl` (Node 22.12 or newer), or write
 Use it for screens whose values change, for several screens with buttons or an
 encoder, or for a layout that must be changed and checked without a board.
 
-Do not use it for one picture that never changes: call U8g2 yourself, or draw it
-in [Lopaka](https://lopaka.app/), a visual editor that writes U8g2 drawing code.
+Do not use it for one picture that never changes: call U8g2 yourself.
 For a plain menu on a board with only a few KB of RAM, use
 [MUI](https://github.com/olikraus/u8g2/wiki/muiref), which comes with U8g2.
+
+## Ask first
+
+Find these out before you write anything, in one message. Leave out what the
+request or the project already tells you: `platformio.ini` names the board.
+
+- **The display:** its controller and size, such as SSD1306 128x64, and whether it
+  is wired by I2C or SPI.
+- **The board,** and whether they use the Arduino IDE or PlatformIO.
+- **What works it:** buttons, an encoder, or nothing.
+- **What each screen shows,** what matters most on it, and the longest each value
+  can be.
+
+If the user does not know, suggest an answer, and say later that you assumed it.
 
 ## The loop
 
@@ -28,13 +41,44 @@ For a plain menu on a board with only a few KB of RAM, use
    object on stdout, with what went wrong in `diagnostics`. Exit status 1 means
    the project or the work failed, 2 that you wrote the command wrongly.
 5. **Draw it** with `render`, and **look at the PNG**. `validate` cannot tell you
-   that text is cut off or that two elements overlap.
-6. **Generate the C++** with `generate`.
-7. **Edit the sketch**: pins, your values, your buttons. Compile. PlatformIO
+   that text is cut off or that two elements overlap. Put right what you see.
+6. **Show the user the picture.** If you cannot show an image, give the file's
+   path. Say what you assumed.
+7. **Offer the designer, then stop and wait for the answer,** as the next section
+   says. Do this once, for the first draft, before you generate anything.
+8. **Generate the C++** with `generate`.
+9. **Edit the sketch**: pins, your values, your buttons. Compile. PlatformIO
    fetches the libraries itself. The Arduino IDE needs U8g2 from its Library
    Manager and [U8G2GL from a ZIP](https://github.com/cblabs-org/u8g2gl/blob/main/docs/reference/arduino-library.md).
 
-After any change to the XML, repeat from step 4.
+After any change to the XML, repeat from step 4. Offer the designer again only for
+a new screen, or when the user asks.
+
+## Let the user adjust it
+
+The designer shows the same files on a canvas, where the user can drag, resize and
+restyle what you drafted. Ask: "Would you like to adjust this yourself in the
+designer, or shall I go on and generate the code?" If they would:
+
+1. **Start `design <folder> --json` in the background.** It opens their browser and
+   runs until you stop it. Give them the `url` it prints too.
+2. **Tell them** to save when they are done, with Ctrl+S or ⌘S, and then to tell you.
+3. **Leave the project's files alone until they do.** If you both change a file,
+   one of you loses work.
+4. **Read every XML file again.** What they saved is the design now. Keep it, and
+   make your later changes to the files as they are, never from memory.
+5. **Carry on from step 4 of the loop,** and stop the designer when they have
+   finished with it.
+
+The designer can be reached only from the machine you run on. If the user's browser
+is on another, as in a cloud session, say so and work from pictures. While it runs
+it keeps a key in `.u8g2gl-design.lock`: add that name to `.gitignore`.
+
+If your sandbox stops it writing outside the project, its status bar reads "build
+failed". The canvas is still right, except for widgets with a C++ class, and the
+**Run** test does not work. For those, ask to run `design` outside the sandbox.
+
+## Look up the display
 
 ```sh
 u8g2gl find "SSD1306 128x64 i2c"

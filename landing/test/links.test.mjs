@@ -101,6 +101,24 @@ for (const notice of NOTICES) test(`${notice.page} is the current build of ${not
   assert.equal(readFileSync(join(LANDING, notice.page), 'utf8'), render(markdown, notice));
 });
 
+test('the skill the site offers is the one the package installs, served as text', () => {
+  const offered = readSiteFile('/skills/u8g2gl/SKILL.md');
+  assert.equal(offered.body.toString('utf8'), readFileSync(join(REPO, 'cli/skills/u8g2gl/SKILL.md'), 'utf8'));
+  assert.equal(offered.type, 'text/markdown; charset=utf-8');
+});
+
+test('the agents page names every folder and command of `u8g2gl skill install`', () => {
+  const page = readFileSync(join(LANDING, 'agents.html'), 'utf8');
+  const reference = readFileSync(join(REPO, 'docs/reference/cli.md'), 'utf8');
+  for (const folder of ['.claude/skills/u8g2gl/', '.agents/skills/u8g2gl/', '~/.claude/skills/u8g2gl/', '~/.gemini/config/skills/u8g2gl/']) {
+    assert.ok(page.includes(`<code>${folder}</code>`), folder);
+    assert.ok(reference.includes(folder), `cli.md: ${folder}`);
+  }
+  for (const agent of ['claude', 'antigravity']) {
+    for (const scope of ['', ' --global']) assert.ok(page.includes(`>npx u8g2gl@latest skill install --for ${agent}${scope}</code>`), agent + scope);
+  }
+});
+
 test('the pages load nothing from another origin', () => {
   for (const page of pages) {
     const html = readFileSync(join(LANDING, page), 'utf8');

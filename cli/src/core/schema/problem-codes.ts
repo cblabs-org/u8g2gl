@@ -60,6 +60,8 @@ export const COMMAND_CODES = {
   RENDER_FILE_IN_THE_WAY: 'U8G2GL_RENDER_FILE_IN_THE_WAY',
   /** `generate` replaced, or with `--check` would replace, a generated file somebody had edited. */
   EDITED_FILE_REPLACED: 'U8G2GL_EDITED_FILE_REPLACED',
+  /** `skill install` would have to replace a file that is not an untouched copy of the skill. */
+  SKILL_FILE_IN_THE_WAY: 'U8G2GL_SKILL_FILE_IN_THE_WAY',
 } as const;
 
 /** The codes of the builds the designer runs: the editor's and the test run's. */

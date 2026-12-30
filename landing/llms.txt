@@ -2,7 +2,11 @@
 
 > U8G2GL builds user interfaces for monochrome displays driven by U8g2 on ESP32, RP2040, STM32 and other boards. Screens are XML files. The `u8g2gl` command checks them, draws them to PNG files and generates heap-free C++ for the Arduino IDE or PlatformIO. There is a visual designer for the same files. It is free and open source (MIT).
 
-A coding agent needs only the guide below and the command: `npm install -g u8g2gl`. The package carries the guide too, as `skills/u8g2gl/SKILL.md`.
+A coding agent needs only the guide below and the command: `npm install -g u8g2gl`.
+
+<!-- from 1.1.0 -->
+`u8g2gl agent-guide` prints the guide for the version installed. `u8g2gl skill install --for claude` or `--for antigravity` installs a skill that says so, for later conversations.
+<!-- end -->
 
 ## Guide
 
