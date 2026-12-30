@@ -1,6 +1,8 @@
 # Editing on the canvas
 
-Every command for the elements of a screen, with its keys. They work while the
+Every command for the elements of a screen, with its keys, and how to
+[zoom, pan](#zooming-and-panning) and show [grids and rulers](#grids-and-rulers).
+The commands work while the
 canvas or the element tree in the Project panel has the keyboard: click either
 one first. While you type in a field or in the XML editor, the same keys do what
 they always do there. All of these are also in **Edit** on the canvas toolbar,
@@ -72,3 +74,37 @@ The canvas keeps drawing a screen that names something the project does not have
 
 Only the picture is lenient. Each is still an error, and `generate` refuses until
 it is fixed.
+
+## Zooming and panning
+
+These change only how you see the canvas, never the design. **View** on the
+canvas toolbar has the zoom commands too.
+
+| Input | What it does |
+|---|---|
+| ⌘ + scroll, or Ctrl + scroll | Zooms in or out about the pointer |
+| Pinch on a trackpad | The same |
+| `+` and `-` | Zoom in and out one step |
+| `0` | Fits the display to the panel |
+| Space + drag | Pans |
+| Drag with the middle button | Pans |
+
+There is something to pan only when the display is larger than the panel. The
+`+`, `-` and `0` keys work while the canvas has the keyboard. With ⌘ or Ctrl they
+still zoom the whole page, as your browser does.
+
+The status bar shows the zoom and the pixel under the pointer.
+
+## Grids and rulers
+
+Turn these on and off in **View**:
+
+- **Pixel grid**: a line at every pixel. It is on at first, and shows from 4×.
+- **Tile grid**: a stronger line every 8 pixels. Displays that can refresh part
+  of the screen do it in these tiles, so lining elements up with them can make
+  updates quicker.
+- **Rulers**: the display's pixels along the top and left, with the pointer and
+  the selection marked.
+
+None of them is part of the picture: they are not in saved frames or on your
+display. Your browser remembers them, and the zoom, for every project.
