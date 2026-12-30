@@ -15,9 +15,13 @@ The code is [u8g2-xor-curves.patch](u8g2-xor-curves.patch): `csrc/u8g2_circle.c`
 
 **Title:** Draw each pixel of circles, ellipses and arcs only once, fixes XOR mode
 
-> In XOR mode, `drawRFrame()` and `drawRBox()` have scrambled corners (#1753), and
-> `drawCircle()` and `drawDisc()` have gaps (#2480, #977). Ellipses and arcs have the
-> same problem. Some pixels are drawn twice, and the second draw clears them.
+> Fixes #1753
+> Fixes #2480
+> Fixes #977
+>
+> These issues are already closed, but the problem is still on master. In XOR mode,
+> `drawRFrame()` and `drawRBox()` have scrambled corners (#1753), and `drawCircle()` and
+> `drawDisc()` have gaps (#2480, #977). Ellipses and arcs have the same problem. Some pixels are drawn twice, and the second draw clears them.
 >
 > This change draws each pixel once:
 >
@@ -80,7 +84,8 @@ Project 2.1 can use the same method, and does not depend on U8g2 accepting it.
 ## 2. Vertical mirroring with a page buffer: pull request to `olikraus/u8g2`
 
 The code is [u8g2-mirror-vertical.patch](u8g2-mirror-vertical.patch): one word in
-`csrc/u8g2_setup.c`, against U8g2 `761f68c0`. Open this one first, so that the other can
+`csrc/u8g2_setup.c`, against U8g2 `761f68c0`. No issue found for this fault, open or closed
+(searched 2026-12-30). Open this one first, so that the other can
 give its number; then add the other's number here.
 
 **Title:** Fix out-of-buffer writes for U8G2_MIRROR_VERTICAL with a page buffer
@@ -102,6 +107,9 @@ give its number; then add the other's number here.
 > | 128x64, `_1` and `_2` | 21,790 each | at least 15,361 each | 0 |
 > | 96x39, `_1` and `_2` | 22,397 each | at least 13,352 each | 0 |
 > | 128x64, `_f` | 0 | 0 | 0 |
+>
+> I found no issue for this. The failing page buffer guard with vertical mirroring was
+> noted in #2806, which leaves it unfixed.
 >
 > `U8G2_MIRROR` is unchanged. The code size on AVR is the same. After the change it also
 > passes in 8 bit mode. Not tested on a real display.
